@@ -37,6 +37,8 @@
 		"instructionsLabel": "Instructions",
 		"agentLabel": "Agent",
 		"knowledgeLabel": "Knowledge",
+		"toolboxLabel": "Toolboxes",
+		"skillsLabel": "Skills",
 		"temperatureLabel": "Temperature"
 	},
 	"modes": {
@@ -249,5 +251,9 @@
 				"description": "Save this room's instructions and tools as an agent"
 			}
 		}
+	},
+	"menuSkill": {
+		"addSkill": "Add Skills",
+		"noSkillsFound": "No skills attached"
 	}
 }

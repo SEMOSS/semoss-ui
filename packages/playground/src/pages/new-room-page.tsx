@@ -530,10 +530,19 @@ export const NewRoomPage = observer(() => {
 					)
 				: [],
 		);
+		const workspaceSkills = (getWorkspace.data.skills || []).map((s) => ({
+			...s,
+			fromWorkspace: true,
+		}));
+		const nonWorkspaceSkills = (newRoom.options.skills ?? []).filter(
+			(s) => !s.fromWorkspace,
+		);
+
 		newRoom.setOptions({
 			...newRoom.options,
 			instructions: getWorkspace.data.system_prompt || "",
 			mcp: Array.from(mcpMap.values()),
+			skills: [...workspaceSkills, ...nonWorkspaceSkills],
 			workspace: {
 				workspace_id: getWorkspace.data.workspace_id,
 				name: getWorkspace.data.display_name || getWorkspace.data.name,
@@ -698,6 +707,7 @@ export const NewRoomPage = observer(() => {
 					).values(),
 				),
 				workspace: next ?? undefined,
+				skills: (newRoom.options.skills ?? []).filter((s) => !s.fromWorkspace),
 			});
 		}
 		setSelectedWorkspaceId(next?.workspace_id ?? "");
@@ -955,6 +965,12 @@ export const NewRoomPage = observer(() => {
 										newRoom.setOptions({
 											...newRoom.options,
 											mcp,
+										})
+									}
+									onSkillsChange={(skills) =>
+										newRoom.setOptions({
+											...newRoom.options,
+											skills,
 										})
 									}
 									onWorkspaceChange={handleAgentChange}

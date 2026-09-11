@@ -659,6 +659,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 								mcp,
 							})
 						}
+						onSkillsChange={(skills) =>
+							room.setOptions({
+								...room.options,
+								skills,
+							})
+						}
 						onPrompt={handlePrompt}
 						hasOutstandingTools={
 							room.latestResponseMessage.hasUnfinishedTools
