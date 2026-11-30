@@ -490,12 +490,14 @@ function mapFilingReason(raw: unknown): FilingReason | undefined {
 				: undefined,
 		vip: row.vip === true,
 		folder: row.folder === true,
+		held: row.held === "people",
 		people: list<string>(row.people).map(String),
 	};
 	return reason.score !== undefined ||
 		reason.other ||
 		reason.vip ||
 		reason.folder ||
+		reason.held ||
 		reason.people.length
 		? reason
 		: undefined;

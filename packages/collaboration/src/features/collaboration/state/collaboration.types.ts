@@ -111,6 +111,8 @@ export interface FilingReason {
 	vip: boolean;
 	/** Filed from a folder you keep for the topic. */
 	folder: boolean;
+	/** Sure enough to file, but held for your OK because no topic person was on the thread. */
+	held: boolean;
 	/** Topic people who are on the thread. */
 	people: string[];
 }

@@ -20,6 +20,10 @@ export function filingReasonText(
 						?.short;
 		if (name) parts.push(`next best: ${name} ${reason.other.score}%`);
 	}
+	if (reason.held)
+		parts.push(
+			"Held for your OK: no topic person was on the thread when it was sorted",
+		);
 	if (reason.folder) parts.push("From your Outlook folder");
 	if (reason.vip) parts.push("A VIP for this topic is on it");
 	if (reason.people.length)
