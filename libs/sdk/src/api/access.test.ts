@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "../utility";
 import {
+	getAllGranteePermissions,
 	getEffectivePermissions,
 	getMyUsageLimitPath,
 	getMyUsageLimitPaths,
@@ -57,7 +58,7 @@ describe("getResourcePermissions", () => {
 		vi.clearAllMocks();
 	});
 
-	it("reads a resource's people, teams and allowed changes", async () => {
+	it("reads a resource's people, teams and allowed changes, with no apps when the response has none", async () => {
 		answerGet({
 			people: [
 				{
@@ -143,10 +144,15 @@ describe("getResourcePermissions", () => {
 			id: "Sales",
 			type: "CUSTOM",
 		});
+		expect(access.engines).toEqual([]);
+		expect(access.accessToEngines).toEqual([]);
 		expect(access.allowedPermissionChanges).toEqual({
 			canChangePeople: true,
 			canGiveAuthorAccess: false,
 			canChangeTeams: false,
+			canViewEngines: false,
+			canChangeEngines: false,
+			canViewAccessToEngines: false,
 			addsAreAdminOnly: false,
 			limitLevels: [],
 			canChangeModelLimits: false,
@@ -220,6 +226,325 @@ describe("getResourcePermissions", () => {
 			cache_write: null,
 			reasoning: null,
 		});
+	});
+
+	it("reads an engine's apps and engines with their type and permission, naming one with no name by its id, and whether the user can change them", async () => {
+		answerGet({
+			people: [],
+			teams: [],
+			engines: [
+				{
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+						name: "Intake Form",
+					},
+					access: {
+						level: "EDIT",
+						endDate: "2026-12-31T00:00Z",
+						usageLimit: {
+							unlimited: false,
+							rules: [
+								{
+									metric: "TOKENS",
+									amount: 5000,
+									window: "DAY",
+									counts: "SHARED",
+								},
+								{
+									metric: "TOKENS",
+									amount: 100,
+									window: "DAY",
+									counts: "EACH_PERSON",
+								},
+							],
+						},
+					},
+				},
+				{
+					subject: {
+						category: "ENGINE",
+						id: "vectors",
+						type: "VECTOR",
+						subtype: "FAISS",
+					},
+					access: { level: "READ_ONLY" },
+				},
+			],
+			allowedPermissionChanges: {
+				canChangePeople: true,
+				canViewEngines: true,
+				canChangeEngines: true,
+			},
+		});
+
+		const access = await getResourcePermissions({
+			resourceType: "ENGINE",
+			id: "e1",
+		});
+
+		expect(access.engines).toEqual([
+			{
+				subject: {
+					category: "ENGINE",
+					id: "app1",
+					type: "PROJECT",
+					name: "Intake Form",
+					subtype: null,
+				},
+				access: {
+					level: "EDIT",
+					endDate: "2026-12-31T00:00Z",
+					usageLimit: {
+						unlimited: false,
+						rules: [
+							{
+								metric: "TOKENS",
+								amount: 5000,
+								window: "DAY",
+								counts: "SHARED",
+							},
+							{
+								metric: "TOKENS",
+								amount: 100,
+								window: "DAY",
+								counts: "EACH_PERSON",
+							},
+						],
+					},
+				},
+			},
+			{
+				subject: {
+					category: "ENGINE",
+					id: "vectors",
+					type: "VECTOR",
+					name: "vectors",
+					subtype: "FAISS",
+				},
+				access: { level: "READ_ONLY", endDate: null, usageLimit: null },
+			},
+		]);
+		expect(access.allowedPermissionChanges.canViewEngines).toBe(true);
+		expect(access.allowedPermissionChanges.canChangeEngines).toBe(true);
+	});
+
+	it("reads the engines and projects that give a project or engine a permission, naming one with no name by its id, and whether the user can see them", async () => {
+		answerGet({
+			people: [],
+			teams: [],
+			accessToEngines: [
+				{
+					target: {
+						resourceType: "ENGINE",
+						id: "model1",
+						type: "MODEL",
+						name: "Orders Model",
+						subtype: "OPEN_AI",
+					},
+					access: {
+						level: "READ_ONLY",
+						usageLimit: {
+							unlimited: false,
+							rules: [
+								{
+									metric: "TOKENS",
+									amount: 5000,
+									window: "DAY",
+									counts: "SHARED",
+								},
+							],
+						},
+					},
+				},
+				{
+					target: {
+						resourceType: "ENGINE",
+						id: "db1",
+						type: "DATABASE",
+					},
+					access: { level: "EDIT", endDate: "2026-12-31T00:00Z" },
+				},
+				{
+					target: {
+						resourceType: "PROJECT",
+						id: "skill1",
+						type: "PROJECT",
+						name: "Orders Skill",
+						subtype: "SKILL",
+					},
+					access: { level: "READ_ONLY" },
+				},
+				{
+					target: { resourceType: "ENGINE", type: "MODEL" },
+					access: { level: "EDIT" },
+				},
+				{
+					target: {
+						resourceType: "ENGINE",
+						id: "nolevel",
+						type: "MODEL",
+					},
+					access: { level: "NOPE" },
+				},
+			],
+			allowedPermissionChanges: {
+				canChangePeople: false,
+				canViewAccessToEngines: true,
+			},
+		});
+
+		const access = await getResourcePermissions({
+			resourceType: "PROJECT",
+			id: "app2",
+		});
+
+		expect(access.accessToEngines).toEqual([
+			{
+				target: {
+					resourceType: "ENGINE",
+					id: "model1",
+					type: "MODEL",
+					name: "Orders Model",
+					subtype: "OPEN_AI",
+				},
+				access: {
+					level: "READ_ONLY",
+					endDate: null,
+					usageLimit: {
+						unlimited: false,
+						rules: [
+							{
+								metric: "TOKENS",
+								amount: 5000,
+								window: "DAY",
+								counts: "SHARED",
+							},
+						],
+					},
+				},
+			},
+			{
+				target: {
+					resourceType: "ENGINE",
+					id: "db1",
+					type: "DATABASE",
+					name: "db1",
+					subtype: null,
+				},
+				access: {
+					level: "EDIT",
+					endDate: "2026-12-31T00:00Z",
+					usageLimit: null,
+				},
+			},
+			{
+				target: {
+					resourceType: "PROJECT",
+					id: "skill1",
+					type: "PROJECT",
+					name: "Orders Skill",
+					subtype: "SKILL",
+				},
+				access: {
+					level: "READ_ONLY",
+					endDate: null,
+					usageLimit: null,
+				},
+			},
+		]);
+		expect(access.allowedPermissionChanges.canViewAccessToEngines).toBe(
+			true,
+		);
+	});
+
+	it("leaves out apps and engines without an id, a known type or a known level, and lets only true say they can change", async () => {
+		answerGet({
+			people: [],
+			teams: [],
+			engines: [
+				{
+					subject: {
+						category: "ENGINE",
+						type: "PROJECT",
+						name: "No Id",
+					},
+					access: { level: "EDIT" },
+				},
+				{
+					subject: { category: "ENGINE", id: "notype" },
+					access: { level: "EDIT" },
+				},
+				{
+					subject: {
+						category: "ENGINE",
+						id: "badtype",
+						type: "WIDGET",
+					},
+					access: { level: "EDIT" },
+				},
+				{
+					subject: {
+						category: "ENGINE",
+						id: "nogrant",
+						type: "PROJECT",
+					},
+				},
+				{
+					subject: {
+						category: "ENGINE",
+						id: "nolevel",
+						type: "PROJECT",
+					},
+					access: { level: "NOPE" },
+				},
+				{ access: { level: "EDIT" } },
+				"app3",
+				null,
+				{
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+						name: "  ",
+					},
+					access: { level: "READ_ONLY" },
+				},
+			],
+			allowedPermissionChanges: { canChangeEngines: "true" },
+		});
+
+		const access = await getResourcePermissions({
+			resourceType: "ENGINE",
+			id: "e1",
+		});
+
+		expect(access.engines).toEqual([
+			{
+				subject: {
+					category: "ENGINE",
+					id: "app1",
+					type: "PROJECT",
+					name: "app1",
+					subtype: null,
+				},
+				access: { level: "READ_ONLY", endDate: null, usageLimit: null },
+			},
+		]);
+		expect(access.allowedPermissionChanges.canChangeEngines).toBe(false);
+
+		answerGet({
+			people: [],
+			teams: [],
+			engines: { id: "app1" },
+			allowedPermissionChanges: {},
+		});
+		const malformed = await getResourcePermissions({
+			resourceType: "ENGINE",
+			id: "e1",
+		});
+		expect(malformed.engines).toEqual([]);
 	});
 
 	it("fails when the response has no allowed changes", async () => {
@@ -323,6 +648,235 @@ describe("validatePermissionBatches and savePermissionBatches", () => {
 		answerPost(null);
 		await expect(savePermissionBatches([BATCH])).rejects.toThrow(
 			"No Response to save the permission batch",
+		);
+	});
+
+	it("saves changes to the apps and engines an engine gives a permission to", async () => {
+		answerPost({ targets: 1, changes: 3 });
+		const batch: PermissionBatch = {
+			target: { resourceType: "ENGINE", id: "e1" },
+			changes: [
+				{
+					action: "ADD",
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+					},
+					to: { level: "READ_ONLY", endDate: null },
+				},
+				{
+					action: "CHANGE",
+					subject: {
+						category: "ENGINE",
+						id: "guard",
+						type: "GUARDRAIL",
+					},
+					to: {
+						level: "EDIT",
+						endDate: "2026-12-31T00:00Z",
+						usageLimit: { unlimited: true, rules: [] },
+					},
+				},
+				{
+					action: "REMOVE",
+					subject: {
+						category: "ENGINE",
+						id: "app3",
+						type: "PROJECT",
+					},
+				},
+			],
+		};
+
+		await expect(savePermissionBatches([batch])).resolves.toEqual({
+			targets: 1,
+			changes: 3,
+		});
+		expect(mockPost).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(
+				"/api/auth/permissionBatch/savePermissionBatches",
+			),
+			{ batches: [batch] },
+			{},
+		);
+	});
+
+	it("rejects with the backend's reason when an app or engine change is refused", async () => {
+		mockPost.mockRejectedValueOnce(
+			new Error(
+				"Only this engine's owners can change which apps and engines can use it",
+			),
+		);
+		await expect(
+			savePermissionBatches([
+				{
+					target: { resourceType: "ENGINE", id: "e1" },
+					changes: [
+						{
+							action: "REMOVE",
+							subject: {
+								category: "ENGINE",
+								id: "app1",
+								type: "PROJECT",
+							},
+						},
+					],
+				},
+			]),
+		).rejects.toThrow(
+			"Only this engine's owners can change which apps and engines can use it",
+		);
+	});
+});
+
+describe("getAllGranteePermissions", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	it("sends the filters and the page and reads each permission with whether the user can change it", async () => {
+		answerGet({
+			grants: [
+				{
+					target: {
+						resourceType: "PROJECT",
+						id: "skill1",
+						type: "PROJECT",
+						name: "Orders Skill",
+						subtype: "SKILL",
+					},
+					subject: {
+						category: "ENGINE",
+						id: "agent1",
+						type: "PROJECT",
+						name: "Orders Agent",
+						subtype: "WORKSPACE",
+					},
+					access: { level: "READ_ONLY" },
+					canChange: true,
+				},
+				{
+					target: {
+						resourceType: "ENGINE",
+						id: "model1",
+						type: "MODEL",
+					},
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+					},
+					access: { level: "EDIT", endDate: "2026-12-31T00:00Z" },
+				},
+				{
+					target: { resourceType: "ENGINE", type: "MODEL" },
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+					},
+					access: { level: "EDIT" },
+				},
+				{
+					target: {
+						resourceType: "ENGINE",
+						id: "db1",
+						type: "DATABASE",
+					},
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+					},
+					access: { level: "OWNER?" },
+				},
+			],
+			total: 7,
+		});
+
+		const page = await getAllGranteePermissions(
+			{
+				search: " orders ",
+				targetKind: "PROJECT",
+				granteeKind: "PROJECT",
+				granteeType: "WORKSPACE",
+				limit: 25,
+				offset: 50,
+			},
+			true,
+		);
+
+		const url = requestedUrl();
+		expect(url.pathname).toBe(
+			"/api/auth/admin/permissionBatch/getAllGranteePermissions",
+		);
+		expect(url.searchParams.get("search")).toBe("orders");
+		expect(url.searchParams.get("targetType")).toBeNull();
+		expect(url.searchParams.get("targetKind")).toBe("PROJECT");
+		expect(url.searchParams.get("granteeKind")).toBe("PROJECT");
+		expect(url.searchParams.get("granteeType")).toBe("WORKSPACE");
+		expect(url.searchParams.get("limit")).toBe("25");
+		expect(url.searchParams.get("offset")).toBe("50");
+		expect(page).toEqual({
+			grants: [
+				{
+					target: {
+						resourceType: "PROJECT",
+						id: "skill1",
+						type: "PROJECT",
+						name: "Orders Skill",
+						subtype: "SKILL",
+					},
+					subject: {
+						category: "ENGINE",
+						id: "agent1",
+						type: "PROJECT",
+						name: "Orders Agent",
+						subtype: "WORKSPACE",
+					},
+					access: {
+						level: "READ_ONLY",
+						endDate: null,
+						usageLimit: null,
+					},
+					canChange: true,
+				},
+				{
+					target: {
+						resourceType: "ENGINE",
+						id: "model1",
+						type: "MODEL",
+						name: "model1",
+						subtype: null,
+					},
+					subject: {
+						category: "ENGINE",
+						id: "app1",
+						type: "PROJECT",
+						name: "app1",
+						subtype: null,
+					},
+					access: {
+						level: "EDIT",
+						endDate: "2026-12-31T00:00Z",
+						usageLimit: null,
+					},
+					canChange: false,
+				},
+			],
+			total: 7,
+		});
+	});
+
+	it("uses the user's endpoint outside admin mode and fails when the answer is not a page", async () => {
+		answerGet({ total: 0 });
+
+		await expect(getAllGranteePermissions()).rejects.toThrow(
+			"No Response to list the permissions engines and projects give",
+		);
+		expect(requestedUrl().pathname).toBe(
+			"/api/auth/permissionBatch/getAllGranteePermissions",
 		);
 	});
 });
@@ -650,7 +1204,7 @@ describe("getUsageLimitPath and getMyUsageLimitPath", () => {
 				rules: [],
 				teamTotal: { unlimited: true, rules: [] },
 			},
-			{ layer: "BILLED", limitType: "APP", state: "CHECKED" },
+			{ layer: "BILLED", limitType: "SOMETHING_NEW", state: "CHECKED" },
 		],
 	};
 

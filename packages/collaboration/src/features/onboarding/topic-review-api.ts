@@ -2,6 +2,7 @@ import { z } from "@semoss/ui/next";
 import type { InsightActions } from "@/lib/pixel";
 import { callPixel, pixel } from "@/lib/pixel";
 import { type Job, mapJob } from "./onboarding-api";
+import { draftSchema, foundSchema } from "./topic-builder-api";
 import { topicClues, topicCluesSchema } from "./topic-clues";
 
 export { topicClues } from "./topic-clues";
@@ -76,6 +77,12 @@ const reviewTopicSchema = topicDraftSchema.extend({
 		.nullish()
 		.transform((value) => value ?? null),
 	youWrote: z.number().default(0),
+	// set up in the builder, and the built topic a suggestion went into
+	built: z.boolean().default(false),
+	usedBy: z
+		.string()
+		.nullish()
+		.transform((value) => value ?? null),
 	vipThreads: z.number().default(0),
 	// an area's first topic keeps its own name here while it stands for the whole area
 	own: z
@@ -174,6 +181,24 @@ export const topicReviewSchema = z
 				.enum(["broad", "projects", "detailed"])
 				.default("broad"),
 			modelError: z.string().default(""),
+			// cards drafted in the background from what the owner wrote about their work
+			prebuilt: z
+				.object({
+					text: z.string().default(""),
+					reply: z.string().default(""),
+					error: z.string().default(""),
+					topics: z
+						.array(
+							z.object({
+								draft: draftSchema,
+								found: foundSchema
+									.nullish()
+									.transform((value) => value ?? null),
+							}),
+						)
+						.default([]),
+				})
+				.optional(),
 			corrections: z.array(topicCorrectionSchema).optional(),
 			history: z
 				.array(
@@ -468,7 +493,14 @@ export async function applyTopicReview(
 			"Your topics are saved, but their filing job is not confirmed. Retry to recover it.",
 		);
 	}
-	const corrections = review.draft.corrections ?? [];
+	const dropped = new Set(
+		review.draft.topics
+			.filter((t) => t.built && !t.keep && !t.mergedIntoKey)
+			.map((t) => t.key),
+	);
+	const corrections = (review.draft.corrections ?? []).filter(
+		(c) => !dropped.has(c.topicKey),
+	);
 	const correctedThreads = [
 		...new Set(corrections.map((item) => item.threadId)),
 	];

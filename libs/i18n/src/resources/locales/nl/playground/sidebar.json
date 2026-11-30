@@ -47,6 +47,7 @@
 		"rename": "Naam wijzigen",
 		"delete": "Verwijderen",
 		"openInline": "In-line openen",
+		"showDetails": "Details tonen",
 		"minimize": "Minimaliseren",
 		"maximize": "Maximaliseren",
 		"close": "Sluiten",
@@ -89,7 +90,23 @@
 			},
 			"language": "Taal",
 			"languageDescription": "De taal waarin de app wordt weergegeven.",
-			"version": "Versie {{version}}"
+			"version": "Versie {{version}}",
+			"newChat": {
+				"title": "Chat",
+				"default": "Standaard",
+				"model": "Model",
+				"modelDescription": "Het model dat een nieuwe chat gebruikt.",
+				"unavailableModel": "Model niet beschikbaar",
+				"mode": "Modus",
+				"modeDescription": "Of een nieuwe chat begint als chat of met een agent.",
+				"modes": {
+					"chat": "Chat",
+					"agent": "Agent"
+				},
+				"agent": "Agent",
+				"agentDescription": "De agent die een nieuwe chat in agentmodus uitvoert.",
+				"saveError": "Je voorkeur kon niet worden opgeslagen: {{message}}"
+			}
 		}
 	},
 	"download": {
