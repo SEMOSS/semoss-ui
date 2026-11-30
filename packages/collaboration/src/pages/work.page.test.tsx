@@ -119,7 +119,14 @@ function workState(): CollaborationState {
 			short: "Alpha",
 			description: "Ship the launch with the customer.",
 			status: "active",
-			stats: { threads: 999, openItems: 999, lastActivity: "" },
+			stats: {
+				threads: 999,
+				openItems: 999,
+				chats: 0,
+				files: 0,
+				memories: 0,
+				lastActivity: "",
+			},
 			people: [
 				{
 					personId: person.id,
@@ -386,7 +393,7 @@ it("combines scoped work with people and notes in one topic", async () => {
 	const context = screen.getByRole("complementary", {
 		name: "Topic context",
 	});
-	expect(within(context).getByText("· Launch owner")).not.toHaveClass(
+	expect(within(context).getByText("\u00b7 Launch owner")).not.toHaveClass(
 		"sr-only",
 	);
 	expect(

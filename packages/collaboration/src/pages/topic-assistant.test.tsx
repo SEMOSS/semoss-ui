@@ -86,7 +86,7 @@ it.each(["archived", "suggested"] as const)(
 		);
 		expect(
 			screen.getByText(
-				"Set this topic to Active or Dormant to start a chat.",
+				"Set this topic to Active or Quiet to start a chat.",
 			),
 		).toBeVisible();
 		expect(assistant.mounted).not.toHaveBeenCalled();

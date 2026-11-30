@@ -71,7 +71,6 @@ import {
 	useCollaborationSession,
 	useWorkChanged,
 } from "../state/collaboration-session.context";
-import { topicTone } from "../topic-tone";
 import { offerStepUndo } from "../work-item-actions";
 import { ClosedForYou } from "./closed-for-you";
 import { CollaborationHeroHeader } from "./collaboration-hero-header";
@@ -80,6 +79,7 @@ import { NewWorkItemDialog } from "./new-work-item-dialog";
 import { TaskContextView, useTaskContext } from "./task-context";
 import { type TaskStep, TaskStepRow, toTaskStep } from "./task-step-row";
 import { TopicChip as SharedTopicChip } from "./topic-chip";
+import { TopicDot } from "./topic-dot";
 import { WorkBuildMenu } from "./work-build-menu";
 import { WorkWaitingOn } from "./work-waiting-on";
 
@@ -1024,14 +1024,11 @@ function ReviewList({
 																			)
 																		}
 																	>
-																		<span
-																			aria-hidden="true"
-																			className={cn(
-																				"size-2 shrink-0 rounded-xs",
-																				topicTone(
-																					t.id,
-																				),
-																			)}
+																		<TopicDot
+																			topic={
+																				t
+																			}
+																			className="size-2 rounded-xs"
 																		/>
 																		<span className="line-clamp-2 break-words">
 																			{

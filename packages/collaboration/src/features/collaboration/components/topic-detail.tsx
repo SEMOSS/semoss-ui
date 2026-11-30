@@ -42,7 +42,7 @@ import { topicContentsPath } from "@/lib/workspace-paths";
 import { useWorkUpdates } from "../live/work-updates.context";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { memoriesAbout } from "../state/memory";
-import { topicTone } from "../topic-tone";
+import { statusLabel } from "../status-label";
 import { CollaborationPage } from "./collaboration-page";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
@@ -52,6 +52,7 @@ import { PersonAvatar } from "./person-avatar";
 import { PersonGlobalBadges } from "./person-global-badges";
 import { TextEntryForm } from "./text-entry-form";
 import { TopicActions } from "./topic-actions";
+import { TopicDot } from "./topic-dot";
 import { TopicEditor } from "./topic-editor";
 import { TopicFiles } from "./topic-files";
 import { TopicFolders } from "./topic-folders";
@@ -194,12 +195,9 @@ export function TopicDetail() {
 				layoutClassName="flex-col md:flex-row"
 				title={
 					<span className="flex min-w-0 items-center gap-3">
-						<span
-							aria-hidden="true"
-							className={cn(
-								"mt-2.5 size-3 shrink-0 self-start rounded-full",
-								topicTone(topic.id),
-							)}
+						<TopicDot
+							topic={topic}
+							className="mt-2.5 size-3 self-start rounded-full"
 						/>
 						<span className="min-w-0 break-words">
 							{topic.name}
@@ -291,8 +289,8 @@ export function TopicDetail() {
 				{(topic.isSample || topic.status !== "active") && (
 					<div className="ml-6 flex flex-wrap items-center gap-2">
 						{topic.status !== "active" && (
-							<Badge variant="outline" className="capitalize">
-								{topic.status}
+							<Badge variant="outline">
+								{statusLabel(topic.status)}
 							</Badge>
 						)}
 						{topic.isSample && (
@@ -470,7 +468,7 @@ export function TopicDetail() {
 							<P className="text-muted-foreground text-sm">
 								{canStartAssistant
 									? "Ask about this topic's work, people, and emails."
-									: "Set this topic to Active or Dormant to start a chat."}
+									: "Set this topic to Active or Quiet to start a chat."}
 							</P>
 						</div>
 						{canStartAssistant && (
@@ -910,7 +908,7 @@ export function TopicDetail() {
 										Active
 									</SelectItem>
 									<SelectItem value="dormant">
-										Dormant
+										Quiet
 									</SelectItem>
 									<SelectItem value="archived">
 										Archived

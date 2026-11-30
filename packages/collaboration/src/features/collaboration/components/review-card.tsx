@@ -17,7 +17,7 @@ import { dateLabel } from "../date-label";
 import { topicChoiceCandidates } from "../state/collaboration.selectors";
 import type { ReviewEntry } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
-import { topicTone } from "../topic-tone";
+import { TopicDot } from "./topic-dot";
 
 /** Resolves review intentions by record identity, independently of button copy. */
 export function ReviewCard({
@@ -145,8 +145,8 @@ export function ReviewCard({
 						<span className="font-semibold">Filing</span>
 						<span className="text-muted-foreground">
 							{review.status === "open"
-								? "· needs your review"
-								: `· ${review.status}`}
+								? "\u00b7 needs your review"
+								: `\u00b7 ${review.status}`}
 						</span>
 						<Badge
 							variant="secondary"
@@ -214,12 +214,9 @@ export function ReviewCard({
 											resolve("accept", topic.id)
 										}
 									>
-										<span
-											aria-hidden="true"
-											className={cn(
-												"size-2 shrink-0 rounded-xs",
-												topicTone(topic.id),
-											)}
+										<TopicDot
+											topic={topic}
+											className="size-2 rounded-xs"
 										/>
 										{choices.length === 1
 											? `File under ${topic.short}`

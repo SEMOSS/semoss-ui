@@ -106,6 +106,7 @@ export function reconcileCollaborationState(
 			return {
 				...topic,
 				stats: {
+					...topic.stats,
 					threads: threads.length,
 					openItems: state.items.filter(
 						(item) =>
@@ -166,7 +167,14 @@ function newTopic(
 		keywords: [],
 		people: [],
 		calendarSeries: [],
-		stats: { threads: 0, openItems: 0, lastActivity: now },
+		stats: {
+			threads: 0,
+			openItems: 0,
+			chats: 0,
+			files: 0,
+			memories: 0,
+			lastActivity: now,
+		},
 		isSample: false,
 		...patch,
 		id: patch.id ?? `local-topic-${state.sequence++}`,

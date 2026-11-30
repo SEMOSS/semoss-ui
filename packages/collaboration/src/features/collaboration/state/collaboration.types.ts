@@ -65,7 +65,17 @@ export interface Topic {
 	folders?: { id: string; path: string; origin?: string | null }[];
 	/** OneDrive and Teams files the owner linked to the topic. */
 	files?: TopicFile[];
-	stats: { threads: number; openItems: number; lastActivity: string };
+	stats: {
+		threads: number;
+		openItems: number;
+		/** Open chats linked to the topic. */
+		chats: number;
+		/** OneDrive and Teams files linked to it. */
+		files: number;
+		/** Memories about it that the lists show. */
+		memories: number;
+		lastActivity: string;
+	};
 	isSample: boolean;
 }
 

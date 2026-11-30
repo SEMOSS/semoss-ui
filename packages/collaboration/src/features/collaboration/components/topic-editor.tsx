@@ -11,6 +11,7 @@ import {
 	FormInput,
 	FormSelect,
 	FormTextarea,
+	Label,
 	SelectItem,
 	toast,
 	useForm,
@@ -19,6 +20,8 @@ import {
 } from "@semoss/ui/next";
 import type { Topic } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
+import { parseTopicColor } from "../topic-color";
+import { TopicDot } from "./topic-dot";
 
 const schema = z.object({
 	name: z.string().trim().min(1, "Name is required."),
@@ -26,6 +29,8 @@ const schema = z.object({
 	description: z.string(),
 	kind: z.enum(["client", "internal", "event", "personal"]),
 	accountId: z.string(),
+	// empty means automatic: the color is hashed from the topic id
+	color: z.string(),
 });
 
 /** Creates or edits a topic in the current session. */
@@ -50,9 +55,12 @@ export function TopicEditor({
 			description: topic?.description ?? "",
 			kind: topic?.kind ?? "internal",
 			accountId: topic?.accountId ?? "none",
+			color: parseTopicColor(topic?.color) ?? "",
 		},
 	});
 	const errorId = useId();
+	const colorId = useId();
+	const color = form.watch("color");
 	return (
 		<Dialog
 			open
@@ -130,6 +138,51 @@ export function TopicEditor({
 						{form.formState.errors.short?.message}
 					</span>
 					<FormTextarea name="description" label="Description" />
+					<div className="space-y-2">
+						<Label htmlFor={colorId}>Color</Label>
+						<div className="flex items-center gap-3">
+							{color ? (
+								<TopicDot
+									topic={{ id: topic?.id ?? "", color }}
+									className="size-5 rounded-full"
+								/>
+							) : topic ? (
+								<TopicDot
+									topic={{ id: topic.id, color: "" }}
+									className="size-5 rounded-full"
+								/>
+							) : (
+								<span
+									aria-hidden="true"
+									className="bg-muted size-5 shrink-0 rounded-full"
+								/>
+							)}
+							<input
+								id={colorId}
+								type="color"
+								value={color || "#3b82f6"}
+								onChange={(event) =>
+									form.setValue("color", event.target.value, {
+										shouldDirty: true,
+									})
+								}
+								className="border-input h-8 w-12 cursor-pointer rounded border bg-transparent p-0.5"
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={!color}
+								onClick={() =>
+									form.setValue("color", "", {
+										shouldDirty: true,
+									})
+								}
+							>
+								Use automatic color
+							</Button>
+						</div>
+					</div>
 					<FormSelect name="kind" label="Kind">
 						<SelectItem value="internal">Internal</SelectItem>
 						<SelectItem value="client">Client</SelectItem>
