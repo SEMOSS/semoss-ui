@@ -6,6 +6,7 @@ import { isRecord } from "@semoss/utility/object";
 import type { FunctionEngineConfig } from "../../../domain/automation.types";
 import { EnginePickerField } from "./engine-picker-field";
 import { type InputMode, InputModeToggle } from "./input-mode-toggle";
+import { parameterDisplayValue, parameterValue } from "./parameter-values";
 import { BoundInput } from "./pill-input";
 
 interface FunctionParameterDefinition {
@@ -105,29 +106,6 @@ function parameterTemplate(parameters: FunctionParameterDefinition[]): string {
 function parameterObject(value: string): Record<string, unknown> | null {
 	const parsed = tryParseJson(value);
 	return isRecord(parsed) ? parsed : null;
-}
-
-function parameterDisplayValue(value: unknown): string {
-	if (value === undefined || value === null) return "";
-	if (typeof value === "string") return value;
-	return JSON.stringify(value);
-}
-
-function parameterValue(value: string, type: string): unknown {
-	const trimmed = value.trim();
-	if (/^\$\{[^}]+\}$/.test(trimmed)) return trimmed;
-	if (type === "boolean" && (trimmed === "true" || trimmed === "false")) {
-		return trimmed === "true";
-	}
-	if ((type === "integer" || type === "number") && trimmed !== "") {
-		const numericValue = Number(trimmed);
-		if (Number.isFinite(numericValue)) return numericValue;
-	}
-	if (type === "array" || type === "object") {
-		const parsed = tryParseJson(trimmed);
-		return parsed === undefined ? value : parsed;
-	}
-	return value;
 }
 
 interface FunctionEngineFormProps {

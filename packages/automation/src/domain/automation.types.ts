@@ -18,6 +18,7 @@ export type AutomationNodeType =
 	| "vector-engine"
 	| "model-engine"
 	| "function-engine"
+	| "api-request"
 	| "app"
 	| "branch"
 	| "loop"
@@ -117,6 +118,17 @@ export interface FunctionEngineConfig {
 	params: string;
 }
 
+export type ApiRequestBodyType = "none" | "json" | "form" | "raw";
+
+/** Canvas form of an `api.request` node: a REST engine and the values for its parameters. */
+export interface ApiRequestConfig {
+	/** HTTP function engine that defines the call (required). */
+	engineId: string;
+	engineName?: string;
+	/** JSON object text of parameter values, which may contain `${...}` references. */
+	params: string;
+}
+
 export interface AppConfig {
 	pixel: string;
 	appId?: string;
@@ -184,6 +196,7 @@ export type NodeConfig =
 	| VectorEngineConfig
 	| ModelEngineConfig
 	| FunctionEngineConfig
+	| ApiRequestConfig
 	| AppConfig
 	| AgentRunConfig
 	| BranchConfig
