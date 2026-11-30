@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
 	deleteRecording: vi.fn(),
 	isLoading: false,
 	refreshRecordings: vi.fn(),
+	testsRevision: 0,
 	startRecording: vi.fn(),
 	stopRecording: vi.fn(),
 	addCheck: vi.fn(),
@@ -165,6 +166,7 @@ it("starts headless by default and applies headed/keep-open choices to all run a
 		{ id: "test-id", name: "Save entry", description: "Verify save" },
 	];
 	render(<AppTestingPanel appId="app" />);
+	fireEvent.click(screen.getByText("Test Configuration"));
 	const headed = screen.getByRole("switch", { name: "Show browser window" });
 	const keep = screen.getByRole("switch", {
 		name: "Keep final window open for up to 60 seconds",
@@ -185,13 +187,9 @@ it("starts headless by default and applies headed/keep-open choices to all run a
 		headless: false,
 		keepOpen: true,
 	});
-	fireEvent.click(
-		screen.getByRole("button", { name: "Page visibility check" }),
-	);
-	expect(state.startRun).toHaveBeenLastCalledWith("__platform_smoke__", {
-		headless: false,
-		keepOpen: true,
-	});
+	expect(
+		screen.queryByRole("button", { name: "Page visibility check" }),
+	).toBeNull();
 	fireEvent.click(headed);
 	fireEvent.click(screen.getByRole("button", { name: "Run all" }));
 	expect(state.runAll).toHaveBeenLastCalledWith({
@@ -207,6 +205,7 @@ it("disables browser preferences while a run is active", () => {
 	state.steps = [];
 	state.isRunning = true;
 	render(<AppTestingPanel appId="app" />);
+	fireEvent.click(screen.getByText("Test Configuration"));
 	expect(
 		screen.getByRole("switch", { name: "Show browser window" }),
 	).toBeDisabled();
@@ -216,5 +215,35 @@ it("disables browser preferences while a run is active", () => {
 		}),
 	).toBeDisabled();
 	state.isRunning = false;
+	state.steps = previous;
+});
+
+it("puts Add test first and groups database and browser options in collapsed configuration", () => {
+	const previous = state.steps;
+	state.steps = [];
+	render(<AppTestingPanel appId="app" />);
+	const add = screen.getByRole("button", { name: "Add test" });
+	const files = screen.getByText("Test files");
+	const config = screen.getByText("Test Configuration");
+	expect(
+		add.compareDocumentPosition(files) & Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy();
+	expect(
+		files.compareDocumentPosition(config) &
+			Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy();
+	expect(config.closest("details")).not.toHaveAttribute("open");
+	expect(
+		screen.getByRole("switch", { name: "Show browser window" }),
+	).not.toBeVisible();
+	fireEvent.click(config);
+	const headed = screen.getByRole("switch", { name: "Show browser window" });
+	fireEvent.click(headed);
+	fireEvent.click(config);
+	fireEvent.click(config);
+	expect(headed).toHaveAttribute("aria-checked", "true");
+	expect(config.closest("details")).toContainElement(
+		screen.getByRole("region", { name: "Test database" }),
+	);
 	state.steps = previous;
 });

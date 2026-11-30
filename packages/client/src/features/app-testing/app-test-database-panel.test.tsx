@@ -76,7 +76,7 @@ describe("test database configuration", () => {
 				onConfigurationSaved={vi.fn()}
 			/>,
 		);
-		fireEvent.click(screen.getByText("Test Database"));
+
 		fireEvent.click(
 			screen.getByRole("switch", { name: "Use Isolated H2 for Tests" }),
 		);
@@ -138,7 +138,7 @@ describe("test database configuration", () => {
 				onConfigurationSaved={vi.fn()}
 			/>,
 		);
-		fireEvent.click(screen.getByText("Test Database"));
+
 		fireEvent.click(
 			screen.getByRole("button", { name: "Open Test Preview" }),
 		);
@@ -174,7 +174,7 @@ describe("test database configuration", () => {
 				onConfigurationSaved={vi.fn()}
 			/>,
 		);
-		fireEvent.click(screen.getByText("Test Database"));
+
 		fireEvent.click(
 			screen.getByRole("button", { name: "Open Test Preview" }),
 		);
@@ -217,7 +217,7 @@ describe("test database configuration", () => {
 				onConfigurationSaved={vi.fn()}
 			/>,
 		);
-		fireEvent.click(screen.getByText("Test Database"));
+
 		fireEvent.click(
 			screen.getByRole("button", { name: "Open Test Preview" }),
 		);

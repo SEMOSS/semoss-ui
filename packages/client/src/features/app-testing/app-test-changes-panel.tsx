@@ -97,13 +97,10 @@ export const AppTestChangesPanel = ({
 		return () => controller.abort();
 	}, []);
 	useEffect(() => {
-		if (!data?.configuration.enabled && !data?.isActive) return;
-		const timer = window.setInterval(
-			() => query.refresh(),
-			data.isActive ? 2000 : 5000,
-		);
+		if (!data?.isActive || query.status !== "SUCCESS") return;
+		const timer = window.setInterval(() => query.refresh(), 2000);
 		return () => window.clearInterval(timer);
-	}, [data?.configuration.enabled, data?.isActive, query.refresh]);
+	}, [data?.isActive, query.refresh, query.status]);
 	const handleSave = async (
 		values: z.infer<typeof schema>,
 	): Promise<void> => {
@@ -153,8 +150,8 @@ export const AppTestChangesPanel = ({
 		}
 	};
 	return (
-		<details className="mb-4 min-w-0 border-b pb-3">
-			<summary className="cursor-pointer font-medium text-sm focus-visible:outline focus-visible:outline-ring">
+		<details className="min-w-0 border-b pb-4">
+			<summary className="cursor-pointer py-2 font-medium text-sm focus-visible:outline focus-visible:outline-ring">
 				Test-gated app changes
 				{data?.change.status ? ` · ${data.change.status}` : ""}
 			</summary>

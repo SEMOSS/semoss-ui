@@ -45,6 +45,8 @@ interface AppTestingState {
 	deleteInvalidFile: (fileName: string) => Promise<void>;
 	isLoading: boolean;
 	refreshRecordings: () => void;
+	/** Changes after successful test-file mutations, invalidating history summaries. */
+	testsRevision: number;
 	startRecording: () => Promise<void>;
 	stopRecording: () => void;
 	addCheck: () => void;
@@ -91,6 +93,25 @@ export const useAppTesting = (
 			};
 		}
 	}, [appId, query.data, query.status]);
+	const [previousDiscovery, setPreviousDiscovery] = useState<{
+		appId: string;
+		data: typeof parsed;
+	} | null>(null);
+	useEffect(() => {
+		if (query.status === "SUCCESS" && !parsed.error) {
+			setPreviousDiscovery({ appId, data: parsed });
+		}
+	}, [appId, parsed, query.status]);
+	const discovery =
+		(query.status === "INITIAL" || query.status === "LOADING") &&
+		previousDiscovery?.appId === appId
+			? previousDiscovery.data
+			: parsed;
+	const [testsRevision, setTestsRevision] = useState(0);
+	const refreshAfterMutation = (): void => {
+		query.refresh();
+		setTestsRevision((revision) => revision + 1);
+	};
 	const [steps, setSteps] = useState<AppTestStep[]>([]);
 	const [startPath, setStartPath] = useState("");
 	const [isRecording, setIsRecording] = useState(false);
@@ -311,7 +332,7 @@ export const useAppTesting = (
 			if (signal?.aborted) return;
 			setSelectedId(result.id);
 			setSteps([]);
-			query.refresh();
+			refreshAfterMutation();
 		} catch (failure: unknown) {
 			if (!signal?.aborted)
 				setError(
@@ -332,7 +353,7 @@ export const useAppTesting = (
 		setIsSaving(true);
 		try {
 			await saveAppTestRecording(appId, recording);
-			if (!signal?.aborted) query.refresh();
+			if (!signal?.aborted) refreshAfterMutation();
 		} finally {
 			if (!signal?.aborted) setIsSaving(false);
 		}
@@ -345,7 +366,7 @@ export const useAppTesting = (
 			await deleteAppTestRecording(appId, id);
 			if (!signal?.aborted) {
 				if (selectedId === id) setSelectedId("__platform_smoke__");
-				query.refresh();
+				refreshAfterMutation();
 			}
 		} finally {
 			if (!signal?.aborted) setIsSaving(false);
@@ -399,7 +420,7 @@ export const useAppTesting = (
 			if (!signal?.aborted) {
 				setSelectedId(saved.id);
 				setNotice(`Imported ${saved.name}.`);
-				query.refresh();
+				refreshAfterMutation();
 			}
 		} catch (failure: unknown) {
 			if (!signal?.aborted)
@@ -444,15 +465,16 @@ export const useAppTesting = (
 		setSelectedId,
 		run,
 		notice,
-		error: error || parsed.error || query.error?.message || "",
-		recordings: parsed.recordings,
-		invalidFiles: parsed.invalid,
+		error: error || discovery.error || query.error?.message || "",
+		recordings: discovery.recordings,
+		invalidFiles: discovery.invalid,
 		deleteInvalidFile: async (fileName: string): Promise<void> => {
 			await deleteInvalidAppTestFile(appId, fileName);
-			query.refresh();
+			refreshAfterMutation();
 		},
 		isLoading: query.status === "INITIAL" || query.status === "LOADING",
 		refreshRecordings: query.refresh,
+		testsRevision,
 		startRecording,
 		stopRecording,
 		addCheck,

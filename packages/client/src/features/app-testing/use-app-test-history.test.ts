@@ -44,6 +44,7 @@ afterEach(() => {
 });
 
 it("loads bounded summaries for the requested UUID and refreshes on a local run transition", () => {
+	state.data = { ...(state.data as object), offset: 20 };
 	const { result: hook, rerender } = renderHook(
 		({ runKey }) =>
 			useAppTestHistory("app", {
@@ -62,7 +63,7 @@ it("loads bounded summaries for the requested UUID and refreshes on a local run 
 	expect(state.refresh).toHaveBeenCalledTimes(2);
 });
 
-it("follows active runs and removes timers and focus listeners on unmount", () => {
+it("follows active runs, ignores window focus and removes timers on unmount", () => {
 	state.data = {
 		target: "app",
 		runs: [],
@@ -82,13 +83,13 @@ it("follows active runs and removes timers and focus listeners on unmount", () =
 	act(() => vi.advanceTimersByTime(2000));
 	expect(state.refresh).toHaveBeenCalledTimes(2);
 	act(() => window.dispatchEvent(new Event("focus")));
-	expect(state.refresh).toHaveBeenCalledTimes(3);
+	expect(state.refresh).toHaveBeenCalledTimes(2);
 	hook.unmount();
 	act(() => {
 		vi.advanceTimersByTime(4000);
 		window.dispatchEvent(new Event("focus"));
 	});
-	expect(state.refresh).toHaveBeenCalledTimes(3);
+	expect(state.refresh).toHaveBeenCalledTimes(2);
 });
 
 it("rejects another app's history and preserves a recoverable service error", () => {
@@ -110,4 +111,68 @@ it("rejects another app's history and preserves a recoverable service error", ()
 	expect(hook.result.current.error).toBe("Storage unavailable");
 	hook.result.current.refresh();
 	expect(state.refresh).toHaveBeenCalledOnce();
+});
+
+it("does not refresh idle history on a timer or window focus", () => {
+	const hook = renderHook(() => useAppTestHistory("app"));
+	act(() => {
+		vi.advanceTimersByTime(30_000);
+		window.dispatchEvent(new Event("focus"));
+	});
+	expect(state.refresh).not.toHaveBeenCalled();
+	hook.result.current.refresh();
+	expect(state.refresh).toHaveBeenCalledOnce();
+});
+
+it("keeps history visible while refreshing and stops polling once the run finishes", () => {
+	state.data = { ...(state.data as object), latest: [result] };
+	const hook = renderHook(() => useAppTestHistory("app"));
+	expect(hook.result.current.page?.latest[0].status).toBe("RUNNING");
+	state.status = "LOADING";
+	state.data = undefined;
+	hook.rerender();
+	expect(hook.result.current.isLoading).toBe(true);
+	expect(hook.result.current.page?.latest[0].status).toBe("RUNNING");
+	state.status = "SUCCESS";
+	state.data = {
+		target: "app",
+		latest: [{ ...result, status: "PASSED" }],
+		runs: [],
+		total: 1,
+		offset: 0,
+		hasMore: false,
+		retainedRuns: 100,
+	};
+	hook.rerender();
+	act(() => vi.advanceTimersByTime(30_000));
+	expect(state.refresh).not.toHaveBeenCalled();
+	expect(hook.result.current.page?.latest[0].status).toBe("PASSED");
+});
+
+it("does not carry the previous history page into a newly requested offset", () => {
+	const hook = renderHook(
+		({ offset }) => useAppTestHistory("app", { offset }),
+		{ initialProps: { offset: 0 } },
+	);
+	expect(hook.result.current.page?.offset).toBe(0);
+	hook.rerender({ offset: 20 });
+	expect(hook.result.current.page).toBeNull();
+	expect(hook.result.current.isLoading).toBe(true);
+	state.status = "LOADING";
+	state.data = undefined;
+	hook.rerender({ offset: 20 });
+	expect(hook.result.current.page).toBeNull();
+	state.status = "SUCCESS";
+	state.data = {
+		target: "app",
+		runs: [],
+		latest: [],
+		total: 0,
+		offset: 20,
+		hasMore: false,
+		retainedRuns: 100,
+	};
+	hook.rerender({ offset: 20 });
+	expect(hook.result.current.page?.offset).toBe(20);
+	expect(hook.result.current.isLoading).toBe(false);
 });

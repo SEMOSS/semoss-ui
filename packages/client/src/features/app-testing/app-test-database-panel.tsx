@@ -10,6 +10,7 @@ import {
 	FormInput,
 	FormSwitch,
 	FormTextarea,
+	H4,
 	Spinner,
 	useForm,
 	z,
@@ -237,10 +238,8 @@ export const AppTestDatabasePanel = ({
 	};
 
 	return (
-		<details className="mb-4 min-w-0 border-b pb-4">
-			<summary className="cursor-pointer font-medium text-sm">
-				Test Database
-			</summary>
+		<section aria-label="Test database" className="min-w-0">
+			<H4 className="font-medium text-sm">Test database</H4>
 			{readError ? (
 				<Alert variant="destructive">
 					<AlertDescription>{readError}</AlertDescription>
@@ -370,6 +369,6 @@ export const AppTestDatabasePanel = ({
 					</output>
 				</Form>
 			)}
-		</details>
+		</section>
 	);
 };

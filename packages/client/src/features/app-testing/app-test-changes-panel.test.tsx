@@ -142,13 +142,18 @@ it("can inspect a private build log or abandon a failed candidate without deleti
 	expect(state.query.refresh).toHaveBeenCalled();
 });
 
-it("refreshes enabled workflow status and stops polling on unmount", async () => {
+it("polls active workflow status and stops on completion and unmount", async () => {
 	vi.useFakeTimers();
 	state.query.data.configuration.enabled = true;
-	const { unmount } = render(
+	state.query.data.isActive = true;
+	const { unmount, rerender } = render(
 		<AppTestChangesPanel appId="app" isBusy={false} />,
 	);
-	await act(async () => vi.advanceTimersByTimeAsync(5000));
+	await act(async () => vi.advanceTimersByTimeAsync(2000));
+	expect(state.query.refresh).toHaveBeenCalledTimes(1);
+	state.query.data = { ...state.query.data, isActive: false };
+	rerender(<AppTestChangesPanel appId="app" isBusy={false} />);
+	await act(async () => vi.advanceTimersByTimeAsync(10_000));
 	expect(state.query.refresh).toHaveBeenCalledTimes(1);
 	unmount();
 	await act(async () => vi.advanceTimersByTimeAsync(10_000));
@@ -185,4 +190,17 @@ it("preserves the focused draft while background status refresh clears query dat
 	};
 	rerender(<AppTestChangesPanel appId="app" isBusy={false} />);
 	expect(command).toHaveValue("npm ci && npm run build");
+});
+
+it("does not poll an enabled but idle workflow", async () => {
+	vi.useFakeTimers();
+	state.query.data.configuration.enabled = true;
+	render(<AppTestChangesPanel appId="app" isBusy={false} />);
+	await act(async () => vi.advanceTimersByTimeAsync(30_000));
+	expect(state.query.refresh).not.toHaveBeenCalled();
+	open();
+	fireEvent.click(
+		screen.getByRole("button", { name: "Refresh change status" }),
+	);
+	expect(state.query.refresh).toHaveBeenCalledOnce();
 });

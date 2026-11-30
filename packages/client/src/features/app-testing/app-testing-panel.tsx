@@ -104,70 +104,8 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 	return (
 		<section
 			aria-label="App recording and tests"
-			className="h-full min-w-0 overflow-y-auto bg-background p-3"
+			className="h-full min-w-0 space-y-4 overflow-y-auto bg-background p-3"
 		>
-			<AppTestChangesPanel
-				key={`changes:${appId}`}
-				appId={appId}
-				isBusy={
-					state.isRunning ||
-					state.isSaving ||
-					state.isRecording ||
-					hasDraft
-				}
-			/>
-			<AppTestDatabasePanel
-				key={appId}
-				appId={appId}
-				frame={frame}
-				onConfigurationSaved={state.refreshRecordings}
-				isBusy={
-					state.isRunning ||
-					state.isSaving ||
-					state.isRecording ||
-					hasDraft
-				}
-			/>
-			<fieldset
-				className="mb-4 flex min-w-0 flex-col gap-2 border-b pb-4"
-				disabled={
-					state.isRunning ||
-					state.isSaving ||
-					state.isRecording ||
-					hasDraft
-				}
-			>
-				<legend className="mb-2 font-medium text-sm">
-					Test browser
-				</legend>
-				<div className="flex items-center gap-2">
-					<Switch
-						id={headedId}
-						checked={isHeaded}
-						onCheckedChange={setIsHeaded}
-						aria-describedby={browserHelpId}
-					/>
-					<FieldLabel htmlFor={headedId}>
-						Show browser window
-					</FieldLabel>
-				</div>
-				<div className="flex items-center gap-2">
-					<Switch
-						id={keepOpenId}
-						checked={isHeaded && shouldKeepOpen}
-						onCheckedChange={setShouldKeepOpen}
-						disabled={!isHeaded}
-						aria-describedby={browserHelpId}
-					/>
-					<FieldLabel htmlFor={keepOpenId}>
-						Keep final window open for up to 60 seconds
-					</FieldLabel>
-				</div>
-				<P id={browserHelpId} className="text-muted-foreground text-xs">
-					Opens Chromium on the machine running the SEMOSS backend.
-					Close its window after playback to end inspection sooner.
-				</P>
-			</fieldset>
 			<input
 				ref={uploadInput}
 				type="file"
@@ -351,16 +289,6 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 						)}
 					</div>
 				)}
-				{!state.isRecording &&
-					!hasDraft &&
-					!state.isLoading &&
-					state.recordings.length === 0 &&
-					!error && (
-						<P className="text-muted-foreground text-sm">
-							No tests yet. Run a page visibility check, or record
-							a workflow and add a check to test it later.
-						</P>
-					)}
 				{((state.isSaving && !hasDraft) ||
 					(state.isRunning && !state.run)) && (
 					<output className="flex items-center gap-2 text-sm">
@@ -462,10 +390,11 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 				)}
 			</Form>
 			<AppTestFiles
+				key={appId}
 				appId={appId}
 				runKey={
-					state.run
-						? `${state.run.runId}:${state.run.status}`
+					state.run || state.testsRevision
+						? `${state.testsRevision ?? 0}:${state.run?.runId ?? ""}:${state.run?.status ?? ""}`
 						: undefined
 				}
 				recordings={state.recordings}
@@ -486,33 +415,79 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 				onSave={state.updateRecording}
 				onDelete={state.deleteRecording}
 			/>
-			<div className="mt-3 flex flex-col gap-1 border-t pt-3">
-				<Button
-					type="button"
-					size="sm"
-					variant="ghost"
-					className="self-start"
-					disabled={
-						state.isRunning ||
-						state.isSaving ||
-						state.isRecording ||
-						hasDraft
-					}
-					onClick={() =>
-						void state.startRun(
-							"__platform_smoke__",
-							browserOptions,
-						)
-					}
-				>
-					Page visibility check
-				</Button>
-				<P className="text-muted-foreground text-xs">
-					Checks visible content and immediate JavaScript errors only.
-					Test runs replay each selected test once using the browser
-					settings above.
-				</P>
-			</div>
+			<details className="min-w-0 border-b pb-4">
+				<summary className="cursor-pointer py-2 font-medium text-sm focus-visible:outline focus-visible:outline-ring">
+					Test Configuration
+				</summary>
+				<div className="mt-3 flex min-w-0 flex-col gap-4">
+					<AppTestDatabasePanel
+						key={appId}
+						appId={appId}
+						frame={frame}
+						onConfigurationSaved={state.refreshRecordings}
+						isBusy={
+							state.isRunning ||
+							state.isSaving ||
+							state.isRecording ||
+							hasDraft
+						}
+					/>
+					<fieldset
+						className="flex min-w-0 flex-col gap-2 border-t pt-4"
+						disabled={
+							state.isRunning ||
+							state.isSaving ||
+							state.isRecording ||
+							hasDraft
+						}
+					>
+						<legend className="mb-2 font-medium text-sm">
+							Browser
+						</legend>
+						<div className="flex items-center gap-2">
+							<Switch
+								id={headedId}
+								checked={isHeaded}
+								onCheckedChange={setIsHeaded}
+								aria-describedby={browserHelpId}
+							/>
+							<FieldLabel htmlFor={headedId}>
+								Show browser window
+							</FieldLabel>
+						</div>
+						<div className="flex items-center gap-2">
+							<Switch
+								id={keepOpenId}
+								checked={isHeaded && shouldKeepOpen}
+								onCheckedChange={setShouldKeepOpen}
+								disabled={!isHeaded}
+								aria-describedby={browserHelpId}
+							/>
+							<FieldLabel htmlFor={keepOpenId}>
+								Keep final window open for up to 60 seconds
+							</FieldLabel>
+						</div>
+						<P
+							id={browserHelpId}
+							className="text-muted-foreground text-xs"
+						>
+							Opens Chromium on the machine running the SEMOSS
+							backend. Close its window after playback to end
+							inspection sooner.
+						</P>
+					</fieldset>
+				</div>
+			</details>
+			<AppTestChangesPanel
+				key={`changes:${appId}`}
+				appId={appId}
+				isBusy={
+					state.isRunning ||
+					state.isSaving ||
+					state.isRecording ||
+					hasDraft
+				}
+			/>
 		</section>
 	);
 };

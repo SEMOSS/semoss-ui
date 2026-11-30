@@ -100,6 +100,17 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Open the row menu from the keyboard before choosing a file action. */
+const chooseAction = async (name: string): Promise<HTMLButtonElement> => {
+	const trigger = screen.getByRole<HTMLButtonElement>("button", {
+		name: "Actions for Checkout to orders",
+	});
+	trigger.focus();
+	fireEvent.keyDown(trigger, { key: "ArrowDown" });
+	fireEvent.click(await screen.findByRole("menuitem", { name }));
+	return trigger;
+};
+
 it("lists each saved file with its description and opens complete read-only JSON", async () => {
 	const select = vi.fn();
 	render(
@@ -186,9 +197,7 @@ it("edits fields, requires a description, and retains edits across refresh and a
 		onSave: save,
 	};
 	const view = render(<AppTestFiles {...props} />);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Edit Checkout to orders" }),
-	);
+	await chooseAction("Edit");
 	const description = await screen.findByRole("textbox", {
 		name: "Description (required)",
 	});
@@ -247,9 +256,7 @@ it("confirms deletion, retains a failure, and resets focus after the file is rem
 		onDelete: remove,
 	};
 	const view = render(<AppTestFiles {...props} />);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Delete Checkout to orders" }),
-	);
+	await chooseAction("Delete");
 	await screen.findByRole("dialog", { name: "Delete test file" });
 	expect(remove).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByRole("button", { name: "Delete file" }));
@@ -278,9 +285,7 @@ it("validates the start page and each action's required fields", async () => {
 			onSave={save}
 		/>,
 	);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Edit Checkout to orders" }),
-	);
+	await chooseAction("Edit");
 	fireEvent.change(
 		await screen.findByRole("textbox", { name: "Start page" }),
 		{ target: { value: "https://another-app.example/" } },
@@ -317,9 +322,7 @@ it("blocks duplicate writes and dismissal while a save is pending", async () => 
 			onSave={save}
 		/>,
 	);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Edit Checkout to orders" }),
-	);
+	await chooseAction("Edit");
 	const dialog = await screen.findByRole("dialog");
 	fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 	await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
@@ -368,9 +371,7 @@ it("fetches one definition only after opening it and does not read on delete", a
 	fireEvent.click(screen.getByRole("button", { name: "Close file" }));
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	readPixel.mockClear();
-	fireEvent.click(
-		screen.getByRole("button", { name: "Delete Checkout to orders" }),
-	);
+	await chooseAction("Delete");
 	await screen.findByRole("dialog", { name: "Delete test file" });
 	expect(
 		readPixel.mock.calls
@@ -388,9 +389,7 @@ it("shows loading and recoverable read errors without exposing an empty editor",
 		onSelect: vi.fn(),
 	};
 	const view = render(<AppTestFiles {...props} />);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Edit Checkout to orders" }),
-	);
+	await chooseAction("Edit");
 	await screen.findByText("Loading test file…");
 	expect(
 		screen.queryByRole("textbox", { name: "Test file JSON" }),
@@ -422,9 +421,7 @@ it("updates outcome checks and reorders, adds and removes steps", async () => {
 			onSave={save}
 		/>,
 	);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Edit Checkout to orders" }),
-	);
+	await chooseAction("Edit");
 	await screen.findByRole("textbox", { name: "Test name (required)" });
 	fireEvent.change(
 		screen.getByRole("textbox", { name: "Expected text (required)" }),
@@ -470,9 +467,7 @@ it("keeps nested iframe targets and route waits with their step when reordering"
 			onSave={save}
 		/>,
 	);
-	fireEvent.click(
-		screen.getByRole("button", { name: "Edit Checkout to orders" }),
-	);
+	await chooseAction("Edit");
 	const first = await screen.findByRole("group", { name: "Step 1" });
 	fireEvent.click(
 		within(first).getByRole("button", { name: "Add iframe target" }),
@@ -532,7 +527,11 @@ it("runs one file without reading its definition and offers explicit Run all bes
 	expect(
 		screen.getByRole("button", { name: "Refresh tests" }).parentElement,
 	).toBe(screen.getByRole("button", { name: "Run all" }).parentElement);
-	expect(screen.getByText("assets / app-tests / tests")).toBeTruthy();
+	expect(screen.queryByText("assets / app-tests / tests")).toBeNull();
+	expect(
+		screen.getByRole("button", { name: "Run test Checkout to orders" })
+			.textContent,
+	).toBe("");
 });
 
 it("shows persisted latest results and opens history without loading the test definition", async () => {
@@ -567,12 +566,10 @@ it("shows persisted latest results and opens history without loading the test de
 		/>,
 	);
 	expect(screen.getByText("FAILED")).toBeTruthy();
-	expect(screen.getByText("5/8")).toBeTruthy();
-	const opener = screen.getByRole("button", {
-		name: "History Checkout to orders",
-	});
-	opener.focus();
-	fireEvent.click(opener);
+	expect(
+		screen.queryByRole("columnheader", { name: "Completed steps" }),
+	).toBeNull();
+	const opener = await chooseAction("History");
 	await screen.findByRole("dialog", {
 		name: "Run history: Checkout to orders",
 	});
@@ -653,4 +650,62 @@ it("keeps valid files usable and confirms exactly one invalid-file deletion", as
 		).toBeNull(),
 	);
 	expect(remove).toHaveBeenCalledTimes(2);
+});
+
+it("collapses the file listing and preserves that choice during refresh", () => {
+	const props = {
+		...fileActions,
+		recordings: [recording],
+		isLoading: false,
+		onSelect: vi.fn(),
+	};
+	const view = render(<AppTestFiles {...props} />);
+	const summary = screen.getByText("Test files");
+	const details = summary.closest("details");
+	expect(details).toHaveAttribute("open");
+	fireEvent.click(summary);
+	expect(details).not.toHaveAttribute("open");
+	view.rerender(<AppTestFiles {...props} isLoading={true} />);
+	expect(details).not.toHaveAttribute("open");
+	fireEvent.click(summary);
+	expect(
+		screen.getByRole("button", { name: "Open Checkout to orders" }),
+	).toBeTruthy();
+	expect(screen.queryByText("Loading test files…")).toBeNull();
+	expect(
+		screen.getByRole("region", { name: "Test file listing" }),
+	).toHaveAttribute("aria-busy", "true");
+});
+
+it("keeps read actions available and disables mutations in the row menu while busy", async () => {
+	render(
+		<AppTestFiles
+			{...fileActions}
+			recordings={[recording]}
+			isLoading={false}
+			isBusy={true}
+			onSelect={vi.fn()}
+		/>,
+	);
+	expect(
+		screen.getByRole("button", { name: "Run test Checkout to orders" }),
+	).toBeDisabled();
+	const trigger = screen.getByRole("button", {
+		name: "Actions for Checkout to orders",
+	});
+	fireEvent.keyDown(trigger, { key: "ArrowDown" });
+	expect(
+		await screen.findByRole("menuitem", { name: "View" }),
+	).not.toHaveAttribute("data-disabled");
+	expect(
+		screen.getByRole("menuitem", { name: "History" }),
+	).not.toHaveAttribute("data-disabled");
+	expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveAttribute(
+		"data-disabled",
+	);
+	expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveAttribute(
+		"data-disabled",
+	);
+	fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+	await waitFor(() => expect(document.activeElement).toBe(trigger));
 });

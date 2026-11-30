@@ -10,13 +10,14 @@ const actions = vi.hoisted(() => ({
 	database: vi.fn(),
 	get: vi.fn(),
 }));
+const query = vi.hoisted(() => ({
+	status: "SUCCESS",
+	data: { target: "app", recordings: [] } as unknown,
+	refresh: actions.refresh,
+	error: null,
+}));
 vi.mock("@semoss/sdk/react", () => ({
-	useSessionPixel: () => ({
-		status: "SUCCESS",
-		data: { target: "app", recordings: [] },
-		refresh: actions.refresh,
-		error: null,
-	}),
+	useSessionPixel: () => query,
 }));
 vi.mock("@/api/app-testing", async (original) => ({
 	...(await original<typeof import("@/api/app-testing")>()),
@@ -35,6 +36,8 @@ const draft = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	query.status = "SUCCESS";
+	query.data = { target: "app", recordings: [] };
 	actions.database.mockResolvedValue({ enabled: false });
 	actions.one.mockResolvedValue({
 		target: "app",
@@ -75,6 +78,7 @@ it("imports as a new test and refreshes the list without sending the original id
 	expect(actions.save).toHaveBeenCalledWith("app", draft);
 	expect(actions.refresh).toHaveBeenCalledTimes(1);
 	expect(result.current.notice).toBe("Imported Imported workflow.");
+	expect(result.current.testsRevision).toBe(1);
 });
 
 it("reports invalid/oversized uploads and failed saves without claiming import success", async () => {
@@ -217,4 +221,25 @@ it("stops inspection polling on unmount", async () => {
 	} finally {
 		vi.useRealTimers();
 	}
+});
+
+it("keeps test rows during refresh without carrying them into another app", () => {
+	query.data = {
+		target: "app",
+		recordings: [
+			{ id: "test-id", name: "Save", description: "Verify save" },
+		],
+	};
+	const { result, rerender } = renderHook(
+		({ appId }) => useAppTesting(appId, null),
+		{ initialProps: { appId: "app" } },
+	);
+	expect(result.current.recordings).toHaveLength(1);
+	query.status = "LOADING";
+	query.data = undefined;
+	rerender({ appId: "app" });
+	expect(result.current.isLoading).toBe(true);
+	expect(result.current.recordings).toHaveLength(1);
+	rerender({ appId: "other-app" });
+	expect(result.current.recordings).toHaveLength(0);
 });

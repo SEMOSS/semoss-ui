@@ -1,16 +1,10 @@
-import {
-	FileJsonIcon,
-	FolderIcon,
-	PlayIcon,
-	RefreshCwIcon,
-} from "lucide-react";
+import { FileJsonIcon, PlayIcon, RefreshCwIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import {
 	Alert,
 	AlertDescription,
 	Badge,
 	Button,
-	H4,
 	Spinner,
 	Table,
 	TableBody,
@@ -25,6 +19,7 @@ import type {
 	AppTestRecording,
 	AppTestRecordingSummary,
 } from "./app-test.types";
+import { AppTestFileActions } from "./app-test-file-actions";
 import { AppTestFileDialog } from "./app-test-file-dialog";
 import { AppTestHistoryDialog } from "./app-test-history-dialog";
 import { AppTestInvalidFiles } from "./app-test-invalid-files";
@@ -46,7 +41,7 @@ interface AppTestFilesProps {
 	onRunAll: () => void;
 	onSave: (recording: AppTestRecording) => Promise<void>;
 	onDelete: (id: string) => Promise<void>;
-	/** Changes when a local run starts or finishes, triggering a history refresh. */
+	/** Changes after test-file mutations or local run transitions, refreshing history. */
 	runKey?: string;
 }
 
@@ -86,44 +81,35 @@ export const AppTestFiles = ({
 				(recording) => recording.id === opened.recording.id,
 			));
 	return (
-		<section
-			aria-label="Test files"
-			className="mt-4 flex min-w-0 flex-col border-t"
-		>
-			<div className="flex flex-wrap items-center justify-between gap-2 py-2">
-				<H4>Test files</H4>
-				<div className="flex flex-wrap items-center gap-2">
-					<Button
-						ref={refreshButton}
-						type="button"
-						variant="ghost"
-						size="sm"
-						onClick={() => {
-							onRefresh();
-							history.refresh();
-						}}
-						disabled={isLoading || isBusy}
-					>
-						<RefreshCwIcon aria-hidden="true" className="size-4" />
-						Refresh tests
-					</Button>
-					<Button
-						type="button"
-						size="sm"
-						disabled={
-							isLoading || isBusy || recordings.length === 0
-						}
-						onClick={onRunAll}
-					>
-						<PlayIcon aria-hidden="true" className="size-4" />
-						Run all
-					</Button>
-				</div>
+		<details open className="min-w-0 border-b pb-4">
+			<summary className="cursor-pointer py-2 font-medium text-sm focus-visible:outline focus-visible:outline-ring">
+				Test files
+			</summary>
+			<div className="flex flex-wrap items-center justify-end gap-2 py-2">
+				<Button
+					ref={refreshButton}
+					type="button"
+					variant="ghost"
+					size="sm"
+					onClick={() => {
+						onRefresh();
+						history.refresh();
+					}}
+					disabled={isLoading || isBusy}
+				>
+					<RefreshCwIcon aria-hidden="true" className="size-4" />
+					Refresh tests
+				</Button>
+				<Button
+					type="button"
+					size="sm"
+					disabled={isLoading || isBusy || recordings.length === 0}
+					onClick={onRunAll}
+				>
+					<PlayIcon aria-hidden="true" className="size-4" />
+					Run all
+				</Button>
 			</div>
-			<p className="mb-2 flex min-w-0 items-center gap-2 break-all font-mono text-muted-foreground text-xs">
-				<FolderIcon aria-hidden="true" className="size-4 shrink-0" />
-				assets / app-tests / tests
-			</p>
 			<AppTestInvalidFiles
 				files={invalidFiles}
 				isBusy={isBusy}
@@ -136,7 +122,7 @@ export const AppTestFiles = ({
 					</AlertDescription>
 				</Alert>
 			)}
-			{isLoading ? (
+			{isLoading && recordings.length === 0 ? (
 				<output className="flex items-center gap-2 py-4 text-muted-foreground text-sm">
 					<Spinner className="size-4" />
 					Loading test files…
@@ -149,6 +135,7 @@ export const AppTestFiles = ({
 			) : (
 				<section
 					aria-label="Test file listing"
+					aria-busy={isLoading}
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll the bounded table.
 					tabIndex={0}
 					className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
@@ -160,9 +147,6 @@ export const AppTestFiles = ({
 								<TableHead scope="col">Description</TableHead>
 								<TableHead scope="col">Last run</TableHead>
 								<TableHead scope="col">Result</TableHead>
-								<TableHead scope="col">
-									Completed steps
-								</TableHead>
 								<TableHead scope="col">Actions</TableHead>
 							</TableRow>
 						</TableHeader>
@@ -243,71 +227,29 @@ export const AppTestFiles = ({
 											)}
 										</TableCell>
 										<TableCell>
-											{last
-												? `${last.stepsCompleted}/${last.steps}`
-												: "—"}
-										</TableCell>
-										<TableCell>
-											<div className="flex flex-wrap gap-1">
-												<Button
-													type="button"
-													size="sm"
-													variant="outline"
-													disabled={
-														isBusy || isLoading
-													}
-													aria-label={`Run test ${recording.name}`}
-													onClick={() =>
-														onRun(recording.id)
-													}
-												>
-													<PlayIcon
-														aria-hidden="true"
-														className="size-4"
-													/>
-													Run test
-												</Button>
-												<Button
-													type="button"
-													size="sm"
-													variant="ghost"
-													aria-label={`History ${recording.name}`}
-													onClick={(event) => {
-														opener.current =
-															event.currentTarget;
-														setOpenedHistory({
-															appId,
-															recording,
-														});
-													}}
-												>
-													History
-												</Button>
-												{(
-													["edit", "delete"] as const
-												).map((mode) => (
-													<Button
-														key={mode}
-														type="button"
-														size="sm"
-														variant="ghost"
-														disabled={isBusy}
-														aria-label={`${mode === "edit" ? "Edit" : "Delete"} ${recording.name}`}
-														onClick={(event) => {
-															opener.current =
-																event.currentTarget;
-															setOpened({
-																recording,
-																mode,
-															});
-														}}
-													>
-														{mode === "edit"
-															? "Edit"
-															: "Delete"}
-													</Button>
-												))}
-											</div>
+											<AppTestFileActions
+												name={recording.name}
+												isBusy={isBusy}
+												isLoading={isLoading}
+												onRun={() =>
+													onRun(recording.id)
+												}
+												onOpen={(mode, trigger) => {
+													opener.current = trigger;
+													setOpened({
+														recording,
+														mode,
+													});
+													onSelect(recording.id);
+												}}
+												onHistory={(trigger) => {
+													opener.current = trigger;
+													setOpenedHistory({
+														appId,
+														recording,
+													});
+												}}
+											/>
 										</TableCell>
 									</TableRow>
 								);
@@ -343,6 +285,6 @@ export const AppTestFiles = ({
 					}}
 				/>
 			)}
-		</section>
+		</details>
 	);
 };
