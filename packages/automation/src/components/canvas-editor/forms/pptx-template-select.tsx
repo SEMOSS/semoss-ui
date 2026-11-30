@@ -74,6 +74,8 @@ export function PptxTemplateSelect({
 				: Boolean(appId) || state.error,
 		);
 	const isLoading = groups.some(({ state }) => state.isLoading);
+	const hasNoTemplates =
+		!search.trim() && groups.every(({ files }) => files.length === 0);
 	const hasMatch = groups.some(({ files }) =>
 		files.some((file) => file.path === typed),
 	);
@@ -101,7 +103,7 @@ export function PptxTemplateSelect({
 						role="combobox"
 						aria-expanded={open}
 						disabled={disabled}
-						className="flex h-9 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+						className="border-input bg-background ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-md border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						<span className="flex-1 truncate text-left">
 							{value || (
@@ -126,6 +128,12 @@ export function PptxTemplateSelect({
 									<div className="flex items-center justify-center py-4">
 										<Spinner />
 									</div>
+								) : hasNoTemplates ? (
+									<p className="text-muted-foreground px-4 py-3 text-xs">
+										No templates found. Use a Download File
+										node, or upload a file to the project
+										assets.
+									</p>
 								) : (
 									"No templates found"
 								)}
@@ -150,7 +158,7 @@ export function PptxTemplateSelect({
 									{state.error && (
 										<p
 											role="alert"
-											className="px-2 py-1.5 text-destructive text-xs"
+											className="text-destructive px-2 py-1.5 text-xs"
 										>
 											Could not search{" "}
 											{GROUP_HEADINGS[
@@ -172,7 +180,7 @@ export function PptxTemplateSelect({
 													{file.name}
 												</span>
 												{file.path !== file.name && (
-													<span className="truncate text-muted-foreground text-xs">
+													<span className="text-muted-foreground truncate text-xs">
 														{file.path}
 													</span>
 												)}
@@ -180,7 +188,7 @@ export function PptxTemplateSelect({
 											{value === file.path && (
 												<CheckIcon
 													strokeWidth={3}
-													className="ms-2 size-4 shrink-0 text-primary"
+													className="text-primary ms-2 size-4 shrink-0"
 												/>
 											)}
 										</CommandItem>

@@ -11,6 +11,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+	toast,
 } from "@semoss/ui/next";
 import type {
 	PptxChartSeries,
@@ -52,30 +53,6 @@ function makeDefaultReplacement(
 		return { shapeName, type: "chart", categories: [], series: [] };
 	}
 	return { shapeName, type, value: "" };
-}
-
-/** Serializes one replacement into the pixel payload object. */
-function serializeReplacement(r: TemplatePptxReplacement): object {
-	if (r.type === "chart") {
-		return {
-			type: "chart",
-			categories: r.categories,
-			series: r.series,
-		};
-	}
-	return { type: r.type, value: r.value };
-}
-
-/** Builds the TemplatePPTX pixel string for preview. */
-function buildPixelPreview(config: TemplatePptxConfig): string {
-	if (!config.templateFile) return "";
-	const payload: Record<string, object> = {};
-	for (const r of config.replacements) {
-		payload[r.shapeName] = serializeReplacement(r);
-	}
-	const payloadJson = JSON.stringify(payload, null, 2);
-	const fileName = config.outputFileName?.trim() || "output";
-	return `TemplatePPTX(template_file=["${config.templateFile}"], payload=["<encode>${payloadJson}</encode>"], fileName=["${fileName}"]);`;
 }
 
 // ---------------------------------------------------------------------------
@@ -169,7 +146,7 @@ function ChartEditor({
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex flex-col gap-1">
-				<span className="text-[11px] text-muted-foreground">
+				<span className="text-muted-foreground text-[11px]">
 					Categories{" "}
 					{!categoriesIsRef && (
 						<span className="opacity-60">(comma-separated)</span>
@@ -186,13 +163,13 @@ function ChartEditor({
 			</div>
 
 			<div className="flex flex-col gap-1.5">
-				<span className="text-[11px] text-muted-foreground">
+				<span className="text-muted-foreground text-[11px]">
 					Series
 				</span>
 				{series.map((s, idx) => (
 					<div
 						key={seriesKeysRef.current[idx]}
-						className="flex flex-col gap-1 rounded border bg-background p-2"
+						className="bg-background flex flex-col gap-1 rounded border p-2"
 					>
 						<div className="flex items-center gap-1.5">
 							<Input
@@ -207,7 +184,7 @@ function ChartEditor({
 							{!readOnly && (
 								<button
 									type="button"
-									className="text-muted-foreground transition-colors hover:text-destructive"
+									className="text-muted-foreground hover:text-destructive transition-colors"
 									onClick={() => removeSeries(idx)}
 								>
 									<Trash2 className="h-3.5 w-3.5" />
@@ -261,22 +238,48 @@ export function TemplatePptxForm({
 	configRef.current = config;
 	const onChangeRef = useRef(onChange);
 	onChangeRef.current = onChange;
+	const toastIdRef = useRef<string | number | undefined>(undefined);
+
+	// A toast's action edits this step, so it must not outlive the form.
+	useEffect(() => () => void toast.dismiss(toastIdRef.current), []);
 
 	useEffect(() => {
 		if (!shapeSelection || !pickModeRef.current || readOnly) return;
 		const { shapeName, shapeType } = shapeSelection;
 		const c = configRef.current;
-		if (c.replacements.some((r) => r.shapeName === shapeName)) return;
-		onChangeRef.current({
-			...c,
-			replacements: [
-				...c.replacements,
-				makeDefaultReplacement(
-					shapeName,
-					deriveReplacementType(shapeType),
-				),
-			],
-		});
+		const alreadyAdded = c.replacements.some(
+			(r) => r.shapeName === shapeName,
+		);
+		if (!alreadyAdded) {
+			onChangeRef.current({
+				...c,
+				replacements: [
+					...c.replacements,
+					makeDefaultReplacement(
+						shapeName,
+						deriveReplacementType(shapeType),
+					),
+				],
+			});
+		}
+		toast.dismiss(toastIdRef.current);
+		toastIdRef.current = toast(
+			alreadyAdded
+				? `${shapeName} is already a replacement`
+				: `${shapeName} was added to Shape Replacements`,
+			{
+				action: {
+					label: alreadyAdded ? "Remove" : "Undo",
+					onClick: () =>
+						onChangeRef.current({
+							...configRef.current,
+							replacements: configRef.current.replacements.filter(
+								(r) => r.shapeName !== shapeName,
+							),
+						}),
+				},
+			},
+		);
 	}, [shapeSelection, readOnly]);
 
 	const handlePickToggle = () => {
@@ -334,8 +337,6 @@ export function TemplatePptxForm({
 		});
 	};
 
-	const pixelPreview = buildPixelPreview(config);
-
 	return (
 		<div className="flex flex-col gap-4">
 			<PptxTemplateSelect
@@ -380,7 +381,7 @@ export function TemplatePptxForm({
 				)}
 
 				{config.replacements.length === 0 ? (
-					<p className="mt-2 text-[11px] text-muted-foreground">
+					<p className="text-muted-foreground mt-2 text-[11px]">
 						No shapes selected. Use Pick Shapes to add replacements.
 					</p>
 				) : (
@@ -388,16 +389,16 @@ export function TemplatePptxForm({
 						{config.replacements.map((r, i) => (
 							<div
 								key={r.shapeName}
-								className="rounded-lg border bg-muted/30 p-3"
+								className="bg-muted/30 rounded-lg border p-3"
 							>
 								<div className="mb-2 flex items-center justify-between">
-									<span className="font-mono text-[11px] text-foreground">
+									<span className="text-foreground font-mono text-[11px]">
 										{r.shapeName}
 									</span>
 									{!readOnly && (
 										<button
 											type="button"
-											className="text-muted-foreground transition-colors hover:text-destructive"
+											className="text-muted-foreground hover:text-destructive transition-colors"
 											onClick={() => removeReplacement(i)}
 										>
 											<Trash2 className="h-3.5 w-3.5" />
@@ -407,7 +408,7 @@ export function TemplatePptxForm({
 
 								<div className="flex flex-col gap-2">
 									<div className="flex items-center gap-2">
-										<span className="w-10 shrink-0 text-[11px] text-muted-foreground">
+										<span className="text-muted-foreground w-10 shrink-0 text-[11px]">
 											Type
 										</span>
 										<Select
@@ -470,17 +471,6 @@ export function TemplatePptxForm({
 					</div>
 				)}
 			</Field>
-
-			{pixelPreview && (
-				<div className="rounded-lg border bg-muted/30 px-3 py-2">
-					<p className="mb-1 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
-						Generated Pixel
-					</p>
-					<pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[10px] text-foreground/70">
-						{pixelPreview}
-					</pre>
-				</div>
-			)}
 		</div>
 	);
 }
