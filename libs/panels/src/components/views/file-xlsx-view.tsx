@@ -43,6 +43,9 @@ export const FileXlsxView = ({ config, onControls }: FileViewProps) => {
 		changeEvent: "workbook-change",
 		onSave: panel.save,
 		saveErrorMessage: "Failed to save Excel workbook",
+		saveFormat: config.name.toLowerCase().endsWith(".csv")
+			? "csv"
+			: undefined,
 	});
 
 	useEffect(() => {
