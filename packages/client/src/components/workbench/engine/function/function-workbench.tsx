@@ -40,6 +40,7 @@ import {
 	ENGINE_SETTINGS_TABS,
 } from "../engine-settings-panel";
 import { EngineSettingsToggle } from "../engine-settings-toggle";
+import { REST_REQUEST_PANEL } from "./rest-request-panel";
 
 /**
  * The default arrangement: files on the left, the terminal below, assistant
@@ -48,6 +49,7 @@ import { EngineSettingsToggle } from "../engine-settings-toggle";
 const createFunctionWorkbenchLayout = (
 	engineId: string,
 	permission: Role,
+	hasRequest: boolean,
 ): WorkbenchLayout => {
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	return {
@@ -55,10 +57,17 @@ const createFunctionWorkbenchLayout = (
 			type: "tabset",
 			id: "main",
 			size: 1,
-			panelIds: [],
-			activeId: null,
+			// A REST engine's own call is what its workbench is for.
+			panelIds: hasRequest ? [WORKBENCH_COMPONENTS.REST_REQUEST] : [],
+			activeId: hasRequest ? WORKBENCH_COMPONENTS.REST_REQUEST : null,
 		},
 		panels: {
+			...(hasRequest
+				? {
+						[WORKBENCH_PANEL_RECORDS.REST_REQUEST.id]:
+							WORKBENCH_PANEL_RECORDS.REST_REQUEST,
+					}
+				: {}),
 			[WORKBENCH_PANEL_RECORDS.FILE_EXPLORER.id]: {
 				...WORKBENCH_PANEL_RECORDS.FILE_EXPLORER,
 				config: { mode: { type: "ENGINE", engine: engineId } },
@@ -110,6 +119,7 @@ export const FUNCTION_WORKBENCH_COMPONENTS: Record<
 	[WORKBENCH_COMPONENTS.TERMINAL]: TERMINAL_PANEL,
 	[WORKBENCH_COMPONENTS.ENGINE_SETTINGS]:
 		createEngineSettingsPanel(ENGINE_SETTINGS_TABS),
+	[WORKBENCH_COMPONENTS.REST_REQUEST]: REST_REQUEST_PANEL,
 	[ASSISTANT_TOOL_PANEL_TYPE]: ASSISTANT_TOOL_PANEL,
 	[WORKBENCH_COMPONENTS.ASSISTANT]: ASSISTANT_PANEL,
 };
@@ -123,9 +133,18 @@ export const FunctionWorkbench: React.FC = () => {
 	const { engine, permission } = useEngine();
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
+	// Only an owner can change a REST engine's call.
+	const hasRequest =
+		engine.engine_subtype?.toUpperCase() === "REST" &&
+		permission === "OWNER";
 	const workbenchLayout = useMemo(
-		() => createFunctionWorkbenchLayout(engine.engine_id, permission),
-		[engine.engine_id, permission],
+		() =>
+			createFunctionWorkbenchLayout(
+				engine.engine_id,
+				permission,
+				hasRequest,
+			),
+		[engine.engine_id, permission, hasRequest],
 	);
 
 	// What this workbench is known by: its own cache entry, and — where there
@@ -192,6 +211,12 @@ export const FunctionWorkbench: React.FC = () => {
 			type: WORKBENCH_COMPONENTS.TERMINAL,
 		}),
 		createNewTerminalCommand(WORKBENCH_COMPONENTS.TERMINAL),
+		createOpenPanelCommand({
+			id: "workbench.rest-request.open",
+			label: "Open Request",
+			type: WORKBENCH_COMPONENTS.REST_REQUEST,
+			visible: hasRequest,
+		}),
 		createOpenPanelCommand({
 			id: "workbench.settings.open",
 			label: "Open Settings",
