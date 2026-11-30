@@ -205,10 +205,12 @@ export function ReviewCard({
 				{review.kind === "topic_choice" &&
 					review.status === "open" &&
 					choices.map((topic) => {
-						const why = filingReasonText(
-							review.reasons?.[topic.id],
-							state.topics,
-						);
+						const reason = review.reasons?.[topic.id];
+						// a candidate at 0% is only there to fill the question; its line adds nothing
+						const why =
+							reason?.score === 0
+								? ""
+								: filingReasonText(reason, state.topics);
 						return (
 							why && (
 								<Small
