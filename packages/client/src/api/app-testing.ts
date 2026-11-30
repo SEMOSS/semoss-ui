@@ -614,18 +614,6 @@ export const parseAppChanges = (
 	return result;
 };
 
-/** Configure the backend-owned branch/build/test/merge workflow for future app chat turns. */
-export const saveAppChanges = async (
-	appId: string,
-	configuration: z.infer<typeof appChangeSchema>["configuration"],
-): Promise<z.infer<typeof appChangeSchema>> =>
-	parseAppChanges(
-		appId,
-		await callAppTestPixel(
-			`ManageAppTestChanges(project=${JSON.stringify([appId])}, action=["save"], configuration=${JSON.stringify([configuration])});`,
-		),
-	);
-
 /** Preserve a failed candidate while allowing the next chat to start from the base again. */
 export const abandonAppChange = async (
 	appId: string,

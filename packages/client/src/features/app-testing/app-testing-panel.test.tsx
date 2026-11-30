@@ -126,6 +126,12 @@ it("runs from file rows without a saved-test dropdown", () => {
 	];
 	render(<AppTestingPanel appId="app" />);
 	expect(screen.queryByRole("combobox")).toBeNull();
+	expect(screen.queryByText("Test-gated app changes")).toBeNull();
+	expect(
+		screen.queryByRole("switch", {
+			name: "Use tested branches for app chat",
+		}),
+	).toBeNull();
 	fireEvent.click(
 		screen.getByRole("button", { name: "Run test Save entry" }),
 	);
