@@ -43,9 +43,13 @@ test("legacy top-level flags migrate, and explicit feature flags win", () => {
 
 test("a server theme fills only what it sets", () => {
 	const theme = withPlaygroundDefaults({
-		playground: { images: { login: "/login.png" } },
+		playground: {
+			images: { login: "/login.png" },
+			logoLink: "https://example.com",
+		},
 	});
 	expect(theme.images.login).toBe("/login.png");
 	expect(theme.images.error).toBe("");
+	expect(theme.logoLink).toBe("https://example.com");
 	expect(theme.sidebar.expandedByDefault).toBe(true);
 });

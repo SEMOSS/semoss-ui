@@ -69,6 +69,19 @@ test("Mode Follows Agent shows Enable Agent Harness as included without saving i
 	expect(harnessSwitch()).toBeEnabled();
 });
 
+test("Playground themes expose a configurable logo destination", async () => {
+	render(
+		<MemoryRouter>
+			<AdminThemePage />
+		</MemoryRouter>,
+	);
+	fireEvent.mouseDown(await screen.findByRole("tab", { name: "Playground" }));
+
+	const input = screen.getByPlaceholderText("https://example.com or /path");
+	fireEvent.change(input, { target: { value: "https://example.com" } });
+	expect(input).toHaveValue("https://example.com");
+});
+
 test("Agent Mode Only turns on and off, and shows Mode Follows Agent and Enable Agent Harness as included while on", async () => {
 	render(
 		<MemoryRouter>
