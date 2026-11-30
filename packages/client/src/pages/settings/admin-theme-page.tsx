@@ -1199,7 +1199,7 @@ const PlaygroundForm: React.FC<FormProps> = ({
 
 	const sections: PlaygroundFieldSection[] = [
 		{
-			title: "General",
+			title: "Branding",
 			fields: [
 				{
 					type: "text",
