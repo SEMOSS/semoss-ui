@@ -14,6 +14,7 @@ import {
 	Small,
 } from "@semoss/ui/next";
 import { dateLabel } from "../date-label";
+import { filingReasonText } from "../filing-reason";
 import { topicChoiceCandidates } from "../state/collaboration.selectors";
 import type { ReviewEntry } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
@@ -145,8 +146,8 @@ export function ReviewCard({
 						<span className="font-semibold">Filing</span>
 						<span className="text-muted-foreground">
 							{review.status === "open"
-								? "· needs your review"
-								: `· ${review.status}`}
+								? "\u00b7 needs your review"
+								: `\u00b7 ${review.status}`}
 						</span>
 						<Badge
 							variant="secondary"
@@ -200,6 +201,25 @@ export function ReviewCard({
 							{thread.summary}
 						</P>
 					)}
+				{/* why Brain suggested each topic, so the owner can answer without opening the thread */}
+				{review.kind === "topic_choice" &&
+					review.status === "open" &&
+					choices.map((topic) => {
+						const why = filingReasonText(
+							review.reasons?.[topic.id],
+							state.topics,
+						);
+						return (
+							why && (
+								<Small
+									key={topic.id}
+									className="block font-normal text-muted-foreground text-xs leading-5"
+								>
+									{topic.short}: {why}
+								</Small>
+							)
+						);
+					})}
 				{review.status === "open" && (
 					<div className="flex flex-wrap gap-2 pt-1">
 						{review.kind === "topic_choice" && thread ? (

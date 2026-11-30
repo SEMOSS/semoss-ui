@@ -101,6 +101,20 @@ export function isFollowed(person: Person): boolean {
 	);
 }
 
+/** Why Brain made a topic link; read when a thread or a topic question is opened, never in the long list. */
+export interface FilingReason {
+	/** The topic's share of the model's answer, whole percent. */
+	score?: number;
+	/** The best other topic and its share ("other" is Something else). */
+	other?: { topicId: string; score: number };
+	/** A VIP for this topic is on the thread, which lifted the confidence. */
+	vip: boolean;
+	/** Filed from a folder you keep for the topic. */
+	folder: boolean;
+	/** Topic people who are on the thread. */
+	people: string[];
+}
+
 export interface ThreadTopicLink {
 	topicId: string;
 	source: "you" | "confirmed" | "suggested";
@@ -201,6 +215,8 @@ export interface ReviewEntry {
 	topicId?: string;
 	/** A topic choice's candidate topics: one to confirm or two to pick between. */
 	candidates?: string[];
+	/** Why each candidate was suggested, by topic id. */
+	reasons?: Record<string, FilingReason>;
 	candidate?: {
 		name: string;
 		accountId: string | null;

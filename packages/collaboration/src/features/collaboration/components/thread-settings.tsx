@@ -14,11 +14,13 @@ import {
 	Small,
 	Switch,
 } from "@semoss/ui/next";
+import { filingReasonText } from "../filing-reason";
 import type { Thread } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { PersonAvatar } from "./person-avatar";
 import { Section } from "./section";
 import { TopicChip } from "./topic-chip";
+import { useThreadReasons } from "./use-thread-reasons";
 
 /** Shared thread classification and inclusion controls in Brain and Work. */
 export function ThreadSettings({
@@ -33,6 +35,7 @@ export function ThreadSettings({
 	const fieldId = useId();
 	const { state, dispatch } = useCollaborationSession();
 	const [topicToAdd, setTopicToAdd] = useState("");
+	const reasons = useThreadReasons(thread);
 	const available = state.topics.filter(
 		(topic) =>
 			topic.isSample === thread.isSample &&
@@ -49,6 +52,10 @@ export function ThreadSettings({
 					{thread.topicLinks.map((link) => {
 						const topic = state.topics.find(
 							(candidate) => candidate.id === link.topicId,
+						);
+						const why = filingReasonText(
+							reasons[link.topicId],
+							state.topics,
 						);
 						return (
 							topic && (
@@ -110,6 +117,11 @@ export function ThreadSettings({
 										>
 											Confirm
 										</Button>
+									)}
+									{why && (
+										<Small className="basis-full pl-9 font-normal text-muted-foreground text-xs">
+											{why}
+										</Small>
 									)}
 								</div>
 							)

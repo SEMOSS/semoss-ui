@@ -11,6 +11,7 @@ import { createEmptyWorkspace } from "../state/collaboration.reducer";
 import type {
 	Account,
 	CollaborationState,
+	FilingReason,
 	MainTwin,
 	Memory,
 	MemoryRef,
@@ -474,6 +475,58 @@ export function mapItem(row: Row): WorkItem {
 	};
 }
 
+/** Why Brain made a link, from the server's reason; nothing when it gave none. */
+function mapFilingReason(raw: unknown): FilingReason | undefined {
+	if (!raw || typeof raw !== "object") return undefined;
+	const row = raw as Row;
+	const other = row.other as Row | undefined;
+	const reason: FilingReason = {
+		score: typeof row.score === "number" ? row.score : undefined,
+		other:
+			other &&
+			typeof other.topicId === "string" &&
+			typeof other.score === "number"
+				? { topicId: other.topicId, score: other.score }
+				: undefined,
+		vip: row.vip === true,
+		folder: row.folder === true,
+		people: list<string>(row.people).map(String),
+	};
+	return reason.score !== undefined ||
+		reason.other ||
+		reason.vip ||
+		reason.folder ||
+		reason.people.length
+		? reason
+		: undefined;
+}
+
+function mapReasons(raw: unknown): Record<string, FilingReason> | undefined {
+	if (!raw || typeof raw !== "object") return undefined;
+	const reasons: Record<string, FilingReason> = {};
+	for (const [topicId, value] of Object.entries(raw)) {
+		const reason = mapFilingReason(value);
+		if (reason) reasons[topicId] = reason;
+	}
+	return Object.keys(reasons).length ? reasons : undefined;
+}
+
+/** Read one thread for why each of its topic links was made; the long list leaves this out. */
+export async function readThreadReasons(
+	actions: InsightActions,
+	threadId: string,
+): Promise<Record<string, FilingReason>> {
+	const [raw] = (await runBatch(actions, [
+		pixel("BrainGetThread", { threadId }),
+	])) as [Row];
+	const reasons: Record<string, FilingReason> = {};
+	for (const link of list<Row>(raw.topicLinks)) {
+		const reason = mapFilingReason(link.reason);
+		if (reason) reasons[str(link.topicId)] = reason;
+	}
+	return reasons;
+}
+
 // the UI keys a new-topic review on the candidate topic and an add-person review on its topic
 function mapReview(row: Row, topics: Topic[]): ReviewEntry {
 	const data = (row.data ?? {}) as Row;
@@ -497,6 +550,7 @@ function mapReview(row: Row, topics: Topic[]): ReviewEntry {
 			kind === "topic_choice"
 				? list<string>(data.candidates).map(String)
 				: undefined,
+		reasons: kind === "topic_choice" ? mapReasons(data.reasons) : undefined,
 		candidate:
 			kind === "new_topic"
 				? {
