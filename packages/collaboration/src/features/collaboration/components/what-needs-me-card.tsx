@@ -17,6 +17,7 @@ import {
 	Spinner,
 	toast,
 } from "@semoss/ui/next";
+import { sanitizeErrorMessage } from "@/features/dashboard/dashboard-resource-status";
 import {
 	scanWhatNeedsMe,
 	trackWhatNeedsMeAsk,
@@ -109,7 +110,9 @@ export function WhatNeedsMeCard({
 	return (
 		<Card
 			className={
-				compact ? "gap-3 p-4 shadow-none" : "gap-4 p-5 shadow-none"
+				compact
+					? "min-w-0 gap-3 overflow-hidden p-4 shadow-none"
+					: "min-w-0 gap-4 overflow-hidden p-5 shadow-none"
 			}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -168,8 +171,13 @@ export function WhatNeedsMeCard({
 			</div>
 
 			{error && (
-				<Alert variant="destructive">
-					<AlertDescription>{error}</AlertDescription>
+				<Alert
+					variant="destructive"
+					className="min-w-0 overflow-hidden"
+				>
+					<AlertDescription className="min-w-0 [overflow-wrap:anywhere] break-words">
+						{sanitizeErrorMessage(error)}
+					</AlertDescription>
 				</Alert>
 			)}
 

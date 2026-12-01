@@ -165,3 +165,28 @@ it("shows loading skeleton while connection state is unresolved and avoids dupli
 		screen.queryByRole("button", { name: "Connect Microsoft 365" }),
 	).not.toBeInTheDocument();
 });
+
+it("sanitizes long Graph URLs in panel errors so they do not overflow cards", async () => {
+	insight.actions.run.mockRejectedValueOnce(
+		new Error(
+			"Live mail listing failed: Failed to execute GET request to https://graph.microsoft.com/v1.0/me/mailFolders('inbox')/messages?$select=id,internetMessageId,subject&$filter=receivedDateTime%20ge%201970-01-01T00:00:00Z. Cause: Read timed out",
+		),
+	);
+	const state = createInitialCollaborationState();
+	state.settings.brainEnabled = false;
+	dashboard.microsoftSignedIn = true;
+	render(
+		<CollaborationSessionProvider initialState={state}>
+			<MemoryRouter>
+				<BriefInbox />
+			</MemoryRouter>
+		</CollaborationSessionProvider>,
+	);
+
+	expect(
+		await screen.findByText("Live mail listing failed: Read timed out"),
+	).toBeVisible();
+	expect(
+		screen.queryByText(/graph\.microsoft\.com/i),
+	).not.toBeInTheDocument();
+});
