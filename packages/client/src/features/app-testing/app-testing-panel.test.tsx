@@ -9,6 +9,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppTestRecordingSummary } from "./app-test.types";
 import { AppTestingPanel } from "./app-testing-panel";
 
+const serverConfig = vi.hoisted(() => ({ allowHeaded: undefined as unknown }));
+vi.mock("@semoss/sdk/react", async (original) => ({
+	...(await original<typeof import("@semoss/sdk/react")>()),
+	useConfig: (
+		selector: (state: {
+			config: { appTestAllowHeaded: unknown };
+		}) => unknown,
+	) => selector({ config: { appTestAllowHeaded: serverConfig.allowHeaded } }),
+}));
+
 const state = vi.hoisted(() => ({
 	steps: [
 		{ type: "ASSERT_VISIBLE" as const, selector: '[data-testid="result"]' },
@@ -51,7 +61,10 @@ vi.mock("./use-app-test-history", () => ({
 }));
 vi.mock("./app-frame-registry", () => ({ useAppFrame: () => null }));
 
-beforeEach(() => state.save.mockReset().mockResolvedValue(undefined));
+beforeEach(() => {
+	state.save.mockReset().mockResolvedValue(undefined);
+	serverConfig.allowHeaded = undefined;
+});
 afterEach(cleanup);
 
 describe("recording descriptions", () => {
@@ -164,6 +177,7 @@ it("offers recording and upload from the plus menu and forwards the chosen JSON 
 });
 
 it("starts headless by default and applies headed/keep-open choices to all run actions", () => {
+	serverConfig.allowHeaded = true;
 	const previous = state.steps;
 	state.steps = [];
 	state.startRun.mockClear();
@@ -207,6 +221,7 @@ it("starts headless by default and applies headed/keep-open choices to all run a
 });
 
 it("disables browser preferences while a run is active", () => {
+	serverConfig.allowHeaded = true;
 	const previous = state.steps;
 	state.steps = [];
 	state.isRunning = true;
@@ -225,6 +240,7 @@ it("disables browser preferences while a run is active", () => {
 });
 
 it("puts Add test first and groups database and browser options in collapsed configuration", () => {
+	serverConfig.allowHeaded = true;
 	const previous = state.steps;
 	state.steps = [];
 	render(<AppTestingPanel appId="app" />);
@@ -252,4 +268,74 @@ it("puts Add test first and groups database and browser options in collapsed con
 		screen.getByRole("region", { name: "Test database" }),
 	);
 	state.steps = previous;
+});
+
+it.each([undefined, false, null, "true"])(
+	"hides headed controls and runs headlessly when the server flag is %s",
+	(flag) => {
+		serverConfig.allowHeaded = flag;
+		const previous = state.steps;
+		state.steps = [];
+		state.recordings = [
+			{ id: "test-id", name: "Save entry", description: "Verify save" },
+		];
+		render(<AppTestingPanel appId="app" />);
+		fireEvent.click(screen.getByText("Test Configuration"));
+		expect(
+			screen.queryByRole("switch", { name: "Show browser window" }),
+		).toBeNull();
+		expect(
+			screen.queryByRole("switch", {
+				name: "Keep final window open for up to 60 seconds",
+			}),
+		).toBeNull();
+		expect(screen.queryByText("Browser")).toBeNull();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Run test Save entry" }),
+		);
+		expect(state.startRun).toHaveBeenLastCalledWith("test-id", {
+			headless: true,
+			keepOpen: false,
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Run all" }));
+		expect(state.runAll).toHaveBeenLastCalledWith({
+			headless: true,
+			keepOpen: false,
+		});
+		state.steps = previous;
+		state.recordings = [];
+	},
+);
+
+it("ignores a previous headed preference after the server capability is removed", () => {
+	serverConfig.allowHeaded = true;
+	const previous = state.steps;
+	state.steps = [];
+	const view = render(<AppTestingPanel appId="app" />);
+	fireEvent.click(screen.getByText("Test Configuration"));
+	fireEvent.click(
+		screen.getByRole("switch", { name: "Show browser window" }),
+	);
+	fireEvent.click(
+		screen.getByRole("switch", {
+			name: "Keep final window open for up to 60 seconds",
+		}),
+	);
+	serverConfig.allowHeaded = false;
+	state.recordings = [
+		{ id: "test-id", name: "Save entry", description: "Verify save" },
+	];
+	view.rerender(<AppTestingPanel appId="app" />);
+	expect(
+		screen.queryByRole("switch", { name: "Show browser window" }),
+	).toBeNull();
+	fireEvent.click(
+		screen.getByRole("button", { name: "Run test Save entry" }),
+	);
+	expect(state.startRun).toHaveBeenLastCalledWith("test-id", {
+		headless: true,
+		keepOpen: false,
+	});
+	state.steps = previous;
+	state.recordings = [];
 });

@@ -1,5 +1,6 @@
 import { CircleIcon, PlusIcon, SquareIcon, UploadIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { useConfig } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
@@ -49,11 +50,14 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 	const headedId = useId();
 	const keepOpenId = useId();
 	const browserHelpId = useId();
+	const isHeadedAllowed = useConfig(
+		(state) => state.config?.appTestAllowHeaded === true,
+	);
 	const [isHeaded, setIsHeaded] = useState(false);
 	const [shouldKeepOpen, setShouldKeepOpen] = useState(false);
 	const browserOptions = {
-		headless: !isHeaded,
-		keepOpen: isHeaded && shouldKeepOpen,
+		headless: !(isHeadedAllowed && isHeaded),
+		keepOpen: isHeadedAllowed && isHeaded && shouldKeepOpen,
 	};
 	const frame = useAppFrame(appId);
 	const state = useAppTesting(appId, frame);
@@ -432,50 +436,52 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 							hasDraft
 						}
 					/>
-					<fieldset
-						className="flex min-w-0 flex-col gap-2 border-t pt-4"
-						disabled={
-							state.isRunning ||
-							state.isSaving ||
-							state.isRecording ||
-							hasDraft
-						}
-					>
-						<legend className="mb-2 font-medium text-sm">
-							Browser
-						</legend>
-						<div className="flex items-center gap-2">
-							<Switch
-								id={headedId}
-								checked={isHeaded}
-								onCheckedChange={setIsHeaded}
-								aria-describedby={browserHelpId}
-							/>
-							<FieldLabel htmlFor={headedId}>
-								Show browser window
-							</FieldLabel>
-						</div>
-						<div className="flex items-center gap-2">
-							<Switch
-								id={keepOpenId}
-								checked={isHeaded && shouldKeepOpen}
-								onCheckedChange={setShouldKeepOpen}
-								disabled={!isHeaded}
-								aria-describedby={browserHelpId}
-							/>
-							<FieldLabel htmlFor={keepOpenId}>
-								Keep final window open for up to 60 seconds
-							</FieldLabel>
-						</div>
-						<P
-							id={browserHelpId}
-							className="text-muted-foreground text-xs"
+					{isHeadedAllowed && (
+						<fieldset
+							className="flex min-w-0 flex-col gap-2 border-t pt-4"
+							disabled={
+								state.isRunning ||
+								state.isSaving ||
+								state.isRecording ||
+								hasDraft
+							}
 						>
-							Opens Chromium on the machine running the SEMOSS
-							backend. Close its window after playback to end
-							inspection sooner.
-						</P>
-					</fieldset>
+							<legend className="mb-2 font-medium text-sm">
+								Browser
+							</legend>
+							<div className="flex items-center gap-2">
+								<Switch
+									id={headedId}
+									checked={isHeaded}
+									onCheckedChange={setIsHeaded}
+									aria-describedby={browserHelpId}
+								/>
+								<FieldLabel htmlFor={headedId}>
+									Show browser window
+								</FieldLabel>
+							</div>
+							<div className="flex items-center gap-2">
+								<Switch
+									id={keepOpenId}
+									checked={isHeaded && shouldKeepOpen}
+									onCheckedChange={setShouldKeepOpen}
+									disabled={!isHeaded}
+									aria-describedby={browserHelpId}
+								/>
+								<FieldLabel htmlFor={keepOpenId}>
+									Keep final window open for up to 60 seconds
+								</FieldLabel>
+							</div>
+							<P
+								id={browserHelpId}
+								className="text-muted-foreground text-xs"
+							>
+								Opens Chromium on the machine running the SEMOSS
+								backend. Close its window after playback to end
+								inspection sooner.
+							</P>
+						</fieldset>
+					)}
 				</div>
 			</details>
 			<AppTestChangesPanel

@@ -80,6 +80,8 @@ export const getSystemConfig = async () => {
 		anonymousUsers: boolean;
 		/** Whether in-app notifications are on. */
 		notificationEnabled: boolean;
+		/** Whether headed app regression playback is permitted on the backend; absent means false. */
+		appTestAllowHeaded?: boolean;
 		/** Whether only admins see the menu bar. */
 		adminOnlyViewMenuBarFlag: boolean;
 		/** Whether the audit log is on. */

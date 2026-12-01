@@ -157,6 +157,10 @@ after each sign in and sign out, including when the backend ends the session. If
 after a sign out fails, the config is reset to `IDLE` rather than kept naming the old
 user's logins.
 
+The optional `config.appTestAllowHeaded` flag controls whether app regression testing
+may offer headed playback on the backend desktop. Treat only `true` as enabled; a
+missing flag means headless-only. The backend separately enforces this capability.
+
 ## Permissions
 
 ```tsx
