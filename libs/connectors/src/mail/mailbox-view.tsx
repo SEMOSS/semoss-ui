@@ -290,7 +290,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 			ref={browserRef}
 			tabIndex={-1}
 			aria-label={serviceName}
-			className="focus-visible:-outline-offset-2 flex h-full min-h-0 min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-ring"
+			className="focus-visible:outline-ring flex h-full min-h-0 min-w-0 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
 		>
 			<div
 				className={cn(
@@ -309,7 +309,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 					</ConnectorViewerHeader>
 				) : null}
 
-				<div className="flex flex-col gap-1.5 border-border border-b bg-muted/10 px-3 py-2">
+				<div className="border-border bg-muted/10 flex flex-col gap-1.5 border-b px-3 py-2">
 					{/* the toggles move under the folder when the panel is narrow */}
 					<div className="flex flex-wrap items-center gap-2">
 						<MailFolderPicker
@@ -467,10 +467,12 @@ export const MailboxView = (props: MailboxViewProps) => {
 							const title =
 								normalizeMailSubject(latest.subject) ||
 								t("common.noSubject");
-							const request = conversationRequest(
-								conversation,
-								title,
-							);
+							const request = {
+								...conversationRequest(conversation, title),
+								...(provider === "microsoft" && {
+									mailMessageId: latest.id,
+								}),
+							};
 							const isBusy = saver.isBusy(request.key);
 							const Icon = conversation.hasAttachments
 								? PaperclipIcon
@@ -612,7 +614,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 					</Button>
 				) : null}
 				{query.pageError?.kind === "signIn" ? (
-					<div className="max-h-full shrink-0 overflow-y-auto border-border border-t">
+					<div className="border-border max-h-full shrink-0 overflow-y-auto border-t">
 						<ConnectorViewerStatus
 							query={{
 								status: "signedOut",
@@ -627,7 +629,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 				) : query.pageError ? (
 					<div
 						role="alert"
-						className="flex shrink-0 flex-col items-start gap-2 border-border border-t p-3"
+						className="border-border flex shrink-0 flex-col items-start gap-2 border-t p-3"
 					>
 						<Muted>{t("mail.pageError")}</Muted>
 						<Button

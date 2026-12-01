@@ -114,6 +114,40 @@ it("names the drive a drive file was saved from, when the request knows it", asy
 	});
 });
 
+it("routes a mailbox email through the host before saving any raw content", async () => {
+	const addMail = vi.fn().mockResolvedValue(undefined);
+	const addFile = vi.fn();
+	const release = vi.fn();
+	await render({
+		onAddMailToContext: addMail,
+		onAddToContext: addFile,
+		prepareSave: async () => release,
+	});
+	await act(async () =>
+		current().addToContext?.({ ...request, mailMessageId: "graph-id" }),
+	);
+	expect(addMail).toHaveBeenCalledExactlyOnceWith("graph-id");
+	expect(save).not.toHaveBeenCalled();
+	expect(addFile).not.toHaveBeenCalled();
+	expect(release).toHaveBeenCalledOnce();
+});
+
+it("reports an import failure without saving or queuing raw email", async () => {
+	const addFile = vi.fn();
+	await render({
+		onAddMailToContext: vi
+			.fn()
+			.mockRejectedValue(new Error("Blocked by rule")),
+		onAddToContext: addFile,
+	});
+	await act(async () =>
+		current().addToContext?.({ ...request, mailMessageId: "graph-id" }),
+	);
+	expect(save).not.toHaveBeenCalled();
+	expect(addFile).not.toHaveBeenCalled();
+	expect(mocks.error).toHaveBeenCalledOnce();
+});
+
 it.each(["save", "callback"])(
 	"releases when %s fails and allows retry",
 	async (failure) => {

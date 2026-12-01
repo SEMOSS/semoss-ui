@@ -174,6 +174,22 @@ it("keeps the browser mounted while handing a provider-bound selection to the ho
 	);
 });
 
+it("imports the selected Outlook list email before adding it to chat", async () => {
+	const importMail = vi.fn().mockResolvedValue(undefined);
+	const addFile = vi.fn();
+	await render({
+		onAddMailToContext: importMail,
+		onAddToContext: addFile,
+	});
+	const action = container.querySelector<HTMLButtonElement>(
+		'button[aria-label="actions.named"]',
+	);
+	expect(action).not.toBeNull();
+	await act(async () => action?.click());
+	expect(importMail).toHaveBeenCalledExactlyOnceWith("m1");
+	expect(addFile).not.toHaveBeenCalled();
+});
+
 it("says a thread the host holds is held on each of its rows, in place of offering to save it", async () => {
 	mocks.messages = parseMailPage({
 		messages: [
