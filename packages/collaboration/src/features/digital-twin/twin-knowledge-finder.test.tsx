@@ -396,3 +396,65 @@ it("offers the Microsoft sign-in when that is what is missing, then searches aga
 	expect(connectMicrosoft).toHaveBeenCalledOnce();
 	expect(ran()).toHaveLength(2);
 });
+
+it("supports Find new material with twinId + excludeExisting and requires confirmation for sensitivity-labeled items", async () => {
+	answer = {
+		suggestions: [
+			{
+				kind: "file",
+				id: "item-sensitive",
+				driveId: "drive-1",
+				title: "Client Deal Terms.docx",
+				from: "Legal",
+				date: "2026-11-30T12:00:00Z",
+				preview: "Confidential terms",
+				reason: "Updated since last snapshot",
+				sensitivityLabel: "Confidential",
+				sensitivityWarning:
+					"Marked Confidential — verify before sharing.",
+			},
+		],
+		notes: [],
+	};
+	save.mockResolvedValue({
+		path: "Client Deal Terms.docx",
+		name: "Client Deal Terms.docx",
+		service: "onedrive",
+		itemKey: "file:drive-1:item-sensitive",
+	});
+	const onSaved = vi.fn();
+	const user = userEvent.setup();
+	render(
+		<TwinKnowledgeFinder
+			twinId="twin-1"
+			sharedCount={3}
+			savedItems={{ isSaved: () => false, label: "In This Twin" }}
+			onSaved={onSaved}
+		/>,
+	);
+	await user.click(screen.getByRole("button", { name: "Find new material" }));
+	expect(await screen.findByText("Client Deal Terms.docx")).toBeVisible();
+	expect(screen.getByText("Confidential")).toBeVisible();
+	expect(ran()[0]).toContain(
+		'WorkSuggestTwinKnowledge(twinId=["twin-1"], excludeExisting=[true]);',
+	);
+
+	await user.click(
+		screen.getByRole("button", { name: "Add Client Deal Terms.docx" }),
+	);
+	const dialog = await screen.findByRole("dialog", {
+		name: "Confirm sensitivity warning",
+	});
+	expect(within(dialog).getByText(/Shared with 3 people/)).toBeVisible();
+	expect(
+		within(dialog).getByText(
+			"Marked Confidential — verify before sharing.",
+		),
+	).toBeVisible();
+	expect(onSaved).not.toHaveBeenCalled();
+
+	await user.click(
+		within(dialog).getByRole("button", { name: "Copy to twin anyway" }),
+	);
+	await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+});

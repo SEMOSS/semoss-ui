@@ -25,29 +25,63 @@ export function DashboardResourceStatus({
 	loading,
 	disconnected,
 	onRetry,
+	onConnect,
+	isConnecting,
 }: {
 	error?: string;
 	loading?: boolean;
 	disconnected?: string;
 	onRetry?: () => void;
+	onConnect?: () => void;
+	isConnecting?: boolean;
 }) {
 	if (disconnected)
 		return (
-			<div className="space-y-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground space-y-3 text-sm">
 				<p>{disconnected}</p>
-				<Button asChild variant="outline" size="sm">
-					<Link to="/brain/sources">Manage connections</Link>
-				</Button>
+				<div className="flex flex-wrap gap-2">
+					{onConnect ? (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isConnecting}
+							onClick={onConnect}
+						>
+							{isConnecting
+								? "Connecting..."
+								: "Connect Microsoft 365"}
+						</Button>
+					) : (
+						<Button asChild variant="outline" size="sm">
+							<Link to="/brain/sources">Manage connections</Link>
+						</Button>
+					)}
+				</div>
 			</div>
 		);
 	const readable = error ? readError(error) : null;
 	if (readable?.signIn)
 		return (
-			<div className="space-y-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground space-y-3 text-sm">
 				<p>Sign in to Microsoft to see this.</p>
-				<Button asChild variant="outline" size="sm">
-					<Link to="/brain/sources">Manage connections</Link>
-				</Button>
+				{onConnect ? (
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						disabled={isConnecting}
+						onClick={onConnect}
+					>
+						{isConnecting
+							? "Connecting..."
+							: "Connect Microsoft 365"}
+					</Button>
+				) : (
+					<Button asChild variant="outline" size="sm">
+						<Link to="/brain/sources">Manage connections</Link>
+					</Button>
+				)}
 			</div>
 		);
 	if (readable)

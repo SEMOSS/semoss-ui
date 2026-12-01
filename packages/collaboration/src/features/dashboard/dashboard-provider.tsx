@@ -8,8 +8,13 @@ import {
 import { useLocation, useNavigate } from "react-router";
 import { Env, useInsight } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/next";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
-import { listCalendarEvents } from "@/features/connectors/api/microsoft";
+import { getConnection } from "@/features/connectors/api/connection";
+import {
+	connectMicrosoft,
+	listCalendarEvents,
+} from "@/features/connectors/api/microsoft";
 import { listTwinUpdates } from "@/features/digital-twin/api/twin-updates";
 import { roomPath } from "@/lib/workspace-paths";
 import { DashboardContext, type SourceSelection } from "./dashboard.context";
@@ -23,6 +28,7 @@ import { useVisibleResource } from "./use-visible-resource";
 export function DashboardProvider({ children }: { children: ReactNode }) {
 	const { actions, insightId } = useInsight();
 	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const location = useLocation();
 	const navigate = useNavigate();
 	const account = state.profile.email || state.profile.id;
@@ -63,13 +69,25 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 		location.pathname === "/" ||
 		location.pathname.startsWith("/thread/") ||
 		isSearchOpen;
+	const loadConnection = useCallback(() => getConnection(actions), [actions]);
+	const connection = useVisibleResource(
+		loadConnection,
+		!brainEnabled && isActive,
+	);
+	const microsoftSignedIn = brainEnabled
+		? undefined
+		: connection.data?.microsoft.signedIn === true;
+	const [isConnectingMicrosoft, setIsConnectingMicrosoft] = useState(false);
 	const loadCalendar = useCallback(
 		async () => (await listCalendarEvents(actions)).events,
 		[actions],
 	);
 	const calendar = useVisibleResource(
 		loadCalendar,
-		isActive && state.settings.sourcesJson.calendar === true,
+		isActive &&
+			(brainEnabled
+				? state.settings.sourcesJson.calendar === true
+				: microsoftSignedIn === true),
 	);
 	// What waits in the owner's Digital Twins, read once for the whole shell. Reading it starts a check on the
 	// server when one is due, and while a check runs it is read every few seconds, so what it finds shows as
@@ -86,9 +104,25 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 		isTwinCheckRunning ? 3_000 : 5 * 60_000,
 	);
 	function refreshSources(): void {
+		if (!brainEnabled) connection.refresh();
 		calendar.refresh();
 		setRefreshRevision((value) => value + 1);
 	}
+	const connectMicrosoft365 = useCallback(async (): Promise<void> => {
+		setIsConnectingMicrosoft(true);
+		try {
+			await connectMicrosoft();
+			connection.refresh();
+			calendar.refresh();
+			setRefreshRevision((value) => value + 1);
+		} catch (cause) {
+			toast.error("Could not sign in to Microsoft 365.", {
+				description: cause instanceof Error ? cause.message : undefined,
+			});
+		} finally {
+			setIsConnectingMicrosoft(false);
+		}
+	}, [calendar, connection]);
 	const openRoom = async (roomId: string): Promise<void> => {
 		history.setRoomClosed(roomId, false);
 		const token = ++opening.current;
@@ -116,6 +150,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 				twinUpdates,
 				refreshSources,
 				refreshRevision,
+				microsoftSignedIn,
+				connectMicrosoft365,
+				isConnectingMicrosoft,
 				isSearchOpen,
 				setIsSearchOpen,
 				searchReturnFocus,

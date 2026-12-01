@@ -1,0 +1,133 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
+import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
+import { BriefInbox } from "./brief-inbox";
+
+const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
+vi.mock("@semoss/sdk/react", async (orig) => ({
+	...(await orig<typeof import("@semoss/sdk/react")>()),
+	useInsight: () => insight,
+}));
+
+const dashboard = vi.hoisted(() => ({
+	refreshRevision: 0,
+	microsoftSignedIn: true,
+	connectMicrosoft365: vi.fn(),
+	isConnectingMicrosoft: false,
+	setSource: vi.fn(),
+}));
+vi.mock("./dashboard.context", () => ({
+	useDashboard: () => dashboard,
+}));
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+	dashboard.microsoftSignedIn = true;
+});
+
+it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs me? on demand with Track and Dismiss", async () => {
+	insight.actions.run.mockImplementation(async (statement: string) => {
+		if (statement.startsWith("BrainSearchThreads")) {
+			return {
+				pixelReturn: [
+					{
+						output: {
+							items: [
+								{
+									threadId: "conv-1",
+									conversationId: "conv-1",
+									latestMessageId: "msg-1",
+									subject: "Q4 Budget Sign-off",
+									from: {
+										name: "Alex Rivera",
+										address: "alex@example.com",
+									},
+									lastAt: "2026-12-01T15:00:00Z",
+									preview: "Please approve by 4pm",
+									hasAttachments: true,
+									isRead: false,
+								},
+							],
+						},
+						operationType: ["OPERATION"],
+					},
+				],
+			};
+		}
+		if (statement.startsWith("WorkWhatNeedsMe")) {
+			return {
+				pixelReturn: [
+					{
+						output: {
+							asks: [
+								{
+									who: "Alex Rivera",
+									what: "Approve Q4 Budget",
+									due: "2026-12-01",
+									urgency: "high",
+									conversationId: "conv-1",
+									messageId: "msg-1",
+									subject: "Q4 Budget Sign-off",
+									quote: "Please approve by 4pm",
+								},
+							],
+							scannedCount: 12,
+							days: 2,
+						},
+						operationType: ["OPERATION"],
+					},
+				],
+			};
+		}
+		return {
+			pixelReturn: [
+				{
+					output: { threadId: "th-1" },
+					operationType: ["OPERATION"],
+				},
+			],
+		};
+	});
+
+	const state = createInitialCollaborationState();
+	state.settings.brainEnabled = false;
+	const user = userEvent.setup();
+	render(
+		<CollaborationSessionProvider initialState={state}>
+			<MemoryRouter>
+				<BriefInbox />
+			</MemoryRouter>
+		</CollaborationSessionProvider>,
+	);
+
+	expect(await screen.findByText("Q4 Budget Sign-off")).toBeVisible();
+	expect(insight.actions.run).toHaveBeenCalledWith(
+		"BrainSearchThreads(focusedOnly=[true], limit=[6]);",
+	);
+
+	await user.click(
+		screen.getByRole("button", { name: /Q4 Budget Sign-off/ }),
+	);
+	expect(dashboard.setSource).toHaveBeenCalledWith({
+		kind: "email",
+		id: "msg-1",
+	});
+
+	await user.click(screen.getByRole("button", { name: "What needs me?" }));
+	await user.click(screen.getByRole("button", { name: "Scan inbox" }));
+	expect(await screen.findByText("Approve Q4 Budget")).toBeVisible();
+
+	await user.click(screen.getByRole("button", { name: "Track" }));
+	await waitFor(() =>
+		expect(insight.actions.run).toHaveBeenCalledWith(
+			expect.stringContaining(
+				'WorkTrackSuggestion(conversationId=["conv-1"]',
+			),
+		),
+	);
+	expect(await screen.findByText("Tracked")).toBeVisible();
+});

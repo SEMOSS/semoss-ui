@@ -2,6 +2,8 @@ import { z } from "@semoss/ui/next";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
 const connectionSchema = z.object({
+	brainEnabled: z.boolean().optional(),
+	setupDone: z.boolean().optional(),
 	microsoft: z.object({
 		signedIn: z.boolean(),
 		account: z.string().nullish(),

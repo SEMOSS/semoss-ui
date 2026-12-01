@@ -8,6 +8,7 @@ import {
 	parseTimestampWithUtcDefault,
 } from "@semoss/utility/date";
 import { channelMeta } from "@/features/collaboration/channel-meta";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { listRecentFiles } from "@/features/connectors/api/microsoft";
 import { threadPath } from "@/lib/workspace-paths";
@@ -49,18 +50,27 @@ const time = (at: string): number =>
 /** What changed last: the newest mail, chats and meetings Collaboration has read, and the files changed lately in the owner's OneDrive. */
 export function BriefActivity() {
 	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const { actions } = useInsight();
-	const { refreshRevision } = useDashboard();
+	const {
+		refreshRevision,
+		microsoftSignedIn,
+		connectMicrosoft365,
+		isConnectingMicrosoft,
+	} = useDashboard();
 	const loadFiles = useCallback(() => {
 		// Today's refresh bumps the revision, and a new loader is read at once
 		void refreshRevision;
-		return listRecentFiles(actions, FILES_SHOWN);
-	}, [actions, refreshRevision]);
+		return listRecentFiles(actions, brainEnabled ? FILES_SHOWN : SHOWN);
+	}, [actions, brainEnabled, refreshRevision]);
 	const sources = state.settings.sourcesJson;
+	const isFilesConnected = brainEnabled
+		? Boolean(sources.email || sources.teams || sources.calendar)
+		: microsoftSignedIn === true;
 	// OneDrive has no switch of its own: it is read whenever Microsoft 365 is connected at all
 	const files = useVisibleResource(
 		loadFiles,
-		Boolean(sources.email || sources.teams || sources.calendar),
+		isFilesConnected,
 		FILES_INTERVAL,
 	);
 	const { open, openingId } = useOpenFileRoom();
@@ -77,35 +87,43 @@ export function BriefActivity() {
 			isOpening: openingId === file.id,
 		};
 	});
-	const threadRows = state.threads
-		.filter(
-			(thread) =>
-				!thread.muted &&
-				!thread.automated &&
-				(thread.channel === "email" ||
-					thread.channel === "teams" ||
-					thread.channel === "calendar"),
-		)
-		.sort((a, b) => time(b.lastAt) - time(a.lastAt))
-		.slice(0, SHOWN - fileRows.length)
-		.map((thread): ActivityRow => {
-			const { label, icon: Icon } = channelMeta(thread.channel);
-			return {
-				id: thread.id,
-				kind: label,
-				title: thread.subject || "No subject",
-				at: thread.lastAt,
-				icon: <Icon aria-hidden="true" className="size-5" />,
-				to: threadPath(thread.id),
-			};
-		});
+	const threadRows = brainEnabled
+		? state.threads
+				.filter(
+					(thread) =>
+						!thread.muted &&
+						!thread.automated &&
+						(thread.channel === "email" ||
+							thread.channel === "teams" ||
+							thread.channel === "calendar"),
+				)
+				.sort((a, b) => time(b.lastAt) - time(a.lastAt))
+				.slice(0, SHOWN - fileRows.length)
+				.map((thread): ActivityRow => {
+					const { label, icon: Icon } = channelMeta(thread.channel);
+					return {
+						id: thread.id,
+						kind: label,
+						title: thread.subject || "No subject",
+						at: thread.lastAt,
+						icon: <Icon aria-hidden="true" className="size-5" />,
+						to: threadPath(thread.id),
+					};
+				})
+		: [];
 	const rows = [...fileRows, ...threadRows].sort(
 		(a, b) => time(b.at) - time(a.at),
 	);
 
 	return (
-		<BriefPanel title="Recent activity">
-			{rows.length > 0 ? (
+		<BriefPanel title={brainEnabled ? "Recent activity" : "Recent files"}>
+			{!brainEnabled && !isFilesConnected ? (
+				<DashboardResourceStatus
+					disconnected="Connect Microsoft 365 to see your recent OneDrive files."
+					onConnect={connectMicrosoft365}
+					isConnecting={isConnectingMicrosoft}
+				/>
+			) : rows.length > 0 ? (
 				<ul>
 					{rows.map((row) => {
 						// the kind goes ahead of the name: a hidden label after a long, cut-off name lands outside the row and widens the page
@@ -152,10 +170,10 @@ export function BriefActivity() {
 									{row.isOpening ? (
 										<Spinner
 											aria-label="Opening"
-											className="size-4 shrink-0 self-center text-muted-foreground"
+											className="text-muted-foreground size-4 shrink-0 self-center"
 										/>
 									) : (
-										<span className="shrink-0 text-muted-foreground text-sm">
+										<span className="text-muted-foreground shrink-0 text-sm">
 											{formatDateToRelative(row.at)}
 										</span>
 									)}
@@ -167,16 +185,22 @@ export function BriefActivity() {
 			) : (
 				!files.error && (
 					<P className="text-muted-foreground text-sm">
-						Nothing yet. New mail, chats, meetings and changed files
-						show up here.
+						{brainEnabled
+							? "Nothing yet. New mail, chats, meetings and changed files show up here."
+							: "No recent OneDrive files this week."}
 					</P>
 				)
 			)}
 			{/* the conversations above stay when only the files could not be read */}
-			<DashboardResourceStatus
-				error={files.error}
-				onRetry={files.refresh}
-			/>
+			{(brainEnabled || isFilesConnected) && (
+				<DashboardResourceStatus
+					error={files.error}
+					loading={!brainEnabled && files.isLoading && !files.data}
+					onRetry={files.refresh}
+					onConnect={!brainEnabled ? connectMicrosoft365 : undefined}
+					isConnecting={isConnectingMicrosoft}
+				/>
+			)}
 		</BriefPanel>
 	);
 }

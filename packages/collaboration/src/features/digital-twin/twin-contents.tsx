@@ -1,8 +1,16 @@
-import { ArrowLeft, RefreshCw } from "lucide-react";
-import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import { ArrowLeft, RefreshCw, Sparkles } from "lucide-react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { ConnectorSavedFile } from "@semoss/connectors";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
+import { getProjectUsers } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
 import type { FileExplorerApi, FileItem } from "@semoss/shared";
 import {
@@ -148,7 +156,28 @@ export function TwinContents() {
 	const hasFolder = folderExists ?? twin?.hasFolder;
 	const [listedFiles, setListedFiles] = useState<FileItem[]>();
 	const [libraryError, setLibraryError] = useState("");
+	const [sharedCount, setSharedCount] = useState<number | undefined>(
+		undefined,
+	);
+	const [findNewSignal, setFindNewSignal] = useState(0);
 	const latestRead = useRef(0);
+	useEffect(() => {
+		if (!twinId) {
+			setSharedCount(undefined);
+			return;
+		}
+		let active = true;
+		void getProjectUsers(twinId, false, undefined, "READ_ONLY", 1, 0)
+			.then((res) => {
+				if (active) setSharedCount(Number(res.totalMembers) || 0);
+			})
+			.catch(() => {
+				if (active) setSharedCount(undefined);
+			});
+		return () => {
+			active = false;
+		};
+	}, [twinId]);
 	const refreshHoldings = useCallback((): void => {
 		if (!twinId) return;
 		const sequence = ++latestRead.current;
@@ -227,8 +256,24 @@ export function TwinContents() {
 		markHeld(file.itemKey, true);
 		// the copy makes the folders it lands in
 		setFolderExists(true);
-		setStatus(`Added "${file.name}" to this twin.`);
-		toast.success(`Added "${file.name}" to this twin.`);
+		const audienceNote =
+			sharedCount === undefined
+				? ""
+				: sharedCount === 0
+					? " (not shared yet)"
+					: ` (snapshot visible to ${sharedCount} ${sharedCount === 1 ? "person" : "people"})`;
+		setStatus(`Added "${file.name}" to this twin${audienceNote}.`);
+		const toastDescription =
+			sharedCount !== undefined
+				? `Copied from ${file.service ?? "upload"} · ${sharedCount === 0 ? "Not shared with anyone yet" : `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`}`
+				: undefined;
+		if (toastDescription) {
+			toast.success(`Added "${file.name}" to this twin.`, {
+				description: toastDescription,
+			});
+		} else {
+			toast.success(`Added "${file.name}" to this twin.`);
+		}
 		requestIndex();
 		if (copy.recordError) {
 			toast.warning(
@@ -440,14 +485,48 @@ export function TwinContents() {
 		body = renderLibrary();
 	}
 
+	const currentFiles = listedFiles ?? twin?.files ?? [];
+	const sourceCount = currentFiles.length;
+	const latestTimestamp = currentFiles.reduce((latest, item) => {
+		if (!item.lastModified) return latest;
+		const parsed = Date.parse(
+			item.lastModified.replace(
+				/^(\d{2})\/(\d{2})\/(\d{4}) /,
+				"$3-$1-$2T",
+			),
+		);
+		return Number.isFinite(parsed) && parsed > latest ? parsed : latest;
+	}, Number.NEGATIVE_INFINITY);
+	const snapshotDate = Number.isFinite(latestTimestamp)
+		? new Date(latestTimestamp).toLocaleDateString(undefined, {
+				month: "short",
+				day: "numeric",
+				year: "numeric",
+			})
+		: undefined;
+	const boundarySummary = twin
+		? [
+				`${sourceCount} ${sourceCount === 1 ? "source" : "sources"}`,
+				snapshotDate
+					? `Snapshot as of ${snapshotDate}`
+					: "No snapshot yet",
+				...(sharedCount !== undefined
+					? [
+							`Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`,
+						]
+					: []),
+				"Sees only what you copied",
+			].join(" · ")
+		: null;
+
 	return (
-		<div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-			<header className="flex shrink-0 items-center gap-2 border-b px-3 py-3 md:gap-3 md:px-4">
+		<div className="bg-background flex min-h-0 min-w-0 flex-1 flex-col">
+			<header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-3 md:gap-3 md:px-4">
 				<Button
 					asChild
 					variant="ghost"
 					size="icon-sm"
-					className="pointer-coarse:size-11 shrink-0"
+					className="shrink-0 pointer-coarse:size-11"
 				>
 					<Link
 						to={twin ? twinSettingsPath(twin.id) : "/twins"}
@@ -459,17 +538,33 @@ export function TwinContents() {
 					</Link>
 				</Button>
 				<div className="min-w-0 flex-1">
-					<H1 className="wrap-anywhere font-medium text-base leading-snug tracking-normal sm:text-lg">
+					<H1 className="text-base leading-snug font-medium tracking-normal wrap-anywhere sm:text-lg">
 						{twin
 							? `What ${twin.name} Knows`
 							: "What This Twin Knows"}
 					</H1>
 					{/* a phone keeps the room for the list; each place says what it holds */}
-					<P className="hidden text-muted-foreground text-sm sm:block">
-						Copies of the emails, Teams chats and files you choose.
-						The people you share this twin with can open them.
+					<P className="text-muted-foreground hidden text-sm sm:block">
+						{boundarySummary ||
+							"Copies of the emails, Teams chats and files you choose. The people you share this twin with can open them."}
 					</P>
 				</div>
+				{twin && (
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="shrink-0 pointer-coarse:min-h-11"
+						onClick={() => {
+							if (place !== TWIN_FINDER.id)
+								handlePlaceChange(TWIN_FINDER.id);
+							setFindNewSignal((count) => count + 1);
+						}}
+					>
+						<Sparkles aria-hidden="true" className="size-3.5" />
+						Find new material
+					</Button>
+				)}
 			</header>
 			<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 				<TopicContentsNav
@@ -494,7 +589,7 @@ export function TwinContents() {
 					>
 						<H2
 							id={labelId}
-							className="flex items-center gap-2 font-medium text-base leading-snug tracking-normal"
+							className="flex items-center gap-2 text-base leading-snug font-medium tracking-normal"
 						>
 							<PlaceIcon
 								aria-hidden="true"
@@ -517,6 +612,9 @@ export function TwinContents() {
 							<TwinKnowledgeFinder
 								// another twin is asked for something else
 								key={twin.id}
+								twinId={twin.id}
+								sharedCount={sharedCount}
+								findNewSignal={findNewSignal}
 								savedItems={savedItems}
 								// saved into this page's files, as a viewer saves; busy until the copy is in the twin
 								onSaved={(file) => handleSaved(twin.id, file)}
@@ -538,7 +636,7 @@ export function TwinContents() {
 						<div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-2">
 							{/* the toast announces each result */}
 							{/* wide enough to read before a button is let onto its line */}
-							<P className="wrap-anywhere line-clamp-2 min-w-0 flex-1 basis-48 text-muted-foreground text-sm">
+							<P className="text-muted-foreground line-clamp-2 min-w-0 flex-1 basis-48 text-sm wrap-anywhere">
 								{status ||
 									(isFinding
 										? "Add a suggestion to copy it into this twin."
@@ -549,7 +647,7 @@ export function TwinContents() {
 									type="button"
 									variant="outline"
 									size="sm"
-									className="pointer-coarse:min-h-11 shrink-0"
+									className="shrink-0 pointer-coarse:min-h-11"
 									disabled={attachments.isSaving}
 									onClick={() =>
 										void handleAddAttachments(twin.id)
@@ -568,7 +666,7 @@ export function TwinContents() {
 									type="button"
 									variant="outline"
 									size="sm"
-									className="pointer-coarse:min-h-11 shrink-0"
+									className="shrink-0 pointer-coarse:min-h-11"
 									disabled={isAddingTranscripts}
 									onClick={() =>
 										void handleAddTranscripts(twin.id)
