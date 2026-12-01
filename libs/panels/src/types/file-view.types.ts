@@ -47,6 +47,17 @@ export interface FileViewControls extends FilePanelValue {
 	setViewMode?: (mode: string) => void;
 }
 
+/** What a PowerPoint panel is opened with: a file, optionally for shape picking only. */
+export interface FilePptxPanelParams extends FilePanelParams {
+	/**
+	 * Open the file to pick shapes from. Only the slide canvas and its slide
+	 * thumbnails show (thumbnails are how the user changes slides), and nothing
+	 * done in the viewer is ever saved, so an accidental drag cannot change the
+	 * file. A shape-picking tab and an editing tab of one file are separate tabs.
+	 */
+	selectOnly?: boolean;
+}
+
 /** Payload published on the `FILE_PANEL_EVENTS.PPTX_SHAPE_SELECTED` bus event. */
 export interface PptxShapeSelectedPayload {
 	shapeName: string;

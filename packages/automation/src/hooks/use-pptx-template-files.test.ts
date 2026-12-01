@@ -15,7 +15,10 @@ const searchResult = (...paths: string[]) => ({
 });
 
 describe("findPptxTemplateFile", () => {
-	beforeEach(() => runPixel.mockReset());
+	// A block body: vitest would run a returned mock as the test's teardown.
+	beforeEach(() => {
+		runPixel.mockReset();
+	});
 
 	it("prefers the run's files over the project assets", async () => {
 		runPixel.mockResolvedValueOnce(searchResult("decks/a.pptx"));
@@ -49,13 +52,33 @@ describe("findPptxTemplateFile", () => {
 	});
 
 	it("uses the project assets when the run's workspace has closed", async () => {
+		// The server answers 400 for an insight it no longer holds, and the SDK
+		// throws on that instead of returning errors.
 		runPixel
-			.mockResolvedValueOnce({ errors: ["Insight not found"] })
+			.mockRejectedValueOnce(new Error("Insight not found"))
 			.mockResolvedValueOnce(searchResult("a.pptx"));
 
 		await expect(
 			findPptxTemplateFile("app-1", "run-insight", "a.pptx"),
 		).resolves.toMatchObject({ source: "project" });
+	});
+
+	it("uses the project assets when the run search returns an error", async () => {
+		runPixel
+			.mockResolvedValueOnce({ errors: ["Invalid assets directory"] })
+			.mockResolvedValueOnce(searchResult("a.pptx"));
+
+		await expect(
+			findPptxTemplateFile("app-1", "run-insight", "a.pptx"),
+		).resolves.toMatchObject({ source: "project" });
+	});
+
+	it("finds nothing, without throwing, when every search fails", async () => {
+		runPixel.mockRejectedValue(new Error("Network down"));
+
+		await expect(
+			findPptxTemplateFile("app-1", "run-insight", "a.pptx"),
+		).resolves.toBeNull();
 	});
 
 	it("searches only the project assets when no run is open", async () => {

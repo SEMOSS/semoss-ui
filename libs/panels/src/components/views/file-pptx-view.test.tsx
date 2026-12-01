@@ -7,13 +7,22 @@ import { FilePptxView } from "./file-pptx-view";
 const viewer = vi.hoisted(() => ({
 	props: null as null | Record<string, unknown>,
 }));
+const saveFile = vi.hoisted(() => vi.fn());
 
-vi.mock("pptx-react-viewer", () => ({
-	PowerPointViewer: (props: Record<string, unknown>) => {
-		viewer.props = props;
-		return null;
-	},
-}));
+vi.mock("pptx-react-viewer", async () => {
+	const { forwardRef, useImperativeHandle } = await import("react");
+	return {
+		PowerPointViewer: forwardRef<unknown, Record<string, unknown>>(
+			(props, ref) => {
+				viewer.props = props;
+				useImperativeHandle(ref, () => ({
+					getContent: async () => new Uint8Array([1, 2, 3]),
+				}));
+				return null;
+			},
+		),
+	};
+});
 vi.mock("pptx-react-viewer/i18n", () => ({ translationsEn: {} }));
 vi.mock("pptx-react-viewer/styles", () => ({}));
 vi.mock("@semoss/i18n", () => ({
@@ -35,7 +44,7 @@ vi.mock("../../hooks/use-file-panel", () => ({
 		isBusy: false,
 		isDownloading: false,
 		download: vi.fn(),
-		save: vi.fn(),
+		save: saveFile,
 		read: {
 			status: "SUCCESS",
 			data: "AQID",
@@ -56,10 +65,9 @@ const lastControls = () => onControls.mock.lastCall?.[0];
 const renderView = (selectOnly?: boolean) =>
 	render(
 		<FilePptxView
-			config={config}
+			config={{ ...config, selectOnly }}
 			rename={vi.fn()}
 			onControls={onControls}
-			selectOnly={selectOnly}
 		/>,
 	);
 
@@ -68,10 +76,19 @@ const markDirty = () => {
 	act(() => onDirtyChange(true));
 };
 
+/** Ask for a save the way the chrome button and the Ctrl+S shortcut both do. */
+const requestSave = () =>
+	act(async () => {
+		lastControls()?.save?.();
+		// Saving serializes the deck first, which takes a few async steps.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
+
 describe("FilePptxView", () => {
 	beforeEach(() => {
 		viewer.props = null;
 		onControls.mockClear();
+		saveFile.mockClear();
 	});
 
 	it("keeps the editing chrome by default, and an edit marks the file dirty", () => {
@@ -87,6 +104,15 @@ describe("FilePptxView", () => {
 		);
 		markDirty();
 		expect(lastControls()?.isDirty).toBe(true);
+	});
+
+	it("saves the deck on a save request", async () => {
+		renderView();
+		markDirty();
+
+		await requestSave();
+
+		expect(saveFile).toHaveBeenCalledTimes(1);
 	});
 
 	it("hides the toolbar and properties pane but keeps slide navigation when select-only, and an edit never marks the file dirty", () => {
@@ -110,5 +136,14 @@ describe("FilePptxView", () => {
 			isDirty: false,
 			canSave: false,
 		});
+	});
+
+	it("never saves a select-only deck, even on a save request", async () => {
+		renderView(true);
+		markDirty();
+
+		await requestSave();
+
+		expect(saveFile).not.toHaveBeenCalled();
 	});
 });

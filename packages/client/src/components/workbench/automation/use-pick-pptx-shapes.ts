@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { findPptxTemplateFile } from "@semoss/automation";
+import type { FilePptxPanelParams } from "@semoss/panels";
 import { toast } from "@semoss/ui/next";
 import { WORKBENCH_COMPONENTS } from "@/stores/workbench/workbench.constants";
 
@@ -27,7 +28,8 @@ export interface UsePickPptxShapesOptions {
  * Opens a TemplatePPTX step's template for shape picking: the PPTX becomes the
  * active main tab, the inspector the open right panel, and the left and bottom
  * borders collapse so only those two stay in view. The template is looked up
- * in the shown run's files, then the project assets.
+ * in the shown run's files, then the project assets. It opens in a select-only
+ * tab of its own, so a deck opened from the file explorer stays editable.
  *
  * @return A function taking the step's template path. It shows an error toast
  * and leaves the layout alone when the template cannot be found.
@@ -58,7 +60,12 @@ export function usePickPptxShapes({
 					: { type: "APP" as const, app: appId };
 			layout.selectPanel(
 				WORKBENCH_COMPONENTS.FILE_PPTX_VIEWER,
-				{ mode, name: template.name, path: `/${template.path}` },
+				{
+					mode,
+					name: template.name,
+					path: `/${template.path}`,
+					selectOnly: true,
+				} satisfies FilePptxPanelParams,
 				{ name: template.name },
 			);
 			layout.collapseBorder("left");

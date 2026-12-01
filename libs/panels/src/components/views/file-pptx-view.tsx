@@ -23,6 +23,7 @@ import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
 import { getFilePanelScope } from "../../types/file-panel.types";
 import type {
+	FilePptxPanelParams,
 	FileViewProps,
 	PptxShapeSelectedPayload,
 } from "../../types/file-view.types";
@@ -54,25 +55,17 @@ interface PresentationSession {
 	data: string;
 }
 
-/** The props of the PowerPoint view. */
-export interface FilePptxViewProps extends FileViewProps {
-	/**
-	 * Show only the slide canvas and its slide thumbnails, for hosts that use the
-	 * viewer to pick shapes. Hides the editing chrome and properties pane, and
-	 * never marks the file dirty, so an accidental drag is never saved.
-	 * Thumbnails stay because they are how the user changes slides. Editing is
-	 * not switched off: `canEdit={false}` stopped shapes being clickable.
-	 */
-	selectOnly?: boolean;
-}
-
-/** Preview and edit a PowerPoint file from a project, engine, or user resource. */
+/**
+ * Preview and edit a PowerPoint file from a project, engine, or user resource.
+ * Opened with `selectOnly`, it only lets the user pick shapes: see
+ * `FilePptxPanelParams`.
+ */
 export const FilePptxView = ({
 	config,
 	onControls,
 	onShapeSelected,
-	selectOnly = false,
-}: FilePptxViewProps) => {
+}: FileViewProps & { config: FilePptxPanelParams }) => {
+	const selectOnly = config.selectOnly === true;
 	const { i18n } = useTranslation();
 	const panel = useFilePanel(config, { base64: true });
 	const panelRef = useRef(panel);
@@ -152,7 +145,10 @@ export const FilePptxView = ({
 		const handle = viewerRef.current;
 		const session = sessionRef.current;
 		const currentPanel = panelRef.current;
+		// The save button is off for a select-only deck, but Ctrl+S and the
+		// vendor's own save command land here too.
 		if (
+			selectOnly ||
 			!handle ||
 			!session ||
 			currentPanel.readOnly ||
@@ -197,7 +193,7 @@ export const FilePptxView = ({
 			serializingRef.current = false;
 			setIsSerializing(false);
 		}
-	}, []);
+	}, [selectOnly]);
 
 	const requestSave = useCallback(() => void save(), [save]);
 	useOfficeFileCommands(commandTarget, requestSave);
@@ -255,6 +251,8 @@ export const FilePptxView = ({
 							? PPTX_SELECT_ONLY_CUSTOMIZATION
 							: PPTX_VIEWER_CUSTOMIZATION
 					}
+					// Stays on when select-only: `canEdit={false}` stopped
+					// shapes being clickable.
 					canEdit={!panel.readOnly}
 					showToolbar={!selectOnly}
 					autosave={false}

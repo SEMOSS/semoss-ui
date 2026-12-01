@@ -22,11 +22,6 @@ import { PptxPickContext } from "../pptx-pick-context";
 import { BoundInput } from "./pill-input";
 import { PptxTemplateSelect } from "./pptx-template-select";
 
-export interface PptxShapePayload {
-	shapeName: string;
-	shapeType: string;
-}
-
 export interface TemplatePptxFormProps {
 	config: TemplatePptxConfig;
 	upstreamVars: string[];
@@ -63,16 +58,34 @@ let nextSeriesKey = 0;
 
 interface ChartEditorProps {
 	categories: string[] | string;
-	series: PptxChartSeries[];
+	series: PptxChartSeries[] | string;
 	readOnly: boolean;
 	upstreamVars: string[];
 	onCategoriesChange: (cats: string[] | string) => void;
-	onSeriesChange: (series: PptxChartSeries[]) => void;
+	onSeriesChange: (series: PptxChartSeries[] | string) => void;
 }
 
 /** Returns true when the value is an exact variable reference like ${foo.bar}. */
 function isVarRef(value: string): boolean {
 	return /^\$\{[^}]+\}$/.test(value.trim());
+}
+
+/**
+ * Reads a series' values from its input: an exact variable reference stays
+ * text, anything else is comma-separated numbers. Blank parts are skipped,
+ * since `Number("")` is 0 and would add a point the user never typed.
+ *
+ * @param raw - The text of the values input.
+ * @return The reference, or the numbers that could be read.
+ */
+export function parseSeriesValues(raw: string): number[] | string {
+	if (isVarRef(raw)) return raw;
+	return raw
+		.split(",")
+		.map((part) => part.trim())
+		.filter(Boolean)
+		.map(Number)
+		.filter((value) => !Number.isNaN(value));
 }
 
 /** Serializes categories for display in the plain comma input (non-ref path). */
@@ -95,40 +108,39 @@ function ChartEditor({
 	onCategoriesChange,
 	onSeriesChange,
 }: ChartEditorProps) {
+	// The server also takes one variable reference for the whole series list,
+	// and the assistant can save that, so `series` is not always a list.
+	const seriesList = typeof series === "string" ? [] : series;
 	const seriesKeysRef = useRef<string[]>([]);
-	while (seriesKeysRef.current.length < series.length) {
+	while (seriesKeysRef.current.length < seriesList.length) {
 		seriesKeysRef.current.push(`series-${nextSeriesKey++}`);
 	}
-	seriesKeysRef.current.length = series.length;
+	seriesKeysRef.current.length = seriesList.length;
 
 	const categoriesIsRef =
 		typeof categories === "string" && isVarRef(categories);
 
 	const addSeries = () => {
-		onSeriesChange([...series, { name: "", values: [] }]);
+		onSeriesChange([...seriesList, { name: "", values: [] }]);
 	};
 
 	const removeSeries = (idx: number) => {
 		seriesKeysRef.current = seriesKeysRef.current.filter(
 			(_, i) => i !== idx,
 		);
-		onSeriesChange(series.filter((_, i) => i !== idx));
+		onSeriesChange(seriesList.filter((_, i) => i !== idx));
 	};
 
 	const updateSeriesName = (idx: number, name: string) => {
-		onSeriesChange(series.map((s, i) => (i === idx ? { ...s, name } : s)));
+		onSeriesChange(
+			seriesList.map((s, i) => (i === idx ? { ...s, name } : s)),
+		);
 	};
 
 	const updateSeriesValues = (idx: number, raw: string) => {
-		// Keep as a variable reference string; otherwise parse as numbers.
-		const next: number[] | string = isVarRef(raw)
-			? raw
-			: raw
-					.split(",")
-					.map((v) => Number(v.trim()))
-					.filter((v) => !Number.isNaN(v));
+		const values = parseSeriesValues(raw);
 		onSeriesChange(
-			series.map((s, i) => (i === idx ? { ...s, values: next } : s)),
+			seriesList.map((s, i) => (i === idx ? { ...s, values } : s)),
 		);
 	};
 
@@ -166,7 +178,20 @@ function ChartEditor({
 				<span className="text-muted-foreground text-[11px]">
 					Series
 				</span>
-				{series.map((s, idx) => (
+				{typeof series === "string" && (
+					<BoundInput
+						label=""
+						value={series}
+						placeholder="${variable}"
+						// Clearing the reference brings back the series list.
+						onChange={(raw) =>
+							onSeriesChange(raw.trim() ? raw : [])
+						}
+						upstreamVars={upstreamVars}
+						readOnly={readOnly}
+					/>
+				)}
+				{seriesList.map((s, idx) => (
 					<div
 						key={seriesKeysRef.current[idx]}
 						className="bg-background flex flex-col gap-1 rounded border p-2"
@@ -201,7 +226,7 @@ function ChartEditor({
 						/>
 					</div>
 				))}
-				{!readOnly && (
+				{!readOnly && typeof series !== "string" && (
 					<Button
 						variant="outline"
 						size="sm"
@@ -239,12 +264,20 @@ export function TemplatePptxForm({
 	const onChangeRef = useRef(onChange);
 	onChangeRef.current = onChange;
 	const toastIdRef = useRef<string | number | undefined>(undefined);
+	const seenTokenRef = useRef<number | undefined>(undefined);
 
 	// A toast's action edits this step, so it must not outlive the form.
 	useEffect(() => () => void toast.dismiss(toastIdRef.current), []);
 
 	useEffect(() => {
-		if (!shapeSelection || !pickModeRef.current || readOnly) return;
+		// Each selection is looked at once, when it arrives. The effect also
+		// re-runs when read-only changes (leaving a past run), and that must
+		// not replay a click that was already applied or ignored.
+		if (!shapeSelection || shapeSelection.token === seenTokenRef.current) {
+			return;
+		}
+		seenTokenRef.current = shapeSelection.token;
+		if (!pickModeRef.current || readOnly) return;
 		const { shapeName, shapeType } = shapeSelection;
 		const c = configRef.current;
 		const alreadyAdded = c.replacements.some(
@@ -321,7 +354,10 @@ export function TemplatePptxForm({
 		onChange({ ...config, replacements: next });
 	};
 
-	const updateChartSeries = (index: number, series: PptxChartSeries[]) => {
+	const updateChartSeries = (
+		index: number,
+		series: PptxChartSeries[] | string,
+	) => {
 		if (readOnly) return;
 		const next = config.replacements.map((r, i) =>
 			i === index && r.type === "chart" ? { ...r, series } : r,
@@ -365,7 +401,9 @@ export function TemplatePptxForm({
 				<FieldLabel>Shape Replacements</FieldLabel>
 				<FieldDescription>
 					Click <strong>Pick Shapes</strong> to open the template and
-					select shapes to configure.
+					select shapes to configure. A replacement fills every shape
+					with that name, on all slides. To target one shape, give it
+					its own name in PowerPoint's Selection Pane.
 				</FieldDescription>
 
 				{!readOnly && (

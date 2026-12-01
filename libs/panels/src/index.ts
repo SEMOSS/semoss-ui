@@ -1,6 +1,5 @@
 export { FileExplorerPane } from "./components/explorers/file-explorer-pane";
 export { FILE_PANEL_COMPONENTS } from "./components/file-panel.components";
-export { createFilePptxViewerPanel } from "./components/file-pptx-panel";
 export {
 	FILE_PANEL_EVENTS,
 	FILE_PANEL_TYPES,
@@ -33,6 +32,7 @@ export {
 	getFilePanelScope,
 } from "./types/file-panel.types";
 export type {
+	FilePptxPanelParams,
 	FileViewControls,
 	FileViewMode,
 	FileViewProps,

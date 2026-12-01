@@ -47,7 +47,6 @@ export { getVisibleRun } from "./domain/automation-visible-run";
 export type {
 	AutomationNodeGroup,
 	AutomationWorkflowDocument,
-	PptxChartSeries,
 } from "./domain/automation-workflow.types";
 export type { AutomationNodeSources } from "./domain/automation-workflow-adapter";
 export type {

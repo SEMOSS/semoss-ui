@@ -282,12 +282,19 @@ export type TemplatePptxReplacement =
 			type: "chart";
 			/** Category labels or an exact variable reference resolved at runtime. */
 			categories: string[] | string;
-			series: PptxChartSeries[];
+			/**
+			 * The series, or one exact variable reference to the whole list. The
+			 * form only writes lists, but the server takes the reference too.
+			 */
+			series: PptxChartSeries[] | string;
 	  };
 
 export interface TemplatePptxConfig {
 	templateFile: string;
 	replacements: TemplatePptxReplacement[];
-	/** Optional output path; defaults to "output.pptx" if omitted. */
+	/**
+	 * Name of the generated file, without its extension. The server adds a
+	 * timestamp and `.pptx`, and uses `SEMOSS_Export` when this is omitted.
+	 */
 	outputFileName?: string;
 }

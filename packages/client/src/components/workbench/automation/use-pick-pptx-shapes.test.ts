@@ -56,6 +56,7 @@ describe("usePickPptxShapes", () => {
 				mode: { type: "INSIGHT", insightId: "run-insight" },
 				name: "a.pptx",
 				path: "/decks/a.pptx",
+				selectOnly: true,
 			},
 			{ name: "a.pptx" },
 		);
@@ -83,6 +84,7 @@ describe("usePickPptxShapes", () => {
 				mode: { type: "APP", app: "app-1" },
 				name: "a.pptx",
 				path: "/a.pptx",
+				selectOnly: true,
 			},
 			{ name: "a.pptx" },
 		);

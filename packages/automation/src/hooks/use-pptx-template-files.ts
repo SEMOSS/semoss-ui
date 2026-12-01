@@ -93,13 +93,19 @@ export async function findPptxTemplateFile(
 	}
 
 	for (const [source, pixel, insightId] of searches) {
-		const response = await runPixel<[unknown]>(pixel, insightId);
-		if (response.errors.length > 0) continue;
-		const match = toPptxTemplateFiles(
-			response.pixelReturn?.[0]?.output,
-			source,
-		).find((file) => file.path === wanted);
-		if (match) return match;
+		try {
+			const response = await runPixel<[unknown]>(pixel, insightId);
+			if (response.errors.length > 0) continue;
+			const match = toPptxTemplateFiles(
+				response.pixelReturn?.[0]?.output,
+				source,
+			).find((file) => file.path === wanted);
+			if (match) return match;
+		} catch {
+			// A search that fails outright is skipped like one that returns
+			// errors: the server answers 400 for a run workspace that has
+			// closed, and the SDK throws on that.
+		}
 	}
 	return null;
 }

@@ -39,7 +39,6 @@ import {
 	type PptxShapeSelection,
 } from "@semoss/automation";
 import {
-	createFilePptxViewerPanel,
 	FILE_PANEL_COMPONENTS,
 	FILE_PANEL_EVENTS,
 	type FileSavedEvent,
@@ -424,7 +423,7 @@ export const AUTOMATION_COMPONENTS: Record<string, WorkbenchPanelConfigAny> = {
 		canRename: false,
 	},
 	[WORKBENCH_COMPONENTS.FILE_PPTX_VIEWER]: {
-		...createFilePptxViewerPanel({ selectOnly: true }),
+		...FILE_PANEL_COMPONENTS[WORKBENCH_COMPONENTS.FILE_PPTX_VIEWER],
 		canRename: false,
 	},
 	[WORKBENCH_COMPONENTS.FILE_VISIO_VIEWER]: {
