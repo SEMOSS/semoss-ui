@@ -9,7 +9,7 @@ export function ChildAgentRunCard({ run }: { run: AgentRun }) {
 	const { openRun } = useToolWorkbench();
 	const name =
 		run.label || run.workspaceName || run.executorLabel || "Child agent";
-	const title = run.label || run.input || name;
+	const title = run.label || name;
 	const isFailed = run.status === "FAILED" || run.status === "CANCELLED";
 	const isWaiting = run.status === "INPUT_REQUIRED";
 	const isDone = run.status === "COMPLETED";
@@ -22,7 +22,7 @@ export function ChildAgentRunCard({ run }: { run: AgentRun }) {
 			data-preserve-reading-position
 			type="button"
 			variant="ghost"
-			className="h-auto min-h-10 w-full min-w-0 justify-start gap-3 rounded-none border-border/60 border-b px-3 py-2.5 text-start last:border-b-0"
+			className="border-border/60 h-auto min-h-10 w-full min-w-0 justify-start gap-3 rounded-none border-b px-3 py-2.5 text-start last:border-b-0"
 			onClick={() => openRun(run.runId)}
 			aria-label={`Inspect ${name} run`}
 		>
@@ -42,7 +42,7 @@ export function ChildAgentRunCard({ run }: { run: AgentRun }) {
 				{isFailed && <CircleX className="size-3" />}
 			</div>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="wrap-anywhere line-clamp-1 font-medium text-foreground text-sm">
+				<span className="text-foreground line-clamp-1 text-sm font-medium wrap-anywhere">
 					{title}
 				</span>
 				<Muted
@@ -56,7 +56,7 @@ export function ChildAgentRunCard({ run }: { run: AgentRun }) {
 				</Muted>
 			</span>
 			{duration && (
-				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+				<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 					{duration}
 				</span>
 			)}
@@ -72,7 +72,7 @@ export function ChildAgentRunCard({ run }: { run: AgentRun }) {
 			</Badge>
 			<ChevronRight
 				aria-hidden="true"
-				className="size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-4 shrink-0"
 			/>
 		</Button>
 	);
