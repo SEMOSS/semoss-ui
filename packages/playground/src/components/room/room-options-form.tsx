@@ -1,8 +1,18 @@
-import { BlocksIcon, Bot, ChevronDown, PlusIcon, TrashIcon } from "lucide-react";
+import {
+	BlocksIcon,
+	Bot,
+	ChevronDown,
+	PlusIcon,
+	TrashIcon,
+} from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { EngineSelect, EngineSubtypeIcon, type SkillConfig } from "@semoss/shared";
+import {
+	EngineSelect,
+	EngineSubtypeIcon,
+	type SkillConfig,
+} from "@semoss/shared";
 import {
 	Button,
 	Field,
@@ -142,7 +152,7 @@ export const RoomOptionsForm = observer(
 								variant="outline"
 								disabled={disabled || !agentEditable}
 								title={agentName}
-								className="w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2"
+								className="border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2"
 								onClick={() =>
 									setOverlay({ type: "AGENT", isOpen: true })
 								}
@@ -158,7 +168,7 @@ export const RoomOptionsForm = observer(
 									{agentEditable && (
 										<ChevronDown
 											aria-hidden="true"
-											className="inline-block! ms-auto size-4 shrink-0 opacity-70"
+											className="ms-auto inline-block! size-4 shrink-0 opacity-70"
 										/>
 									)}
 								</div>
@@ -258,7 +268,9 @@ export const RoomOptionsForm = observer(
 					{root.theme.featureFlags?.enableRoomSkills && (
 						<Field>
 							<FieldLabel
-								onClick={(event: MouseEvent<HTMLLabelElement>) => {
+								onClick={(
+									event: MouseEvent<HTMLLabelElement>,
+								) => {
 									event.preventDefault();
 									event.stopPropagation();
 									setOverlay({ type: "SKILL", isOpen: true });
@@ -276,7 +288,10 @@ export const RoomOptionsForm = observer(
 											onClick={(event) => {
 												event.preventDefault();
 												event.stopPropagation();
-												setOverlay({ type: "SKILL", isOpen: true });
+												setOverlay({
+													type: "SKILL",
+													isOpen: true,
+												});
 											}}
 										>
 											<PlusIcon />
@@ -289,47 +304,61 @@ export const RoomOptionsForm = observer(
 							</FieldLabel>
 							<div className="space-y-2">
 								{(options.skills ?? []).length ? (
-									(options.skills ?? []).map((s: SkillConfig) => (
-										<div
-											key={s.id}
-											className={`group flex h-10 items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-card-foreground ${s.fromWorkspace ? "" : "hover:bg-muted/50"}`}
-										>
-											<BlocksIcon className="size-4" />
-											<span className="flex-1 truncate text-sm">
-												{s.name}
-											</span>
-											{s.fromWorkspace ? (
-												<Badge
-													variant="outline"
-													className="me-2 border border-primary text-primary text-xs"
-												>
-													{t("common:badges.fromAgent")}
-												</Badge>
-											) : (
-												<Button
-													type="button"
-													variant="ghost"
-													size="icon-sm"
-													className="invisible group-hover:visible"
-													onClick={() =>
-														onOptionsChange({
-															skills: (options.skills ?? []).filter(
-																(x: SkillConfig) => x.id !== s.id,
-															),
-														})
-													}
-												>
-													<TrashIcon className="text-destructive" />
-												</Button>
-											)}
-										</div>
-									))
+									(options.skills ?? []).map(
+										(s: SkillConfig) => (
+											<div
+												key={s.id}
+												className={`group border-border bg-card text-card-foreground flex h-10 items-center justify-between gap-2 rounded-md border px-3 py-2 ${s.fromWorkspace ? "" : "hover:bg-muted/50"}`}
+											>
+												<BlocksIcon className="size-4" />
+												<span className="flex-1 truncate text-sm">
+													{s.name}
+												</span>
+												{s.fromWorkspace ? (
+													<Badge
+														variant="outline"
+														className="border-primary text-primary me-2 border text-xs"
+													>
+														{t(
+															"common:badges.fromAgent",
+														)}
+													</Badge>
+												) : (
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-sm"
+														className="invisible group-hover:visible"
+														onClick={() =>
+															onOptionsChange({
+																skills: (
+																	options.skills ??
+																	[]
+																).filter(
+																	(
+																		x: SkillConfig,
+																	) =>
+																		x.id !==
+																		s.id,
+																),
+															})
+														}
+													>
+														<TrashIcon className="text-destructive" />
+													</Button>
+												)}
+											</div>
+										),
+									)
 								) : (
 									<button
 										type="button"
-										className="w-full cursor-pointer rounded-md border border-border bg-card py-4 text-center text-card-foreground"
+										className="border-border bg-card text-card-foreground w-full cursor-pointer rounded-md border py-4 text-center"
 										onClick={() =>
-											setOverlay({ type: "SKILL", isOpen: true })
+											setOverlay({
+												type: "SKILL",
+												isOpen: true,
+											})
 										}
 									>
 										<span className="text-muted-foreground text-xs">
@@ -414,6 +443,7 @@ export const RoomOptionsForm = observer(
 					defaultTab={overlay.type}
 					values={options.mcp}
 					skills={options.skills ?? []}
+					skillsEnabled={!!root.theme.featureFlags?.enableRoomSkills}
 					workspace={options.workspace ?? null}
 					agentEditable={agentEditable}
 					onClose={(next) => {

@@ -14,7 +14,6 @@ import {
 } from "lexical";
 import {
 	ArrowUpIcon,
-	BlocksIcon,
 	BookOpenIcon,
 	Bot,
 	MicIcon,
@@ -84,7 +83,6 @@ import { useRoot } from "@/hooks/use-root";
 import { AGENT_HARNESS_TYPE } from "@/stores/message/agent-harness";
 import type { RoomStore } from "@/stores/room/room.store";
 import type { Engine, MCPConfig, SkillConfig, Workspace } from "@/types";
-import { isKnowledgeMcp } from "@/utility/mcp-utils";
 import { PromptOptimizer } from "../../components/prompt/PromptOptimizer";
 import { RoomContextUsageIndicator } from "./room-context-usage-indicator";
 
@@ -402,6 +400,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			onSwitchToAgent: handleSwitchToAgentHarness,
 			onSwitchToChat: onExitAgentHarness,
 			canChooseAgent: Boolean(onWorkspaceChange),
+			skillsEnabled: !!root.theme.featureFlags?.enableRoomSkills,
 			prompts: predefinedPrompts,
 			onRunPrompt: (prompt) => void runPredefinedPrompt(prompt.context),
 		});
@@ -640,7 +639,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					>
 						<div
 							className={cn(
-								"flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
+								"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 flex w-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-colors focus-within:ring-2",
 								className,
 							)}
 						>
@@ -651,10 +650,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							</div>
 							{hasAttachments && (
 								// Need pb-1 for scroll bar
-								<div className="max-h-24 shrink-0 overflow-y-auto bg-card p-3 pb-1">
+								<div className="bg-card max-h-24 shrink-0 overflow-y-auto p-3 pb-1">
 									{files.length > 0 &&
 										root.theme.fileDragDisclaimer && (
-											<P className="-mt-1 pb-2 text-muted-foreground text-xs">
+											<P className="text-muted-foreground -mt-1 pb-2 text-xs">
 												{root.theme.fileDragDisclaimer}
 											</P>
 										)}
@@ -696,7 +695,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										<ScrollArea
 											type="always"
 											className={cn(
-												"flex min-h-0 min-w-0 flex-1 flex-col bg-card *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
+												"bg-card flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
 												isScrollable && "me-1",
 											)}
 											onClick={() =>
@@ -714,7 +713,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												<ContentEditable
 													ref={contentEditableRef}
 													className={cn(
-														"col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
 														root.theme.featureFlags
 															?.enablePromptOptimizer &&
 															"ps-2",
@@ -814,7 +813,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												{isEmpty && (
 													<div
 														className={cn(
-															"pointer-events-none col-start-1 row-start-1 select-none px-4 pb-3 text-base text-muted-foreground",
+															"text-muted-foreground pointer-events-none col-start-1 row-start-1 px-4 pb-3 text-base select-none",
 															root.theme
 																.featureFlags
 																?.enablePromptOptimizer &&
@@ -844,7 +843,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								entries={historyEntries}
 							/>
 							<div className="flex shrink-0 flex-wrap items-center gap-1 p-2">
-								<div className="flex min-w-0 max-w-full items-center gap-1">
+								<div className="flex max-w-full min-w-0 items-center gap-1">
 									{!(
 										root.theme.featureFlags
 											?.hideToolsInIframe && isIframed
@@ -910,6 +909,11 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													isDefaultAgent={
 														isDefaultAgent
 													}
+													skillsEnabled={
+														!!root.theme
+															.featureFlags
+															?.enableRoomSkills
+													}
 													onOpenChange={setMenuOpen}
 													onOpenMcpOverlay={
 														handleOpenMcpOverlay
@@ -928,7 +932,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														type="button"
 														variant="outline"
 														size="sm"
-														className="min-w-0 max-w-48 gap-2 rounded-full"
+														className="max-w-48 min-w-0 gap-2 rounded-full"
 														disabled={isBusy}
 														onClick={() =>
 															handleOpenMcpOverlay(
@@ -950,7 +954,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														variant="outline"
 														size="sm"
 														aria-disabled="true"
-														className="inline-flex h-8 min-w-0 max-w-48 items-center gap-2 rounded-full px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+														className="focus-visible:ring-ring inline-flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
 													>
 														<Bot
 															aria-hidden="true"
@@ -968,7 +972,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</Tooltip>
 									)}
 								</div>
-								<div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
+								<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
 									<div
 										className="flex items-center gap-1"
 										data-tour="tour-input-more"
@@ -1074,7 +1078,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													</Label>
 													<EngineSelect
 														id={modelSelectId}
-														className="h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-[11px] shadow-none hover:bg-accent"
+														className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-[11px] shadow-none"
 														name={modelName}
 														value={
 															model?.app_id || ""
@@ -1198,6 +1202,9 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						defaultTab={mcpOverlay.defaultTab}
 						values={options.mcp}
 						skills={options.skills ?? []}
+						skillsEnabled={
+							!!root.theme.featureFlags?.enableRoomSkills
+						}
 						workspace={agentChipWorkspace}
 						agentEditable={!!onWorkspaceChange}
 						allowDefaultAgent={offersDefaultAgent(

@@ -386,6 +386,8 @@ export interface ThemeMap {
 			showSystemSkills?: boolean;
 			/** Whether to show items tagged SYSTEM in the MCP selector tools list (MyEngines for TOOLBOX). Defaults to true. */
 			showSystemTools?: boolean;
+			/** Whether to show the Skills section in room settings and the MCP overlay. Defaults to false. */
+			enableRoomSkills?: boolean;
 		};
 	};
 }

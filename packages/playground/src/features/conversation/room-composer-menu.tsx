@@ -7,6 +7,7 @@ import {
 	DropdownMenuSeparator,
 } from "@semoss/ui/next";
 import { RoomInputMenuMCP } from "@/components/room/room-input-menu-mcp";
+import { RoomInputMenuSkill } from "@/components/room/room-input-menu-skill";
 import { RoomInputMenuUpload } from "@/components/room/room-input-menu-upload";
 import type { RoomStore } from "@/stores/room/room.store";
 
@@ -14,7 +15,11 @@ export interface RoomComposerMenuProps {
 	/** Opens or closes the menu. */
 	onOpenChange: (isOpen: boolean) => void;
 	/** Opens the picker on the given tab. */
-	onOpenMcpOverlay: (tab: "AGENT" | "KNOWLEDGE" | "TOOLBOX") => void;
+	onOpenMcpOverlay: (
+		tab: "AGENT" | "KNOWLEDGE" | "TOOLBOX" | "SKILL",
+	) => void;
+	/** Whether the Skills menu item is shown. */
+	skillsEnabled?: boolean;
 	/** The room's options, for the selected agent and the resource counts. */
 	options: RoomStore["options"];
 	/** Only mutations are locked while a turn is running. */
@@ -45,10 +50,11 @@ export function RoomComposerMenu({
 	agentEditable,
 	canChooseMode,
 	isDefaultAgent,
+	skillsEnabled = false,
 }: RoomComposerMenuProps) {
 	const { t } = useTranslation("room");
 	const close = () => onOpenChange(false);
-	const openPicker = (tab: "AGENT" | "KNOWLEDGE" | "TOOLBOX") => {
+	const openPicker = (tab: "AGENT" | "KNOWLEDGE" | "TOOLBOX" | "SKILL") => {
 		onOpenMcpOverlay(tab);
 		close();
 	};
@@ -74,6 +80,12 @@ export function RoomComposerMenu({
 				disabled={disabled}
 				onSelect={() => openPicker("TOOLBOX")}
 			/>
+			{skillsEnabled && (
+				<RoomInputMenuSkill
+					skills={options.skills ?? []}
+					onSelect={() => openPicker("SKILL")}
+				/>
+			)}
 			{agentEditable && (
 				<>
 					<DropdownMenuSeparator />
@@ -112,7 +124,7 @@ export function RoomComposerMenu({
 						onSelect={() => openPicker("AGENT")}
 					>
 						<BotIcon aria-hidden="true" />
-						<span className="min-w-0 whitespace-normal break-words">
+						<span className="min-w-0 break-words whitespace-normal">
 							{agentLabel}
 						</span>
 					</DropdownMenuItem>
