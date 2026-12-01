@@ -237,19 +237,19 @@ export function NodeEditDrawer({
 	};
 
 	return (
-		<div className="flex h-full flex-col bg-background">
+		<div className="bg-background flex h-full flex-col">
 			<div className="flex items-center justify-between border-b px-4 py-3">
 				<div className="flex items-center gap-2">
 					<span
-						className={`flex h-7 w-7 items-center justify-center rounded-lg bg-muted ${meta.color}`}
+						className={`bg-muted flex h-7 w-7 items-center justify-center rounded-lg ${meta.color}`}
 					>
 						<Icon className="h-3.5 w-3.5" />
 					</span>
-					<span className="font-semibold text-sm">
+					<span className="text-sm font-semibold">
 						{workflowDefinition?.label ?? meta.label}
 					</span>
 					{readOnly && (
-						<span className="flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
+						<span className="bg-background text-muted-foreground flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]">
 							<Lock className="size-3" />
 							View only
 						</span>
@@ -259,7 +259,7 @@ export function NodeEditDrawer({
 					<Button
 						size="sm"
 						variant="ghost"
-						className="h-8 w-8 p-0 text-destructive/70 hover:text-destructive"
+						className="text-destructive/70 hover:text-destructive h-8 w-8 p-0"
 						onClick={onDelete}
 						aria-label="Delete step"
 					>
@@ -274,7 +274,7 @@ export function NodeEditDrawer({
 						<div
 							className={`flex items-start justify-between gap-2 rounded-lg border px-3 py-2 ${RUN_STATUS_CLASSES[runStatus]}`}
 						>
-							<div className="flex min-w-0 items-start gap-1.5 font-medium text-[11px]">
+							<div className="flex min-w-0 items-start gap-1.5 text-[11px] font-medium">
 								<StatusIcon
 									className="mt-0.5 size-3.5 shrink-0"
 									status={runStatus}
@@ -349,12 +349,12 @@ export function NodeEditDrawer({
 					<div className="space-y-3 border-t pt-4">
 						<div className="flex items-center justify-between gap-3">
 							<div>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									{showPythonEditor
 										? "Python source"
 										: "Configuration"}
 								</p>
-								<p className="text-[11px] text-muted-foreground">
+								<p className="text-muted-foreground text-[11px]">
 									{pythonSourceUnavailable
 										? "Not available for historical runs."
 										: step.workflowType === "control.jev"
@@ -371,14 +371,14 @@ export function NodeEditDrawer({
 							{!isDeveloperPython &&
 								!isJavaOwnedControl &&
 								devMode && (
-									<div className="flex rounded-md border bg-muted/40 p-0.5">
+									<div className="bg-muted/40 flex rounded-md border p-0.5">
 										<button
 											type="button"
 											aria-pressed={editorMode === "form"}
 											onClick={() =>
 												setEditorMode("form")
 											}
-											className={`rounded px-2.5 py-1 font-medium text-[11px] transition-colors ${editorMode === "form" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+											className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${editorMode === "form" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
 										>
 											Form
 										</button>
@@ -390,7 +390,7 @@ export function NodeEditDrawer({
 											onClick={() =>
 												setEditorMode("python")
 											}
-											className={`rounded px-2.5 py-1 font-medium text-[11px] transition-colors ${editorMode === "python" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+											className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${editorMode === "python" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
 										>
 											Convert
 										</button>
@@ -415,26 +415,26 @@ export function NodeEditDrawer({
 									readOnly={readOnly}
 								/>
 							) : (
-								<p className="rounded-lg border border-dashed px-3 py-2 text-[11px] text-muted-foreground">
+								<p className="text-muted-foreground rounded-lg border border-dashed px-3 py-2 text-[11px]">
 									This node uses its typed server
 									configuration.
 								</p>
 							))}
 
 						{showPythonEditor && pythonSourceUnavailable && (
-							<p className="rounded-lg border border-dashed px-3 py-2 text-[11px] text-muted-foreground">
+							<p className="text-muted-foreground rounded-lg border border-dashed px-3 py-2 text-[11px]">
 								Python source isn&apos;t available for this
 								historical run.
 							</p>
 						)}
 
 						{showConversionPrompt && (
-							<div className="space-y-3 rounded-lg border bg-muted/30 p-3">
+							<div className="bg-muted/30 space-y-3 rounded-lg border p-3">
 								<div>
-									<p className="font-medium text-xs">
+									<p className="text-xs font-medium">
 										Type-owned execution is active
 									</p>
-									<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+									<p className="text-muted-foreground mt-1 text-xs leading-relaxed">
 										Converting replaces this typed node with
 										an explicit developer.python node.
 									</p>
@@ -457,12 +457,12 @@ export function NodeEditDrawer({
 								<div>
 									<div className="flex items-center justify-between">
 										<FieldLabel className="flex items-center gap-1.5 text-xs">
-											<Code2 className="h-3.5 w-3.5 text-primary" />
+											<Code2 className="text-primary h-3.5 w-3.5" />
 											Python source
 											<Tooltip>
 												<TooltipTrigger asChild>
 													<HelpCircle
-														className="size-3 text-muted-foreground"
+														className="text-muted-foreground size-3"
 														aria-label="How scope works"
 													/>
 												</TooltipTrigger>
@@ -532,7 +532,7 @@ export function NodeEditDrawer({
 										)}
 									</div>
 								</div>
-								<div className="relative h-75 overflow-visible rounded-lg border bg-muted/30">
+								<div className="bg-muted/30 relative h-75 overflow-visible rounded-lg border">
 									<div
 										className={
 											pythonFileOpen
@@ -579,7 +579,7 @@ export function NodeEditDrawer({
 													// guaranteed to be, which threw the tooltip out
 													// of alignment with the actual cursor.
 													<div
-														className="pointer-events-none fixed z-9999 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-popover-foreground text-xs shadow-md"
+														className="bg-popover text-popover-foreground pointer-events-none fixed z-9999 rounded-md border px-2 py-1 text-xs whitespace-nowrap shadow-md"
 														style={{
 															left:
 																pythonLockPointer.x +
