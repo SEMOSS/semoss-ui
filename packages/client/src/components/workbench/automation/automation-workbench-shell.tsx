@@ -39,6 +39,7 @@ import {
 	type PptxShapeSelection,
 } from "@semoss/automation";
 import {
+	createFilePptxViewerPanel,
 	FILE_PANEL_COMPONENTS,
 	FILE_PANEL_EVENTS,
 	type FileSavedEvent,
@@ -423,7 +424,7 @@ export const AUTOMATION_COMPONENTS: Record<string, WorkbenchPanelConfigAny> = {
 		canRename: false,
 	},
 	[WORKBENCH_COMPONENTS.FILE_PPTX_VIEWER]: {
-		...FILE_PANEL_COMPONENTS[WORKBENCH_COMPONENTS.FILE_PPTX_VIEWER],
+		...createFilePptxViewerPanel({ selectOnly: true }),
 		canRename: false,
 	},
 	[WORKBENCH_COMPONENTS.FILE_VISIO_VIEWER]: {
@@ -940,7 +941,7 @@ export const AutomationWorkbench = observer(
 											<Link to={catalogPath}>
 												<span className="inline-flex items-center gap-1.5">
 													Automation Catalog
-													<span className="rounded border px-1 py-0.5 font-semibold text-xs leading-none">
+													<span className="rounded border px-1 py-0.5 text-xs leading-none font-semibold">
 														BETA
 													</span>
 												</span>
@@ -1005,12 +1006,12 @@ export const AutomationWorkbench = observer(
 						className="flex h-[85vh] w-[min(92vw,80rem)] max-w-none flex-col p-0 sm:max-w-3xl"
 					>
 						<DialogHeader className="border-b px-4 py-3">
-							<DialogTitle className="font-medium text-base leading-6">
+							<DialogTitle className="text-base leading-6 font-medium">
 								Python source
 							</DialogTitle>
 						</DialogHeader>
 						<div className="min-h-0 flex-1 p-4">
-							<div className="h-full overflow-hidden rounded-lg border bg-muted/30">
+							<div className="bg-muted/30 h-full overflow-hidden rounded-lg border">
 								{pythonEditor && (
 									<Suspense
 										fallback={

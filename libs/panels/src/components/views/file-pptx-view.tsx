@@ -29,6 +29,7 @@ import type {
 import { OfficeViewerError } from "./office/office-viewer-error";
 import { OfficeViewerFrame } from "./office/office-viewer-frame";
 import {
+	PPTX_SELECT_ONLY_CUSTOMIZATION,
 	PPTX_VIEWER_CUSTOMIZATION,
 	PPTX_VIEWER_THEME,
 } from "./office/pptx-viewer-policy";
@@ -53,12 +54,25 @@ interface PresentationSession {
 	data: string;
 }
 
+/** The props of the PowerPoint view. */
+export interface FilePptxViewProps extends FileViewProps {
+	/**
+	 * Show only the slide canvas and its slide thumbnails, for hosts that use the
+	 * viewer to pick shapes. Hides the editing chrome and properties pane, and
+	 * never marks the file dirty, so an accidental drag is never saved.
+	 * Thumbnails stay because they are how the user changes slides. Editing is
+	 * not switched off: `canEdit={false}` stopped shapes being clickable.
+	 */
+	selectOnly?: boolean;
+}
+
 /** Preview and edit a PowerPoint file from a project, engine, or user resource. */
 export const FilePptxView = ({
 	config,
 	onControls,
 	onShapeSelected,
-}: FileViewProps) => {
+	selectOnly = false,
+}: FilePptxViewProps) => {
 	const { i18n } = useTranslation();
 	const panel = useFilePanel(config, { base64: true });
 	const panelRef = useRef(panel);
@@ -123,11 +137,16 @@ export const FilePptxView = ({
 		cb(payload);
 	}, []);
 
-	const handleDirtyChange = useCallback((dirty: boolean) => {
-		// Vendor "clean" means its original load, not the last host save. An
-		// undo to that load can still differ from what SEMOSS has persisted.
-		if (dirty) setIsDirty(true);
-	}, []);
+	const handleDirtyChange = useCallback(
+		(dirty: boolean) => {
+			// Vendor "clean" means its original load, not the last host save. An
+			// undo to that load can still differ from what SEMOSS has persisted.
+			// A select-only viewer ignores edits: the vendor still lets a drag
+			// move a shape on screen, and that must never become savable.
+			if (dirty && !selectOnly) setIsDirty(true);
+		},
+		[selectOnly],
+	);
 
 	const save = useCallback(async () => {
 		const handle = viewerRef.current;
@@ -231,8 +250,13 @@ export const FilePptxView = ({
 					content={content}
 					fileName={config.name}
 					theme={PPTX_VIEWER_THEME}
-					customization={PPTX_VIEWER_CUSTOMIZATION}
+					customization={
+						selectOnly
+							? PPTX_SELECT_ONLY_CUSTOMIZATION
+							: PPTX_VIEWER_CUSTOMIZATION
+					}
 					canEdit={!panel.readOnly}
+					showToolbar={!selectOnly}
 					autosave={false}
 					onSelectionChange={handleSelectionChange}
 					onDirtyChange={handleDirtyChange}

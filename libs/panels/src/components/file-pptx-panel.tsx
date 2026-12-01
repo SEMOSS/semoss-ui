@@ -26,7 +26,10 @@ const FilePptxView = lazy(() =>
 	})),
 );
 
-const Panel = ({ id }: WorkbenchPanelProps) => {
+const Panel = ({
+	id,
+	selectOnly,
+}: WorkbenchPanelProps & { selectOnly?: boolean }) => {
 	const { config, rename, setValue } = useWorkbenchPanel<
 		FilePanelParams,
 		FileViewControls
@@ -62,19 +65,29 @@ const Panel = ({ id }: WorkbenchPanelProps) => {
 				rename={rename}
 				onControls={setControls}
 				onShapeSelected={handleShapeSelected}
+				selectOnly={selectOnly}
 			/>
 		</Suspense>
 	);
 };
 
-export const FILE_PPTX_VIEWER_PANEL: WorkbenchPanelConfig<
-	FilePanelParams,
-	FileViewControls
-> = {
+/**
+ * The PowerPoint panel blueprint. A host that only needs shape selection passes
+ * `selectOnly`, which hides the viewer's editing chrome and thumbnails.
+ */
+export const createFilePptxViewerPanel = ({
+	selectOnly = false,
+}: {
+	selectOnly?: boolean;
+} = {}): WorkbenchPanelConfig<FilePanelParams, FileViewControls> => ({
 	name: "PowerPoint",
 	canRename: false,
 	mount: "keepAlive",
 	matches: matchesFilePanel,
 	icon: FilePanelIcon,
-	content: Panel,
-};
+	content: (props: WorkbenchPanelProps) => (
+		<Panel {...props} selectOnly={selectOnly} />
+	),
+});
+
+export const FILE_PPTX_VIEWER_PANEL = createFilePptxViewerPanel();
