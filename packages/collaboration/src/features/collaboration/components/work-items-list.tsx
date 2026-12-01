@@ -2137,7 +2137,9 @@ export function WorkItems({
 											? "No work items on this topic yet. They come from its mail and chats, or ask in chat to add one."
 											: looseSteps.length
 												? "No work items yet. Your single steps are below."
-												: "No work items yet. They come from your mail and chats, or ask in chat to add one."}
+												: brainEnabled
+													? "No work items yet. They come from your mail and chats, or ask in chat to add one."
+													: "No work items yet. Scan your inbox above to track asks, add one manually, or ask in chat."}
 								</P>
 							)}
 							{others.length ? (

@@ -138,7 +138,7 @@ export function WhatNeedsMeCard({
 						<SelectTrigger
 							aria-label="Scan window"
 							size="sm"
-							className="w-28"
+							className="w-auto min-w-32"
 						>
 							<SelectValue />
 						</SelectTrigger>

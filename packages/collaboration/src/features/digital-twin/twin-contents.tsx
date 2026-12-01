@@ -549,15 +549,14 @@ export function TwinContents() {
 							"Copies of the emails, Teams chats and files you choose. The people you share this twin with can open them."}
 					</P>
 				</div>
-				{twin && (
+				{twin && !isFinding && (
 					<Button
 						type="button"
 						variant="outline"
 						size="sm"
 						className="shrink-0 pointer-coarse:min-h-11"
 						onClick={() => {
-							if (place !== TWIN_FINDER.id)
-								handlePlaceChange(TWIN_FINDER.id);
+							handlePlaceChange(TWIN_FINDER.id);
 							setFindNewSignal((count) => count + 1);
 						}}
 					>
