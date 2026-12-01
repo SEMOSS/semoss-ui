@@ -122,7 +122,7 @@ export function WhatNeedsMeCard({
 						What needs me?
 					</H3>
 					<P className="text-muted-foreground text-xs">
-						Live Focused Inbox scan — nothing is saved unless you
+						Live Focused Inbox scan - nothing is saved unless you
 						click Track.
 					</P>
 				</div>
@@ -177,7 +177,7 @@ export function WhatNeedsMeCard({
 				<div className="space-y-2">
 					<P className="text-muted-foreground text-xs">
 						{visibleAsks.length === 0
-							? `Checked ${result.scannedCount} recent messages — nothing needs your reply.`
+							? `Checked ${result.scannedCount} recent messages - nothing needs your reply.`
 							: `${visibleAsks.length} ${visibleAsks.length === 1 ? "ask" : "asks"} found across ${result.scannedCount} messages.`}
 					</P>
 					{visibleAsks.length > 0 && (

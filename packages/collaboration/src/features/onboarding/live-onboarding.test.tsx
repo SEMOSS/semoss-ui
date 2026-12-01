@@ -70,7 +70,7 @@ it("walks through only About you, Writing style, and optional Persona when perso
 						? {
 								role: { value: "Partner" },
 								timezone: "America/New_York",
-								workingHours: "9:00 AM – 6:00 PM",
+								workingHours: "9:00 AM - 6:00 PM",
 								style: { summary: "Concise", confirmed: true },
 							}
 						: statement ===

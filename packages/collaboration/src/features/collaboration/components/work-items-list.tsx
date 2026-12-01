@@ -1894,8 +1894,8 @@ export function WorkItems({
 														{entry.message ||
 															(entry.type ===
 															"looks_answered"
-																? "Looks answered — Mark done?"
-																: "Reply received — Back in your court")}
+																? "Looks answered: Mark done?"
+																: "Reply received: Back in your court")}
 													</Badge>
 													<span className="truncate text-sm font-medium">
 														{entry.title ||

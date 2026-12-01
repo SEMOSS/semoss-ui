@@ -127,6 +127,25 @@ const KINDS = [
 	},
 ] as const;
 
+const UUID_RE =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CONTAINS_UUID_RE =
+	/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+function sensitivityOf(row: TwinSuggestion): {
+	label?: string;
+	warning?: string;
+} {
+	const rawLabel = row.sensitivityLabel?.trim();
+	const label = rawLabel && !UUID_RE.test(rawLabel) ? rawLabel : undefined;
+	const rawWarning = row.sensitivityWarning?.trim();
+	const warning =
+		rawWarning && (!rawLabel || label || !CONTAINS_UUID_RE.test(rawWarning))
+			? rawWarning
+			: undefined;
+	return { label, warning };
+}
+
 /** What a suggestion is called where it has no title of its own. */
 const nameOf = (suggestion: TwinSuggestion): string =>
 	suggestion.title ||
@@ -304,7 +323,8 @@ export function TwinKnowledgeFinder({
 		}
 	};
 	const add = async (suggestion: TwinSuggestion): Promise<void> => {
-		if (suggestion.sensitivityLabel || suggestion.sensitivityWarning) {
+		const sensitivity = sensitivityOf(suggestion);
+		if (sensitivity.label || sensitivity.warning) {
 			setPendingConfirm(suggestion);
 			return;
 		}
@@ -349,6 +369,7 @@ export function TwinKnowledgeFinder({
 			? "text-foreground/75"
 			: "text-muted-foreground";
 		const FileLogo = getFileIconComponent(name);
+		const sensitivity = sensitivityOf(row);
 		return (
 			<li
 				key={key}
@@ -391,20 +412,19 @@ export function TwinKnowledgeFinder({
 						<P className="text-sm font-medium wrap-anywhere">
 							{name}
 						</P>
-						{(row.sensitivityLabel || row.sensitivityWarning) && (
+						{(sensitivity.label || sensitivity.warning) && (
 							<div className="flex flex-wrap items-center gap-1.5">
-								<Badge variant="destructive" className="gap-1">
+								<Badge
+									variant="outline"
+									title={sensitivity.warning}
+									className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200"
+								>
 									<ShieldAlert
 										aria-hidden="true"
 										className="size-3"
 									/>
-									{row.sensitivityLabel || "Sensitive"}
+									{sensitivity.label || "Sensitivity label"}
 								</Badge>
-								{row.sensitivityWarning && (
-									<span className="text-destructive text-xs">
-										{row.sensitivityWarning}
-									</span>
-								)}
 							</div>
 						)}
 						<P className={cn("text-xs wrap-anywhere", detailColor)}>
@@ -746,9 +766,9 @@ export function TwinKnowledgeFinder({
 									? `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`
 									: "People you share this twin with"}
 							</p>
-							<p className="text-destructive text-xs font-medium">
-								{pendingConfirm.sensitivityWarning ||
-									`Label: ${pendingConfirm.sensitivityLabel}`}
+							<p className="text-xs font-medium text-amber-800 dark:text-amber-200">
+								{sensitivityOf(pendingConfirm).warning ||
+									`Label: ${sensitivityOf(pendingConfirm).label}`}
 							</p>
 						</div>
 					)}
@@ -762,7 +782,6 @@ export function TwinKnowledgeFinder({
 						</Button>
 						<Button
 							type="button"
-							variant="destructive"
 							onClick={() => {
 								const chosen = pendingConfirm;
 								setPendingConfirm(null);

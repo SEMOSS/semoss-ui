@@ -29,13 +29,13 @@ const settingsSchema = z
 			.string()
 			.refine(
 				(value) => Number(value) >= 60 && Number(value) <= 99,
-				"Choose 60–99.",
+				"Choose 60-99.",
 			),
 		askAt: z
 			.string()
 			.refine(
 				(value) => Number(value) >= 10 && Number(value) <= 94,
-				"Choose 10–94.",
+				"Choose 10-94.",
 			),
 	})
 	.refine((value) => Number(value.fileAt) - Number(value.askAt) >= 5, {

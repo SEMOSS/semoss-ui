@@ -411,7 +411,19 @@ it("supports Find new material with twinId + excludeExisting and requires confir
 				reason: "Updated since last snapshot",
 				sensitivityLabel: "Confidential",
 				sensitivityWarning:
-					"Marked Confidential — verify before sharing.",
+					"Marked Confidential - verify before sharing.",
+			},
+			{
+				kind: "email",
+				id: "mail-raw-guid",
+				title: "Weekly Finance Update",
+				from: "Finance",
+				date: "2026-11-30T11:00:00Z",
+				preview: "Summary",
+				reason: "Financial update",
+				sensitivityLabel: "ea60d57e-af5b-4752-ac57-3e4f28ca11dc",
+				sensitivityWarning:
+					'Sensitivity label "ea60d57e-af5b-4752-ac57-3e4f28ca11dc" detected - verify before copying.',
 			},
 		],
 		notes: [],
@@ -435,6 +447,9 @@ it("supports Find new material with twinId + excludeExisting and requires confir
 	await user.click(screen.getByRole("button", { name: "Find new material" }));
 	expect(await screen.findByText("Client Deal Terms.docx")).toBeVisible();
 	expect(screen.getByText("Confidential")).toBeVisible();
+	expect(
+		screen.queryByText("ea60d57e-af5b-4752-ac57-3e4f28ca11dc"),
+	).not.toBeInTheDocument();
 	expect(ran()[0]).toContain(
 		'WorkSuggestTwinKnowledge(twinId=["twin-1"], excludeExisting=[true]);',
 	);
@@ -448,7 +463,7 @@ it("supports Find new material with twinId + excludeExisting and requires confir
 	expect(within(dialog).getByText(/Shared with 3 people/)).toBeVisible();
 	expect(
 		within(dialog).getByText(
-			"Marked Confidential — verify before sharing.",
+			"Marked Confidential - verify before sharing.",
 		),
 	).toBeVisible();
 	expect(onSaved).not.toHaveBeenCalled();

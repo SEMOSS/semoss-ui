@@ -363,7 +363,7 @@ export function ConnectionsView() {
 								{
 									id: "email",
 									title: "Outlook mail",
-									detail: "Read live when you ask — search, read threads, draft replies, and scan what needs you.",
+									detail: "Read live when you ask: search, read threads, draft replies, and scan what needs you.",
 								},
 								{
 									id: "calendar",
@@ -434,7 +434,7 @@ export function ConnectionsView() {
 									: background?.canSave
 										? brainEnabled
 											? "Off. Turn on to let routines and updates read your mail when the app is closed."
-											: "Off. Opt-in for scheduled Routines only — turn on if you want scheduled Routines to run while the app is closed."
+											: "Off. Opt-in for scheduled Routines only. Turn on if you want scheduled Routines to run while the app is closed."
 										: "Off. Sign out and sign back in with Microsoft so a renewable sign-in can be saved."
 						}
 						state={

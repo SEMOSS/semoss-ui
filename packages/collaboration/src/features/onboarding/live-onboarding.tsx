@@ -73,7 +73,7 @@ export function LiveOnboarding({
 	const [timezone, setTimezone] = useState(
 		() => Intl.DateTimeFormat().resolvedOptions().timeZone,
 	);
-	const [workingHours, setWorkingHours] = useState("9:00 AM – 5:30 PM");
+	const [workingHours, setWorkingHours] = useState("9:00 AM - 5:30 PM");
 	const [profileLoaded, setProfileLoaded] = useState(false);
 	const [isSavingProfile, setIsSavingProfile] = useState(false);
 
@@ -108,7 +108,7 @@ export function LiveOnboarding({
 				else if (hours && typeof hours === "object") {
 					const range = [str(hours.start), str(hours.end)]
 						.filter(Boolean)
-						.join(" – ");
+						.join(" - ");
 					if (range) setWorkingHours(range);
 				}
 				const pending = (styleRow.pending ?? {}) as Row;
@@ -353,7 +353,7 @@ export function LiveOnboarding({
 									</P>
 									<P className="text-muted-foreground text-xs">
 										{microsoftSignedIn
-											? "Connected — mail, calendar, Teams, and OneDrive are read live when you ask."
+											? "Connected: mail, calendar, Teams, and OneDrive are read live when you ask."
 											: "Connect your account to show live calendar, Focused Inbox, and OneDrive files on Today."}
 									</P>
 								</div>
@@ -458,7 +458,7 @@ export function LiveOnboarding({
 									</Label>
 									<Input
 										id="live-setup-hours"
-										placeholder="e.g. 9:00 AM – 5:30 PM"
+										placeholder="e.g. 9:00 AM - 5:30 PM"
 										value={workingHours}
 										onChange={(event) =>
 											setWorkingHours(event.target.value)
