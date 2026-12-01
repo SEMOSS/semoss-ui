@@ -23,7 +23,7 @@ export interface ConnectorSaveRequest {
 	source: ConnectorSaveSource;
 	/** The drive a drive file is in, when known, which the saved file then names. */
 	driveId?: string;
-	/** Native Outlook email selected from a mailbox list. */
+	/** Native Outlook email whose thread is imported when added to context. */
 	mailMessageId?: string;
 }
 

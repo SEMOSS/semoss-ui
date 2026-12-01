@@ -159,8 +159,14 @@ export const MailThreadView = ({
 		[app, conversation.key, conversation.latest.subject, title],
 	);
 	const handleAddToContext = useCallback(() => {
-		if (thread) addToContext?.(request(thread));
-	}, [addToContext, request, thread]);
+		if (thread)
+			addToContext?.({
+				...request(thread),
+				...(app.account === "microsoft" && {
+					mailMessageId: conversation.latest.id,
+				}),
+			});
+	}, [addToContext, app.account, conversation.latest.id, request, thread]);
 	useConnectorControls(
 		{
 			openIn: webUrl
