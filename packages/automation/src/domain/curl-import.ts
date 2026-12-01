@@ -321,7 +321,11 @@ export function parseCurlCommand(command: string): CurlImportResult {
 		method,
 		url,
 		origin: parsedUrl.origin,
-		pathname: parsedUrl.pathname,
+		// new URL() percent-encodes {{name}} placeholders in the path; put them back.
+		pathname: parsedUrl.pathname.replace(
+			/%7B%7B([A-Za-z_][A-Za-z0-9_]*)%7D%7D/gi,
+			"{{$1}}",
+		),
 		query,
 		headers,
 		auth,

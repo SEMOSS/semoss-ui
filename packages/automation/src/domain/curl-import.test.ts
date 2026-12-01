@@ -21,6 +21,13 @@ describe("tokenizeCommand", () => {
 });
 
 describe("parseCurlCommand", () => {
+	it("keeps {{placeholders}} in the path readable", () => {
+		const result = parseCurlCommand(
+			"curl https://api.github.com/repos/{{owner}}/{{repo}}",
+		);
+		expect(result.pathname).toBe("/repos/{{owner}}/{{repo}}");
+	});
+
 	it("reads a plain GET and splits origin from path", () => {
 		const result = parseCurlCommand(
 			"curl https://api.test:8443/items?limit=2",
