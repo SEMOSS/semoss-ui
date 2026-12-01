@@ -14,7 +14,7 @@ vi.mock("@semoss/sdk/react", async (orig) => ({
 
 const dashboard = vi.hoisted(() => ({
 	refreshRevision: 0,
-	microsoftSignedIn: true,
+	microsoftSignedIn: true as boolean | undefined,
 	connectMicrosoft365: vi.fn(),
 	isConnectingMicrosoft: false,
 	setSource: vi.fn(),
@@ -130,4 +130,38 @@ it("reads top 6 Focused Inbox threads via BrainSearchThreads and runs What needs
 		),
 	);
 	expect(await screen.findByText("Tracked")).toBeVisible();
+});
+
+it("shows loading skeleton while connection state is unresolved and avoids duplicate Connect buttons when signed out", () => {
+	const state = createInitialCollaborationState();
+	state.settings.brainEnabled = false;
+
+	dashboard.microsoftSignedIn = undefined;
+	const { rerender } = render(
+		<CollaborationSessionProvider initialState={state}>
+			<MemoryRouter>
+				<BriefInbox />
+			</MemoryRouter>
+		</CollaborationSessionProvider>,
+	);
+	expect(
+		screen.queryByText(/Connect Microsoft 365/i),
+	).not.toBeInTheDocument();
+
+	dashboard.microsoftSignedIn = false;
+	rerender(
+		<CollaborationSessionProvider initialState={state}>
+			<MemoryRouter>
+				<BriefInbox />
+			</MemoryRouter>
+		</CollaborationSessionProvider>,
+	);
+	expect(
+		screen.getByText(
+			"Connect Microsoft 365 above to see your Focused Inbox.",
+		),
+	).toBeVisible();
+	expect(
+		screen.queryByRole("button", { name: "Connect Microsoft 365" }),
+	).not.toBeInTheDocument();
 });

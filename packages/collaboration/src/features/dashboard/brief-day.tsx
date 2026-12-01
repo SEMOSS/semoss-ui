@@ -53,6 +53,8 @@ export function BriefDay() {
 		({ start, allDay }) => !allDay && start >= now,
 	);
 	const markerIndex = nextIndex === -1 ? events.length : nextIndex;
+	const isCheckingConnection =
+		!brainEnabled && microsoftSignedIn === undefined;
 	const isCalendarConnected = brainEnabled
 		? Boolean(state.settings.sourcesJson.calendar)
 		: microsoftSignedIn === true;
@@ -70,17 +72,21 @@ export function BriefDay() {
 		>
 			<DashboardResourceStatus
 				disconnected={
-					!isCalendarConnected
+					!isCheckingConnection && !isCalendarConnected
 						? brainEnabled
 							? "Connect your calendar to see your day."
-							: "Connect Microsoft 365 to see your day."
+							: "Connect Microsoft 365 above to see your day."
 						: undefined
 				}
 				error={calendar.error}
-				loading={calendar.isLoading && !calendar.data}
+				loading={
+					isCheckingConnection ||
+					(calendar.isLoading && !calendar.data)
+				}
 				onRetry={calendar.refresh}
 				onConnect={!brainEnabled ? connectMicrosoft365 : undefined}
 				isConnecting={isConnectingMicrosoft}
+				hideDisconnectedAction={!brainEnabled}
 			/>
 			{hasCalendar && events.length > 0 && (
 				<ol>

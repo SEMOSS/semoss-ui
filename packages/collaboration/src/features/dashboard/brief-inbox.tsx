@@ -93,6 +93,8 @@ export function BriefInbox() {
 
 	const rows = inbox.data ?? [];
 
+	const isCheckingConnection = microsoftSignedIn === undefined;
+
 	return (
 		<BriefPanel
 			title="Recent inbox"
@@ -119,17 +121,21 @@ export function BriefInbox() {
 			)}
 			<DashboardResourceStatus
 				disconnected={
-					microsoftSignedIn !== true
-						? "Connect Microsoft 365 to see your Focused Inbox."
+					microsoftSignedIn === false
+						? "Connect Microsoft 365 above to see your Focused Inbox."
 						: undefined
 				}
 				error={inbox.error}
 				loading={
-					microsoftSignedIn === true && inbox.isLoading && !inbox.data
+					isCheckingConnection ||
+					(microsoftSignedIn === true &&
+						inbox.isLoading &&
+						!inbox.data)
 				}
 				onRetry={inbox.refresh}
 				onConnect={connectMicrosoft365}
 				isConnecting={isConnectingMicrosoft}
+				hideDisconnectedAction
 			/>
 			{microsoftSignedIn === true && !inbox.error && rows.length > 0 && (
 				<ul>

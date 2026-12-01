@@ -64,6 +64,8 @@ export function BriefActivity() {
 		return listRecentFiles(actions, brainEnabled ? FILES_SHOWN : SHOWN);
 	}, [actions, brainEnabled, refreshRevision]);
 	const sources = state.settings.sourcesJson;
+	const isCheckingConnection =
+		!brainEnabled && microsoftSignedIn === undefined;
 	const isFilesConnected = brainEnabled
 		? Boolean(sources.email || sources.teams || sources.calendar)
 		: microsoftSignedIn === true;
@@ -117,11 +119,12 @@ export function BriefActivity() {
 
 	return (
 		<BriefPanel title={brainEnabled ? "Recent activity" : "Recent files"}>
-			{!brainEnabled && !isFilesConnected ? (
+			{isCheckingConnection ? (
+				<DashboardResourceStatus loading />
+			) : !brainEnabled && microsoftSignedIn === false ? (
 				<DashboardResourceStatus
-					disconnected="Connect Microsoft 365 to see your recent OneDrive files."
-					onConnect={connectMicrosoft365}
-					isConnecting={isConnectingMicrosoft}
+					disconnected="Connect Microsoft 365 above to see your recent OneDrive files."
+					hideDisconnectedAction
 				/>
 			) : rows.length > 0 ? (
 				<ul>
@@ -183,7 +186,8 @@ export function BriefActivity() {
 					})}
 				</ul>
 			) : (
-				!files.error && (
+				!files.error &&
+				!(!brainEnabled && files.isLoading && !files.data) && (
 					<P className="text-muted-foreground text-sm">
 						{brainEnabled
 							? "Nothing yet. New mail, chats, meetings and changed files show up here."

@@ -76,7 +76,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 	);
 	const microsoftSignedIn = brainEnabled
 		? undefined
-		: connection.data?.microsoft.signedIn === true;
+		: connection.data
+			? connection.data.microsoft.signedIn === true
+			: connection.error
+				? false
+				: undefined;
 	const [isConnectingMicrosoft, setIsConnectingMicrosoft] = useState(false);
 	const loadCalendar = useCallback(
 		async () => (await listCalendarEvents(actions)).events,
