@@ -13,6 +13,11 @@ vi.mock("@semoss/sdk/react", () => ({
 	runPixel: vi.fn(),
 }));
 
+const readShapes = vi.hoisted(() => vi.fn());
+vi.mock("../../../hooks/read-pptx-template-shapes", () => ({
+	readPptxTemplateShapes: readShapes,
+}));
+
 const toast = vi.hoisted(() =>
 	Object.assign(
 		vi.fn((_message: string, _options?: ToastOptions) => "toast-1"),
@@ -39,7 +44,9 @@ async function renderForm(
 ) {
 	await act(async () =>
 		root.render(
-			<PptxPickContext.Provider value={{ shapeSelection, onPickShapes }}>
+			<PptxPickContext.Provider
+				value={{ shapeSelection, onPickShapes, runInsightId: "run-1" }}
+			>
 				<TemplatePptxForm
 					config={formConfig}
 					upstreamVars={[]}
@@ -50,6 +57,9 @@ async function renderForm(
 		),
 	);
 }
+
+const selectShapesTrigger = () =>
+	document.querySelector<HTMLButtonElement>('[aria-label="Select Shapes"]');
 
 async function clickPickShapes() {
 	const button = Array.from(document.querySelectorAll("button")).find(
@@ -154,5 +164,98 @@ describe("TemplatePptxForm shape picking", () => {
 		await act(async () => root.render(null));
 
 		expect(toast.dismiss).toHaveBeenCalledWith("toast-1");
+	});
+});
+
+describe("TemplatePptxForm select shapes", () => {
+	const templateShapes = [
+		{ shapeName: "Title 1", type: "text" },
+		{ shapeName: "Logo", type: "image" },
+		{ shapeName: "Sales", type: "chart" },
+	];
+
+	beforeEach(() => {
+		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+		// Radix Select needs these browser APIs, which jsdom lacks.
+		Element.prototype.hasPointerCapture = () => false;
+		Element.prototype.scrollIntoView = () => undefined;
+		container = document.createElement("div");
+		document.body.append(container);
+		root = createRoot(container);
+		vi.clearAllMocks();
+	});
+
+	afterEach(async () => {
+		await act(async () => root.unmount());
+		container.remove();
+		vi.unstubAllGlobals();
+	});
+
+	const optionNames = async () => {
+		await act(async () =>
+			selectShapesTrigger()?.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+			),
+		);
+		return Array.from(document.querySelectorAll('[role="option"]')).map(
+			(option) => option.textContent,
+		);
+	};
+
+	it("is unavailable until the step has a template", async () => {
+		await renderForm(null, { ...config, templateFile: "" });
+
+		expect(selectShapesTrigger()?.disabled).toBe(true);
+	});
+
+	it("reads the template's shapes when opened, hiding those already added", async () => {
+		readShapes.mockResolvedValue(templateShapes);
+		await renderForm(null, {
+			...config,
+			replacements: [{ shapeName: "Logo", type: "image", value: "" }],
+		});
+		expect(readShapes).not.toHaveBeenCalled();
+
+		expect(await optionNames()).toEqual(["Title 1", "Sales"]);
+		expect(readShapes).toHaveBeenCalledExactlyOnceWith(
+			"app-1",
+			"run-1",
+			"decks/a.pptx",
+		);
+	});
+
+	it("shows why the shapes could not be listed", async () => {
+		readShapes.mockRejectedValue(new Error("Could not read the template."));
+		await renderForm();
+
+		expect(await optionNames()).toEqual(["Could not read the template."]);
+	});
+
+	it("adds the chosen shape with the type read from the template", async () => {
+		readShapes.mockResolvedValue(templateShapes);
+		await renderForm();
+		await optionNames();
+
+		const option = Array.from(
+			document.querySelectorAll<HTMLElement>('[role="option"]'),
+		).find((element) => element.textContent === "Sales");
+		await act(async () => {
+			option?.dispatchEvent(
+				new PointerEvent("pointerup", { bubbles: true }),
+			);
+			option?.click();
+		});
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith({
+			...config,
+			replacements: [
+				{
+					shapeName: "Sales",
+					type: "chart",
+					categories: [],
+					series: [],
+				},
+			],
+		});
 	});
 });

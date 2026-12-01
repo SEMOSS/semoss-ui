@@ -13,11 +13,14 @@ import {
 	SelectValue,
 	toast,
 } from "@semoss/ui/next";
+import { getErrorMessage } from "@semoss/utility/error";
 import type {
 	PptxChartSeries,
 	TemplatePptxConfig,
 	TemplatePptxReplacement,
 } from "../../../domain/automation-workflow.types";
+import type { PptxTemplateShape } from "../../../domain/pptx-template-shapes";
+import { readPptxTemplateShapes } from "../../../hooks/read-pptx-template-shapes";
 import { PptxPickContext } from "../pptx-pick-context";
 import { BoundInput } from "./pill-input";
 import { PptxTemplateSelect } from "./pptx-template-select";
@@ -287,6 +290,68 @@ export function TemplatePptxForm({
 		setPickMode(!pickMode);
 	};
 
+	// Shapes are read from the template the first time the dropdown opens, and
+	// kept only for the template they came from.
+	const [shapeList, setShapeList] = useState<{
+		templateFile: string;
+		status: "loading" | "ready" | "error";
+		shapes: PptxTemplateShape[];
+		error?: string;
+	} | null>(null);
+	const currentShapeList =
+		shapeList?.templateFile === config.templateFile ? shapeList : null;
+	const addedShapeNames = new Set(
+		config.replacements.map((r) => r.shapeName),
+	);
+	const selectableShapes = (currentShapeList?.shapes ?? []).filter(
+		(shape) => !addedShapeNames.has(shape.shapeName),
+	);
+
+	const handleShapeSelectOpen = (open: boolean) => {
+		const { templateFile } = config;
+		if (
+			!open ||
+			(currentShapeList && currentShapeList.status !== "error")
+		) {
+			return;
+		}
+		setShapeList({ templateFile, status: "loading", shapes: [] });
+		readPptxTemplateShapes(appId, runInsightId, templateFile).then(
+			(shapes) =>
+				setShapeList((current) =>
+					current?.templateFile === templateFile
+						? { templateFile, status: "ready", shapes }
+						: current,
+				),
+			(error: unknown) =>
+				setShapeList((current) =>
+					current?.templateFile === templateFile
+						? {
+								templateFile,
+								status: "error",
+								shapes: [],
+								error: getErrorMessage(
+									error,
+									"Could not list the template's shapes.",
+								),
+							}
+						: current,
+				),
+		);
+	};
+
+	const handleSelectShape = (shapeName: string) => {
+		const shape = selectableShapes.find((s) => s.shapeName === shapeName);
+		if (!shape || readOnly) return;
+		onChange({
+			...config,
+			replacements: [
+				...config.replacements,
+				makeDefaultReplacement(shape.shapeName, shape.type),
+			],
+		});
+	};
+
 	const changeType = (
 		index: number,
 		type: TemplatePptxReplacement["type"],
@@ -364,9 +429,48 @@ export function TemplatePptxForm({
 			<Field>
 				<FieldLabel>Shape Replacements</FieldLabel>
 				<FieldDescription>
-					Click <strong>Pick Shapes</strong> to open the template and
-					select shapes to configure.
+					Select a shape from the template, or click{" "}
+					<strong>Pick Shapes</strong> to open the template and select
+					shapes on the slide.
 				</FieldDescription>
+
+				{!readOnly && (
+					<Select
+						value=""
+						onValueChange={handleSelectShape}
+						onOpenChange={handleShapeSelectOpen}
+						disabled={!config.templateFile}
+					>
+						<SelectTrigger
+							className="mt-1 h-8 text-xs"
+							aria-label="Select Shapes"
+						>
+							<SelectValue placeholder="Select Shapes" />
+						</SelectTrigger>
+						<SelectContent>
+							{selectableShapes.map((shape) => (
+								<SelectItem
+									key={shape.shapeName}
+									value={shape.shapeName}
+								>
+									{shape.shapeName}
+								</SelectItem>
+							))}
+							{selectableShapes.length === 0 && (
+								<SelectItem value="__status" disabled>
+									{currentShapeList?.status === "error"
+										? currentShapeList.error
+										: currentShapeList?.status === "ready"
+											? currentShapeList.shapes.length ===
+												0
+												? "No replaceable shapes found"
+												: "All shapes added"
+											: "Loading shapes..."}
+								</SelectItem>
+							)}
+						</SelectContent>
+					</Select>
+				)}
 
 				{!readOnly && (
 					<Button
