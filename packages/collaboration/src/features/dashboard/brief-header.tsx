@@ -1,6 +1,9 @@
+import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { Button } from "@semoss/ui/next";
 import { CollaborationHeroHeader } from "@/features/collaboration/components/collaboration-hero-header";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { twinContentsPath } from "@/lib/workspace-paths";
 import { useDashboard, useTwinUpdates } from "./dashboard.context";
@@ -16,7 +19,14 @@ import { useDueToday } from "./use-due-today";
  */
 export function BriefHeader() {
 	const { state } = useCollaborationSession();
-	const { calendar } = useDashboard();
+	const brainEnabled = isBrainEnabled(state.settings);
+	const {
+		calendar,
+		refreshSources,
+		microsoftSignedIn,
+		connectMicrosoft365,
+		isConnectingMicrosoft,
+	} = useDashboard();
 	const twinUpdates = useTwinUpdates().data?.updates ?? [];
 	// to the Updates of the one twin they are all in; else to the twins, whose cards each say how many
 	const isOneTwin =
@@ -71,14 +81,42 @@ export function BriefHeader() {
 	return (
 		<CollaborationHeroHeader
 			eyebrow={
-				<span className="font-medium text-xs uppercase tracking-widest">
+				<span className="text-xs font-medium tracking-widest uppercase">
 					Welcome to Collaboration
 				</span>
 			}
 			title={`${greeting}${name ? `, ${name}` : ""}.`}
 			description={`${dueLine}${at ? ` Your next meeting is at ${at}.` : ""}`}
 		>
-			<MailCheckStatus />
+			{brainEnabled ? (
+				<MailCheckStatus />
+			) : (
+				<div className="flex flex-wrap items-center gap-3">
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="text-muted-foreground hover:text-foreground -ms-2 h-7 px-2"
+						onClick={refreshSources}
+					>
+						<RefreshCw aria-hidden="true" className="size-3.5" />
+						Refresh live view
+					</Button>
+					{microsoftSignedIn === false && connectMicrosoft365 && (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isConnectingMicrosoft}
+							onClick={() => void connectMicrosoft365()}
+						>
+							{isConnectingMicrosoft
+								? "Connecting..."
+								: "Connect Microsoft 365"}
+						</Button>
+					)}
+				</div>
+			)}
 			{twinUpdates.length > 0 && (
 				<Link
 					to={
@@ -86,7 +124,7 @@ export function BriefHeader() {
 							? twinContentsPath("updates", twinUpdates[0].twinId)
 							: "/twins"
 					}
-					className="inline-flex min-h-7 pointer-coarse:min-h-11 items-center rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+					className="hover:text-foreground focus-visible:outline-ring inline-flex min-h-7 items-center rounded-sm underline underline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11"
 				>
 					{twinUpdates.length === 1
 						? "1 update in a twin you share"

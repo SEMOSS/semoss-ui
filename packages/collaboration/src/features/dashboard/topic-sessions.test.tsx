@@ -44,6 +44,7 @@ vi.mock("@/features/rooms/api/list-rooms", async (importOriginal) => ({
 	listRoomsPage: vi.fn(),
 }));
 vi.mock("@/features/collaboration/state/collaboration-session.context", () => ({
+	useOptionalCollaborationSession: () => undefined,
 	useCollaborationSession: () => ({
 		state: {
 			threads: [

@@ -68,6 +68,16 @@ export const PPTX_VIEWER_CUSTOMIZATION = {
 	},
 } satisfies ViewerCustomization;
 
+/**
+ * The customization for a viewer used only to pick shapes. Also hides the
+ * right-hand properties pane, which the toolbar flag does not cover. Slide
+ * thumbnails stay: they are the only built-in way to change slides.
+ */
+export const PPTX_SELECT_ONLY_CUSTOMIZATION = {
+	...PPTX_VIEWER_CUSTOMIZATION,
+	hiddenPanels: [...PPTX_VIEWER_CUSTOMIZATION.hiddenPanels, "inspector"],
+} satisfies ViewerCustomization;
+
 /** Bridge only the viewer's chrome tokens; document colors remain document data. */
 export const PPTX_VIEWER_THEME = {
 	colors: {

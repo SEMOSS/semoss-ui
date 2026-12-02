@@ -2,7 +2,10 @@ import { Fragment } from "react";
 import { NavLink } from "react-router";
 import { Button } from "@semoss/ui/next";
 import { threadNeedsTopic } from "@/features/collaboration/state/collaboration.selectors";
-import type { CollaborationState } from "@/features/collaboration/state/collaboration.types";
+import {
+	type CollaborationState,
+	isBrainEnabled,
+} from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { suggestedMemories } from "@/features/collaboration/state/memory";
 
@@ -15,6 +18,8 @@ const SETUP_DESTINATIONS: {
 	count?: (state: CollaborationState) => number;
 	/** Starts a new group, shown with a divider before it. */
 	startsGroup?: boolean;
+	/** Only shown when Brain pre-ingestion & Topics are enabled. */
+	brainOnly?: boolean;
 }[] = [
 	{ to: "/settings/about-you", label: "About you" },
 	{ to: "/brain/sources", label: "Connections" },
@@ -25,18 +30,21 @@ const SETUP_DESTINATIONS: {
 		count: (state) =>
 			state.reviews.filter((review) => review.status === "open").length,
 		startsGroup: true,
+		brainOnly: true,
 	},
 	{
 		to: "/brain/threads",
 		label: "Conversations",
 		count: (state) => state.threads.filter(threadNeedsTopic).length,
+		brainOnly: true,
 	},
-	{ to: "/brain/people", label: "People" },
+	{ to: "/brain/people", label: "People", brainOnly: true },
 	{
 		to: "/brain/memory",
 		label: "Memory",
 		count: (state) => suggestedMemories(state.memories).length,
 	},
+	{ to: "/settings/wiki", label: "Wiki" },
 	{ to: "/settings/skills", label: "Skills" },
 	{ to: "/settings/rules", label: "Rules" },
 	{ to: "/settings/appearance", label: "Appearance", startsGroup: true },
@@ -51,13 +59,19 @@ function SettingsNavigation({
 	onNavigate?: () => void;
 }) {
 	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
+	const destinations = brainEnabled
+		? SETUP_DESTINATIONS
+		: SETUP_DESTINATIONS.filter((item) => !item.brainOnly);
 	return (
 		<nav aria-label="Settings" className="flex flex-wrap gap-1">
-			{SETUP_DESTINATIONS.map(({ to, label, count, startsGroup }) => {
+			{destinations.map(({ to, label, count, startsGroup }) => {
 				const total = count?.(state) ?? 0;
+				const showDivider =
+					startsGroup || (!brainEnabled && to === "/brain/memory");
 				return (
 					<Fragment key={to}>
-						{startsGroup && (
+						{showDivider && (
 							<span
 								aria-hidden="true"
 								className="bg-border mx-1 my-2 w-px self-stretch"

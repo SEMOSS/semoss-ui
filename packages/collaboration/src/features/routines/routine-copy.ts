@@ -51,3 +51,16 @@ export const EVENT_PLANNING_RESULT_COPY: RoutineResultCopy = {
 		"Your lineups are being planned. Reopen Routines in a moment to read the digest.",
 	failed: "The last plan could not be completed",
 };
+
+/** How weekly wiki maintenance's result view names its output. */
+export const WIKI_RESULT_COPY: RoutineResultCopy = {
+	title: "Latest report",
+	emptyTitle: "Your first wiki report will appear here",
+	scheduledHint:
+		"Your routine is scheduled. Come back after its next run to review wiki lint findings and updates.",
+	disabledHint:
+		"Choose a schedule and enable the routine, or run it now to audit your personal Wiki.",
+	running:
+		"Your personal Wiki is being audited. Reopen Routines in a moment to read the report.",
+	failed: "The last wiki check could not be completed",
+};

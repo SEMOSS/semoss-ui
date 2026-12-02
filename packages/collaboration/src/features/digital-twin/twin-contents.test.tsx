@@ -312,6 +312,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 		// no count beside it while nothing waits
 		"Updates",
 		"Find with AI",
+		"Add from my Wiki",
 		"Outlook",
 		"Calendar",
 		"Teams chats",
