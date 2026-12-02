@@ -273,6 +273,8 @@ export interface ProfileStyle {
 }
 
 export interface Settings {
+	/** Read-only: whether legacy Brain pre-ingestion, Topics, and auto-built Work are enabled (true unless COLLAB_BRAIN=false). */
+	brainEnabled?: boolean;
 	classifierEngineId: string;
 	fileAt: number;
 	askAt: number;
@@ -300,6 +302,13 @@ export interface Settings {
 	/** Hours between checks of the owner's Digital Twins for copies whose original changed: 0 never, 1, 4, 24 daily. */
 	twinCheckEveryHours: number;
 	version: number;
+}
+
+/** True unless the server explicitly disables Brain mode (`COLLAB_BRAIN=false`). */
+export function isBrainEnabled(
+	settings?: Pick<Settings, "brainEnabled"> | null,
+): boolean {
+	return settings?.brainEnabled !== false;
 }
 
 type MemoryRefType = "person" | "topic" | "account" | "thread";

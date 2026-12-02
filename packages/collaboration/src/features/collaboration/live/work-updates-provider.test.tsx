@@ -36,6 +36,9 @@ vi.mock("./live-state", () => ({
 	readWorkUpdates: vi.fn(),
 	syncMail: vi.fn(),
 }));
+function WorkVersionBadge() {
+	return <output aria-label="version">{useWorkChanged().workVersion}</output>;
+}
 function Harness() {
 	const updates = useWorkUpdates();
 	const { state, dispatch } = useCollaborationSession();
@@ -228,17 +231,12 @@ it("tells Work and Today when a sync brought in mail, once, without reading twic
 			outcomes: {},
 			changes: [],
 		});
-	function Version() {
-		return (
-			<output aria-label="version">{useWorkChanged().workVersion}</output>
-		);
-	}
 	render(
 		<MemoryRouter>
 			<CollaborationSessionProvider initialState={state}>
 				<WorkUpdatesProvider actions={{} as InsightActions}>
 					<WorkRefreshStatus />
-					<Version />
+					<WorkVersionBadge />
 				</WorkUpdatesProvider>
 			</CollaborationSessionProvider>
 		</MemoryRouter>,
@@ -714,4 +712,35 @@ it("reads the work cards again when the owner changes work in another view", asy
 		result.current.markWorkChanged();
 	});
 	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(1));
+});
+
+it("disables mail polling, focus re-reads, and mail-sent syncs when brainEnabled is false", async () => {
+	vi.useFakeTimers();
+	const visibility = vi.spyOn(document, "visibilityState", "get");
+	visibility.mockReturnValue("visible");
+	try {
+		const state = createInitialCollaborationState();
+		state.settings.brainEnabled = false;
+		state.sources[0].isSample = false;
+		vi.mocked(syncMail).mockReset();
+		vi.mocked(readWorkUpdates).mockReset();
+		vi.mocked(readMailCheck).mockReset();
+		const { result, unmount } = renderUpdates(state);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(120_000);
+			window.dispatchEvent(new Event(MAIL_SENT_EVENT));
+			await vi.advanceTimersByTimeAsync(10_000);
+			fireEvent(document, new Event("visibilitychange"));
+			fireEvent(window, new Event("focus"));
+			result.current.updates?.syncMail();
+			result.current.updates?.refresh();
+		});
+		expect(syncMail).not.toHaveBeenCalled();
+		expect(readWorkUpdates).not.toHaveBeenCalled();
+		expect(readMailCheck).not.toHaveBeenCalled();
+		unmount();
+	} finally {
+		visibility.mockRestore();
+		vi.useRealTimers();
+	}
 });

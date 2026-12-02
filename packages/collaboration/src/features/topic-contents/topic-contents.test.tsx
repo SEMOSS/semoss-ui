@@ -185,6 +185,9 @@ it("leaves out the Outlook folders Brain never reads, with what is under them", 
 			folder("f-sync", "Sync Issues", 0),
 			folder("f-conflicts", "Conflicts", 1, "Sync Issues/Conflicts"),
 			folder("f-sent", "Sent Items", 0),
+			// the archive mailbox, listed after the main one's folders
+			folder("archive:root", "Online Archive", 0),
+			folder("archive:f-old", "2023", 1, "Online Archive/2023"),
 		],
 	};
 	setup();

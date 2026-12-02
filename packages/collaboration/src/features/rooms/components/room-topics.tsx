@@ -12,7 +12,10 @@ import {
 } from "@semoss/ui/next";
 import { TopicChip } from "@/features/collaboration/components/topic-chip";
 import { useRecordIds } from "@/features/collaboration/live/work-updates.context";
-import type { Topic } from "@/features/collaboration/state/collaboration.types";
+import {
+	isBrainEnabled,
+	type Topic,
+} from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import {
 	linkRoomTopic,
@@ -24,27 +27,28 @@ import {
 const AFTER_TURN_READS_MS = [6000, 15000, 30000];
 
 /** The chat's topics, read again after each turn so Brain's tags show up as the owner chats. */
-function useRoomTopics(roomId: string, isRunning: boolean) {
+function useRoomTopics(roomId: string, isRunning: boolean, enabled = true) {
 	const { actions } = useInsight();
 	const { serverId } = useRecordIds();
 	const [topics, setTopics] = useState<RoomTopic[] | null>(null);
 	const wasRunning = useRef(isRunning);
 
 	const refresh = useCallback(async () => {
-		if (!actions || !roomId) return;
+		if (!enabled || !actions || !roomId) return;
 		try {
 			setTopics(await listRoomTopics(actions, roomId));
 		} catch {
 			// not one of the owner's own chats: no topics to show
 			setTopics(null);
 		}
-	}, [actions, roomId]);
+	}, [actions, enabled, roomId]);
 
 	useEffect(() => {
 		void refresh();
 	}, [refresh]);
 
 	useEffect(() => {
+		if (!enabled) return;
 		const finished = wasRunning.current && !isRunning;
 		wasRunning.current = isRunning;
 		if (!finished) return;
@@ -52,7 +56,7 @@ function useRoomTopics(roomId: string, isRunning: boolean) {
 			setTimeout(() => void refresh(), ms),
 		);
 		return () => timers.forEach(clearTimeout);
-	}, [isRunning, refresh]);
+	}, [enabled, isRunning, refresh]);
 
 	const change = useCallback(
 		async (topicId: string, remove: boolean) => {
@@ -81,10 +85,11 @@ export function RoomTopics({
 	isRunning: boolean;
 }) {
 	const session = useOptionalCollaborationSession();
-	const { topics, change } = useRoomTopics(roomId, isRunning);
+	const brainEnabled = isBrainEnabled(session?.state.settings);
+	const { topics, change } = useRoomTopics(roomId, isRunning, brainEnabled);
 	const { localId } = useRecordIds();
 	const [open, setOpen] = useState(false);
-	if (!topics || !session) return null;
+	if (!brainEnabled || !topics || !session) return null;
 
 	// the page knows a topic made here by its own id; the chat's links carry the server's
 	const byId = new Map<string, Topic>(
@@ -148,7 +153,7 @@ export function RoomTopics({
 								type="button"
 								variant="ghost"
 								size="icon-sm"
-								className="size-6 text-muted-foreground"
+								className="text-muted-foreground size-6"
 								aria-label={`Accept ${topic.short}`}
 								onClick={() => void change(t.topicId, false)}
 							>
@@ -164,7 +169,7 @@ export function RoomTopics({
 						type="button"
 						variant="ghost"
 						size="sm"
-						className="h-7 shrink-0 gap-1 px-2 text-muted-foreground"
+						className="text-muted-foreground h-7 shrink-0 gap-1 px-2"
 						aria-label="Add a topic to this chat"
 					>
 						<Plus aria-hidden="true" className="size-3.5" />
@@ -179,7 +184,7 @@ export function RoomTopics({
 					aria-label="Add a topic"
 				>
 					{choices.length === 0 ? (
-						<p className="px-2 py-1.5 text-muted-foreground text-sm">
+						<p className="text-muted-foreground px-2 py-1.5 text-sm">
 							No other topics
 						</p>
 					) : (
@@ -188,7 +193,7 @@ export function RoomTopics({
 								key={topic.id}
 								type="button"
 								variant="ghost"
-								className="h-8 w-full justify-start px-2 font-normal text-sm"
+								className="h-8 w-full justify-start px-2 text-sm font-normal"
 								onClick={() => {
 									setOpen(false);
 									void change(topic.id, false);

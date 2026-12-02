@@ -449,4 +449,29 @@ describe("CollaborationNavigation", () => {
 		await user.click(screen.getByRole("menuitem", { name: "Settings" }));
 		expect(onNavigate).toHaveBeenCalledTimes(2);
 	});
+
+	it("hides Topics and standalone Persona in live mode (brainEnabled=false), keeping Today, Work, Digital Twins, Routines", () => {
+		const state = createInitialCollaborationState();
+		state.settings.brainEnabled = false;
+		twins.updates = [{ id: "copy-1" }];
+		renderNavigation("/", state);
+
+		const main = screen.getByRole("navigation", { name: "Main" });
+		expect(
+			Array.from(main.querySelectorAll("a,button")).map((control) =>
+				control.getAttribute("aria-label"),
+			),
+		).toEqual(["Today", "Work", "Digital Twins", "Routines"]);
+		expect(
+			within(main).queryByRole("link", { name: "Topics" }),
+		).not.toBeInTheDocument();
+		expect(
+			within(main).queryByRole("link", { name: "Persona" }),
+		).not.toBeInTheDocument();
+		expect(
+			within(
+				within(main).getByRole("link", { name: "Digital Twins" }),
+			).getByText("1"),
+		).toBeVisible();
+	});
 });
