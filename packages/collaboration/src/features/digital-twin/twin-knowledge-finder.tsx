@@ -272,7 +272,7 @@ export function TwinKnowledgeFinder({
 				key={key}
 				aria-busy={isBusy || undefined}
 				className={cn(
-					"fade-in-0 slide-in-from-bottom-2 flex min-w-0 animate-in flex-col gap-2 border-b fill-mode-backwards px-4 py-3 duration-500 ease-out motion-reduce:animate-none sm:flex-row sm:items-start sm:gap-4",
+					"fade-in-0 slide-in-from-bottom-2 animate-in fill-mode-backwards flex min-w-0 flex-col gap-2 border-b px-4 py-3 duration-500 ease-out motion-reduce:animate-none sm:flex-row sm:items-start sm:gap-4",
 					isHeld && "bg-primary/10",
 				)}
 				// what the search brought back arrives as a list: each row a beat after the one above, the wait capped
@@ -306,10 +306,10 @@ export function TwinKnowledgeFinder({
 						/>
 					)}
 					<div className="min-w-0 flex-1 space-y-0.5">
-						<P className="wrap-anywhere font-medium text-sm">
+						<P className="text-sm font-medium wrap-anywhere">
 							{name}
 						</P>
-						<P className={cn("wrap-anywhere text-xs", detailColor)}>
+						<P className={cn("text-xs wrap-anywhere", detailColor)}>
 							{[row.from && `${by} ${row.from}`, when]
 								.filter(Boolean)
 								.join(" · ")}
@@ -319,9 +319,9 @@ export function TwinKnowledgeFinder({
 							<P className="flex gap-1.5 text-sm">
 								<Sparkles
 									aria-hidden="true"
-									className="mt-0.75 size-3.5 shrink-0 text-primary"
+									className="text-primary mt-0.75 size-3.5 shrink-0"
 								/>
-								<span className="wrap-anywhere min-w-0">
+								<span className="min-w-0 wrap-anywhere">
 									{row.reason}
 								</span>
 							</P>
@@ -329,7 +329,7 @@ export function TwinKnowledgeFinder({
 						{row.preview && (
 							<P
 								className={cn(
-									"wrap-anywhere line-clamp-2 text-xs",
+									"line-clamp-2 text-xs wrap-anywhere",
 									detailColor,
 								)}
 							>
@@ -339,7 +339,7 @@ export function TwinKnowledgeFinder({
 					</div>
 				</div>
 				{isHeld ? (
-					<span className="flex shrink-0 items-center gap-1.5 font-medium text-xs">
+					<span className="flex shrink-0 items-center gap-1.5 text-xs font-medium">
 						<ConnectorSavedMark />
 						{savedItems.label}
 					</span>
@@ -348,7 +348,7 @@ export function TwinKnowledgeFinder({
 						type="button"
 						variant="outline"
 						size="sm"
-						className="pointer-coarse:min-h-11 shrink-0 self-start"
+						className="shrink-0 self-start pointer-coarse:min-h-11"
 						disabled={isBusy || isAddingAll}
 						aria-label={`Add ${name}`}
 						onClick={() => void add(row)}
@@ -403,7 +403,7 @@ export function TwinKnowledgeFinder({
 											<FieldLabel
 												key={kind}
 												htmlFor={`${id}-in-${kind}`}
-												className="min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center rounded-md border bg-background px-2.5 py-1.5 font-normal has-data-[state=checked]:bg-primary/10"
+												className="bg-background has-data-[state=checked]:bg-primary/10 min-h-9 cursor-pointer items-center rounded-md border px-2.5 py-1.5 font-normal pointer-coarse:min-h-11"
 											>
 												<Checkbox
 													id={`${id}-in-${kind}`}
@@ -481,7 +481,7 @@ export function TwinKnowledgeFinder({
 				<Button
 					type="submit"
 					disabled={isSubmitting}
-					className="pointer-coarse:min-h-11 sm:self-end"
+					className="sm:self-end pointer-coarse:min-h-11"
 				>
 					{isSubmitting ? (
 						<Spinner aria-hidden="true" data-icon="inline-start" />
@@ -524,7 +524,7 @@ export function TwinKnowledgeFinder({
 							</Alert>
 						)}
 						{suggestions.length === 0 ? (
-							<P className="max-w-prose p-4 text-muted-foreground text-sm">
+							<P className="text-muted-foreground max-w-prose p-4 text-sm">
 								Nothing that fits was found. Try other words,
 								such as a project's name, a person or a subject.
 								{/* a search that was kept narrow says how to widen it */}
@@ -562,18 +562,19 @@ export function TwinKnowledgeFinder({
 						{groups.map(({ kind, label, icon: Icon, by, rows }) => (
 							<section
 								key={kind}
+								data-testid={`twin-knowledge-finder-group-${kind}`}
 								aria-labelledby={`${id}-${kind}`}
 							>
 								<P
 									id={`${id}-${kind}`}
-									className="flex items-center gap-2 border-b bg-muted/40 px-4 py-1.5 font-medium text-xs"
+									className="bg-muted/40 flex items-center gap-2 border-b px-4 py-1.5 text-xs font-medium"
 								>
 									<Icon
 										aria-hidden="true"
 										className="size-4 shrink-0"
 									/>
 									{label}
-									<span className="font-normal text-muted-foreground tabular-nums">
+									<span className="text-muted-foreground font-normal tabular-nums">
 										{rows.length}
 									</span>
 								</P>

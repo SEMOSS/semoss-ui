@@ -150,6 +150,27 @@ const getDefaultFieldValue = (field: FieldDefinition) =>
 const hasSelectedMultiselectValue = (value: unknown) =>
 	Array.isArray(value) && value.length > 0;
 
+const getTextFieldValue = (value: unknown): string | number => {
+	if (value === null || value === undefined) return "";
+	if (typeof value === "string" || typeof value === "number") return value;
+	throw new Error("Expected a text or numeric model field value");
+};
+
+const getSelectFieldValue = (value: unknown): string => {
+	if (value === null || value === undefined) return "";
+	if (typeof value === "string") return value;
+	throw new Error("Expected a string model selection");
+};
+
+const getFileFieldValue = (value: unknown): File | File[] => {
+	if (value === null || value === undefined || value === "") return [];
+	if (value instanceof File) return value;
+	if (Array.isArray(value) && value.every((file) => file instanceof File)) {
+		return value;
+	}
+	throw new Error("Expected model upload files");
+};
+
 /**
  * Adds a model to the catalog from the chosen provider's fields. The built-in
  * tools it offers are read for the picked providers and the typed Model ID, and
@@ -202,7 +223,12 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		),
 	});
 
-	const _lastField = useRef({
+	const _lastField = useRef<{
+		lastFocussedField: string;
+		lastFocussedValue: string;
+		lastValidatedValue: unknown;
+		runValidate: boolean;
+	}>({
 		lastFocussedField: "",
 		lastFocussedValue: "",
 		lastValidatedValue: "",
@@ -618,7 +644,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									</FieldLabel>
 									<Input
 										id={f.key}
-										value={field.value ?? ""}
+										value={getTextFieldValue(field.value)}
 										onChange={(v) => {
 											field.onChange(v);
 											if (isMatchableModelId) {
@@ -700,7 +726,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										readOnly={isReadOnlyInitScript}
 										className={
 											isReadOnlyInitScript
-												? "cursor-not-allowed overflow-x-auto whitespace-nowrap font-mono disabled:opacity-50"
+												? "cursor-not-allowed overflow-x-auto font-mono whitespace-nowrap disabled:opacity-50"
 												: undefined
 										}
 										autoComplete="off"
@@ -744,7 +770,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										)}
 									</P>
 									<div
-										className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+										className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 										onClick={() =>
 											fileInputRefs.current[
 												f.key
@@ -755,7 +781,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 											handleDrop(
 												e,
 												field.onChange,
-												field.value,
+												getFileFieldValue(field.value),
 											)
 										}
 									>
@@ -778,14 +804,16 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 												handleFileChange(
 													e,
 													field.onChange,
-													field.value,
+													getFileFieldValue(
+														field.value,
+													),
 												)
 											}
 											disabled={f.disabled}
 											data-testid={fieldInputTestId}
 										/>
 										<div className="text-center">
-											<P className="font-medium text-foreground">
+											<P className="text-foreground font-medium">
 												Drop your file here or click to
 												browse
 											</P>
@@ -806,21 +834,22 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										Array.isArray(field.value) &&
 										field.value.length > 0 && (
 											<div className="mt-2 flex flex-col gap-2">
-												<P className="font-medium text-foreground text-sm">
+												<P className="text-foreground text-sm font-medium">
 													{field.value.length} file(s)
 													selected:
 												</P>
-												<div className="flex max-h-[200px] flex-col gap-1 overflow-auto rounded-md border border-border bg-muted/30 p-2">
+												<div className="border-border bg-muted/30 flex max-h-[200px] flex-col gap-1 overflow-auto rounded-md border p-2">
 													{field.value.map(
 														(file, index) => (
 															<div
+																// biome-ignore lint/suspicious/noArrayIndexKey: file names can repeat, so the position is part of the key
 																key={`${file.name}-${index}`}
-																className="flex items-center justify-between gap-2 rounded-md bg-background px-3 py-2 transition-colors hover:bg-accent"
+																className="bg-background hover:bg-accent flex items-center justify-between gap-2 rounded-md px-3 py-2 transition-colors"
 																data-testid={`uploaded-file-item-${index}`}
 															>
 																<div className="flex min-w-0 flex-1 items-center gap-2">
 																	<div className="min-w-0 flex-1">
-																		<P className="truncate text-foreground text-sm">
+																		<P className="text-foreground truncate text-sm">
 																			{
 																				file.name
 																			}
@@ -847,10 +876,12 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 																		removeFile(
 																			index,
 																			field.onChange,
-																			field.value,
+																			getFileFieldValue(
+																				field.value,
+																			),
 																		);
 																	}}
-																	className="size-8 shrink-0 hover:bg-destructive/10 hover:text-destructive"
+																	className="hover:bg-destructive/10 hover:text-destructive size-8 shrink-0"
 																	data-testid={`remove-file-btn-${index}`}
 																>
 																	<X className="size-4" />
@@ -898,7 +929,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 												? fieldErrorTestId
 												: undefined
 										}
-										value={field.value ?? ""}
+										value={getTextFieldValue(field.value)}
 										onChange={(e) =>
 											field.onChange(e.target.value)
 										}
@@ -935,7 +966,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 												? fieldErrorTestId
 												: undefined
 										}
-										value={field.value ?? ""}
+										value={getTextFieldValue(field.value)}
 										onChange={(e) =>
 											field.onChange(e.target.value)
 										}
@@ -967,7 +998,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									<Input
 										id={f.key}
 										type="text"
-										value={field.value ?? ""}
+										value={getTextFieldValue(field.value)}
 										onChange={(e) =>
 											field.onChange(e.target.value)
 										}
@@ -1013,7 +1044,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									</FieldLabel>
 									<Textarea
 										id={f.key}
-										value={field.value ?? ""}
+										value={getTextFieldValue(field.value)}
 										onChange={(e) =>
 											field.onChange(e.target.value)
 										}
@@ -1134,7 +1165,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										)}
 									</FieldLabel>
 									<Select
-										value={field.value ?? ""}
+										value={getSelectFieldValue(field.value)}
 										onValueChange={(value) =>
 											field.onChange(value)
 										}
@@ -1203,7 +1234,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 											</span>
 										)}
 									</FieldLabel>
-									<div className="grid grid-cols-2 gap-2 rounded-md border border-border p-3">
+									<div className="border-border grid grid-cols-2 gap-2 rounded-md border p-3">
 										{(f.options || []).map((opt) => {
 											const optionId = `${f.key}-${opt}`;
 											const optionDisabled = !!f.disabled;
@@ -1250,7 +1281,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 														htmlFor={optionId}
 														className={
 															optionDisabled
-																? "cursor-not-allowed text-muted-foreground"
+																? "text-muted-foreground cursor-not-allowed"
 																: "cursor-pointer"
 														}
 													>
@@ -1262,7 +1293,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									</div>
 									{optionWarning !== "" && (
 										<p
-											className="flex items-start gap-1.5 text-amber-600 text-xs dark:text-amber-400"
+											className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"
 											data-testid={getModelFieldTestId(
 												f.key,
 												"warning",
@@ -1334,7 +1365,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 						{/* Left: Category title + description */}
 						<div className="flex flex-1 flex-col gap-1">
 							<H4
-								className="font-semibold text-base tracking-tight"
+								className="text-base font-semibold tracking-tight"
 								data-testid={`model-importForm-category-title`}
 							>
 								{category}

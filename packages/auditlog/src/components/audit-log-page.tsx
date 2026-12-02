@@ -47,6 +47,7 @@ export const AuditLogPage = ({ catalogName }) => {
 		customDateRange: { from: null, to: null },
 		methodNames: [],
 		engineTypes: [],
+		accessReasons: [],
 		filterUserId: "",
 		roomId: "",
 		searchTerm: "",
@@ -172,7 +173,7 @@ export const AuditLogPage = ({ catalogName }) => {
 	return (
 		<div className="flex flex-col gap-4 px-8 py-8">
 			<div className="flex w-full flex-wrap items-center gap-2 py-4">
-				<h6 className="font-medium text-xl leading-[1.6] tracking-normal">
+				<h6 className="text-xl leading-[1.6] font-medium tracking-normal">
 					{t("page.dashboardTitle", { catalogName })}
 				</h6>
 				<div className="ml-auto flex flex-row items-center gap-2">

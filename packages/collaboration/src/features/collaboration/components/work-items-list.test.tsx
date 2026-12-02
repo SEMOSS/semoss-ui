@@ -260,6 +260,13 @@ it("reviews new items: opens them all at once, filters by topic, and counts the 
 	const list = await renderWork(true);
 	const progress = () =>
 		screen.getByRole("progressbar", { name: "Items reviewed" });
+	expect(list.getAllByRole("listitem")).toHaveLength(2);
+	expect(list.queryByText("None assigned to you")).not.toBeInTheDocument();
+	await user.click(
+		screen.getByRole("button", {
+			name: "1 more set aside or not assigned to you",
+		}),
+	);
 	expect(list.getAllByRole("listitem")).toHaveLength(3);
 	expect(list.getByText("None assigned to you")).toBeVisible();
 	expect(progress()).toHaveAttribute("aria-valuetext", "0 of 3");
@@ -444,15 +451,17 @@ it("says how long an item has been quiet, only once it has been a while", () => 
 	expect(quietLabel(undefined, now)).toBeNull();
 });
 
+/** Stands in for another view that changes work outside the list. */
+function Probe() {
+	const { markWorkChanged } = useWorkChanged();
+	return (
+		<button type="button" onClick={() => markWorkChanged()}>
+			Changed elsewhere
+		</button>
+	);
+}
+
 it("reads the list again when another view changes work, but not for its own change", async () => {
-	function Probe() {
-		const { markWorkChanged } = useWorkChanged();
-		return (
-			<button type="button" onClick={() => markWorkChanged()}>
-				Changed elsewhere
-			</button>
-		);
-	}
 	render(
 		<CollaborationSessionProvider
 			initialState={createInitialCollaborationState()}

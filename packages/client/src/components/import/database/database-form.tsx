@@ -62,7 +62,8 @@ interface ParsedResult {
 		relName: string;
 		fromTable: string;
 		toTable: string;
-		toCol: string;
+		toCol?: string;
+		fromCol?: string;
 	}[];
 	nodeProp: Record<string, string[]>;
 }
@@ -1350,7 +1351,7 @@ export const DatabaseForm = ({
 									)}
 								</P>
 								<div
-									className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+									className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 									onClick={() =>
 										fileInputRefs.current[val.key]?.click()
 									}
@@ -1386,7 +1387,7 @@ export const DatabaseForm = ({
 										data-testid={`database-form-input-${val.key}`}
 									/>
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -1401,20 +1402,21 @@ export const DatabaseForm = ({
 								{/* File List - Using field.value */}
 								{field.value && field.value?.length > 0 && (
 									<div className="mt-2 flex flex-col gap-2">
-										<P className="font-medium text-foreground text-sm">
+										<P className="text-foreground text-sm font-medium">
 											{field.value.length} file(s)
 											selected:
 										</P>
-										<div className="flex max-h-[200px] max-w-full flex-col gap-1 overflow-auto rounded-md border border-border bg-muted/30 p-2">
+										<div className="border-border bg-muted/30 flex max-h-[200px] max-w-full flex-col gap-1 overflow-auto rounded-md border p-2">
 											{field.value.map((file, index) => (
 												<div
+													// biome-ignore lint/suspicious/noArrayIndexKey: file names can repeat, so the position is part of the key
 													key={`${file.name}-${index}`}
-													className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-background px-3 py-2 transition-colors hover:bg-accent"
+													className="bg-background hover:bg-accent flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 transition-colors"
 													data-testid={`uploaded-file-item-${index}`}
 												>
 													<div className="flex min-w-0 flex-1 items-center gap-2">
 														<div className="min-w-0 flex-1">
-															<P className="truncate text-foreground text-sm">
+															<P className="text-foreground truncate text-sm">
 																{file.name}
 															</P>
 															<P className="text-muted-foreground text-xs">
@@ -1441,7 +1443,7 @@ export const DatabaseForm = ({
 																	[],
 															);
 														}}
-														className="size-8 shrink-0 hover:bg-destructive/10 hover:text-destructive"
+														className="hover:bg-destructive/10 hover:text-destructive size-8 shrink-0"
 														data-testid={`remove-file-btn-${index}`}
 													>
 														<X className="size-4" />
@@ -1557,7 +1559,7 @@ export const DatabaseForm = ({
 										{field.value.map((tag) => (
 											<span
 												key={tag}
-												className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+												className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 											>
 												{tag}
 												<button
@@ -1611,10 +1613,10 @@ export const DatabaseForm = ({
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="w-full max-w-2xl px-4">
-					<div className="flex flex-col items-center gap-5 rounded-md border border-border bg-card p-6">
-						<div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-border bg-card flex flex-col items-center gap-5 rounded-md border p-6">
+						<div className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent" />
 						<div className="flex flex-col items-center gap-1">
-							<H4 className="text-center font-semibold text-lg tracking-tight">
+							<H4 className="text-center text-lg font-semibold tracking-tight">
 								Syncing Database
 							</H4>
 							<Muted className="text-center text-sm leading-6">
@@ -1622,7 +1624,7 @@ export const DatabaseForm = ({
 							</Muted>
 						</div>
 						<div className="flex w-full max-w-xl flex-col items-center gap-1">
-							<Muted className="text-xs uppercase tracking-wide">
+							<Muted className="text-xs tracking-wide uppercase">
 								Latest Status
 							</Muted>
 							<P className="text-center text-base leading-6">
@@ -1653,14 +1655,15 @@ export const DatabaseForm = ({
 								</CollapsibleTrigger>
 							</div>
 							<CollapsibleContent>
-								<div className="mt-3 max-h-64 overflow-auto rounded-md border border-border bg-background p-3">
+								<div className="border-border bg-background mt-3 max-h-64 overflow-auto rounded-md border p-3">
 									{loadingLogMessages.length > 0 ? (
 										<div className="space-y-1.5">
 											{loadingLogMessages.map(
 												(entry, index) => (
 													<P
+														// biome-ignore lint/suspicious/noArrayIndexKey: log messages are positional and can repeat
 														key={`${index}-${entry}`}
-														className="wrap-break-word text-muted-foreground text-sm leading-6"
+														className="text-muted-foreground text-sm leading-6 wrap-break-word"
 													>
 														{entry}
 													</P>
@@ -1668,7 +1671,7 @@ export const DatabaseForm = ({
 											)}
 										</div>
 									) : (
-										<P className="text-center text-muted-foreground text-sm">
+										<P className="text-muted-foreground text-center text-sm">
 											No console messages received yet.
 										</P>
 									)}
@@ -1803,7 +1806,7 @@ export const DatabaseForm = ({
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 								<div className="flex flex-1 flex-col gap-1">
 									<H4
-										className="font-semibold text-base tracking-tight"
+										className="text-base font-semibold tracking-tight"
 										data-testid="database-importForm-category-title"
 									>
 										{category}

@@ -134,7 +134,7 @@ export function TopicContentsNav({
 				<Select value={place} onValueChange={onPlaceChange}>
 					<SelectTrigger
 						aria-label="What to list"
-						className="pointer-coarse:min-h-11 w-full"
+						className="w-full pointer-coarse:min-h-11"
 					>
 						<SelectValue />
 					</SelectTrigger>
@@ -178,7 +178,7 @@ export function TopicContentsNav({
 					>
 						<H2
 							id={`${fieldId}-group-${index}`}
-							className="px-2 pb-1 font-medium text-muted-foreground text-xs tracking-normal"
+							className="text-muted-foreground px-2 pb-1 text-xs font-medium tracking-normal"
 						>
 							{title}
 						</H2>
@@ -187,13 +187,14 @@ export function TopicContentsNav({
 								<li key={entry.id}>
 									<Button
 										type="button"
+										data-testid={`topic-contents-nav-place-${entry.id}`}
 										variant="ghost"
 										size="sm"
 										aria-current={
 											entry.id === place || undefined
 										}
 										className={cn(
-											"pointer-coarse:min-h-11 w-full justify-start gap-2 px-2 font-normal",
+											"w-full justify-start gap-2 px-2 font-normal pointer-coarse:min-h-11",
 											entry.id === place && CURRENT_CLASS,
 										)}
 										onClick={() => onPlaceChange(entry.id)}
@@ -208,7 +209,7 @@ export function TopicContentsNav({
 										{entry.count !== undefined && (
 											<span
 												className={cn(
-													"shrink-0 font-normal text-xs tabular-nums",
+													"shrink-0 text-xs font-normal tabular-nums",
 													// muted grey drops below 4.5:1 on the shown place's fill
 													entry.id !== place &&
 														"text-muted-foreground",
@@ -227,7 +228,7 @@ export function TopicContentsNav({
 					<section aria-labelledby={`${fieldId}-outlook`}>
 						<H2
 							id={`${fieldId}-outlook`}
-							className="flex items-center gap-1.5 px-2 pb-1 font-medium text-muted-foreground text-xs tracking-normal"
+							className="text-muted-foreground flex items-center gap-1.5 px-2 pb-1 text-xs font-medium tracking-normal"
 						>
 							<OutlookIcon
 								aria-hidden="true"
@@ -248,18 +249,18 @@ export function TopicContentsNav({
 							)}
 						</TreeView>
 						{mailbox.status === "loading" && (
-							<Muted className="block px-2 pt-1 font-normal text-xs">
+							<Muted className="block px-2 pt-1 text-xs font-normal">
 								Loading folders…
 							</Muted>
 						)}
 						{mailbox.status === "signedOut" && (
-							<Muted className="block px-2 pt-1 font-normal text-xs">
+							<Muted className="block px-2 pt-1 text-xs font-normal">
 								Sign in to see your other folders.
 							</Muted>
 						)}
 						{mailbox.status === "error" && (
 							<div className="space-y-1 px-2 pt-1">
-								<Muted className="block font-normal text-xs">
+								<Muted className="block text-xs font-normal">
 									Could not read your folders.
 								</Muted>
 								<Button

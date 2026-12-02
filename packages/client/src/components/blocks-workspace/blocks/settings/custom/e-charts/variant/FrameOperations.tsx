@@ -1165,7 +1165,9 @@ export const FrameOperations = observer(
 			}
 			if (variation === "echart-gantt-chart") {
 				let columnsToSet = [];
-				const columnsObject = {
+				const columnsObject: Record<string, unknown> & {
+					tooltip: string[];
+				} = {
 					tooltip: [],
 				};
 				const formattedArray = [];
@@ -1697,7 +1699,7 @@ export const FrameOperations = observer(
 						>
 							{/* biome-ignore lint/a11y/useButtonType: handled by caller */}
 							<button
-								className="flex w-full items-center justify-between px-4 py-2 font-medium text-sm hover:bg-muted"
+								className="hover:bg-muted flex w-full items-center justify-between px-4 py-2 text-sm font-medium"
 								onClick={() => {
 									const accordionSectionToUp = [
 										...accordionSection,
@@ -1768,13 +1770,13 @@ export const FrameOperations = observer(
 				{/* Main two-column layout */}
 				<div className="flex h-full w-full items-stretch justify-between p-2">
 					{/* Left: Dimension panel */}
-					<div className="flex min-h-[639px] w-[40%] flex-col items-center border-border border-r p-2">
-						<span className="relative self-start p-2 text-muted-foreground text-sm">
+					<div className="border-border flex min-h-[639px] w-[40%] flex-col items-center border-r p-2">
+						<span className="text-muted-foreground relative self-start p-2 text-sm">
 							Dimension
 						</span>
 						<div className="w-[95%] pt-2">
 							<div className="relative">
-								<Search className="-translate-y-1/2 absolute top-1/2 left-2 h-4 w-4 text-muted-foreground" />
+								<Search className="text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2" />
 								<input
 									className="w-full rounded border py-1 pr-2 pl-8 text-sm"
 									placeholder="Search"
@@ -1818,12 +1820,12 @@ export const FrameOperations = observer(
 																type={
 																	col.dataType
 																}
-																className="mr-0.5 size-4 text-muted-foreground"
+																className="text-muted-foreground mr-0.5 size-4"
 															/>
 														</div>
 														<div className="flex min-w-0 flex-1 items-center">
 															<span
-																className="block truncate font-medium text-sm leading-6"
+																className="block truncate text-sm leading-6 font-medium"
 																title={col.name}
 															>
 																{col.name}

@@ -60,17 +60,18 @@ function SettingsNavigation({
 						{startsGroup && (
 							<span
 								aria-hidden="true"
-								className="mx-1 my-2 w-px self-stretch bg-border"
+								className="bg-border mx-1 my-2 w-px self-stretch"
 							/>
 						)}
 						<Button
 							asChild
 							variant="ghost"
 							size="sm"
-							className="h-9 pointer-coarse:min-h-11 gap-1.5 px-3 font-normal text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground"
+							className="text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-9 gap-1.5 px-3 font-normal aria-[current=page]:font-medium pointer-coarse:min-h-11"
 						>
 							<NavLink
 								to={to}
+								data-testid={`settings-navigation-link-${to}`}
 								end={to === "/brain"}
 								onClick={onNavigate}
 							>
@@ -92,7 +93,7 @@ function SettingsNavigation({
 /** The tab bar strip placed above Settings and setup page content. */
 export function SettingsTabBar() {
 	return (
-		<div className="shrink-0 border-b bg-muted/15 px-4 py-3 sm:px-6 lg:px-8">
+		<div className="bg-muted/15 shrink-0 border-b px-4 py-3 sm:px-6 lg:px-8">
 			<div className="mx-auto w-full max-w-screen-2xl">
 				<SettingsNavigation />
 			</div>

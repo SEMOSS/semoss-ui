@@ -53,6 +53,7 @@ const RoomAuditLogPanel = observer(() => {
 		customDateRange: { from: null, to: null },
 		methodNames: [],
 		engineTypes: [],
+		accessReasons: [],
 		filterUserId: "",
 		roomId: "",
 		searchTerm: "",
@@ -165,7 +166,7 @@ const RoomAuditLogPanel = observer(() => {
 	);
 
 	return (
-		<div className="flex h-full min-w-0 flex-col gap-4 overflow-auto bg-background p-4">
+		<div className="bg-background flex h-full min-w-0 flex-col gap-4 overflow-auto p-4">
 			<div className="flex w-full flex-wrap items-center gap-2">
 				<AuditLogFilter
 					updateLogs={updateLogs}

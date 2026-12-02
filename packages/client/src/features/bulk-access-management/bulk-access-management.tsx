@@ -224,7 +224,7 @@ export const BulkAccessManagement = ({
 	const modelLimitsByKey = new Map(
 		batch.modelLimitEntries.map((entry) => [entry.key, entry]),
 	);
-	const reviewItems: ReviewItem[] = batch.changes.flatMap(
+	const reviewItems: ReviewItem[] = batch.changes.flatMap<ReviewItem>(
 		(item, changeIndex) => {
 			const modelLimit = modelLimitsByKey.get(item.key);
 			if (modelLimit) {
@@ -704,13 +704,13 @@ export const BulkAccessManagement = ({
 			) : null}
 
 			{!allowedChanges && batch.isLoading ? (
-				<output className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
 					<Spinner className="size-4" />
 					Loading who has access...
 				</output>
 			) : allowedChanges ? (
 				// the list's column stretches to the card's height, so the two end together
-				<div className="flex @3xl:flex-row flex-col gap-6">
+				<div className="flex flex-col gap-6 @3xl:flex-row">
 					<div className="flex min-w-0 flex-1 flex-col gap-6">
 						{hasConflicts ? (
 							<PermissionBatchConflicts
@@ -747,7 +747,7 @@ export const BulkAccessManagement = ({
 
 					{/* the search stays in view while the list scrolls */}
 					<AddPeopleCard
-						className="@3xl:sticky @3xl:top-4 @3xl:w-80 @5xl:w-96 @3xl:shrink-0 @3xl:self-start"
+						className="@3xl:sticky @3xl:top-4 @3xl:w-80 @3xl:shrink-0 @3xl:self-start @5xl:w-96"
 						description="Add people one by one, or use Bring In Access to copy people from an app, engine or team, or to give a whole team access."
 						menuItems={bringInItems}
 						isDirectoryAvailable={isDirectoryAvailable}
@@ -800,7 +800,7 @@ export const BulkAccessManagement = ({
 									<Button
 										type="button"
 										variant="outline"
-										className="h-auto w-full justify-start whitespace-normal py-2 text-start"
+										className="h-auto w-full justify-start py-2 text-start whitespace-normal"
 										disabled={
 											!canAddPeople || !canGiveAddLimit
 										}

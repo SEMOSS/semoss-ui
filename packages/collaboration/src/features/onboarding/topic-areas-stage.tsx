@@ -36,6 +36,8 @@ interface TopicAreasStageProps {
 	changes: ReturnType<typeof useTopicReviewChanges>;
 	/** Save the draft before reading or changing conversations. */
 	onSave: () => Promise<TopicReview>;
+	/** Reload the saved draft after a conversation change did not go through. */
+	onReload: () => Promise<void>;
 	review: TopicReview;
 	values: TopicReviewDraft;
 	addedNames: Record<string, string>;
@@ -66,6 +68,7 @@ export function TopicAreasStage({
 	contacts,
 	changes,
 	onSave,
+	onReload,
 	review,
 	values,
 	addedNames,
@@ -146,7 +149,7 @@ export function TopicAreasStage({
 					className={cn(
 						"flex items-center gap-2.5 px-3 py-2.5 text-sm",
 						isCurrent
-							? "bg-primary/10 shadow-[inset_3px_0_0] shadow-primary"
+							? "bg-primary/10 shadow-primary shadow-[inset_3px_0_0]"
 							: "hover:bg-muted/50",
 					)}
 				>
@@ -160,6 +163,7 @@ export function TopicAreasStage({
 					)}
 					<button
 						type="button"
+						data-testid="topic-areas-stage-topic"
 						className={cn(
 							"flex min-w-0 flex-1 items-center gap-2 text-left",
 							!value.keep && "text-muted-foreground",
@@ -194,7 +198,7 @@ export function TopicAreasStage({
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			{lastChange && (
-				<output className="flex flex-wrap items-center gap-2 self-start rounded-md bg-muted px-3 py-1.5 text-sm">
+				<output className="bg-muted flex flex-wrap items-center gap-2 self-start rounded-md px-3 py-1.5 text-sm">
 					{lastChange.summary}
 					<Button
 						type="button"
@@ -215,7 +219,7 @@ export function TopicAreasStage({
 			)}
 			<div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
 				<div className="flex min-w-0 flex-col overflow-hidden rounded-lg border lg:sticky lg:top-4 lg:max-h-[calc(100dvh-9rem)]">
-					<div className="flex items-center justify-between border-b px-3 py-2 text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex items-center justify-between border-b px-3 py-2 text-xs">
 						<span>
 							{kept.length}{" "}
 							{kept.length === 1 ? "topic" : "topics"} kept
@@ -223,7 +227,7 @@ export function TopicAreasStage({
 						<span>conversations</span>
 					</div>
 					{picked.length >= 2 && (
-						<div className="flex flex-wrap items-center gap-2 border-b bg-primary/5 px-3 py-2 text-sm">
+						<div className="bg-primary/5 flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm">
 							<span className="font-medium">
 								{picked.length} selected
 							</span>
@@ -254,7 +258,7 @@ export function TopicAreasStage({
 							<>
 								<button
 									type="button"
-									className="flex w-full items-center justify-between border-t bg-muted/40 px-3 py-2 text-left text-muted-foreground text-xs uppercase tracking-wide"
+									className="bg-muted/40 text-muted-foreground flex w-full items-center justify-between border-t px-3 py-2 text-left text-xs tracking-wide uppercase"
 									aria-expanded={showOthers}
 									onClick={() =>
 										setShowOthers((open) => !open)
@@ -318,6 +322,7 @@ export function TopicAreasStage({
 						contacts={contacts}
 						changes={changes}
 						onSave={onSave}
+						onReload={onReload}
 						others={kept
 							.filter((other) => other.key !== current.key)
 							.map((other) => ({
@@ -354,6 +359,8 @@ interface TopicDetailProps {
 	changes: ReturnType<typeof useTopicReviewChanges>;
 	/** Save the draft before reading or changing conversations. */
 	onSave: () => Promise<TopicReview>;
+	/** Reload the saved draft after a conversation change did not go through. */
+	onReload: () => Promise<void>;
 	/** Kept topics a conversation can move to. */
 	others: { key: string; name: string }[];
 	entry: Entry;
@@ -378,6 +385,7 @@ function TopicDetail({
 	contacts,
 	changes,
 	onSave,
+	onReload,
 	others,
 	entry,
 	review,
@@ -433,7 +441,7 @@ function TopicDetail({
 					<>
 						<Input
 							aria-label="Topic name"
-							className="min-w-0 max-w-md flex-1 font-semibold"
+							className="max-w-md min-w-0 flex-1 font-semibold"
 							value={draftName}
 							maxLength={255}
 							autoFocus
@@ -469,7 +477,7 @@ function TopicDetail({
 					</>
 				) : (
 					<>
-						<h2 className="min-w-0 flex-1 truncate font-semibold text-lg">
+						<h2 className="min-w-0 flex-1 truncate text-lg font-semibold">
 							{value.name || "New topic"}
 						</h2>
 						<Button
@@ -604,7 +612,7 @@ function TopicDetail({
 								>
 									<span className="font-medium">{name}</span>
 									{part?.sampleSubjects[0] && (
-										<span className="block truncate text-muted-foreground text-xs">
+										<span className="text-muted-foreground block truncate text-xs">
 											e.g. {part.sampleSubjects[0]}
 										</span>
 									)}
@@ -615,7 +623,7 @@ function TopicDetail({
 				</Block>
 			)}
 			{entry.splitFrom && (
-				<div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs">
+				<div className="bg-muted/40 flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-xs">
 					<span className="text-muted-foreground">
 						Split out of {entry.splitFrom.name}
 					</span>
@@ -715,6 +723,7 @@ function TopicDetail({
 				isBusy={isBusy}
 				changes={changes}
 				onSave={onSave}
+				onReload={onReload}
 			/>
 
 			{value.keep && (evidence?.folderIds.length ?? 0) > 0 && (
@@ -748,7 +757,7 @@ function Block({
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<P className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+				<P className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 					{title}
 				</P>
 				{action}

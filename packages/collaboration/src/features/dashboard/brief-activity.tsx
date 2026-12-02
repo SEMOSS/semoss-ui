@@ -126,6 +126,7 @@ export function BriefActivity() {
 									{row.to ? (
 										<Link
 											to={row.to}
+											data-testid={`brief-activity-row-${row.id}`}
 											title={row.title}
 											className={ROW_LINK}
 										>
@@ -134,6 +135,7 @@ export function BriefActivity() {
 									) : (
 										<button
 											type="button"
+											data-testid={`brief-activity-row-${row.id}`}
 											title={row.title}
 											// one room at a time: a second file waits until the first has opened
 											disabled={Boolean(openingId)}
@@ -150,10 +152,10 @@ export function BriefActivity() {
 									{row.isOpening ? (
 										<Spinner
 											aria-label="Opening"
-											className="size-4 shrink-0 self-center text-muted-foreground"
+											className="text-muted-foreground size-4 shrink-0 self-center"
 										/>
 									) : (
-										<span className="shrink-0 text-muted-foreground text-sm">
+										<span className="text-muted-foreground shrink-0 text-sm">
 											{formatDateToRelative(row.at)}
 										</span>
 									)}

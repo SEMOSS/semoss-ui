@@ -225,7 +225,7 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 	return (
 		<div className="flex h-full flex-col items-center justify-end gap-1">
 			<div
-				className="flex select-none flex-wrap items-center justify-center gap-1 text-center font-medium text-foreground text-xs"
+				className="text-foreground flex flex-wrap items-center justify-center gap-1 text-center text-xs font-medium select-none"
 				style={{ width: addBlocksCardWidth, overflowWrap: "anywhere" }}
 			>
 				{item.name}
@@ -234,7 +234,7 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 						<Tooltip disableHoverableContent={false}>
 							<TooltipTrigger asChild>
 								<span className="inline-flex items-center">
-									<Info className="size-4 text-primary" />
+									<Info className="text-primary size-4" />
 								</span>
 							</TooltipTrigger>
 							<TooltipContent>
@@ -248,7 +248,7 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 						<Tooltip disableHoverableContent={false}>
 							<TooltipTrigger asChild>
 								<span className="inline-flex items-center">
-									<AlertTriangle className="size-4 text-warning" />
+									<AlertTriangle className="text-warning size-4" />
 								</span>
 							</TooltipTrigger>
 							<TooltipContent>
@@ -267,7 +267,7 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 			>
 				{hovered && isCommunity && isAdmin && (
 					<div
-						className="-right-6 absolute top-2.5 z-[1000] flex flex-col gap-1 rounded-lg border border-border bg-popover p-2"
+						className="border-border bg-popover absolute top-2.5 -right-6 z-[1000] flex flex-col gap-1 rounded-lg border p-2"
 						style={{
 							boxShadow:
 								"0px 5px 22px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
@@ -275,13 +275,23 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 					>
 						<button
 							type="button"
-							className="flex size-8 items-center justify-center rounded hover:bg-accent"
+							className="hover:bg-accent flex size-8 items-center justify-center rounded"
 							onClick={(e) => {
 								e.stopPropagation();
-								handleOnTrashClick(item.id ?? "", item.name);
+								if (
+									"id" in item &&
+									typeof item.id === "string" &&
+									item.id
+								) {
+									handleOnTrashClick(item.id, item.name);
+								} else {
+									toast.error(
+										"Community block is missing its ID",
+									);
+								}
 							}}
 						>
-							<Trash2 className="size-4 text-muted-foreground" />
+							<Trash2 className="text-muted-foreground size-4" />
 						</button>
 					</div>
 				)}

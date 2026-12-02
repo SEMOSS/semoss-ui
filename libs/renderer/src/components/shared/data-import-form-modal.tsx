@@ -1259,8 +1259,8 @@ export const DataImportFormModal = observer(
 					aria-describedby={undefined}
 					className="flex max-h-[min(90dvh,48rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl"
 				>
-					<DialogHeader className="shrink-0 border-border border-b px-4 py-3 pr-12 text-left">
-						<DialogTitle className="font-medium text-base leading-6">
+					<DialogHeader className="border-border shrink-0 border-b px-4 py-3 pr-12 text-left">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Query Builder
 						</DialogTitle>
 					</DialogHeader>
@@ -1269,7 +1269,7 @@ export const DataImportFormModal = observer(
 						onSubmit={onImportDataSubmit}
 						className="flex min-h-0 flex-1 flex-col"
 					>
-						<div className="shrink-0 border-border border-b px-4 py-3">
+						<div className="border-border shrink-0 border-b px-4 py-3">
 							<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
 								<Label
 									htmlFor={databaseSelectId}
@@ -1344,7 +1344,7 @@ export const DataImportFormModal = observer(
 											<SelectContent
 												align="start"
 												collisionPadding={8}
-												className="[&_[data-radix-select-viewport]::-webkit-scrollbar]:block! max-h-[min(20rem,var(--radix-select-content-available-height))] overflow-hidden [&_[data-radix-select-viewport]]:max-h-72 [&_[data-radix-select-viewport]]:min-h-0 [&_[data-radix-select-viewport]]:overflow-y-auto [&_[data-radix-select-viewport]]:overscroll-contain [&_[data-radix-select-viewport]]:[scrollbar-width:thin]!"
+												className="max-h-[min(20rem,var(--radix-select-content-available-height))] overflow-hidden [&_[data-radix-select-viewport]]:max-h-72 [&_[data-radix-select-viewport]]:min-h-0 [&_[data-radix-select-viewport]]:[scrollbar-width:thin]! [&_[data-radix-select-viewport]]:overflow-y-auto [&_[data-radix-select-viewport]]:overscroll-contain [&_[data-radix-select-viewport]::-webkit-scrollbar]:block!"
 											>
 												{userDatabases.map(
 													(database) => (
@@ -1372,12 +1372,12 @@ export const DataImportFormModal = observer(
 																	className="size-4 shrink-0 object-contain"
 																/>
 																<span className="flex min-w-0 flex-col text-left">
-																	<span className="break-all text-sm">
+																	<span className="text-sm break-all">
 																		{
 																			database.engine_name
 																		}
 																	</span>
-																	<span className="break-all text-[11px] text-muted-foreground">
+																	<span className="text-muted-foreground text-[11px] break-all">
 																		{
 																			database.engine_id
 																		}
@@ -1420,10 +1420,10 @@ export const DataImportFormModal = observer(
 							aria-label="Query configuration"
 							// biome-ignore lint/a11y/noNoninteractiveTabindex: This region receives focus for keyboard scrolling through large metamodels.
 							tabIndex={0}
-							className="focus-visible:-outline-offset-2 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-ring"
+							className="focus-visible:outline-ring min-h-0 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
 						>
 							{!selectedDatabaseId && (
-								<p className="py-6 text-center text-muted-foreground text-sm">
+								<p className="text-muted-foreground py-6 text-center text-sm">
 									Select a database to choose its columns.
 								</p>
 							)}
@@ -1511,11 +1511,11 @@ export const DataImportFormModal = observer(
 										className="space-y-2"
 									>
 										{isDatabaseLoading ? (
-											<output className="block py-8 text-center text-muted-foreground text-sm">
+											<output className="text-muted-foreground block py-8 text-center text-sm">
 												Loading database…
 											</output>
 										) : newTableFields.length === 0 ? (
-											<p className="block py-8 text-center text-muted-foreground text-sm">
+											<p className="text-muted-foreground block py-8 text-center text-sm">
 												No tables are available in this
 												database.
 											</p>
@@ -1549,9 +1549,9 @@ export const DataImportFormModal = observer(
 																	table.name,
 																)
 															}
-															className="min-w-0 rounded-md border border-border"
+															className="border-border min-w-0 rounded-md border"
 														>
-															<div className="flex items-center gap-2 rounded-t-md bg-muted/40 px-2 py-1">
+															<div className="bg-muted/40 flex items-center gap-2 rounded-t-md px-2 py-1">
 																<CollapsibleTrigger
 																	asChild
 																>
@@ -1565,12 +1565,12 @@ export const DataImportFormModal = observer(
 																			table.name,
 																		) ? (
 																			<ChevronRight
-																				className="size-3.5 shrink-0 text-muted-foreground"
+																				className="text-muted-foreground size-3.5 shrink-0"
 																				aria-hidden="true"
 																			/>
 																		) : (
 																			<ChevronDown
-																				className="size-3.5 shrink-0 text-muted-foreground"
+																				className="text-muted-foreground size-3.5 shrink-0"
 																				aria-hidden="true"
 																			/>
 																		)}
@@ -1581,7 +1581,7 @@ export const DataImportFormModal = observer(
 																		</span>
 																	</Button>
 																</CollapsibleTrigger>
-																<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+																<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
 																	{
 																		selectedCount
 																	}
@@ -1595,6 +1595,7 @@ export const DataImportFormModal = observer(
 																<div className="flex shrink-0 items-center gap-1.5 pl-1">
 																	<Checkbox
 																		id={`${tableId}-all`}
+																		aria-label={`Select all columns in ${table.name}`}
 																		checked={
 																			selectedCount >
 																				0 &&
@@ -1615,7 +1616,7 @@ export const DataImportFormModal = observer(
 																	/>
 																	<Label
 																		htmlFor={`${tableId}-all`}
-																		className="py-2 font-normal text-xs"
+																		className="py-2 text-xs font-normal"
 																	>
 																		Select
 																		all
@@ -1635,7 +1636,7 @@ export const DataImportFormModal = observer(
 																	aria-label={`${table.name} columns`}
 																	// biome-ignore lint/a11y/noNoninteractiveTabindex: This table region receives focus for keyboard scrolling.
 																	tabIndex={0}
-																	className="overflow-x-auto rounded-b-md focus-visible:outline-2 focus-visible:outline-ring"
+																	className="focus-visible:outline-ring overflow-x-auto rounded-b-md focus-visible:outline-2"
 																>
 																	<Table
 																		wrapperClassName="overflow-visible"
@@ -1643,13 +1644,13 @@ export const DataImportFormModal = observer(
 																	>
 																		<TableHeader>
 																			<TableRow className="hover:bg-transparent">
-																				<TableHead className="h-8 w-2/5 px-3 text-muted-foreground text-xs">
+																				<TableHead className="text-muted-foreground h-8 w-2/5 px-3 text-xs">
 																					Column
 																				</TableHead>
-																				<TableHead className="h-8 w-2/5 px-3 text-muted-foreground text-xs">
+																				<TableHead className="text-muted-foreground h-8 w-2/5 px-3 text-xs">
 																					Alias
 																				</TableHead>
-																				<TableHead className="h-8 w-1/5 px-3 text-muted-foreground text-xs">
+																				<TableHead className="text-muted-foreground h-8 w-1/5 px-3 text-xs">
 																					Type
 																				</TableHead>
 																			</TableRow>
@@ -1723,7 +1724,7 @@ export const DataImportFormModal = observer(
 																										htmlFor={
 																											columnId
 																										}
-																										className="min-w-0 flex-1 whitespace-normal break-all py-1.5 font-normal text-sm leading-5"
+																										className="min-w-0 flex-1 py-1.5 text-sm leading-5 font-normal break-all whitespace-normal"
 																									>
 																										{
 																											column.columnName
@@ -1778,7 +1779,7 @@ export const DataImportFormModal = observer(
 																								{aliasError && (
 																									<p
 																										id={`${columnId}-error`}
-																										className="mt-1 whitespace-normal text-destructive text-xs"
+																										className="text-destructive mt-1 text-xs whitespace-normal"
 																									>
 																										{
 																											aliasError
@@ -1786,7 +1787,7 @@ export const DataImportFormModal = observer(
 																									</p>
 																								)}
 																							</TableCell>
-																							<TableCell className="whitespace-normal break-all px-3 py-1 text-muted-foreground text-xs">
+																							<TableCell className="text-muted-foreground px-3 py-1 text-xs break-all whitespace-normal">
 																								{
 																									column.columnType
 																								}
@@ -1807,11 +1808,11 @@ export const DataImportFormModal = observer(
 									</TabsContent>
 									<TabsContent value="preview">
 										{isDatabaseLoading ? (
-											<output className="block py-8 text-center text-muted-foreground text-sm">
+											<output className="text-muted-foreground block py-8 text-center text-sm">
 												Loading preview…
 											</output>
 										) : databaseTableRows.length === 0 ? (
-											<p className="block py-8 text-center text-muted-foreground text-sm">
+											<p className="text-muted-foreground block py-8 text-center text-sm">
 												No rows returned for this
 												selection.
 											</p>
@@ -1820,7 +1821,7 @@ export const DataImportFormModal = observer(
 												aria-label="Query preview results"
 												// biome-ignore lint/a11y/noNoninteractiveTabindex: This table region receives focus for keyboard scrolling.
 												tabIndex={0}
-												className="overflow-x-auto rounded-md border border-border focus-visible:outline-2 focus-visible:outline-ring"
+												className="border-border focus-visible:outline-ring overflow-x-auto rounded-md border focus-visible:outline-2"
 											>
 												<Table wrapperClassName="overflow-visible">
 													<TableHeader className="bg-muted/40">
@@ -1854,6 +1855,7 @@ export const DataImportFormModal = observer(
 																			columnIndex,
 																		) => (
 																			<TableCell
+																				// biome-ignore lint/suspicious/noArrayIndexKey: cells are positional and header names can repeat
 																				key={`${databaseTableHeaders[columnIndex]}-${columnIndex}`}
 																				className="px-3 py-1.5"
 																			>
@@ -1881,22 +1883,22 @@ export const DataImportFormModal = observer(
 								>
 									<H3
 										id={`${databaseSelectId}-joins`}
-										className="font-medium text-sm"
+										className="text-sm font-medium"
 									>
 										Joins
 									</H3>
-									<div className="divide-y divide-border rounded-md border border-border">
+									<div className="divide-border border-border divide-y rounded-md border">
 										{joinElements.map((join, index) => (
 											<div
 												key={join.id}
 												className="grid gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center"
 											>
 												<div className="min-w-0">
-													<p className="break-all text-sm">
+													<p className="text-sm break-all">
 														{join.leftTable}
 													</p>
 													{join.leftKey && (
-														<p className="break-all text-muted-foreground text-xs">
+														<p className="text-muted-foreground text-xs break-all">
 															{join.leftKey}
 														</p>
 													)}
@@ -1940,11 +1942,11 @@ export const DataImportFormModal = observer(
 													</SelectContent>
 												</Select>
 												<div className="min-w-0">
-													<p className="break-all text-sm">
+													<p className="text-sm break-all">
 														{join.rightTable}
 													</p>
 													{join.rightKey && (
-														<p className="break-all text-muted-foreground text-xs">
+														<p className="text-muted-foreground text-xs break-all">
 															{join.rightKey}
 														</p>
 													)}
@@ -1955,7 +1957,7 @@ export const DataImportFormModal = observer(
 								</section>
 							)}
 						</section>
-						<DialogFooter className="shrink-0 flex-col gap-2 border-border border-t px-4 py-3 sm:items-center sm:justify-between">
+						<DialogFooter className="border-border shrink-0 flex-col gap-2 border-t px-4 py-3 sm:items-center sm:justify-between">
 							<p className="text-muted-foreground text-xs">
 								{selectionHint}
 							</p>

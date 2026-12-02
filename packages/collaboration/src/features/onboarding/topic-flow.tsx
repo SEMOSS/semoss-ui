@@ -487,7 +487,7 @@ export function TopicFlow({
 									}
 									className={
 										item.key === stage
-											? "font-semibold text-foreground"
+											? "text-foreground font-semibold"
 											: "text-muted-foreground"
 									}
 								>
@@ -529,6 +529,7 @@ export function TopicFlow({
 						contacts={contacts}
 						changes={changes}
 						onSave={() => controller.flushDraft(form.getValues())}
+						onReload={handleReload}
 						review={review}
 						values={values}
 						addedNames={addedNames}
