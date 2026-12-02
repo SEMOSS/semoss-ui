@@ -53,6 +53,7 @@ const TOPIC_WORK_PANEL: WorkbenchPanelConfig = {
 	matches: () => true,
 };
 
+/** The Topic Work panel, registered with the room's workbench under its tab id. */
 export const ROOM_TOPIC_WORK_PANEL_COMPONENTS = {
 	[TOPIC_WORK_PANEL_TYPE]: TOPIC_WORK_PANEL,
 };

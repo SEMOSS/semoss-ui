@@ -86,7 +86,8 @@ export function useRoomTopics(
 		[actions, roomId, serverId],
 	);
 
-	const topics = byRoom[roomId] ?? null;
+	// with Brain off the topics are hidden even if they were read before it was switched off
+	const topics = enabled ? (byRoom[roomId] ?? null) : null;
 	// a failed first read is stored as null, so a chat that is still being read has no entry yet
 	const isRead = !enabled || roomId in byRoom;
 	return useMemo(

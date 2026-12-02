@@ -3,6 +3,7 @@ import type { WorkbenchLayout } from "@semoss/workbench";
 import { createToolWorkbenchLayout } from "../tools/tool-workbench.constants";
 
 export const ROOM_TASK_PANEL_TYPE = "collaboration-room-task";
+/** The rail tab that lists the work under the topics a chat is linked to. */
 export const TOPIC_WORK_PANEL_TYPE = "collaboration-topic-work";
 export const EMAIL_BROWSER_PANEL = "collaboration-emails";
 export const CALENDAR_BROWSER_PANEL = "collaboration-calendar";
