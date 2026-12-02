@@ -1,0 +1,51 @@
+{
+	"tab": "Erreurs",
+	"total": "Erreurs Correspondant aux Filtres",
+	"stopped": "Exécutions Interrompues",
+	"trend": "Erreurs par Jour (UTC)",
+	"range": "Période (UTC)",
+	"category": "Catégorie",
+	"outcome": "Résultat",
+	"allCategories": "Toutes les Catégories",
+	"allOutcomes": "Tous les Résultats",
+	"search": "Rechercher",
+	"searchPlaceholder": "Rechercher par opération ou type d’erreur",
+	"matching": "{{count}} erreurs correspondantes · les plus récentes en premier",
+	"refresh": "Actualiser",
+	"loading": "Chargement des erreurs…",
+	"readError": "Impossible de charger les erreurs de l’application. Réessayez.",
+	"unavailable": "La base de données d’audit est indisponible.",
+	"empty": "Aucune erreur ne correspond à ces filtres.",
+	"when": "Date",
+	"operation": "Opération",
+	"errorType": "Type d’Erreur",
+	"reference": "Requête",
+	"previous": "Précédent",
+	"next": "Suivant",
+	"page": "Page {{page}}",
+	"ranges": {
+		"ALL": "Toute la Période",
+		"TODAY": "Aujourd’hui",
+		"WEEK": "7 Jours",
+		"FORTNIGHT": "14 Jours"
+	},
+	"outcomes": {
+		"ERROR": "Erreur",
+		"STOPPED": "Interrompu",
+		"BROWSER": "Erreur du Navigateur"
+	},
+	"categories": {
+		"UNKNOWN_REACTOR": "Réacteur Inconnu",
+		"INVALID_SYNTAX": "Syntaxe Incorrecte",
+		"WRONG_PARAMETER_TYPE": "Type de Paramètre Incorrect",
+		"INVALID_PARAMETER_VALUE": "Valeur de Paramètre Incorrecte",
+		"NULL_POINTER": "Référence Nulle",
+		"TIMEOUT": "Délai Dépassé",
+		"ACCESS": "Accès Refusé",
+		"CANCELLED": "Annulé",
+		"DATABASE": "Base de Données",
+		"IO": "Entrée/Sortie",
+		"BROWSER": "Navigateur",
+		"OTHER": "Autre"
+	}
+}

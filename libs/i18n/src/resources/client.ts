@@ -17,6 +17,7 @@ export const clientResources: LazyResources = {
 		"agent",
 		"transcript",
 		"githubApp",
+		"projectErrors",
 	],
 	load: {
 		// core
@@ -32,6 +33,8 @@ export const clientResources: LazyResources = {
 		// how a chat reply's reasoning and tool calls read, in every chat
 		transcript: (l) => import(`./locales/${l}/shared/transcript.json`),
 		// client
+		projectErrors: (l) =>
+			import(`./locales/${l}/client/projectErrors.json`),
 		githubApp: (l) => import(`./locales/${l}/client/githubApp.json`),
 		// Microsoft 365 and Google Workspace viewers, fetched when a viewer
 		// first mounts

@@ -1,0 +1,51 @@
+{
+	"tab": "الأخطاء",
+	"total": "الأخطاء المطابقة للفلاتر",
+	"stopped": "عمليات التنفيذ المتوقفة",
+	"trend": "الأخطاء في اليوم (UTC)",
+	"range": "النطاق الزمني (UTC)",
+	"category": "الفئة",
+	"outcome": "النتيجة",
+	"allCategories": "جميع الفئات",
+	"allOutcomes": "جميع النتائج",
+	"search": "بحث",
+	"searchPlaceholder": "ابحث عن العملية أو نوع الخطأ",
+	"matching": "{{count}} من الأخطاء المطابقة · الأحدث أولاً",
+	"refresh": "تحديث",
+	"loading": "جارٍ تحميل الأخطاء…",
+	"readError": "تعذر تحميل أخطاء التطبيق. حاول التحديث.",
+	"unavailable": "قاعدة بيانات سجل التدقيق غير متاحة.",
+	"empty": "لا توجد أخطاء تطابق هذه الفلاتر.",
+	"when": "الوقت",
+	"operation": "العملية",
+	"errorType": "نوع الخطأ",
+	"reference": "الطلب",
+	"previous": "السابق",
+	"next": "التالي",
+	"page": "الصفحة {{page}}",
+	"ranges": {
+		"ALL": "كل الأوقات",
+		"TODAY": "اليوم",
+		"WEEK": "7 أيام",
+		"FORTNIGHT": "14 يومًا"
+	},
+	"outcomes": {
+		"ERROR": "خطأ",
+		"STOPPED": "متوقف",
+		"BROWSER": "خطأ في المتصفح"
+	},
+	"categories": {
+		"UNKNOWN_REACTOR": "مفاعل غير معروف",
+		"INVALID_SYNTAX": "بنية غير صالحة",
+		"WRONG_PARAMETER_TYPE": "نوع معلمة غير صحيح",
+		"INVALID_PARAMETER_VALUE": "قيمة معلمة غير صالحة",
+		"NULL_POINTER": "مرجع فارغ",
+		"TIMEOUT": "انتهاء المهلة",
+		"ACCESS": "رفض الوصول",
+		"CANCELLED": "ملغى",
+		"DATABASE": "قاعدة البيانات",
+		"IO": "إدخال/إخراج",
+		"BROWSER": "المتصفح",
+		"OTHER": "أخرى"
+	}
+}

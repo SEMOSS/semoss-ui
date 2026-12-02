@@ -1,0 +1,51 @@
+{
+	"tab": "Errores",
+	"total": "Errores que Coinciden con los Filtros",
+	"stopped": "Ejecuciones Detenidas",
+	"trend": "Errores por Día (UTC)",
+	"range": "Intervalo (UTC)",
+	"category": "Categoría",
+	"outcome": "Resultado",
+	"allCategories": "Todas las Categorías",
+	"allOutcomes": "Todos los Resultados",
+	"search": "Buscar",
+	"searchPlaceholder": "Buscar por operación o tipo de error",
+	"matching": "{{count}} errores coincidentes · más recientes primero",
+	"refresh": "Actualizar",
+	"loading": "Cargando errores…",
+	"readError": "No se pudieron cargar los errores de la app. Intenta actualizar.",
+	"unavailable": "La base de datos de auditoría no está disponible.",
+	"empty": "No hay errores con estos filtros.",
+	"when": "Fecha",
+	"operation": "Operación",
+	"errorType": "Tipo de Error",
+	"reference": "Solicitud",
+	"previous": "Anterior",
+	"next": "Siguiente",
+	"page": "Página {{page}}",
+	"ranges": {
+		"ALL": "Todo el Periodo",
+		"TODAY": "Hoy",
+		"WEEK": "7 Días",
+		"FORTNIGHT": "14 Días"
+	},
+	"outcomes": {
+		"ERROR": "Error",
+		"STOPPED": "Detenido",
+		"BROWSER": "Error del Navegador"
+	},
+	"categories": {
+		"UNKNOWN_REACTOR": "Reactor Desconocido",
+		"INVALID_SYNTAX": "Sintaxis No Válida",
+		"WRONG_PARAMETER_TYPE": "Tipo de Parámetro Incorrecto",
+		"INVALID_PARAMETER_VALUE": "Valor de Parámetro No Válido",
+		"NULL_POINTER": "Referencia Nula",
+		"TIMEOUT": "Tiempo de Espera Agotado",
+		"ACCESS": "Acceso Denegado",
+		"CANCELLED": "Cancelado",
+		"DATABASE": "Base de Datos",
+		"IO": "Entrada/Salida",
+		"BROWSER": "Navegador",
+		"OTHER": "Otros"
+	}
+}

@@ -1,0 +1,53 @@
+{
+	"tab": "Errors",
+	"total": "Errors Matching Filters",
+	"stopped": "Stopped Executions",
+	"trend": "Errors per Day (UTC)",
+	"range": "Time Range (UTC)",
+	"category": "Category",
+	"outcome": "Outcome",
+	"allCategories": "All Categories",
+	"allOutcomes": "All Outcomes",
+	"search": "Search",
+	"searchPlaceholder": "Search operation or error type",
+	"matching": "{{count}} matching errors · newest first",
+	"refresh": "Refresh",
+	"loading": "Loading errors…",
+	"readError": "Unable to load app errors. Try refreshing.",
+	"unavailable": "The system Audit Logs database is unavailable.",
+	"empty": "No errors match these filters.",
+	"when": "When",
+	"operation": "Operation",
+	"errorType": "Error Type",
+	"reference": "Request",
+	"previous": "Previous",
+	"next": "Next",
+	"page": "Page {{page}}",
+	"matching_one": "{{count}} matching error · newest first",
+	"matching_other": "{{count}} matching errors · newest first",
+	"ranges": {
+		"ALL": "All Time",
+		"TODAY": "Today",
+		"WEEK": "7 Days",
+		"FORTNIGHT": "14 Days"
+	},
+	"outcomes": {
+		"ERROR": "Error",
+		"STOPPED": "Stopped",
+		"BROWSER": "Browser Error"
+	},
+	"categories": {
+		"UNKNOWN_REACTOR": "Unknown Reactor",
+		"INVALID_SYNTAX": "Invalid Syntax",
+		"WRONG_PARAMETER_TYPE": "Wrong Parameter Type",
+		"INVALID_PARAMETER_VALUE": "Invalid Parameter Value",
+		"NULL_POINTER": "Null Pointer",
+		"TIMEOUT": "Timeout",
+		"ACCESS": "Access Denied",
+		"CANCELLED": "Cancelled",
+		"DATABASE": "Database",
+		"IO": "Input/Output",
+		"BROWSER": "Browser",
+		"OTHER": "Other"
+	}
+}

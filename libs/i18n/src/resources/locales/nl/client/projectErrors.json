@@ -1,0 +1,51 @@
+{
+	"tab": "Fouten",
+	"total": "Fouten die aan de Filters Voldoen",
+	"stopped": "Gestopte Uitvoeringen",
+	"trend": "Fouten per Dag (UTC)",
+	"range": "Periode (UTC)",
+	"category": "Categorie",
+	"outcome": "Uitkomst",
+	"allCategories": "Alle Categorieën",
+	"allOutcomes": "Alle Uitkomsten",
+	"search": "Zoeken",
+	"searchPlaceholder": "Zoek op bewerking of fouttype",
+	"matching": "{{count}} gevonden fouten · nieuwste eerst",
+	"refresh": "Vernieuwen",
+	"loading": "Fouten worden geladen…",
+	"readError": "App-fouten konden niet worden geladen. Vernieuw de pagina.",
+	"unavailable": "De auditlogdatabase is niet beschikbaar.",
+	"empty": "Geen fouten komen overeen met deze filters.",
+	"when": "Tijdstip",
+	"operation": "Bewerking",
+	"errorType": "Fouttype",
+	"reference": "Verzoek",
+	"previous": "Vorige",
+	"next": "Volgende",
+	"page": "Pagina {{page}}",
+	"ranges": {
+		"ALL": "Alle Tijd",
+		"TODAY": "Vandaag",
+		"WEEK": "7 Dagen",
+		"FORTNIGHT": "14 Dagen"
+	},
+	"outcomes": {
+		"ERROR": "Fout",
+		"STOPPED": "Gestopt",
+		"BROWSER": "Browserfout"
+	},
+	"categories": {
+		"UNKNOWN_REACTOR": "Onbekende Reactor",
+		"INVALID_SYNTAX": "Ongeldige Syntaxis",
+		"WRONG_PARAMETER_TYPE": "Onjuist Parametertype",
+		"INVALID_PARAMETER_VALUE": "Ongeldige Parameterwaarde",
+		"NULL_POINTER": "Nullverwijzing",
+		"TIMEOUT": "Time-out",
+		"ACCESS": "Toegang Geweigerd",
+		"CANCELLED": "Geannuleerd",
+		"DATABASE": "Database",
+		"IO": "Invoer/Uitvoer",
+		"BROWSER": "Browser",
+		"OTHER": "Overig"
+	}
+}

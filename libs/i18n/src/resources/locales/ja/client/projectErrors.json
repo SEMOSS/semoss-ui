@@ -1,0 +1,51 @@
+{
+	"tab": "エラー",
+	"total": "フィルターに一致するエラー",
+	"stopped": "中断した実行",
+	"trend": "日別エラー件数 (UTC)",
+	"range": "期間 (UTC)",
+	"category": "カテゴリ",
+	"outcome": "結果",
+	"allCategories": "すべてのカテゴリ",
+	"allOutcomes": "すべての結果",
+	"search": "検索",
+	"searchPlaceholder": "操作またはエラーの種類で検索",
+	"matching": "一致するエラー {{count}} 件 · 新しい順",
+	"refresh": "更新",
+	"loading": "エラーを読み込み中…",
+	"readError": "アプリのエラーを読み込めませんでした。更新してください。",
+	"unavailable": "システム監査ログデータベースを利用できません。",
+	"empty": "条件に一致するエラーはありません。",
+	"when": "日時",
+	"operation": "操作",
+	"errorType": "エラーの種類",
+	"reference": "リクエスト",
+	"previous": "前へ",
+	"next": "次へ",
+	"page": "ページ {{page}}",
+	"ranges": {
+		"ALL": "全期間",
+		"TODAY": "今日",
+		"WEEK": "7 日間",
+		"FORTNIGHT": "14 日間"
+	},
+	"outcomes": {
+		"ERROR": "エラー",
+		"STOPPED": "中断",
+		"BROWSER": "ブラウザーエラー"
+	},
+	"categories": {
+		"UNKNOWN_REACTOR": "不明なリアクター",
+		"INVALID_SYNTAX": "無効な構文",
+		"WRONG_PARAMETER_TYPE": "パラメーターの型が不正",
+		"INVALID_PARAMETER_VALUE": "パラメーターの値が無効",
+		"NULL_POINTER": "ヌルポインター",
+		"TIMEOUT": "タイムアウト",
+		"ACCESS": "アクセス拒否",
+		"CANCELLED": "キャンセル",
+		"DATABASE": "データベース",
+		"IO": "入出力",
+		"BROWSER": "ブラウザー",
+		"OTHER": "その他"
+	}
+}
