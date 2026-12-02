@@ -4,7 +4,7 @@ import {
 	parseResourceBugPage,
 } from "./api/resource-bugs-api";
 import type {
-	ResourceBugClassification,
+	ResourceBugFilter,
 	ResourceBugScope,
 } from "./resource-bugs-model";
 
@@ -12,7 +12,7 @@ import type {
 export function useResourceBugsPage(
 	scope: ResourceBugScope,
 	resourceId: string,
-	classification: ResourceBugClassification,
+	classification: ResourceBugFilter,
 	page: number,
 ) {
 	const result = usePixel<unknown>(

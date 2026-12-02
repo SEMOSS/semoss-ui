@@ -1,6 +1,6 @@
 import { auditPixelLiteral } from "@/api/audit-pixel";
 import {
-	type ResourceBugClassification,
+	type ResourceBugFilter,
 	type ResourceBugScope,
 	resourceBugPageSchema,
 } from "../resource-bugs-model";
@@ -9,7 +9,7 @@ import {
 export function buildResourceBugsPixel(
 	scope: ResourceBugScope,
 	resourceId: string,
-	classification: ResourceBugClassification,
+	classification: ResourceBugFilter,
 	page: number,
 ): string {
 	return `ResourceBugs(scope=[${auditPixelLiteral(scope)}], id=[${auditPixelLiteral(resourceId)}], classification=[${auditPixelLiteral(classification)}], page=[${page}]);`;

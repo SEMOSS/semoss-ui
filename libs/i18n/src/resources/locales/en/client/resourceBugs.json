@@ -1,7 +1,9 @@
 {
 	"tab": "Bugs",
 	"status": "Status",
-	"confirmed": "Confirmed",
+	"allIssues": "All Issues",
+	"knownIssue": "Known Issue",
+	"operational": "Operational",
 	"needsReview": "Needs Review",
 	"refresh": "Refresh",
 	"loading": "Loading bugs…",
@@ -20,6 +22,15 @@
 		"UNEXPECTED_TYPE": "Unexpected value type",
 		"UNEXPECTED_INDEX": "Unexpected index",
 		"FAILED_ASSERTION": "Internal assertion failed",
-		"PORTAL_ASSET_PATH": "Built portal contains an invalid asset path"
+		"PORTAL_ASSET_PATH": "Built portal contains an invalid asset path",
+		"UNCLASSIFIED_FAILURE": "Unclassified failure",
+		"PROVIDER_ERROR": "Model provider error",
+		"DATABASE_ERROR": "Database error",
+		"IO_FAILURE": "Input/output failure",
+		"OPERATION_TIMEOUT": "Operation timed out",
+		"USAGE_CHECK_UNAVAILABLE": "Usage limits could not be checked",
+		"PROVIDER_THROTTLED": "Model provider rate limit",
+		"PROVIDER_UNAVAILABLE": "Model provider unavailable",
+		"DATABASE_UNAVAILABLE": "Database connection unavailable"
 	}
 }

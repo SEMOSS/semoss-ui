@@ -1,7 +1,9 @@
 {
 	"tab": "Bugs",
 	"status": "Status",
-	"confirmed": "Bevestigd",
+	"allIssues": "Alle problemen",
+	"knownIssue": "Bekend probleem",
+	"operational": "Operationeel",
 	"needsReview": "Te beoordelen",
 	"refresh": "Vernieuwen",
 	"loading": "Bugs laden…",
@@ -20,6 +22,15 @@
 		"UNEXPECTED_TYPE": "Onverwacht waardetype",
 		"UNEXPECTED_INDEX": "Onverwachte index",
 		"FAILED_ASSERTION": "Interne assertie mislukt",
-		"PORTAL_ASSET_PATH": "Het gebouwde portaal bevat een ongeldig bestandspad"
+		"PORTAL_ASSET_PATH": "Het gebouwde portaal bevat een ongeldig bestandspad",
+		"UNCLASSIFIED_FAILURE": "Ongeclassificeerde fout",
+		"PROVIDER_ERROR": "Fout bij modelprovider",
+		"DATABASE_ERROR": "Databasefout",
+		"IO_FAILURE": "Invoer- of uitvoerfout",
+		"OPERATION_TIMEOUT": "Time-out van de bewerking",
+		"USAGE_CHECK_UNAVAILABLE": "Gebruikslimieten konden niet worden gecontroleerd",
+		"PROVIDER_THROTTLED": "Verzoeklimiet van modelprovider",
+		"PROVIDER_UNAVAILABLE": "Modelprovider niet beschikbaar",
+		"DATABASE_UNAVAILABLE": "Databaseverbinding niet beschikbaar"
 	}
 }

@@ -1,7 +1,9 @@
 {
 	"tab": "बग",
 	"status": "स्थिति",
-	"confirmed": "पुष्टि हुई",
+	"allIssues": "सभी समस्याएँ",
+	"knownIssue": "ज्ञात समस्या",
+	"operational": "संचालन संबंधी",
 	"needsReview": "समीक्षा ज़रूरी",
 	"refresh": "रीफ़्रेश करें",
 	"loading": "बग लोड हो रहे हैं…",
@@ -20,6 +22,15 @@
 		"UNEXPECTED_TYPE": "अप्रत्याशित मान प्रकार",
 		"UNEXPECTED_INDEX": "अप्रत्याशित इंडेक्स",
 		"FAILED_ASSERTION": "आंतरिक जाँच विफल हुई",
-		"PORTAL_ASSET_PATH": "बनाए गए पोर्टल में संसाधन का अमान्य पथ है"
+		"PORTAL_ASSET_PATH": "बनाए गए पोर्टल में संसाधन का अमान्य पथ है",
+		"UNCLASSIFIED_FAILURE": "अवर्गीकृत विफलता",
+		"PROVIDER_ERROR": "मॉडल प्रदाता की त्रुटि",
+		"DATABASE_ERROR": "डेटाबेस त्रुटि",
+		"IO_FAILURE": "इनपुट या आउटपुट विफलता",
+		"OPERATION_TIMEOUT": "कार्रवाई का समय समाप्त हुआ",
+		"USAGE_CHECK_UNAVAILABLE": "उपयोग सीमाएँ जाँची नहीं जा सकीं",
+		"PROVIDER_THROTTLED": "मॉडल प्रदाता की अनुरोध दर सीमा",
+		"PROVIDER_UNAVAILABLE": "मॉडल प्रदाता अनुपलब्ध है",
+		"DATABASE_UNAVAILABLE": "डेटाबेस कनेक्शन अनुपलब्ध है"
 	}
 }

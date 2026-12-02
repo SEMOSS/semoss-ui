@@ -1,7 +1,9 @@
 {
 	"tab": "バグ",
 	"status": "状態",
-	"confirmed": "確認済み",
+	"allIssues": "すべての問題",
+	"knownIssue": "既知の問題",
+	"operational": "運用上の問題",
 	"needsReview": "要レビュー",
 	"refresh": "更新",
 	"loading": "バグを読み込み中…",
@@ -20,6 +22,15 @@
 		"UNEXPECTED_TYPE": "予期しない値の型",
 		"UNEXPECTED_INDEX": "予期しないインデックス",
 		"FAILED_ASSERTION": "内部アサーションに失敗しました",
-		"PORTAL_ASSET_PATH": "ビルド済みポータルに無効なアセットパスがあります"
+		"PORTAL_ASSET_PATH": "ビルド済みポータルに無効なアセットパスがあります",
+		"UNCLASSIFIED_FAILURE": "未分類のエラー",
+		"PROVIDER_ERROR": "モデルプロバイダーのエラー",
+		"DATABASE_ERROR": "データベースエラー",
+		"IO_FAILURE": "入出力エラー",
+		"OPERATION_TIMEOUT": "操作がタイムアウトしました",
+		"USAGE_CHECK_UNAVAILABLE": "使用制限を確認できませんでした",
+		"PROVIDER_THROTTLED": "モデルプロバイダーのレート制限",
+		"PROVIDER_UNAVAILABLE": "モデルプロバイダーが利用できません",
+		"DATABASE_UNAVAILABLE": "データベースに接続できません"
 	}
 }

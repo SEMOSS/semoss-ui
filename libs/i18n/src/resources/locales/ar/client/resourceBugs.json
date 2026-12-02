@@ -1,7 +1,9 @@
 {
 	"tab": "الأخطاء البرمجية",
 	"status": "الحالة",
-	"confirmed": "مؤكدة",
+	"allIssues": "جميع المشكلات",
+	"knownIssue": "مشكلة معروفة",
+	"operational": "تشغيلية",
 	"needsReview": "تحتاج إلى مراجعة",
 	"refresh": "تحديث",
 	"loading": "جارٍ تحميل الأخطاء البرمجية…",
@@ -20,6 +22,15 @@
 		"UNEXPECTED_TYPE": "نوع قيمة غير متوقع",
 		"UNEXPECTED_INDEX": "فهرس غير متوقع",
 		"FAILED_ASSERTION": "فشل تحقق داخلي",
-		"PORTAL_ASSET_PATH": "البوابة المبنية تحتوي على مسار مورد غير صالح"
+		"PORTAL_ASSET_PATH": "البوابة المبنية تحتوي على مسار مورد غير صالح",
+		"UNCLASSIFIED_FAILURE": "فشل غير مصنف",
+		"PROVIDER_ERROR": "خطأ في موفر النموذج",
+		"DATABASE_ERROR": "خطأ في قاعدة البيانات",
+		"IO_FAILURE": "فشل في الإدخال أو الإخراج",
+		"OPERATION_TIMEOUT": "انتهت مهلة العملية",
+		"USAGE_CHECK_UNAVAILABLE": "تعذر التحقق من حدود الاستخدام",
+		"PROVIDER_THROTTLED": "حد معدل موفر النموذج",
+		"PROVIDER_UNAVAILABLE": "موفر النموذج غير متاح",
+		"DATABASE_UNAVAILABLE": "الاتصال بقاعدة البيانات غير متاح"
 	}
 }

@@ -1,7 +1,9 @@
 {
 	"tab": "Anomalies",
 	"status": "Statut",
-	"confirmed": "Confirmées",
+	"allIssues": "Tous les incidents",
+	"knownIssue": "Incident connu",
+	"operational": "Opérationnel",
 	"needsReview": "À examiner",
 	"refresh": "Actualiser",
 	"loading": "Chargement des anomalies…",
@@ -20,6 +22,15 @@
 		"UNEXPECTED_TYPE": "Type de valeur inattendu",
 		"UNEXPECTED_INDEX": "Indice inattendu",
 		"FAILED_ASSERTION": "Échec d’une assertion interne",
-		"PORTAL_ASSET_PATH": "Le portail généré contient un chemin de ressource non valide"
+		"PORTAL_ASSET_PATH": "Le portail généré contient un chemin de ressource non valide",
+		"UNCLASSIFIED_FAILURE": "Échec non classé",
+		"PROVIDER_ERROR": "Erreur du fournisseur du modèle",
+		"DATABASE_ERROR": "Erreur de base de données",
+		"IO_FAILURE": "Échec d’entrée ou de sortie",
+		"OPERATION_TIMEOUT": "Délai de l’opération dépassé",
+		"USAGE_CHECK_UNAVAILABLE": "Impossible de vérifier les limites d’utilisation",
+		"PROVIDER_THROTTLED": "Limite de débit du fournisseur du modèle",
+		"PROVIDER_UNAVAILABLE": "Fournisseur du modèle indisponible",
+		"DATABASE_UNAVAILABLE": "Connexion à la base de données indisponible"
 	}
 }

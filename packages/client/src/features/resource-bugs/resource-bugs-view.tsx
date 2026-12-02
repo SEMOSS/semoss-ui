@@ -11,9 +11,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/next";
-import type {
-	ResourceBugClassification,
-	ResourceBugScope,
+import {
+	type ResourceBugFilter,
+	type ResourceBugScope,
+	resourceBugFilters,
 } from "./resource-bugs-model";
 import { useResourceBugsPage } from "./use-resource-bugs-page";
 
@@ -24,13 +25,20 @@ interface ResourceBugsViewProps {
 	resourceId: string;
 }
 
+const statusLabels = {
+	ALL: "allIssues",
+	CONFIRMED: "knownIssue",
+	NEEDS_REVIEW: "needsReview",
+	OPERATIONAL: "operational",
+} as const satisfies Record<ResourceBugFilter, string>;
+
 /** Shows grouped defects and review candidates visible to this resource owner. */
 export function ResourceBugsView({ scope, resourceId }: ResourceBugsViewProps) {
 	const { t, i18n } = useTranslation("resourceBugs");
 	const [query, setQuery] = useState<{
-		classification: ResourceBugClassification;
+		classification: ResourceBugFilter;
 		page: number;
-	}>({ classification: "CONFIRMED", page: 0 });
+	}>({ classification: "ALL", page: 0 });
 	const { data, hasError, isLoading, refresh } = useResourceBugsPage(
 		scope,
 		resourceId,
@@ -55,26 +63,23 @@ export function ResourceBugsView({ scope, resourceId }: ResourceBugsViewProps) {
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<Select
 					value={query.classification}
-					onValueChange={(value) =>
-						setQuery({
-							classification:
-								value === "NEEDS_REVIEW"
-									? "NEEDS_REVIEW"
-									: "CONFIRMED",
-							page: 0,
-						})
-					}
+					onValueChange={(value) => {
+						const classification = resourceBugFilters.find(
+							(filter) => filter === value,
+						);
+						if (classification)
+							setQuery({ classification, page: 0 });
+					}}
 				>
 					<SelectTrigger aria-label={t("status")}>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="CONFIRMED">
-							{t("confirmed")}
-						</SelectItem>
-						<SelectItem value="NEEDS_REVIEW">
-							{t("needsReview")}
-						</SelectItem>
+						{resourceBugFilters.map((filter) => (
+							<SelectItem key={filter} value={filter}>
+								{t(statusLabels[filter])}
+							</SelectItem>
+						))}
 					</SelectContent>
 				</Select>
 				<Button
@@ -105,22 +110,38 @@ export function ResourceBugsView({ scope, resourceId }: ResourceBugsViewProps) {
 						<ul className="divide-y rounded-md border">
 							{data.issues.map((issue) => (
 								<li
-									key={issue.id}
-									className="flex flex-col gap-2 p-3"
+									key={`${issue.id}:${issue.classification}`}
+									className="grid gap-2 p-3 lg:grid-cols-2 lg:items-center"
 								>
-									<div className="flex flex-wrap items-center gap-2">
-										<span className="font-medium">
-											{t(`reasons.${issue.reason}`)}
-										</span>
-										{issue.impact && (
-											<Badge variant="secondary">
-												{t("engineImpact")}
+									<div className="min-w-0">
+										<div className="flex flex-wrap items-center gap-2">
+											<span className="font-medium">
+												{t(`reasons.${issue.reason}`)}
+											</span>
+											<Badge
+												variant={
+													issue.classification ===
+													"NEEDS_REVIEW"
+														? "secondary"
+														: "outline"
+												}
+											>
+												{t(
+													statusLabels[
+														issue.classification
+													],
+												)}
 											</Badge>
-										)}
+											{issue.impact && (
+												<Badge variant="outline">
+													{t("engineImpact")}
+												</Badge>
+											)}
+										</div>
+										<p className="text-muted-foreground font-mono text-sm break-all">
+											{issue.operation}
+										</p>
 									</div>
-									<p className="font-mono text-sm break-all">
-										{issue.operation}
-									</p>
 									<dl className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-2 text-sm">
 										<div>
 											<dt>{t("firstSeen")}</dt>
