@@ -161,6 +161,7 @@ export function mapStyle(style: Row): ProfileStyle {
 
 function mapSettings(row: Row): Settings {
 	return {
+		brainEnabled: row.brainEnabled !== false,
 		classifierEngineId: str(row.classifierEngineId),
 		fileAt: Number(row.fileAt ?? 85),
 		askAt: Number(row.askAt ?? 40),
@@ -507,13 +508,50 @@ function mapReview(row: Row, topics: Topic[]): ReviewEntry {
 	};
 }
 
-/** Loads everything the Work and Brain screens read, in two requests. */
+/** Loads Collaboration state. Checks `BrainGetSettings` first so live mode (`brainEnabled === false`) runs only 4 small calls. */
 export async function loadLiveState(
 	actions: InsightActions,
 ): Promise<CollaborationState> {
+	const [settingsRow] = (await runBatch(actions, [
+		pixel("BrainGetSettings"),
+	])) as [Row];
+	const settings = mapSettings(settingsRow);
+	const threadAgent = mapThreadAgent(settingsRow.assistantAgent);
+	setThreadAgent(threadAgent);
+	const mainTwin = mapMainTwin(settingsRow.mainTwin, threadAgent?.id ?? "");
+
+	if (settings.brainEnabled === false) {
+		const [profileRow, rulesPage, memoriesPage] = (await runBatch(actions, [
+			pixel("BrainGetProfile"),
+			pixel("BrainListRules"),
+			LISTED_MEMORIES,
+		])) as [Row, Page, Page];
+		const profile = mapProfile(profileRow, undefined);
+		return {
+			today: new Date().toISOString().slice(0, 10),
+			topics: [],
+			people: [],
+			threads: [],
+			items: [],
+			reviews: [],
+			accounts: [],
+			profile,
+			liveProfile: profile,
+			mainTwin,
+			settings,
+			rules: rulesPage.items.map(
+				(row) => ({ ...row, isSample: false }) as unknown as Rule,
+			),
+			sources: mapSources(settings),
+			workspaces: {},
+			memories: memoriesPage.items.map(mapMemory),
+			openThreadIds: [],
+			sequence: 1,
+		};
+	}
+
 	const [
 		profileRow,
-		settingsRow,
 		accountsPage,
 		topicsPage,
 		peoplePage,
@@ -528,7 +566,6 @@ export async function loadLiveState(
 		memoriesPage,
 	] = (await runBatch(actions, [
 		pixel("BrainGetProfile"),
-		pixel("BrainGetSettings"),
 		pixel("BrainListAccounts", { limit: 1000 }),
 		pixel("BrainListTopics", { limit: 1000 }),
 		pixel("BrainListPeople", { limit: 5000 }),
@@ -542,7 +579,6 @@ export async function loadLiveState(
 		pixel("WorkListWorkspaces"),
 		LISTED_MEMORIES,
 	])) as [
-		Row,
 		Row,
 		Page,
 		Page,
@@ -571,9 +607,6 @@ export async function loadLiveState(
 	const people = peoplePage.items.map(mapPerson);
 	const self = people.find((person) => person.relationship === "self");
 	const profile = mapProfile(profileRow, self?.id);
-	const settings = mapSettings(settingsRow);
-	const threadAgent = mapThreadAgent(settingsRow.assistantAgent);
-	setThreadAgent(threadAgent);
 
 	return {
 		today: new Date().toISOString().slice(0, 10),
@@ -589,7 +622,7 @@ export async function loadLiveState(
 		accounts: accountsPage.items as unknown as Account[],
 		profile,
 		liveProfile: profile,
-		mainTwin: mapMainTwin(settingsRow.mainTwin, threadAgent?.id ?? ""),
+		mainTwin,
 		settings,
 		rules: rulesPage.items.map(
 			(row) => ({ ...row, isSample: false }) as unknown as Rule,
