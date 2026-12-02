@@ -72,7 +72,7 @@ it.each([
 			screen.getByRole("navigation", { name: "Settings" }),
 		);
 		// Topics is not a setup tab: it has its own place in the sidebar
-		expect(navigation.getAllByRole("link")).toHaveLength(11);
+		expect(navigation.getAllByRole("link")).toHaveLength(12);
 		for (const [label, path] of [
 			["About you", "/settings/about-you"],
 			["Connections", "/brain/sources"],
@@ -81,6 +81,7 @@ it.each([
 			["Conversations", "/brain/threads"],
 			["People", "/brain/people"],
 			["Memory", "/brain/memory"],
+			["Wiki", "/settings/wiki"],
 			["Skills", "/settings/skills"],
 			["Rules", "/settings/rules"],
 			["Appearance", "/settings/appearance"],

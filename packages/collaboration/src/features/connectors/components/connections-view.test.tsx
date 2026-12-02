@@ -167,3 +167,36 @@ it("looks for new topics now and says what it found", async () => {
 	);
 	expect(await screen.findByRole("status")).toHaveTextContent("Nothing new.");
 });
+
+it("hides Brain sync/topic controls and frames M365 as live-read + opt-in background access when brainEnabled is false", async () => {
+	const state = createInitialCollaborationState();
+	state.settings.brainEnabled = false;
+	vi.mocked(getConnection).mockResolvedValue({
+		...connection(false),
+		brainEnabled: false,
+	});
+	render(
+		<CollaborationSessionProvider initialState={state}>
+			<ConnectionsView />
+		</CollaborationSessionProvider>,
+	);
+	await screen.findByText("Signed in as owner@test.com.");
+	expect(screen.getAllByText("Read live when you ask")).toHaveLength(3);
+	expect(
+		screen.getAllByText(/Opt-in for scheduled Routines only/i).length,
+	).toBeGreaterThanOrEqual(1);
+	expect(
+		screen.queryByRole("combobox", { name: CHOICE }),
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByRole("combobox", { name: "Suggest new topics" }),
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByRole("button", { name: "Look for new topics now" }),
+	).not.toBeInTheDocument();
+	expect(
+		screen.queryByRole("switch", {
+			name: "Close steps across conversations",
+		}),
+	).not.toBeInTheDocument();
+});

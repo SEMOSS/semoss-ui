@@ -78,9 +78,9 @@ it("loads each topic once when the list contains duplicate records", async () =>
 		pixelReturn: outputs.map((output) => ({ output, operationType: [] })),
 	});
 	const run = vi.fn(async (statement: string) => {
+		if (statement === "BrainGetSettings();") return response([{}]);
 		if (statement.startsWith("BrainGetTopic")) return response(topics);
 		return response([
-			{},
 			{},
 			{ items: [] },
 			{ items: [topics[0], topics[0], topics[1], topics[1]] },
@@ -88,22 +88,47 @@ it("loads each topic once when the list contains duplicate records", async () =>
 		]);
 	});
 	const state = await loadLiveState({ run } as unknown as InsightActions);
-	expect(run.mock.calls[1]?.[0]).toBe(
+	expect(run.mock.calls[2]?.[0]).toBe(
 		'BrainGetTopic(topicId=["one"]); BrainGetTopic(topicId=["two"]);',
 	);
 	expect(state.topics).toMatchObject(topics);
 });
 
+it("loads only 4 lightweight calls when brainEnabled is false", async () => {
+	const response = (outputs: unknown[]) => ({
+		pixelReturn: outputs.map((output) => ({ output, operationType: [] })),
+	});
+	const run = vi.fn(async (statement: string) => {
+		if (statement === "BrainGetSettings();")
+			return response([{ brainEnabled: false }]);
+		return response([
+			{ name: "Ada Lovelace", email: "ada@example.com" },
+			{ items: [] },
+			{ items: [] },
+		]);
+	});
+	const state = await loadLiveState({ run } as unknown as InsightActions);
+	expect(run).toHaveBeenCalledTimes(2);
+	expect(run.mock.calls[0]?.[0]).toBe("BrainGetSettings();");
+	expect(run.mock.calls[1]?.[0]).toBe(
+		'BrainGetProfile(); BrainListRules(); BrainListMemories(state=["active","suggested"], limit=[500]);',
+	);
+	expect(state.settings.brainEnabled).toBe(false);
+	expect(state.topics).toEqual([]);
+	expect(state.threads).toEqual([]);
+	expect(state.items).toEqual([]);
+	expect(state.people).toEqual([]);
+	expect(state.reviews).toEqual([]);
+});
+
 it("maps the person's own Digital Twin from the settings, with the seeded agent's id and a picture address built once", async () => {
 	const load = async (settings: Record<string, unknown>) => {
 		const run = vi.fn(async (statement: string) => ({
-			pixelReturn: (statement.startsWith("BrainGetTopic")
-				? []
-				: [
-						{},
-						settings,
-						...Array.from({ length: 12 }, () => ({ items: [] })),
-					]
+			pixelReturn: (statement === "BrainGetSettings();"
+				? [settings]
+				: statement.startsWith("BrainGetTopic")
+					? []
+					: [{}, ...Array.from({ length: 12 }, () => ({ items: [] }))]
 			).map((output) => ({ output, operationType: [] })),
 		}));
 		return loadLiveState({ run } as unknown as InsightActions);
