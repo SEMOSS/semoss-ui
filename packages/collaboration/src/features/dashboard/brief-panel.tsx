@@ -55,13 +55,13 @@ export function BriefPanel({
 		// as tall as its row, so the cards beside it end on one line
 		<section aria-labelledby={titleId} className="h-full min-w-0">
 			{plain ? (
-				<div className="flex h-full min-w-0 flex-col gap-3 px-2 py-1">
+				<div className="flex h-full min-w-0 flex-col gap-3 overflow-hidden px-2 py-1">
 					{body}
 				</div>
 			) : (
 				<Card
 					className={cn(
-						"h-full min-w-0 shadow-xs",
+						"h-full min-w-0 overflow-hidden shadow-xs",
 						dense ? "gap-3 p-5" : "gap-4 p-6",
 					)}
 				>

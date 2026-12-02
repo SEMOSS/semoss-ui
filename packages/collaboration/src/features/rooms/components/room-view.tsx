@@ -4,6 +4,8 @@ import { Button } from "@semoss/ui/next";
 import { EmptyView } from "@/components/common/empty-view";
 import { useTaskContext } from "@/features/collaboration/components/task-context";
 import { useWorkUpdates } from "@/features/collaboration/live/work-updates.context";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
+import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { toolMessageTimestamps } from "@/features/messages/utils/message-metadata";
 import { toolsFromMessages } from "@/features/messages/utils/thread-items";
 import { ROOM_CONNECTOR_COMPONENTS } from "@/features/room-connectors/room-connectors.components";
@@ -102,8 +104,13 @@ export function RoomView({
 		updates?.refreshTopic({ topicId, topic });
 	};
 	const session = sessions.find((candidate) => candidate.id === sessionId);
-	// read once, so the header chips and the topic work tab always agree
-	const roomTopics = useRoomTopics(session ? sessionId : "", isRunning);
+	const collaboration = useOptionalCollaborationSession();
+	// read once, so the header chips and the topic work tab always agree; with Brain off there is nothing to read
+	const roomTopics = useRoomTopics(
+		session ? sessionId : "",
+		isRunning,
+		isBrainEnabled(collaboration?.state.settings),
+	);
 	const hasTopic = linkedTopics(roomTopics.topics).length > 0;
 	const { tools, toolCreatedAt } = useMemo(
 		() => ({

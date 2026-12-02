@@ -26,6 +26,7 @@ import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
+	Badge,
 	Button,
 	cn,
 	Dialog,
@@ -58,17 +59,25 @@ import {
 	TabsTrigger,
 	toast,
 } from "@semoss/ui/next";
-import type { Room } from "@/features/collaboration/state/collaboration.types";
+import {
+	isBrainEnabled,
+	type Room,
+} from "@/features/collaboration/state/collaboration.types";
 import { BriefPanel } from "@/features/dashboard/brief-panel";
 import { MailCheckStatus } from "@/features/dashboard/mail-check-status";
 import { givenFirst } from "@/lib/person-name";
 import { pixel } from "@/lib/pixel";
 import { roomPath } from "@/lib/workspace-paths";
+import {
+	checkTrackedReplies,
+	type TrackedReplySuggestion,
+} from "../api/what-needs-me";
 import { updateWorkStep, type WorkStepChange } from "../api/work-steps";
 import { localDue, runBatch } from "../live/live-state";
 import { threadPeople } from "../state/collaboration.selectors";
 import {
 	useCollaborationSession,
+	useOptionalCollaborationSession,
 	useWorkChanged,
 } from "../state/collaboration-session.context";
 import { topicTone } from "../topic-tone";
@@ -80,6 +89,7 @@ import { NewWorkItemDialog } from "./new-work-item-dialog";
 import { TaskContextView, useTaskContext } from "./task-context";
 import { type TaskStep, TaskStepRow, toTaskStep } from "./task-step-row";
 import { TopicChip as SharedTopicChip } from "./topic-chip";
+import { WhatNeedsMeCard } from "./what-needs-me-card";
 import { WorkBuildMenu } from "./work-build-menu";
 import { WorkWaitingOn } from "./work-waiting-on";
 
@@ -1470,7 +1480,9 @@ export function WorkItems({
 	/** One topic's work, on its page: new items are reviewed in place, and the owner's order is kept on Work. */
 	topicId?: string;
 }) {
+	const { actions } = useInsight();
 	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const {
 		items,
 		setItems,
@@ -1485,6 +1497,24 @@ export function WorkItems({
 		selfId,
 		isMine,
 	} = useWorkItems(topicId);
+	const [replySuggestions, setReplySuggestions] = useState<
+		TrackedReplySuggestion[]
+	>([]);
+	const [dismissedReplies, setDismissedReplies] = useState<
+		ReadonlySet<string>
+	>(() => new Set());
+	useEffect(() => {
+		if (brainEnabled || topicId || reviewing) return;
+		let active = true;
+		void checkTrackedReplies(actions)
+			.then((res) => {
+				if (active) setReplySuggestions(res.suggestions);
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [actions, brainEnabled, reviewing, topicId]);
 	const canOrder = !topicId;
 	const [dragId, setDragId] = useState<string | null>(null);
 	const dragFrom = useRef("");
@@ -1668,7 +1698,7 @@ export function WorkItems({
 						key={item.id}
 						item={item}
 						isMine={isMine}
-						showTopic={!sharedTopic && !topicId}
+						showTopic={brainEnabled && !sharedTopic && !topicId}
 						onDragStart={
 							canOrder
 								? () => {
@@ -1797,6 +1827,37 @@ export function WorkItems({
 		</section>
 	) : null;
 
+	const replyKey = (entry: TrackedReplySuggestion) =>
+		`${entry.type}:${entry.taskId ?? entry.stepId ?? entry.threadId}`;
+	const visibleReplySuggestions = replySuggestions.filter(
+		(entry) => !dismissedReplies.has(replyKey(entry)),
+	);
+	const handleReplySuggestionAction = async (
+		entry: TrackedReplySuggestion,
+	) => {
+		const key = replyKey(entry);
+		const ok = entry.taskId
+			? await run(
+					pixel("WorkSaveWork", {
+						taskId: entry.taskId,
+						status:
+							entry.type === "looks_answered" ? "done" : "active",
+					}),
+				)
+			: entry.stepId
+				? await run(
+						pixel("WorkUpdateStep", {
+							stepId: entry.stepId,
+							status:
+								entry.type === "looks_answered"
+									? "done"
+									: "open",
+						}),
+					)
+				: false;
+		if (ok) setDismissedReplies((prev) => new Set(prev).add(key));
+	};
+
 	return (
 		<>
 			{error ? (
@@ -1804,7 +1865,92 @@ export function WorkItems({
 					{error}
 				</P>
 			) : null}
-			{!topicId && review.length ? (
+			{!brainEnabled && !topicId && !reviewing && (
+				<div className="mb-6 space-y-4">
+					<WhatNeedsMeCard />
+					{visibleReplySuggestions.length > 0 && (
+						<div className="bg-card space-y-2 rounded-xl border p-4">
+							<P className="text-sm font-medium">
+								Recent reply activity on tracked items
+							</P>
+							<ul className="divide-y">
+								{visibleReplySuggestions.map((entry) => {
+									const key = replyKey(entry);
+									return (
+										<li
+											key={key}
+											className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-1 last:pb-1"
+										>
+											<div className="min-w-0 flex-1 space-y-0.5">
+												<div className="flex flex-wrap items-center gap-2">
+													<Badge
+														variant={
+															entry.type ===
+															"looks_answered"
+																? "secondary"
+																: "default"
+														}
+													>
+														{entry.message ||
+															(entry.type ===
+															"looks_answered"
+																? "Looks answered: Mark done?"
+																: "Reply received: Back in your court")}
+													</Badge>
+													<span className="truncate text-sm font-medium">
+														{entry.title ||
+															entry.subject}
+													</span>
+												</div>
+												{entry.latestFrom && (
+													<P className="text-muted-foreground text-xs">
+														Latest from{" "}
+														{entry.latestFrom}
+													</P>
+												)}
+											</div>
+											<div className="flex shrink-0 items-center gap-1.5">
+												<Button
+													type="button"
+													size="sm"
+													variant="outline"
+													onClick={() =>
+														void handleReplySuggestionAction(
+															entry,
+														)
+													}
+												>
+													{entry.type ===
+													"looks_answered"
+														? "Mark done"
+														: "Mark active"}
+												</Button>
+												<Button
+													type="button"
+													size="icon-sm"
+													variant="ghost"
+													aria-label={`Dismiss suggestion for ${entry.title || entry.subject}`}
+													onClick={() =>
+														setDismissedReplies(
+															(prev) =>
+																new Set(
+																	prev,
+																).add(key),
+														)
+													}
+												>
+													<X aria-hidden="true" />
+												</Button>
+											</div>
+										</li>
+									);
+								})}
+							</ul>
+						</div>
+					)}
+				</div>
+			)}
+			{brainEnabled && !topicId && review.length ? (
 				// items Brain found that nobody has looked at yet
 				<Link
 					to="/work/review"
@@ -1991,7 +2137,9 @@ export function WorkItems({
 											? "No work items on this topic yet. They come from its mail and chats, or ask in chat to add one."
 											: looseSteps.length
 												? "No work items yet. Your single steps are below."
-												: "No work items yet. They come from your mail and chats, or ask in chat to add one."}
+												: brainEnabled
+													? "No work items yet. They come from your mail and chats, or ask in chat to add one."
+													: "No work items yet. Scan your inbox above to track asks, add one manually, or ask in chat."}
 								</P>
 							)}
 							{others.length ? (
@@ -2143,7 +2291,7 @@ export function WorkItems({
 					{topicId ? null : (
 						<>
 							<DoneWork />
-							<ClosedForYou />
+							{brainEnabled && <ClosedForYou />}
 						</>
 					)}
 				</div>
@@ -2157,7 +2305,7 @@ export function WorkItems({
 					</div>
 				)}
 			</div>
-			{topicId ? null : (
+			{brainEnabled && !topicId ? (
 				<Link
 					to="/brain/sources"
 					className="text-muted-foreground hover:text-foreground focus-visible:outline-ring mt-6 inline-flex min-h-6 items-center gap-2 rounded-sm text-xs focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -2167,7 +2315,7 @@ export function WorkItems({
 						? `Connected to your ${sources}`
 						: "Connect your mail and chats to find work items"}
 				</Link>
-			)}
+			) : null}
 			<Dialog
 				open={mergeItem !== undefined}
 				onOpenChange={(open) => {
@@ -2280,9 +2428,12 @@ export function WorkItems({
 
 /** The Work page and its review: the hero heading, then the owner's list or the items waiting for them. */
 export function WorkItemsList({ review = false }: { review?: boolean }) {
+	const brainEnabled = isBrainEnabled(
+		useOptionalCollaborationSession()?.state.settings,
+	);
 	return (
 		<CollaborationHeroPage>
-			{review ? (
+			{brainEnabled && review ? (
 				<CollaborationHeroHeader
 					eyebrow={
 						<Link
@@ -2302,29 +2453,39 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 			) : (
 				<CollaborationHeroHeader
 					title="Your work, in focus."
-					description="A clear view of what's next, and what's waiting."
+					description={
+						brainEnabled
+							? "A clear view of what's next, and what's waiting."
+							: "Track outcomes you choose to keep, plus on-demand inbox triage."
+					}
 				>
-					<MailCheckStatus />
-					<Separator
-						orientation="vertical"
-						className="data-[orientation=vertical]:h-4"
-					/>
-					<WorkBuildMenu />
+					{brainEnabled && (
+						<>
+							<MailCheckStatus />
+							<Separator
+								orientation="vertical"
+								className="data-[orientation=vertical]:h-4"
+							/>
+							<WorkBuildMenu />
+						</>
+					)}
 					<NewWorkItemDialog />
-					<Button
-						asChild
-						variant="ghost"
-						size="sm"
-						className="text-foreground pointer-coarse:min-h-11"
-					>
-						<Link to="/work/topics">
-							<Tags aria-hidden="true" />
-							Topics
-						</Link>
-					</Button>
+					{brainEnabled && (
+						<Button
+							asChild
+							variant="ghost"
+							size="sm"
+							className="text-foreground pointer-coarse:min-h-11"
+						>
+							<Link to="/work/topics">
+								<Tags aria-hidden="true" />
+								Topics
+							</Link>
+						</Button>
+					)}
 				</CollaborationHeroHeader>
 			)}
-			<WorkItems review={review} />
+			<WorkItems review={brainEnabled && review} />
 		</CollaborationHeroPage>
 	);
 }

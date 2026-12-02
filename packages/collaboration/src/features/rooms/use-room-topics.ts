@@ -27,10 +27,14 @@ export function linkedTopics(
 	return topics?.filter((topic) => topic.state === "linked") ?? [];
 }
 
-/** The chat's topics, read again after each turn so Brain's tags show up as the owner chats. */
+/**
+ * The chat's topics, read again after each turn so Brain's tags show up as the owner chats.
+ * With Brain off there are no topics to read, so nothing is requested and the chat counts as read.
+ */
 export function useRoomTopics(
 	roomId: string,
 	isRunning: boolean,
+	enabled = true,
 ): RoomTopicsState {
 	const { actions } = useInsight();
 	const { serverId } = useRecordIds();
@@ -41,7 +45,7 @@ export function useRoomTopics(
 	const wasRunning = useRef(isRunning);
 
 	const refresh = useCallback(async () => {
-		if (!actions || !roomId) return;
+		if (!enabled || !actions || !roomId) return;
 		try {
 			const found = await listRoomTopics(actions, roomId);
 			setByRoom((previous) => ({ ...previous, [roomId]: found }));
@@ -51,13 +55,14 @@ export function useRoomTopics(
 				previous[roomId] ? previous : { ...previous, [roomId]: null },
 			);
 		}
-	}, [actions, roomId]);
+	}, [actions, enabled, roomId]);
 
 	useEffect(() => {
 		void refresh();
 	}, [refresh]);
 
 	useEffect(() => {
+		if (!enabled) return;
 		const finished = wasRunning.current && !isRunning;
 		wasRunning.current = isRunning;
 		if (!finished) return;
@@ -65,7 +70,7 @@ export function useRoomTopics(
 			setTimeout(() => void refresh(), ms),
 		);
 		return () => timers.forEach(clearTimeout);
-	}, [isRunning, refresh]);
+	}, [enabled, isRunning, refresh]);
 
 	const change = useCallback(
 		async (topicId: string, remove: boolean) => {
@@ -83,7 +88,7 @@ export function useRoomTopics(
 
 	const topics = byRoom[roomId] ?? null;
 	// a failed first read is stored as null, so a chat that is still being read has no entry yet
-	const isRead = roomId in byRoom;
+	const isRead = !enabled || roomId in byRoom;
 	return useMemo(
 		() => ({ topics, isRead, change }),
 		[topics, isRead, change],
