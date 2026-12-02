@@ -10,6 +10,7 @@ import { DatabaseWorkbenchPage } from "./database-workbench-page";
 import { EngineLayout } from "./engine.layout";
 import { EngineActivityPage } from "./engine-activity-page";
 import { EngineAuditPage } from "./engine-audit.page";
+import { EngineBugsPage } from "./engine-bugs.page";
 import { EngineIndexPage } from "./engine-index.page";
 import { EngineMcpUsagePage } from "./engine-mcp-usage.page";
 import { EngineMetadataPage } from "./engine-metadata.page";
@@ -191,6 +192,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "bugs", element: <EngineBugsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -333,6 +335,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "bugs", element: <EngineBugsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -484,6 +487,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "bugs", element: <EngineBugsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -622,6 +626,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "bugs", element: <EngineBugsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -760,6 +765,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "bugs", element: <EngineBugsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -885,6 +891,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "bugs", element: <EngineBugsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],

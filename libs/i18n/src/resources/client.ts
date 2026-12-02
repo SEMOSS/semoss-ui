@@ -17,6 +17,7 @@ export const clientResources: LazyResources = {
 		"agent",
 		"transcript",
 		"githubApp",
+		"resourceBugs",
 	],
 	load: {
 		// core
@@ -33,6 +34,7 @@ export const clientResources: LazyResources = {
 		transcript: (l) => import(`./locales/${l}/shared/transcript.json`),
 		// client
 		githubApp: (l) => import(`./locales/${l}/client/githubApp.json`),
+		resourceBugs: (l) => import(`./locales/${l}/client/resourceBugs.json`),
 		// Microsoft 365 and Google Workspace viewers, fetched when a viewer
 		// first mounts
 		connectors: (l) => import(`./locales/${l}/connectors/connectors.json`),

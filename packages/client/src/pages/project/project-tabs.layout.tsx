@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { AppCatalogAvatar, EntityHeader } from "@semoss/shared";
@@ -45,6 +46,8 @@ interface ProjectTabsLayoutProps {
 export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 	const { catalog, project, permission, refresh, type, update } =
 		useProject();
+	const { t } = useTranslation("resourceBugs");
+	const bugsLabel = t("tab");
 	const { insightId } = useSessionInsight();
 	const accessRequest = useMyAccessRequest(
 		"PROJECT",
@@ -59,7 +62,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 
 	// see all the visible tabs
 	const visibleTabs = useMemo(() => {
-		return tabs.filter((tab) => {
+		const allowedTabs = tabs.filter((tab) => {
 			if (!tab.restrict || tab.restrict.length === 0) {
 				return true;
 			}
@@ -68,7 +71,10 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 			}
 			return tab.restrict.includes(permission);
 		});
-	}, [tabs, permission]);
+		return permission === "OWNER"
+			? [...allowedTabs, { name: bugsLabel, path: "bugs" }]
+			: allowedTabs;
+	}, [tabs, permission, bugsLabel]);
 
 	// the current active tab index based on the current pathname
 	const activeTabIdx = useMemo(() => {
@@ -222,7 +228,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 					/>
 				) : null}
 
-				<div className="flex flex-col rounded-lg bg-muted">
+				<div className="bg-muted flex flex-col rounded-lg">
 					{visibleTabs.length > 0 && (
 						<Tabs
 							value={activeTab?.path ?? ""}
@@ -250,7 +256,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 							</div>
 						</Tabs>
 					)}
-					<div className="w-full bg-card p-3 md:p-4">
+					<div className="bg-card w-full p-3 md:p-4">
 						<Outlet />
 					</div>
 				</div>

@@ -1,0 +1,25 @@
+{
+	"tab": "Anomalies",
+	"status": "Statut",
+	"confirmed": "Confirmées",
+	"needsReview": "À examiner",
+	"refresh": "Actualiser",
+	"loading": "Chargement des anomalies…",
+	"readError": "Impossible de charger les anomalies. Essayez d’actualiser.",
+	"disabled": "La détection des anomalies est désactivée.",
+	"unavailable": "Le stockage des anomalies est indisponible.",
+	"empty": "Aucune anomalie dans cette vue.",
+	"engineImpact": "Impact d’un moteur",
+	"firstSeen": "Première détection",
+	"lastSeen": "Dernière détection",
+	"occurrences": "Occurrences",
+	"previous": "Précédent",
+	"next": "Suivant",
+	"reasons": {
+		"UNEXPECTED_NULL": "Valeur nulle inattendue",
+		"UNEXPECTED_TYPE": "Type de valeur inattendu",
+		"UNEXPECTED_INDEX": "Indice inattendu",
+		"FAILED_ASSERTION": "Échec d’une assertion interne",
+		"PORTAL_ASSET_PATH": "Le portail généré contient un chemin de ressource non valide"
+	}
+}

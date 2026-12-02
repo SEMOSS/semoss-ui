@@ -1,0 +1,25 @@
+{
+	"tab": "バグ",
+	"status": "状態",
+	"confirmed": "確認済み",
+	"needsReview": "要レビュー",
+	"refresh": "更新",
+	"loading": "バグを読み込み中…",
+	"readError": "バグを読み込めませんでした。更新してみてください。",
+	"disabled": "バグの検出は無効です。",
+	"unavailable": "バグの保存先を利用できません。",
+	"empty": "このビューに該当する問題はありません。",
+	"engineImpact": "エンジンの影響あり",
+	"firstSeen": "初回検出",
+	"lastSeen": "最終検出",
+	"occurrences": "発生回数",
+	"previous": "前へ",
+	"next": "次へ",
+	"reasons": {
+		"UNEXPECTED_NULL": "予期しない null 値",
+		"UNEXPECTED_TYPE": "予期しない値の型",
+		"UNEXPECTED_INDEX": "予期しないインデックス",
+		"FAILED_ASSERTION": "内部アサーションに失敗しました",
+		"PORTAL_ASSET_PATH": "ビルド済みポータルに無効なアセットパスがあります"
+	}
+}

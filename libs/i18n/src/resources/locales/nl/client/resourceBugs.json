@@ -1,0 +1,25 @@
+{
+	"tab": "Bugs",
+	"status": "Status",
+	"confirmed": "Bevestigd",
+	"needsReview": "Te beoordelen",
+	"refresh": "Vernieuwen",
+	"loading": "Bugs laden…",
+	"readError": "Bugs konden niet worden geladen. Probeer te vernieuwen.",
+	"disabled": "Bugdetectie is uitgeschakeld.",
+	"unavailable": "De bugopslag is niet beschikbaar.",
+	"empty": "Geen problemen in deze weergave.",
+	"engineImpact": "Getroffen door een engine",
+	"firstSeen": "Voor het eerst gezien",
+	"lastSeen": "Laatst gezien",
+	"occurrences": "Aantal keer",
+	"previous": "Vorige",
+	"next": "Volgende",
+	"reasons": {
+		"UNEXPECTED_NULL": "Onverwachte nullwaarde",
+		"UNEXPECTED_TYPE": "Onverwacht waardetype",
+		"UNEXPECTED_INDEX": "Onverwachte index",
+		"FAILED_ASSERTION": "Interne assertie mislukt",
+		"PORTAL_ASSET_PATH": "Het gebouwde portaal bevat een ongeldig bestandspad"
+	}
+}

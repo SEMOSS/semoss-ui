@@ -21,6 +21,7 @@ import { EditNotebookPage } from "./notebook/edit-notebook-page";
 import { ViewNotebookPage } from "./notebook/view-notebook-page";
 import { ProjectLayout } from "./project.layout";
 import { ProjectAuditPage } from "./project-audit.page";
+import { ProjectBugsPage } from "./project-bugs.page";
 import { ProjectDependenciesPage } from "./project-dependencies-page";
 import { ProjectOverviewPage } from "./project-overview-page";
 import { ProjectSettingsLayout } from "./project-settings-layout";
@@ -190,6 +191,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								path: "audit",
 								element: <ProjectAuditPage />,
 							},
+							{ path: "bugs", element: <ProjectBugsPage /> },
 							{
 								path: "access-control/bulk-access-management",
 								element: (
@@ -337,6 +339,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								path: "audit",
 								element: <ProjectAuditPage />,
 							},
+							{ path: "bugs", element: <ProjectBugsPage /> },
 							{
 								path: "smss",
 								element: <AppSmssPage />,
@@ -453,6 +456,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								path: "audit",
 								element: <ProjectAuditPage />,
 							},
+							{ path: "bugs", element: <ProjectBugsPage /> },
 							{
 								path: "smss",
 								element: <AppSmssPage />,
@@ -579,6 +583,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								path: "audit",
 								element: <ProjectAuditPage />,
 							},
+							{ path: "bugs", element: <ProjectBugsPage /> },
 							{
 								path: "access-control/bulk-access-management",
 								element: (
@@ -713,6 +718,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								path: "audit",
 								element: <ProjectAuditPage />,
 							},
+							{ path: "bugs", element: <ProjectBugsPage /> },
 							{
 								path: "access-control/bulk-access-management",
 								element: (

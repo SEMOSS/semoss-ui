@@ -34,6 +34,9 @@ Package-owned namespaces live under their owner directory; `shared/` contains na
 more than one app. The supported languages are `en`, `es`, `fr`, `nl`, `ar`, `hi`, and `ja`;
 English is the fallback and Arabic is right-to-left.
 
+The client preloads `githubApp` and `resourceBugs` for its GitHub App settings
+and catalog Bugs tabs.
+
 ## Initialize an app
 
 Pass the app's resource map to `I18nBuilder`. Wait for `ready` before the first render, and provide

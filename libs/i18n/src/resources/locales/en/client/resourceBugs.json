@@ -1,0 +1,25 @@
+{
+	"tab": "Bugs",
+	"status": "Status",
+	"confirmed": "Confirmed",
+	"needsReview": "Needs Review",
+	"refresh": "Refresh",
+	"loading": "Loading bugs…",
+	"readError": "Unable to load bugs. Try refreshing.",
+	"disabled": "Bug capture is disabled.",
+	"unavailable": "The bug store is unavailable.",
+	"empty": "No issues in this view.",
+	"engineImpact": "Affected by Engine",
+	"firstSeen": "First Seen",
+	"lastSeen": "Last Seen",
+	"occurrences": "Occurrences",
+	"previous": "Previous",
+	"next": "Next",
+	"reasons": {
+		"UNEXPECTED_NULL": "Unexpected null value",
+		"UNEXPECTED_TYPE": "Unexpected value type",
+		"UNEXPECTED_INDEX": "Unexpected index",
+		"FAILED_ASSERTION": "Internal assertion failed",
+		"PORTAL_ASSET_PATH": "Built portal contains an invalid asset path"
+	}
+}

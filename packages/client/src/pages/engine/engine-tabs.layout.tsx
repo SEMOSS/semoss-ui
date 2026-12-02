@@ -1,6 +1,7 @@
 import { ChevronRightIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, matchPath, Navigate, Outlet, useLocation } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { EngineSubtypeIcon, EntityHeader } from "@semoss/shared";
@@ -50,6 +51,8 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const { catalog, engine, permission, type, update } = useEngine();
+	const { t } = useTranslation("resourceBugs");
+	const bugsLabel = t("tab");
 	const { insightId } = useSessionInsight();
 	const accessRequest = useMyAccessRequest(
 		"ENGINE",
@@ -62,7 +65,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 	// get the visible tabs based on permission
 	const visibleTabs = useMemo(() => {
 		// get the routes based on permission
-		return tabs.filter((tab) => {
+		const allowedTabs = tabs.filter((tab) => {
 			if (!tab.restrict || tab.restrict.length === 0) {
 				return true;
 			}
@@ -71,7 +74,13 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 			}
 			return tab.restrict.includes(permission);
 		});
-	}, [tabs, permission]);
+		return permission === "OWNER"
+			? [
+					...allowedTabs,
+					{ name: bugsLabel, path: "bugs", restrict: ["OWNER"] },
+				]
+			: allowedTabs;
+	}, [tabs, permission, bugsLabel]);
 
 	/**
 	 * Gets active tab
@@ -216,7 +225,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						onWithdraw={accessRequest.withdraw}
 					/>
 				) : null}
-				<div className="flex flex-col rounded-lg bg-muted">
+				<div className="bg-muted flex flex-col rounded-lg">
 					{visibleTabs.length > 0 && (
 						<div>
 							<Tabs
@@ -250,7 +259,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 							</Tabs>
 						</div>
 					)}
-					<div className="w-full bg-card p-4">
+					<div className="bg-card w-full p-4">
 						<Outlet />
 					</div>
 				</div>

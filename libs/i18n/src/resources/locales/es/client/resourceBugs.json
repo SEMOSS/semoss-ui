@@ -1,0 +1,25 @@
+{
+	"tab": "Errores",
+	"status": "Estado",
+	"confirmed": "Confirmados",
+	"needsReview": "Pendientes de revisión",
+	"refresh": "Actualizar",
+	"loading": "Cargando errores…",
+	"readError": "No se pudieron cargar los errores. Intenta actualizar.",
+	"disabled": "La detección de errores está desactivada.",
+	"unavailable": "El almacén de errores no está disponible.",
+	"empty": "No hay incidencias en esta vista.",
+	"engineImpact": "Afectado por un motor",
+	"firstSeen": "Primera detección",
+	"lastSeen": "Última detección",
+	"occurrences": "Ocurrencias",
+	"previous": "Anterior",
+	"next": "Siguiente",
+	"reasons": {
+		"UNEXPECTED_NULL": "Valor nulo inesperado",
+		"UNEXPECTED_TYPE": "Tipo de valor inesperado",
+		"UNEXPECTED_INDEX": "Índice inesperado",
+		"FAILED_ASSERTION": "Falló una aserción interna",
+		"PORTAL_ASSET_PATH": "El portal generado contiene una ruta de recurso no válida"
+	}
+}
