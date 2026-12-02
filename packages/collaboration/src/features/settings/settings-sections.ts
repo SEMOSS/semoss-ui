@@ -2,6 +2,7 @@
 export const settingsSections = [
 	{ id: "about-you", label: "About you" },
 	{ id: "appearance", label: "Appearance" },
+	{ id: "wiki", label: "Wiki" },
 	{ id: "rules", label: "Rules" },
 	{ id: "skills", label: "Skills" },
 	{ id: "email", label: "Email" },

@@ -1,4 +1,4 @@
-import { ArrowLeft, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, RefreshCw, Sparkles } from "lucide-react";
 import {
 	type ReactNode,
 	useCallback,
@@ -53,6 +53,7 @@ import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
 import { TwinSourceViewer } from "./twin-source-viewer";
 import { TWIN_FINDER, TWIN_SOURCES } from "./twin-sources";
 import { TwinUpdates } from "./twin-updates";
+import { TwinWikiPicker } from "./twin-wiki-picker";
 import { useTwinIndex } from "./use-twin-index";
 import {
 	attachmentsSummary,
@@ -75,6 +76,12 @@ const PLACES = {
 			"What changed where it came from since you copied it. Nothing in this twin changes until you choose, and an update replaces the copy. Files you uploaded and attachments are not checked.",
 	},
 	[TWIN_FINDER.id]: TWIN_FINDER,
+	wiki: {
+		label: "Add from my Wiki",
+		icon: BookOpen,
+		description:
+			"Copy compiled pages from your personal Wiki into this twin's snapshot.",
+	},
 	...TWIN_SOURCES,
 } as const;
 type Place = keyof typeof PLACES;
@@ -93,6 +100,7 @@ const GROUPS: TopicPlaceGroup[] = [
 		title: "Add from",
 		places: [
 			TWIN_FINDER,
+			{ id: "wiki", ...PLACES.wiki },
 			...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
 				id,
 				...source,
@@ -458,6 +466,8 @@ export function TwinContents() {
 				onChanged={handleFilesChanged}
 			/>
 		);
+	} else if (place === "wiki") {
+		body = <TwinWikiPicker twinId={twin.id} onAdded={handleFilesChanged} />;
 	} else if (place !== "files") {
 		body = (
 			<TwinSourceViewer
@@ -630,57 +640,59 @@ export function TwinContents() {
 					>
 						{body}
 					</div>
-					{place !== "files" && place !== "updates" && (
-						// always there and tall enough for its button, so neither the first result nor the offer moves the list
-						<div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-2">
-							{/* the toast announces each result */}
-							{/* wide enough to read before a button is let onto its line */}
-							<P className="text-muted-foreground line-clamp-2 min-w-0 flex-1 basis-48 text-sm wrap-anywhere">
-								{status ||
-									(isFinding
-										? "Add a suggestion to copy it into this twin."
-										: "Save an item to copy it into this twin.")}
-							</P>
-							{twin && attachments.pending > 0 && (
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="shrink-0 pointer-coarse:min-h-11"
-									disabled={attachments.isSaving}
-									onClick={() =>
-										void handleAddAttachments(twin.id)
-									}
-								>
-									{attachments.isSaving && (
-										<Spinner aria-hidden="true" />
-									)}
-									{attachments.pending === 1
-										? "Add the email's attachments"
-										: `Add the attachments of ${attachments.pending} emails`}
-								</Button>
-							)}
-							{twin && meetings.length > 0 && (
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="shrink-0 pointer-coarse:min-h-11"
-									disabled={isAddingTranscripts}
-									onClick={() =>
-										void handleAddTranscripts(twin.id)
-									}
-								>
-									{isAddingTranscripts && (
-										<Spinner aria-hidden="true" />
-									)}
-									{meetings.length === 1
-										? "Add the meeting's transcript"
-										: `Add the transcripts of ${meetings.length} meetings`}
-								</Button>
-							)}
-						</div>
-					)}
+					{place !== "files" &&
+						place !== "updates" &&
+						place !== "wiki" && (
+							// always there and tall enough for its button, so neither the first result nor the offer moves the list
+							<div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-2">
+								{/* the toast announces each result */}
+								{/* wide enough to read before a button is let onto its line */}
+								<P className="text-muted-foreground line-clamp-2 min-w-0 flex-1 basis-48 text-sm wrap-anywhere">
+									{status ||
+										(isFinding
+											? "Add a suggestion to copy it into this twin."
+											: "Save an item to copy it into this twin.")}
+								</P>
+								{twin && attachments.pending > 0 && (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="shrink-0 pointer-coarse:min-h-11"
+										disabled={attachments.isSaving}
+										onClick={() =>
+											void handleAddAttachments(twin.id)
+										}
+									>
+										{attachments.isSaving && (
+											<Spinner aria-hidden="true" />
+										)}
+										{attachments.pending === 1
+											? "Add the email's attachments"
+											: `Add the attachments of ${attachments.pending} emails`}
+									</Button>
+								)}
+								{twin && meetings.length > 0 && (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="shrink-0 pointer-coarse:min-h-11"
+										disabled={isAddingTranscripts}
+										onClick={() =>
+											void handleAddTranscripts(twin.id)
+										}
+									>
+										{isAddingTranscripts && (
+											<Spinner aria-hidden="true" />
+										)}
+										{meetings.length === 1
+											? "Add the meeting's transcript"
+											: `Add the transcripts of ${meetings.length} meetings`}
+									</Button>
+								)}
+							</div>
+						)}
 				</section>
 			</div>
 		</div>

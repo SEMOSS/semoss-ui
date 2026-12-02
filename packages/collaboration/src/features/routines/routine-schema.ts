@@ -4,6 +4,7 @@ import { z } from "@semoss/ui/next";
 export type RoutineId =
 	| "inbox-daily-brief"
 	| "weekly-meeting-agendas"
+	| "wiki-maintenance"
 	| "expense-review"
 	// the id of one of the owner's own routines
 	| (string & {});

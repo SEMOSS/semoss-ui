@@ -4,7 +4,6 @@ import {
 	FileText,
 	Fingerprint,
 	Mail,
-	Sparkles,
 	UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -22,34 +21,27 @@ import {
 	P,
 	Progress,
 	Spinner,
-	Textarea,
 	toast,
 } from "@semoss/ui/next";
-import {
-	readServerStyle,
-	saveStyleNow,
-	startStyleLearning,
-} from "@/features/collaboration/live/style-api";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { type InsightActions, pixel } from "@/lib/pixel";
 import { finishSetup, getSetupState } from "./onboarding-api";
-import { useJob } from "./use-job";
 import { rememberSetupEnded } from "./use-needs-onboarding";
 
 type Row = Record<string, unknown>;
-type Stage = "welcome" | "about" | "style" | "persona";
+type Stage = "welcome" | "about" | "persona";
 
 const STEPS: { id: Exclude<Stage, "welcome">; label: string }[] = [
 	{ id: "about", label: "About you" },
-	{ id: "style", label: "Writing style" },
-	{ id: "persona", label: "Persona" },
+	{ id: "persona", label: "Your Persona" },
 ];
 
 const str = (value: unknown, fallback = "") =>
 	typeof value === "string" ? value : fallback;
 
 /**
- * Lightweight Welcome + optional 3-step personalization for live mode (`COLLAB_BRAIN=false`).
+ * Lightweight Welcome + optional 2-step personalization (About you + Persona)
+ * for live mode (`COLLAB_BRAIN=false`).
  * Never triggers mailbox import, topic discovery, classification, or Work auto-build.
  */
 export function LiveOnboarding({
@@ -77,13 +69,6 @@ export function LiveOnboarding({
 	const [profileLoaded, setProfileLoaded] = useState(false);
 	const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-	// Writing style fields
-	const [styleSummary, setStyleSummary] = useState("");
-	const [styleConfirmed, setStyleConfirmed] = useState(false);
-	const [isSavingStyle, setIsSavingStyle] = useState(false);
-	const { job: styleJob, follow: followStyleJob } = useJob(actions, "style");
-	const [isStartingStyle, setIsStartingStyle] = useState(false);
-
 	useEffect(() => {
 		if (stage !== "about" || profileLoaded) return;
 		let active = true;
@@ -94,7 +79,6 @@ export function LiveOnboarding({
 				const profile = (response?.pixelReturn?.[0]?.output ??
 					{}) as Row;
 				const roleRow = (profile.role ?? {}) as Row;
-				const styleRow = (profile.style ?? {}) as Row;
 				const hours = profile.workingHours as Row | string | undefined;
 				setRole(str(roleRow.value));
 				setTimezone(
@@ -111,9 +95,6 @@ export function LiveOnboarding({
 						.join(" - ");
 					if (range) setWorkingHours(range);
 				}
-				const pending = (styleRow.pending ?? {}) as Row;
-				setStyleSummary(str(pending.summary) || str(styleRow.summary));
-				setStyleConfirmed(styleRow.confirmed === true);
 				setProfileLoaded(true);
 			})
 			.catch(() => {
@@ -123,22 +104,6 @@ export function LiveOnboarding({
 			active = false;
 		};
 	}, [actions, profileLoaded, stage]);
-
-	useEffect(() => {
-		if (styleJob?.status !== "done") return;
-		let active = true;
-		void readServerStyle(actions)
-			.then((learned) => {
-				if (!active) return;
-				const next =
-					learned.pending?.summary?.trim() || learned.summary.trim();
-				if (next) setStyleSummary(next);
-			})
-			.catch(() => undefined);
-		return () => {
-			active = false;
-		};
-	}, [actions, styleJob?.status]);
 
 	const handleConnectMicrosoft = async (): Promise<void> => {
 		setIsConnecting(true);
@@ -187,7 +152,7 @@ export function LiveOnboarding({
 					},
 				}),
 			);
-			setStage("style");
+			setStage("persona");
 		} catch (cause) {
 			setError(
 				cause instanceof Error
@@ -199,54 +164,7 @@ export function LiveOnboarding({
 		}
 	};
 
-	const handleLearnStyle = async (): Promise<void> => {
-		setIsStartingStyle(true);
-		setError("");
-		try {
-			const job = await startStyleLearning(actions);
-			followStyleJob(job);
-		} catch (cause) {
-			setError(
-				cause instanceof Error
-					? cause.message
-					: "Could not learn writing style from sent emails.",
-			);
-		} finally {
-			setIsStartingStyle(false);
-		}
-	};
-
-	const saveStyleAndContinue = async (): Promise<void> => {
-		if (!styleSummary.trim()) {
-			setStage("persona");
-			return;
-		}
-		setIsSavingStyle(true);
-		setError("");
-		try {
-			await saveStyleNow(actions, {
-				summary: styleSummary.trim(),
-				source: "you",
-				confirmed: true,
-				examples: [],
-				variants: {},
-				pending: null,
-			});
-			setStyleConfirmed(true);
-			setStage("persona");
-		} catch (cause) {
-			setError(
-				cause instanceof Error
-					? cause.message
-					: "Could not save your writing style.",
-			);
-		} finally {
-			setIsSavingStyle(false);
-		}
-	};
-
 	const stepIndex = STEPS.findIndex((item) => item.id === stage);
-	const isStyleLearning = isStartingStyle || styleJob?.status === "running";
 
 	return (
 		<div className="bg-background text-foreground min-h-dvh">
@@ -393,7 +311,7 @@ export function LiveOnboarding({
 									disabled={isFinishing}
 									onClick={() => setStage("about")}
 								>
-									Personalize first (optional)
+									Set up your Persona
 								</Button>
 								<Button
 									type="button"
@@ -478,7 +396,7 @@ export function LiveOnboarding({
 									<Button
 										type="button"
 										variant="outline"
-										onClick={() => setStage("style")}
+										onClick={() => setStage("persona")}
 									>
 										Skip
 									</Button>
@@ -500,121 +418,20 @@ export function LiveOnboarding({
 						</>
 					)}
 
-					{stage === "style" && (
+					{stage === "persona" && (
 						<>
 							<div className="space-y-1">
 								<P className="text-muted-foreground text-xs tracking-wider uppercase">
 									Step 2 of {STEPS.length} · Optional
 								</P>
 								<H1 className="font-display text-2xl font-medium tracking-tight">
-									Your writing style
-								</H1>
-								<P className="text-muted-foreground text-sm">
-									Used when drafting Outlook replies. Learn it
-									live from your recent Sent Items or write a
-									short description below.
-								</P>
-							</div>
-							<div className="flex flex-wrap items-center gap-3">
-								<Button
-									type="button"
-									variant="outline"
-									disabled={
-										isStyleLearning || !microsoftSignedIn
-									}
-									onClick={() => void handleLearnStyle()}
-								>
-									{isStyleLearning ? (
-										<Spinner className="size-4" />
-									) : (
-										<Sparkles aria-hidden="true" />
-									)}
-									{isStyleLearning
-										? styleJob?.step ||
-											"Learning from Sent Items..."
-										: "Learn from my sent emails"}
-								</Button>
-								{!microsoftSignedIn && (
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										disabled={isConnecting}
-										onClick={() =>
-											void handleConnectMicrosoft()
-										}
-									>
-										Connect Microsoft 365 to learn from Sent
-										Items
-									</Button>
-								)}
-							</div>
-							<div className="space-y-1.5">
-								<Label htmlFor="live-setup-style">
-									Style summary
-									{styleConfirmed ? " (confirmed)" : ""}
-								</Label>
-								<Textarea
-									id="live-setup-style"
-									rows={4}
-									placeholder="e.g. Direct and warm. Opens with first name, uses short paragraphs and bullet points for next steps, signs off with 'Thanks,'."
-									value={styleSummary}
-									onChange={(event) =>
-										setStyleSummary(event.target.value)
-									}
-								/>
-							</div>
-							<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-								<Button
-									type="button"
-									variant="ghost"
-									onClick={() => setStage("about")}
-								>
-									Back
-								</Button>
-								<div className="flex gap-2">
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => setStage("persona")}
-									>
-										Skip
-									</Button>
-									<Button
-										type="button"
-										disabled={isSavingStyle}
-										onClick={() =>
-											void saveStyleAndContinue()
-										}
-									>
-										{isSavingStyle && (
-											<Spinner className="size-4" />
-										)}
-										{styleSummary.trim()
-											? "Confirm & continue"
-											: "Continue"}
-										<ArrowRight aria-hidden="true" />
-									</Button>
-								</div>
-							</div>
-						</>
-					)}
-
-					{stage === "persona" && (
-						<>
-							<div className="space-y-1">
-								<P className="text-muted-foreground text-xs tracking-wider uppercase">
-									Step 3 of {STEPS.length} · Optional
-								</P>
-								<H1 className="font-display text-2xl font-medium tracking-tight">
 									Your Persona
 								</H1>
 								<P className="text-muted-foreground text-sm">
-									A quick guided interview teaches your
-									Digital Twin how you prioritize,
-									communicate, and make decisions. You can
-									also set this up anytime under Digital
-									Twins.
+									Persona is the single place for how you
+									write, decide, and work across your
+									assistant and Digital Twins. You can also
+									update this anytime under Digital Twins.
 								</P>
 							</div>
 							<div className="bg-muted/30 flex items-start gap-4 rounded-xl border p-4">
@@ -622,34 +439,55 @@ export function LiveOnboarding({
 									aria-hidden="true"
 									className="text-primary mt-0.5 size-6 shrink-0"
 								/>
-								<div className="space-y-2">
-									<P className="text-sm font-medium">
-										Personalize with a 2-minute interview
-									</P>
-									<P className="text-muted-foreground text-xs">
-										Your Persona stays private to you and
-										any Shared Twins you allow to use it.
-									</P>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										disabled={isFinishing}
-										onClick={() =>
-											void completeSetup(
-												"/twins/persona/interview",
-											)
-										}
-									>
-										Start Persona interview
-									</Button>
+								<div className="space-y-3">
+									<div className="space-y-1">
+										<P className="text-sm font-medium">
+											Teach your assistant and Digital
+											Twins how you sound and decide
+										</P>
+										<P className="text-muted-foreground text-xs">
+											Take a short guided interview or
+											write your persona sections
+											directly. It stays private to you
+											and any Shared Twins you allow to
+											use it.
+										</P>
+									</div>
+									<div className="flex flex-wrap items-center gap-2">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={isFinishing}
+											onClick={() =>
+												void completeSetup(
+													"/twins/persona/interview",
+												)
+											}
+										>
+											Start the interview
+										</Button>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											disabled={isFinishing}
+											onClick={() =>
+												void completeSetup(
+													"/twins/persona",
+												)
+											}
+										>
+											Write it by hand
+										</Button>
+									</div>
 								</div>
 							</div>
 							<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
 								<Button
 									type="button"
 									variant="ghost"
-									onClick={() => setStage("style")}
+									onClick={() => setStage("about")}
 								>
 									Back
 								</Button>
@@ -662,7 +500,7 @@ export function LiveOnboarding({
 									{isFinishing && (
 										<Spinner className="size-4" />
 									)}
-									Go to Today
+									Finish and go to Today
 									<ArrowRight aria-hidden="true" />
 								</Button>
 							</div>

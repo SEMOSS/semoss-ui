@@ -30,6 +30,7 @@ function renderWelcome(
 			},
 			{ path: "/", element: <p>Today screen</p> },
 			{ path: "/twins/persona/interview", element: <p>Persona flow</p> },
+			{ path: "/twins/persona", element: <p>Persona editor</p> },
 		],
 		{ initialEntries: ["/onboarding"] },
 	);
@@ -46,11 +47,7 @@ it("lets a live-mode user go straight to Today with BrainFinishSetup and zero ma
 		screen.getByRole("button", { name: "Go straight to Today" }),
 	);
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-	expect(run).toHaveBeenCalledWith("BrainFinishSetup();");
-	expect(run).not.toHaveBeenCalledWith(
-		expect.stringContaining("BrainSyncMail"),
-	);
-	expect(run).not.toHaveBeenCalledWith(expect.stringContaining("BrainAdmit"));
+	expect(run).toHaveBeenCalledExactlyOnceWith("BrainFinishSetup();");
 	expect(screen.getByText("Today screen")).toBeVisible();
 });
 
@@ -61,7 +58,7 @@ it("offers an inline Connect Microsoft 365 action on Welcome when not signed in"
 	).toBeEnabled();
 });
 
-it("walks through only About you, Writing style, and optional Persona when personalizing first", async () => {
+it("walks through About you and Your Persona without any separate Writing style step", async () => {
 	const run = vi.fn(async (statement: string) => ({
 		pixelReturn: [
 			{
@@ -71,41 +68,67 @@ it("walks through only About you, Writing style, and optional Persona when perso
 								role: { value: "Partner" },
 								timezone: "America/New_York",
 								workingHours: "9:00 AM - 6:00 PM",
-								style: { summary: "Concise", confirmed: true },
 							}
-						: statement ===
-								'BrainSaveProfile(profile=[{"style":{"summary":"Direct and warm","source":"you","confirmed":true,"examples":[],"variants":{},"pending":null}}]);'
-							? {
-									style: {
-										summary: "Direct and warm",
-										source: "you",
-										confirmed: true,
-									},
-								}
-							: {},
+						: {},
 				operationType: ["MAP"],
 			},
 		],
 	}));
 	const { router, user } = renderWelcome(run);
 	await user.click(
-		screen.getByRole("button", { name: "Personalize first (optional)" }),
+		screen.getByRole("button", { name: "Set up your Persona" }),
 	);
 	expect(
 		await screen.findByRole("heading", { name: "About you" }),
 	).toBeVisible();
 	await user.click(screen.getByRole("button", { name: /Save & continue/i }));
 	expect(
-		await screen.findByRole("heading", { name: "Your writing style" }),
-	).toBeVisible();
-	await user.click(screen.getByRole("button", { name: "Skip" }));
-	expect(
 		await screen.findByRole("heading", { name: "Your Persona" }),
 	).toBeVisible();
-	await user.click(screen.getByRole("button", { name: "Go to Today" }));
+	expect(
+		screen.getByRole("button", { name: "Start the interview" }),
+	).toBeVisible();
+	expect(
+		screen.getByRole("button", { name: "Write it by hand" }),
+	).toBeVisible();
+	await user.click(
+		screen.getByRole("button", { name: "Finish and go to Today" }),
+	);
 	await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 	const statements = run.mock.calls.map(([s]) => String(s));
 	expect(statements).not.toContain("BrainMailImport");
 	expect(statements).not.toContain("BrainMailboxOverview");
+	expect(statements).not.toContain("BrainLearnStyle();");
 	expect(statements).toContain("BrainFinishSetup();");
+});
+
+it("routes Start the interview and Write it by hand from Your Persona after finishing setup", async () => {
+	const first = renderWelcome();
+	await first.user.click(
+		screen.getByRole("button", { name: "Set up your Persona" }),
+	);
+	await first.user.click(await screen.findByRole("button", { name: "Skip" }));
+	await first.user.click(
+		await screen.findByRole("button", { name: "Start the interview" }),
+	);
+	await waitFor(() =>
+		expect(first.router.state.location.pathname).toBe(
+			"/twins/persona/interview",
+		),
+	);
+
+	cleanup();
+	const second = renderWelcome();
+	await second.user.click(
+		screen.getByRole("button", { name: "Set up your Persona" }),
+	);
+	await second.user.click(
+		await screen.findByRole("button", { name: "Skip" }),
+	);
+	await second.user.click(
+		await screen.findByRole("button", { name: "Write it by hand" }),
+	);
+	await waitFor(() =>
+		expect(second.router.state.location.pathname).toBe("/twins/persona"),
+	);
 });

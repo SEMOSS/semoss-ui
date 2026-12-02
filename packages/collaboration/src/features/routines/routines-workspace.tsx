@@ -31,6 +31,9 @@ import {
 	SYSTEM_ROUTINES,
 	type SystemRoutineId,
 } from "./system-routines";
+import { runWikiRoutineNow, saveWikiRoutine } from "./wiki-routine-api";
+import { WikiRoutineForm } from "./wiki-routine-form";
+import { wikiRoutineSchema } from "./wiki-routine-schema";
 
 type RoutineSummary = Pick<RoutineNavEntry, "enabled" | "lastStatus">;
 
@@ -262,6 +265,40 @@ export function RoutinesWorkspace() {
 										update(saved);
 										return saved;
 									}}
+								/>
+							</RoutineDetail>
+						)}
+					</RoutineLoader>
+				);
+			case "wiki-maintenance":
+				return (
+					<RoutineLoader
+						pixel="WorkGetWikiRoutine();"
+						schema={wikiRoutineSchema}
+					>
+						{(routine, update, runNow) => (
+							<RoutineDetail
+								routineId={id}
+								timezone={routine.timezone}
+							>
+								<ReportSummary
+									id={id}
+									value={routine}
+									onReport={report}
+								/>
+								<WikiRoutineForm
+									routine={routine}
+									onSave={async (values) => {
+										const saved = await saveWikiRoutine(
+											actions,
+											values,
+										);
+										update(saved);
+										return saved;
+									}}
+									onRunNow={() =>
+										runNow(() => runWikiRoutineNow(actions))
+									}
 								/>
 							</RoutineDetail>
 						)}
