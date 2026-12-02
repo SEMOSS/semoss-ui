@@ -88,20 +88,16 @@ import { WorkWaitingOn } from "./work-waiting-on";
 
 type Row = Record<string, unknown>;
 
-export interface Step {
+interface Step {
 	id: string;
 	text: string;
 	status: string;
 	kind?: string;
 	assigneeId?: string;
 	assigneeName?: string;
-	threadId?: string;
-	createdAt?: string;
-	/** When the step is due, as the server sent it. */
-	due?: string;
 }
 
-export interface Item {
+interface Item {
 	id: string;
 	title: string;
 	proposed: boolean;
@@ -119,7 +115,6 @@ export interface Item {
 	due?: string;
 	/** When the item or one of its steps last changed. */
 	updatedAt?: string;
-	closedAt?: string;
 	openSteps: Step[];
 }
 
@@ -136,7 +131,7 @@ function toRoom(row: Row): Room {
 	};
 }
 
-export function toStep(row: Row): Step {
+function toStep(row: Row): Step {
 	return {
 		id: str(row.id),
 		text: str(row.text),
@@ -144,13 +139,10 @@ export function toStep(row: Row): Step {
 		kind: str(row.kind) || undefined,
 		assigneeId: str(row.assigneeId) || undefined,
 		assigneeName: str(row.assigneeName) || undefined,
-		threadId: str(row.threadId) || undefined,
-		createdAt: str(row.createdAt) || undefined,
-		due: str(row.due) || undefined,
 	};
 }
 
-export function toItem(row: Row): Item {
+function toItem(row: Row): Item {
 	const topics = list(row.topics);
 	const primary = topics.find((t) => t.primary) ?? topics[0];
 	return {
@@ -168,17 +160,8 @@ export function toItem(row: Row): Item {
 		rooms: list(row.rooms).map(toRoom),
 		due: str(row.due) || undefined,
 		updatedAt: str(row.updatedAt) || undefined,
-		closedAt: str(row.closedAt) || undefined,
 		openSteps: list(row.openSteps).map(toStep),
 	};
-}
-
-/** Whether an open step is the owner's: not a hand-off, and theirs or asked of nobody in particular. */
-export function isMyStep(step: Step, selfId: string): boolean {
-	return (
-		step.kind !== "waiting_on" &&
-		(!step.assigneeId || step.assigneeId === selfId)
-	);
 }
 
 export function dueLabel(due?: string): { text: string; soon: boolean } | null {
@@ -223,7 +206,7 @@ function ItemTopicChip({ item }: { item: Item }) {
 	if (topic) return <SharedTopicChip topic={topic} />;
 	if (!item.topic) return null;
 	return (
-		<span className="whitespace-nowrap rounded-md bg-muted px-2 py-0.5 text-sm">
+		<span className="bg-muted rounded-md px-2 py-0.5 text-sm whitespace-nowrap">
 			{item.topic}
 		</span>
 	);
@@ -249,7 +232,7 @@ function ItemOtherTopics({
 				) : (
 					<span
 						key={t.id}
-						className="whitespace-nowrap rounded-md bg-muted px-2 py-0.5 text-sm"
+						className="bg-muted rounded-md px-2 py-0.5 text-sm whitespace-nowrap"
 					>
 						{t.name}
 					</span>
@@ -385,7 +368,9 @@ export function useWorkItems(topicId?: string) {
 	);
 
 	const isMine = useCallback(
-		(step: Step) => isMyStep(step, selfId),
+		(step: Step) =>
+			step.kind !== "waiting_on" &&
+			(!step.assigneeId || step.assigneeId === selfId),
 		[selfId],
 	);
 
@@ -488,7 +473,7 @@ function ItemRow({
 			{draggable ? (
 				<GripVertical
 					aria-hidden="true"
-					className="mt-1.5 size-4 shrink-0 cursor-grab text-muted-foreground/60 group-hover:text-muted-foreground"
+					className="text-muted-foreground/60 group-hover:text-muted-foreground mt-1.5 size-4 shrink-0 cursor-grab"
 				/>
 			) : null}
 			<div className="min-w-0 flex-1 space-y-1.5">
@@ -496,7 +481,7 @@ function ItemRow({
 					<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
 						<Link
 							to={itemPath(item)}
-							className="wrap-anywhere min-w-0 rounded-sm font-medium text-lg leading-snug hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+							className="focus-visible:outline-ring min-w-0 rounded-sm text-lg leading-snug font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 						>
 							{item.title}
 						</Link>
@@ -510,7 +495,7 @@ function ItemRow({
 									variant="ghost"
 									size="icon-sm"
 									aria-label={`More actions for ${item.title}`}
-									className="pointer-coarse:size-11 shrink-0 text-muted-foreground"
+									className="text-muted-foreground shrink-0 pointer-coarse:size-11"
 								>
 									<Ellipsis aria-hidden="true" />
 								</Button>
@@ -529,7 +514,7 @@ function ItemRow({
 											</Link>
 										</DropdownMenuItem>
 										<DropdownMenuSeparator />
-										<DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+										<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
 											Chats
 										</DropdownMenuLabel>
 										{rooms.map((room, index) => (
@@ -599,7 +584,7 @@ function ItemRow({
 					) : null}
 				</div>
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-					<P className="flex min-w-0 flex-1 basis-56 items-center gap-2 text-muted-foreground text-sm">
+					<P className="text-muted-foreground flex min-w-0 flex-1 basis-56 items-center gap-2 text-sm">
 						{next ? (
 							<CornerDownRight
 								aria-hidden="true"
@@ -608,7 +593,7 @@ function ItemRow({
 						) : waiting ? (
 							<Hourglass
 								aria-hidden="true"
-								className="size-4 shrink-0 text-warning"
+								className="text-warning size-4 shrink-0"
 							/>
 						) : (
 							<CircleDashed
@@ -619,7 +604,7 @@ function ItemRow({
 						<span className="min-w-0 truncate">
 							{next ? (
 								<>
-									<span className="font-medium text-foreground">
+									<span className="text-foreground font-medium">
 										Next:
 									</span>{" "}
 									{next.text}
@@ -627,7 +612,7 @@ function ItemRow({
 							) : waiting ? (
 								waiting.text.trim().toLowerCase() ===
 								item.title.trim().toLowerCase() ? (
-									<span className="font-medium text-foreground">
+									<span className="text-foreground font-medium">
 										Waiting on{" "}
 										{waiting.assigneeName
 											? givenFirst(waiting.assigneeName)
@@ -635,7 +620,7 @@ function ItemRow({
 									</span>
 								) : (
 									<>
-										<span className="font-medium text-foreground">
+										<span className="text-foreground font-medium">
 											Waiting on{" "}
 											{waiting.assigneeName
 												? givenFirst(
@@ -655,7 +640,7 @@ function ItemRow({
 					{due ? (
 						<span
 							className={cn(
-								"shrink-0 text-muted-foreground text-xs tabular-nums",
+								"text-muted-foreground shrink-0 text-xs tabular-nums",
 								due.soon && "text-destructive",
 							)}
 						>
@@ -663,12 +648,12 @@ function ItemRow({
 						</span>
 					) : null}
 					{quiet ? (
-						<span className="shrink-0 text-muted-foreground text-xs">
+						<span className="text-muted-foreground shrink-0 text-xs">
 							{quiet}
 						</span>
 					) : null}
 					{owed > 0 ? (
-						<span className="flex shrink-0 items-center gap-1.5 text-muted-foreground text-xs">
+						<span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
 							<Users aria-hidden="true" className="size-3.5" />
 							{owed} {owed === 1 ? "dependency" : "dependencies"}
 						</span>
@@ -685,7 +670,7 @@ function ExpandedTask({ taskId, id }: { taskId: string; id: string }) {
 	return (
 		<div
 			id={id}
-			className="mt-3 overflow-hidden rounded-lg border bg-muted/30 sm:ml-6"
+			className="bg-muted/30 mt-3 overflow-hidden rounded-lg border sm:ml-6"
 		>
 			{task ? (
 				<TaskContextView task={task} steps={steps} />
@@ -795,7 +780,7 @@ function ReviewList({
 								<SelectTrigger
 									size="sm"
 									aria-label="Filter by topic"
-									className="pointer-coarse:min-h-11 text-foreground"
+									className="text-foreground pointer-coarse:min-h-11"
 								>
 									<SelectValue />
 								</SelectTrigger>
@@ -856,7 +841,7 @@ function ReviewList({
 				<>
 					<ul
 						aria-label="New work items"
-						className="divide-y divide-border"
+						className="divide-border divide-y"
 					>
 						{visible.map((item) => {
 							const isOpen = expanded.has(item.id);
@@ -883,7 +868,7 @@ function ReviewList({
 									key={item.id}
 									className="min-w-0 py-3 first:pt-0"
 								>
-									<div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
+									<div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center @max-xl/drawer:flex-col @max-xl/drawer:items-stretch">
 										<div className="min-w-0 flex-1 space-y-1.5">
 											<button
 												type="button"
@@ -903,20 +888,20 @@ function ReviewList({
 														return next;
 													})
 												}
-												className="flex min-w-0 items-start gap-2 rounded-sm text-left font-medium text-lg leading-snug hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+												className="focus-visible:outline-ring flex min-w-0 items-start gap-2 rounded-sm text-left text-lg leading-snug font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 											>
 												<ChevronDown
 													aria-hidden="true"
 													className={cn(
-														"mt-1.5 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+														"text-muted-foreground mt-1.5 size-4 shrink-0 transition-transform motion-reduce:transition-none",
 														!isOpen && "-rotate-90",
 													)}
 												/>
-												<span className="wrap-anywhere min-w-0">
+												<span className="min-w-0 wrap-anywhere">
 													{item.title}
 												</span>
 											</button>
-											<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-6 text-muted-foreground text-xs">
+											<div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-6 text-xs">
 												<ItemOtherTopics
 													item={item}
 													exceptId={topicId}
@@ -948,12 +933,12 @@ function ReviewList({
 												)}
 											</div>
 										</div>
-										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0">
+										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0 @max-xl/drawer:pl-6">
 											<Button
 												size="sm"
 												variant="secondary"
 												// a softer primary than the solid button, which would shout on every row; the label stays dark because the blue is too dim to read on the tint
-												className="pointer-coarse:min-h-11 bg-primary/10 text-foreground hover:bg-primary/20"
+												className="bg-primary/10 text-foreground hover:bg-primary/20 pointer-coarse:min-h-11"
 												disabled={busyId === item.id}
 												onClick={() =>
 													void act(
@@ -975,7 +960,7 @@ function ReviewList({
 														variant="ghost"
 														aria-label="Change topic"
 														title="Change topic"
-														className="pointer-coarse:size-11 text-muted-foreground"
+														className="text-muted-foreground pointer-coarse:size-11"
 														disabled={
 															busyId === item.id
 														}
@@ -994,7 +979,7 @@ function ReviewList({
 															t.id !== from(item),
 													) ? (
 														<DropdownMenuGroup>
-															<DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+															<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
 																Move to topic
 															</DropdownMenuLabel>
 															{state.topics
@@ -1128,7 +1113,7 @@ function ReviewList({
 																		.length ? (
 																		<DropdownMenuSeparator />
 																	) : null}
-																	<DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+																	<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
 																		{
 																			group.label
 																		}
@@ -1181,7 +1166,7 @@ function ReviewList({
 												variant="ghost"
 												aria-label="Dismiss"
 												title="Dismiss"
-												className="pointer-coarse:size-11 text-muted-foreground"
+												className="text-muted-foreground pointer-coarse:size-11"
 												disabled={busyId === item.id}
 												onClick={async () => {
 													const isSaved = await act(
@@ -1227,7 +1212,7 @@ function ReviewList({
 							type="button"
 							aria-expanded={showAside}
 							onClick={() => setShowAside((v) => !v)}
-							className="flex w-full items-center gap-2 rounded-sm border-t py-3 text-left text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+							className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm border-t py-3 text-left text-sm focus-visible:outline-2"
 						>
 							<ChevronDown
 								aria-hidden="true"
@@ -1247,14 +1232,14 @@ function ReviewList({
 					<P>Nothing new to review.</P>
 					<Link
 						to="/work"
-						className="inline-flex min-h-6 items-center rounded-sm text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+						className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-6 items-center rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
 						Back to Work
 					</Link>
 				</div>
 			)}
 			{total > 0 ? (
-				<div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4 text-muted-foreground text-xs">
+				<div className="text-muted-foreground mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4 text-xs">
 					<span className="flex items-center gap-2">
 						<Info
 							aria-hidden="true"
@@ -1272,7 +1257,7 @@ function ReviewList({
 							className="h-1 w-16"
 						/>
 						<span>
-							<span className="font-medium text-foreground tabular-nums">
+							<span className="text-foreground font-medium tabular-nums">
 								{total - items.length} of {total}
 							</span>{" "}
 							reviewed
@@ -1420,7 +1405,7 @@ function DoneWork() {
 				type="button"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen((v) => !v)}
-				className="flex w-full items-center gap-2 rounded-sm py-3 text-left text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+				className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
 			>
 				<ChevronDown
 					aria-hidden="true"
@@ -1441,7 +1426,7 @@ function DoneWork() {
 				) : done.length ? (
 					<ul
 						aria-label="Done work items"
-						className="divide-y divide-border border-t"
+						className="divide-border divide-y border-t"
 					>
 						{done.map((item) => (
 							<li
@@ -1450,7 +1435,7 @@ function DoneWork() {
 							>
 								<Link
 									to={itemPath(item)}
-									className="wrap-anywhere min-w-0 flex-1 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+									className="focus-visible:outline-ring min-w-0 flex-1 rounded-sm wrap-anywhere hover:underline focus-visible:outline-2"
 								>
 									{item.title}
 								</Link>
@@ -1562,7 +1547,7 @@ export function WorkItems({
 		return (
 			<>
 				{error ? (
-					<P role="alert" className="mb-4 text-destructive text-sm">
+					<P role="alert" className="text-destructive mb-4 text-sm">
 						{error}
 					</P>
 				) : null}
@@ -1639,12 +1624,12 @@ export function WorkItems({
 		<div className="pt-4">
 			<div className="flex items-center gap-3">
 				<H3 className="text-base leading-tight">{title}</H3>
-				<span className="rounded-md bg-muted px-2 py-0.5 font-medium text-muted-foreground text-sm tabular-nums">
+				<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-sm font-medium tabular-nums">
 					{count}
 				</span>
 			</div>
 			{note ? (
-				<P className="mt-1 text-muted-foreground text-sm">{note}</P>
+				<P className="text-muted-foreground mt-1 text-sm">{note}</P>
 			) : null}
 		</div>
 	);
@@ -1674,7 +1659,7 @@ export function WorkItems({
 	};
 	/** One group's rows, which drag and move inside the group. */
 	const rows = (groupRows: Item[], label: string) => (
-		<ul aria-label={label} className="divide-y divide-border">
+		<ul aria-label={label} className="divide-border divide-y">
 			{groupRows.map((item, index) => {
 				const before = groupRows[index - 1];
 				const after = groupRows[index + 1];
@@ -1729,7 +1714,7 @@ export function WorkItems({
 				{groupHeading(title, steps.length, note)}
 				<ul
 					aria-label={`Single steps: ${title}`}
-					className="divide-y divide-border overflow-hidden rounded-lg border bg-background"
+					className="divide-border bg-background divide-y overflow-hidden rounded-lg border"
 				>
 					{steps.map((step) => (
 						<TaskStepRow
@@ -1770,27 +1755,27 @@ export function WorkItems({
 	const singleSteps = looseSteps.length ? (
 		<section
 			aria-label="Single steps"
-			className="mt-6 space-y-2 rounded-xl border bg-card px-5 py-4"
+			className="bg-card mt-6 space-y-2 rounded-xl border px-5 py-4"
 		>
 			<H3 className="text-base leading-tight">
 				<button
 					type="button"
 					aria-expanded={showSteps}
 					onClick={() => setShowSteps((v) => !v)}
-					className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+					className="focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-sm text-left focus-visible:outline-2"
 				>
 					<ChevronDown
 						aria-hidden="true"
 						className={cn(
-							"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+							"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 							!showSteps && "-rotate-90",
 						)}
 					/>
 					Single steps
-					<span className="rounded-md bg-muted px-2 py-0.5 font-medium text-muted-foreground text-xs tabular-nums">
+					<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium tabular-nums">
 						{looseSteps.length}
 					</span>
-					<span className="font-normal text-muted-foreground text-sm">
+					<span className="text-muted-foreground text-sm font-normal">
 						Asks that are not part of a work item
 					</span>
 				</button>
@@ -1815,7 +1800,7 @@ export function WorkItems({
 	return (
 		<>
 			{error ? (
-				<P role="alert" className="mb-4 text-destructive text-sm">
+				<P role="alert" className="text-destructive mb-4 text-sm">
 					{error}
 				</P>
 			) : null}
@@ -1823,27 +1808,27 @@ export function WorkItems({
 				// items Brain found that nobody has looked at yet
 				<Link
 					to="/work/review"
-					className="group mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-primary/10 p-4 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 sm:px-6 sm:py-5"
+					className="group bg-primary/10 focus-visible:outline-ring mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6 sm:py-5"
 				>
 					<span
 						aria-hidden="true"
-						className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-card"
+						className="bg-card flex size-11 shrink-0 items-center justify-center rounded-lg"
 					>
 						<Inbox className="size-5" />
 					</span>
 					<span className="min-w-0 flex-1 basis-40">
-						<span className="block font-medium text-lg">
+						<span className="block text-lg font-medium">
 							{review.length} new work item
 							{review.length === 1 ? " is" : "s are"} ready to
 							review
 						</span>
-						<span className="block text-muted-foreground text-sm">
+						<span className="text-muted-foreground block text-sm">
 							Found in your mail and chats. Choose what belongs on
 							your list.
 						</span>
 					</span>
 					{/* the blue is too dim to read on the dark card */}
-					<span className="flex shrink-0 items-center gap-2 rounded-md bg-card px-4 py-2 font-medium text-primary text-sm dark:text-foreground">
+					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
 						Review items
 						<ArrowRight
 							aria-hidden="true"
@@ -1891,7 +1876,7 @@ export function WorkItems({
 								>
 									{(!topicId || mine.length > 1) && (
 										<div className="flex items-end justify-between gap-4 border-b">
-											<TabsList className="h-auto justify-start gap-6 rounded-none bg-transparent p-0">
+											<TabsList className="h-auto justify-start gap-6 rounded-none bg-transparent p-0 @max-xl/drawer:gap-4">
 												{(
 													[
 														[
@@ -1922,7 +1907,7 @@ export function WorkItems({
 																	: undefined
 															}
 															// an underlined tab instead of the pill: the line sits on the rule under the row
-															className="-mb-px h-auto pointer-coarse:min-h-11 flex-none gap-2 rounded-none border-0 border-transparent border-b-2 px-0 pt-1 pb-3 font-normal text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-foreground"
+															className="text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary dark:data-[state=active]:border-primary dark:data-[state=active]:text-foreground -mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 border-transparent px-0 pt-1 pb-3 font-normal data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent pointer-coarse:min-h-11"
 														>
 															{/* the space is for the tab's spoken name; the gap spaces them on screen */}
 															{label}{" "}
@@ -1935,7 +1920,7 @@ export function WorkItems({
 											</TabsList>
 											<span
 												className={cn(
-													"hidden shrink-0 items-center gap-1.5 pb-3 text-muted-foreground text-xs",
+													"text-muted-foreground hidden shrink-0 items-center gap-1.5 pb-3 text-xs",
 													canOrder && "sm:flex",
 												)}
 											>
@@ -1968,7 +1953,7 @@ export function WorkItems({
 																"Your work items",
 															)
 														) : (
-															<P className="py-4 text-muted-foreground text-sm">
+															<P className="text-muted-foreground py-4 text-sm">
 																Nothing needs
 																you right now.
 															</P>
@@ -1990,7 +1975,7 @@ export function WorkItems({
 												) : null}
 											</>
 										) : (
-											<P className="py-6 text-muted-foreground text-sm">
+											<P className="text-muted-foreground py-6 text-sm">
 												{EMPTY_VIEW[view]}
 											</P>
 										)}
@@ -2015,7 +2000,7 @@ export function WorkItems({
 										type="button"
 										aria-expanded={showOthers}
 										onClick={() => setShowOthers((v) => !v)}
-										className="flex w-full items-center gap-2 rounded-sm py-3 text-left text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+										className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
 									>
 										<ChevronDown
 											aria-hidden="true"
@@ -2031,7 +2016,7 @@ export function WorkItems({
 									{showOthers ? (
 										<ul
 											aria-label="Work other people are driving"
-											className="divide-y divide-border border-t"
+											className="divide-border divide-y border-t"
 										>
 											{others.map((item) => (
 												<ItemRow
@@ -2053,7 +2038,7 @@ export function WorkItems({
 								total={totals.workItems}
 							/>
 							{mine.length && (!topicId || mine.length > 1) ? (
-								<div className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 border-t pt-4 text-muted-foreground text-xs">
+								<div className="text-muted-foreground mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 border-t pt-4 text-xs">
 									<span>
 										{mine.length > 1 && canOrder
 											? "Drag the handle to arrange your priorities, or use a row's menu"
@@ -2077,16 +2062,16 @@ export function WorkItems({
 								type="button"
 								aria-expanded={showTopicReview}
 								onClick={() => setShowTopicReview((v) => !v)}
-								className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3 text-left transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+								className="border-primary/15 bg-primary/5 hover:bg-primary/10 focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2"
 							>
 								<ChevronDown
 									aria-hidden="true"
 									className={cn(
-										"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+										"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 										!showTopicReview && "-rotate-90",
 									)}
 								/>
-								<span className="font-medium text-sm">
+								<span className="text-sm font-medium">
 									{review.length} suggested work{" "}
 									{review.length === 1 ? "item" : "items"} to
 									review
@@ -2118,7 +2103,7 @@ export function WorkItems({
 					{topicId && waits.length ? (
 						<section
 							aria-label="Waiting on"
-							className="mt-4 space-y-3 rounded-xl border bg-card px-5 py-4"
+							className="bg-card mt-4 space-y-3 rounded-xl border px-5 py-4"
 						>
 							<H3 className="text-base leading-tight">
 								<button
@@ -2127,20 +2112,20 @@ export function WorkItems({
 									onClick={() =>
 										setShowTopicWaiting((v) => !v)
 									}
-									className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring"
+									className="focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-sm text-left focus-visible:outline-2"
 								>
 									<ChevronDown
 										aria-hidden="true"
 										className={cn(
-											"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+											"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 											!showTopicWaiting && "-rotate-90",
 										)}
 									/>
 									Waiting on
-									<span className="rounded-md bg-muted px-2 py-0.5 font-medium text-muted-foreground text-xs tabular-nums">
+									<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium tabular-nums">
 										{waits.length}
 									</span>
-									<span className="font-normal text-muted-foreground text-sm">
+									<span className="text-muted-foreground text-sm font-normal">
 										The handoffs behind your work
 									</span>
 								</button>
@@ -2163,7 +2148,7 @@ export function WorkItems({
 					)}
 				</div>
 				{topicId ? null : (
-					<div className="@5xl:col-span-4 min-w-0">
+					<div className="min-w-0 @5xl:col-span-4">
 						<WorkWaitingOn
 							waits={waits}
 							// focusing a tab also selects it, and brings the list into view where the cards stack
@@ -2175,7 +2160,7 @@ export function WorkItems({
 			{topicId ? null : (
 				<Link
 					to="/brain/sources"
-					className="mt-6 inline-flex min-h-6 items-center gap-2 rounded-sm text-muted-foreground text-xs hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+					className="text-muted-foreground hover:text-foreground focus-visible:outline-ring mt-6 inline-flex min-h-6 items-center gap-2 rounded-sm text-xs focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					<Link2 aria-hidden="true" className="size-3.5" />
 					{sources
@@ -2302,7 +2287,7 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 					eyebrow={
 						<Link
 							to="/work"
-							className="flex min-h-6 items-center gap-1.5 rounded-sm font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+							className="hover:text-foreground focus-visible:outline-ring flex min-h-6 items-center gap-1.5 rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
 						>
 							<ArrowLeft aria-hidden="true" className="size-4" />
 							Back to Work
@@ -2330,7 +2315,7 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 						asChild
 						variant="ghost"
 						size="sm"
-						className="pointer-coarse:min-h-11 text-foreground"
+						className="text-foreground pointer-coarse:min-h-11"
 					>
 						<Link to="/work/topics">
 							<Tags aria-hidden="true" />

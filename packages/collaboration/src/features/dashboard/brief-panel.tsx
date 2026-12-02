@@ -37,13 +37,13 @@ export function BriefPanel({
 						{title}
 					</H2>
 					{count !== undefined && (
-						<span className="rounded-md bg-muted px-2 py-0.5 font-medium text-muted-foreground text-sm tabular-nums">
+						<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-sm font-medium tabular-nums">
 							{count}
 						</span>
 					)}
 				</div>
 				{detail !== undefined && detail !== null && (
-					<span className="flex shrink-0 items-center gap-2 text-muted-foreground text-sm">
+					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm @max-xl/drawer:max-w-full @max-xl/drawer:shrink @max-xl/drawer:flex-wrap">
 						{detail}
 					</span>
 				)}

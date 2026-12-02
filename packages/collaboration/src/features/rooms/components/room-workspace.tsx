@@ -271,16 +271,16 @@ export function RoomWorkspace({
 		if (isToolWorkbenchOpen) setHasOpenedWorkbench(true);
 	}, [isToolWorkbenchOpen]);
 
-	const topics = useContext(RoomTopicsContext)?.topics;
+	const roomTopics = useContext(RoomTopicsContext);
 	const hasTopicWorkTab = useSyncExternalStore(
 		store.subscribe,
 		() => Boolean(store.getState().layout.panels[TOPIC_WORK_PANEL_TYPE]),
 		() => false,
 	);
-	// the topic's tab joins the rail a moment after its topic is read
+	// the topic's tab joins the rail a moment after its topic is read; a read that failed is no topic, so the drawer still reopens
 	const isTopicTabPending =
-		topics === null ||
-		(linkedTopics(topics).length > 0 && !hasTopicWorkTab);
+		(roomTopics !== null && !roomTopics.isRead) ||
+		(linkedTopics(roomTopics?.topics).length > 0 && !hasTopicWorkTab);
 	const { rememberOpened } = useRoomDockMemory({
 		roomId: session.id,
 		isEnabled: showToolWorkbench && !isMobile,
@@ -622,14 +622,14 @@ export function RoomWorkspace({
 								}
 								onKeyDown={handleSidebarResizeKeyDown}
 								className={cn(
-									"hidden bg-transparent transition-colors focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border",
+									"focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border hidden bg-transparent transition-colors",
 									isToolWorkbenchOpen &&
 										(!isSidebarOnly ||
 											Boolean(sidebarWidth)) &&
 										"md:flex",
 									// the library's hit-area slop is off while disabled, so widen the grip over the dock
 									isSidebarOnly &&
-										"z-10 cursor-ew-resize after:w-3 hover:bg-border",
+										"hover:bg-border z-10 cursor-ew-resize after:w-3",
 								)}
 							/>
 							<ResizablePanel
@@ -656,7 +656,7 @@ export function RoomWorkspace({
 								<aside
 									hidden={!isToolWorkbenchOpen}
 									aria-label="Tool workbench"
-									className="relative size-full min-h-0 bg-background"
+									className="bg-background relative size-full min-h-0"
 								>
 									<ToolWorkbench
 										isSidebarOnly={isSidebarOnly}

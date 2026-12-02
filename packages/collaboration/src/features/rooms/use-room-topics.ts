@@ -14,6 +14,8 @@ const AFTER_TURN_READS_MS = [6000, 15000, 30000];
 export interface RoomTopicsState {
 	/** Null until read, and for a chat that is not one of the owner's own. */
 	topics: RoomTopic[] | null;
+	/** True once the first read has finished, whether it found the topics or failed, so a failure is not mistaken for waiting. */
+	isRead: boolean;
 	/** Links a topic to the chat, or with remove, takes it off. */
 	change: (topicId: string, remove: boolean) => Promise<void>;
 }
@@ -80,5 +82,10 @@ export function useRoomTopics(
 	);
 
 	const topics = byRoom[roomId] ?? null;
-	return useMemo(() => ({ topics, change }), [topics, change]);
+	// a failed first read is stored as null, so a chat that is still being read has no entry yet
+	const isRead = roomId in byRoom;
+	return useMemo(
+		() => ({ topics, isRead, change }),
+		[topics, isRead, change],
+	);
 }
