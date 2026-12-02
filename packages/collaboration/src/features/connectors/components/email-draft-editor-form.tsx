@@ -10,6 +10,7 @@ import {
 	useForm,
 	zodResolver,
 } from "@semoss/ui/next";
+import { answerSubject } from "@/features/connectors/api/answer-subject";
 import type {
 	EmailDraftEditor,
 	EmailDraftFieldErrors,
@@ -161,12 +162,12 @@ export function EmailDraftEditorForm({
 	}, [draft, form, isRecipientsReady, snapshot.isSubmitRequested]);
 	return (
 		<section
-			className="flex h-full min-h-0 min-w-0 flex-col bg-background"
+			className="bg-background flex h-full min-h-0 min-w-0 flex-col"
 			aria-label="Email draft editor"
 		>
-			<header className="flex shrink-0 items-center gap-2 border-border border-b px-4 py-2">
+			<header className="border-border flex shrink-0 items-center gap-2 border-b px-4 py-2">
 				<FilePenLine
-					className="size-4 text-muted-foreground"
+					className="text-muted-foreground size-4"
 					aria-hidden="true"
 				/>
 				<H3 className="text-base">
@@ -240,7 +241,7 @@ export function EmailDraftEditorForm({
 							</Alert>
 						)}
 						{snapshot.sendApprovalToolId && !snapshot.isSent && (
-							<P className="text-sm text-warning">
+							<P className="text-warning text-sm">
 								Sending this needs your approval. Press Send to
 								send it as it is.
 							</P>
@@ -298,7 +299,22 @@ export function EmailDraftEditorForm({
 					snapshot.pendingAttachments > 0
 				}
 				isUncertain={snapshot.isUncertain}
-				onSave={async (values) => {
+				onSave={async (submitted) => {
+					// a reply always has a subject: a cleared one goes back to the one Outlook gives it, so the field shows what the draft holds
+					const values =
+						draft.seed.mode === "reply" &&
+						draft.seed.subject?.trim() &&
+						!submitted.subject?.trim()
+							? {
+									...submitted,
+									subject: answerSubject(
+										"reply",
+										draft.seed.subject,
+									),
+								}
+							: submitted;
+					if (values !== submitted)
+						form.setValue("subject", values.subject);
 					if (
 						draft.seed.mode === "reply" &&
 						!draftText(values.body, "html")

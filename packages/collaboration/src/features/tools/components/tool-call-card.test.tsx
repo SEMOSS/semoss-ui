@@ -125,7 +125,7 @@ it("opens the editor once it restores without replacing the focused card", async
 	);
 	expect(screen.getByRole("status")).toHaveTextContent("Draft ready");
 	const open = screen.getByRole("button", {
-		name: "Open email draft: Reply · Confirmed plans",
+		name: "Open email draft: Reply · RE: Confirmed plans",
 	});
 	expect(open).toBe(details);
 	expect(open).toHaveFocus();
