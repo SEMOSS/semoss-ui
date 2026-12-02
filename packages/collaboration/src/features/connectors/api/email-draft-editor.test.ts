@@ -303,3 +303,43 @@ describe("a reply's subject", () => {
 		);
 	});
 });
+
+describe("attaching a room file", () => {
+	it("adds the file beside the ones already listed and keeps the draft's text", async () => {
+		const editor = create();
+		const manual = { id: "manual", file: new File(["m"], "notes.txt") };
+		editor.setValues({ ...editor.getSnapshot().values, files: [manual] });
+		await editor.attachRoomFile(
+			"op-1",
+			async () => new File(["x"], "deck.pptx"),
+		);
+		const state = editor.getSnapshot();
+		expect(state.values.files.map(({ file }) => file.name)).toEqual([
+			"notes.txt",
+			"deck.pptx",
+		]);
+		expect(state.values.body).toBe("<p>Ready for review</p>");
+		expect(state.isDirty).toBe(true);
+	});
+
+	it("attaches a repeat of the same operation once", async () => {
+		const editor = create();
+		const load = vi.fn(async () => new File(["x"], "deck.pptx"));
+		await editor.attachRoomFile("op-1", load);
+		await editor.attachRoomFile("op-1", load);
+		expect(editor.getSnapshot().values.files).toHaveLength(1);
+		expect(load).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows a failed read and leaves the draft as it was", async () => {
+		const editor = create();
+		await editor.attachRoomFile("op-1", async () => {
+			throw new Error('"deck.pptx" could not be read.');
+		});
+		const state = editor.getSnapshot();
+		expect(state.attachmentError).toBe('"deck.pptx" could not be read.');
+		expect(state.values.files).toEqual([]);
+		expect(state.values.body).toBe("<p>Ready for review</p>");
+		expect(state.pendingAttachments).toBe(0);
+	});
+});

@@ -362,6 +362,63 @@ export class EmailDraftEditor {
 		}
 	}
 
+	/**
+	 * Attach a file the owner chose from the room's files. It joins the files listed in the editor and
+	 * goes to Outlook with the next save, like a file picked from the computer.
+	 *
+	 * @param operationId - Identifies this attach, so a repeat of it adds nothing.
+	 * @param load - Reads the file; a failure is shown in the editor and the draft is kept.
+	 */
+	async attachRoomFile(
+		operationId: string,
+		load: () => Promise<File>,
+	): Promise<void> {
+		if (this.disposed || this.attachmentOperations.has(operationId)) return;
+		this.attachmentOperations.add(operationId);
+		if (
+			this.snapshot.isSent ||
+			this.snapshot.isSaving ||
+			this.snapshot.isSending ||
+			this.snapshot.hasPendingSend
+		) {
+			this.update({
+				attachmentError:
+					"Attachments cannot change while this email is being saved, sent, or has already been sent.",
+			});
+			return;
+		}
+		this.update({
+			pendingAttachments: this.snapshot.pendingAttachments + 1,
+		});
+		try {
+			const file = await load();
+			if (this.disposed) return;
+			this.update({
+				values: {
+					...this.snapshot.values,
+					files: [
+						...this.snapshot.values.files,
+						{ id: operationId, file },
+					],
+				},
+				isDirty: true,
+				filesReplacement: this.snapshot.filesReplacement + 1,
+			});
+		} catch (cause) {
+			if (!this.disposed)
+				this.update({
+					attachmentError:
+						cause instanceof Error
+							? cause.message
+							: "The file could not be attached. Try again.",
+				});
+		} finally {
+			if (!this.disposed)
+				this.update({
+					pendingAttachments: this.snapshot.pendingAttachments - 1,
+				});
+		}
+	}
 	/** Explicitly continue with only the files currently listed in the editor. */
 	dismissAttachmentError = (): void => {
 		this.update({ attachmentError: "", error: "" });
