@@ -77,10 +77,9 @@ const PLACES = {
 	},
 	[TWIN_FINDER.id]: TWIN_FINDER,
 	wiki: {
-		label: "Add from my Wiki",
+		label: "Add from my notes",
 		icon: BookOpen,
-		description:
-			"Copy compiled pages from your personal Wiki into this twin's snapshot.",
+		description: "Copy pages from your notes into this twin's snapshot.",
 	},
 	...TWIN_SOURCES,
 } as const;
@@ -273,7 +272,7 @@ export function TwinContents() {
 		setStatus(`Added "${file.name}" to this twin${audienceNote}.`);
 		const toastDescription =
 			sharedCount !== undefined
-				? `Copied from ${file.service ?? "upload"} · ${sharedCount === 0 ? "Not shared with anyone yet" : `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`}`
+				? `Copied from ${file.service ?? "upload"} \u00b7 ${sharedCount === 0 ? "Not shared with anyone yet" : `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`}`
 				: undefined;
 		if (toastDescription) {
 			toast.success(`Added "${file.name}" to this twin.`, {
@@ -310,7 +309,7 @@ export function TwinContents() {
 	};
 	const handleAddTranscripts = async (twinId: string): Promise<void> => {
 		setIsAddingTranscripts(true);
-		setStatus("Reading what was said…");
+		setStatus("Reading what was said\u2026");
 		let added = 0;
 		// why a meeting has no transcript, in the server's words
 		const notes: string[] = [];
@@ -360,7 +359,7 @@ export function TwinContents() {
 		}
 	};
 	const handleAddAttachments = async (twinId: string): Promise<void> => {
-		setStatus("Looking for attachments…");
+		setStatus("Looking for attachments\u2026");
 		let found: Awaited<ReturnType<typeof attachments.save>>;
 		try {
 			found = await attachments.save();
@@ -526,7 +525,7 @@ export function TwinContents() {
 						]
 					: []),
 				"Sees only what you copied",
-			].join(" · ")
+			].join(" \u00b7 ")
 		: null;
 
 	return (

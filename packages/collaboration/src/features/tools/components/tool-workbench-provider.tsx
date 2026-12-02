@@ -20,6 +20,7 @@ import {
 	type WorkbenchState,
 } from "@semoss/workbench";
 import type { ConversationTool } from "@/features/messages/types/message";
+import { NOTE_DETAIL_PANEL } from "@/features/notes/notes.constants";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { TOOL_WORKBENCH_COMPONENTS } from "../tool-workbench.components";
 import {
@@ -335,6 +336,33 @@ export function ToolWorkbenchProvider({
 		[agentId, openFilePanel],
 	);
 
+	// a note from the owner's wiki, where the host's dock has the notes panels
+	const hasNotes = NOTE_DETAIL_PANEL in components;
+	const openNote = useMemo(
+		() =>
+			hasNotes
+				? (path: string, title?: string) => {
+						if (!isOpen) {
+							const trigger = document.activeElement;
+							workbenchTriggerId.current =
+								trigger instanceof HTMLElement
+									? trigger.id || null
+									: null;
+						}
+						store.getState().layout.actions.selectPanel(
+							NOTE_DETAIL_PANEL,
+							{ path },
+							{
+								name: title || path,
+								target: panelTarget?.(store.getState().layout),
+							},
+						);
+						setIsOpen(true);
+					}
+				: undefined,
+		[hasNotes, isOpen, panelTarget, store],
+	);
+
 	const openInline = useCallback(
 		(toolId: string) => {
 			if (isMobile) setIsOpen(false);
@@ -467,6 +495,7 @@ export function ToolWorkbenchProvider({
 			openWorkbench,
 			openFile,
 			openAgentFile,
+			openNote,
 			closeTool,
 			closeWorkbench,
 			onApproveTool,
@@ -489,6 +518,7 @@ export function ToolWorkbenchProvider({
 			openWorkbench,
 			openFile,
 			openAgentFile,
+			openNote,
 			closeTool,
 			closeWorkbench,
 			onApproveTool,
