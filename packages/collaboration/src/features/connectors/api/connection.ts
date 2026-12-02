@@ -2,6 +2,8 @@ import { z } from "@semoss/ui/next";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
 const connectionSchema = z.object({
+	brainEnabled: z.boolean().optional(),
+	setupDone: z.boolean().optional(),
 	microsoft: z.object({
 		signedIn: z.boolean(),
 		account: z.string().nullish(),
@@ -29,10 +31,10 @@ const connectionSchema = z.object({
 	// which Outlook folders mail is read from; known is false before the first import reads them
 	folders: z
 		.object({
-			known: z.boolean(),
-			read: z.number(),
-			custom: z.number(),
-			linked: z.number(),
+			known: z.boolean().default(false),
+			read: z.number().default(0),
+			custom: z.number().default(0),
+			linked: z.number().default(0),
 			updatedAt: z.string().nullish(),
 		})
 		.nullish(),

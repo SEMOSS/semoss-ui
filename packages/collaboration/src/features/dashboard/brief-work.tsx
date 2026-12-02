@@ -16,6 +16,8 @@ import {
 	useWorkItems,
 	waitingOn,
 } from "@/features/collaboration/components/work-items-list";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
+import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { givenFirst } from "@/lib/person-name";
 import { BriefPanel } from "./brief-panel";
 
@@ -42,10 +44,18 @@ function hideGlide(event: { currentTarget: HTMLElement }) {
 }
 
 /** Today's view of Work (D25): what waits for review, then the owner's top items with whose move each one is. */
-export function BriefWork() {
+export function BriefWork({
+	hideWhenEmpty = false,
+}: {
+	hideWhenEmpty?: boolean;
+}) {
+	const brainEnabled = isBrainEnabled(
+		useOptionalCollaborationSession()?.state.settings,
+	);
 	const { items, error, isMine } = useWorkItems();
 	const { review, mine } = split(items ?? []);
 	const shown = mine.slice(0, SHOWN);
+	if (hideWhenEmpty && items !== null && !shown.length && !error) return null;
 
 	let content: ReactNode;
 	if (items === null) {
@@ -65,9 +75,11 @@ export function BriefWork() {
 	} else if (!shown.length) {
 		content = (
 			<P className="text-muted-foreground text-sm">
-				{review.length
+				{brainEnabled && review.length
 					? "Review the new items to start your list."
-					: "No work items yet. They come from your mail and chats, or ask in chat to add one."}
+					: brainEnabled
+						? "No work items yet. They come from your mail and chats, or ask in chat to add one."
+						: 'No tracked work items yet. Scan "What needs me?" or add one in chat.'}
 			</P>
 		);
 	} else {
@@ -79,7 +91,7 @@ export function BriefWork() {
 				<div data-glide-track className="relative">
 					<span
 						aria-hidden="true"
-						className="work-glide rounded-lg bg-accent"
+						className="work-glide bg-accent rounded-lg"
 					/>
 					<ol
 						aria-label="Your work items"
@@ -112,7 +124,7 @@ export function BriefWork() {
 								>
 									<MoveIcon
 										aria-hidden="true"
-										className="mt-4 size-4 shrink-0 text-muted-foreground"
+										className="text-muted-foreground mt-4 size-4 shrink-0"
 									/>
 									{/* the rule starts at the text, not under the icon */}
 									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-3 group-last:border-b-0">
@@ -121,11 +133,11 @@ export function BriefWork() {
 											<Link
 												to={itemPath(item)}
 												title={item.title}
-												className="after:-inset-x-2 line-clamp-2 font-medium after:absolute after:inset-y-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+												className="focus-visible:after:ring-ring line-clamp-2 font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2"
 											>
 												{item.title}
 											</Link>
-											<P className="truncate text-muted-foreground text-sm">
+											<P className="text-muted-foreground truncate text-sm">
 												{next
 													? `Next: ${next.text}`
 													: wait
@@ -143,7 +155,7 @@ export function BriefWork() {
 										{due ? (
 											<span
 												className={cn(
-													"shrink-0 text-muted-foreground text-sm tabular-nums",
+													"text-muted-foreground shrink-0 text-sm tabular-nums",
 													due.soon &&
 														"text-destructive",
 												)}
@@ -160,7 +172,7 @@ export function BriefWork() {
 				{mine.length > SHOWN ? (
 					<Link
 						to="/work"
-						className="group flex items-center gap-1 self-start rounded-sm text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+						className="group text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1 self-start rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
 						See all {mine.length}
 						<ArrowRight
@@ -179,18 +191,18 @@ export function BriefWork() {
 			detail={
 				<Link
 					to="/work"
-					className="flex items-center gap-1 rounded-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+					className="text-foreground focus-visible:outline-ring flex items-center gap-1 rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					All work items
 					<ArrowRight aria-hidden="true" className="size-4" />
 				</Link>
 			}
 		>
-			{review.length ? (
+			{brainEnabled && review.length ? (
 				// items Brain found that nobody has looked at yet
 				<Link
 					to="/work/review"
-					className="group flex items-center gap-3 rounded-lg bg-primary/10 py-2 pr-2 pl-4 text-sm focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+					className="group bg-primary/10 focus-visible:outline-ring flex items-center gap-3 rounded-lg py-2 pr-2 pl-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					<Inbox aria-hidden="true" className="size-4 shrink-0" />
 					<span className="min-w-0 flex-1">
@@ -201,7 +213,7 @@ export function BriefWork() {
 						from your mail and chats
 					</span>
 					{/* the blue is too dim to read on the dark card */}
-					<span className="flex shrink-0 items-center gap-1 rounded-md bg-card px-3 py-1.5 font-medium text-primary dark:text-foreground">
+					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-1 rounded-md px-3 py-1.5 font-medium">
 						Review
 						<ArrowRight
 							aria-hidden="true"

@@ -20,6 +20,7 @@ import {
 	Spinner,
 } from "@semoss/ui/next";
 import { createWorkItem } from "../api/work-items";
+import { isBrainEnabled } from "../state/collaboration.types";
 import {
 	useCollaborationSession,
 	useWorkChanged,
@@ -31,6 +32,7 @@ const NO_TOPIC = "none";
 export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 	const { actions } = useInsight();
 	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const { markWorkChanged } = useWorkChanged();
 	const [isOpen, setIsOpen] = useState(false);
 	const [title, setTitle] = useState("");
@@ -72,7 +74,7 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 				<Button
 					variant="ghost"
 					size="sm"
-					className="pointer-coarse:min-h-11 text-foreground"
+					className="text-foreground pointer-coarse:min-h-11"
 				>
 					<Plus aria-hidden="true" />
 					New work item
@@ -94,7 +96,7 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 						value={title}
 						onChange={(event) => setTitle(event.target.value)}
 					/>
-					{topics.length ? (
+					{brainEnabled && topics.length ? (
 						<Select value={topicId} onValueChange={setTopicId}>
 							<SelectTrigger
 								aria-label="Topic"

@@ -346,13 +346,22 @@ export async function saveWorkContext(
 	return str(out.workContext);
 }
 
-export async function getSetupState(
-	actions: InsightActions,
-): Promise<{ imported?: boolean; setupDone?: boolean }> {
+export async function getSetupState(actions: InsightActions): Promise<{
+	imported?: boolean;
+	setupDone?: boolean;
+	brainEnabled?: boolean;
+	microsoftSignedIn?: boolean;
+}> {
 	const out = await run(actions, pixel("BrainGetConnection"));
 	const flag = (value: unknown) =>
 		typeof value === "boolean" ? value : undefined;
-	return { imported: flag(out.imported), setupDone: flag(out.setupDone) };
+	const ms = out.microsoft as Row | undefined;
+	return {
+		imported: flag(out.imported),
+		setupDone: flag(out.setupDone),
+		brainEnabled: flag(out.brainEnabled),
+		microsoftSignedIn: flag(ms?.signedIn),
+	};
 }
 
 /** Setup is over, finished at Open Work or skipped, so Today stops sending the owner back to it. */
