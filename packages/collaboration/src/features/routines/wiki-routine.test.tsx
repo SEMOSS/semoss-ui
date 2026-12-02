@@ -53,7 +53,7 @@ it("calls WorkSaveWikiRoutine and WorkRunWikiRoutine with the expected pixel con
 	expect(run).toHaveBeenCalledWith("WorkGetWikiRoutine();");
 });
 
-it("renders the Wiki Maintenance routine form and validates weekday selection", async () => {
+it("renders the Notes Maintenance routine form and validates weekday selection", async () => {
 	const onSave = vi.fn(async (values: WikiRoutineSettings) => ({
 		...routine,
 		...values,
@@ -71,7 +71,9 @@ it("renders the Wiki Maintenance routine form and validates weekday selection", 
 		</MemoryRouter>,
 	);
 	expect(
-		screen.getByRole("switch", { name: /Enable weekly wiki maintenance/i }),
+		screen.getByRole("switch", {
+			name: /Enable weekly notes maintenance/i,
+		}),
 	).toBeVisible();
 	expect(screen.getByRole("radio", { name: "Monday" })).toBeChecked();
 	await user.click(screen.getByRole("radio", { name: "Friday" }));
