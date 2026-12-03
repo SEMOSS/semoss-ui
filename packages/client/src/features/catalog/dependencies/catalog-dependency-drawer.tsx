@@ -182,7 +182,7 @@ export const CatalogDependencyDrawer = ({
 							other.hiddenCount === undefined
 								? getDependencyTypeConfig(other.type).label
 								: PRIVATE_DEPENDENTS_LABEL
-						}${!edge.isAutomatic && edge.name ? ` · ${edge.name}` : ""}`}
+						}${!edge.isAutomatic && edge.name ? `, ${edge.name}` : ""}`}
 						link={
 							edge.role === HIDDEN_ROLE
 								? undefined

@@ -29,7 +29,7 @@ const EXTRA_CATEGORIES: readonly Engine["engine_type"][] = [
 
 /**
  * The "Available engines" workbench panel: one card per engine category with
- * the selected engines as chips and a category-scoped Manage dialog — the
+ * the selected engines as chips and a category-scoped Manage dialog: the
  * engines the agent can use when building and running the app. Manual
  * engines can be removed; automatic ones come from the project's
  * configuration and show their role instead. Saves go through

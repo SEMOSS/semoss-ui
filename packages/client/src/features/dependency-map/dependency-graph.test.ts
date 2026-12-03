@@ -15,6 +15,7 @@ import {
 	getDependencyFamily,
 	getLinkAccess,
 	getMapEmphasis,
+	getNetworkBounds,
 	searchNodes,
 	summarizeImpact,
 	traceGraph,
@@ -124,6 +125,31 @@ describe("buildGraphIndex", () => {
 	it("leaves out links to items that are not on the map", () => {
 		expect(index.edges.has("app|nowhere|MANUAL")).toBe(false);
 		expect(index.edges.size).toBe(7);
+	});
+});
+
+describe("getNetworkBounds", () => {
+	it("covers every item, from the first one's corner to the last one's far side", () => {
+		expect(
+			getNetworkBounds({
+				nodes: [
+					node("model", "MODEL", { x: 100, y: 40 }),
+					node("app", "CODE", { x: 500, y: 300 }),
+				],
+				edges: [],
+				nodeSize: { width: 240, height: 64 },
+			}),
+		).toEqual({ x: 100, y: 40, width: 640, height: 324 });
+	});
+
+	it("is zero-sized for a network with no items", () => {
+		expect(
+			getNetworkBounds({
+				nodes: [],
+				edges: [],
+				nodeSize: { width: 240, height: 64 },
+			}),
+		).toEqual({ x: 0, y: 0, width: 0, height: 0 });
 	});
 });
 

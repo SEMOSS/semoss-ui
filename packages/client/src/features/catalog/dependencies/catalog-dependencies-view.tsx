@@ -681,7 +681,7 @@ export const CatalogDependenciesView = ({
 				aria-label="Loading dependencies"
 				className="flex w-full flex-col gap-4"
 			>
-				<Skeleton className="h-12 w-full max-w-prose" />
+				<Skeleton className="h-14 w-full max-w-prose" />
 				<Skeleton className="h-120 w-full md:h-160" />
 			</output>
 		);
@@ -691,18 +691,18 @@ export const CatalogDependenciesView = ({
 		<>
 			<div className="flex w-full flex-col gap-4">
 				<div className="flex flex-col gap-1">
-					<div className="flex items-center gap-2">
-						<H4 className="text-base">Ontology</H4>
+					<div className="flex items-center gap-1">
+						<H4 className="font-medium">Ontology</H4>
 						{hint ? (
 							<Tooltip disableHoverableContent={false}>
 								<TooltipTrigger asChild>
 									<button
 										type="button"
 										aria-label={hint}
-										className="text-muted-foreground focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+										className="text-muted-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
 									>
 										<Info
-											className="size-4"
+											className="size-3.5"
 											aria-hidden="true"
 										/>
 									</button>

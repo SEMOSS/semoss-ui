@@ -94,7 +94,7 @@ interface MCPSelectorProps {
 	 */
 	getPlatformUrl?: (mcp: MCP) => string;
 
-	/** Optional workspace ID — when provided, GetCatalogDependencies is fetched
+	/** Optional workspace ID. When provided, GetCatalogDependencies is fetched
 	 *  and any configured deps the user cannot access are injected into the grid. */
 	workspaceId?: string;
 }

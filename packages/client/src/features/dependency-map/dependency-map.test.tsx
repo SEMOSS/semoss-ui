@@ -58,6 +58,32 @@ const GRAPH = {
 	],
 };
 
+/**
+ * Only what is traced from the model, as the backend sends it: laid out again
+ * on its own, from the top left, so the model is not where `GRAPH` has it.
+ */
+const TRACED_GRAPH = {
+	nodes: [
+		{
+			id: "model",
+			kind: "ENGINE",
+			type: "MODEL",
+			name: "GPT Model",
+			x: 0,
+			y: 0,
+		},
+		{
+			id: "agent",
+			kind: "PROJECT",
+			type: "WORKSPACE",
+			name: "Claims Agent",
+			x: 0,
+			y: 124,
+		},
+	],
+	edges: GRAPH.edges,
+};
+
 const mocks = vi.hoisted(() => ({
 	pixel: {
 		status: "SUCCESS" as "SUCCESS" | "ERROR" | "LOADING",
@@ -65,6 +91,7 @@ const mocks = vi.hoisted(() => ({
 	},
 	refresh: vi.fn(),
 	runPixel: vi.fn(),
+	fitBounds: vi.fn(),
 	adminMode: true,
 }));
 
@@ -74,7 +101,12 @@ vi.mock("@semoss/sdk/react", () => ({
 		pixel.startsWith("AdminGetCatalogDependencyGraph")
 			? {
 					status: mocks.pixel.status,
-					data: mocks.pixel.status === "SUCCESS" ? GRAPH : null,
+					data:
+						mocks.pixel.status !== "SUCCESS"
+							? null
+							: pixel.includes("catalogId=")
+								? TRACED_GRAPH
+								: GRAPH,
 					error: mocks.pixel.error,
 					refresh: mocks.refresh,
 				}
@@ -106,9 +138,10 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
 }));
 
 // React Flow needs layout jsdom lacks; the canvas lists its nodes instead,
-// inside the real right-click menu
+// inside the real right-click menu, and hands up an instance that records
+// where the view is sent
 vi.mock("./dependency-map-canvas", async () => {
-	const { useState } = await import("react");
+	const { useEffect, useState } = await import("react");
 	const { ContextMenu, ContextMenuContent, ContextMenuTrigger } =
 		await import("@semoss/ui/next");
 	return {
@@ -116,18 +149,33 @@ vi.mock("./dependency-map-canvas", async () => {
 			index,
 			emphasis,
 			onSelectNode,
+			onInit,
 			renderMenu,
 			children,
 		}: {
 			index: { graph: { nodes: { id: string; name: string }[] } };
 			emphasis: { nodes: Map<string, string> };
 			onSelectNode: (id: string) => void;
+			onInit: (instance: {
+				fitBounds: (bounds: unknown, options?: unknown) => void;
+				fitView: () => void;
+				setCenter: () => void;
+				getViewport: () => { x: number; y: number; zoom: number };
+			}) => void;
 			renderMenu: (target: GraphMenuTarget) => ReactNode;
 			children: ReactNode;
 		}) => {
 			const [target, setTarget] = useState<GraphMenuTarget>({
 				kind: "pane",
 			});
+			useEffect(() => {
+				onInit({
+					fitBounds: mocks.fitBounds,
+					fitView: () => undefined,
+					setCenter: () => undefined,
+					getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+				});
+			}, [onInit]);
 			const items = renderMenu(target);
 			return (
 				<ContextMenu>
@@ -179,6 +227,7 @@ afterEach(() => {
 	mocks.pixel = { status: "SUCCESS", error: null };
 	mocks.refresh.mockReset();
 	mocks.runPixel.mockReset();
+	mocks.fitBounds.mockReset();
 	mocks.adminMode = true;
 });
 
@@ -210,7 +259,7 @@ describe("DependencyMap", () => {
 
 	it("dims the types the filters hide, with no item count in the toolbar", async () => {
 		renderMap();
-		expect(screen.queryByText(/items ·/)).toBeNull();
+		expect(screen.queryByText(/items,/)).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Filters" }));
 		const models = await screen.findByRole("checkbox", { name: "Models" });
 		expect(models).toBeChecked();
@@ -436,6 +485,41 @@ describe("DependencyMap", () => {
 		expect(canvasItem("GPT Model")).toHaveAttribute(
 			"data-emphasis",
 			"traced",
+		);
+	});
+
+	it("fits the canvas to the traced items when only they are shown", () => {
+		renderMap("/settings/ontology?focus=model&lens=trace");
+		const items = screen.getByRole("list", { name: "Items" });
+		const showOnlyTraced = screen.getByRole("button", {
+			name: "Show only the traced items",
+		});
+		expect(mocks.fitBounds).not.toHaveBeenCalled();
+
+		fireEvent.click(showOnlyTraced);
+		expect(
+			within(items).queryByRole("button", { name: "Claims DB" }),
+		).toBeNull();
+		expect(canvasItem("GPT Model")).toHaveAttribute(
+			"data-emphasis",
+			"root",
+		);
+		expect(canvasItem("Claims Agent")).toHaveAttribute(
+			"data-emphasis",
+			"traced",
+		);
+		expect(mocks.fitBounds).toHaveBeenCalledTimes(1);
+		expect(mocks.fitBounds).toHaveBeenLastCalledWith(
+			{ x: 0, y: 0, width: 240, height: 188 },
+			{ padding: 0.1 },
+		);
+
+		fireEvent.click(showOnlyTraced);
+		expect(canvasItem("Claims DB")).toBeInTheDocument();
+		expect(mocks.fitBounds).toHaveBeenCalledTimes(2);
+		expect(mocks.fitBounds).toHaveBeenLastCalledWith(
+			{ x: 0, y: 0, width: 640, height: 464 },
+			{ padding: 0.1 },
 		);
 	});
 

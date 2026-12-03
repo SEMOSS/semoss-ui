@@ -16,6 +16,7 @@ import {
 	describeDelegatedAccess,
 	findDelegatedLinks,
 	type MapEmphasis,
+	NETWORK_FIT_PADDING,
 } from "./dependency-graph";
 import type {
 	DependencyFlowNode,
@@ -197,7 +198,7 @@ export const DependencyMapCanvas = ({
 			minZoom={0.05}
 			fitView={defaultViewport === undefined}
 			defaultViewport={defaultViewport}
-			fitViewOptions={{ padding: 0.1 }}
+			fitViewOptions={{ padding: NETWORK_FIT_PADDING }}
 		>
 			{children}
 		</DependencyFlowCanvas>

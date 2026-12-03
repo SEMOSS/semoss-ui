@@ -425,7 +425,7 @@ export const DependencyMapDrawer = ({
 								</p>
 								<p className="text-sm">
 									{userAccess
-										? `${ACCESS_LEVEL_LABELS[userAccess.permission]} · ${ACCESS_SOURCE_LABELS[userAccess.source]}`
+										? `${ACCESS_LEVEL_LABELS[userAccess.permission]}, ${ACCESS_SOURCE_LABELS[userAccess.source]}`
 										: delegatedFrom.length > 0
 											? "No access of their own. Reaches it through delegated access."
 											: "Has no access"}
@@ -522,8 +522,8 @@ export const DependencyMapDrawer = ({
 				<DrawerLineage
 					upstreamCount={upstream}
 					downstreamCount={downstream}
-					upstreamNote={`${upstream} in all · ${uses.length} directly`}
-					downstreamNote={`${downstream} in all · ${usedBy.length} directly`}
+					upstreamNote={`${upstream} in all, ${uses.length} directly`}
+					downstreamNote={`${downstream} in all, ${usedBy.length} directly`}
 					upstream={
 						<DependencyLinkList
 							links={uses}

@@ -328,10 +328,10 @@ export const DependencyMapViewBar = ({
 							Can use {access.size.toLocaleString()} of{" "}
 							{index.nodes.size.toLocaleString()}
 							{gapCount
-								? ` · ${gapCount.toLocaleString()} ${gapCount === 1 ? "link" : "links"} they can't follow`
+								? `, ${gapCount.toLocaleString()} ${gapCount === 1 ? "link" : "links"} they can't follow`
 								: ""}
 							{delegatedCount
-								? ` · ${delegatedCount.toLocaleString()} through delegated access`
+								? `, ${delegatedCount.toLocaleString()} through delegated access`
 								: ""}
 						</span>
 					) : null}

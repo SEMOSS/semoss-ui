@@ -44,7 +44,7 @@ interface DependencyOptionListProps {
 /**
  * The engines or projects a dependency picker offers, scrolling, a page at a
  * time as the list nears its end: a spinner while the first page is read,
- * the read's error, "No … found", or one row per option (its image, name and
+ * the read's error, "No ... found", or one row per option (its image, name and
  * type) with a check and the caller's word once picked. The Add Dependency
  * dialog and the Engines panel's Manage dialog share it; each keeps its own
  * search and what is picked.
@@ -82,7 +82,7 @@ export const DependencyOptionList = ({
 			onScroll={handleScroll}
 		>
 			{error ? (
-				<p className="px-2 py-8 text-center text-destructive text-sm">
+				<p className="text-destructive px-2 py-8 text-center text-sm">
 					{`Couldn't read the ${sourceLabel}: ${error.message}`}
 				</p>
 			) : isLoading && options.length === 0 ? (
@@ -147,7 +147,7 @@ export const DependencyOptionList = ({
 										{status ? (
 											<ItemActions className="text-muted-foreground text-xs">
 												<Check
-													className="size-4 text-primary"
+													className="text-primary size-4"
 													aria-hidden="true"
 												/>
 												{status}

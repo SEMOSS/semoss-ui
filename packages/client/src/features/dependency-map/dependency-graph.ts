@@ -238,6 +238,49 @@ export const buildGraphIndex = (
 	};
 };
 
+/**
+ * The share of the canvas a fit leaves around a network. Every fit of the
+ * admin Ontology uses it, so they all land on the same view.
+ */
+export const NETWORK_FIT_PADDING = 0.1;
+
+/** An area of the canvas, in canvas units. */
+export interface NetworkBounds {
+	/** Its left edge */
+	readonly x: number;
+	/** Its top edge */
+	readonly y: number;
+	/** How wide it is */
+	readonly width: number;
+	/** How tall it is */
+	readonly height: number;
+}
+
+/**
+ * The area a network's items cover. The backend places every item and gives
+ * them all one size, so the canvas can be fitted to a network without waiting
+ * for React Flow to measure it.
+ *
+ * @param graph - The network.
+ * @returns Its bounds; zero-sized when it has no items.
+ */
+export const getNetworkBounds = (graph: DependencyGraph): NetworkBounds => {
+	if (graph.nodes.length === 0) {
+		return { x: 0, y: 0, width: 0, height: 0 };
+	}
+	let minX = Number.POSITIVE_INFINITY;
+	let minY = Number.POSITIVE_INFINITY;
+	let maxX = Number.NEGATIVE_INFINITY;
+	let maxY = Number.NEGATIVE_INFINITY;
+	for (const node of graph.nodes) {
+		minX = Math.min(minX, node.x);
+		minY = Math.min(minY, node.y);
+		maxX = Math.max(maxX, node.x + graph.nodeSize.width);
+		maxY = Math.max(maxY, node.y + graph.nodeSize.height);
+	}
+	return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+};
+
 /** The items and links a trace reached. */
 export interface TraceResult {
 	/** The items, the root included */

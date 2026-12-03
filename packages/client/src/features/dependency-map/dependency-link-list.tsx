@@ -47,7 +47,7 @@ export const DependencyLinkList = ({
 						<DependencyLinkRow
 							key={link.id}
 							node={node}
-							description={`${getDependencyTypeConfig(node.type).label}${link.name ? ` · ${link.name}` : ""}`}
+							description={`${getDependencyTypeConfig(node.type).label}${link.name ? `, ${link.name}` : ""}`}
 							link={{
 								isAutomatic: link.isAutomatic,
 								label: role,

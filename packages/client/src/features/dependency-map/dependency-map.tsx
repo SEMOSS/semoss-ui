@@ -25,6 +25,7 @@ import {
 	type DependencyFamily,
 	type DependencyMapLens,
 	getMapEmphasis,
+	NETWORK_FIT_PADDING,
 	searchNodes,
 } from "./dependency-graph";
 import { DependencyMapCanvas } from "./dependency-map-canvas";
@@ -41,6 +42,7 @@ import { MapOverlayCard } from "./map-overlay-card";
 import { useDependencyGraph } from "./use-dependency-graph";
 import { useDependencyMapView } from "./use-dependency-map-view";
 import { useExpandableCanvas } from "./use-expandable-canvas";
+import { useFitNewLayout } from "./use-fit-new-layout";
 import { useUserCatalogAccess } from "./use-user-catalog-access";
 
 // design-lint-disable-next-line arbitrary-size -- the map fills the viewport below the Settings header
@@ -82,8 +84,9 @@ export const DependencyMap = () => {
 					depth: view.depth,
 				}
 			: null;
-	const { index, isLoading, isRefreshing, error, refresh } =
+	const { index, layoutKey, isLoading, isRefreshing, error, refresh } =
 		useDependencyGraph(scope);
+	useFitNewLayout(flowRef, index, layoutKey);
 	const userAccess = useUserCatalogAccess(
 		view.lens === "access" ? view.userId : "",
 		view.userType,
@@ -327,7 +330,7 @@ export const DependencyMap = () => {
 						onTrace={handleTrace}
 						onFitView={() =>
 							void flowRef.current?.fitView({
-								padding: 0.1,
+								padding: NETWORK_FIT_PADDING,
 								duration: 300,
 							})
 						}

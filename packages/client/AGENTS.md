@@ -60,6 +60,10 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   from a graph.
 - **The backend lays out the admin Ontology.** `AdminGetCatalogDependencyGraph` returns every
   node's position; `features/dependency-map/` adds no layout library and never moves a node.
+  Each read is laid out on its own, from its own top left, so only the traced items sit
+  elsewhere than they do in the whole network. `useDependencyGraph` names the layout it holds
+  (`layoutKey`) and `useFitNewLayout` fits the canvas when a network laid out for another scope
+  is drawn; the same scope read again keeps the user's place.
 
 ## Styling
 

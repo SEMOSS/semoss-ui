@@ -710,7 +710,7 @@ describe("CatalogDependenciesView", () => {
 		expect(downstream.getAllByRole("listitem")).toHaveLength(2);
 		expect(downstream.getByText("Agent Model")).toBeInTheDocument();
 		expect(downstream.getByText("Manual")).toBeInTheDocument();
-		expect(downstream.getByText(/· Drafting$/)).toBeInTheDocument();
+		expect(downstream.getByText(/, Drafting$/)).toBeInTheDocument();
 		expect(
 			within(sheet).getByText(
 				/You don't have access to all dependencies/,
@@ -1004,6 +1004,17 @@ describe("CatalogDependenciesView", () => {
 		expect(
 			screen.getByRole("button", { name: "Edit Dependencies" }),
 		).toBeInTheDocument();
+	});
+
+	it("titles the tab at the size the other tabs title a section", () => {
+		renderAgentView();
+		const title = screen.getByRole("heading", {
+			level: 4,
+			name: "Ontology",
+		});
+		expect(title.className).toContain("text-xl");
+		expect(title.className).toContain("font-medium");
+		expect(title.className).not.toContain("text-base");
 	});
 
 	it("says what the tab shows in one short line", () => {
