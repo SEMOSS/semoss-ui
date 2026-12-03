@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Blob as NodeBlob } from "node:buffer";
 import { createMemoryFileSource } from "../../test/memory-file-source";
+import type { ConvertDocument } from "../document-markdown/document-markdown-convert.api";
 import { createDesktopToolsHost } from "./desktop-tools-host";
 import type { LocalFolder, LocalFoldersHost } from "./local-folders-host";
 
@@ -14,9 +15,19 @@ vi.mock("@semoss/i18n", async (importOriginal) => ({
 
 const NOTES: LocalFolder = { id: "f1", name: "notes" };
 
-/** A machine with one folder, notes, holding `q3.md`, that the room can attach. */
+/**
+ * A machine with one folder, notes, holding `q3.md` and `plan.docx`, that the
+ * room can attach, and documents read through a fake converter.
+ */
 const setup = () => {
-	const notes = createMemoryFileSource({ "/q3.md": "# Q3" });
+	const notes = createMemoryFileSource({
+		"/q3.md": "# Q3",
+		"/plan.docx": "PK",
+	});
+	const convertDocument = vi.fn<ConvertDocument>(
+		async (bytes, extension) =>
+			`# ${extension} from ${new TextDecoder().decode(bytes)}\n`,
+	);
 	const folders: LocalFoldersHost = {
 		fileManagerName: "Finder",
 		list: vi.fn(async () => [NOTES]),
@@ -27,7 +38,12 @@ const setup = () => {
 		reveal: vi.fn(async () => undefined),
 		watch: vi.fn(() => () => undefined),
 	};
-	return { host: createDesktopToolsHost(folders), folders, notes };
+	return {
+		host: createDesktopToolsHost(folders, convertDocument),
+		folders,
+		notes,
+		convertDocument,
+	};
 };
 
 describe("the desktop's tools host", () => {
@@ -110,5 +126,47 @@ describe("the desktop's tools host", () => {
 		stop();
 
 		expect(host.list("room-1")).toEqual([]);
+	});
+
+	it("reads a document as Markdown, as ReadFile does", async () => {
+		const { host, convertDocument } = setup();
+		host.subscribe("room-1", vi.fn());
+		await host.load?.("room-1");
+		const read = host
+			.list("room-1")
+			.find((tool) => tool.name === "desktop_read");
+
+		const outcome = await read?.run({ path: "notes/plan.docx" });
+
+		expect(read?.description).toContain(
+			"PDF, DOCX, PPTX and XLSX files are returned as extracted Markdown text",
+		);
+		expect(read?.description).toContain('"notes"');
+		expect(outcome).toEqual({
+			isError: false,
+			payload: { content: "     1\t# docx from PK\n" },
+		});
+		expect(convertDocument).toHaveBeenCalledTimes(1);
+	});
+
+	it("reads text files with line numbers, and never edits a document", async () => {
+		const { host, notes, convertDocument } = setup();
+		host.subscribe("room-1", vi.fn());
+		await host.load?.("room-1");
+		const tools = host.list("room-1");
+		const read = tools.find((tool) => tool.name === "desktop_read");
+		const edit = tools.find((tool) => tool.name === "desktop_edit");
+
+		const text = await read?.run({ path: "notes/q3.md" });
+		const edited = await edit?.run({
+			path: "notes/plan.docx",
+			old_text: "PK",
+			new_text: "XX",
+		});
+
+		expect(text?.payload.content).toBe("     1\t# Q3\n");
+		expect(convertDocument).not.toHaveBeenCalled();
+		expect(edited?.isError).toBe(true);
+		expect(notes.files.get("/plan.docx")).toBe("PK");
 	});
 });

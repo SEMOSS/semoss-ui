@@ -10,9 +10,14 @@ import {
 	type ToolsHostChange,
 } from "@semoss/chat";
 import { getI18n } from "@semoss/i18n";
+import {
+	type ConvertDocument,
+	convertDocumentToMarkdown,
+} from "../document-markdown/document-markdown-convert.api";
 import { DESKTOP_MOUNT_ID } from "./desktop-files-source";
 import { DESKTOP_FOLDERS_NAME } from "./desktop-folders";
 import { createDesktopHostFiles } from "./desktop-host-files";
+import { describeDesktopReadFile, readDesktopFile } from "./desktop-read-file";
 import type { LocalFolder, LocalFoldersHost } from "./local-folders-host";
 import { RoomLocalFoldersStore } from "./room-local-folders.store";
 
@@ -61,13 +66,18 @@ const isDesktopToolName = (name: string): boolean =>
  * The folder tools over a room's attached folders, each folder a top level
  * entry named after it.
  *
- * @param entry - The room.
+ * `read` is the desktop's own: the SEMOSS agent's ReadFile over these folders,
+ * which also reads Word, PowerPoint, Excel, and PDF files as Markdown.
+ *
+ * @param entry - The room's folders.
  * @param notify - Tells the chat a folder's files changed.
+ * @param convertDocument - Turns a document's bytes into Markdown.
  * @returns The tools, or none when nothing is attached.
  */
 const buildTools = (
 	entry: RoomEntry,
 	notify: (change: ToolsHostChange) => void,
+	convertDocument: ConvertDocument,
 ): ClientTool[] => {
 	const folders = entry.store.folders;
 	if (folders.length === 0) {
@@ -83,6 +93,9 @@ const buildTools = (
 		const tool = describeFolderTool(space, operation);
 		return {
 			...tool,
+			...(operation === "read"
+				? describeDesktopReadFile(space.scope)
+				: {}),
 			title: getI18n().t(`desktop:localFolders.titles.${operation}`),
 			// Its own setting, never the Room Files tool's: the room's settings
 			// live on the server, and a choice made for the server's files must
@@ -91,8 +104,12 @@ const buildTools = (
 			modeKey: `${DESKTOP_TOOL_PREFIX}_folder_${operation}`,
 			summarize: (args) => summarizeFolderToolCall(tool.name, args),
 			run: async (args) => {
+				const folder = entry.store.toolFolder;
+				if (operation === "read") {
+					return readDesktopFile(folder, args, convertDocument);
+				}
 				const outcome = await executeFolderTool(
-					entry.store.toolFolder,
+					folder,
 					tool.name,
 					args,
 				);
@@ -112,10 +129,13 @@ const buildTools = (
  * Files. It keeps a room's folders while the chat has the room open.
  *
  * @param foldersHost - The way to the machine's folders, through the main process.
+ * @param convertDocument - Turns Word, PowerPoint, Excel, and PDF files into
+ * Markdown; defaults to converting them on the SEMOSS server.
  * @returns The host. Make one per window, so its rooms' folders keep their identity.
  */
 export const createDesktopToolsHost = (
 	foldersHost: LocalFoldersHost,
+	convertDocument: ConvertDocument = convertDocumentToMarkdown,
 ): DesktopToolsHost => {
 	const rooms = new Map<string, RoomEntry>();
 
@@ -165,7 +185,11 @@ export const createDesktopToolsHost = (
 		if (entry.cache?.folders !== folders) {
 			entry.cache = {
 				folders,
-				tools: buildTools(entry, (change) => notify(entry, change)),
+				tools: buildTools(
+					entry,
+					(change) => notify(entry, change),
+					convertDocument,
+				),
 				files: createDesktopHostFiles(entry.store),
 			};
 		}

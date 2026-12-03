@@ -16,6 +16,13 @@ A room can attach folders from this machine. The app gives them to the chat as
   `desktop_folder_*` setting, never the Room Files one, so reads run at once and every change asks
   until the user says otherwise), and detaches a new chat's folders when it is left before its
   first message.
+- **`desktop_read` is the SEMOSS agent's ReadFile over these folders** (`desktop-read-file.ts`),
+  not the shared folder read: the same description, arguments, numbered lines, continuation marker,
+  and error wording (`PlatformAgentToolHandlers.readFile`). PDF, DOCX, PPTX, and XLSX files come
+  back as Markdown: every read uploads the file to the session's own insight (never Room Files),
+  runs `smssutil.get_document_markdown` (Docling) there through `Py`, and deletes the upload
+  (`document-markdown-convert.api.ts`). Nothing is cached, so a read always shows the file as it is;
+  each document read costs an upload and a conversion, and needs Python on the server.
 - In Files, the room's folders are one root, Desktop (`DesktopFileRoots` in the chat's
   `WorkbenchFileRoots` slot, `DesktopRoot`): one explorer over `createDesktopFilesSource`, which
   lists each folder as a top level directory (mount `desktop`). Its row's menu and its empty state
