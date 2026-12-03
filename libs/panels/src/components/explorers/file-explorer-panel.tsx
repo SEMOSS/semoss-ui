@@ -5,6 +5,7 @@ import {
 	type FileExplorerApi,
 	type FileExplorerItemActions,
 	type FileExplorerMovedItem,
+	type FileExplorerSecondaryAction,
 	type FileItem,
 	getFileExplorerAdapter,
 	getParentPath,
@@ -38,7 +39,7 @@ import {
 	getFilePanelScope,
 	sameFileMode,
 } from "../../types/file-panel.types";
-import { getFilePanelType } from "../../utility/file-editor.utility";
+import { getFilePanelType, isCsvPath } from "../../utility/file-editor.utility";
 import { FileExplorerPane } from "./file-explorer-pane";
 
 export interface FileExplorerParams {
@@ -236,9 +237,42 @@ const FileExplorerPanel = ({ id }: WorkbenchPanelProps) => {
 				});
 			}
 
+			// a CSV opens as text by default; these pick the view for one open
+			const openCsvAs = (type: string) => async (target: FileItem) => {
+				layoutActions.selectPanel(
+					type,
+					{
+						mode,
+						name: target.name,
+						path: toSourcePath(target.path),
+					},
+					{ name: target.name },
+				);
+			};
+			const csvActions: FileExplorerSecondaryAction[] =
+				!isDirectory && isCsvPath(source.path)
+					? [
+							{
+								name: "Open as Text",
+								action: openCsvAs(
+									FILE_PANEL_TYPES.FILE_CODE_EDITOR,
+								),
+							},
+							{
+								name: "Open as Spreadsheet",
+								action: openCsvAs(
+									FILE_PANEL_TYPES.FILE_XLSX_VIEWER,
+								),
+							},
+						]
+					: [];
+
 			return {
 				actions,
-				secondaryActions: host?.secondaryActions?.(source, mode) ?? [],
+				secondaryActions: [
+					...csvActions,
+					...(host?.secondaryActions?.(source, mode) ?? []),
+				],
 			};
 		},
 		[

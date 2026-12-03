@@ -11,12 +11,16 @@ import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
 import { useXlsxFileAccess } from "../../hooks/use-xlsx-file-access";
 import { getFilePanelScope } from "../../types/file-panel.types";
 import type { FileViewProps } from "../../types/file-view.types";
+import { isCsvPath } from "../../utility/file-editor.utility";
 import { OfficeViewerError } from "./office/office-viewer-error";
 import { OfficeViewerFrame } from "./office/office-viewer-frame";
 import { XlsxFileAccessNotice } from "./office/xlsx-file-access-notice";
 import { XLSX_HIDDEN_ACTIONS } from "./office/xlsx-viewer-policy";
 
-/** Preview and edit an Excel workbook from a project, engine, or user resource. */
+/**
+ * Preview and edit an Excel workbook from a project, engine, or user resource.
+ * Also the "open as spreadsheet" view of a CSV, which saves back as CSV.
+ */
 export const FileXlsxView = ({ config, onControls }: FileViewProps) => {
 	const panel = useFilePanel(config, { base64: true });
 	const [handle, setHandle] = useState<EditorHandle | null>(null);
@@ -43,6 +47,7 @@ export const FileXlsxView = ({ config, onControls }: FileViewProps) => {
 		changeEvent: "workbook-change",
 		onSave: panel.save,
 		saveErrorMessage: "Failed to save Excel workbook",
+		saveFormat: isCsvPath(config.path) ? "csv" : "xlsx",
 	});
 
 	useEffect(() => {
