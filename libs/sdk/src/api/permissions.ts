@@ -365,7 +365,7 @@ export const propagateCatalogDependencyPermissions = async (
 	users: PostUser[],
 ): Promise<boolean> => {
 	const response = await post<{ success: boolean }>(
-		`${Env.MODULE}/api/auth/project/propagateCatalogDependencyPermissions`,
+		`${Env.MODULE}/api/auth/catalogDependency/propagateCatalogDependencyPermissions`,
 		{
 			catalogId,
 			userpermissions: users,

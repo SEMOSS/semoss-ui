@@ -1,4 +1,4 @@
-import { runPixel } from "@semoss/sdk/react";
+import { Env, get, runPixel } from "@semoss/sdk/react";
 import { z } from "@semoss/ui/next";
 import { auditPixelLiteral } from "./audit-pixel";
 
@@ -240,38 +240,40 @@ export const parseDependencyGraph = (output: unknown): DependencyGraph =>
 	parseReply(graphSchema, output, "ontology");
 
 /**
- * Builds the `AdminGetUserCatalogAccess` call: every engine and project a user
- * can use, with their best access as Effective Permissions counts it (direct,
- * through a team, or public). A user is an id and a login type, since the same
- * id can sign in two ways; without the type the id alone is matched. Admin
- * only.
- *
- * @param userId - The user, or empty for no call.
- * @param userType - Their login type, such as NATIVE, or empty.
- * @returns The pixel, or empty when there is no user.
- */
-export const buildUserCatalogAccessPixel = (
-	userId: string,
-	userType = "",
-): string => {
-	if (!userId) {
-		return "";
-	}
-	const keys = [`userId=[${auditPixelLiteral(userId)}]`];
-	if (userType) {
-		keys.push(`userType=[${auditPixelLiteral(userType)}]`);
-	}
-	return `AdminGetUserCatalogAccess(${keys.join(", ")});`;
-};
-
-/**
- * Reads an `AdminGetUserCatalogAccess` reply.
+ * Reads a `getUserCatalogAccess` reply.
  *
  * @param output - The reply.
  * @returns The items the user can use.
  */
 export const parseUserCatalogAccess = (output: unknown): UserCatalogAccess[] =>
 	parseReply(accessSchema, output, "user access").access;
+
+/**
+ * Reads every engine and project a user can use
+ * (`/auth/admin/user/getUserCatalogAccess`), with their best access as
+ * Effective Permissions counts it (direct, through a team, or public). A user
+ * is an id and a login type, since the same id can sign in two ways; without
+ * the type the id alone is matched. Admin only.
+ *
+ * @param userId - The user.
+ * @param userType - Their login type, such as NATIVE, or empty.
+ * @returns The items the user can use.
+ * @throws Error with the backend's reason, or when the reply is not the shape
+ *   expected.
+ */
+export const getUserCatalogAccess = async (
+	userId: string,
+	userType = "",
+): Promise<UserCatalogAccess[]> => {
+	const params = new URLSearchParams({ userId });
+	if (userType) {
+		params.set("userType", userType);
+	}
+	const response = await get<unknown>(
+		`${Env.MODULE}/api/auth/admin/user/getUserCatalogAccess?${params.toString()}`,
+	);
+	return parseUserCatalogAccess(response.data);
+};
 
 /**
  * Works out the automatic dependencies of every engine, agent, automation,

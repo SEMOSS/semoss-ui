@@ -7,8 +7,8 @@ interface CatalogDependencyWarningProps {
 
 /**
  * Warns once when the user lacks access to any of an engine's or a project's
- * dependencies. Renders nothing; it exists so a page can run the check inside
- * the `InsightProvider` it renders.
+ * dependencies. Renders nothing; it exists so a page runs the check only in
+ * the branch that renders it.
  */
 export const CatalogDependencyWarning = ({
 	catalogId,

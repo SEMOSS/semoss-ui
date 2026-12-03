@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	getCatalogDependenciesPixel,
-	getCatalogDependencyAccessPixel,
+	getCatalogDependencyAccess,
 	getCatalogDependencyGraph,
 	getCatalogDependencyGraphPixel,
 	HIDDEN_DEPENDENTS_ID,
@@ -9,12 +9,17 @@ import {
 	parseItemDependencyGraph,
 } from "./catalog-dependencies";
 
-const mocks = vi.hoisted(() => ({ runPixel: vi.fn() }));
+const mocks = vi.hoisted(() => ({ runPixel: vi.fn(), get: vi.fn() }));
 
-vi.mock("@semoss/sdk/react", () => ({ runPixel: mocks.runPixel }));
+vi.mock("@semoss/sdk/react", () => ({
+	Env: { MODULE: "/Monolith" },
+	get: mocks.get,
+	runPixel: mocks.runPixel,
+}));
 
 afterEach(() => {
 	mocks.runPixel.mockReset();
+	mocks.get.mockReset();
 });
 
 describe("the catalog dependency pixels", () => {
@@ -26,9 +31,6 @@ describe("the catalog dependency pixels", () => {
 		expect(getCatalogDependencyGraphPixel(id)).toBe(
 			'GetCatalogDependencyGraph(catalogId="odd\\"id\\\\");',
 		);
-		expect(getCatalogDependencyAccessPixel(id)).toBe(
-			'GetCatalogDependencyAccess(catalogId="odd\\"id\\\\");',
-		);
 	});
 
 	it("name the item by its id alone, with no type for the backend to check", () => {
@@ -37,9 +39,6 @@ describe("the catalog dependency pixels", () => {
 		);
 		expect(getCatalogDependencyGraphPixel("fn-1")).toBe(
 			'GetCatalogDependencyGraph(catalogId="fn-1");',
-		);
-		expect(getCatalogDependencyAccessPixel("fn-1")).toBe(
-			'GetCatalogDependencyAccess(catalogId="fn-1");',
 		);
 	});
 
@@ -226,5 +225,40 @@ describe("parseCatalogDependencyAccess", () => {
 			missing: [],
 			delegated: [],
 		});
+	});
+});
+
+describe("getCatalogDependencyAccess", () => {
+	it("asks for the item by its id alone, encoded in the query", async () => {
+		mocks.get.mockResolvedValue({ data: { ready: true } });
+
+		await expect(getCatalogDependencyAccess('odd"id&x')).resolves.toEqual({
+			ready: true,
+			missing: [],
+			delegated: [],
+		});
+		expect(mocks.get).toHaveBeenCalledWith(
+			"/Monolith/api/auth/catalogDependency/getCatalogDependencyAccess?catalogId=odd%22id%26x",
+		);
+	});
+
+	it("fails with the backend's reason", async () => {
+		mocks.get.mockRejectedValue(
+			new Error(
+				"Engine or project m does not exist or user does not have access to view it",
+			),
+		);
+
+		await expect(getCatalogDependencyAccess("m")).rejects.toThrow(
+			"does not have access to view it",
+		);
+	});
+
+	it("fails when the reply is not the shape expected", async () => {
+		mocks.get.mockResolvedValue({ data: { missing: [] } });
+
+		await expect(getCatalogDependencyAccess("m")).rejects.toThrow(
+			"The dependency access response could not be read.",
+		);
 	});
 });

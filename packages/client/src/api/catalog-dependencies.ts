@@ -1,4 +1,4 @@
-import { runPixel } from "@semoss/sdk/react";
+import { Env, get, runPixel } from "@semoss/sdk/react";
 import type { CatalogDependency, CatalogDependencyLink } from "@semoss/shared";
 import { z } from "@semoss/ui/next";
 import {
@@ -115,7 +115,7 @@ const dependencyAccessSchema = z.object({
 
 /**
  * Whether the signed-in user has everything an engine or project needs
- * (`GetCatalogDependencyAccess`). `missing` lists each dependency, all the way
+ * (`getCatalogDependencyAccess`). `missing` lists each dependency, all the way
  * down, that they cannot use and nothing covers; `delegated` each one they
  * cannot use themselves that gives a permission to `delegatedTo`, the app, agent
  * or engine that reaches it for them. `ready` is true when nothing is missing.
@@ -209,17 +209,7 @@ export const parseItemDependencyGraph = (
 };
 
 /**
- * The `GetCatalogDependencyAccess` pixel: whether the signed-in user has
- * everything an engine or a project needs.
- *
- * @param catalogId - The item's id.
- * @returns The pixel, its input escaped.
- */
-export const getCatalogDependencyAccessPixel = (catalogId: string): string =>
-	`GetCatalogDependencyAccess(catalogId=${JSON.stringify(catalogId)});`;
-
-/**
- * Reads a `GetCatalogDependencyAccess` reply.
+ * Reads a `getCatalogDependencyAccess` reply.
  *
  * @param output - The reply.
  * @returns What is missing and what delegated access covers.
@@ -229,6 +219,26 @@ export const parseCatalogDependencyAccess = (
 	output: unknown,
 ): CatalogDependencyAccess =>
 	parseReply(dependencyAccessSchema, output, "dependency access");
+
+/**
+ * Reads whether the signed-in user has everything an engine or a project
+ * needs (`/auth/catalogDependency/getCatalogDependencyAccess`). The id alone
+ * names the item.
+ *
+ * @param catalogId - The item's id.
+ * @returns What is missing and what delegated access covers.
+ * @throws Error with the backend's reason, such as no access to view the
+ *   item, or when the reply is not the shape expected.
+ */
+export const getCatalogDependencyAccess = async (
+	catalogId: string,
+): Promise<CatalogDependencyAccess> => {
+	const params = new URLSearchParams({ catalogId });
+	const response = await get<unknown>(
+		`${Env.MODULE}/api/auth/catalogDependency/getCatalogDependencyAccess?${params.toString()}`,
+	);
+	return parseCatalogDependencyAccess(response.data);
+};
 
 /**
  * The output of a pixel that returns a map.

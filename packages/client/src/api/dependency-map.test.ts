@@ -1,18 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	buildDependencyGraphPixel,
-	buildUserCatalogAccessPixel,
+	getUserCatalogAccess,
 	parseDependencyGraph,
 	parseUserCatalogAccess,
 	syncAutomaticDependencies,
 } from "./dependency-map";
 
-const mocks = vi.hoisted(() => ({ runPixel: vi.fn() }));
+const mocks = vi.hoisted(() => ({ runPixel: vi.fn(), get: vi.fn() }));
 
-vi.mock("@semoss/sdk/react", () => ({ runPixel: mocks.runPixel }));
+vi.mock("@semoss/sdk/react", () => ({
+	Env: { MODULE: "/Monolith" },
+	get: mocks.get,
+	runPixel: mocks.runPixel,
+}));
 
 afterEach(() => {
 	mocks.runPixel.mockReset();
+	mocks.get.mockReset();
 });
 
 describe("buildDependencyGraphPixel", () => {
@@ -133,18 +138,43 @@ describe("parseDependencyGraph", () => {
 });
 
 describe("user access", () => {
-	it("reads nothing without a user", () => {
-		expect(buildUserCatalogAccessPixel("")).toBe("");
-		expect(buildUserCatalogAccessPixel("u1")).toBe(
-			'AdminGetUserCatalogAccess(userId=["u1"]);',
+	it("asks for the id alone when the login type is not known", async () => {
+		mocks.get.mockResolvedValue({
+			data: {
+				userId: "u1",
+				access: [
+					{ id: "x", kind: "ENGINE", permission: 2, source: "TEAM" },
+				],
+			},
+		});
+
+		await expect(getUserCatalogAccess("u1")).resolves.toEqual([
+			{ id: "x", kind: "ENGINE", permission: 2, source: "TEAM" },
+		]);
+		expect(mocks.get).toHaveBeenCalledWith(
+			"/Monolith/api/auth/admin/user/getUserCatalogAccess?userId=u1",
 		);
 	});
 
-	it("names the login type with the id when it is known", () => {
-		expect(buildUserCatalogAccessPixel("u1", "NATIVE")).toBe(
-			'AdminGetUserCatalogAccess(userId=["u1"], userType=["NATIVE"]);',
+	it("names the login type with the id when it is known, encoded", async () => {
+		mocks.get.mockResolvedValue({ data: { userId: "a&b", access: [] } });
+
+		await expect(getUserCatalogAccess("a&b", "NATIVE")).resolves.toEqual(
+			[],
 		);
-		expect(buildUserCatalogAccessPixel("", "NATIVE")).toBe("");
+		expect(mocks.get).toHaveBeenCalledWith(
+			"/Monolith/api/auth/admin/user/getUserCatalogAccess?userId=a%26b&userType=NATIVE",
+		);
+	});
+
+	it("fails with the backend's reason", async () => {
+		mocks.get.mockRejectedValue(
+			new Error("This functionality is limited to only admins"),
+		);
+
+		await expect(getUserCatalogAccess("u1")).rejects.toThrow(
+			"This functionality is limited to only admins",
+		);
 	});
 
 	it("refuses an access level it does not know", () => {

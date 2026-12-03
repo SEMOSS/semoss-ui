@@ -55,9 +55,13 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   around another item. Its node and edge schemas extend the admin Ontology's (`graphItemSchema`,
   `graphLinkSchema` in `api/dependency-map.ts`), and `classifyLinkAccess` decides what a link
   means for someone on both graphs, delegated access included.
-- **The open-app warning asks the backend.** `GetCatalogDependencyAccess` lists what the user is
-  missing, all the way down, and what delegated access covers; the client never works that out
-  from a graph.
+- **The open-app warning asks the backend.** `/auth/catalogDependency/getCatalogDependencyAccess`
+  lists what the user is missing, all the way down, and what delegated access covers; the client
+  never works that out from a graph.
+- **Permission reads are REST calls.** What a user can use is a permission, so it is read from
+  `/auth` endpoints (`getCatalogDependencyAccess` in `api/catalog-dependencies.ts`,
+  `getUserCatalogAccess` in `api/dependency-map.ts`), never from a pixel. The dependency links
+  and graphs are catalog data and stay pixels.
 - **The backend lays out the admin Ontology.** `AdminGetCatalogDependencyGraph` returns every
   node's position; `features/dependency-map/` adds no layout library and never moves a node.
   Each read is laid out on its own, from its own top left, so only the traced items sit
