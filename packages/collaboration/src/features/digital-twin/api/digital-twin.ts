@@ -1078,16 +1078,20 @@ export type MeetingTranscript =
  * Microsoft sign in asks for the transcript scope can.
  *
  * @param eventId - The event, as the calendar names it.
+ * @param maxPages - How many pages to read at most. One is enough to say
+ * whether the meeting has a transcript; a meeting that ran on past them
+ * comes back cut short.
  */
-// shortcut: never run against Microsoft: the scope it needs has not been granted to any deployment yet, so check it against a real meeting once one has it
+// shortcut: not yet run against Microsoft when written, so check it against a real meeting
 export async function readMeetingTranscript(
 	actions: InsightActions,
 	eventId: string,
+	maxPages = MAX_TRANSCRIPT_PAGES,
 ): Promise<MeetingTranscript> {
 	const pages: string[] = [];
 	let subject = "";
 	let offset: number | undefined;
-	for (let page = 0; page < MAX_TRANSCRIPT_PAGES; page += 1) {
+	for (let page = 0; page < maxPages; page += 1) {
 		const answer = await callPixel(
 			actions,
 			pixel("MicrosoftCalendarGetMeetingTranscript", {
@@ -1116,6 +1120,31 @@ export async function readMeetingTranscript(
 		offset = answer.nextOffset;
 	}
 	return { subject, text: pages.join("\n"), isCutShort: true };
+}
+
+/**
+ * Which of the meetings in a stretch of the owner's Outlook calendar have a
+ * transcript, for the calendar to mark without opening each. Only a server
+ * whose Microsoft sign in asks for the transcript scope can say.
+ *
+ * @param start - Where the stretch starts.
+ * @param end - Where it ends.
+ * @returns The ids of those events, as the calendar names them.
+ */
+export async function listTranscribedMeetings(
+	actions: InsightActions,
+	start: Date,
+	end: Date,
+): Promise<string[]> {
+	const answer = await callPixel(
+		actions,
+		pixel("MicrosoftCalendarListMeetingTranscripts", {
+			start: start.toISOString(),
+			end: end.toISOString(),
+		}),
+		z.object({ events: z.array(z.string()) }),
+	);
+	return answer.events;
 }
 
 /**
