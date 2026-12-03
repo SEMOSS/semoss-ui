@@ -8,7 +8,7 @@ import {
 import { useTranslation } from "@semoss/i18n";
 import { ConnectorBrandIcon } from "@semoss/shared";
 import { Button } from "@semoss/ui/next";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import { signInToProvider } from "../../connectors/accounts/connector-sign-in";
 import { useConnectProvider } from "../../connectors/accounts/use-connect-provider";
 import { useConnectorLogins } from "../../connectors/accounts/use-connector-logins";
@@ -98,7 +98,7 @@ export const RoomToolsConnectorsSection = ({
 						icon: (
 							<WrenchIcon
 								aria-hidden
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 							/>
 						),
 						tools: otherTools,
@@ -155,7 +155,7 @@ export const RoomToolsConnectorsSection = ({
 		>
 			{notices.length > 0 && toolbox.status !== "error" ? (
 				// styled as the chat input's sign in notice
-				<ul className="flex flex-col divide-y divide-warning/30 overflow-hidden rounded-md border border-warning/30 bg-warning/10">
+				<ul className="divide-warning/30 border-warning/30 bg-warning/10 flex flex-col divide-y overflow-hidden rounded-md border">
 					{notices.map((notice) => (
 						<li
 							key={`${notice.issue}-${notice.providerId}`}
@@ -164,12 +164,12 @@ export const RoomToolsConnectorsSection = ({
 							{notice.issue === "signIn" ? (
 								<LogInIcon
 									aria-hidden
-									className="size-4 shrink-0 text-warning"
+									className="text-warning size-4 shrink-0"
 								/>
 							) : (
 								<ShieldAlertIcon
 									aria-hidden
-									className="size-4 shrink-0 text-warning"
+									className="text-warning size-4 shrink-0"
 								/>
 							)}
 							<span className="min-w-0 flex-1 text-sm">

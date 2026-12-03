@@ -10,7 +10,7 @@ import type { FileExplorerSecondaryAction, FileSource } from "@semoss/shared";
 import { toast, useIsMobile } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { Workbench, WorkbenchProvider } from "@semoss/workbench";
-import { ChatConfigContext } from "../chat/config/chat-config.context";
+import { ChatConfigContext } from "../chat-config/chat-config.context";
 import { useNextMessageRoom } from "../conversation/attachments/next-message-room.context";
 import { RoomProvider, useRoomOrContext } from "../room/scope/room.context";
 import type { RoomStore } from "../room/store/room.store";
@@ -168,7 +168,7 @@ export const RoomWorkbench = ({
 	);
 	return (
 		// The workbench's absolute shell must stay inside this pane.
-		<div className="relative h-full min-h-0 w-full bg-background">
+		<div className="bg-background relative h-full min-h-0 w-full">
 			<RoomProvider room={room}>
 				<WorkbenchProvider store={room.workbench}>
 					<FileExplorerHostProvider host={explorerHost}>

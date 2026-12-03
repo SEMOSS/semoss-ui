@@ -11,7 +11,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import type { CompactionStrategy } from "../../room/store/room-compaction";
+import type { CompactionStrategy } from "../../chat-config/chat-options";
 
 /** Props for {@link CompactionStrategyPicker}. */
 interface CompactStrategyPickerProps {
@@ -59,7 +59,7 @@ export const CompactionStrategyPicker: React.FC<CompactStrategyPickerProps> = ({
 				type="button"
 				variant="ghost"
 				size="sm"
-				className="flex w-full items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+				className="text-muted-foreground hover:text-foreground flex w-full items-center gap-1 text-xs"
 				onClick={() => setIsExpanded((v) => !v)}
 			>
 				<ChevronDownIcon
@@ -94,7 +94,7 @@ export const CompactionStrategyPicker: React.FC<CompactStrategyPickerProps> = ({
 					).map((s) => (
 						<div
 							key={s}
-							className="flex items-center gap-2 rounded-sm px-1 py-0.5 text-sm hover:bg-accent"
+							className="hover:bg-accent flex items-center gap-2 rounded-sm px-1 py-0.5 text-sm"
 						>
 							<RadioGroupItem value={s} id={`${radioId}-${s}`} />
 							<label
@@ -115,13 +115,13 @@ export const CompactionStrategyPicker: React.FC<CompactStrategyPickerProps> = ({
 									>
 										<InfoIcon
 											aria-hidden="true"
-											className="size-4 text-muted-foreground"
+											className="text-muted-foreground size-4"
 										/>
 									</Button>
 								</TooltipTrigger>
 								<TooltipContent
 									side="left"
-									className="max-w-52 text-wrap text-xs"
+									className="max-w-52 text-xs text-wrap"
 								>
 									{t(`settings.strategyTooltip.${s}`)}
 								</TooltipContent>

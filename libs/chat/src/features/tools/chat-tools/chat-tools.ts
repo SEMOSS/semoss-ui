@@ -2,6 +2,10 @@ import { getI18n } from "@semoss/i18n";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import type { PixelMessageToolCallPart } from "../../../types";
+import type {
+	ClientTool,
+	ClientToolOutcome,
+} from "../../chat-config/chat-tools-host";
 import type { RoomStore } from "../../room/store/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
 import type { ToolStore } from "../../room/store/tool.store";
@@ -36,7 +40,6 @@ import {
 	isFolderToolName,
 } from "./folder-tools";
 import { RoomFolder } from "./room-folder";
-import type { ClientTool, ClientToolOutcome } from "./tools-host";
 
 /** A tool call as a message part holds it. */
 type ToolCall = PixelMessageToolCallPart["toolCall"];

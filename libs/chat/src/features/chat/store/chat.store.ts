@@ -16,18 +16,18 @@ import { toError } from "@semoss/utility/error";
 import { StoreState } from "@semoss/utility/store";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import type { AbstractPixelMessage, ChatMode, Engine } from "../../../types";
+import {
+	readDeploymentNewChatDefaults,
+	readUserNewChatDefaults,
+	resolveNewChatModel,
+} from "../../chat-config/chat-new-chat-defaults";
+import type { ResolvedChatOptions } from "../../chat-config/chat-options";
+import type { ToolsHost } from "../../chat-config/chat-tools-host";
 import { RoomStore } from "../../room/store/room.store";
 import {
 	NEW_INSIGHT_ID,
 	ROOT_PLACEHOLDER_ID,
 } from "../../room/store/room-placeholders";
-import type { ToolsHost } from "../../tools/chat-tools/tools-host";
-import type { ResolvedChatOptions } from "../config/chat-options";
-import {
-	readDeploymentNewChatDefaults,
-	readUserNewChatDefaults,
-	resolveNewChatModel,
-} from "../config/new-chat-defaults";
 import { formatConversationMarkdown } from "./conversation-markdown";
 
 /**

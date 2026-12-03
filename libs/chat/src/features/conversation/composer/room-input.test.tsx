@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { DropdownMenuItem, toast } from "@semoss/ui/next";
 import { testChatOptions } from "../../../test/chat-options";
 import { fakeStore } from "../../../test/fake-store";
-import type { ResolvedChatOptions } from "../../chat/config/chat-options";
+import type { ResolvedChatOptions } from "../../chat-config/chat-options";
 import type { RoomStore } from "../../room/store/room.store";
 import type { MCPOverlay } from "../../tools/mcp/mcp-overlay";
 import { ContextItemsStore } from "../attachments/context-items.store";
@@ -97,9 +97,9 @@ const host: { options: ResolvedChatOptions } = {
 };
 // the host's own components, which a test sets and the next one clears
 const components: { PlusMenu?: () => React.ReactNode } = {};
-vi.mock("../../chat/config/chat-config.context", async (original) => ({
+vi.mock("../../chat-config/chat-config.context", async (original) => ({
 	...(await original<
-		typeof import("../../chat/config/chat-config.context")
+		typeof import("../../chat-config/chat-config.context")
 	>()),
 	useChatConfig: () => ({
 		options: host.options,
@@ -653,26 +653,27 @@ test("opens prompts from the inline action before the microphone", async () => {
 	).toBeVisible();
 });
 
+const onTemplates = vi.fn();
+/** A host's plus menu: the chat's Attach item, then its own. */
+const HostPlusMenu = () => {
+	const { closeMenu } = useComposer();
+	return (
+		<>
+			<AttachFilesItem />
+			<DropdownMenuItem
+				onSelect={() => {
+					onTemplates();
+					closeMenu();
+				}}
+			>
+				Templates
+			</DropdownMenuItem>
+		</>
+	);
+};
+
 test("a host's plus menu replaces the chat's, with the chat's items and its own", async () => {
 	const user = userEvent.setup();
-	const onTemplates = vi.fn();
-	/** A host's plus menu: the chat's Attach item, then its own. */
-	const HostPlusMenu = () => {
-		const { closeMenu } = useComposer();
-		return (
-			<>
-				<AttachFilesItem />
-				<DropdownMenuItem
-					onSelect={() => {
-						onTemplates();
-						closeMenu();
-					}}
-				>
-					Templates
-				</DropdownMenuItem>
-			</>
-		);
-	};
 	components.PlusMenu = HostPlusMenu;
 	try {
 		render(<RoomInput {...defaultProps} />);

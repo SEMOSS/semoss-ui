@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession, useSessionPixel } from "@semoss/sdk/react";
 import { type AgentWorkspaceRead, useAgentWorkspace } from "@semoss/shared";
 import type { ChatMode, Prompt } from "../../types";
-import { useChatConfig } from "../chat/config/chat-config.context";
+import { useChatSession } from "../chat/provider/chat-session.context";
+import { useChatSelector } from "../chat/store/use-chat-selector";
+import { useChatConfig } from "../chat-config/chat-config.context";
 import {
 	readDeploymentNewChatDefaults,
 	readSessionNewChat,
 	readUserNewChatDefaults,
 	resolveNewChatAgentId,
 	resolveNewChatMode,
-} from "../chat/config/new-chat-defaults";
-import { useChatSession } from "../chat/provider/chat-session.context";
-import { useChatSelector } from "../chat/store/use-chat-selector";
+} from "../chat-config/chat-new-chat-defaults";
 import {
 	canChooseAgentMode,
 	newChatModes,

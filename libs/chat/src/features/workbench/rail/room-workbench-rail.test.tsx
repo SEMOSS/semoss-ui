@@ -7,8 +7,8 @@ import { testChatOptions } from "../../../test/chat-options";
 import {
 	ChatConfigContext,
 	type ResolvedChatConfig,
-} from "../../chat/config/chat-config.context";
-import type { ResolvedChatOptions } from "../../chat/config/chat-options";
+} from "../../chat-config/chat-config.context";
+import type { ResolvedChatOptions } from "../../chat-config/chat-options";
 import { RoomActionsProvider } from "../../room/actions/room-actions.context";
 import { RoomStore } from "../../room/store/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
@@ -27,9 +27,9 @@ const mocks = vi.hoisted(() => ({
 	options: {} as ResolvedChatOptions,
 }));
 
-vi.mock("../../chat/config/chat-config.context", async (original) => ({
+vi.mock("../../chat-config/chat-config.context", async (original) => ({
 	...(await original<
-		typeof import("../../chat/config/chat-config.context")
+		typeof import("../../chat-config/chat-config.context")
 	>()),
 	useChatConfig: () => ({
 		options: mocks.options,
@@ -364,19 +364,20 @@ test("the cog leaves out the actions the host leaves out", async () => {
 	).toBeVisible();
 });
 
+const onOpenLogs = vi.fn();
+/** A host's rail: the chat's icons, then one of its own. */
+const HostRail = () => (
+	<>
+		<DefaultWorkbenchRail />
+		<WorkbenchRailItem
+			label="Server logs"
+			icon={null}
+			onOpen={onOpenLogs}
+		/>
+	</>
+);
+
 test("a host's rail replaces the chat's icons, with the chat's and its own", () => {
-	const onOpenLogs = vi.fn();
-	/** A host's rail: the chat's icons, then one of its own. */
-	const HostRail = () => (
-		<>
-			<DefaultWorkbenchRail />
-			<WorkbenchRailItem
-				label="Server logs"
-				icon={null}
-				onOpen={onOpenLogs}
-			/>
-		</>
-	);
 	render(
 		<ChatConfigContext.Provider
 			value={

@@ -29,9 +29,9 @@ import {
 	useInfiniteScroll,
 } from "@semoss/ui/next";
 import { useLatestRef } from "@semoss/utility/react/use-latest-ref";
-import { useChatConfig } from "../../chat/config/chat-config.context";
 import { useChatSession } from "../../chat/provider/chat-session.context";
 import { useChatSelector } from "../../chat/store/use-chat-selector";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import { DownloadDialog } from "../../room/actions/download-dialog";
 import { RoomAgentAvatar } from "./room-agent-avatar";
 import {
@@ -238,7 +238,7 @@ export const RoomList = ({
 							workspaceId={heading.workspaceId}
 							workspaceName={heading.workspaceName}
 						/>
-						<span className="truncate text-foreground leading-none">
+						<span className="text-foreground truncate leading-none">
 							{heading.workspaceName || t("groups.unnamedAgent")}
 						</span>
 					</>
@@ -246,7 +246,7 @@ export const RoomList = ({
 			case "noAgent":
 				// no icon and no indent: a quiet, placeholder-like label
 				return (
-					<span className="truncate font-normal text-muted-foreground/70 leading-none">
+					<span className="text-muted-foreground/70 truncate leading-none font-normal">
 						{t("groups.noAgent")}
 					</span>
 				);
@@ -287,7 +287,7 @@ export const RoomList = ({
 				data-tour="tour-chat-history"
 			>
 				<div className="flex items-center justify-between gap-2 ps-6 pe-1 group-data-[collapsible=icon]:hidden">
-					<h2 className="font-medium text-sidebar-foreground/70 text-xs">
+					<h2 className="text-sidebar-foreground/70 text-xs font-medium">
 						{t("chats")}
 					</h2>
 					<div className="flex items-center gap-0.5">
@@ -310,7 +310,7 @@ export const RoomList = ({
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								{t("searchChats.label")}
-								<span className="ms-2 text-muted-foreground">
+								<span className="text-muted-foreground ms-2">
 									{isApplePlatform ? "⌘K" : "Ctrl K"}
 								</span>
 							</TooltipContent>
@@ -323,7 +323,7 @@ export const RoomList = ({
 					</div>
 				</div>
 				<ScrollArea
-					className="[&_[data-slot=scroll-area-viewport]>div]:block! min-h-0 flex-1"
+					className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!"
 					viewportRef={viewportRef}
 				>
 					{isVisible && getRooms.isError && (
@@ -371,13 +371,13 @@ export const RoomList = ({
 									aria-busy={isViewLoading}
 								>
 									{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
-									<div className="sticky top-0 z-10 bg-sidebar">
+									<div className="bg-sidebar sticky top-0 z-10">
 										<SidebarGroupLabel asChild>
-											<CollapsibleTrigger className="w-full gap-2 truncate font-medium text-muted-foreground text-xs leading-none hover:text-sidebar-foreground">
+											<CollapsibleTrigger className="text-muted-foreground hover:text-sidebar-foreground w-full gap-2 truncate text-xs leading-none font-medium">
 												{renderHeading(section.heading)}
 												<ChevronRightIcon
 													aria-hidden="true"
-													className="ms-auto size-3 shrink-0 text-muted-foreground/60 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=open]/section:rotate-90 group-data-[state=closed]/section:opacity-100"
+													className="text-muted-foreground/60 ms-auto size-3 shrink-0 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=closed]/section:opacity-100 group-data-[state=open]/section:rotate-90"
 												/>
 											</CollapsibleTrigger>
 										</SidebarGroupLabel>
@@ -398,7 +398,7 @@ export const RoomList = ({
 														.workspaceName,
 												)}
 												// beside the heading, not in it: the heading is the collapse button
-												className="absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-hidden ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 group-hover/section:opacity-100 max-md:opacity-100"
+												className="text-muted-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md opacity-0 outline-hidden group-hover/section:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 max-md:opacity-100"
 											>
 												<ExternalLinkIcon
 													aria-hidden="true"

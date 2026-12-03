@@ -23,7 +23,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@semoss/ui/next";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import { NewKnowledgeForm } from "../../knowledge/new-knowledge-form";
 import type { AgentChoice, AgentOverlaySave, AgentRef } from "./agent-choice";
 import { AgentSelector } from "./agent-selector";
@@ -204,7 +204,7 @@ export const MCPOverlayPicker = ({
 					{isAgentEditable && (
 						<TabsTrigger
 							value="AGENT"
-							className="relative h-full min-w-0 flex-wrap gap-1 whitespace-normal py-2 sm:gap-2"
+							className="relative h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
 						>
 							<Bot
 								aria-hidden="true"
@@ -218,13 +218,13 @@ export const MCPOverlayPicker = ({
 							{workspaceDraft ||
 							(agent.kind === "savedOrDefault" &&
 								defaultAgentDraft) ? (
-								<CheckIcon className="absolute end-2.5 size-3.5 text-primary" />
+								<CheckIcon className="text-primary absolute end-2.5 size-3.5" />
 							) : null}
 						</TabsTrigger>
 					)}
 					<TabsTrigger
 						value="KNOWLEDGE"
-						className="h-full min-w-0 flex-wrap gap-1 whitespace-normal py-2 sm:gap-2"
+						className="h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
 					>
 						<BookOpenIcon
 							aria-hidden="true"
@@ -239,7 +239,7 @@ export const MCPOverlayPicker = ({
 					</TabsTrigger>
 					<TabsTrigger
 						value="TOOLBOX"
-						className="h-full min-w-0 flex-wrap gap-1 whitespace-normal py-2 sm:gap-2"
+						className="h-full min-w-0 flex-wrap gap-1 py-2 whitespace-normal sm:gap-2"
 					>
 						<HammerIcon
 							aria-hidden="true"

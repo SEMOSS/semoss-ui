@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import type { PendingAgentAction } from "@semoss/sdk";
+import type { ClientTool, ToolsHost } from "../../chat-config/chat-tools-host";
 import type { RoomStore } from "../../room/store/room.store";
 import type { ToolStore } from "../../room/store/tool.store";
 import { ChatTools } from "./chat-tools";
-import type { ClientTool, ToolsHost } from "./tools-host";
 
 /** A tool that has nothing to do with folders: it runs on its own. */
 const echoTool = (): ClientTool => ({

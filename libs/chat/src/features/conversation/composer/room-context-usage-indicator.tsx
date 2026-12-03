@@ -10,11 +10,11 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import { useChatConfig } from "../../chat/config/chat-config.context";
 import { useChatSession } from "../../chat/provider/chat-session.context";
 import { useChatSelector } from "../../chat/store/use-chat-selector";
+import { useChatConfig } from "../../chat-config/chat-config.context";
+import type { CompactionStrategy } from "../../chat-config/chat-options";
 import type { RoomStore } from "../../room/store/room.store";
-import type { CompactionStrategy } from "../../room/store/room-compaction";
 import { useRoomSelector } from "../../room/store/use-room-selector";
 import { CompactionStrategyPicker } from "./compaction-strategy-picker";
 
@@ -210,7 +210,7 @@ export const RoomContextUsageIndicator = ({
 			</Tooltip>
 			<PopoverContent
 				side="top"
-				className="w-96 max-w-full text-wrap text-sm"
+				className="w-96 max-w-full text-sm text-wrap"
 				onEscapeKeyDown={() => {
 					isHovering.current = false;
 				}}
@@ -223,7 +223,7 @@ export const RoomContextUsageIndicator = ({
 					<P className="w-full">{t(descriptionKey)}</P>
 					<P className="flex w-full items-baseline justify-between gap-3">
 						<span>{t("contextWindow.memoryUsedTitle")}</span>
-						<span className="whitespace-nowrap text-end tabular-nums">
+						<span className="text-end whitespace-nowrap tabular-nums">
 							{t("contextWindow.memoryUsedValue", {
 								used: formatTokens(tokensUsed),
 								total: formatTokens(tokensMax),
@@ -234,7 +234,7 @@ export const RoomContextUsageIndicator = ({
 					{totalTokens !== undefined && (
 						<P className="flex w-full items-baseline justify-between gap-3">
 							<span>{t("contextWindow.totalUsedTitle")}</span>
-							<span className="whitespace-nowrap text-end tabular-nums">
+							<span className="text-end whitespace-nowrap tabular-nums">
 								{t("contextWindow.totalUsedValue", {
 									total: formatTokens(totalTokens),
 								})}

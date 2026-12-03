@@ -228,7 +228,7 @@ export const DefaultToolView = ({
 							{getMCP.status === "ERROR" ||
 							(getMCP.status === "SUCCESS" && !foundTool) ? (
 								<div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-									<p className="font-semibold text-destructive text-lg">
+									<p className="text-destructive text-lg font-semibold">
 										{t("form.schemaLoadFailed")}
 									</p>
 									<p className="text-muted-foreground text-sm">
@@ -243,7 +243,7 @@ export const DefaultToolView = ({
 									>
 										{Object.keys(properties).length === 0 &&
 											!scriptForBrowserAutomation && (
-												<p className="py-8 text-center text-muted-foreground text-sm">
+												<p className="text-muted-foreground py-8 text-center text-sm">
 													{t("form.noParameters")}
 												</p>
 											)}
@@ -251,8 +251,8 @@ export const DefaultToolView = ({
 										{renderFields(requiredFields, true)}
 
 										{scriptForBrowserAutomation && (
-											<div className="space-y-3 rounded-md border bg-muted/50 p-4">
-												<h3 className="font-semibold text-base">
+											<div className="bg-muted/50 space-y-3 rounded-md border p-4">
+												<h3 className="text-base font-semibold">
 													{t("playwright.details")}
 												</h3>
 												<div className="space-y-2 text-sm">
@@ -263,7 +263,7 @@ export const DefaultToolView = ({
 															)}
 															:
 														</span>
-														<span className="ms-2 text-muted-foreground">
+														<span className="text-muted-foreground ms-2">
 															{app}
 														</span>
 													</div>
@@ -274,7 +274,7 @@ export const DefaultToolView = ({
 															)}
 															:
 														</span>
-														<span className="ms-2 text-muted-foreground">
+														<span className="text-muted-foreground ms-2">
 															{
 																scriptForBrowserAutomation
 															}
@@ -338,7 +338,7 @@ export const DefaultToolView = ({
 								</div>
 							) : (
 								<div className="flex flex-col items-center justify-center gap-2 py-12">
-									<Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+									<Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
 									<p className="text-muted-foreground text-sm">
 										{t("form.schemaLoading")}
 									</p>
@@ -357,7 +357,7 @@ export const DefaultToolView = ({
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle className="flex items-center gap-2">
-							<AlertCircle className="h-5 w-5 text-warning" />
+							<AlertCircle className="text-warning h-5 w-5" />
 							{t("extension.required")}
 						</DialogTitle>
 						<DialogDescription>
@@ -365,10 +365,10 @@ export const DefaultToolView = ({
 						</DialogDescription>
 					</DialogHeader>
 					<div className="space-y-3 py-4">
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							{t("extension.stepsTitle")}
 						</p>
-						{/* biome-ignore lint/nursery/useSortedClasses: order is correct */}
+						{/* biome-ignore lint/nursery/useTailwindSortedClasses: order is correct */}
 						<ol className="ms-2 list-inside list-decimal space-y-2 text-sm text-muted-foreground">
 							<li>{t("extension.step1")}</li>
 							<li>{t("extension.step2")}</li>

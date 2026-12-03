@@ -27,15 +27,15 @@ import type {
 	ResponsePixelMessage,
 	ToolOutcome,
 } from "../../../types";
-import type { ResolvedChatOptions } from "../../chat/config/chat-options";
+import type { ResolvedChatOptions } from "../../chat-config/chat-options";
+import type {
+	ToolsHost,
+	ToolsHostChange,
+} from "../../chat-config/chat-tools-host";
 import { ConnectorsStore } from "../../connectors/store/connectors.store";
 import { ContextItemsStore } from "../../conversation/attachments/context-items.store";
 import { ChatTools } from "../../tools/chat-tools/chat-tools";
 import { mergeRoomClientTools } from "../../tools/chat-tools/room-client-tools";
-import type {
-	ToolsHost,
-	ToolsHostChange,
-} from "../../tools/chat-tools/tools-host";
 import {
 	AgentTurnRunner,
 	reconstructAllSubagents,
@@ -60,10 +60,7 @@ import {
 	createResponsePlaceholder,
 } from "./response-placeholder";
 import { RoomAgentTools } from "./room-agent-tools";
-import {
-	type CompactionStrategy,
-	compactConversation,
-} from "./room-compaction";
+import { compactConversation } from "./room-compaction";
 import { findActiveModelId, mergeAgentIntoRoom } from "./room-load";
 import { RoomMessageTree, redecorateTools } from "./room-message-tree";
 import { NEW_INSIGHT_ID } from "./room-placeholders";
@@ -89,6 +86,8 @@ import {
 import type { ToolData, ToolStore } from "./tool.store";
 
 export type { RoomSnapshot, RoomStoreDependencies } from "./room-snapshot";
+
+import type { CompactionStrategy } from "../../chat-config/chat-options";
 
 /**
  * One room: its messages, tool calls, settings, and Workspace, and the actions

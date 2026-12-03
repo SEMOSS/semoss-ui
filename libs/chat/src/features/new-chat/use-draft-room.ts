@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
-import type { ResolvedChatOptions } from "../chat/config/chat-options";
+import type { ResolvedChatOptions } from "../chat-config/chat-options";
 import { RoomStore } from "../room/store/room.store";
 import type { RoomOptions } from "../room/store/room-snapshot";
 

@@ -34,11 +34,11 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
+import type { CompactionStrategy } from "../../chat-config/chat-options";
 import { ConnectorSignInNotice } from "../../connectors/accounts/connector-sign-in-notice";
 import { useUserConnectorsSync } from "../../connectors/accounts/use-user-connectors-sync";
 import type { RoomStore } from "../../room/store/room.store";
-import type { CompactionStrategy } from "../../room/store/room-compaction";
 import { useRoomSelector } from "../../room/store/use-room-selector";
 import { AGENT_HARNESS_TYPE } from "../../room/turns/agent-turn-runner";
 import { MCPOverlay } from "../../tools/mcp/mcp-overlay";

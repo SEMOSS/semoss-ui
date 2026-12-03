@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { type UseTranslationOptions, useTranslation } from "@semoss/i18n";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 
 /** What {@link useGracefulErrors} returns. */
 interface GracefulErrors {

@@ -20,7 +20,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@semoss/ui/next";
-import { ChatConfigContext } from "../../chat/config/chat-config.context";
+import { ChatConfigContext } from "../../chat-config/chat-config.context";
 import { ConversationScrollContext } from "../../conversation/conversation-scroll.context";
 import {
 	type SplitLayoutActions,
@@ -224,7 +224,7 @@ export function SplitLayout({
 						className="min-h-0 w-full min-w-0 flex-1 gap-0"
 					>
 						{hasTabs && (
-							<div className="shrink-0 border-b bg-sidebar px-4 py-2">
+							<div className="bg-sidebar shrink-0 border-b px-4 py-2">
 								<TabsList
 									className="w-full"
 									aria-label={t("workbench.views")}
@@ -306,7 +306,7 @@ export function SplitLayout({
 								// on the Workspace's edge, a 2px line on hover or drag as the
 								// navigation's edge shows; a wider invisible strip to grab
 								className={cn(
-									"before:-translate-x-1/2 z-10 w-px bg-transparent before:absolute before:inset-y-0 before:left-1/2 before:w-2 after:w-0.5 after:bg-transparent after:transition-colors hover:after:bg-sidebar-border focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-sidebar-border",
+									"hover:after:bg-sidebar-border focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-sidebar-border z-10 w-px bg-transparent before:absolute before:inset-y-0 before:left-1/2 before:w-2 before:-translate-x-1/2 after:w-0.5 after:bg-transparent after:transition-colors focus-visible:ring-0 focus-visible:ring-offset-0",
 									(!isOpen || isNarrow) && "hidden",
 								)}
 							/>

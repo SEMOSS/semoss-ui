@@ -9,7 +9,7 @@ import {
 	DropdownMenuTrigger,
 	Separator,
 } from "@semoss/ui/next";
-import { ChatConfigContext } from "../../chat/config/chat-config.context";
+import { ChatConfigContext } from "../../chat-config/chat-config.context";
 import { useRoomActionItems } from "../../room/actions/use-room-action-items";
 import { HeaderIconButton } from "../../room/header/header-icon-button";
 import type { RoomStore } from "../../room/store/room.store";
@@ -100,7 +100,7 @@ export const RoomWorkbenchRail = ({
 										aria-hidden="true"
 										className={cn(
 											item.isActive &&
-												"fill-current text-foreground",
+												"text-foreground fill-current",
 										)}
 									/>
 									{item.label}

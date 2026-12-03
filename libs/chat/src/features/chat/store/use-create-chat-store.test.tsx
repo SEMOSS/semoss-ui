@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { ChatOptions } from "../config/chat-options";
+import type { ChatOptions } from "../../chat-config/chat-options";
 import { useCreateChatStore } from "./use-create-chat-store";
 
 const mocks = vi.hoisted(() => ({

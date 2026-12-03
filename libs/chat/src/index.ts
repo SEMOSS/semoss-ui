@@ -9,20 +9,28 @@
  * folder, each with a comment on its first export.
  */
 
+// The session: its provider, its chat store, and the hook that reads it
+export { ChatProvider } from "./features/chat/provider/chat-provider";
+export { useChatSession } from "./features/chat/provider/chat-session.context";
+export type { ChatStore } from "./features/chat/store/chat.store";
 // The host's contract: its config and the components it draws in the chat's places
 export type {
 	ChatCallbacks,
 	ChatComponents,
 	ChatConfig,
-} from "./features/chat/config/chat-config.context";
+} from "./features/chat-config/chat-config.context";
 export type {
 	AgentModePolicy,
 	ChatOptions,
-} from "./features/chat/config/chat-options";
-// The session: its provider, its chat store, and the hook that reads it
-export { ChatProvider } from "./features/chat/provider/chat-provider";
-export { useChatSession } from "./features/chat/provider/chat-session.context";
-export type { ChatStore } from "./features/chat/store/chat.store";
+} from "./features/chat-config/chat-options";
+export type {
+	ClientTool,
+	ClientToolExecution,
+	ClientToolOutcome,
+	HostFiles,
+	ToolsHost,
+	ToolsHostChange,
+} from "./features/chat-config/chat-tools-host";
 // The conversation: its file drop, composer, and messages
 export { FileDropProvider } from "./features/conversation/attachments/file-drop.context";
 // The composer's plus menu and "/" menu, for a host that draws its own
@@ -79,14 +87,6 @@ export type {
 	FolderEntry,
 	ToolFolder,
 } from "./features/tools/chat-tools/room-folder";
-export type {
-	ClientTool,
-	ClientToolExecution,
-	ClientToolOutcome,
-	HostFiles,
-	ToolsHost,
-	ToolsHostChange,
-} from "./features/tools/chat-tools/tools-host";
 // The user's settings dialog: the chat's pages, which a host hands it beside its own
 export { useDefaultUserSettingsSections } from "./features/user-settings/use-default-user-settings-sections";
 export {

@@ -11,7 +11,7 @@ import {
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import type { RoomStore } from "../../room/store/room.store";
 import type { ToolStore } from "../../room/store/tool.store";
 import { useRoomSelector } from "../../room/store/use-room-selector";
@@ -218,7 +218,7 @@ export const ToolsView = ({ room, app, message, toolId }: ToolsViewProps) => {
 				/>
 			</div>
 		) : (
-			<div className="p-3 text-destructive text-sm">
+			<div className="text-destructive p-3 text-sm">
 				{t("view.invalidInputRequest")}
 			</div>
 		);

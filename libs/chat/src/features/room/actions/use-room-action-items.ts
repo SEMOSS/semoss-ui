@@ -7,11 +7,11 @@ import {
 	TrashIcon,
 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import {
 	ROOM_ACTION_IDS,
 	type RoomActionId,
-} from "../../chat/config/chat-options";
+} from "../../chat-config/chat-options";
 import { useRoomActionsContext } from "./room-actions.context";
 
 /** One of a room's actions, as a menu item or a slash command shows it. */

@@ -1,8 +1,8 @@
 import { useTranslation } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
+import type { CompactionStrategy } from "../../chat-config/chat-options";
 import { useRoomOrContext } from "../../room/scope/room.context";
 import type { RoomStore } from "../../room/store/room.store";
-import type { CompactionStrategy } from "../../room/store/room-compaction";
 import { useRoomSelector } from "../../room/store/use-room-selector";
 import { readRoomTurnState } from "../messages/room-turn-state";
 import { RoomInput } from "./room-input";
@@ -70,7 +70,7 @@ export const RoomComposer = ({ room: roomProp }: RoomComposerProps) => {
 	};
 
 	return (
-		<div className="flex w-full shrink-0 flex-col @md:px-6 px-4 py-4">
+		<div className="flex w-full shrink-0 flex-col px-4 py-4 @md:px-6">
 			<div className="mx-auto flex w-full max-w-3xl flex-col">
 				<RoomInput
 					className="max-h-72 min-h-24"

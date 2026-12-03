@@ -2,8 +2,8 @@ import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { InsightProvider, useSessionPixel } from "@semoss/sdk/react";
 import { Alert, AlertDescription, Button } from "@semoss/ui/next";
-import { useChatConfig } from "../chat/config/chat-config.context";
 import { useChatSession } from "../chat/provider/chat-session.context";
+import { useChatConfig } from "../chat-config/chat-config.context";
 import { FileDropProvider } from "../conversation/attachments/file-drop.context";
 import { NextMessageRoomProvider } from "../conversation/attachments/next-message-room.context";
 import { RoomInput } from "../conversation/composer/room-input";
@@ -272,7 +272,7 @@ export const NewChat = ({
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-auto min-h-10 max-w-full gap-2 whitespace-normal rounded-xl px-4 py-2 text-start"
+														className="h-auto min-h-10 max-w-full gap-2 rounded-xl px-4 py-2 text-start whitespace-normal"
 														disabled={isBusy}
 														onClick={() =>
 															created.createRoom(

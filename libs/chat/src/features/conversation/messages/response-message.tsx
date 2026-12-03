@@ -18,8 +18,8 @@ import {
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
-import { useChatConfig } from "../../chat/config/chat-config.context";
-import { MESSAGE_ACTION_IDS } from "../../chat/config/chat-options";
+import { useChatConfig } from "../../chat-config/chat-config.context";
+import { MESSAGE_ACTION_IDS } from "../../chat-config/chat-options";
 import { DownloadDialog } from "../../room/actions/download-dialog";
 import { InputMessageStore } from "../../room/store/input-message.store";
 import type { ResponseMessageStore } from "../../room/store/response-message.store";
@@ -293,6 +293,7 @@ export const ResponseMessage = ({
 					} else if (p.type === "MEDIA") {
 						return (
 							<ResponseMessageMedia
+								// biome-ignore lint/suspicious/noArrayIndexKey: parts have no id; a message's parts only append, so the position is the part's identity
 								key={`${message.id}-part-${pIdx}`}
 								room={room}
 								mediaInfo={p.mediaInfo}

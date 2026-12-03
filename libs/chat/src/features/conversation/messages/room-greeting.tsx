@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Markdown } from "@semoss/ui/next";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import type { RoomStore } from "../../room/store/room.store";
 import {
 	createMarkdownComponents,

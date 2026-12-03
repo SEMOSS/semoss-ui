@@ -1,6 +1,11 @@
-import type { MCP } from "../../../types";
-import type { CompactionStrategy } from "../../room/store/room-compaction";
-import type { NewChatDefaults } from "./new-chat-defaults";
+import type { MCP } from "../../types";
+import type { NewChatDefaults } from "./chat-new-chat-defaults";
+
+/**
+ * Which compaction a room runs (the backend's CompactRoomMessages strategy);
+ * AUTO lets the backend pick.
+ */
+export type CompactionStrategy = "TOOL_PRUNE" | "SUMMARY" | "AUTO";
 
 /**
  * How a new chat's mode is chosen.

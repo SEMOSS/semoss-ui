@@ -20,7 +20,7 @@ import {
 	getDateBucket,
 	parseTimestampWithUtcDefault,
 } from "@semoss/utility/date";
-import { useChatConfig } from "../../chat/config/chat-config.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import { RoomAgentAvatar } from "../list/room-agent-avatar";
 import { getRoomDate } from "../list/room-list-groups";
 import { useRoomSearch } from "./use-room-search";
@@ -118,7 +118,7 @@ export const RoomHistorySearch = ({
 								label: t("searchChats.allAgents"),
 								onSelect: () => setAgent(null),
 							}}
-							className="h-7 w-auto max-w-48 shrink-0 border-none bg-transparent px-2 text-muted-foreground text-xs shadow-none hover:bg-accent hover:text-foreground"
+							className="text-muted-foreground hover:bg-accent hover:text-foreground h-7 w-auto max-w-48 shrink-0 border-none bg-transparent px-2 text-xs shadow-none"
 							popoverContentProps={{
 								align: "end",
 								className: "w-64",
@@ -127,7 +127,7 @@ export const RoomHistorySearch = ({
 					</div>
 					<CommandList className="max-h-96 p-1">
 						{isPending && rooms.length === 0 ? (
-							<output className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
+							<output className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
 								<Spinner className="size-4" />
 								{t("searchChats.loading")}
 							</output>
@@ -135,7 +135,7 @@ export const RoomHistorySearch = ({
 						{isError ? (
 							<div
 								role="alert"
-								className="py-6 text-center text-destructive text-sm"
+								className="text-destructive py-6 text-center text-sm"
 							>
 								{t("messages.errorLoadingRooms")}
 							</div>
@@ -188,7 +188,7 @@ export const RoomHistorySearch = ({
 													{room.ROOM_NAME ||
 														t("messages.untitled")}
 												</span>
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													{room.WORKSPACE_NAME ||
 														t("groups.noAgent")}
 													{isMessageMatch
@@ -199,7 +199,7 @@ export const RoomHistorySearch = ({
 											{room.PINNED ? (
 												<>
 													<StarIcon
-														className="size-3.5 fill-current text-muted-foreground"
+														className="text-muted-foreground size-3.5 fill-current"
 														aria-hidden="true"
 													/>
 													<span className="sr-only">
@@ -207,7 +207,7 @@ export const RoomHistorySearch = ({
 													</span>
 												</>
 											) : null}
-											<span className="shrink-0 text-muted-foreground text-xs">
+											<span className="text-muted-foreground shrink-0 text-xs">
 												{t(`buckets.${bucket}`)}
 											</span>
 										</CommandItem>

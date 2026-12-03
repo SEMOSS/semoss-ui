@@ -21,7 +21,7 @@ import {
 	z,
 	zodResolver,
 } from "@semoss/ui/next";
-import { useChatConfig } from "../chat/config/chat-config.context";
+import { useChatConfig } from "../chat-config/chat-config.context";
 import {
 	type ComposerSession,
 	saveAgentOverlay,
@@ -134,7 +134,7 @@ export const RoomSettingsForm = ({
 							variant="outline"
 							disabled={disabled || !isAgentEditable}
 							title={agentName}
-							className="w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2"
+							className="border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2"
 							onClick={() =>
 								setOverlay({ type: "AGENT", isOpen: true })
 							}
@@ -150,7 +150,7 @@ export const RoomSettingsForm = ({
 								{isAgentEditable && (
 									<ChevronDown
 										aria-hidden="true"
-										className="inline-block! ms-auto size-4 shrink-0 opacity-70"
+										className="ms-auto inline-block! size-4 shrink-0 opacity-70"
 									/>
 								)}
 							</div>

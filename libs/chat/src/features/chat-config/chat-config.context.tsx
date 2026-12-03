@@ -6,12 +6,12 @@ import {
 	useMemo,
 } from "react";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
-import type { ToolsHost } from "../../tools/chat-tools/tools-host";
 import {
 	type ChatOptions,
 	type ResolvedChatOptions,
 	resolveChatOptions,
 } from "./chat-options";
+import type { ToolsHost } from "./chat-tools-host";
 
 /**
  * What the chat tells the host. Chat code never routes itself, so the same

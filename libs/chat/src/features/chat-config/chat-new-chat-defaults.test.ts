@@ -9,7 +9,7 @@ import {
 	resolveNewChatMode,
 	resolveNewChatModel,
 	writeSessionNewChat,
-} from "./new-chat-defaults";
+} from "./chat-new-chat-defaults";
 
 const NONE = { modelId: null, mode: null, agentId: null };
 

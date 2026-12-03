@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { ChatConfig } from "../config/chat-config.context";
-import { ChatConfigProvider } from "../config/chat-config.context";
+import type { ChatConfig } from "../../chat-config/chat-config.context";
+import { ChatConfigProvider } from "../../chat-config/chat-config.context";
 import { useCreateChatStore } from "../store/use-create-chat-store";
 import { ChatSessionProvider } from "./chat-session.context";
 

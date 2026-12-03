@@ -7,7 +7,7 @@ import {
 	type NewChatMode,
 	readUserNewChatDefaults,
 	type UserNewChatDefaults,
-} from "../chat/config/new-chat-defaults";
+} from "../chat-config/chat-new-chat-defaults";
 
 /** What {@link useUserNewChatDefaults} returns. */
 interface NewChatPreferencesState extends UserNewChatDefaults {

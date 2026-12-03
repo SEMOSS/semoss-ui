@@ -3,8 +3,8 @@ import type {
 	WorkbenchSnapshot,
 } from "@semoss/workbench";
 import type { ChatMode, Engine, MCPConfig, Prompt } from "../../../types";
-import type { ResolvedChatOptions } from "../../chat/config/chat-options";
-import type { ToolsHost } from "../../tools/chat-tools/tools-host";
+import type { ResolvedChatOptions } from "../../chat-config/chat-options";
+import type { ToolsHost } from "../../chat-config/chat-tools-host";
 import type { MessageKey, MessageMap } from "./message-map";
 import type { ToolData } from "./tool.store";
 

@@ -10,12 +10,12 @@ import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
 import { fakeStore } from "../../test/fake-store";
-import type { ResolvedChatOptions } from "../chat/config/chat-options";
 import {
 	forgetSessionNewChat,
 	readSessionNewChat,
 	writeSessionNewChat,
-} from "../chat/config/new-chat-defaults";
+} from "../chat-config/chat-new-chat-defaults";
+import type { ResolvedChatOptions } from "../chat-config/chat-options";
 import type { ContextItemsStore } from "../conversation/attachments/context-items.store";
 import { useContextItems } from "../conversation/attachments/use-context-items";
 import type { RoomInput } from "../conversation/composer/room-input";
@@ -134,8 +134,8 @@ vi.mock("@semoss/shared", async (original) => ({
 	...(await original<typeof import("@semoss/shared")>()),
 	useAgentWorkspace: mocks.agentWorkspace,
 }));
-vi.mock("../chat/config/chat-config.context", async (original) => ({
-	...(await original<typeof import("../chat/config/chat-config.context")>()),
+vi.mock("../chat-config/chat-config.context", async (original) => ({
+	...(await original<typeof import("../chat-config/chat-config.context")>()),
 	useChatConfig: () => ({
 		options: root.options,
 		callbacks: {

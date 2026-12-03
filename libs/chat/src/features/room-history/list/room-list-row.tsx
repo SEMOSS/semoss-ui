@@ -12,8 +12,8 @@ import {
 	SidebarMenuItem,
 } from "@semoss/ui/next";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
-import { useChatConfig } from "../../chat/config/chat-config.context";
 import { useChatSession } from "../../chat/provider/chat-session.context";
+import { useChatConfig } from "../../chat-config/chat-config.context";
 import {
 	renameRoom,
 	toggleRoomFavorite,
@@ -111,7 +111,7 @@ export const RoomListRow = ({
 			className={
 				isRenaming
 					? "h-8 max-w-none flex-1"
-					: "min-w-0 flex-1 font-medium text-sm leading-tight"
+					: "min-w-0 flex-1 text-sm leading-tight font-medium"
 			}
 		/>
 	);
@@ -147,7 +147,7 @@ export const RoomListRow = ({
 					<span className="flex w-full min-w-0 items-center gap-1.5">
 						{shouldShowFavoriteMark ? (
 							<StarIcon
-								className="size-3 shrink-0 fill-current text-muted-foreground"
+								className="text-muted-foreground size-3 shrink-0 fill-current"
 								aria-hidden="true"
 							/>
 						) : null}
@@ -171,7 +171,7 @@ export const RoomListRow = ({
 						size="icon-sm"
 						aria-label={t("actions.roomActions")}
 						// shown on hover, keyboard focus, or while open; always on touch screens
-						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover/room:opacity-100 md:group-focus-within/room:opacity-100"
+						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-focus-within/room:opacity-100 md:group-hover/room:opacity-100"
 						onClick={(e) => {
 							e.stopPropagation();
 						}}

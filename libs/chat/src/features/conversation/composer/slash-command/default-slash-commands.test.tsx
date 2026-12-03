@@ -5,7 +5,7 @@ import { testChatOptions } from "../../../../test/chat-options";
 import {
 	ChatConfigContext,
 	type ResolvedChatConfig,
-} from "../../../chat/config/chat-config.context";
+} from "../../../chat-config/chat-config.context";
 import { RoomStore } from "../../../room/store/room.store";
 import { ROOM_PANEL_TYPES } from "../../../room/store/room-workbench-layout";
 import { DEFAULT_WORKBENCH_PANELS } from "../../../workbench/panels/default-workbench-panels";

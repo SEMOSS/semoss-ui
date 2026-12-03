@@ -39,9 +39,9 @@ vi.mock("@semoss/i18n", async (original) => ({
 		i18n: { dir: () => "ltr", language: "en" },
 	}),
 }));
-vi.mock("../../chat/config/chat-config.context", async (original) => ({
+vi.mock("../../chat-config/chat-config.context", async (original) => ({
 	...(await original<
-		typeof import("../../chat/config/chat-config.context")
+		typeof import("../../chat-config/chat-config.context")
 	>()),
 	useChatConfig: () => ({ options: testChatOptions() }),
 }));

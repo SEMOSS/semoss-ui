@@ -8,7 +8,7 @@ import {
 	SparklesIcon,
 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { useChatConfig } from "../../../chat/config/chat-config.context";
+import { useChatConfig } from "../../../chat-config/chat-config.context";
 import { useFileDrop } from "../../attachments/file-drop.context";
 import { canChooseAgentMode } from "../agent-mode-choice";
 import { useComposer } from "../composer.context";

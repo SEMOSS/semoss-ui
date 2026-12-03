@@ -6,13 +6,13 @@ import type { FileExplorerHost } from "@semoss/panels";
 import type { FileExplorerApi } from "@semoss/shared";
 import { testChatOptions } from "../../test/chat-options";
 import { createMemoryFileSource } from "../../test/memory-file-source";
-import { ChatConfigContext } from "../chat/config/chat-config.context";
+import { ChatConfigContext } from "../chat-config/chat-config.context";
+import type { ToolsHost } from "../chat-config/chat-tools-host";
 import { NextMessageRoomProvider } from "../conversation/attachments/next-message-room.context";
 import { SplitLayout } from "../room/layout/split-layout";
 import { useRoom } from "../room/scope/room.context";
 import { RoomStore } from "../room/store/room.store";
 import { useRoomSelector } from "../room/store/use-room-selector";
-import type { ToolsHost } from "../tools/chat-tools/tools-host";
 import { RoomWorkbenchToggle } from "./rail/room-workbench-toggle";
 import { RoomWorkbench } from "./room-workbench";
 
@@ -21,8 +21,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // the rail's cog reads which room actions the host keeps
-vi.mock("../chat/config/chat-config.context", async (original) => ({
-	...(await original<typeof import("../chat/config/chat-config.context")>()),
+vi.mock("../chat-config/chat-config.context", async (original) => ({
+	...(await original<typeof import("../chat-config/chat-config.context")>()),
 	useChatConfig: () => ({ options: testChatOptions() }),
 }));
 vi.mock("@semoss/panels", async (original) => {
@@ -249,12 +249,14 @@ test("without a host's files an open file gets no extra button", () => {
 	).toEqual([]);
 });
 
+const seen: string[] = [];
+const FileRoots = () => {
+	seen.push(useRoom().roomId);
+	return null;
+};
+
 test("a host's file roots are drawn in the room's Workspace, where they can read the room", () => {
-	const seen: string[] = [];
-	const FileRoots = () => {
-		seen.push(useRoom().roomId);
-		return null;
-	};
+	seen.length = 0;
 	const toolsHost: ToolsHost = {
 		owns: () => false,
 		list: () => [],

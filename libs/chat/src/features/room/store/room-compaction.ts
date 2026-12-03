@@ -1,10 +1,8 @@
 import { compactPlaygroundRoom } from "@semoss/sdk";
 import type { PixelMessage } from "../../../types";
+import type { CompactionStrategy } from "../../chat-config/chat-options";
 import type { RoomStore } from "./room.store";
 import type { RoomMessageTree } from "./room-message-tree";
-
-/** Which compaction to run; AUTO lets the backend pick. */
-export type CompactionStrategy = "TOOL_PRUNE" | "SUMMARY" | "AUTO";
 
 /**
  * Compact a room's conversation into its last real response

@@ -20,7 +20,7 @@ import {
 	zodResolver,
 } from "@semoss/ui/next";
 import type { MCPConfig } from "../../types";
-import { useChatConfig } from "../chat/config/chat-config.context";
+import { useChatConfig } from "../chat-config/chat-config.context";
 import { FilePreviewGrid } from "../conversation/attachments/file-preview-grid";
 
 /** Props for {@link NewKnowledgeForm}. */

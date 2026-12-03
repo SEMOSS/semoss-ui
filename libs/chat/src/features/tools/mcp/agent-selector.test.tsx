@@ -74,27 +74,28 @@ test("keyboard selection includes Default agent and saved agents", async () => {
 	await user.keyboard("{/ArrowUp}");
 });
 
+const onDefaultAgentChange = vi.fn();
+function PickerWithDefaultAgent() {
+	const [value, setValue] = useState<{
+		workspace_id: string;
+		name?: string;
+	} | null>(null);
+	const [isDefaultAgent, setIsDefaultAgent] = useState(false);
+	return (
+		<AgentSelector
+			value={value}
+			onChange={setValue}
+			choice={{ kind: "savedOrDefault", isDefaultAgent }}
+			onDefaultAgentChange={(next) => {
+				onDefaultAgentChange(next);
+				setIsDefaultAgent(next);
+			}}
+		/>
+	);
+}
+
 test("offered beside No Agent, Default Agent is its own choice and a saved agent clears it", async () => {
 	const user = userEvent.setup();
-	const onDefaultAgentChange = vi.fn();
-	function PickerWithDefaultAgent() {
-		const [value, setValue] = useState<{
-			workspace_id: string;
-			name?: string;
-		} | null>(null);
-		const [isDefaultAgent, setIsDefaultAgent] = useState(false);
-		return (
-			<AgentSelector
-				value={value}
-				onChange={setValue}
-				choice={{ kind: "savedOrDefault", isDefaultAgent }}
-				onDefaultAgentChange={(next) => {
-					onDefaultAgentChange(next);
-					setIsDefaultAgent(next);
-				}}
-			/>
-		);
-	}
 	render(<PickerWithDefaultAgent />);
 	const noAgent = screen.getByRole("radio", { name: "room:modes.noAgent" });
 	const defaultAgent = screen.getByRole("radio", {

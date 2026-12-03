@@ -16,7 +16,7 @@ import type {
 	PixelMessage,
 	ResponsePixelMessage,
 } from "../../../types";
-import type { ResolvedChatOptions } from "../../chat/config/chat-options";
+import type { ResolvedChatOptions } from "../../chat-config/chat-options";
 import type { InputMessageStore } from "../../room/store/input-message.store";
 import type { ResponseMessageStore } from "../../room/store/response-message.store";
 import { RoomStore } from "../../room/store/room.store";
@@ -65,9 +65,9 @@ vi.mock("@semoss/ui/next", async (original) => ({
 vi.mock("@semoss/utility/clipboard", () => ({
 	copyTextToClipboard: vi.fn(),
 }));
-vi.mock("../../chat/config/chat-config.context", async (original) => ({
+vi.mock("../../chat-config/chat-config.context", async (original) => ({
 	...(await original<
-		typeof import("../../chat/config/chat-config.context")
+		typeof import("../../chat-config/chat-config.context")
 	>()),
 	useChatConfig: () => ({ options: mocks.options }),
 }));

@@ -1,5 +1,5 @@
 import type { ChatMode } from "../../../types";
-import type { AgentModePolicy } from "../../chat/config/chat-options";
+import type { AgentModePolicy } from "../../chat-config/chat-options";
 
 /**
  * Whether users pick a new chat's mode with the Chat and Agent choice. False

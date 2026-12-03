@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
+import type { ChatConfig } from "../../chat-config/chat-config.context";
+import { resolveChatOptions } from "../../chat-config/chat-options";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
-import type { ChatConfig } from "../config/chat-config.context";
-import { resolveChatOptions } from "../config/chat-options";
 import { ChatStore } from "./chat.store";
 
 /** The part of the host's {@link ChatConfig} the chat store is made from. */

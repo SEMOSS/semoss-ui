@@ -11,14 +11,14 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "@semoss/ui/next";
-import { useChatConfig } from "../chat/config/chat-config.context";
+import { useChatSession } from "../chat/provider/chat-session.context";
+import { useChatSelector } from "../chat/store/use-chat-selector";
+import { useChatConfig } from "../chat-config/chat-config.context";
 import {
 	isNewChatMode,
 	readDeploymentNewChatDefaults,
 	resolveNewChatMode,
-} from "../chat/config/new-chat-defaults";
-import { useChatSession } from "../chat/provider/chat-session.context";
-import { useChatSelector } from "../chat/store/use-chat-selector";
+} from "../chat-config/chat-new-chat-defaults";
 import {
 	newChatModes,
 	offersAgentMode,
@@ -80,7 +80,7 @@ export const NewChatSettings = () => {
 
 	return (
 		<section aria-labelledby={headingId} className="mt-6 flex flex-col">
-			<h3 id={headingId} className="font-semibold text-base">
+			<h3 id={headingId} className="text-base font-semibold">
 				{t("settings.general.newChat.title")}
 			</h3>
 			{canSelectModel ? (

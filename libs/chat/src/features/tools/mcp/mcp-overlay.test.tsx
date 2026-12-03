@@ -16,9 +16,9 @@ const read = vi.hoisted(() => ({
 	refresh: vi.fn(),
 	requested: [] as (string | null | undefined)[],
 }));
-vi.mock("../../chat/config/chat-config.context", async (original) => ({
+vi.mock("../../chat-config/chat-config.context", async (original) => ({
 	...(await original<
-		typeof import("../../chat/config/chat-config.context")
+		typeof import("../../chat-config/chat-config.context")
 	>()),
 	useChatConfig: () => ({
 		options: testChatOptions(),
@@ -339,30 +339,31 @@ test("busy conversations cannot save an open overlay", () => {
 	expect(onClose).not.toHaveBeenCalled();
 });
 
+/** Opens the overlay from a button, as Settings' Add does. */
+function SettingsPicker() {
+	const [isOpen, setIsOpen] = useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setIsOpen(true)}>
+				Add knowledge
+			</button>
+			<MCPOverlay
+				open={isOpen}
+				defaultTab="AGENT"
+				values={[]}
+				agentTools={[]}
+				agent={{
+					kind: "saved",
+					withModeChoice: false,
+					noneIsDefaultAgent: false,
+				}}
+				onClose={() => setIsOpen(false)}
+			/>
+		</>
+	);
+}
+
 test("returns keyboard focus to the Settings Add button after Cancel", async () => {
-	/** Opens the overlay from a button, as Settings' Add does. */
-	function SettingsPicker() {
-		const [isOpen, setIsOpen] = useState(false);
-		return (
-			<>
-				<button type="button" onClick={() => setIsOpen(true)}>
-					Add knowledge
-				</button>
-				<MCPOverlay
-					open={isOpen}
-					defaultTab="AGENT"
-					values={[]}
-					agentTools={[]}
-					agent={{
-						kind: "saved",
-						withModeChoice: false,
-						noneIsDefaultAgent: false,
-					}}
-					onClose={() => setIsOpen(false)}
-				/>
-			</>
-		);
-	}
 	const user = userEvent.setup();
 	render(<SettingsPicker />);
 	const add = screen.getByRole("button", { name: "Add knowledge" });

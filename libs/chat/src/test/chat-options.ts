@@ -2,7 +2,7 @@ import {
 	type ChatOptions,
 	type ResolvedChatOptions,
 	resolveChatOptions,
-} from "../features/chat/config/chat-options";
+} from "../features/chat-config/chat-options";
 
 /**
  * A host's chat options for a test, with the chat's defaults filled in.
