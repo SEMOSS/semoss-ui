@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-	buildDependencyGraphPixel,
 	getUserCatalogAccess,
 	parseDependencyGraph,
 	parseUserCatalogAccess,
@@ -18,35 +17,6 @@ vi.mock("@semoss/sdk/react", () => ({
 afterEach(() => {
 	mocks.runPixel.mockReset();
 	mocks.get.mockReset();
-});
-
-describe("buildDependencyGraphPixel", () => {
-	it("reads the whole platform with no scope", () => {
-		expect(buildDependencyGraphPixel(null)).toBe(
-			"AdminGetCatalogDependencyGraph();",
-		);
-	});
-
-	it("reads the network around one item, escaping its id", () => {
-		expect(
-			buildDependencyGraphPixel({
-				catalogId: 'a"b',
-				direction: "DEPENDENTS",
-				depth: 2,
-			}),
-		).toBe(
-			'AdminGetCatalogDependencyGraph(catalogId=["a\\"b"], direction=["DEPENDENTS"], depth=[2]);',
-		);
-		expect(
-			buildDependencyGraphPixel({
-				catalogId: "x",
-				direction: "BOTH",
-				depth: null,
-			}),
-		).toBe(
-			'AdminGetCatalogDependencyGraph(catalogId=["x"], direction=["BOTH"]);',
-		);
-	});
 });
 
 describe("parseDependencyGraph", () => {
@@ -195,7 +165,7 @@ describe("user access", () => {
 });
 
 describe("syncAutomaticDependencies", () => {
-	it("returns what the backfill read", async () => {
+	it("sends the chosen ids and returns what the backfill read", async () => {
 		mocks.runPixel.mockResolvedValue({
 			pixelReturn: [
 				{
@@ -207,28 +177,53 @@ describe("syncAutomaticDependencies", () => {
 						blocks: 1,
 						code: 4,
 						failed: ["x"],
+						skipped: ["s"],
 					},
 				},
 			],
 		});
-		await expect(syncAutomaticDependencies()).resolves.toEqual({
+		await expect(
+			syncAutomaticDependencies(["m", "a", "x", "s"]),
+		).resolves.toEqual({
 			engines: 3,
 			agents: 2,
 			automations: 0,
 			blocks: 1,
 			code: 4,
 			failed: ["x"],
+			skipped: ["s"],
 		});
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			"AdminBackfillCatalogDependencies();",
+			'AdminBackfillCatalogDependencies(catalogIds=["m","a","x","s"]);',
 		);
+	});
+
+	it("reads a reply with no failed or skipped ids as empty lists", async () => {
+		mocks.runPixel.mockResolvedValue({
+			pixelReturn: [
+				{
+					operationType: ["OPERATION"],
+					output: {
+						engines: 1,
+						agents: 0,
+						automations: 0,
+						blocks: 0,
+						code: 0,
+					},
+				},
+			],
+		});
+		await expect(syncAutomaticDependencies(["m"])).resolves.toMatchObject({
+			failed: [],
+			skipped: [],
+		});
 	});
 
 	it("fails with the backend's reason", async () => {
 		mocks.runPixel.mockResolvedValue({
 			pixelReturn: [{ operationType: ["ERROR"], output: "Not an admin" }],
 		});
-		await expect(syncAutomaticDependencies()).rejects.toThrow(
+		await expect(syncAutomaticDependencies(["m"])).rejects.toThrow(
 			"Not an admin",
 		);
 	});

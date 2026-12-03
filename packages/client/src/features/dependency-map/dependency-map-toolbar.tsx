@@ -1,11 +1,13 @@
 import {
+	Eye,
+	EyeOff,
 	Filter,
 	type LucideIcon,
 	Network,
 	RefreshCcwDot,
 	RefreshCw,
-	Route,
 	UserCheck,
+	Waypoints,
 } from "lucide-react";
 import { useId } from "react";
 import {
@@ -27,6 +29,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 	Spinner,
+	Toggle,
 	ToggleGroup,
 	ToggleGroupItem,
 	Tooltip,
@@ -34,7 +37,7 @@ import {
 	TooltipTrigger,
 } from "@semoss/ui/next";
 import { DEPENDENCY_ROLE_LABELS } from "@/features/catalog/dependencies/catalog-dependency";
-import { ACTIVE_TOGGLE_CLASS } from "./active-toggle";
+import { ACTIVE_TOGGLE_CLASS, PRESSED_TOGGLE_CLASS } from "./active-toggle";
 import {
 	DEPENDENCY_FAMILIES,
 	type DependencyFamily,
@@ -65,10 +68,10 @@ const VIEWS: readonly {
 		icon: Network,
 	},
 	{
-		value: "trace",
-		label: "Trace",
-		hint: "What an item uses and what uses it",
-		icon: Route,
+		value: "explore",
+		label: "Explore",
+		hint: "Start from one item and traverse its links a level at a time",
+		icon: Waypoints,
 	},
 	{
 		value: "access",
@@ -78,8 +81,17 @@ const VIEWS: readonly {
 	},
 ];
 
-interface DependencyMapToolbarProps {
-	/** How many items of each family the network holds */
+/** The automatic link roles the links filter offers one at a time, by name. */
+const ROLE_CHOICES = Object.entries(DEPENDENCY_ROLE_LABELS)
+	.filter(([role]) => role !== "MANUAL")
+	.sort(([, a], [, b]) => a.localeCompare(b));
+
+/** Props for {@link DependencyMapToolbar}. */
+export interface DependencyMapToolbarProps {
+	/**
+	 * How many items of each family the filters choose from: the whole
+	 * network, or an exploration's items, before the filters
+	 */
 	familyCounts: ReadonlyMap<DependencyFamily, number>;
 	/** The view */
 	view: DependencyMapViewState;
@@ -104,9 +116,12 @@ interface DependencyMapToolbarProps {
 }
 
 /**
- * The map's one toolbar: search, the view, the filters, the counts, and the
- * map's actions. Controls are icons with their names in tooltips, so the
- * toolbar stays one row and the canvas keeps the page.
+ * The map's one toolbar: search, the view, the filters, the toggle that
+ * draws only what the filters keep (laid out on its own, or in an
+ * exploration where the exploration placed it), and the map's actions. In
+ * User Access that toggle is on the view's own bar, where it also keeps only
+ * what the person can use. Controls are icons with their names in tooltips,
+ * so the toolbar stays one row and the canvas keeps the page.
  */
 export const DependencyMapToolbar = ({
 	familyCounts: counts,
@@ -207,19 +222,35 @@ export const DependencyMapToolbar = ({
 				>
 					<fieldset className="flex flex-col gap-2">
 						<div className="flex items-center justify-between">
-							<legend className="font-medium text-sm">
+							<legend className="text-sm font-medium">
 								Types
 							</legend>
-							<Button
-								type="button"
-								size="sm"
-								variant="link"
-								className="h-auto p-0"
-								disabled={view.families === null}
-								onClick={() => onViewChange({ families: null })}
-							>
-								Show All
-							</Button>
+							<div className="flex items-center gap-3">
+								<Button
+									type="button"
+									size="sm"
+									variant="link"
+									className="h-auto p-0"
+									disabled={view.families === null}
+									onClick={() =>
+										onViewChange({ families: null })
+									}
+								>
+									Show All
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="link"
+									className="h-auto p-0"
+									disabled={view.families?.size === 0}
+									onClick={() =>
+										onViewChange({ families: new Set() })
+									}
+								>
+									Hide All
+								</Button>
+							</div>
 						</div>
 						{shownFamilies.map((family) => {
 							const config = DEPENDENCY_FAMILIES[family];
@@ -287,13 +318,11 @@ export const DependencyMapToolbar = ({
 								<SelectSeparator />
 								<SelectGroup>
 									<SelectLabel>One role</SelectLabel>
-									{Object.entries(DEPENDENCY_ROLE_LABELS)
-										.filter(([role]) => role !== "MANUAL")
-										.map(([role, label]) => (
-											<SelectItem key={role} value={role}>
-												{label}
-											</SelectItem>
-										))}
+									{ROLE_CHOICES.map(([role, label]) => (
+										<SelectItem key={role} value={role}>
+											{label}
+										</SelectItem>
+									))}
 								</SelectGroup>
 							</SelectContent>
 						</Select>
@@ -309,6 +338,32 @@ export const DependencyMapToolbar = ({
 					</Button>
 				</PopoverContent>
 			</Popover>
+			{view.lens === "access" ? null : (
+				<MapTooltip
+					label={
+						view.showSubsetOnly
+							? "Show everything, dimming what the filters leave out"
+							: "Show only what the filters keep"
+					}
+				>
+					<Toggle
+						size="sm"
+						variant="outline"
+						aria-label="Show only what the filters keep"
+						className={PRESSED_TOGGLE_CLASS}
+						pressed={view.showSubsetOnly}
+						onPressedChange={(showSubsetOnly) =>
+							onViewChange({ showSubsetOnly })
+						}
+					>
+						{view.showSubsetOnly ? (
+							<EyeOff aria-hidden="true" />
+						) : (
+							<Eye aria-hidden="true" />
+						)}
+					</Toggle>
+				</MapTooltip>
+			)}
 			<ButtonGroup aria-label="Map actions" className="ml-auto">
 				<MapTooltip label={isRefreshing ? "Refreshing..." : "Refresh"}>
 					<Button

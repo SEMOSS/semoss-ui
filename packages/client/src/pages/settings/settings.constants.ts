@@ -175,7 +175,7 @@ export const SETTINGS_ROUTES: {
 		title: "Enterprise Ontology",
 		path: "ontology",
 		description:
-			"See how every engine and project depends on the others, trace impact, check a user's access, and sync automatic dependencies.",
+			"See how every engine and project depends on the others, explore what an item uses and what uses it, check a user's access, and sync automatic dependencies.",
 		history: ["settings/"],
 		group: "ACCESS",
 		admin: true,

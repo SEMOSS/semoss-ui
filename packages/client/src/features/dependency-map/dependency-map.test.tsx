@@ -1,4 +1,5 @@
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -9,9 +10,13 @@ import {
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEPENDENCY_ROLE_LABELS } from "@/features/catalog/dependencies/catalog-dependency";
 import { DependencyMapPage } from "@/pages/settings/dependency-map.page";
+import type { HiddenNeighbors, TraverseWay } from "./dependency-exploration";
 import type { GraphMenuTarget } from "./dependency-flow-canvas";
+import { getNetworkBounds } from "./dependency-graph";
 import { DependencyMap } from "./dependency-map";
+import type { KeepChangesInViewProps } from "./keep-changes-in-view";
 
 // the drawer's scroll area measures itself; jsdom has no ResizeObserver
 globalThis.ResizeObserver ??= class {
@@ -19,6 +24,7 @@ globalThis.ResizeObserver ??= class {
 	unobserve(): void {}
 	disconnect(): void {}
 };
+Element.prototype.scrollIntoView = vi.fn();
 
 const GRAPH = {
 	nodes: [
@@ -46,6 +52,14 @@ const GRAPH = {
 			x: 0,
 			y: 400,
 		},
+		{
+			id: "app",
+			kind: "PROJECT",
+			type: "CODE",
+			name: "Intake App",
+			x: -400,
+			y: 0,
+		},
 	],
 	edges: [
 		{
@@ -55,14 +69,18 @@ const GRAPH = {
 			role: "AGENT_MODEL",
 			isAutomatic: true,
 		},
+		{
+			id: "app|agent|AUTOMATION_NODE",
+			source: "app",
+			target: "agent",
+			role: "AUTOMATION_NODE",
+			isAutomatic: true,
+		},
 	],
 };
 
-/**
- * Only what is traced from the model, as the backend sends it: laid out again
- * on its own, from the top left, so the model is not where `GRAPH` has it.
- */
-const TRACED_GRAPH = {
+/** Two agents and an app use the model, and one of the agents uses a database. */
+const GROUP_GRAPH: typeof GRAPH = {
 	nodes: [
 		{
 			id: "model",
@@ -77,40 +95,105 @@ const TRACED_GRAPH = {
 			kind: "PROJECT",
 			type: "WORKSPACE",
 			name: "Claims Agent",
+			x: 400,
+			y: 0,
+		},
+		{
+			id: "triage",
+			kind: "PROJECT",
+			type: "WORKSPACE",
+			name: "Triage Agent",
+			x: 800,
+			y: 0,
+		},
+		{
+			id: "app",
+			kind: "PROJECT",
+			type: "CODE",
+			name: "Intake App",
 			x: 0,
-			y: 124,
+			y: 400,
+		},
+		{
+			id: "db",
+			kind: "ENGINE",
+			type: "DATABASE",
+			name: "Claims DB",
+			x: 400,
+			y: 400,
 		},
 	],
-	edges: GRAPH.edges,
+	edges: [
+		{
+			id: "agent|model|AGENT_MODEL",
+			source: "agent",
+			target: "model",
+			role: "AGENT_MODEL",
+			isAutomatic: true,
+		},
+		{
+			id: "triage|model|AGENT_MODEL",
+			source: "triage",
+			target: "model",
+			role: "AGENT_MODEL",
+			isAutomatic: true,
+		},
+		{
+			id: "app|model|APP_MODEL",
+			source: "app",
+			target: "model",
+			role: "APP_MODEL",
+			isAutomatic: true,
+		},
+		{
+			id: "agent|db|AGENT_DATABASE",
+			source: "agent",
+			target: "db",
+			role: "AGENT_DATABASE",
+			isAutomatic: true,
+		},
+	],
 };
+
+/** The address of an exploration of {@link GROUP_GRAPH} that shows what uses the model. */
+const GROUP_PATH =
+	"/settings/ontology?lens=explore&focus=model&step=down:model";
 
 const mocks = vi.hoisted(() => ({
 	pixel: {
 		status: "SUCCESS" as "SUCCESS" | "ERROR" | "LOADING",
 		error: null as Error | null,
 	},
+	graph: null as typeof GRAPH | null,
 	refresh: vi.fn(),
 	runPixel: vi.fn(),
-	fitBounds: vi.fn(),
+	follow: vi.fn(),
+	graphPixels: new Set<string>(),
 	adminMode: true,
 }));
 
 vi.mock("@semoss/sdk/react", () => ({
 	runPixel: mocks.runPixel,
-	usePixel: (pixel: string) =>
-		pixel.startsWith("AdminGetCatalogDependencyGraph")
-			? {
-					status: mocks.pixel.status,
-					data:
-						mocks.pixel.status !== "SUCCESS"
-							? null
-							: pixel.includes("catalogId=")
-								? TRACED_GRAPH
-								: GRAPH,
-					error: mocks.pixel.error,
-					refresh: mocks.refresh,
-				}
-			: { status: "INITIAL", data: null, error: null, refresh: vi.fn() },
+	usePixel: (pixel: string) => {
+		if (!pixel.startsWith("AdminGetCatalogDependencyGraph")) {
+			return {
+				status: "INITIAL",
+				data: null,
+				error: null,
+				refresh: vi.fn(),
+			};
+		}
+		mocks.graphPixels.add(pixel);
+		return {
+			status: mocks.pixel.status,
+			data:
+				mocks.pixel.status === "SUCCESS"
+					? (mocks.graph ?? GRAPH)
+					: null,
+			error: mocks.pixel.error,
+			refresh: mocks.refresh,
+		};
+	},
 	useSession: () => false,
 }));
 
@@ -137,9 +220,15 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
 	Panel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+vi.mock("./keep-changes-in-view", () => ({
+	KeepChangesInView: (props: KeepChangesInViewProps) => {
+		mocks.follow(props);
+		return null;
+	},
+}));
+
 // React Flow needs layout jsdom lacks; the canvas lists its nodes instead,
-// inside the real right-click menu, and hands up an instance that records
-// where the view is sent
+// each with its counts as buttons, inside the real right-click menu
 vi.mock("./dependency-map-canvas", async () => {
 	const { useEffect, useState } = await import("react");
 	const { ContextMenu, ContextMenuContent, ContextMenuTrigger } =
@@ -148,6 +237,10 @@ vi.mock("./dependency-map-canvas", async () => {
 		DependencyMapCanvas: ({
 			index,
 			emphasis,
+			hidden,
+			revealedAt,
+			stepCount,
+			onTraverse,
 			onSelectNode,
 			onInit,
 			renderMenu,
@@ -155,9 +248,12 @@ vi.mock("./dependency-map-canvas", async () => {
 		}: {
 			index: { graph: { nodes: { id: string; name: string }[] } };
 			emphasis: { nodes: Map<string, string> };
+			hidden: ReadonlyMap<string, HiddenNeighbors> | null;
+			revealedAt: ReadonlyMap<string, number> | null;
+			stepCount: number;
+			onTraverse: (id: string, way: TraverseWay) => void;
 			onSelectNode: (id: string) => void;
 			onInit: (instance: {
-				fitBounds: (bounds: unknown, options?: unknown) => void;
 				fitView: () => void;
 				setCenter: () => void;
 				getViewport: () => { x: number; y: number; zoom: number };
@@ -170,7 +266,6 @@ vi.mock("./dependency-map-canvas", async () => {
 			});
 			useEffect(() => {
 				onInit({
-					fitBounds: mocks.fitBounds,
 					fitView: () => undefined,
 					setCenter: () => undefined,
 					getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
@@ -188,6 +283,8 @@ vi.mock("./dependency-map-canvas", async () => {
 										data-emphasis={emphasis.nodes.get(
 											node.id,
 										)}
+										data-step={revealedAt?.get(node.id)}
+										data-step-count={stepCount}
 									>
 										<button
 											type="button"
@@ -205,6 +302,30 @@ vi.mock("./dependency-map-canvas", async () => {
 										>
 											{node.name}
 										</button>
+										{(
+											[
+												["DEPENDENCIES", "Upstream"],
+												["DEPENDENTS", "Downstream"],
+											] as const
+										).map(([way, label]) => {
+											const count =
+												way === "DEPENDENCIES"
+													? hidden?.get(node.id)
+															?.upstream
+													: hidden?.get(node.id)
+															?.downstream;
+											return count ? (
+												<button
+													key={way}
+													type="button"
+													onClick={() =>
+														onTraverse(node.id, way)
+													}
+												>
+													{`Traverse ${label} From ${node.name} (${count})`}
+												</button>
+											) : null;
+										})}
 									</li>
 								))}
 							</ul>
@@ -225,9 +346,11 @@ vi.mock("./dependency-map-canvas", async () => {
 afterEach(() => {
 	cleanup();
 	mocks.pixel = { status: "SUCCESS", error: null };
+	mocks.graph = null;
 	mocks.refresh.mockReset();
 	mocks.runPixel.mockReset();
-	mocks.fitBounds.mockReset();
+	mocks.follow.mockReset();
+	mocks.graphPixels.clear();
 	mocks.adminMode = true;
 });
 
@@ -245,15 +368,32 @@ const canvasItem = (name: string) =>
 		.getByRole("button", { name })
 		.closest("li");
 
+/** The names of the items the canvas draws, in its order. */
+const drawnItems = (): string[] =>
+	within(screen.getByRole("list", { name: "Items" }))
+		.getAllByRole("listitem")
+		.map((item) => item.querySelector("button")?.textContent ?? "");
+
+/** What the canvas was last asked to keep in view. */
+const lastFollowed = (): KeepChangesInViewProps | undefined =>
+	mocks.follow.mock.lastCall?.[0];
+
+/** The Explore bar's trail of steps. */
+const trail = () => screen.getByRole("navigation", { name: "Steps taken" });
+
+/** Waits for a menu that was open to be gone, so the canvas can be read again. */
+const waitForMenuToClose = () =>
+	waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
 describe("DependencyMap", () => {
 	it("opens on All, and marks the view showing", () => {
 		renderMap();
 		const all = screen.getByRole("radio", { name: "All" });
-		const trace = screen.getByRole("radio", { name: "Trace" });
+		const explore = screen.getByRole("radio", { name: "Explore" });
 		expect(all).toHaveAttribute("aria-checked", "true");
-		expect(trace).toHaveAttribute("aria-checked", "false");
-		fireEvent.click(trace);
-		expect(trace).toHaveAttribute("aria-checked", "true");
+		expect(explore).toHaveAttribute("aria-checked", "false");
+		fireEvent.click(explore);
+		expect(explore).toHaveAttribute("aria-checked", "true");
 		expect(all).toHaveAttribute("aria-checked", "false");
 	});
 
@@ -276,6 +416,66 @@ describe("DependencyMap", () => {
 		expect(
 			screen.getByRole("button", { name: "Filters, 1 on" }),
 		).toBeInTheDocument();
+	});
+
+	it("hides every type with Hide All, keeps only the type checked next, and shows them all again", async () => {
+		renderMap();
+		const names = ["Claims Agent", "GPT Model", "Claims DB", "Intake App"];
+		fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+		const hideAll = await screen.findByRole("button", { name: "Hide All" });
+		const showAll = screen.getByRole("button", { name: "Show All" });
+		expect(showAll).toBeDisabled();
+
+		fireEvent.click(hideAll);
+		expect(hideAll).toBeDisabled();
+		for (const name of names) {
+			expect(canvasItem(name)).toHaveAttribute("data-emphasis", "dimmed");
+		}
+		const models = screen.getByRole("checkbox", { name: "Models" });
+		expect(models).not.toBeChecked();
+
+		fireEvent.click(models);
+		expect(models).toBeChecked();
+		expect(
+			screen.getByRole("checkbox", { name: "Agents" }),
+		).not.toBeChecked();
+		expect(canvasItem("GPT Model")).toHaveAttribute(
+			"data-emphasis",
+			"normal",
+		);
+		for (const name of ["Claims Agent", "Claims DB", "Intake App"]) {
+			expect(canvasItem(name)).toHaveAttribute("data-emphasis", "dimmed");
+		}
+
+		fireEvent.click(showAll);
+		expect(showAll).toBeDisabled();
+		expect(screen.getByRole("checkbox", { name: "Agents" })).toBeChecked();
+		for (const name of names) {
+			expect(canvasItem(name)).toHaveAttribute("data-emphasis", "normal");
+		}
+		expect(
+			screen.getByRole("button", { name: "Filters" }),
+		).toBeInTheDocument();
+	});
+
+	it("offers the links of one role in alphabetical order, leaving out Manual", async () => {
+		renderMap();
+		fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+		fireEvent.click(await screen.findByRole("combobox", { name: "Links" }));
+		const labels = within(
+			await screen.findByRole("group", { name: "One role" }),
+		)
+			.getAllByRole("option")
+			.map((option) => option.textContent ?? "");
+		expect(labels).toEqual(
+			[...labels].sort((first, second) => first.localeCompare(second)),
+		);
+		expect(labels).toHaveLength(
+			Object.keys(DEPENDENCY_ROLE_LABELS).length - 1,
+		);
+		expect(labels).not.toContain("Manual");
+		expect(labels[0]).toBe("Agent Model");
+		expect(labels[labels.length - 1]).toBe("Topic Vector");
 	});
 
 	it("keeps the legend folded on the canvas until asked", () => {
@@ -329,7 +529,7 @@ describe("DependencyMap", () => {
 		});
 		expect(open).toHaveAttribute("href", "/model/model");
 		expect(open).toHaveAttribute("target", "_blank");
-		// nothing upstream: that trace is off, and says why, keeping focus
+		// nothing upstream: that traversal is off, and says why, keeping focus
 		expect(
 			within(drawer).getByRole("button", { name: "Uses nothing" }),
 		).toHaveAttribute("aria-disabled", "true");
@@ -338,7 +538,7 @@ describe("DependencyMap", () => {
 			within(drawer).getByRole("button", { name: "Overview" }),
 		).toHaveAttribute("aria-expanded", "true");
 		const lineage = within(drawer).getByRole("button", {
-			name: "Lineage, 0 upstream, 1 downstream",
+			name: "Lineage, 0 upstream, 2 downstream",
 		});
 		expect(lineage).toHaveAttribute("aria-expanded", "false");
 		fireEvent.click(lineage);
@@ -402,125 +602,632 @@ describe("DependencyMap", () => {
 		);
 	});
 
-	it("traces and opens an item from its right-click menu", async () => {
+	it("explores from an item's right-click menu", async () => {
 		renderMap();
 		fireEvent.contextMenu(
 			screen.getByRole("button", { name: "GPT Model" }),
 		);
 		const menu = await screen.findByRole("menu");
-		// the model uses nothing, so there is nothing upstream to trace
+		// the model uses nothing, so there is nothing upstream to traverse
 		expect(
-			within(menu).getByRole("menuitem", { name: "Trace Upstream" }),
+			within(menu).getByRole("menuitem", { name: "Traverse Upstream" }),
 		).toHaveAttribute("data-disabled");
+		expect(
+			within(menu).getByRole("menuitem", { name: "Explore From Here" }),
+		).toBeInTheDocument();
 		expect(
 			within(menu).getByRole("menuitem", { name: /Open in Catalog/ }),
 		).toHaveAttribute("href", "/model/model");
 		fireEvent.click(
-			within(menu).getByRole("menuitem", { name: "Trace Downstream" }),
+			within(menu).getByRole("menuitem", { name: "Traverse Downstream" }),
 		);
+		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
 		expect(canvasItem("GPT Model")).toHaveAttribute(
 			"data-emphasis",
 			"root",
 		);
 		expect(canvasItem("Claims Agent")).toHaveAttribute(
 			"data-emphasis",
-			"traced",
+			"revealed",
+		);
+		expect(screen.getByRole("radio", { name: "Explore" })).toHaveAttribute(
+			"aria-checked",
+			"true",
 		);
 	});
 
-	it("traces what uses an item from its drawer", () => {
+	it("traverses what uses an item from its drawer, and says when all of it is shown", () => {
 		renderMap();
 		fireEvent.click(screen.getByRole("button", { name: "GPT Model" }));
-		// the trace is an icon action, with how far it reaches
 		fireEvent.click(
-			screen.getByRole("button", { name: "Trace Downstream (1)" }),
+			screen.getByRole("button", { name: "Traverse Downstream (1)" }),
 		);
-		expect(canvasItem("GPT Model")).toHaveAttribute(
-			"data-emphasis",
-			"root",
-		);
-		expect(canvasItem("Claims Agent")).toHaveAttribute(
-			"data-emphasis",
-			"traced",
-		);
-		expect(canvasItem("Claims DB")).toHaveAttribute(
-			"data-emphasis",
-			"dimmed",
-		);
+		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
 		expect(
-			screen.getByText("A change affects 1: 1 Agent"),
+			screen.getByRole("button", {
+				name: "Everything that uses it is shown",
+			}),
+		).toHaveAttribute("aria-disabled", "true");
+		expect(
+			screen.getByText(
+				"Showing 2 items. One level out: 1 more downstream.",
+			),
 		).toBeInTheDocument();
 	});
 
-	it("traces the item clicked in the Trace view", () => {
+	it("explores from the item clicked in the Explore view, and stops", () => {
 		renderMap();
-		fireEvent.click(screen.getByRole("radio", { name: "Trace" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Explore" }));
 		expect(
 			screen.getByText(
-				"Click an item in the ontology, or press Enter on it, to trace it.",
+				"Click an item in the ontology, or press Enter on it, to explore from it.",
 			),
 		).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Claims Agent" }));
+		expect(drawnItems()).toEqual(["Claims Agent"]);
 		expect(canvasItem("Claims Agent")).toHaveAttribute(
 			"data-emphasis",
 			"root",
 		);
-		expect(canvasItem("GPT Model")).toHaveAttribute(
-			"data-emphasis",
-			"traced",
+		expect(
+			screen.getByRole("complementary", { name: "Claims Agent" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Showing 1 item. One level out: 1 more upstream, 1 more downstream.",
+			),
+		).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "Stop Exploring" }));
+		expect(drawnItems()).toHaveLength(4);
+		expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute(
+			"aria-checked",
+			"true",
 		);
-		fireEvent.click(screen.getByRole("button", { name: "Stop tracing" }));
-		expect(canvasItem("GPT Model")).toHaveAttribute(
+	});
+
+	it("explores from the item open when Explore is picked", () => {
+		renderMap();
+		fireEvent.click(screen.getByRole("button", { name: "GPT Model" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Explore" }));
+		expect(drawnItems()).toEqual(["GPT Model"]);
+	});
+
+	it("grows an exploration a level at a time from the counts on its items", () => {
+		renderMap("/settings/ontology?lens=explore&focus=model");
+		expect(drawnItems()).toEqual(["GPT Model"]);
+		expect(lastFollowed()).toMatchObject({
+			layoutKey: "explore:model",
+			stepCount: 0,
+			revealedBounds: null,
+			anchorId: "model",
+		});
+
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Downstream From GPT Model (1)",
+			}),
+		);
+		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
+		expect(canvasItem("Claims Agent")).toHaveAttribute(
+			"data-emphasis",
+			"revealed",
+		);
+
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Downstream From Claims Agent (1)",
+			}),
+		);
+		expect(drawnItems()).toEqual([
+			"GPT Model",
+			"Claims Agent",
+			"Intake App",
+		]);
+		expect(canvasItem("Claims Agent")).toHaveAttribute(
 			"data-emphasis",
 			"normal",
 		);
-	});
-
-	it("opens a trace from a link to an item", () => {
-		renderMap("/settings/ontology?focus=agent&lens=trace&dir=DEPENDENCIES");
-		expect(canvasItem("Claims Agent")).toHaveAttribute(
+		expect(canvasItem("Intake App")).toHaveAttribute(
 			"data-emphasis",
-			"root",
+			"revealed",
 		);
-		expect(canvasItem("GPT Model")).toHaveAttribute(
-			"data-emphasis",
-			"traced",
-		);
-	});
-
-	it("fits the canvas to the traced items when only they are shown", () => {
-		renderMap("/settings/ontology?focus=model&lens=trace");
-		const items = screen.getByRole("list", { name: "Items" });
-		const showOnlyTraced = screen.getByRole("button", {
-			name: "Show only the traced items",
-		});
-		expect(mocks.fitBounds).not.toHaveBeenCalled();
-
-		fireEvent.click(showOnlyTraced);
 		expect(
-			within(items).queryByRole("button", { name: "Claims DB" }),
+			screen.getByText(
+				"Showing 3 items. Everything linked to them is shown.",
+			),
+		).toBeInTheDocument();
+		const followed = lastFollowed();
+		expect(followed).toMatchObject({
+			layoutKey: "explore:model",
+			stepCount: 2,
+			anchorId: "agent",
+		});
+		expect(followed?.network.nodes.size).toBe(3);
+		expect(followed?.revealedBounds).toEqual(
+			getNetworkBounds({
+				nodes: ["agent", "app"].flatMap((id) => {
+					const drawn = followed?.network.nodes.get(id);
+					return drawn ? [drawn] : [];
+				}),
+				nodeSize: { width: 240, height: 64 },
+			}),
+		);
+	});
+
+	it("traverses every item shown at once, takes it back, and starts over", () => {
+		renderMap("/settings/ontology?lens=explore&focus=agent");
+		expect(
+			screen.getByRole("button", { name: "Undo Last Step" }),
+		).toBeDisabled();
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Every Item Both Ways (2)",
+			}),
+		);
+		expect(drawnItems()).toEqual([
+			"Claims Agent",
+			"GPT Model",
+			"Intake App",
+		]);
+		expect(
+			screen.getByRole("button", { name: "Nothing more upstream" }),
+		).toHaveAttribute("aria-disabled", "true");
+		expect(
+			screen.getByText(
+				"Showing 3 items. Everything linked to them is shown.",
+			),
+		).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "Undo Last Step" }));
+		expect(drawnItems()).toEqual(["Claims Agent"]);
+
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Every Item Upstream (1)",
+			}),
+		);
+		expect(drawnItems()).toEqual(["Claims Agent", "GPT Model"]);
+		fireEvent.click(screen.getByRole("button", { name: "Start Over" }));
+		expect(drawnItems()).toEqual(["Claims Agent"]);
+	});
+
+	it("keeps a trail of the steps taken, and goes back to any of them", () => {
+		renderMap("/settings/ontology?lens=explore&focus=model");
+		expect(
+			screen.queryByRole("navigation", { name: "Steps taken" }),
 		).toBeNull();
-		expect(canvasItem("GPT Model")).toHaveAttribute(
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Downstream From GPT Model (1)",
+			}),
+		);
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Downstream From Claims Agent (1)",
+			}),
+		);
+		expect(within(trail()).getAllByRole("listitem")).toHaveLength(3);
+		expect(
+			within(trail()).getByText(
+				"Step 2, the last: Downstream from Claims Agent: 1 revealed",
+			),
+		).toBeInTheDocument();
+		expect(canvasItem("GPT Model")).not.toHaveAttribute("data-step");
+		expect(canvasItem("Claims Agent")).toHaveAttribute("data-step", "1");
+		expect(canvasItem("Intake App")).toHaveAttribute("data-step", "2");
+		expect(canvasItem("Intake App")).toHaveAttribute(
+			"data-step-count",
+			"2",
+		);
+		expect(
+			within(trail()).queryByRole("button", {
+				name: /^Go back to step 2/,
+			}),
+		).toBeNull();
+
+		fireEvent.click(
+			within(trail()).getByRole("button", {
+				name: "Go back to step 1: Downstream from GPT Model: 1 revealed",
+			}),
+		);
+		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
+		expect(within(trail()).getAllByRole("listitem")).toHaveLength(2);
+
+		fireEvent.click(
+			within(trail()).getByRole("button", {
+				name: "Go back to the starting item alone",
+			}),
+		);
+		expect(drawnItems()).toEqual(["GPT Model"]);
+		expect(
+			screen.queryByRole("navigation", { name: "Steps taken" }),
+		).toBeNull();
+	});
+
+	it("folds the steps between the first and the last three into a menu past five steps", async () => {
+		mocks.graph = GROUP_GRAPH;
+		const agents = "down:WORKSPACE:model";
+		renderMap(
+			`${GROUP_PATH}&step=group:${agents}&step=ungroup:${agents}&step=group:${agents}&step=ungroup:${agents}&step=up`,
+		);
+		expect(within(trail()).getAllByRole("listitem")).toHaveLength(6);
+		expect(
+			within(trail()).getByRole("button", {
+				name: "Go back to step 1: Downstream from GPT Model: 3 revealed",
+			}),
+		).toBeInTheDocument();
+		expect(
+			within(trail()).queryByRole("button", {
+				name: /^Go back to step 2/,
+			}),
+		).toBeNull();
+		expect(
+			within(trail()).getByText(
+				"Step 6, the last: Upstream from every item: 1 revealed",
+			),
+		).toBeInTheDocument();
+		expect(canvasItem("Claims DB")).toHaveAttribute("data-step", "6");
+
+		const fold = within(trail()).getByRole("button", {
+			name: "Show Steps 2 to 3",
+		});
+		act(() => fold.focus());
+		fireEvent.keyDown(fold, { key: "ArrowDown" });
+		expect(await screen.findAllByRole("menuitem")).toHaveLength(2);
+		fireEvent.click(
+			screen.getByRole("menuitem", {
+				name: "Go back to step 2: Grouped 2 Agents that use GPT Model",
+			}),
+		);
+		await waitForMenuToClose();
+		expect(drawnItems()).toEqual(["GPT Model", "Intake App", "2 Agents"]);
+		expect(within(trail()).getAllByRole("listitem")).toHaveLength(3);
+		expect(
+			within(trail()).getByText(
+				"Step 2, the last: Grouped 2 Agents that use GPT Model",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("draws a set of items as one card from the bar's menu, and takes that back when the card is pressed", async () => {
+		mocks.graph = GROUP_GRAPH;
+		renderMap(GROUP_PATH);
+		expect(drawnItems()).toEqual([
+			"GPT Model",
+			"Intake App",
+			"Claims Agent",
+			"Triage Agent",
+		]);
+		const menuButton = screen.getByRole("button", {
+			name: "Group Items Into One Card",
+		});
+		act(() => menuButton.focus());
+		fireEvent.keyDown(menuButton, { key: "ArrowDown" });
+		const agents = await screen.findByRole("menuitemcheckbox", {
+			name: "2 Agents That Use GPT Model",
+		});
+		expect(agents).toHaveAttribute("aria-checked", "false");
+		expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(1);
+
+		fireEvent.click(agents);
+		expect(
+			await screen.findByRole("menuitemcheckbox", {
+				name: "2 Agents That Use GPT Model",
+			}),
+		).toHaveAttribute("aria-checked", "true");
+		fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+		await waitForMenuToClose();
+
+		expect(drawnItems()).toEqual(["GPT Model", "Intake App", "2 Agents"]);
+		expect(canvasItem("2 Agents")).toHaveAttribute(
+			"data-emphasis",
+			"revealed",
+		);
+		expect(
+			screen.getByText(
+				"Showing 4 items. 2 are in 1 group. One level out: 1 more upstream.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", {
+				name: "Group Items Into One Card (1 grouped)",
+			}),
+		).toBeInTheDocument();
+		expect(
+			within(trail()).getByText(
+				"Step 2, the last: Grouped 2 Agents that use GPT Model",
+			),
+		).toBeInTheDocument();
+		expect(lastFollowed()).toMatchObject({
+			stepCount: 2,
+			anchorId: "model",
+		});
+
+		fireEvent.click(screen.getByRole("button", { name: "2 Agents" }));
+		expect(drawnItems()).toEqual([
+			"GPT Model",
+			"Intake App",
+			"Claims Agent",
+			"Triage Agent",
+		]);
+		expect(
+			screen.getByText(
+				"Showing 4 items. One level out: 1 more upstream.",
+			),
+		).toBeInTheDocument();
+		expect(
+			within(trail()).getByText(
+				"Step 1, the last: Downstream from GPT Model: 3 revealed",
+			),
+		).toBeInTheDocument();
+		expect(within(trail()).getAllByRole("listitem")).toHaveLength(2);
+		expect(screen.queryByRole("complementary")).toBeNull();
+	});
+
+	it("says what can be grouped while the exploration shows no set to group", async () => {
+		renderMap("/settings/ontology?lens=explore&focus=model");
+		const menuButton = screen.getByRole("button", {
+			name: "Group Items Into One Card",
+		});
+		act(() => menuButton.focus());
+		fireEvent.keyDown(menuButton, { key: "ArrowDown" });
+		expect(
+			within(await screen.findByRole("menu")).getByText(
+				/^Nothing to group yet\./,
+			),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+	});
+
+	it("groups and ungroups from the right-click menu of an item, of the item that revealed it, and of the card", async () => {
+		mocks.graph = GROUP_GRAPH;
+		renderMap(GROUP_PATH);
+		fireEvent.contextMenu(
+			screen.getByRole("button", { name: "Claims Agent" }),
+		);
+		fireEvent.click(
+			await screen.findByRole("menuitem", { name: "Group the 2 Agents" }),
+		);
+		await waitForMenuToClose();
+		expect(drawnItems()).toEqual(["GPT Model", "Intake App", "2 Agents"]);
+
+		fireEvent.contextMenu(screen.getByRole("button", { name: "2 Agents" }));
+		const cardMenu = await screen.findByRole("menu");
+		expect(
+			within(cardMenu).getByText("2 Agents That Use GPT Model"),
+		).toBeInTheDocument();
+		expect(
+			within(cardMenu).queryByRole("menuitem", { name: "Open Details" }),
+		).toBeNull();
+		fireEvent.click(
+			within(cardMenu).getByRole("menuitem", { name: "Ungroup" }),
+		);
+		await waitForMenuToClose();
+		expect(drawnItems()).toHaveLength(4);
+
+		fireEvent.contextMenu(
+			screen.getByRole("button", { name: "GPT Model" }),
+		);
+		fireEvent.click(
+			await screen.findByRole("menuitem", { name: "Group Its 2 Agents" }),
+		);
+		await waitForMenuToClose();
+		expect(drawnItems()).toEqual(["GPT Model", "Intake App", "2 Agents"]);
+
+		fireEvent.contextMenu(
+			screen.getByRole("button", { name: "GPT Model" }),
+		);
+		expect(
+			await screen.findByRole("menuitem", {
+				name: "Ungroup Its 2 Agents",
+			}),
+		).toBeInTheDocument();
+	});
+
+	it("opens an exploration with a group from its address, traverses from the items in the card, and ungroups them", () => {
+		mocks.graph = GROUP_GRAPH;
+		renderMap(`${GROUP_PATH}&step=group:down:WORKSPACE:model`);
+		expect(drawnItems()).toEqual(["GPT Model", "Intake App", "2 Agents"]);
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Every Item Upstream (1)",
+			}),
+		);
+		expect(drawnItems()).toEqual(["GPT Model", "Intake App", "2 Agents"]);
+		expect(
+			screen.getByText(
+				"Showing 5 items. 3 are in 1 group. Everything linked to them is shown.",
+			),
+		).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "2 Agents" }));
+		expect(drawnItems()).toEqual([
+			"GPT Model",
+			"Intake App",
+			"Claims Agent",
+			"Triage Agent",
+			"Claims DB",
+		]);
+		expect(
+			within(trail()).getByText(
+				"Step 4, the last: Ungrouped 2 Agents that use GPT Model",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Showing 5 items. Everything linked to them is shown.",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("finds an item in a group's card by search, and draws it on its own when jumped to", () => {
+		mocks.graph = GROUP_GRAPH;
+		renderMap(`${GROUP_PATH}&step=group:down:WORKSPACE:model`);
+		const search = screen.getByRole("searchbox", {
+			name: "Search the ontology by name or id",
+		});
+		fireEvent.change(search, { target: { value: "triage" } });
+		expect(screen.getByText("1 match")).toBeInTheDocument();
+		expect(canvasItem("2 Agents")).toHaveAttribute(
+			"data-emphasis",
+			"match",
+		);
+		expect(canvasItem("Intake App")).toHaveAttribute(
+			"data-emphasis",
+			"dimmed",
+		);
+
+		fireEvent.keyDown(search, { key: "Enter" });
+		expect(drawnItems()).toEqual([
+			"GPT Model",
+			"Intake App",
+			"Claims Agent",
+			"Triage Agent",
+		]);
+		expect(canvasItem("Triage Agent")).toHaveAttribute(
+			"data-emphasis",
+			"match",
+		);
+		expect(
+			screen.getByRole("complementary", { name: "Triage Agent" }),
+		).toBeInTheDocument();
+	});
+
+	it("shows an item opened from the drawer that the exploration does not show yet", () => {
+		renderMap("/settings/ontology?lens=explore&focus=agent&selected=agent");
+		const drawer = screen.getByRole("complementary", {
+			name: "Claims Agent",
+		});
+		fireEvent.click(
+			within(drawer).getByRole("button", {
+				name: "Lineage, 1 upstream, 1 downstream",
+			}),
+		);
+		fireEvent.click(
+			within(
+				within(drawer).getByRole("region", { name: "Downstream" }),
+			).getByRole("button", { name: /Intake App/ }),
+		);
+		expect(drawnItems()).toEqual(["Claims Agent", "Intake App"]);
+		expect(canvasItem("Intake App")).toHaveAttribute(
+			"data-emphasis",
+			"revealed",
+		);
+		expect(
+			screen.getByRole("complementary", { name: "Intake App" }),
+		).toBeInTheDocument();
+	});
+
+	it("keeps the exploration while another view shows", () => {
+		renderMap(
+			"/settings/ontology?lens=explore&focus=model&step=down:model",
+		);
+		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
+		fireEvent.click(screen.getByRole("radio", { name: "All" }));
+		expect(drawnItems()).toHaveLength(4);
+		expect(lastFollowed()).toMatchObject({
+			layoutKey: "network",
+			stepCount: 0,
+		});
+		fireEvent.click(screen.getByRole("radio", { name: "Explore" }));
+		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
+	});
+
+	it("draws only what the filters keep with the subset toggle on, and everything with it off", () => {
+		renderMap("/settings/ontology?types=CODE,WORKSPACE,DATABASE");
+		expect(drawnItems()).toHaveLength(4);
+		const toggle = screen.getByRole("button", {
+			name: "Show only what the filters keep",
+		});
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		fireEvent.click(toggle);
+		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(drawnItems()).toEqual([
+			"Claims Agent",
+			"Claims DB",
+			"Intake App",
+		]);
+		expect(lastFollowed()?.network.nodes.size).toBe(3);
+		fireEvent.click(toggle);
+		expect(drawnItems()).toHaveLength(4);
+	});
+
+	it("says when the subset is empty, and shows everything again", () => {
+		renderMap("/settings/ontology?types=SKILL&subset=1");
+		expect(
+			within(screen.getByRole("list", { name: "Items" })).queryAllByRole(
+				"listitem",
+			),
+		).toHaveLength(0);
+		expect(screen.getByText("Nothing to show")).toBeInTheDocument();
+		expect(
+			screen.getByText("The filters leave out every item."),
+		).toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Show Everything" }),
+		);
+		expect(drawnItems()).toHaveLength(4);
+		expect(screen.queryByText("Nothing to show")).toBeNull();
+	});
+
+	it("draws only an exploration's items the filters keep, counting the rest", () => {
+		renderMap(
+			"/settings/ontology?lens=explore&focus=model&step=down:model&types=MODEL&subset=1",
+		);
+		expect(drawnItems()).toEqual(["GPT Model"]);
+		expect(
+			screen.getByText(
+				"Showing 1 of 2 items. One level out: 1 more downstream.",
+			),
+		).toBeInTheDocument();
+		expect(lastFollowed()).toMatchObject({
+			layoutKey: "explore:model",
+			stepCount: 1,
+			revealedBounds: null,
+			anchorId: "model",
+		});
+	});
+
+	it("moves the subset toggle into the User Access bar, off until a user is picked", () => {
+		renderMap("/settings/ontology?lens=access");
+		expect(
+			screen.queryByRole("button", {
+				name: "Show only what the filters keep",
+			}),
+		).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Show only what they can use" }),
+		).toBeDisabled();
+	});
+
+	it("opens a link to a Trace as an exploration from its item", () => {
+		renderMap("/settings/ontology?focus=agent&lens=trace&dir=DEPENDENCIES");
+		expect(drawnItems()).toEqual(["Claims Agent", "GPT Model"]);
+		expect(canvasItem("Claims Agent")).toHaveAttribute(
 			"data-emphasis",
 			"root",
 		);
-		expect(canvasItem("Claims Agent")).toHaveAttribute(
+		expect(canvasItem("GPT Model")).toHaveAttribute(
 			"data-emphasis",
-			"traced",
+			"revealed",
 		);
-		expect(mocks.fitBounds).toHaveBeenCalledTimes(1);
-		expect(mocks.fitBounds).toHaveBeenLastCalledWith(
-			{ x: 0, y: 0, width: 240, height: 188 },
-			{ padding: 0.1 },
-		);
+		expect(
+			screen.getByRole("complementary", { name: "Claims Agent" }),
+		).toBeInTheDocument();
+	});
 
-		fireEvent.click(showOnlyTraced);
-		expect(canvasItem("Claims DB")).toBeInTheDocument();
-		expect(mocks.fitBounds).toHaveBeenCalledTimes(2);
-		expect(mocks.fitBounds).toHaveBeenLastCalledWith(
-			{ x: 0, y: 0, width: 640, height: 464 },
-			{ padding: 0.1 },
+	it("reads the whole network once for every view", () => {
+		renderMap("/settings/ontology?lens=explore&focus=model");
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: "Traverse Downstream From GPT Model (1)",
+			}),
 		);
+		fireEvent.click(screen.getByRole("radio", { name: "All" }));
+		expect([...mocks.graphPixels]).toEqual([
+			"AdminGetCatalogDependencyGraph();",
+		]);
 	});
 
 	it("expands the map into the window, drawer included", async () => {

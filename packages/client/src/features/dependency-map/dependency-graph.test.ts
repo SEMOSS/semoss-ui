@@ -8,6 +8,7 @@ import type {
 import {
 	buildGraphIndex,
 	classifyLinkAccess,
+	countUsableItems,
 	type DependencyMapFilters,
 	describeDelegatedAccess,
 	findAccessGaps,
@@ -17,7 +18,7 @@ import {
 	getMapEmphasis,
 	getNetworkBounds,
 	searchNodes,
-	summarizeImpact,
+	selectMapSubset,
 	traceGraph,
 } from "./dependency-graph";
 
@@ -136,7 +137,6 @@ describe("getNetworkBounds", () => {
 					node("model", "MODEL", { x: 100, y: 40 }),
 					node("app", "CODE", { x: 500, y: 300 }),
 				],
-				edges: [],
 				nodeSize: { width: 240, height: 64 },
 			}),
 		).toEqual({ x: 100, y: 40, width: 640, height: 324 });
@@ -146,7 +146,6 @@ describe("getNetworkBounds", () => {
 		expect(
 			getNetworkBounds({
 				nodes: [],
-				edges: [],
 				nodeSize: { width: 240, height: 64 },
 			}),
 		).toEqual({ x: 0, y: 0, width: 0, height: 0 });
@@ -271,23 +270,38 @@ describe("getMapEmphasis", () => {
 		expect(role.edges.get("agent|model|AGENT_MODEL")).toBe("dimmed");
 	});
 
-	it("marks the trace's root and reach, and dims the rest", () => {
+	it("marks an exploration's root and what its last step revealed, dimming nothing", () => {
 		const { nodes, edges } = getMapEmphasis(
 			index,
 			noFilters,
 			{
-				kind: "trace",
+				kind: "explore",
 				rootId: "agent",
-				direction: "DEPENDENCIES",
-				depth: 1,
+				revealedIds: new Set(["model", "vector"]),
 			},
 			new Set(),
 		);
 		expect(nodes.get("agent")).toBe("root");
-		expect(nodes.get("model")).toBe("traced");
-		expect(nodes.get("guardrail")).toBe("dimmed");
-		expect(edges.get("agent|model|AGENT_MODEL")).toBe("highlight");
-		expect(edges.get("model|guardrail|GUARDRAIL")).toBe("dimmed");
+		expect(nodes.get("model")).toBe("revealed");
+		expect(nodes.get("vector")).toBe("revealed");
+		expect(nodes.get("app")).toBe("normal");
+		expect(new Set(edges.values())).toEqual(new Set(["normal"]));
+	});
+
+	it("dims an exploration's items the families filter leaves out, root included", () => {
+		const { nodes } = getMapEmphasis(
+			index,
+			{ families: new Set(["MODEL"]), links: "ALL" },
+			{
+				kind: "explore",
+				rootId: "agent",
+				revealedIds: new Set(["model"]),
+			},
+			new Set(),
+		);
+		expect(nodes.get("agent")).toBe("dimmed");
+		expect(nodes.get("model")).toBe("revealed");
+		expect(nodes.get("vector")).toBe("dimmed");
 	});
 
 	it("dims what a user cannot use and marks their gaps", () => {
@@ -320,16 +334,99 @@ describe("getMapEmphasis", () => {
 		expect(edges.get("app|agent|AUTOMATION_NODE")).toBe("dimmed");
 	});
 
-	it("highlights search matches over the lens, keeping the trace's root", () => {
+	it("highlights search matches over the lens, keeping the exploration's root", () => {
 		const { nodes } = getMapEmphasis(
 			index,
 			noFilters,
-			{ kind: "trace", rootId: "agent", direction: "BOTH", depth: null },
+			{
+				kind: "explore",
+				rootId: "agent",
+				revealedIds: new Set(["model"]),
+			},
 			new Set(["lonely"]),
 		);
 		expect(nodes.get("lonely")).toBe("match");
 		expect(nodes.get("agent")).toBe("root");
 		expect(nodes.get("model")).toBe("dimmed");
+	});
+});
+
+describe("selectMapSubset", () => {
+	const ids = (subset: DependencyGraph) => ({
+		nodes: subset.nodes.map((kept) => kept.id),
+		edges: subset.edges.map((kept) => kept.id),
+	});
+
+	it("keeps the families shown and every link between two items kept, where the network placed them", () => {
+		const subset = selectMapSubset(
+			index,
+			{ families: new Set(["WORKSPACE", "MODEL"]), links: "ALL" },
+			{ kind: "none" },
+		);
+		expect(ids(subset)).toEqual({
+			nodes: ["agent", "other-agent", "model"],
+			edges: ["agent|model|AGENT_MODEL", "other-agent|model|AGENT_MODEL"],
+		});
+		expect(subset.nodes[0]).toBe(index.nodes.get("agent"));
+		expect(subset.nodeSize).toEqual(graph.nodeSize);
+	});
+
+	it("keeps only the items at either end of a link the link filter keeps", () => {
+		expect(
+			ids(
+				selectMapSubset(
+					index,
+					{ families: null, links: "MANUAL" },
+					{ kind: "none" },
+				),
+			),
+		).toEqual({ nodes: ["app", "gone"], edges: ["app|gone|MANUAL"] });
+	});
+
+	it("keeps what a user can use, and the items their gaps point to while gaps are marked", () => {
+		const lens = (showGaps: boolean) =>
+			({ kind: "access", access: agentUserAccess, showGaps }) as const;
+		expect(ids(selectMapSubset(index, noFilters, lens(false)))).toEqual({
+			nodes: ["agent", "vector"],
+			edges: ["agent|vector|KNOWLEDGE"],
+		});
+		expect(ids(selectMapSubset(index, noFilters, lens(true)))).toEqual({
+			nodes: ["agent", "model", "vector"],
+			edges: [
+				"agent|model|AGENT_MODEL",
+				"agent|vector|KNOWLEDGE",
+				"vector|model|EMBEDDER",
+			],
+		});
+	});
+
+	it("keeps what a user reaches through delegated access", () => {
+		expect(
+			ids(
+				selectMapSubset(delegatedIndex, noFilters, {
+					kind: "access",
+					access: agentUserAccess,
+					showGaps: false,
+				}),
+			),
+		).toEqual({
+			nodes: ["agent", "model", "vector"],
+			edges: [
+				"agent|model|AGENT_MODEL",
+				"agent|vector|KNOWLEDGE",
+				"vector|model|EMBEDDER",
+			],
+		});
+	});
+
+	it("keeps what the filters keep while the user's access is read", () => {
+		const subset = selectMapSubset(index, noFilters, {
+			kind: "access",
+			access: null,
+			showGaps: true,
+		});
+		expect(subset.nodes).toHaveLength(graph.nodes.length);
+		expect(subset.edges).toHaveLength(index.edges.size);
 	});
 });
 
@@ -393,14 +490,34 @@ describe("findAccessGaps", () => {
 	});
 });
 
-describe("summarizeImpact", () => {
-	it("counts what a trace reached by type, without the root", () => {
-		const trace = traceGraph(index, "model", "DEPENDENTS", null);
-		expect(summarizeImpact(index, trace, "model")).toEqual([
-			{ label: "Agent", count: 2 },
-			{ label: "Code", count: 1 },
-			{ label: "Vector", count: 1 },
+describe("countUsableItems", () => {
+	it("counts only the items the network draws", () => {
+		const access = new Map<string, UserCatalogAccess>([
+			[
+				"app",
+				{ id: "app", kind: "PROJECT", permission: 1, source: "DIRECT" },
+			],
+			[
+				"model",
+				{
+					id: "model",
+					kind: "ENGINE",
+					permission: 3,
+					source: "PUBLIC",
+				},
+			],
+			[
+				"deleted-engine",
+				{
+					id: "deleted-engine",
+					kind: "ENGINE",
+					permission: 2,
+					source: "TEAM",
+				},
+			],
 		]);
+		expect(countUsableItems(index, access)).toBe(2);
+		expect(countUsableItems(index, new Map())).toBe(0);
 	});
 });
 

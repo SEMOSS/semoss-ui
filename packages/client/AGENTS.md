@@ -62,12 +62,33 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   `/auth` endpoints (`getCatalogDependencyAccess` in `api/catalog-dependencies.ts`,
   `getUserCatalogAccess` in `api/dependency-map.ts`), never from a pixel. The dependency links
   and graphs are catalog data and stay pixels.
-- **The backend lays out the admin Ontology.** `AdminGetCatalogDependencyGraph` returns every
-  node's position; `features/dependency-map/` adds no layout library and never moves a node.
-  Each read is laid out on its own, from its own top left, so only the traced items sit
-  elsewhere than they do in the whole network. `useDependencyGraph` names the layout it holds
-  (`layoutKey`) and `useFitNewLayout` fits the canvas when a network laid out for another scope
-  is drawn; the same scope read again keeps the user's place.
+- **The backend lays out the admin Ontology's whole network; the client places explorations and
+  subsets.** `AdminGetCatalogDependencyGraph` returns the whole network with every node's position,
+  and `features/dependency-map/` adds no layout library. Explore is worked out on the client from
+  that one read: `exploreNetwork` (`dependency-exploration.ts`) replays the steps over it, and
+  every item shown remembers the item that revealed it. `getRadialLayout`
+  (`dependency-radial-layout.ts`), a pure function, draws that as rings around the starting item:
+  what it uses above, what uses it below, each item one ring further out than the item that
+  revealed it and inside that item's slice of the ring, a long run of items wrapped into rows, and
+  only a crowded ring moved out. With the subset toggle on (`subset=1`), `selectMapSubset` keeps
+  only what the filters and the lens keep. A subset of the whole network is placed by
+  `getForceLayout` (`dependency-force-layout.ts`), a pure function that mirrors
+  `CatalogDependencyGraphLayout`: each linked group settles as a seeded spring-electrical network,
+  scaled 320 across and 160 down per unit, its cards moved apart; the groups are shelf packed about
+  16:9, and the items with no links go in a block below, a row per type. A subset of an exploration
+  keeps the exploration's places. Both layouts give the same picture for the same input in any
+  order. The address keeps the item an exploration starts from (`focus`) and its steps (`step`),
+  not the items shown, so undo, start over and the trail's way back to a step are a shorter list of
+  steps and a shared address draws the same canvas. The trail numbers the steps from 1, and every
+  card carries the number of the step that revealed it (`revealedAt`), so a card and its step read
+  together; a group or an ungroup takes a number but reveals no card. A step traverses one level (`up`, `down`,
+  `both`, from one item or from every item shown), shows one item (`show`), or changes how what is
+  shown is drawn (`group`, `ungroup`). A group draws the items of one type that one item revealed
+  one way as one card, with their links drawn from the card; they stay shown, so they are still
+  traversed from, counted and searched, and nothing is grouped until the user picks it.
+  `KeepChangesInView` fits the canvas when other items are drawn; after a step it holds the item
+  the step went from in place on screen and brings what the step brought into view without zooming
+  in.
 
 ## Styling
 

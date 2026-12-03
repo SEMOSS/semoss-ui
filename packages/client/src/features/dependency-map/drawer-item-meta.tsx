@@ -23,8 +23,8 @@ interface DrawerItemMetaProps {
 }
 
 /**
- * What an item is, under its name in a dependency drawer's header, across the
- * header's full width so nothing squeezes the name or the actions: one row of
+ * What an item is, under its name in a dependency drawer's header, beside the
+ * item's actions, so nothing squeezes the name: one row of
  * facts (the type with its icon, the subtype as a quieter chip, then the
  * caller's status badges), wrapping as it must, and below it the tags, led by
  * a tag icon. Past six tags the rest fold behind "+N more", which shows them
@@ -61,7 +61,7 @@ export const DrawerItemMeta = ({
 				{shownSubtype ? (
 					<Badge
 						variant="outline"
-						className="max-w-40 text-muted-foreground"
+						className="text-muted-foreground max-w-40"
 						title={shownSubtype}
 					>
 						<span className="truncate">{shownSubtype}</span>
@@ -72,7 +72,7 @@ export const DrawerItemMeta = ({
 			{tags.length > 0 ? (
 				<div className="flex items-start gap-1.5">
 					<Tag
-						className="mt-1 size-3.5 shrink-0 text-muted-foreground"
+						className="text-muted-foreground mt-1 size-3.5 shrink-0"
 						aria-hidden="true"
 					/>
 					<ul
@@ -96,7 +96,7 @@ export const DrawerItemMeta = ({
 									type="button"
 									variant="ghost"
 									size="sm"
-									className="h-5 px-1.5 text-muted-foreground text-xs"
+									className="text-muted-foreground h-5 px-1.5 text-xs"
 									aria-expanded={isShowingAllTags}
 									onClick={() =>
 										setIsShowingAllTags((shown) => !shown)

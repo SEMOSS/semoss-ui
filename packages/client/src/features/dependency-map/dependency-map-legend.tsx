@@ -16,7 +16,7 @@ import { MapOverlayCard } from "./map-overlay-card";
 import { MapTooltip } from "./map-tooltip";
 
 interface DependencyMapLegendProps {
-	/** How many items of each family the network holds */
+	/** How many items of each family the map draws: the whole network, an exploration's items, or only those a subset keeps */
 	familyCounts: ReadonlyMap<DependencyFamily, number>;
 	/** The types shown, or null for all; the others are struck through */
 	families: ReadonlySet<DependencyFamily> | null;

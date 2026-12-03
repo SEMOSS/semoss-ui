@@ -1,8 +1,9 @@
 import { Panel, type ReactFlowInstance } from "@xyflow/react";
-import { FilterX, RefreshCcwDot, RefreshCw, Workflow } from "lucide-react";
+import { Eye, FilterX, RefreshCcwDot, RefreshCw, Workflow } from "lucide-react";
 import {
 	type KeyboardEvent,
 	type ReactNode,
+	useCallback,
 	useMemo,
 	useRef,
 	useState,
@@ -21,12 +22,28 @@ import {
 import type { DependencyDirection } from "@/api/dependency-map";
 import type { DependencyFlowEdge } from "./dependency-edge";
 import {
+	countExploredFamilies,
+	describeGroup,
+	exploreNetwork,
+	type GroupTarget,
+	getStepBounds,
+	getStepsToDraw,
+	getStepsToGroup,
+	searchExploration,
+	type TraverseWay,
+} from "./dependency-exploration";
+import { applyForceLayout } from "./dependency-force-layout";
+import {
+	buildGraphIndex,
 	countFamilies,
 	type DependencyFamily,
+	type DependencyMapFilters,
 	type DependencyMapLens,
 	getMapEmphasis,
+	NETWORK_FIT_MAX_ZOOM,
 	NETWORK_FIT_PADDING,
 	searchNodes,
+	selectMapSubset,
 } from "./dependency-graph";
 import { DependencyMapCanvas } from "./dependency-map-canvas";
 import { DependencyMapDrawer } from "./dependency-map-drawer";
@@ -38,29 +55,54 @@ import type { DependencyFlowNode } from "./dependency-node";
 import { DependencySyncDialog } from "./dependency-sync-dialog";
 import { ExpandedCanvasDialog } from "./expanded-canvas-dialog";
 import { focusCanvasItem } from "./focus-canvas-item";
+import { KeepChangesInView } from "./keep-changes-in-view";
 import { MapOverlayCard } from "./map-overlay-card";
 import { useDependencyGraph } from "./use-dependency-graph";
-import { useDependencyMapView } from "./use-dependency-map-view";
+import {
+	type DependencyMapViewChange,
+	useDependencyMapView,
+} from "./use-dependency-map-view";
 import { useExpandableCanvas } from "./use-expandable-canvas";
-import { useFitNewLayout } from "./use-fit-new-layout";
 import { useUserCatalogAccess } from "./use-user-catalog-access";
 
 // design-lint-disable-next-line arbitrary-size -- the map fills the viewport below the Settings header
 const MAP_HEIGHT_CLASS = "h-[calc(100dvh-14rem)] min-h-96";
 
-/** Above this many items the map opens with a hint to search or trace. */
+/** Above this many items the map opens with a hint to search or explore. */
 const LARGE_GRAPH = 1500;
 
 /**
  * The Dependency Map: every engine and project on the platform and how they
  * depend on each other, on a canvas the backend lays out. Admins search it,
- * filter it, trace what an item uses and what uses it, see what one user can
- * reach, open an item's details beside the canvas, and sync the automatic
- * dependencies. Expand shows the whole map, drawer included, in the window.
+ * filter it, see what one user can reach, open an item's details beside the
+ * canvas, and sync the automatic dependencies. Explore starts from one item
+ * and grows a level at a time: upstream to what it uses, downstream to what
+ * uses it, or both, from one item shown or from all of them, with each item
+ * shown counting what is left to reveal from it. What an exploration shows is
+ * drawn as rings around the item it starts from: what that item uses above
+ * it, what uses it below, and every item one ring further out than the item
+ * that revealed it, with the item a step went from held in place on screen.
+ * Its bar keeps the trail of the steps taken, each a way back to that point,
+ * and any set of items of one type that one item revealed can be drawn as
+ * one card, which is pressed to draw them again. The filters and the lens
+ * dim what they leave out, or, with the subset toggle on, the map draws only
+ * what they keep: the whole network's laid out on its own, an exploration's
+ * where the exploration placed it. Expand shows the whole map, drawer
+ * included, in the window.
  */
 export const DependencyMap = () => {
 	const isMobile = useIsMobile();
-	const { view, setView, clearFilters, stopTracing } = useDependencyMapView();
+	const {
+		view,
+		setView,
+		clearFilters,
+		startExploring,
+		takeStep,
+		undoStep,
+		goToStep,
+		resetExploration,
+		stopExploring,
+	} = useDependencyMapView();
 	const flowRef = useRef<ReactFlowInstance<
 		DependencyFlowNode,
 		DependencyFlowEdge
@@ -75,18 +117,20 @@ export const DependencyMap = () => {
 		collapse,
 	} = useExpandableCanvas(flowRef);
 
-	const isTracing = view.lens === "trace" && view.traceRootId !== "";
-	const scope =
-		isTracing && view.tracedOnly
-			? {
-					catalogId: view.traceRootId,
-					direction: view.direction,
-					depth: view.depth,
-				}
-			: null;
-	const { index, layoutKey, isLoading, isRefreshing, error, refresh } =
-		useDependencyGraph(scope);
-	useFitNewLayout(flowRef, index, layoutKey);
+	const { index, isLoading, isRefreshing, error, refresh } =
+		useDependencyGraph();
+	const isExploring = view.lens === "explore";
+	const exploration = useMemo(
+		() =>
+			isExploring && index
+				? exploreNetwork(index, view.exploreRootId, view.steps)
+				: null,
+		[isExploring, index, view.exploreRootId, view.steps],
+	);
+	const network = useMemo(
+		() => (exploration ? buildGraphIndex(exploration.graph) : index),
+		[exploration, index],
+	);
 	const userAccess = useUserCatalogAccess(
 		view.lens === "access" ? view.userId : "",
 		view.userType,
@@ -94,53 +138,126 @@ export const DependencyMap = () => {
 	const access = view.lens === "access" ? userAccess.access : null;
 	const hasSelection = view.selectedId !== "" || view.selectedEdgeId !== "";
 
-	// the filters and the legend both count the types
-	const familyCounts = useMemo(
-		() =>
-			index ? countFamilies(index) : new Map<DependencyFamily, number>(),
-		[index],
-	);
-
-	const matches = useMemo(
-		() => (index ? searchNodes(index, view.query) : []),
-		[index, view.query],
+	const filters = useMemo(
+		(): DependencyMapFilters => ({
+			families: view.families,
+			links: view.links,
+		}),
+		[view.families, view.links],
 	);
 
 	const lens = useMemo((): DependencyMapLens => {
-		if (isTracing) {
+		if (exploration) {
 			return {
-				kind: "trace",
-				rootId: view.traceRootId,
-				direction: view.direction,
-				depth: view.depth,
+				kind: "explore",
+				rootId: exploration.rootId,
+				revealedIds: exploration.revealedIds,
 			};
 		}
 		if (view.lens === "access") {
 			return { kind: "access", access, showGaps: view.showGaps };
 		}
 		return { kind: "none" };
-	}, [
-		isTracing,
-		view.traceRootId,
-		view.direction,
-		view.depth,
-		view.lens,
-		view.showGaps,
-		access,
-	]);
+	}, [exploration, view.lens, view.showGaps, access]);
+
+	const drawn = useMemo(() => {
+		if (!network || !view.showSubsetOnly) {
+			return network;
+		}
+		const subset = selectMapSubset(network, filters, lens);
+		if (
+			subset.nodes.length === network.graph.nodes.length &&
+			subset.edges.length === network.edges.size
+		) {
+			return network;
+		}
+		return buildGraphIndex(
+			exploration
+				? subset
+				: applyForceLayout(subset, {
+						previousPositions: network.nodes,
+					}),
+		);
+	}, [network, view.showSubsetOnly, filters, lens, exploration]);
+	const isSubsetDrawn = drawn !== network;
+
+	const familyCounts = useMemo(() => {
+		if (!network) {
+			return new Map<DependencyFamily, number>();
+		}
+		return exploration && index
+			? countExploredFamilies(index, exploration, network)
+			: countFamilies(network);
+	}, [exploration, index, network]);
+	const drawnFamilyCounts = useMemo(() => {
+		if (!drawn || drawn === network) {
+			return familyCounts;
+		}
+		return exploration && index
+			? countExploredFamilies(index, exploration, drawn)
+			: countFamilies(drawn);
+	}, [drawn, network, familyCounts, exploration, index]);
+
+	const revealedBounds = useMemo(
+		() => (exploration && drawn ? getStepBounds(exploration, drawn) : null),
+		[exploration, drawn],
+	);
+
+	const groupLabels = useMemo(() => {
+		if (!exploration || !index) {
+			return null;
+		}
+		const labels = new Map<string, string>();
+		for (const [id, group] of exploration.groupCards) {
+			const items = describeGroup(index, group);
+			labels.set(
+				id,
+				group.behindCount > 0
+					? `${items}, and ${group.behindCount.toLocaleString()} more revealed through them`
+					: items,
+			);
+		}
+		return labels;
+	}, [exploration, index]);
+
+	const drawnItemCount = useMemo(() => {
+		if (!drawn) {
+			return 0;
+		}
+		let count = 0;
+		for (const id of drawn.nodes.keys()) {
+			if (!exploration?.groupCards.has(id)) {
+				count++;
+			}
+		}
+		return count;
+	}, [drawn, exploration]);
+
+	const matches = useMemo(() => {
+		if (!drawn) {
+			return [];
+		}
+		return exploration && index
+			? searchExploration(index, exploration, drawn, view.query)
+			: searchNodes(drawn, view.query);
+	}, [drawn, exploration, index, view.query]);
 
 	// recomputed for every node and edge, so only when an input changes
 	const emphasis = useMemo(
 		() =>
-			index
+			drawn
 				? getMapEmphasis(
-						index,
-						{ families: view.families, links: view.links },
+						drawn,
+						filters,
 						lens,
-						new Set(matches),
+						new Set(
+							matches.map(
+								(id) => exploration?.groupOf.get(id) ?? id,
+							),
+						),
 					)
 				: null,
-		[index, view.families, view.links, lens, matches],
+		[drawn, filters, lens, matches, exploration],
 	);
 
 	const shownCount = useMemo(() => {
@@ -160,41 +277,95 @@ export const DependencyMap = () => {
 		setView({ selectedId: "", selectedEdgeId: "" });
 
 	const handleJump = (id: string): void => {
-		const node = index?.nodes.get(id);
-		if (!node || !index) {
+		const node = drawn?.nodes.get(id);
+		if (node && drawn && !exploration?.groupCards.has(id)) {
+			const { width, height } = drawn.graph.nodeSize;
+			void flowRef.current?.setCenter(
+				node.x + width / 2,
+				node.y + height / 2,
+				{ zoom: 1, duration: 400 },
+			);
+			setView({ selectedId: id, selectedEdgeId: "" });
 			return;
 		}
-		const { width, height } = index.graph.nodeSize;
-		void flowRef.current?.setCenter(
-			node.x + width / 2,
-			node.y + height / 2,
-			{ zoom: 1, duration: 400 },
+		if (!index?.nodes.has(id)) {
+			return;
+		}
+		const steps = exploration
+			? getStepsToDraw(index, exploration.rootId, view.steps, id)
+			: view.steps;
+		setView(
+			steps === view.steps
+				? { selectedId: id, selectedEdgeId: "" }
+				: { steps, selectedId: id, selectedEdgeId: "" },
 		);
-		setView({ selectedId: id, selectedEdgeId: "" });
 	};
+
+	const setGrouped = (target: GroupTarget, isGrouped: boolean): void => {
+		if (index && exploration) {
+			setView({
+				steps: getStepsToGroup(
+					index,
+					exploration.rootId,
+					view.steps,
+					target,
+					isGrouped,
+				),
+			});
+		}
+	};
+	const handleGroup = (target: GroupTarget): void => setGrouped(target, true);
+	const handleUngroup = (target: GroupTarget): void =>
+		setGrouped(target, false);
 
 	const handleSelectNode = (id: string): void => {
-		// in Trace with nothing traced yet, the item clicked is the one traced
-		const isPickingTraceRoot =
-			view.lens === "trace" && view.traceRootId === "";
-		setView(
-			isPickingTraceRoot
-				? { traceRootId: id, selectedId: id, selectedEdgeId: "" }
-				: { selectedId: id, selectedEdgeId: "" },
-		);
+		const group = exploration?.groupCards.get(id);
+		if (group) {
+			handleUngroup(group.target);
+			return;
+		}
+		// in Explore with nothing explored yet, the item clicked starts it
+		if (isExploring && !exploration) {
+			startExploring(id);
+		} else {
+			setView({ selectedId: id, selectedEdgeId: "" });
+		}
 	};
 
-	const handleSelectEdge = (id: string): void =>
-		setView({ selectedEdgeId: id });
+	const handleSelectEdge = (id: string): void => {
+		if (index?.edges.has(id)) {
+			setView({ selectedEdgeId: id });
+		}
+	};
 
-	const handleTrace = (id: string, direction: DependencyDirection): void =>
-		setView({
-			lens: "trace",
-			traceRootId: id,
-			direction,
-			selectedId: id,
-			selectedEdgeId: "",
-		});
+	const handleTraverse = (
+		id: string,
+		direction: DependencyDirection,
+	): void => {
+		if (exploration?.hidden.has(id)) {
+			takeStep({ kind: "item", id, direction });
+		} else {
+			startExploring(id, direction);
+		}
+	};
+
+	const handleTraverseFromCard = useCallback(
+		(id: string, way: TraverseWay) =>
+			takeStep({ kind: "item", id, direction: way }),
+		[takeStep],
+	);
+
+	const handleViewChange = (change: DependencyMapViewChange): void => {
+		const isExploringSelected =
+			change.lens === "explore" &&
+			view.exploreRootId === "" &&
+			view.selectedId !== "";
+		setView(
+			isExploringSelected
+				? { ...change, exploreRootId: view.selectedId, steps: [] }
+				: change,
+		);
+	};
 
 	// Escape closes the drawer first. React bubbles keys out of portals, so a
 	// menu or popover open over the map closes on its own Escape instead
@@ -252,9 +423,48 @@ export const DependencyMap = () => {
 				<Muted>Items appear here once they are created.</Muted>
 			</div>
 		);
-	} else if (emphasis) {
+	} else if (drawn && emphasis) {
 		let notice: ReactNode = null;
-		if (index.edges.size === 0 && view.lens === "none") {
+		if (isSubsetDrawn && drawn.nodes.size === 0) {
+			const hasFilters = view.families !== null || view.links !== "ALL";
+			let reason = "The filters leave out every item.";
+			if (lens.kind === "access" && lens.access) {
+				reason = hasFilters
+					? "They can't use anything the filters keep."
+					: "They can't use anything in the ontology.";
+			} else if (exploration) {
+				reason =
+					"The filters leave out every item the exploration shows.";
+			}
+			notice = (
+				<MapOverlayCard className="flex flex-col items-center gap-2 p-4 text-center">
+					<P className="text-sm font-medium">Nothing to show</P>
+					<Muted>{reason}</Muted>
+					<div className="flex flex-wrap justify-center gap-2">
+						{hasFilters ? (
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								onClick={clearFilters}
+							>
+								<FilterX aria-hidden="true" />
+								Clear Search and Filters
+							</Button>
+						) : null}
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => setView({ showSubsetOnly: false })}
+						>
+							<Eye aria-hidden="true" />
+							Show Everything
+						</Button>
+					</div>
+				</MapOverlayCard>
+			);
+		} else if (index.edges.size === 0 && view.lens === "none") {
 			notice = (
 				<MapOverlayCard className="flex flex-col items-center gap-2 p-4 text-center">
 					<P className="text-sm font-medium">
@@ -299,16 +509,22 @@ export const DependencyMap = () => {
 				<MapOverlayCard className="px-3 py-1">
 					<Muted>
 						{index.graph.nodes.length.toLocaleString()} items.
-						Search, or trace an item, to focus.
+						Search, or explore from an item, to focus.
 					</Muted>
 				</MapOverlayCard>
 			);
 		}
 		canvasArea = (
 			<DependencyMapCanvas
-				index={index}
+				index={drawn}
+				isLaidOutOnClient={exploration !== null || isSubsetDrawn}
 				emphasis={emphasis}
 				access={access}
+				hidden={exploration?.hidden ?? null}
+				groupLabels={groupLabels}
+				revealedAt={exploration?.revealedAt ?? null}
+				stepCount={exploration ? view.steps.length : 0}
+				onTraverse={handleTraverseFromCard}
 				selectedId={view.selectedId}
 				selectedEdgeId={view.selectedEdgeId}
 				onSelectNode={handleSelectNode}
@@ -322,30 +538,56 @@ export const DependencyMap = () => {
 					<DependencyMapMenuItems
 						target={target}
 						index={index}
+						exploration={exploration}
 						hasSelection={hasSelection}
-						isTracing={isTracing}
 						onSelectNode={handleSelectNode}
 						onSelectEdge={handleSelectEdge}
 						onJump={handleJump}
-						onTrace={handleTrace}
+						onExploreFrom={startExploring}
+						onTraverse={handleTraverse}
+						onGroup={handleGroup}
+						onUngroup={handleUngroup}
 						onFitView={() =>
 							void flowRef.current?.fitView({
 								padding: NETWORK_FIT_PADDING,
+								maxZoom: NETWORK_FIT_MAX_ZOOM,
 								duration: 300,
 							})
 						}
 						onClearSelection={handleClearSelection}
-						onStopTracing={stopTracing}
+						onStopExploring={stopExploring}
 					/>
 				)}
 			>
+				<KeepChangesInView
+					network={drawn}
+					layoutKey={
+						exploration
+							? `explore:${exploration.rootId}`
+							: "network"
+					}
+					stepCount={exploration ? view.steps.length : 0}
+					revealedBounds={revealedBounds}
+					anchorId={exploration?.anchorId ?? null}
+				/>
 				{view.lens === "none" ? null : (
 					<Panel position="top-left">
 						<DependencyMapViewBar
 							index={index}
 							view={view}
+							exploration={exploration}
+							drawnCount={drawnItemCount}
 							onViewChange={setView}
-							onStopTracing={stopTracing}
+							onTraverseAll={(direction) =>
+								takeStep({ kind: "all", direction })
+							}
+							onUndo={undoStep}
+							onReset={resetExploration}
+							onGoToStep={goToStep}
+							onGroup={handleGroup}
+							onUngroup={handleUngroup}
+							onStopExploring={stopExploring}
+							onJump={handleJump}
 							userName={userName}
 							onUserNameChange={setUserName}
 							access={access}
@@ -358,7 +600,7 @@ export const DependencyMap = () => {
 				)}
 				<Panel position="top-right">
 					<DependencyMapLegend
-						familyCounts={familyCounts}
+						familyCounts={drawnFamilyCounts}
 						families={view.families}
 						isShowingGaps={view.lens === "access" && view.showGaps}
 						isShowingAccess={view.lens === "access"}
@@ -386,7 +628,7 @@ export const DependencyMap = () => {
 				<DependencyMapToolbar
 					familyCounts={familyCounts}
 					view={view}
-					onViewChange={setView}
+					onViewChange={handleViewChange}
 					onClearFilters={clearFilters}
 					matches={matches}
 					onJump={handleJump}
@@ -408,15 +650,16 @@ export const DependencyMap = () => {
 				) : null}
 				{isDrawerShown && index ? (
 					<div
-						className={cn("shrink-0", isMobile ? "w-full" : "w-md")}
+						className={cn("shrink-0", isMobile ? "w-full" : "w-80")}
 					>
 						<DependencyMapDrawer
 							index={index}
 							selectedId={view.selectedId}
 							selectedEdgeId={view.selectedEdgeId}
 							access={access}
+							exploration={exploration}
 							onClose={handleClearSelection}
-							onTrace={handleTrace}
+							onTraverse={handleTraverse}
 							onJump={handleJump}
 							onSelectEdge={handleSelectEdge}
 						/>

@@ -47,6 +47,10 @@ import {
 	DRAWER_FACTS_CLASS,
 } from "./dependency-drawer";
 import {
+	type DependencyExploration,
+	getTraversalCounts,
+} from "./dependency-exploration";
+import {
 	ACCESS_LEVEL_LABELS,
 	ACCESS_SOURCE_LABELS,
 	type DependencyGraphIndex,
@@ -96,8 +100,9 @@ const SECURITY_LINKS = [
 	},
 ] as const;
 
-interface DependencyMapDrawerProps {
-	/** The network */
+/** Props for {@link DependencyMapDrawer}. */
+export interface DependencyMapDrawerProps {
+	/** The whole network */
 	index: DependencyGraphIndex;
 	/** The selected item */
 	selectedId: string;
@@ -105,10 +110,15 @@ interface DependencyMapDrawerProps {
 	selectedEdgeId: string;
 	/** The picked user's access, or null when the User Access lens is off */
 	access: ReadonlyMap<string, UserCatalogAccess> | null;
+	/** The exploration shown, or null outside one */
+	exploration: DependencyExploration | null;
 	/** Clears the selection, closing the drawer */
 	onClose: () => void;
-	/** Traces what an item uses or what uses it */
-	onTrace: (id: string, direction: DependencyDirection) => void;
+	/**
+	 * Traverses one level from an item: in the exploration when it shows the
+	 * item, or in a new exploration from it otherwise
+	 */
+	onTraverse: (id: string, direction: DependencyDirection) => void;
 	/** Centers the canvas on an item and selects it */
 	onJump: (id: string) => void;
 	/** Opens a link in the drawer */
@@ -124,19 +134,22 @@ interface DependencyMapDrawerProps {
  * An item shows its overview (description, facts, and how far a change to it
  * reaches), what it uses and what uses it, and a Security tab linking to its
  * access, effective permissions, requests, audit trail and visibility in
- * Resource Governance. A link shows both ends, its role, where it came from,
- * and the access its dependency delegates to the item that uses it. With a
- * user picked, an item also lists what they follow through delegated access.
- * The user who made an item, and the one who added a link, is shown as people
- * are everywhere (`PersonIdentity`), with the logo of the login they used.
+ * Resource Governance. Its header traverses one level upstream or downstream
+ * from it, naming how many items that shows. A link shows both ends, its
+ * role, where it came from, and the access its dependency delegates to the
+ * item that uses it. With a user picked, an item also lists what they follow
+ * through delegated access. The user who made an item, and the one who added
+ * a link, is shown as people are everywhere (`PersonIdentity`), with the logo
+ * of the login they used.
  */
 export const DependencyMapDrawer = ({
 	index,
 	selectedId,
 	selectedEdgeId,
 	access,
+	exploration,
 	onClose,
-	onTrace,
+	onTraverse,
 	onJump,
 	onSelectEdge,
 }: DependencyMapDrawerProps) => {
@@ -330,12 +343,19 @@ export const DependencyMapDrawer = ({
 				) : null}
 			</DrawerItemMeta>
 		);
-		const traceUpstreamLabel = upstream
-			? `Trace Upstream (${upstream})`
-			: "Uses nothing";
-		const traceDownstreamLabel = downstream
-			? `Trace Downstream (${downstream})`
-			: "Nothing uses it";
+		const toShow = getTraversalCounts(index, exploration, node.id);
+		let traverseUpstreamLabel = "Everything it uses is shown";
+		if (toShow.upstream > 0) {
+			traverseUpstreamLabel = `Traverse Upstream (${toShow.upstream.toLocaleString()})`;
+		} else if (upstream === 0) {
+			traverseUpstreamLabel = "Uses nothing";
+		}
+		let traverseDownstreamLabel = "Everything that uses it is shown";
+		if (toShow.downstream > 0) {
+			traverseDownstreamLabel = `Traverse Downstream (${toShow.downstream.toLocaleString()})`;
+		} else if (downstream === 0) {
+			traverseDownstreamLabel = "Nothing uses it";
+		}
 		headerActions = (
 			<ButtonGroup aria-label="Item actions">
 				{catalogPath ? (
@@ -354,34 +374,34 @@ export const DependencyMapDrawer = ({
 				) : null}
 				{/* aria-disabled rather than disabled, so an empty way keeps focus
 				    and its tooltip says why */}
-				<MapTooltip label={traceUpstreamLabel}>
+				<MapTooltip label={traverseUpstreamLabel}>
 					<Button
 						type="button"
 						size="icon-sm"
 						variant="ghost"
-						aria-label={traceUpstreamLabel}
-						aria-disabled={upstream === 0}
+						aria-label={traverseUpstreamLabel}
+						aria-disabled={toShow.upstream === 0}
 						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 						onClick={() => {
-							if (upstream > 0) {
-								onTrace(node.id, "DEPENDENCIES");
+							if (toShow.upstream > 0) {
+								onTraverse(node.id, "DEPENDENCIES");
 							}
 						}}
 					>
 						<ArrowUpFromLine aria-hidden="true" />
 					</Button>
 				</MapTooltip>
-				<MapTooltip label={traceDownstreamLabel}>
+				<MapTooltip label={traverseDownstreamLabel}>
 					<Button
 						type="button"
 						size="icon-sm"
 						variant="ghost"
-						aria-label={traceDownstreamLabel}
-						aria-disabled={downstream === 0}
+						aria-label={traverseDownstreamLabel}
+						aria-disabled={toShow.downstream === 0}
 						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 						onClick={() => {
-							if (downstream > 0) {
-								onTrace(node.id, "DEPENDENTS");
+							if (toShow.downstream > 0) {
+								onTraverse(node.id, "DEPENDENTS");
 							}
 						}}
 					>

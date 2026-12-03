@@ -244,6 +244,13 @@ export const buildGraphIndex = (
  */
 export const NETWORK_FIT_PADDING = 0.1;
 
+/**
+ * The closest a fit of the admin Ontology zooms in, so an exploration of a
+ * few items is not blown up: the size an item reads at, as on the Ontology
+ * tab.
+ */
+export const NETWORK_FIT_MAX_ZOOM = 1;
+
 /** An area of the canvas, in canvas units. */
 export interface NetworkBounds {
 	/** Its left edge */
@@ -257,14 +264,16 @@ export interface NetworkBounds {
 }
 
 /**
- * The area a network's items cover. The backend places every item and gives
- * them all one size, so the canvas can be fitted to a network without waiting
- * for React Flow to measure it.
+ * The area a network's items cover. Every item is placed before it is drawn
+ * and all have one size, so the canvas can be fitted to a network, or to some
+ * of its items, without waiting for React Flow to measure them.
  *
- * @param graph - The network.
+ * @param graph - The items, placed, and their size.
  * @returns Its bounds; zero-sized when it has no items.
  */
-export const getNetworkBounds = (graph: DependencyGraph): NetworkBounds => {
+export const getNetworkBounds = (
+	graph: Pick<DependencyGraph, "nodes" | "nodeSize">,
+): NetworkBounds => {
 	if (graph.nodes.length === 0) {
 		return { x: 0, y: 0, width: 0, height: 0 };
 	}
@@ -441,10 +450,11 @@ export interface DependencyMapFilters {
 export type DependencyMapLens =
 	| { readonly kind: "none" }
 	| {
-			readonly kind: "trace";
+			readonly kind: "explore";
+			/** The item the exploration starts from */
 			readonly rootId: string;
-			readonly direction: DependencyDirection;
-			readonly depth: number | null;
+			/** The items the exploration's last step revealed */
+			readonly revealedIds: ReadonlySet<string>;
 	  }
 	| {
 			readonly kind: "access";
@@ -453,8 +463,11 @@ export type DependencyMapLens =
 			readonly showGaps: boolean;
 	  };
 
-/** How strongly the map draws a node. */
-export type NodeEmphasis = "normal" | "dimmed" | "match" | "traced" | "root";
+/**
+ * How strongly the map draws a node. In an exploration the starting item is
+ * the root, and the items the last step revealed are drawn as revealed.
+ */
+export type NodeEmphasis = "normal" | "dimmed" | "match" | "revealed" | "root";
 /**
  * How strongly the map draws an edge; a gap is drawn as a problem, and a link
  * the picked user follows through delegated access in its own colour.
@@ -490,6 +503,23 @@ const linkPasses = (edge: DependencyGraphEdge, links: LinkFilter): boolean => {
 		return !edge.isAutomatic;
 	}
 	return edge.role === links;
+};
+
+/**
+ * Whether an item passes the families filter.
+ *
+ * @param index - The network.
+ * @param families - The families shown, or null for all of them.
+ * @param id - The item.
+ * @returns Whether it is shown at full strength.
+ */
+const familyPasses = (
+	index: DependencyGraphIndex,
+	families: DependencyMapFilters["families"],
+	id: string,
+): boolean => {
+	const family = index.families.get(id);
+	return families === null || (family !== undefined && families.has(family));
 };
 
 /**
@@ -569,6 +599,28 @@ export const findAccessGaps = (
 	);
 
 /**
+ * How many items of the network the user can use. Their access lists every
+ * engine and project they can use, and it can name an item the network does
+ * not draw, so only the items drawn are counted.
+ *
+ * @param index - The network.
+ * @param access - The user's access, by item id.
+ * @returns The count.
+ */
+export const countUsableItems = (
+	index: DependencyGraphIndex,
+	access: ReadonlyMap<string, UserCatalogAccess>,
+): number => {
+	let count = 0;
+	for (const id of access.keys()) {
+		if (index.nodes.has(id)) {
+			count++;
+		}
+	}
+	return count;
+};
+
+/**
  * Every link the user follows through delegated access: they cannot use the
  * item it depends on themselves, but it gives the item they can use a
  * permission.
@@ -586,10 +638,12 @@ export const findDelegatedLinks = (
 	);
 
 /**
- * Works out how the map draws each node and edge. Nothing is ever removed, so
- * positions stay put; what a filter, lens or search leaves out is dimmed.
+ * Works out how the map draws each node and edge of the network it draws:
+ * the whole one, the items an exploration shows, or the subset
+ * {@link selectMapSubset} keeps. Nothing is removed here; what a filter, lens
+ * or search leaves out is dimmed.
  *
- * @param index - The network.
+ * @param index - The network drawn.
  * @param filters - The toolbar's filters.
  * @param lens - The lens.
  * @param matches - The search's matches; empty when nothing is searched.
@@ -603,32 +657,19 @@ export const getMapEmphasis = (
 ): MapEmphasis => {
 	const nodes = new Map<string, NodeEmphasis>();
 	const edges = new Map<string, EdgeEmphasis>();
-	const familyPasses = (id: string): boolean => {
-		const family = index.families.get(id);
-		return (
-			filters.families === null ||
-			(family !== undefined && filters.families.has(family))
-		);
-	};
+	const passes = (id: string): boolean =>
+		familyPasses(index, filters.families, id);
 
 	// the lens decides first: what it is about, and what it leaves out
 	let lensNode: (node: DependencyGraphNode) => NodeEmphasis = () => "normal";
 	let lensEdge: (edge: DependencyGraphEdge) => EdgeEmphasis = () => "normal";
-	if (lens.kind === "trace") {
-		const trace = traceGraph(
-			index,
-			lens.rootId,
-			lens.direction,
-			lens.depth,
-		);
+	if (lens.kind === "explore") {
 		lensNode = (node) =>
 			node.id === lens.rootId
 				? "root"
-				: trace.nodeIds.has(node.id)
-					? "traced"
-					: "dimmed";
-		lensEdge = (edge) =>
-			trace.edgeIds.has(edge.id) ? "highlight" : "dimmed";
+				: lens.revealedIds.has(node.id)
+					? "revealed"
+					: "normal";
 	} else if (lens.kind === "access" && lens.access) {
 		const access = lens.access;
 		// an item reached through delegated access is shown, not dimmed
@@ -653,7 +694,7 @@ export const getMapEmphasis = (
 
 	const isSearching = matches.size > 0;
 	for (const node of index.nodes.values()) {
-		let emphasis = familyPasses(node.id) ? lensNode(node) : "dimmed";
+		let emphasis = passes(node.id) ? lensNode(node) : "dimmed";
 		if (isSearching) {
 			emphasis = matches.has(node.id)
 				? "match"
@@ -669,8 +710,8 @@ export const getMapEmphasis = (
 			nodes.get(edge.target) !== "dimmed";
 		const emphasis =
 			linkPasses(edge, filters.links) &&
-			familyPasses(edge.source) &&
-			familyPasses(edge.target)
+			passes(edge.source) &&
+			passes(edge.target)
 				? lensEdge(edge)
 				: "dimmed";
 		edges.set(
@@ -684,31 +725,60 @@ export const getMapEmphasis = (
 };
 
 /**
- * Counts the items a trace reached by type, for the impact line, such as
- * "6 Agents, 3 Code".
+ * The part of a network the filters and the lens keep, for the map to draw
+ * on its own in place of dimming the rest:
+ * - the items of the families shown; with a link filter, only those at
+ *   either end of a link it keeps;
+ * - in User Access, once the user's access is read, only the items they can
+ *   use, those they reach through delegated access, and, while their gaps
+ *   are marked, the items those gaps point to, so each gap stays drawn;
+ * - every link the link filter keeps between two items kept.
  *
- * @param index - The network.
- * @param trace - The trace.
- * @param rootId - Its root, which is not counted.
- * @returns Each type's label and count, most first.
+ * The search is left out: it highlights within what is kept.
+ *
+ * @param index - The network drawn: the whole one, or an exploration's items.
+ * @param filters - The toolbar's filters.
+ * @param lens - The lens.
+ * @returns The items and links kept, in the network's order and where the
+ *   network placed them.
  */
-export const summarizeImpact = (
+export const selectMapSubset = (
 	index: DependencyGraphIndex,
-	trace: TraceResult,
-	rootId: string,
-): { label: string; count: number }[] => {
-	const counts = new Map<string, number>();
-	for (const id of trace.nodeIds) {
-		const node = index.nodes.get(id);
-		if (!node || id === rootId) {
-			continue;
+	filters: DependencyMapFilters,
+	lens: DependencyMapLens,
+): DependencyGraph => {
+	let isKept = (id: string): boolean =>
+		familyPasses(index, filters.families, id);
+	if (lens.kind === "access" && lens.access) {
+		const access = lens.access;
+		const reached = new Set<string>();
+		for (const edge of index.edges.values()) {
+			const linkAccess = getLinkAccess(index, access, edge);
+			if (
+				linkAccess === "delegated" ||
+				(linkAccess === "gap" && lens.showGaps)
+			) {
+				reached.add(edge.target);
+			}
 		}
-		const label = getDependencyTypeConfig(node.type).label;
-		counts.set(label, (counts.get(label) ?? 0) + 1);
+		isKept = (id) =>
+			familyPasses(index, filters.families, id) &&
+			(access.has(id) || reached.has(id));
 	}
-	return [...counts]
-		.map(([label, count]) => ({ label, count }))
-		.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+	const edges = [...index.edges.values()].filter(
+		(edge) =>
+			linkPasses(edge, filters.links) &&
+			isKept(edge.source) &&
+			isKept(edge.target),
+	);
+	const linked = new Set(edges.flatMap((edge) => [edge.source, edge.target]));
+	return {
+		nodes: index.graph.nodes.filter((node) =>
+			filters.links === "ALL" ? isKept(node.id) : linked.has(node.id),
+		),
+		edges,
+		nodeSize: index.graph.nodeSize,
+	};
 };
 
 /** The words for a user's access level. */

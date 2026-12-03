@@ -64,7 +64,7 @@ export const DependencyMapSearch = ({
 		matches.length === 0
 			? "No matches"
 			: at < 0
-				? `${matches.length.toLocaleString()} matches`
+				? `${matches.length.toLocaleString()} ${matches.length === 1 ? "match" : "matches"}`
 				: `${at + 1} of ${matches.length.toLocaleString()}`;
 
 	return (
@@ -85,7 +85,7 @@ export const DependencyMapSearch = ({
 				<InputGroupAddon align="inline-end">
 					<output
 						id={statusId}
-						className="whitespace-nowrap text-muted-foreground text-xs"
+						className="text-muted-foreground text-xs whitespace-nowrap"
 					>
 						{status}
 					</output>

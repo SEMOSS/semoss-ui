@@ -7,14 +7,18 @@ import { DependencyLinkRow } from "./dependency-link-row";
 /** The most rows a list shows; a hub can be used by hundreds of items. */
 const ROW_LIMIT = 200;
 
-interface DependencyLinkListProps {
+/** Props for {@link DependencyLinkList}. */
+export interface DependencyLinkListProps {
 	/** The links */
 	links: readonly DependencyGraphEdge[];
 	/** Which end of each link to show */
 	end: "source" | "target";
-	/** The network */
+	/** The whole network */
 	index: DependencyGraphIndex;
-	/** Centers the canvas on an item and selects it */
+	/**
+	 * Centers the canvas on an item and selects it, first showing it in the
+	 * exploration when it is not shown yet
+	 */
 	onJump: (id: string) => void;
 	/** Opens a link in the drawer */
 	onSelectEdge: (id: string) => void;
@@ -22,7 +26,7 @@ interface DependencyLinkListProps {
 
 /**
  * A list of linked items in the drawer, which gives it its heading: each row
- * jumps to its item, and its role badge opens the link.
+ * goes to its item on the canvas, and its role badge opens the link.
  */
 export const DependencyLinkList = ({
 	links,
@@ -62,7 +66,7 @@ export const DependencyLinkList = ({
 			{links.length > ROW_LIMIT ? (
 				<Muted>
 					And {(links.length - ROW_LIMIT).toLocaleString()} more.
-					Trace the item to see them all in the ontology.
+					Traverse from the item to see them all in the ontology.
 				</Muted>
 			) : null}
 		</>

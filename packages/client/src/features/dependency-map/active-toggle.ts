@@ -9,3 +9,11 @@
  */
 export const ACTIVE_TOGGLE_CLASS =
 	"aria-checked:bg-primary aria-checked:text-primary-foreground aria-checked:hover:bg-primary/90 aria-checked:hover:text-primary-foreground";
+
+/**
+ * The same on state for a lone `Toggle` that changes what the map draws,
+ * such as showing only the subset. It keys off `aria-pressed` for the same
+ * reason: a Tooltip around the toggle writes its own `data-state`.
+ */
+export const PRESSED_TOGGLE_CLASS =
+	"aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground";

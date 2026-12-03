@@ -1,8 +1,11 @@
 import { Env, get, runPixel } from "@semoss/sdk/react";
 import { z } from "@semoss/ui/next";
-import { auditPixelLiteral } from "./audit-pixel";
 
-/** Which way a traced network follows links from its root. */
+/**
+ * Which way to follow links from an item: upstream to what it uses
+ * (`DEPENDENCIES`), downstream to what uses it (`DEPENDENTS`), or both. The
+ * backend's dependency graph reactors take the same words.
+ */
 export type DependencyDirection = "DEPENDENCIES" | "DEPENDENTS" | "BOTH";
 
 // Pixel serialization omits null map values; optional text defaults to null.
@@ -116,9 +119,13 @@ const syncSchema = z.object({
 	blocks: count,
 	code: count,
 	failed: z.array(z.string()).default([]),
+	skipped: z.array(z.string()).default([]),
 });
 
-/** What a sync of the automatic dependencies read, and the ids it could not. */
+/**
+ * What a sync of the automatic dependencies read, the ids it could not read,
+ * and the ids with nothing to derive.
+ */
 export type DependencySyncResult = z.infer<typeof syncSchema>;
 
 /**
@@ -198,37 +205,12 @@ export const readReply = <T>(
 	}
 };
 
-/** Options for a traced network: only the items around one root. */
-export interface DependencyGraphScope {
-	/** The root */
-	catalogId: string;
-	/** Which way to follow links */
-	direction: DependencyDirection;
-	/** How many links to follow, or null for all of them */
-	depth: number | null;
-}
-
 /**
- * Builds the `AdminGetCatalogDependencyGraph` call.
- *
- * @param scope - The traced network, or null for the whole platform.
- * @returns The pixel.
+ * The `AdminGetCatalogDependencyGraph` call that reads the whole platform's
+ * network, every item placed by the backend's layout. The admin Ontology
+ * draws every view, explorations included, from this one read.
  */
-export const buildDependencyGraphPixel = (
-	scope: DependencyGraphScope | null,
-): string => {
-	if (!scope) {
-		return "AdminGetCatalogDependencyGraph();";
-	}
-	const keys = [
-		`catalogId=[${auditPixelLiteral(scope.catalogId)}]`,
-		`direction=[${auditPixelLiteral(scope.direction)}]`,
-	];
-	if (scope.depth !== null) {
-		keys.push(`depth=[${scope.depth}]`);
-	}
-	return `AdminGetCatalogDependencyGraph(${keys.join(", ")});`;
-};
+export const DEPENDENCY_GRAPH_PIXEL = "AdminGetCatalogDependencyGraph();";
 
 /**
  * Reads an `AdminGetCatalogDependencyGraph` reply.
@@ -276,19 +258,25 @@ export const getUserCatalogAccess = async (
 };
 
 /**
- * Works out the automatic dependencies of every engine, agent, automation,
- * blocks app and code app again from their saved configuration. Manual
- * dependencies are kept. Admin only, and safe to run again.
+ * Works out the automatic dependencies of the chosen engines, agents,
+ * automations, blocks apps and code apps again from their saved
+ * configuration. Manual dependencies are kept. An item that is not open is
+ * read from its files without being opened; on a cluster node, one whose
+ * files are not on the node is pulled from cloud storage for the read and
+ * removed again after it. Admin only, and safe to run again.
  *
- * @returns How many of each were read, and the ids that failed.
+ * @param catalogIds - The engine and project ids to sync.
+ * @returns How many of each kind were read, the ids that failed, and the ids
+ *   with nothing to derive.
  */
-export const syncAutomaticDependencies =
-	async (): Promise<DependencySyncResult> =>
-		parseReply(
-			syncSchema,
-			await runAdminPixel(
-				"AdminBackfillCatalogDependencies();",
-				"The automatic dependencies could not be synced.",
-			),
-			"sync",
-		);
+export const syncAutomaticDependencies = async (
+	catalogIds: readonly string[],
+): Promise<DependencySyncResult> =>
+	parseReply(
+		syncSchema,
+		await runAdminPixel(
+			`AdminBackfillCatalogDependencies(catalogIds=${JSON.stringify(catalogIds)});`,
+			"The automatic dependencies could not be synced.",
+		),
+		"sync",
+	);
