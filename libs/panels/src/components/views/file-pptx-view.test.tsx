@@ -7,6 +7,7 @@ import { FilePptxView } from "./file-pptx-view";
 
 const state = vi.hoisted(() => ({
 	panel: undefined as FilePanelApi | undefined,
+	props: null as null | Record<string, unknown>,
 	dirty: (_value: boolean) => {},
 	snapshot: vi.fn(async () => ({
 		revision: 4,
@@ -21,11 +22,9 @@ vi.mock("pptx-react-viewer", async () => {
 	const React = await import("react");
 	return {
 		PowerPointViewer: React.forwardRef(
-			(
-				{ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void },
-				ref,
-			) => {
-				state.dirty = onDirtyChange;
+			(props: { onDirtyChange: (dirty: boolean) => void }, ref) => {
+				state.props = props;
+				state.dirty = props.onDirtyChange;
 				React.useImperativeHandle(
 					ref,
 					() => ({
@@ -73,6 +72,7 @@ const config = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	state.props = null;
 	state.acknowledge.mockReturnValue({ status: "clean" });
 	state.snapshot.mockResolvedValue({
 		revision: 4,
@@ -105,12 +105,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 /** Mount the real host Save adapter with a controllable native snapshot and persistence. */
-const setup = async () => {
+const setup = async (selectOnly?: boolean) => {
 	const onControls = vi.fn<(controls: FileViewControls) => void>();
 	const rendered = render(
 		<FilePptxView
 			rename={vi.fn()}
-			config={config}
+			config={{ ...config, selectOnly }}
 			onControls={onControls}
 		/>,
 	);
@@ -205,5 +205,42 @@ describe("PowerPoint host persistence", () => {
 		);
 		expect(state.panel.save).not.toHaveBeenCalled();
 		expect(state.acknowledge).not.toHaveBeenCalled();
+	});
+});
+
+describe("PowerPoint select-only mode", () => {
+	it("keeps the editing chrome by default, and an edit marks the file dirty", async () => {
+		const { controls } = await setup();
+		expect(state.props).toMatchObject({ showToolbar: true, canEdit: true });
+		expect(state.props?.customization).not.toHaveProperty(
+			"hiddenPanels",
+			expect.arrayContaining(["inspector"]),
+		);
+		expect(controls().isDirty).toBe(true);
+	});
+
+	it("hides the toolbar and properties pane but keeps slide navigation, and an edit never marks the file dirty", async () => {
+		const { controls } = await setup(true);
+		expect(state.props).toMatchObject({
+			showToolbar: false,
+			canEdit: true,
+		});
+		expect(state.props?.showThumbnails).toBeUndefined();
+		expect(state.props?.customization).toHaveProperty(
+			"hiddenPanels",
+			expect.arrayContaining(["inspector"]),
+		);
+		expect(state.props?.customization).not.toHaveProperty(
+			"hiddenPanels",
+			expect.arrayContaining(["slidesPane"]),
+		);
+		expect(controls()).toMatchObject({ isDirty: false, canSave: false });
+	});
+
+	it("never saves a select-only deck, even on a save request", async () => {
+		const { controls } = await setup(true);
+		await act(async () => controls().save?.());
+		expect(state.panel?.save).not.toHaveBeenCalled();
+		expect(state.snapshot).not.toHaveBeenCalled();
 	});
 });

@@ -23,10 +23,17 @@ import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
 import { getFilePanelScope } from "../../types/file-panel.types";
-import type { FileViewProps } from "../../types/file-view.types";
+import type {
+	FilePptxPanelParams,
+	FileViewProps,
+	PptxShapeSelectedPayload,
+} from "../../types/file-view.types";
 import { OfficeViewerError } from "./office/office-viewer-error";
 import { OfficeViewerFrame } from "./office/office-viewer-frame";
-import { PPTX_VIEWER_CUSTOMIZATION } from "./office/pptx-viewer-policy";
+import {
+	PPTX_SELECT_ONLY_CUSTOMIZATION,
+	PPTX_VIEWER_CUSTOMIZATION,
+} from "./office/pptx-viewer-policy";
 import "pptx-react-viewer/styles";
 
 /** Use the frame's Office palette without feeding PPTX's token aliases back into themselves. */
@@ -75,8 +82,17 @@ interface PresentationSession {
 	data: string;
 }
 
-/** Preview and edit a PowerPoint file from a project, engine, or user resource. */
-export const FilePptxView = ({ config, onControls }: FileViewProps) => {
+/**
+ * Preview and edit a PowerPoint file from a project, engine, or user resource.
+ * Opened with `selectOnly`, it only lets the user pick shapes: see
+ * `FilePptxPanelParams`.
+ */
+export const FilePptxView = ({
+	config,
+	onControls,
+	onShapeSelected,
+}: FileViewProps & { config: FilePptxPanelParams }) => {
+	const selectOnly = config.selectOnly === true;
 	const { i18n } = useTranslation();
 	const panel = useFilePanel(config, { base64: true });
 	const panelRef = useRef(panel);
@@ -120,15 +136,44 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 		}
 	}, [panel.read.revision, panel.read.status]);
 
-	const handleDirtyChange = useCallback((dirty: boolean) => {
-		setIsDirty(dirty);
+	const onShapeSelectedRef = useRef(onShapeSelected);
+	useLayoutEffect(() => {
+		onShapeSelectedRef.current = onShapeSelected;
+	}, [onShapeSelected]);
+
+	const handleSelectionChange = useCallback((ids: string[]) => {
+		const cb = onShapeSelectedRef.current;
+		if (!cb || ids.length === 0) return;
+		const handle = viewerRef.current;
+		if (!handle) return;
+		const el = handle.getElementById(ids[0]) as
+			| { name?: string; type?: string }
+			| undefined;
+		if (!el) return;
+		const payload: PptxShapeSelectedPayload = {
+			shapeName: el.name ?? ids[0],
+			shapeType: el.type ?? "unknown",
+		};
+		cb(payload);
 	}, []);
+
+	const handleDirtyChange = useCallback(
+		(dirty: boolean) => {
+			// A select-only viewer ignores edits: the vendor still lets a drag
+			// move a shape on screen, and that must never become savable.
+			setIsDirty(dirty && !selectOnly);
+		},
+		[selectOnly],
+	);
 
 	const save = useCallback(async () => {
 		const handle = viewerRef.current;
 		const session = sessionRef.current;
 		const currentPanel = panelRef.current;
+		// The save button is off for a select-only deck, but Ctrl+S and the
+		// vendor's own save command land here too.
 		if (
+			selectOnly ||
 			!handle ||
 			!session ||
 			currentPanel.readOnly ||
@@ -181,7 +226,7 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 			serializingRef.current = false;
 			setIsSerializing(false);
 		}
-	}, []);
+	}, [selectOnly]);
 
 	const requestSave = useCallback(() => void save(), [save]);
 	useOfficeFileCommands(commandTarget, requestSave);
@@ -234,9 +279,17 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 					content={content}
 					fileName={config.name}
 					theme={viewerTheme}
-					customization={PPTX_VIEWER_CUSTOMIZATION}
+					customization={
+						selectOnly
+							? PPTX_SELECT_ONLY_CUSTOMIZATION
+							: PPTX_VIEWER_CUSTOMIZATION
+					}
+					// Stays on when select-only: `canEdit={false}` stopped
+					// shapes being clickable.
 					canEdit={!panel.readOnly}
+					showToolbar={!selectOnly}
 					autosave={false}
+					onSelectionChange={handleSelectionChange}
 					onDirtyChange={handleDirtyChange}
 					onError={(message) => setEditorError(new Error(message))}
 				/>

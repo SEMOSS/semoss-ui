@@ -72,6 +72,24 @@ describe("FILE_PANEL_COMPONENTS", () => {
 		expect(FILE_PANEL_COMPONENTS[type]).toBeDefined();
 	});
 
+	it("keeps a shape-picking PowerPoint tab apart from an editing tab of the same file", () => {
+		const { matches } =
+			FILE_PANEL_COMPONENTS[FILE_PANEL_TYPES.FILE_PPTX_VIEWER];
+		const editing = {
+			mode: { type: "APP", app: "app-1" },
+			name: "deck.pptx",
+			path: "/deck.pptx",
+		};
+		const picking = { ...editing, selectOnly: true };
+
+		expect(matches?.(editing, { ...editing })).toBe(true);
+		expect(matches?.(picking, { ...picking })).toBe(true);
+		expect(matches?.(picking, editing)).toBe(false);
+		expect(matches?.(editing, { ...editing, path: "/other.pptx" })).toBe(
+			false,
+		);
+	});
+
 	it("agrees with isFilePanelType", () => {
 		for (const type of Object.keys(FILE_PANEL_COMPONENTS)) {
 			expect(isFilePanelType(type), type).toBe(true);

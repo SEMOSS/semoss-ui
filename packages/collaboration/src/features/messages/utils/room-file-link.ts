@@ -6,6 +6,20 @@ interface RoomFileLink {
 // How a run names one of its agent's own files, in its tools and in its answers: agent:/folder/file.md
 const AGENT_FILE_SCHEME = "agent:";
 
+// A link to one of the owner's notes in an answer: notes:/analyses/tracker.md
+const NOTE_SCHEME = "notes:";
+
+/** Decode a link to a note as its path in the owner's wiki, without a leading slash. */
+export function parseNoteLink(url: string): { path: string } | null {
+	if (!url.startsWith(NOTE_SCHEME)) return null;
+	const link = parseRelativePath(
+		url.slice(NOTE_SCHEME.length).replace(/^\/+/, ""),
+	);
+	return link && link.path.endsWith(".md")
+		? { path: link.path.slice(1) }
+		: null;
+}
+
 /** Decode one room-relative filename without introducing traversal or another scope. */
 export function parseRoomFileLink(url: string): RoomFileLink | null {
 	if (!url.startsWith("room://")) return null;
@@ -73,6 +87,9 @@ export function messageMarkdownUrlTransform(
 	if (url.startsWith(AGENT_FILE_SCHEME)) {
 		if (key === "src") return undefined;
 		return parseAgentFileLink(url) ? url : "";
+	}
+	if (url.startsWith(NOTE_SCHEME)) {
+		return parseNoteLink(url) ? url : "";
 	}
 	// Match react-markdown's default protocol policy; relative URLs stay relative.
 	const colon = url.indexOf(":");

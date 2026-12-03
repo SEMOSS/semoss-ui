@@ -12,6 +12,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type {
+	CalendarAgendaViewProps,
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
@@ -43,7 +44,14 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 			showHeader,
 			savedItems,
 			onSaved,
-		}: ConnectorViewerProps & ConnectorSavedItemsProps) => (
+			renderEventDetail,
+			eventMark,
+		}: ConnectorViewerProps &
+			ConnectorSavedItemsProps &
+			Pick<
+				CalendarAgendaViewProps,
+				"renderEventDetail" | "eventMark"
+			>) => (
 			<div>
 				<p>
 					{name}
@@ -67,8 +75,20 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 						Save to {saveTargetName}
 					</button>
 				)}
+				{/* the calendar's one meeting, marked where the host marks it, and opened: the host says more about it */}
+				{eventMark?.isMarked(meeting) ? <p>{eventMark.label}</p> : null}
+				{renderEventDetail?.(meeting)}
 			</div>
 		);
+	const meeting = {
+		id: "budget-review",
+		attendees: [],
+		isAllDay: false,
+		isOnlineMeeting: true,
+		isCancelled: false,
+		isRecurring: false,
+		isBodyTruncated: false,
+	};
 	return {
 		...(await importOriginal<typeof import("@semoss/connectors")>()),
 		MailboxView: viewer("The Outlook mailbox", "outlook-mail"),
@@ -209,6 +229,7 @@ beforeEach(() => {
 		],
 		SearchAppAssets: [],
 		Copy: { targetFilePath: "public/emails/Budget review.md" },
+		MicrosoftCalendarListMeetingTranscripts: { events: [] },
 	};
 	saveItem.mockReset();
 	saveAttachments.mockReset();
@@ -312,6 +333,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 		// no count beside it while nothing waits
 		"Updates",
 		"Find with AI",
+		"Add from my Wiki",
 		"Outlook",
 		"Calendar",
 		"Teams chats",
@@ -793,23 +815,14 @@ it("copies a meeting from the calendar into the twin's meetings, and offers no t
 		'Copy(sourceType=["INSIGHT"], sourceFilePath=["Budget review.md"], target=["twin-1"], targetType=["PROJECT"], targetFilePath=["public/meetings/Budget review.md"]);',
 	);
 	expect(screen.queryByRole("button", { name: /transcript/ })).toBeNull();
-});
-
-it("adds what was said in an added meeting beside it, where the server can read transcripts", async () => {
-	const offer = () =>
-		screen.queryByRole("button", { name: "Add the meeting's transcript" });
-	const read = (offset?: number) =>
-		`MicrosoftCalendarGetMeetingTranscript(id=["budget-review"]${offset === undefined ? "" : `, offset=[${offset}]`});`;
-	const { user } = renderContents("calendar", undefined, true);
-	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
-	);
-	await waitFor(() => expect(offer()).toBeVisible());
-	// nothing is read for it until the owner asks
 	expect(ran().some((statement) => statement.includes("Transcript"))).toBe(
 		false,
 	);
+});
 
+it("says an opened meeting has a transcript and adds it on its own, where the server can read transcripts", async () => {
+	const read = (offset?: number) =>
+		`MicrosoftCalendarGetMeetingTranscript(id=["budget-review"]${offset === undefined ? "" : `, offset=[${offset}]`});`;
 	// two pages of talk
 	const pages: Record<string, unknown> = {
 		[read()]: {
@@ -843,10 +856,25 @@ it("adds what was said in an added meeting beside it, where the server can read 
 			fileName: "Budget-review-transcript.md",
 		},
 	]);
-	await user.click(offer() as HTMLElement);
+	const { user } = renderContents("calendar", undefined, true);
+	// said from the first page alone, before anything is added
 	expect(
-		await screen.findByText("Added 1 transcript to this twin."),
+		await screen.findByText("This meeting has a transcript."),
 	).toBeVisible();
+	expect(
+		ran().filter((statement) => statement.includes("GetMeetingTranscript")),
+	).toEqual([read()]);
+
+	await user.click(
+		screen.getByRole("button", { name: "Add transcript to this twin" }),
+	);
+	expect(
+		await screen.findByText("Its transcript is in this twin."),
+	).toBeVisible();
+	// the meeting itself was never saved
+	expect(
+		ran().filter((statement) => statement.startsWith("Copy(")),
+	).toHaveLength(1);
 	expect(ran()).toEqual(expect.arrayContaining([read(), read(1)]));
 	const [insightId, [file]] = uploadToPage.mock.calls[0] as [string, File[]];
 	expect(insightId).toBe("insight-1");
@@ -861,24 +889,49 @@ it("adds what was said in an added meeting beside it, where the server can read 
 	).toBe(
 		'Copy(sourceType=["INSIGHT"], sourceFilePath=["Budget-review-transcript.md"], target=["twin-1"], targetType=["PROJECT"], targetFilePath=["public/meetings/Budget-review-transcript.md"]);',
 	);
-	// done with, so it is not offered again
-	expect(offer()).toBeNull();
+	// in, so it is not offered again
+	expect(screen.queryByRole("button", { name: /transcript/ })).toBeNull();
 });
 
-it("says why a meeting has no transcript, in the server's words, and adds nothing", async () => {
+it("marks the meetings in view that have a transcript, and says how many, where the server can read transcripts", async () => {
+	answers.MicrosoftCalendarListMeetingTranscripts = {
+		events: ["budget-review"],
+		hasMore: false,
+	};
+	renderContents("calendar", undefined, true);
+	expect(
+		await screen.findByText("1 meeting in view has a transcript."),
+	).toBeVisible();
+	expect(screen.getByText("Has a transcript")).toBeVisible();
+	// asked about the stretch the calendar shows
+	expect(
+		ran().find((statement) =>
+			statement.startsWith("MicrosoftCalendarListMeetingTranscripts("),
+		),
+	).toMatch(
+		/^MicrosoftCalendarListMeetingTranscripts\(start=\["[^"]+Z"\], end=\["[^"]+Z"\]\);$/,
+	);
+});
+
+it("says why the meetings with a transcript could not be told apart, and marks none", async () => {
+	answers.MicrosoftCalendarListMeetingTranscripts = new Error(
+		"This organization has turned off reading meeting transcripts.",
+	);
+	renderContents("calendar", undefined, true);
+	expect(
+		await screen.findByText(
+			"Could not check which meetings have a transcript. This organization has turned off reading meeting transcripts.",
+		),
+	).toBeVisible();
+	expect(screen.queryByText("Has a transcript")).toBeNull();
+});
+
+it("says why an opened meeting has no transcript, in the server's words, and offers nothing", async () => {
 	answers.MicrosoftCalendarGetMeetingTranscript = {
 		subject: "Budget review",
 		message: "This meeting has no transcript: it was not transcribed.",
 	};
-	const { user } = renderContents("calendar", undefined, true);
-	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
-	);
-	await user.click(
-		await screen.findByRole("button", {
-			name: "Add the meeting's transcript",
-		}),
-	);
+	renderContents("calendar", undefined, true);
 	expect(
 		await screen.findByText(
 			"This meeting has no transcript: it was not transcribed.",

@@ -107,6 +107,32 @@ const topicWords = (name: string) =>
 		.sort()
 		.join(" ");
 
+const toProfile = ({ name, description, clues }: TopicBuildDraft) => ({
+	name,
+	description,
+	clues,
+});
+
+/** Drafts not set up yet; a draft whose name matches exactly one built topic is that topic. */
+function splitBuilt(drafts: TopicBuildDraft[], topics: Topic[]) {
+	const existing = topics.filter(
+		(topic) => topic.built && topic.keep && !topic.mergedIntoKey,
+	);
+	const matched = new Set<string>();
+	const fresh = drafts.filter((draft) => {
+		const name = topicWords(draft.name);
+		const withClues = topicWords([draft.name, ...draft.clues].join(" "));
+		const matches = existing.filter((topic) => {
+			const savedName = topicWords(topic.name);
+			return savedName && (savedName === name || savedName === withClues);
+		});
+		if (matches.length !== 1) return true;
+		matched.add(matches[0].name);
+		return false;
+	});
+	return { fresh, matched };
+}
+
 /** Step 7: the owner sets up each topic with Brain, one at a time. */
 export function TopicBuilder({
 	actions,
@@ -153,6 +179,44 @@ export function TopicBuilder({
 		.sort((a, b) => b.threadIds.length - a.threadIds.length)
 		.slice(0, 6);
 
+	// what the owner wrote at import: cards drafted in the background, or the words to start from
+	const seeded = useRef(false);
+	useEffect(() => {
+		if (seeded.current) return;
+		seeded.current = true;
+		const prebuilt = review.draft.prebuilt;
+		if (!prebuilt?.topics.length) {
+			if (built.length) return;
+			setText(prebuilt?.text || review.draft.guidance);
+			if (prebuilt?.error) setError(prebuilt.error);
+			return;
+		}
+		const drafts = prebuilt.topics.map((topic) => topic.draft);
+		const { fresh, matched } = splitBuilt(drafts, review.draft.topics);
+		const found = new Map(
+			prebuilt.topics.map((topic) => [topic.draft.line, topic.found]),
+		);
+		const cards = fresh.map((draft) => {
+			const item = fromDraft(draft);
+			const result = found.get(draft.line);
+			// a line whose search failed searches again when its card opens
+			if (result) item.prepared = Promise.resolve(result);
+			return item;
+		});
+		setRequested(drafts.map(toProfile));
+		setAlreadyBuilt([...matched]);
+		setSearchStatus(
+			new Map(
+				cards.map((item) => [
+					item,
+					item.prepared ? "Ready" : "Searches when opened",
+				]),
+			),
+		);
+		setCard(cards[0] ?? null);
+		setQueue(cards.slice(1));
+	}, [review, built.length]);
+
 	const start = async (): Promise<void> => {
 		const words = text.trim();
 		if (!words || isStarting) return;
@@ -163,35 +227,12 @@ export function TopicBuilder({
 			const saved = await onSave();
 			const answer = await startTopicBuild(actions, saved, words);
 			if (generation !== batch.current) return;
-			const existing = saved.draft.topics.filter(
-				(topic) => topic.built && topic.keep && !topic.mergedIntoKey,
+			const { fresh, matched } = splitBuilt(
+				answer.topics,
+				saved.draft.topics,
 			);
-			const matched = new Set<string>();
-			const cards = answer.topics
-				.filter((draft) => {
-					const name = topicWords(draft.name);
-					const withClues = topicWords(
-						[draft.name, ...draft.clues].join(" "),
-					);
-					const matches = existing.filter((topic) => {
-						const savedName = topicWords(topic.name);
-						return (
-							savedName &&
-							(savedName === name || savedName === withClues)
-						);
-					});
-					if (matches.length !== 1) return true;
-					matched.add(matches[0].name);
-					return false;
-				})
-				.map(fromDraft);
-			const profiles = answer.topics.map(
-				({ name, description, clues }) => ({
-					clues,
-					name,
-					description,
-				}),
-			);
+			const cards = fresh.map(fromDraft);
+			const profiles = answer.topics.map(toProfile);
 			setRequested(profiles);
 			setAlreadyBuilt([...matched]);
 			if (!answer.topics.length) {
@@ -222,7 +263,7 @@ export function TopicBuilder({
 						dropped.current.has(item)
 					)
 						return null;
-					status("Searching…");
+					status("Searching...");
 					try {
 						const result = await findTopicThreads(
 							actions,
@@ -287,15 +328,15 @@ export function TopicBuilder({
 										onClick={() =>
 											setCard(fromBuilt(topic))
 										}
-										className="flex min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-muted/50 disabled:opacity-60"
+										className="hover:bg-muted/50 flex min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left text-sm disabled:opacity-60"
 									>
-										<span className="max-w-full break-words font-medium">
+										<span className="max-w-full font-medium break-words">
 											{topic.name}
 										</span>
-										<span className="w-full text-muted-foreground text-xs tabular-nums">
+										<span className="text-muted-foreground w-full text-xs tabular-nums">
 											{topic.description && (
 												<span
-													className="block truncate text-muted-foreground"
+													className="text-muted-foreground block truncate"
 													title={topic.description}
 												>
 													{topic.description}
@@ -349,14 +390,14 @@ export function TopicBuilder({
 					)}
 					{queue.length > 0 && (
 						<div className="space-y-1">
-							<P className="font-medium text-sm">Up next</P>
+							<P className="text-sm font-medium">Up next</P>
 							{queue.map((item) => (
 								<div
 									key={item.line}
-									className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-transparent border-x pr-1"
+									className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-x border-transparent pr-1"
 								>
 									<div className="min-w-0">
-										<P className="break-words text-sm">
+										<P className="text-sm break-words">
 											{item.name}
 										</P>
 										<span className="text-muted-foreground text-xs">
@@ -421,7 +462,7 @@ export function TopicBuilder({
 					) : (
 						<section
 							aria-labelledby={`${id}-ask`}
-							className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-5"
+							className="border-primary/30 bg-primary/5 space-y-3 rounded-xl border p-5"
 						>
 							<H3
 								id={`${id}-ask`}
@@ -441,12 +482,12 @@ export function TopicBuilder({
 							{isStarting ? (
 								<div
 									aria-live="polite"
-									className="rounded-md border bg-background p-3"
+									className="bg-background rounded-md border p-3"
 								>
-									<P className="font-medium text-sm">
+									<P className="text-sm font-medium">
 										Preparing your topic cards
 									</P>
-									<ul className="mt-2 space-y-1 text-muted-foreground text-sm">
+									<ul className="text-muted-foreground mt-2 space-y-1 text-sm">
 										{text
 											.split("\n")
 											.map((line) => line.trim())
@@ -487,13 +528,13 @@ export function TopicBuilder({
 										<Plus aria-hidden="true" />
 									)}
 									{isStarting
-										? "Preparing topics…"
+										? "Preparing topics..."
 										: "Draft my topics"}
 								</Button>
 							</div>
 							{!text.trim() && starters.length > 0 && (
 								<details className="space-y-2">
-									<summary className="cursor-pointer font-medium text-sm">
+									<summary className="cursor-pointer text-sm font-medium">
 										Other suggested topics (
 										{starters.length})
 									</summary>
@@ -503,7 +544,7 @@ export function TopicBuilder({
 												key={topic.key}
 												className="space-y-1"
 											>
-												<P className="font-medium text-sm">
+												<P className="text-sm font-medium">
 													{topic.own?.name ||
 														topic.name}
 												</P>
@@ -514,14 +555,14 @@ export function TopicBuilder({
 														? "conversation"
 														: "conversations"}
 													{topic.description &&
-														` · ${topic.description}`}
+														` - ${topic.description}`}
 												</P>
 												{topic.sampleSubjects
 													.slice(0, 2)
 													.map((subject, index) => (
 														<P
 															key={`${index}-${subject}`}
-															className="break-words text-muted-foreground text-xs"
+															className="text-muted-foreground text-xs break-words"
 														>
 															{subject}
 														</P>
@@ -566,9 +607,7 @@ export function TopicBuilder({
 			{!card && (
 				<StepActions
 					onBack={
-						isStarting || isBusy || !!text.trim()
-							? undefined
-							: onBack
+						isStarting || isBusy || text.trim() ? undefined : onBack
 					}
 				>
 					<Button
