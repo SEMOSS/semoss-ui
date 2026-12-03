@@ -4,7 +4,6 @@ import { useInsight } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
-	Badge,
 	Button,
 	Checkbox,
 	Input,
@@ -58,7 +57,7 @@ export function TwinWikiPicker({
 			setError(
 				cause instanceof Error
 					? cause.message
-					: "Could not load your personal Wiki.",
+					: "Could not load your notes.",
 			);
 		} finally {
 			setIsLoading(false);
@@ -116,7 +115,7 @@ export function TwinWikiPicker({
 			const addedCount = result.added;
 			const skippedNote =
 				result.skipped > 0 ? ` (${result.skipped} skipped)` : "";
-			const summary = `Copied ${addedCount} ${addedCount === 1 ? "wiki page" : "wiki pages"} into this twin${skippedNote}.`;
+			const summary = `Copied ${addedCount} ${addedCount === 1 ? "note" : "notes"} into this twin${skippedNote}.`;
 			setStatus(summary);
 			toast.success(summary);
 			setSelected(new Set());
@@ -125,9 +124,9 @@ export function TwinWikiPicker({
 			const message =
 				cause instanceof Error
 					? cause.message
-					: "Could not copy wiki pages into this twin.";
+					: "Could not copy notes into this twin.";
 			setStatus(message);
-			toast.error("Could not copy from your Wiki.", {
+			toast.error("Could not copy from your notes.", {
 				description: message,
 			});
 		} finally {
@@ -139,9 +138,9 @@ export function TwinWikiPicker({
 		<div className="flex h-full min-h-0 flex-col">
 			<div className="space-y-3 border-b p-4">
 				<P className="text-muted-foreground text-xs">
-					Copies selected wiki pages into this twin&apos;s snapshot.
-					Future updates to your personal Wiki stay private unless you
-					copy them again.
+					Copies selected notes into this twin&apos;s snapshot. Future
+					updates to your notes stay private unless you copy them
+					again.
 				</P>
 				<div className="flex flex-wrap items-center gap-2">
 					<div className="relative min-w-48 flex-1">
@@ -150,8 +149,8 @@ export function TwinWikiPicker({
 							className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
 						/>
 						<Input
-							aria-label="Search wiki pages to add"
-							placeholder="Search wiki pages"
+							aria-label="Search notes to add"
+							placeholder="Search notes"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
 							className="pl-8"
@@ -203,13 +202,13 @@ export function TwinWikiPicker({
 						/>
 						<P className="text-sm font-medium">
 							{bundle?.exists
-								? "No matching compiled wiki pages"
-								: "Your personal Wiki has no pages yet"}
+								? "No matching notes"
+								: "You have no notes yet"}
 						</P>
 						<P className="text-muted-foreground text-xs">
 							{bundle?.exists
 								? "Try clearing your search or showing system/source files."
-								: "Collaboration builds your Wiki automatically as you compile project briefs and decisions in chat."}
+								: "Ask Collaboration to save something in a chat and it will show up here."}
 						</P>
 					</div>
 				) : (
@@ -259,19 +258,11 @@ export function TwinWikiPicker({
 														{page.title ||
 															page.path}
 													</span>
-													{page.status && (
-														<Badge
-															variant="outline"
-															className="text-[11px]"
-														>
-															{page.status}
-														</Badge>
-													)}
 												</div>
 												<P className="text-muted-foreground truncate text-xs">
 													{page.path}
 													{page.summary
-														? ` · ${page.summary}`
+														? ` \u00b7 ${page.summary}`
 														: ""}
 												</P>
 											</div>
@@ -289,7 +280,7 @@ export function TwinWikiPicker({
 					{status ||
 						(selected.size > 0
 							? `${selected.size} ${selected.size === 1 ? "page" : "pages"} selected`
-							: "Select one or more wiki pages to copy.")}
+							: "Select one or more notes to copy.")}
 				</P>
 				<Button
 					type="button"

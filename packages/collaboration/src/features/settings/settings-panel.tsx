@@ -24,7 +24,11 @@ export function SettingsPanel() {
 			<CollaborationPage>
 				{/* each section titles itself */}
 				<H1 className="sr-only">Settings</H1>
-				<div className="max-w-4xl min-w-0">
+				<div
+					className={
+						selected === "wiki" ? "min-w-0" : "max-w-4xl min-w-0"
+					}
+				>
 					<div hidden={selected !== "about-you"}>
 						<AboutYou />
 					</div>
