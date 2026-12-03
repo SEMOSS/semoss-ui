@@ -1,15 +1,15 @@
 import type { PendingAgentAction } from "@semoss/sdk";
+import { ROOM_PANEL_TYPES } from "../chat-config/chat-panel-types";
 import type {
 	PixelMessageToolCallPart,
 	PixelMessageToolResultPart,
 } from "../message/message.types";
 import type { InputMessageStore } from "../message/message-input.store";
 import type { MessageKey } from "../message/message-map";
-import { ResponseMessageStore } from "../message/message-response.store";
+import type { ResponseMessageStore } from "../message/message-response.store";
 import type { RoomStore } from "../room/room.store";
 // direct, not through the barrel: these are plain constants, and the barrel
 // re-enters this module
-import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
 import { MCP_EXECUTION_ASK } from "./tool-call-execution";
 import { getToolAppId } from "./tool-call-owner";
 import { type ToolCallStatus, toToolCallStatus } from "./tool-call-status";
@@ -277,7 +277,7 @@ export class ToolCallStore {
 		const { messageKey } = this.getSnapshot();
 		const message =
 			messageKey === null ? null : this.room.getMessageByKey(messageKey);
-		return message instanceof ResponseMessageStore ? message : null;
+		return message?.type === "OUTPUT" ? message : null;
 	}
 
 	/**
@@ -341,10 +341,7 @@ export class ToolCallStore {
 		part: PixelMessageToolCallPart | PixelMessageToolResultPart,
 		options?: { placeholder?: boolean },
 	): void => {
-		if (
-			part.type === "TOOL_CALL" &&
-			message instanceof ResponseMessageStore
-		) {
+		if (part.type === "TOOL_CALL" && message.type === "OUTPUT") {
 			const isStreamingPlaceholder = options?.placeholder === true;
 			this.room.updateToolData(this.id, (current) => {
 				const json = toToolJson(

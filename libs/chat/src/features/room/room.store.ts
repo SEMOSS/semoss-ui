@@ -37,12 +37,7 @@ import type {
 	MessageData,
 	MessageKey,
 } from "../message/message-map";
-import type { ResponseMessageStore } from "../message/message-response.store";
-import {
-	createInputPlaceholder,
-	createResponsePlaceholder,
-} from "../message/message-response-placeholder";
-import { RoomMessageTree, redecorateTools } from "../message/message-tree";
+import { ResponseMessageStore } from "../message/message-response.store";
 import type { ToolCallStore, ToolData } from "../tool-call/tool-call.store";
 import { ChatTools } from "../tools/chat-tools/chat-tools";
 import { mergeRoomClientTools } from "../tools/chat-tools/chat-tools-room-client";
@@ -51,8 +46,14 @@ import { RoomAgentTools } from "./room-agent-tools";
 import { compactConversation } from "./room-compaction";
 import { ContextItemsStore } from "./room-context-items.store";
 import { findActiveModelId, mergeAgentIntoRoom } from "./room-load";
-import { NEW_INSIGHT_ID } from "./room-placeholders";
+import { RoomMessageTree, redecorateTools } from "./room-message-tree";
+import { NEW_INSIGHT_ID, REWRITE_PLACEHOLDER_ID } from "./room-placeholders";
 import { RoomRequests } from "./room-requests";
+import {
+	createInputPlaceholder,
+	createResponsePlaceholder,
+	getModelOrnamentName,
+} from "./room-response-placeholder";
 import {
 	INITIAL_ROOM,
 	type RoomOptions,
@@ -75,7 +76,7 @@ import {
 	toMediaParts,
 	uploadTurnFiles,
 } from "./turn/turn-files";
-import type { TurnRunner } from "./turn/turn-runner";
+import { runTurn, type TurnRunner } from "./turn/turn-runner";
 import {
 	type StreamHandlers,
 	StreamJobController,
@@ -669,7 +670,7 @@ export class RoomStore {
 		if (this.mode === "agent") {
 			this.agentTurns.reconnect(tail);
 		} else {
-			tail.continueToolExecution();
+			this.chatTurns.continueToolExecution(tail);
 		}
 	};
 
@@ -948,7 +949,12 @@ export class RoomStore {
 
 		// run the message, reusing the upload placeholder as the streaming response
 		try {
-			await parentMessage.runMessage(inputMessage, uploadPlaceholder);
+			await runTurn(
+				this.turnRunner,
+				parentMessage,
+				inputMessage,
+				uploadPlaceholder,
+			);
 		} catch (e) {
 			// the message is withdrawn and its text restored, so its queued files
 			// wait with it
@@ -1040,11 +1046,61 @@ export class RoomStore {
 		if (message?.hasUnfinishedTools && !this.snapshot.isCancellingTools) {
 			this.state.update({ isCancellingTools: true });
 			try {
-				await message.cancelPendingTools();
+				await this.chatTurns.cancelPendingTools(message);
 			} finally {
 				this.state.update({ isCancellingTools: false });
 			}
 		}
+	};
+
+	/**
+	 * Rewrite Message: send the user's message that a response answers once
+	 * more, as a new branch beside it.
+	 *
+	 * @param response - The response to rewrite.
+	 * @throws When the response does not answer a user's message that follows
+	 * a response.
+	 */
+	rewriteMessage = async (response: ResponseMessageStore): Promise<void> => {
+		const room = this;
+
+		// get the parent message
+		const parentMessage = response.parent;
+		if (!(parentMessage instanceof InputMessageStore)) {
+			throw new Error("Can only rewrite response to user messages");
+		}
+
+		// get the grand parent message
+		const grandParentMessage = parentMessage.parent;
+		if (!(grandParentMessage instanceof ResponseMessageStore)) {
+			throw new Error(
+				"Can only rewrite if the parent is a response message",
+			);
+		}
+
+		// create a new input message
+		const rewrittenMessage = room.createMessage({
+			io: "INPUT",
+			type: "INPUT_TEXT",
+			messageId: REWRITE_PLACEHOLDER_ID,
+			visible: true,
+			platform_generated: true,
+			modelId: room.model.engine_id,
+			modelType: room.model.engine_type,
+			dateCreated: new Date().toISOString(),
+			parts: parentMessage.parts,
+			tokens: parentMessage.tokens,
+			ornaments: { modelName: getModelOrnamentName(room.model) },
+			pruneToolsAbove: false,
+		});
+
+		// a new turn starts without the last one's error
+		room.setError(null);
+
+		// Update room options with current modelId before running message
+		await room.updateRoomOptions(room.options);
+
+		void runTurn(this.turnRunner, grandParentMessage, rewrittenMessage);
 	};
 
 	/**

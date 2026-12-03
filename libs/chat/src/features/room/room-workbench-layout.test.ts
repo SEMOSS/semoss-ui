@@ -1,9 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
 import { testChatOptions } from "../../test/chat-options";
+import { ROOM_PANEL_TYPES } from "../chat-config/chat-panel-types";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
 import { RoomStore } from "./room.store";
-import { ROOM_PANEL_TYPES } from "./room-workbench-layout";
 
 vi.mock("@semoss/sdk/react", () => ({
 	console: vi.fn(),

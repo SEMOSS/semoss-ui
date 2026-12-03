@@ -1,16 +1,10 @@
 import { getI18n } from "@semoss/i18n";
 import { exportMarkdownDocument, submitLlmFeedback } from "@semoss/sdk";
 import { download } from "@semoss/sdk/react";
-import { REWRITE_PLACEHOLDER_ID } from "../room/room-placeholders";
-import { runTurn } from "../room/turn/turn-runner";
-import { ToolSaveController } from "../room/turn/turn-tool-save-controller";
-import type { ToolCallStore } from "../tool-call/tool-call.store";
 import { isToolCallSettled } from "../tool-call/tool-call-status";
-import type { ResponsePixelMessage, ToolOutcome } from "./message.types";
+import type { ResponsePixelMessage } from "./message.types";
 import { AbstractMessageStore } from "./message-abstract.store";
-import { InputMessageStore } from "./message-input.store";
 import type { ResponseMessageData } from "./message-map";
-import { getModelOrnamentName } from "./message-response-placeholder";
 
 /**
  * A response from the model, or the room's hidden root: a view over its entry
@@ -20,23 +14,9 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 	/** Tells a response from an input message. */
 	readonly type = "OUTPUT";
 
-	/**
-	 * Serializes and coalesces this response's tool-result writes (and owns the
-	 * tool-phase stop). Extracted for size; see {@link ToolSaveController}.
-	 */
-	private readonly toolSaves = new ToolSaveController(this);
-
 	/** Whether the model is still working on it. */
 	get isThinking(): boolean {
 		return this.getSnapshot().isThinking;
-	}
-
-	/**
-	 * The model's reply to this response's tool results, while it streams.
-	 * Not state: the save controller keeps it, and nothing renders from it.
-	 */
-	get toolResponseMessage(): ResponseMessageStore | null {
-		return this.toolSaves.toolResponseMessage;
 	}
 
 	/** The user's rating; only for messages the model wrote. */
@@ -67,30 +47,6 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 	setIsThinking = (isThinking: boolean): void => {
 		this.merge({ isThinking });
 	};
-
-	/**
-	 * Send a user's message as the next turn after this response, and fill the
-	 * reply as it arrives: a chat room streams `AskPlayground`, an agent room
-	 * runs its agent (`room.turnRunner`). A failed turn takes the message back
-	 * out; see `runTurn`.
-	 *
-	 * @param inputMessage - The user's message.
-	 * @param existingResponse - A reply placeholder already in the tree under
-	 * the message, to fill instead of making one.
-	 * @returns Once the reply has settled.
-	 * @throws When the turn fails.
-	 */
-	runMessage = (
-		inputMessage: InputMessageStore,
-		existingResponse?: ResponseMessageStore,
-	): Promise<void> =>
-		runTurn(this.room.turnRunner, this, inputMessage, existingResponse);
-
-	/**
-	 * Hard-stop the tool phase — see {@link ToolSaveController.cancelPending}.
-	 * Called by the room when the user stops with tool calls still outstanding.
-	 */
-	cancelPendingTools = (): Promise<void> => this.toolSaves.cancelPending();
 
 	/**
 	 * Append a message part during streaming
@@ -217,55 +173,6 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 	};
 
 	/**
-	 * Rewrite Message: send the user's message that this answers once more, as a
-	 * new branch beside it.
-	 *
-	 * @throws When the response does not answer a user's message that follows
-	 * a response.
-	 */
-	rewriteMessage = async (): Promise<void> => {
-		const room = this.room;
-
-		// get the parent message
-		const parentMessage = this.parent;
-		if (!(parentMessage instanceof InputMessageStore)) {
-			throw new Error("Can only rewrite response to user messages");
-		}
-
-		// get the grand parent message
-		const grandParentMessage = parentMessage.parent;
-		if (!(grandParentMessage instanceof ResponseMessageStore)) {
-			throw new Error(
-				"Can only rewrite if the parent is a response message",
-			);
-		}
-
-		// create a new input message
-		const rewrittenMessage = room.createMessage({
-			io: "INPUT",
-			type: "INPUT_TEXT",
-			messageId: REWRITE_PLACEHOLDER_ID,
-			visible: true,
-			platform_generated: true,
-			modelId: room.model.engine_id,
-			modelType: room.model.engine_type,
-			dateCreated: new Date().toISOString(),
-			parts: parentMessage.parts,
-			tokens: parentMessage.tokens,
-			ornaments: { modelName: getModelOrnamentName(room.model) },
-			pruneToolsAbove: false,
-		});
-
-		// a new turn starts without the last one's error
-		room.setError(null);
-
-		// Update room options with current modelId before running message
-		await room.updateRoomOptions(room.options);
-
-		grandParentMessage.runMessage(rewrittenMessage);
-	};
-
-	/**
 	 * Whether the message has anything worth rendering — non-whitespace text,
 	 * media, or a tool call. An empty response (e.g. the placeholder the backend
 	 * commits after a stopped tool phase) has none.
@@ -314,32 +221,4 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 			return !!tool && !isToolCallSettled(tool.status);
 		});
 	}
-
-	/** Run the response's auto tool calls; see `ChatTurnRunner.continueToolExecution`. */
-	continueToolExecution = (): void =>
-		this.room.chatTurns.continueToolExecution(this);
-
-	/** Run one of its MCP tool calls and save the result; see `ChatTurnRunner.runMcpToolCall`. */
-	runMcpToolCall = (tool: ToolCallStore): Promise<void> =>
-		this.room.chatTurns.runMcpToolCall(this, tool);
-
-	/**
-	 * Queue a tool result to be written to room history — delegated to the
-	 * {@link ToolSaveController}, which serializes and coalesces the writes and
-	 * streams the final (model-invoking) one. Resolves when the batch carrying
-	 * this result settles.
-	 *
-	 * @param tool - The call.
-	 * @param toolResponse - What it returned, or its error.
-	 * @param toolStatus - How it ended.
-	 * @param executedParameters - The arguments it ran with.
-	 * @returns Settles with the batch that carries the result.
-	 */
-	saveToolExecution = (
-		tool: ToolCallStore,
-		toolResponse: string,
-		toolStatus: ToolOutcome = "success",
-		executedParameters: Record<string, unknown>,
-	): Promise<void> =>
-		this.toolSaves.save(tool, toolResponse, toolStatus, executedParameters);
 }

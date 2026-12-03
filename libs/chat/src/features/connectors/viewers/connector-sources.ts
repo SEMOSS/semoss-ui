@@ -1,6 +1,6 @@
 import type { ConnectorViewerService } from "@semoss/connectors";
 import type { ConnectorBrand } from "@semoss/shared";
-import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
+import { ROOM_PANEL_TYPES } from "../../chat-config/chat-panel-types";
 import type {
 	ConnectorProviderId,
 	ConnectorServiceId,

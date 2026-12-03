@@ -1,18 +1,18 @@
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
 import type { Engine } from "../chat-config/chat-config.types";
-import { RoomStore } from "../room/room.store";
+import type { InputPixelMessage } from "../message/message.types";
+import { RoomStore } from "./room.store";
 import {
 	ASK_PLACEHOLDER_ID,
 	STREAMING_PLACEHOLDER_ID,
-} from "../room/room-placeholders";
-import type { InputPixelMessage } from "./message.types";
+} from "./room-placeholders";
 import {
 	createInputPlaceholder,
 	createResponsePlaceholder,
 	getModelOrnamentName,
 	readInputPayload,
-} from "./message-response-placeholder";
+} from "./room-response-placeholder";
 
 vi.mock("@semoss/sdk/react", () => ({
 	console: vi.fn(),

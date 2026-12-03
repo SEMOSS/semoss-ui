@@ -68,7 +68,11 @@ function createTool(
 		}),
 		message: {
 			id: "message-1",
-			saveToolExecution: vi.fn().mockResolvedValue(undefined),
+			room: {
+				chatTurns: {
+					saveToolExecution: vi.fn().mockResolvedValue(undefined),
+				},
+			},
 		},
 		openTool: vi.fn(),
 		closeTool: vi.fn(),
@@ -278,16 +282,17 @@ test("the actions menu only appears when a decision can be cancelled", () => {
 
 test("keeps cancellation on its owning lifecycle and retains a failed tool for retry", async () => {
 	const tool = createTool("chat");
-	vi.mocked(tool.message.saveToolExecution).mockRejectedValueOnce(
-		new Error("Cancel failed"),
-	);
+	vi.mocked(
+		tool.message.room.chatTurns.saveToolExecution,
+	).mockRejectedValueOnce(new Error("Cancel failed"));
 	const { rerender } = render(<ResponseMessageTool tool={tool} />);
 	fireEvent.click(screen.getByRole("button", { name: "actions.cancel" }));
 	await waitFor(() =>
 		expect(mocks.error).toHaveBeenCalledWith("Cancel failed"),
 	);
 	expect(tool.closeTool).not.toHaveBeenCalled();
-	expect(tool.message.saveToolExecution).toHaveBeenCalledWith(
+	expect(tool.message.room.chatTurns.saveToolExecution).toHaveBeenCalledWith(
+		tool.message,
 		tool,
 		"",
 		"cancelled",
@@ -314,7 +319,9 @@ test("keeps approval parameters visible and rejects through the existing agent d
 	await waitFor(() =>
 		expect(mocks.decide).toHaveBeenCalledWith(tool, "reject"),
 	);
-	expect(tool.message.saveToolExecution).not.toHaveBeenCalled();
+	expect(
+		tool.message.room.chatTurns.saveToolExecution,
+	).not.toHaveBeenCalled();
 	expect(screen.getByLabelText("Approval parameters")).toHaveValue(
 		"Edited request",
 	);

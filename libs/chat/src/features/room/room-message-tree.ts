@@ -1,14 +1,3 @@
-import type { RoomStore } from "../room/room.store";
-import { createRootMessage } from "../room/room-load";
-import { STREAMING_PLACEHOLDER_ID } from "../room/room-placeholders";
-import type { RoomSnapshot } from "../room/room-snapshot";
-import {
-	initialToolData,
-	ToolCallStore,
-	type ToolData,
-	toToolJson,
-} from "../tool-call/tool-call.store";
-import { isToolCallSettled } from "../tool-call/tool-call-status";
 import type {
 	InputPixelMessage,
 	PixelMessage,
@@ -17,9 +6,9 @@ import type {
 	PixelMessageToolResultPart,
 	ResponsePixelMessage,
 	ToolOutcome,
-} from "./message.types";
-import type { AbstractMessageStore } from "./message-abstract.store";
-import { InputMessageStore } from "./message-input.store";
+} from "../message/message.types";
+import type { AbstractMessageStore } from "../message/message-abstract.store";
+import { InputMessageStore } from "../message/message-input.store";
 import {
 	addMessages,
 	buildMessageTree,
@@ -36,8 +25,19 @@ import {
 	toMessageData,
 	updateMessage,
 	updateParts,
-} from "./message-map";
-import { ResponseMessageStore } from "./message-response.store";
+} from "../message/message-map";
+import { ResponseMessageStore } from "../message/message-response.store";
+import {
+	initialToolData,
+	ToolCallStore,
+	type ToolData,
+	toToolJson,
+} from "../tool-call/tool-call.store";
+import { isToolCallSettled } from "../tool-call/tool-call-status";
+import type { RoomStore } from "./room.store";
+import { createRootMessage } from "./room-load";
+import { STREAMING_PLACEHOLDER_ID } from "./room-placeholders";
+import type { RoomSnapshot } from "./room-snapshot";
 
 /** Counts the messages made in this page, so every key is new. */
 let messageKeyCount = 0;
@@ -409,7 +409,8 @@ export class RoomMessageTree {
 			) {
 				return;
 			}
-			await message.saveToolExecution(
+			await message.room.chatTurns.saveToolExecution(
+				message,
 				tool,
 				toolResponse,
 				toolStatus,

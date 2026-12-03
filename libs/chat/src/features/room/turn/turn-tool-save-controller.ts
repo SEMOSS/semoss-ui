@@ -10,12 +10,12 @@ import type {
 } from "../../message/message.types";
 import type { CancelCommitOutput } from "../../message/message-map";
 import type { ResponseMessageStore } from "../../message/message-response.store";
-import { createResponsePlaceholder } from "../../message/message-response-placeholder";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import {
 	isToolCallSettled,
 	toToolCallStatus,
 } from "../../tool-call/tool-call-status";
+import { createResponsePlaceholder } from "../room-response-placeholder";
 import {
 	TOOL_CANCELLATION_PROMPT,
 	TOOL_ERROR_PROMPT,
@@ -90,8 +90,8 @@ interface StatementResult {
  * rest are fast, non-streaming persists. A stop takes the queue over and closes
  * the turn out with a single prebuilt (no-LLM) commit.
  *
- * This is really part of the response store's behavior, extracted for size —
- * it holds a reference back to the store rather than a narrow deps interface.
+ * The room's `ChatTurnRunner` keeps one per response; it holds a reference
+ * back to the response rather than a narrow deps interface.
  */
 export class ToolSaveController {
 	/** Results waiting to be written. */
@@ -406,7 +406,7 @@ export class ToolSaveController {
 		);
 		this.reconcile(batch, response.pixelReturn);
 		// keep RunMCPTool concurrency saturated for any still-queued auto tools
-		this.message.continueToolExecution();
+		this.message.room.chatTurns.continueToolExecution(this.message);
 		return false;
 	};
 
@@ -461,7 +461,7 @@ export class ToolSaveController {
 							// cumulative input token count as a proxy so tokensUsed()
 							// finds a (cumulative, incremental) pair walking back.
 							message.setTokens(modelReply.inputMessage.tokens);
-							reply.continueToolExecution();
+							reply.room.chatTurns.continueToolExecution(reply);
 							this.pendingReply = null;
 						}
 					},

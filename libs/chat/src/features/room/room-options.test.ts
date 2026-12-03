@@ -555,7 +555,7 @@ test("cancelling a turn parked on tool calls cancels them, and otherwise does no
 	expect(room.canCancel).toBe(true);
 	let release: () => void = () => {};
 	const cancelPendingTools = vi
-		.spyOn(parked, "cancelPendingTools")
+		.spyOn(room.chatTurns, "cancelPendingTools")
 		.mockReturnValue(
 			new Promise<void>((resolve) => {
 				release = resolve;

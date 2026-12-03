@@ -152,7 +152,9 @@ vi.mock("@semoss/ui/next", async (original) => ({
 	useTheme: () => ({ theme: "light" }),
 }));
 vi.mock("../workbench/workbench-default-panels", async () => {
-	const { ROOM_PANEL_TYPES } = await import("../room/room-workbench-layout");
+	const { ROOM_PANEL_TYPES } = await import(
+		"../chat-config/chat-panel-types"
+	);
 	const { ROOM_OPTIONS_PANEL } = await import(
 		"../room-options/room-options-panel"
 	);

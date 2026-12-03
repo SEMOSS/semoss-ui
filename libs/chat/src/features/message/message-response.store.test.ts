@@ -14,6 +14,7 @@ import {
 	TOOL_ERROR_PROMPT,
 	TURN_CANCELLATION_PROMPT,
 } from "../room/turn/turn-prompts";
+import { runTurn } from "../room/turn/turn-runner";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
 import type {
 	InputPixelMessage,
@@ -358,7 +359,7 @@ test("a chat turn sends AskPlayground with the turn's params, takes the saved pa
 		}),
 	);
 
-	await response.runMessage(input);
+	await runTurn(response.room.turnRunner, response, input);
 
 	expect(sentNamed("AskPlayground")).toEqual([
 		{
@@ -396,9 +397,9 @@ test("a turn that fails takes the user's message back out and puts the failure o
 	answerStream = () => ({ polls: [{ status: "Error", message: [] }] });
 	const input = room.createMessage(inputPixel("INPUT_PLACEHOLDER"));
 
-	await expect(response.runMessage(input)).rejects.toThrow(
-		"Streaming job encountered an error",
-	);
+	await expect(
+		runTurn(response.room.turnRunner, response, input),
+	).rejects.toThrow("Streaming job encountered an error");
 
 	expect(response.children).toEqual([]);
 	expect(room.tail).toBe(response);
@@ -451,7 +452,7 @@ test("a stopped turn replays its params with what streamed, and the backend's hi
 	};
 	const input = room.createMessage(inputPixel("INPUT_PLACEHOLDER"));
 
-	const running = response.runMessage(input);
+	const running = runTurn(response.room.turnRunner, response, input);
 	await vi.waitFor(() =>
 		expect(input.children[0]?.parts).toEqual([
 			{ type: "TEXT", text: "Hello", uiText: "Hello" },

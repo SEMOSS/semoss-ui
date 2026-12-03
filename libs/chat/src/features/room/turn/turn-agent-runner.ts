@@ -14,7 +14,6 @@ import type {
 import { InputMessageStore } from "../../message/message-input.store";
 import type { ResponseMessageData } from "../../message/message-map";
 import { ResponseMessageStore } from "../../message/message-response.store";
-import { readInputPayload } from "../../message/message-response-placeholder";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import {
@@ -27,6 +26,7 @@ import {
 	type ToolCallStatus,
 } from "../../tool-call/tool-call-status";
 import type { RoomStore } from "../room.store";
+import { readInputPayload } from "../room-response-placeholder";
 import { type Turn, type TurnRunner, trackTurn } from "./turn-runner";
 
 /**

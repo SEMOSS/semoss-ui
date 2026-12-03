@@ -50,16 +50,19 @@ These hooks are the chat's own; of them only `useChatSession` is exported.
   (`updateMessageData`, `insertChildMessage`, `updateToolData`, ...). The room keeps one view per
   key, so `room.getMessage`, `history`, `children` and `getTool` return the same object every time.
   Make a message with `room.createMessage(pixelMessage)` and a call with `room.getOrCreateTool(id)`;
-  never construct a view. The empty reply a model streams into comes from
-  `createResponsePlaceholder(room)` (`message/message-response-placeholder.ts`), which also has
-  `readInputPayload`, the text and media a user's message sends. A reply streaming after tool
-  results is the save controller's own field (`toolResponseMessage`), not state.
+  never construct a view. A view reads and writes its own data; it never runs a turn, so its
+  file imports the room only as a type (`architecture.test.ts` checks it). The empty reply a
+  model streams into comes from `createResponsePlaceholder(room)`
+  (`room/room-response-placeholder.ts`), which also has `readInputPayload`, the text and media a
+  user's message sends, and the room's message tree is `room/room-message-tree.ts`.
 - **A turn runs through the room's `TurnRunner`** (`room/turn/turn-runner.ts`).
-  `ResponseMessageStore.runMessage` calls `runTurn`, which owns what every turn shares: the
+  The room calls `runTurn` (sending a message, `room.rewriteMessage`), which owns what every turn shares: the
   placeholder and its place in the tree, `isThinking`, the room's loading and error, and taking
   the user's message back out when the turn fails. `room.turnRunner` picks the runner by mode:
-  `room.chatTurns` (`ChatTurnRunner`: the `AskPlayground` stream, the stopped turn's replay, and
-  the auto tool loop) or `room.agentTurns` (`AgentTurnRunner`, `agent-turn-runner.ts`: RunAgent, its
+  `room.chatTurns` (`ChatTurnRunner`: the `AskPlayground` stream, the stopped turn's replay, the
+  auto tool loop, and each response's tool-result writes: `saveToolExecution`,
+  `cancelPendingTools`, `runMcpToolCall`; the reply streaming after tool results is the save
+  controller's own field, not state) or `room.agentTurns` (`AgentTurnRunner`, `agent-turn-runner.ts`: RunAgent, its
   watch, and the reconnect after a reload). The agent runner keeps the room's live `AgentStore`s
   by run id, so a decision reaches the store that polls the run and a reconnect joins the live
   watch; `RoomStore.dispose` forgets them. The pixels come from the SDK's

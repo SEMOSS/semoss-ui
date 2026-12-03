@@ -4,19 +4,21 @@ import { getErrorMessage } from "@semoss/utility/error";
 import type {
 	InputPixelMessage,
 	ResponsePixelMessage,
+	ToolOutcome,
 } from "../../message/message.types";
 import type { InputMessageStore } from "../../message/message-input.store";
 import type { CancelCommitOutput } from "../../message/message-map";
 import type { ResponseMessageStore } from "../../message/message-response.store";
-import { readInputPayload } from "../../message/message-response-placeholder";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { MCP_EXECUTION_AUTO } from "../../tool-call/tool-call-execution";
 import { getToolEngineId } from "../../tool-call/tool-call-owner";
 import { isBrowserToolCall } from "../../tools/chat-tools/chat-tool-kind";
 import type { RoomStore } from "../room.store";
+import { readInputPayload } from "../room-response-placeholder";
 import { TURN_CANCELLATION_PROMPT } from "./turn-prompts";
 import { applyResponseStreamChunk } from "./turn-response-stream";
 import type { Turn, TurnRunner } from "./turn-runner";
+import { ToolSaveController } from "./turn-tool-save-controller";
 
 /** How many auto tool calls run at once when the host sets no limit. */
 const DEFAULT_TOOL_LIMIT = 5;
@@ -24,11 +26,87 @@ const DEFAULT_TOOL_LIMIT = 5;
 /**
  * Runs a chat room's turns: streams `AskPlayground` into the reply, commits a
  * stopped turn by replaying it, and runs the reply's auto tool calls, whose
- * results the response's save controller writes back.
+ * results it writes back through each response's save controller.
  */
 export class ChatTurnRunner implements TurnRunner {
+	/**
+	 * Each response's tool-result writes, made on its first save or stop. A
+	 * response's controller lasts as long as the response does.
+	 */
+	private readonly toolSaves = new WeakMap<
+		ResponseMessageStore,
+		ToolSaveController
+	>();
+
 	/** @param room - The room whose turns it runs. */
 	constructor(private readonly room: RoomStore) {}
+
+	/**
+	 * The save controller of a response, made the first time it is needed.
+	 *
+	 * @param response - The response whose tool results it writes.
+	 * @returns Its controller.
+	 */
+	private toolSavesFor(response: ResponseMessageStore): ToolSaveController {
+		let saves = this.toolSaves.get(response);
+		if (!saves) {
+			saves = new ToolSaveController(response);
+			this.toolSaves.set(response, saves);
+		}
+		return saves;
+	}
+
+	/**
+	 * Queue a tool result to be written to room history. The response's
+	 * {@link ToolSaveController} serializes and coalesces the writes and
+	 * streams the final (model-invoking) one.
+	 *
+	 * @param response - The response that holds the call.
+	 * @param tool - The call.
+	 * @param toolResponse - What it returned, or its error.
+	 * @param toolStatus - How it ended.
+	 * @param executedParameters - The arguments it ran with.
+	 * @returns Settles with the batch that carries the result.
+	 */
+	saveToolExecution(
+		response: ResponseMessageStore,
+		tool: ToolCallStore,
+		toolResponse: string,
+		toolStatus: ToolOutcome = "success",
+		executedParameters: Record<string, unknown>,
+	): Promise<void> {
+		return this.toolSavesFor(response).save(
+			tool,
+			toolResponse,
+			toolStatus,
+			executedParameters,
+		);
+	}
+
+	/**
+	 * Hard-stop a response's tool phase; see
+	 * {@link ToolSaveController.cancelPending}. The room calls it when the user
+	 * stops with tool calls still outstanding.
+	 *
+	 * @param response - The response whose tool phase stops.
+	 * @returns Once its outstanding calls are committed as interrupted.
+	 */
+	cancelPendingTools(response: ResponseMessageStore): Promise<void> {
+		return this.toolSavesFor(response).cancelPending();
+	}
+
+	/**
+	 * The model's reply to a response's tool results, while it streams. Not
+	 * state: the save controller keeps it, and nothing renders from it.
+	 *
+	 * @param response - The response whose tool results were sent.
+	 * @returns The streaming reply, or null.
+	 */
+	toolResponseMessage(
+		response: ResponseMessageStore,
+	): ResponseMessageStore | null {
+		return this.toolSaves.get(response)?.toolResponseMessage ?? null;
+	}
 
 	/**
 	 * Stream the turn's `AskPlayground` into its reply, then take the saved
@@ -224,7 +302,8 @@ export class ChatTurnRunner implements TurnRunner {
 			output = getErrorMessage(e);
 			isError = true;
 		}
-		await response.saveToolExecution(
+		await this.saveToolExecution(
+			response,
 			tool,
 			output,
 			isError ? "error" : "success",

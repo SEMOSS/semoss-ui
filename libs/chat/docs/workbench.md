@@ -137,7 +137,7 @@ shows a Default Agent chip beside the add button: editable in a new chat, where 
 agent picker and the menu's agent item reads "Agent: Default Agent", and read-only in an
 existing room.
 
-Panel ids and the Workspace's default layout live in `features/room/room-workbench-layout.ts`; the room's own
+Panel ids live in `features/chat-config/chat-panel-types.ts` (a host keys `workbenchPanels` by them) and the Workspace's default layout in `features/room/room-workbench-layout.ts`; the room's own
 blueprints live in `features/workbench/`, and a feature's (the connector viewers) live in its
 folder. `features/workbench/workbench-default-panels.tsx` registers them all. Changing a panel type string
 affects only the current room instance.

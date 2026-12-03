@@ -12,7 +12,7 @@ import {
 	TeamsFilesViewer,
 } from "@semoss/connectors";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
-import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
+import { ROOM_PANEL_TYPES } from "../../chat-config/chat-panel-types";
 import { ConnectorPanelIcon } from "./connector-panel-icon";
 import { getConnectorSource } from "./connector-sources";
 import { ConnectorViewerPanel } from "./connector-viewer-panel";

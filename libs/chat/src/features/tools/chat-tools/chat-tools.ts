@@ -1,13 +1,13 @@
 import { getI18n } from "@semoss/i18n";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
+import { ROOM_PANEL_TYPES } from "../../chat-config/chat-panel-types";
 import type {
 	ClientTool,
 	ClientToolOutcome,
 } from "../../chat-config/chat-tools-host";
 import type { PixelMessageToolCallPart } from "../../message/message.types";
 import type { RoomStore } from "../../room/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import {
@@ -401,7 +401,8 @@ export class ChatTools {
 			this.getBrowserToolCallName(tool.json),
 			tool.parameters,
 		);
-		await message.saveToolExecution(
+		await this.room.chatTurns.saveToolExecution(
+			message,
 			tool,
 			toToolResponseText(outcome),
 			outcome.isError ? "error" : "success",
@@ -496,7 +497,8 @@ export class ChatTools {
 		if (!message || tool.status !== "INITIAL") {
 			return;
 		}
-		await message.saveToolExecution(
+		await this.room.chatTurns.saveToolExecution(
+			message,
 			tool,
 			DECLINED_RESULT,
 			"cancelled",
@@ -515,7 +517,7 @@ export class ChatTools {
 		if (!message || tool.status !== "INITIAL") {
 			return;
 		}
-		await message.runMcpToolCall(tool);
+		await this.room.chatTurns.runMcpToolCall(message, tool);
 	};
 
 	/** Show the room's settings in its Workbench, where the default tools are. */

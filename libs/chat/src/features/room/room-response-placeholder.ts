@@ -1,12 +1,12 @@
 import type { Engine } from "../chat-config/chat-config.types";
-import type { RoomStore } from "../room/room.store";
+import type { ResponsePixelMessage } from "../message/message.types";
+import type { InputMessageStore } from "../message/message-input.store";
+import type { ResponseMessageStore } from "../message/message-response.store";
+import type { RoomStore } from "./room.store";
 import {
 	ASK_PLACEHOLDER_ID,
 	STREAMING_PLACEHOLDER_ID,
-} from "../room/room-placeholders";
-import type { ResponsePixelMessage } from "./message.types";
-import type { InputMessageStore } from "./message-input.store";
-import type { ResponseMessageStore } from "./message-response.store";
+} from "./room-placeholders";
 
 /**
  * The model's name as a message's `ornaments.modelName` records it, until the

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { ROOM_PANEL_TYPES } from "../chat-config/chat-panel-types";
 import type { RoomStore } from "../room/room.store";
-import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
 import {
 	DRAFT_READY_PANEL_KINDS,
 	type DraftPanelRequest,

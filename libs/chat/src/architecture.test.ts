@@ -61,6 +61,49 @@ test("model and store files import no React and no component file", () => {
 	expect(violations).toEqual([]);
 });
 
+/**
+ * The feature a file under `features/` belongs to, and whether it sits at the
+ * feature's top level, where its model and stores are (subfolders are UI).
+ */
+const placeOf = (path: string): { feature: string; isTopLevel: boolean } => {
+	const parts = relative(FEATURES, path).split(/[\\/]/);
+	return { feature: parts[0], isTopLevel: parts.length === 2 };
+};
+
+/**
+ * What a message or tool call store may import at run time from another
+ * feature: the room owns them and they hold it only as a handle, and a tool
+ * call is part of a message, so a call reads its message only as a type.
+ */
+const FORBIDDEN_VALUE_IMPORTS: Record<string, readonly string[]> = {
+	message: ["room", "tools"],
+	"tool-call": ["room", "tools", "message"],
+};
+
+test("message and tool call stores sit under the room", () => {
+	const violations = listSources(FEATURES)
+		.filter(isLogicFile)
+		.flatMap((path) => {
+			const { feature, isTopLevel } = placeOf(path);
+			const forbidden = FORBIDDEN_VALUE_IMPORTS[feature];
+			if (!forbidden || !isTopLevel) return [];
+			return readValueImports(readFileSync(path, "utf8"))
+				.filter((specifier) => specifier.startsWith("."))
+				.filter((specifier) =>
+					forbidden.includes(
+						placeOf(resolve(dirname(path), specifier)).feature,
+					),
+				)
+				.map(
+					(specifier) =>
+						`${relative(FEATURES, path)} -> ${specifier}`,
+				);
+		});
+	// The room makes messages and calls and runs their turns; a message or a
+	// call that imported the room's code back would make a cycle.
+	expect(violations).toEqual([]);
+});
+
 test("chat source never reads the deployment's theme", () => {
 	// The host owns its theme and hands the chat typed options and pieces
 	// (`ChatConfig`), so no chat source names the theme's shape or helpers.

@@ -23,6 +23,7 @@ export type {
 	AgentModePolicy,
 	ChatOptions,
 } from "./features/chat-config/chat-options";
+export { ROOM_PANEL_TYPES } from "./features/chat-config/chat-panel-types";
 export type {
 	ClientTool,
 	ClientToolExecution,
@@ -69,7 +70,6 @@ export { useRoomWorkbenchNavigation } from "./features/room/layout/use-room-work
 export { useRoom } from "./features/room/room.context";
 export type { RoomStore } from "./features/room/room.store";
 export { RoomScope } from "./features/room/room-scope";
-export { ROOM_PANEL_TYPES } from "./features/room/room-workbench-layout";
 // The user's rooms, and search across them
 export { RoomHistory } from "./features/room-history/room-history";
 export {

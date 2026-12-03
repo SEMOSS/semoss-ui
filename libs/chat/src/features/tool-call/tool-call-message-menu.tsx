@@ -60,7 +60,8 @@ export const ResponseMessageToolMenu = ({
 							if (tool.pendingAction)
 								await decideAgentToolAction(tool, "reject");
 							else
-								await message.saveToolExecution(
+								await message.room.chatTurns.saveToolExecution(
+									message,
 									tool,
 									"",
 									"cancelled",

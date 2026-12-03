@@ -38,7 +38,7 @@ export const createToolViewDecisions = (
 		if (editedArguments) {
 			tool.setParameters(editedArguments);
 		}
-		await message.runMcpToolCall(tool);
+		await message.room.chatTurns.runMcpToolCall(message, tool);
 	},
 	onDecline: async () => {
 		if (tool.pendingAction) {
@@ -56,7 +56,8 @@ export const createToolViewDecisions = (
 		if (!message || tool.status !== "INITIAL") {
 			return;
 		}
-		await message.saveToolExecution(
+		await message.room.chatTurns.saveToolExecution(
+			message,
 			tool,
 			JSON.stringify(outcome),
 			"success",

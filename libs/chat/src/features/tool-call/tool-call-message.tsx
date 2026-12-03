@@ -18,7 +18,7 @@ import {
 	toast,
 	useIsMobile,
 } from "@semoss/ui/next";
-import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
+import { ROOM_PANEL_TYPES } from "../chat-config/chat-panel-types";
 import { decideAgentToolAction } from "../room/turn/turn-agent-runner";
 import { useRoomSelector } from "../room/use-room-selector";
 import {
@@ -169,7 +169,14 @@ export const ResponseMessageTool = ({
 		setIsCancelling(true);
 		try {
 			if (tool.pendingAction) await decideAgentToolAction(tool, "reject");
-			else await message.saveToolExecution(tool, "", "cancelled", {});
+			else
+				await message.room.chatTurns.saveToolExecution(
+					message,
+					tool,
+					"",
+					"cancelled",
+					{},
+				);
 			tool.closeTool();
 		} catch (error) {
 			toast.error(

@@ -180,7 +180,7 @@ export const ResponseMessage = ({
 	/** Rewrite Message: send the user's message once more, as a new branch. */
 	const handleRewrite = async () => {
 		try {
-			await message.rewriteMessage();
+			await room.rewriteMessage(message);
 
 			toast.success(t("notifications.rewriteSuccess"));
 		} catch (e: unknown) {

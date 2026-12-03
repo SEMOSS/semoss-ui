@@ -1,8 +1,8 @@
 import { compactPlaygroundRoom } from "@semoss/sdk";
 import type { CompactionStrategy } from "../chat-config/chat-options";
 import type { PixelMessage } from "../message/message.types";
-import type { RoomMessageTree } from "../message/message-tree";
 import type { RoomStore } from "./room.store";
+import type { RoomMessageTree } from "./room-message-tree";
 
 /**
  * Compact a room's conversation into its last real response

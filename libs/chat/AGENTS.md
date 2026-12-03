@@ -55,7 +55,7 @@ Tests sit beside their source; test helpers are in `src/test/`.
 
 ## Invariants
 
-`src/architecture.test.ts` fails when rule 1, the theme boundary, or a retired name breaks.
+`src/architecture.test.ts` fails when rule 1, rule 5, the theme boundary, or a retired name breaks.
 
 1. **Model and store files import no React and no component.** Every plain `.ts` file that is
    not a `use-*.ts` hook imports no React value and no `.tsx` file. A store that needs something
@@ -79,7 +79,10 @@ Tests sit beside their source; test helpers are in `src/test/`.
 4. **Every store is on `StoreState`**, read through its selector hook ([State](./docs/state.md)).
    `room.workbench` is the dock's Zustand store until `@semoss/workbench` moves; the "/" menu's
    registry is a `StoreState` the composer holds.
-5. **Never send `DeleteInsightAssets` an empty path**: it clears the room's whole file space
+5. **Messages and tool calls sit under the room.** The room makes them and runs their turns
+   (`room.chatTurns`, `runTurn`); a message or tool call store imports the room and the tools
+   only as types, and a tool call its message only as a type.
+6. **Never send `DeleteInsightAssets` an empty path**: it clears the room's whole file space
    ([Tools](./docs/tools.md#chat-tools)).
 
 ## Glossary

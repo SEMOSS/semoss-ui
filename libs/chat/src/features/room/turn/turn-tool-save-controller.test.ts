@@ -398,7 +398,7 @@ test("a tool result is saved with AddPlaygroundToolExecution and the model's fol
 	expect(followUp.id).toBe("follow-1");
 	expect(followUp.isThinking).toBe(false);
 	expect(room.tail).toBe(followUp);
-	expect(response.toolResponseMessage).toBeNull();
+	expect(response.room.chatTurns.toolResponseMessage(response)).toBeNull();
 	// the server's cumulative input tokens stand in on the response
 	expect(response.tokens).toBe(42);
 
@@ -451,7 +451,7 @@ test("results that land while a write is in flight go out as one batch, and only
 		"insight-1",
 	);
 	expect(response.children).toHaveLength(0);
-	expect(response.toolResponseMessage).toBeNull();
+	expect(response.room.chatTurns.toolResponseMessage(response)).toBeNull();
 	expect(room.isLoading).toBe(false);
 
 	// b and c finish while a's write is out: they wait for it
@@ -494,13 +494,15 @@ test("an error or a cancellation goes to the model wrapped in its guidance", asy
 	// ask tools wait for the user
 	expect(runMcpTool).not.toHaveBeenCalled();
 
-	await response.saveToolExecution(
+	await response.room.chatTurns.saveToolExecution(
+		response,
 		room.getTool("t-send"),
 		"mailbox full",
 		"error",
 		{ to: "Ann" },
 	);
-	await response.saveToolExecution(
+	await response.room.chatTurns.saveToolExecution(
+		response,
 		room.getTool("t-delete"),
 		"",
 		"cancelled",
@@ -536,7 +538,8 @@ test("an error or a cancellation goes to the model wrapped in its guidance", asy
 	expect(room.getTool("t-delete").status).toBe("CANCELLED");
 
 	// a call that already ended is not saved again
-	await response.saveToolExecution(
+	await response.room.chatTurns.saveToolExecution(
+		response,
 		room.getTool("t-send"),
 		"late",
 		"success",
@@ -557,7 +560,13 @@ test("a commit that fails is re-sent as unreadable output, and the save resolves
 	const tool = room.getTool("t-draft");
 
 	const saving = track(
-		response.saveToolExecution(tool, "drafted", "success", { to: "Ann" }),
+		response.room.chatTurns.saveToolExecution(
+			response,
+			tool,
+			"drafted",
+			"success",
+			{ to: "Ann" },
+		),
 	);
 	// marked up front, before any write lands
 	expect(tool.status).toBe("SUCCESS");
@@ -588,7 +597,7 @@ test("a commit that fails is re-sent as unreadable output, and the save resolves
 	expect(tool).toMatchObject({ status: "ERROR", response: retried });
 	// the retry reuses the placeholder the first attempt made
 	expect(response.children.map((child) => child.id)).toEqual(["follow-1"]);
-	expect(response.toolResponseMessage).toBeNull();
+	expect(response.room.chatTurns.toolResponseMessage(response)).toBeNull();
 });
 
 test("a result whose re-sent error fails too is marked ERROR, and its save rejects with that failure", async () => {
@@ -602,7 +611,13 @@ test("a result whose re-sent error fails too is marked ERROR, and its save rejec
 	const tool = room.getTool("t-draft");
 
 	const saving = track(
-		response.saveToolExecution(tool, "drafted", "success", {}),
+		response.room.chatTurns.saveToolExecution(
+			response,
+			tool,
+			"drafted",
+			"success",
+			{},
+		),
 	);
 	await vi.waitFor(() => expect(saving.status).toBe("rejected"));
 	await flushPromises();
@@ -628,7 +643,7 @@ test("a result whose re-sent error fails too is marked ERROR, and its save rejec
 	expect(tool).toMatchObject({ status: "ERROR", response: retried });
 	// the given-up save takes its empty follow-up out of the tree, and the
 	// failure is on the room
-	expect(response.toolResponseMessage).toBeNull();
+	expect(response.room.chatTurns.toolResponseMessage(response)).toBeNull();
 	expect(response.children).toEqual([]);
 	expect(room.tail).toBe(response);
 	expect(room.error?.message).toBe("still broken");
@@ -678,7 +693,13 @@ test("stopping with tools outstanding commits the queued results and the pending
 		expect(sentNamed("AddPlaygroundToolExecution")).toHaveLength(1),
 	);
 	const saving = track(
-		response.saveToolExecution(room.getTool("t-b"), "B", "success", {}),
+		response.room.chatTurns.saveToolExecution(
+			response,
+			room.getTool("t-b"),
+			"B",
+			"success",
+			{},
+		),
 	);
 	expect(room.canCancel).toBe(true);
 
@@ -731,7 +752,7 @@ test("stopping with tools outstanding commits the queued results and the pending
 		"hidden-out",
 	]);
 	expect(room.tail.id).toBe("hidden-out");
-	expect(response.toolResponseMessage).toBeNull();
+	expect(response.room.chatTurns.toolResponseMessage(response)).toBeNull();
 	expect(room.isCancelling).toBe(false);
 	expect(room.canCancel).toBe(false);
 
@@ -799,7 +820,13 @@ test("stopping the follow-up mid-stream replays only the finalizing result, with
 		expect(sentNamed("AddPlaygroundToolExecution")).toHaveLength(1),
 	);
 	const savingB = track(
-		response.saveToolExecution(room.getTool("t-b"), "B", "success", {}),
+		response.room.chatTurns.saveToolExecution(
+			response,
+			room.getTool("t-b"),
+			"B",
+			"success",
+			{},
+		),
 	);
 	toolRun("c").resolve("C");
 	await flushPromises();
@@ -807,11 +834,11 @@ test("stopping the follow-up mid-stream replays only the finalizing result, with
 
 	// the final batch [b, c] streams its reply into a placeholder
 	await vi.waitFor(() =>
-		expect(response.toolResponseMessage?.parts).toEqual([
-			{ type: "TEXT", text: "Partial", uiText: "Partial" },
-		]),
+		expect(
+			response.room.chatTurns.toolResponseMessage(response)?.parts,
+		).toEqual([{ type: "TEXT", text: "Partial", uiText: "Partial" }]),
 	);
-	const placeholder = response.toolResponseMessage;
+	const placeholder = response.room.chatTurns.toolResponseMessage(response);
 	expect(placeholder.isThinking).toBe(true);
 	expect(room.canCancel).toBe(true);
 
@@ -841,7 +868,7 @@ test("stopping the follow-up mid-stream replays only the finalizing result, with
 	expect(placeholder.id).toBe("follow-1");
 	expect(placeholder.isThinking).toBe(false);
 	expect(response.tokens).toBe(77);
-	expect(response.toolResponseMessage).toBeNull();
+	expect(response.room.chatTurns.toolResponseMessage(response)).toBeNull();
 	expect(response.children).toEqual([placeholder]);
 	expect(placeholder.children.map((child) => child.id)).toEqual([
 		"hidden-in",

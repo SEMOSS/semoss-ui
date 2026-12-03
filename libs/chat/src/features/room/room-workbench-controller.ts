@@ -16,6 +16,7 @@ import {
 	type WorkbenchSnapshot,
 	type WorkbenchState,
 } from "@semoss/workbench";
+import { ROOM_PANEL_TYPES } from "../chat-config/chat-panel-types";
 import type { ConnectorsStore } from "../connectors/connectors.store";
 import { CONNECTOR_SOURCES } from "../connectors/viewers/connector-sources";
 import type { ToolCallStore, ToolData } from "../tool-call/tool-call.store";
@@ -23,7 +24,6 @@ import {
 	createRoomWorkbenchLayout,
 	getPanelFileMode,
 	getRoomFileMode,
-	ROOM_PANEL_TYPES,
 } from "./room-workbench-layout";
 
 /**

@@ -58,7 +58,7 @@ the Tools section of Settings.
   so the default tool form has no schema for them. `ToolsView` and the inline tool area render
   `ChatToolCard` for folder and connector calls instead (`isChatToolCall`). In a chat room its
   Allow and Deny go to `ChatTools`, and an allowed connector call runs through
-  `ResponseMessageStore.runMcpToolCall`, the same run and save the tool loop uses for every MCP
+  `room.chatTurns.runMcpToolCall`, the same run and save the tool loop uses for every MCP
   tool. In an agent room a connector call's Allow and every Deny go to `decideAgentToolAction`
   instead, since the paused run resumes on the decision.
 

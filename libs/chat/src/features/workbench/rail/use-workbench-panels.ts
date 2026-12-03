@@ -13,11 +13,11 @@ import type {
 	WorkbenchPanelParams,
 	WorkbenchPanelType,
 } from "@semoss/workbench";
+import { ROOM_PANEL_TYPES } from "../../chat-config/chat-panel-types";
 import type { ConnectorsStore } from "../../connectors/connectors.store";
 import { useConnectors } from "../../connectors/use-connectors";
 import { SplitLayoutActionsContext } from "../../room/layout/room-split-layout-actions.context";
 import type { RoomStore } from "../../room/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import { useRoomSelector } from "../../room/use-room-selector";
 
 /** What every Workspace panel option has, whatever its kind. */

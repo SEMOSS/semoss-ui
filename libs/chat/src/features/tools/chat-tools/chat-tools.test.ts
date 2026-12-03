@@ -204,15 +204,16 @@ describe("ChatTools", () => {
 		expect(room.refreshWorkbenchFileExplorer).toHaveBeenCalled();
 	});
 
-	test("runs an allowed connector call through its message, against the room's toolbox", async () => {
+	test("runs an allowed connector call through the room's chat turns, against its toolbox", async () => {
 		const runMcpToolCall = vi.fn(async () => undefined);
-		const tool = {
-			status: "INITIAL",
-			message: { runMcpToolCall: runMcpToolCall },
-		} as unknown as ToolCallStore;
+		const room = createRoom();
+		Object.assign(room, { chatTurns: { runMcpToolCall } });
+		chatTools = new ChatTools(room);
+		const message = { id: "message-1" };
+		const tool = { status: "INITIAL", message } as unknown as ToolCallStore;
 
 		await chatTools.approveConnectorChatTool(tool);
-		expect(runMcpToolCall).toHaveBeenCalledWith(tool);
+		expect(runMcpToolCall).toHaveBeenCalledWith(message, tool);
 
 		runMcpToolCall.mockClear();
 		await chatTools.approveConnectorChatTool({

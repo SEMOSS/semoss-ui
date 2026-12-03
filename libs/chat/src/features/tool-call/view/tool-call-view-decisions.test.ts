@@ -15,10 +15,8 @@ const OUTCOME = {
 
 /** A fake chat call that waits to run, with its message and room spies. */
 const chatTool = () => {
-	const message = {
-		runMcpToolCall: vi.fn(),
-		saveToolExecution: vi.fn(),
-	};
+	const turns = { runMcpToolCall: vi.fn(), saveToolExecution: vi.fn() };
+	const message = { room: { chatTurns: turns } };
 	const room = { chatTools: { declineChatTool: vi.fn() } };
 	const tool = {
 		status: "INITIAL",
@@ -30,7 +28,7 @@ const chatTool = () => {
 		message,
 		room,
 	} as unknown as ToolCallStore;
-	return { tool, message, room };
+	return { tool, message, room, turns };
 };
 
 describe("createToolViewDecisions", () => {
@@ -39,15 +37,16 @@ describe("createToolViewDecisions", () => {
 	});
 
 	it("runs a chat call with the user's edits, and saves what they did instead", async () => {
-		const { tool, message, room } = chatTool();
+		const { tool, message, room, turns } = chatTool();
 		const decisions = createToolViewDecisions(tool);
 
 		await decisions.onApprove({ to: ["grace@example.com"] });
 		expect(tool.parameters).toEqual({ to: ["grace@example.com"] });
-		expect(message.runMcpToolCall).toHaveBeenCalledWith(tool);
+		expect(turns.runMcpToolCall).toHaveBeenCalledWith(message, tool);
 
 		await decisions.onRespond(OUTCOME);
-		expect(message.saveToolExecution).toHaveBeenCalledWith(
+		expect(turns.saveToolExecution).toHaveBeenCalledWith(
+			message,
 			tool,
 			JSON.stringify(OUTCOME),
 			"success",
@@ -60,17 +59,17 @@ describe("createToolViewDecisions", () => {
 	});
 
 	it("leaves a chat call alone once it has run", async () => {
-		const { tool, message } = chatTool();
+		const { tool, turns } = chatTool();
 		(tool as { status: string }).status = "SUCCESS";
 		const decisions = createToolViewDecisions(tool);
 		await decisions.onApprove({ to: [] });
 		await decisions.onRespond(OUTCOME);
-		expect(message.runMcpToolCall).not.toHaveBeenCalled();
-		expect(message.saveToolExecution).not.toHaveBeenCalled();
+		expect(turns.runMcpToolCall).not.toHaveBeenCalled();
+		expect(turns.saveToolExecution).not.toHaveBeenCalled();
 	});
 
 	it("decides an agent run's pending call", async () => {
-		const { tool, message } = chatTool();
+		const { tool, turns } = chatTool();
 		(tool as { pendingAction: unknown }).pendingAction = { actionId: "a" };
 		const decisions = createToolViewDecisions(tool);
 
@@ -82,6 +81,6 @@ describe("createToolViewDecisions", () => {
 			[tool, "reject"],
 			[tool, "respond", OUTCOME],
 		]);
-		expect(message.runMcpToolCall).not.toHaveBeenCalled();
+		expect(turns.runMcpToolCall).not.toHaveBeenCalled();
 	});
 });

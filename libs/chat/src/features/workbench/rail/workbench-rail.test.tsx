@@ -9,9 +9,9 @@ import {
 	type ResolvedChatConfig,
 } from "../../chat-config/chat-config.context";
 import type { ResolvedChatOptions } from "../../chat-config/chat-options";
+import { ROOM_PANEL_TYPES } from "../../chat-config/chat-panel-types";
 import { RoomActionsProvider } from "../../room/actions/room-actions.context";
 import { RoomStore } from "../../room/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench-default-panels";
 import type { DraftWorkbenchPanels } from "./use-workbench-panels";
 import { RoomWorkbenchRail } from "./workbench-rail";
