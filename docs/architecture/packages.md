@@ -29,7 +29,6 @@ source of truth for its dependencies and `exports`, and its `index.ts` for its A
 | `@semoss/collaboration` | Work, rooms, connectors, routines | `src/main.tsx` | Application-internal |
 | `@semoss/terminal` | Embedded terminal | `src/index.ts` | Embeddable |
 | `@semoss/automation` | Automation workspace | `src/index.ts` | Embeddable |
-| `@semoss/auditlog-package` | Audit log dashboard | `src/main.tsx` | Application-internal |
 | `@semoss/browser-automation` | Browser automation harness | `src/main.tsx` | Application-internal |
 
 Scope labels are defined under [API Stability and Import Rules](#api-stability-and-import-rules).
@@ -62,7 +61,6 @@ listener sets are legacy. The rules are in [react.md: State](../standards/react.
 | `@semoss/client` | MobX (designer, workspace) and Zustand (assistant, page, workbench domains) | New state on `StoreState`; migrate per store |
 | `@semoss/playground` | MobX (root, chat, room, message, tool) plus the dock's Zustand store | New state on `StoreState` or SDK hooks; migrate per store |
 | `@semoss/renderer` | MobX block and notebook state | Last to move; needs a structural-sharing design first |
-| `@semoss/auditlog-package` | One MobX root store | Migrate as one change |
 | `@semoss/workbench`, `@semoss/panels`, `@semoss/terminal` | The dock's Zustand store and its peer | The dock's store migrates as one scoped change; hosts and the peer follow it |
 | `@semoss/automation`, `@semoss/browser-automation` | React state and module listener sets | `StoreState` for any new shared state |
 

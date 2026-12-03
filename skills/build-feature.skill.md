@@ -1,6 +1,6 @@
 ---
 name: build-feature
-description: "Use when adding a new screen, route, or feature to an application (client, playground, collaboration, terminal, automation, auditlog), or extending an existing feature with new model, hooks, api calls, or components."
+description: "Use when adding a new screen, route, or feature to an application (client, playground, collaboration, terminal, automation), or extending an existing feature with new model, hooks, api calls, or components."
 ---
 
 # Build a Feature

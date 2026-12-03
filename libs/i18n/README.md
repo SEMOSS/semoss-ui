@@ -17,7 +17,6 @@ libs/i18n/src/
     ├── client.ts
     ├── playground.ts
     ├── terminal.ts
-    ├── auditlog.ts
     └── locales/<language>/
         ├── common.json
         ├── validation.json

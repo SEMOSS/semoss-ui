@@ -154,11 +154,6 @@
 		"errorFetching": "Fout bij het ophalen van logboeken: {{error}}",
 		"errorExporting": "Fout bij het exporteren van logboeken: {{error}}"
 	},
-	"layout": {
-		"appName": "Auditlogboek",
-		"appDescription": "Auditlogboek-app",
-		"loadFailed": "We konden het auditlogboek niet laden. Probeer het opnieuw en neem contact op met support als het probleem aanhoudt."
-	},
 	"accessReasons": {
 		"DIRECT": "Direct",
 		"TEAM": "Team",

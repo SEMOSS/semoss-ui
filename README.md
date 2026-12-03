@@ -55,7 +55,7 @@ The scope is optional and free-form (it is not enforced by commitlint). When use
 Common scopes are the workspace package short names:
 
 * Libraries: **sdk**, **ui**, **i18n**, **shared**, **renderer**
-* Applications: **client**, **playground**, **terminal**, **auditlog**, **cli**
+* Applications: **client**, **playground**, **terminal**, **cli**
 
 This list will expand as the repository continues to grow. Please share your thoughts and suggestions.
 
