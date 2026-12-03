@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
-import { testChatOptions } from "../../../test/chat-options";
-import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
+import { testChatOptions } from "../../test/chat-options";
+import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
 import { RoomStore } from "./room.store";
 import { ROOM_PANEL_TYPES } from "./room-workbench-layout";
 

@@ -5,7 +5,7 @@ import {
 	type WorkbenchPanelType,
 	writeSpawnDragSpec,
 } from "@semoss/workbench";
-import { HeaderIconButton } from "../../room/header/header-icon-button";
+import { HeaderIconButton } from "../../room/header/room-header-icon-button";
 import { useWorkbenchRail } from "./workbench-rail.context";
 
 /** Props for {@link WorkbenchRailItem}. */

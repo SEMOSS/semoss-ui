@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext } from "react";
-import type { RoomStore } from "../store/room.store";
+import type { RoomStore } from "./room.store";
 
 /** The room a Workbench panel, or a tool view in its conversation, belongs to. */
 const RoomContext = createContext<RoomStore | undefined>(undefined);

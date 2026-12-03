@@ -1,9 +1,9 @@
 import { useTranslation } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
 import type { CompactionStrategy } from "../../chat-config/chat-options";
-import { useRoomOrContext } from "../../room/scope/room.context";
-import type { RoomStore } from "../../room/store/room.store";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import { useRoomOrContext } from "../../room/room.context";
+import type { RoomStore } from "../../room/room.store";
+import { useRoomSelector } from "../../room/use-room-selector";
 import { readRoomTurnState } from "../messages/room-turn-state";
 import { RoomInput } from "./room-input";
 import { useComposerSession } from "./use-composer-session";

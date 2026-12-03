@@ -15,10 +15,10 @@ import type {
 } from "@semoss/workbench";
 import type { ConnectorsStore } from "../../connectors/store/connectors.store";
 import { useConnectors } from "../../connectors/store/use-connectors";
-import { SplitLayoutActionsContext } from "../../room/layout/split-layout-actions.context";
-import type { RoomStore } from "../../room/store/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import { SplitLayoutActionsContext } from "../../room/layout/room-split-layout-actions.context";
+import type { RoomStore } from "../../room/room.store";
+import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
+import { useRoomSelector } from "../../room/use-room-selector";
 
 /** What every Workspace panel option has, whatever its kind. */
 interface WorkbenchPanelOptionBase {

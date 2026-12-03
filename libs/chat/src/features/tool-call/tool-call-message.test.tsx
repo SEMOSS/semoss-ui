@@ -28,7 +28,7 @@ vi.mock("@semoss/shared", async (original) => ({
 vi.mock("../workbench/rail/use-workbench-panel-active", () => ({
 	useWorkbenchPanelActive: () => mocks.isWorkbenchActive,
 }));
-vi.mock("../room/turns/agent-turn-runner", () => ({
+vi.mock("../room/turn/turn-agent-runner", () => ({
 	decideAgentToolAction: mocks.decide,
 }));
 vi.mock("./view/tool-call-views", () => ({

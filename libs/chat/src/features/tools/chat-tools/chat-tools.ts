@@ -6,8 +6,8 @@ import type {
 	ClientTool,
 	ClientToolOutcome,
 } from "../../chat-config/chat-tools-host";
-import type { RoomStore } from "../../room/store/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
+import type { RoomStore } from "../../room/room.store";
+import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import {

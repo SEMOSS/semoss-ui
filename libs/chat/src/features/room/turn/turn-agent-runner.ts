@@ -26,7 +26,7 @@ import {
 	isToolCallSettled,
 	type ToolCallStatus,
 } from "../../tool-call/tool-call-status";
-import type { RoomStore } from "../store/room.store";
+import type { RoomStore } from "../room.store";
 import { type Turn, type TurnRunner, trackTurn } from "./turn-runner";
 
 /**

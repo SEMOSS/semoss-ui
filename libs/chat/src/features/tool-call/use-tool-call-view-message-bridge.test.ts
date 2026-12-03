@@ -1,11 +1,11 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { RoomStore } from "../room/store/room.store";
-import { decideAgentToolAction } from "../room/turns/agent-turn-runner";
+import type { RoomStore } from "../room/room.store";
+import { decideAgentToolAction } from "../room/turn/turn-agent-runner";
 import type { ToolCallStore } from "./tool-call.store";
 import { useToolCallViewMessageBridge } from "./use-tool-call-view-message-bridge";
 
-vi.mock("../room/turns/agent-turn-runner", () => ({
+vi.mock("../room/turn/turn-agent-runner", () => ({
 	decideAgentToolAction: vi.fn(),
 }));
 

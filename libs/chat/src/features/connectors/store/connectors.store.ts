@@ -2,8 +2,8 @@ import type { ConnectorViewerService } from "@semoss/connectors";
 import { getI18n } from "@semoss/i18n";
 import { isSameArray } from "@semoss/utility/array";
 import { StoreState } from "@semoss/utility/store";
-import type { RoomStore } from "../../room/store/room.store";
-import { NEW_INSIGHT_ID } from "../../room/store/room-placeholders";
+import type { RoomStore } from "../../room/room.store";
+import { NEW_INSIGHT_ID } from "../../room/room-placeholders";
 import type { McpTool } from "../../tools/chat-tools/chat-tool-info";
 import {
 	CONNECTOR_SOURCES,

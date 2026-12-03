@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
 import type { AgentChoice } from "../agent/agent-choice";
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 import { RoomToolsConnectorsSection } from "../tools/toolbox/toolbox-connectors-section";
 import { useToolboxRoomTools } from "../tools/toolbox/use-toolbox-room-tools";
 import { RoomSettingsForm } from "./room-settings-form";

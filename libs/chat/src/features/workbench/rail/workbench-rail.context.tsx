@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import type { WorkbenchPanelOption } from "./use-workbench-panels";
 
 /** What the Workspace's rail gives its icons, the chat's own and a host's. */

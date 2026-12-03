@@ -414,7 +414,7 @@ host's (`options.newChat`), and the first available.
 ### The Workspace and the navigation
 
 Opening a room's Workspace tells the host through `callbacks.onWorkbenchOpenChange`, so it can
-fold its navigation while the Workspace is open. `useWorkbenchNavigation(isPreferredOpen,
+fold its navigation while the Workspace is open. `useRoomWorkbenchNavigation(isPreferredOpen,
 onPreferenceChange)` does that without touching the user's saved preference: hand its
 `setIsWorkbenchOpen` to the callback, and drive the sidebar with `isNavigationOpen` and
 `setIsNavigationOpen`, as both apps do. Without the callback nothing happens.

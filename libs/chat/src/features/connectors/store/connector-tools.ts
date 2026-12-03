@@ -5,7 +5,7 @@ import {
 } from "@semoss/sdk";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import {
 	type McpTool,
 	readMcpTools,

@@ -2,7 +2,7 @@ import { FileIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { ConnectorBrandIcon } from "@semoss/shared";
 import { findConnectorSource } from "../../connectors/viewers/connector-sources";
-import type { ContextItemsStore } from "./context-items.store";
+import type { ContextItemsStore } from "../../room/room-context-items.store";
 import { FilePreviewTile } from "./file-preview-tile";
 import { useContextItems } from "./use-context-items";
 

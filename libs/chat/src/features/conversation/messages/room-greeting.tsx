@@ -5,7 +5,7 @@ import {
 	createMarkdownComponents,
 	createMarkdownUrlTransform,
 } from "../../message/markdown/markdown-components";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 
 /** Props for {@link RoomGreeting}. */
 interface RoomGreetingProps {

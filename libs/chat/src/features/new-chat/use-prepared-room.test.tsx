@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
-import { RoomStore } from "../room/store/room.store";
-import { ROOM_PANEL_TYPES } from "../room/store/room-workbench-layout";
+import { RoomStore } from "../room/room.store";
+import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
 import { usePreparedRoom } from "./use-prepared-room";
 
 const chat = vi.hoisted(() => ({

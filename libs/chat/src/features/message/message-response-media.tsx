@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
 import type { PixelMessageMediaPart } from "../../types";
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 import {
 	type AttachmentPreview,
 	getAttachmentIcon,

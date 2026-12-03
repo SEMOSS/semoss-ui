@@ -25,7 +25,7 @@ import { ConversationScrollContext } from "../../conversation/conversation-scrol
 import {
 	type SplitLayoutActions,
 	SplitLayoutActionsContext,
-} from "./split-layout-actions.context";
+} from "./room-split-layout-actions.context";
 
 /** Props for {@link SplitLayout}. */
 export interface SplitLayoutProps {

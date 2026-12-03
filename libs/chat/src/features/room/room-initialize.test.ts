@@ -8,25 +8,25 @@ import {
 } from "vitest";
 import { getWorkspace, type WorkspaceDetails } from "@semoss/sdk";
 import { runMcpTool, runPixel } from "@semoss/sdk/react";
-import { testChatOptions } from "../../../test/chat-options";
-import { servePixelTransport } from "../../../test/pixel-transport";
+import { testChatOptions } from "../../test/chat-options";
+import { servePixelTransport } from "../../test/pixel-transport";
 import type {
 	Engine,
 	InputPixelMessage,
 	MCPConfig,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../../types";
-import { InputMessageStore } from "../../message/message-input.store";
-import { ResponseMessageStore } from "../../message/message-response.store";
-import { MCP_EXECUTION_AUTO } from "../../tool-call/tool-call-execution";
-import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
-import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
+} from "../../types";
+import { InputMessageStore } from "../message/message-input.store";
+import { ResponseMessageStore } from "../message/message-response.store";
+import { MCP_EXECUTION_AUTO } from "../tool-call/tool-call-execution";
+import { listRoomTools } from "../tools/toolbox/toolbox-selection";
+import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
+import { RoomStore } from "./room.store";
 import {
 	AgentTurnRunner,
 	reconstructAllSubagents,
-} from "../turns/agent-turn-runner";
-import { RoomStore } from "./room.store";
+} from "./turn/turn-agent-runner";
 
 vi.mock("@semoss/sdk", async (original) => ({
 	...(await original<typeof import("@semoss/sdk")>()),
@@ -48,8 +48,8 @@ servePixelTransport({ runPixel: vi.mocked(runPixel) });
 
 // the agent run's own polling is the harness's to test; here only whether
 // the room picks it up
-vi.mock("../turns/agent-turn-runner", async (importOriginal) => ({
-	...(await importOriginal<typeof import("../turns/agent-turn-runner")>()),
+vi.mock("./turn/turn-agent-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./turn/turn-agent-runner")>()),
 	reconstructAllSubagents: vi.fn().mockResolvedValue(undefined),
 }));
 

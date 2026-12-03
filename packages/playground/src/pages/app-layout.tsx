@@ -4,8 +4,8 @@ import {
 	ChatProvider,
 	UserSettingsDialog,
 	useDefaultUserSettingsSections,
+	useRoomWorkbenchNavigation,
 	useUserSettingsDialog,
-	useWorkbenchNavigation,
 } from "@semoss/chat";
 import {
 	cn,
@@ -52,7 +52,10 @@ export const AppLayout = () => {
 		`sidebar--isOpen`,
 	);
 
-	const navigation = useWorkbenchNavigation(isSidebarOpen, setIsSidebarOpen);
+	const navigation = useRoomWorkbenchNavigation(
+		isSidebarOpen,
+		setIsSidebarOpen,
+	);
 	const { tour, acknowledgeWelcome } = useLandingTour(theme);
 
 	const settings = useUserSettingsDialog();
@@ -93,7 +96,7 @@ export const AppLayout = () => {
 							<div
 								data-testid="main-layout"
 								className={cn(
-									"relative flex h-dvh w-full flex-col overflow-hidden bg-background",
+									"bg-background relative flex h-dvh w-full flex-col overflow-hidden",
 									// room for the open-navigation button, kept while the desktop
 									// navigation is open too so the page never shifts
 									!hasPageHeader && "pt-14 md:pt-10",

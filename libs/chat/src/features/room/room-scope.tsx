@@ -4,14 +4,14 @@ import { InsightProvider } from "@semoss/sdk/react";
 import { type ToolViewLibraries, ToolViewProvider } from "@semoss/shared";
 import { Spinner, toast } from "@semoss/ui/next";
 import { useLatestRef } from "@semoss/utility/react/use-latest-ref";
-import type { Engine } from "../../../types";
-import { useChatSession } from "../../chat/provider/chat-session.context";
-import { useChatSelector } from "../../chat/store/use-chat-selector";
-import { useChatConfig } from "../../chat-config/chat-config.context";
-import { RoomActionsProvider } from "../actions/room-actions.context";
-import type { RoomStore } from "../store/room.store";
-import { useRoomSelector } from "../store/use-room-selector";
+import type { Engine } from "../../types";
+import { useChatSession } from "../chat/provider/chat-session.context";
+import { useChatSelector } from "../chat/store/use-chat-selector";
+import { useChatConfig } from "../chat-config/chat-config.context";
+import { RoomActionsProvider } from "./actions/room-actions.context";
 import { RoomProvider } from "./room.context";
+import type { RoomStore } from "./room.store";
+import { useRoomSelector } from "./use-room-selector";
 
 /**
  * The `component://` libraries tool views are drawn from. Module scope

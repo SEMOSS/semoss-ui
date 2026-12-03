@@ -1,5 +1,5 @@
 import type { ToolViewProps } from "@semoss/shared";
-import { decideAgentToolAction } from "../../room/turns/agent-turn-runner";
+import { decideAgentToolAction } from "../../room/turn/turn-agent-runner";
 import type { ToolCallStore } from "../tool-call.store";
 
 /** How a `component://` view decides its call. */

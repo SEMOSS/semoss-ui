@@ -1,10 +1,10 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { useChatSession } from "../../chat/provider/chat-session.context";
 import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
-import type { RoomStore } from "../store/room.store";
-import { useRoomSelector } from "../store/use-room-selector";
-import { DownloadDialog } from "./download-dialog";
-import { SaveAgentDialog } from "./save-agent-dialog";
+import type { RoomStore } from "../room.store";
+import { useRoomSelector } from "../use-room-selector";
+import { DownloadDialog } from "./room-download-dialog";
+import { SaveAgentDialog } from "./room-save-agent-dialog";
 import { type RoomActions, useRoomActions } from "./use-room-actions";
 
 /** One room's actions, shared by its name, the Workbench rail's cog menu, and the composer's slash menu. */

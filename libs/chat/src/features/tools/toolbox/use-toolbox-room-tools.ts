@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { readRoomToolFile } from "../mcp/mcp-room-file";
 import { type ToolsRead, useToolboxToolsRead } from "./use-toolbox-tools-read";
 

@@ -1,7 +1,7 @@
 import { getI18n } from "@semoss/i18n";
 import { getPlaygroundRoomOptions, updateRoomOptions } from "@semoss/sdk";
 import { stringifyJsonWithSortedKeys } from "@semoss/utility/json";
-import type { MCPConfig } from "../../../types";
+import type { MCPConfig } from "../../types";
 import type { RoomRequestOptions } from "./room-requests";
 import type { RoomOptions } from "./room-snapshot";
 

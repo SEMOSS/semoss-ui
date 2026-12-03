@@ -10,8 +10,8 @@ import {
 } from "../../chat-config/chat-config.context";
 import type { ResolvedChatOptions } from "../../chat-config/chat-options";
 import { RoomActionsProvider } from "../../room/actions/room-actions.context";
-import { RoomStore } from "../../room/store/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
+import { RoomStore } from "../../room/room.store";
+import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import { DEFAULT_WORKBENCH_PANELS } from "../panels/default-workbench-panels";
 import { DefaultWorkbenchRail } from "./default-workbench-rail";
 import { RoomWorkbenchRail } from "./room-workbench-rail";

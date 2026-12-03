@@ -4,8 +4,8 @@ import {
 	ChatProvider,
 	UserSettingsDialog,
 	useDefaultUserSettingsSections,
+	useRoomWorkbenchNavigation,
 	useUserSettingsDialog,
-	useWorkbenchNavigation,
 } from "@semoss/chat";
 import { SidebarInset, SidebarProvider } from "@semoss/ui/next";
 import { useHostChatConfig } from "@/features/chat-config/use-host-chat-config";
@@ -30,7 +30,10 @@ export const AppLayout = () => {
 	const settings = useUserSettingsDialog();
 	// the sidebar folds while a room's Workspace is open, as the web app's does
 	const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-	const navigation = useWorkbenchNavigation(isSidebarOpen, setIsSidebarOpen);
+	const navigation = useRoomWorkbenchNavigation(
+		isSidebarOpen,
+		setIsSidebarOpen,
+	);
 	// one per window, so each folder's source keeps its identity
 	const [tools] = useState(() =>
 		createDesktopToolsHost(createDesktopFoldersHost(getDesktopBridge())),
@@ -71,7 +74,7 @@ export const AppLayout = () => {
 				>
 					<AppNavigation onOpenSettings={settings.openSettings} />
 					<SidebarInset className="m-0! min-w-0 rounded-none! shadow-none">
-						<div className="relative h-dvh w-full overflow-hidden bg-background">
+						<div className="bg-background relative h-dvh w-full overflow-hidden">
 							<Outlet />
 						</div>
 					</SidebarInset>

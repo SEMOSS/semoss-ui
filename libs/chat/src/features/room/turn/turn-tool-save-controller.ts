@@ -16,7 +16,6 @@ import {
 	isToolCallSettled,
 	toToolCallStatus,
 } from "../../tool-call/tool-call-status";
-import { applyResponseStreamChunk } from "./response-stream";
 import {
 	TOOL_CANCELLATION_PROMPT,
 	TOOL_ERROR_PROMPT,
@@ -24,6 +23,7 @@ import {
 	TOOL_OUTPUT_UNREADABLE_PROMPT,
 	TURN_CANCELLATION_PROMPT,
 } from "./turn-prompts";
+import { applyResponseStreamChunk } from "./turn-response-stream";
 
 /** A tool result waiting to be written to room history via the save queue. */
 interface ToolSaveEntry {

@@ -1,6 +1,6 @@
 import { type PixelStreamMessage, readPixelStreamChunk } from "@semoss/sdk";
 import type { ResponseMessageStore } from "../../message/message-response.store";
-import { applyToolStreamChunk } from "./tool-stream";
+import { applyToolStreamChunk } from "./turn-tool-stream";
 
 /**
  * Apply one streamed chunk to a response message: text and reasoning become

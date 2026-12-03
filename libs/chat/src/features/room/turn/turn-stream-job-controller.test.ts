@@ -6,7 +6,7 @@ import {
 	runPixelAsync,
 } from "@semoss/sdk/react";
 import { servePixelTransport } from "../../../test/pixel-transport";
-import { StreamJobController } from "./stream-job-controller";
+import { StreamJobController } from "./turn-stream-job-controller";
 
 vi.mock("@semoss/sdk/react", () => ({
 	getPixelAsyncResult: vi.fn(),

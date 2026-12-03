@@ -59,17 +59,17 @@ export { NewChatBackdrop } from "./features/new-chat/new-chat-backdrop";
 export { NewChatBanner } from "./features/new-chat/new-chat-banner";
 export { NewChatWelcome } from "./features/new-chat/new-chat-welcome";
 // A room's actions: Publish as Agent's dialog
-export { SaveAgentDialog } from "./features/room/actions/save-agent-dialog";
+export { SaveAgentDialog } from "./features/room/actions/room-save-agent-dialog";
 // An open room: its header, layout, scope, and the hooks that read it
 export { RoomHeader } from "./features/room/header/room-header";
 export { RoomTitle } from "./features/room/header/room-title";
 export { RoomFrame } from "./features/room/layout/room-frame";
-export { SplitLayout } from "./features/room/layout/split-layout";
-export { useWorkbenchNavigation } from "./features/room/layout/use-workbench-navigation";
-export { useRoom } from "./features/room/scope/room.context";
-export { RoomScope } from "./features/room/scope/room-scope";
-export type { RoomStore } from "./features/room/store/room.store";
-export { ROOM_PANEL_TYPES } from "./features/room/store/room-workbench-layout";
+export { SplitLayout } from "./features/room/layout/room-split-layout";
+export { useRoomWorkbenchNavigation } from "./features/room/layout/use-room-workbench-navigation";
+export { useRoom } from "./features/room/room.context";
+export type { RoomStore } from "./features/room/room.store";
+export { RoomScope } from "./features/room/room-scope";
+export { ROOM_PANEL_TYPES } from "./features/room/room-workbench-layout";
 // The user's rooms, and search across them
 export { RoomHistory } from "./features/room-history/room-history";
 export {

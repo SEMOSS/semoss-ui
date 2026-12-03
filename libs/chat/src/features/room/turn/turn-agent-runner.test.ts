@@ -17,11 +17,11 @@ import { servePixelTransport } from "../../../test/pixel-transport";
 import type { ResponsePixelMessage } from "../../../types";
 import { InputMessageStore } from "../../message/message-input.store";
 import { ResponseMessageStore } from "../../message/message-response.store";
-import { RoomStore } from "../store/room.store";
+import { RoomStore } from "../room.store";
 import {
 	decideAgentToolAction,
 	reconstructAllSubagents,
-} from "./agent-turn-runner";
+} from "./turn-agent-runner";
 
 vi.mock("@semoss/sdk/react", () => ({
 	console: vi.fn(),

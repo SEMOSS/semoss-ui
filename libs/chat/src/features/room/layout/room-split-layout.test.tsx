@@ -8,8 +8,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { useContext, useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import { SplitLayout } from "./split-layout";
-import { SplitLayoutActionsContext } from "./split-layout-actions.context";
+import { SplitLayout } from "./room-split-layout";
+import { SplitLayoutActionsContext } from "./room-split-layout-actions.context";
 
 afterEach(() => vi.unstubAllGlobals());
 

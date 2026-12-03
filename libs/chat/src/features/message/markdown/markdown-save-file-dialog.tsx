@@ -11,7 +11,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 
 /** Props for {@link SaveFileDialog}. */
 interface SaveFileDialogProps {

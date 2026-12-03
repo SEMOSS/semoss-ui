@@ -1,5 +1,5 @@
 import { getBrowserAutomationScript } from "@semoss/sdk";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 
 /** How long the browser extension has to answer a ping, in milliseconds. */
 const PING_TIMEOUT_MS = 2000;

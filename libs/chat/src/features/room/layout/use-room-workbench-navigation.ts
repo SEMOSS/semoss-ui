@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-/** What {@link useWorkbenchNavigation} returns. */
+/** What {@link useRoomWorkbenchNavigation} returns. */
 interface WorkbenchNavigation {
 	/** Whether the navigation shows now. */
 	isNavigationOpen: boolean;
@@ -20,7 +20,7 @@ interface WorkbenchNavigation {
  * @param onPreferenceChange - Saves a new preference.
  * @returns Whether the navigation shows, and the calls that change it.
  */
-export function useWorkbenchNavigation(
+export function useRoomWorkbenchNavigation(
 	isPreferredOpen: boolean,
 	onPreferenceChange: (isOpen: boolean) => void,
 ): WorkbenchNavigation {

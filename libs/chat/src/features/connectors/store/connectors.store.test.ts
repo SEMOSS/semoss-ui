@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { readRoomToolFile } from "../../tools/mcp/mcp-room-file";
 import {
 	readUserConnectorTools,

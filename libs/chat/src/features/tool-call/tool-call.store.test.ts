@@ -5,7 +5,7 @@ import type {
 	PixelMessageToolCallPart,
 	ResponsePixelMessage,
 } from "../../types";
-import { RoomStore } from "../room/store/room.store";
+import { RoomStore } from "../room/room.store";
 import { useToolCall } from "./use-tool-call";
 
 vi.mock("@semoss/sdk/react", () => ({

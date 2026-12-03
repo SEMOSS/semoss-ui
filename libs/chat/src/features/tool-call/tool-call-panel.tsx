@@ -15,8 +15,8 @@ import {
 	useWorkbenchPanel,
 	WORKBENCH_STYLES,
 } from "@semoss/workbench";
-import { useRoom } from "../room/scope/room.context";
-import { useRoomSelector } from "../room/store/use-room-selector";
+import { useRoom } from "../room/room.context";
+import { useRoomSelector } from "../room/use-room-selector";
 import { ToolInspector } from "./inspector/tool-call-inspector";
 import { ToolsView } from "./view/tool-call-views";
 

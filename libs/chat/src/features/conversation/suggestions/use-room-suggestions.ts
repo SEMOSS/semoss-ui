@@ -4,8 +4,8 @@ import { usePixel } from "@semoss/sdk/react";
 import { isRecord } from "@semoss/utility/object";
 import { CONNECTOR_SERVICES } from "../../connectors/store/connector-catalog";
 import { useConnectors } from "../../connectors/store/use-connectors";
-import type { RoomStore } from "../../room/store/room.store";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import type { RoomStore } from "../../room/room.store";
+import { useRoomSelector } from "../../room/use-room-selector";
 import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
 
 /**

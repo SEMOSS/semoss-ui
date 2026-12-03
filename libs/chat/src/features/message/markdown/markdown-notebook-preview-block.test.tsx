@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { NotebookPreviewBlock } from "./markdown-notebook-preview-block";
 
 // the notebook records the insight it is given; the editor is not under test

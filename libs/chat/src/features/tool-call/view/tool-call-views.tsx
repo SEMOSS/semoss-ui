@@ -12,9 +12,9 @@ import {
 import { getErrorMessage } from "@semoss/utility/error";
 import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { useChatConfig } from "../../chat-config/chat-config.context";
-import type { RoomStore } from "../../room/store/room.store";
-import { useRoomSelector } from "../../room/store/use-room-selector";
-import { decideAgentToolAction } from "../../room/turns/agent-turn-runner";
+import type { RoomStore } from "../../room/room.store";
+import { decideAgentToolAction } from "../../room/turn/turn-agent-runner";
+import { useRoomSelector } from "../../room/use-room-selector";
 import { ToolInspector } from "../inspector/tool-call-inspector";
 import type { ToolCallStore } from "../tool-call.store";
 import { ChatToolCard } from "./tool-call-card";

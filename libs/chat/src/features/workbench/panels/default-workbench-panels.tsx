@@ -1,7 +1,7 @@
 import { FILE_PANEL_COMPONENTS, FILE_PANEL_TYPES } from "@semoss/panels";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import { CONNECTOR_VIEWER_PANELS } from "../../connectors/viewers/connector-viewer-panels";
-import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
+import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import { ROOM_SETTINGS_PANEL } from "../../room-settings/room-settings-panel";
 import { ROOM_TOOL_PANEL } from "../../tool-call/tool-call-panel";
 import { ROOM_ACTIVITY_LOG_PANEL } from "./room-activity-log-panel";

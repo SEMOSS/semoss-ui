@@ -14,7 +14,7 @@ import { useConnectProvider } from "../../connectors/accounts/use-connect-provid
 import { useConnectorLogins } from "../../connectors/accounts/use-connector-logins";
 import type { ConnectorProviderId } from "../../connectors/store/connector-catalog";
 import { useConnectors } from "../../connectors/store/use-connectors";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import {
 	type ConnectorAccessIssue,
 	groupConnectorTools,

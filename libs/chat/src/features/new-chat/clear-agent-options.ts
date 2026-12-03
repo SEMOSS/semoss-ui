@@ -1,4 +1,4 @@
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 
 /**
  * Clear what a room's options inherited from its agent (the agent itself, its

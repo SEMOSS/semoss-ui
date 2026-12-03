@@ -5,7 +5,7 @@ import { toast } from "@semoss/ui/next";
 import { testChatOptions } from "../../../test/chat-options";
 import { fakeStore } from "../../../test/fake-store";
 import { RoomActionsProvider } from "../actions/room-actions.context";
-import type { RoomStore } from "../store/room.store";
+import type { RoomStore } from "../room.store";
 import { RoomTitle } from "./room-title";
 
 const mocks = vi.hoisted(() => ({

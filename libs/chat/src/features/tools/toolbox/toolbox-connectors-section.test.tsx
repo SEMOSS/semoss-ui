@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { RoomToolsConnectorsSection } from "./toolbox-connectors-section";
 import { useToolboxRoomTools } from "./use-toolbox-room-tools";
 import type { ToolsRead } from "./use-toolbox-tools-read";

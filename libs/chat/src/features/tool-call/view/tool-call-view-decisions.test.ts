@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { decideAgentToolAction } from "../../room/turns/agent-turn-runner";
+import { decideAgentToolAction } from "../../room/turn/turn-agent-runner";
 import type { ToolCallStore } from "../tool-call.store";
 import { createToolViewDecisions } from "./tool-call-view-decisions";
 
-vi.mock("../../room/turns/agent-turn-runner", () => ({
+vi.mock("../../room/turn/turn-agent-runner", () => ({
 	decideAgentToolAction: vi.fn(),
 }));
 

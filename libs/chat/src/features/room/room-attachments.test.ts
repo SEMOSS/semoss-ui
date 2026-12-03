@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { runPixel, runPixelAsync, uploadInsight } from "@semoss/sdk/react";
-import { testChatOptions } from "../../../test/chat-options";
-import { servePixelTransport } from "../../../test/pixel-transport";
+import { testChatOptions } from "../../test/chat-options";
+import { servePixelTransport } from "../../test/pixel-transport";
 import { RoomStore } from "./room.store";
 
 vi.mock("@semoss/sdk/react", () => ({
@@ -18,9 +18,9 @@ servePixelTransport({
 	runPixelAsync: vi.mocked(runPixelAsync),
 });
 
-vi.mock("../../connectors/store/connector-tools", async (importOriginal) => ({
+vi.mock("../connectors/store/connector-tools", async (importOriginal) => ({
 	...(await importOriginal<
-		typeof import("../../connectors/store/connector-tools")
+		typeof import("../connectors/store/connector-tools")
 	>()),
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 }));

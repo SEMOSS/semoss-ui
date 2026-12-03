@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { ContextItemsStore } from "./context-items.store";
+import { ContextItemsStore } from "./room-context-items.store";
 
 describe("ContextItemsStore", () => {
 	test("queues a saved file for the next message once", () => {

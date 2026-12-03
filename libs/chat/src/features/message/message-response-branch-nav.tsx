@@ -7,8 +7,8 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import type { RoomStore } from "../room/store/room.store";
-import { useRoomSelector } from "../room/store/use-room-selector";
+import type { RoomStore } from "../room/room.store";
+import { useRoomSelector } from "../room/use-room-selector";
 import type { InputMessageStore } from "./message-input.store";
 
 /** Props for {@link ResponseBranchNav}. */

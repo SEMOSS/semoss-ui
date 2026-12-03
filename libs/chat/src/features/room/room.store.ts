@@ -26,44 +26,33 @@ import type {
 	PixelMessageToolResultPart,
 	ResponsePixelMessage,
 	ToolOutcome,
-} from "../../../types";
-import type { ResolvedChatOptions } from "../../chat-config/chat-options";
+} from "../../types";
+import type { ResolvedChatOptions } from "../chat-config/chat-options";
 import type {
 	ToolsHost,
 	ToolsHostChange,
-} from "../../chat-config/chat-tools-host";
-import { ConnectorsStore } from "../../connectors/store/connectors.store";
-import { ContextItemsStore } from "../../conversation/attachments/context-items.store";
-import type { AbstractMessageStore } from "../../message/message-abstract.store";
-import { InputMessageStore } from "../../message/message-input.store";
+} from "../chat-config/chat-tools-host";
+import { ConnectorsStore } from "../connectors/store/connectors.store";
+import type { AbstractMessageStore } from "../message/message-abstract.store";
+import { InputMessageStore } from "../message/message-input.store";
 import type {
 	CancelCommitOutput,
 	MessageData,
 	MessageKey,
-} from "../../message/message-map";
-import type { ResponseMessageStore } from "../../message/message-response.store";
+} from "../message/message-map";
+import type { ResponseMessageStore } from "../message/message-response.store";
 import {
 	createInputPlaceholder,
 	createResponsePlaceholder,
-} from "../../message/message-response-placeholder";
-import { RoomMessageTree, redecorateTools } from "../../message/message-tree";
-import type { ToolCallStore, ToolData } from "../../tool-call/tool-call.store";
-import { ChatTools } from "../../tools/chat-tools/chat-tools";
-import { mergeRoomClientTools } from "../../tools/chat-tools/chat-tools-room-client";
-import { updateRoomToolFile } from "../../tools/mcp/mcp-room-file";
-import {
-	AgentTurnRunner,
-	reconstructAllSubagents,
-} from "../turns/agent-turn-runner";
-import { ChatTurnRunner } from "../turns/chat-turn-runner";
-import {
-	type StreamHandlers,
-	StreamJobController,
-	type StreamOptions,
-} from "../turns/stream-job-controller";
-import type { TurnRunner } from "../turns/turn-runner";
+} from "../message/message-response-placeholder";
+import { RoomMessageTree, redecorateTools } from "../message/message-tree";
+import type { ToolCallStore, ToolData } from "../tool-call/tool-call.store";
+import { ChatTools } from "../tools/chat-tools/chat-tools";
+import { mergeRoomClientTools } from "../tools/chat-tools/chat-tools-room-client";
+import { updateRoomToolFile } from "../tools/mcp/mcp-room-file";
 import { RoomAgentTools } from "./room-agent-tools";
 import { compactConversation } from "./room-compaction";
+import { ContextItemsStore } from "./room-context-items.store";
 import { findActiveModelId, mergeAgentIntoRoom } from "./room-load";
 import { NEW_INSIGHT_ID } from "./room-placeholders";
 import { RoomRequests } from "./room-requests";
@@ -75,19 +64,30 @@ import {
 } from "./room-snapshot";
 import { RoomStoredOptions } from "./room-stored-options";
 import {
+	createRoomWorkbenchSnapshot,
+	RoomWorkbenchController,
+} from "./room-workbench-controller";
+import {
+	AgentTurnRunner,
+	reconstructAllSubagents,
+} from "./turn/turn-agent-runner";
+import { ChatTurnRunner } from "./turn/turn-chat-runner";
+import {
 	createUploadError,
 	isAttachedToModel,
 	toMediaParts,
 	uploadTurnFiles,
-} from "./room-turn-files";
+} from "./turn/turn-files";
+import type { TurnRunner } from "./turn/turn-runner";
 import {
-	createRoomWorkbenchSnapshot,
-	RoomWorkbenchController,
-} from "./room-workbench-controller";
+	type StreamHandlers,
+	StreamJobController,
+	type StreamOptions,
+} from "./turn/turn-stream-job-controller";
 
 export type { RoomSnapshot, RoomStoreDependencies } from "./room-snapshot";
 
-import type { CompactionStrategy } from "../../chat-config/chat-options";
+import type { CompactionStrategy } from "../chat-config/chat-options";
 
 /**
  * One room: its messages, tool calls, settings, and Workspace, and the actions

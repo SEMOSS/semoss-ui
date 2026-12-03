@@ -11,8 +11,8 @@ import {
 } from "@semoss/ui/next";
 import { ChatConfigContext } from "../../chat-config/chat-config.context";
 import { useRoomActionItems } from "../../room/actions/use-room-action-items";
-import { HeaderIconButton } from "../../room/header/header-icon-button";
-import type { RoomStore } from "../../room/store/room.store";
+import { HeaderIconButton } from "../../room/header/room-header-icon-button";
+import type { RoomStore } from "../../room/room.store";
 import { DefaultWorkbenchRail } from "./default-workbench-rail";
 import {
 	type DraftWorkbenchPanels,

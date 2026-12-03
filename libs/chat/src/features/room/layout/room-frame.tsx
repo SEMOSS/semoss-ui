@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { useRoom } from "../scope/room.context";
-import { useRoomSelector } from "../store/use-room-selector";
-import { SplitLayout } from "./split-layout";
+import { useRoom } from "../room.context";
+import { useRoomSelector } from "../use-room-selector";
+import { SplitLayout } from "./room-split-layout";
 
 /** What `RoomFrame` lays out. */
 interface RoomFrameProps {

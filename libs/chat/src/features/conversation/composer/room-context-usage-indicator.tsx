@@ -14,8 +14,8 @@ import { useChatSession } from "../../chat/provider/chat-session.context";
 import { useChatSelector } from "../../chat/store/use-chat-selector";
 import { useChatConfig } from "../../chat-config/chat-config.context";
 import type { CompactionStrategy } from "../../chat-config/chat-options";
-import type { RoomStore } from "../../room/store/room.store";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import type { RoomStore } from "../../room/room.store";
+import { useRoomSelector } from "../../room/use-room-selector";
 import { CompactionStrategyPicker } from "./compaction-strategy-picker";
 
 /** Props for {@link RoomContextUsageIndicator}. */

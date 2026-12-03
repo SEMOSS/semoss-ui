@@ -6,10 +6,10 @@ import type {
 import type { InputMessageStore } from "../message/message-input.store";
 import type { MessageKey } from "../message/message-map";
 import { ResponseMessageStore } from "../message/message-response.store";
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 // direct, not through the barrel: these are plain constants, and the barrel
 // re-enters this module
-import { ROOM_PANEL_TYPES } from "../room/store/room-workbench-layout";
+import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
 import { MCP_EXECUTION_ASK } from "./tool-call-execution";
 import { getToolAppId } from "./tool-call-owner";
 import { type ToolCallStatus, toToolCallStatus } from "./tool-call-status";

@@ -17,7 +17,7 @@ import type {
 	ResponsePixelMessage,
 } from "../../types";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
-import { RoomStore } from "../room/store/room.store";
+import { RoomStore } from "../room/room.store";
 import type { ToolCallStore } from "../tool-call/tool-call.store";
 import type { InputMessageStore } from "./message-input.store";
 import { ResponseMessage } from "./message-response";

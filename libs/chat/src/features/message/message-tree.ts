@@ -7,10 +7,10 @@ import type {
 	ResponsePixelMessage,
 	ToolOutcome,
 } from "../../types";
-import type { RoomStore } from "../room/store/room.store";
-import { createRootMessage } from "../room/store/room-load";
-import { STREAMING_PLACEHOLDER_ID } from "../room/store/room-placeholders";
-import type { RoomSnapshot } from "../room/store/room-snapshot";
+import type { RoomStore } from "../room/room.store";
+import { createRootMessage } from "../room/room-load";
+import { STREAMING_PLACEHOLDER_ID } from "../room/room-placeholders";
+import type { RoomSnapshot } from "../room/room-snapshot";
 import {
 	initialToolData,
 	ToolCallStore,

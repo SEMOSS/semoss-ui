@@ -26,8 +26,8 @@ import {
 } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { TooltipButton } from "../../conversation/tooltip-button";
-import type { RoomStore } from "../../room/store/room.store";
-import { NEW_INSIGHT_ID } from "../../room/store/room-placeholders";
+import type { RoomStore } from "../../room/room.store";
+import { NEW_INSIGHT_ID } from "../../room/room-placeholders";
 import { BlockHeader } from "./markdown-block-header";
 import { SaveFileDialog } from "./markdown-save-file-dialog";
 

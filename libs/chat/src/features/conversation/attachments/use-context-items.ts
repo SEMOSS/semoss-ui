@@ -2,7 +2,7 @@ import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import type {
 	ContextItemsSnapshot,
 	ContextItemsStore,
-} from "./context-items.store";
+} from "../../room/room-context-items.store";
 
 /**
  * Read a room's queue for its next message.

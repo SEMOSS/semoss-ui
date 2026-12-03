@@ -11,8 +11,8 @@ import type { PendingAgentAction } from "@semoss/sdk";
 import { testChatOptions } from "../../../test/chat-options";
 import type { PixelMessageToolCallPart } from "../../../types";
 import { signInToProvider } from "../../connectors/accounts/connector-sign-in";
-import { RoomStore } from "../../room/store/room.store";
-import { decideAgentToolAction } from "../../room/turns/agent-turn-runner";
+import { RoomStore } from "../../room/room.store";
+import { decideAgentToolAction } from "../../room/turn/turn-agent-runner";
 import type { ToolCallStore } from "../tool-call.store";
 import { ChatToolCard } from "./tool-call-card";
 
@@ -46,8 +46,8 @@ vi.mock("@semoss/ui/next", async (original) => ({
 	...(await original<typeof import("@semoss/ui/next")>()),
 	toast: mocks.toast,
 }));
-vi.mock("../../room/turns/agent-turn-runner", async (original) => ({
-	...(await original<typeof import("../../room/turns/agent-turn-runner")>()),
+vi.mock("../../room/turn/turn-agent-runner", async (original) => ({
+	...(await original<typeof import("../../room/turn/turn-agent-runner")>()),
 	decideAgentToolAction: vi.fn(),
 }));
 vi.mock("../../connectors/accounts/connector-sign-in", async (original) => ({

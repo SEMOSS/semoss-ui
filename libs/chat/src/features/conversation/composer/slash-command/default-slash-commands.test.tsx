@@ -6,8 +6,8 @@ import {
 	ChatConfigContext,
 	type ResolvedChatConfig,
 } from "../../../chat-config/chat-config.context";
-import { RoomStore } from "../../../room/store/room.store";
-import { ROOM_PANEL_TYPES } from "../../../room/store/room-workbench-layout";
+import { RoomStore } from "../../../room/room.store";
+import { ROOM_PANEL_TYPES } from "../../../room/room-workbench-layout";
 import { DEFAULT_WORKBENCH_PANELS } from "../../../workbench/panels/default-workbench-panels";
 import type { DraftWorkbenchPanels } from "../../../workbench/rail/use-workbench-panels";
 import { FileDropProvider } from "../../attachments/file-drop.context";

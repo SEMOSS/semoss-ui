@@ -2,11 +2,11 @@ import type {
 	WorkbenchPanelConfigAny,
 	WorkbenchSnapshot,
 } from "@semoss/workbench";
-import type { ChatMode, Engine, MCPConfig, Prompt } from "../../../types";
-import type { ResolvedChatOptions } from "../../chat-config/chat-options";
-import type { ToolsHost } from "../../chat-config/chat-tools-host";
-import type { MessageKey, MessageMap } from "../../message/message-map";
-import type { ToolData } from "../../tool-call/tool-call.store";
+import type { ChatMode, Engine, MCPConfig, Prompt } from "../../types";
+import type { ResolvedChatOptions } from "../chat-config/chat-options";
+import type { ToolsHost } from "../chat-config/chat-tools-host";
+import type { MessageKey, MessageMap } from "../message/message-map";
+import type { ToolData } from "../tool-call/tool-call.store";
 
 /** No agent tools; one array, so a room without an agent keeps its snapshot. */
 export const NO_AGENT_TOOLS: readonly MCPConfig[] = [];

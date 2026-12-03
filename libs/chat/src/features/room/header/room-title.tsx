@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useRoomActionsContext } from "../actions/room-actions.context";
-import { useRoomSelector } from "../store/use-room-selector";
+import { useRoomSelector } from "../use-room-selector";
 import { RoomName } from "./room-name";
 
 /**
@@ -51,7 +51,7 @@ export const RoomTitle = () => {
 		<h1
 			ref={headingRef}
 			tabIndex={-1}
-			className="min-w-0 px-2 font-medium text-sm focus-visible:outline-none"
+			className="min-w-0 px-2 text-sm font-medium focus-visible:outline-none"
 		>
 			{name}
 		</h1>

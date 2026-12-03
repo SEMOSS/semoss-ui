@@ -1,6 +1,6 @@
 import { getFileExplorerAdapter } from "@semoss/shared";
 import { tryParseJson } from "@semoss/utility/json";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 
 /** Where a room keeps its own toolbox, in its insight's assets. */
 const ROOM_TOOL_FILE_PATH = "/mcp/pixel_mcp.json";

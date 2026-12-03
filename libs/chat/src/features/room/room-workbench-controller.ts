@@ -16,9 +16,9 @@ import {
 	type WorkbenchSnapshot,
 	type WorkbenchState,
 } from "@semoss/workbench";
-import type { ConnectorsStore } from "../../connectors/store/connectors.store";
-import { CONNECTOR_SOURCES } from "../../connectors/viewers/connector-sources";
-import type { ToolCallStore, ToolData } from "../../tool-call/tool-call.store";
+import type { ConnectorsStore } from "../connectors/store/connectors.store";
+import { CONNECTOR_SOURCES } from "../connectors/viewers/connector-sources";
+import type { ToolCallStore, ToolData } from "../tool-call/tool-call.store";
 import {
 	createRoomWorkbenchLayout,
 	getPanelFileMode,

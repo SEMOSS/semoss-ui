@@ -9,10 +9,10 @@ import { createMemoryFileSource } from "../../test/memory-file-source";
 import { ChatConfigContext } from "../chat-config/chat-config.context";
 import type { ToolsHost } from "../chat-config/chat-tools-host";
 import { NextMessageRoomProvider } from "../conversation/attachments/next-message-room.context";
-import { SplitLayout } from "../room/layout/split-layout";
-import { useRoom } from "../room/scope/room.context";
-import { RoomStore } from "../room/store/room.store";
-import { useRoomSelector } from "../room/store/use-room-selector";
+import { SplitLayout } from "../room/layout/room-split-layout";
+import { useRoom } from "../room/room.context";
+import { RoomStore } from "../room/room.store";
+import { useRoomSelector } from "../room/use-room-selector";
 import { RoomWorkbenchToggle } from "./rail/room-workbench-toggle";
 import { RoomWorkbench } from "./room-workbench";
 

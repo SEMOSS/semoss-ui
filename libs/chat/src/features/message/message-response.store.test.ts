@@ -14,11 +14,11 @@ import type {
 	PixelMessageToolCallPart,
 	ResponsePixelMessage,
 } from "../../types";
-import { RoomStore } from "../room/store/room.store";
+import { RoomStore } from "../room/room.store";
 import {
 	TOOL_ERROR_PROMPT,
 	TURN_CANCELLATION_PROMPT,
-} from "../room/turns/turn-prompts";
+} from "../room/turn/turn-prompts";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
 import type { ResponseMessageStore } from "./message-response.store";
 

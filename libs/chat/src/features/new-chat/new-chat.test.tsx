@@ -16,10 +16,10 @@ import {
 	writeSessionNewChat,
 } from "../chat-config/chat-new-chat-defaults";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
-import type { ContextItemsStore } from "../conversation/attachments/context-items.store";
 import { useContextItems } from "../conversation/attachments/use-context-items";
 import type { RoomInput } from "../conversation/composer/room-input";
-import { RoomStore } from "../room/store/room.store";
+import { RoomStore } from "../room/room.store";
+import type { ContextItemsStore } from "../room/room-context-items.store";
 import type { RoomSettingsForm } from "../room-settings/room-settings-form";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
 import { NewChat } from "./new-chat";
@@ -154,9 +154,7 @@ vi.mock("@semoss/ui/next", async (original) => ({
 	useTheme: () => ({ theme: "light" }),
 }));
 vi.mock("../workbench/panels/default-workbench-panels", async () => {
-	const { ROOM_PANEL_TYPES } = await import(
-		"../room/store/room-workbench-layout"
-	);
+	const { ROOM_PANEL_TYPES } = await import("../room/room-workbench-layout");
 	const { ROOM_SETTINGS_PANEL } = await import(
 		"../room-settings/room-settings-panel"
 	);
@@ -217,7 +215,7 @@ vi.mock("../conversation/attachments/file-drop.context", () => ({
 vi.mock("../conversation/drop-highlight", () => ({
 	DropHighlight: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../room/layout/split-layout", () => ({
+vi.mock("../room/layout/room-split-layout", () => ({
 	SplitLayout: ({
 		children,
 		workbench,
@@ -280,7 +278,7 @@ vi.mock("../room-settings/room-settings-form", () => ({
 	),
 }));
 vi.mock("../conversation/composer/room-input", async () => {
-	const { useRoomSelector } = await import("../room/store/use-room-selector");
+	const { useRoomSelector } = await import("../room/use-room-selector");
 	const { listRoomTools } = await import(
 		"../tools/toolbox/toolbox-selection"
 	);

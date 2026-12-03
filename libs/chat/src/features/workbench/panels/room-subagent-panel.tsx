@@ -7,8 +7,8 @@ import type {
 } from "@semoss/workbench";
 import { useWorkbenchPanel } from "@semoss/workbench";
 import { getSubagentCardState } from "../../message/message-response-subagent";
-import { useRoom } from "../../room/scope/room.context";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import { useRoom } from "../../room/room.context";
+import { useRoomSelector } from "../../room/use-room-selector";
 
 /** Which subagent a panel is showing. `subagentId` is what dedupes it. */
 interface RoomSubagentParams {

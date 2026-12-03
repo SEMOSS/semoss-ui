@@ -2,10 +2,10 @@ import { PanelRightCloseIcon, PanelRightOpenIcon } from "lucide-react";
 import { type MouseEvent, useContext } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { cn } from "@semoss/ui/next";
-import { HeaderIconButton } from "../../room/header/header-icon-button";
-import { SplitLayoutActionsContext } from "../../room/layout/split-layout-actions.context";
-import type { RoomStore } from "../../room/store/room.store";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import { HeaderIconButton } from "../../room/header/room-header-icon-button";
+import { SplitLayoutActionsContext } from "../../room/layout/room-split-layout-actions.context";
+import type { RoomStore } from "../../room/room.store";
+import { useRoomSelector } from "../../room/use-room-selector";
 import type { DraftWorkbenchPanels } from "./use-workbench-panels";
 
 /** Props for {@link RoomWorkbenchToggle}. */
@@ -57,7 +57,7 @@ export const RoomWorkbenchToggle = ({
 			onClick={handleClick}
 			className={cn(isInView && "bg-accent text-accent-foreground")}
 		>
-			<Icon aria-hidden="true" className="rtl:-scale-x-100 size-4" />
+			<Icon aria-hidden="true" className="size-4 rtl:-scale-x-100" />
 		</HeaderIconButton>
 	);
 };

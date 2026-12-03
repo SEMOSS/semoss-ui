@@ -41,7 +41,7 @@ export const HeaderIconButton = ({
 					size={isMobile ? "icon-lg" : "icon-sm"}
 					aria-label={label}
 					className={cn(
-						"shrink-0 text-muted-foreground",
+						"text-muted-foreground shrink-0",
 						isMobile && "min-h-11 min-w-11",
 						className,
 					)}

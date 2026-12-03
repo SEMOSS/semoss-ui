@@ -1,7 +1,7 @@
 import { PanelRightCloseIcon } from "lucide-react";
 import { useContext } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { useRoomSelector } from "../../../room/store/use-room-selector";
+import { useRoomSelector } from "../../../room/use-room-selector";
 import { useWorkbenchPanels } from "../../../workbench/rail/use-workbench-panels";
 import { WorkbenchPanelIcon } from "../../../workbench/rail/workbench-panel-icon";
 import { ComposerWorkbenchContext } from "../composer.context";

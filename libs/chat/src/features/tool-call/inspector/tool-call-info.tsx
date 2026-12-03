@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import { useRoomSelector } from "../../room/use-room-selector";
 import type { ToolCallStore } from "../tool-call.store";
 import { useToolCall } from "../use-tool-call";
 import { ToolDataView } from "./tool-call-data-view";

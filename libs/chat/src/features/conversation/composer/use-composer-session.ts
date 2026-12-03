@@ -5,9 +5,9 @@ import {
 	applyAgentOverlaySave,
 } from "../../agent/agent-choice";
 import { useChatSession } from "../../chat/provider/chat-session.context";
-import type { RoomStore } from "../../room/store/room.store";
-import type { RoomOptions } from "../../room/store/room-snapshot";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import type { RoomStore } from "../../room/room.store";
+import type { RoomOptions } from "../../room/room-snapshot";
+import { useRoomSelector } from "../../room/use-room-selector";
 
 /**
  * What the composer and Settings both edit, the same shape for an open room

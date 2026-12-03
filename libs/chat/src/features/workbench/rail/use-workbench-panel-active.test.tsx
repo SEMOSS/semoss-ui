@@ -2,8 +2,8 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
 import { testChatOptions } from "../../../test/chat-options";
-import { RoomStore } from "../../room/store/room.store";
-import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
+import { RoomStore } from "../../room/room.store";
+import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import { DEFAULT_WORKBENCH_PANELS } from "../panels/default-workbench-panels";
 import { useWorkbenchPanelActive } from "./use-workbench-panel-active";
 

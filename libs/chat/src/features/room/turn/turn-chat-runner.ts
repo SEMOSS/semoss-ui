@@ -10,9 +10,9 @@ import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { MCP_EXECUTION_AUTO } from "../../tool-call/tool-call-execution";
 import { getToolEngineId } from "../../tool-call/tool-call-owner";
 import { isBrowserToolCall } from "../../tools/chat-tools/chat-tool-kind";
-import type { RoomStore } from "../store/room.store";
-import { applyResponseStreamChunk } from "./response-stream";
+import type { RoomStore } from "../room.store";
 import { TURN_CANCELLATION_PROMPT } from "./turn-prompts";
+import { applyResponseStreamChunk } from "./turn-response-stream";
 import type { Turn, TurnRunner } from "./turn-runner";
 
 /** How many auto tool calls run at once when the host sets no limit. */

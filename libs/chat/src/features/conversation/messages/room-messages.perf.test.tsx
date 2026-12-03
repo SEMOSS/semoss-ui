@@ -11,7 +11,7 @@ import type {
 } from "../../../types";
 import type { InputMessageStore } from "../../message/message-input.store";
 import type { ResponseMessageStore } from "../../message/message-response.store";
-import { RoomStore } from "../../room/store/room.store";
+import { RoomStore } from "../../room/room.store";
 import { RoomMessages } from "./room-messages";
 
 const mocks = vi.hoisted(() => ({

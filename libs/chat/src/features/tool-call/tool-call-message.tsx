@@ -18,9 +18,9 @@ import {
 	toast,
 	useIsMobile,
 } from "@semoss/ui/next";
-import { ROOM_PANEL_TYPES } from "../room/store/room-workbench-layout";
-import { useRoomSelector } from "../room/store/use-room-selector";
-import { decideAgentToolAction } from "../room/turns/agent-turn-runner";
+import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
+import { decideAgentToolAction } from "../room/turn/turn-agent-runner";
+import { useRoomSelector } from "../room/use-room-selector";
 import {
 	isBrowserToolCall,
 	isChatToolCall,

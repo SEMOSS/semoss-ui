@@ -7,7 +7,7 @@ import type { ChatMode } from "../../types";
 import { useChatSession } from "../chat/provider/chat-session.context";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import { writeSessionNewChat } from "../chat-config/chat-new-chat-defaults";
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 import { type RoomPreparation, usePreparedRoom } from "./use-prepared-room";
 
 /** What {@link useCreateRoomFromDraft} needs from the draft's agent. */

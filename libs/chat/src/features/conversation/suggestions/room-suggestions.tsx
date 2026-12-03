@@ -1,8 +1,8 @@
 import { ListMinusIcon, PlusIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { Button, Small } from "@semoss/ui/next";
-import { useRoomOrContext } from "../../room/scope/room.context";
-import type { RoomStore } from "../../room/store/room.store";
+import { useRoomOrContext } from "../../room/room.context";
+import type { RoomStore } from "../../room/room.store";
 import { useRoomSuggestions } from "./use-room-suggestions";
 
 /** Props for {@link RoomSuggestions}. */
@@ -27,8 +27,8 @@ export const RoomSuggestions = ({ room: roomProp }: RoomSuggestionsProps) => {
 	}
 
 	return (
-		<div className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background">
-			<div className="flex items-center gap-2 bg-muted/50 p-2">
+		<div className="border-border bg-background flex min-w-0 flex-col overflow-hidden rounded-lg border">
+			<div className="bg-muted/50 flex items-center gap-2 p-2">
 				<ListMinusIcon aria-hidden="true" className="size-4" />
 				<Small>{t("suggestions.title")}</Small>
 			</div>
@@ -36,7 +36,7 @@ export const RoomSuggestions = ({ room: roomProp }: RoomSuggestionsProps) => {
 				<Button
 					key={suggestion}
 					variant="ghost"
-					className="h-auto min-h-11 w-full justify-between whitespace-normal rounded-none border-border border-t p-3 text-start font-normal"
+					className="border-border h-auto min-h-11 w-full justify-between rounded-none border-t p-3 text-start font-normal whitespace-normal"
 					type="button"
 					onClick={() => {
 						void room
@@ -50,7 +50,7 @@ export const RoomSuggestions = ({ room: roomProp }: RoomSuggestionsProps) => {
 							});
 					}}
 				>
-					<span className="wrap-anywhere min-w-0 flex-1">
+					<span className="min-w-0 flex-1 wrap-anywhere">
 						{suggestion}
 					</span>
 					<PlusIcon aria-hidden="true" className="size-4" />

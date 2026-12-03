@@ -1,5 +1,5 @@
 import { ResponseMessageStore } from "../../message/message-response.store";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { isAskExecutionMode } from "../../tool-call/tool-call-execution";
 import { isToolCallSettled } from "../../tool-call/tool-call-status";
 

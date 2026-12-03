@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import type { PendingAgentAction } from "@semoss/sdk";
 import type { ClientTool, ToolsHost } from "../../chat-config/chat-tools-host";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { ChatTools } from "./chat-tools";
 

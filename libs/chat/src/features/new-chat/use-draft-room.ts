@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
-import { RoomStore } from "../room/store/room.store";
-import type { RoomOptions } from "../room/store/room-snapshot";
+import { RoomStore } from "../room/room.store";
+import type { RoomOptions } from "../room/room-snapshot";
 
 /** The options a draft takes from the host's new-chat defaults. */
 type DraftDefaults = Pick<RoomOptions, "mcp" | "temperature">;

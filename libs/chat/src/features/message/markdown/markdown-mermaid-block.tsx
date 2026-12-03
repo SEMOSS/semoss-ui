@@ -12,7 +12,7 @@ import {
 } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { TooltipButton } from "../../conversation/tooltip-button";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { BlockHeader } from "./markdown-block-header";
 
 /**

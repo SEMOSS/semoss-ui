@@ -13,7 +13,7 @@ import type { ChatOptions } from "../../chat-config/chat-options";
 import type { InputMessageStore } from "../../message/message-input.store";
 import type { ResponseMessageStore } from "../../message/message-response.store";
 import { useMessage } from "../../message/use-message";
-import { RoomStore } from "../../room/store/room.store";
+import { RoomStore } from "../../room/room.store";
 import { RoomMessages } from "./room-messages";
 
 const mocks = vi.hoisted(() => ({

@@ -31,7 +31,7 @@ import {
 	Spinner,
 	toast,
 } from "@semoss/ui/next";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 
 /** Props for {@link SaveCodeNotebookDialog}. */
 interface SaveCodeNotebookDialogProps {

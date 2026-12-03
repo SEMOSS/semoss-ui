@@ -32,7 +32,7 @@ import { useLatestRef } from "@semoss/utility/react/use-latest-ref";
 import { useChatSession } from "../../chat/provider/chat-session.context";
 import { useChatSelector } from "../../chat/store/use-chat-selector";
 import { useChatConfig } from "../../chat-config/chat-config.context";
-import { DownloadDialog } from "../../room/actions/download-dialog";
+import { DownloadDialog } from "../../room/actions/room-download-dialog";
 import { RoomAgentAvatar } from "./room-agent-avatar";
 import {
 	buildPlaygroundRoomsPixel,

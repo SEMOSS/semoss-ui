@@ -1,11 +1,11 @@
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
 import type { Engine, InputPixelMessage } from "../../types";
-import { RoomStore } from "../room/store/room.store";
+import { RoomStore } from "../room/room.store";
 import {
 	ASK_PLACEHOLDER_ID,
 	STREAMING_PLACEHOLDER_ID,
-} from "../room/store/room-placeholders";
+} from "../room/room-placeholders";
 import {
 	createInputPlaceholder,
 	createResponsePlaceholder,

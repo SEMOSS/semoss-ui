@@ -23,10 +23,10 @@ vi.mock("@semoss/workbench", () => ({
 	},
 	WORKBENCH_STYLES: { chromeButton: "", chromeIcon: "" },
 }));
-vi.mock("../room/scope/room.context", () => ({
+vi.mock("../room/room.context", () => ({
 	useRoom: () => ({ getTool: () => mocks.tool }),
 }));
-vi.mock("../room/store/use-room-selector", () => ({
+vi.mock("../room/use-room-selector", () => ({
 	useRoomSelector: <T,>(
 		room: { getTool: () => unknown },
 		select: (current: { getTool: () => unknown }) => T,

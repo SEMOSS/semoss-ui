@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { MCPConfig } from "@semoss/shared";
 import type { AgentChoice } from "../../agent/agent-choice";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import type { MCPOverlayTab } from "../../tools/mcp/mcp-overlay-picker";
 import type { DraftWorkbenchPanels } from "../../workbench/rail/use-workbench-panels";
 import type { PromptLibraryItem } from "./prompt-library-dialog";

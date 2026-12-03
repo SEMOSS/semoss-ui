@@ -10,7 +10,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import type { ResponseMessageStore } from "../message/message-response.store";
-import { decideAgentToolAction } from "../room/turns/agent-turn-runner";
+import { decideAgentToolAction } from "../room/turn/turn-agent-runner";
 import type { ToolCallStore } from "./tool-call.store";
 
 /** Props for {@link ResponseMessageToolMenu}. */

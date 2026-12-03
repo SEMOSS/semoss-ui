@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { CodeEditorProps } from "@semoss/ui/next";
 import { fakeStore } from "../../../test/fake-store";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import type { ToolCallStore } from "../tool-call.store";
 import { ChatToolCard } from "../view/tool-call-card";
 import { DefaultToolView } from "../view/tool-call-default-view";
@@ -30,7 +30,7 @@ vi.mock("@semoss/i18n", () => ({
 		i18n: { dir: () => "ltr" },
 	}),
 }));
-vi.mock("../../room/turns/agent-turn-runner", () => ({
+vi.mock("../../room/turn/turn-agent-runner", () => ({
 	decideAgentToolAction: mocks.decideAgent,
 }));
 vi.mock("../../message/message-response.store", () => ({

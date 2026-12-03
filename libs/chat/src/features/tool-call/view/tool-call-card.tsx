@@ -18,8 +18,8 @@ import {
 	signInToProvider,
 } from "../../connectors/accounts/connector-sign-in";
 import { useConnectProvider } from "../../connectors/accounts/use-connect-provider";
-import { useRoomSelector } from "../../room/store/use-room-selector";
-import { decideAgentToolAction } from "../../room/turns/agent-turn-runner";
+import { decideAgentToolAction } from "../../room/turn/turn-agent-runner";
+import { useRoomSelector } from "../../room/use-room-selector";
 import {
 	getConnectorToolService,
 	isBrowserToolCall,

@@ -1,9 +1,9 @@
 import type { Engine, ResponsePixelMessage } from "../../types";
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 import {
 	ASK_PLACEHOLDER_ID,
 	STREAMING_PLACEHOLDER_ID,
-} from "../room/store/room-placeholders";
+} from "../room/room-placeholders";
 import type { InputMessageStore } from "./message-input.store";
 import type { ResponseMessageStore } from "./message-response.store";
 

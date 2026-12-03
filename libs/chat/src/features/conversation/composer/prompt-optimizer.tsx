@@ -13,7 +13,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { useChatSession } from "../../chat/provider/chat-session.context";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 
 /** What the `LLM` reactor returns. */
 interface LLMOutput {

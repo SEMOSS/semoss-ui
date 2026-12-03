@@ -25,8 +25,8 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
-import { useRoom } from "../../room/scope/room.context";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import { useRoom } from "../../room/room.context";
+import { useRoomSelector } from "../../room/use-room-selector";
 
 /**
  * The audit logs dashboard scoped to the current room, shown in the room's
@@ -191,7 +191,7 @@ const RoomActivityLogPanel = () => {
 	);
 
 	return (
-		<div className="flex h-full min-w-0 flex-col gap-4 overflow-auto bg-background p-4">
+		<div className="bg-background flex h-full min-w-0 flex-col gap-4 overflow-auto p-4">
 			<div className="flex w-full flex-wrap items-center gap-2">
 				<AuditLogFilter
 					updateLogs={handleFilterChange}

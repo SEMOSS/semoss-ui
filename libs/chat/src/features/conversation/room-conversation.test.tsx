@@ -3,7 +3,7 @@ import type { PropsWithChildren } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
 import { fakeStore } from "../../test/fake-store";
-import type { RoomStore } from "../room/store/room.store";
+import type { RoomStore } from "../room/room.store";
 import { RoomConversation } from "./room-conversation";
 
 const mocks = vi.hoisted(() => {

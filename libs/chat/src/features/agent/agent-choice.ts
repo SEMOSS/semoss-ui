@@ -1,5 +1,5 @@
 import type { MCPConfig } from "../../types";
-import type { RoomOptions } from "../room/store/room-snapshot";
+import type { RoomOptions } from "../room/room-snapshot";
 
 /** An agent a room names: its id, and its name when known. */
 export type AgentRef = NonNullable<RoomOptions["workspace"]>;

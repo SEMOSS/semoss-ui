@@ -15,7 +15,7 @@ import {
 import { downloadBlob } from "@semoss/utility/browser";
 import { escapeCsvValue } from "@semoss/utility/csv";
 import { TooltipButton } from "../../conversation/tooltip-button";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import { BlockHeader } from "./markdown-block-header";
 import { CodePreviewBlock } from "./markdown-code-preview-block";
 import { KNOWN_SHIKI_LANGS } from "./markdown-constants";

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { RoomStore } from "../../room/store/room.store";
+import type { RoomStore } from "../../room/room.store";
 import type { ChunkStatus } from "../use-message-active-index";
 import { HtmlPreviewBlock } from "./markdown-html-preview-block";
 

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { testChatOptions } from "../../../test/chat-options";
-import { RoomProvider } from "../scope/room.context";
-import { RoomStore } from "../store/room.store";
+import { RoomProvider } from "../room.context";
+import { RoomStore } from "../room.store";
 import { RoomHeader } from "./room-header";
 
 // a desktop window: the header's icons are the compact size

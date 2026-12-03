@@ -3,9 +3,9 @@ import type {
 	WorkbenchPanelParams,
 	WorkbenchPanelType,
 } from "@semoss/workbench";
-import type { RoomStore } from "../../room/store/room.store";
-import { isActiveWorkbenchPanel } from "../../room/store/room-workbench-layout";
-import { useRoomSelector } from "../../room/store/use-room-selector";
+import type { RoomStore } from "../../room/room.store";
+import { isActiveWorkbenchPanel } from "../../room/room-workbench-layout";
+import { useRoomSelector } from "../../room/use-room-selector";
 
 /**
  * Whether the room's Workbench is showing the panel `type`/`config` names.
