@@ -390,7 +390,7 @@ export const CustomizeSymbol = observer(
 		}));
 
 		return (
-			<div className="flex flex-col border-border border-b p-2">
+			<div className="border-border flex flex-col border-b p-2">
 				<div className="flex flex-col gap-2 p-2">
 					<label
 						className="text-muted-foreground text-sm"
@@ -399,7 +399,7 @@ export const CustomizeSymbol = observer(
 						Applied (Add Multiple Symbol)
 					</label>
 					{updatedInstances.length > 0 ? (
-						<div className="flex flex-wrap gap-1 rounded-lg border border-border p-2">
+						<div className="border-border flex flex-wrap gap-1 rounded-lg border p-2">
 							{updatedInstances.map((item, index) => (
 								// biome-ignore lint/a11y/noStaticElementInteractions: visual item
 								// biome-ignore lint/a11y/useKeyWithClickEvents: visual item
@@ -421,7 +421,7 @@ export const CustomizeSymbol = observer(
 									<span>{item.label}</span>
 									{/* biome-ignore lint/a11y/useButtonType: handled by caller*/}
 									<button
-										className="ml-1 text-muted-foreground hover:text-foreground"
+										className="text-muted-foreground hover:text-foreground ml-1"
 										onClick={(e) => {
 											e.stopPropagation();
 											deleteAppliedData(item.itemData);

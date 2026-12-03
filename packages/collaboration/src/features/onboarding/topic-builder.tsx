@@ -493,6 +493,7 @@ export function TopicBuilder({
 											.map((line) => line.trim())
 											.filter(Boolean)
 											.map((line, index) => (
+												// biome-ignore lint/suspicious/noArrayIndexKey: lines are positional and can repeat
 												<li key={`${index}-${line}`}>
 													{line}
 												</li>
@@ -561,6 +562,7 @@ export function TopicBuilder({
 													.slice(0, 2)
 													.map((subject, index) => (
 														<P
+															// biome-ignore lint/suspicious/noArrayIndexKey: subjects are positional and can repeat
 															key={`${index}-${subject}`}
 															className="text-muted-foreground text-xs break-words"
 														>

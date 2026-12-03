@@ -122,7 +122,7 @@ export const GrantSection = ({
 		<section aria-labelledby={headingId} className="flex flex-col gap-3">
 			<div className="flex flex-col gap-1">
 				<div className="flex flex-wrap items-center gap-2">
-					<H3 id={headingId} className="font-medium text-lg">
+					<H3 id={headingId} className="text-lg font-medium">
 						{title} {grants ? `(${total})` : null}
 					</H3>
 					{hasLimits ? (
@@ -185,9 +185,9 @@ export const GrantSection = ({
 				</Alert>
 			) : null}
 
-			<div className="rounded-xl border border-border">
+			<div className="border-border rounded-xl border">
 				<Table
-					className="rounded-xl bg-background"
+					className="bg-background rounded-xl"
 					aria-labelledby={headingId}
 				>
 					<TableHeader>
@@ -206,7 +206,7 @@ export const GrantSection = ({
 								<TableHead className="px-4">Ends</TableHead>
 							) : null}
 							{canChangeAny ? (
-								<TableHead className="w-px whitespace-nowrap px-4 text-center">
+								<TableHead className="w-px px-4 text-center whitespace-nowrap">
 									Actions
 								</TableHead>
 							) : null}
@@ -335,7 +335,7 @@ export const GrantSection = ({
 									className="text-center"
 								>
 									{isLoading ? (
-										<span className="flex items-center justify-center gap-2 text-muted-foreground">
+										<span className="text-muted-foreground flex items-center justify-center gap-2">
 											<Spinner />
 											Loading permissions...
 										</span>
@@ -426,11 +426,11 @@ export const GrantSection = ({
 				<RemoveGrantDialog
 					description={
 						<>
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{removeRow.grantee.subject.name}
 							</span>{" "}
 							stops using{" "}
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{removeRow.target.name}
 							</span>{" "}
 							for people who have no access to it themselves.

@@ -94,7 +94,7 @@ export const ToolsView = observer(
 		const engineType = tool?._meta?.SMSS_ENGINE_TYPE;
 		const isProjectType = !engineType || engineType === "PROJECT";
 		const getAppInfo = usePixel<{
-			project_type?: "BLOCKS" | "CODE" | "INSIGHT" | "";
+			project_type?: "BLOCKS" | "CODE" | "INSIGHTS" | "";
 		}>(
 			app && !systemAppUrl && !isComponentView
 				? isProjectType
@@ -372,7 +372,7 @@ export const ToolsView = observer(
 									/>
 								</div>
 							) : (
-								<div className="p-3 text-destructive text-sm">
+								<div className="text-destructive p-3 text-sm">
 									The assistant sent an invalid input request
 									and it cannot be displayed.
 								</div>

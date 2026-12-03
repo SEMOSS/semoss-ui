@@ -487,7 +487,7 @@ export function TopicFlow({
 									}
 									className={
 										item.key === stage
-											? "font-semibold text-foreground"
+											? "text-foreground font-semibold"
 											: "text-muted-foreground"
 									}
 								>

@@ -62,6 +62,10 @@ const CardMapper: Record<string, CardConfig> = {
 		icon: <Network className={ICON_CLASS} />,
 		className: "bg-chart-2/10 text-chart-2",
 	},
+	"Enterprise Ontology": {
+		icon: <Network className={ICON_CLASS} aria-hidden="true" />,
+		className: "bg-chart-2/10 text-chart-2",
+	},
 	"Member Settings": {
 		icon: <Users2 className={ICON_CLASS} />,
 		className: "bg-chart-4/10 text-chart-4",
@@ -162,7 +166,7 @@ export const SettingsIndexPage = () => {
 				<InputGroup className="flex-1">
 					<InputGroupAddon>
 						<SearchIcon
-							className="size-4 text-muted-foreground"
+							className="text-muted-foreground size-4"
 							aria-hidden="true"
 						/>
 					</InputGroupAddon>
@@ -201,7 +205,7 @@ export const SettingsIndexPage = () => {
 				>
 					<H2
 						id={`${headingId}-${group.value}`}
-						className="font-medium text-muted-foreground text-sm"
+						className="text-muted-foreground text-sm font-medium"
 					>
 						{group.label}
 					</H2>
@@ -213,9 +217,9 @@ export const SettingsIndexPage = () => {
 								data-testid={formatToDataTestId(
 									`settingsIndexPage-${card.title}-card`,
 								)}
-								className="min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+								className="focus-visible:outline-ring min-w-0 rounded-xl focus-visible:outline-2"
 							>
-								<Card className="h-full w-full gap-4 py-4 hover:bg-accent/50">
+								<Card className="hover:bg-accent/50 h-full w-full gap-4 py-4">
 									<CardContent>
 										<div className="flex flex-col items-start gap-3">
 											<div className="flex items-center gap-2">
