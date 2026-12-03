@@ -10,7 +10,7 @@ import type { ResponseMessageStore } from "../message/message-response.store";
 import type { RoomStore } from "../room/room.store";
 // direct, not through the barrel: these are plain constants, and the barrel
 // re-enters this module
-import { MCP_EXECUTION_ASK } from "./tool-call-execution";
+import { isAskExecutionMode, MCP_EXECUTION_ASK } from "./tool-call-execution";
 import { getToolAppId } from "./tool-call-owner";
 import { type ToolCallStatus, toToolCallStatus } from "./tool-call-status";
 
@@ -235,6 +235,24 @@ export class ToolCallStore {
 	/** The agent run's action paused on this call, or null. */
 	get pendingAction(): PendingAgentAction | null {
 		return this.getSnapshot().pendingAction;
+	}
+
+	/**
+	 * Whether the call waits on the user's decision: an agent run paused on
+	 * it, or a chat call that asks and has not run. A paused call this browser
+	 * answers on its own is running, not waiting, so it never opens its
+	 * approval card only to close it again.
+	 */
+	get needsDecision(): boolean {
+		if (this.room.chatTools.answersOnItsOwn(this)) {
+			return false;
+		}
+		return (
+			Boolean(this.pendingAction) ||
+			(this.isResolved &&
+				this.status === "INITIAL" &&
+				isAskExecutionMode(this.json._meta?.SMSS_MCP_EXECUTION))
+		);
 	}
 
 	/** The partial JSON of the arguments streamed so far. */

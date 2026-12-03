@@ -83,6 +83,7 @@ const pausedTool = (
 		},
 		parameters: args,
 		pendingAction: action,
+		setStatus: vi.fn(),
 	} as unknown as ToolCallStore;
 };
 
@@ -186,6 +187,53 @@ describe("ChatTools client tools", () => {
 		expect(decide).toHaveBeenCalledWith(tool.pendingAction, "respond", {
 			echoed: "hi",
 		});
+		expect(vi.mocked(tool.setStatus).mock.calls).toEqual([["LOADING"]]);
+	});
+
+	test("a paused call the browser answers on its own is not the user's decision", () => {
+		const { room } = createRoom(
+			"agent",
+			createHost([echoTool(), saveTool()]),
+		);
+		const chatTools = new ChatTools(room);
+		const { room: hostless } = createRoom("agent", null);
+
+		expect(
+			chatTools.answersOnItsOwn(pausedTool(room, "host_echo", {})),
+		).toBe(true);
+		expect(
+			chatTools.answersOnItsOwn(pausedTool(room, "host_save", {})),
+		).toBe(false);
+		expect(
+			new ChatTools(hostless).answersOnItsOwn(
+				pausedTool(
+					hostless,
+					"desktop_write",
+					{},
+					{ SMSS_CLIENT_TOOL: true },
+				),
+			),
+		).toBe(true);
+	});
+
+	test("a failed automatic answer goes back to waiting for the user", async () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const { room, decide } = createRoom("agent", createHost([echoTool()]));
+		decide.mockRejectedValueOnce(new Error("offline"));
+		const chatTools = new ChatTools(room);
+		const tool = pausedTool(room, "host_echo", { text: "hi" });
+
+		chatTools.answerAgentClientCalls([tool]);
+		await vi.waitFor(() =>
+			expect(tool.setStatus).toHaveBeenLastCalledWith("INITIAL"),
+		);
+
+		expect(vi.mocked(tool.setStatus).mock.calls).toEqual([
+			["LOADING"],
+			["INITIAL"],
+		]);
+		expect(chatTools.answersOnItsOwn(tool)).toBe(false);
+		error.mockRestore();
 	});
 
 	test("a run's auto calls are answered one at a time, in order", async () => {

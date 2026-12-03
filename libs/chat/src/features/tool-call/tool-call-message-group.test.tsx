@@ -28,17 +28,19 @@ const tool = (id: string, status: string, ask = false) =>
 		status,
 		isResolved: true,
 		display: "inline",
+		needsDecision: ask,
 		json: { _meta: { SMSS_MCP_EXECUTION: ask ? "ask" : "auto" } },
 	}) as unknown as ToolCallStore;
 
-test("expands running activity, collapses success, and preserves manual choices", () => {
+test("keeps running activity closed, and preserves manual choices", () => {
 	const step = tool("step", "LOADING");
 	const completed = tool("completed", "SUCCESS");
 	const tools = [step, completed];
 	const { rerender } = render(<ResponseMessageToolGroup tools={tools} />);
 	const trigger = screen.getByRole("button");
 	const parameters = screen.getByLabelText("step");
-	expect(trigger).toHaveAttribute("aria-expanded", "true");
+	expect(trigger).toHaveAttribute("aria-expanded", "false");
+	expect(trigger).toHaveTextContent("status.running");
 	Object.assign(step, { status: "SUCCESS" });
 	rerender(<ResponseMessageToolGroup tools={[...tools]} />);
 	expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -53,7 +55,10 @@ test("expands running activity, collapses success, and preserves manual choices"
 
 test("keeps pending decisions outside collapsed activity", () => {
 	const pending = tool("approval", "INITIAL");
-	Object.assign(pending, { pendingAction: { type: "approval" } });
+	Object.assign(pending, {
+		pendingAction: { type: "approval" },
+		needsDecision: true,
+	});
 	render(
 		<ResponseMessageToolGroup tools={[tool("done", "SUCCESS"), pending]} />,
 	);

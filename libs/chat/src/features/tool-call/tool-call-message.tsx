@@ -27,7 +27,6 @@ import {
 } from "../tools/chat-tools/chat-tool-kind";
 import { useWorkbenchPanelActive } from "../workbench/rail/use-workbench-panel-active";
 import type { ToolCallStore } from "./tool-call.store";
-import { isAskExecutionMode } from "./tool-call-execution";
 import { RoomInlineTool } from "./tool-call-inline";
 import { ResponseMessageToolMenu } from "./tool-call-message-menu";
 import { ResponseMessageToolStreaming } from "./tool-call-message-streaming";
@@ -66,7 +65,6 @@ export const ResponseMessageTool = ({
 		resourceURI,
 		loadingMessageText,
 		autoOpen,
-		execution,
 		isFolder,
 		isChatTool,
 		isResolved,
@@ -74,6 +72,7 @@ export const ResponseMessageTool = ({
 		isOpen,
 		message,
 		hasPendingAction,
+		needsDecision,
 		toolStatus,
 		displayName,
 		isAgentRoom,
@@ -84,7 +83,6 @@ export const ResponseMessageTool = ({
 			resourceURI: ui?.resourceURI,
 			loadingMessageText: ui?.loadingMessage,
 			autoOpen: ui?.autoOpen,
-			execution: json._meta?.SMSS_MCP_EXECUTION,
 			isFolder: isBrowserToolCall(json),
 			isChatTool: isChatToolCall(json),
 			isResolved: tool.isResolved,
@@ -92,6 +90,7 @@ export const ResponseMessageTool = ({
 			isOpen: tool.isOpen,
 			message: tool.message,
 			hasPendingAction: Boolean(tool.pendingAction),
+			needsDecision: tool.needsDecision,
 			toolStatus: tool.status,
 			displayName: tool.displayName,
 			isAgentRoom: current.mode === "agent",
@@ -117,9 +116,6 @@ export const ResponseMessageTool = ({
 
 	if (!isResolved) return <ResponseMessageToolStreaming tool={tool} />;
 	if (display === "hidden" || !message) return null;
-	const needsDecision =
-		hasPendingAction ||
-		(toolStatus === "INITIAL" && isAskExecutionMode(execution));
 	const isOpenInWorkbench = isOpen && display === "sidebar";
 	// Keep pending decisions inline until their tool is opened in the Workbench.
 	const shouldShowInlineDecision = Boolean(

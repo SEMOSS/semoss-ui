@@ -17,7 +17,6 @@ import {
 } from "@semoss/ui/next";
 import { useRoomSelector } from "../room/use-room-selector";
 import type { ToolCallStore } from "./tool-call.store";
-import { isAskExecutionMode } from "./tool-call-execution";
 import { ResponseMessageTool } from "./tool-call-message";
 import { isToolCallSettled } from "./tool-call-status";
 
@@ -27,24 +26,14 @@ interface ResponseMessageToolGroupProps {
 	tools: ToolCallStore[];
 }
 
-/**
- * Whether a call waits on the user's decision.
- *
- * @param tool - The call.
- * @returns True while it waits.
- */
-const needsDecision = (tool: ToolCallStore): boolean =>
-	Boolean(tool.pendingAction) ||
-	(tool.isResolved &&
-		tool.status === "INITIAL" &&
-		isAskExecutionMode(tool.json._meta?.SMSS_MCP_EXECUTION));
-
 /** Standalone tools, or grouped activity with independently visible decisions. */
 export const ResponseMessageToolGroup = ({
 	tools,
 }: ResponseMessageToolGroupProps) => {
 	const { t } = useTranslation("tool");
-	// null until the user opens or closes the group; till then it follows its calls
+	// null until the user opens or closes the group; till then it opens only for
+	// failure or a decision, never for a run, so auto-run calls do not open and
+	// close on their own: the header's spinner and status show progress
 	const [isOpenByUser, setIsOpenByUser] = useState<boolean | null>(null);
 	// the calls of a group share a room, which hears every one of them
 	const room = tools[0]?.room;
@@ -55,18 +44,18 @@ export const ResponseMessageToolGroup = ({
 	const pending =
 		useRoomSelector(room, () =>
 			tools.filter(
-				(tool) => tool.display !== "hidden" && needsDecision(tool),
+				(tool) => tool.display !== "hidden" && tool.needsDecision,
 			),
 		) ?? [];
 	const activity =
 		useRoomSelector(room, () =>
 			tools.filter(
-				(tool) => tool.display !== "hidden" && !needsDecision(tool),
+				(tool) => tool.display !== "hidden" && !tool.needsDecision,
 			),
 		) ?? [];
 	const summary = useRoomSelector(room, () => {
 		const visible = tools.filter((tool) => tool.display !== "hidden");
-		const done = visible.filter((tool) => !needsDecision(tool));
+		const done = visible.filter((tool) => !tool.needsDecision);
 		return {
 			isRunning: visible.some(
 				(tool) => !tool.isResolved || !isToolCallSettled(tool.status),
@@ -75,7 +64,7 @@ export const ResponseMessageToolGroup = ({
 			completedCount: done.filter((tool) => tool.status === "SUCCESS")
 				.length,
 			hasCancelled: visible.some((tool) => tool.status === "CANCELLED"),
-			isFirstLarge: visible[0] ? needsDecision(visible[0]) : false,
+			isFirstLarge: visible[0]?.needsDecision ?? false,
 			firstToolName: visible[0]?.displayName ?? "",
 		};
 	});
@@ -87,8 +76,7 @@ export const ResponseMessageToolGroup = ({
 	const hasError = failedCount > 0 && completedCount === 0;
 	const hasPartialError = failedCount > 0 && completedCount > 0;
 	const hasCancelled = summary?.hasCancelled ?? false;
-	const isOpen =
-		isOpenByUser ?? (isRunning || hasError || pending.length > 0);
+	const isOpen = isOpenByUser ?? (hasError || pending.length > 0);
 	const status = pending.length
 		? "waitingForInput"
 		: isRunning

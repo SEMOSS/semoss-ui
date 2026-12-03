@@ -61,6 +61,7 @@ function createTool(
 		isOpen: state.isOpen ?? false,
 		status: approval ? "INITIAL" : "LOADING",
 		pendingAction: approval ? { type: "approval" } : undefined,
+		needsDecision: approval,
 		json: { id: "tool-1", _meta: {} },
 		room: fakeStore({
 			mode,
@@ -248,9 +249,11 @@ test("deciding an open call keeps its view mounted, so a framed page keeps its s
 	const decided = tool as unknown as {
 		status: string;
 		pendingAction: unknown;
+		needsDecision: boolean;
 		room: { notify: () => void };
 	};
 	decided.pendingAction = undefined;
+	decided.needsDecision = false;
 	decided.status = "LOADING";
 	act(() => decided.room.notify());
 	decided.status = "SUCCESS";
@@ -333,6 +336,7 @@ test("inline folder tools retain their approval card inside the compact activity
 	const tool = {
 		...base,
 		status: "INITIAL",
+		needsDecision: true,
 		json: {
 			...base.json,
 			name: "folder_write",

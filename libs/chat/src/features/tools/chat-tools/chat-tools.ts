@@ -419,34 +419,47 @@ export class ChatTools {
 	};
 
 	/**
-	 * Answer the client tool calls an agent run paused on that the room's
-	 * settings let run on their own, and every one the room does not have
-	 * here, so a run never waits on a browser that cannot answer it. The rest
-	 * wait in their cards for the user. Each call is answered once, and a
-	 * run's calls one at a time.
+	 * Whether this browser answers an agent run's paused client tool call
+	 * without the user: the room's settings let the tool run on its own, or
+	 * the room does not have it here, so a run never waits on a browser that
+	 * cannot answer it. A call whose automatic answer failed waits for the
+	 * user instead. Such a call is not the user's decision, so it never shows
+	 * its approval card.
+	 *
+	 * @param tool - The call.
+	 * @returns True when the browser answers it on its own.
+	 */
+	answersOnItsOwn = (tool: ToolCallStore): boolean => {
+		const action = tool.pendingAction;
+		const name =
+			this.getClientToolCallName(tool.json) ??
+			(tool.json._meta?.SMSS_CLIENT_TOOL === true
+				? this.getBrowserToolCallName(tool.json)
+				: undefined);
+		if (
+			!action ||
+			!name ||
+			isFolderToolName(name) ||
+			this.failedActions.has(action.actionId)
+		) {
+			return false;
+		}
+		const clientTool = this.findClientTool(name);
+		return !clientTool || this.getClientToolMode(clientTool) === "auto";
+	};
+
+	/**
+	 * Answer the client tool calls an agent run paused on that this browser
+	 * answers on its own ({@link answersOnItsOwn}). The rest wait in their
+	 * cards for the user. Each call is answered once, and a run's calls one at
+	 * a time.
 	 *
 	 * @param tools - The run's calls whose pending action just changed.
 	 */
 	answerAgentClientCalls = (tools: readonly ToolCallStore[]): void => {
 		for (const tool of tools) {
-			const action = tool.pendingAction;
-			const name =
-				this.getClientToolCallName(tool.json) ??
-				(tool.json._meta?.SMSS_CLIENT_TOOL === true
-					? this.getBrowserToolCallName(tool.json)
-					: undefined);
-			if (
-				!action ||
-				!name ||
-				isFolderToolName(name) ||
-				this.failedActions.has(action.actionId)
-			) {
-				continue;
-			}
-			const clientTool = this.findClientTool(name);
-			if (!clientTool || this.getClientToolMode(clientTool) === "auto") {
+			if (this.answersOnItsOwn(tool)) {
 				this.answerAgentClientCall(tool).catch((error: unknown) => {
-					this.failedActions.add(action.actionId);
 					console.error(
 						"Could not answer the client tool call",
 						error,
@@ -459,7 +472,9 @@ export class ChatTools {
 	/**
 	 * Run an agent run's paused client tool call here, and resume the run with
 	 * its result. It waits behind the run's earlier answers, so the run's calls
-	 * run and are answered one at a time, in the order they were queued.
+	 * run and are answered one at a time, in the order they were queued. It
+	 * shows as running from its turn on; when it fails, it goes back to
+	 * waiting, and its card lets the user try again.
 	 *
 	 * @param tool - The paused call.
 	 * @returns Resolves once this call is answered.
@@ -474,6 +489,7 @@ export class ChatTools {
 		const previous = this.answerQueues.get(action.runId);
 		const answer = (previous ?? Promise.resolve())
 			.then(async () => {
+				tool.setStatus("LOADING");
 				const outcome = await this.runFolderCall(
 					this.getBrowserToolCallName(tool.json),
 					action.editedArgs ?? action.toolArgs ?? tool.parameters,
@@ -484,8 +500,11 @@ export class ChatTools {
 					.decide(action, "respond", outcome.payload);
 			})
 			.catch((error: unknown) => {
-				// not answered, so the user can try again from the call's card
+				// not answered, so the user can try again from the call's card;
+				// the status change comes last, since it is what shows the card
 				this.answeredActions.delete(action.actionId);
+				this.failedActions.add(action.actionId);
+				tool.setStatus("INITIAL");
 				throw error;
 			});
 		// a failed answer never holds up the run's next one

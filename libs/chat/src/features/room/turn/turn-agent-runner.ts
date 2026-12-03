@@ -43,9 +43,8 @@ type AgentTextItem = Extract<AgentRunItem, { kind: "message" | "reasoning" }>;
 /**
  * The call's status for a run's tool item status. QUEUED and INPUT_REQUIRED
  * have none: they leave the call at its "INITIAL" status, which renders as
- * the ask/awaiting card (see `needsDecision` in ResponseMessageTool and
- * ResponseMessageToolGroup, keyed off execution mode via isAskExecutionMode)
- * rather than a loading spinner.
+ * the ask/awaiting card (see `ToolCallStore.needsDecision`, keyed off the
+ * pending action and execution mode) rather than a loading spinner.
  *
  * @param status - The tool item's status.
  * @returns The call's status, or null to leave it as it is.
