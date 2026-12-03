@@ -481,9 +481,9 @@ test("streamed items fill the response with text, reasoning, tools and subagents
 		watches,
 	);
 
-	// reasoning first: thinking stops on the first item of any kind
+	// the reply keeps thinking through its items, so its text types out
 	feed.start({ id: "reasoning-1", kind: "reasoning", summary: "Look" });
-	expect(response.isThinking).toBe(false);
+	expect(response.isThinking).toBe(true);
 	feed.delta("reasoning-1", "reasoning", " at the calendar");
 
 	// a message with no text yet adds nothing; its deltas merge into one part
@@ -773,6 +773,7 @@ test("a completed run adopts its message ids and settles the turn", async () => 
 		"action-late-tool",
 	);
 	expect(room.isLoading).toBe(true);
+	expect(response.isThinking).toBe(true);
 	expect(watches.stop).not.toHaveBeenCalled();
 	expect(refresh).not.toHaveBeenCalled();
 
@@ -938,8 +939,9 @@ test("a reload reconnects to a running run and follows it to the end", async () 
 	);
 	expect(room.isLoading).toBe(true);
 
+	// a reconnected reply keeps thinking through its items until the run settles
 	feed.start(toolItem("search", "RUNNING"));
-	expect(response.isThinking).toBe(false);
+	expect(response.isThinking).toBe(true);
 
 	feed.reconcile(
 		runSnapshot("run-reload", "COMPLETED", {

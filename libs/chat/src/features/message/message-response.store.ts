@@ -169,8 +169,9 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 
 	/**
 	 * Whether the message has anything worth rendering — non-whitespace text,
-	 * media, or a tool call. An empty response (e.g. the placeholder the backend
-	 * commits after a stopped tool phase) has none.
+	 * media, a tool call, or a subagent. An empty response (e.g. the placeholder
+	 * the backend commits after a stopped tool phase) has none. A subagent
+	 * counts so an agent run that opens with one shows while it is thinking.
 	 */
 	get hasVisibleContent(): boolean {
 		return this.parts.some(
@@ -179,7 +180,8 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 					part.text.replace(/[\s\u00AD\u200B-\u200D\u2060]/g, "")
 						.length > 0) ||
 				part.type === "MEDIA" ||
-				part.type === "TOOL_CALL",
+				part.type === "TOOL_CALL" ||
+				part.type === "SUBAGENT",
 		);
 	}
 

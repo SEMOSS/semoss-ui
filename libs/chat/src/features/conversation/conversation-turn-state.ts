@@ -65,8 +65,8 @@ export const readRoomTurnState = (room: RoomStore): RoomTurnState => {
 		room.isLoading || Boolean(latest?.isThinking) || isAutoExecutingTools;
 
 	// Its last part is text or reasoning, or a tool call still coming in (which
-	// shows its own spinner). Read off the tail rather than isThinking, which an
-	// agent run turns off as soon as its first item arrives.
+	// shows its own spinner). Read off the tail rather than isThinking, which
+	// stays on for the whole turn, content or not.
 	const isStreamingContent = (() => {
 		const tail = room.tail;
 		if (!(tail instanceof ResponseMessageStore)) {

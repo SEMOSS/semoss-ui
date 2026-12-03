@@ -257,13 +257,9 @@ class AgentRunWriter {
 	 */
 	private startItem(item: AgentRunItem, items: AgentRunItemsState): void {
 		const response = this.response;
-		// The sequential reveal queue (response-message.tsx) holds on the last
-		// part while isThinking is true, waiting for more content on that same
-		// part — fine for streamed deltas, but agent-run items arrive as
-		// one-shot bursts, so it would hang forever and hide every part after.
-		// room.isLoading already covers "run still in progress" for the input
-		// box, so it's safe to drop this once any real content exists.
-		response.setIsThinking(false);
+		// the reply stays thinking until trackTurn settles the run, so the
+		// reveal queue keeps typing its text and the conversation keeps
+		// following it
 		if (item.kind === "message" || item.kind === "reasoning") {
 			this.writeText(item.id, items);
 		} else if (item.kind === "tool") {
