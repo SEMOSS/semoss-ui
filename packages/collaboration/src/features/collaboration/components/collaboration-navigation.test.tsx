@@ -280,10 +280,13 @@ describe("CollaborationNavigation", () => {
 			},
 		];
 		const { user, router, onNavigate } = renderNavigation();
+		await user.click(
+			await screen.findByRole("button", { name: "Recent routines" }),
+		);
 		const recent = await screen.findByRole("list", {
 			name: "Recent routines",
 		});
-		// right after Routines, ahead of Chats, in the scroller they share
+		// right after Routines, ahead of Chats
 		expect(
 			screen
 				.getByRole("link", { name: "Routines" })
