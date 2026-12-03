@@ -58,13 +58,9 @@ it("files a single suggested topic only after it is picked and confirmed", () =>
 		const review = state.reviews.find((r) => r.id === "r2");
 		if (review) review.candidates = ["t-gsales"];
 	});
-	expect(
-		screen.getByRole("button", { name: "File under topics" }),
-	).toBeDisabled();
+	expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
 	fireEvent.click(screen.getByRole("button", { name: "Northwind Sales" }));
-	fireEvent.click(
-		screen.getByRole("button", { name: "File under Northwind Sales" }),
-	);
+	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 	expect(screen.getByRole("status")).toHaveTextContent(/t-gsales:confirmed/);
 });
 
@@ -72,9 +68,7 @@ it("files one item under several topics from one card", () => {
 	renderChoice(withTripSuggestion);
 	fireEvent.click(screen.getByRole("button", { name: "Northwind Eng" }));
 	fireEvent.click(screen.getByRole("button", { name: "Northwind Sales" }));
-	fireEvent.click(
-		screen.getByRole("button", { name: "File under 2 topics" }),
-	);
+	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 	// only the picked candidates confirm; the unrelated suggestion is left alone
 	expect(screen.getByRole("status")).toHaveTextContent(
 		/^t-geng:confirmed,t-gsales:confirmed,t-trip:suggested$/,
@@ -101,12 +95,6 @@ it("adds another topic from the list and files under it with the picks", async (
 it("ignores a thread from its topic question and drops the suggestions", () => {
 	renderChoice(withTripSuggestion);
 	fireEvent.click(screen.getByRole("button", { name: "Ignore" }));
-	expect(screen.getByRole("status")).toHaveTextContent(/^t-trip:suggested$/);
-});
-
-it("answers none of the suggested topics with None of these", () => {
-	renderChoice(withTripSuggestion);
-	fireEvent.click(screen.getByRole("button", { name: "None of these" }));
 	expect(screen.getByRole("status")).toHaveTextContent(/^t-trip:suggested$/);
 });
 

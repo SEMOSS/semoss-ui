@@ -118,7 +118,7 @@ export function ReviewCard({
 		setPicked((current) => [...current, topicId]);
 	};
 	const resolve = (
-		decision: "accept" | "dismiss" | "both" | "merge",
+		decision: "accept" | "dismiss" | "both" | "confirm" | "merge",
 		targetTopicId?: string,
 	): void =>
 		dispatch({
@@ -127,7 +127,7 @@ export function ReviewCard({
 			decision,
 			targetTopicId,
 		});
-	// the picks are saved first; dismissing then drops the suggestions the owner did not pick
+	// the picks are saved first; then send confirm to file to all selected topics
 	const confirm = (): void => {
 		if (!thread) return;
 		for (const topicId of picked)
@@ -137,7 +137,7 @@ export function ReviewCard({
 				topicId,
 				operation: "add",
 			});
-		resolve("dismiss");
+		resolve("confirm");
 	};
 	const ignore = (): void => {
 		if (!thread) return;
