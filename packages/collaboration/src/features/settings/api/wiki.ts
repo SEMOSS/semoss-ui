@@ -5,7 +5,6 @@ export const wikiPageSummarySchema = z.object({
 	path: z.string(),
 	title: z.string().nullish().default(""),
 	type: z.string().nullish().default(""),
-	status: z.string().nullish().default(""),
 	updated: z.string().nullish().default(""),
 	folder: z.string().nullish().default(""),
 	summary: z.string().nullish().default(""),
@@ -28,7 +27,6 @@ export const wikiPageDetailSchema = z.object({
 	content: z.string().default(""),
 	title: z.string().nullish().default(""),
 	type: z.string().nullish().default(""),
-	status: z.string().nullish().default(""),
 	updated: z.string().nullish().default(""),
 	readonly: z.boolean().nullish().default(false),
 });
@@ -39,7 +37,6 @@ const wikiSaveResultSchema = z.object({
 	saved: z.boolean().default(true),
 	path: z.string(),
 	title: z.string().nullish().default(""),
-	status: z.string().nullish().default(""),
 	updated: z.string().nullish().default(""),
 });
 
