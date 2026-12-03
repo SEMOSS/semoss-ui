@@ -40,6 +40,8 @@ export interface RestRow {
 	value: string;
 	enabled: boolean;
 	description: string;
+	/** The server holds a credential here and did not send it. */
+	masked?: boolean;
 }
 
 export function emptyRestRow(): RestRow {
@@ -93,6 +95,12 @@ export interface RestEngineDraft {
 	formRows: RestRow[];
 	timeoutSeconds: string;
 	parameters: Record<string, HttpParameterDraft>;
+	/** An engine created before templates existed; its name and description are not held to the new rules. */
+	legacy?: boolean;
+	/** Credential headers the engine sends today that were not loaded; saving removes them. */
+	droppedHeaders?: string[];
+	/** Parameters that were optional; the new format treats a parameter without a default as required. */
+	optionalParameters?: string[];
 }
 
 /** What the server tells the editor about an engine. Never includes a secret. */
@@ -232,10 +240,11 @@ export function validateRestEngineDraft(
 ): string | null {
 	const name = draft.name.trim();
 	if (!name) return "Name is required";
-	if (!REST_ENGINE_NAME_PATTERN.test(name)) {
+	// An existing engine keeps the name it was created with, whatever the rules were then.
+	if (!editing && !REST_ENGINE_NAME_PATTERN.test(name)) {
 		return "Name must start with a letter and use only letters, numbers and spaces";
 	}
-	if (!draft.description.trim()) {
+	if (!draft.legacy && !draft.description.trim()) {
 		return "Description is required; agents read it to know what the call does";
 	}
 	let url: URL;
@@ -447,12 +456,22 @@ export function draftFromInfo(info: RestEngineInfo): RestEngineDraft {
 		method: info.method,
 		path: info.path,
 		query: info.query,
-		headers: info.headers,
+		// A credential the server held back is not loaded; saving would otherwise write it as blank.
+		headers: info.headers.filter((row) => !row.masked),
 		bodyType: info.bodyType,
 		body: info.body,
 		formRows: info.formRows,
 		timeoutSeconds: String(info.timeoutSeconds),
 		parameters,
+		legacy: info.legacy,
+		droppedHeaders: info.headers
+			.filter((row) => row.masked)
+			.map((row) => row.name),
+		optionalParameters: info.legacy
+			? info.parameters
+					.filter((parameter) => !parameter.required)
+					.map((parameter) => parameter.name)
+			: [],
 	};
 }
 
@@ -525,6 +544,7 @@ function rowList(value: unknown): RestRow[] {
 		value: String(row.value ?? ""),
 		enabled: row.enabled !== false,
 		description: String(row.description ?? ""),
+		...(row.masked === true ? { masked: true } : {}),
 	}));
 }
 

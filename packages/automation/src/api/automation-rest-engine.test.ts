@@ -472,6 +472,76 @@ describe("draftFromInfo", () => {
 	});
 });
 
+describe("an engine created before templates existed", () => {
+	const info: RestEngineInfo = {
+		engineId: "legacy-1",
+		name: "get_weather",
+		description: "",
+		baseUrl: "https://weather.example.com",
+		authType: "none",
+		authUsername: "",
+		authHeaderName: "",
+		method: "GET",
+		path: "/forecast",
+		query: [row("city", "{{city}}"), row("days", "{{days}}")],
+		headers: [
+			{
+				name: "Authorization",
+				value: "",
+				enabled: true,
+				description: "",
+				masked: true,
+			},
+			row("Accept", "application/json"),
+		],
+		bodyType: "none",
+		body: "",
+		formRows: [],
+		legacy: true,
+		timeoutSeconds: 30,
+		parameters: [
+			{
+				name: "city",
+				type: "string",
+				description: "",
+				required: true,
+				defaultValue: null,
+			},
+			{
+				name: "days",
+				type: "integer",
+				description: "",
+				required: false,
+				defaultValue: null,
+			},
+		],
+	};
+
+	it("keeps a held-back credential header out of the draft and says so", () => {
+		const loaded = draftFromInfo(info);
+		expect(loaded.headers.map((header) => header.name)).toEqual(["Accept"]);
+		expect(loaded.droppedHeaders).toEqual(["Authorization"]);
+	});
+
+	it("lists the parameters that were optional", () => {
+		expect(draftFromInfo(info).optionalParameters).toEqual(["days"]);
+	});
+
+	it("can be saved with the name and empty description it was created with", () => {
+		const loaded = draftFromInfo(info);
+		expect(validateRestEngineDraft(loaded, true)).toBeNull();
+	});
+
+	it("still holds a new engine to the name rule and a description", () => {
+		expect(
+			validateRestEngineDraft(draft({ name: "get_weather" })),
+		).not.toBeNull();
+		expect(
+			validateRestEngineDraft(draft({ description: "" }), true),
+		).toMatch(/Description/);
+	});
+});
+
 describe("suggestEngineName", () => {
 	it("makes a valid name from a host", () => {
 		expect(suggestEngineName("https://api.github.com")).toBe(

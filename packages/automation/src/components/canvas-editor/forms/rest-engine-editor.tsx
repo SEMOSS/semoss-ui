@@ -131,6 +131,16 @@ export function RestEngineEditor({
 	const importCurl = () => {
 		try {
 			const result = parseCurlCommand(curl);
+			if (
+				engineId &&
+				!window.confirm(
+					"Replace this engine's address, method, path, query, headers and body with the cURL command? Authentication is kept unless the command carries its own.",
+				)
+			) {
+				return;
+			}
+			// A command without a credential must not switch off the engine's sign-in.
+			const keepAuth = Boolean(engineId) && result.auth.type === "none";
 			set({
 				name: draft.name || suggestEngineName(result.origin),
 				baseUrl: result.origin,
@@ -144,10 +154,15 @@ export function RestEngineEditor({
 					result.bodyType === "form"
 						? rowsFromRecord(formFields(result.body))
 						: [],
-				authType: result.auth.type,
-				authValue: result.auth.value ?? "",
-				authUsername: result.auth.username ?? "",
-				authHeaderName: result.auth.headerName ?? draft.authHeaderName,
+				...(keepAuth
+					? {}
+					: {
+							authType: result.auth.type,
+							authValue: result.auth.value ?? "",
+							authUsername: result.auth.username ?? "",
+							authHeaderName:
+								result.auth.headerName ?? draft.authHeaderName,
+						}),
 			});
 			setCurl("");
 			setCurlMessage({
@@ -389,8 +404,8 @@ export function RestEngineEditor({
 				</Alert>
 			)}
 
-			<details className="rounded-md border border-border p-3">
-				<summary className="cursor-pointer font-medium text-sm">
+			<details className="border-border rounded-md border p-3">
+				<summary className="cursor-pointer text-sm font-medium">
 					Import from cURL
 				</summary>
 				<div className="mt-3 flex flex-col gap-2">
@@ -605,7 +620,7 @@ export function RestEngineEditor({
 							}
 						/>
 					</div>
-					<Small className="mt-2 block text-muted-foreground">
+					<Small className="text-muted-foreground mt-2 block">
 						Every status code, including 404 and 500, comes back as
 						a result. Redirects are not followed. Calls to private
 						or internal addresses are refused unless an
@@ -615,8 +630,8 @@ export function RestEngineEditor({
 			</Tabs>
 
 			{onTest && names.length > 0 && (
-				<div className="rounded-md border border-border bg-muted/30 p-3">
-					<p className="font-medium text-sm">Values for testing</p>
+				<div className="border-border bg-muted/30 rounded-md border p-3">
+					<p className="text-sm font-medium">Values for testing</p>
 					<Small className="text-muted-foreground">
 						Sends the engine as last saved, so save changes first.
 						These values are not stored.

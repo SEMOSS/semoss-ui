@@ -95,10 +95,28 @@ const RestRequestPanel = () => {
 				</p>
 			</div>
 			{legacy && (
-				<output className="text-muted-foreground text-sm">
-					This engine was created before requests could be edited here
-					and still works as it always has. Saving it stores the call
-					in the new format.
+				<output className="text-muted-foreground flex flex-col gap-1 text-sm">
+					<span>
+						This engine was created before requests could be edited
+						here and still works as it always has. Saving it stores
+						the call in the new format, which behaves differently:
+						only the parameters below are sent, and the response is
+						returned with its status.
+					</span>
+					{(draft.optionalParameters?.length ?? 0) > 0 && (
+						<span>
+							{draft.optionalParameters?.join(", ")} used to be
+							optional. Saving makes each one required unless you
+							give it a default on the Parameters tab.
+						</span>
+					)}
+					{(draft.droppedHeaders?.length ?? 0) > 0 && (
+						<span>
+							Its {draft.droppedHeaders?.join(", ")} header holds
+							a credential that is not shown. Saving removes it,
+							so set the credential under Authentication first.
+						</span>
+					)}
 				</output>
 			)}
 			<RestEngineEditor
