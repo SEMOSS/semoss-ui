@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { UseConnectionsResult } from "../accounts/use-connector-connections";
+import type { UseConnectorConnectionsResult } from "../accounts/use-connector-connections";
 import { getConnectorProvider } from "../connector-catalog";
 import { ConnectorsSettings } from "./connectors-settings";
 import type { UseConnectorUserListResult } from "./use-connector-user-list";
 
 /** What the mocked `useConnectorConnections` and `useConnectorUserList` return; each test sets them. */
 const mocks = vi.hoisted(() => ({
-	connections: null as unknown as UseConnectionsResult,
+	connections: null as unknown as UseConnectorConnectionsResult,
 	userConnectors: null as unknown as UseConnectorUserListResult,
 }));
 
@@ -23,8 +23,8 @@ vi.mock("./use-connector-user-list", () => ({
 
 /** Microsoft offered and signed out, Google not offered by this server. */
 const createConnections = (
-	connect: UseConnectionsResult["connect"],
-): UseConnectionsResult => ({
+	connect: UseConnectorConnectionsResult["connect"],
+): UseConnectorConnectionsResult => ({
 	status: "ready",
 	connections: [
 		{

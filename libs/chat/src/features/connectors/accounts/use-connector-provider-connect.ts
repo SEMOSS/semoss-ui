@@ -4,7 +4,7 @@ import { PopupBlockedError } from "@semoss/sdk";
 import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { ConnectorProviderId } from "../connector-catalog";
-import type { UseConnectionsResult } from "./use-connector-connections";
+import type { UseConnectorConnectionsResult } from "./use-connector-connections";
 
 /**
  * A click handler that signs in to a provider and tells the user how it went:
@@ -18,7 +18,7 @@ import type { UseConnectionsResult } from "./use-connector-connections";
  * It never rejects; a failure is told to the user and resolves to false.
  */
 export const useConnectorProviderConnect = (
-	connect: UseConnectionsResult["connect"],
+	connect: UseConnectorConnectionsResult["connect"],
 	onConnected?: (providerId: ConnectorProviderId) => void,
 ): ((providerId: ConnectorProviderId) => Promise<boolean>) => {
 	const { t } = useTranslation("chatConnectors");

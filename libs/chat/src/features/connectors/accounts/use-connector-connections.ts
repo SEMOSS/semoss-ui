@@ -38,7 +38,7 @@ export interface ProviderConnection {
 }
 
 /** What {@link useConnectorConnections} returns. */
-export interface UseConnectionsResult {
+export interface UseConnectorConnectionsResult {
 	/** Whether the session's logins have loaded. */
 	status: "loading" | "ready" | "error";
 	/** Every provider, in display order. */
@@ -83,7 +83,7 @@ export interface UseConnectionsResult {
  *
  * @returns The providers' state and the actions that change it.
  */
-export const useConnectorConnections = (): UseConnectionsResult => {
+export const useConnectorConnections = (): UseConnectorConnectionsResult => {
 	// the SDK keeps the logins current, reading them again on mount and focus
 	const {
 		logins,
@@ -192,7 +192,7 @@ export const useConnectorConnections = (): UseConnectionsResult => {
 
 	return {
 		// the SDK's upper-case status, in this hook's lower-case form
-		status: status.toLowerCase() as UseConnectionsResult["status"],
+		status: status.toLowerCase() as UseConnectorConnectionsResult["status"],
 		connections,
 		connectingProviderId,
 		disconnectingProviderId,

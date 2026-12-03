@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const SCROLL_THRESHOLD = 150;
 
 /** What {@link useConversationStickToBottomScroll} returns. */
-interface UseStickToBottomScrollReturn {
+interface UseConversationStickToBottomScrollReturn {
 	/** Ref callback for the scrolling viewport. */
 	viewportRef: (element: HTMLDivElement | null) => void;
 	/** Ref callback for the content inside it, whose growth is followed. */
@@ -36,7 +36,7 @@ interface UseStickToBottomScrollReturn {
 export const useConversationStickToBottomScroll = (
 	isStreaming: boolean,
 	onScrolledChange?: ((isScrolled: boolean) => void) | null,
-): UseStickToBottomScrollReturn => {
+): UseConversationStickToBottomScrollReturn => {
 	const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
 	const [content, setContent] = useState<HTMLDivElement | null>(null);
 	const [isScrollUpShown, setIsScrollUpShown] = useState(false);

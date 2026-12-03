@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /** What {@link useRoomHistoryListScroll} returns. */
-interface UseRoomListScrollReturn {
+interface UseRoomHistoryListScrollReturn {
 	/** Ref callback for the list's scrolling viewport. */
 	viewportRef: (element: HTMLDivElement | null) => void;
 }
@@ -25,7 +25,7 @@ export const useRoomHistoryListScroll = (
 	isVisible: boolean,
 	resetKey: string,
 	onViewport: (element: HTMLDivElement) => void,
-): UseRoomListScrollReturn => {
+): UseRoomHistoryListScrollReturn => {
 	const viewportElementRef = useRef<HTMLDivElement | null>(null);
 	const savedScrollRef = useRef(0);
 	const shownResetKeyRef = useRef(resetKey);

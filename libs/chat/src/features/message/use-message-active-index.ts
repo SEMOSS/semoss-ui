@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 export type ChunkStatus = "done" | "active" | "not_started";
 
 /** What {@link useMessageActiveIndex} returns. */
-interface UseActiveIndexReturn {
+interface UseMessageActiveIndexReturn {
 	/** One callback per item; each advances the queue past its item. */
 	chunkCallbacks: (() => void)[];
 
@@ -37,7 +37,7 @@ export const useMessageActiveIndex = (
 	isActive: boolean,
 	onComplete?: () => void,
 	startAtLatest = false,
-): UseActiveIndexReturn => {
+): UseMessageActiveIndexReturn => {
 	// Index of the item currently allowed to animate.
 	const [activeIndex, setActiveIndex] = useState(
 		startAtLatest ? Math.max(0, length - 1) : 0,

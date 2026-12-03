@@ -5,7 +5,7 @@ import { getErrorMessage } from "@semoss/utility/error";
 import type { ResponseMessageStore } from "./message-response.store";
 
 /** What {@link useMessageResponseFeedback} returns. */
-interface UseResponseFeedbackReturn {
+interface UseMessageResponseFeedbackReturn {
 	/**
 	 * The rating waiting for its comment, while the feedback text dialog is
 	 * open; null while it is closed.
@@ -38,7 +38,7 @@ interface UseResponseFeedbackReturn {
 export const useMessageResponseFeedback = (
 	message: ResponseMessageStore,
 	isFeedbackTextEnabled: boolean,
-): UseResponseFeedbackReturn => {
+): UseMessageResponseFeedbackReturn => {
 	const { t } = useTranslation("chat");
 	const [pendingRating, setPendingRating] = useState<boolean | null>(null);
 	const [feedbackText, setFeedbackText] = useState("");
