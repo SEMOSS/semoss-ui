@@ -24,7 +24,7 @@ export const NewChatBackdrop = ({ src, darkSrc }: NewChatBackdropProps) => {
 		<img
 			src={shown}
 			alt=""
-			className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+			className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
 		/>
 	);
 };

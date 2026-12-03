@@ -191,15 +191,11 @@ export const ResponseMessage = ({
 	/** Copy the response's first image to the clipboard. */
 	const handleCopyImage = async () => {
 		const mediaPart = message.parts.find((p) => p.type === "MEDIA");
-		if (
-			!mediaPart ||
-			mediaPart.type !== "MEDIA" ||
-			!mediaPart.mediaInfo.base64Data
-		)
+		if (mediaPart?.type !== "MEDIA" || !mediaPart.mediaInfo.base64Data)
 			return;
 		try {
 			const mimeType = mediaPart.mediaInfo.mimeType;
-			if (!mimeType || !mimeType.startsWith("image/")) {
+			if (!mimeType?.startsWith("image/")) {
 				toast.error(t("notifications.invalidImage"));
 				return;
 			}

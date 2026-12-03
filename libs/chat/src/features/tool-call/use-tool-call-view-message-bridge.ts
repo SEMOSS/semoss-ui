@@ -49,7 +49,7 @@ export const useToolCallViewMessageBridge = (room: RoomStore): void => {
 	useEffect(() => {
 		const handleMessage = async (event: MessageEvent<ExecToolMessage>) => {
 			try {
-				if (!event.data || event.data.type !== "SMSS_EXEC_TOOL") {
+				if (event.data?.type !== "SMSS_EXEC_TOOL") {
 					return;
 				}
 
