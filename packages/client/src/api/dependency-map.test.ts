@@ -61,15 +61,53 @@ describe("parseDependencyGraph", () => {
 		});
 		expect(graph.nodes[0]).toMatchObject({
 			description: null,
+			createdBy: null,
+			createdByType: null,
 			missing: false,
 		});
 		expect(graph.edges[0]).toMatchObject({
 			role: "MANUAL",
 			isAutomatic: false,
+			addedBy: null,
+			addedByType: null,
 			inCycle: false,
 			delegatedPermission: null,
 		});
 		expect(graph.nodeSize).toEqual({ width: 240, height: 64 });
+	});
+
+	it("reads who made an item and who added a link, each with their login type", () => {
+		const graph = parseDependencyGraph({
+			nodes: [
+				{
+					id: "m",
+					kind: "ENGINE",
+					type: "MODEL",
+					name: "Model",
+					createdBy: "jdoe",
+					createdByType: "MICROSOFT",
+					x: 1,
+					y: 2,
+				},
+			],
+			edges: [
+				{
+					id: "a|m|AGENT_MODEL",
+					source: "a",
+					target: "m",
+					addedBy: "jdoe",
+					addedByType: "NATIVE",
+				},
+			],
+		});
+		expect(graph.nodes[0]).toMatchObject({
+			createdBy: "jdoe",
+			createdByType: "MICROSOFT",
+		});
+		expect(graph.edges[0]).toMatchObject({
+			addedBy: "jdoe",
+			addedByType: "NATIVE",
+		});
 	});
 
 	it("reads the access a link's dependency delegates", () => {

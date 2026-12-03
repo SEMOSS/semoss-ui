@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { Link } from "react-router";
+import { PersonIdentity } from "@semoss/shared";
 import {
 	Accordion,
 	AccordionContent,
@@ -27,7 +28,6 @@ import {
 	ItemContent,
 	ItemMedia,
 	ItemTitle,
-	Muted,
 	Separator,
 } from "@semoss/ui/next";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
@@ -127,6 +127,8 @@ interface DependencyMapDrawerProps {
  * Resource Governance. A link shows both ends, its role, where it came from,
  * and the access its dependency delegates to the item that uses it. With a
  * user picked, an item also lists what they follow through delegated access.
+ * The user who made an item, and the one who added a link, is shown as people
+ * are everywhere (`PersonIdentity`), with the logo of the login they used.
  */
 export const DependencyMapDrawer = ({
 	index,
@@ -225,10 +227,31 @@ export const DependencyMapDrawer = ({
 							: "No description")}
 				</p>
 				{edge.addedBy || added ? (
-					<Muted>
-						Added{edge.addedBy ? ` by ${edge.addedBy}` : ""}
-						{added ? ` · ${added}` : ""}
-					</Muted>
+					<dl className={DRAWER_FACTS_CLASS}>
+						{edge.addedBy ? (
+							<div className={DRAWER_FACT_CLASS}>
+								<dt className={DRAWER_FACT_LABEL_CLASS}>
+									Added By
+								</dt>
+								<dd className={DRAWER_FACT_VALUE_CLASS}>
+									<PersonIdentity
+										name={edge.addedBy}
+										type={edge.addedByType ?? ""}
+										id={edge.addedBy}
+										isCompact={true}
+									/>
+								</dd>
+							</div>
+						) : null}
+						{added ? (
+							<div className={DRAWER_FACT_CLASS}>
+								<dt className={DRAWER_FACT_LABEL_CLASS}>
+									Added
+								</dt>
+								<dd>{added}</dd>
+							</div>
+						) : null}
+					</dl>
 				) : null}
 				<p className="text-sm">
 					{delegatedLevel
@@ -423,7 +446,12 @@ export const DependencyMapDrawer = ({
 											Created By
 										</dt>
 										<dd className={DRAWER_FACT_VALUE_CLASS}>
-											{node.createdBy}
+											<PersonIdentity
+												name={node.createdBy}
+												type={node.createdByType ?? ""}
+												id={node.createdBy}
+												isCompact={true}
+											/>
 										</dd>
 									</div>
 								) : null}

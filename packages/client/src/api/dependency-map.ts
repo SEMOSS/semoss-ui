@@ -27,6 +27,7 @@ export const graphItemSchema = z.object({
 
 const nodeSchema = graphItemSchema.extend({
 	createdBy: nullableText,
+	createdByType: nullableText,
 	missing: z.boolean().default(false),
 	x: z.number(),
 	y: z.number(),
@@ -61,6 +62,7 @@ export const graphLinkSchema = z.object({
 const edgeSchema = graphLinkSchema.extend({
 	dateAdded: nullableText,
 	addedBy: nullableText,
+	addedByType: nullableText,
 	inCycle: z.boolean().default(false),
 });
 
@@ -74,14 +76,19 @@ const graphSchema = z.object({
 		.default({ width: 240, height: 64 }),
 });
 
-/** An engine or project on the map, placed by the backend's layout. */
+/**
+ * An engine or project on the map, placed by the backend's layout. The user
+ * who made it is `createdBy`, their id, with `createdByType`, their login
+ * type, since the same id can sign in two ways.
+ */
 export type DependencyGraphNode = z.infer<typeof nodeSchema>;
 /**
  * One link: `source` depends on `target`, in one role. `delegatedPermission`
  * is the access level the target gives the source now, which the source's own
  * work (an agent's run, an engine's own code, an app's custom reactors) uses
  * for people who hold no access to the target themselves; null when it gives
- * none, or the link's calls run as the signed-in user.
+ * none, or the link's calls run as the signed-in user. The user who added the
+ * link is `addedBy`, their id, with `addedByType`, their login type.
  */
 export type DependencyGraphEdge = z.infer<typeof edgeSchema>;
 /** The platform's dependency network, or the network around one item. */
