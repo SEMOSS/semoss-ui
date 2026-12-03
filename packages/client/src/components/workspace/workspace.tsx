@@ -16,7 +16,7 @@ import { WorkspaceStore } from "@/stores";
 
 const WorkspaceLoadingState = () => {
 	return (
-		<div className="absolute inset-0 z-1501 flex items-center justify-center bg-background/50">
+		<div className="bg-background/50 absolute inset-0 z-1501 flex items-center justify-center">
 			<Spinner />
 		</div>
 	);
@@ -54,10 +54,7 @@ export const Workspace: React.FC = () => {
 	}, [project.project_id, insight.isReady, insight.insightId, navigate]);
 
 	// check the dependencies
-	useCatalogDependencyWarning({
-		catalogId: project.project_id,
-		catalogType: project.project_type,
-	});
+	useCatalogDependencyWarning({ catalogId: project.project_id });
 
 	if (!insight.isReady || !workspace) {
 		return <WorkspaceLoadingState />;

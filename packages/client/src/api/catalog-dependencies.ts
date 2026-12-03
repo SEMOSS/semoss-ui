@@ -1,9 +1,5 @@
 import { runPixel } from "@semoss/sdk/react";
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogType,
-} from "@semoss/shared";
+import type { CatalogDependency, CatalogDependencyLink } from "@semoss/shared";
 import { z } from "@semoss/ui/next";
 import {
 	accessSourceSchema,
@@ -152,36 +148,29 @@ export interface CatalogDependencyPayload {
 
 /**
  * The `GetCatalogDependencies` pixel: everything an engine or a project
- * uses, all the way down, with every link between them.
+ * uses, all the way down, with every link between them. The id alone names
+ * the item: the backend reads its type, so none is sent.
  *
  * @param catalogId - The item's id.
- * @param catalogType - The item's specific type; a graph node's type, as text.
- * @returns The pixel, its inputs escaped.
+ * @returns The pixel, its input escaped.
  */
-export const getCatalogDependenciesPixel = (
-	catalogId: string,
-	catalogType: string,
-): string =>
-	`GetCatalogDependencies(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)});`;
+export const getCatalogDependenciesPixel = (catalogId: string): string =>
+	`GetCatalogDependencies(catalogId=${JSON.stringify(catalogId)});`;
 
 /**
  * The `GetCatalogDependencyGraph` pixel: the graph around an engine or a
  * project, what it uses and what uses it, as the signed-in user may see it.
+ * The backend reads the item's type and sends it back on the item's own node.
  *
  * @param catalogId - The item's id.
- * @param catalogType - The item's specific type; a graph node's type, as text.
  * @param scope - Which way to follow links and how far; everything when left out.
  * @returns The pixel, its inputs escaped.
  */
 export const getCatalogDependencyGraphPixel = (
 	catalogId: string,
-	catalogType: string,
 	{ direction, depth }: ItemGraphScope = {},
 ): string => {
-	const keys = [
-		`catalogId=${JSON.stringify(catalogId)}`,
-		`catalogType=${JSON.stringify(catalogType)}`,
-	];
+	const keys = [`catalogId=${JSON.stringify(catalogId)}`];
 	if (direction) {
 		keys.push(`direction=${JSON.stringify(direction)}`);
 	}
@@ -224,14 +213,10 @@ export const parseItemDependencyGraph = (
  * everything an engine or a project needs.
  *
  * @param catalogId - The item's id.
- * @param catalogType - The item's specific type.
- * @returns The pixel, its inputs escaped.
+ * @returns The pixel, its input escaped.
  */
-export const getCatalogDependencyAccessPixel = (
-	catalogId: string,
-	catalogType: string,
-): string =>
-	`GetCatalogDependencyAccess(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)});`;
+export const getCatalogDependencyAccessPixel = (catalogId: string): string =>
+	`GetCatalogDependencyAccess(catalogId=${JSON.stringify(catalogId)});`;
 
 /**
  * Reads a `GetCatalogDependencyAccess` reply.
@@ -277,20 +262,18 @@ const readMapOutput = (
  * downstream to what uses it.
  *
  * @param catalogId - The item's id.
- * @param catalogType - The item's specific type.
  * @param scope - Which way to follow links and how far.
  * @returns The graph.
  * @throws Error with the backend's reason, such as no access to view the item.
  */
 export const getCatalogDependencyGraph = async (
 	catalogId: string,
-	catalogType: string,
 	scope: ItemGraphScope,
 ): Promise<ItemDependencyGraph> =>
 	parseItemDependencyGraph(
 		readMapOutput(
 			await runPixel<[unknown]>(
-				getCatalogDependencyGraphPixel(catalogId, catalogType, scope),
+				getCatalogDependencyGraphPixel(catalogId, scope),
 			),
 			"the dependency graph",
 		),
@@ -303,17 +286,15 @@ export const getCatalogDependencyGraph = async (
  * Its manual dependencies are kept.
  *
  * @param catalogId - The owner's id.
- * @param catalogType - The owner's specific type.
  * @returns How many automatic dependencies it has now.
  * @throws Error with the backend's reason, such as no edit access.
  */
 export const syncCatalogDependencies = async (
 	catalogId: string,
-	catalogType: CatalogType,
 ): Promise<number> => {
 	const output = readMapOutput(
 		await runPixel<[unknown]>(
-			`SyncCatalogDependencies(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)});`,
+			`SyncCatalogDependencies(catalogId=${JSON.stringify(catalogId)});`,
 		),
 		"how many dependencies it recorded",
 	);
@@ -331,17 +312,15 @@ export const syncCatalogDependencies = async (
  * ones, so they are never sent.
  *
  * @param catalogId - The owner's id.
- * @param catalogType - The owner's specific type.
  * @param dependencies - Every manual dependency it should have.
  * @throws Error with the backend's reason, such as a name used twice.
  */
 export const setCatalogDependencies = async (
 	catalogId: string,
-	catalogType: CatalogType,
 	dependencies: readonly CatalogDependencyPayload[],
 ): Promise<void> => {
 	const response = await runPixel<[unknown]>(
-		`SetCatalogDependencies(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)}, dependencies=${JSON.stringify(dependencies)});`,
+		`SetCatalogDependencies(catalogId=${JSON.stringify(catalogId)}, dependencies=${JSON.stringify(dependencies)});`,
 	);
 	if (response.errors.length > 0) {
 		throw new Error(response.errors.join(""));

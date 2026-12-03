@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import type { CatalogDependencyRow, CatalogType } from "@semoss/shared";
+import type { CatalogDependencyRow } from "@semoss/shared";
 import {
 	type CatalogDependenciesResponse,
 	getCatalogDependenciesPixel,
@@ -29,8 +29,6 @@ export interface UseCatalogDependenciesResult {
 export interface UseCatalogDependenciesInput {
 	/** The owner's id; nothing is read until it is known */
 	catalogId: string | undefined;
-	/** The owner's specific type; nothing is read until it is known */
-	catalogType: CatalogType | undefined;
 }
 
 const EMPTY: CatalogDependenciesResponse = {
@@ -76,20 +74,16 @@ const toDependencyRows = (
 };
 
 /**
- * Reads an engine's or a project's dependencies. Nothing is read until both
- * the owner's id and its specific type are known.
+ * Reads an engine's or a project's dependencies. Nothing is read until the
+ * owner's id is known; the id alone names the owner to the backend.
  *
- * @param options - The owner's id and specific type.
+ * @param options - The owner's id.
  * @returns The dependencies, the read's state and a refresh.
  */
 export const useCatalogDependencies = ({
 	catalogId,
-	catalogType,
 }: UseCatalogDependenciesInput): UseCatalogDependenciesResult => {
-	const pixel =
-		catalogId && catalogType
-			? getCatalogDependenciesPixel(catalogId, catalogType)
-			: "";
+	const pixel = catalogId ? getCatalogDependenciesPixel(catalogId) : "";
 	// the last successful read and the pixel it answered, so a refresh of the
 	// same owner keeps its rows instead of blanking whoever shows them
 	const [lastRead, setLastRead] = useState<{

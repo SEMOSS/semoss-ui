@@ -40,7 +40,7 @@ export interface UseOntologyTraversalsResult extends TraversalState {
 	 * reason in a toast and shows nothing new.
 	 */
 	readonly traverse: (
-		node: Pick<CatalogGraphNode, "id" | "type">,
+		node: Pick<CatalogGraphNode, "id">,
 		direction: TraverseDirection,
 		isKnown: boolean,
 	) => Promise<void>;
@@ -79,7 +79,7 @@ export const useOntologyTraversals = (): UseOntologyTraversalsResult => {
 
 	const traverse = useCallback(
 		async (
-			node: Pick<CatalogGraphNode, "id" | "type">,
+			node: Pick<CatalogGraphNode, "id">,
 			direction: TraverseDirection,
 			isKnown: boolean,
 		): Promise<void> => {
@@ -118,7 +118,6 @@ export const useOntologyTraversals = (): UseOntologyTraversalsResult => {
 			try {
 				const read = await getCatalogDependencyGraph(
 					node.id,
-					node.type,
 					direction === "DOWNSTREAM"
 						? { direction: "DEPENDENTS", depth: 1 }
 						: { direction: "DEPENDENCIES" },

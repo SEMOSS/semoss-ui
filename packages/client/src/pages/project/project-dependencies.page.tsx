@@ -40,7 +40,6 @@ export const ProjectCatalogDependenciesPage = () => {
 			// a new view per owner, so nothing from one carries to the next
 			key={project.project_id}
 			catalogId={project.project_id}
-			catalogType={project.project_type}
 			catalogName={project.project_display_name || project.project_name}
 			canEdit={canEdit}
 			// blocks apps and agents edit their manual dependencies elsewhere,

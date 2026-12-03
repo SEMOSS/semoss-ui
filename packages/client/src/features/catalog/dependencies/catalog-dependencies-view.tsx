@@ -8,7 +8,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import type { CatalogType } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -77,8 +76,6 @@ import { useOntologyTraversals } from "./use-ontology-traversals";
 interface CatalogDependenciesViewProps {
 	/** The owner's id */
 	catalogId: string;
-	/** The owner's specific type */
-	catalogType: CatalogType;
 	/** The owner's name */
 	catalogName: string;
 	/** Whether the user can edit the owner's dependencies here */
@@ -110,7 +107,9 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
  * An engine's or a project's Ontology tab, laid out as the admin Ontology is:
  * a toolbar with the search and Expand, then the graph with its drawer beside
  * it (on a phone, in its place). It reads the graph around the owner itself,
- * in one read, and shows a placeholder while the first read runs. It opens
+ * in one read, and shows a placeholder while the first read runs. The owner's
+ * own node in that read says what kind of item it is, which the copy names.
+ * It opens
  * showing everything that read holds: every level of what the owner uses and
  * of what uses it. The graph has the owner in the middle, what
  * uses it on the left and what it uses on the right, each
@@ -134,7 +133,6 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
  */
 export const CatalogDependenciesView = ({
 	catalogId,
-	catalogType,
 	catalogName,
 	canEdit,
 	canResync = canEdit,
@@ -166,7 +164,7 @@ export const CatalogDependenciesView = ({
 		collapse,
 	} = useExpandableCanvas(flowRef);
 
-	const graphRead = useCatalogDependencyGraph({ catalogId, catalogType });
+	const graphRead = useCatalogDependencyGraph({ catalogId });
 	const emptyRead = useMemo(
 		(): ItemDependencyGraph => ({
 			root: catalogId,
@@ -191,7 +189,6 @@ export const CatalogDependenciesView = ({
 
 	const draft = useDependencyDraft({
 		catalogId,
-		catalogType,
 		saved: savedLinks,
 		onSaved: handleChanged,
 	});
@@ -199,7 +196,9 @@ export const CatalogDependenciesView = ({
 	// leaving the page with changes asks first: the browser for a close or
 	// reload, the discard dialog for a move within the app
 	const leaveBlocker = useUnsavedChangesGuard(draft.changeCount > 0);
-	const ownerLabel = getDependencyTypeConfig(catalogType).label.toLowerCase();
+	const ownerType =
+		read.nodes.find((node) => node.id === read.root)?.type ?? "";
+	const ownerLabel = getDependencyTypeConfig(ownerType).label.toLowerCase();
 	const hint = editHint ?? (canEdit ? DEFAULT_EDIT_HINT : undefined);
 
 	// while editing, the owner's manual links are the draft's
@@ -326,7 +325,7 @@ export const CatalogDependenciesView = ({
 	const handleResync = async (): Promise<void> => {
 		setIsResyncing(true);
 		try {
-			const count = await syncCatalogDependencies(catalogId, catalogType);
+			const count = await syncCatalogDependencies(catalogId);
 			toast.success(
 				count === 1
 					? "Synced: 1 automatic dependency from the configuration"

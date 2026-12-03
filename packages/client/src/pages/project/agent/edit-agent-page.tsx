@@ -31,10 +31,7 @@ export const EditAgentPage = () => {
 		<InsightProvider options={{ app: project.project_id }}>
 			<WorkbenchProvider components={AGENT_WORKBENCH_COMPONENTS}>
 				<ProjectNavbar actions={<ProjectShareButton />} />
-				<CatalogDependencyWarning
-					catalogId={project.project_id}
-					catalogType={project.project_type}
-				/>
+				<CatalogDependencyWarning catalogId={project.project_id} />
 				<AgentWorkbench />
 			</WorkbenchProvider>
 		</InsightProvider>

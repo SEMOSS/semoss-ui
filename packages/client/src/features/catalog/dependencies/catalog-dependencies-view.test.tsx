@@ -344,7 +344,6 @@ const renderAgentView = ({
 		<MemoryRouter>
 			<CatalogDependenciesView
 				catalogId="agent-1"
-				catalogType="WORKSPACE"
 				catalogName="Helpdesk"
 				canEdit={canEdit}
 				onDependenciesChanged={onRefresh}
@@ -485,7 +484,7 @@ describe("CatalogDependenciesView", () => {
 			await screen.findByTestId("node-other-agent"),
 		).toBeInTheDocument();
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'GetCatalogDependencyGraph(catalogId="model-1", catalogType="MODEL", direction="DEPENDENTS", depth=[1]);',
+			'GetCatalogDependencyGraph(catalogId="model-1", direction="DEPENDENTS", depth=[1]);',
 		);
 	});
 
@@ -534,7 +533,7 @@ describe("CatalogDependenciesView", () => {
 		await traverseFromMenu("Portal", "Traverse Upstream");
 		expect(await screen.findByTestId("node-store-1")).toBeInTheDocument();
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'GetCatalogDependencyGraph(catalogId="portal-1", catalogType="CODE", direction="DEPENDENCIES");',
+			'GetCatalogDependencyGraph(catalogId="portal-1", direction="DEPENDENCIES");',
 		);
 	});
 
@@ -739,7 +738,7 @@ describe("CatalogDependenciesView", () => {
 		await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
 		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'SyncCatalogDependencies(catalogId="agent-1", catalogType="WORKSPACE");',
+			'SyncCatalogDependencies(catalogId="agent-1");',
 		);
 		expect(
 			screen.getByRole("button", { name: "Sync Dependencies" }),
@@ -945,7 +944,6 @@ describe("CatalogDependenciesView", () => {
 			<MemoryRouter>
 				<CatalogDependenciesView
 					catalogId="agent-1"
-					catalogType="WORKSPACE"
 					catalogName="Helpdesk"
 					canEdit
 				/>
@@ -976,7 +974,6 @@ describe("CatalogDependenciesView", () => {
 			<MemoryRouter>
 				<CatalogDependenciesView
 					catalogId="agent-1"
-					catalogType="WORKSPACE"
 					catalogName="Helpdesk"
 					canEdit
 				/>
@@ -998,7 +995,6 @@ describe("CatalogDependenciesView", () => {
 			<MemoryRouter>
 				<CatalogDependenciesView
 					catalogId="model-1"
-					catalogType="MODEL"
 					catalogName="GPT"
 					canEdit
 				/>
@@ -1031,7 +1027,7 @@ describe("editing dependencies on the canvas", () => {
 	const sentPayload = (): unknown => {
 		const pixel: string = mocks.runPixel.mock.calls[0]?.[0];
 		expect(pixel).toContain(
-			'SetCatalogDependencies(catalogId="agent-1", catalogType="WORKSPACE"',
+			'SetCatalogDependencies(catalogId="agent-1", dependencies=',
 		);
 		return JSON.parse(pixel.slice(pixel.indexOf("dependencies=") + 13, -2));
 	};

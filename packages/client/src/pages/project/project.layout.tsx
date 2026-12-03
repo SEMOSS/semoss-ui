@@ -61,11 +61,8 @@ export const ProjectLayout = () => {
 			: "",
 	);
 
-	// get dependencies for the project, once its type is known
-	const getDependencies = useCatalogDependencies({
-		catalogId: appId,
-		catalogType: getMetadata.data?.project_type,
-	});
+	// get dependencies for the project
+	const getDependencies = useCatalogDependencies({ catalogId: appId });
 
 	/**
 	 * Refresh the project data

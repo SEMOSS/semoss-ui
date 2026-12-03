@@ -20,43 +20,47 @@ afterEach(() => {
 describe("the catalog dependency pixels", () => {
 	it("escape the id they are given, so it cannot end the string early", () => {
 		const id = 'odd"id\\';
-		expect(getCatalogDependenciesPixel(id, "MODEL")).toBe(
-			'GetCatalogDependencies(catalogId="odd\\"id\\\\", catalogType="MODEL");',
+		expect(getCatalogDependenciesPixel(id)).toBe(
+			'GetCatalogDependencies(catalogId="odd\\"id\\\\");',
 		);
-		expect(getCatalogDependencyGraphPixel(id, "MODEL")).toBe(
-			'GetCatalogDependencyGraph(catalogId="odd\\"id\\\\", catalogType="MODEL");',
+		expect(getCatalogDependencyGraphPixel(id)).toBe(
+			'GetCatalogDependencyGraph(catalogId="odd\\"id\\\\");',
 		);
-		expect(getCatalogDependencyAccessPixel(id, "CODE")).toBe(
-			'GetCatalogDependencyAccess(catalogId="odd\\"id\\\\", catalogType="CODE");',
+		expect(getCatalogDependencyAccessPixel(id)).toBe(
+			'GetCatalogDependencyAccess(catalogId="odd\\"id\\\\");',
 		);
 	});
 
-	it("read the same as before for an ordinary id", () => {
-		expect(getCatalogDependenciesPixel("fn-1", "FUNCTION")).toBe(
-			'GetCatalogDependencies(catalogId="fn-1", catalogType="FUNCTION");',
+	it("name the item by its id alone, with no type for the backend to check", () => {
+		expect(getCatalogDependenciesPixel("fn-1")).toBe(
+			'GetCatalogDependencies(catalogId="fn-1");',
+		);
+		expect(getCatalogDependencyGraphPixel("fn-1")).toBe(
+			'GetCatalogDependencyGraph(catalogId="fn-1");',
+		);
+		expect(getCatalogDependencyAccessPixel("fn-1")).toBe(
+			'GetCatalogDependencyAccess(catalogId="fn-1");',
 		);
 	});
 
 	it("ask for one way and a depth only when given", () => {
 		expect(
-			getCatalogDependencyGraphPixel("fn-1", "FUNCTION", {
+			getCatalogDependencyGraphPixel("fn-1", {
 				direction: "DEPENDENTS",
 				depth: 1,
 			}),
 		).toBe(
-			'GetCatalogDependencyGraph(catalogId="fn-1", catalogType="FUNCTION", direction="DEPENDENTS", depth=[1]);',
+			'GetCatalogDependencyGraph(catalogId="fn-1", direction="DEPENDENTS", depth=[1]);',
 		);
 		expect(
-			getCatalogDependencyGraphPixel("fn-1", "FUNCTION", {
+			getCatalogDependencyGraphPixel("fn-1", {
 				direction: "DEPENDENCIES",
 			}),
 		).toBe(
-			'GetCatalogDependencyGraph(catalogId="fn-1", catalogType="FUNCTION", direction="DEPENDENCIES");',
+			'GetCatalogDependencyGraph(catalogId="fn-1", direction="DEPENDENCIES");',
 		);
-		expect(
-			getCatalogDependencyGraphPixel("fn-1", "FUNCTION", { depth: 0 }),
-		).toBe(
-			'GetCatalogDependencyGraph(catalogId="fn-1", catalogType="FUNCTION", depth=[0]);',
+		expect(getCatalogDependencyGraphPixel("fn-1", { depth: 0 })).toBe(
+			'GetCatalogDependencyGraph(catalogId="fn-1", depth=[0]);',
 		);
 	});
 });
@@ -162,22 +166,22 @@ describe("getCatalogDependencyGraph", () => {
 			pixelReturn: [{ output: { root: "m", nodes: [], edges: [] } }],
 		});
 		await expect(
-			getCatalogDependencyGraph("m", "MODEL", {
+			getCatalogDependencyGraph("m", {
 				direction: "DEPENDENTS",
 				depth: 1,
 			}),
 		).resolves.toEqual({ root: "m", nodes: [], edges: [], hidden: null });
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'GetCatalogDependencyGraph(catalogId="m", catalogType="MODEL", direction="DEPENDENTS", depth=[1]);',
+			'GetCatalogDependencyGraph(catalogId="m", direction="DEPENDENTS", depth=[1]);',
 		);
 
 		mocks.runPixel.mockResolvedValue({
 			errors: ["The user does not have access to view m"],
 			pixelReturn: [],
 		});
-		await expect(
-			getCatalogDependencyGraph("m", "MODEL", {}),
-		).rejects.toThrow("The user does not have access to view m");
+		await expect(getCatalogDependencyGraph("m", {})).rejects.toThrow(
+			"The user does not have access to view m",
+		);
 	});
 });
 

@@ -67,29 +67,23 @@ beforeEach(() => {
 });
 
 describe("useCatalogDependencies", () => {
-	it("reads nothing until the owner's type is known", () => {
+	it("reads nothing until the owner's id is known", () => {
 		pixelState({ status: "INITIAL" });
 		const { result } = renderHook(() =>
-			useCatalogDependencies({
-				catalogId: "app-1",
-				catalogType: undefined,
-			}),
+			useCatalogDependencies({ catalogId: undefined }),
 		);
 		expect(mocks.usePixel.mock.calls[0]?.[0]).toBe("");
 		expect(result.current.isLoading).toBe(false);
 		expect(result.current.dependencies).toEqual([]);
 	});
 
-	it("reads the owner's dependencies with its specific type", () => {
+	it("reads the owner's dependencies by its id alone", () => {
 		pixelState({ status: "LOADING" });
 		const { result } = renderHook(() =>
-			useCatalogDependencies({
-				catalogId: "fn-1",
-				catalogType: "FUNCTION",
-			}),
+			useCatalogDependencies({ catalogId: "fn-1" }),
 		);
 		expect(mocks.usePixel.mock.calls[0]?.[0]).toBe(
-			'GetCatalogDependencies(catalogId="fn-1", catalogType="FUNCTION");',
+			'GetCatalogDependencies(catalogId="fn-1");',
 		);
 		expect(result.current.isLoading).toBe(true);
 	});
@@ -105,7 +99,7 @@ describe("useCatalogDependencies", () => {
 			},
 		});
 		const { result } = renderHook(() =>
-			useCatalogDependencies({ catalogId: "app-1", catalogType: "CODE" }),
+			useCatalogDependencies({ catalogId: "app-1" }),
 		);
 		expect(result.current).toMatchObject({
 			dependencies: [toRow(MODEL, link)],
@@ -128,7 +122,7 @@ describe("useCatalogDependencies", () => {
 			},
 		});
 		const { result } = renderHook(() =>
-			useCatalogDependencies({ catalogId: "app-1", catalogType: "CODE" }),
+			useCatalogDependencies({ catalogId: "app-1" }),
 		);
 		expect(result.current.dependencies).toEqual([toRow(SKILL, appToSkill)]);
 	});
@@ -161,10 +155,7 @@ describe("useCatalogDependencies", () => {
 			},
 		});
 		const { result } = renderHook(() =>
-			useCatalogDependencies({
-				catalogId: "agent-1",
-				catalogType: "WORKSPACE",
-			}),
+			useCatalogDependencies({ catalogId: "agent-1" }),
 		);
 		expect(result.current.dependencies).toEqual([
 			toRow(MODEL, agentModel),
@@ -179,7 +170,7 @@ describe("useCatalogDependencies", () => {
 			data: { dependencies: [SKILL, MODEL], dependencyIds: ["skill-1"] },
 		});
 		const { result } = renderHook(() =>
-			useCatalogDependencies({ catalogId: "app-1", catalogType: "CODE" }),
+			useCatalogDependencies({ catalogId: "app-1" }),
 		);
 		expect(result.current.dependencies).toEqual([
 			toRow(SKILL, manualLink("app-1", "skill-1")),
@@ -190,10 +181,7 @@ describe("useCatalogDependencies", () => {
 		const error = new Error("no access");
 		pixelState({ status: "ERROR", error });
 		const { result } = renderHook(() =>
-			useCatalogDependencies({
-				catalogId: "skill-1",
-				catalogType: "SKILL",
-			}),
+			useCatalogDependencies({ catalogId: "skill-1" }),
 		);
 		expect(result.current.error).toBe(error);
 		expect(result.current.isLoading).toBe(false);
@@ -203,7 +191,7 @@ describe("useCatalogDependencies", () => {
 		pixelState({ status: "LOADING" });
 		const { rerender } = renderHook(
 			({ id }: { id: string }) =>
-				useCatalogDependencies({ catalogId: id, catalogType: "MODEL" }),
+				useCatalogDependencies({ catalogId: id }),
 			{ initialProps: { id: "model-1" } },
 		);
 		rerender({ id: "model-2" });
@@ -221,7 +209,7 @@ describe("useCatalogDependencies", () => {
 		};
 		pixelState({ status: "SUCCESS", data });
 		const { result, rerender } = renderHook(() =>
-			useCatalogDependencies({ catalogId: "app-1", catalogType: "CODE" }),
+			useCatalogDependencies({ catalogId: "app-1" }),
 		);
 		act(() => {
 			mocks.usePixel.mock.lastCall?.[1]?.onSuccess(data);
@@ -242,7 +230,7 @@ describe("useCatalogDependencies", () => {
 		pixelState({ status: "SUCCESS", data });
 		const { result, rerender } = renderHook(
 			({ id }: { id: string }) =>
-				useCatalogDependencies({ catalogId: id, catalogType: "CODE" }),
+				useCatalogDependencies({ catalogId: id }),
 			{ initialProps: { id: "app-1" } },
 		);
 		act(() => {

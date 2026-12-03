@@ -83,7 +83,6 @@ describe("ManageEnginesDialog", () => {
 			<ManageEnginesDialog
 				category="MODEL"
 				catalogId="app-1"
-				catalogType="CODE"
 				dependencies={[
 					row("gpt-1", {
 						catalog_name: "GPT",
@@ -129,7 +128,6 @@ describe("ManageEnginesDialog", () => {
 			<ManageEnginesDialog
 				category="MODEL"
 				catalogId="app-1"
-				catalogType="CODE"
 				dependencies={[]}
 				onClose={vi.fn()}
 			/>,

@@ -31,10 +31,7 @@ export const EditSkillPage = () => {
 		<InsightProvider options={{ app: project.project_id }}>
 			<WorkbenchProvider components={SKILL_WORKBENCH_COMPONENTS}>
 				<ProjectNavbar actions={<ProjectShareButton />} />
-				<CatalogDependencyWarning
-					catalogId={project.project_id}
-					catalogType={project.project_type}
-				/>
+				<CatalogDependencyWarning catalogId={project.project_id} />
 				<SkillWorkbench />
 			</WorkbenchProvider>
 		</InsightProvider>

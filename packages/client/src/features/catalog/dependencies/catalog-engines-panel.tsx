@@ -70,7 +70,6 @@ const CatalogEnginesPanel = () => {
 			// only manual rows are sent; the backend keeps the automatic ones
 			await setCatalogDependencies(
 				project.project_id,
-				project.project_type,
 				dependencies
 					.filter(
 						(dependency) =>
@@ -89,7 +88,7 @@ const CatalogEnginesPanel = () => {
 	};
 
 	return (
-		<div className="flex h-full min-h-0 w-full flex-col bg-background">
+		<div className="bg-background flex h-full min-h-0 w-full flex-col">
 			<ScrollArea className="min-h-0 flex-1">
 				<div className="flex flex-col gap-3 p-4">
 					<div>
@@ -118,7 +117,6 @@ const CatalogEnginesPanel = () => {
 				<ManageEnginesDialog
 					category={manageCategory}
 					catalogId={project.project_id}
-					catalogType={project.project_type}
 					dependencies={dependencies}
 					onClose={(didSave) => {
 						if (didSave) refreshDependencies();

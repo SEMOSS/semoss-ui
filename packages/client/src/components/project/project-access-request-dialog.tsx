@@ -29,6 +29,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
+import { getCatalogDependenciesPixel } from "@/api/catalog-dependencies";
 import { type MyAccessRequest, requestCatalogAccess } from "@/api/user-access";
 import OPEN_AI from "@/assets/img/OPEN_AI.svg";
 import { PERMISSION_DESCRIPTION_MAP } from "@/constants";
@@ -76,7 +77,7 @@ const PermissionCard = ({
 			<CardHeader className="px-3 py-2">
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex items-start gap-3">
-						<div className="mt-0.5 flex h-6 w-6 items-center justify-center text-muted-foreground">
+						<div className="text-muted-foreground mt-0.5 flex h-6 w-6 items-center justify-center">
 							{icon}
 						</div>
 						<div className="space-y-1">
@@ -108,7 +109,7 @@ const PermissionBadge = ({ permission }: { permission?: string }) => {
 		: "None";
 
 	return (
-		<div className="flex items-center gap-2 text-muted-foreground text-xs">
+		<div className="text-muted-foreground flex items-center gap-2 text-xs">
 			<Icon className="size-3.5" />
 			<span>{label}</span>
 		</div>
@@ -134,17 +135,12 @@ export const ProjectAccessRequestDialog = ({
 	const getDependencies = usePixel<{
 		dependencies: CatalogDependency[];
 		dependencyIds: string[];
-	}>(
-		open
-			? `GetCatalogDependencies(catalogId="${project.project_id}", catalogType="${project.project_type}");`
-			: "",
-		{
-			data: {
-				dependencies: [],
-				dependencyIds: [],
-			},
+	}>(open ? getCatalogDependenciesPixel(project.project_id) : "", {
+		data: {
+			dependencies: [],
+			dependencyIds: [],
 		},
-	);
+	});
 	const dependencies: CatalogDependency[] =
 		getDependencies.data?.dependencies ?? [];
 
@@ -290,7 +286,7 @@ export const ProjectAccessRequestDialog = ({
 				className="max-h-[90vh] overflow-auto sm:max-w-2xl"
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{permission === "DISCOVERABLE"
 							? "Request Access"
 							: "Change Access"}
@@ -419,14 +415,14 @@ export const ProjectAccessRequestDialog = ({
 										dep.catalog_id,
 									);
 									const name = (
-										<p className="font-medium text-sm">
+										<p className="text-sm font-medium">
 											{getDependencyDisplayName(dep)}
 										</p>
 									);
 									return (
 										<div
 											key={dep.catalog_id}
-											className="flex flex-col gap-3 rounded-xl border bg-background p-4"
+											className="bg-background flex flex-col gap-3 rounded-xl border p-4"
 										>
 											<div className="flex flex-wrap items-start justify-between gap-4">
 												<div className="flex items-start gap-4">

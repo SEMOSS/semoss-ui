@@ -41,6 +41,9 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   links and keeps the automatic ones the backend records from configuration, so every save builds
   its payload from manual rows with `toCatalogDependencyPayload`. One target can be linked in two
   roles: key rows with `getDependencyKey`, never by id alone.
+- **A dependency call names the item by its id alone.** The backend reads an engine's or a
+  project's type from its id and sends it on the item's own node (`type`), so the pixel builders
+  in `api/catalog-dependencies.ts` take no type and no read waits for one.
 - **Private dependencies keep their id.** The backend sends a dependency the user has no access
   to, and that is neither public nor discoverable, as its id and type only (`is_private` from
   `GetCatalogDependencies`, `isPrivate` from `GetCatalogDependencyGraph`), so a save keeps it.

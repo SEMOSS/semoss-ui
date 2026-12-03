@@ -20,7 +20,7 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-const MODEL = { id: "model-1", type: "MODEL" };
+const MODEL = { id: "model-1" };
 
 /** The graph around the model, one link up: an app uses it. */
 const USED_BY_AN_APP = {
@@ -87,8 +87,10 @@ describe("useOntologyTraversals", () => {
 		await act(() => result.current.traverse(MODEL, "DOWNSTREAM", false));
 		expect(mocks.getCatalogDependencyGraph).toHaveBeenCalledWith(
 			"model-1",
-			"MODEL",
-			{ direction: "DEPENDENTS", depth: 1 },
+			{
+				direction: "DEPENDENTS",
+				depth: 1,
+			},
 		);
 		expect(result.current.traversedDownstream.get("model-1")).toBe(
 			USED_BY_AN_APP,
@@ -108,8 +110,9 @@ describe("useOntologyTraversals", () => {
 		await act(() => result.current.traverse(MODEL, "UPSTREAM", false));
 		expect(mocks.getCatalogDependencyGraph).toHaveBeenCalledWith(
 			"model-1",
-			"MODEL",
-			{ direction: "DEPENDENCIES" },
+			{
+				direction: "DEPENDENCIES",
+			},
 		);
 		expect(result.current.traversedUpstream.get("model-1")).toBe(
 			USED_BY_AN_APP,

@@ -1,11 +1,8 @@
-import type { CatalogType } from "@semoss/shared";
 import { useCatalogDependencyWarning } from "./use-catalog-dependency-warning";
 
 interface CatalogDependencyWarningProps {
 	/** The owner's id */
 	catalogId: string;
-	/** The owner's specific type */
-	catalogType: CatalogType;
 }
 
 /**
@@ -15,8 +12,7 @@ interface CatalogDependencyWarningProps {
  */
 export const CatalogDependencyWarning = ({
 	catalogId,
-	catalogType,
 }: CatalogDependencyWarningProps) => {
-	useCatalogDependencyWarning({ catalogId, catalogType });
+	useCatalogDependencyWarning({ catalogId });
 	return null;
 };

@@ -1,5 +1,4 @@
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import type { CatalogType } from "@semoss/shared";
 import { toast } from "@semoss/ui/next";
 import {
 	getCatalogDependencyAccessPixel,
@@ -12,8 +11,6 @@ import { PRIVATE_DEPENDENCY_NAME } from "./catalog-dependency";
 export interface UseCatalogDependencyWarningOptions {
 	/** The owner's id; nothing is checked while it is empty */
 	catalogId: string | undefined;
-	/** The owner's specific type */
-	catalogType: CatalogType | undefined;
 }
 
 /**
@@ -29,13 +26,12 @@ export interface UseCatalogDependencyWarningOptions {
  */
 export const useCatalogDependencyWarning = ({
 	catalogId,
-	catalogType,
 }: UseCatalogDependencyWarningOptions): void => {
 	const insight = useInsight();
 
 	usePixel<unknown>(
-		insight.isReady && catalogId && catalogType
-			? getCatalogDependencyAccessPixel(catalogId, catalogType)
+		insight.isReady && catalogId
+			? getCatalogDependencyAccessPixel(catalogId)
 			: "",
 		{
 			data: null,

@@ -1,6 +1,6 @@
 import { Lock, SearchIcon } from "lucide-react";
 import { useState } from "react";
-import type { CatalogDependencyRow, CatalogType, Engine } from "@semoss/shared";
+import type { CatalogDependencyRow, Engine } from "@semoss/shared";
 import {
 	Button,
 	Dialog,
@@ -38,8 +38,6 @@ interface ManageEnginesDialogProps {
 	category: Engine["engine_type"];
 	/** The owner whose dependencies are edited */
 	catalogId: string;
-	/** The owner's specific type */
-	catalogType: CatalogType;
 	/** The owner's current direct dependencies (all kinds, automatic too) */
 	dependencies: CatalogDependencyRow[];
 	/** Called on close, with whether a save succeeded */
@@ -60,7 +58,6 @@ interface ManageEnginesDialogProps {
 export const ManageEnginesDialog = ({
 	category,
 	catalogId,
-	catalogType,
 	dependencies,
 	onClose,
 }: ManageEnginesDialogProps) => {
@@ -141,7 +138,7 @@ export const ManageEnginesDialog = ({
 						dependency_name: name,
 					});
 				});
-			await setCatalogDependencies(catalogId, catalogType, [
+			await setCatalogDependencies(catalogId, [
 				...others.map(toCatalogDependencyPayload),
 				...kept.map(toCatalogDependencyPayload),
 				...added,
@@ -182,7 +179,7 @@ export const ManageEnginesDialog = ({
 
 				{automaticEngines.length > 0 ? (
 					<div className="flex flex-col gap-1.5">
-						<p className="flex items-center gap-1 text-muted-foreground text-xs">
+						<p className="text-muted-foreground flex items-center gap-1 text-xs">
 							<Lock className="size-3" aria-hidden="true" />
 							Automatic: set by the configuration, and kept as
 							they are:
@@ -219,7 +216,7 @@ export const ManageEnginesDialog = ({
 				/>
 
 				<DialogFooter className="items-center">
-					<span className="me-auto text-muted-foreground text-xs">
+					<span className="text-muted-foreground me-auto text-xs">
 						{selectedNames.size} selected
 					</span>
 					<Button

@@ -13,7 +13,6 @@ export const EngineDependenciesPage = () => {
 			// a new view per owner, so nothing from one carries to the next
 			key={engine.engine_id}
 			catalogId={engine.engine_id}
-			catalogType={engine.engine_type}
 			catalogName={engine.engine_display_name || engine.engine_name}
 			canEdit={permission === "OWNER" || permission === "EDIT"}
 		/>

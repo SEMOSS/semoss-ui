@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from "react";
-import type { CatalogType } from "@semoss/shared";
 import { getErrorMessage } from "@semoss/utility/error";
 import { setCatalogDependencies } from "@/api/catalog-dependencies";
 import {
@@ -22,8 +21,6 @@ import {
 export interface UseDependencyDraftInput {
 	/** The owner's id */
 	catalogId: string;
-	/** The owner's specific type */
-	catalogType: CatalogType;
 	/** The owner's manual links as saved, which are what is edited */
 	saved: readonly SavedManualLink[];
 	/** Called after a save, so the owner's dependencies are read again */
@@ -83,7 +80,6 @@ export interface UseDependencyDraftResult {
  */
 export const useDependencyDraft = ({
 	catalogId,
-	catalogType,
 	saved,
 	onSaved,
 }: UseDependencyDraftInput): UseDependencyDraftResult => {
@@ -155,11 +151,7 @@ export const useDependencyDraft = ({
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			await setCatalogDependencies(
-				catalogId,
-				catalogType,
-				toDraftPayload(draft),
-			);
+			await setCatalogDependencies(catalogId, toDraftPayload(draft));
 		} catch (error: unknown) {
 			setSaveError(
 				getErrorMessage(error, "Couldn't save the dependencies"),

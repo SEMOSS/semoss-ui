@@ -358,20 +358,16 @@ export const denyProjectUserAccessRequest = async (
  * version.
  * @param catalogId - The engine ID or project ID whose dependencies get the access
  * @param users - Array of users with their permissions to propagate
- * @param catalogType - Its engine type or project type, such as `FUNCTION` or
- * `SKILL`; the backend reads it when left out
  * @returns Whether the operation was successful
  */
 export const propagateCatalogDependencyPermissions = async (
 	catalogId: string,
 	users: PostUser[],
-	catalogType?: string,
 ): Promise<boolean> => {
 	const response = await post<{ success: boolean }>(
 		`${Env.MODULE}/api/auth/project/propagateCatalogDependencyPermissions`,
 		{
 			catalogId,
-			...(catalogType ? { catalogType } : {}),
 			userpermissions: users,
 		},
 		{},

@@ -211,7 +211,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 		dependencyIds: string[];
 	}>(
 		workspaceId
-			? `GetCatalogDependencies(catalogId=${JSON.stringify(workspaceId)}, catalogType="WORKSPACE");`
+			? `GetCatalogDependencies(catalogId=${JSON.stringify(workspaceId)});`
 			: "",
 	);
 
@@ -405,11 +405,11 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 	return (
 		<div
 			className={cn(
-				"flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm",
+				"border-border bg-card text-card-foreground flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border shadow-sm",
 				className,
 			)}
 		>
-			<div className="flex w-full shrink-0 flex-row gap-2 border-border border-b bg-muted p-4">
+			<div className="border-border bg-muted flex w-full shrink-0 flex-row gap-2 border-b p-4">
 				<div className="flex-1">
 					<InputGroup className="bg-background">
 						<InputGroupInput
@@ -549,10 +549,10 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 						return (
 							<div
 								key={item.id}
-								className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-card-foreground text-xs"
+								className="border-border bg-card text-card-foreground inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
 								title={item.name}
 							>
-								<TypeIcon className="size-4 shrink-0 text-muted-foreground" />
+								<TypeIcon className="text-muted-foreground size-4 shrink-0" />
 								<span className="max-w-40 truncate">
 									{item.name}
 								</span>
@@ -561,7 +561,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 									aria-label={`Remove ${item.name}`}
 									disabled={disabled}
 									onClick={() => onSelect(item)}
-									className="-me-0.5 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+									className="text-muted-foreground hover:text-foreground -me-0.5 disabled:pointer-events-none disabled:opacity-40"
 								>
 									<XIcon className="size-4" />
 								</button>
@@ -574,7 +574,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 							<TooltipTrigger asChild>
 								<div
 									key="__workspace_summary"
-									className="inline-flex h-7 items-center gap-1.5 rounded-md border border-primary/60 bg-card px-2 text-primary text-xs"
+									className="border-primary/60 bg-card text-primary inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
 								>
 									<Bot className="size-4 shrink-0" />
 									<span>{workspaceCount} from agent</span>
@@ -597,12 +597,12 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 					);
 
 					return isMobile ? (
-						<div className="flex max-h-20 shrink-0 flex-wrap gap-2 overflow-y-auto border-border border-t bg-muted p-2">
+						<div className="border-border bg-muted flex max-h-20 shrink-0 flex-wrap gap-2 overflow-y-auto border-t p-2">
 							{workspaceSummary}
 							{localValues.map(renderChip)}
 						</div>
 					) : (
-						<ScrollArea className="w-full shrink-0 whitespace-nowrap border-border border-t bg-muted">
+						<ScrollArea className="border-border bg-muted w-full shrink-0 border-t whitespace-nowrap">
 							<ScrollBar orientation="horizontal" />
 							<div className="flex gap-2 p-2">
 								{workspaceSummary}

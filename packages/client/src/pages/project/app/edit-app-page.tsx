@@ -49,10 +49,7 @@ export const EditAppPage = () => {
 		<InsightProvider options={{ app: project.project_id }}>
 			<WorkbenchProvider components={CODE_WORKBENCH_COMPONENTS}>
 				<ProjectNavbar actions={<ProjectShareButton />} />
-				<CatalogDependencyWarning
-					catalogId={project.project_id}
-					catalogType={project.project_type}
-				/>
+				<CatalogDependencyWarning catalogId={project.project_id} />
 				<CodeWorkbench />
 			</WorkbenchProvider>
 		</InsightProvider>
