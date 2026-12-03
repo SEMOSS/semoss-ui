@@ -84,7 +84,10 @@ its name (`desktop_*`). These details are easy to break:
   connectors'. It writes again whenever the host's `subscribe` listener is called with no
   argument, and before a new chat's first message. The run pauses on every call;
   `ChatTools.answerAgentClientCalls` runs the ones the settings let run on their own and resumes
-  the run with `respond`, and Allow does the same for the rest. Each paused call is answered once.
+  the run with `respond`, and Allow does the same for the rest. Each paused call is answered once,
+  and a run's calls one at a time, in order (`answerQueues`): each answer writes its result into
+  the room and then checks whether the batch is done, so answers that overlap can leave a call
+  answered and the run never resumed.
 - **A tool's mode is a `defaultTools` setting.** It follows the setting named by its `modeKey`
   (its own name by default), else its `usualMode`. The desktop's folder tools follow the
   `folder_*` tool that does the same, so Settings' Default rows set both. A tool that waits for

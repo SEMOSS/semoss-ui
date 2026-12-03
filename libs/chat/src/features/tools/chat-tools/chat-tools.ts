@@ -121,6 +121,14 @@ export class ChatTools {
 	private readonly failedActions = new Set<string>();
 
 	/**
+	 * The last answer each run has queued, by run id. A run's answers go to the
+	 * server one at a time: each answer writes its result into the room and
+	 * then checks whether the whole batch is answered, and answers that overlap
+	 * can leave a call answered but the run never resumed.
+	 */
+	private readonly answerQueues = new Map<string, Promise<void>>();
+
+	/**
 	 * @param room - The room these tools belong to.
 	 */
 	constructor(room: RoomStore) {
@@ -414,7 +422,8 @@ export class ChatTools {
 	 * Answer the client tool calls an agent run paused on that the room's
 	 * settings let run on their own, and every one the room does not have
 	 * here, so a run never waits on a browser that cannot answer it. The rest
-	 * wait in their cards for the user. Each call is answered once.
+	 * wait in their cards for the user. Each call is answered once, and a
+	 * run's calls one at a time.
 	 *
 	 * @param tools - The run's calls whose pending action just changed.
 	 */
@@ -449,32 +458,45 @@ export class ChatTools {
 
 	/**
 	 * Run an agent run's paused client tool call here, and resume the run with
-	 * its result.
+	 * its result. It waits behind the run's earlier answers, so the run's calls
+	 * run and are answered one at a time, in the order they were queued.
 	 *
 	 * @param tool - The paused call.
+	 * @returns Resolves once this call is answered.
 	 */
-	private answerAgentClientCall = async (
-		tool: ToolCallStore,
-	): Promise<void> => {
+	private answerAgentClientCall = (tool: ToolCallStore): Promise<void> => {
 		const action = tool.pendingAction;
 		if (!action || this.answeredActions.has(action.actionId)) {
-			return;
+			return Promise.resolve();
 		}
+		// claimed now, so a poll before its turn does not queue it again
 		this.answeredActions.add(action.actionId);
-		try {
-			const outcome = await this.runFolderCall(
-				this.getBrowserToolCallName(tool.json),
-				action.editedArgs ?? action.toolArgs ?? tool.parameters,
-			);
-			// the room's live store for the run, which wakes its poller
-			await tool.room.agentTurns
-				.getOrCreateAgent(action.runId)
-				.decide(action, "respond", outcome.payload);
-		} catch (error) {
-			// not answered, so the user can try again from the call's card
-			this.answeredActions.delete(action.actionId);
-			throw error;
-		}
+		const previous = this.answerQueues.get(action.runId);
+		const answer = (previous ?? Promise.resolve())
+			.then(async () => {
+				const outcome = await this.runFolderCall(
+					this.getBrowserToolCallName(tool.json),
+					action.editedArgs ?? action.toolArgs ?? tool.parameters,
+				);
+				// the room's live store for the run, which wakes its poller
+				await tool.room.agentTurns
+					.getOrCreateAgent(action.runId)
+					.decide(action, "respond", outcome.payload);
+			})
+			.catch((error: unknown) => {
+				// not answered, so the user can try again from the call's card
+				this.answeredActions.delete(action.actionId);
+				throw error;
+			});
+		// a failed answer never holds up the run's next one
+		const settled = answer.catch(() => undefined);
+		this.answerQueues.set(action.runId, settled);
+		settled.then(() => {
+			if (this.answerQueues.get(action.runId) === settled) {
+				this.answerQueues.delete(action.runId);
+			}
+		});
+		return answer;
 	};
 
 	/**

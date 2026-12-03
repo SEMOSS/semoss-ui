@@ -86,6 +86,19 @@ const pausedTool = (
 	} as unknown as ToolCallStore;
 };
 
+/** One of several paused `host_echo` calls in the same run, by its action id. */
+const pausedCall = (
+	room: RoomStore,
+	actionId: string,
+	args: Record<string, unknown>,
+): ToolCallStore => {
+	const tool = pausedTool(room, "host_echo", args);
+	return {
+		...tool,
+		pendingAction: { ...tool.pendingAction, actionId },
+	} as unknown as ToolCallStore;
+};
+
 describe("ChatTools client tools", () => {
 	test("a chat turn offers the host's tools beside Room Files'", () => {
 		const host = createHost([echoTool(), saveTool()]);
@@ -173,6 +186,69 @@ describe("ChatTools client tools", () => {
 		expect(decide).toHaveBeenCalledWith(tool.pendingAction, "respond", {
 			echoed: "hi",
 		});
+	});
+
+	test("a run's auto calls are answered one at a time, in order", async () => {
+		const echo = echoTool();
+		const { room, decide } = createRoom("agent", createHost([echo]));
+		const releases: (() => void)[] = [];
+		decide.mockImplementation(
+			() =>
+				new Promise<string>((resolve) => {
+					releases.push(() => resolve("ok"));
+				}),
+		);
+		const chatTools = new ChatTools(room);
+		const tools = ["a", "b", "c"].map((text) =>
+			pausedCall(room, `action-${text}`, { text }),
+		);
+
+		chatTools.answerAgentClientCalls(tools);
+		// a poll while they wait queues none of them twice
+		chatTools.answerAgentClientCalls(tools);
+		await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
+		expect(echo.run).toHaveBeenCalledTimes(1);
+
+		releases[0]?.();
+		await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+		expect(echo.run).toHaveBeenCalledTimes(2);
+		releases[1]?.();
+		await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(3));
+		releases[2]?.();
+
+		const payloads = (
+			decide.mock.calls as unknown as [unknown, string, unknown][]
+		).map(([, , payload]) => payload);
+		expect(payloads).toEqual([
+			{ echoed: "a" },
+			{ echoed: "b" },
+			{ echoed: "c" },
+		]);
+	});
+
+	test("a failed answer never holds up the run's next call, and waits for the user", async () => {
+		const { room, decide } = createRoom("agent", createHost([echoTool()]));
+		decide.mockRejectedValueOnce(new Error("busy"));
+		const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+		const chatTools = new ChatTools(room);
+		const [first, second] = ["a", "b"].map((text) =>
+			pausedCall(room, `action-${text}`, { text }),
+		);
+		if (!first || !second) {
+			throw new Error("expected two calls");
+		}
+
+		chatTools.answerAgentClientCalls([first, second]);
+		await vi.waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
+		await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+
+		// the next poll leaves the failed call to the user, who allows it again
+		chatTools.answerAgentClientCalls([first]);
+		await Promise.resolve();
+		expect(decide).toHaveBeenCalledTimes(2);
+		await chatTools.approveChatTool(first);
+		expect(decide).toHaveBeenCalledTimes(3);
+		logged.mockRestore();
 	});
 
 	test("an agent run's call that asks waits for the user, then runs when allowed", async () => {
