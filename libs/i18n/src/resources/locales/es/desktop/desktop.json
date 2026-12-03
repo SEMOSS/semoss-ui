@@ -55,13 +55,9 @@
 		"notHere": "Esta carpeta no está adjunta en este equipo.",
 		"titles": {
 			"list": "Listar carpeta del escritorio",
-			"read": "Leer archivo del escritorio",
 			"search": "Buscar en el escritorio",
-			"write": "Escribir archivo del escritorio",
-			"edit": "Editar archivo del escritorio",
-			"create_directory": "Crear carpeta en el escritorio",
-			"move": "Mover o renombrar en el escritorio",
-			"delete": "Eliminar del escritorio"
+			"import": "Copiar a la sala",
+			"export": "Guardar en el escritorio"
 		}
 	}
 }

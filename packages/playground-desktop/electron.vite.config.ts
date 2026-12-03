@@ -24,7 +24,6 @@ const monacoApi = resolve(
 const renderer = createViteConfig({
 	rootDir: root,
 	port: 5181,
-	enableSvgr: true,
 	alias: [
 		{ find: /^monaco-editor$/, replacement: monacoApi },
 		// bundled into this config, the alias's own `import.meta.dirname` would

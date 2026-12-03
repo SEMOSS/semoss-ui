@@ -28,8 +28,7 @@
 				"@vitejs/plugin-react",
 				"postcss",
 				"rolldown",
-				"unplugin-dts",
-				"vite-plugin-svgr"
+				"unplugin-dts"
 			]
 		},
 		"packages/playground": {

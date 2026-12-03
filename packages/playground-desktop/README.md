@@ -43,8 +43,10 @@ pnpm dev
 - **Connectors.** Settings > Connectors signs in to Microsoft 365 and Google Workspace and
   switches their apps on for your chats.
 - **Folders on this machine.** In a room, the Files panel's Desktop section (or the composer's
-  plus menu) attaches a folder, which the chat can then read and change. Deleting moves files to
-  the trash.
+  plus menu) attaches a folder. The chat can find files there, copy the ones it needs into the
+  room's files on the server to read or change them (Word, PowerPoint, Excel and PDF work as on
+  the web), and save results back to the folder after you allow it. Deleting from the Files panel
+  moves files to the trash.
 
 ## Commands
 

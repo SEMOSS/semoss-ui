@@ -32,6 +32,10 @@ How it works lives in [docs/](./docs/):
 - **If the web app needs it too, it belongs in `@semoss/chat`.** This app places the chat's pieces
   (`AppLayout`, `useHostChatConfig`) and adds only what a desktop has: servers, local folders, and
   the menu. Those reach the chat through `ChatConfig`'s `tools` and `components`.
+- **Agents work on files on the server, as on the web.** The desktop's tools only find files in
+  attached folders and copy them to and from Room Files (`desktop_import`, `desktop_export`);
+  reading, editing, and Word, PowerPoint, Excel and PDF work are the server's tools'. Do not
+  re-implement a server tool on this machine ([Local folders](./docs/local-folders.md)).
 - **The SDK needs no desktop code.** Main proxies the server's module path on a local origin, so
   the SDK's same-origin calls, cookies, and sockets work unchanged.
 - **Every dependency is a dev dependency**: electron-vite bundles them. `electron.vite.config.ts`

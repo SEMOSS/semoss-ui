@@ -55,13 +55,9 @@
 		"notHere": "Ce dossier n’est pas joint sur cet ordinateur.",
 		"titles": {
 			"list": "Lister un dossier du bureau",
-			"read": "Lire un fichier du bureau",
 			"search": "Rechercher sur le bureau",
-			"write": "Écrire un fichier du bureau",
-			"edit": "Modifier un fichier du bureau",
-			"create_directory": "Créer un dossier sur le bureau",
-			"move": "Déplacer ou renommer sur le bureau",
-			"delete": "Supprimer du bureau"
+			"import": "Copier dans le salon",
+			"export": "Enregistrer sur le bureau"
 		}
 	}
 }

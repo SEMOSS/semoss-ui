@@ -12,17 +12,29 @@ A room can attach folders from this machine. The app gives them to the chat as
   window in `AppLayout`, which hands it to the chat's config and to `DesktopToolsContext`, where
   `useDesktopTools` reads it. It keeps a `RoomLocalFoldersStore` per room the chat has
   open, offers the `desktop_*` tools over the room's folders (`DesktopFolders`, each folder a
-  top level entry, with the chat's `describeFolderTool` and `executeFolderTool`; each has its own
-  `desktop_folder_*` setting, never the Room Files one, so reads run at once and every change asks
-  until the user says otherwise), and detaches a new chat's folders when it is left before its
-  first message.
-- **`desktop_read` is the SEMOSS agent's ReadFile over these folders** (`desktop-read-file.ts`),
-  not the shared folder read: the same description, arguments, numbered lines, continuation marker,
-  and error wording (`PlatformAgentToolHandlers.readFile`). PDF, DOCX, PPTX, and XLSX files come
-  back as Markdown: every read uploads the file to the session's own insight (never Room Files),
-  runs `smssutil.get_document_markdown` (Docling) there through `Py`, and deletes the upload
-  (`document-markdown-convert.api.ts`). Nothing is cached, so a read always shows the file as it is;
-  each document read costs an upload and a conversion, and needs Python on the server.
+  top level entry), and detaches a new chat's folders when it is left before its first message.
+  Each tool has its own `desktop_folder_*` setting, never the Room Files one.
+- **The work happens on the server; the desktop only finds and copies.** An agent works on a
+  local file the way it works on any room file, so Word, PowerPoint, Excel and PDF behave exactly
+  as on the web:
+  - `desktop_list` and `desktop_search` (the chat's `describeFolderTool` and `executeFolderTool`)
+    run on this machine, at once.
+  - `desktop_import` (`desktop-transfer-tools.ts`) copies one file, byte for byte, into Room
+    Files, at `desktop/<folder>/<path>` unless the call names another place, replacing an earlier
+    copy. It runs at once: a read would send the content to the server just the same. There, the
+    server's ReadFile reads PDF, DOCX, PPTX and XLSX as Markdown (Docling), and its PowerPoint
+    tools and Word skill change them; a `room://` link opens the result in the same viewers.
+  - `desktop_export` copies one Room Files file back, byte for byte, to a path inside an attached
+    folder, replacing what is there and making missing folders. It asks first.
+  - Both go through the room asset reactors (`GetRoomAssetsBase64`, `SaveRoomAssetsBase64`), which
+    name the room and write to its folder, the agents' working folder
+    (`room-files/room-files-bytes.api.ts`). An agent set to work in another space (a project's or
+    the user's assets) does not see imported files. Reads stop at 50 MB.
+  - Nothing reads or changes a local file's content on this machine for the agent, and nothing
+    is synced: import again to see a file as it is now. In a chat-mode room, as on the web, the
+    Room Files tools cannot read Office files or PDFs as text.
+  - The host still owns the retired names (`desktop_read`, `desktop_write`, …), so past calls
+    render as the desktop's.
 - In Files, the room's folders are one root, Desktop (`DesktopFileRoots` in the chat's
   `WorkbenchFileRoots` slot, `DesktopRoot`): one explorer over `createDesktopFilesSource`, which
   lists each folder as a top level directory (mount `desktop`). Its row's menu and its empty state

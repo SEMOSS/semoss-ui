@@ -55,13 +55,9 @@
 		"notHere": "This folder is not attached on this computer.",
 		"titles": {
 			"list": "List Desktop Folder",
-			"read": "Read Desktop File",
 			"search": "Search Desktop",
-			"write": "Write Desktop File",
-			"edit": "Edit Desktop File",
-			"create_directory": "Create Desktop Folder",
-			"move": "Move or Rename on Desktop",
-			"delete": "Delete from Desktop"
+			"import": "Copy to Room",
+			"export": "Save to Desktop"
 		}
 	}
 }

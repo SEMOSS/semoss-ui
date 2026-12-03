@@ -5,19 +5,24 @@ import {
 	FOLDER_TOOL_OPERATIONS,
 	type FolderToolOperation,
 	type HostFiles,
+	normalizeFolderPath,
 	summarizeFolderToolCall,
 	type ToolsHost,
 	type ToolsHostChange,
 } from "@semoss/chat";
 import { getI18n } from "@semoss/i18n";
 import {
-	type ConvertDocument,
-	convertDocumentToMarkdown,
-} from "../document-markdown/document-markdown-convert.api";
+	type RoomFilesBytesApi,
+	roomFilesBytesApi,
+} from "../room-files/room-files-bytes.api";
 import { DESKTOP_MOUNT_ID } from "./desktop-files-source";
 import { DESKTOP_FOLDERS_NAME } from "./desktop-folders";
 import { createDesktopHostFiles } from "./desktop-host-files";
-import { describeDesktopReadFile, readDesktopFile } from "./desktop-read-file";
+import {
+	createDesktopExportTool,
+	createDesktopImportTool,
+	DESKTOP_TRANSFER_OPERATIONS,
+} from "./desktop-transfer-tools";
 import type { LocalFolder, LocalFoldersHost } from "./local-folders-host";
 import { RoomLocalFoldersStore } from "./room-local-folders.store";
 
@@ -51,33 +56,71 @@ interface RoomEntry {
 }
 
 /**
- * Whether a tool name is one of the desktop's folder tools.
- *
- * @param name - The name the model called.
- * @returns True for `desktop_list`, `desktop_read`, and the rest.
+ * The folder tools the desktop still runs on this machine: finding files.
+ * Reading and changing them happens on the server, in Room Files, after
+ * `desktop_import`, so a document works exactly as it does on the web.
  */
-const isDesktopToolName = (name: string): boolean =>
-	name.startsWith(`${DESKTOP_TOOL_PREFIX}_`) &&
-	(FOLDER_TOOL_OPERATIONS as readonly string[]).includes(
-		name.slice(DESKTOP_TOOL_PREFIX.length + 1),
-	);
+const LOCAL_OPERATIONS: readonly FolderToolOperation[] = ["list", "search"];
 
 /**
- * The folder tools over a room's attached folders, each folder a top level
- * entry named after it.
+ * Whether a tool name is one of the desktop's tools. It also owns the folder
+ * tools the desktop no longer offers, such as `desktop_read`, so past calls to
+ * them still render as the desktop's.
  *
- * `read` is the desktop's own: the SEMOSS agent's ReadFile over these folders,
- * which also reads Word, PowerPoint, Excel, and PDF files as Markdown.
+ * @param name - The name the model called.
+ * @returns True for `desktop_list`, `desktop_import`, and the rest.
+ */
+const isDesktopToolName = (name: string): boolean => {
+	if (!name.startsWith(`${DESKTOP_TOOL_PREFIX}_`)) {
+		return false;
+	}
+	const operation = name.slice(DESKTOP_TOOL_PREFIX.length + 1);
+	return (
+		(FOLDER_TOOL_OPERATIONS as readonly string[]).includes(operation) ||
+		(DESKTOP_TRANSFER_OPERATIONS as readonly string[]).includes(operation)
+	);
+};
+
+/**
+ * `desktop_list`'s answer for a path that is a file, which the shared listing
+ * would send to a `desktop_read` that is no longer offered.
  *
  * @param entry - The room's folders.
+ * @param args - The call's arguments.
+ * @returns The error to return, or null to list as usual.
+ */
+const listFileError = async (
+	entry: RoomEntry,
+	args: Record<string, unknown>,
+): Promise<string | null> => {
+	try {
+		const path = normalizeFolderPath(args.path);
+		const found = path ? await entry.store.toolFolder.stat(path) : null;
+		return found?.kind === "file"
+			? `${path} is a file. Copy it into Room Files with desktop_import to read it.`
+			: null;
+	} catch {
+		// the listing reports a bad path in its own words
+		return null;
+	}
+};
+
+/**
+ * The tools over a room's attached folders, each folder a top level entry
+ * named after it: list and search run on this machine, and import and export
+ * copy files to and from Room Files, where the server's tools do the rest.
+ *
+ * @param roomId - The room.
+ * @param entry - The room's folders.
  * @param notify - Tells the chat a folder's files changed.
- * @param convertDocument - Turns a document's bytes into Markdown.
+ * @param api - Reads and writes the room's files as bytes.
  * @returns The tools, or none when nothing is attached.
  */
 const buildTools = (
+	roomId: string,
 	entry: RoomEntry,
 	notify: (change: ToolsHostChange) => void,
-	convertDocument: ConvertDocument,
+	api: RoomFilesBytesApi,
 ): ClientTool[] => {
 	const folders = entry.store.folders;
 	if (folders.length === 0) {
@@ -86,56 +129,66 @@ const buildTools = (
 	const names = folders.map((folder) => JSON.stringify(folder.name));
 	const space = {
 		prefix: DESKTOP_TOOL_PREFIX,
-		description: `${DESKTOP_FOLDERS_NAME} (folders on the user's own computer that they attached to this chat; changes are saved straight to their disk)`,
-		scope: `Each attached folder is a top level entry named after it: ${names.join(", ")}. Start every path with one of them, such as ${JSON.stringify(`${folders[0]?.name}/notes.md`)}. These are not Room Files; to share one of these files with a tool that reads Room Files, write a copy there.`,
+		description: `${DESKTOP_FOLDERS_NAME} (folders on the user's own computer that they attached to this chat)`,
+		scope: `Each attached folder is a top level entry named after it: ${names.join(", ")}. Start every path with one of them, such as ${JSON.stringify(`${folders[0]?.name}/notes.md`)}. Here you can only list and search them: to read, change or convert one, including PDF, Word, PowerPoint and Excel files, copy it into Room Files with desktop_import and work on it there, then save the result back with desktop_export.`,
 	};
-	return FOLDER_TOOL_OPERATIONS.map((operation: FolderToolOperation) => {
+	/** Tells the chat the Desktop tree, which holds every folder, changed. */
+	const notifyDesktop = () => notify({ mountId: DESKTOP_MOUNT_ID });
+	const local = LOCAL_OPERATIONS.map((operation): ClientTool => {
 		const tool = describeFolderTool(space, operation);
 		return {
 			...tool,
-			...(operation === "read"
-				? describeDesktopReadFile(space.scope)
-				: {}),
 			title: getI18n().t(`desktop:localFolders.titles.${operation}`),
 			// Its own setting, never the Room Files tool's: the room's settings
 			// live on the server, and a choice made for the server's files must
-			// not let an agent change this machine's disk without asking. Unset,
-			// it runs its usual way: reads at once, any change asks first.
+			// not let an agent reach this machine's disk without asking.
 			modeKey: `${DESKTOP_TOOL_PREFIX}_folder_${operation}`,
 			summarize: (args) => summarizeFolderToolCall(tool.name, args),
 			run: async (args) => {
-				const folder = entry.store.toolFolder;
-				if (operation === "read") {
-					return readDesktopFile(folder, args, convertDocument);
+				const fileError =
+					operation === "list"
+						? await listFileError(entry, args)
+						: null;
+				if (fileError) {
+					return { isError: true, payload: { error: fileError } };
 				}
 				const outcome = await executeFolderTool(
-					folder,
+					entry.store.toolFolder,
 					tool.name,
 					args,
 				);
-				if (outcome.hasChanges) {
-					// the Desktop tree holds every folder, so it re-reads
-					notify({ mountId: DESKTOP_MOUNT_ID });
-				}
 				return { isError: outcome.isError, payload: outcome.payload };
 			},
 		};
 	});
+	const transferDeps = {
+		roomId,
+		getFolder: () => entry.store.toolFolder,
+		onDesktopChanged: notifyDesktop,
+		api,
+		scope: space.scope,
+	};
+	return [
+		...local,
+		createDesktopImportTool(transferDeps),
+		createDesktopExportTool(transferDeps),
+	];
 };
 
 /**
- * The tools the desktop runs for the chat: the folder tools over the folders
- * attached to each room from this machine, and those folders in the room's
- * Files. It keeps a room's folders while the chat has the room open.
+ * The tools the desktop runs for the chat: finding files in the folders
+ * attached to each room from this machine and copying them to and from Room
+ * Files, and those folders in the room's Files. It keeps a room's folders
+ * while the chat has the room open.
  *
  * @param foldersHost - The way to the machine's folders, through the main process.
- * @param convertDocument - Turns Word, PowerPoint, Excel, and PDF files into
- * Markdown; defaults to converting them on the SEMOSS server.
+ * @param roomFilesApi - Reads and writes the room's files as bytes; defaults
+ * to the SEMOSS server's room asset reactors.
  * @returns The host. Make one per window, so its rooms' folders keep their identity.
  */
 export const createDesktopToolsHost = (
 	foldersHost: LocalFoldersHost,
-	convertDocument: ConvertDocument = convertDocumentToMarkdown,
+	roomFilesApi: RoomFilesBytesApi = roomFilesBytesApi,
 ): DesktopToolsHost => {
 	const rooms = new Map<string, RoomEntry>();
 
@@ -186,9 +239,10 @@ export const createDesktopToolsHost = (
 			entry.cache = {
 				folders,
 				tools: buildTools(
+					roomId,
 					entry,
 					(change) => notify(entry, change),
-					convertDocument,
+					roomFilesApi,
 				),
 				files: createDesktopHostFiles(entry.store),
 			};

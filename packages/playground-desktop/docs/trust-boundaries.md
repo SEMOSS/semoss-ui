@@ -49,10 +49,11 @@ system browser).
    `system://` view the chat frames on the page's own origin is refused ("never frames this
    machine's loopback but the tool frame origin"). Permissions go to the app page only ("denies
    everything else, and everyone else"). Desktop folder tools have their own settings
-   (`desktop_folder_<operation>`), so a Room Files choice made on the server never lets an agent
-   change this machine's disk without asking ("offers a room's folder tools once it has
-   folders"). Opening a file that would run asks first ("asks before opening anything that would
-   run").
+   (`desktop_folder_<operation>`: `list`, `search`, `import`, `export`), so a Room Files choice
+   made on the server never lets an agent change this machine's disk without asking ("offers a
+   room's folder tools once it has folders"). The only agent tool that writes to disk is
+   `desktop_export`, and it asks first. Opening a file that would run asks first ("asks before
+   opening anything that would run").
 4. **Tool views never share the app page's process.** `tools.localhost` is another site than
    `127.0.0.1`, and Chromium keeps sites in separate processes. `guardToolFrameIsolation` checks
    every tool frame that loads; one in the app page's process turns tool views off for the run
@@ -92,10 +93,11 @@ behave as they do on the web. Every shared library is unchanged.
 
 - **Sign in runs on the app origin.** Pages under `${module}/api/auth/` are not sandboxed, since
   the SDK watches its popup there; they are trusted server code, same origin as the app page.
-- **What the user approves leaves this machine.** A folder read an agent makes, or a file the
-  user attaches, becomes room data on the server, which any tool running as the user can read.
-- **Desktop folder settings live with the room**, on the server; unset, reads run at once and
-  every change asks first.
+- **What the user approves leaves this machine.** A file an agent imports (`desktop_import`), or a
+  file the user attaches, is copied into Room Files on the server and stays there, where any tool
+  running as the user can read it. Search results and listings become room data too.
+- **Desktop folder settings live with the room**, on the server; unset, list, search and import
+  run at once and export asks first.
 - **Development is not a boundary.** `pnpm dev` serves the page from electron-vite with no
   policy (its CORS is off, so tool views cannot read workspace files); the developer tools are in
   the View menu only outside the packaged app.

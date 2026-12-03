@@ -81,7 +81,10 @@ export {
 } from "./features/tools/chat-tools/chat-tools-folder";
 export { summarizeFolderToolCall } from "./features/tools/chat-tools/chat-tools-folder-labels";
 // Tools a host runs in the browser, and the folder tools a host offers over a folder of its own
-export { splitFolderPath } from "./features/tools/chat-tools/chat-tools-folder-path";
+export {
+	normalizeFolderPath,
+	splitFolderPath,
+} from "./features/tools/chat-tools/chat-tools-folder-path";
 export { FolderToolError } from "./features/tools/chat-tools/chat-tools-folder-text";
 export type {
 	FolderEntry,

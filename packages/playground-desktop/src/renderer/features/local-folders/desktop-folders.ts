@@ -85,11 +85,19 @@ export class DesktopFolders implements ToolFolder {
 	}
 
 	async writeText(path: string, content: string): Promise<void> {
+		await this.writeBytes(path, new TextEncoder().encode(content));
+	}
+
+	/**
+	 * Create or replace a file with any bytes, such as a deck copied back from
+	 * Room Files, under the same path rules as every other write.
+	 *
+	 * @param path - A normalized tool path inside an attached folder.
+	 * @param bytes - The file's contents.
+	 */
+	async writeBytes(path: string, bytes: Uint8Array): Promise<void> {
 		const { folder, sourcePath } = this.resolveInside(path);
-		await folder.source.write(
-			sourcePath,
-			new TextEncoder().encode(content),
-		);
+		await folder.source.write(sourcePath, bytes);
 	}
 
 	async createDirectory(path: string): Promise<void> {

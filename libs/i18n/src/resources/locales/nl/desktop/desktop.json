@@ -55,13 +55,9 @@
 		"notHere": "Deze map is niet toegevoegd op deze computer.",
 		"titles": {
 			"list": "Bureaubladmap weergeven",
-			"read": "Bureaubladbestand lezen",
 			"search": "Zoeken op bureaublad",
-			"write": "Bureaubladbestand schrijven",
-			"edit": "Bureaubladbestand bewerken",
-			"create_directory": "Map maken op bureaublad",
-			"move": "Verplaatsen of hernoemen op bureaublad",
-			"delete": "Verwijderen van bureaublad"
+			"import": "Kopiëren naar ruimte",
+			"export": "Opslaan op bureaublad"
 		}
 	}
 }
