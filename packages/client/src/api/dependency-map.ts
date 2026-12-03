@@ -275,7 +275,7 @@ export const syncAutomaticDependencies = async (
 	parseReply(
 		syncSchema,
 		await runAdminPixel(
-			`AdminBackfillCatalogDependencies(catalogIds=${JSON.stringify(catalogIds)});`,
+			`AdminSyncCatalogDependencies(catalogIds=${JSON.stringify(catalogIds)});`,
 			"The automatic dependencies could not be synced.",
 		),
 		"sync",

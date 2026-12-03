@@ -42,8 +42,7 @@ interface DependencyTypeConfig {
 /**
  * Every catalog type a dependency's owner or target can have. Typed with
  * `satisfies` over `CatalogType`, so a type the backend adds fails type-check
- * here rather than crashing a dependency row at runtime. The backend's
- * INSIGHTS spelling sits beside the UI's INSIGHT.
+ * here rather than crashing a dependency row at runtime.
  */
 export const DEPENDENCY_TYPE_CONFIG = {
 	CODE: {
@@ -54,11 +53,6 @@ export const DEPENDENCY_TYPE_CONFIG = {
 	BLOCKS: {
 		kind: "PROJECT",
 		label: "Blocks",
-		icon: LayoutGrid,
-	},
-	INSIGHT: {
-		kind: "PROJECT",
-		label: "Insight",
 		icon: LayoutGrid,
 	},
 	INSIGHTS: {

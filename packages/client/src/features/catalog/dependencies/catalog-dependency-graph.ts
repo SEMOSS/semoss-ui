@@ -23,7 +23,7 @@ import {
  * reached by traversing from another one (`RELATED`), such as something else
  * that uses one of the owner's dependencies.
  */
-type DependencyGraphSide = "ROOT" | "USES" | "USED_BY" | "RELATED";
+type DependencyGraphSide = "ROOT" | "DEPENDENCIES" | "DEPENDENTS" | "RELATED";
 
 /**
  * A way to traverse from an item: upstream to what it uses, or downstream to
@@ -188,7 +188,7 @@ const toHiddenNode = ({
 	tags: [],
 	isGlobal: false,
 	isDiscoverable: false,
-	side: "USED_BY",
+	side: "DEPENDENTS",
 	depth,
 	access: null,
 	isPrivate: true,
@@ -269,9 +269,9 @@ export const buildCatalogDependencyGraph = ({
 	const knownUpstream = new Set<string>([read.root]);
 	const knownDownstream = new Set<string>([read.root]);
 	for (const node of nodes.values()) {
-		if (node.side === "USES") {
+		if (node.side === "DEPENDENCIES") {
 			knownUpstream.add(node.id);
-		} else if (node.side === "USED_BY") {
+		} else if (node.side === "DEPENDENTS") {
 			knownDownstream.add(node.id);
 		}
 	}

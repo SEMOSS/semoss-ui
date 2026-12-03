@@ -21,7 +21,7 @@ export const HIDDEN_ROLE = "HIDDEN";
 
 const itemNodeSchema = graphItemSchema.extend({
 	name: z.string().default(""),
-	side: z.enum(["ROOT", "USES", "USED_BY"]),
+	side: z.enum(["ROOT", "DEPENDENCIES", "DEPENDENTS"]),
 	depth: z.number().int().nonnegative(),
 	isPrivate: z.boolean().default(false),
 	tags: z.array(z.string()).default([]),
@@ -101,7 +101,7 @@ const neededItemSchema = z.object({
 	type: z.string().min(1),
 	isPrivate: z.boolean().default(false),
 	name: z.string().default(""),
-	neededBy: z.string().min(1),
+	dependentId: z.string().min(1),
 	role: z.string().min(1),
 });
 
@@ -119,7 +119,7 @@ const dependencyAccessSchema = z.object({
  * down, that they cannot use and nothing covers; `delegated` each one they
  * cannot use themselves that gives a permission to `delegatedTo`, the app, agent
  * or engine that reaches it for them. `ready` is true when nothing is missing.
- * Each has `neededBy`, the id of the item that uses it, and no name when it
+ * Each has `dependentId`, the id of the item that uses it, and no name when it
  * is private to the user.
  */
 export type CatalogDependencyAccess = z.infer<typeof dependencyAccessSchema>;

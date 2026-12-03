@@ -1,12 +1,11 @@
 import type { CatalogType, Engine } from "../types";
 
-/** The catalog types that are projects, the backend's INSIGHTS spelling included. */
+/** The catalog types that are projects. */
 const PROJECT_CATALOG_TYPES: ReadonlySet<string> = new Set<
 	Exclude<CatalogType, Engine["engine_type"]>
 >([
 	"CODE",
 	"BLOCKS",
-	"INSIGHT",
 	"INSIGHTS",
 	"SKILL",
 	"NOTEBOOK",

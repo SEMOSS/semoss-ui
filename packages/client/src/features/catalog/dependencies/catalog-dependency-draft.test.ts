@@ -37,7 +37,7 @@ const item = (
 	discoverable: false,
 	global: false,
 	dateCreated: null,
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 1,
 	isPrivate: false,
 	tags: [],
@@ -247,17 +247,28 @@ describe("getOwnDraftLink", () => {
 	it("finds the owner's own link only", () => {
 		const links = byId(createDependencyDraft(SAVED).links);
 		expect(
-			getOwnDraftLink({ id: "sales", side: "USES", depth: 1 }, links)
-				?.catalog_id,
+			getOwnDraftLink(
+				{ id: "sales", side: "DEPENDENCIES", depth: 1 },
+				links,
+			)?.catalog_id,
 		).toBe("sales");
 		expect(
-			getOwnDraftLink({ id: "sales", side: "USES", depth: 2 }, links),
+			getOwnDraftLink(
+				{ id: "sales", side: "DEPENDENCIES", depth: 2 },
+				links,
+			),
 		).toBeUndefined();
 		expect(
-			getOwnDraftLink({ id: "sales", side: "USED_BY", depth: 1 }, links),
+			getOwnDraftLink(
+				{ id: "sales", side: "DEPENDENTS", depth: 1 },
+				links,
+			),
 		).toBeUndefined();
 		expect(
-			getOwnDraftLink({ id: "sales", side: "USES", depth: 1 }, null),
+			getOwnDraftLink(
+				{ id: "sales", side: "DEPENDENCIES", depth: 1 },
+				null,
+			),
 		).toBeUndefined();
 	});
 });
@@ -280,7 +291,7 @@ describe("applyDraftToGraph", () => {
 			kind: "ENGINE",
 			type: "DATABASE",
 			name: "Ledger",
-			side: "USES",
+			side: "DEPENDENCIES",
 			depth: 1,
 			isPrivate: false,
 			permission: 2,

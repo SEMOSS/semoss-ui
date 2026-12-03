@@ -13,10 +13,10 @@ const READ_ONLY_HINTS: Partial<Record<string, string>> = {
 
 /**
  * The project types whose configuration records automatic dependencies, so
- * Re-sync has something to record again; the backend leaves the others as
+ * Sync has something to record again; the backend leaves the others as
  * they are.
  */
-const RESYNCED_TYPES: ReadonlySet<string> = new Set([
+const SYNCED_TYPES: ReadonlySet<string> = new Set([
 	"WORKSPACE",
 	"AUTOMATION",
 	"BLOCKS",
@@ -44,7 +44,7 @@ export const ProjectCatalogDependenciesPage = () => {
 			canEdit={canEdit}
 			// blocks apps and agents edit their manual dependencies elsewhere,
 			// but their editors can still record the automatic ones again
-			canResync={isEditor && RESYNCED_TYPES.has(project.project_type)}
+			canSync={isEditor && SYNCED_TYPES.has(project.project_type)}
 			editHint={isEditor ? readOnlyHint : undefined}
 			// a save or an access request changes only the dependencies; reading
 			// the whole project again would swap the page for its loading spinner

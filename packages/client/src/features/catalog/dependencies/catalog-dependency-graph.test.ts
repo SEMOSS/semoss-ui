@@ -37,7 +37,7 @@ const node = (
 	discoverable: false,
 	global: false,
 	dateCreated: null,
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 1,
 	isPrivate: false,
 	tags: [],
@@ -86,8 +86,8 @@ const read = (
 		node("vector", "VECTOR"),
 		node("embedder", "MODEL", { depth: 2 }),
 		node("db", "DATABASE", PRIVATE),
-		node("app", "WORKSPACE", { side: "USED_BY" }),
-		node("portal", "WORKSPACE", { side: "USED_BY", depth: 2 }),
+		node("app", "WORKSPACE", { side: "DEPENDENTS" }),
+		node("portal", "WORKSPACE", { side: "DEPENDENTS", depth: 2 }),
 	],
 	edges: [
 		edge("agent", "model"),
@@ -120,19 +120,19 @@ describe("buildCatalogDependencyGraph", () => {
 			depth: 0,
 		});
 		expect(graph.nodes.get("model")).toMatchObject({
-			side: "USES",
+			side: "DEPENDENCIES",
 			depth: 1,
 		});
 		expect(graph.nodes.get("embedder")).toMatchObject({
-			side: "USES",
+			side: "DEPENDENCIES",
 			depth: 2,
 		});
 		expect(graph.nodes.get("app")).toMatchObject({
-			side: "USED_BY",
+			side: "DEPENDENTS",
 			depth: 1,
 		});
 		expect(graph.nodes.get("portal")).toMatchObject({
-			side: "USED_BY",
+			side: "DEPENDENTS",
 			depth: 2,
 		});
 	});
@@ -147,12 +147,12 @@ describe("buildCatalogDependencyGraph", () => {
 						permission: 1,
 					}),
 					node("app", "WORKSPACE", {
-						side: "USED_BY",
+						side: "DEPENDENTS",
 						permission: 2,
 						accessSource: "TEAM",
 					}),
 					node("portal", "WORKSPACE", {
-						side: "USED_BY",
+						side: "DEPENDENTS",
 						global: true,
 						accessSource: "PUBLIC",
 					}),
@@ -234,7 +234,10 @@ describe("buildCatalogDependencyGraph", () => {
 			read: read({
 				nodes: [
 					node("agent", "WORKSPACE", { side: "ROOT", depth: 0 }),
-					node("portal", "WORKSPACE", { side: "USED_BY", depth: 2 }),
+					node("portal", "WORKSPACE", {
+						side: "DEPENDENTS",
+						depth: 2,
+					}),
 				],
 				edges: [
 					edge(HIDDEN_DEPENDENTS_ID, "agent", { role: HIDDEN_ROLE }),
@@ -246,7 +249,7 @@ describe("buildCatalogDependencyGraph", () => {
 		expect(graph.nodes.get(HIDDEN_DEPENDENTS_ID)).toMatchObject({
 			name: "2 hidden items",
 			hiddenCount: 2,
-			side: "USED_BY",
+			side: "DEPENDENTS",
 			depth: 1,
 			access: null,
 			isPrivate: true,
@@ -427,9 +430,11 @@ describe("getDependencyGraphView", () => {
 						root: "model",
 						nodes: [
 							node("model", "MODEL", { side: "ROOT", depth: 0 }),
-							node("other-app", "WORKSPACE", { side: "USED_BY" }),
+							node("other-app", "WORKSPACE", {
+								side: "DEPENDENTS",
+							}),
 							// the owner itself, already placed
-							node("agent", "WORKSPACE", { side: "USED_BY" }),
+							node("agent", "WORKSPACE", { side: "DEPENDENTS" }),
 						],
 						edges: [
 							edge("other-app", "model"),
@@ -565,7 +570,7 @@ describe("getTraversalsToShowAll", () => {
 				nodes: [
 					node("agent", "WORKSPACE", { side: "ROOT", depth: 0 }),
 					node("model", "MODEL"),
-					node("app", "WORKSPACE", { side: "USED_BY" }),
+					node("app", "WORKSPACE", { side: "DEPENDENTS" }),
 				],
 				edges: [edge("agent", "model"), edge("app", "agent", MANUAL)],
 			}),

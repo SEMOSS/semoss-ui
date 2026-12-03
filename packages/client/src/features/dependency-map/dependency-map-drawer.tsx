@@ -583,7 +583,7 @@ export const DependencyMapDrawer = ({
 											className="px-2"
 										>
 											<Link
-												to={`${getGovernancePath(node.type === "INSIGHTS" ? "INSIGHT" : node.type, node.id)}?tab=${tab}`}
+												to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
 												target="_blank"
 												rel="noopener noreferrer"
 											>

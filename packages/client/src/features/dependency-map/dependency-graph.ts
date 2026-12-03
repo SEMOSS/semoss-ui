@@ -13,8 +13,7 @@ import {
 
 /**
  * The catalog type a node is drawn as. Every type has its own colour, so a
- * Code app always reads the same on every graph. The backend's INSIGHTS
- * spelling is drawn as INSIGHT.
+ * Code app always reads the same on every graph.
  */
 export type DependencyFamily =
 	| "CODE"
@@ -29,7 +28,7 @@ export type DependencyFamily =
 	| "BLOCKS"
 	| "NOTEBOOK"
 	| "AUTOMATION"
-	| "INSIGHT";
+	| "INSIGHTS";
 
 /** How the map draws one type. */
 interface FamilyConfig {
@@ -125,7 +124,7 @@ export const DEPENDENCY_FAMILIES = {
 		tintClass: "bg-chart-13/10",
 		textClass: "text-chart-13",
 	},
-	INSIGHT: {
+	INSIGHTS: {
 		label: "Insights",
 		swatchClass: "bg-chart-1",
 		tintClass: "bg-chart-1/10",
@@ -142,17 +141,15 @@ const isFamily = (type: string): type is DependencyFamily =>
 	Object.hasOwn(DEPENDENCY_FAMILIES, type);
 
 /**
- * The type a catalog item is drawn as: its own, with the backend's INSIGHTS
- * read as INSIGHT. A type the map does not know is drawn as a Code app when
- * it is a project, and as a database otherwise.
+ * The type a catalog item is drawn as: its own. A type the map does not know
+ * is drawn as a Code app when it is a project, and as a database otherwise.
  *
  * @param type - The item's catalog type.
  * @returns Its family.
  */
 export const getDependencyFamily = (type: string): DependencyFamily => {
-	const known = type === "INSIGHTS" ? "INSIGHT" : type;
-	if (isFamily(known)) {
-		return known;
+	if (isFamily(type)) {
+		return type;
 	}
 	return getDependencyTypeConfig(type).kind === "PROJECT"
 		? "CODE"

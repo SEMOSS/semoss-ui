@@ -36,17 +36,10 @@ describe("DEPENDENCY_TYPE_CONFIG", () => {
 		expect(config.icon).toBeDefined();
 	});
 
-	it("maps the backend's INSIGHTS spelling like INSIGHT", () => {
-		expect(DEPENDENCY_TYPE_CONFIG.INSIGHTS).toEqual(
-			DEPENDENCY_TYPE_CONFIG.INSIGHT,
-		);
-	});
-
 	it("maps nothing but engine and project types", () => {
 		const known = new Set<string>([
 			...ALL_ENGINE_TYPES,
 			...ALL_PROJECT_TYPES,
-			"INSIGHTS",
 		]);
 		expect(
 			Object.keys(DEPENDENCY_TYPE_CONFIG).filter(

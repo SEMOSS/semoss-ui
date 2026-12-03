@@ -154,11 +154,11 @@ describe("getNetworkBounds", () => {
 
 describe("getDependencyFamily", () => {
 	it("gives every type its own colour", () => {
-		// every type has its own colour; INSIGHTS is drawn as INSIGHT
+		// every type has its own colour
 		expect(getDependencyFamily("WORKSPACE")).toBe("WORKSPACE");
 		expect(getDependencyFamily("SKILL")).toBe("SKILL");
 		expect(getDependencyFamily("BLOCKS")).toBe("BLOCKS");
-		expect(getDependencyFamily("INSIGHTS")).toBe("INSIGHT");
+		expect(getDependencyFamily("INSIGHTS")).toBe("INSIGHTS");
 		expect(getDependencyFamily("CODE")).toBe("CODE");
 		// a type the map does not know falls back on its kind
 		expect(getDependencyFamily("SOMETHING_NEW")).toBe("DATABASE");

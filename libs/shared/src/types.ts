@@ -50,7 +50,7 @@ export interface Project {
 		| "WORKSPACE"
 		| "BLOCKS"
 		| "CODE"
-		| "INSIGHT"
+		| "INSIGHTS"
 		| "NOTEBOOK"
 		| "AUTOMATION";
 	project_cost?: string;
@@ -450,13 +450,9 @@ export type SkillConfig = Pick<Skill, "id" | "name">;
 /**
  * The specific type of any catalog item: every engine type and every project
  * type. Catalog dependencies store both their owner and their target with this
- * type, never a generic ENGINE or PROJECT. The backend spells the insight
- * project type INSIGHTS where the UI's `Project` says INSIGHT, so both appear.
+ * type, never a generic ENGINE or PROJECT.
  */
-export type CatalogType =
-	| Engine["engine_type"]
-	| Project["project_type"]
-	| "INSIGHTS";
+export type CatalogType = Engine["engine_type"] | Project["project_type"];
 
 /**
  * Why an owner depends on a target. The backend records every role but

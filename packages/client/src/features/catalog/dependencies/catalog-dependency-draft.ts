@@ -432,7 +432,9 @@ export const getOwnDraftLink = (
 	node: Pick<CatalogGraphNode, "id" | "side" | "depth">,
 	links: ReadonlyMap<string, DraftLink> | null,
 ): DraftLink | undefined =>
-	node.side === "USES" && node.depth === 1 ? links?.get(node.id) : undefined;
+	node.side === "DEPENDENCIES" && node.depth === 1
+		? links?.get(node.id)
+		: undefined;
 
 /**
  * The owner's graph with the draft in place of its manual links. Removed
@@ -474,7 +476,7 @@ export const applyDraftToGraph = (
 						discoverable: link.catalog_discoverable ?? false,
 						global: isGlobal,
 						dateCreated: null,
-						side: "USES",
+						side: "DEPENDENCIES",
 						depth: 1,
 						// the picker lists only items the user can see
 						isPrivate: false,

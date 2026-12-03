@@ -85,7 +85,7 @@ interface CatalogDependenciesViewProps {
 	 * from its configuration: its editors, even where its manual ones are
 	 * edited elsewhere. Defaults to `canEdit`
 	 */
-	canResync?: boolean;
+	canSync?: boolean;
 	/**
 	 * Why the dependencies cannot be edited here; editors who can are told to
 	 * use the edit button when it is left out
@@ -135,11 +135,11 @@ export const CatalogDependenciesView = ({
 	catalogId,
 	catalogName,
 	canEdit,
-	canResync = canEdit,
+	canSync = canEdit,
 	editHint,
 	onDependenciesChanged,
 }: CatalogDependenciesViewProps) => {
-	const [isResyncing, setIsResyncing] = useState(false);
+	const [isSyncing, setIsSyncing] = useState(false);
 	const isMobile = useIsMobile();
 	// the view is keyed by its owner, so another owner starts over
 	const traversal = useOntologyTraversals();
@@ -322,8 +322,8 @@ export const CatalogDependenciesView = ({
 	 * Records the owner's automatic dependencies again from its configuration,
 	 * then reads what it uses and what uses it again.
 	 */
-	const handleResync = async (): Promise<void> => {
-		setIsResyncing(true);
+	const handleSync = async (): Promise<void> => {
+		setIsSyncing(true);
 		try {
 			const count = await syncCatalogDependencies(catalogId);
 			toast.success(
@@ -337,7 +337,7 @@ export const CatalogDependenciesView = ({
 			);
 			return;
 		} finally {
-			setIsResyncing(false);
+			setIsSyncing(false);
 		}
 		handleChanged();
 	};
@@ -468,10 +468,10 @@ export const CatalogDependenciesView = ({
 						/>
 					) : null}
 					<ButtonGroup aria-label="Ontology actions">
-						{!isEditing && canResync ? (
+						{!isEditing && canSync ? (
 							<MapTooltip
 								label={
-									isResyncing
+									isSyncing
 										? "Syncing..."
 										: "Sync Dependencies"
 								}
@@ -481,15 +481,15 @@ export const CatalogDependenciesView = ({
 									size="icon-sm"
 									variant="outline"
 									aria-label={
-										isResyncing
+										isSyncing
 											? "Syncing..."
 											: "Sync Dependencies"
 									}
-									disabled={isResyncing}
-									onClick={() => void handleResync()}
-									data-testid="catalogDependenciesView-resync-btn"
+									disabled={isSyncing}
+									onClick={() => void handleSync()}
+									data-testid="catalogDependenciesView-sync-btn"
 								>
-									{isResyncing ? (
+									{isSyncing ? (
 										<Spinner className="size-4" />
 									) : (
 										<RefreshCw aria-hidden="true" />
@@ -635,7 +635,7 @@ export const CatalogDependenciesView = ({
 										)
 									: undefined
 							}
-							canEditOwner={canEdit || canResync}
+							canEditOwner={canEdit || canSync}
 							linkActions={
 								selectedLink
 									? {
@@ -733,21 +733,21 @@ export const CatalogDependenciesView = ({
 							</P>
 						</div>
 						{/* the toolbar is not shown while empty, so its actions are here */}
-						{canEdit || canResync ? (
+						{canEdit || canSync ? (
 							<div className="flex flex-wrap justify-center gap-2">
-								{canResync ? (
+								{canSync ? (
 									<Button
 										variant="outline"
 										size="sm"
-										disabled={isResyncing}
-										onClick={() => void handleResync()}
+										disabled={isSyncing}
+										onClick={() => void handleSync()}
 									>
-										{isResyncing ? (
+										{isSyncing ? (
 											<Spinner className="size-4" />
 										) : (
 											<RefreshCw aria-hidden="true" />
 										)}
-										{isResyncing
+										{isSyncing
 											? "Syncing..."
 											: "Sync Dependencies"}
 									</Button>

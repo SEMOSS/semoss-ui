@@ -19,7 +19,7 @@ const CATALOG: Record<Project["project_type"], ProjectContextType["catalog"]> =
 		WORKSPACE: { name: "Agent", path: "/agent" },
 		NOTEBOOK: { name: "Notebook", path: "/notebook" },
 		AUTOMATION: { name: "Automation", path: "/automation" },
-		INSIGHT: { name: "App", path: "/app" },
+		INSIGHTS: { name: "App", path: "/app" },
 	} as const;
 
 /**

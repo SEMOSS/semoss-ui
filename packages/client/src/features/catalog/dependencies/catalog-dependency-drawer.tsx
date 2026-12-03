@@ -147,7 +147,7 @@ export const CatalogDependencyDrawer = ({
 			? null
 			: node.depth > 1
 				? `${node.depth} links from ${rootName}`
-				: node.side === "USES"
+				: node.side === "DEPENDENCIES"
 					? `Used by ${rootName}`
 					: `Uses ${rootName}`;
 	const hiddenCount = node.hiddenCount ?? 0;

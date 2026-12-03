@@ -228,7 +228,7 @@ const MODEL: Reply = {
 	type: "MODEL",
 	name: "GPT",
 	description: "The model's own catalog description",
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 1,
 	...HELD,
 };
@@ -237,7 +237,7 @@ const VECTOR: Reply = {
 	kind: "ENGINE",
 	type: "VECTOR",
 	name: "Policies",
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 1,
 	...HELD,
 };
@@ -248,7 +248,7 @@ const SKILL: Reply = {
 	type: "SKILL",
 	name: "Search",
 	discoverable: true,
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 1,
 };
 /** A database the user cannot see: the backend sends no name */
@@ -256,7 +256,7 @@ const DATABASE: Reply = {
 	id: "db-1",
 	kind: "ENGINE",
 	type: "DATABASE",
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 1,
 	isPrivate: true,
 };
@@ -265,7 +265,7 @@ const EMBEDDER: Reply = {
 	kind: "ENGINE",
 	type: "MODEL",
 	name: "Embedder",
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 2,
 	permission: 1,
 	accessSource: "DIRECT",
@@ -275,7 +275,7 @@ const JUDGE: Reply = {
 	id: "judge-1",
 	kind: "ENGINE",
 	type: "MODEL",
-	side: "USES",
+	side: "DEPENDENCIES",
 	depth: 2,
 	isPrivate: true,
 };
@@ -467,7 +467,7 @@ describe("CatalogDependenciesView", () => {
 								kind: "PROJECT",
 								type: "WORKSPACE",
 								name: "Other Agent",
-								side: "USED_BY",
+								side: "DEPENDENTS",
 								depth: 1,
 								...HELD,
 							},
@@ -494,7 +494,7 @@ describe("CatalogDependenciesView", () => {
 			kind: "PROJECT",
 			type: "CODE",
 			name: "Portal",
-			side: "USED_BY",
+			side: "DEPENDENTS",
 			depth: 1,
 			...HELD,
 		};
@@ -511,7 +511,7 @@ describe("CatalogDependenciesView", () => {
 								kind: "ENGINE",
 								type: "STORAGE",
 								name: "Store",
-								side: "USES",
+								side: "DEPENDENCIES",
 								depth: 1,
 								...HELD,
 							},
@@ -724,7 +724,7 @@ describe("CatalogDependenciesView", () => {
 		).toHaveAttribute("href", "/model/model-1/ontology");
 	});
 
-	it("re-syncs the automatic dependencies from the configuration and reads them again", async () => {
+	it("syncs the automatic dependencies from the configuration and reads them again", async () => {
 		mocks.runPixel.mockResolvedValue({
 			errors: [],
 			pixelReturn: [{ output: { automatic: 3 } }],
@@ -745,7 +745,7 @@ describe("CatalogDependenciesView", () => {
 		).toBeEnabled();
 	});
 
-	it("keeps the dependencies as read when a re-sync is refused", async () => {
+	it("keeps the dependencies as read when a sync is refused", async () => {
 		mocks.runPixel.mockResolvedValue({
 			errors: ["You cannot edit this agent"],
 			pixelReturn: [],
@@ -918,13 +918,13 @@ describe("CatalogDependenciesView", () => {
 					kind: "PROJECT",
 					type: "CODE",
 					name: "Portal",
-					side: "USED_BY",
+					side: "DEPENDENTS",
 					depth: 1,
 					...HELD,
 				},
 				{
 					id: "hidden-dependents",
-					side: "USED_BY",
+					side: "DEPENDENTS",
 					depth: 1,
 					hiddenCount: 2,
 				},
@@ -1519,7 +1519,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 		).toBeInTheDocument();
 	});
 
-	it("lets an agent's editors re-sync, though its manual dependencies are set elsewhere", () => {
+	it("lets an agent's editors sync, though its manual dependencies are set elsewhere", () => {
 		renderPage("WORKSPACE", "EDIT");
 		expect(
 			screen.queryByRole("button", { name: "Edit Dependencies" }),

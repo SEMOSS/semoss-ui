@@ -26,7 +26,7 @@ const TYPE_ICONS: Readonly<Record<string, LucideIcon>> = {
 	ALL: Boxes,
 	CODE: CodeXml,
 	BLOCKS: Blocks,
-	INSIGHT: ChartColumn,
+	INSIGHTS: ChartColumn,
 	WORKSPACE: Bot,
 	SKILL: Puzzle,
 	NOTEBOOK: NotebookText,

@@ -165,7 +165,7 @@ describe("user access", () => {
 });
 
 describe("syncAutomaticDependencies", () => {
-	it("sends the chosen ids and returns what the backfill read", async () => {
+	it("sends the chosen ids and returns what the sync read", async () => {
 		mocks.runPixel.mockResolvedValue({
 			pixelReturn: [
 				{
@@ -194,7 +194,7 @@ describe("syncAutomaticDependencies", () => {
 			skipped: ["s"],
 		});
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'AdminBackfillCatalogDependencies(catalogIds=["m","a","x","s"]);',
+			'AdminSyncCatalogDependencies(catalogIds=["m","a","x","s"]);',
 		);
 	});
 
