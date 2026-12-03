@@ -3,9 +3,9 @@ import { useTranslation } from "@semoss/i18n";
 import { useSession } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import type { ChatMode } from "../../types";
 import { useChatSession } from "../chat/chat-session.context";
 import { useChatConfig } from "../chat-config/chat-config.context";
+import type { ChatMode } from "../chat-config/chat-config.types";
 import { writeSessionNewChat } from "../chat-config/chat-new-chat-defaults";
 import type { RoomStore } from "../room/room.store";
 import {

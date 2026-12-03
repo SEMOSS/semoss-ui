@@ -1,4 +1,4 @@
-import type { ToolOutcome } from "../../types";
+import type { ToolOutcome } from "../message/message.types";
 
 /** Where a tool call stands. */
 export type ToolCallStatus =

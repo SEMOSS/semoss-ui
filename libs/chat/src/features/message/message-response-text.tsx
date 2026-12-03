@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import type { PixelMessageTextPart } from "../../types";
 import { parseChunks } from "./markdown/markdown-chunks";
 import { ResponseMessageTextHtml } from "./markdown/markdown-response-html";
 import { ResponseMessageTextMd } from "./markdown/markdown-response-text";
+import type { PixelMessageTextPart } from "./message.types";
 import type { ResponseMessageStore } from "./message-response.store";
 import {
 	type ChunkStatus,

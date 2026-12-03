@@ -15,7 +15,7 @@ import { download, Session } from "@semoss/sdk/react";
 import { toError } from "@semoss/utility/error";
 import { StoreState } from "@semoss/utility/store";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
-import type { AbstractPixelMessage, ChatMode, Engine } from "../../types";
+import type { ChatMode, Engine } from "../chat-config/chat-config.types";
 import {
 	readDeploymentNewChatDefaults,
 	readUserNewChatDefaults,
@@ -23,6 +23,7 @@ import {
 } from "../chat-config/chat-new-chat-defaults";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
 import type { ToolsHost } from "../chat-config/chat-tools-host";
+import type { AbstractPixelMessage } from "../message/message.types";
 import { formatConversationMarkdown } from "../message/message-conversation-markdown";
 import { RoomStore } from "../room/room.store";
 import { NEW_INSIGHT_ID, ROOT_PLACEHOLDER_ID } from "../room/room-placeholders";

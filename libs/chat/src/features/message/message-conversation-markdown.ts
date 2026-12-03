@@ -3,7 +3,7 @@ import type {
 	AbstractPixelMessage,
 	PixelMessageTextPart,
 	PixelMessageToolCallPart,
-} from "../../types";
+} from "./message.types";
 
 /**
  * The text of a message's TEXT parts, joined.

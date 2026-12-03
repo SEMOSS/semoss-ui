@@ -7,7 +7,7 @@ import {
 import { useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
-import { AppCatalogAvatar } from "@semoss/shared";
+import { type App, AppCatalogAvatar } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -25,7 +25,6 @@ import {
 	useDebouncedValue,
 	useInfiniteScroll,
 } from "@semoss/ui/next";
-import type { App } from "../../types";
 import type { AgentChoice, AgentRef } from "./agent-choice";
 import { getAgentLabel } from "./agent-label";
 

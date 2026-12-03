@@ -1,4 +1,4 @@
-import type { ChatMode } from "../../types";
+import type { ChatMode } from "../chat-config/chat-config.types";
 import type { AgentModePolicy } from "../chat-config/chat-options";
 
 /**

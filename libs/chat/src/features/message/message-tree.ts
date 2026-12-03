@@ -1,12 +1,3 @@
-import type {
-	InputPixelMessage,
-	PixelMessage,
-	PixelMessageSubagentPart,
-	PixelMessageToolCallPart,
-	PixelMessageToolResultPart,
-	ResponsePixelMessage,
-	ToolOutcome,
-} from "../../types";
 import type { RoomStore } from "../room/room.store";
 import { createRootMessage } from "../room/room-load";
 import { STREAMING_PLACEHOLDER_ID } from "../room/room-placeholders";
@@ -18,6 +9,15 @@ import {
 	toToolJson,
 } from "../tool-call/tool-call.store";
 import { isToolCallSettled } from "../tool-call/tool-call-status";
+import type {
+	InputPixelMessage,
+	PixelMessage,
+	PixelMessageSubagentPart,
+	PixelMessageToolCallPart,
+	PixelMessageToolResultPart,
+	ResponsePixelMessage,
+	ToolOutcome,
+} from "./message.types";
 import type { AbstractMessageStore } from "./message-abstract.store";
 import { InputMessageStore } from "./message-input.store";
 import {

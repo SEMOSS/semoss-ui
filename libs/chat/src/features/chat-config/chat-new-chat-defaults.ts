@@ -1,5 +1,5 @@
 import type { MCPConfig } from "@semoss/shared";
-import type { ChatMode } from "../../types";
+import type { ChatMode } from "./chat-config.types";
 
 /**
  * What a new chat starts with. The model, the mode, and the agent each follow

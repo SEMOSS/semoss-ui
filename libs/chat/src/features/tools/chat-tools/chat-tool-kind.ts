@@ -1,8 +1,8 @@
-import type { PixelMessageToolCallPart } from "../../../types";
 import {
 	type ConnectorService,
 	findConnectorTool,
 } from "../../connectors/connector-catalog";
+import type { PixelMessageToolCallPart } from "../../message/message.types";
 import { getToolEngineId, ROOM_MCP_ID } from "../../tool-call/tool-call-owner";
 import { type FolderToolName, isFolderToolName } from "./chat-tools-folder";
 

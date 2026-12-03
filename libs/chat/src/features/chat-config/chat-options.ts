@@ -1,4 +1,4 @@
-import type { MCP } from "../../types";
+import type { MCP } from "@semoss/shared";
 import type { NewChatDefaults } from "./chat-new-chat-defaults";
 
 /**

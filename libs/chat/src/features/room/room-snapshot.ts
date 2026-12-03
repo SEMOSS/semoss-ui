@@ -1,8 +1,9 @@
+import type { MCPConfig, Prompt } from "@semoss/shared";
 import type {
 	WorkbenchPanelConfigAny,
 	WorkbenchSnapshot,
 } from "@semoss/workbench";
-import type { ChatMode, Engine, MCPConfig, Prompt } from "../../types";
+import type { ChatMode, Engine } from "../chat-config/chat-config.types";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
 import type { ToolsHost } from "../chat-config/chat-tools-host";
 import type { MessageKey, MessageMap } from "../message/message-map";

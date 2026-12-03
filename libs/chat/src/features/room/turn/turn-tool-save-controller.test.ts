@@ -8,12 +8,12 @@ import {
 } from "@semoss/sdk/react";
 import { testChatOptions } from "../../../test/chat-options";
 import { servePixelTransport } from "../../../test/pixel-transport";
+import type { Engine } from "../../chat-config/chat-config.types";
 import type {
-	Engine,
 	InputPixelMessage,
 	PixelMessageToolCallPart,
 	ResponsePixelMessage,
-} from "../../../types";
+} from "../../message/message.types";
 import type { ResponseMessageStore } from "../../message/message-response.store";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/workbench-default-panels";
 import { RoomStore } from "../room.store";

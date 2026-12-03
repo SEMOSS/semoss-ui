@@ -1,5 +1,5 @@
 import { isToolViewUri } from "@semoss/shared";
-import type { PixelMessageToolCallPart } from "../../../types";
+import type { PixelMessageToolCallPart } from "../../message/message.types";
 import {
 	isBrowserToolCall,
 	isChatToolCall,

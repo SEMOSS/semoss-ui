@@ -2,9 +2,9 @@ import { CheckIcon, HourglassIcon, XCircleIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import type { AgentRunStatusValue } from "@semoss/sdk";
 import { cn, Spinner } from "@semoss/ui/next";
-import type { PixelMessageSubagentPart } from "../../types";
 import { ROOM_PANEL_TYPES } from "../room/room-workbench-layout";
 import { useWorkbenchPanelActive } from "../workbench/rail/use-workbench-panel-active";
+import type { PixelMessageSubagentPart } from "./message.types";
 import type { ResponseMessageStore } from "./message-response.store";
 
 /**

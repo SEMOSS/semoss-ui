@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { WorkspaceDetails } from "@semoss/sdk";
-import type { MCPConfig, PixelMessage } from "../../types";
+import type { MCPConfig } from "@semoss/shared";
+import type { PixelMessage } from "../message/message.types";
 import {
 	createRootMessage,
 	findActiveModelId,

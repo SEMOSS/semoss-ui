@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
-import type { AbstractPixelMessage } from "../../types";
+import type { AbstractPixelMessage } from "./message.types";
 import { formatConversationMarkdown } from "./message-conversation-markdown";
 
 /** A stored message with the given parts. */

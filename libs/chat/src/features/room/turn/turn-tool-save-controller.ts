@@ -7,7 +7,7 @@ import type {
 	InputPixelMessage,
 	ResponsePixelMessage,
 	ToolOutcome,
-} from "../../../types";
+} from "../../message/message.types";
 import type { CancelCommitOutput } from "../../message/message-map";
 import type { ResponseMessageStore } from "../../message/message-response.store";
 import { createResponsePlaceholder } from "../../message/message-response-placeholder";

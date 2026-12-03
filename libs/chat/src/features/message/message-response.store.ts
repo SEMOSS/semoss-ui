@@ -1,12 +1,12 @@
 import { getI18n } from "@semoss/i18n";
 import { exportMarkdownDocument, submitLlmFeedback } from "@semoss/sdk";
 import { download } from "@semoss/sdk/react";
-import type { ResponsePixelMessage, ToolOutcome } from "../../types";
 import { REWRITE_PLACEHOLDER_ID } from "../room/room-placeholders";
 import { runTurn } from "../room/turn/turn-runner";
 import { ToolSaveController } from "../room/turn/turn-tool-save-controller";
 import type { ToolCallStore } from "../tool-call/tool-call.store";
 import { isToolCallSettled } from "../tool-call/tool-call-status";
+import type { ResponsePixelMessage, ToolOutcome } from "./message.types";
 import { AbstractMessageStore } from "./message-abstract.store";
 import { InputMessageStore } from "./message-input.store";
 import type { ResponseMessageData } from "./message-map";

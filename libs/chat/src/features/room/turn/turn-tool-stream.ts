@@ -1,4 +1,4 @@
-import type { PixelMessageToolCallPart } from "../../../types";
+import type { PixelMessageToolCallPart } from "../../message/message.types";
 import type { ResponseMessageStore } from "../../message/message-response.store";
 import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { getFileExtension } from "@semoss/utility/file";
 import { getImageMimeType } from "@semoss/utility/image";
-import type { PixelMessageMediaPart } from "../../types";
+import type { PixelMessageMediaPart } from "./message.types";
 
 /**
  * The icon for an attachment that shows no preview, picked by its extension.

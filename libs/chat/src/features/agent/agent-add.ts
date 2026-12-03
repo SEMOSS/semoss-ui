@@ -1,6 +1,6 @@
 import { addWorkspace } from "@semoss/sdk";
 import { Session } from "@semoss/sdk/react";
-import type { MCPConfig, Workspace } from "../../types";
+import type { MCPConfig, Workspace } from "@semoss/shared";
 
 /**
  * Create an agent from its basics with AddWorkspace, in the session's

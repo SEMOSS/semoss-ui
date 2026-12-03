@@ -10,7 +10,7 @@ import { tryParseJson } from "@semoss/utility/json";
 import type {
 	PixelMessageSubagentPart,
 	PixelMessageToolCallPart,
-} from "../../../types";
+} from "../../message/message.types";
 import { InputMessageStore } from "../../message/message-input.store";
 import type { ResponseMessageData } from "../../message/message-map";
 import { ResponseMessageStore } from "../../message/message-response.store";

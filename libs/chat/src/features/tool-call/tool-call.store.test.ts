@@ -4,7 +4,7 @@ import { testChatOptions } from "../../test/chat-options";
 import type {
 	PixelMessageToolCallPart,
 	ResponsePixelMessage,
-} from "../../types";
+} from "../message/message.types";
 import { RoomStore } from "../room/room.store";
 import { useToolCall } from "./use-tool-call";
 

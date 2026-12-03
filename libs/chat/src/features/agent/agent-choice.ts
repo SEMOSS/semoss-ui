@@ -1,4 +1,4 @@
-import type { MCPConfig } from "../../types";
+import type { MCPConfig } from "@semoss/shared";
 import type { RoomOptions } from "../room/room-snapshot";
 
 /** An agent a room names: its id, and its name when known. */

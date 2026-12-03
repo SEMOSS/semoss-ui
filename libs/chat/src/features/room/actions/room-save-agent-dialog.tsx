@@ -1,4 +1,5 @@
 import { useTranslation } from "@semoss/i18n";
+import type { MCPConfig } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -19,7 +20,6 @@ import {
 	zodResolver,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import type { MCPConfig } from "../../../types";
 import { addAgent } from "../../agent/agent-add";
 
 /** Props for {@link SaveAgentDialog}. */

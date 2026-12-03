@@ -1,10 +1,10 @@
 import type { WorkspaceDetails } from "@semoss/sdk";
+import type { MCPConfig } from "@semoss/shared";
+import type { Engine } from "../chat-config/chat-config.types";
 import type {
-	Engine,
-	MCPConfig,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
+} from "../message/message.types";
 import {
 	type MessageData,
 	type MessageKey,

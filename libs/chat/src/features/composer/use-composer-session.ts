@@ -1,10 +1,11 @@
-import type { Engine, MCPConfig } from "../../types";
+import type { MCPConfig } from "@semoss/shared";
 import {
 	type AgentChoice,
 	type AgentOverlaySave,
 	applyAgentOverlaySave,
 } from "../agent/agent-choice";
 import { useChatSession } from "../chat/chat-session.context";
+import type { Engine } from "../chat-config/chat-config.types";
 import type { RoomStore } from "../room/room.store";
 import type { RoomOptions } from "../room/room-snapshot";
 import { useRoomSelector } from "../room/use-room-selector";

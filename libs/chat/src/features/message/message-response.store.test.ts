@@ -8,18 +8,18 @@ import {
 } from "@semoss/sdk/react";
 import { testChatOptions } from "../../test/chat-options";
 import { servePixelTransport } from "../../test/pixel-transport";
-import type {
-	Engine,
-	InputPixelMessage,
-	PixelMessageToolCallPart,
-	ResponsePixelMessage,
-} from "../../types";
+import type { Engine } from "../chat-config/chat-config.types";
 import { RoomStore } from "../room/room.store";
 import {
 	TOOL_ERROR_PROMPT,
 	TURN_CANCELLATION_PROMPT,
 } from "../room/turn/turn-prompts";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
+import type {
+	InputPixelMessage,
+	PixelMessageToolCallPart,
+	ResponsePixelMessage,
+} from "./message.types";
 import type { ResponseMessageStore } from "./message-response.store";
 
 vi.mock("@semoss/sdk/react", () => ({

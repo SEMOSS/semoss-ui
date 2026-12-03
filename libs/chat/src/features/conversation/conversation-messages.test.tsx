@@ -4,12 +4,12 @@ import { getWorkspace, type WorkspaceDetails } from "@semoss/sdk";
 import { runPixel } from "@semoss/sdk/react";
 import { testChatOptions } from "../../test/chat-options";
 import { servePixelTransport } from "../../test/pixel-transport";
+import type { ChatOptions } from "../chat-config/chat-options";
 import type {
 	InputPixelMessage,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
-import type { ChatOptions } from "../chat-config/chat-options";
+} from "../message/message.types";
 import type { InputMessageStore } from "../message/message-input.store";
 import type { ResponseMessageStore } from "../message/message-response.store";
 import { useMessage } from "../message/use-message";

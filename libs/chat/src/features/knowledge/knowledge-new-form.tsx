@@ -2,7 +2,12 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { throwOnPixelErrors } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { type Engine, EngineSelect, NewEngineInput } from "@semoss/shared";
+import {
+	type Engine,
+	EngineSelect,
+	type MCPConfig,
+	NewEngineInput,
+} from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -19,7 +24,6 @@ import {
 	z,
 	zodResolver,
 } from "@semoss/ui/next";
-import type { MCPConfig } from "../../types";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import { FilePreviewGrid } from "../composer/composer-file-preview-grid";
 

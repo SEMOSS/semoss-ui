@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
-import type { InputPixelMessage, ResponsePixelMessage } from "../../types";
 import { RoomStore } from "../room/room.store";
+import type { InputPixelMessage, ResponsePixelMessage } from "./message.types";
 import { useMessage } from "./use-message";
 
 vi.mock("@semoss/sdk/react", () => ({

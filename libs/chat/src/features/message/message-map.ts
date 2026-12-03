@@ -4,7 +4,7 @@ import type {
 	InputPixelMessage,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
+} from "./message.types";
 
 /**
  * A message's client key: unique in its room, and kept for the message's life.

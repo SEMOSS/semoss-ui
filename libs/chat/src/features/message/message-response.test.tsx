@@ -11,14 +11,14 @@ import { download, runPixel, runPixelAsync } from "@semoss/sdk/react";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { testChatOptions } from "../../test/chat-options";
 import { servePixelTransport } from "../../test/pixel-transport";
+import type { ResolvedChatOptions } from "../chat-config/chat-options";
+import { RoomStore } from "../room/room.store";
+import type { ToolCallStore } from "../tool-call/tool-call.store";
 import type {
 	InputPixelMessage,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
-import type { ResolvedChatOptions } from "../chat-config/chat-options";
-import { RoomStore } from "../room/room.store";
-import type { ToolCallStore } from "../tool-call/tool-call.store";
+} from "./message.types";
 import type { InputMessageStore } from "./message-input.store";
 import { ResponseMessage } from "./message-response";
 import type { ResponseMessageStore } from "./message-response.store";

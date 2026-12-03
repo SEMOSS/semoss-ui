@@ -8,7 +8,7 @@ import type {
 	InputPixelMessage,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
+} from "../message/message.types";
 import type { InputMessageStore } from "../message/message-input.store";
 import type { ResponseMessageStore } from "../message/message-response.store";
 import { RoomStore } from "../room/room.store";

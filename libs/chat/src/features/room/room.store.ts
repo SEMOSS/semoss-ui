@@ -15,24 +15,21 @@ import type {
 	WorkbenchSnapshot,
 	WorkbenchState,
 } from "@semoss/workbench";
-import type {
-	ChatMode,
-	Engine,
-	InputPixelMessage,
-	MCPConfig,
-	PixelMessage,
-	PixelMessageSubagentPart,
-	PixelMessageToolCallPart,
-	PixelMessageToolResultPart,
-	ResponsePixelMessage,
-	ToolOutcome,
-} from "../../types";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
 import type {
 	ToolsHost,
 	ToolsHostChange,
 } from "../chat-config/chat-tools-host";
 import { ConnectorsStore } from "../connectors/connectors.store";
+import type {
+	InputPixelMessage,
+	PixelMessage,
+	PixelMessageSubagentPart,
+	PixelMessageToolCallPart,
+	PixelMessageToolResultPart,
+	ResponsePixelMessage,
+	ToolOutcome,
+} from "../message/message.types";
 import type { AbstractMessageStore } from "../message/message-abstract.store";
 import { InputMessageStore } from "../message/message-input.store";
 import type {
@@ -87,6 +84,8 @@ import {
 
 export type { RoomSnapshot, RoomStoreDependencies } from "./room-snapshot";
 
+import type { MCPConfig } from "@semoss/shared";
+import type { ChatMode, Engine } from "../chat-config/chat-config.types";
 import type { CompactionStrategy } from "../chat-config/chat-options";
 
 /**

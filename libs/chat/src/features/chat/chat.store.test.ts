@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
 import { servePixelTransport } from "../../test/pixel-transport";
-import type { Engine } from "../../types";
+import type { Engine } from "../chat-config/chat-config.types";
 import { ChatStore } from "./chat.store";
 
 const mocks = vi.hoisted(() => {

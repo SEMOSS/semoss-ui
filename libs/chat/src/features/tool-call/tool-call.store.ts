@@ -2,7 +2,7 @@ import type { PendingAgentAction } from "@semoss/sdk";
 import type {
 	PixelMessageToolCallPart,
 	PixelMessageToolResultPart,
-} from "../../types";
+} from "../message/message.types";
 import type { InputMessageStore } from "../message/message-input.store";
 import type { MessageKey } from "../message/message-map";
 import { ResponseMessageStore } from "../message/message-response.store";

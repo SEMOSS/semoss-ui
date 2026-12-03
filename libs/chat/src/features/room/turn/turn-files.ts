@@ -1,5 +1,5 @@
 import { uploadInsight } from "@semoss/sdk/react";
-import type { PixelMessageMediaPart } from "../../../types";
+import type { PixelMessageMediaPart } from "../../message/message.types";
 
 /** A file a turn sends, by where it is in the room's insight. */
 export interface TurnFile {

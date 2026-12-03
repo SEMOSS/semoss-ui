@@ -1,5 +1,5 @@
-import type { AbstractPixelMessage, PixelMessage } from "../../types";
 import type { RoomStore } from "../room/room.store";
+import type { AbstractPixelMessage, PixelMessage } from "./message.types";
 import {
 	emptyMessageData,
 	type MessageData,

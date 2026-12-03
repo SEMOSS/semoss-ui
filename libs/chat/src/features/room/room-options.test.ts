@@ -5,9 +5,11 @@ import {
 	runPixel,
 	runPixelAsync,
 } from "@semoss/sdk/react";
+import type { MCPConfig } from "@semoss/shared";
 import { testChatOptions } from "../../test/chat-options";
 import { servePixelTransport } from "../../test/pixel-transport";
-import type { Engine, MCPConfig, PixelMessage } from "../../types";
+import type { Engine } from "../chat-config/chat-config.types";
+import type { PixelMessage } from "../message/message.types";
 import type { ResponseMessageStore } from "../message/message-response.store";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
 import { RoomStore } from "./room.store";

@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
-import type { InputPixelMessage, ResponsePixelMessage } from "../../types";
+import type {
+	InputPixelMessage,
+	ResponsePixelMessage,
+} from "../message/message.types";
 import {
 	MCP_EXECUTION_ASK,
 	MCP_EXECUTION_AUTO,

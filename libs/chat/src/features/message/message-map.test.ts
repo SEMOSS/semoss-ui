@@ -3,7 +3,7 @@ import type {
 	InputPixelMessage,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
+} from "./message.types";
 import {
 	buildMessageTree,
 	emptyMessageData,

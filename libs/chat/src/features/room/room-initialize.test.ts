@@ -8,15 +8,15 @@ import {
 } from "vitest";
 import { getWorkspace, type WorkspaceDetails } from "@semoss/sdk";
 import { runMcpTool, runPixel } from "@semoss/sdk/react";
+import type { MCPConfig } from "@semoss/shared";
 import { testChatOptions } from "../../test/chat-options";
 import { servePixelTransport } from "../../test/pixel-transport";
+import type { Engine } from "../chat-config/chat-config.types";
 import type {
-	Engine,
 	InputPixelMessage,
-	MCPConfig,
 	PixelMessage,
 	ResponsePixelMessage,
-} from "../../types";
+} from "../message/message.types";
 import { InputMessageStore } from "../message/message-input.store";
 import { ResponseMessageStore } from "../message/message-response.store";
 import { MCP_EXECUTION_AUTO } from "../tool-call/tool-call-execution";

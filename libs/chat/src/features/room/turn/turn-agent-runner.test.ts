@@ -14,7 +14,7 @@ import {
 import { runPixel } from "@semoss/sdk/react";
 import { testChatOptions } from "../../../test/chat-options";
 import { servePixelTransport } from "../../../test/pixel-transport";
-import type { ResponsePixelMessage } from "../../../types";
+import type { ResponsePixelMessage } from "../../message/message.types";
 import { InputMessageStore } from "../../message/message-input.store";
 import { ResponseMessageStore } from "../../message/message-response.store";
 import { RoomStore } from "../room.store";

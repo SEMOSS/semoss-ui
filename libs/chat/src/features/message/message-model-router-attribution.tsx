@@ -9,7 +9,7 @@ import {
 	Muted,
 	P,
 } from "@semoss/ui/next";
-import type { ModelRouting } from "../../types";
+import type { ModelRouting } from "./message.types";
 
 /** Props for {@link ModelRouterAttribution}. */
 interface ModelRouterAttributionProps {

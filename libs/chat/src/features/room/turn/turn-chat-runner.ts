@@ -1,7 +1,10 @@
 import { type AskPlaygroundParams, askPlaygroundPixel } from "@semoss/sdk";
 import { runMcpTool } from "@semoss/sdk/react";
 import { getErrorMessage } from "@semoss/utility/error";
-import type { InputPixelMessage, ResponsePixelMessage } from "../../../types";
+import type {
+	InputPixelMessage,
+	ResponsePixelMessage,
+} from "../../message/message.types";
 import type { InputMessageStore } from "../../message/message-input.store";
 import type { CancelCommitOutput } from "../../message/message-map";
 import type { ResponseMessageStore } from "../../message/message-response.store";

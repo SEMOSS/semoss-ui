@@ -1,11 +1,11 @@
 import { getI18n } from "@semoss/i18n";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
-import type { PixelMessageToolCallPart } from "../../../types";
 import type {
 	ClientTool,
 	ClientToolOutcome,
 } from "../../chat-config/chat-tools-host";
+import type { PixelMessageToolCallPart } from "../../message/message.types";
 import type { RoomStore } from "../../room/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";

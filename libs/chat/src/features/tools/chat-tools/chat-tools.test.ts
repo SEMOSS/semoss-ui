@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { PixelMessageToolCallPart } from "../../../types";
+import type { PixelMessageToolCallPart } from "../../message/message.types";
 import type { RoomStore } from "../../room/room.store";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { ChatTools } from "./chat-tools";

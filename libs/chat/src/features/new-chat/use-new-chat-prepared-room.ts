@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
-import type { ChatMode } from "../../types";
 import { useChatSession } from "../chat/chat-session.context";
+import type { ChatMode } from "../chat-config/chat-config.types";
 import type { RoomStore } from "../room/room.store";
 
 /** What {@link useNewChatPreparedRoom} returns. */

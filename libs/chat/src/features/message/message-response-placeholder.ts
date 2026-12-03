@@ -1,9 +1,10 @@
-import type { Engine, ResponsePixelMessage } from "../../types";
+import type { Engine } from "../chat-config/chat-config.types";
 import type { RoomStore } from "../room/room.store";
 import {
 	ASK_PLACEHOLDER_ID,
 	STREAMING_PLACEHOLDER_ID,
 } from "../room/room-placeholders";
+import type { ResponsePixelMessage } from "./message.types";
 import type { InputMessageStore } from "./message-input.store";
 import type { ResponseMessageStore } from "./message-response.store";
 
