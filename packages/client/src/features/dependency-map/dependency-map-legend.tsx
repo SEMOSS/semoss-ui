@@ -8,6 +8,7 @@ import {
 } from "@semoss/ui/next";
 import { type DependencyFamily, FAMILY_ORDER } from "./dependency-graph";
 import {
+	DELEGATED_LEGEND_LINK,
 	DependencyLegendLists,
 	type LegendLink,
 } from "./dependency-legend-lists";
@@ -21,6 +22,8 @@ interface DependencyMapLegendProps {
 	families: ReadonlySet<DependencyFamily> | null;
 	/** Whether access gaps are drawn, so their line is explained */
 	isShowingGaps: boolean;
+	/** Whether User Access is on, so its delegated access line is explained */
+	isShowingAccess: boolean;
 }
 
 /**
@@ -32,6 +35,7 @@ export const DependencyMapLegend = ({
 	familyCounts: counts,
 	families,
 	isShowingGaps,
+	isShowingAccess,
 }: DependencyMapLegendProps) => {
 	const [isOpen, setIsOpen] = useState(false);
 	const toggleLabel = isOpen ? "Hide the legend" : "Show the legend";
@@ -42,6 +46,15 @@ export const DependencyMapLegend = ({
 			className: "border-muted-foreground border-dashed",
 		},
 		{ label: "In a cycle", className: "border-warning" },
+		DELEGATED_LEGEND_LINK,
+		...(isShowingAccess
+			? [
+					{
+						label: "Follows through delegated access",
+						className: "border-success",
+					},
+				]
+			: []),
 		...(isShowingGaps
 			? [{ label: "Can't follow", className: "border-destructive" }]
 			: []),

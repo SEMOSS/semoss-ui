@@ -35,6 +35,7 @@ import { AgentRunFilterSelect } from "@/features/agent-runs/agent-run-filter-sel
 import {
 	type DependencyGraphIndex,
 	findAccessGaps,
+	findDelegatedLinks,
 	summarizeImpact,
 	traceGraph,
 } from "./dependency-graph";
@@ -130,6 +131,11 @@ export const DependencyMapViewBar = ({
 		() => (access ? findAccessGaps(index, access).length : null),
 		[index, access],
 	);
+	// the links they follow only because the dependency delegates access
+	const delegatedCount = useMemo(
+		() => (access ? findDelegatedLinks(index, access).length : null),
+		[index, access],
+	);
 
 	if (view.lens === "trace") {
 		const root = index.nodes.get(view.traceRootId);
@@ -150,7 +156,7 @@ export const DependencyMapViewBar = ({
 					<span className="flex min-w-0 items-center gap-2 px-1">
 						<DependencyItemImage node={root} className="size-5" />
 						<span
-							className="max-w-48 truncate font-medium text-sm"
+							className="max-w-48 truncate text-sm font-medium"
 							title={root.name}
 						>
 							{root.name}
@@ -234,7 +240,7 @@ export const DependencyMapViewBar = ({
 					</MapTooltip>
 				</div>
 				<p
-					className="px-1 text-muted-foreground text-xs"
+					className="text-muted-foreground px-1 text-xs"
 					aria-live="polite"
 				>
 					{reached === 0
@@ -261,9 +267,13 @@ export const DependencyMapViewBar = ({
 						selectedLabel={
 							view.userId ? userName || view.userId : null
 						}
-						selectedKey={view.userId || null}
+						selectedKey={
+							view.userId
+								? `${view.userType}:${view.userId}`
+								: null
+						}
 						loadOptions={loadUsers}
-						getOptionKey={(user) => user.id}
+						getOptionKey={(user) => `${user.type}:${user.id}`}
 						renderOption={(user) => (
 							<PersonIdentity
 								name={user.name || user.username || user.id}
@@ -279,7 +289,10 @@ export const DependencyMapViewBar = ({
 									? user.name || user.username || user.id
 									: "",
 							);
-							onViewChange({ userId: user?.id ?? "" });
+							onViewChange({
+								userId: user?.id ?? "",
+								userType: user?.type ?? "",
+							});
 						}}
 						searchPlaceholder="Search people"
 					/>
@@ -306,7 +319,7 @@ export const DependencyMapViewBar = ({
 							Pick a user. What they can't use is dimmed.
 						</span>
 					) : isAccessLoading ? (
-						<span className="flex items-center gap-2 text-muted-foreground">
+						<span className="text-muted-foreground flex items-center gap-2">
 							<Spinner className="size-3" />
 							Reading their access...
 						</span>
@@ -316,6 +329,9 @@ export const DependencyMapViewBar = ({
 							{index.nodes.size.toLocaleString()}
 							{gapCount
 								? ` · ${gapCount.toLocaleString()} ${gapCount === 1 ? "link" : "links"} they can't follow`
+								: ""}
+							{delegatedCount
+								? ` · ${delegatedCount.toLocaleString()} through delegated access`
 								: ""}
 						</span>
 					) : null}

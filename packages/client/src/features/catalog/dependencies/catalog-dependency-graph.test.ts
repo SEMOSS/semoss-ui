@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogType,
-} from "@semoss/shared";
-import type { CatalogDependent } from "@/api/catalog-dependencies";
 import {
-	type BuildCatalogDependencyGraphInput,
+	HIDDEN_DEPENDENTS_ID,
+	HIDDEN_ROLE,
+	type ItemDependencyGraph,
+	type ItemGraphEdge,
+	type ItemGraphNode,
+} from "@/api/catalog-dependencies";
+import {
 	buildCatalogDependencyGraph,
 	type DependencyGraphViewOptions,
 	GRAPH_NODE_SIZE,
@@ -15,85 +15,89 @@ import {
 	getGraphNodePaths,
 	getNodeLinks,
 	getPathToNode,
+	getShownTraversals,
 	getTraversalKey,
-	PRIVATE_DEPENDENTS_ID,
+	getTraversalsToShowAll,
+	hasUnreachableDependency,
 	searchCatalogGraph,
 } from "./catalog-dependency-graph";
 
+/** An item the user holds Read-Only on, one link below the owner. */
 const node = (
 	id: string,
-	type: CatalogType,
-	fields: Partial<CatalogDependency> = {},
-): CatalogDependency => ({
-	catalog_id: id,
-	catalog_type: type,
-	catalog_name: id.toUpperCase(),
-	permission_name: "READ_ONLY",
-	is_private: false,
+	type: string,
+	fields: Partial<ItemGraphNode> = {},
+): ItemGraphNode => ({
+	id,
+	kind: type === "WORKSPACE" || type === "CODE" ? "PROJECT" : "ENGINE",
+	type,
+	subtype: null,
+	name: id.toUpperCase(),
+	description: null,
+	discoverable: false,
+	global: false,
+	dateCreated: null,
+	side: "USES",
+	depth: 1,
+	isPrivate: false,
+	tags: [],
+	permission: 3,
+	accessSource: "DIRECT",
+	requestedPermission: null,
 	...fields,
 });
 
-const link = (
-	parent: string,
+const NO_ACCESS = { permission: null, accessSource: null } as const;
+
+/** An item the user cannot see: the backend sends its id and type only. */
+const PRIVATE = { name: "", isPrivate: true, ...NO_ACCESS } as const;
+
+const edge = (
+	source: string,
 	target: string,
-	fields: Partial<CatalogDependencyLink> = {},
-): CatalogDependencyLink => ({
-	parent_id: parent,
-	catalog_id: target,
-	is_automatic: true,
+	fields: Partial<ItemGraphEdge> = {},
+): ItemGraphEdge => ({
+	id: `${source}|${target}|${fields.role ?? "AGENT_MODEL"}`,
+	source,
+	target,
 	role: "AGENT_MODEL",
-	dependency_name: null,
-	dependency_description: null,
+	isAutomatic: true,
+	name: null,
+	description: null,
+	isDelegated: false,
+	delegatedPermission: null,
 	...fields,
 });
 
-const dependent = (
-	id: string,
-	on: string,
-	fields: Partial<CatalogDependent> = {},
-): CatalogDependent => ({
-	dependency_id: on,
-	catalog_id: id,
-	catalog_type: "WORKSPACE",
-	catalog_name: id.toUpperCase(),
-	is_automatic: false,
-	role: "MANUAL",
-	dependency_name: null,
-	dependency_description: null,
-	...fields,
-});
+const MANUAL = { role: "MANUAL", isAutomatic: false } as const;
 
-const ROOT = { id: "agent", type: "WORKSPACE", name: "Agent" } as const;
-
-const input = (
-	overrides: Partial<BuildCatalogDependencyGraphInput> = {},
-): BuildCatalogDependencyGraphInput => ({
-	root: ROOT,
+/**
+ * The graph around an agent: it uses a model, a vector database (which uses
+ * an embedder) and a database private to the user; an app uses it, and a
+ * portal uses the app.
+ */
+const read = (
+	overrides: Partial<ItemDependencyGraph> = {},
+): ItemDependencyGraph => ({
+	root: "agent",
 	nodes: [
+		node("agent", "WORKSPACE", { name: "Agent", side: "ROOT", depth: 0 }),
 		node("model", "MODEL"),
-		node("vector", "VECTOR", {
-			permission_name: undefined,
-			catalog_discoverable: true,
-		}),
-		node("embedder", "MODEL"),
-		node("db", "DATABASE", {
-			permission_name: undefined,
-			catalog_name: undefined,
-			is_private: true,
-		}),
+		node("vector", "VECTOR"),
+		node("embedder", "MODEL", { depth: 2 }),
+		node("db", "DATABASE", PRIVATE),
+		node("app", "WORKSPACE", { side: "USED_BY" }),
+		node("portal", "WORKSPACE", { side: "USED_BY", depth: 2 }),
 	],
-	links: [
-		link("agent", "model"),
-		link("agent", "vector", { role: "KNOWLEDGE" }),
-		link("vector", "embedder", { role: "EMBEDDER" }),
-		link("agent", "db", {
-			is_automatic: false,
-			role: "MANUAL",
-			dependency_name: "PAYROLL",
-		}),
+	edges: [
+		edge("agent", "model"),
+		edge("agent", "vector", { role: "KNOWLEDGE" }),
+		edge("vector", "embedder", { role: "EMBEDDER" }),
+		edge("agent", "db", { ...MANUAL, name: "PAYROLL" }),
+		edge("app", "agent", MANUAL),
+		edge("portal", "app", MANUAL),
 	],
-	dependents: [dependent("app", "agent"), dependent("portal", "app")],
-	hiddenCount: 0,
+	hidden: null,
 	...overrides,
 });
 
@@ -108,8 +112,9 @@ const ALL: DependencyGraphViewOptions = {
 };
 
 describe("buildCatalogDependencyGraph", () => {
-	it("places each item at its depth on its side", () => {
-		const graph = buildCatalogDependencyGraph(input());
+	it("places each item on the side and at the depth the backend sent", () => {
+		const graph = buildCatalogDependencyGraph({ read: read() });
+		expect(graph.rootId).toBe("agent");
 		expect(graph.nodes.get("agent")).toMatchObject({
 			side: "ROOT",
 			depth: 0,
@@ -132,97 +137,205 @@ describe("buildCatalogDependencyGraph", () => {
 		});
 	});
 
-	it("names a private dependency by its type and keeps nothing else", () => {
-		const db = buildCatalogDependencyGraph(input()).nodes.get("db");
+	it("shows the user's own access on every item, the owner included", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					node("agent", "WORKSPACE", {
+						side: "ROOT",
+						depth: 0,
+						permission: 1,
+					}),
+					node("app", "WORKSPACE", {
+						side: "USED_BY",
+						permission: 2,
+						accessSource: "TEAM",
+					}),
+					node("portal", "WORKSPACE", {
+						side: "USED_BY",
+						global: true,
+						accessSource: "PUBLIC",
+					}),
+					node("model", "MODEL", { requestedPermission: 2 }),
+					node("tool", "FUNCTION", {
+						discoverable: true,
+						...NO_ACCESS,
+					}),
+					node("vault", "STORAGE", {
+						discoverable: true,
+						...NO_ACCESS,
+						requestedPermission: 3,
+					}),
+				],
+				edges: [],
+			}),
+		});
+		const accessOf = (id: string) => graph.nodes.get(id)?.access;
+		expect(accessOf("agent")).toEqual({ kind: "granted", level: "OWNER" });
+		expect(accessOf("app")).toEqual({ kind: "granted", level: "EDIT" });
+		expect(accessOf("portal")).toEqual({ kind: "public" });
+		expect(accessOf("model")).toEqual({
+			kind: "granted",
+			level: "READ_ONLY",
+			requested: "EDIT",
+		});
+		expect(accessOf("tool")).toEqual({ kind: "requestable" });
+		expect(accessOf("vault")).toEqual({
+			kind: "requested",
+			level: "READ_ONLY",
+		});
+	});
+
+	it('names a private dependency "Private Resource" and keeps nothing else', () => {
+		const db = buildCatalogDependencyGraph({ read: read() }).nodes.get(
+			"db",
+		);
 		expect(db).toMatchObject({
-			name: "Private Database",
+			name: "Private Resource",
 			isPrivate: true,
 			subtype: null,
 			description: null,
+			tags: [],
 			access: { kind: "private" },
 		});
 	});
 
-	it("masks a private dependency an older backend still names", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				nodes: [
-					node("db", "DATABASE", {
-						permission_name: undefined,
-						is_private: undefined,
-						catalog_name: "Payroll",
-						description: "Salaries",
-					}),
-				],
-				links: [link("agent", "db")],
-			}),
-		);
-		expect(graph.nodes.get("db")).toMatchObject({
-			name: "Private Database",
-			description: null,
-		});
-	});
-
 	it("keeps one node and an edge per role for a target in two roles", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				links: [
-					link("agent", "model"),
-					link("agent", "model", {
-						role: "MANUAL",
-						is_automatic: false,
-					}),
-				],
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				edges: [edge("agent", "model"), edge("agent", "model", MANUAL)],
 			}),
-		);
+		});
 		expect(
 			[...graph.nodes.values()].filter((n) => n.id === "model"),
 		).toHaveLength(1);
 		expect(getNodeLinks(graph, "model").usedBy).toHaveLength(2);
 	});
 
-	it("ends a cycle where it was first reached", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				links: [link("agent", "model"), link("model", "agent")],
-				dependents: [],
+	it("keeps a link back to the owner, and drops one to an item not sent", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				edges: [
+					edge("agent", "model"),
+					edge("model", "agent"),
+					edge("model", "gone"),
+				],
 			}),
-		);
+		});
 		expect(graph.nodes.get("agent")?.side).toBe("ROOT");
-		expect(graph.edges).toHaveLength(2);
+		expect(graph.edges.map((link) => link.id)).toEqual([
+			"agent|model|AGENT_MODEL",
+			"model|agent|AGENT_MODEL",
+		]);
 	});
 
 	it("stands one node for the dependents the user cannot view", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				// "portal" uses "hidden", which the backend did not list
-				dependents: [dependent("portal", "hidden")],
-				hiddenCount: 2,
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					node("agent", "WORKSPACE", { side: "ROOT", depth: 0 }),
+					node("portal", "WORKSPACE", { side: "USED_BY", depth: 2 }),
+				],
+				edges: [
+					edge(HIDDEN_DEPENDENTS_ID, "agent", { role: HIDDEN_ROLE }),
+					edge("portal", HIDDEN_DEPENDENTS_ID, MANUAL),
+				],
+				hidden: { count: 2, depth: 1 },
 			}),
-		);
-		const hidden = graph.nodes.get(PRIVATE_DEPENDENTS_ID);
-		expect(hidden).toMatchObject({
+		});
+		expect(graph.nodes.get(HIDDEN_DEPENDENTS_ID)).toMatchObject({
 			name: "2 hidden items",
 			hiddenCount: 2,
 			side: "USED_BY",
 			depth: 1,
+			access: null,
+			isPrivate: true,
 		});
-		expect(graph.nodes.get("portal")?.depth).toBe(2);
 		expect(getNodeLinks(graph, "portal").uses[0]?.other.id).toBe(
-			PRIVATE_DEPENDENTS_ID,
+			HIDDEN_DEPENDENTS_ID,
 		);
+		expect(getNodeLinks(graph, "agent").usedBy[0]?.edge.role).toBe(
+			HIDDEN_ROLE,
+		);
+		// what the hidden items use came with the owner's read
+		expect(graph.knownUpstream.has(HIDDEN_DEPENDENTS_ID)).toBe(true);
 	});
 
-	it("adds no private node when nothing is hidden", () => {
-		const graph = buildCatalogDependencyGraph(input());
-		expect(graph.nodes.has(PRIVATE_DEPENDENTS_ID)).toBe(false);
+	it("adds no hidden node when nothing is hidden", () => {
+		const graph = buildCatalogDependencyGraph({ read: read() });
+		expect(graph.nodes.has(HIDDEN_DEPENDENTS_ID)).toBe(false);
+	});
+
+	it("marks an item the user cannot use but reaches through delegated access", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				edges: [
+					// the private database gives the agent a permission
+					edge("agent", "db", { ...MANUAL, isDelegated: true }),
+					// so does the model, which the user can use anyway
+					edge("agent", "model", { isDelegated: true }),
+				],
+			}),
+		});
+		expect(graph.nodes.get("db")?.hasDelegatedAccess).toBe(true);
+		expect(graph.nodes.get("model")?.hasDelegatedAccess).toBe(false);
+		expect(
+			buildCatalogDependencyGraph({ read: read() }).nodes.get("db")
+				?.hasDelegatedAccess,
+		).toBe(false);
+	});
+});
+
+describe("hasUnreachableDependency", () => {
+	it("says when something an item uses is out of the user's reach", () => {
+		const graph = buildCatalogDependencyGraph({ read: read() });
+		// the agent uses a database private to the user
+		expect(hasUnreachableDependency(graph, "agent")).toBe(true);
+		expect(hasUnreachableDependency(graph, "vector")).toBe(false);
+		expect(hasUnreachableDependency(graph, "model")).toBe(false);
+	});
+
+	it("looks all the way down, and counts delegated access as reach", () => {
+		const nodes = [
+			...read().nodes.filter((item) => item.id !== "embedder"),
+			node("embedder", "MODEL", { depth: 2, ...PRIVATE }),
+		];
+		const edges = read().edges.filter(
+			(link) => link.target !== "db" && link.target !== "embedder",
+		);
+		const withGap = buildCatalogDependencyGraph({
+			read: read({
+				nodes,
+				edges: [
+					...edges,
+					edge("vector", "embedder", { role: "EMBEDDER" }),
+				],
+			}),
+		});
+		expect(hasUnreachableDependency(withGap, "vector")).toBe(true);
+		expect(hasUnreachableDependency(withGap, "agent")).toBe(true);
+
+		const delegated = buildCatalogDependencyGraph({
+			read: read({
+				nodes,
+				edges: [
+					...edges,
+					edge("vector", "embedder", {
+						role: "EMBEDDER",
+						isDelegated: true,
+					}),
+				],
+			}),
+		});
+		expect(hasUnreachableDependency(delegated, "vector")).toBe(false);
+		expect(hasUnreachableDependency(delegated, "agent")).toBe(false);
 	});
 });
 
 describe("getDependencyGraphView", () => {
 	it("lays what uses the owner left of it and what it uses right", () => {
 		const view = getDependencyGraphView(
-			buildCatalogDependencyGraph(input()),
+			buildCatalogDependencyGraph({ read: read() }),
 			ALL,
 		);
 		const x = (id: string) => view.nodes.find((n) => n.id === id)?.x ?? NaN;
@@ -235,13 +348,12 @@ describe("getDependencyGraphView", () => {
 
 	it("draws the same graph the same way every time", () => {
 		const first = getDependencyGraphView(
-			buildCatalogDependencyGraph(input()),
+			buildCatalogDependencyGraph({ read: read() }),
 			ALL,
 		);
 		const second = getDependencyGraphView(
 			buildCatalogDependencyGraph({
-				...input(),
-				nodes: [...input().nodes].reverse(),
+				read: read({ nodes: [...read().nodes].reverse() }),
 			}),
 			ALL,
 		);
@@ -252,7 +364,21 @@ describe("getDependencyGraphView", () => {
 
 	it("stops at the direct links and says which way there is more", () => {
 		const view = getDependencyGraphView(
-			buildCatalogDependencyGraph(input()),
+			buildCatalogDependencyGraph({
+				read: read({
+					nodes: [
+						...read().nodes,
+						node("tool", "FUNCTION", {
+							discoverable: true,
+							...NO_ACCESS,
+						}),
+					],
+					edges: [
+						...read().edges,
+						edge("agent", "tool", { role: "TOOLBOX" }),
+					],
+				}),
+			}),
 			DIRECT,
 		);
 		const placed = (id: string) => view.nodes.find((n) => n.id === id);
@@ -264,8 +390,12 @@ describe("getDependencyGraphView", () => {
 		expect(placed("model")).toMatchObject({ downstream: "MORE" });
 		// the owner's read covers what uses its dependents
 		expect(placed("app")).toMatchObject({ downstream: "MORE" });
-		// a private item is never traversed
+		// an item the user cannot use is never traversed, private or not
 		expect(placed("db")).toMatchObject({
+			upstream: "NONE",
+			downstream: "NONE",
+		});
+		expect(placed("tool")).toMatchObject({
 			upstream: "NONE",
 			downstream: "NONE",
 		});
@@ -277,7 +407,7 @@ describe("getDependencyGraphView", () => {
 
 	it("shows a traversal past the direct links, and says it is shown", () => {
 		const view = getDependencyGraphView(
-			buildCatalogDependencyGraph(input()),
+			buildCatalogDependencyGraph({ read: read() }),
 			{ traversals: new Set([getTraversalKey("vector", "UPSTREAM")]) },
 		);
 		expect(view.nodes.map((n) => n.id)).toContain("embedder");
@@ -288,23 +418,34 @@ describe("getDependencyGraphView", () => {
 	});
 
 	it("puts what else uses a dependency to its left once it is read", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				extraDependents: new Map([
-					[
-						"model",
-						[
-							dependent("other-app", "model"),
+		const graph = buildCatalogDependencyGraph({
+			read: read(),
+			traversedDownstream: new Map([
+				[
+					"model",
+					{
+						root: "model",
+						nodes: [
+							node("model", "MODEL", { side: "ROOT", depth: 0 }),
+							node("other-app", "WORKSPACE", { side: "USED_BY" }),
 							// the owner itself, already placed
-							dependent("agent", "model", {
-								catalog_type: "WORKSPACE",
+							node("agent", "WORKSPACE", { side: "USED_BY" }),
+						],
+						edges: [
+							edge("other-app", "model"),
+							edge("agent", "model"),
+							edge(HIDDEN_DEPENDENTS_ID, "model", {
+								role: HIDDEN_ROLE,
 							}),
 						],
-					],
-				]),
-			}),
-		);
+						hidden: { count: 1, depth: 1 },
+					},
+				],
+			]),
+		});
 		expect(graph.knownDownstream.has("model")).toBe(true);
+		// the items that read could not show are not the owner's hidden ones
+		expect(graph.nodes.has(HIDDEN_DEPENDENTS_ID)).toBe(false);
 		const view = getDependencyGraphView(graph, {
 			traversals: new Set([getTraversalKey("model", "DOWNSTREAM")]),
 		});
@@ -312,37 +453,43 @@ describe("getDependencyGraphView", () => {
 		// model is one column right of the owner, so what uses it sits on
 		// the owner's column, and the owner keeps its place
 		expect(placed("other-app")?.x).toBe(placed("agent")?.x);
-		expect(placed("other-app")).toMatchObject({ side: "RELATED" });
+		expect(placed("other-app")).toMatchObject({
+			side: "RELATED",
+			depth: 2,
+		});
 		expect(view.nodes.filter((n) => n.id === "agent")).toHaveLength(1);
+		expect(placed("agent")).toMatchObject({ side: "ROOT" });
 		expect(placed("model")?.downstream).toBe("SHOWN");
 		expect(
 			view.edges.some(
-				(edge) =>
-					edge.source === "other-app" && edge.target === "model",
+				(link) =>
+					link.source === "other-app" && link.target === "model",
 			),
 		).toBe(true);
 	});
 
 	it("puts what a dependent uses to its right once it is read, all the way down", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				extraDependencies: new Map([
-					[
-						"app",
-						{
-							nodes: [
-								node("store", "STORAGE"),
-								node("bucket", "STORAGE"),
-							],
-							links: [
-								link("app", "store"),
-								link("store", "bucket"),
-							],
-						},
-					],
-				]),
-			}),
-		);
+		const graph = buildCatalogDependencyGraph({
+			read: read(),
+			traversedUpstream: new Map([
+				[
+					"app",
+					{
+						root: "app",
+						nodes: [
+							node("app", "WORKSPACE", {
+								side: "ROOT",
+								depth: 0,
+							}),
+							node("store", "STORAGE"),
+							node("bucket", "STORAGE", { depth: 2 }),
+						],
+						edges: [edge("app", "store"), edge("store", "bucket")],
+						hidden: null,
+					},
+				],
+			]),
+		});
 		expect(graph.knownUpstream.has("app")).toBe(true);
 		expect(graph.knownUpstream.has("store")).toBe(true);
 		const view = getDependencyGraphView(graph, {
@@ -359,13 +506,13 @@ describe("getDependencyGraphView", () => {
 describe("getGraphBounds", () => {
 	it("covers every node shown, with its size", () => {
 		const view = getDependencyGraphView(
-			buildCatalogDependencyGraph(input()),
+			buildCatalogDependencyGraph({ read: read() }),
 			ALL,
 		);
 		const bounds = getGraphBounds(view);
-		for (const node of view.nodes) {
-			expect(node.x).toBeGreaterThanOrEqual(bounds.x);
-			expect(node.x + GRAPH_NODE_SIZE.width).toBeLessThanOrEqual(
+		for (const placed of view.nodes) {
+			expect(placed.x).toBeGreaterThanOrEqual(bounds.x);
+			expect(placed.x + GRAPH_NODE_SIZE.width).toBeLessThanOrEqual(
 				bounds.x + bounds.width,
 			);
 		}
@@ -375,7 +522,7 @@ describe("getGraphBounds", () => {
 
 describe("getPathToNode", () => {
 	it("lists the traversals to show an item, nearest the owner first", () => {
-		const graph = buildCatalogDependencyGraph(input());
+		const graph = buildCatalogDependencyGraph({ read: read() });
 		expect(getPathToNode(graph, "embedder")).toEqual([
 			getTraversalKey("vector", "UPSTREAM"),
 		]);
@@ -387,7 +534,7 @@ describe("getPathToNode", () => {
 	});
 
 	it("shows the item once each traversal is shown", () => {
-		const graph = buildCatalogDependencyGraph(input());
+		const graph = buildCatalogDependencyGraph({ read: read() });
 		const view = getDependencyGraphView(graph, {
 			traversals: new Set(getPathToNode(graph, "embedder")),
 		});
@@ -395,9 +542,95 @@ describe("getPathToNode", () => {
 	});
 });
 
+describe("getTraversalsToShowAll", () => {
+	it("opens every way already read, which shows every item", () => {
+		const graph = buildCatalogDependencyGraph({ read: read() });
+		const traversals = getTraversalsToShowAll(graph);
+		// what the vector uses and what uses the app came with the owner's
+		// read; what else uses the model, or what the app uses, did not
+		expect(traversals).toEqual([
+			getTraversalKey("vector", "UPSTREAM"),
+			getTraversalKey("app", "DOWNSTREAM"),
+		]);
+		const view = getDependencyGraphView(graph, {
+			traversals: new Set(traversals),
+		});
+		expect(view.nodes).toHaveLength(graph.nodes.size);
+		expect(view.edges).toHaveLength(graph.edges.length);
+	});
+
+	it("has none when the direct links are all there is", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					node("agent", "WORKSPACE", { side: "ROOT", depth: 0 }),
+					node("model", "MODEL"),
+					node("app", "WORKSPACE", { side: "USED_BY" }),
+				],
+				edges: [edge("agent", "model"), edge("app", "agent", MANUAL)],
+			}),
+		});
+		expect(getTraversalsToShowAll(graph)).toEqual([]);
+	});
+});
+
+describe("getShownTraversals", () => {
+	const vectorUp = getTraversalKey("vector", "UPSTREAM");
+	const appDown = getTraversalKey("app", "DOWNSTREAM");
+	const modelDown = getTraversalKey("model", "DOWNSTREAM");
+	const none = new Set<never>();
+
+	it("shows everything read while all is shown, without what was hidden by hand", () => {
+		expect(
+			getShownTraversals(
+				{
+					isShowingAll: true,
+					traversals: none,
+					hiddenTraversals: none,
+				},
+				[vectorUp, appDown],
+			),
+		).toEqual(new Set([vectorUp, appDown]));
+		expect(
+			getShownTraversals(
+				{
+					isShowingAll: true,
+					// a way read for one item and opened by hand
+					traversals: new Set([modelDown]),
+					hiddenTraversals: new Set([appDown]),
+				},
+				[vectorUp, appDown],
+			),
+		).toEqual(new Set([vectorUp, modelDown]));
+	});
+
+	it("shows only what was opened by hand once back on the direct links", () => {
+		expect(
+			getShownTraversals(
+				{
+					isShowingAll: false,
+					traversals: none,
+					hiddenTraversals: none,
+				},
+				[vectorUp, appDown],
+			).size,
+		).toBe(0);
+		expect(
+			getShownTraversals(
+				{
+					isShowingAll: false,
+					traversals: new Set([vectorUp]),
+					hiddenTraversals: none,
+				},
+				[vectorUp, appDown],
+			),
+		).toEqual(new Set([vectorUp]));
+	});
+});
+
 describe("getNodeLinks", () => {
 	it("pairs each link with the item at its other end", () => {
-		const graph = buildCatalogDependencyGraph(input());
+		const graph = buildCatalogDependencyGraph({ read: read() });
 		const { uses, usedBy } = getNodeLinks(graph, "vector");
 		expect(uses.map((l) => l.other.id)).toEqual(["embedder"]);
 		expect(usedBy.map((l) => [l.other.id, l.sourceType])).toEqual([
@@ -408,7 +641,7 @@ describe("getNodeLinks", () => {
 
 describe("getGraphNodePaths", () => {
 	it("opens an item the user can use, and follows its ontology", () => {
-		const graph = buildCatalogDependencyGraph(input());
+		const graph = buildCatalogDependencyGraph({ read: read() });
 		const model = graph.nodes.get("model");
 		expect(model && getGraphNodePaths(graph, model)).toEqual({
 			catalogPath: "/model/model",
@@ -416,16 +649,33 @@ describe("getGraphNodePaths", () => {
 		});
 	});
 
-	it("opens nothing for the owner, a private item or a type with no page", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
+	it("opens an item the user can see but not use in the catalog only", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
 				nodes: [
-					...input().nodes,
-					node("odd", "SOMETHING_NEW" as CatalogType),
+					...read().nodes,
+					node("gated", "MODEL", {
+						discoverable: true,
+						...NO_ACCESS,
+					}),
 				],
-				links: [...input().links, link("agent", "odd")],
+				edges: [...read().edges, edge("agent", "gated")],
 			}),
-		);
+		});
+		const gated = graph.nodes.get("gated");
+		expect(gated && getGraphNodePaths(graph, gated)).toEqual({
+			catalogPath: "/model/gated",
+			ontologyPath: null,
+		});
+	});
+
+	it("opens nothing for the owner, a private item or a type with no page", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [...read().nodes, node("odd", "SOMETHING_NEW")],
+				edges: [...read().edges, edge("agent", "odd")],
+			}),
+		});
 		const none = { catalogPath: null, ontologyPath: null };
 		for (const id of ["agent", "db", "odd"]) {
 			const found = graph.nodes.get(id);
@@ -434,12 +684,15 @@ describe("getGraphNodePaths", () => {
 	});
 
 	it("encodes the id in the path", () => {
-		const graph = buildCatalogDependencyGraph(
-			input({
-				nodes: [node("a/b", "MODEL")],
-				links: [link("agent", "a/b")],
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					node("agent", "WORKSPACE", { side: "ROOT", depth: 0 }),
+					node("a/b", "MODEL"),
+				],
+				edges: [edge("agent", "a/b")],
 			}),
-		);
+		});
 		const found = graph.nodes.get("a/b");
 		expect(found && getGraphNodePaths(graph, found).catalogPath).toBe(
 			"/model/a%2Fb",
@@ -449,7 +702,7 @@ describe("getGraphNodePaths", () => {
 
 describe("searchCatalogGraph", () => {
 	it("ranks names, then ids, and never matches a private item's id", () => {
-		const graph = buildCatalogDependencyGraph(input());
+		const graph = buildCatalogDependencyGraph({ read: read() });
 		expect(searchCatalogGraph(graph, "MODEL")).toEqual(["model"]);
 		expect(searchCatalogGraph(graph, "e")).toContain("embedder");
 		// the private database is found by the name the user sees

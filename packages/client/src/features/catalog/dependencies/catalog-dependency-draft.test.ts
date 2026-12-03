@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogDependencyRow,
-} from "@semoss/shared";
+	ItemDependencyGraph,
+	ItemGraphEdge,
+	ItemGraphNode,
+} from "@/api/catalog-dependencies";
 import {
 	addToDraft,
 	applyDraftToGraph,
@@ -12,6 +12,7 @@ import {
 	type DependencyOption,
 	type DraftLink,
 	getOwnDraftLink,
+	getSavedManualLinks,
 	getUniqueDependencyName,
 	listDraftChanges,
 	NAME_LIMIT,
@@ -23,34 +24,78 @@ import {
 	validateDependencyDraft,
 } from "./catalog-dependency-draft";
 
-const row = (
+const item = (
 	id: string,
-	fields: Partial<CatalogDependencyRow> = {},
-): CatalogDependencyRow => ({
-	catalog_id: id,
-	catalog_type: "DATABASE",
-	catalog_name: id.toUpperCase(),
-	permission_name: "READ_ONLY",
-	is_private: false,
-	is_automatic: false,
-	role: "MANUAL",
-	dependency_name: null,
-	dependency_description: null,
+	fields: Partial<ItemGraphNode> = {},
+): ItemGraphNode => ({
+	id,
+	kind: "ENGINE",
+	type: "DATABASE",
+	subtype: null,
+	name: id.toUpperCase(),
+	description: null,
+	discoverable: false,
+	global: false,
+	dateCreated: null,
+	side: "USES",
+	depth: 1,
+	isPrivate: false,
+	tags: [],
+	permission: 3,
+	accessSource: "DIRECT",
+	requestedPermission: null,
 	...fields,
 });
 
-const SAVED = [
-	row("sales", {
-		dependency_name: "SALES_DB",
-		dependency_description: "Orders",
-	}),
-	row("payroll", { is_private: true, catalog_name: undefined }),
-	row("model", {
-		catalog_type: "MODEL",
-		is_automatic: true,
-		role: "AGENT_MODEL",
-	}),
-];
+const edge = (
+	source: string,
+	target: string,
+	fields: Partial<ItemGraphEdge> = {},
+): ItemGraphEdge => ({
+	id: `${source}|${target}|${fields.role ?? "MANUAL"}`,
+	source,
+	target,
+	role: "MANUAL",
+	isAutomatic: false,
+	name: null,
+	description: null,
+	isDelegated: false,
+	delegatedPermission: null,
+	...fields,
+});
+
+/**
+ * The graph around the owner: two manual links, one to a database private to
+ * the user, an automatic one, and a link of one of its dependencies.
+ */
+const READ: ItemDependencyGraph = {
+	root: "owner",
+	nodes: [
+		item("owner", {
+			kind: "PROJECT",
+			type: "CODE",
+			side: "ROOT",
+			depth: 0,
+		}),
+		item("sales"),
+		item("payroll", {
+			name: "",
+			isPrivate: true,
+			permission: null,
+			accessSource: null,
+		}),
+		item("model", { type: "MODEL" }),
+	],
+	edges: [
+		edge("owner", "sales", { name: "SALES_DB", description: "Orders" }),
+		edge("owner", "payroll"),
+		edge("owner", "model", { role: "AGENT_MODEL", isAutomatic: true }),
+		edge("sales", "payroll"),
+	],
+	hidden: null,
+};
+
+const SAVED = getSavedManualLinks(READ);
 
 /** A target the picker offers, with the user's access to it. */
 const LEDGER: DependencyOption = {
@@ -68,13 +113,13 @@ const LEDGER_FIELDS = {
 };
 
 describe("dependency draft", () => {
-	it("starts from the manual rows only, a private one named by its type", () => {
+	it('starts from the owner\'s manual links only, a private one named "Private Resource"', () => {
 		const draft = createDependencyDraft(SAVED);
 		expect(draft.links.map((link) => link.catalog_id)).toEqual([
 			"sales",
 			"payroll",
 		]);
-		expect(draft.links[1]?.catalog_name).toBe("Private Database");
+		expect(draft.links[1]?.catalog_name).toBe("Private Resource");
 		expect(listDraftChanges(draft, SAVED)).toHaveLength(0);
 	});
 
@@ -218,38 +263,8 @@ describe("getOwnDraftLink", () => {
 });
 
 describe("applyDraftToGraph", () => {
-	const nodes: CatalogDependency[] = SAVED.map(
-		({
-			is_automatic: _a,
-			role: _r,
-			dependency_name: _n,
-			dependency_description: _d,
-			...node
-		}) => node,
-	);
-	const links: CatalogDependencyLink[] = [
-		...SAVED.map(({ catalog_id, is_automatic, role }) => ({
-			parent_id: "owner",
-			catalog_id,
-			is_automatic,
-			role,
-			dependency_name: null,
-			dependency_description: null,
-		})),
-		{
-			parent_id: "sales",
-			catalog_id: "payroll",
-			is_automatic: false,
-			role: "MANUAL",
-			dependency_name: null,
-			dependency_description: null,
-		},
-	];
-
 	it("leaves the graph as read when not editing", () => {
-		const applied = applyDraftToGraph({ nodes, links }, null, "owner");
-		expect(applied.nodes).toBe(nodes);
-		expect(applied.links).toBe(links);
+		expect(applyDraftToGraph(READ, null)).toBe(READ);
 	});
 
 	it("puts the draft in place of the owner's manual links", () => {
@@ -258,30 +273,25 @@ describe("applyDraftToGraph", () => {
 		});
 		draft = removeFromDraft(draft, "payroll");
 		draft = addToDraft(draft, LEDGER, LEDGER_FIELDS);
-		const applied = applyDraftToGraph(
-			{ nodes, links },
-			byId(draft.links),
-			"owner",
-		);
+		const applied = applyDraftToGraph(READ, byId(draft.links));
 		// the new target is drawn from the picker, with the user's access to it
-		expect(applied.nodes.at(-1)).toEqual({
-			catalog_id: "ledger",
-			catalog_type: "DATABASE",
-			catalog_name: "Ledger",
-			catalog_subtype: undefined,
-			permission_name: "EDIT",
-			catalog_global: false,
-			catalog_discoverable: true,
-			is_private: false,
+		expect(applied.nodes.at(-1)).toMatchObject({
+			id: "ledger",
+			kind: "ENGINE",
+			type: "DATABASE",
+			name: "Ledger",
+			side: "USES",
+			depth: 1,
+			isPrivate: false,
+			permission: 2,
+			accessSource: "DIRECT",
+			global: false,
+			discoverable: true,
 		});
 		// the automatic link and a dependency's own link stay as they were;
 		// the removed link stays, so it can be undone
 		expect(
-			applied.links.map((link) => [
-				link.parent_id,
-				link.catalog_id,
-				link.dependency_name,
-			]),
+			applied.edges.map((link) => [link.source, link.target, link.name]),
 		).toEqual([
 			["owner", "model", null],
 			["sales", "payroll", null],
@@ -289,6 +299,23 @@ describe("applyDraftToGraph", () => {
 			["owner", "payroll", null],
 			["owner", "ledger", "LEDGER"],
 		]);
+		expect(applied.root).toBe("owner");
+	});
+
+	it("reads a public target the user holds no level on as public", () => {
+		const draft = addToDraft(
+			createDependencyDraft(SAVED),
+			{
+				catalog_id: "open",
+				catalog_type: "MODEL",
+				catalog_name: "Open",
+				catalog_global: true,
+			},
+			LEDGER_FIELDS,
+		);
+		expect(
+			applyDraftToGraph(READ, byId(draft.links)).nodes.at(-1),
+		).toMatchObject({ id: "open", permission: 3, accessSource: "PUBLIC" });
 	});
 });
 
@@ -302,7 +329,7 @@ describe("listDraftChanges", () => {
 		draft = addToDraft(draft, LEDGER, LEDGER_FIELDS);
 		expect(listDraftChanges(draft, SAVED)).toEqual([
 			"SALES: renamed to WAREHOUSE, description changed",
-			"Removed Private Database",
+			"Removed Private Resource",
 			"Added Ledger as LEDGER",
 		]);
 	});

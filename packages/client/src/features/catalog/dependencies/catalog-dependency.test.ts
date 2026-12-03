@@ -14,6 +14,8 @@ import {
 	getDependencyRoleLabel,
 	getDependencyTypeConfig,
 	getDependencyVisibilityLabel,
+	getGraphNodeAccess,
+	getPermissionIdForAccessLevel,
 	isPrivateDependency,
 	toCatalogDependencyPayload,
 } from "./catalog-dependency";
@@ -142,24 +144,65 @@ describe("dependency access", () => {
 		);
 	});
 
-	it("names a private dependency by its type, never its name", () => {
+	it("names a private dependency the same whatever it is, never by its name or type", () => {
 		expect(getDependencyDisplayName({ ...base, is_private: true })).toBe(
-			"Private Database",
+			"Private Resource",
 		);
 		expect(
 			getDependencyDisplayName({
 				catalog_id: "m1",
-				catalog_type: "MODEL",
+				catalog_name: "Payroll Model",
 				is_private: true,
 			}),
-		).toBe("Private Model");
+		).toBe("Private Resource");
+	});
+
+	it("reads a graph item's access from what the backend says of it", () => {
+		const none = {
+			permission: null,
+			accessSource: null,
+			requestedPermission: null,
+			isPrivate: false,
+		};
 		expect(
-			getDependencyDisplayName({
-				catalog_id: "a1",
-				catalog_type: "WORKSPACE",
-				is_private: true,
+			getGraphNodeAccess({
+				...none,
+				permission: 1,
+				accessSource: "TEAM",
 			}),
-		).toBe("Private Agent");
+		).toEqual({ kind: "granted", level: "OWNER" });
+		// a different level they asked for waits beside the one they hold
+		expect(
+			getGraphNodeAccess({
+				...none,
+				permission: 3,
+				accessSource: "DIRECT",
+				requestedPermission: 2,
+			}),
+		).toEqual({ kind: "granted", level: "READ_ONLY", requested: "EDIT" });
+		// read only through the item being public is public, not a level held
+		expect(
+			getGraphNodeAccess({
+				...none,
+				permission: 3,
+				accessSource: "PUBLIC",
+			}),
+		).toEqual({ kind: "public" });
+		expect(getGraphNodeAccess({ ...none, requestedPermission: 3 })).toEqual(
+			{ kind: "requested", level: "READ_ONLY" },
+		);
+		expect(getGraphNodeAccess(none)).toEqual({ kind: "requestable" });
+		expect(getGraphNodeAccess({ ...none, isPrivate: true })).toEqual({
+			kind: "private",
+		});
+	});
+
+	it("gives the backend's permission id for an access level", () => {
+		expect(getPermissionIdForAccessLevel("OWNER")).toBe(1);
+		expect(getPermissionIdForAccessLevel("EDIT")).toBe(2);
+		expect(getPermissionIdForAccessLevel("READ_ONLY")).toBe(3);
+		expect(getPermissionIdForAccessLevel("DISCOVERABLE")).toBeNull();
+		expect(getPermissionIdForAccessLevel(undefined)).toBeNull();
 	});
 
 	it("names a visible dependency by its name, else its id", () => {

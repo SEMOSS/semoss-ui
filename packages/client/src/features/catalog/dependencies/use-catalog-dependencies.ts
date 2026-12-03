@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogDependencyRow,
-	CatalogType,
-} from "@semoss/shared";
+import type { CatalogDependencyRow, CatalogType } from "@semoss/shared";
 import {
 	type CatalogDependenciesResponse,
 	getCatalogDependenciesPixel,
@@ -19,13 +14,6 @@ export interface UseCatalogDependenciesResult {
 	 * until read
 	 */
 	dependencies: CatalogDependencyRow[];
-	/** Every dependency node, theirs included, each once; empty until read */
-	allDependencies: CatalogDependency[];
-	/**
-	 * Every link between the nodes, the owner's and theirs, one per role;
-	 * empty until read. Older backends send none.
-	 */
-	links: CatalogDependencyLink[];
 	/**
 	 * Whether the owner's first read is waiting on the backend. A refresh keeps
 	 * the rows already read until the new ones arrive.
@@ -125,8 +113,6 @@ export const useCatalogDependencies = ({
 
 	return {
 		dependencies,
-		allDependencies: response?.dependencies ?? [],
-		links: response?.links ?? [],
 		isLoading: pixel !== "" && isReading && !hasPreviousRead,
 		error,
 		refresh,

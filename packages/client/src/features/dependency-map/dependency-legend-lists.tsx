@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { KeyRound, type LucideIcon } from "lucide-react";
 import { cn, Separator } from "@semoss/ui/next";
 import { DEPENDENCY_FAMILIES, type DependencyFamily } from "./dependency-graph";
 
@@ -30,6 +30,13 @@ export interface LegendLink {
 	/** The mark the link carries at its midpoint, such as a lock */
 	readonly icon?: LucideIcon;
 }
+
+/** The legend's line for a link with delegated access: a key at its midpoint. */
+export const DELEGATED_LEGEND_LINK: LegendLink = {
+	label: "Delegated access",
+	className: "border-muted-foreground",
+	icon: KeyRound,
+};
 
 /** Props for {@link DependencyLegendLists}. */
 interface DependencyLegendListsProps {
@@ -116,7 +123,7 @@ export const DependencyLegendLists = ({
 						<span className="flex size-3 shrink-0 items-center justify-center">
 							{link.icon ? (
 								<link.icon
-									className="size-3 text-muted-foreground"
+									className="text-muted-foreground size-3"
 									aria-hidden="true"
 								/>
 							) : null}

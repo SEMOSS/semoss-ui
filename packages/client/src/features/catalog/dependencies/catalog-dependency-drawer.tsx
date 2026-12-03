@@ -24,6 +24,7 @@ import {
 	P,
 	Separator,
 } from "@semoss/ui/next";
+import { HIDDEN_ROLE } from "@/api/catalog-dependencies";
 import { ResourceId } from "@/components/shared/resource-id";
 import {
 	DependencyDrawer,
@@ -34,6 +35,7 @@ import {
 	DRAWER_NOTE_CLASS,
 	DRAWER_WIDE_FACT_CLASS,
 } from "@/features/dependency-map/dependency-drawer";
+import { describeDelegatedAccess } from "@/features/dependency-map/dependency-graph";
 import { DependencyItemImage } from "@/features/dependency-map/dependency-item-image";
 import { DependencyLinkRow } from "@/features/dependency-map/dependency-link-row";
 import { DrawerItemMeta } from "@/features/dependency-map/drawer-item-meta";
@@ -54,7 +56,7 @@ import {
 	type GraphNodeLink,
 	getGraphNodePaths,
 	getNodeLinks,
-	HIDDEN_ROLE,
+	hasUnreachableDependency,
 	PRIVATE_DEPENDENTS_LABEL,
 } from "./catalog-dependency-graph";
 import { DependencyAccessBadge } from "./dependency-access-badge";
@@ -109,7 +111,8 @@ interface CatalogDependencyDrawerProps {
  * item's id by) and description, or an automatic link's role, why it exists
  * and where it is changed; and
  * Lineage (what it uses and what uses it, each link with its kind, each item
- * opening here in turn). A private item says only its
+ * opening here in turn). An item the user reaches through delegated access
+ * names the items that reach it for them. A private item says only its
  * type, and how to get access. Its heading takes focus when it opens. While
  * the owner's links are edited, the owner's manual link has Edit and Remove
  * (or Undo) as icons on the Configuration heading, before its chevron.
@@ -130,18 +133,15 @@ export const CatalogDependencyDrawer = ({
 	const isRoot = node.id === graph.rootId;
 	const isPlaceholder = node.hiddenCount !== undefined;
 	const { uses, usedBy } = getNodeLinks(graph, node.id);
-	const { access, dependency } = node;
+	const { access } = node;
 	const { catalogPath, ontologyPath } = getGraphNodePaths(graph, node);
 	const isRequestable = access ? canRequestDependency(access) : false;
-	// the catalog keeps tags as one comma separated string; a private item has none
-	const tags = [
-		...new Set(
-			(node.isPrivate ? "" : (dependency?.tags ?? ""))
-				.split(",")
-				.map((tag) => tag.trim())
-				.filter(Boolean),
-		),
-	];
+	const tags = [...new Set(node.tags)];
+	const delegatedThrough = node.hasDelegatedAccess
+		? usedBy
+				.filter(({ edge }) => edge.isDelegated)
+				.map(({ other }) => other.name)
+		: [];
 	const relation =
 		isRoot || isPlaceholder
 			? null
@@ -196,10 +196,21 @@ export const CatalogDependencyDrawer = ({
 						note={
 							edge.role === HIDDEN_ROLE
 								? null
-								: (edge.description ??
-									(edge.isAutomatic
-										? describeAutomaticLink(sourceType)
-										: null))
+								: [
+										edge.description ??
+											(edge.isAutomatic
+												? describeAutomaticLink(
+														sourceType,
+													)
+												: null),
+										edge.isDelegated
+											? describeDelegatedAccess(
+													edge.delegatedPermission,
+												)
+											: null,
+									]
+										.filter(Boolean)
+										.join(". ") || null
 						}
 						onOpenItem={() => onOpenItem(other.id)}
 					/>
@@ -215,7 +226,7 @@ export const CatalogDependencyDrawer = ({
 				isPlaceholder ? (
 					<span
 						aria-hidden="true"
-						className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+						className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md"
 					>
 						<Lock className="size-5" />
 					</span>
@@ -283,13 +294,19 @@ export const CatalogDependencyDrawer = ({
 						tags={tags}
 					>
 						{access ? (
-							<DependencyAccessBadge access={access} />
+							<DependencyAccessBadge
+								access={access}
+								hasDelegatedAccess={node.hasDelegatedAccess}
+							/>
 						) : null}
-						{dependency && !node.isPrivate ? (
+						{node.isPrivate ? null : (
 							<Badge variant="secondary">
-								{getDependencyVisibilityLabel(dependency)}
+								{getDependencyVisibilityLabel({
+									catalog_global: node.isGlobal,
+									catalog_discoverable: node.isDiscoverable,
+								})}
 							</Badge>
-						) : null}
+						)}
 					</DrawerItemMeta>
 				)
 			}
@@ -315,7 +332,9 @@ export const CatalogDependencyDrawer = ({
 							<Alert>
 								<LockKeyhole aria-hidden="true" />
 								<AlertDescription>
-									{`You can't see this ${typeLabel}: you have no access to it and it isn't discoverable. ${rootName} needs it to work fully. Ask an owner of ${rootName}, or an admin, for access.`}
+									{delegatedThrough.length > 0
+										? `You can't see this ${typeLabel}: you have no access to it and it isn't discoverable. ${delegatedThrough.join(", ")} has delegated access to it, so it works for you there.`
+										: `You can't see this ${typeLabel}: you have no access to it and it isn't discoverable. ${rootName} needs it to work fully. Ask an owner of ${rootName}, or an admin, for access.`}
 								</AlertDescription>
 							</Alert>
 						) : (
@@ -335,10 +354,7 @@ export const CatalogDependencyDrawer = ({
 														DRAWER_NOTE_CLASS
 													}
 												>
-													{node.side === "USED_BY" ||
-													isRoot
-														? "Open it to read its description"
-														: "No description"}
+													No description
 												</span>
 											)}
 										</dd>
@@ -375,9 +391,16 @@ export const CatalogDependencyDrawer = ({
 								change or withdraw the request.
 							</P>
 						) : null}
+						{!node.isPrivate && delegatedThrough.length > 0 ? (
+							<P className={DRAWER_NOTE_CLASS}>
+								{`${delegatedThrough.join(", ")} has delegated access to it, so it works for you there without access of your own.`}
+							</P>
+						) : null}
 						{/* a private item's notice already says what is missing */}
-						{dependency?.can_view_dependencies === false &&
-						!node.isPrivate ? (
+						{!isRoot &&
+						!isPlaceholder &&
+						!node.isPrivate &&
+						hasUnreachableDependency(graph, node.id) ? (
 							<Alert>
 								<TriangleAlert
 									aria-hidden="true"
@@ -401,7 +424,7 @@ export const CatalogDependencyDrawer = ({
 							{headerActions ? (
 								<ButtonGroup
 									aria-label="Dependency actions"
-									className="-translate-y-1/2 absolute top-1/2 right-6"
+									className="absolute top-1/2 right-6 -translate-y-1/2"
 								>
 									{headerActions.isRemoved ? (
 										<MapTooltip label="Undo Removal">
@@ -567,7 +590,7 @@ export const CatalogDependencyDrawer = ({
 															{problem &&
 															owner.id ===
 																graph.rootId ? (
-																<span className="mt-1 flex items-center gap-1 text-destructive text-xs">
+																<span className="text-destructive mt-1 flex items-center gap-1 text-xs">
 																	<TriangleAlert
 																		className="size-3.5 shrink-0"
 																		aria-hidden="true"
@@ -647,7 +670,7 @@ export const CatalogDependencyDrawer = ({
 															) : (
 																`${owner.name}'s ${place.label}`
 															)}
-															<span className="block text-muted-foreground text-xs">
+															<span className="text-muted-foreground block text-xs">
 																Read-Only Here
 															</span>
 														</dd>

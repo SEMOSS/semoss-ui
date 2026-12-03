@@ -8,7 +8,7 @@ import {
 	useInternalNode,
 	useStore,
 } from "@xyflow/react";
-import { Lock, Undo2, X } from "lucide-react";
+import { Lock, type LucideIcon, Undo2, X } from "lucide-react";
 import { memo } from "react";
 import { Button, cn } from "@semoss/ui/next";
 import type { DependencyGraphEdge } from "@/api/dependency-map";
@@ -33,14 +33,16 @@ export interface DependencyEdgeAction {
 const ACTION_ICONS = { remove: X, restore: Undo2, locked: Lock } as const;
 
 /**
- * The lock an automatic link carries at its midpoint, outside edit mode too,
- * naming its role in its tooltip, so automatic and manual links differ by
- * more than the line's dashes. A manual link carries none; its name is in
- * the drawer.
+ * The mark a link carries at its midpoint, outside edit mode too, naming what
+ * it stands for in its tooltip, so the line's dashes and colour are never the
+ * only signal: a lock on an automatic link, or a key on one with delegated
+ * access. A manual link with neither carries none; its name is in the drawer.
  */
 export interface DependencyEdgeMarker {
-	/** What its lock's tooltip says, such as "Automatic: Judge Model" */
+	/** What its tooltip says, such as "Automatic: Judge Model" */
 	readonly label: string;
+	/** The mark; a lock when left out */
+	readonly icon?: LucideIcon;
 }
 
 /** What the canvas hands each edge. */
@@ -71,11 +73,11 @@ const isThinSelector = (state: ReactFlowState): boolean =>
  * A link from the item that has the dependency to the item it depends on,
  * drawn between the two boxes' borders, with an arrow at the dependency.
  * Automatic links are solid and manual ones dashed; a link in a cycle is drawn
- * as a warning and an access gap as a problem. Clicking it opens its details
- * in the drawer; a hovered or selected link is drawn in the primary colour.
- * An automatic link can carry a lock at its midpoint ({@link DependencyEdgeMarker}),
- * and while links are edited carry a control there
- * ({@link DependencyEdgeAction}).
+ * as a warning, an access gap as a problem, and a link the picked user follows
+ * through delegated access as a success. Clicking it opens its details in the
+ * drawer; a hovered or selected link is drawn in the primary colour. A link
+ * can carry a mark at its midpoint ({@link DependencyEdgeMarker}), and while
+ * links are edited carry a control there ({@link DependencyEdgeAction}).
  */
 export const DependencyEdge = memo(
 	({
@@ -93,7 +95,10 @@ export const DependencyEdge = memo(
 			return null;
 		}
 		const { edge, emphasis, action, marker } = data;
-		const isStrong = emphasis === "highlight" || emphasis === "gap";
+		const isStrong =
+			emphasis === "highlight" ||
+			emphasis === "gap" ||
+			emphasis === "delegated";
 		if (isThin && !isStrong && !selected) {
 			return null;
 		}
@@ -109,17 +114,18 @@ export const DependencyEdge = memo(
 		// an edit control on an automatic link is its lock, so the marker's
 		// own lock is left out beside it
 		const shownMarker = action?.kind === "locked" ? undefined : marker;
+		const MarkerIcon = shownMarker?.icon ?? Lock;
 		const markerNode = shownMarker ? (
 			<MapTooltip label={shownMarker.label}>
 				<span
 					role="img"
 					aria-label={shownMarker.label}
 					className={cn(
-						"flex size-5 items-center justify-center rounded-full border bg-muted text-muted-foreground",
+						"bg-muted text-muted-foreground flex size-5 items-center justify-center rounded-full border",
 						emphasis === "dimmed" && "opacity-40",
 					)}
 				>
-					<Lock className="size-3" aria-hidden="true" />
+					<MarkerIcon className="size-3" aria-hidden="true" />
 				</span>
 			</MapTooltip>
 		) : null;
@@ -137,9 +143,11 @@ export const DependencyEdge = memo(
 							? "stroke-destructive"
 							: emphasis === "highlight" || selected
 								? "stroke-primary"
-								: edge.inCycle
-									? "stroke-warning"
-									: "stroke-muted-foreground",
+								: emphasis === "delegated"
+									? "stroke-success"
+									: edge.inCycle
+										? "stroke-warning"
+										: "stroke-muted-foreground",
 						// the edge's group is hovered over its wide hit area
 						emphasis !== "gap" &&
 							"[.react-flow__edge:hover_&]:stroke-primary",
@@ -170,7 +178,7 @@ export const DependencyEdge = memo(
 											variant="outline"
 											aria-label={action.label}
 											className={cn(
-												"size-6 rounded-full bg-background shadow-xs",
+												"bg-background size-6 rounded-full shadow-xs",
 												action.kind === "remove" &&
 													"hover:border-destructive hover:text-destructive",
 											)}
@@ -185,7 +193,7 @@ export const DependencyEdge = memo(
 										<span
 											role="img"
 											aria-label={action.label}
-											className="flex size-6 items-center justify-center rounded-full border bg-muted text-muted-foreground"
+											className="bg-muted text-muted-foreground flex size-6 items-center justify-center rounded-full border"
 										>
 											<ActionIcon
 												className="size-3"

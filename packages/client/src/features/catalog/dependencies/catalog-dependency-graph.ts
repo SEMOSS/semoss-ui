@@ -1,13 +1,12 @@
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogType,
-} from "@semoss/shared";
-import type {
-	CatalogDependent,
-	ItemDependencies,
+import {
+	HIDDEN_DEPENDENTS_ID,
+	type ItemDependencyGraph,
+	type ItemGraphEdge,
+	type ItemGraphNode,
 } from "@/api/catalog-dependencies";
 import {
+	classifyLinkAccess,
+	type LinkAccess,
 	rankSearchMatches,
 	type SearchEntry,
 } from "@/features/dependency-map/dependency-graph";
@@ -15,10 +14,8 @@ import { getResourcePagePath } from "@/utility/catalog";
 import {
 	canUseDependency,
 	type DependencyAccess,
-	getDependencyAccess,
-	getDependencyDisplayName,
-	getDependencyTypeConfig,
-	isPrivateDependency,
+	getGraphNodeAccess,
+	PRIVATE_DEPENDENCY_NAME,
 } from "./catalog-dependency";
 
 /**
@@ -55,18 +52,12 @@ export const getTraversalKey = (
  */
 type TraverseState = "SHOWN" | "MORE" | "NONE";
 
-/** The id of the node that stands for the dependents the user cannot view. */
-export const PRIVATE_DEPENDENTS_ID = "private-dependents";
-
 /** What the node standing for the dependents the user cannot view is called under its name. */
 export const PRIVATE_DEPENDENTS_LABEL = "Items you can't view";
 
-/** The role of the link from the dependents the user cannot view to the owner. */
-export const HIDDEN_ROLE = "HIDDEN";
-
 /** One engine or project in an owner's dependency graph. */
 export interface CatalogGraphNode {
-	/** Its id; {@link PRIVATE_DEPENDENTS_ID} for the private dependents */
+	/** Its id; `HIDDEN_DEPENDENTS_ID` for the dependents the user cannot view */
 	readonly id: string;
 	/** Engine or project */
 	readonly kind: "ENGINE" | "PROJECT";
@@ -74,44 +65,36 @@ export interface CatalogGraphNode {
 	readonly type: string;
 	/** An engine's subtype; null when unknown or private */
 	readonly subtype: string | null;
-	/** The name to show: "Private <Type>" when it is private to the user */
+	/** The name to show: "Private Resource" when it is private to the user */
 	readonly name: string;
 	/** Its catalog description; null when it has none or is private */
 	readonly description: string | null;
+	/** Its catalog tags; none when it is private */
+	readonly tags: readonly string[];
+	/** Whether it is public: anyone can use it */
+	readonly isGlobal: boolean;
+	/** Whether anyone can see what it is and ask for access */
+	readonly isDiscoverable: boolean;
 	/** Which side of the owner it is on */
 	readonly side: DependencyGraphSide;
 	/** How many links from the owner, on its side; 0 for the owner */
 	readonly depth: number;
-	/** The node as the backend sent it; only the owner's dependencies have one */
-	readonly dependency: CatalogDependency | null;
-	/**
-	 * The user's access, for the owner's dependencies; null where the backend
-	 * does not say (the owner and what uses it)
-	 */
+	/** The user's access to it; null only for the dependents they cannot view */
 	readonly access: DependencyAccess | null;
 	/** Whether the user cannot see what it is */
 	readonly isPrivate: boolean;
-	/** How many items it stands for; set only on the private dependents */
+	/**
+	 * Whether the user, who cannot use it themselves, reaches it through
+	 * delegated access: an item they can use depends on it and has a
+	 * permission on it
+	 */
+	readonly hasDelegatedAccess: boolean;
+	/** How many items it stands for; set only on the dependents the user cannot view */
 	readonly hiddenCount?: number;
 }
 
-/** One link: `source` depends on `target`, in one role. */
-interface CatalogGraphEdge {
-	/** Unique per source, target and role */
-	readonly id: string;
-	/** The item that has the dependency */
-	readonly source: string;
-	/** The item it depends on */
-	readonly target: string;
-	/** Why the source depends on the target */
-	readonly role: string;
-	/** Whether the backend recorded it from the source's configuration */
-	readonly isAutomatic: boolean;
-	/** The link's name; manual links only */
-	readonly name: string | null;
-	/** What the link is for */
-	readonly description: string | null;
-}
+/** One link, as the backend sends it: `source` depends on `target`, in one role. */
+export type CatalogGraphEdge = ItemGraphEdge;
 
 /** An owner's dependency graph, both ways, before it is filtered or placed. */
 export interface CatalogDependencyGraph {
@@ -127,45 +110,23 @@ export interface CatalogDependencyGraph {
 	readonly knownDownstream: ReadonlySet<string>;
 }
 
-/** The owner the graph is built around. */
-interface DependencyGraphRoot {
-	/** Its id */
-	readonly id: string;
-	/** Its specific type */
-	readonly type: CatalogType;
-	/** Its name */
-	readonly name: string;
-	/** An engine's subtype */
-	readonly subtype?: string | null;
-	/** Its description */
-	readonly description?: string | null;
-}
-
 /** What {@link buildCatalogDependencyGraph} reads. */
 export interface BuildCatalogDependencyGraphInput {
-	/** The owner */
-	readonly root: DependencyGraphRoot;
-	/** Every node `GetCatalogDependencies` returned */
-	readonly nodes: readonly CatalogDependency[];
-	/** Every link `GetCatalogDependencies` returned */
-	readonly links: readonly CatalogDependencyLink[];
-	/** Every link `GetCatalogDependents` returned, all the way up */
-	readonly dependents: readonly CatalogDependent[];
-	/** How many dependents the user cannot view */
-	readonly hiddenCount: number;
+	/** The graph around the owner, as `GetCatalogDependencyGraph` returned it */
+	readonly read: ItemDependencyGraph;
 	/**
-	 * What uses an item traversed downstream, by its id, from
-	 * `GetCatalogDependents` without `recursive`
+	 * What each item traversed upstream uses, all the way down, by its id:
+	 * the graph around it, read that way
 	 */
-	readonly extraDependents?: ReadonlyMap<string, readonly CatalogDependent[]>;
-	/** What an item traversed upstream uses, by its id, all the way down */
-	readonly extraDependencies?: ReadonlyMap<string, ItemDependencies>;
+	readonly traversedUpstream?: ReadonlyMap<string, ItemDependencyGraph>;
+	/**
+	 * What uses each item traversed downstream, directly, by its id: the graph
+	 * around it, read that way, one link far
+	 */
+	readonly traversedDownstream?: ReadonlyMap<string, ItemDependencyGraph>;
 }
 
-const NO_EXTRA = new Map<never, never>();
-
-const edgeId = (source: string, target: string, role: string): string =>
-	`${source}->${target}:${role}`;
+const NO_READS = new Map<never, never>();
 
 /**
  * Groups items by a key, each group in the items' order.
@@ -191,287 +152,190 @@ const groupBy = <T, K>(
 	return groups;
 };
 
-/** A node for an item a dependency read sent, with the user's access to it. */
-const toDependencyNode = (
-	node: CatalogDependency,
-	side: DependencyGraphSide,
-	depth: number,
-): CatalogGraphNode => {
-	const isPrivate = isPrivateDependency(node);
-	return {
-		id: node.catalog_id,
-		kind: getDependencyTypeConfig(node.catalog_type).kind,
-		type: node.catalog_type,
-		subtype: isPrivate ? null : (node.catalog_subtype ?? null),
-		name: getDependencyDisplayName(node),
-		description: isPrivate ? null : node.description || null,
-		side,
-		depth,
-		dependency: node,
-		access: getDependencyAccess(node),
-		isPrivate,
-	};
-};
-
-/** A node for an item a dependents read sent, which says nothing of access. */
-const toDependentNode = (
-	dependent: CatalogDependent,
+/** A node for an item the backend sent, with the user's access to it. */
+const toGraphNode = (
+	item: ItemGraphNode,
 	side: DependencyGraphSide,
 	depth: number,
 ): CatalogGraphNode => ({
-	id: dependent.catalog_id,
-	kind: getDependencyTypeConfig(dependent.catalog_type).kind,
-	type: dependent.catalog_type,
-	subtype: dependent.catalog_subtype ?? null,
-	name: dependent.catalog_name || dependent.catalog_id,
-	description: null,
+	id: item.id,
+	kind: item.kind,
+	type: item.type,
+	subtype: item.subtype,
+	name: item.isPrivate ? PRIVATE_DEPENDENCY_NAME : item.name || item.id,
+	description: item.description || null,
+	tags: item.tags,
+	isGlobal: item.global,
+	isDiscoverable: item.discoverable,
 	side,
 	depth,
-	dependency: null,
+	access: getGraphNodeAccess(item),
+	isPrivate: item.isPrivate,
+	hasDelegatedAccess: false,
+});
+
+/** The node that stands for the dependents the user cannot view. */
+const toHiddenNode = ({
+	count,
+	depth,
+}: NonNullable<ItemDependencyGraph["hidden"]>): CatalogGraphNode => ({
+	id: HIDDEN_DEPENDENTS_ID,
+	kind: "PROJECT",
+	type: "PROJECT",
+	subtype: null,
+	name: count === 1 ? "1 hidden item" : `${count} hidden items`,
+	description: null,
+	tags: [],
+	isGlobal: false,
+	isDiscoverable: false,
+	side: "USED_BY",
+	depth,
 	access: null,
-	isPrivate: false,
-});
-
-/** The edge for a dependency read's link from `parentId`. */
-const toLinkEdge = (
-	parentId: string,
-	link: CatalogDependencyLink,
-): CatalogGraphEdge => ({
-	id: edgeId(parentId, link.catalog_id, link.role),
-	source: parentId,
-	target: link.catalog_id,
-	role: link.role,
-	isAutomatic: link.is_automatic,
-	name: link.dependency_name,
-	description: link.dependency_description,
-});
-
-/** The edge for a dependents read's link, from the dependent to `target`. */
-const toDependentEdge = (
-	dependent: CatalogDependent,
-	target: string,
-): CatalogGraphEdge => ({
-	id: edgeId(dependent.catalog_id, target, dependent.role),
-	source: dependent.catalog_id,
-	target,
-	role: dependent.role,
-	isAutomatic: dependent.is_automatic,
-	name: dependent.dependency_name,
-	description: dependent.dependency_description,
+	isPrivate: true,
+	hasDelegatedAccess: false,
+	hiddenCount: count,
 });
 
 /**
- * Builds an owner's graph from what it uses and what uses it. Each item is
- * placed once, on the side and at the depth it is first reached by a
- * breadth-first walk from the owner, so cycles end. What it uses comes with
- * the user's access; a dependency private to the user is named by its type.
- * The dependents the user cannot view are one node standing for all of them,
- * next to the owner, and a dependent linked only through one of them is linked
- * to that node instead.
+ * What a link means for the signed-in user, by the rule the admin Ontology
+ * reads a picked user's links with. A link to or from the dependents they
+ * cannot view says nothing about them.
  *
- * @param input - The owner and what the two reads returned.
+ * @param nodes - The graph's nodes, by id.
+ * @param edge - The link.
+ * @returns What the link means for them.
+ */
+const getLinkAccess = (
+	nodes: ReadonlyMap<string, CatalogGraphNode>,
+	edge: CatalogGraphEdge,
+): LinkAccess => {
+	const source = nodes.get(edge.source)?.access;
+	const target = nodes.get(edge.target)?.access;
+	return source && target
+		? classifyLinkAccess(
+				canUseDependency(source),
+				canUseDependency(target),
+				edge.isDelegated,
+			)
+		: "unreached";
+};
+
+/**
+ * Builds an owner's graph from the graph the backend read around it: each
+ * item where the backend placed it, with the user's access to it, and each
+ * link as sent. A dependency private to the user is named "Private Resource".
+ * The dependents the user cannot view are one node standing for all of them,
+ * linked to what they use, and a dependent linked only through one of them is
+ * linked to that node. What was read from an item traversed from is added
+ * around it as `RELATED`: an item is kept where it was first placed, so only
+ * the new ones and the links are added. An item the user cannot use, but that
+ * gives an item they can use a permission, is marked as reached through
+ * delegated access.
+ *
+ * @param input - The owner's graph and what was read from items traversed from.
  * @returns The graph.
  */
 export const buildCatalogDependencyGraph = ({
-	root,
-	nodes,
-	links,
-	dependents,
-	hiddenCount,
-	extraDependents = NO_EXTRA,
-	extraDependencies = NO_EXTRA,
+	read,
+	traversedUpstream = NO_READS,
+	traversedDownstream = NO_READS,
 }: BuildCatalogDependencyGraphInput): CatalogDependencyGraph => {
-	const graphNodes = new Map<string, CatalogGraphNode>();
+	const nodes = new Map<string, CatalogGraphNode>();
 	const edges: CatalogGraphEdge[] = [];
 	const edgeIds = new Set<string>();
 	const addEdge = (edge: CatalogGraphEdge): void => {
-		if (!edgeIds.has(edge.id)) {
+		if (
+			!edgeIds.has(edge.id) &&
+			nodes.has(edge.source) &&
+			nodes.has(edge.target)
+		) {
 			edgeIds.add(edge.id);
 			edges.push(edge);
 		}
 	};
 
-	graphNodes.set(root.id, {
-		id: root.id,
-		kind: getDependencyTypeConfig(root.type).kind,
-		type: root.type,
-		subtype: root.subtype ?? null,
-		name: root.name || root.id,
-		description: root.description ?? null,
-		side: "ROOT",
-		depth: 0,
-		dependency: null,
-		access: null,
-		isPrivate: false,
-	});
-
-	/**
-	 * Walks down from an item over a read's links, adding each item first
-	 * reached on the given side, one link deeper than the one it was reached
-	 * from, and every link. A link back to an item already placed, such as
-	 * the owner in a cycle, is kept; one to an item the read did not send is
-	 * not. Each item walked from is marked in `walked`, when given.
-	 */
-	const walkDown = (
-		startId: string,
-		read: {
-			nodes: readonly CatalogDependency[];
-			links: readonly CatalogDependencyLink[];
-		},
-		side: DependencyGraphSide,
-		walked?: Set<string>,
-	): void => {
-		const byId = new Map(read.nodes.map((node) => [node.catalog_id, node]));
-		const linksByParent = groupBy(read.links, (link) => link.parent_id);
-		const queue = [startId];
-		const reached = new Set([startId]);
-		while (queue.length > 0) {
-			const parentId = queue.shift() ?? "";
-			walked?.add(parentId);
-			const parentDepth = graphNodes.get(parentId)?.depth ?? 0;
-			for (const link of linksByParent.get(parentId) ?? []) {
-				const node = byId.get(link.catalog_id);
-				if (!node && !graphNodes.has(link.catalog_id)) {
-					continue;
-				}
-				if (node && !graphNodes.has(node.catalog_id)) {
-					graphNodes.set(
-						node.catalog_id,
-						toDependencyNode(node, side, parentDepth + 1),
-					);
-				}
-				addEdge(toLinkEdge(parentId, link));
-				if (!reached.has(link.catalog_id)) {
-					reached.add(link.catalog_id);
-					queue.push(link.catalog_id);
-				}
-			}
-		}
-	};
-
-	// what the owner uses, all the way down
-	walkDown(root.id, { nodes, links }, "USES");
-
-	// what uses the owner, all the way up
-	const dependentsOf = groupBy(
-		dependents,
-		(dependent) => dependent.dependency_id,
-	);
-	const addDependent = (
-		dependent: CatalogDependent,
-		depth: number,
-	): boolean => {
-		if (graphNodes.has(dependent.catalog_id)) {
-			return false;
-		}
-		graphNodes.set(
-			dependent.catalog_id,
-			toDependentNode(dependent, "USED_BY", depth),
-		);
-		return true;
-	};
-	const addDependentEdge = (dependent: CatalogDependent, target: string) =>
-		addEdge(toDependentEdge(dependent, target));
-	const walkUp = (startIds: string[]): void => {
-		const queue = [...startIds];
-		while (queue.length > 0) {
-			const id = queue.shift() ?? "";
-			const depth = graphNodes.get(id)?.depth ?? 0;
-			for (const dependent of dependentsOf.get(id) ?? []) {
-				if (addDependent(dependent, depth + 1)) {
-					queue.push(dependent.catalog_id);
-				}
-				if (graphNodes.has(dependent.catalog_id)) {
-					addDependentEdge(dependent, id);
-				}
-			}
-		}
-	};
-	walkUp([root.id]);
-
-	// dependents reached only through one the user cannot view
-	const listed = new Set(dependents.map((d) => d.catalog_id));
-	const orphans = dependents.filter(
-		(d) =>
-			!graphNodes.has(d.catalog_id) &&
-			!graphNodes.has(d.dependency_id) &&
-			!listed.has(d.dependency_id),
-	);
-	if (hiddenCount > 0 || orphans.length > 0) {
-		const count = Math.max(hiddenCount, 1);
-		graphNodes.set(PRIVATE_DEPENDENTS_ID, {
-			id: PRIVATE_DEPENDENTS_ID,
-			kind: "PROJECT",
-			type: "PROJECT",
-			subtype: null,
-			name: count === 1 ? "1 hidden item" : `${count} hidden items`,
-			description: null,
-			side: "USED_BY",
-			depth: 1,
-			dependency: null,
-			access: null,
-			isPrivate: true,
-			hiddenCount: count,
-		});
-		addEdge({
-			id: edgeId(PRIVATE_DEPENDENTS_ID, root.id, HIDDEN_ROLE),
-			source: PRIVATE_DEPENDENTS_ID,
-			target: root.id,
-			role: HIDDEN_ROLE,
-			isAutomatic: true,
-			name: null,
-			description: null,
-		});
-		const starts: string[] = [];
-		for (const orphan of orphans) {
-			if (addDependent(orphan, 2)) {
-				starts.push(orphan.catalog_id);
-			}
-			addDependentEdge(orphan, PRIVATE_DEPENDENTS_ID);
-		}
-		walkUp(starts);
+	for (const item of read.nodes) {
+		nodes.set(item.id, toGraphNode(item, item.side, item.depth));
+	}
+	if (read.hidden) {
+		nodes.set(HIDDEN_DEPENDENTS_ID, toHiddenNode(read.hidden));
+	}
+	for (const edge of read.edges) {
+		addEdge(edge);
 	}
 
-	// the owner's reads cover what its dependencies use and what uses its
+	// the owner's read covers what its dependencies use and what uses its
 	// dependents, all the way, so those directions are known
-	const knownUpstream = new Set<string>([root.id]);
-	const knownDownstream = new Set<string>([root.id]);
-	for (const node of graphNodes.values()) {
+	const knownUpstream = new Set<string>([read.root]);
+	const knownDownstream = new Set<string>([read.root]);
+	for (const node of nodes.values()) {
 		if (node.side === "USES") {
 			knownUpstream.add(node.id);
 		} else if (node.side === "USED_BY") {
 			knownDownstream.add(node.id);
 		}
 	}
+	if (read.hidden) {
+		knownUpstream.add(HIDDEN_DEPENDENTS_ID);
+	}
+
+	/**
+	 * Adds what a traversal read around an item: the items not placed yet, one
+	 * link further out than the read placed them from the item, and the links.
+	 * The items that read could not show the user are another set than the
+	 * owner's, so their node and its links are left out.
+	 */
+	const addTraversed = (itemId: string, extra: ItemDependencyGraph): void => {
+		const item = nodes.get(itemId);
+		if (!item) {
+			return;
+		}
+		for (const other of extra.nodes) {
+			if (!nodes.has(other.id)) {
+				nodes.set(
+					other.id,
+					toGraphNode(other, "RELATED", item.depth + other.depth),
+				);
+			}
+		}
+		for (const edge of extra.edges) {
+			if (
+				edge.source !== HIDDEN_DEPENDENTS_ID &&
+				edge.target !== HIDDEN_DEPENDENTS_ID
+			) {
+				addEdge(edge);
+			}
+		}
+	};
 
 	// an item traversed upstream: everything below it, all the way down
-	for (const [itemId, read] of extraDependencies) {
-		if (graphNodes.has(itemId)) {
-			walkDown(itemId, read, "RELATED", knownUpstream);
+	for (const [itemId, extra] of traversedUpstream) {
+		if (nodes.has(itemId)) {
+			addTraversed(itemId, extra);
+			for (const other of extra.nodes) {
+				knownUpstream.add(other.id);
+			}
 		}
 	}
 
 	// an item traversed downstream: what uses it directly
-	for (const [itemId, itemDependents] of extraDependents) {
-		const item = graphNodes.get(itemId);
-		if (!item) {
-			continue;
+	for (const [itemId, extra] of traversedDownstream) {
+		if (nodes.has(itemId)) {
+			addTraversed(itemId, extra);
+			knownDownstream.add(itemId);
 		}
-		knownDownstream.add(itemId);
-		for (const dependent of itemDependents) {
-			if (!graphNodes.has(dependent.catalog_id)) {
-				graphNodes.set(
-					dependent.catalog_id,
-					toDependentNode(dependent, "RELATED", item.depth + 1),
-				);
-			}
-			addDependentEdge(dependent, itemId);
+	}
+
+	for (const edge of edges) {
+		const target = nodes.get(edge.target);
+		if (target && getLinkAccess(nodes, edge) === "delegated") {
+			nodes.set(target.id, { ...target, hasDelegatedAccess: true });
 		}
 	}
 
 	return {
-		rootId: root.id,
-		nodes: graphNodes,
+		rootId: read.root,
+		nodes,
 		edges,
 		knownUpstream,
 		knownDownstream,
@@ -582,11 +446,12 @@ export const getDependencyGraphView = (
 		node: CatalogGraphNode,
 		direction: TraverseDirection,
 	): TraverseState => {
-		// the owner shows both ways; a private item is never traversed, but
-		// the hidden items node lists what reached the owner through it
+		// the owner shows both ways; an item the user cannot use is never
+		// traversed, since nothing around it is read for them, but the hidden
+		// items node lists what reached the owner through it
 		if (
 			node.id === graph.rootId ||
-			(node.isPrivate && node.hiddenCount === undefined)
+			(node.access !== null && !canUseDependency(node.access))
 		) {
 			return "NONE";
 		}
@@ -709,6 +574,37 @@ export const getNodeLinks = (
 };
 
 /**
+ * Whether something an item uses, all the way down as read, may not work for
+ * the user: they cannot use it themselves, and it gives the item that uses it
+ * no delegated permission to reach it for them.
+ *
+ * @param graph - The graph.
+ * @param id - The item.
+ * @returns True when one of its dependencies is out of the user's reach.
+ */
+export const hasUnreachableDependency = (
+	graph: CatalogDependencyGraph,
+	id: string,
+): boolean => {
+	const { usesOf } = indexEdges(graph.edges);
+	const queue = [id];
+	const walked = new Set(queue);
+	while (queue.length > 0) {
+		for (const edge of usesOf.get(queue.shift() ?? "") ?? []) {
+			const linkAccess = getLinkAccess(graph.nodes, edge);
+			if (linkAccess === "gap") {
+				return true;
+			}
+			if (linkAccess === "own" && !walked.has(edge.target)) {
+				walked.add(edge.target);
+				queue.push(edge.target);
+			}
+		}
+	}
+	return false;
+};
+
+/**
  * The area the nodes of a view cover, in canvas units, for fitting the canvas
  * to it without waiting for React Flow to measure them.
  *
@@ -737,8 +633,8 @@ export const getGraphBounds = (
 /** Where an item of the graph can be opened, when the user may open it. */
 interface GraphNodePaths {
 	/**
-	 * Its catalog page; null for the owner, a private item, the private
-	 * dependents or a type with no page
+	 * Its catalog page; null for the owner, a private item, the dependents
+	 * the user cannot view or a type with no page
 	 */
 	readonly catalogPath: string | null;
 	/** Its own Ontology tab, to keep walking from it; null where it cannot be followed */
@@ -747,8 +643,7 @@ interface GraphNodePaths {
 
 /**
  * Where a node can be opened. Only an item the user can see has a catalog
- * page, and only one they can view in full (it uses the owner, or they can use
- * it) has an Ontology tab they can open.
+ * page, and only one they can use has an Ontology tab they can open.
  *
  * @param graph - The graph.
  * @param node - The node.
@@ -769,9 +664,7 @@ export const getGraphNodePaths = (
 	if (!catalogPath) {
 		return { catalogPath: null, ontologyPath: null };
 	}
-	const canFollow =
-		node.side === "USED_BY" ||
-		(node.access ? canUseDependency(node.access) : false);
+	const canFollow = node.access ? canUseDependency(node.access) : false;
 	return {
 		catalogPath,
 		ontologyPath: canFollow ? `${catalogPath}/ontology` : null,
@@ -837,10 +730,74 @@ export const getPathToNode = (
 };
 
 /**
+ * The traversals that show every item and link read so far: from each item
+ * past the owner, upstream when what it uses has been read, and downstream
+ * when what uses it has. Nothing more is read for them; a way not read yet
+ * stays for the item's own traversal.
+ *
+ * @param graph - The graph.
+ * @returns The traversals; empty when the owner's direct links are all there is.
+ */
+export const getTraversalsToShowAll = (
+	graph: CatalogDependencyGraph,
+): TraversalKey[] => {
+	const { usesOf, usedByOf } = indexEdges(graph.edges);
+	const traversals: TraversalKey[] = [];
+	for (const id of graph.nodes.keys()) {
+		if (id === graph.rootId) {
+			continue;
+		}
+		if (graph.knownUpstream.has(id) && usesOf.has(id)) {
+			traversals.push(getTraversalKey(id, "UPSTREAM"));
+		}
+		if (graph.knownDownstream.has(id) && usedByOf.has(id)) {
+			traversals.push(getTraversalKey(id, "DOWNSTREAM"));
+		}
+	}
+	return traversals;
+};
+
+/** What the user chose to see past the owner's direct links. */
+export interface TraversalChoice {
+	/**
+	 * Whether everything read so far is shown, as the tab opens; false once
+	 * the user goes back to the direct links only
+	 */
+	readonly isShowingAll: boolean;
+	/** The traversals the user opened by hand */
+	readonly traversals: ReadonlySet<TraversalKey>;
+	/** The traversals the user hid by hand */
+	readonly hiddenTraversals: ReadonlySet<TraversalKey>;
+}
+
+/**
+ * The traversals the canvas shows for a choice: every one read so far while
+ * all is shown, and the ones opened by hand either way, without the ones
+ * hidden by hand.
+ *
+ * @param choice - What the user chose to see.
+ * @param traversalsToShowAll - The traversals that show everything read so
+ *   far ({@link getTraversalsToShowAll}).
+ * @returns The traversals shown.
+ */
+export const getShownTraversals = (
+	{ isShowingAll, traversals, hiddenTraversals }: TraversalChoice,
+	traversalsToShowAll: readonly TraversalKey[],
+): ReadonlySet<TraversalKey> => {
+	const shown = new Set(
+		isShowingAll ? [...traversalsToShowAll, ...traversals] : traversals,
+	);
+	for (const key of hiddenTraversals) {
+		shown.delete(key);
+	}
+	return shown;
+};
+
+/**
  * Searches the graph by name, and by id for the items the user can see, best
  * first: an exact name, then a name that starts with the search, then one
- * that holds it, then an id. The owner and the private dependents node are
- * left out.
+ * that holds it, then an id. The owner and the node for the dependents the
+ * user cannot view are left out.
  *
  * @param graph - The graph.
  * @param query - The search.

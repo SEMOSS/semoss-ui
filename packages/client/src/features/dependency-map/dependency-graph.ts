@@ -412,8 +412,16 @@ export type DependencyMapLens =
 
 /** How strongly the map draws a node. */
 export type NodeEmphasis = "normal" | "dimmed" | "match" | "traced" | "root";
-/** How strongly the map draws an edge; a gap is drawn as a problem. */
-export type EdgeEmphasis = "normal" | "dimmed" | "highlight" | "gap";
+/**
+ * How strongly the map draws an edge; a gap is drawn as a problem, and a link
+ * the picked user follows through delegated access in its own colour.
+ */
+export type EdgeEmphasis =
+	| "normal"
+	| "dimmed"
+	| "highlight"
+	| "gap"
+	| "delegated";
 
 /** How the map draws every node and edge. */
 export interface MapEmphasis {
@@ -442,9 +450,68 @@ const linkPasses = (edge: DependencyGraphEdge, links: LinkFilter): boolean => {
 };
 
 /**
+ * What a link means for one user:
+ * - `own`: they can use both ends themselves.
+ * - `delegated`: they can use the item that has the dependency but not the
+ *   item it depends on, and that item gives the first a permission, so the
+ *   first reaches it for them.
+ * - `gap`: the same, with no such permission: what may fail for them.
+ * - `unreached`: they cannot use the item that has the dependency, or the
+ *   item it depends on was deleted, so the link says nothing about them.
+ */
+export type LinkAccess = "own" | "delegated" | "gap" | "unreached";
+
+/**
+ * What a link means for someone, from whether they can use each of its ends.
+ * This is the one rule that decides it, for the admin Ontology's picked user
+ * and for the signed-in user on an item's Ontology tab alike.
+ *
+ * @param canUseSource - Whether they can use the item that has the dependency.
+ * @param canUseTarget - Whether they can use the item it depends on.
+ * @param isDelegated - Whether the item it depends on gives the item that has
+ *   the dependency a permission.
+ * @returns What the link means for them.
+ */
+export const classifyLinkAccess = (
+	canUseSource: boolean,
+	canUseTarget: boolean,
+	isDelegated: boolean,
+): LinkAccess => {
+	if (!canUseSource) {
+		return "unreached";
+	}
+	if (canUseTarget) {
+		return "own";
+	}
+	return isDelegated ? "delegated" : "gap";
+};
+
+/**
+ * Works out what a link means for a user, so the canvas, the counts and the
+ * drawer always agree.
+ *
+ * @param index - The network.
+ * @param access - The user's access, by item id.
+ * @param edge - The link.
+ * @returns What the link means for them.
+ */
+export const getLinkAccess = (
+	index: DependencyGraphIndex,
+	access: ReadonlyMap<string, UserCatalogAccess>,
+	edge: DependencyGraphEdge,
+): LinkAccess =>
+	index.nodes.get(edge.target)?.missing === true
+		? "unreached"
+		: classifyLinkAccess(
+				access.has(edge.source),
+				access.has(edge.target),
+				edge.delegatedPermission !== null,
+			);
+
+/**
  * Every link where the user can use the item that has the dependency but not
- * the item it depends on: what may fail for them. Links to deleted items are
- * left out.
+ * the item it depends on, and nothing is delegated: what may fail for them.
+ * Links to deleted items are left out.
  *
  * @param index - The network.
  * @param access - The user's access, by item id.
@@ -455,10 +522,24 @@ export const findAccessGaps = (
 	access: ReadonlyMap<string, UserCatalogAccess>,
 ): DependencyGraphEdge[] =>
 	[...index.edges.values()].filter(
-		(edge) =>
-			access.has(edge.source) &&
-			!access.has(edge.target) &&
-			index.nodes.get(edge.target)?.missing !== true,
+		(edge) => getLinkAccess(index, access, edge) === "gap",
+	);
+
+/**
+ * Every link the user follows through delegated access: they cannot use the
+ * item it depends on themselves, but it gives the item they can use a
+ * permission.
+ *
+ * @param index - The network.
+ * @param access - The user's access, by item id.
+ * @returns The links.
+ */
+export const findDelegatedLinks = (
+	index: DependencyGraphIndex,
+	access: ReadonlyMap<string, UserCatalogAccess>,
+): DependencyGraphEdge[] =>
+	[...index.edges.values()].filter(
+		(edge) => getLinkAccess(index, access, edge) === "delegated",
 	);
 
 /**
@@ -507,19 +588,23 @@ export const getMapEmphasis = (
 			trace.edgeIds.has(edge.id) ? "highlight" : "dimmed";
 	} else if (lens.kind === "access" && lens.access) {
 		const access = lens.access;
-		lensNode = (node) => (access.has(node.id) ? "normal" : "dimmed");
+		// an item reached through delegated access is shown, not dimmed
+		const delegatedTargets = new Set(
+			findDelegatedLinks(index, access).map((edge) => edge.target),
+		);
+		lensNode = (node) =>
+			access.has(node.id) || delegatedTargets.has(node.id)
+				? "normal"
+				: "dimmed";
 		lensEdge = (edge) => {
-			const canUseSource = access.has(edge.source);
-			const canUseTarget = access.has(edge.target);
-			if (
-				lens.showGaps &&
-				canUseSource &&
-				!canUseTarget &&
-				index.nodes.get(edge.target)?.missing !== true
-			) {
-				return "gap";
+			const linkAccess = getLinkAccess(index, access, edge);
+			if (linkAccess === "own") {
+				return "normal";
 			}
-			return canUseSource && canUseTarget ? "normal" : "dimmed";
+			if (linkAccess === "delegated") {
+				return "delegated";
+			}
+			return linkAccess === "gap" && lens.showGaps ? "gap" : "dimmed";
 		};
 	}
 
@@ -589,6 +674,21 @@ export const ACCESS_LEVEL_LABELS = {
 	2: DEPENDENCY_ACCESS_LEVEL_LABELS.EDIT,
 	3: DEPENDENCY_ACCESS_LEVEL_LABELS.READ_ONLY,
 } as const satisfies Record<UserCatalogAccess["permission"], string>;
+
+/**
+ * What a link with delegated access says at its midpoint, on the admin
+ * Ontology and on an item's Ontology tab alike.
+ *
+ * @param level - The level the item it depends on gives the item that has the
+ *   dependency, or null when the reader is not told it.
+ * @returns The words, such as "Delegated access: Read-Only".
+ */
+export const describeDelegatedAccess = (
+	level: UserCatalogAccess["permission"] | null,
+): string =>
+	level === null
+		? "Delegated access"
+		: `Delegated access: ${ACCESS_LEVEL_LABELS[level]}`;
 
 /**
  * How many items of each family a network holds, for the filters and the

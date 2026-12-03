@@ -1,11 +1,6 @@
 import { createContext } from "react";
 import type { Role } from "@semoss/sdk";
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogDependencyRow,
-	Project,
-} from "@semoss/shared";
+import type { CatalogDependencyRow, Project } from "@semoss/shared";
 
 export type ProjectContextType = {
 	/** Type of the project */
@@ -27,14 +22,6 @@ export type ProjectContextType = {
 	 * target and role (see `useCatalogDependencies`)
 	 */
 	dependencies: CatalogDependencyRow[];
-	/**
-	 * Every dependency node the project reaches, each once, and every link
-	 * between them, for the Dependencies tab's graph
-	 */
-	dependencyGraph: {
-		nodes: CatalogDependency[];
-		links: CatalogDependencyLink[];
-	};
 	/** Reads the project, its permission and its dependencies again */
 	refresh: () => void;
 	/**

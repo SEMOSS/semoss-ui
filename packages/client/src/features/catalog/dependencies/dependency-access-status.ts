@@ -17,6 +17,18 @@ const ICONS = {
 >;
 
 /**
+ * The badge of an item someone holds no access to but reaches through
+ * delegated access: an item they can use has a permission on it. The admin
+ * Ontology shows it for the picked user and the Ontology tab for the signed-in
+ * one.
+ */
+export const DELEGATED_ACCESS_STATUS: DependencyNodeStatus = {
+	label: "Delegated",
+	variant: "outline",
+	icon: KeyRound,
+};
+
+/**
  * How a dependency's access reads as a badge: its words with an icon, so the
  * access never rests on colour. Access the user holds or can use reads
  * strongest; everything else is an outline. Compact, for a node on the graph,

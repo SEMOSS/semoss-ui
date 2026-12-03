@@ -1,5 +1,5 @@
 import type { ReactFlowInstance } from "@xyflow/react";
-import { Plus, Trash2 } from "lucide-react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import type {
 	DependencyEdgeAction,
@@ -11,6 +11,7 @@ import {
 	edgeMarker,
 	type GraphMenuTarget,
 } from "@/features/dependency-map/dependency-flow-canvas";
+import { describeDelegatedAccess } from "@/features/dependency-map/dependency-graph";
 import type { DependencyFlowNode } from "@/features/dependency-map/dependency-node";
 import {
 	getDependencyAccessLabel,
@@ -24,7 +25,10 @@ import {
 	getGraphBounds,
 	PRIVATE_DEPENDENTS_LABEL,
 } from "./catalog-dependency-graph";
-import { getDependencyAccessStatus } from "./dependency-access-status";
+import {
+	DELEGATED_ACCESS_STATUS,
+	getDependencyAccessStatus,
+} from "./dependency-access-status";
 import {
 	FIT_VIEW_OPTIONS,
 	FitViewOnChange,
@@ -83,7 +87,8 @@ interface CatalogDependencyCanvasProps {
  * midpoint, and a click on a manual link opens its target. The owner's own
  * links always say what they are at their midpoint with a small mark: a
  * pencil on a manual link and a lock on an automatic one, each naming the
- * link in its tooltip.
+ * link in its tooltip. A link whose target gives its source a permission
+ * carries a key, and an item the user reaches only that way reads Delegated.
  */
 export const CatalogDependencyCanvas = ({
 	view,
@@ -114,11 +119,13 @@ export const CatalogDependencyCanvas = ({
 								variant: "secondary" as const,
 								icon: Plus,
 							}
-						: node.access
-							? getDependencyAccessStatus(node.access, {
-									isCompact: true,
-								})
-							: undefined;
+						: node.hasDelegatedAccess
+							? DELEGATED_ACCESS_STATUS
+							: node.access
+								? getDependencyAccessStatus(node.access, {
+										isCompact: true,
+									})
+								: undefined;
 				return {
 					id: node.id,
 					type: "dependency",
@@ -131,7 +138,9 @@ export const CatalogDependencyCanvas = ({
 						node.name,
 						node.hiddenCount === undefined ? typeLabel : null,
 						node.id === rootId ? "this item" : null,
-						draftLink?.isNew || draftLink?.isRemoved
+						draftLink?.isNew ||
+						draftLink?.isRemoved ||
+						node.hasDelegatedAccess
 							? (status?.label ?? null)
 							: node.access
 								? getDependencyAccessLabel(node.access)
@@ -184,9 +193,22 @@ export const CatalogDependencyCanvas = ({
 			const targetName = nameById.get(edge.target) ?? edge.target;
 			// the owner's automatic links carry a lock naming their role;
 			// a manual link's name is in the drawer, so the line stays clear
-			const marker: DependencyEdgeMarker | undefined =
+			const automaticLabel =
 				isOwnerLink && edge.isAutomatic
-					? { label: `Automatic: ${roleLabel}` }
+					? `Automatic: ${roleLabel}`
+					: null;
+			const delegatedLabel = edge.isDelegated
+				? describeDelegatedAccess(edge.delegatedPermission)
+				: null;
+			const marker: DependencyEdgeMarker | undefined = delegatedLabel
+				? {
+						label: automaticLabel
+							? `${automaticLabel}. ${delegatedLabel}`
+							: delegatedLabel,
+						icon: KeyRound,
+					}
+				: automaticLabel
+					? { label: automaticLabel }
 					: undefined;
 			const action: DependencyEdgeAction | undefined = !isOwnLink
 				? undefined

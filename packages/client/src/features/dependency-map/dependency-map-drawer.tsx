@@ -5,6 +5,7 @@ import {
 	ExternalLink,
 	Eye,
 	Inbox,
+	KeyRound,
 	ScrollText,
 	TriangleAlert,
 	UserCheck,
@@ -50,6 +51,7 @@ import {
 	ACCESS_SOURCE_LABELS,
 	type DependencyGraphIndex,
 	describeLink,
+	getLinkAccess,
 	traceGraph,
 } from "./dependency-graph";
 import { DependencyItemImage } from "./dependency-item-image";
@@ -122,7 +124,9 @@ interface DependencyMapDrawerProps {
  * An item shows its overview (description, facts, and how far a change to it
  * reaches), what it uses and what uses it, and a Security tab linking to its
  * access, effective permissions, requests, audit trail and visibility in
- * Resource Governance. A link shows both ends, its role and where it came from.
+ * Resource Governance. A link shows both ends, its role, where it came from,
+ * and the access its dependency delegates to the item that uses it. With a
+ * user picked, an item also lists what they follow through delegated access.
  */
 export const DependencyMapDrawer = ({
 	index,
@@ -175,8 +179,14 @@ export const DependencyMapDrawer = ({
 		const added = edge.dateAdded
 			? formatDateTimeWithRelativeDay(edge.dateAdded)
 			: "";
+		const sourceName = source?.name ?? edge.source;
+		const targetName = target?.name ?? edge.target;
+		const delegatedLevel =
+			edge.delegatedPermission === null
+				? null
+				: ACCESS_LEVEL_LABELS[edge.delegatedPermission];
 		title = "Link";
-		description = `${source?.name ?? edge.source} uses ${target?.name ?? edge.target}`;
+		description = `${sourceName} uses ${targetName}`;
 		body = (
 			<div className="flex flex-col gap-4 pt-4">
 				<div className="flex flex-wrap gap-1">
@@ -187,15 +197,24 @@ export const DependencyMapDrawer = ({
 					{edge.inCycle ? (
 						<Badge variant="outline" className="gap-1">
 							<TriangleAlert
-								className="size-3 text-warning"
+								className="text-warning size-3"
 								aria-hidden="true"
 							/>
 							Cycle
 						</Badge>
 					) : null}
+					{delegatedLevel ? (
+						<Badge variant="outline" className="gap-1">
+							<KeyRound
+								className="text-success size-3"
+								aria-hidden="true"
+							/>
+							Delegated: {delegatedLevel}
+						</Badge>
+					) : null}
 				</div>
 				{edge.name ? (
-					<InlineCode className="self-start break-all font-medium">
+					<InlineCode className="self-start font-medium break-all">
 						{edge.name}
 					</InlineCode>
 				) : null}
@@ -212,12 +231,13 @@ export const DependencyMapDrawer = ({
 					</Muted>
 				) : null}
 				<p className="text-sm">
-					People who use {source?.name ?? edge.source} need access to{" "}
-					{target?.name ?? edge.target} too.
+					{delegatedLevel
+						? `${targetName} gives ${sourceName} ${delegatedLevel} access. People who use ${sourceName} reach it through that, without access of their own.`
+						: `People who use ${sourceName} need access to ${targetName} too.`}
 				</p>
 				<Separator />
 				<section aria-label="From" className="flex flex-col gap-2">
-					<p className="font-medium text-sm">From</p>
+					<p className="text-sm font-medium">From</p>
 					<DependencyLinkList
 						links={[edge]}
 						end="source"
@@ -227,7 +247,7 @@ export const DependencyMapDrawer = ({
 					/>
 				</section>
 				<section aria-label="To" className="flex flex-col gap-2">
-					<p className="font-medium text-sm">To</p>
+					<p className="text-sm font-medium">To</p>
 					<DependencyLinkList
 						links={[edge]}
 						end="target"
@@ -242,16 +262,27 @@ export const DependencyMapDrawer = ({
 		const uses = index.outgoing.get(node.id) ?? [];
 		const usedBy = index.incoming.get(node.id) ?? [];
 		const userAccess = access ? (access.get(node.id) ?? null) : undefined;
-		// the links out of this item the picked user can't follow, as
-		// findAccessGaps finds them: links to deleted items are left out
-		const gaps =
-			access && userAccess
-				? uses.filter(
-						(link) =>
-							!access.has(link.target) &&
-							index.nodes.get(link.target)?.missing !== true,
-					)
-				: [];
+		// the links out of this item the picked user can't follow, and the
+		// ones they follow through delegated access, as getLinkAccess reads
+		// each: links to deleted items are left out
+		const gaps = access
+			? uses.filter(
+					(link) => getLinkAccess(index, access, link) === "gap",
+				)
+			: [];
+		const delegated = access
+			? uses.filter(
+					(link) =>
+						getLinkAccess(index, access, link) === "delegated",
+				)
+			: [];
+		// the links that bring the picked user here with no access of their own
+		const delegatedFrom = access
+			? usedBy.filter(
+					(link) =>
+						getLinkAccess(index, access, link) === "delegated",
+				)
+			: [];
 		const catalogPath = node.missing
 			? null
 			: getResourcePagePath(node.kind, node.type, node.id);
@@ -364,15 +395,17 @@ export const DependencyMapDrawer = ({
 						{userAccess !== undefined ? (
 							<section
 								aria-label="Picked User"
-								className="flex flex-col gap-1 border-primary border-l-2 pl-3"
+								className="border-primary flex flex-col gap-1 border-l-2 pl-3"
 							>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									Picked User
 								</p>
 								<p className="text-sm">
 									{userAccess
 										? `${ACCESS_LEVEL_LABELS[userAccess.permission]} · ${ACCESS_SOURCE_LABELS[userAccess.source]}`
-										: "Has no access"}
+										: delegatedFrom.length > 0
+											? "No access of their own. Reaches it through delegated access."
+											: "Has no access"}
 								</p>
 								{gaps.length > 0 ? (
 									<p className="text-destructive text-sm">
@@ -409,12 +442,47 @@ export const DependencyMapDrawer = ({
 								aria-label="Uses But the User Can't"
 								className="flex flex-col gap-2"
 							>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									Uses But the User Can't ({gaps.length})
 								</p>
 								<DependencyLinkList
 									links={gaps}
 									end="target"
+									index={index}
+									onJump={onJump}
+									onSelectEdge={onSelectEdge}
+								/>
+							</section>
+						) : null}
+						{delegated.length > 0 ? (
+							<section
+								aria-label="Uses Through Delegated Access"
+								className="flex flex-col gap-2"
+							>
+								<p className="text-sm font-medium">
+									Uses Through Delegated Access (
+									{delegated.length})
+								</p>
+								<DependencyLinkList
+									links={delegated}
+									end="target"
+									index={index}
+									onJump={onJump}
+									onSelectEdge={onSelectEdge}
+								/>
+							</section>
+						) : null}
+						{delegatedFrom.length > 0 ? (
+							<section
+								aria-label="Reached Through"
+								className="flex flex-col gap-2"
+							>
+								<p className="text-sm font-medium">
+									Reached Through ({delegatedFrom.length})
+								</p>
+								<DependencyLinkList
+									links={delegatedFrom}
+									end="source"
 									index={index}
 									onJump={onJump}
 									onSelectEdge={onSelectEdge}
@@ -485,7 +553,7 @@ export const DependencyMapDrawer = ({
 												</ItemContent>
 												<ItemActions>
 													<ExternalLink
-														className="size-3.5 text-muted-foreground"
+														className="text-muted-foreground size-3.5"
 														aria-hidden="true"
 													/>
 												</ItemActions>

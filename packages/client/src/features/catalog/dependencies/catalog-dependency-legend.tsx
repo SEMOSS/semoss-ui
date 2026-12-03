@@ -11,6 +11,7 @@ import {
 	getDependencyFamily,
 } from "@/features/dependency-map/dependency-graph";
 import {
+	DELEGATED_LEGEND_LINK,
 	DependencyLegendLists,
 	LEGEND_HEADING_CLASS,
 	LEGEND_SECTION_CLASS,
@@ -28,6 +29,7 @@ interface CatalogDependencyLegendProps {
 
 const ACCESS_EXAMPLES: readonly {
 	access: DependencyAccess;
+	hasDelegatedAccess?: boolean;
 	meaning: string;
 }[] = [
 	{
@@ -44,6 +46,11 @@ const ACCESS_EXAMPLES: readonly {
 		access: { kind: "private" },
 		meaning: "You can't see what it is; ask an owner",
 	},
+	{
+		access: { kind: "private" },
+		hasDelegatedAccess: true,
+		meaning: "An item you can use reaches it for you",
+	},
 ];
 
 const LINKS: readonly LegendLink[] = [
@@ -56,11 +63,12 @@ const LINKS: readonly LegendLink[] = [
 		label: "Manual: added by a person",
 		className: "border-muted-foreground border-dashed",
 	},
+	DELEGATED_LEGEND_LINK,
 ];
 
 /**
  * What the Ontology tab's graph shows: the colour of each type on it, the
- * two kinds of link, and what each access badge means. Behind a Legend
+ * kinds of link, and what each access badge means. Behind a Legend
  * button, so the canvas stays clear.
  */
 export const CatalogDependencyLegend = ({
@@ -94,20 +102,27 @@ export const CatalogDependencyLegend = ({
 				<section className={LEGEND_SECTION_CLASS}>
 					<p className={LEGEND_HEADING_CLASS}>Access</p>
 					<ul aria-label="Access" className="flex flex-col gap-1.5">
-						{ACCESS_EXAMPLES.map(({ access, meaning }) => (
-							<li
-								key={access.kind}
-								className="flex items-center gap-2"
-							>
-								{/* one column for the badges, so the meanings line up */}
-								<span className="flex w-32 shrink-0">
-									<DependencyAccessBadge access={access} />
-								</span>
-								<span className="min-w-0 text-muted-foreground">
-									{meaning}
-								</span>
-							</li>
-						))}
+						{ACCESS_EXAMPLES.map(
+							({ access, hasDelegatedAccess, meaning }) => (
+								<li
+									key={meaning}
+									className="flex items-center gap-2"
+								>
+									{/* one column for the badges, so the meanings line up */}
+									<span className="flex w-32 shrink-0">
+										<DependencyAccessBadge
+											access={access}
+											hasDelegatedAccess={
+												hasDelegatedAccess
+											}
+										/>
+									</span>
+									<span className="text-muted-foreground min-w-0">
+										{meaning}
+									</span>
+								</li>
+							),
+						)}
 					</ul>
 				</section>
 			</PopoverContent>

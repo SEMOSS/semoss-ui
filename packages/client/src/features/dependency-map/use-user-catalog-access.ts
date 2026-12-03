@@ -21,14 +21,17 @@ export interface UseUserCatalogAccessResult {
  * until a user is picked.
  *
  * @param userId - The user, or empty.
+ * @param userType - Their login type, or empty to match the id alone.
  * @returns Their access by item id.
  */
 export const useUserCatalogAccess = (
 	userId: string,
+	userType: string,
 ): UseUserCatalogAccessResult => {
-	const result = usePixel<unknown>(buildUserCatalogAccessPixel(userId), {
-		data: null,
-	});
+	const result = usePixel<unknown>(
+		buildUserCatalogAccessPixel(userId, userType),
+		{ data: null },
+	);
 	const data = result.status === "SUCCESS" ? result.data : null;
 	const parsed = useMemo(
 		() =>

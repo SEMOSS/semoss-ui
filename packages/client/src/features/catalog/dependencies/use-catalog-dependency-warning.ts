@@ -1,10 +1,12 @@
-import { useContext } from "react";
 import { useInsight, usePixel } from "@semoss/sdk/react";
 import type { CatalogType } from "@semoss/shared";
 import { toast } from "@semoss/ui/next";
-import { getValidateCatalogDependenciesPixel } from "@/api/catalog-dependencies";
-import { ProjectContext } from "@/contexts/project-context";
-import { getDependencyDisplayName } from "./catalog-dependency";
+import {
+	getCatalogDependencyAccessPixel,
+	parseCatalogDependencyAccess,
+} from "@/api/catalog-dependencies";
+import { readReply } from "@/api/dependency-map";
+import { PRIVATE_DEPENDENCY_NAME } from "./catalog-dependency";
 
 /** Which engine or project to check the dependencies of. */
 export interface UseCatalogDependencyWarningOptions {
@@ -15,12 +17,13 @@ export interface UseCatalogDependencyWarningOptions {
 }
 
 /**
- * Checks, once the insight is ready, whether the user can access each of an
- * engine's or a project's dependencies, and warns with a toast naming the
- * ones they cannot, as every place names a dependency ("Private Database"
- * for one they cannot see). Inside a project the names come from the
- * project's dependencies already read; elsewhere the id is shown. Call it
- * inside the owner-bound `InsightProvider`.
+ * Checks, once the insight is ready, whether the user has everything an
+ * engine or a project needs (`GetCatalogDependencyAccess`), and warns with a
+ * toast naming each dependency, all the way down, that they cannot use and no
+ * delegated access covers, as every place names a dependency ("Private
+ * Resource" for one they cannot see). One a delegated permission covers works
+ * for them, so it is not named. Call it inside the owner-bound
+ * `InsightProvider`.
  *
  * @param options - The owner.
  */
@@ -29,25 +32,30 @@ export const useCatalogDependencyWarning = ({
 	catalogType,
 }: UseCatalogDependencyWarningOptions): void => {
 	const insight = useInsight();
-	// optional: an engine's page has no project around it
-	const project = useContext(ProjectContext);
-	const nodes = project?.dependencyGraph.nodes ?? [];
 
-	usePixel<Record<string, boolean>>(
+	usePixel<unknown>(
 		insight.isReady && catalogId && catalogType
-			? getValidateCatalogDependenciesPixel(catalogId, catalogType)
+			? getCatalogDependencyAccessPixel(catalogId, catalogType)
 			: "",
 		{
-			onSuccess: (access) => {
-				const missing = Object.entries(access ?? {})
-					.filter(([, hasAccess]) => !hasAccess)
-					.map(([id]) => {
-						const node = nodes.find((n) => n.catalog_id === id);
-						return node ? getDependencyDisplayName(node) : id;
-					});
-				if (missing.length > 0) {
+			data: null,
+			onSuccess: (output) => {
+				const { value } = readReply(
+					output,
+					parseCatalogDependencyAccess,
+					"",
+				);
+				const names = new Map(
+					(value?.missing ?? []).map((item) => [
+						item.id,
+						item.isPrivate
+							? PRIVATE_DEPENDENCY_NAME
+							: item.name || item.id,
+					]),
+				);
+				if (names.size > 0) {
 					toast.warning(
-						`You don't have access to these dependencies: ${missing.join(", ")}.`,
+						`You don't have access to these dependencies: ${[...names.values()].join(", ")}.`,
 					);
 				}
 			},

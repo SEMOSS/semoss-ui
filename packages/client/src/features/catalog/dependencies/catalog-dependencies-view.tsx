@@ -8,12 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogDependencyRow,
-	CatalogType,
-} from "@semoss/shared";
+import type { CatalogType } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -22,6 +17,7 @@ import {
 	cn,
 	H4,
 	P,
+	Skeleton,
 	Spinner,
 	Tooltip,
 	TooltipContent,
@@ -30,7 +26,10 @@ import {
 	useIsMobile,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import { syncCatalogDependencies } from "@/api/catalog-dependencies";
+import {
+	type ItemDependencyGraph,
+	syncCatalogDependencies,
+} from "@/api/catalog-dependencies";
 import { DiscardChangesDialog } from "@/features/bulk-access-management/discard-changes-dialog";
 import { useUnsavedChangesGuard } from "@/features/bulk-access-management/use-unsaved-changes-guard";
 import type { DependencyFlowEdge } from "@/features/dependency-map/dependency-edge";
@@ -47,6 +46,7 @@ import {
 	applyDraftToGraph,
 	collectTakenNames,
 	getOwnDraftLink,
+	getSavedManualLinks,
 } from "./catalog-dependency-draft";
 import { CatalogDependencyDrawer } from "./catalog-dependency-drawer";
 import {
@@ -55,6 +55,8 @@ import {
 	GRAPH_NODE_SIZE,
 	getDependencyGraphView,
 	getPathToNode,
+	getShownTraversals,
+	getTraversalsToShowAll,
 	searchCatalogGraph,
 	type TraversalKey,
 	type TraverseDirection,
@@ -68,7 +70,7 @@ import { DependencyLinkDialog } from "./dependency-link-dialog";
 import { DependencySaveControls } from "./dependency-save-controls";
 import { FIT_VIEW_OPTIONS } from "./fit-view-on-change";
 import { RequestDependencyAccessDialog } from "./request-dependency-access-dialog";
-import { useCatalogDependents } from "./use-catalog-dependents";
+import { useCatalogDependencyGraph } from "./use-catalog-dependency-graph";
 import { useDependencyDraft } from "./use-dependency-draft";
 import { useOntologyTraversals } from "./use-ontology-traversals";
 
@@ -79,10 +81,6 @@ interface CatalogDependenciesViewProps {
 	catalogType: CatalogType;
 	/** The owner's name */
 	catalogName: string;
-	/** The owner's subtype, for an engine's logo */
-	catalogSubtype?: string | null;
-	/** The owner's description */
-	catalogDescription?: string | null;
 	/** Whether the user can edit the owner's dependencies here */
 	canEdit: boolean;
 	/**
@@ -97,17 +95,11 @@ interface CatalogDependenciesViewProps {
 	 */
 	editHint?: string;
 	/**
-	 * The owner's direct dependencies, automatic and manual, one row per
-	 * target and role; editing the canvas edits the manual ones
+	 * Called after the owner's dependencies, or the user's access to them,
+	 * change here (a save, a sync or an access request), so whatever else
+	 * shows them reads them again
 	 */
-	dependencies: CatalogDependencyRow[];
-	/** Every node the owner reaches and every link between them */
-	graph: {
-		nodes: readonly CatalogDependency[];
-		links: readonly CatalogDependencyLink[];
-	};
-	/** Reads the dependencies again, after an edit or a request */
-	onRefresh: () => void;
+	onDependenciesChanged?: () => void;
 }
 
 const NO_TRAVERSALS: ReadonlySet<TraversalKey> = new Set();
@@ -117,12 +109,17 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
 /**
  * An engine's or a project's Ontology tab, laid out as the admin Ontology is:
  * a toolbar with the search and Expand, then the graph with its drawer beside
- * it (on a phone, in its place). The graph has the owner in the middle, what
- * uses it directly on the left and what it uses directly on the right, each
+ * it (on a phone, in its place). It reads the graph around the owner itself,
+ * in one read, and shows a placeholder while the first read runs. It opens
+ * showing everything that read holds: every level of what the owner uses and
+ * of what uses it. The graph has the owner in the middle, what
+ * uses it on the left and what it uses on the right, each
  * item with the user's access to it; right-click an item (or use the "+" on
- * its side) to traverse upstream to what it uses or downstream to what uses
- * it, in place, reading that way for it first when needed. Items the user cannot see are named only by
- * their type ("Private Database"). Clicking an item opens it in the drawer
+ * its side) to hide what is shown past it, or to traverse upstream to what it
+ * uses or downstream to what uses it, in place, reading that way for it first
+ * when needed; right-click the canvas for Show Direct Links, and for
+ * Show All Links to bring everything read back. Items the user cannot see are named
+ * "Private Resource". Clicking an item opens it in the drawer
  * with its description, why it is connected, and Request Access, which asks
  * for that one item. Editors edit the manual dependencies on the canvas itself, as the
  * automation canvas edits a workflow: Edit Dependencies turns it into a
@@ -139,14 +136,10 @@ export const CatalogDependenciesView = ({
 	catalogId,
 	catalogType,
 	catalogName,
-	catalogSubtype,
-	catalogDescription,
 	canEdit,
 	canResync = canEdit,
 	editHint,
-	dependencies,
-	graph: graphData,
-	onRefresh,
+	onDependenciesChanged,
 }: CatalogDependenciesViewProps) => {
 	const [isResyncing, setIsResyncing] = useState(false);
 	const isMobile = useIsMobile();
@@ -173,17 +166,34 @@ export const CatalogDependenciesView = ({
 		collapse,
 	} = useExpandableCanvas(flowRef);
 
-	const dependents = useCatalogDependents({ catalogId, catalogType });
+	const graphRead = useCatalogDependencyGraph({ catalogId, catalogType });
+	const emptyRead = useMemo(
+		(): ItemDependencyGraph => ({
+			root: catalogId,
+			nodes: [],
+			edges: [],
+			hidden: null,
+		}),
+		[catalogId],
+	);
+	const read = graphRead.read ?? emptyRead;
+	const savedLinks = useMemo(() => getSavedManualLinks(read), [read]);
+
+	/**
+	 * Reads the graph again after a change, dropping what was read past the
+	 * owner, which may have changed with it.
+	 */
+	const handleChanged = (): void => {
+		traversal.reset();
+		graphRead.refresh();
+		onDependenciesChanged?.();
+	};
+
 	const draft = useDependencyDraft({
 		catalogId,
 		catalogType,
-		saved: dependencies,
-		onSaved: () => {
-			// what was read past the owner may have changed with the save
-			traversal.reset();
-			onRefresh();
-			dependents.refresh();
-		},
+		saved: savedLinks,
+		onSaved: handleChanged,
 	});
 	const { isEditing, links: draftLinks, remove, restore } = draft;
 	// leaving the page with changes asks first: the browser for a close or
@@ -193,44 +203,36 @@ export const CatalogDependenciesView = ({
 	const hint = editHint ?? (canEdit ? DEFAULT_EDIT_HINT : undefined);
 
 	// while editing, the owner's manual links are the draft's
-	const graph = useMemo(() => {
-		const edited = applyDraftToGraph(
-			{ nodes: graphData.nodes, links: graphData.links },
+	const graph = useMemo(
+		() =>
+			buildCatalogDependencyGraph({
+				read: applyDraftToGraph(read, draftLinks),
+				traversedUpstream: traversal.traversedUpstream,
+				traversedDownstream: traversal.traversedDownstream,
+			}),
+		[
+			read,
 			draftLinks,
-			catalogId,
-		);
-		return buildCatalogDependencyGraph({
-			root: {
-				id: catalogId,
-				type: catalogType,
-				name: catalogName,
-				subtype: catalogSubtype,
-				description: catalogDescription,
-			},
-			nodes: edited.nodes,
-			links: edited.links,
-			dependents: dependents.dependents,
-			hiddenCount: dependents.hiddenCount,
-			extraDependents: traversal.extraDependents,
-			extraDependencies: traversal.extraDependencies,
-		});
-	}, [
-		catalogId,
-		catalogType,
-		catalogName,
-		catalogSubtype,
-		catalogDescription,
-		graphData.nodes,
-		graphData.links,
-		draftLinks,
-		dependents.dependents,
-		dependents.hiddenCount,
-		traversal.extraDependents,
-		traversal.extraDependencies,
-	]);
+			traversal.traversedUpstream,
+			traversal.traversedDownstream,
+		],
+	);
+	const traversalsToShowAll = useMemo(
+		() => getTraversalsToShowAll(graph),
+		[graph],
+	);
+	const { isShowingAll, traversals, hiddenTraversals } = traversal;
+	const chosenTraversals = useMemo(
+		() =>
+			getShownTraversals(
+				{ isShowingAll, traversals, hiddenTraversals },
+				traversalsToShowAll,
+			),
+		[isShowingAll, traversals, hiddenTraversals, traversalsToShowAll],
+	);
 	// editing works on the owner's own links, so only the direct ones show;
 	// the traversals are kept for when editing ends
-	const shownTraversals = isEditing ? NO_TRAVERSALS : traversal.traversals;
+	const shownTraversals = isEditing ? NO_TRAVERSALS : chosenTraversals;
 	const view = useMemo(
 		() => getDependencyGraphView(graph, { traversals: shownTraversals }),
 		[graph, shownTraversals],
@@ -239,6 +241,9 @@ export const CatalogDependenciesView = ({
 		() => searchCatalogGraph(graph, query),
 		[graph, query],
 	);
+	const hasMoreToShow =
+		!isEditing &&
+		traversalsToShowAll.some((key) => !shownTraversals.has(key));
 	const matchIds = useMemo(() => new Set(matches), [matches]);
 	// while editing the canvas shows, empty or not, so links can be added
 	const isEmpty = graph.nodes.size === 1 && !isEditing;
@@ -285,7 +290,6 @@ export const CatalogDependenciesView = ({
 	};
 
 	const handleStartEditing = (): void => {
-		traversal.clear();
 		draft.start();
 	};
 
@@ -336,9 +340,7 @@ export const CatalogDependenciesView = ({
 		} finally {
 			setIsResyncing(false);
 		}
-		traversal.reset();
-		onRefresh();
-		dependents.refresh();
+		handleChanged();
 	};
 
 	const handleAdd = useCallback((): void => {
@@ -517,14 +519,14 @@ export const CatalogDependenciesView = ({
 					</ButtonGroup>
 				</div>
 			</div>
-			{dependents.error ? (
+			{graphRead.error ? (
 				<Alert variant="destructive">
 					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-						{`Couldn't read what uses this ${ownerLabel}: ${dependents.error.message}`}
+						{`Couldn't read this ${ownerLabel}'s dependencies again: ${graphRead.error}`}
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={dependents.refresh}
+							onClick={graphRead.refresh}
 						>
 							Retry
 						</Button>
@@ -550,9 +552,7 @@ export const CatalogDependenciesView = ({
 									target={target}
 									graph={graph}
 									view={view}
-									hasTraversals={
-										traversal.traversals.size > 0
-									}
+									hasTraversals={shownTraversals.size > 0}
 									pendingTraversals={
 										traversal.pendingTraversals
 									}
@@ -567,6 +567,8 @@ export const CatalogDependenciesView = ({
 										})
 									}
 									onShowDirectOnly={traversal.clear}
+									hasMoreToShow={hasMoreToShow}
+									onShowAllLinks={traversal.showAll}
 									edit={edit}
 								/>
 							)}
@@ -581,7 +583,7 @@ export const CatalogDependenciesView = ({
 												variant="outline"
 												aria-label="Add Dependency"
 												disabled={draft.isSaving}
-												className="rounded-full bg-background shadow-sm"
+												className="bg-background rounded-full shadow-sm"
 												onClick={handleAdd}
 											>
 												<Plus aria-hidden="true" />
@@ -661,6 +663,31 @@ export const CatalogDependenciesView = ({
 		</div>
 	);
 
+	if (!graphRead.read) {
+		return graphRead.error ? (
+			<Alert variant="destructive">
+				<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+					{`Failed to load dependencies: ${graphRead.error}`}
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={graphRead.refresh}
+					>
+						Retry
+					</Button>
+				</AlertDescription>
+			</Alert>
+		) : (
+			<output
+				aria-label="Loading dependencies"
+				className="flex w-full flex-col gap-4"
+			>
+				<Skeleton className="h-12 w-full max-w-prose" />
+				<Skeleton className="h-120 w-full md:h-160" />
+			</output>
+		);
+	}
+
 	return (
 		<>
 			<div className="flex w-full flex-col gap-4">
@@ -673,7 +700,7 @@ export const CatalogDependenciesView = ({
 									<button
 										type="button"
 										aria-label={hint}
-										className="rounded-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+										className="text-muted-foreground focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none"
 									>
 										<Info
 											className="size-4"
@@ -694,11 +721,11 @@ export const CatalogDependenciesView = ({
 				{isEmpty ? (
 					<div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-12 text-center">
 						<Network
-							className="size-8 text-muted-foreground"
+							className="text-muted-foreground size-8"
 							aria-hidden="true"
 						/>
 						<div className="flex flex-col gap-1">
-							<P className="font-medium text-sm">
+							<P className="text-sm font-medium">
 								No dependencies yet
 							</P>
 							<P className="text-muted-foreground text-sm">
@@ -795,7 +822,7 @@ export const CatalogDependenciesView = ({
 					onClose={(didRequest) => {
 						setRequestTarget(null);
 						if (didRequest) {
-							onRefresh();
+							handleChanged();
 						}
 					}}
 				/>

@@ -1,12 +1,14 @@
+import type { CatalogDependency } from "@semoss/shared";
 import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogDependencyRow,
-	CatalogType,
-} from "@semoss/shared";
-import type { CatalogDependencyPayload } from "@/api/catalog-dependencies";
+	CatalogDependencyPayload,
+	ItemDependencyGraph,
+	ItemGraphEdge,
+	ItemGraphNode,
+} from "@/api/catalog-dependencies";
 import {
-	getDependencyDisplayName,
+	getDependencyTypeConfig,
+	getPermissionIdForAccessLevel,
+	PRIVATE_DEPENDENCY_NAME,
 	toCatalogDependencyPayload,
 } from "./catalog-dependency";
 import type { CatalogGraphNode } from "./catalog-dependency-graph";
@@ -25,7 +27,7 @@ export interface DraftLink {
 	/** The target's id */
 	readonly catalog_id: string;
 	/** The target's specific type */
-	readonly catalog_type: CatalogType;
+	readonly catalog_type: string;
 	/** The target's name as the user sees it */
 	readonly catalog_name: string;
 	/** An engine's subtype */
@@ -73,28 +75,72 @@ export type DraftLinkFields = Pick<
 	"dependency_name" | "dependency_description"
 >;
 
+/** One of an owner's manual links as saved, which a draft starts from. */
+export interface SavedManualLink {
+	/** The target's id */
+	readonly catalog_id: string;
+	/** The target's specific type */
+	readonly catalog_type: string;
+	/** The target's name as the user sees it */
+	readonly catalog_name: string;
+	/** An engine's subtype */
+	readonly catalog_subtype?: string;
+	/** The link's name; null for a link saved before names were required */
+	readonly dependency_name: string | null;
+	/** What the link is for; null for none */
+	readonly dependency_description: string | null;
+}
+
 /**
- * A draft of an owner's manual dependencies, from the rows as saved. A
- * private target keeps its id, so a save never drops it.
+ * The owner's manual links as saved, from the graph read around it: its own
+ * links a person added, each with its target. A target private to the user is
+ * named "Private Resource" and keeps its id, so a save never drops it.
  *
- * @param rows - The owner's manual rows.
+ * @param read - The graph around the owner.
+ * @returns Its manual links, in the order sent.
+ */
+export const getSavedManualLinks = (
+	read: ItemDependencyGraph,
+): SavedManualLink[] => {
+	const byId = new Map(read.nodes.map((node) => [node.id, node]));
+	return read.edges.flatMap((edge) => {
+		const target = byId.get(edge.target);
+		return edge.source === read.root && !edge.isAutomatic && target
+			? [
+					{
+						catalog_id: target.id,
+						catalog_type: target.type,
+						catalog_name: target.isPrivate
+							? PRIVATE_DEPENDENCY_NAME
+							: target.name || target.id,
+						catalog_subtype: target.subtype ?? undefined,
+						dependency_name: edge.name,
+						dependency_description: edge.description,
+					},
+				]
+			: [];
+	});
+};
+
+/**
+ * A draft of an owner's manual dependencies, from the links as saved.
+ *
+ * @param saved - The owner's manual links.
  * @returns The draft.
  */
 export const createDependencyDraft = (
-	rows: readonly CatalogDependencyRow[],
+	saved: readonly SavedManualLink[],
 ): DependencyDraft => ({
-	links: rows
-		.filter((row) => !row.is_automatic)
-		.map((row) => ({
-			catalog_id: row.catalog_id,
-			catalog_type: row.catalog_type,
-			catalog_name: getDependencyDisplayName(row),
-			catalog_subtype: row.catalog_subtype,
-			dependency_name: row.dependency_name ?? "",
-			dependency_description: row.dependency_description ?? "",
-			isNew: false,
-			isRemoved: false,
-		})),
+	links: saved.map((link) => ({
+		catalog_id: link.catalog_id,
+		catalog_type: link.catalog_type,
+		catalog_name: link.catalog_name,
+		catalog_subtype: link.catalog_subtype,
+		dependency_name: link.dependency_name ?? "",
+		dependency_description: link.dependency_description ?? "",
+		isNew: false,
+		isRemoved: false,
+	})),
 });
 
 /**
@@ -314,23 +360,19 @@ export const validateDependencyDraft = (
 };
 
 /**
- * The changes the draft holds against the rows as saved, one per link, in
+ * The changes the draft holds against the links as saved, one per link, in
  * words for the change count's tooltip: each target added (with its name),
  * each removed, and each saved link whose name or description changed.
  *
  * @param draft - The draft.
- * @param saved - The owner's manual rows as saved.
+ * @param saved - The owner's manual links as saved.
  * @returns One sentence per change, in the draft's order.
  */
 export const listDraftChanges = (
 	draft: DependencyDraft,
-	saved: readonly CatalogDependencyRow[],
+	saved: readonly SavedManualLink[],
 ): string[] => {
-	const savedById = new Map(
-		saved
-			.filter((row) => !row.is_automatic)
-			.map((row) => [row.catalog_id, row]),
-	);
+	const savedById = new Map(saved.map((row) => [row.catalog_id, row]));
 	return draft.links.flatMap((link) => {
 		const name = link.dependency_name.trim();
 		if (link.isNew) {
@@ -392,67 +434,76 @@ export const getOwnDraftLink = (
 ): DraftLink | undefined =>
 	node.side === "USES" && node.depth === 1 ? links?.get(node.id) : undefined;
 
-/** The owner's graph as read, or with the draft applied. */
-interface DraftGraphData {
-	/** Every node, the targets added in the draft included */
-	readonly nodes: readonly CatalogDependency[];
-	/** Every link, the owner's manual ones taken from the draft */
-	readonly links: readonly CatalogDependencyLink[];
-}
-
 /**
  * The owner's graph with the draft in place of its manual links. Removed
  * links stay, so they can be undone, and a target the graph did not have is
  * drawn from what the picker gave, the user's access to it included, so it
  * reads as every other dependency does.
  *
- * @param graph - The nodes and links as read.
+ * @param read - The graph around the owner, as read.
  * @param links - The draft's links, by target id; null when not editing.
- * @param ownerId - The owner's id.
- * @returns The nodes and the links.
+ * @returns The graph to draw.
  */
 export const applyDraftToGraph = (
-	graph: DraftGraphData,
+	read: ItemDependencyGraph,
 	links: ReadonlyMap<string, DraftLink> | null,
-	ownerId: string,
-): DraftGraphData => {
+): ItemDependencyGraph => {
 	if (!links) {
-		return graph;
+		return read;
 	}
-	const known = new Set(graph.nodes.map((node) => node.catalog_id));
+	const known = new Set(read.nodes.map((node) => node.id));
 	const drafted = [...links.values()];
 	return {
+		...read,
 		nodes: [
-			...graph.nodes,
+			...read.nodes,
 			...drafted
 				.filter((link) => !known.has(link.catalog_id))
-				.map(
-					(link): CatalogDependency => ({
-						catalog_id: link.catalog_id,
-						catalog_type: link.catalog_type,
-						catalog_name: link.catalog_name,
-						catalog_subtype: link.catalog_subtype,
-						permission_name: link.permission_name,
-						catalog_global: link.catalog_global,
-						catalog_discoverable: link.catalog_discoverable,
+				.map((link): ItemGraphNode => {
+					const permission = getPermissionIdForAccessLevel(
+						link.permission_name,
+					);
+					const isGlobal = link.catalog_global ?? false;
+					return {
+						id: link.catalog_id,
+						kind: getDependencyTypeConfig(link.catalog_type).kind,
+						type: link.catalog_type,
+						subtype: link.catalog_subtype ?? null,
+						name: link.catalog_name,
+						description: null,
+						discoverable: link.catalog_discoverable ?? false,
+						global: isGlobal,
+						dateCreated: null,
+						side: "USES",
+						depth: 1,
 						// the picker lists only items the user can see
-						is_private: false,
-					}),
-				),
+						isPrivate: false,
+						tags: [],
+						permission: permission ?? (isGlobal ? 3 : null),
+						accessSource: permission
+							? "DIRECT"
+							: isGlobal
+								? "PUBLIC"
+								: null,
+						requestedPermission: null,
+					};
+				}),
 		],
-		links: [
-			...graph.links.filter(
-				(link) => link.parent_id !== ownerId || link.is_automatic,
+		edges: [
+			...read.edges.filter(
+				(edge) => edge.source !== read.root || edge.isAutomatic,
 			),
 			...drafted.map(
-				(link): CatalogDependencyLink => ({
-					parent_id: ownerId,
-					catalog_id: link.catalog_id,
-					is_automatic: false,
+				(link): ItemGraphEdge => ({
+					id: `${read.root}|${link.catalog_id}|MANUAL`,
+					source: read.root,
+					target: link.catalog_id,
 					role: "MANUAL",
-					dependency_name: link.dependency_name.trim() || null,
-					dependency_description:
-						link.dependency_description.trim() || null,
+					isAutomatic: false,
+					name: link.dependency_name.trim() || null,
+					description: link.dependency_description.trim() || null,
+					isDelegated: false,
+					delegatedPermission: null,
 				}),
 			),
 		],

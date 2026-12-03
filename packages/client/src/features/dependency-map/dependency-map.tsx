@@ -86,6 +86,7 @@ export const DependencyMap = () => {
 		useDependencyGraph(scope);
 	const userAccess = useUserCatalogAccess(
 		view.lens === "access" ? view.userId : "",
+		view.userType,
 	);
 	const access = view.lens === "access" ? userAccess.access : null;
 	const hasSelection = view.selectedId !== "" || view.selectedEdgeId !== "";
@@ -241,7 +242,7 @@ export const DependencyMap = () => {
 		canvasArea = (
 			<div className="flex size-full flex-col items-center justify-center gap-2 p-10 text-center">
 				<Workflow
-					className="size-8 text-muted-foreground"
+					className="text-muted-foreground size-8"
 					aria-hidden="true"
 				/>
 				<P className="font-medium">No engines or projects yet</P>
@@ -253,7 +254,7 @@ export const DependencyMap = () => {
 		if (index.edges.size === 0 && view.lens === "none") {
 			notice = (
 				<MapOverlayCard className="flex flex-col items-center gap-2 p-4 text-center">
-					<P className="font-medium text-sm">
+					<P className="text-sm font-medium">
 						No dependencies recorded yet
 					</P>
 					<Muted>
@@ -272,7 +273,7 @@ export const DependencyMap = () => {
 		} else if (isFiltered && shownCount === 0) {
 			notice = (
 				<MapOverlayCard className="flex flex-col items-center gap-2 p-4 text-center">
-					<P className="font-medium text-sm">Nothing matches</P>
+					<P className="text-sm font-medium">Nothing matches</P>
 					<Muted>Everything in the ontology is dimmed.</Muted>
 					<Button
 						type="button"
@@ -357,6 +358,7 @@ export const DependencyMap = () => {
 						familyCounts={familyCounts}
 						families={view.families}
 						isShowingGaps={view.lens === "access" && view.showGaps}
+						isShowingAccess={view.lens === "access"}
 					/>
 				</Panel>
 				{notice ? <Panel position="top-center">{notice}</Panel> : null}

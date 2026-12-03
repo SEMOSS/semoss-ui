@@ -7,9 +7,13 @@ import type {
 } from "@/api/dependency-map";
 import {
 	buildGraphIndex,
+	classifyLinkAccess,
 	type DependencyMapFilters,
+	describeDelegatedAccess,
 	findAccessGaps,
+	findDelegatedLinks,
 	getDependencyFamily,
+	getLinkAccess,
 	getMapEmphasis,
 	searchNodes,
 	summarizeImpact,
@@ -54,6 +58,7 @@ const edge = (
 	dateAdded: null,
 	addedBy: null,
 	inCycle: false,
+	delegatedPermission: null,
 	...overrides,
 });
 
@@ -93,6 +98,25 @@ const graph: DependencyGraph = {
 
 const index = buildGraphIndex(graph);
 const noFilters: DependencyMapFilters = { families: null, links: "ALL" };
+
+/** The same network, where the model gives the agent Read-Only access. */
+const delegatedIndex = buildGraphIndex({
+	...graph,
+	edges: graph.edges.map((link) =>
+		link.id === "agent|model|AGENT_MODEL"
+			? { ...link, delegatedPermission: 3 as const }
+			: link,
+	),
+});
+
+/** A user who can use the agent and the vector database, and nothing else. */
+const agentUserAccess = new Map<string, UserCatalogAccess>([
+	[
+		"agent",
+		{ id: "agent", kind: "PROJECT", permission: 3, source: "DIRECT" },
+	],
+	["vector", { id: "vector", kind: "ENGINE", permission: 3, source: "TEAM" }],
+]);
 
 describe("buildGraphIndex", () => {
 	it("leaves out links to items that are not on the map", () => {
@@ -281,6 +305,52 @@ describe("getMapEmphasis", () => {
 	});
 });
 
+describe("delegated access", () => {
+	it("reads what each link means for a user", () => {
+		const read = (id: string) => {
+			const link = delegatedIndex.edges.get(id);
+			return link
+				? getLinkAccess(delegatedIndex, agentUserAccess, link)
+				: undefined;
+		};
+		expect(read("agent|vector|KNOWLEDGE")).toBe("own");
+		expect(read("agent|model|AGENT_MODEL")).toBe("delegated");
+		expect(read("vector|model|EMBEDDER")).toBe("gap");
+		expect(read("model|guardrail|GUARDRAIL")).toBe("unreached");
+	});
+
+	it("draws a delegated link and its item, with or without gaps marked", () => {
+		for (const showGaps of [true, false]) {
+			const { nodes, edges } = getMapEmphasis(
+				delegatedIndex,
+				noFilters,
+				{ kind: "access", access: agentUserAccess, showGaps },
+				new Set(),
+			);
+			expect(edges.get("agent|model|AGENT_MODEL")).toBe("delegated");
+			expect(nodes.get("model")).toBe("normal");
+			expect(edges.get("vector|model|EMBEDDER")).toBe(
+				showGaps ? "gap" : "dimmed",
+			);
+			expect(nodes.get("guardrail")).toBe("dimmed");
+		}
+	});
+
+	it("counts a delegated link as followed, not as a gap", () => {
+		expect(
+			findAccessGaps(delegatedIndex, agentUserAccess).map(
+				(gap) => gap.id,
+			),
+		).toEqual(["vector|model|EMBEDDER"]);
+		expect(
+			findDelegatedLinks(delegatedIndex, agentUserAccess).map(
+				(link) => link.id,
+			),
+		).toEqual(["agent|model|AGENT_MODEL"]);
+		expect(findDelegatedLinks(index, agentUserAccess)).toEqual([]);
+	});
+});
+
 describe("findAccessGaps", () => {
 	it("lists links the user cannot follow, leaving out deleted items", () => {
 		const access = new Map<string, UserCatalogAccess>([
@@ -303,5 +373,26 @@ describe("summarizeImpact", () => {
 			{ label: "Code", count: 1 },
 			{ label: "Vector", count: 1 },
 		]);
+	});
+});
+
+describe("classifyLinkAccess", () => {
+	it("reads a link by whether its ends can be used and what is delegated", () => {
+		expect(classifyLinkAccess(true, true, false)).toBe("own");
+		// access of their own comes before a delegated permission
+		expect(classifyLinkAccess(true, true, true)).toBe("own");
+		expect(classifyLinkAccess(true, false, true)).toBe("delegated");
+		expect(classifyLinkAccess(true, false, false)).toBe("gap");
+		// a link from an item they cannot use says nothing about them
+		expect(classifyLinkAccess(false, false, true)).toBe("unreached");
+		expect(classifyLinkAccess(false, true, false)).toBe("unreached");
+	});
+});
+
+describe("describeDelegatedAccess", () => {
+	it("names the level when the reader is told it", () => {
+		expect(describeDelegatedAccess(3)).toBe("Delegated access: Read-Only");
+		expect(describeDelegatedAccess(2)).toBe("Delegated access: Editor");
+		expect(describeDelegatedAccess(null)).toBe("Delegated access");
 	});
 });

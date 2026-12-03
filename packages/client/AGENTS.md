@@ -41,9 +41,20 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   links and keeps the automatic ones the backend records from configuration, so every save builds
   its payload from manual rows with `toCatalogDependencyPayload`. One target can be linked in two
   roles: key rows with `getDependencyKey`, never by id alone.
-- **Private dependencies keep their id.** `GetCatalogDependencies` sends a dependency the user has
-  no access to, and that is neither public nor discoverable, as its id and type only
-  (`is_private`), so a save keeps it. Every place that names one uses `getDependencyDisplayName`.
+- **Private dependencies keep their id.** The backend sends a dependency the user has no access
+  to, and that is neither public nor discoverable, as its id and type only (`is_private` from
+  `GetCatalogDependencies`, `isPrivate` from `GetCatalogDependencyGraph`), so a save keeps it.
+  Every place that names one says "Private Resource" (`getDependencyDisplayName`,
+  `PRIVATE_DEPENDENCY_NAME`).
+- **One read draws an item's Ontology tab.** `GetCatalogDependencyGraph` returns the nodes and
+  edges around the item, what it uses and what uses it, each node with the signed-in user's own
+  access. The tab builds its graph from that read alone, and a traversal reads the same reactor
+  around another item. Its node and edge schemas extend the admin Ontology's (`graphItemSchema`,
+  `graphLinkSchema` in `api/dependency-map.ts`), and `classifyLinkAccess` decides what a link
+  means for someone on both graphs, delegated access included.
+- **The open-app warning asks the backend.** `GetCatalogDependencyAccess` lists what the user is
+  missing, all the way down, and what delegated access covers; the client never works that out
+  from a graph.
 - **The backend lays out the admin Ontology.** `AdminGetCatalogDependencyGraph` returns every
   node's position; `features/dependency-map/` adds no layout library and never moves a node.
 

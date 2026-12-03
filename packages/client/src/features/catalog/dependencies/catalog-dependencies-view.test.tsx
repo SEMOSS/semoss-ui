@@ -10,13 +10,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@semoss/sdk";
-import type {
-	CatalogDependency,
-	CatalogDependencyLink,
-	CatalogDependencyRow,
-	Project,
-} from "@semoss/shared";
-import type { CatalogDependent } from "@/api/catalog-dependencies";
+import type { Project } from "@semoss/shared";
 import type { GraphMenuTarget } from "@/features/dependency-map/dependency-flow-canvas";
 import { ProjectCatalogDependenciesPage } from "@/pages/project/project-dependencies.page";
 import { CatalogDependenciesView } from "./catalog-dependencies-view";
@@ -47,11 +41,11 @@ const mocks = vi.hoisted(() => ({
 		engine_type: string;
 		engine_user_permission?: number;
 	}[],
-	dependents: {
-		dependents: [] as CatalogDependent[],
-		hiddenCount: 0,
-	},
-	dependentsError: undefined as Error | undefined,
+	/** What `GetCatalogDependencyGraph` replies for the owner, as the backend sends it */
+	reply: null as unknown,
+	graphError: undefined as Error | undefined,
+	/** The view's own refresh of its graph */
+	refreshGraph: vi.fn(),
 }));
 
 // the guard needs a data router; the views here render in a memory router
@@ -66,10 +60,10 @@ vi.mock("@/features/bulk-access-management/use-unsaved-changes-guard", () => ({
 vi.mock("@semoss/sdk/react", () => ({
 	runPixel: mocks.runPixel,
 	usePixel: () => ({
-		status: mocks.dependentsError ? "ERROR" : "SUCCESS",
-		data: mocks.dependents,
-		error: mocks.dependentsError,
-		refresh: vi.fn(),
+		status: mocks.graphError ? "ERROR" : "SUCCESS",
+		data: mocks.graphError ? null : mocks.reply,
+		error: mocks.graphError,
+		refresh: mocks.refreshGraph,
 	}),
 	useSessionInsight: () => ({ insightId: "insight-1" }),
 	useDebouncedValue: (value: string) => value,
@@ -197,7 +191,6 @@ vi.mock("@/hooks/use-project", () => ({
 		},
 		permission: mocks.project.permission,
 		dependencies: [],
-		dependencyGraph: { nodes: [], links: [] },
 		refresh: mocks.refreshProject,
 		refreshDependencies: mocks.refreshDependencies,
 	}),
@@ -209,93 +202,130 @@ afterEach(() => {
 	mocks.refreshProject.mockReset();
 	mocks.refreshDependencies.mockReset();
 	mocks.options = [];
-	mocks.dependents = { dependents: [], hiddenCount: 0 };
-	mocks.dependentsError = undefined;
+	mocks.reply = null;
+	mocks.graphError = undefined;
+	mocks.refreshGraph.mockReset();
 });
 
-const MODEL: CatalogDependency = {
-	catalog_id: "model-1",
-	catalog_type: "MODEL",
-	catalog_name: "GPT",
-	permission_name: "READ_ONLY",
+/** A node or a link of a `GetCatalogDependencyGraph` reply, as the backend sends it. */
+type Reply = Record<string, unknown>;
+
+const HELD = { permission: 3, accessSource: "DIRECT" } as const;
+
+const AGENT: Reply = {
+	id: "agent-1",
+	kind: "PROJECT",
+	type: "WORKSPACE",
+	name: "Helpdesk",
+	side: "ROOT",
+	depth: 0,
+	permission: 1,
+	accessSource: "DIRECT",
+};
+const MODEL: Reply = {
+	id: "model-1",
+	kind: "ENGINE",
+	type: "MODEL",
+	name: "GPT",
 	description: "The model's own catalog description",
-	is_private: false,
-	can_view_dependencies: false,
+	side: "USES",
+	depth: 1,
+	...HELD,
 };
-const VECTOR: CatalogDependency = {
-	catalog_id: "vector-1",
-	catalog_type: "VECTOR",
-	catalog_name: "Policies",
-	catalog_discoverable: true,
-	is_private: false,
+const VECTOR: Reply = {
+	id: "vector-1",
+	kind: "ENGINE",
+	type: "VECTOR",
+	name: "Policies",
+	side: "USES",
+	depth: 1,
+	...HELD,
 };
-const SKILL: CatalogDependency = {
-	catalog_id: "skill-1",
-	catalog_type: "SKILL",
-	catalog_name: "Search",
-	catalog_discoverable: true,
-	is_private: false,
+/** A skill the user can see and ask for, but not use */
+const SKILL: Reply = {
+	id: "skill-1",
+	kind: "PROJECT",
+	type: "SKILL",
+	name: "Search",
+	discoverable: true,
+	side: "USES",
+	depth: 1,
 };
 /** A database the user cannot see: the backend sends no name */
-const DATABASE: CatalogDependency = {
-	catalog_id: "db-1",
-	catalog_type: "DATABASE",
-	is_private: true,
+const DATABASE: Reply = {
+	id: "db-1",
+	kind: "ENGINE",
+	type: "DATABASE",
+	side: "USES",
+	depth: 1,
+	isPrivate: true,
 };
-const EMBEDDER: CatalogDependency = {
-	catalog_id: "embedder-1",
-	catalog_type: "MODEL",
-	catalog_name: "Embedder",
-	permission_name: "OWNER",
-	is_private: false,
+const EMBEDDER: Reply = {
+	id: "embedder-1",
+	kind: "ENGINE",
+	type: "MODEL",
+	name: "Embedder",
+	side: "USES",
+	depth: 2,
+	permission: 1,
+	accessSource: "DIRECT",
+};
+/** A model the GPT model routes to, which the user cannot see */
+const JUDGE: Reply = {
+	id: "judge-1",
+	kind: "ENGINE",
+	type: "MODEL",
+	side: "USES",
+	depth: 2,
+	isPrivate: true,
 };
 
-const link = (
-	parent: string,
-	target: string,
-	fields: Partial<CatalogDependencyLink> = {},
-): CatalogDependencyLink => ({
-	parent_id: parent,
-	catalog_id: target,
-	is_automatic: true,
+const link = (source: string, target: string, fields: Reply = {}): Reply => ({
+	id: `${source}|${target}|${fields.role ?? "AGENT_MODEL"}`,
+	source,
+	target,
 	role: "AGENT_MODEL",
-	dependency_name: null,
-	dependency_description: null,
+	isAutomatic: true,
 	...fields,
 });
 
-const LINKS: CatalogDependencyLink[] = [
+const MANUAL = { role: "MANUAL", isAutomatic: false } as const;
+
+const LINKS: Reply[] = [
 	link("agent-1", "model-1", {
-		dependency_description: "The agent answers with this model",
+		description: "The agent answers with this model",
 	}),
 	link("agent-1", "model-1", {
-		is_automatic: false,
-		role: "MANUAL",
-		dependency_name: "Drafting",
-		dependency_description: "Writes the first draft",
+		...MANUAL,
+		name: "Drafting",
+		description: "Writes the first draft",
 	}),
 	link("agent-1", "vector-1", { role: "KNOWLEDGE" }),
-	link("agent-1", "skill-1", {
-		is_automatic: false,
-		role: "MANUAL",
-		dependency_name: null,
-	}),
-	link("agent-1", "db-1", { is_automatic: false, role: "MANUAL" }),
+	link("agent-1", "skill-1", MANUAL),
+	link("agent-1", "db-1", MANUAL),
 	link("vector-1", "embedder-1", { role: "EMBEDDER" }),
 ];
 const NODES = [MODEL, VECTOR, SKILL, DATABASE, EMBEDDER];
 
-/** The owner's own rows, as `useCatalogDependencies` joins them */
-const toRows = (
-	links: CatalogDependencyLink[],
-	nodes: CatalogDependency[],
-): CatalogDependencyRow[] =>
-	links
-		.filter((l) => l.parent_id === "agent-1")
-		.flatMap(({ parent_id: _, ...l }) => {
-			const node = nodes.find((n) => n.catalog_id === l.catalog_id);
-			return node ? [{ ...node, ...l }] : [];
-		});
+/**
+ * Sets what the backend replies for the agent: itself, the items the links
+ * given reach, and the links, as it sends only what is linked.
+ */
+const replyWith = (nodes: Reply[], links: Reply[]): void => {
+	mocks.reply = {
+		root: "agent-1",
+		nodes: [
+			AGENT,
+			...nodes.filter((node) =>
+				links.some(
+					(each) =>
+						each.source === node.id || each.target === node.id,
+				),
+			),
+		],
+		edges: links,
+	};
+};
 
 /** Renders the view for an agent owner. */
 const renderAgentView = ({
@@ -304,24 +334,24 @@ const renderAgentView = ({
 	canEdit = true,
 	onRefresh = vi.fn(),
 }: {
-	nodes?: CatalogDependency[];
-	links?: CatalogDependencyLink[];
+	nodes?: Reply[];
+	links?: Reply[];
 	canEdit?: boolean;
 	onRefresh?: () => void;
-} = {}) =>
-	render(
+} = {}) => {
+	replyWith(nodes, links);
+	return render(
 		<MemoryRouter>
 			<CatalogDependenciesView
 				catalogId="agent-1"
 				catalogType="WORKSPACE"
 				catalogName="Helpdesk"
 				canEdit={canEdit}
-				dependencies={toRows(links, nodes)}
-				graph={{ nodes, links }}
-				onRefresh={onRefresh}
+				onDependenciesChanged={onRefresh}
 			/>
 		</MemoryRouter>,
 	);
+};
 
 /** The toolbar's Save, named by what it would do or why it is off. */
 const saveButton = () => screen.getByTestId("catalogDependenciesView-save-btn");
@@ -350,7 +380,7 @@ const openNode = (name: string) => {
 };
 
 describe("CatalogDependenciesView", () => {
-	it("draws the owner and what it uses, a private one by its type only", () => {
+	it('draws the owner and what it uses, a private one as "Private Resource"', () => {
 		renderAgentView();
 		const graph = screen.getByRole("list", { name: "Dependency graph" });
 		for (const name of ["Helpdesk", "GPT", "Policies", "Search"]) {
@@ -359,23 +389,20 @@ describe("CatalogDependenciesView", () => {
 			).toBeInTheDocument();
 		}
 		expect(
-			within(graph).getByRole("button", { name: "Private Database" }),
+			within(graph).getByRole("button", { name: "Private Resource" }),
 		).toBeInTheDocument();
 	});
 
-	it("opens on the direct links, and traverses only from the right-click menu", async () => {
+	it("opens showing every level read, with no traverse buttons on the cards", () => {
 		renderAgentView();
-		// the cards carry no traverse buttons
 		expect(screen.queryByRole("button", { name: /Traverse/ })).toBeNull();
 		// the embedder is two links away, beyond the vector database, whose
 		// dependencies the owner's read already holds
-		expect(screen.queryByTestId("node-embedder-1")).toBeNull();
-		await traverseFromMenu("Policies", "Traverse Upstream");
 		expect(screen.getByTestId("node-embedder-1")).toBeInTheDocument();
 		expect(mocks.runPixel).not.toHaveBeenCalled();
 	});
 
-	it("traverses, and hides, from an item's right-click menu, with no counts and no page change", async () => {
+	it("hides, and traverses again, from an item's right-click menu, with no counts and no page change", async () => {
 		renderAgentView();
 		const rightClick = (name: string) =>
 			fireEvent.contextMenu(
@@ -390,14 +417,41 @@ describe("CatalogDependenciesView", () => {
 		).toBeNull();
 		expect(within(menu).queryByText(/\(\d+\)/)).toBeNull();
 		fireEvent.click(
-			within(menu).getByRole("menuitem", { name: "Traverse Upstream" }),
-		);
-		expect(screen.getByTestId("node-embedder-1")).toBeInTheDocument();
-		rightClick("Policies");
-		fireEvent.click(
-			await screen.findByRole("menuitem", { name: "Hide Upstream" }),
+			within(menu).getByRole("menuitem", { name: "Hide Upstream" }),
 		);
 		expect(screen.queryByTestId("node-embedder-1")).toBeNull();
+		rightClick("Policies");
+		fireEvent.click(
+			await screen.findByRole("menuitem", { name: "Traverse Upstream" }),
+		);
+		expect(screen.getByTestId("node-embedder-1")).toBeInTheDocument();
+		expect(mocks.runPixel).not.toHaveBeenCalled();
+	});
+
+	it("goes back to the direct links, and shows all again, from the canvas's right-click menu", async () => {
+		renderAgentView();
+		const graph = screen.getByRole("list", { name: "Dependency graph" });
+		// everything read is on the canvas, so there is nothing more to show
+		fireEvent.contextMenu(graph);
+		expect(
+			await screen.findByRole("menuitem", { name: "Show All Links" }),
+		).toHaveAttribute("data-disabled");
+		fireEvent.click(
+			screen.getByRole("menuitem", { name: "Show Direct Links" }),
+		);
+		expect(screen.queryByTestId("node-embedder-1")).toBeNull();
+
+		fireEvent.contextMenu(graph);
+		expect(
+			await screen.findByRole("menuitem", {
+				name: "Show Direct Links",
+			}),
+		).toHaveAttribute("data-disabled");
+		fireEvent.click(
+			screen.getByRole("menuitem", { name: "Show All Links" }),
+		);
+		expect(screen.getByTestId("node-embedder-1")).toBeInTheDocument();
+		expect(mocks.runPixel).not.toHaveBeenCalled();
 	});
 
 	it("reads what else uses a dependency when traversing downstream from it", async () => {
@@ -406,99 +460,98 @@ describe("CatalogDependenciesView", () => {
 			pixelReturn: [
 				{
 					output: {
-						dependents: [
+						root: "model-1",
+						nodes: [
+							{ ...MODEL, side: "ROOT", depth: 0 },
 							{
-								dependency_id: "skill-1",
-								catalog_id: "other-agent",
-								catalog_type: "WORKSPACE",
-								catalog_name: "Other Agent",
-								is_automatic: true,
-								role: "SKILL",
-								dependency_name: null,
-								dependency_description: null,
+								id: "other-agent",
+								kind: "PROJECT",
+								type: "WORKSPACE",
+								name: "Other Agent",
+								side: "USED_BY",
+								depth: 1,
+								...HELD,
 							},
 						],
+						edges: [link("other-agent", "model-1")],
 						hiddenCount: 0,
 					},
 				},
 			],
 		});
 		renderAgentView();
-		await traverseFromMenu("Search", "Traverse Downstream");
+		await traverseFromMenu("GPT", "Traverse Downstream");
 		expect(
 			await screen.findByTestId("node-other-agent"),
 		).toBeInTheDocument();
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'GetCatalogDependents(catalogId="skill-1", catalogType="SKILL", recursive=[false]);',
+			'GetCatalogDependencyGraph(catalogId="model-1", catalogType="MODEL", direction="DEPENDENTS", depth=[1]);',
 		);
 	});
 
 	it("reads what a dependent uses when traversing upstream from it", async () => {
-		mocks.dependents = {
-			dependents: [
-				{
-					dependency_id: "agent-1",
-					catalog_id: "portal-1",
-					catalog_type: "CODE",
-					catalog_name: "Portal",
-					is_automatic: false,
-					role: "MANUAL",
-					dependency_name: null,
-					dependency_description: null,
-				},
-			],
-			hiddenCount: 0,
+		const PORTAL: Reply = {
+			id: "portal-1",
+			kind: "PROJECT",
+			type: "CODE",
+			name: "Portal",
+			side: "USED_BY",
+			depth: 1,
+			...HELD,
 		};
 		mocks.runPixel.mockResolvedValue({
 			errors: [],
 			pixelReturn: [
 				{
 					output: {
-						dependencies: [
+						root: "portal-1",
+						nodes: [
+							{ ...PORTAL, side: "ROOT", depth: 0 },
 							{
-								catalog_id: "store-1",
-								catalog_type: "STORAGE",
-								catalog_name: "Store",
-								permission_name: "READ_ONLY",
-								is_private: false,
+								id: "store-1",
+								kind: "ENGINE",
+								type: "STORAGE",
+								name: "Store",
+								side: "USES",
+								depth: 1,
+								...HELD,
 							},
 						],
-						links: [
-							{
-								parent_id: "portal-1",
-								catalog_id: "store-1",
-								is_automatic: true,
+						edges: [
+							link("portal-1", "store-1", {
 								role: "CODE_REFERENCE",
-								dependency_name: null,
-								dependency_description: null,
-							},
+							}),
 						],
+						hiddenCount: 0,
 					},
 				},
 			],
 		});
-		renderAgentView();
+		renderAgentView({
+			nodes: [...NODES, PORTAL],
+			links: [...LINKS, link("portal-1", "agent-1", MANUAL)],
+		});
 		await traverseFromMenu("Portal", "Traverse Upstream");
 		expect(await screen.findByTestId("node-store-1")).toBeInTheDocument();
 		expect(mocks.runPixel).toHaveBeenCalledWith(
-			'GetCatalogDependencies(catalogId="portal-1", catalogType="CODE");',
+			'GetCatalogDependencyGraph(catalogId="portal-1", catalogType="CODE", direction="DEPENDENCIES");',
 		);
 	});
 
 	it("shows nothing new when a traversal's read is refused", async () => {
 		mocks.runPixel.mockResolvedValue({
-			errors: ["You cannot view this skill"],
+			errors: ["You cannot view this model"],
 			pixelReturn: [],
 		});
 		renderAgentView();
 		const graph = screen.getByRole("list", { name: "Dependency graph" });
 		const before = within(graph).getAllByRole("listitem").length;
-		await traverseFromMenu("Search", "Traverse Downstream");
+		await traverseFromMenu("GPT", "Traverse Downstream");
 		await waitFor(() => expect(mocks.runPixel).toHaveBeenCalledOnce());
 		expect(within(graph).getAllByRole("listitem")).toHaveLength(before);
 		// once refused, the way can be tried again from the menu
 		fireEvent.contextMenu(
-			within(graph).getByRole("button", { name: "Search" }),
+			within(graph).getByRole("button", { name: "GPT" }),
 		);
 		expect(
 			await screen.findByRole("menuitem", {
@@ -527,8 +580,16 @@ describe("CatalogDependenciesView", () => {
 		).toBeInTheDocument();
 	});
 
-	it("finds an item beyond the direct links and opens it in the drawer", () => {
+	it("finds an item beyond the direct links and opens it in the drawer", async () => {
 		renderAgentView();
+		fireEvent.contextMenu(
+			screen.getByRole("list", { name: "Dependency graph" }),
+		);
+		fireEvent.click(
+			await screen.findByRole("menuitem", {
+				name: "Show Direct Links",
+			}),
+		);
 		expect(screen.queryByTestId("node-embedder-1")).toBeNull();
 		const search = screen.getByRole("searchbox", {
 			name: "Search the ontology by name or id",
@@ -568,7 +629,7 @@ describe("CatalogDependenciesView", () => {
 		renderAgentView();
 		const graph = screen.getByRole("list", { name: "Dependency graph" });
 		fireEvent.contextMenu(
-			within(graph).getByRole("button", { name: "Private Database" }),
+			within(graph).getByRole("button", { name: "Private Resource" }),
 		);
 		const menu = await screen.findByRole("menu");
 		expect(
@@ -583,7 +644,14 @@ describe("CatalogDependenciesView", () => {
 	});
 
 	it("shows the item's role, automatic note, manual name and missing-access warning", () => {
-		renderAgentView();
+		// the model routes to another the user cannot see
+		renderAgentView({
+			nodes: [...NODES, JUDGE],
+			links: [
+				...LINKS,
+				link("model-1", "judge-1", { role: "ROUTE_MODEL" }),
+			],
+		});
 		const sheet = openNode("GPT");
 		expect(
 			within(sheet).getByRole("heading", { name: "GPT" }),
@@ -669,6 +737,7 @@ describe("CatalogDependenciesView", () => {
 		);
 
 		await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
+		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
 		expect(mocks.runPixel).toHaveBeenCalledWith(
 			'SyncCatalogDependencies(catalogId="agent-1", catalogType="WORKSPACE");',
 		);
@@ -695,6 +764,7 @@ describe("CatalogDependenciesView", () => {
 		);
 		expect(mocks.runPixel).toHaveBeenCalledOnce();
 		expect(onRefresh).not.toHaveBeenCalled();
+		expect(mocks.refreshGraph).not.toHaveBeenCalled();
 	});
 
 	it("puts Edit Dependencies and Sync Dependencies beside Expand, and in the empty state", () => {
@@ -736,9 +806,9 @@ describe("CatalogDependenciesView", () => {
 
 	it("tells nothing about a private item, and offers no request", () => {
 		renderAgentView();
-		const sheet = openNode("Private Database");
+		const sheet = openNode("Private Resource");
 		expect(
-			within(sheet).getByRole("heading", { name: "Private Database" }),
+			within(sheet).getByRole("heading", { name: "Private Resource" }),
 		).toBeInTheDocument();
 		expect(
 			within(sheet).getByText(/You can't see this database/),
@@ -795,7 +865,18 @@ describe("CatalogDependenciesView", () => {
 			pixelReturn: [],
 		});
 		const onRefresh = vi.fn();
-		renderAgentView({ onRefresh });
+		renderAgentView({
+			nodes: [
+				{
+					...VECTOR,
+					discoverable: true,
+					permission: undefined,
+					accessSource: undefined,
+				},
+			],
+			links: [link("agent-1", "vector-1", { role: "KNOWLEDGE" })],
+			onRefresh,
+		});
 		// requests are made one item at a time, from the drawer or the menu
 		expect(
 			screen.queryByRole("button", { name: /Request Access \(/ }),
@@ -827,22 +908,49 @@ describe("CatalogDependenciesView", () => {
 	});
 
 	it("shows what uses it, and one node for the ones the user cannot view", () => {
-		mocks.dependents = {
-			dependents: [
+		replyWith(NODES, LINKS);
+		const shown = mocks.reply as { nodes: Reply[]; edges: Reply[] };
+		mocks.reply = {
+			root: "agent-1",
+			nodes: [
+				...shown.nodes,
 				{
-					dependency_id: "agent-1",
-					catalog_id: "app-1",
-					catalog_type: "CODE",
-					catalog_name: "Portal",
-					is_automatic: false,
-					role: "MANUAL",
-					dependency_name: "helpdesk",
-					dependency_description: "Answers questions",
+					id: "app-1",
+					kind: "PROJECT",
+					type: "CODE",
+					name: "Portal",
+					side: "USED_BY",
+					depth: 1,
+					...HELD,
 				},
+				{
+					id: "hidden-dependents",
+					side: "USED_BY",
+					depth: 1,
+					hiddenCount: 2,
+				},
+			],
+			edges: [
+				...shown.edges,
+				link("app-1", "agent-1", {
+					...MANUAL,
+					name: "helpdesk",
+					description: "Answers questions",
+				}),
+				link("hidden-dependents", "agent-1", { role: "HIDDEN" }),
 			],
 			hiddenCount: 2,
 		};
-		renderAgentView();
+		render(
+			<MemoryRouter>
+				<CatalogDependenciesView
+					catalogId="agent-1"
+					catalogType="WORKSPACE"
+					catalogName="Helpdesk"
+					canEdit
+				/>
+			</MemoryRouter>,
+		);
 		const graph = screen.getByRole("list", { name: "Dependency graph" });
 		expect(
 			within(graph).getByRole("button", { name: "Portal" }),
@@ -853,18 +961,39 @@ describe("CatalogDependenciesView", () => {
 		).toBeInTheDocument();
 	});
 
-	it("says why what uses it could not be read, with Retry", () => {
-		mocks.dependentsError = new Error("Timed out");
+	it("says why the dependencies could not be read, with Retry", () => {
+		mocks.graphError = new Error("Timed out");
 		renderAgentView();
 		expect(
-			screen.getByText(/Couldn't read what uses this agent: Timed out/),
+			screen.getByText("Failed to load dependencies: Timed out"),
 		).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
+	});
+
+	it("shows a placeholder until the first read arrives", () => {
+		render(
+			<MemoryRouter>
+				<CatalogDependenciesView
+					catalogId="agent-1"
+					catalogType="WORKSPACE"
+					catalogName="Helpdesk"
+					canEdit
+				/>
+			</MemoryRouter>,
+		);
 		expect(
-			screen.getByRole("button", { name: "Retry" }),
+			screen.getByRole("status", { name: "Loading dependencies" }),
 		).toBeInTheDocument();
+		expect(screen.queryByText("Ontology")).not.toBeInTheDocument();
 	});
 
 	it("says when there are no dependencies, and offers the edit", () => {
+		mocks.reply = {
+			root: "model-1",
+			nodes: [{ ...MODEL, side: "ROOT", depth: 0 }],
+			edges: [],
+		};
 		render(
 			<MemoryRouter>
 				<CatalogDependenciesView
@@ -872,9 +1001,6 @@ describe("CatalogDependenciesView", () => {
 					catalogType="MODEL"
 					catalogName="GPT"
 					canEdit
-					dependencies={[]}
-					graph={{ nodes: [], links: [] }}
-					onRefresh={vi.fn()}
 				/>
 			</MemoryRouter>,
 		);
@@ -951,7 +1077,7 @@ describe("editing dependencies on the canvas", () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		const onRefresh = vi.fn();
 		renderAgentView({
-			links: [LINKS[0], LINKS[1], LINKS[3]] as CatalogDependencyLink[],
+			links: [LINKS[0], LINKS[1], LINKS[3]] as Reply[],
 			onRefresh,
 		});
 		startEditing();
@@ -1010,7 +1136,7 @@ describe("editing dependencies on the canvas", () => {
 				engine_user_permission: 2,
 			},
 		];
-		renderAgentView({ links: [LINKS[3]] as CatalogDependencyLink[] });
+		renderAgentView({ links: [LINKS[3]] as Reply[] });
 		startEditing();
 		fireEvent.click(screen.getByRole("button", { name: "Add Dependency" }));
 
@@ -1069,7 +1195,7 @@ describe("editing dependencies on the canvas", () => {
 	it("removes a link until it is undone, and keeps a private one by its id", async () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		renderAgentView({
-			links: [LINKS[3], LINKS[4]] as CatalogDependencyLink[],
+			links: [LINKS[3], LINKS[4]] as Reply[],
 		});
 		startEditing();
 
@@ -1086,7 +1212,7 @@ describe("editing dependencies on the canvas", () => {
 
 	it("refuses a repeated name in the dialog and changes nothing", async () => {
 		renderAgentView({
-			links: [LINKS[1], LINKS[3]] as CatalogDependencyLink[],
+			links: [LINKS[1], LINKS[3]] as Reply[],
 		});
 		startEditing();
 
@@ -1114,7 +1240,7 @@ describe("editing dependencies on the canvas", () => {
 		});
 		const onRefresh = vi.fn();
 		renderAgentView({
-			links: [LINKS[3]] as CatalogDependencyLink[],
+			links: [LINKS[3]] as Reply[],
 			onRefresh,
 		});
 		startEditing();
@@ -1176,7 +1302,7 @@ describe("editing dependencies on the canvas", () => {
 	});
 
 	it("reminds to save while changes wait, and Reset drops them and keeps editing", () => {
-		renderAgentView({ links: [LINKS[3]] as CatalogDependencyLink[] });
+		renderAgentView({ links: [LINKS[3]] as Reply[] });
 		startEditing();
 		fireEvent.click(screen.getByRole("button", { name: "Remove Search" }));
 
@@ -1210,7 +1336,7 @@ describe("editing dependencies on the canvas", () => {
 	it("saves from the expanded view's toolbar", async () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		renderAgentView({
-			links: [LINKS[3], LINKS[4]] as CatalogDependencyLink[],
+			links: [LINKS[3], LINKS[4]] as Reply[],
 		});
 		startEditing();
 		fireEvent.click(
@@ -1242,7 +1368,7 @@ describe("editing dependencies on the canvas", () => {
 				engine_type: "DATABASE",
 			},
 		];
-		renderAgentView({ links: [LINKS[3]] as CatalogDependencyLink[] });
+		renderAgentView({ links: [LINKS[3]] as Reply[] });
 		startEditing();
 		fireEvent.click(screen.getByRole("button", { name: "Add Dependency" }));
 		const dialog = screen.getByRole("dialog", { name: "Add Dependency" });
@@ -1263,7 +1389,7 @@ describe("editing dependencies on the canvas", () => {
 
 	it("marks the links whose names clash, and keeps Save off until one changes", async () => {
 		renderAgentView({
-			links: [LINKS[1], LINKS[3]] as CatalogDependencyLink[],
+			links: [LINKS[1], LINKS[3]] as Reply[],
 		});
 		startEditing();
 		// a removed link's name is free, so Search can take "Drafting"
@@ -1308,7 +1434,7 @@ describe("editing dependencies on the canvas", () => {
 	});
 
 	it("asks before discarding changes", () => {
-		renderAgentView({ links: [LINKS[3]] as CatalogDependencyLink[] });
+		renderAgentView({ links: [LINKS[3]] as Reply[] });
 		startEditing();
 		fireEvent.click(screen.getByRole("button", { name: "Remove Search" }));
 		fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -1338,6 +1464,22 @@ describe("ProjectCatalogDependenciesPage", () => {
 	const renderPage = (type: Project["project_type"], permission: Role) => {
 		mocks.project.project_type = type;
 		mocks.project.permission = permission;
+		mocks.reply = {
+			root: "owner-1",
+			nodes: [
+				{
+					id: "owner-1",
+					kind: "PROJECT",
+					type,
+					name: "Owner",
+					side: "ROOT",
+					depth: 0,
+					permission: 1,
+					accessSource: "DIRECT",
+				},
+			],
+			edges: [],
+		};
 		render(
 			<MemoryRouter>
 				<ProjectCatalogDependenciesPage />
@@ -1433,6 +1575,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 		await waitFor(() =>
 			expect(mocks.refreshDependencies).toHaveBeenCalledOnce(),
 		);
+		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
 		expect(mocks.refreshProject).not.toHaveBeenCalled();
 	});
 });

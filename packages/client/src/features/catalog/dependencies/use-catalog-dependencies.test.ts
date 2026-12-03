@@ -131,7 +131,6 @@ describe("useCatalogDependencies", () => {
 			useCatalogDependencies({ catalogId: "app-1", catalogType: "CODE" }),
 		);
 		expect(result.current.dependencies).toEqual([toRow(SKILL, appToSkill)]);
-		expect(result.current.allDependencies).toEqual([SKILL, MODEL]);
 	});
 
 	it("joins a target with two roles into two rows", () => {

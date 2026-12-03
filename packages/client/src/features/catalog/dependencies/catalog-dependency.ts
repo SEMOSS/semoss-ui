@@ -341,13 +341,12 @@ export const getDependencyKey = (
  * @returns The wire entry.
  */
 export const toCatalogDependencyPayload = (
-	dependency: Pick<CatalogDependency, "catalog_id" | "catalog_type"> &
-		Partial<
-			Pick<
-				CatalogDependencyRow,
-				"dependency_name" | "dependency_description"
-			>
-		>,
+	dependency: {
+		readonly catalog_id: string;
+		readonly catalog_type: string;
+	} & Partial<
+		Pick<CatalogDependencyRow, "dependency_name" | "dependency_description">
+	>,
 ): CatalogDependencyPayload => {
 	const name = dependency.dependency_name?.trim();
 	const description = dependency.dependency_description?.trim();
@@ -461,20 +460,79 @@ export const isPrivateDependency = (dependency: AccessFields): boolean =>
 		!dependency.catalog_global &&
 		!dependency.catalog_discoverable);
 
+/** What a dependency private to the user is called: it says nothing of what the item is. */
+export const PRIVATE_DEPENDENCY_NAME = "Private Resource";
+
 /**
- * The name to show for a dependency: "Private <Type>", such as "Private
- * Database", when it is private to the user, else its name, else its id.
+ * The name to show for a dependency: "Private Resource" when it is private to
+ * the user, else its name, else its id.
  *
  * @param dependency - The dependency.
  * @returns Its display name.
  */
 export const getDependencyDisplayName = (
 	dependency: AccessFields &
-		Pick<CatalogDependency, "catalog_id" | "catalog_type" | "catalog_name">,
+		Pick<CatalogDependency, "catalog_id" | "catalog_name">,
 ): string =>
 	isPrivateDependency(dependency)
-		? `Private ${getDependencyTypeConfig(dependency.catalog_type).label}`
+		? PRIVATE_DEPENDENCY_NAME
 		: dependency.catalog_name || dependency.catalog_id;
+
+/**
+ * The backend's permission id for an access level, the other way round from
+ * {@link getAccessLevelForPermissionId}.
+ *
+ * @param level - The level, such as OWNER.
+ * @returns Its id, or null for none or a level it does not know.
+ */
+export const getPermissionIdForAccessLevel = (
+	level: string | null | undefined,
+): 1 | 2 | 3 | null => {
+	switch (level) {
+		case "OWNER":
+			return 1;
+		case "EDIT":
+			return 2;
+		case "READ_ONLY":
+			return 3;
+		default:
+			return null;
+	}
+};
+
+/**
+ * The user's standing on an item of a dependency graph, from what the backend
+ * says of their access to it: a level they hold comes first, then public, then
+ * a request that waits, then whether they can ask at all.
+ *
+ * @param node - The level they hold and where it comes from (`PUBLIC` when
+ *   the item is public and they hold no grant), a level they asked for, and
+ *   whether they cannot see what it is.
+ * @returns Its access.
+ */
+export const getGraphNodeAccess = (node: {
+	readonly permission: number | null;
+	readonly accessSource: "DIRECT" | "TEAM" | "PUBLIC" | null;
+	readonly requestedPermission: number | null;
+	readonly isPrivate: boolean;
+}): DependencyAccess => {
+	const requested = getAccessLevelForPermissionId(
+		node.requestedPermission ?? undefined,
+	);
+	if (node.accessSource === "PUBLIC") {
+		return { kind: "public" };
+	}
+	const level = getAccessLevelForPermissionId(node.permission ?? undefined);
+	if (level) {
+		return requested && requested !== level
+			? { kind: "granted", level, requested }
+			: { kind: "granted", level };
+	}
+	if (requested) {
+		return { kind: "requested", level: requested };
+	}
+	return node.isPrivate ? { kind: "private" } : { kind: "requestable" };
+};
 
 /**
  * The user's standing on a dependency. A level they hold comes first, then

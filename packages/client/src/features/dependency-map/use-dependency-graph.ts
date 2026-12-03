@@ -1,12 +1,10 @@
-import { useMemo, useState } from "react";
-import { usePixel } from "@semoss/sdk/react";
 import {
 	buildDependencyGraphPixel,
 	type DependencyGraphScope,
 	parseDependencyGraph,
-	readReply,
 } from "@/api/dependency-map";
 import { buildGraphIndex, type DependencyGraphIndex } from "./dependency-graph";
+import { usePixelReply } from "./use-pixel-reply";
 
 export interface UseDependencyGraphResult {
 	/** The network as last read, indexed, or null before the first read */
@@ -22,6 +20,16 @@ export interface UseDependencyGraphResult {
 }
 
 /**
+ * Parses and indexes a network. Costly for a large one, so it is done once
+ * per reply.
+ *
+ * @param output - The `AdminGetCatalogDependencyGraph` reply.
+ * @returns The indexed network.
+ */
+const readGraphIndex = (output: unknown): DependencyGraphIndex =>
+	buildGraphIndex(parseDependencyGraph(output));
+
+/**
  * Reads the platform's dependency network, or the network around one item,
  * with the SDK's cancellation and backend-error handling. While it is read
  * again, the network last read stays shown, so the canvas keeps its place.
@@ -32,34 +40,10 @@ export interface UseDependencyGraphResult {
 export const useDependencyGraph = (
 	scope: DependencyGraphScope | null,
 ): UseDependencyGraphResult => {
-	const result = usePixel<unknown>(buildDependencyGraphPixel(scope), {
-		data: null,
-	});
-	// the SDK clears its data while it reads again
-	const [lastRead, setLastRead] = useState<unknown>(null);
-	if (result.status === "SUCCESS" && result.data !== lastRead) {
-		setLastRead(result.data);
-	}
-	const shown = result.status === "SUCCESS" ? result.data : lastRead;
-	const isReading =
-		result.status === "INITIAL" || result.status === "LOADING";
-
-	// parsing and indexing a large network is costly; redo it only for a new reply
-	const parsed = useMemo(
-		() =>
-			readReply(
-				shown,
-				(output) => buildGraphIndex(parseDependencyGraph(output)),
-				"The ontology could not be read.",
-			),
-		[shown],
+	const { value, isLoading, isRefreshing, error, refresh } = usePixelReply(
+		buildDependencyGraphPixel(scope),
+		readGraphIndex,
+		"The ontology could not be read.",
 	);
-
-	return {
-		index: parsed.value,
-		isLoading: isReading && shown === null,
-		isRefreshing: isReading && shown !== null,
-		error: result.error?.message ?? parsed.error,
-		refresh: result.refresh,
-	};
+	return { index: value, isLoading, isRefreshing, error, refresh };
 };

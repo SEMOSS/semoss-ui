@@ -30,6 +30,8 @@ export interface DependencyMapViewState {
 	readonly tracedOnly: boolean;
 	/** The User Access lens's user */
 	readonly userId: string;
+	/** That user's login type, since an id is unique only within one */
+	readonly userType: string;
 	/** Whether access gaps are drawn */
 	readonly showGaps: boolean;
 	/** The families shown, or null for all */
@@ -103,6 +105,7 @@ export const readDependencyMapView = (
 		depth: readDepth(params.get("depth")),
 		tracedOnly: params.get("scope") === "traced",
 		userId: params.get("user") ?? "",
+		userType: params.get("userType") ?? "",
 		showGaps: params.get("gaps") === "1",
 		families: readFamilies(params.get("types")),
 		links: params.get("links") ?? "ALL",
@@ -141,6 +144,8 @@ export const writeDependencyMapView = (
 	if (change.tracedOnly !== undefined)
 		set("scope", "traced", !change.tracedOnly);
 	if (change.userId !== undefined) set("user", change.userId, !change.userId);
+	if (change.userType !== undefined)
+		set("userType", change.userType, !change.userType);
 	if (change.showGaps !== undefined) set("gaps", "1", !change.showGaps);
 	if (change.families !== undefined)
 		set(

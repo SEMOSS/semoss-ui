@@ -37,6 +37,25 @@ describe("readDependencyMapView", () => {
 	});
 });
 
+describe("the picked user", () => {
+	it("keeps the login type beside the id", () => {
+		const params = new URLSearchParams();
+		writeDependencyMapView(params, {
+			lens: "access",
+			userId: "jdoe",
+			userType: "NATIVE",
+		});
+		expect(readDependencyMapView(params)).toMatchObject({
+			lens: "access",
+			userId: "jdoe",
+			userType: "NATIVE",
+		});
+		writeDependencyMapView(params, { userId: "", userType: "" });
+		expect(params.has("user")).toBe(false);
+		expect(params.has("userType")).toBe(false);
+	});
+});
+
 describe("writeDependencyMapView", () => {
 	it("writes a change and reads it back, leaving defaults out", () => {
 		const params = new URLSearchParams("q=old&links=MANUAL");

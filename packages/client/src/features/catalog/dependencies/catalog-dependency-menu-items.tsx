@@ -6,6 +6,7 @@ import {
 	LockKeyhole,
 	Maximize,
 	Minus,
+	Network,
 	Pencil,
 	Plus,
 	Trash2,
@@ -74,6 +75,10 @@ interface CatalogDependencyMenuItemsProps {
 	onFitView: () => void;
 	/** Goes back to the direct links only */
 	onShowDirectOnly: () => void;
+	/** Whether items or links read so far are not on the canvas yet */
+	hasMoreToShow: boolean;
+	/** Shows every item and link read so far */
+	onShowAllLinks: () => void;
 	/** The edit actions, while the owner's links are edited */
 	edit?: MenuEditActions;
 }
@@ -84,7 +89,8 @@ interface CatalogDependencyMenuItemsProps {
  * place, or hide a traversal shown, ask for access, or open it in the
  * catalog. A way with nothing more to show is off; one being read says
  * Loading. No counts are shown.
- * On the empty canvas: fit the view, and go back to the direct links. Each
+ * On the empty canvas: fit the view, go back to the direct links, and show
+ * all links, which brings back everything already read, as the tab opens. Each
  * action shows only where it applies, so a private item offers only its
  * details. While the owner's links are edited, the empty canvas offers Add
  * Dependency, and a manual link's target Edit Dependency and Remove Dependency (or
@@ -102,6 +108,8 @@ export const CatalogDependencyMenuItems = ({
 	onRequestAccess,
 	onFitView,
 	onShowDirectOnly,
+	hasMoreToShow,
+	onShowAllLinks,
 	edit,
 }: CatalogDependencyMenuItemsProps) => {
 	const node =
@@ -127,7 +135,14 @@ export const CatalogDependencyMenuItems = ({
 					disabled={!hasTraversals}
 				>
 					<Undo2 aria-hidden="true" />
-					Show Direct Links Only
+					Show Direct Links
+				</ContextMenuItem>
+				<ContextMenuItem
+					onSelect={onShowAllLinks}
+					disabled={!hasMoreToShow}
+				>
+					<Network aria-hidden="true" />
+					Show All Links
 				</ContextMenuItem>
 			</>
 		);

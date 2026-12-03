@@ -67,8 +67,24 @@ describe("parseDependencyGraph", () => {
 			role: "MANUAL",
 			isAutomatic: false,
 			inCycle: false,
+			delegatedPermission: null,
 		});
 		expect(graph.nodeSize).toEqual({ width: 240, height: 64 });
+	});
+
+	it("reads the access a link's dependency delegates", () => {
+		const graph = parseDependencyGraph({
+			nodes: [],
+			edges: [
+				{
+					id: "a|m|AGENT_MODEL",
+					source: "a",
+					target: "m",
+					delegatedPermission: 3,
+				},
+			],
+		});
+		expect(graph.edges[0].delegatedPermission).toBe(3);
 	});
 
 	it("refuses a reply that is not a network", () => {
@@ -84,6 +100,13 @@ describe("user access", () => {
 		expect(buildUserCatalogAccessPixel("u1")).toBe(
 			'AdminGetUserCatalogAccess(userId=["u1"]);',
 		);
+	});
+
+	it("names the login type with the id when it is known", () => {
+		expect(buildUserCatalogAccessPixel("u1", "NATIVE")).toBe(
+			'AdminGetUserCatalogAccess(userId=["u1"], userType=["NATIVE"]);',
+		);
+		expect(buildUserCatalogAccessPixel("", "NATIVE")).toBe("");
 	});
 
 	it("refuses an access level it does not know", () => {

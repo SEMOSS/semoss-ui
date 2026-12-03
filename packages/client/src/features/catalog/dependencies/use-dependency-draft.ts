@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { CatalogDependencyRow, CatalogType } from "@semoss/shared";
+import type { CatalogType } from "@semoss/shared";
 import { getErrorMessage } from "@semoss/utility/error";
 import { setCatalogDependencies } from "@/api/catalog-dependencies";
 import {
@@ -12,6 +12,7 @@ import {
 	listDraftChanges,
 	removeFromDraft,
 	restoreInDraft,
+	type SavedManualLink,
 	toDraftPayload,
 	updateDraftLink,
 	validateDependencyDraft,
@@ -23,8 +24,8 @@ export interface UseDependencyDraftInput {
 	catalogId: string;
 	/** The owner's specific type */
 	catalogType: CatalogType;
-	/** The owner's rows as saved; the manual ones are what is edited */
-	saved: readonly CatalogDependencyRow[];
+	/** The owner's manual links as saved, which are what is edited */
+	saved: readonly SavedManualLink[];
 	/** Called after a save, so the owner's dependencies are read again */
 	onSaved: () => void;
 }
@@ -50,11 +51,11 @@ export interface UseDependencyDraftResult {
 	readonly isSaving: boolean;
 	/** Why the last save was refused, or null */
 	readonly saveError: string | null;
-	/** Starts editing from the rows as saved */
+	/** Starts editing from the links as saved */
 	readonly start: () => void;
 	/** Stops editing and drops the draft */
 	readonly discard: () => void;
-	/** Drops every change and keeps editing, from the rows as saved */
+	/** Drops every change and keeps editing, from the links as saved */
 	readonly reset: () => void;
 	/** Adds a target with its link's name and description */
 	readonly add: (target: DependencyOption, fields: DraftLinkFields) => void;
@@ -77,7 +78,7 @@ export interface UseDependencyDraftResult {
  * whole manual set in one `SetCatalogDependencies`, the only way the backend
  * takes them. The view guards leaving the page with changes.
  *
- * @param input - The owner, its saved rows, and what to do after a save.
+ * @param input - The owner, its saved manual links, and what to do after a save.
  * @returns The draft and its actions.
  */
 export const useDependencyDraft = ({
@@ -137,7 +138,7 @@ export const useDependencyDraft = ({
 		[change],
 	);
 
-	// starting and resetting both work from the rows as saved
+	// starting and resetting both work from the links as saved
 	const begin = useCallback((): void => {
 		setSaveError(null);
 		setDraft(createDependencyDraft(saved));

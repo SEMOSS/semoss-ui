@@ -2,35 +2,131 @@ import { runPixel } from "@semoss/sdk/react";
 import type {
 	CatalogDependency,
 	CatalogDependencyLink,
-	CatalogDependencyRole,
 	CatalogType,
 } from "@semoss/shared";
+import { z } from "@semoss/ui/next";
+import {
+	accessSourceSchema,
+	type DependencyDirection,
+	graphItemSchema,
+	graphLinkSchema,
+	parseReply,
+	permissionSchema,
+} from "./dependency-map";
 
 /**
- * One link from an item that depends on an engine or project, or on one of
- * its dependents, as `GetCatalogDependents` returns it: `catalog_id` depends
- * on `dependency_id`, in one role.
+ * The id of the node that stands for the items that use another and that the
+ * user cannot view, in `GetCatalogDependencyGraph`.
  */
-export interface CatalogDependent {
-	/** What it depends on: the item asked about, or an item between them */
-	dependency_id: string;
-	/** The item that depends on it */
-	catalog_id: string;
-	/** The item's specific type */
-	catalog_type: CatalogType;
-	/** The item's name */
-	catalog_name?: string;
-	/** The engine's subtype; a project's type */
-	catalog_subtype?: string;
-	/** Whether the backend recorded the link from the item's configuration */
-	is_automatic: boolean;
-	/** Why the item depends on it */
-	role: CatalogDependencyRole;
-	/** The link's name; manual links only */
-	dependency_name: string | null;
-	/** What the link is for */
-	dependency_description: string | null;
+export const HIDDEN_DEPENDENTS_ID = "hidden-dependents";
+
+/** The role of a link from those items to an item one of them uses. */
+export const HIDDEN_ROLE = "HIDDEN";
+
+const itemNodeSchema = graphItemSchema.extend({
+	name: z.string().default(""),
+	side: z.enum(["ROOT", "USES", "USED_BY"]),
+	depth: z.number().int().nonnegative(),
+	isPrivate: z.boolean().default(false),
+	tags: z.array(z.string()).default([]),
+	permission: permissionSchema.nullable().default(null),
+	accessSource: accessSourceSchema.nullable().default(null),
+	requestedPermission: permissionSchema.nullable().default(null),
+});
+
+const hiddenNodeSchema = z.object({
+	id: z.literal(HIDDEN_DEPENDENTS_ID),
+	depth: z.number().int().positive(),
+	hiddenCount: z.number().int().positive(),
+});
+
+const itemEdgeSchema = graphLinkSchema.extend({
+	isDelegated: z.boolean().default(false),
+});
+
+const itemGraphSchema = z.object({
+	root: z.string().min(1),
+	nodes: z.array(z.union([hiddenNodeSchema, itemNodeSchema])),
+	edges: z.array(itemEdgeSchema),
+});
+
+/**
+ * An engine or project in the graph around an item, with the signed-in user's
+ * own access to it: `permission` is the level they hold (1 owner, 2 edit, 3
+ * read only) and `accessSource` where it comes from, both null when they have
+ * none; `requestedPermission` is a level they asked for that waits. `side`
+ * says where it sits (the item itself, what it uses, or what uses it) and
+ * `depth` how many links away. One private to the user (`isPrivate`) has no
+ * name, description or tags.
+ */
+export type ItemGraphNode = z.infer<typeof itemNodeSchema>;
+
+/**
+ * One link in the graph around an item: `source` depends on `target`, in one
+ * role. `isDelegated` says the target gives the source a permission, which the
+ * source's own work uses for people with no access to the target themselves;
+ * `delegatedPermission` is its level, sent only to the source's editors.
+ */
+export type ItemGraphEdge = z.infer<typeof itemEdgeSchema>;
+
+/**
+ * The graph around one engine or project as the signed-in user may see it
+ * (`GetCatalogDependencyGraph`): what it uses and what uses it, in one shape.
+ */
+export interface ItemDependencyGraph {
+	/** The id of the item the graph is around */
+	readonly root: string;
+	/** Every engine and project sent, the item itself included */
+	readonly nodes: readonly ItemGraphNode[];
+	/**
+	 * Every link. One that starts at {@link HIDDEN_DEPENDENTS_ID} is from the
+	 * items the user cannot view, and one that ends there is to them
+	 */
+	readonly edges: readonly ItemGraphEdge[];
+	/**
+	 * The items that use the item, or something that uses it, and that the
+	 * user cannot view: how many, and how many links away the nearest is; null
+	 * when there are none
+	 */
+	readonly hidden: { readonly count: number; readonly depth: number } | null;
 }
+
+/** Which part of the graph around an item to read. */
+export interface ItemGraphScope {
+	/** Which way to follow links; both ways when left out */
+	readonly direction?: DependencyDirection;
+	/** How many links to follow at most; all of them when left out */
+	readonly depth?: number;
+}
+
+const neededItemSchema = z.object({
+	id: z.string().min(1),
+	kind: z.enum(["ENGINE", "PROJECT"]),
+	type: z.string().min(1),
+	isPrivate: z.boolean().default(false),
+	name: z.string().default(""),
+	neededBy: z.string().min(1),
+	role: z.string().min(1),
+});
+
+const dependencyAccessSchema = z.object({
+	ready: z.boolean(),
+	missing: z.array(neededItemSchema).default([]),
+	delegated: z
+		.array(neededItemSchema.extend({ delegatedTo: z.string().min(1) }))
+		.default([]),
+});
+
+/**
+ * Whether the signed-in user has everything an engine or project needs
+ * (`GetCatalogDependencyAccess`). `missing` lists each dependency, all the way
+ * down, that they cannot use and nothing covers; `delegated` each one they
+ * cannot use themselves that gives a permission to `delegatedTo`, the app, agent
+ * or engine that reaches it for them. `ready` is true when nothing is missing.
+ * Each has `neededBy`, the id of the item that uses it, and no name when it
+ * is private to the user.
+ */
+export type CatalogDependencyAccess = z.infer<typeof dependencyAccessSchema>;
 
 /** What `GetCatalogDependencies` returns. */
 export interface CatalogDependenciesResponse {
@@ -42,28 +138,12 @@ export interface CatalogDependenciesResponse {
 	links?: CatalogDependencyLink[];
 }
 
-/** What `GetCatalogDependents` returns. */
-export interface CatalogDependentsResponse {
-	/** The links up from the item, to the items the user can view */
-	dependents: CatalogDependent[];
-	/** How many items depend on it that the user cannot view */
-	hiddenCount: number;
-}
-
-/** What an item uses, all the way down, read when traversing upstream from it. */
-export interface ItemDependencies {
-	/** Every node below the item */
-	readonly nodes: readonly CatalogDependency[];
-	/** Every link below the item */
-	readonly links: readonly CatalogDependencyLink[];
-}
-
 /** One `SetCatalogDependencies` entry: a manual dependency to keep or add. */
 export interface CatalogDependencyPayload {
 	/** The target's id */
 	readonly id: string;
 	/** The target's specific type */
-	readonly type: CatalogType;
+	readonly type: string;
 	/** The link's name, unique per owner */
 	readonly name?: string;
 	/** What the dependency is for */
@@ -85,33 +165,85 @@ export const getCatalogDependenciesPixel = (
 	`GetCatalogDependencies(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)});`;
 
 /**
- * The `GetCatalogDependents` pixel: what uses an engine or a project.
+ * The `GetCatalogDependencyGraph` pixel: the graph around an engine or a
+ * project, what it uses and what uses it, as the signed-in user may see it.
  *
  * @param catalogId - The item's id.
- * @param catalogType - The item's specific type.
- * @param isRecursive - Whether to read what uses those too, all the way up.
+ * @param catalogType - The item's specific type; a graph node's type, as text.
+ * @param scope - Which way to follow links and how far; everything when left out.
  * @returns The pixel, its inputs escaped.
  */
-export const getCatalogDependentsPixel = (
+export const getCatalogDependencyGraphPixel = (
 	catalogId: string,
 	catalogType: string,
-	isRecursive: boolean,
-): string =>
-	`GetCatalogDependents(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)}, recursive=[${isRecursive}]);`;
+	{ direction, depth }: ItemGraphScope = {},
+): string => {
+	const keys = [
+		`catalogId=${JSON.stringify(catalogId)}`,
+		`catalogType=${JSON.stringify(catalogType)}`,
+	];
+	if (direction) {
+		keys.push(`direction=${JSON.stringify(direction)}`);
+	}
+	if (depth !== undefined) {
+		keys.push(`depth=[${depth}]`);
+	}
+	return `GetCatalogDependencyGraph(${keys.join(", ")});`;
+};
 
 /**
- * The `ValidateCatalogDependencies` pixel: whether the user can access each
- * of an engine's or a project's dependencies.
+ * Reads a `GetCatalogDependencyGraph` reply. The node that stands for the
+ * items the user cannot view is taken out of the nodes and kept as `hidden`.
+ *
+ * @param output - The reply.
+ * @returns The graph.
+ * @throws Error when the reply is not the shape expected.
+ */
+export const parseItemDependencyGraph = (
+	output: unknown,
+): ItemDependencyGraph => {
+	const { root, nodes, edges } = parseReply(
+		itemGraphSchema,
+		output,
+		"dependency graph",
+	);
+	const items: ItemGraphNode[] = [];
+	let hidden: ItemDependencyGraph["hidden"] = null;
+	for (const node of nodes) {
+		if ("hiddenCount" in node) {
+			hidden = { count: node.hiddenCount, depth: node.depth };
+		} else {
+			items.push(node);
+		}
+	}
+	return { root, nodes: items, edges, hidden };
+};
+
+/**
+ * The `GetCatalogDependencyAccess` pixel: whether the signed-in user has
+ * everything an engine or a project needs.
  *
  * @param catalogId - The item's id.
  * @param catalogType - The item's specific type.
  * @returns The pixel, its inputs escaped.
  */
-export const getValidateCatalogDependenciesPixel = (
+export const getCatalogDependencyAccessPixel = (
 	catalogId: string,
-	catalogType: CatalogType,
+	catalogType: string,
 ): string =>
-	`ValidateCatalogDependencies(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)});`;
+	`GetCatalogDependencyAccess(catalogId=${JSON.stringify(catalogId)}, catalogType=${JSON.stringify(catalogType)});`;
+
+/**
+ * Reads a `GetCatalogDependencyAccess` reply.
+ *
+ * @param output - The reply.
+ * @returns What is missing and what delegated access covers.
+ * @throws Error when the reply is not the shape expected.
+ */
+export const parseCatalogDependencyAccess = (
+	output: unknown,
+): CatalogDependencyAccess =>
+	parseReply(dependencyAccessSchema, output, "dependency access");
 
 /**
  * The output of a pixel that returns a map.
@@ -140,61 +272,29 @@ const readMapOutput = (
 };
 
 /**
- * Reads what uses an engine or a project directly (`GetCatalogDependents`
- * without `recursive`), for traversing downstream from it on the Ontology
- * tab. The backend lists only the items the user can view.
+ * Reads the graph around an engine or a project (`GetCatalogDependencyGraph`),
+ * for traversing from it on the Ontology tab: upstream to what it uses, or
+ * downstream to what uses it.
  *
  * @param catalogId - The item's id.
  * @param catalogType - The item's specific type.
- * @returns The links up from the item.
- * @throws Error with the backend's reason.
+ * @param scope - Which way to follow links and how far.
+ * @returns The graph.
+ * @throws Error with the backend's reason, such as no access to view the item.
  */
-export const getCatalogDependents = async (
+export const getCatalogDependencyGraph = async (
 	catalogId: string,
 	catalogType: string,
-): Promise<CatalogDependent[]> => {
-	const output = readMapOutput(
-		await runPixel<[unknown]>(
-			getCatalogDependentsPixel(catalogId, catalogType, false),
+	scope: ItemGraphScope,
+): Promise<ItemDependencyGraph> =>
+	parseItemDependencyGraph(
+		readMapOutput(
+			await runPixel<[unknown]>(
+				getCatalogDependencyGraphPixel(catalogId, catalogType, scope),
+			),
+			"the dependency graph",
 		),
-		"what uses it",
 	);
-	if (!Array.isArray(output.dependents)) {
-		throw new Error("The backend did not return what uses it");
-	}
-	return output.dependents as CatalogDependent[];
-};
-
-/**
- * Reads what an engine or a project uses, all the way down
- * (`GetCatalogDependencies`), for traversing upstream from it on the
- * Ontology tab. Older backends send no links; then nothing is drawn.
- *
- * @param catalogId - The item's id.
- * @param catalogType - The item's specific type.
- * @returns Every node and link below the item.
- * @throws Error with the backend's reason.
- */
-export const getCatalogDependencies = async (
-	catalogId: string,
-	catalogType: string,
-): Promise<ItemDependencies> => {
-	const output = readMapOutput(
-		await runPixel<[unknown]>(
-			getCatalogDependenciesPixel(catalogId, catalogType),
-		),
-		"what it uses",
-	);
-	if (!Array.isArray(output.dependencies)) {
-		throw new Error("The backend did not return what it uses");
-	}
-	return {
-		nodes: output.dependencies as CatalogDependency[],
-		links: Array.isArray(output.links)
-			? (output.links as CatalogDependencyLink[])
-			: [],
-	};
-};
 
 /**
  * Records an engine's or a project's automatic dependencies again from its

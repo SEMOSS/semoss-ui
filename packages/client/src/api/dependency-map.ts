@@ -8,7 +8,12 @@ export type DependencyDirection = "DEPENDENCIES" | "DEPENDENTS" | "BOTH";
 // Pixel serialization omits null map values; optional text defaults to null.
 const nullableText = z.string().nullable().default(null);
 
-const nodeSchema = z.object({
+/**
+ * What every dependency graph read says of an engine or project: the admin
+ * Ontology's and an item's Ontology tab's nodes both start from it, so the two
+ * are read the same way.
+ */
+export const graphItemSchema = z.object({
 	id: z.string().min(1),
 	kind: z.enum(["ENGINE", "PROJECT"]),
 	type: z.string().min(1),
@@ -17,14 +22,32 @@ const nodeSchema = z.object({
 	description: nullableText,
 	discoverable: z.boolean().default(false),
 	global: z.boolean().default(false),
-	createdBy: nullableText,
 	dateCreated: nullableText,
+});
+
+const nodeSchema = graphItemSchema.extend({
+	createdBy: nullableText,
 	missing: z.boolean().default(false),
 	x: z.number(),
 	y: z.number(),
 });
 
-const edgeSchema = z.object({
+/** An access level's id: 1 owner, 2 edit, 3 read only. */
+export const permissionSchema = z.union([
+	z.literal(1),
+	z.literal(2),
+	z.literal(3),
+]);
+
+/** Where a user's access to an item comes from. */
+export const accessSourceSchema = z.enum(["DIRECT", "TEAM", "PUBLIC"]);
+
+/**
+ * What every dependency graph read says of a link: `source` depends on
+ * `target`, in one role. The admin Ontology's and an item's Ontology tab's
+ * edges both start from it.
+ */
+export const graphLinkSchema = z.object({
 	id: z.string().min(1),
 	source: z.string().min(1),
 	target: z.string().min(1),
@@ -32,6 +55,10 @@ const edgeSchema = z.object({
 	isAutomatic: z.boolean().default(false),
 	name: nullableText,
 	description: nullableText,
+	delegatedPermission: permissionSchema.nullable().default(null),
+});
+
+const edgeSchema = graphLinkSchema.extend({
 	dateAdded: nullableText,
 	addedBy: nullableText,
 	inCycle: z.boolean().default(false),
@@ -49,7 +76,13 @@ const graphSchema = z.object({
 
 /** An engine or project on the map, placed by the backend's layout. */
 export type DependencyGraphNode = z.infer<typeof nodeSchema>;
-/** One link: `source` depends on `target`, in one role. */
+/**
+ * One link: `source` depends on `target`, in one role. `delegatedPermission`
+ * is the access level the target gives the source now, which the source's own
+ * work (an agent's run, an engine's own code, an app's custom reactors) uses
+ * for people who hold no access to the target themselves; null when it gives
+ * none, or the link's calls run as the signed-in user.
+ */
 export type DependencyGraphEdge = z.infer<typeof edgeSchema>;
 /** The platform's dependency network, or the network around one item. */
 export type DependencyGraph = z.infer<typeof graphSchema>;
@@ -60,8 +93,8 @@ const accessSchema = z.object({
 		z.object({
 			id: z.string().min(1),
 			kind: z.enum(["ENGINE", "PROJECT"]),
-			permission: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-			source: z.enum(["DIRECT", "TEAM", "PUBLIC"]),
+			permission: permissionSchema,
+			source: accessSourceSchema,
 		}),
 	),
 });
@@ -111,7 +144,7 @@ const runAdminPixel = async (
  * @param what - What was read, for the error.
  * @returns The parsed reply.
  */
-const parseReply = <T>(
+export const parseReply = <T>(
 	schema: z.ZodType<T>,
 	output: unknown,
 	what: string,
@@ -202,15 +235,27 @@ export const parseDependencyGraph = (output: unknown): DependencyGraph =>
 /**
  * Builds the `AdminGetUserCatalogAccess` call: every engine and project a user
  * can use, with their best access as Effective Permissions counts it (direct,
- * through a team, or public). Admin only.
+ * through a team, or public). A user is an id and a login type, since the same
+ * id can sign in two ways; without the type the id alone is matched. Admin
+ * only.
  *
  * @param userId - The user, or empty for no call.
+ * @param userType - Their login type, such as NATIVE, or empty.
  * @returns The pixel, or empty when there is no user.
  */
-export const buildUserCatalogAccessPixel = (userId: string): string =>
-	userId
-		? `AdminGetUserCatalogAccess(userId=[${auditPixelLiteral(userId)}]);`
-		: "";
+export const buildUserCatalogAccessPixel = (
+	userId: string,
+	userType = "",
+): string => {
+	if (!userId) {
+		return "";
+	}
+	const keys = [`userId=[${auditPixelLiteral(userId)}]`];
+	if (userType) {
+		keys.push(`userType=[${auditPixelLiteral(userType)}]`);
+	}
+	return `AdminGetUserCatalogAccess(${keys.join(", ")});`;
+};
 
 /**
  * Reads an `AdminGetUserCatalogAccess` reply.

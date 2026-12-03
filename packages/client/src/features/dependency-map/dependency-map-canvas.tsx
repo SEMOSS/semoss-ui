@@ -1,7 +1,9 @@
 import type { ReactFlowInstance, Viewport } from "@xyflow/react";
+import { KeyRound } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import type { UserCatalogAccess } from "@/api/dependency-map";
 import { getDependencyTypeConfig } from "@/features/catalog/dependencies/catalog-dependency";
+import { DELEGATED_ACCESS_STATUS } from "@/features/catalog/dependencies/dependency-access-status";
 import type { DependencyFlowEdge } from "./dependency-edge";
 import {
 	DependencyFlowCanvas,
@@ -11,6 +13,8 @@ import {
 import {
 	ACCESS_LEVEL_LABELS,
 	type DependencyGraphIndex,
+	describeDelegatedAccess,
+	findDelegatedLinks,
 	type MapEmphasis,
 } from "./dependency-graph";
 import type {
@@ -23,23 +27,31 @@ const EDGE_MARKER_COLORS = {
 	dimmed: "var(--color-muted-foreground)",
 	highlight: "var(--color-primary)",
 	gap: "var(--color-destructive)",
+	delegated: "var(--color-success)",
 } as const;
 
 /**
  * The badge a node shows for the picked user's access in User Access.
  *
  * @param access - Their access to the item, or null for none.
+ * @param isDelegated - Whether an item they can use reaches it for them
+ * through delegated access.
  * @returns The node's status.
  */
 const toAccessStatus = (
 	access: UserCatalogAccess | null,
-): DependencyNodeStatus =>
-	access
-		? {
-				label: ACCESS_LEVEL_LABELS[access.permission],
-				variant: "secondary",
-			}
+	isDelegated: boolean,
+): DependencyNodeStatus => {
+	if (access) {
+		return {
+			label: ACCESS_LEVEL_LABELS[access.permission],
+			variant: "secondary",
+		};
+	}
+	return isDelegated
+		? DELEGATED_ACCESS_STATUS
 		: { label: "No access", variant: "outline" };
+};
 
 interface DependencyMapCanvasProps {
 	/** The network */
@@ -90,6 +102,20 @@ export const DependencyMapCanvas = ({
 	renderMenu,
 	children,
 }: DependencyMapCanvasProps) => {
+	// the items the picked user holds no access to but reaches through
+	// delegated access
+	const delegatedTargets = useMemo(
+		() =>
+			access
+				? new Set(
+						findDelegatedLinks(index, access).map(
+							(edge) => edge.target,
+						),
+					)
+				: null,
+		[index, access],
+	);
+
 	// thousands of objects: rebuild them only when what they draw changes
 	const nodes = useMemo(
 		(): DependencyFlowNode[] =>
@@ -106,11 +132,14 @@ export const DependencyMapCanvas = ({
 					node,
 					emphasis: emphasis.nodes.get(node.id) ?? "normal",
 					status: access
-						? toAccessStatus(access.get(node.id) ?? null)
+						? toAccessStatus(
+								access.get(node.id) ?? null,
+								delegatedTargets?.has(node.id) ?? false,
+							)
 						: undefined,
 				},
 			})),
-		[index, emphasis, access, selectedId],
+		[index, emphasis, access, delegatedTargets, selectedId],
 	);
 
 	const edges = useMemo(
@@ -130,11 +159,24 @@ export const DependencyMapCanvas = ({
 					ariaLabel: `${sourceName} uses ${targetName}`,
 					// draw highlighted links over the rest
 					zIndex:
-						edgeEmphasis === "highlight" || edgeEmphasis === "gap"
-							? 1
-							: 0,
+						edgeEmphasis === "normal" || edgeEmphasis === "dimmed"
+							? 0
+							: 1,
 					markerEnd: edgeMarker(EDGE_MARKER_COLORS[edgeEmphasis]),
-					data: { edge, emphasis: edgeEmphasis },
+					data: {
+						edge,
+						emphasis: edgeEmphasis,
+						// a key on every link with delegated access, in any view
+						marker:
+							edge.delegatedPermission === null
+								? undefined
+								: {
+										label: describeDelegatedAccess(
+											edge.delegatedPermission,
+										),
+										icon: KeyRound,
+									},
+					},
 				};
 			}),
 		[index, emphasis, selectedEdgeId],
