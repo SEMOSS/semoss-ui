@@ -2,6 +2,8 @@ import { getI18n } from "@semoss/i18n";
 import { exportMarkdownDocument, submitLlmFeedback } from "@semoss/sdk";
 import { download } from "@semoss/sdk/react";
 import type { ResponsePixelMessage, ToolOutcome } from "../../../types";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
+import { isToolCallSettled } from "../../tool-call/tool-call-status";
 import { ToolSaveController } from "../turns/tool-save-controller";
 import { runTurn } from "../turns/turn-runner";
 import { AbstractMessageStore } from "./abstract-message.store";
@@ -9,8 +11,6 @@ import { InputMessageStore } from "./input-message.store";
 import type { ResponseMessageData } from "./message-map";
 import { getModelOrnamentName } from "./response-placeholder";
 import { REWRITE_PLACEHOLDER_ID } from "./room-placeholders";
-import type { ToolStore } from "./tool.store";
-import { isToolSettled } from "./tool-status";
 
 /**
  * A response from the model, or the room's hidden root: a view over its entry
@@ -311,7 +311,7 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 				return false;
 			}
 			const tool = this.room.getTool(part.toolCall.id);
-			return !!tool && !isToolSettled(tool.status);
+			return !!tool && !isToolCallSettled(tool.status);
 		});
 	}
 
@@ -320,7 +320,7 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 		this.room.chatTurns.continueToolExecution(this);
 
 	/** Run one of its MCP tool calls and save the result; see `ChatTurnRunner.runMcpToolCall`. */
-	runMcpToolCall = (tool: ToolStore): Promise<void> =>
+	runMcpToolCall = (tool: ToolCallStore): Promise<void> =>
 		this.room.chatTurns.runMcpToolCall(this, tool);
 
 	/**
@@ -336,7 +336,7 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 	 * @returns Settles with the batch that carries the result.
 	 */
 	saveToolExecution = (
-		tool: ToolStore,
+		tool: ToolCallStore,
 		toolResponse: string,
 		toolStatus: ToolOutcome = "success",
 		executedParameters: Record<string, unknown>,

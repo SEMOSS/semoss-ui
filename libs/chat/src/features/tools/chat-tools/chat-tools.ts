@@ -8,15 +8,15 @@ import type {
 } from "../../chat-config/chat-tools-host";
 import type { RoomStore } from "../../room/store/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
-import type { ToolStore } from "../../room/store/tool.store";
-import { EMPTY_ENGINE_META } from "../../room/store/tool.store";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
+import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import {
+	isAskExecutionMode,
 	MCP_EXECUTION_AGENT_ASK,
 	MCP_EXECUTION_AGENT_AUTO,
 	MCP_EXECUTION_ASK,
 	MCP_EXECUTION_AUTO,
-} from "../mcp/mcp-execution";
-import { isAskExecutionMode } from "../mcp/mcp-utils";
+} from "../../tool-call/tool-call-execution";
 import {
 	findToolCallName,
 	getConnectorToolService,
@@ -383,7 +383,7 @@ export class ChatTools {
 	 *
 	 * @param tool - A call that has not run yet.
 	 */
-	runChatTool = async (tool: ToolStore): Promise<void> => {
+	runChatTool = async (tool: ToolCallStore): Promise<void> => {
 		// an agent run's client tool call is paused on the server, which takes
 		// its result as the user's response
 		if (tool.pendingAction) {
@@ -417,7 +417,7 @@ export class ChatTools {
 	 *
 	 * @param tools - The run's calls whose pending action just changed.
 	 */
-	answerAgentClientCalls = (tools: readonly ToolStore[]): void => {
+	answerAgentClientCalls = (tools: readonly ToolCallStore[]): void => {
 		for (const tool of tools) {
 			const action = tool.pendingAction;
 			const name =
@@ -452,7 +452,9 @@ export class ChatTools {
 	 *
 	 * @param tool - The paused call.
 	 */
-	private answerAgentClientCall = async (tool: ToolStore): Promise<void> => {
+	private answerAgentClientCall = async (
+		tool: ToolCallStore,
+	): Promise<void> => {
 		const action = tool.pendingAction;
 		if (!action || this.answeredActions.has(action.actionId)) {
 			return;
@@ -479,7 +481,7 @@ export class ChatTools {
 	 *
 	 * @param tool - The waiting folder call.
 	 */
-	approveChatTool = async (tool: ToolStore): Promise<void> => {
+	approveChatTool = async (tool: ToolCallStore): Promise<void> => {
 		await this.runChatTool(tool);
 	};
 
@@ -489,7 +491,7 @@ export class ChatTools {
 	 *
 	 * @param tool - The waiting call.
 	 */
-	declineChatTool = async (tool: ToolStore): Promise<void> => {
+	declineChatTool = async (tool: ToolCallStore): Promise<void> => {
 		const message = tool.message;
 		if (!message || tool.status !== "INITIAL") {
 			return;
@@ -508,7 +510,7 @@ export class ChatTools {
 	 *
 	 * @param tool - The waiting connector call.
 	 */
-	approveConnectorChatTool = async (tool: ToolStore): Promise<void> => {
+	approveConnectorChatTool = async (tool: ToolCallStore): Promise<void> => {
 		const message = tool.message;
 		if (!message || tool.status !== "INITIAL") {
 			return;

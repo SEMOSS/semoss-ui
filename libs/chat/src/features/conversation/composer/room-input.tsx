@@ -34,6 +34,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
+import { getAgentLabel, runsDefaultAgent } from "../../agent/agent-label";
 import { useChatConfig } from "../../chat-config/chat-config.context";
 import type { CompactionStrategy } from "../../chat-config/chat-options";
 import { ConnectorSignInNotice } from "../../connectors/accounts/connector-sign-in-notice";
@@ -43,7 +44,6 @@ import { useRoomSelector } from "../../room/store/use-room-selector";
 import { AGENT_HARNESS_TYPE } from "../../room/turns/agent-turn-runner";
 import { MCPOverlay } from "../../tools/mcp/mcp-overlay";
 import type { MCPOverlayTab } from "../../tools/mcp/mcp-overlay-picker";
-import { getAgentLabel, runsDefaultAgent } from "../../tools/mcp/mcp-utils";
 import type { DraftWorkbenchPanels } from "../../workbench/rail/use-workbench-panels";
 import { ContextItems } from "../attachments/context-items";
 import { useFileDrop } from "../attachments/file-drop.context";

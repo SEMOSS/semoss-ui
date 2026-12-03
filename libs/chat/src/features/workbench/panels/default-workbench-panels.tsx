@@ -3,9 +3,9 @@ import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import { CONNECTOR_VIEWER_PANELS } from "../../connectors/viewers/connector-viewer-panels";
 import { ROOM_PANEL_TYPES } from "../../room/store/room-workbench-layout";
 import { ROOM_SETTINGS_PANEL } from "../../room-settings/room-settings-panel";
+import { ROOM_TOOL_PANEL } from "../../tool-call/tool-call-panel";
 import { ROOM_ACTIVITY_LOG_PANEL } from "./room-activity-log-panel";
 import { ROOM_SUBAGENT_PANEL } from "./room-subagent-panel";
-import { ROOM_TOOL_PANEL } from "./room-tool-panel";
 
 /**
  * Every panel the room's Workspace can open, by panel type: the room's own,

@@ -17,6 +17,7 @@ import type { InputMessageStore } from "../../room/store/input-message.store";
 import { ResponseMessageStore } from "../../room/store/response-message.store";
 import type { RoomStore } from "../../room/store/room.store";
 import { useRoomSelector } from "../../room/store/use-room-selector";
+import { useToolCallViewMessageBridge } from "../../tool-call/use-tool-call-view-message-bridge";
 import { useGracefulErrors } from "../composer/use-graceful-errors";
 import { ConversationScrollContext } from "../conversation-scroll.context";
 import { RoomSuggestions } from "../suggestions/room-suggestions";
@@ -27,7 +28,6 @@ import { RoomCompactionIndicator } from "./room-compaction-indicator";
 import { RoomGreeting } from "./room-greeting";
 import { readRoomTurnState } from "./room-turn-state";
 import { useStickToBottomScroll } from "./use-stick-to-bottom-scroll";
-import { useToolViewMessageBridge } from "./use-tool-view-message-bridge";
 
 /** A message in the room's history. */
 type RoomMessage = InputMessageStore | ResponseMessageStore;
@@ -208,7 +208,7 @@ export const RoomMessages = ({
 		isAnyMessageStreaming,
 		reportConversationScrolled,
 	);
-	useToolViewMessageBridge(room);
+	useToolCallViewMessageBridge(room);
 
 	const roomHistoryEntries = toHistoryEntries(historyRows);
 
@@ -216,11 +216,11 @@ export const RoomMessages = ({
 		<div className="relative w-full flex-1 overflow-hidden">
 			<ScrollArea
 				// Force Radix's table-display viewport wrapper to block so wide content can't push the column past the viewport width
-				className="[&_[data-slot=scroll-area-viewport]>div]:block! h-full w-full overflow-hidden"
+				className="h-full w-full overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!"
 				viewportRef={viewportRef}
 			>
 				<div ref={contentRef}>
-					<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 @md:px-6 px-4 pt-20 pb-6 md:pt-17">
+					<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 px-4 pt-20 pb-6 md:pt-17 @md:px-6">
 						{agentGreeting && (
 							<RoomGreeting
 								room={room}
@@ -237,7 +237,7 @@ export const RoomMessages = ({
 									<Fragment key={m.key}>
 										{shouldShowModelName && (
 											<div className="relative mb-4 flex flex-col items-center justify-center">
-												<Muted className="z-10 bg-background px-2 text-xs leading-normal">
+												<Muted className="bg-background z-10 px-2 text-xs leading-normal">
 													{m.ornaments.modelName}
 												</Muted>
 												<Separator className="absolute top-1/2" />
@@ -305,7 +305,7 @@ export const RoomMessages = ({
 						)}
 					</div>
 					{error ? (
-						<div className="mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-destructive text-sm shadow-sm">
+						<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
 							<div className="flex h-10 w-10 items-center justify-center rounded-full">
 								<TriangleAlertIcon
 									aria-hidden="true"

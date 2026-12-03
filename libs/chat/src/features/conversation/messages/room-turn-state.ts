@@ -1,7 +1,7 @@
 import { ResponseMessageStore } from "../../room/store/response-message.store";
 import type { RoomStore } from "../../room/store/room.store";
-import { isToolSettled } from "../../room/store/tool-status";
-import { isAskExecutionMode } from "../../tools/mcp/mcp-utils";
+import { isAskExecutionMode } from "../../tool-call/tool-call-execution";
+import { isToolCallSettled } from "../../tool-call/tool-call-status";
 
 /**
  * Appearance of the send/stop button, computed by the parent from the turn +
@@ -49,7 +49,7 @@ export const readRoomTurnState = (room: RoomStore): RoomTurnState => {
 		(tool) =>
 			!!tool &&
 			tool.json._meta?.SMSS_MCP_EXECUTION === "auto" &&
-			!isToolSettled(tool.status),
+			!isToolCallSettled(tool.status),
 	);
 
 	// not auto tools (they need no click), and not ask tools that already

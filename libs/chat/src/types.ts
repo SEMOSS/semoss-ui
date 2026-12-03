@@ -225,7 +225,7 @@ export interface PixelMessageToolCallPart {
 		original_name: string;
 		/**
 		 * Optional in MCP: the backend only sets it when the tool declares one.
-		 * Use ToolStore.displayName rather than reading this directly.
+		 * Use ToolCallStore.displayName rather than reading this directly.
 		 */
 		title?: string;
 		/** The tool's description. */

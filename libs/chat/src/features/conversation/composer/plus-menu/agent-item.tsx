@@ -1,7 +1,7 @@
 import { BotIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@semoss/ui/next";
-import { getAgentLabel } from "../../../tools/mcp/mcp-utils";
+import { getAgentLabel } from "../../../agent/agent-label";
 import { useComposer } from "../composer.context";
 
 /**
@@ -28,7 +28,7 @@ export const AgentItem = () => {
 				onSelect={() => openPicker("AGENT")}
 			>
 				<BotIcon aria-hidden="true" />
-				<span className="min-w-0 whitespace-normal break-words">
+				<span className="min-w-0 break-words whitespace-normal">
 					{agentName
 						? t("modes.selectedAgent", { name: agentName })
 						: t("menuWorkspace.selectAgent")}

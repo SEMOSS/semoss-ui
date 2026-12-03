@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession, useSessionPixel } from "@semoss/sdk/react";
 import { type AgentWorkspaceRead, useAgentWorkspace } from "@semoss/shared";
 import type { ChatMode, Prompt } from "../../types";
+import { runsDefaultAgent } from "../agent/agent-label";
 import { useChatSession } from "../chat/provider/chat-session.context";
 import { useChatSelector } from "../chat/store/use-chat-selector";
 import { useChatConfig } from "../chat-config/chat-config.context";
@@ -21,7 +22,6 @@ import type { ComposerSession } from "../conversation/composer/use-composer-sess
 import type { RoomStore } from "../room/store/room.store";
 import { useRoomSelector } from "../room/store/use-room-selector";
 import type { AgentChoice, AgentRef } from "../tools/mcp/agent-choice";
-import { runsDefaultAgent } from "../tools/mcp/mcp-utils";
 import { clearAgentOptions } from "./clear-agent-options";
 
 /** What {@link useDraftAgent} returns. */

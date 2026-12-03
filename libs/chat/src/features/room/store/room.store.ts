@@ -34,6 +34,7 @@ import type {
 } from "../../chat-config/chat-tools-host";
 import { ConnectorsStore } from "../../connectors/store/connectors.store";
 import { ContextItemsStore } from "../../conversation/attachments/context-items.store";
+import type { ToolCallStore, ToolData } from "../../tool-call/tool-call.store";
 import { ChatTools } from "../../tools/chat-tools/chat-tools";
 import { mergeRoomClientTools } from "../../tools/chat-tools/room-client-tools";
 import {
@@ -83,7 +84,6 @@ import {
 	createRoomWorkbenchSnapshot,
 	RoomWorkbenchController,
 } from "./room-workbench-controller";
-import type { ToolData, ToolStore } from "./tool.store";
 
 export type { RoomSnapshot, RoomStoreDependencies } from "./room-snapshot";
 
@@ -696,7 +696,7 @@ export class RoomStore {
 		this.tree.syncMessageTools(message);
 
 	/** Find a tool call by id, or start one that has not synced anything yet. */
-	getOrCreateTool = (toolId: string): ToolStore =>
+	getOrCreateTool = (toolId: string): ToolCallStore =>
 		this.tree.getOrCreateTool(toolId);
 
 	/** Change a tool call, for its view; see `RoomMessageTree.updateToolData`. */
@@ -711,7 +711,8 @@ export class RoomStore {
 	}
 
 	/** Find a tool call by id, or null when the room has not seen it. */
-	getTool = (toolId: string): ToolStore | null => this.tree.getTool(toolId);
+	getTool = (toolId: string): ToolCallStore | null =>
+		this.tree.getTool(toolId);
 
 	/**
 	 * Make a message from a pixel message, detached from the tree, and sync

@@ -146,7 +146,7 @@ both find them.
 - **Framed pages.** A portal or declared page is framed from `ChatConfig.toolFrameOrigin` when
   the host gives one (the desktop app's second local origin), so the page cannot script chat UI.
   It and chat UI talk only by `postMessage`: `ToolsView` sends the call (`SMSS_INIT_TOOL`), and
-  `useToolViewMessageBridge` takes a result (`SMSS_EXEC_TOOL`) only from the frame showing that
+  `useToolCallViewMessageBridge` takes a result (`SMSS_EXEC_TOOL`) only from the frame showing that
   call, which `ToolsView` marks with `data-tool-call-id`.
 
 ## Files queued for the next message

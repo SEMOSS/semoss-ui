@@ -2,7 +2,7 @@ import { BookOpenIcon, HammerIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { isKnowledgeMcp } from "@semoss/shared";
 import { Badge, DropdownMenuItem } from "@semoss/ui/next";
-import { listRoomTools } from "../../../tools/mcp/mcp-utils";
+import { listRoomTools } from "../../../tools/toolbox/toolbox-selection";
 import { useComposer } from "../composer.context";
 
 /** Props for {@link PickerItem}. */

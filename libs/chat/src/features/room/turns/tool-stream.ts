@@ -1,6 +1,6 @@
 import type { PixelMessageToolCallPart } from "../../../types";
+import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import type { ResponseMessageStore } from "../store/response-message.store";
-import { EMPTY_ENGINE_META } from "../store/tool.store";
 
 /**
  * Shape of the `stream_type: "tool"` chunk's `data` payload — OpenAI-style
@@ -28,11 +28,11 @@ interface ToolStreamChunkData {
  * Apply one streaming tool chunk to a response message.
  *
  * On the opening chunk (the one that carries `id`) we push a placeholder
- * TOOL_CALL part into the message and register a ToolStore so the pill can
+ * TOOL_CALL part into the message and register a ToolCallStore so the pill can
  * render immediately. Subsequent chunks accumulate the wire name and JSON
- * arguments buffer on that ToolStore. The final `sync()` after the stream
+ * arguments buffer on that ToolCallStore. The final `sync()` after the stream
  * completes replaces the placeholder with the fully-resolved part — same
- * `toolCall.id`, so the existing ToolStore is reused.
+ * `toolCall.id`, so the existing ToolCallStore is reused.
  *
  * Callers maintain `indexToToolId` across chunks (per-stream closure).
  *
@@ -74,7 +74,7 @@ export const applyToolStreamChunk = (
 		};
 		message.addPart(placeholderPart);
 
-		// ToolStore.syncMessage stores the placeholder as toolCall.part, but the
+		// ToolCallStore.syncMessage stores the placeholder as toolCall.part, but the
 		// `placeholder` flag keeps the `json` getter falling back to
 		// `streamingName` (and to a non-executable `_meta`) until the real part
 		// arrives with the tool's actual metadata.

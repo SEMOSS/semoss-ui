@@ -10,7 +10,7 @@ interface FakeStoreMethods {
 
 /**
  * Give a test's fake store (a plain object cast as a `RoomStore`, ...) what
- * `useRoomSelector` reads. `useMessage` and `useTool` read a message's or a
+ * `useRoomSelector` reads. `useMessage` and `useToolCall` read a message's or a
  * call's `room`, so a fake message or call carries a fake room. A test that
  * changes a field afterwards calls the room's `notify` so the component
  * renders again, as the real store's write would.

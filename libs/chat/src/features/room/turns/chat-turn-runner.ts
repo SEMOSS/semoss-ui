@@ -2,15 +2,15 @@ import { type AskPlaygroundParams, askPlaygroundPixel } from "@semoss/sdk";
 import { runMcpTool } from "@semoss/sdk/react";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { InputPixelMessage, ResponsePixelMessage } from "../../../types";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
+import { MCP_EXECUTION_AUTO } from "../../tool-call/tool-call-execution";
+import { getToolEngineId } from "../../tool-call/tool-call-owner";
 import { isBrowserToolCall } from "../../tools/chat-tools/chat-tool-kind";
-import { MCP_EXECUTION_AUTO } from "../../tools/mcp/mcp-execution";
-import { getToolEngineId } from "../../tools/mcp/mcp-utils";
 import type { InputMessageStore } from "../store/input-message.store";
 import type { CancelCommitOutput } from "../store/message-map";
 import type { ResponseMessageStore } from "../store/response-message.store";
 import { readInputPayload } from "../store/response-placeholder";
 import type { RoomStore } from "../store/room.store";
-import type { ToolStore } from "../store/tool.store";
 import { applyResponseStreamChunk } from "./response-stream";
 import { TURN_CANCELLATION_PROMPT } from "./turn-prompts";
 import type { Turn, TurnRunner } from "./turn-runner";
@@ -141,7 +141,7 @@ export class ChatTurnRunner implements TurnRunner {
 			return;
 		}
 		let running = 0;
-		const waiting: ToolStore[] = [];
+		const waiting: ToolCallStore[] = [];
 		for (const part of response.parts) {
 			if (part.type !== "TOOL_CALL") {
 				continue;
@@ -172,7 +172,7 @@ export class ChatTurnRunner implements TurnRunner {
 	 */
 	private async runToolExecution(
 		response: ResponseMessageStore,
-		tool: ToolStore,
+		tool: ToolCallStore,
 	): Promise<void> {
 		if (
 			tool.status !== "INITIAL" ||
@@ -202,7 +202,7 @@ export class ChatTurnRunner implements TurnRunner {
 	 */
 	async runMcpToolCall(
 		response: ResponseMessageStore,
-		tool: ToolStore,
+		tool: ToolCallStore,
 	): Promise<void> {
 		tool.setStatus("LOADING");
 		let output: string;

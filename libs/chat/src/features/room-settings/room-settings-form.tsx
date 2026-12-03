@@ -21,13 +21,14 @@ import {
 	z,
 	zodResolver,
 } from "@semoss/ui/next";
+import { getAgentLabel } from "../agent/agent-label";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import {
 	type ComposerSession,
 	saveAgentOverlay,
 } from "../conversation/composer/use-composer-session";
 import { MCPOverlay } from "../tools/mcp/mcp-overlay";
-import { getAgentLabel, isRemovableToolbox } from "../tools/mcp/mcp-utils";
+import { isRemovableToolbox } from "../tools/toolbox/toolbox-selection";
 import { RoomSelectedResources } from "./room-selected-resources";
 import { RoomToolsDefaultSection } from "./tools/room-tools-default-section";
 import { RoomToolsToolboxesSection } from "./tools/room-tools-toolboxes-section";

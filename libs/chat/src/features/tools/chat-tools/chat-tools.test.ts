@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { PixelMessageToolCallPart } from "../../../types";
 import type { RoomStore } from "../../room/store/room.store";
-import type { ToolStore } from "../../room/store/tool.store";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { ChatTools } from "./chat-tools";
 import { FOLDER_TOOL_NAMES } from "./folder-tools";
 
@@ -209,7 +209,7 @@ describe("ChatTools", () => {
 		const tool = {
 			status: "INITIAL",
 			message: { runMcpToolCall: runMcpToolCall },
-		} as unknown as ToolStore;
+		} as unknown as ToolCallStore;
 
 		await chatTools.approveConnectorChatTool(tool);
 		expect(runMcpToolCall).toHaveBeenCalledWith(tool);
@@ -218,7 +218,7 @@ describe("ChatTools", () => {
 		await chatTools.approveConnectorChatTool({
 			...tool,
 			status: "SUCCESS",
-		} as unknown as ToolStore);
+		} as unknown as ToolCallStore);
 		expect(runMcpToolCall).not.toHaveBeenCalled();
 	});
 });

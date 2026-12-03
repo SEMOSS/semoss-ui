@@ -7,6 +7,13 @@ import type {
 	ResponsePixelMessage,
 	ToolOutcome,
 } from "../../../types";
+import {
+	initialToolData,
+	ToolCallStore,
+	type ToolData,
+	toToolJson,
+} from "../../tool-call/tool-call.store";
+import { isToolCallSettled } from "../../tool-call/tool-call-status";
 import type { AbstractMessageStore } from "./abstract-message.store";
 import { InputMessageStore } from "./input-message.store";
 import {
@@ -31,13 +38,6 @@ import type { RoomStore } from "./room.store";
 import { createRootMessage } from "./room-load";
 import { STREAMING_PLACEHOLDER_ID } from "./room-placeholders";
 import type { RoomSnapshot } from "./room-snapshot";
-import {
-	initialToolData,
-	type ToolData,
-	ToolStore,
-	toToolJson,
-} from "./tool.store";
-import { isToolSettled } from "./tool-status";
 
 /** Counts the messages made in this page, so every key is new. */
 let messageKeyCount = 0;
@@ -100,7 +100,7 @@ export class RoomMessageTree {
 	>();
 
 	/** One view per tool call, by id. */
-	private readonly toolViews = new Map<string, ToolStore>();
+	private readonly toolViews = new Map<string, ToolCallStore>();
 
 	/**
 	 * @param room - The room the views are over, whose snapshot holds the tree.
@@ -301,7 +301,7 @@ export class RoomMessageTree {
 	 * @param toolId - The tool call's id.
 	 * @returns The call.
 	 */
-	getOrCreateTool = (toolId: string): ToolStore => {
+	getOrCreateTool = (toolId: string): ToolCallStore => {
 		if (!this.snapshot.tools[toolId]) {
 			this.write((current) => ({
 				tools: { ...current.tools, [toolId]: initialToolData(toolId) },
@@ -364,7 +364,7 @@ export class RoomMessageTree {
 	 * @param toolId - The tool call's id.
 	 * @returns The call, or null when the room has not seen it.
 	 */
-	getTool = (toolId: string): ToolStore | null =>
+	getTool = (toolId: string): ToolCallStore | null =>
 		this.snapshot.tools[toolId] ? this.toolView(toolId) : null;
 
 	/**
@@ -373,10 +373,10 @@ export class RoomMessageTree {
 	 * @param toolId - The call's id.
 	 * @returns Its view.
 	 */
-	private toolView = (toolId: string): ToolStore => {
+	private toolView = (toolId: string): ToolCallStore => {
 		let view = this.toolViews.get(toolId);
 		if (!view) {
-			view = new ToolStore(this.room, toolId);
+			view = new ToolCallStore(this.room, toolId);
 			this.toolViews.set(toolId, view);
 		}
 		return view;
@@ -405,7 +405,7 @@ export class RoomMessageTree {
 			if (
 				!(message instanceof ResponseMessageStore) ||
 				!tool ||
-				isToolSettled(tool.status)
+				isToolCallSettled(tool.status)
 			) {
 				return;
 			}

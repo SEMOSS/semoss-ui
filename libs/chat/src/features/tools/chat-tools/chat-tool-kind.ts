@@ -3,7 +3,7 @@ import {
 	type ConnectorService,
 	findConnectorTool,
 } from "../../connectors/store/connector-catalog";
-import { getToolEngineId, ROOM_MCP_ID } from "../mcp/mcp-utils";
+import { getToolEngineId, ROOM_MCP_ID } from "../../tool-call/tool-call-owner";
 import { type FolderToolName, isFolderToolName } from "./folder-tools";
 
 /** A tool call as a message part holds it. */

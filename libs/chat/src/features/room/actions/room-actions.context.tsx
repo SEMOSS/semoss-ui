@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { useChatSession } from "../../chat/provider/chat-session.context";
-import { listRoomTools } from "../../tools/mcp/mcp-utils";
+import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
 import type { RoomStore } from "../store/room.store";
 import { useRoomSelector } from "../store/use-room-selector";
 import { DownloadDialog } from "./download-dialog";

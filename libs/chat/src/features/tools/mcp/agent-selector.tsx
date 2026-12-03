@@ -26,8 +26,8 @@ import {
 	useInfiniteScroll,
 } from "@semoss/ui/next";
 import type { App } from "../../../types";
+import { getAgentLabel } from "../../agent/agent-label";
 import type { AgentChoice, AgentRef } from "./agent-choice";
-import { getAgentLabel } from "./mcp-utils";
 
 /** Radio value of the Default Agent choice; agent ids are never this. */
 const DEFAULT_AGENT_VALUE = "default-agent";
@@ -203,7 +203,7 @@ export function AgentSelector({
 						return (
 							<div
 								key={agent.project_id}
-								className="flex items-center gap-3 rounded-lg border p-3 hover:bg-accent"
+								className="hover:bg-accent flex items-center gap-3 rounded-lg border p-3"
 							>
 								<RadioGroupItem
 									id={`${id}-${agent.project_id}`}
@@ -223,7 +223,7 @@ export function AgentSelector({
 										{t(`workspace:members.${permission}`)}
 									</Muted>
 									{agent.description && (
-										<Muted className="break-words text-sm">
+										<Muted className="text-sm break-words">
 											{agent.description}
 										</Muted>
 									)}

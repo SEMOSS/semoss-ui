@@ -2,11 +2,11 @@ import { act, renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../../test/chat-options";
 import type { InputPixelMessage, ResponsePixelMessage } from "../../../types";
-import { FOLDER_TOOL_NAMES } from "../../tools/chat-tools/folder-tools";
 import {
 	MCP_EXECUTION_ASK,
 	MCP_EXECUTION_AUTO,
-} from "../../tools/mcp/mcp-execution";
+} from "../../tool-call/tool-call-execution";
+import { FOLDER_TOOL_NAMES } from "../../tools/chat-tools/folder-tools";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
 import { RoomStore } from "./room.store";
 import { ROOM_PANEL_TYPES } from "./room-workbench-layout";

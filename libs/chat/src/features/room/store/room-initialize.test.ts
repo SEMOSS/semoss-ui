@@ -17,8 +17,8 @@ import type {
 	PixelMessage,
 	ResponsePixelMessage,
 } from "../../../types";
-import { MCP_EXECUTION_AUTO } from "../../tools/mcp/mcp-execution";
-import { listRoomTools } from "../../tools/mcp/mcp-utils";
+import { MCP_EXECUTION_AUTO } from "../../tool-call/tool-call-execution";
+import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
 import {
 	AgentTurnRunner,

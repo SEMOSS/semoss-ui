@@ -20,7 +20,7 @@ import type { ResolvedChatOptions } from "../../chat-config/chat-options";
 import type { InputMessageStore } from "../../room/store/input-message.store";
 import type { ResponseMessageStore } from "../../room/store/response-message.store";
 import { RoomStore } from "../../room/store/room.store";
-import type { ToolStore } from "../../room/store/tool.store";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { ResponseMessage } from "./response-message";
 
 const mocks = vi.hoisted(() => ({
@@ -78,8 +78,8 @@ vi.mock("../../connectors/store/connector-tools", async (original) => ({
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 }));
 // each group lists its calls by id, so the grouping is what is asserted
-vi.mock("./response-message-tool-group", () => ({
-	ResponseMessageToolGroup: ({ tools }: { tools: ToolStore[] }) => (
+vi.mock("../../tool-call/tool-call-message-group", () => ({
+	ResponseMessageToolGroup: ({ tools }: { tools: ToolCallStore[] }) => (
 		<ul aria-label="tool group">
 			{tools.map((tool) => (
 				<li key={tool.id}>{tool.id}</li>

@@ -6,7 +6,7 @@ import { CONNECTOR_SERVICES } from "../../connectors/store/connector-catalog";
 import { useConnectors } from "../../connectors/store/use-connectors";
 import type { RoomStore } from "../../room/store/room.store";
 import { useRoomSelector } from "../../room/store/use-room-selector";
-import { listRoomTools } from "../../tools/mcp/mcp-utils";
+import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
 
 /**
  * Validate the default suggestion response before rendering clickable messages.

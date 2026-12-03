@@ -11,19 +11,22 @@ import type {
 	PixelMessageSubagentPart,
 	PixelMessageToolCallPart,
 } from "../../../types";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
+import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import {
 	MCP_EXECUTION_AGENT_ASK,
 	MCP_EXECUTION_AGENT_AUTO,
 	MCP_EXECUTION_ASK,
-} from "../../tools/mcp/mcp-execution";
+} from "../../tool-call/tool-call-execution";
+import {
+	isToolCallSettled,
+	type ToolCallStatus,
+} from "../../tool-call/tool-call-status";
 import { InputMessageStore } from "../store/input-message.store";
 import type { ResponseMessageData } from "../store/message-map";
 import { ResponseMessageStore } from "../store/response-message.store";
 import { readInputPayload } from "../store/response-placeholder";
 import type { RoomStore } from "../store/room.store";
-import type { ToolStore } from "../store/tool.store";
-import { EMPTY_ENGINE_META } from "../store/tool.store";
-import { isToolSettled, type ToolStatus } from "../store/tool-status";
 import { type Turn, type TurnRunner, trackTurn } from "./turn-runner";
 
 /**
@@ -49,7 +52,7 @@ type AgentTextItem = Extract<AgentRunItem, { kind: "message" | "reasoning" }>;
  */
 const mapToolStatus = (
 	status: AgentToolItem["status"],
-): Exclude<ToolStatus, "INITIAL"> | null => {
+): Exclude<ToolCallStatus, "INITIAL"> | null => {
 	switch (status) {
 		case "RUNNING":
 			return "LOADING";
@@ -347,7 +350,7 @@ class AgentRunWriter {
 		if (!tool || !status) {
 			return;
 		}
-		if (isToolSettled(status)) {
+		if (isToolCallSettled(status)) {
 			tool.settle({ status, response: item.output ?? item.error ?? "" });
 		} else {
 			tool.setStatus(status);
@@ -462,7 +465,7 @@ class AgentRunWriter {
 				room.syncTool(toolCallId, response, part);
 			}
 		});
-		const paused: ToolStore[] = [];
+		const paused: ToolCallStore[] = [];
 		for (const part of response.parts) {
 			if (part.type !== "TOOL_CALL") {
 				continue;
@@ -530,7 +533,7 @@ export class AgentTurnRunner implements TurnRunner {
 
 	/**
 	 * Start the turn's run and follow it to its end. INPUT_REQUIRED keeps the
-	 * turn running; paused calls surface through `ToolStore.pendingAction`.
+	 * turn running; paused calls surface through `ToolCallStore.pendingAction`.
 	 *
 	 * @param turn - The turn.
 	 * @returns Once the run completes.
@@ -681,7 +684,7 @@ export class AgentTurnRunner implements TurnRunner {
  * @param paramValues - The edited arguments, or the response.
  */
 export const decideAgentToolAction = async (
-	tool: ToolStore,
+	tool: ToolCallStore,
 	decision: "reject" | "submit" | "respond",
 	paramValues?: Record<string, unknown>,
 ): Promise<void> => {

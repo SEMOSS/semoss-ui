@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { PendingAgentAction } from "@semoss/sdk";
 import type { ClientTool, ToolsHost } from "../../chat-config/chat-tools-host";
 import type { RoomStore } from "../../room/store/room.store";
-import type { ToolStore } from "../../room/store/tool.store";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { ChatTools } from "./chat-tools";
 
 /** A tool that has nothing to do with folders: it runs on its own. */
@@ -68,7 +68,7 @@ const pausedTool = (
 	name: string,
 	args: Record<string, unknown>,
 	meta: Record<string, unknown> = {},
-): ToolStore => {
+): ToolCallStore => {
 	const action = {
 		actionId: `action-${name}`,
 		runId: "run-1",
@@ -83,7 +83,7 @@ const pausedTool = (
 		},
 		parameters: args,
 		pendingAction: action,
-	} as unknown as ToolStore;
+	} as unknown as ToolCallStore;
 };
 
 describe("ChatTools client tools", () => {

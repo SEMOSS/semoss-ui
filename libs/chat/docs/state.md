@@ -11,7 +11,7 @@ Each keeps its getters, which read its snapshot; React reads them through a sele
 | `ChatStore` (`useChatSession()`) | `useChatSelector(chat, (chat) => …)` | its models, cached and optimistic rooms, and the room list counter |
 | `RoomStore` | `useRoomSelector(room, (room) => …)` | the room, which holds its whole conversation and every tool call |
 | `ResponseMessageStore`, `InputMessageStore` (views over the room) | `useMessage(message, (message) => …)` | the room; the component renders only when what it selects from its message changes |
-| `ToolStore` (a view over the room) | `useTool(tool, (tool) => …)` | the room, likewise for that call |
+| `ToolCallStore` (a view over the room) | `useToolCall(tool, (tool) => …)` | the room, likewise for that call |
 | `ConnectorsStore` | `useConnectors(room.connectors)` | the room's connectors |
 | `ContextItemsStore` | `useContextItems(room.contextItems, (snapshot) => …)` | the next message's queue |
 
@@ -45,7 +45,7 @@ These hooks are the chat's own; of them only `useChatSession` is exported.
   Removing a child deletes it, everything below it and the tool calls they made (`removeSubtree`),
   and a load replaces the map; a view whose entry is gone reads an empty message or call
   (`emptyMessageData`, `initialToolData`) and never throws.
-- **Messages and calls are views.** `ResponseMessageStore`, `InputMessageStore` and `ToolStore` hold
+- **Messages and calls are views.** `ResponseMessageStore`, `InputMessageStore` and `ToolCallStore` hold
   their key (or id) and their room, read their entry, and write through room actions
   (`updateMessageData`, `insertChildMessage`, `updateToolData`, ...). The room keeps one view per
   key, so `room.getMessage`, `history`, `children` and `getTool` return the same object every time.
@@ -69,7 +69,7 @@ These hooks are the chat's own; of them only `useChatSession` is exported.
   another room is open) and calls `RoomStore.dispose()` when it drops one. `room.workbench` is the
   dock's zustand store until `@semoss/workbench` moves.
 - Tests give a fake store what the hooks read with `fakeStore` (`src/test/fake-store.ts`), and
-  call its `notify()` after changing a field. `useMessage` and `useTool` listen to the message's or
+  call its `notify()` after changing a field. `useMessage` and `useToolCall` listen to the message's or
   call's `room`, so a fake message or call carries a fake room, and the test notifies the room.
 
 ## A new chat's defaults

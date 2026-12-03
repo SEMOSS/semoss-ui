@@ -79,7 +79,7 @@ test("chat source never reads the deployment's theme", () => {
  * a concept does not come back beside the new one.
  */
 const RETIRED_NAMES =
-	/\b(newRoomPanels|isNewChat|panelComponents|useDefaultSettingsPages|RoomSearchDialog|RoomLayout|RailItem|ROOM_CONFIGURATION_PANEL|ROOM_AUDIT_LOG_PANEL|NewChatPreferences|CompactStrategyPicker)\b/;
+	/\b(newRoomPanels|isNewChat|panelComponents|useDefaultSettingsPages|RoomSearchDialog|RoomLayout|RailItem|ROOM_CONFIGURATION_PANEL|ROOM_AUDIT_LOG_PANEL|NewChatPreferences|CompactStrategyPicker|ToolStore|ToolStatus|toToolStatus|isToolSettled|useTool)\b/;
 
 test("chat source uses one word per concept", () => {
 	const users = listSources(FEATURES)

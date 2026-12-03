@@ -27,6 +27,8 @@ import type { RoomStore } from "../../room/store/room.store";
 import { STREAMING_PLACEHOLDER_ID } from "../../room/store/room-placeholders";
 import { useMessage } from "../../room/store/use-message";
 import { useRoomSelector } from "../../room/store/use-room-selector";
+import { groupToolActivity } from "../../tool-call/tool-call-activity";
+import { ResponseMessageToolGroup } from "../../tool-call/tool-call-message-group";
 import { TooltipButton } from "../tooltip-button";
 import { MessageActions } from "./message-actions";
 import { ResponseBranchNav } from "./response-branch-nav";
@@ -34,8 +36,6 @@ import { ResponseFeedbackDialog } from "./response-feedback-dialog";
 import { ResponseMessageMedia } from "./response-message-media";
 import { ResponseMessageSubagent } from "./response-message-subagent";
 import { ResponseMessageText } from "./response-message-text";
-import { ResponseMessageToolGroup } from "./response-message-tool-group";
-import { groupToolActivity } from "./tool-activity";
 import { useActiveIndex } from "./use-active-index";
 import { useResponseFeedback } from "./use-response-feedback";
 

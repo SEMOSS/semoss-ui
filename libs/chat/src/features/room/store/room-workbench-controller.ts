@@ -18,13 +18,13 @@ import {
 } from "@semoss/workbench";
 import type { ConnectorsStore } from "../../connectors/store/connectors.store";
 import { CONNECTOR_SOURCES } from "../../connectors/viewers/connector-sources";
+import type { ToolCallStore, ToolData } from "../../tool-call/tool-call.store";
 import {
 	createRoomWorkbenchLayout,
 	getPanelFileMode,
 	getRoomFileMode,
 	ROOM_PANEL_TYPES,
 } from "./room-workbench-layout";
-import type { ToolData, ToolStore } from "./tool.store";
 
 /**
  * A default panel's tab label. There are no translations outside the app, as
@@ -77,7 +77,7 @@ export interface RoomWorkbenchControllerDependencies {
 	/** Every tool call the room has seen, by id. */
 	getTools: () => Readonly<Record<string, ToolData>>;
 	/** A tool call's view, or null when the room has not seen it. */
-	getTool: (toolId: string) => ToolStore | null;
+	getTool: (toolId: string) => ToolCallStore | null;
 	/** Show or hide the Workspace. */
 	setOpen: (isOpen: boolean) => void;
 	/** Keep the arrangement the room's Workbench mounts start from. */

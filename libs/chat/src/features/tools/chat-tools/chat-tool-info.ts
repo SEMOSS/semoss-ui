@@ -1,5 +1,5 @@
 import { isRecord } from "@semoss/utility/object";
-import { isAskExecutionMode } from "../mcp/mcp-utils";
+import { isAskExecutionMode } from "../../tool-call/tool-call-execution";
 
 /** One tool in an MCP definition file, as written. */
 export type McpTool = Record<string, unknown>;

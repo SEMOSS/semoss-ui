@@ -8,11 +8,14 @@ import type {
 	ResponsePixelMessage,
 	ToolOutcome,
 } from "../../../types";
+import type { ToolCallStore } from "../../tool-call/tool-call.store";
+import {
+	isToolCallSettled,
+	toToolCallStatus,
+} from "../../tool-call/tool-call-status";
 import type { CancelCommitOutput } from "../store/message-map";
 import type { ResponseMessageStore } from "../store/response-message.store";
 import { createResponsePlaceholder } from "../store/response-placeholder";
-import type { ToolStore } from "../store/tool.store";
-import { isToolSettled, toToolStatus } from "../store/tool-status";
 import { applyResponseStreamChunk } from "./response-stream";
 import {
 	TOOL_CANCELLATION_PROMPT,
@@ -25,7 +28,7 @@ import {
 /** A tool result waiting to be written to room history via the save queue. */
 interface ToolSaveEntry {
 	/** The call the result is for. */
-	tool: ToolStore;
+	tool: ToolCallStore;
 	/** Already wrapped with the status guidance prompt. */
 	toolResponse: string;
 	/** How the call ended. */
@@ -126,14 +129,14 @@ export class ToolSaveController {
 	 * @returns Settles with the batch that carries the result.
 	 */
 	save = (
-		tool: ToolStore,
+		tool: ToolCallStore,
 		toolResponse: string,
 		toolStatus: ToolOutcome = "success",
 		executedParameters: Record<string, unknown>,
 		errorDuringSaving: boolean = false,
 	): Promise<void> => {
 		// skip if the tool is already completed — an outdated/duplicate call
-		if (isToolSettled(tool.status)) {
+		if (isToolCallSettled(tool.status)) {
 			return Promise.resolve();
 		}
 
@@ -146,7 +149,7 @@ export class ToolSaveController {
 		}
 
 		tool.settle({
-			status: toToolStatus(toolStatus),
+			status: toToolCallStatus(toolStatus),
 			response: wrapped,
 			parameters: executedParameters,
 		});
@@ -206,7 +209,7 @@ export class ToolSaveController {
 				continue;
 			}
 			const tool = room.getTool(part.toolCall.id);
-			if (!tool || isToolSettled(tool.status)) {
+			if (!tool || isToolCallSettled(tool.status)) {
 				continue;
 			}
 			tool.settle({

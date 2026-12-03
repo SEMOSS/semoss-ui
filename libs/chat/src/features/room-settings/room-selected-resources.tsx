@@ -4,7 +4,10 @@ import { useTranslation } from "@semoss/i18n";
 import type { MCPConfig } from "@semoss/shared";
 import { Badge, Button, H4, Muted } from "@semoss/ui/next";
 import { TooltipButton } from "../conversation/tooltip-button";
-import { isRemovableToolbox, listRoomTools } from "../tools/mcp/mcp-utils";
+import {
+	isRemovableToolbox,
+	listRoomTools,
+} from "../tools/toolbox/toolbox-selection";
 
 /** Props for {@link RoomSelectedResources}. */
 interface RoomSelectedResourcesProps {
@@ -53,7 +56,7 @@ export function RoomSelectedResources({
 			{shown.length === 0 ? (
 				<Muted>{t("room:settings.noKnowledge")}</Muted>
 			) : (
-				<ul className="divide-y divide-border">
+				<ul className="divide-border divide-y">
 					{shown.map((item) => {
 						// Knowledge from the agent or the room's own setup cannot be removed here.
 						const isFromAgent = agentIds.has(item.id);
@@ -65,7 +68,7 @@ export function RoomSelectedResources({
 								className="flex items-center gap-3 py-2"
 							>
 								<div className="min-w-0 flex-1 space-y-1">
-									<span className="block break-words text-sm">
+									<span className="block text-sm break-words">
 										{item.name || item.id}
 									</span>
 									{isInherited && (

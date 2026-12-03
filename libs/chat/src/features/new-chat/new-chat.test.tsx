@@ -281,7 +281,9 @@ vi.mock("../room-settings/room-settings-form", () => ({
 }));
 vi.mock("../conversation/composer/room-input", async () => {
 	const { useRoomSelector } = await import("../room/store/use-room-selector");
-	const { listRoomTools } = await import("../tools/mcp/mcp-utils");
+	const { listRoomTools } = await import(
+		"../tools/toolbox/toolbox-selection"
+	);
 	const { saveAgentOverlay } = await import(
 		"../conversation/composer/use-composer-session"
 	);

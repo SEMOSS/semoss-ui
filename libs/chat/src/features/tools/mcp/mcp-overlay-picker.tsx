@@ -25,9 +25,9 @@ import {
 } from "@semoss/ui/next";
 import { useChatConfig } from "../../chat-config/chat-config.context";
 import { NewKnowledgeForm } from "../../knowledge/new-knowledge-form";
+import { listRoomTools } from "../toolbox/toolbox-selection";
 import type { AgentChoice, AgentOverlaySave, AgentRef } from "./agent-choice";
 import { AgentSelector } from "./agent-selector";
-import { listRoomTools } from "./mcp-utils";
 
 /** A tab of the agent picker. */
 export type MCPOverlayTab = "AGENT" | "TOOLBOX" | "KNOWLEDGE";
