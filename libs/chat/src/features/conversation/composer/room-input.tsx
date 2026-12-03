@@ -49,6 +49,7 @@ import { ContextItems } from "../attachments/context-items";
 import { useFileDrop } from "../attachments/file-drop.context";
 import { FilePreviewGrid } from "../attachments/file-preview-grid";
 import { useContextItems } from "../attachments/use-context-items";
+import type { SendButtonState } from "../messages/room-turn-state";
 import { TooltipButton } from "../tooltip-button";
 import {
 	type Composer,
@@ -72,18 +73,6 @@ import { SlashCommandRegistryProvider } from "./slash-command/slash-command-regi
 import { type ComposerSession, saveAgentOverlay } from "./use-composer-session";
 import { useComposerSubmit } from "./use-composer-submit";
 import { useSpeechToText } from "./use-speech-to-text";
-
-/**
- * Appearance of the send/stop button, computed by the parent from the turn +
- * cancel state:
- *  - "send"    — idle; submit the prompt (disabled while empty / tools pending)
- *  - "stop"    — a turn is in flight (model streaming, or tools executing); the
- *                button cancels it. Cancelling tool execution is a no-op today
- *                but the affordance stays so it lights up once that's wired.
- *  - "loading" — a spinner: stop was pressed and is unwinding, or the context is
- *                busy but has nothing to cancel (the new-room flow).
- */
-export type SendButtonState = "send" | "stop" | "loading";
 
 /**
  * Which composer this is. An open room's stops and compacts its turns; a new
@@ -401,7 +390,7 @@ export const RoomInput = ({
 						>
 							<div
 								className={cn(
-									"flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
+									"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 flex w-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-colors focus-within:ring-2",
 									className,
 								)}
 							>
@@ -412,10 +401,10 @@ export const RoomInput = ({
 								</div>
 								{hasAttachments && (
 									// Need pb-1 for scroll bar
-									<div className="max-h-24 shrink-0 overflow-y-auto bg-card p-3 pb-1">
+									<div className="bg-card max-h-24 shrink-0 overflow-y-auto p-3 pb-1">
 										{files.length > 0 &&
 											chatOptions.fileDragDisclaimer && (
-												<P className="-mt-1 pb-2 text-muted-foreground text-xs">
+												<P className="text-muted-foreground -mt-1 pb-2 text-xs">
 													{
 														chatOptions.fileDragDisclaimer
 													}
@@ -464,7 +453,7 @@ export const RoomInput = ({
 											<ScrollArea
 												type="always"
 												className={cn(
-													"flex min-h-0 min-w-0 flex-1 flex-col bg-card *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
+													"bg-card flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
 													isScrollable && "me-1",
 												)}
 												onClick={() =>
@@ -482,7 +471,7 @@ export const RoomInput = ({
 													<ContentEditable
 														ref={contentEditableRef}
 														className={cn(
-															"col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+															"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
 															textPadding,
 														)}
 														aria-label={t(
@@ -511,7 +500,7 @@ export const RoomInput = ({
 													{isEmpty && (
 														<div
 															className={cn(
-																"pointer-events-none col-start-1 row-start-1 select-none px-4 pb-3 text-base text-muted-foreground",
+																"text-muted-foreground pointer-events-none col-start-1 row-start-1 px-4 pb-3 text-base select-none",
 																textPadding,
 															)}
 														>
@@ -535,7 +524,7 @@ export const RoomInput = ({
 									entries={historyEntries}
 								/>
 								<div className="flex shrink-0 flex-wrap items-center gap-1 p-2">
-									<div className="flex min-w-0 max-w-full items-center gap-1">
+									<div className="flex max-w-full min-w-0 items-center gap-1">
 										{PlusMenu && (
 											<DropdownMenu
 												open={isMenuOpen}
@@ -593,7 +582,7 @@ export const RoomInput = ({
 												type="button"
 												variant="outline"
 												size="sm"
-												className="min-w-0 max-w-48 gap-2 rounded-full"
+												className="max-w-48 min-w-0 gap-2 rounded-full"
 												// a fixed agent shows, but cannot be changed
 												{...(agent.kind === "fixed"
 													? {
@@ -616,7 +605,7 @@ export const RoomInput = ({
 											</TooltipButton>
 										)}
 									</div>
-									<div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
+									<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
 										<div
 											className="flex items-center gap-1"
 											data-tour="tour-input-more"
@@ -719,7 +708,7 @@ export const RoomInput = ({
 														</Label>
 														<EngineSelect
 															id={modelSelectId}
-															className="h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-xs shadow-none hover:bg-accent"
+															className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-xs shadow-none"
 															name={modelName}
 															value={
 																model?.app_id ||

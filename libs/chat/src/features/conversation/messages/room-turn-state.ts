@@ -2,7 +2,18 @@ import { ResponseMessageStore } from "../../room/store/response-message.store";
 import type { RoomStore } from "../../room/store/room.store";
 import { isToolSettled } from "../../room/store/tool-status";
 import { isAskExecutionMode } from "../../tools/mcp/mcp-utils";
-import type { SendButtonState } from "../composer/room-input";
+
+/**
+ * Appearance of the send/stop button, computed by the parent from the turn +
+ * cancel state:
+ *  - "send"    — idle; submit the prompt (disabled while empty / tools pending)
+ *  - "stop"    — a turn is in flight (model streaming, or tools executing); the
+ *                button cancels it. Cancelling tool execution is a no-op today
+ *                but the affordance stays so it lights up once that's wired.
+ *  - "loading" — a spinner: stop was pressed and is unwinding, or the context is
+ *                busy but has nothing to cancel (the new-room flow).
+ */
+export type SendButtonState = "send" | "stop" | "loading";
 
 /** Where a room's current turn stands, as its messages and composer show it. */
 export interface RoomTurnState {

@@ -20,41 +20,44 @@ const readImports = (source: string): string[] =>
 		(match) => match[1] ?? match[2],
 	);
 
-/** Whether a path is in a `store/` or `turns/` folder: state and turn logic. */
+/**
+ * Whether a path is a model or store file: plain `.ts`, not a test, a
+ * declaration, or a `use-*.ts` hook (how React reads a store).
+ */
 const isLogicFile = (path: string): boolean =>
-	/\/(store|turns)\//.test(path.replaceAll("\\", "/"));
+	/\.ts$/.test(path) &&
+	!/\.d\.ts$/.test(path) &&
+	!/(^|[\\/])use-[^\\/]+\.ts$/.test(path);
 
-/** A `use-*.ts` hook is how React reads a store, so it may import React. */
-const isHook = (path: string): boolean => /\/use-[^/]+\.ts$/.test(path);
+/** The module specifiers a source file imports as values, type-only imports left out. */
+const readValueImports = (source: string): string[] =>
+	[
+		...source.matchAll(
+			/\bimport\s+(?!type\b)[^"]*?\bfrom\s+"([^"]+)"|\bexport\s+(?!type\b)[^"]*?\bfrom\s+"([^"]+)"|\bimport\s+"([^"]+)"/g,
+		),
+	].map((match) => match[1] ?? match[2] ?? match[3]);
 
-test("store/ and turns/ folders hold no components", () => {
-	const components = listSources(FEATURES)
-		.filter((path) => isLogicFile(path) && path.endsWith(".tsx"))
-		.map((path) => relative(FEATURES, path));
-	expect(components).toEqual([]);
-});
-
-test("store/ and turns/ files import no React and no component file", () => {
+test("model and store files import no React and no component file", () => {
 	const violations = listSources(FEATURES)
-		.filter((path) => isLogicFile(path) && !isHook(path))
-		.flatMap((path) =>
-			readImports(readFileSync(path, "utf8"))
-				.filter(
-					(specifier) =>
-						specifier === "react" ||
-						specifier === "react-dom" ||
-						(specifier.startsWith(".") &&
-							existsSync(
-								`${resolve(dirname(path), specifier)}.tsx`,
-							)),
-				)
-				.map(
-					(specifier) =>
-						`${relative(FEATURES, path)} -> ${specifier}`,
-				),
-		);
-	// A store that needs something from chat UI takes it as an argument (as
-	// `ChatStore` takes its panel blueprints) instead of importing it.
+		.filter(isLogicFile)
+		.flatMap((path) => {
+			const source = readFileSync(path, "utf8");
+			const components = readImports(source).filter(
+				(specifier) =>
+					specifier.startsWith(".") &&
+					existsSync(`${resolve(dirname(path), specifier)}.tsx`),
+			);
+			const react = readValueImports(source).filter(
+				(specifier) =>
+					specifier === "react" || specifier === "react-dom",
+			);
+			return [...components, ...react].map(
+				(specifier) => `${relative(FEATURES, path)} -> ${specifier}`,
+			);
+		});
+	// Rules and state sit under the UI: a store that needs something from chat
+	// UI takes it as an argument (as `ChatStore` takes its panel blueprints)
+	// instead of importing it. A type such as `ReactNode` is not a runtime edge.
 	expect(violations).toEqual([]);
 });
 
