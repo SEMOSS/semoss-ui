@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
 import { Env } from "@semoss/sdk/react";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
+import { NOTES_BROWSER_PANEL } from "@/features/notes/notes.constants";
 import {
 	CALENDAR_BROWSER_PANEL,
 	EMAIL_BROWSER_PANEL,
@@ -14,6 +15,7 @@ const REMEMBERED_TABS: readonly string[] = [
 	FILE_PANEL_TYPES.FILE_EXPLORER,
 	EMAIL_BROWSER_PANEL,
 	CALENDAR_BROWSER_PANEL,
+	NOTES_BROWSER_PANEL,
 	ROOM_TASK_PANEL_TYPE,
 	TOPIC_WORK_PANEL_TYPE,
 ];

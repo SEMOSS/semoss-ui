@@ -44,7 +44,7 @@ const SETUP_DESTINATIONS: {
 		label: "Memory",
 		count: (state) => suggestedMemories(state.memories).length,
 	},
-	{ to: "/settings/wiki", label: "Wiki" },
+	{ to: "/settings/wiki", label: "Notes" },
 	{ to: "/settings/skills", label: "Skills" },
 	{ to: "/settings/rules", label: "Rules" },
 	{ to: "/settings/appearance", label: "Appearance", startsGroup: true },

@@ -1,5 +1,6 @@
 import { FILE_PANEL_TYPES } from "@semoss/panels";
 import type { WorkbenchLayout } from "@semoss/workbench";
+import { NOTES_BROWSER_PANEL } from "../notes/notes.constants";
 import { createToolWorkbenchLayout } from "../tools/tool-workbench.constants";
 
 export const ROOM_TASK_PANEL_TYPE = "collaboration-room-task";
@@ -75,6 +76,13 @@ export function createRoomConnectorLayout(
 				config: { provider: "microsoft" },
 				minWidth: 300,
 			},
+			[NOTES_BROWSER_PANEL]: {
+				id: NOTES_BROWSER_PANEL,
+				type: NOTES_BROWSER_PANEL,
+				name: "Notes",
+				config: {},
+				minWidth: 300,
+			},
 		},
 		borders: {
 			left: {
@@ -83,6 +91,7 @@ export function createRoomConnectorLayout(
 					...(includeFiles ? [files.id] : []),
 					EMAIL_BROWSER_PANEL,
 					CALENDAR_BROWSER_PANEL,
+					NOTES_BROWSER_PANEL,
 					...(hasTopic ? [TOPIC_WORK_PANEL_TYPE] : []),
 				],
 				activeId: hasTask ? ROOM_TASK_PANEL_TYPE : null,

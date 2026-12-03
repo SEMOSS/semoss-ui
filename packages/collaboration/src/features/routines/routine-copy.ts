@@ -55,12 +55,12 @@ export const EVENT_PLANNING_RESULT_COPY: RoutineResultCopy = {
 /** How weekly wiki maintenance's result view names its output. */
 export const WIKI_RESULT_COPY: RoutineResultCopy = {
 	title: "Latest report",
-	emptyTitle: "Your first wiki report will appear here",
+	emptyTitle: "Your first notes report will appear here",
 	scheduledHint:
-		"Your routine is scheduled. Come back after its next run to review wiki lint findings and updates.",
+		"Your routine is scheduled. Come back after its next run to review notes check findings and updates.",
 	disabledHint:
-		"Choose a schedule and enable the routine, or run it now to audit your personal Wiki.",
+		"Choose a schedule and enable the routine, or run it now to check your notes.",
 	running:
-		"Your personal Wiki is being audited. Reopen Routines in a moment to read the report.",
-	failed: "The last wiki check could not be completed",
+		"Your notes are being checked. Reopen Routines in a moment to read the report.",
+	failed: "The last notes check could not be completed",
 };
