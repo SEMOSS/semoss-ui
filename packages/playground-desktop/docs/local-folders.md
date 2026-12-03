@@ -20,10 +20,18 @@ A room can attach folders from this machine. The app gives them to the chat as
   - `desktop_list` and `desktop_search` (the chat's `describeFolderTool` and `executeFolderTool`)
     run on this machine, at once.
   - `desktop_import` (`desktop-transfer-tools.ts`) copies one file, byte for byte, into Room
-    Files, at `desktop/<folder>/<path>` unless the call names another place, replacing an earlier
+    Files, at `.desktop/<folder>/<path>` unless the call names another place, replacing an earlier
     copy. It runs at once: a read would send the content to the server just the same. There, the
     server's ReadFile reads PDF, DOCX, PPTX and XLSX as Markdown (Docling), and its PowerPoint
     tools and Word skill change them; a `room://` link opens the result in the same viewers.
+  - **`.desktop/` is the agent's working folder.** Copies are kept, not deleted after an export:
+    a copy is the agent's working file across turns and the chat's `room://` links point at it.
+    The next import replaces it, and it goes with the room. The room's Files tree still lists it:
+    leaving it out would take a change in the chat and the file panels, not here.
+  - **The text names other desktop tools by how their name ends** (`describeDesktopTool`). In an
+    agent run the server lists room tools under a prefix (`a__room___desktop_export`), and the
+    run's prompt says to `SearchTools` for a tool it cannot see, which never finds client tools;
+    a bare `desktop_export` in the text sent the agent searching and reporting the tool missing.
   - `desktop_export` copies one Room Files file back, byte for byte, to a path inside an attached
     folder, replacing what is there and making missing folders. It asks first.
   - Both go through the room asset reactors (`GetRoomAssetsBase64`, `SaveRoomAssetsBase64`), which

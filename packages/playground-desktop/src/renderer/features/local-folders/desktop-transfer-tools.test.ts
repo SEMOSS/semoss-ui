@@ -58,7 +58,7 @@ const setup = () => {
 };
 
 describe("desktop_import", () => {
-	it("copies a file's bytes into Room Files under desktop/ by default", async () => {
+	it("copies a file's bytes into the hidden .desktop/ working folder by default", async () => {
 		const { importTool, roomFiles } = setup();
 
 		const outcome = await importTool.run({ path: "notes/plan.docx" });
@@ -67,13 +67,26 @@ describe("desktop_import", () => {
 			isError: false,
 			payload: {
 				from: "notes/plan.docx",
-				path: "desktop/notes/plan.docx",
+				path: ".desktop/notes/plan.docx",
 				size: 8,
 			},
 		});
-		expect(roomFiles.get("desktop/notes/plan.docx")).toEqual(
+		expect(roomFiles.get(".desktop/notes/plan.docx")).toEqual(
 			new TextEncoder().encode("PK\u0003\u0004word"),
 		);
+	});
+
+	it("names the other desktop tools by how their name ends, which a prefixed agent tool still matches", async () => {
+		const { importTool, exportTool } = setup();
+
+		const outcome = await importTool.run({ path: "notes/plan.docx" });
+
+		expect(String(outcome.payload.note)).toContain(
+			"the tool whose name ends in desktop_export (always in your tools; never search for it)",
+		);
+		expect(importTool.description).toContain("ends in desktop_export");
+		expect(importTool.description).not.toMatch(/with desktop_export\b/);
+		expect(exportTool.description).toContain('"notes"');
 	});
 
 	it("puts the copy where the call says", async () => {
@@ -156,12 +169,12 @@ describe("desktop_export", () => {
 	it("replaces a file that is there, and says so", async () => {
 		const { exportTool, roomFiles, notes } = setup();
 		roomFiles.set(
-			"desktop/notes/plan.docx",
+			".desktop/notes/plan.docx",
 			new TextEncoder().encode("new"),
 		);
 
 		const outcome = await exportTool.run({
-			path: "desktop/notes/plan.docx",
+			path: ".desktop/notes/plan.docx",
 			to: "notes/plan.docx",
 		});
 

@@ -113,7 +113,7 @@ describe("the desktop's tools host", () => {
 			).toContain('"notes"');
 		}
 		const list = tools.find((tool) => tool.name === "desktop_list");
-		expect(list?.description).toContain("desktop_import");
+		expect(list?.description).toContain("ends in desktop_import");
 		// the same tools while the folders are the same
 		expect(host.list("room-1")).toBe(tools);
 	});
@@ -132,7 +132,7 @@ describe("the desktop's tools host", () => {
 		expect(file).toEqual({
 			isError: true,
 			payload: {
-				error: "notes/deck.pptx is a file. Copy it into Room Files with desktop_import to read it.",
+				error: "notes/deck.pptx is a file. Copy it into Room Files with the tool whose name ends in desktop_import (always in your tools; never search for it) to read it.",
 			},
 		});
 		expect(folder?.isError).toBe(false);
@@ -150,21 +150,21 @@ describe("the desktop's tools host", () => {
 		const imported = await importTool?.run({ path: "notes/deck.pptx" });
 		// the server's tools change the copy
 		roomFiles.set(
-			"desktop/notes/deck.pptx",
+			".desktop/notes/deck.pptx",
 			new Uint8Array([80, 75, 3, 4]),
 		);
 		const exported = await exportTool?.run({
-			path: "desktop/notes/deck.pptx",
+			path: ".desktop/notes/deck.pptx",
 			to: "notes/deck.pptx",
 		});
 
 		expect(imported?.payload).toMatchObject({
-			path: "desktop/notes/deck.pptx",
+			path: ".desktop/notes/deck.pptx",
 			size: 2,
 		});
 		expect(api.write).toHaveBeenCalledWith(
 			"room-1",
-			"desktop/notes/deck.pptx",
+			".desktop/notes/deck.pptx",
 			new TextEncoder().encode("PK"),
 		);
 		expect(exported).toMatchObject({

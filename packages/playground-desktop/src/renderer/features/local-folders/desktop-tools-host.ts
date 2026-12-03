@@ -22,6 +22,7 @@ import {
 	createDesktopExportTool,
 	createDesktopImportTool,
 	DESKTOP_TRANSFER_OPERATIONS,
+	describeDesktopTool,
 } from "./desktop-transfer-tools";
 import type { LocalFolder, LocalFoldersHost } from "./local-folders-host";
 import { RoomLocalFoldersStore } from "./room-local-folders.store";
@@ -97,7 +98,7 @@ const listFileError = async (
 		const path = normalizeFolderPath(args.path);
 		const found = path ? await entry.store.toolFolder.stat(path) : null;
 		return found?.kind === "file"
-			? `${path} is a file. Copy it into Room Files with desktop_import to read it.`
+			? `${path} is a file. Copy it into Room Files with ${describeDesktopTool("import")} to read it.`
 			: null;
 	} catch {
 		// the listing reports a bad path in its own words
@@ -130,7 +131,7 @@ const buildTools = (
 	const space = {
 		prefix: DESKTOP_TOOL_PREFIX,
 		description: `${DESKTOP_FOLDERS_NAME} (folders on the user's own computer that they attached to this chat)`,
-		scope: `Each attached folder is a top level entry named after it: ${names.join(", ")}. Start every path with one of them, such as ${JSON.stringify(`${folders[0]?.name}/notes.md`)}. Here you can only list and search them: to read, change or convert one, including PDF, Word, PowerPoint and Excel files, copy it into Room Files with desktop_import and work on it there, then save the result back with desktop_export.`,
+		scope: `Each attached folder is a top level entry named after it: ${names.join(", ")}. Start every path with one of them, such as ${JSON.stringify(`${folders[0]?.name}/notes.md`)}. Here you can only list and search them: to read, change or convert one, including PDF, Word, PowerPoint and Excel files, copy it into Room Files with ${describeDesktopTool("import")} and work on it there, then save the result back with ${describeDesktopTool("export")}.`,
 	};
 	/** Tells the chat the Desktop tree, which holds every folder, changed. */
 	const notifyDesktop = () => notify({ mountId: DESKTOP_MOUNT_ID });

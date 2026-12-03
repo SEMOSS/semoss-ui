@@ -17,8 +17,25 @@ export const DESKTOP_TRANSFER_OPERATIONS = ["import", "export"] as const;
 /** One of the copy tools' operations. */
 type DesktopTransferOperation = (typeof DESKTOP_TRANSFER_OPERATIONS)[number];
 
-/** Where in Room Files an imported file lands unless the call names a place. */
-const DESKTOP_IMPORT_FOLDER = "desktop";
+/**
+ * Where in Room Files an imported file lands unless the call names a place: a
+ * dot folder, kept apart from the user's own files. The copy is the agent's
+ * working file across turns, and links in the chat point at it, so it is kept
+ * until the next import replaces it or the room goes.
+ */
+const DESKTOP_IMPORT_FOLDER = ".desktop";
+
+/**
+ * How the model is told to call another desktop tool. In an agent run the
+ * server lists room tools under a prefix, such as `a__room___desktop_export`,
+ * and tells the model to search for a tool it cannot see, which never finds
+ * these; so the text names the end of the name and says not to search.
+ *
+ * @param operation - The tool's operation, such as `export`.
+ * @returns The phrase to put in a description or a result.
+ */
+export const describeDesktopTool = (operation: string): string =>
+	`the tool whose name ends in desktop_${operation} (always in your tools; never search for it)`;
 
 /** What the copy tools need from the room and the host. */
 interface DesktopTransferDeps {
@@ -89,7 +106,7 @@ export const createDesktopImportTool = (
 	deps: DesktopTransferDeps,
 ): ClientTool => ({
 	...describeTransfer("import"),
-	description: `Copy a file from ${DESKTOP_FOLDERS_NAME} on the user's computer into Room Files, so your file tools can work on it there. Reading it there handles PDF, Word, PowerPoint and Excel files, and the room's PowerPoint and Word tools can change it. The copy goes to ${DESKTOP_IMPORT_FOLDER}/<path> unless you set to, and replaces an earlier copy there. Import again to see the file as it is now; save a result back with desktop_export. ${deps.scope}`,
+	description: `Copy a file from ${DESKTOP_FOLDERS_NAME} on the user's computer into Room Files, so your file tools can work on it there. Reading it there handles PDF, Word, PowerPoint and Excel files, and the room's PowerPoint and Word tools can change it. The copy goes to ${DESKTOP_IMPORT_FOLDER}/<path>, a working folder kept apart from the user's own files, unless you set to, and replaces an earlier copy there. Import again to see the file as it is now; save a result back with ${describeDesktopTool("export")}. ${deps.scope}`,
 	inputSchema: {
 		type: "object",
 		properties: {
@@ -121,7 +138,7 @@ export const createDesktopImportTool = (
 			}
 			if (entry.kind !== "file") {
 				return failed(
-					`${from} is a folder. Import the files in it one at a time; desktop_list shows them.`,
+					`${from} is a folder. Import the files in it one at a time; ${describeDesktopTool("list")} shows them.`,
 				);
 			}
 			const bytes = new Uint8Array(
@@ -134,7 +151,7 @@ export const createDesktopImportTool = (
 					from,
 					path: to,
 					size: bytes.length,
-					note: `The copy is in Room Files at ${to}. Work on it there, and use desktop_export to save a result to the user's computer.`,
+					note: `The copy is in Room Files at ${to}. Work on it there, and save a result to the user's computer with ${describeDesktopTool("export")}.`,
 				},
 			};
 		} catch (error) {
