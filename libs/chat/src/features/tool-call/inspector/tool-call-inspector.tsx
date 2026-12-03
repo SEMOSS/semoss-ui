@@ -203,7 +203,7 @@ export const ToolInspector = ({
 				</TabsContent>
 			</Tabs>
 			{footer && (
-				<div className="max-h-[40%] shrink-0 overflow-auto border-t pt-3">
+				<div className="max-h-2/5 shrink-0 overflow-auto border-t pt-3">
 					{footer}
 				</div>
 			)}

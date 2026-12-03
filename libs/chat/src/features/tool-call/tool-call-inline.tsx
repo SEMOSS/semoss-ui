@@ -62,7 +62,7 @@ export const RoomInlineTool = ({
 		<div
 			className={cn(
 				"relative w-full overflow-hidden",
-				variant === "decision" ? "h-80" : "h-[60vh]",
+				variant === "decision" ? "h-80" : "h-128",
 			)}
 		>
 			{/* Backdrop for maximized state */}

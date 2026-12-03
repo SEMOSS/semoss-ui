@@ -141,8 +141,9 @@ export const ToolDataView = ({
 				{renderPayload(() => setIsExpanded(true))}
 			</div>
 			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
+				{/* `[scrollbar-gutter:auto]` undoes the Dialog's stable gutter: the payload scrolls inside, not the dialog */}
 				<DialogContent
-					className="h-[85dvh] min-h-0 [scrollbar-gutter:auto] gap-3 overflow-hidden p-4 sm:max-w-[min(80rem,calc(100%-4rem))]"
+					className="h-5/6 min-h-0 [scrollbar-gutter:auto] gap-3 overflow-hidden p-4 sm:w-11/12 sm:max-w-7xl"
 					onCloseAutoFocus={(event) => {
 						// return focus to the Expand button of the view that is showing
 						event.preventDefault();

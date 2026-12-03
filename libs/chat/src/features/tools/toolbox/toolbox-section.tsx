@@ -42,7 +42,7 @@ export const RoomToolsSection = ({
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 					<h5 id={headingId} className="min-w-0 text-sm font-medium">
 						{/* the ring is inset, so it does not shift the header */}
-						<CollapsibleTrigger className="group hover:bg-accent focus-visible:ring-ring/50 -ms-1 flex min-w-0 items-center gap-1.5 rounded-md py-1 ps-1 pe-1.5 text-start focus-visible:ring-[3px] focus-visible:outline-none">
+						<CollapsibleTrigger className="group hover:bg-accent focus-visible:ring-ring/50 -ms-1 flex min-w-0 items-center gap-1.5 rounded-md py-1 ps-1 pe-1.5 text-start focus-visible:ring-3 focus-visible:outline-none">
 							{ROW_CHEVRON}
 							<span className="truncate">{title}</span>
 						</CollapsibleTrigger>

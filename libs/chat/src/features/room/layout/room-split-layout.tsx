@@ -264,7 +264,7 @@ export function SplitLayout({
 									<div
 										ref={headerRef}
 										className={cn(
-											"absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter] duration-200",
+											"absolute inset-x-0 top-0 z-20 transition duration-200",
 											isConversationScrolled &&
 												"bg-background/75 backdrop-blur-sm",
 										)}

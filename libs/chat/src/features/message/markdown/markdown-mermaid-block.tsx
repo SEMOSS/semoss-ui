@@ -184,7 +184,7 @@ export const MermaidBlock = ({ code, isLoading, room }: MermaidBlockProps) => {
 					))}
 			</div>
 			<Dialog open={isFullViewOpen} onOpenChange={setIsFullViewOpen}>
-				<DialogContent className="h-dvh max-h-dvh w-dvw max-w-dvw grid-rows-[auto_1fr] overflow-hidden rounded-none border-0 p-3 sm:w-dvw sm:max-w-dvw">
+				<DialogContent className="h-dvh max-h-dvh w-dvw max-w-dvw overflow-hidden rounded-none border-0 p-3 sm:w-dvw sm:max-w-dvw">
 					<DialogHeader>
 						<DialogTitle>{t("blocks.mermaid")}</DialogTitle>
 					</DialogHeader>

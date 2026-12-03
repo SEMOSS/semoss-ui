@@ -34,8 +34,8 @@ export const AttachmentPreviewDialog = ({
 				className={cn(
 					"flex flex-col gap-3 p-4",
 					isImage
-						? "h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2rem)]"
-						: "h-[80vh] max-w-4xl",
+						? "h-full sm:w-11/12 sm:max-w-none"
+						: "h-4/5 max-w-4xl",
 				)}
 				aria-describedby={undefined}
 			>

@@ -123,7 +123,7 @@ export const PromptLibraryDialog: React.FC<PromptLibraryDialogProps> = ({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="flex h-[85vh] w-[95vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+			<DialogContent className="flex h-5/6 flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
 				{/* Header */}
 				<DialogHeader className="shrink-0 border-b px-4 pt-5 pb-4 sm:px-6">
 					<DialogTitle>{t("form.promptsLabel")}</DialogTitle>

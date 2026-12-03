@@ -96,10 +96,7 @@ export const SaveAgentDialog = ({
 				if (!next) handleClose();
 			}}
 		>
-			<DialogContent
-				className="max-h-[90dvh] overflow-y-auto"
-				showCloseButton={!isLoading}
-			>
+			<DialogContent showCloseButton={!isLoading}>
 				<DialogHeader>
 					<DialogTitle>{t("workspace.publishTitle")}</DialogTitle>
 					<DialogDescription>

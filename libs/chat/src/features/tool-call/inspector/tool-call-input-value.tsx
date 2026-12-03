@@ -150,18 +150,23 @@ export const ToolInputValue = ({
 	}
 
 	return (
-		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
+		<div className="grid min-w-0 grid-cols-3 items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
 			<dt
 				className={cn(
 					"text-muted-foreground min-w-0 break-words",
-					isBlockText && "col-span-2",
+					isBlockText && "col-span-3",
 				)}
 				title={name}
 			>
 				{label}
 				{description && <p className="mt-1 text-xs">{description}</p>}
 			</dt>
-			<dd className={cn("min-w-0", isBlockText && "col-span-2")}>
+			<dd
+				className={cn(
+					"min-w-0",
+					isBlockText ? "col-span-3" : "col-span-2",
+				)}
+			>
 				{typeof value === "boolean" ? (
 					<span className="bg-muted inline-block rounded px-1.5 py-0.5 font-mono text-xs">
 						{String(value)}

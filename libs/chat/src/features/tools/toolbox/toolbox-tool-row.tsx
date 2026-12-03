@@ -17,7 +17,7 @@ import type { ChatToolInfo } from "../chat-tools/chat-tool-info";
  * clips its rows to its rounded border.
  */
 export const ROW_TRIGGER_CLASS_NAME =
-	"group flex w-full min-w-0 items-center gap-3 px-3 py-2 text-start hover:bg-accent focus-visible:outline-none focus-visible:inset-ring-[3px] focus-visible:inset-ring-ring/50";
+	"group flex w-full min-w-0 items-center gap-3 px-3 py-2 text-start hover:bg-accent focus-visible:outline-none focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50";
 
 /** The chevron that turns when its row opens. */
 export const ROW_CHEVRON = (

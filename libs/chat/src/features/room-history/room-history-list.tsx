@@ -377,7 +377,7 @@ export const RoomList = ({
 												{renderHeading(section.heading)}
 												<ChevronRightIcon
 													aria-hidden="true"
-													className="text-muted-foreground/60 ms-auto size-3 shrink-0 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=closed]/section:opacity-100 group-data-[state=open]/section:rotate-90"
+													className="text-muted-foreground/60 ms-auto size-3 shrink-0 opacity-0 transition group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=closed]/section:opacity-100 group-data-[state=open]/section:rotate-90"
 												/>
 											</CollapsibleTrigger>
 										</SidebarGroupLabel>
