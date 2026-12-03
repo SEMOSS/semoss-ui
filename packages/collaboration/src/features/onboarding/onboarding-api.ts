@@ -113,6 +113,7 @@ export interface Job {
 	progress: number;
 	counts: Record<string, unknown>;
 	error: string;
+	startedAt?: string;
 	finishedAt: string;
 	/** "topics" for the filing pass after onboarding keeps topics. */
 	mode: string;
@@ -133,6 +134,7 @@ export function mapJob(out: Row): Job {
 		progress: num(out.progress),
 		counts: (out.counts ?? {}) as Record<string, unknown>,
 		error: str(out.error),
+		startedAt: str(out.startedAt),
 		finishedAt: str(out.finishedAt),
 		mode: str((out.params as Row | undefined)?.mode),
 		reviewId: str((out.params as Row | undefined)?.reviewId),
@@ -327,13 +329,39 @@ export async function saveContacts(
 }
 
 /** The connection's setup flags; either is absent on an older server. */
-export async function getSetupState(
+/** What the owner wrote about their work, one area per line; their topics start from it. */
+export async function getWorkContext(actions: InsightActions): Promise<string> {
+	return str((await run(actions, pixel("BrainGetProfile"))).workContext);
+}
+
+/** Saves it as the server keeps it: trimmed lines, blank ones dropped; empty leaves it to the assistant. */
+export async function saveWorkContext(
 	actions: InsightActions,
-): Promise<{ imported?: boolean; setupDone?: boolean }> {
+	text: string,
+): Promise<string> {
+	const out = await run(
+		actions,
+		pixel("BrainSaveProfile", { profile: { workContext: text } }),
+	);
+	return str(out.workContext);
+}
+
+export async function getSetupState(actions: InsightActions): Promise<{
+	imported?: boolean;
+	setupDone?: boolean;
+	brainEnabled?: boolean;
+	microsoftSignedIn?: boolean;
+}> {
 	const out = await run(actions, pixel("BrainGetConnection"));
 	const flag = (value: unknown) =>
 		typeof value === "boolean" ? value : undefined;
-	return { imported: flag(out.imported), setupDone: flag(out.setupDone) };
+	const ms = out.microsoft as Row | undefined;
+	return {
+		imported: flag(out.imported),
+		setupDone: flag(out.setupDone),
+		brainEnabled: flag(out.brainEnabled),
+		microsoftSignedIn: flag(ms?.signedIn),
+	};
 }
 
 /** Setup is over, finished at Open Work or skipped, so Today stops sending the owner back to it. */

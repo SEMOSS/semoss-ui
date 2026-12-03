@@ -7,7 +7,7 @@ import {
 } from "react";
 import { MAIL_SENT_EVENT } from "@/features/connectors/api/microsoft";
 import type { InsightActions } from "@/lib/pixel";
-import type { Topic } from "../state/collaboration.types";
+import { isBrainEnabled, type Topic } from "../state/collaboration.types";
 import {
 	useCollaborationSession,
 	useWorkChanged,
@@ -51,6 +51,7 @@ export function WorkUpdatesProvider({
 	children: ReactNode;
 }) {
 	const { dispatch, state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const latest = useRef(state);
 	latest.current = state;
 	const [status, setStatus] = useState({
@@ -77,6 +78,7 @@ export function WorkUpdatesProvider({
 	);
 	const generation = useRef(0);
 	const refresh = useCallback(() => {
+		if (!brainEnabled) return;
 		if (pending.current) {
 			queued.current = true;
 			return;
@@ -201,7 +203,7 @@ export function WorkUpdatesProvider({
 					refreshRef.current();
 				}
 			});
-	}, [actions, dispatch, sync]);
+	}, [actions, brainEnabled, dispatch, sync]);
 	const refreshRef = useRef(refresh);
 	refreshRef.current = refresh;
 	// the owner changed a step or item somewhere: the cards here (WorkListItems) are read again too
@@ -254,7 +256,7 @@ export function WorkUpdatesProvider({
 	);
 	/** The Refresh button: pull new mail from Microsoft 365 first, then reload Brain and Work. */
 	const syncNow = useCallback(() => {
-		if (syncing.current) return;
+		if (!brainEnabled || syncing.current) return;
 		const token = generation.current;
 		syncing.current = true;
 		lastMailAttempt.current = Date.now();
@@ -283,9 +285,10 @@ export function WorkUpdatesProvider({
 			.finally(() => {
 				if (token === generation.current) syncing.current = false;
 			});
-	}, [actions, markWorkChanged]);
+	}, [actions, brainEnabled, markWorkChanged]);
 	// a reply sent from the app reaches Sent Items a moment later; sync it in so the card it answered closes
 	useEffect(() => {
+		if (!brainEnabled) return;
 		let timer: number | undefined;
 		const onSent = () => {
 			window.clearTimeout(timer);
@@ -296,9 +299,10 @@ export function WorkUpdatesProvider({
 			window.clearTimeout(timer);
 			window.removeEventListener(MAIL_SENT_EVENT, onSent);
 		};
-	}, [syncNow]);
+	}, [brainEnabled, syncNow]);
 	// the session load has the data but not when mail was last checked
 	useEffect(() => {
+		if (!brainEnabled) return;
 		let cancelled = false;
 		readMailCheck(actions)
 			.then((lastMailCheck) => {
@@ -313,11 +317,12 @@ export function WorkUpdatesProvider({
 		return () => {
 			cancelled = true;
 		};
-	}, [actions]);
+	}, [actions, brainEnabled]);
 	// Follow a running sync and its summaries with a cheap job check.
 	const watched = status.lastMailCheck;
 	useEffect(() => {
 		if (
+			!brainEnabled ||
 			mail.isSyncing ||
 			!watched ||
 			(watched.status !== "running" && !watched.insightsPending)
@@ -347,9 +352,10 @@ export function WorkUpdatesProvider({
 			cancelled = true;
 			window.clearTimeout(timer);
 		};
-	}, [actions, watched, mail.isSyncing]);
+	}, [actions, brainEnabled, watched, mail.isSyncing]);
 	const lastRead = useRef(0);
 	useEffect(() => {
+		if (!brainEnabled) return;
 		// Graph cannot notify local servers; keep all Collaboration views current while visible.
 		const checkMail = () => {
 			if (
@@ -382,7 +388,7 @@ export function WorkUpdatesProvider({
 			window.removeEventListener("focus", check);
 			document.removeEventListener("visibilitychange", check);
 		};
-	}, [refresh, syncNow, hasConnectedMail]);
+	}, [brainEnabled, refresh, syncNow, hasConnectedMail]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Changing the insight invalidates its pending requests.
 	useEffect(
 		() => () => {

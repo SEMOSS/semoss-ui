@@ -32,9 +32,11 @@ export {
 	getFilePanelScope,
 } from "./types/file-panel.types";
 export type {
+	FilePptxPanelParams,
 	FileViewControls,
 	FileViewMode,
 	FileViewProps,
+	PptxShapeSelectedPayload,
 } from "./types/file-view.types";
 export {
 	getCodeEditorLanguage,

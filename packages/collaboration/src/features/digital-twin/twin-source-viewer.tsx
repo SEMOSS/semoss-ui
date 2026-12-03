@@ -1,5 +1,4 @@
 import {
-	CalendarAgendaView,
 	type ConnectorSavedFile,
 	type ConnectorSavedItems,
 	MailboxView,
@@ -10,6 +9,8 @@ import {
 import { toast } from "@semoss/ui/next";
 import { connectorPersonPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
+import type { MeetingTranscript } from "./api/digital-twin";
+import { TwinCalendarSource } from "./twin-calendar-source";
 import type { TwinSourceId } from "./twin-sources";
 
 interface TwinSourceViewerProps {
@@ -19,6 +20,14 @@ interface TwinSourceViewerProps {
 	savedItems: ConnectorSavedItems;
 	/** Takes an item once its viewer has saved it into the page's files. */
 	onSaved: (file: ConnectorSavedFile) => void;
+	/**
+	 * Takes what was said in a meeting of the calendar. Given only where the
+	 * server can read transcripts; the calendar then says which meetings have
+	 * one.
+	 */
+	onAddTranscript?: (
+		transcript: Extract<MeetingTranscript, { text: string }>,
+	) => Promise<boolean>;
 }
 
 /**
@@ -31,6 +40,7 @@ export function TwinSourceViewer({
 	source,
 	savedItems,
 	onSaved,
+	onAddTranscript,
 }: TwinSourceViewerProps) {
 	const handleSignIn = async (): Promise<boolean> => {
 		try {
@@ -67,10 +77,9 @@ export function TwinSourceViewer({
 		// the calendar has no way to mark what was put in, so a meeting saved twice is copied twice
 		case "calendar":
 			return (
-				<CalendarAgendaView
-					provider="microsoft"
-					presentation="calendar"
-					{...viewer}
+				<TwinCalendarSource
+					viewer={viewer}
+					onAddTranscript={onAddTranscript}
 				/>
 			);
 		case "teams-chats":

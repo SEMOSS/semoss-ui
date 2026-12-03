@@ -78,6 +78,13 @@ const STEP_TYPES: {
 		icon: Clock,
 		color: "text-sky-600",
 	},
+	{
+		type: "export.template_pptx",
+		label: "Template PPTX",
+		description: "Generate a PPTX file from a template",
+		icon: LayoutGrid,
+		color: "text-indigo-600",
+	},
 ];
 
 // Two namespaces in one map: UPPERCASE keys match RunStatus/NodeStatus from the
@@ -125,6 +132,7 @@ const TYPE_DISPLAY_META: Record<
 	data: STEP_TYPES[5],
 	app: STEP_TYPES[6],
 	wait: STEP_TYPES[7],
+	"export.template_pptx": STEP_TYPES[8],
 	loop: {
 		label: "Loop over items",
 		description: "Repeat a nested sequence for every item or batch",

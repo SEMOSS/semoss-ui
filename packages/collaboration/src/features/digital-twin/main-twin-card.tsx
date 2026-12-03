@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button, H2, P } from "@semoss/ui/next";
 import { AgentAvatar } from "@/components/common/agent-avatar";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { newRoomPath, twinPersonaPath } from "@/lib/workspace-paths";
 import { MainTwinEdit } from "./main-twin-edit";
@@ -24,14 +25,15 @@ const HEADING = "Your Digital Twin";
 export function MainTwinCard() {
 	const titleId = useId();
 	const twin = useMainTwin();
+	const session = useOptionalCollaborationSession();
+	const brainEnabled = isBrainEnabled(session?.state.settings);
 	// a server that predates the twin has nowhere to save a name or a picture
-	const canEdit =
-		useOptionalCollaborationSession()?.state.mainTwin !== undefined;
+	const canEdit = session?.state.mainTwin !== undefined;
 	const editButton = useRef<HTMLButtonElement>(null);
 	const [isEditing, setIsEditing] = useState(false);
 	return (
 		<section aria-labelledby={titleId} className="min-w-0">
-			<div className="flex min-w-0 @2xl/twins:flex-row flex-col @2xl/twins:items-center gap-4 rounded-xl border bg-card @2xl/twins:p-6 p-4 text-card-foreground">
+			<div className="bg-card text-card-foreground flex min-w-0 flex-col gap-4 rounded-xl border p-4 @2xl/twins:flex-row @2xl/twins:items-center @2xl/twins:p-6">
 				<div className="flex min-w-0 flex-1 items-center gap-4">
 					{/* the Microsoft photo is 96 px wide, so it is drawn smaller than a picture the person chose */}
 					<AgentAvatar
@@ -41,24 +43,26 @@ export function MainTwinCard() {
 					<div className="flex min-w-0 flex-col gap-1">
 						<H2
 							id={titleId}
-							className="font-semibold text-xl tracking-tight"
+							className="text-xl font-semibold tracking-tight"
 						>
 							{HEADING}
 						</H2>
 						{twin.name !== HEADING && (
-							<P className="wrap-anywhere font-display font-medium @2xl/twins:text-3xl text-2xl leading-tight tracking-tight">
+							<P className="font-display text-2xl leading-tight font-medium tracking-tight wrap-anywhere @2xl/twins:text-3xl">
 								{twin.name}
 							</P>
 						)}
 						<P className="text-muted-foreground text-sm">
-							{MAIN_TWIN_PRIVACY}. {MAIN_TWIN_REACH}
+							{brainEnabled
+								? `${MAIN_TWIN_PRIVACY}. ${MAIN_TWIN_REACH}`
+								: "Private to you · Live access to your Microsoft 365"}
 						</P>
 					</div>
 				</div>
 				<div className="flex shrink-0 flex-wrap items-center gap-2">
 					<Button
 						asChild
-						className="pointer-coarse:min-h-11 bg-foreground text-background hover:bg-foreground/85"
+						className="bg-foreground text-background hover:bg-foreground/85 pointer-coarse:min-h-11"
 					>
 						<Link
 							to={newRoomPath()}

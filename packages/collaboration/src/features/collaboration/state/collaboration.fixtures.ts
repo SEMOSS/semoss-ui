@@ -1449,6 +1449,7 @@ const SAMPLE_STATE: CollaborationState = {
 	},
 	liveProfile: null,
 	settings: {
+		brainEnabled: true,
 		classifierEngineId: "",
 		fileAt: 85,
 		askAt: 40,
