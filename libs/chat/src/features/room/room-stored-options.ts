@@ -36,7 +36,7 @@ const getStoredOptionsKey = (options: {
 	});
 
 /** What the room's options persistence needs from its room. */
-export interface RoomStoredOptionsDependencies {
+interface RoomStoredOptionsDependencies {
 	/** The room's id. */
 	getRoomId: () => string;
 	/** The id of the model the room chats with, saved with its options. */

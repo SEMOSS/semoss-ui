@@ -34,7 +34,7 @@ interface AgentChoice {
 }
 
 /** Props for {@link RoomHistorySearch}. */
-export interface RoomSearchDialogProps {
+interface RoomHistorySearchProps {
 	/** Whether the dialog is open; it only searches while it is. */
 	open: boolean;
 	/** Asks to open or close the dialog; choosing a room closes it. */
@@ -49,7 +49,7 @@ export interface RoomSearchDialogProps {
 export const RoomHistorySearch = ({
 	open,
 	onOpenChange,
-}: RoomSearchDialogProps) => {
+}: RoomHistorySearchProps) => {
 	const { t } = useTranslation("sidebar");
 	const { callbacks } = useChatConfig();
 	const [query, setQuery] = useState("");

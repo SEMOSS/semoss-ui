@@ -1,7 +1,7 @@
 import type { FileItem, FileSource } from "@semoss/shared";
 
 /** A file source kept in memory, its files by path from its root. */
-export interface MemoryFileSource extends FileSource {
+interface MemoryFileSource extends FileSource {
 	/** Its files' text, by path such as `/notes/a.md`. */
 	readonly files: Map<string, string>;
 	/** Its folders, by path such as `/notes`. */

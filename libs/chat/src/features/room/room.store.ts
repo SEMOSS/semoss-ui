@@ -705,11 +705,6 @@ export class RoomStore {
 		change: Partial<ToolData> | ((current: ToolData) => Partial<ToolData>),
 	): void => this.tree.updateToolData(toolId, change);
 
-	/** Every tool call this room has seen, by id, as data. */
-	get tools() {
-		return this.snapshot.tools;
-	}
-
 	/** Find a tool call by id, or null when the room has not seen it. */
 	getTool = (toolId: string): ToolCallStore | null =>
 		this.tree.getTool(toolId);

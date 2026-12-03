@@ -16,7 +16,7 @@ export type ConnectorServiceId =
 type ConnectorToolExecution = "auto" | "ask";
 
 /** One reactor a service exposes as a tool. */
-export interface ConnectorTool {
+interface ConnectorTool {
 	/** The reactor the tool runs. It is also the tool's name in the room. */
 	reactor: string;
 	/** Whether the call waits for the user. */

@@ -4,7 +4,7 @@ import { isRecord } from "@semoss/utility/object";
 import type { ToolFieldSchema } from "./tool-call-field";
 
 /** One tool of an app's MCP document, with the schema its form is built from. */
-export interface McpToolDefinition {
+interface McpToolDefinition {
 	/** The tool's name. */
 	name: string;
 	/** The name to show. */
@@ -19,7 +19,7 @@ export interface McpToolDefinition {
 }
 
 /** What {@link useToolCallMcpDefinitions} returns. */
-export interface McpToolDefinitions {
+interface McpToolDefinitions {
 	/** How the read went. */
 	status: "LOADING" | "SUCCESS" | "ERROR";
 	/** The app's tools, once read. */

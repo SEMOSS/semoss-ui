@@ -28,7 +28,7 @@ import {
 } from "./room-split-layout-actions.context";
 
 /** Props for {@link SplitLayout}. */
-export interface SplitLayoutProps {
+interface SplitLayoutProps {
 	/** The conversation and its composer, mounted for the lifetime of the room. */
 	children: ReactNode;
 	/** The room's workbench, shown as the Workspace. */

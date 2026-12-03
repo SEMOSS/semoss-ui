@@ -56,7 +56,7 @@ export interface Composer {
 }
 
 /** Where the composer's "/" menu opens Workspace panels. */
-export interface ComposerWorkbench {
+interface ComposerWorkbench {
 	/** The room whose Workspace the panels open in. */
 	readonly room: RoomStore;
 	/** A new chat's own panel actions, until its first message. */

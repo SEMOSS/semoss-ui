@@ -47,14 +47,14 @@ export const MESSAGE_ACTION_IDS = [
 ] as const;
 
 /** The id of one of a response's actions. */
-export type MessageActionId = (typeof MESSAGE_ACTION_IDS)[number];
+type MessageActionId = (typeof MESSAGE_ACTION_IDS)[number];
 
 /**
  * A rule that turns an error into the message shown: the first whose
  * `pattern` is in the error's message wins, showing its `text` or the chat's
  * translation of `gracefulErrors.<errorKey>`.
  */
-export type GracefulError =
+type GracefulError =
 	| { readonly pattern: string; readonly errorKey: string }
 	| { readonly pattern: string; readonly text: string };
 

@@ -46,7 +46,7 @@ export const ROOM_LIST_ACTION_CLASS =
 	"size-6 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground [&_svg]:size-3.5";
 
 /** Props for {@link RoomListViewMenu}. */
-export interface RoomListViewMenuProps {
+interface RoomListViewMenuProps {
 	/** The view the menu shows as chosen. */
 	view: RoomListView;
 	/** Whether the view differs from the default; marks the button. */

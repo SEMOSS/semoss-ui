@@ -60,7 +60,7 @@ interface CreatedRoom {
 }
 
 /** What the chat holds. Every field is readonly. */
-export interface ChatSnapshot {
+interface ChatSnapshot {
 	/** Whether `initialize` has finished, whether or not it succeeded. */
 	readonly isInitialized: boolean;
 
@@ -96,7 +96,7 @@ export interface ChatSnapshot {
 }
 
 /** What a {@link ChatStore} is made with. */
-export interface ChatStoreDependencies {
+interface ChatStoreDependencies {
 	/** The host's chat options, with every default filled in. */
 	readonly options: ResolvedChatOptions;
 	/**

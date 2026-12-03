@@ -29,7 +29,7 @@ export const useSlashCommands = (): SlashCommands =>
 	useContext(SlashCommandsContext);
 
 /** One command a `SlashCommand` registered, and where it is in the page. */
-export interface RegisteredSlashCommand {
+interface RegisteredSlashCommand {
 	/** The command. */
 	readonly entry: SlashCommandEntry;
 	/** The command's place among the others: the menu lists them in this order. */
@@ -37,7 +37,7 @@ export interface RegisteredSlashCommand {
 }
 
 /** The commands the composer's "/" slot registers, by each one's own key. */
-export type SlashCommandRegistry = StoreState<
+type SlashCommandRegistry = StoreState<
 	ReadonlyMap<string, RegisteredSlashCommand>
 >;
 

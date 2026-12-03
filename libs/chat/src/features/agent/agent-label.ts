@@ -1,5 +1,5 @@
 /** What {@link getAgentLabel} names. */
-export interface AgentLabelInput {
+interface AgentLabelInput {
 	/** The saved agent the room runs, if any. */
 	workspace?: { workspace_id: string; name?: string } | null;
 	/** Whether the room runs in agent mode, where no saved agent means Default Agent. */

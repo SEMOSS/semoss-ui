@@ -4,7 +4,7 @@ import { NEW_INSIGHT_ID } from "./room-placeholders";
 import { NO_AGENT_TOOLS } from "./room-snapshot";
 
 /** What the agent tools need from their room. */
-export interface RoomAgentToolsDependencies {
+interface RoomAgentToolsDependencies {
 	/** The insight the room runs in, which the agent is read in. */
 	getInsightId: () => string;
 	/** The agent the room's options name, or null for none. */

@@ -85,7 +85,7 @@ export interface ToolFolder {
  * Run one pixel and resolve to its first statement's output, throwing when
  * the pixel reports an error.
  */
-export type PixelOutputRunner = (pixel: string) => Promise<unknown>;
+type PixelOutputRunner = (pixel: string) => Promise<unknown>;
 
 /** The insight asset pixels, shared with the file explorer. */
 const ROOM_ASSETS = getFileExplorerAdapter({ type: "INSIGHT" });

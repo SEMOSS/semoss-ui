@@ -15,7 +15,7 @@ import {
 import { useRoomActionsContext } from "./room-actions.context";
 
 /** One of a room's actions, as a menu item or a slash command shows it. */
-export interface RoomActionItem {
+interface RoomActionItem {
 	/** Stable key; also the slash command's id. */
 	id: RoomActionId;
 	/** The action's icon. */

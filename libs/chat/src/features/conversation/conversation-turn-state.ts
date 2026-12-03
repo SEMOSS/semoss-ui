@@ -16,7 +16,7 @@ import { isToolCallSettled } from "../tool-call/tool-call-status";
 export type SendButtonState = "send" | "stop" | "loading";
 
 /** Where a room's current turn stands, as its messages and composer show it. */
-export interface RoomTurnState {
+interface RoomTurnState {
 	/** The turn is running: the room is loading, thinking, or auto-running tools. */
 	readonly isBusy: boolean;
 	/** The newest response is visibly arriving, so it shows its own progress. */

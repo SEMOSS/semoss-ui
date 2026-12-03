@@ -28,7 +28,7 @@ export interface MentionMenuPosition {
 }
 
 /** What {@link MentionPluginProps.renderMenu} draws the menu from. */
-export interface MentionMenuProps {
+interface MentionMenuProps {
 	/** Whether the menu is open. */
 	isOpen: boolean;
 	/** Opens or closes the menu; closing keeps the typed text. */

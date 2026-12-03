@@ -38,7 +38,7 @@ export interface AgentOverlaySave {
 }
 
 /** What a save changes, the same for a room and a new chat. */
-export interface AgentOverlayChange {
+interface AgentOverlayChange {
 	/** The options to change: the room's own tools, and the agent when it can be picked. */
 	readonly options: Partial<RoomOptions>;
 	/** Whether Default Agent is picked, when it is a choice of its own. */

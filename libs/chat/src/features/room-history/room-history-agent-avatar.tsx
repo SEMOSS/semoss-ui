@@ -1,7 +1,7 @@
 import { AppCatalogAvatar } from "@semoss/shared";
 
 /** Props for {@link RoomAgentAvatar}. */
-export interface RoomAgentAvatarProps {
+interface RoomAgentAvatarProps {
 	/** The agent (workspace) the room runs; none leaves the space blank. */
 	workspaceId?: string | null;
 	/** That agent's name, for the avatar's fallback initials. */

@@ -71,7 +71,7 @@ export const createRoomWorkbenchSnapshot = (options: {
 	});
 
 /** What the Workbench needs from its room. */
-export interface RoomWorkbenchControllerDependencies {
+interface RoomWorkbenchControllerDependencies {
 	/** The insight the room runs in now, which every file panel is opened in. */
 	getInsightId: () => string;
 	/** Every tool call the room has seen, by id. */

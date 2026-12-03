@@ -6,7 +6,7 @@ import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels"
 import { ChatStore } from "./chat.store";
 
 /** The part of the host's {@link ChatConfig} the chat store is made from. */
-export type ChatStoreConfig = Pick<
+type ChatStoreConfig = Pick<
 	ChatConfig,
 	"options" | "tools" | "workbenchPanels"
 >;

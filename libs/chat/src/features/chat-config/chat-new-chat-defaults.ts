@@ -38,7 +38,7 @@ export interface UserNewChatDefaults {
 }
 
 /** The chat last started in this login session. */
-export interface SessionNewChat {
+interface SessionNewChat {
 	/** The mode it ran in. */
 	mode: ChatMode;
 	/** The saved agent it ran with; empty for none (Default Agent). */

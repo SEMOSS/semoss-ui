@@ -68,7 +68,7 @@ export interface FolderToolDefinition {
 }
 
 /** The result of one tool call, in the shape the model reads it back. */
-export interface FolderToolOutcome {
+interface FolderToolOutcome {
 	/** Whether the call failed. */
 	isError: boolean;
 	/** The result, or `{ error }` describing the failure. */
@@ -206,9 +206,7 @@ const pathProperty = (
  * @param operation - What a tool that asks first does.
  * @returns The sentence to add to its description.
  */
-export const describeFolderToolApproval = (
-	operation: FolderToolOperation,
-): string => {
+const describeFolderToolApproval = (operation: FolderToolOperation): string => {
 	if (operation === "delete") {
 		return " The user approves every deletion before it happens.";
 	}

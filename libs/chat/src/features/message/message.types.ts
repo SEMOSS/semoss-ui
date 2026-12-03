@@ -4,7 +4,7 @@ import type { AgentRunStatusValue } from "@semoss/sdk";
 export type PixelMessage = InputPixelMessage | ResponsePixelMessage;
 
 /** The agent run a message belongs to, and the subagent run it started, if any. */
-export interface AgentRunMessageContext {
+interface AgentRunMessageContext {
 	/** The run the message belongs to. */
 	runId: string;
 	/** The run's role, as the backend names it. */
@@ -20,7 +20,7 @@ export interface AgentRunMessageContext {
 }
 
 /** Request-local routing evidence returned by the backend, without credentials. */
-export interface RoutingTrace {
+interface RoutingTrace {
 	trace_id?: string;
 	routing_mode?: string;
 	selection_source?: string;
@@ -127,7 +127,7 @@ export interface ResponsePixelMessage extends AbstractPixelMessage {
 }
 
 /** The model's reasoning, shown apart from its answer. */
-export interface PixelMessageThinkingPart {
+interface PixelMessageThinkingPart {
 	type: "THINKING";
 	/** The reasoning text. */
 	thinking: string;

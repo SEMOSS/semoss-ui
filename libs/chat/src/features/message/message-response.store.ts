@@ -24,11 +24,6 @@ export class ResponseMessageStore extends AbstractMessageStore<ResponseMessageDa
 		return this.getSnapshot().feedback;
 	}
 
-	/** The model that wrote it. */
-	get model(): ResponseMessageData["model"] {
-		return this.getSnapshot().model;
-	}
-
 	/** Whether the conversation above it is compacted. */
 	get conversationCompactedAbove(): boolean {
 		return this.getSnapshot().conversationCompactedAbove;

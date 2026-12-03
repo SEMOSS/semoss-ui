@@ -73,7 +73,7 @@ export const createInputPlaceholder = (
 	});
 
 /** What a user's message sends to the model. */
-export interface InputPayload {
+interface InputPayload {
 	/** Its text parts, joined. */
 	readonly text: string;
 	/** Where its attachments were uploaded in the room's insight. */

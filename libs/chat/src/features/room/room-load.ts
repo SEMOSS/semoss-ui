@@ -64,7 +64,7 @@ export const findActiveModelId = (
 };
 
 /** A loaded room's options with its agent's, and what else the agent brings. */
-export interface RoomAgentMerge {
+interface RoomAgentMerge {
 	/** The options: the agent's name to show, and its prompt for empty instructions. */
 	options: Partial<RoomOptions>;
 	/** The agent's tools and knowledge. */

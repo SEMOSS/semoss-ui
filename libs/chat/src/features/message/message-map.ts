@@ -14,7 +14,7 @@ import type {
 export type MessageKey = string;
 
 /** The user's rating of a response. */
-export interface ResponseFeedback {
+interface ResponseFeedback {
 	/** True for thumbs up, false for thumbs down. */
 	readonly rating: boolean;
 	/** A comment; unused for now. */

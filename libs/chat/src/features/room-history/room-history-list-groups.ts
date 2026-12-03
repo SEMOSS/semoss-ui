@@ -78,7 +78,7 @@ export const isRoomListView = (value: unknown): value is RoomListView => {
 };
 
 /** Paging, search, and room filters for one `GetPlaygroundRooms` call. */
-export interface PlaygroundRoomsQuery {
+interface PlaygroundRoomsQuery {
 	/** How many rooms to return. */
 	limit?: number;
 	/** How many rooms to skip, for the next page. */
@@ -125,7 +125,7 @@ export type RoomListHeading =
 	| { type: "noAgent" };
 
 /** One headed run of rooms. */
-export interface RoomListGroup {
+interface RoomListGroup {
 	/** Names the section, stable across pages; kept when the user collapses it. */
 	key: string;
 	/** What heads the section. */

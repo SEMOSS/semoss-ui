@@ -2,7 +2,7 @@ import { createContext } from "react";
 import type { ComposerSession } from "../composer/use-composer-session";
 
 /** A new chat's draft Settings: the draft's session, and whether edits are locked. */
-export interface DraftRoomOptions {
+interface DraftRoomOptions {
 	/** The draft's model, options and agent, and how they change. */
 	readonly session: ComposerSession;
 	/** Locks every edit while the room is prepared, created, or its agent read. */

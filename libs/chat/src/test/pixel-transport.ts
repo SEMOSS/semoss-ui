@@ -16,7 +16,7 @@ interface PixelAnswer {
 }
 
 /** A test's stand-ins for the SDK's transport, shaped like the SDK functions they replace. */
-export interface PixelTransport {
+interface PixelTransport {
 	/** Answers `runPixel(pixel, insightId)`. */
 	runPixel?: (pixel: string, insightId?: string) => unknown;
 	/** Answers `runPixelAsync(pixel, insightId)` with `{ jobId }`. */

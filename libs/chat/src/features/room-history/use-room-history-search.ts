@@ -18,7 +18,7 @@ const RECENT_LIMIT = 8;
 const MATCH_LIMIT = 30;
 
 /** The rooms the search dialog lists. */
-export interface UseRoomSearchReturn {
+interface UseRoomHistorySearchReturn {
 	/** Matching rooms, name matches first; the latest rooms with no query. */
 	rooms: RoomListItem[];
 	/** Whether a search is on its way. */
@@ -42,7 +42,7 @@ export const useRoomHistorySearch = (
 	query: string,
 	workspaceId: string | null,
 	isEnabled: boolean,
-): UseRoomSearchReturn => {
+): UseRoomHistorySearchReturn => {
 	const search = query.trim();
 	// an empty pixel does not run, so a closed dialog asks for nothing
 	const pixel = isEnabled

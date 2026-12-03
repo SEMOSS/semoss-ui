@@ -6,7 +6,7 @@ import {
 } from "./room-history-list-groups";
 
 /** The saved room list view, and a way to change it. */
-export interface UseRoomListViewReturn {
+interface UseRoomHistoryListViewReturn {
 	/** The view to show; the default when none is stored. */
 	view: RoomListView;
 	/** Whether the view is anything but the default. */
@@ -21,7 +21,7 @@ export interface UseRoomListViewReturn {
  *
  * @returns The view, whether it is customized, and its setter.
  */
-export const useRoomHistoryListView = (): UseRoomListViewReturn => {
+export const useRoomHistoryListView = (): UseRoomHistoryListViewReturn => {
 	// read as unknown: an older or hand-edited value must be checked before use
 	const [stored, setView] = useCacheState<unknown>(
 		DEFAULT_ROOM_LIST_VIEW,

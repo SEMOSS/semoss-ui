@@ -18,7 +18,7 @@ export const readMcpTools = (mcpJson: unknown): McpTool[] =>
 		: [];
 
 /** One argument a tool takes, as its input schema describes it. */
-export interface ChatToolParameter {
+interface ChatToolParameter {
 	/** The argument's name, as the model passes it. */
 	name: string;
 	/** What the schema says the argument is for, or `""`. */

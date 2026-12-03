@@ -52,7 +52,7 @@ const buildServerToolJson = (
 });
 
 /** Where a tool call shows: in the conversation, in the Workspace, or not at all. */
-export type ToolDisplay = "inline" | "sidebar" | "hidden";
+type ToolDisplay = "inline" | "sidebar" | "hidden";
 
 /** What a tool call holds. Every field is readonly. */
 export interface ToolData {
@@ -240,11 +240,6 @@ export class ToolCallStore {
 	/** The partial JSON of the arguments streamed so far. */
 	get argumentsBuffer(): string {
 		return this.getSnapshot().argumentsBuffer;
-	}
-
-	/** The wire name from the stream, until the final part brings the title. */
-	get streamingName(): string {
-		return this.getSnapshot().streamingName;
 	}
 
 	/** Whether the part it holds is the stub pushed while it streams in. */
@@ -452,15 +447,6 @@ export class ToolCallStore {
 	 */
 	setPendingAction = (pendingAction: PendingAgentAction | null): void => {
 		this.room.updateToolData(this.id, { pendingAction });
-	};
-
-	/**
-	 * Mark the call open or closed, without moving it.
-	 *
-	 * @param isOpen - Whether it is open.
-	 */
-	setIsOpen = (isOpen: boolean): void => {
-		this.room.updateToolData(this.id, { isOpen });
 	};
 
 	/**

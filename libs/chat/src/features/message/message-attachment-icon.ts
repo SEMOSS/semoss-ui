@@ -81,7 +81,7 @@ const IMAGE_EXTENSIONS = new Set([
  * @param mediaInfo - The attachment.
  * @returns The MIME type, or null when the attachment is no image.
  */
-export const getAttachmentImageMimeType = (
+const getAttachmentImageMimeType = (
 	mediaInfo: AttachmentMediaInfo,
 ): string | null => {
 	if (mediaInfo.mimeType?.startsWith("image/")) return mediaInfo.mimeType;

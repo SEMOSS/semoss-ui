@@ -11,9 +11,7 @@ interface ChatSession {
  * The session's chat store, provided by `ChatSessionProvider` and read with
  * `useChatSession`. Undefined outside a provider.
  */
-export const ChatSessionContext = createContext<ChatSession | undefined>(
-	undefined,
-);
+const ChatSessionContext = createContext<ChatSession | undefined>(undefined);
 
 /** Props for {@link ChatSessionProvider}. */
 interface ChatSessionProviderProps {

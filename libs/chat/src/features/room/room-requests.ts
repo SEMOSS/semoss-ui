@@ -6,7 +6,7 @@ import type { StreamOptions } from "./turn/turn-stream-job-controller";
 export type RoomRequestOptions = Omit<StreamOptions, "throwOnError">;
 
 /** A pixel's response, as `runRoomPixel` returns it. */
-export interface RoomPixelResponse<O extends [] | unknown[]> {
+interface RoomPixelResponse<O extends [] | unknown[]> {
 	/** The pixel's errors; none for a clean run. */
 	errors: string[];
 	/** The insight it ran in. */
@@ -24,7 +24,7 @@ export interface RoomPixelResponse<O extends [] | unknown[]> {
 }
 
 /** What the request runner needs from its room. */
-export interface RoomRequestsDependencies {
+interface RoomRequestsDependencies {
 	/** The insight to run in, read at each start. */
 	getInsightId: () => string;
 	/** Set the room's loading state. */

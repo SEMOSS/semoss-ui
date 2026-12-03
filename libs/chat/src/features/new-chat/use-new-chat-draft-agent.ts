@@ -29,7 +29,7 @@ import { useRoomSelector } from "../room/use-room-selector";
 import { clearAgentOptions } from "./new-chat-clear-agent-options";
 
 /** What {@link useNewChatDraftAgent} returns. */
-export interface DraftAgent {
+interface DraftAgent {
 	/** The mode the chat starts in. */
 	readonly mode: ChatMode;
 	/** The saved agent the chat starts with, or empty for none. */
