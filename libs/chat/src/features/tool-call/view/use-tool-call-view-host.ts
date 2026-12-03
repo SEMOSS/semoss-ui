@@ -3,8 +3,8 @@ import type { ToolViewHost, ToolViewSavedFile } from "@semoss/shared";
 import { CONNECTOR_SOURCES } from "../../connectors/viewers/connector-sources";
 import {
 	type RoomSavedFile,
-	useRoomConnectorHost,
-} from "../../connectors/viewers/use-room-connector-host";
+	useConnectorRoomHost,
+} from "../../connectors/viewers/use-connector-room-host";
 
 /**
  * A file a tool view saved, in the form the room's queue takes it.
@@ -33,7 +33,7 @@ export const useToolCallViewHost = (
 ): ToolViewHost => {
 	// a view names its account by `provider`; anything but google is Microsoft
 	const { saveTargetName, onSaved, onAddToContext, onSignIn } =
-		useRoomConnectorHost(
+		useConnectorRoomHost(
 			params.provider === "google" ? "GOOGLE" : "MICROSOFT",
 		);
 	return useMemo(

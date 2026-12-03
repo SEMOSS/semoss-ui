@@ -9,8 +9,8 @@ import {
 	writeUserConnectorTools,
 } from "../connector-tools";
 
-/** What {@link useUserConnectors} returns. */
-export interface UseUserConnectorsResult {
+/** What {@link useConnectorUserList} returns. */
+export interface UseConnectorUserListResult {
 	/** How reading the user's connectors went. */
 	status: "loading" | "ready" | "error";
 	/** The services switched on for the user, in every chat. */
@@ -52,9 +52,9 @@ export interface UseUserConnectorsResult {
  *
  * @returns The services and the actions that change them.
  */
-export const useUserConnectors = (): UseUserConnectorsResult => {
+export const useConnectorUserList = (): UseConnectorUserListResult => {
 	const [status, setStatus] =
-		useState<UseUserConnectorsResult["status"]>("loading");
+		useState<UseConnectorUserListResult["status"]>("loading");
 	const [services, setServicesState] = useState<ConnectorServiceId[]>([]);
 	// read by saves that start after an await, such as the one a sign in
 	// makes once its popup closes, when the render's values may be stale

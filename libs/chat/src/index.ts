@@ -88,7 +88,7 @@ export type {
 	ToolFolder,
 } from "./features/tools/chat-tools/chat-tools-room-folder";
 // The user's settings dialog: the chat's pages, which a host hands it beside its own
-export { useDefaultUserSettingsSections } from "./features/user-settings/use-default-user-settings-sections";
+export { useUserSettingsDefaultSections } from "./features/user-settings/use-user-settings-default-sections";
 export {
 	type UseUserSettingsDialogReturn,
 	useUserSettingsDialog,

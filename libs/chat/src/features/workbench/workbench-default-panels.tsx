@@ -10,7 +10,7 @@ import { ROOM_SUBAGENT_PANEL } from "./workbench-subagent-panel";
 /**
  * Every panel the room's Workspace can open, by panel type: the room's own,
  * the Microsoft 365 and Google Workspace viewers, plus the shared file
- * explorer and editors. `useCreateChatStore` passes it to each `RoomStore`
+ * explorer and editors. `useChatStoreSetup` passes it to each `RoomStore`
  * unless the host's `ChatConfig.workbenchPanels` replaces it: a
  * host spreads this map and adds or removes entries.
  *

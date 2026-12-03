@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { ChatOptions } from "../chat-config/chat-options";
-import { useCreateChatStore } from "./use-create-chat-store";
+import { useChatStoreSetup } from "./use-chat-store-setup";
 
 const mocks = vi.hoisted(() => ({
 	// each read of the session's models
@@ -27,7 +27,7 @@ const hostOptions = (overrides: Partial<ChatOptions> = {}): ChatOptions => ({
 
 test("new host options reach the same store, which reads its models once", () => {
 	const { result, rerender } = renderHook(
-		({ options }) => useCreateChatStore({ options }),
+		({ options }) => useChatStoreSetup({ options }),
 		{
 			initialProps: { options: hostOptions() },
 			wrapper: StrictMode,
@@ -46,7 +46,7 @@ test("new host options reach the same store, which reads its models once", () =>
 test("a new tools host makes a new store and drops the old one's rooms", () => {
 	const options = hostOptions();
 	const { result, rerender } = renderHook(
-		({ tools }) => useCreateChatStore({ options, tools }),
+		({ tools }) => useChatStoreSetup({ options, tools }),
 		{ initialProps: { tools: undefined as never } },
 	);
 	const first = result.current;

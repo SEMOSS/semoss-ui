@@ -113,7 +113,7 @@ interface ChatStoreDependencies {
  * The session's chat: its models, the rooms it has opened, the rooms shown
  * before their first message persists, and the pixels that create, rename,
  * pin, download, and remove rooms. One per session, made by
- * `useCreateChatStore`; it owns every `RoomStore` it caches. It holds no
+ * `useChatStoreSetup`; it owns every `RoomStore` it caches. It holds no
  * agents: Publish as Agent is `addAgent` in `room/actions/add-agent.ts`.
  */
 export class ChatStore {

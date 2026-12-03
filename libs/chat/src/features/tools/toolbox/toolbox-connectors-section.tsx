@@ -10,8 +10,8 @@ import { ConnectorBrandIcon } from "@semoss/shared";
 import { Button } from "@semoss/ui/next";
 import { useChatConfig } from "../../chat-config/chat-config.context";
 import { signInToProvider } from "../../connectors/accounts/connector-sign-in";
-import { useConnectProvider } from "../../connectors/accounts/use-connect-provider";
 import { useConnectorLogins } from "../../connectors/accounts/use-connector-logins";
+import { useConnectorProviderConnect } from "../../connectors/accounts/use-connector-provider-connect";
 import type { ConnectorProviderId } from "../../connectors/connector-catalog";
 import { useConnectors } from "../../connectors/use-connectors";
 import type { RoomStore } from "../../room/room.store";
@@ -56,7 +56,7 @@ export const RoomToolsConnectorsSection = ({
 		"chatConnectors",
 		"common",
 	]);
-	const handleSignIn = useConnectProvider(signInToProvider);
+	const handleSignIn = useConnectorProviderConnect(signInToProvider);
 	const { onOpenSettings } = useChatConfig().callbacks;
 	// sign ins made or lost in another tab show up when the window is focused
 	useConnectorLogins(connectors);

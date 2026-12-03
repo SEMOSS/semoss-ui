@@ -75,8 +75,8 @@ vi.mock("../connectors/accounts/use-connector-logins", () => ({
 	useConnectorLogins: vi.fn(),
 }));
 const signIn = vi.fn();
-vi.mock("../connectors/accounts/use-connect-provider", () => ({
-	useConnectProvider: () => signIn,
+vi.mock("../connectors/accounts/use-connector-provider-connect", () => ({
+	useConnectorProviderConnect: () => signIn,
 }));
 vi.mock("../tools/toolbox/use-toolbox-room-tools", () => ({
 	useToolboxRoomTools: vi.fn(),

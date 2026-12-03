@@ -9,7 +9,7 @@ import type { ConnectorsStore } from "../connectors.store";
  *
  * @param connectors - The chat's connector state.
  */
-export const useUserConnectorsSync = (connectors: ConnectorsStore): void => {
+export const useConnectorUserSync = (connectors: ConnectorsStore): void => {
 	useEffect(
 		() =>
 			subscribeUserConnectorTools((tools) => {

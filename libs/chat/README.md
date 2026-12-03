@@ -267,7 +267,7 @@ same store.
 ### The settings dialog
 
 `UserSettingsDialog` is the user's settings. The host hands it its sections: the chat's own, from
-`useDefaultUserSettingsSections({ colorModes? })` (General, with color mode, language and new
+`useUserSettingsDefaultSections({ colorModes? })` (General, with color mode, language and new
 chat defaults, then Connectors; General offers no color choice with fewer than two modes), and
 any of its own. Each section is a `UserSettingsSection`: `{ id, label, icon, content, footer? }`. The host holds the dialog's state with `useUserSettingsDialog`, renders it
 inside the chat's providers, and hands `openSettings` to its config as `callbacks.onOpenSettings`,
@@ -276,7 +276,7 @@ which is how chat UI (Manage Connectors) and the host's own menus open it:
 ```tsx
 const settings = useUserSettingsDialog();
 const config = useMyChatConfig(settings.openSettings);
-const chatSections = useDefaultUserSettingsSections();
+const chatSections = useUserSettingsDefaultSections();
 // the chat's sections, then the host's own
 const sections = useMemo(
 	() => [...chatSections, myAccountSection],

@@ -3,8 +3,8 @@ import { Outlet } from "react-router";
 import {
 	ChatProvider,
 	UserSettingsDialog,
-	useDefaultUserSettingsSections,
 	useRoomWorkbenchNavigation,
+	useUserSettingsDefaultSections,
 	useUserSettingsDialog,
 } from "@semoss/chat";
 import { SidebarInset, SidebarProvider } from "@semoss/ui/next";
@@ -45,7 +45,7 @@ export const AppLayout = () => {
 	});
 	useDesktopCommands(getDesktopBridge());
 	// the chat's sections, then the app's Server section
-	const chatSections = useDefaultUserSettingsSections({
+	const chatSections = useUserSettingsDefaultSections({
 		colorModes: usePlaygroundTheme().featureFlags?.enableDarkMode
 			? undefined
 			: LIGHT_ONLY,

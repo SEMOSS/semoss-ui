@@ -17,7 +17,7 @@ import type { UseConnectionsResult } from "./use-connector-connections";
  * click itself, and resolves to whether the provider is connected afterwards.
  * It never rejects; a failure is told to the user and resolves to false.
  */
-export const useConnectProvider = (
+export const useConnectorProviderConnect = (
 	connect: UseConnectionsResult["connect"],
 	onConnected?: (providerId: ConnectorProviderId) => void,
 ): ((providerId: ConnectorProviderId) => Promise<boolean>) => {

@@ -13,8 +13,8 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import { useConnectProvider } from "../accounts/use-connect-provider";
 import { useConnectorConnections } from "../accounts/use-connector-connections";
+import { useConnectorProviderConnect } from "../accounts/use-connector-provider-connect";
 import {
 	type ConnectorProviderId,
 	type ConnectorServiceId,
@@ -23,7 +23,7 @@ import {
 } from "../connector-catalog";
 import { ConnectionProviderSummary } from "./connector-provider-summary";
 import { ConnectorServiceRow } from "./connector-service-row";
-import { useUserConnectors } from "./use-user-connectors";
+import { useConnectorUserList } from "./use-connector-user-list";
 
 /** Placeholder sections while the session's logins load. */
 const SKELETON_SECTIONS = ["microsoft", "google"];
@@ -47,7 +47,7 @@ const SKELETON_SECTIONS = ["microsoft", "google"];
 export const ConnectorsSettings = () => {
 	const { t } = useTranslation(["chatConnectors", "common"]);
 	const connections = useConnectorConnections();
-	const userConnectors = useUserConnectors();
+	const userConnectors = useConnectorUserList();
 	const { enableServices } = userConnectors;
 	const { isServiceCovered } = connections;
 
@@ -77,14 +77,14 @@ export const ConnectorsSettings = () => {
 		[enableServices, isServiceCovered, t],
 	);
 
-	const handleConnect = useConnectProvider(
+	const handleConnect = useConnectorProviderConnect(
 		connections.connect,
 		handleConnected,
 	);
 
 	// a sign in started from an app's switch turns on that app alone, so it
 	// skips the first sign in's switching on of every app
-	const signInForService = useConnectProvider(connections.connect);
+	const signInForService = useConnectorProviderConnect(connections.connect);
 
 	// the app whose switch started a sign in, shown on until it settles
 	const [pendingServiceId, setPendingServiceId] =

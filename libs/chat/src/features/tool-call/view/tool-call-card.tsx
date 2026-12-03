@@ -17,7 +17,7 @@ import {
 	isSignInFailure,
 	signInToProvider,
 } from "../../connectors/accounts/connector-sign-in";
-import { useConnectProvider } from "../../connectors/accounts/use-connect-provider";
+import { useConnectorProviderConnect } from "../../connectors/accounts/use-connector-provider-connect";
 import { decideAgentToolAction } from "../../room/turn/turn-agent-runner";
 import { useRoomSelector } from "../../room/use-room-selector";
 import {
@@ -171,7 +171,7 @@ export const ChatToolCard = ({ tool, variant }: ChatToolCardProps) => {
 	const [decision, setDecision] = useState<"allow" | "deny" | null>(null);
 
 	const room = tool.room;
-	const handleSignIn = useConnectProvider(signInToProvider);
+	const handleSignIn = useConnectorProviderConnect(signInToProvider);
 	// the call's json reads the room's options and the run mode too; a
 	// decorated call's json is a new object on every read, so select its values
 	const {

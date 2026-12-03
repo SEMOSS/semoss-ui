@@ -9,7 +9,7 @@ import {
 	type UserNewChatDefaults,
 } from "../chat-config/chat-new-chat-defaults";
 
-/** What {@link useUserNewChatDefaults} returns. */
+/** What {@link useUserSettingsNewChatDefaults} returns. */
 interface NewChatPreferencesState extends UserNewChatDefaults {
 	/** Set the default model, or clear it with null for the deployment's. */
 	setModelId: (modelId: string | null) => void;
@@ -26,7 +26,7 @@ interface NewChatPreferencesState extends UserNewChatDefaults {
  *
  * @returns The defaults and their setters.
  */
-export const useUserNewChatDefaults = (): NewChatPreferencesState => {
+export const useUserSettingsNewChatDefaults = (): NewChatPreferencesState => {
 	const { t } = useTranslation("sidebar");
 	const meta = useSession((state) => state.user?.meta);
 	const preferences = readUserNewChatDefaults(meta);

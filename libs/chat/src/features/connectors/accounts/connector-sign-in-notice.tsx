@@ -5,8 +5,8 @@ import { getConnectorProvider } from "../connector-catalog";
 import type { ConnectorsStore } from "../connectors.store";
 import { useConnectors } from "../use-connectors";
 import { signInToProvider } from "./connector-sign-in";
-import { useConnectProvider } from "./use-connect-provider";
 import { useConnectorLogins } from "./use-connector-logins";
+import { useConnectorProviderConnect } from "./use-connector-provider-connect";
 
 /** Props for {@link ConnectorSignInNotice}. */
 interface ConnectorSignInNoticeProps {
@@ -32,7 +32,7 @@ export const ConnectorSignInNotice = ({
 	connectors,
 }: ConnectorSignInNoticeProps) => {
 	const { t, i18n } = useTranslation("chatConnectors");
-	const handleSignIn = useConnectProvider(signInToProvider);
+	const handleSignIn = useConnectorProviderConnect(signInToProvider);
 	useConnectorLogins(connectors);
 	useConnectors(connectors);
 

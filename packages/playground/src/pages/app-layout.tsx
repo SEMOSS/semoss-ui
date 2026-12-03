@@ -3,8 +3,8 @@ import { Outlet } from "react-router";
 import {
 	ChatProvider,
 	UserSettingsDialog,
-	useDefaultUserSettingsSections,
 	useRoomWorkbenchNavigation,
+	useUserSettingsDefaultSections,
 	useUserSettingsDialog,
 } from "@semoss/chat";
 import {
@@ -59,7 +59,7 @@ export const AppLayout = () => {
 	const { tour, acknowledgeWelcome } = useLandingTour(theme);
 
 	const settings = useUserSettingsDialog();
-	const settingsSections = useDefaultUserSettingsSections({
+	const settingsSections = useUserSettingsDefaultSections({
 		colorModes: theme.featureFlags?.enableDarkMode ? undefined : LIGHT_ONLY,
 	});
 	const chatConfig = useHostChatConfig({

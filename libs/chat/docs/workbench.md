@@ -13,7 +13,7 @@ code and are easy to undo by accident:
 - **Blueprints are handed to `RoomStore`, not registered later.** They reach into the chat's
   components, which import its stores, so the store cannot import them without closing a module
   cycle. The
-  composition root passes them instead: `useCreateChatStore` (the host's
+  composition root passes them instead: `useChatStoreSetup` (the host's
   `ChatConfig.workbenchPanels`, or `DEFAULT_WORKBENCH_PANELS`) → `ChatStore` →
   `RoomStore`, and `NewChat` builds its draft with the store's (`chat.workbenchPanels`). They have
   to be in place before the first `openWorkbenchPanel`, which for a streaming tool is long before

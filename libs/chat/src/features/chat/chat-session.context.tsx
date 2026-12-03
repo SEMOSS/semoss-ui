@@ -15,7 +15,7 @@ const ChatSessionContext = createContext<ChatSession | undefined>(undefined);
 
 /** Props for {@link ChatSessionProvider}. */
 interface ChatSessionProviderProps {
-	/** The session's chat store, made with `useCreateChatStore`. */
+	/** The session's chat store, made with `useChatStoreSetup`. */
 	store: ChatStore;
 	/** The chat UI that reads the store. */
 	children: ReactNode;

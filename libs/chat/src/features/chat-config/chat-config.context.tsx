@@ -66,7 +66,7 @@ export interface ChatComponents {
 
 /**
  * The host's contract with the chat: one object, given to the chat store
- * (`useCreateChatStore`) and to chat UI (`ChatConfigProvider`), or to
+ * (`useChatStoreSetup`) and to chat UI (`ChatConfigProvider`), or to
  * `ChatProvider`, which does both.
  */
 export interface ChatConfig {

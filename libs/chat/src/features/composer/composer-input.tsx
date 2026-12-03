@@ -38,7 +38,7 @@ import { getAgentLabel, runsDefaultAgent } from "../agent/agent-label";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import type { CompactionStrategy } from "../chat-config/chat-options";
 import { ConnectorSignInNotice } from "../connectors/accounts/connector-sign-in-notice";
-import { useUserConnectorsSync } from "../connectors/accounts/use-user-connectors-sync";
+import { useConnectorUserSync } from "../connectors/accounts/use-connector-user-sync";
 import type { SendButtonState } from "../conversation/conversation-turn-state";
 import type { RoomStore } from "../room/room.store";
 import { AGENT_HARNESS_TYPE } from "../room/turn/turn-agent-runner";
@@ -174,7 +174,7 @@ export const RoomInput = ({
 			? DefaultSlashCommands
 			: components.SlashCommands;
 	// connectors switched on or off in settings reach this chat at once
-	useUserConnectorsSync(room.connectors);
+	useConnectorUserSync(room.connectors);
 	const history = useRoomSelector(room, (current) => current.history);
 	const { roomId, latestResponseHasTools } = useRoomSelector(
 		room,

@@ -53,8 +53,8 @@ vi.mock("@semoss/sdk", async (original) => ({
 		],
 	}),
 }));
-vi.mock("../../connectors/accounts/use-connect-provider", () => ({
-	useConnectProvider: () => vi.fn(),
+vi.mock("../../connectors/accounts/use-connector-provider-connect", () => ({
+	useConnectorProviderConnect: () => vi.fn(),
 }));
 vi.mock("@semoss/ui/next", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@semoss/ui/next")>();

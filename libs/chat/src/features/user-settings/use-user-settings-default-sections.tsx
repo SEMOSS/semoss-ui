@@ -27,7 +27,7 @@ interface DefaultUserSettingsSectionsOptions {
  * @param options - What the host chooses about the sections.
  * @returns The sections, the same list while the language and color modes are unchanged.
  */
-export const useDefaultUserSettingsSections = ({
+export const useUserSettingsDefaultSections = ({
 	colorModes = COLOR_MODES,
 }: DefaultUserSettingsSectionsOptions = {}): UserSettingsSection[] => {
 	const { t } = useTranslation("sidebar");

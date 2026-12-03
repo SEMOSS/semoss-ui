@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ConnectorViewerProps } from "@semoss/connectors";
 import type { ConnectorProviderId } from "../connector-catalog";
-import { useRoomConnectorHost } from "./use-room-connector-host";
+import { useConnectorRoomHost } from "./use-connector-room-host";
 
 /** Props for {@link ConnectorViewerPanel}. */
 interface ConnectorViewerPanelProps {
@@ -23,6 +23,6 @@ export const ConnectorViewerPanel = ({
 	render,
 	provider,
 }: ConnectorViewerPanelProps) => {
-	const host = useRoomConnectorHost(provider);
+	const host = useConnectorRoomHost(provider);
 	return render({ ...host, showHeader: false });
 };

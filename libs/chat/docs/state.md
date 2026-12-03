@@ -17,7 +17,7 @@ Each keeps its getters, which read its snapshot; React reads them through a sele
 
 These hooks are the chat's own; of them only `useChatSession` is exported.
 
-- **One chat store per session.** `ChatProvider` makes it (`useCreateChatStore`) and starts its
+- **One chat store per session.** `ChatProvider` makes it (`useChatStoreSetup`) and starts its
   read of the models in an effect; `initialize` joins a read in flight, so a remount reads once.
   New host options reach the same store through `setOptions`, which hands them to every cached
   room (`room.setChatOptions`) and picks the new chat's model again when `isModelSelectable` or

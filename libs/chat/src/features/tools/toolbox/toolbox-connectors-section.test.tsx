@@ -22,8 +22,8 @@ vi.mock("../../chat-config/chat-config.context", async (original) => ({
 vi.mock("../../connectors/accounts/use-connector-logins", () => ({
 	useConnectorLogins: vi.fn(),
 }));
-vi.mock("../../connectors/accounts/use-connect-provider", () => ({
-	useConnectProvider: () => vi.fn(),
+vi.mock("../../connectors/accounts/use-connector-provider-connect", () => ({
+	useConnectorProviderConnect: () => vi.fn(),
 }));
 vi.mock("./use-toolbox-room-tools", () => ({ useToolboxRoomTools: vi.fn() }));
 

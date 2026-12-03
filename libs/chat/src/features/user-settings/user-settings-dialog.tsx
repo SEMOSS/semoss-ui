@@ -37,7 +37,7 @@ interface UserSettingsDialogProps {
 	onSectionChange: (section: string) => void;
 	/**
 	 * The sections, in navigation order: the chat's own
-	 * (`useDefaultUserSettingsSections`) and the host's.
+	 * (`useUserSettingsDefaultSections`) and the host's.
 	 */
 	sections: readonly UserSettingsSection[];
 }
@@ -50,7 +50,7 @@ interface UserSettingsDialogProps {
  * version. Only the section scrolls; the header and footer stay put. Sections mount
  * only while shown, so Connectors reads the session's logins each time it
  * opens. The host hands it the sections: the chat's own, from
- * `useDefaultUserSettingsSections`, and its own. Hold its state with
+ * `useUserSettingsDefaultSections`, and its own. Hold its state with
  * `useUserSettingsDialog`, and render it inside the chat's providers.
  *
  * On open, focus goes to the dialog itself rather than its first section button,
@@ -86,12 +86,12 @@ export const UserSettingsDialog = ({
 				</DialogDescription>
 				<nav
 					aria-label={t("settings.title")}
-					className="flex shrink-0 flex-col border-border border-b sm:w-56 sm:border-e sm:border-b-0"
+					className="border-border flex shrink-0 flex-col border-b sm:w-56 sm:border-e sm:border-b-0"
 				>
 					{/* the nav's label already names it for assistive tech */}
 					<p
 						aria-hidden
-						className="hidden h-14 shrink-0 items-center border-border border-b px-5 font-semibold text-foreground text-sm sm:flex"
+						className="border-border text-foreground hidden h-14 shrink-0 items-center border-b px-5 text-sm font-semibold sm:flex"
 					>
 						{t("settings.title")}
 					</p>
@@ -105,9 +105,9 @@ export const UserSettingsDialog = ({
 									current?.id === id ? "page" : undefined
 								}
 								className={cn(
-									"justify-start font-normal text-muted-foreground hover:text-foreground",
+									"text-muted-foreground hover:text-foreground justify-start font-normal",
 									current?.id === id &&
-										"bg-accent font-medium text-accent-foreground hover:bg-accent hover:text-accent-foreground",
+										"bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground font-medium",
 								)}
 								onClick={() => onSectionChange(id)}
 							>
@@ -118,15 +118,15 @@ export const UserSettingsDialog = ({
 					</div>
 				</nav>
 				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-					<div className="flex h-14 shrink-0 items-center justify-between gap-4 border-border border-b ps-6 pe-3">
-						<h2 className="truncate font-semibold text-lg">
+					<div className="border-border flex h-14 shrink-0 items-center justify-between gap-4 border-b ps-6 pe-3">
+						<h2 className="truncate text-lg font-semibold">
 							{current?.label}
 						</h2>
 						<DialogClose asChild>
 							<Button
 								variant="ghost"
 								size="icon-sm"
-								className="shrink-0 text-muted-foreground"
+								className="text-muted-foreground shrink-0"
 								aria-label={t("actions.close")}
 							>
 								<XIcon aria-hidden />

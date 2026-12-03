@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { UseConnectionsResult } from "../accounts/use-connector-connections";
 import { getConnectorProvider } from "../connector-catalog";
 import { ConnectorsSettings } from "./connectors-settings";
-import type { UseUserConnectorsResult } from "./use-user-connectors";
+import type { UseConnectorUserListResult } from "./use-connector-user-list";
 
-/** What the mocked `useConnectorConnections` and `useUserConnectors` return; each test sets them. */
+/** What the mocked `useConnectorConnections` and `useConnectorUserList` return; each test sets them. */
 const mocks = vi.hoisted(() => ({
 	connections: null as unknown as UseConnectionsResult,
-	userConnectors: null as unknown as UseUserConnectorsResult,
+	userConnectors: null as unknown as UseConnectorUserListResult,
 }));
 
 // the session's logins and the user's connector file come from the server;
@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../accounts/use-connector-connections", () => ({
 	useConnectorConnections: () => mocks.connections,
 }));
-vi.mock("./use-user-connectors", () => ({
-	useUserConnectors: () => mocks.userConnectors,
+vi.mock("./use-connector-user-list", () => ({
+	useConnectorUserList: () => mocks.userConnectors,
 }));
 
 /** Microsoft offered and signed out, Google not offered by this server. */

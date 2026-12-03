@@ -28,7 +28,7 @@ interface MadeChatStore {
  * @param config - The host's chat config.
  * @returns The chat store, the same one while the tools and panels are unchanged.
  */
-export const useCreateChatStore = ({
+export const useChatStoreSetup = ({
 	options,
 	tools,
 	workbenchPanels,

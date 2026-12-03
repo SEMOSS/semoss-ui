@@ -23,7 +23,7 @@ import {
 	newChatModes,
 	offersAgentMode,
 } from "../composer/composer-agent-mode-choice";
-import { useUserNewChatDefaults } from "./use-user-new-chat-defaults";
+import { useUserSettingsNewChatDefaults } from "./use-user-settings-new-chat-defaults";
 import { SettingsRow } from "./user-settings-row";
 
 /**
@@ -44,7 +44,7 @@ export const NewChatSettings = () => {
 	const { chat } = useChatSession();
 	const models = useChatSelector(chat, (chat) => chat.models.available);
 	const { options } = useChatConfig();
-	const preferences = useUserNewChatDefaults();
+	const preferences = useUserSettingsNewChatDefaults();
 	const headingId = useId();
 	const modelSelectId = useId();
 	const modeLabelId = useId();

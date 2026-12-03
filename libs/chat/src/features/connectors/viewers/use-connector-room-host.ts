@@ -44,7 +44,7 @@ interface RoomConnectorHost
  * @param providerId - The account the viewer reads with.
  * @returns The viewer's host props.
  */
-export const useRoomConnectorHost = (
+export const useConnectorRoomHost = (
 	providerId: ConnectorProviderId,
 ): RoomConnectorHost => {
 	const room = useRoom();

@@ -19,7 +19,7 @@ account is not connected shows its switch in gray with a warning mark. These det
   `ConnectorsStore.adopt` makes it before a draft's prepared room sends its first message, `restore` brings it up to
   date whenever a room loads, and the open chat takes a save straight away:
   `writeUserConnectorTools` tells `subscribeUserConnectorTools` listeners, and
-  `useUserConnectorsSync` in the room input hands the tools to
+  `useConnectorUserSync` in the room input hands the tools to
   `ConnectorsStore.applyUserConnectorTools`. The copy replaces only the room's connector tools
   (the stamped ones, and legacy ones found by reactor) and keeps every other tool. A user with no
   file yet has chosen nothing, so their rooms keep the connectors they have; only a file that is
@@ -45,7 +45,7 @@ account is not connected shows its switch in gray with a warning mark. These det
   (`viewers/connector-sources.ts`); a panel opened with `{ brand }` in its config shows that logo
   instead and gets a tab of its own (`viewers/connector-panel-icon.tsx`), so one viewer can
   stand for more than one app. The room wires each viewer with
-  `viewers/use-room-connector-host.ts`: saves land at the top of chat files, and Add to context
+  `viewers/use-connector-room-host.ts`: saves land at the top of chat files, and Add to context
   also queues the file in `RoomStore.contextItems`.
 - **A viewer shows once its connector is on.** The Workbench rail and the slash menu
   list `ConnectorsStore.availableSources` with the Workspace's panels (the plus menu does not): a viewer needs its connector switched
