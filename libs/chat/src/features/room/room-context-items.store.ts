@@ -36,12 +36,12 @@ const INITIAL: ContextItemsSnapshot = { items: [] };
  *
  * Owned by the room store, and so as long lived as the room. The new-chat page
  * queues on its temporary room; the room it creates takes the queue through
- * {@link ContextItemsStore.adopt}. React reads it with `useContextItems`.
+ * {@link ContextItemsStore.adopt}. React reads it with `useComposerContextItems`.
  */
 export class ContextItemsStore {
 	private readonly state = new StoreState<ContextItemsSnapshot>(INITIAL);
 
-	/** The current queue, for `useContextItems`. */
+	/** The current queue, for `useComposerContextItems`. */
 	getSnapshot = (): ContextItemsSnapshot => this.state.getSnapshot();
 	/**
 	 * Hear about every change to the queue.

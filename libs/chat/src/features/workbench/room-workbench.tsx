@@ -11,7 +11,7 @@ import { toast, useIsMobile } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { Workbench, WorkbenchProvider } from "@semoss/workbench";
 import { ChatConfigContext } from "../chat-config/chat-config.context";
-import { useNextMessageRoom } from "../conversation/attachments/next-message-room.context";
+import { useNextMessageRoom } from "../composer/composer-next-message-room.context";
 import { RoomProvider, useRoomOrContext } from "../room/room.context";
 import type { RoomStore } from "../room/room.store";
 import { uploadTurnFiles } from "../room/turn/turn-files";

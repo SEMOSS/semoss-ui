@@ -2,7 +2,7 @@ import { FILE_PANEL_COMPONENTS, FILE_PANEL_TYPES } from "@semoss/panels";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import { CONNECTOR_VIEWER_PANELS } from "../../connectors/viewers/connector-viewer-panels";
 import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
-import { ROOM_SETTINGS_PANEL } from "../../room-settings/room-settings-panel";
+import { ROOM_OPTIONS_PANEL } from "../../room-options/room-options-panel";
 import { ROOM_TOOL_PANEL } from "../../tool-call/tool-call-panel";
 import { ROOM_ACTIVITY_LOG_PANEL } from "./room-activity-log-panel";
 import { ROOM_SUBAGENT_PANEL } from "./room-subagent-panel";
@@ -27,7 +27,7 @@ export const DEFAULT_WORKBENCH_PANELS: Record<string, WorkbenchPanelConfigAny> =
 		},
 		[ROOM_PANEL_TYPES.TOOL]: ROOM_TOOL_PANEL,
 		[ROOM_PANEL_TYPES.SUBAGENT]: ROOM_SUBAGENT_PANEL,
-		[ROOM_PANEL_TYPES.SETTINGS]: ROOM_SETTINGS_PANEL,
+		[ROOM_PANEL_TYPES.SETTINGS]: ROOM_OPTIONS_PANEL,
 		[ROOM_PANEL_TYPES.ACTIVITY_LOG]: ROOM_ACTIVITY_LOG_PANEL,
 		...CONNECTOR_VIEWER_PANELS,
 	};

@@ -7,7 +7,7 @@ import { useTranslation } from "@semoss/i18n";
 import { PopupBlockedError } from "@semoss/sdk";
 import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import { useNextMessageRoom } from "../../conversation/attachments/next-message-room.context";
+import { useNextMessageRoom } from "../../composer/composer-next-message-room.context";
 import { useRoom } from "../../room/room.context";
 import { signInToProvider } from "../accounts/connector-sign-in";
 import {

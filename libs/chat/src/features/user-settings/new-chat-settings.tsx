@@ -22,7 +22,7 @@ import {
 import {
 	newChatModes,
 	offersAgentMode,
-} from "../conversation/composer/agent-mode-choice";
+} from "../composer/composer-agent-mode-choice";
 import { SettingsRow } from "./settings-row";
 import { useUserNewChatDefaults } from "./use-user-new-chat-defaults";
 

@@ -31,26 +31,26 @@ export type {
 	ToolsHost,
 	ToolsHostChange,
 } from "./features/chat-config/chat-tools-host";
-// The conversation: its file drop, composer, and messages
-export { FileDropProvider } from "./features/conversation/attachments/file-drop.context";
+export { RoomComposer } from "./features/composer/composer";
 // The composer's plus menu and "/" menu, for a host that draws its own
-export type { Composer } from "./features/conversation/composer/composer.context";
-export { useComposer } from "./features/conversation/composer/composer.context";
-export { AgentItem } from "./features/conversation/composer/plus-menu/agent-item";
-export { AttachFilesItem } from "./features/conversation/composer/plus-menu/attach-files-item";
-export { DefaultPlusMenu } from "./features/conversation/composer/plus-menu/default-plus-menu";
-export { KnowledgeItem } from "./features/conversation/composer/plus-menu/knowledge-item";
-export { ModeItem } from "./features/conversation/composer/plus-menu/mode-item";
-export { ToolsItem } from "./features/conversation/composer/plus-menu/tools-item";
-export { RoomComposer } from "./features/conversation/composer/room-composer";
-export { DefaultSlashCommands } from "./features/conversation/composer/slash-command/default-slash-commands";
+export type { Composer } from "./features/composer/composer.context";
+export { useComposer } from "./features/composer/composer.context";
+// The conversation: its file drop, composer, and messages
+export { FileDropProvider } from "./features/composer/composer-file-drop.context";
+export { AgentItem } from "./features/composer/plus-menu/plus-menu-agent-item";
+export { AttachFilesItem } from "./features/composer/plus-menu/plus-menu-attach-files-item";
+export { DefaultPlusMenu } from "./features/composer/plus-menu/plus-menu-default";
+export { KnowledgeItem } from "./features/composer/plus-menu/plus-menu-knowledge-item";
+export { ModeItem } from "./features/composer/plus-menu/plus-menu-mode-item";
+export { ToolsItem } from "./features/composer/plus-menu/plus-menu-tools-item";
 export {
 	SlashCommand,
 	type SlashCommandProps,
-} from "./features/conversation/composer/slash-command/slash-command";
-export { RoomMessages } from "./features/conversation/messages/room-messages";
-export { RoomConversation } from "./features/conversation/room-conversation";
-export { RoomSuggestions } from "./features/conversation/suggestions/room-suggestions";
+} from "./features/composer/slash-command/slash-command";
+export { DefaultSlashCommands } from "./features/composer/slash-command/slash-command-defaults";
+export { RoomConversation } from "./features/conversation/conversation";
+export { RoomMessages } from "./features/conversation/conversation-messages";
+export { RoomSuggestions } from "./features/conversation/conversation-suggestions";
 // Knowledge
 export { NewKnowledgeForm } from "./features/knowledge/new-knowledge-form";
 // The new chat before its first message, and the pieces a host places in it

@@ -9,7 +9,7 @@ import {
 } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { getErrorMessage } from "@semoss/utility/error";
-import { TooltipButton } from "../conversation/tooltip-button";
+import { TooltipButton } from "../composer/composer-tooltip-button";
 import type { RoomStore } from "../room/room.store";
 import { MessageActions } from "./message-actions";
 import {

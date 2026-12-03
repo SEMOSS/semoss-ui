@@ -519,7 +519,7 @@ export class ChatTools {
 	};
 
 	/** Show the room's settings in its Workbench, where the default tools are. */
-	openRoomSettings = (): void => {
+	openRoomOptions = (): void => {
 		this.room.openWorkbenchPanel(
 			ROOM_PANEL_TYPES.SETTINGS,
 			{},

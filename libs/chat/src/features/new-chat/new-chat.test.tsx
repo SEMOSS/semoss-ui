@@ -16,11 +16,11 @@ import {
 	writeSessionNewChat,
 } from "../chat-config/chat-new-chat-defaults";
 import type { ResolvedChatOptions } from "../chat-config/chat-options";
-import { useContextItems } from "../conversation/attachments/use-context-items";
-import type { RoomInput } from "../conversation/composer/room-input";
+import type { RoomInput } from "../composer/composer-input";
+import { useComposerContextItems } from "../composer/use-composer-context-items";
 import { RoomStore } from "../room/room.store";
 import type { ContextItemsStore } from "../room/room-context-items.store";
-import type { RoomSettingsForm } from "../room-settings/room-settings-form";
+import type { RoomOptionsForm } from "../room-options/room-options-form";
 import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
 import { NewChat } from "./new-chat";
 
@@ -155,12 +155,12 @@ vi.mock("@semoss/ui/next", async (original) => ({
 }));
 vi.mock("../workbench/panels/default-workbench-panels", async () => {
 	const { ROOM_PANEL_TYPES } = await import("../room/room-workbench-layout");
-	const { ROOM_SETTINGS_PANEL } = await import(
-		"../room-settings/room-settings-panel"
+	const { ROOM_OPTIONS_PANEL } = await import(
+		"../room-options/room-options-panel"
 	);
 	const { FILE_PANEL_TYPES } = await import("@semoss/panels");
 	const { useNextMessageRoom } = await import(
-		"../conversation/attachments/next-message-room.context"
+		"../composer/composer-next-message-room.context"
 	);
 	const Source = () => {
 		const draft = useNextMessageRoom();
@@ -186,7 +186,7 @@ vi.mock("../workbench/panels/default-workbench-panels", async () => {
 				mount: "keepAlive",
 				content: Source,
 			},
-			[ROOM_PANEL_TYPES.SETTINGS]: ROOM_SETTINGS_PANEL,
+			[ROOM_PANEL_TYPES.SETTINGS]: ROOM_OPTIONS_PANEL,
 			[ROOM_PANEL_TYPES.ACTIVITY_LOG]: {
 				name: "Activity",
 				content: () => <p>Activity log</p>,
@@ -209,10 +209,10 @@ vi.mock("../workbench/panels/default-workbench-panels", async () => {
 		},
 	};
 });
-vi.mock("../conversation/attachments/file-drop.context", () => ({
+vi.mock("../composer/composer-file-drop.context", () => ({
 	FileDropProvider: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../conversation/drop-highlight", () => ({
+vi.mock("../composer/composer-drop-highlight", () => ({
 	DropHighlight: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../room/layout/room-split-layout", () => ({
@@ -234,10 +234,10 @@ vi.mock("../room/layout/room-split-layout", () => ({
 		</>
 	),
 }));
-vi.mock("../room-settings/room-settings-form", () => ({
-	RoomSettingsForm: ({
+vi.mock("../room-options/room-options-form", () => ({
+	RoomOptionsForm: ({
 		session: { options, onOptionsChange, agent, onDefaultAgentChange },
-	}: ComponentProps<typeof RoomSettingsForm>) => (
+	}: ComponentProps<typeof RoomOptionsForm>) => (
 		<>
 			{agent.kind === "savedOrDefault" && (
 				<button
@@ -277,13 +277,13 @@ vi.mock("../room-settings/room-settings-form", () => ({
 		</>
 	),
 }));
-vi.mock("../conversation/composer/room-input", async () => {
+vi.mock("../composer/composer-input", async () => {
 	const { useRoomSelector } = await import("../room/use-room-selector");
 	const { listRoomTools } = await import(
 		"../tools/toolbox/toolbox-selection"
 	);
 	const { saveAgentOverlay } = await import(
-		"../conversation/composer/use-composer-session"
+		"../composer/use-composer-session"
 	);
 	return {
 		RoomInput: ({
@@ -401,7 +401,7 @@ vi.mock("../conversation/composer/room-input", async () => {
 
 /** The names queued for a room's next message, as the composer would show them. */
 const QueuedContext = ({ store }: { store: ContextItemsStore }) => {
-	const names = useContextItems(store, (state) =>
+	const names = useComposerContextItems(store, (state) =>
 		state.items.map((item) => item.name).join(","),
 	);
 	return <output aria-label="Queued context">{names}</output>;

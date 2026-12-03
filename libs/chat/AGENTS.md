@@ -85,7 +85,7 @@ One word per concept, in code, comments, tests, and docs:
 | The user's rooms listed outside a room | room history (`RoomHistory`) | |
 | Messages and composer | conversation (`RoomConversation`) | "Chat" is the mode |
 | The right-hand dock, its icon rail, what it can open | workbench (`RoomWorkbench`), workbench rail, workbench panels | Workspace |
-| The room's Settings panel; its activity log | room settings (`RoomSettingsForm`); activity log | Settings; Activity |
+| The room's Settings panel; its activity log | room settings (`RoomOptionsForm`); activity log | Settings; Activity |
 | The user's settings dialog and one tab of it | user settings (`UserSettingsDialog`); section | Settings |
 | A new chat's starting model, mode and agent | defaults (`UserNewChatDefaults`) | |
 | The room's own folder | Room Files | Room Files |

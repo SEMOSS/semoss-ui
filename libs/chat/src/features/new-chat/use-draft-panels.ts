@@ -36,7 +36,7 @@ const showPanel = (
 			room.openWorkbench();
 			return;
 		case "settings":
-			room.chatTools.openRoomSettings();
+			room.chatTools.openRoomOptions();
 			return;
 		case "files":
 			room.openWorkbenchFileExplorer();

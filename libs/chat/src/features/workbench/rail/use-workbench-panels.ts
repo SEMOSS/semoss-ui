@@ -137,7 +137,7 @@ export const useWorkbenchPanels = (
 			isLoading: false,
 			onOpen: openPanel(
 				{ kind: "settings" },
-				room.chatTools.openRoomSettings,
+				room.chatTools.openRoomOptions,
 			),
 		},
 	];

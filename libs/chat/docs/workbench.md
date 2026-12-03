@@ -45,7 +45,7 @@ code and are easy to undo by accident:
   `useWorkbenchPanels`, each with its label on hover. A host's rail reads the room and those
   panels with `useWorkbenchRail()`. Its `side` prop is `"right"` on that rail,
   so labels and the menu open into the dock rather than over the conversation. A click goes through the option's
-  `onOpen` → `openWorkbenchFileExplorer` / `openRoomSettings` / `openSourcePanel` / `openWorkbenchPanel`
+  `onOpen` → `openWorkbenchFileExplorer` / `openRoomOptions` / `openSourcePanel` / `openWorkbenchPanel`
   → `selectPanel`, which **selects** the panel when it is already open anywhere in the dock and
   **adds** a tab to the main area when it is not. Connector viewers are not opened in advance;
   they open the first time they are asked for. An icon is also a **drag source**
@@ -105,7 +105,7 @@ New chats keep draft settings in their temporary room store. Opening Settings sh
 without creating a server room. Settings
 uses the same workbench shell as Files. Files, the activity log, and connector viewers share `usePreparedRoom` to prepare one room lazily
 and transfer the draft's arrangement before opening their panels; a failed preparation opens the Workspace on its error, whose Retry opens the same panel again. Connector viewers queue
-attachments on the draft through `NextMessageRoomProvider` until the first message. `DraftSettingsContext` keeps Settings and publishing
+attachments on the draft through `NextMessageRoomProvider` until the first message. `DraftRoomOptionsContext` keeps Settings and publishing
 bound to the current draft until submission, including after preparation. A draft's Settings
 leave out the room's own toolbox until its first message. Selecting Chat clears agent
 inheritance but preserves locally added Knowledge and Tools.

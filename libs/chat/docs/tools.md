@@ -29,7 +29,7 @@ and `features/room-settings/tools/` the Tools section of Settings.
   come back with no `_meta`; a call's `json` gets it from `ChatTools.decorateToolCall`, and
   `ChatTurnRunner`'s tool loop hands folder calls to `ChatTools.runChatTool` instead of
   `RunMCPTool`.
-- **Settings shows what the assistant has.** Its Tools section (`RoomSettingsForm`) has Add
+- **Settings shows what the assistant has.** Its Tools section (`RoomOptionsForm`) has Add
   Tools beside its heading, then up to four groups that all work the same way
   (`RoomToolsSection`: a collapsible header with an info tooltip in place of a description, the
   number of rows, and any actions, over one bordered list). Every tool is the same row
@@ -42,7 +42,7 @@ and `features/room-settings/tools/` the Tools section of Settings.
   (`RoomToolsToolboxesSection`) list the agent's toolboxes and the ones the user added, each read with
   `GetMCPTools` the first time it opens (`useToolboxTools`); either is left out when empty, and the
   room's own toolbox entry is never listed there. Settings opens through
-  `ChatTools.openRoomSettings`; there is no separate Chat Tools panel.
+  `ChatTools.openRoomOptions`; there is no separate Chat Tools panel.
 - **An agent's tools are never in the room's options.** The backend adds them to every turn
   from the room's `options.workspace`, so `options.mcp` holds only the room's own, and
   `RoomStore.agentTools` holds the agent's, read with `getWorkspace` when the room loads and

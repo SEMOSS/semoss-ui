@@ -20,7 +20,7 @@ import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import { MESSAGE_ACTION_IDS } from "../chat-config/chat-options";
-import { TooltipButton } from "../conversation/tooltip-button";
+import { TooltipButton } from "../composer/composer-tooltip-button";
 import { DownloadDialog } from "../room/actions/room-download-dialog";
 import type { RoomStore } from "../room/room.store";
 import { STREAMING_PLACEHOLDER_ID } from "../room/room-placeholders";

@@ -4,15 +4,15 @@ import { InsightProvider, useSessionPixel } from "@semoss/sdk/react";
 import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import { useChatSession } from "../chat/provider/chat-session.context";
 import { useChatConfig } from "../chat-config/chat-config.context";
-import { FileDropProvider } from "../conversation/attachments/file-drop.context";
-import { NextMessageRoomProvider } from "../conversation/attachments/next-message-room.context";
-import { RoomInput } from "../conversation/composer/room-input";
-import { DropHighlight } from "../conversation/drop-highlight";
-import { RoomGreeting } from "../conversation/messages/room-greeting";
+import { DropHighlight } from "../composer/composer-drop-highlight";
+import { FileDropProvider } from "../composer/composer-file-drop.context";
+import { RoomInput } from "../composer/composer-input";
+import { NextMessageRoomProvider } from "../composer/composer-next-message-room.context";
+import { RoomGreeting } from "../conversation/conversation-greeting";
 import { RoomHeader } from "../room/header/room-header";
 import { SplitLayout } from "../room/layout/room-split-layout";
 import { useRoomSelector } from "../room/use-room-selector";
-import { DraftSettingsContext } from "../room-settings/draft-settings.context";
+import { DraftRoomOptionsContext } from "../room-options/room-options-draft.context";
 import { RoomWorkbench } from "../workbench/room-workbench";
 import { NewChatWelcome } from "./new-chat-welcome";
 import { useCreateRoomFromDraft } from "./use-create-room-from-draft";
@@ -161,7 +161,7 @@ export const NewChat = ({
 						/>
 					}
 					workbench={
-						<DraftSettingsContext.Provider
+						<DraftRoomOptionsContext.Provider
 							value={{
 								session,
 								disabled: isBusy || draft.isAgentOptionsPending,
@@ -207,7 +207,7 @@ export const NewChat = ({
 									)}
 								</div>
 							</div>
-						</DraftSettingsContext.Provider>
+						</DraftRoomOptionsContext.Provider>
 					}
 				>
 					<FileDropProvider>

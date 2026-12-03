@@ -18,8 +18,8 @@ import {
 	canChooseAgentMode,
 	newChatModes,
 	offersDefaultAgent,
-} from "../conversation/composer/agent-mode-choice";
-import type { ComposerSession } from "../conversation/composer/use-composer-session";
+} from "../composer/composer-agent-mode-choice";
+import type { ComposerSession } from "../composer/use-composer-session";
 import type { RoomStore } from "../room/room.store";
 import { useRoomSelector } from "../room/use-room-selector";
 import { clearAgentOptions } from "./clear-agent-options";

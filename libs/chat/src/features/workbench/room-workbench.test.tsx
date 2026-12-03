@@ -8,7 +8,7 @@ import { testChatOptions } from "../../test/chat-options";
 import { createMemoryFileSource } from "../../test/memory-file-source";
 import { ChatConfigContext } from "../chat-config/chat-config.context";
 import type { ToolsHost } from "../chat-config/chat-tools-host";
-import { NextMessageRoomProvider } from "../conversation/attachments/next-message-room.context";
+import { NextMessageRoomProvider } from "../composer/composer-next-message-room.context";
 import { SplitLayout } from "../room/layout/room-split-layout";
 import { useRoom } from "../room/room.context";
 import { RoomStore } from "../room/room.store";
