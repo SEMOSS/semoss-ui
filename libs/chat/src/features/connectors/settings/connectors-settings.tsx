@@ -14,14 +14,14 @@ import {
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useConnectProvider } from "../accounts/use-connect-provider";
-import { useConnections } from "../accounts/use-connections";
+import { useConnectorConnections } from "../accounts/use-connector-connections";
 import {
 	type ConnectorProviderId,
 	type ConnectorServiceId,
 	getConnectorProvider,
 	getConnectorService,
-} from "../store/connector-catalog";
-import { ConnectionProviderSummary } from "./connection-provider-summary";
+} from "../connector-catalog";
+import { ConnectionProviderSummary } from "./connector-provider-summary";
 import { ConnectorServiceRow } from "./connector-service-row";
 import { useUserConnectors } from "./use-user-connectors";
 
@@ -46,7 +46,7 @@ const SKELETON_SECTIONS = ["microsoft", "google"];
  */
 export const ConnectorsSettings = () => {
 	const { t } = useTranslation(["chatConnectors", "common"]);
-	const connections = useConnections();
+	const connections = useConnectorConnections();
 	const userConnectors = useUserConnectors();
 	const { enableServices } = userConnectors;
 	const { isServiceCovered } = connections;
@@ -256,7 +256,7 @@ export const ConnectorsSettings = () => {
 									{t("providers.GOOGLE.scopesNote")}
 								</Muted>
 							) : null}
-							<div className="flex flex-col divide-y divide-border rounded-lg border border-border px-4">
+							<div className="divide-border border-border flex flex-col divide-y rounded-lg border px-4">
 								{connection.provider.services.map(
 									(serviceId) => {
 										const service =

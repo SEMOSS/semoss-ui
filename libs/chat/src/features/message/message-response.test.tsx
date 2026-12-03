@@ -69,8 +69,8 @@ vi.mock("../chat-config/chat-config.context", async (original) => ({
 	...(await original<typeof import("../chat-config/chat-config.context")>()),
 	useChatConfig: () => ({ options: mocks.options }),
 }));
-vi.mock("../connectors/store/connector-tools", async (original) => ({
-	...(await original<typeof import("../connectors/store/connector-tools")>()),
+vi.mock("../connectors/connector-tools", async (original) => ({
+	...(await original<typeof import("../connectors/connector-tools")>()),
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 }));
 // each group lists its calls by id, so the grouping is what is asserted

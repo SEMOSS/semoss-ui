@@ -43,8 +43,8 @@ vi.mock("../chat-config/chat-config.context", async (original) => ({
 	...(await original<typeof import("../chat-config/chat-config.context")>()),
 	useChatConfig: () => ({ options: testChatOptions() }),
 }));
-vi.mock("../connectors/store/connector-tools", async (original) => ({
-	...(await original<typeof import("../connectors/store/connector-tools")>()),
+vi.mock("../connectors/connector-tools", async (original) => ({
+	...(await original<typeof import("../connectors/connector-tools")>()),
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 }));
 

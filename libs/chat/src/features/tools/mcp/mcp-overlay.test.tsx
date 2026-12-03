@@ -50,7 +50,7 @@ vi.mock("@semoss/shared", () => ({
 				};
 	},
 }));
-vi.mock("../../knowledge/new-knowledge-form", () => ({
+vi.mock("../../knowledge/knowledge-new-form", () => ({
 	NewKnowledgeForm: () => null,
 }));
 // Buttons stand in for the agent picker's choices

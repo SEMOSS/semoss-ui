@@ -9,10 +9,10 @@
  * folder, each with a comment on its first export.
  */
 
+export type { ChatStore } from "./features/chat/chat.store";
 // The session: its provider, its chat store, and the hook that reads it
-export { ChatProvider } from "./features/chat/provider/chat-provider";
-export { useChatSession } from "./features/chat/provider/chat-session.context";
-export type { ChatStore } from "./features/chat/store/chat.store";
+export { ChatProvider } from "./features/chat/chat-provider";
+export { useChatSession } from "./features/chat/chat-session.context";
 // The host's contract: its config and the components it draws in the chat's places
 export type {
 	ChatCallbacks,
@@ -52,7 +52,7 @@ export { RoomConversation } from "./features/conversation/conversation";
 export { RoomMessages } from "./features/conversation/conversation-messages";
 export { RoomSuggestions } from "./features/conversation/conversation-suggestions";
 // Knowledge
-export { NewKnowledgeForm } from "./features/knowledge/new-knowledge-form";
+export { NewKnowledgeForm } from "./features/knowledge/knowledge-new-form";
 // The new chat before its first message, and the pieces a host places in it
 export { NewChat } from "./features/new-chat/new-chat";
 export { NewChatBackdrop } from "./features/new-chat/new-chat-backdrop";
@@ -95,16 +95,16 @@ export {
 } from "./features/user-settings/use-user-settings-dialog";
 export type { UserSettingsSection } from "./features/user-settings/user-settings-dialog";
 export { UserSettingsDialog } from "./features/user-settings/user-settings-dialog";
-// The room's Workspace: its panel blueprints, toggle, and rail, for a host that draws its own icons
-export { DEFAULT_WORKBENCH_PANELS } from "./features/workbench/panels/default-workbench-panels";
-export { DefaultWorkbenchRail } from "./features/workbench/rail/default-workbench-rail";
-export { RoomWorkbenchToggle } from "./features/workbench/rail/room-workbench-toggle";
 export {
 	useWorkbenchRail,
 	type WorkbenchRailValue,
 } from "./features/workbench/rail/workbench-rail.context";
+export { DefaultWorkbenchRail } from "./features/workbench/rail/workbench-rail-default";
 export {
 	WorkbenchRailItem,
 	type WorkbenchRailItemProps,
 } from "./features/workbench/rail/workbench-rail-item";
-export { RoomWorkbench } from "./features/workbench/room-workbench";
+export { RoomWorkbenchToggle } from "./features/workbench/rail/workbench-rail-toggle";
+export { RoomWorkbench } from "./features/workbench/workbench";
+// The room's Workspace: its panel blueprints, toggle, and rail, for a host that draws its own icons
+export { DEFAULT_WORKBENCH_PANELS } from "./features/workbench/workbench-default-panels";

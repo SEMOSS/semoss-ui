@@ -4,9 +4,9 @@ import { getPlaygroundRoomsPixel } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import { useChatSession } from "../../chat/provider/chat-session.context";
-import type { ChatStore } from "../../chat/store/chat.store";
-import { useChatSelector } from "../../chat/store/use-chat-selector";
+import type { ChatStore } from "../../chat/chat.store";
+import { useChatSession } from "../../chat/chat-session.context";
+import { useChatSelector } from "../../chat/use-chat-selector";
 import { useChatConfig } from "../../chat-config/chat-config.context";
 
 /** Translates a `sidebar` key. */

@@ -13,8 +13,8 @@ import type {
 	WorkbenchPanelParams,
 	WorkbenchPanelType,
 } from "@semoss/workbench";
-import type { ConnectorsStore } from "../../connectors/store/connectors.store";
-import { useConnectors } from "../../connectors/store/use-connectors";
+import type { ConnectorsStore } from "../../connectors/connectors.store";
+import { useConnectors } from "../../connectors/use-connectors";
 import { SplitLayoutActionsContext } from "../../room/layout/room-split-layout-actions.context";
 import type { RoomStore } from "../../room/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";

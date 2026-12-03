@@ -32,7 +32,7 @@ import type {
 	ToolsHost,
 	ToolsHostChange,
 } from "../chat-config/chat-tools-host";
-import { ConnectorsStore } from "../connectors/store/connectors.store";
+import { ConnectorsStore } from "../connectors/connectors.store";
 import type { AbstractMessageStore } from "../message/message-abstract.store";
 import { InputMessageStore } from "../message/message-input.store";
 import type {

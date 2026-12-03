@@ -4,7 +4,7 @@ import { SidebarProvider } from "@semoss/ui/next";
 import { RoomHistory } from "./room-history";
 
 // the list and the dialog test themselves; these stand in for them
-vi.mock("./list/room-list", () => ({
+vi.mock("./room-history-list", () => ({
 	RoomList: ({
 		isVisible,
 		activeRoomId,
@@ -19,7 +19,7 @@ vi.mock("./list/room-list", () => ({
 		</button>
 	),
 }));
-vi.mock("./search/room-history-search", () => ({
+vi.mock("./room-history-search", () => ({
 	RoomHistorySearch: ({ open }: { open: boolean }) =>
 		open ? <div role="dialog" aria-label="search" /> : null,
 }));

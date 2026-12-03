@@ -114,10 +114,8 @@ const CHAT = vi.hoisted(() => ({
 	},
 	subscribe: () => () => {},
 }));
-vi.mock("../chat/provider/chat-session.context", async (original) => ({
-	...(await original<
-		typeof import("../chat/provider/chat-session.context")
-	>()),
+vi.mock("../chat/chat-session.context", async (original) => ({
+	...(await original<typeof import("../chat/chat-session.context")>()),
 	// a fixed chat store: its snapshot is itself
 	useChatSession: () => ({ chat: CHAT }),
 }));

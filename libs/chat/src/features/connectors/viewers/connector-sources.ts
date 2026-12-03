@@ -4,7 +4,7 @@ import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
 import type {
 	ConnectorProviderId,
 	ConnectorServiceId,
-} from "../store/connector-catalog";
+} from "../connector-catalog";
 
 /** A viewer the room Workbench can show. */
 export interface ConnectorSource {

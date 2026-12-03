@@ -41,9 +41,9 @@ vi.mock("@semoss/sdk", async (importOriginal) => ({
 	getSubagentRuns: vi.fn(),
 }));
 
-vi.mock("../../connectors/store/connector-tools", async (importOriginal) => ({
+vi.mock("../../connectors/connector-tools", async (importOriginal) => ({
 	...(await importOriginal<
-		typeof import("../../connectors/store/connector-tools")
+		typeof import("../../connectors/connector-tools")
 	>()),
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 }));

@@ -4,14 +4,14 @@ import {
 	type AgentOverlaySave,
 	applyAgentOverlaySave,
 } from "../agent/agent-choice";
-import { useChatSession } from "../chat/provider/chat-session.context";
+import { useChatSession } from "../chat/chat-session.context";
 import type { RoomStore } from "../room/room.store";
 import type { RoomOptions } from "../room/room-snapshot";
 import { useRoomSelector } from "../room/use-room-selector";
 
 /**
  * What the composer and Settings both edit, the same shape for an open room
- * (`useComposerSession`) and a new chat's draft (`useDraftAgent`): the model,
+ * (`useComposerSession`) and a new chat's draft (`useNewChatDraftAgent`): the model,
  * the options, the agent, and how each changes.
  */
 export interface ComposerSession {

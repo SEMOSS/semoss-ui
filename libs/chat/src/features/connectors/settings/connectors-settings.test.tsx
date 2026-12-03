@@ -1,12 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { UseConnectionsResult } from "../accounts/use-connections";
-import { getConnectorProvider } from "../store/connector-catalog";
+import type { UseConnectionsResult } from "../accounts/use-connector-connections";
+import { getConnectorProvider } from "../connector-catalog";
 import { ConnectorsSettings } from "./connectors-settings";
 import type { UseUserConnectorsResult } from "./use-user-connectors";
 
-/** What the mocked `useConnections` and `useUserConnectors` return; each test sets them. */
+/** What the mocked `useConnectorConnections` and `useUserConnectors` return; each test sets them. */
 const mocks = vi.hoisted(() => ({
 	connections: null as unknown as UseConnectionsResult,
 	userConnectors: null as unknown as UseUserConnectorsResult,
@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
 
 // the session's logins and the user's connector file come from the server;
 // the tests stand in for both
-vi.mock("../accounts/use-connections", () => ({
-	useConnections: () => mocks.connections,
+vi.mock("../accounts/use-connector-connections", () => ({
+	useConnectorConnections: () => mocks.connections,
 }));
 vi.mock("./use-user-connectors", () => ({
 	useUserConnectors: () => mocks.userConnectors,

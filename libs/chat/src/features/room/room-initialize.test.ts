@@ -21,7 +21,7 @@ import { InputMessageStore } from "../message/message-input.store";
 import { ResponseMessageStore } from "../message/message-response.store";
 import { MCP_EXECUTION_AUTO } from "../tool-call/tool-call-execution";
 import { listRoomTools } from "../tools/toolbox/toolbox-selection";
-import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
+import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
 import { RoomStore } from "./room.store";
 import {
 	AgentTurnRunner,

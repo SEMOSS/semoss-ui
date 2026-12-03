@@ -13,7 +13,7 @@ import { signInToProvider } from "../accounts/connector-sign-in";
 import {
 	type ConnectorProviderId,
 	getConnectorProvider,
-} from "../store/connector-catalog";
+} from "../connector-catalog";
 
 /**
  * A file saved into the chat's files. A connector's tool view may not say

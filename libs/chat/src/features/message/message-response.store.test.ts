@@ -19,7 +19,7 @@ import {
 	TOOL_ERROR_PROMPT,
 	TURN_CANCELLATION_PROMPT,
 } from "../room/turn/turn-prompts";
-import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
+import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
 import type { ResponseMessageStore } from "./message-response.store";
 
 vi.mock("@semoss/sdk/react", () => ({

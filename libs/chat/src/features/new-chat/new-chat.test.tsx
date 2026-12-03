@@ -21,7 +21,7 @@ import { useComposerContextItems } from "../composer/use-composer-context-items"
 import { RoomStore } from "../room/room.store";
 import type { ContextItemsStore } from "../room/room-context-items.store";
 import type { RoomOptionsForm } from "../room-options/room-options-form";
-import { DEFAULT_WORKBENCH_PANELS } from "../workbench/panels/default-workbench-panels";
+import { DEFAULT_WORKBENCH_PANELS } from "../workbench/workbench-default-panels";
 import { NewChat } from "./new-chat";
 
 const mocks = vi.hoisted(() => ({
@@ -114,8 +114,8 @@ const chat = fakeStore({
 		return DEFAULT_WORKBENCH_PANELS;
 	},
 });
-vi.mock("../connectors/store/connector-tools", async (original) => ({
-	...(await original<typeof import("../connectors/store/connector-tools")>()),
+vi.mock("../connectors/connector-tools", async (original) => ({
+	...(await original<typeof import("../connectors/connector-tools")>()),
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 	syncRoomConnectorTools: vi.fn().mockResolvedValue(undefined),
 }));
@@ -143,17 +143,15 @@ vi.mock("../chat-config/chat-config.context", async (original) => ({
 		},
 	}),
 }));
-vi.mock("../chat/provider/chat-session.context", async (original) => ({
-	...(await original<
-		typeof import("../chat/provider/chat-session.context")
-	>()),
+vi.mock("../chat/chat-session.context", async (original) => ({
+	...(await original<typeof import("../chat/chat-session.context")>()),
 	useChatSession: () => ({ chat }),
 }));
 vi.mock("@semoss/ui/next", async (original) => ({
 	...(await original<typeof import("@semoss/ui/next")>()),
 	useTheme: () => ({ theme: "light" }),
 }));
-vi.mock("../workbench/panels/default-workbench-panels", async () => {
+vi.mock("../workbench/workbench-default-panels", async () => {
 	const { ROOM_PANEL_TYPES } = await import("../room/room-workbench-layout");
 	const { ROOM_OPTIONS_PANEL } = await import(
 		"../room-options/room-options-panel"

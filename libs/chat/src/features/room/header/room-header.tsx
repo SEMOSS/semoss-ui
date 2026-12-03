@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { RoomWorkbenchToggle } from "../../workbench/rail/room-workbench-toggle";
 import type { DraftWorkbenchPanels } from "../../workbench/rail/use-workbench-panels";
+import { RoomWorkbenchToggle } from "../../workbench/rail/workbench-rail-toggle";
 import { useRoomOrContext } from "../room.context";
 import type { RoomStore } from "../room.store";
 import { RoomTitle } from "./room-title";

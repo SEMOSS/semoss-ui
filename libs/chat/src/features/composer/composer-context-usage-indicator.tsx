@@ -10,8 +10,8 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import { useChatSession } from "../chat/provider/chat-session.context";
-import { useChatSelector } from "../chat/store/use-chat-selector";
+import { useChatSession } from "../chat/chat-session.context";
+import { useChatSelector } from "../chat/use-chat-selector";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import type { CompactionStrategy } from "../chat-config/chat-options";
 import type { RoomStore } from "../room/room.store";

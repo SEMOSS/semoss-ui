@@ -4,7 +4,7 @@ import { FILE_PANEL_TYPES } from "@semoss/panels";
 import { testChatOptions } from "../../../test/chat-options";
 import { RoomStore } from "../../room/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
-import { DEFAULT_WORKBENCH_PANELS } from "../panels/default-workbench-panels";
+import { DEFAULT_WORKBENCH_PANELS } from "../workbench-default-panels";
 import { useWorkbenchPanelActive } from "./use-workbench-panel-active";
 
 vi.mock("@semoss/sdk/react", () => ({

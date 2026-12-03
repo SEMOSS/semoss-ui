@@ -62,10 +62,8 @@ vi.mock("../composer/composer-input", () => ({ RoomInput: () => null }));
 vi.mock("../composer/composer-file-drop.context", () => ({
 	useFileDrop: () => ({ isDragging: false }),
 }));
-vi.mock("../chat/provider/chat-session.context", async (original) => ({
-	...(await original<
-		typeof import("../chat/provider/chat-session.context")
-	>()),
+vi.mock("../chat/chat-session.context", async (original) => ({
+	...(await original<typeof import("../chat/chat-session.context")>()),
 	useChatSession: () => ({ chat: { setSelectedModel: vi.fn() } }),
 }));
 vi.mock("../composer/use-composer-graceful-errors", () => ({

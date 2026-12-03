@@ -30,7 +30,7 @@ import type {
 } from "../../agent/agent-choice";
 import { AgentSelector } from "../../agent/agent-selector";
 import { useChatConfig } from "../../chat-config/chat-config.context";
-import { NewKnowledgeForm } from "../../knowledge/new-knowledge-form";
+import { NewKnowledgeForm } from "../../knowledge/knowledge-new-form";
 import { listRoomTools } from "../toolbox/toolbox-selection";
 
 /** A tab of the agent picker. */

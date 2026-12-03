@@ -12,8 +12,8 @@ import { useChatConfig } from "../../chat-config/chat-config.context";
 import { signInToProvider } from "../../connectors/accounts/connector-sign-in";
 import { useConnectProvider } from "../../connectors/accounts/use-connect-provider";
 import { useConnectorLogins } from "../../connectors/accounts/use-connector-logins";
-import type { ConnectorProviderId } from "../../connectors/store/connector-catalog";
-import { useConnectors } from "../../connectors/store/use-connectors";
+import type { ConnectorProviderId } from "../../connectors/connector-catalog";
+import { useConnectors } from "../../connectors/use-connectors";
 import type { RoomStore } from "../../room/room.store";
 import {
 	type ConnectorAccessIssue,

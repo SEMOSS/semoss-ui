@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLogins } from "@semoss/sdk/react";
-import type { ConnectorsStore } from "../store/connectors.store";
+import type { ConnectorsStore } from "../connectors.store";
 
 /**
  * Keep a view's sign in state current: hand the connectors store what the SDK

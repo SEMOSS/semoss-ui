@@ -2,13 +2,13 @@ import { BlocksIcon, SettingsIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { ConnectorsSettings } from "../connectors/settings/connectors-settings";
+import type { UserSettingsSection } from "./user-settings-dialog";
 import {
 	COLOR_MODES,
 	type ColorMode,
 	GeneralSettings,
-} from "./general-settings";
-import { SettingsVersionFooter } from "./settings-version-footer";
-import type { UserSettingsSection } from "./user-settings-dialog";
+} from "./user-settings-general";
+import { SettingsVersionFooter } from "./user-settings-version-footer";
 
 /** What a host chooses about the chat's settings sections. */
 interface DefaultUserSettingsSectionsOptions {

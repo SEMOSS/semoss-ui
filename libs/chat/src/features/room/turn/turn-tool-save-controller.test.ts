@@ -15,7 +15,7 @@ import type {
 	ResponsePixelMessage,
 } from "../../../types";
 import type { ResponseMessageStore } from "../../message/message-response.store";
-import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
+import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/workbench-default-panels";
 import { RoomStore } from "../room.store";
 import {
 	TOOL_CANCELLATION_PROMPT,

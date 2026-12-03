@@ -8,8 +8,8 @@ import {
 } from "../../chat-config/chat-config.context";
 import { RoomStore } from "../../room/room.store";
 import { ROOM_PANEL_TYPES } from "../../room/room-workbench-layout";
-import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
 import type { DraftWorkbenchPanels } from "../../workbench/rail/use-workbench-panels";
+import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/workbench-default-panels";
 import {
 	type Composer,
 	ComposerContext,

@@ -2,7 +2,7 @@ import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { InsightProvider, useSessionPixel } from "@semoss/sdk/react";
 import { Alert, AlertDescription, Button } from "@semoss/ui/next";
-import { useChatSession } from "../chat/provider/chat-session.context";
+import { useChatSession } from "../chat/chat-session.context";
 import { useChatConfig } from "../chat-config/chat-config.context";
 import { DropHighlight } from "../composer/composer-drop-highlight";
 import { FileDropProvider } from "../composer/composer-file-drop.context";
@@ -13,12 +13,12 @@ import { RoomHeader } from "../room/header/room-header";
 import { SplitLayout } from "../room/layout/room-split-layout";
 import { useRoomSelector } from "../room/use-room-selector";
 import { DraftRoomOptionsContext } from "../room-options/room-options-draft.context";
-import { RoomWorkbench } from "../workbench/room-workbench";
+import { RoomWorkbench } from "../workbench/workbench";
 import { NewChatWelcome } from "./new-chat-welcome";
-import { useCreateRoomFromDraft } from "./use-create-room-from-draft";
-import { useDraftAgent } from "./use-draft-agent";
-import { useDraftPanels } from "./use-draft-panels";
-import { useDraftRoom } from "./use-draft-room";
+import { useNewChatCreateRoom } from "./use-new-chat-create-room";
+import { useNewChatDraftAgent } from "./use-new-chat-draft-agent";
+import { useNewChatDraftPanels } from "./use-new-chat-draft-panels";
+import { useNewChatDraftRoom } from "./use-new-chat-draft-room";
 
 /** Props for {@link NewChat}. */
 interface NewChatProps {
@@ -58,16 +58,16 @@ export const NewChat = ({
 
 	// The new room holds the new chat's options until its first message,
 	// starting from the host's defaults
-	const newRoom = useDraftRoom(options, workbenchPanels);
+	const newRoom = useNewChatDraftRoom(options, workbenchPanels);
 
-	const draft = useDraftAgent(newRoom, workspaceId);
+	const draft = useNewChatDraftAgent(newRoom, workspaceId);
 	const { session, agent } = draft;
 	// an agent link's agent can greet the user, in a room of its own
 	const linkAgent = draft.isAgentFromLink ? agent.workspace : null;
 	const greeting = linkAgent?.config_json?.greeting_enabled
 		? (linkAgent.config_json.greeting ?? "")
 		: "";
-	const created = useCreateRoomFromDraft(newRoom, {
+	const created = useNewChatCreateRoom(newRoom, {
 		mode: draft.mode,
 		isAgentOptionsPending: draft.isAgentOptionsPending,
 		greetingAgent:
@@ -80,11 +80,8 @@ export const NewChat = ({
 	});
 	const { isPreparing, hasError: hasPreparationError } = created.preparation;
 	const isBusy = created.isLoading || isPreparing;
-	const { workbenchRoom, draftPanels, retryPreparation } = useDraftPanels(
-		newRoom,
-		created.preparation,
-		created.isLoading,
-	);
+	const { workbenchRoom, draftPanels, retryPreparation } =
+		useNewChatDraftPanels(newRoom, created.preparation, created.isLoading);
 	const isWorkbenchOpen = useRoomSelector(
 		workbenchRoom,
 		(current) => current.workbenchPane.isOpen,

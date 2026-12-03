@@ -18,10 +18,8 @@ servePixelTransport({
 	runPixelAsync: vi.mocked(runPixelAsync),
 });
 
-vi.mock("../connectors/store/connector-tools", async (importOriginal) => ({
-	...(await importOriginal<
-		typeof import("../connectors/store/connector-tools")
-	>()),
+vi.mock("../connectors/connector-tools", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../connectors/connector-tools")>()),
 	readUserConnectorTools: vi.fn().mockResolvedValue(null),
 }));
 

@@ -1,9 +1,9 @@
 import { LogInIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/next";
-import { getConnectorProvider } from "../store/connector-catalog";
-import type { ConnectorsStore } from "../store/connectors.store";
-import { useConnectors } from "../store/use-connectors";
+import { getConnectorProvider } from "../connector-catalog";
+import type { ConnectorsStore } from "../connectors.store";
+import { useConnectors } from "../use-connectors";
 import { signInToProvider } from "./connector-sign-in";
 import { useConnectProvider } from "./use-connect-provider";
 import { useConnectorLogins } from "./use-connector-logins";
@@ -67,7 +67,7 @@ export const ConnectorSignInNotice = ({
 		);
 
 	return (
-		<ul className="flex shrink-0 flex-col divide-y divide-warning/30 border-warning/30 border-b bg-warning/10">
+		<ul className="divide-warning/30 border-warning/30 bg-warning/10 flex shrink-0 flex-col divide-y border-b">
 			{missing.map((providerId) => {
 				const account = t(`providers.${providerId}.name`);
 				return (
@@ -77,7 +77,7 @@ export const ConnectorSignInNotice = ({
 					>
 						<LogInIcon
 							aria-hidden
-							className="size-4 shrink-0 text-warning"
+							className="text-warning size-4 shrink-0"
 						/>
 						<span className="min-w-0 flex-1 text-sm">
 							{t("signIn.notice", {
@@ -115,7 +115,7 @@ export const ConnectorSignInNotice = ({
 					>
 						<ShieldAlertIcon
 							aria-hidden
-							className="size-4 shrink-0 text-warning"
+							className="text-warning size-4 shrink-0"
 						/>
 						<span className="min-w-0 flex-1 text-sm">
 							{t("signIn.notOffered", {
@@ -146,7 +146,7 @@ export const ConnectorSignInNotice = ({
 					>
 						<ShieldAlertIcon
 							aria-hidden
-							className="size-4 shrink-0 text-warning"
+							className="text-warning size-4 shrink-0"
 						/>
 						<span className="min-w-0 flex-1 text-sm">
 							{t("scopes.notice", {

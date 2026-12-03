@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ConnectorViewerProps } from "@semoss/connectors";
-import type { ConnectorProviderId } from "../store/connector-catalog";
+import type { ConnectorProviderId } from "../connector-catalog";
 import { useRoomConnectorHost } from "./use-room-connector-host";
 
 /** Props for {@link ConnectorViewerPanel}. */

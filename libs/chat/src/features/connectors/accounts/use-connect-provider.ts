@@ -3,15 +3,15 @@ import { useTranslation } from "@semoss/i18n";
 import { PopupBlockedError } from "@semoss/sdk";
 import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import type { ConnectorProviderId } from "../store/connector-catalog";
-import type { UseConnectionsResult } from "./use-connections";
+import type { ConnectorProviderId } from "../connector-catalog";
+import type { UseConnectionsResult } from "./use-connector-connections";
 
 /**
  * A click handler that signs in to a provider and tells the user how it went:
  * connected, closed before finishing, or blocked by the browser.
  *
  * @param connect - Signs in to a provider from the click: `signInToProvider`,
- * or `connect` from {@link useConnections}.
+ * or `connect` from {@link useConnectorConnections}.
  * @param onConnected - Called once a provider is connected, after the toast.
  * @returns The handler. It starts the popup synchronously, so call it from the
  * click itself, and resolves to whether the provider is connected afterwards.

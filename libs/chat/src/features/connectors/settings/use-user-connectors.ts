@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	type ConnectorServiceId,
 	sanitizeConnectorServices,
-} from "../store/connector-catalog";
+} from "../connector-catalog";
 import {
 	getConnectorServices,
 	readUserConnectorTools,
 	writeUserConnectorTools,
-} from "../store/connector-tools";
+} from "../connector-tools";
 
 /** What {@link useUserConnectors} returns. */
 export interface UseUserConnectorsResult {

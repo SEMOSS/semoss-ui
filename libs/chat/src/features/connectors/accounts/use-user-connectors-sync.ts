@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { subscribeUserConnectorTools } from "../store/connector-tools";
-import type { ConnectorsStore } from "../store/connectors.store";
+import { subscribeUserConnectorTools } from "../connector-tools";
+import type { ConnectorsStore } from "../connectors.store";
 
 /**
  * Bring a chat up to date the moment the user saves their connectors

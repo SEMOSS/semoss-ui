@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useSidebar } from "@semoss/ui/next";
-import { RoomList } from "./list/room-list";
-import { RoomHistorySearch } from "./search/room-history-search";
-import { useRoomHistorySearchShortcut } from "./search/use-room-history-search-shortcut";
+import { RoomList } from "./room-history-list";
+import { RoomHistorySearch } from "./room-history-search";
+import { useRoomHistorySearchShortcut } from "./use-room-history-search-shortcut";
 
 /** Props for {@link RoomHistory}. */
 interface RoomHistoryProps {

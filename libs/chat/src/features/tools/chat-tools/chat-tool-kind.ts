@@ -2,7 +2,7 @@ import type { PixelMessageToolCallPart } from "../../../types";
 import {
 	type ConnectorService,
 	findConnectorTool,
-} from "../../connectors/store/connector-catalog";
+} from "../../connectors/connector-catalog";
 import { getToolEngineId, ROOM_MCP_ID } from "../../tool-call/tool-call-owner";
 import { type FolderToolName, isFolderToolName } from "./chat-tools-folder";
 

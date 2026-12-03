@@ -24,16 +24,14 @@ vi.mock("../../chat-config/chat-config.context", async (original) => ({
 vi.mock("@semoss/sdk/react", () => ({
 	usePixel: () => ({ data: [], refresh: vi.fn() }),
 }));
-vi.mock("../../chat/provider/chat-session.context", async (original) => {
+vi.mock("../../chat/chat-session.context", async (original) => {
 	const { fakeStore } = await import("../../../test/fake-store");
 	const chat = fakeStore({
 		keys: { roomCounter: 0 },
 		renameRoom: mocks.renameRoom,
 	});
 	return {
-		...(await original<
-			typeof import("../../chat/provider/chat-session.context")
-		>()),
+		...(await original<typeof import("../../chat/chat-session.context")>()),
 		useChatSession: () => ({ chat }),
 	};
 });
