@@ -26,11 +26,7 @@ import {
 	type DefaultToolMode,
 	isDefaultToolMode,
 	getDefaultToolMode as readDefaultToolMode,
-} from "./default-tools";
-import {
-	getFolderToolTitle,
-	summarizeFolderToolCall,
-} from "./folder-tool-labels";
+} from "./chat-tools-default";
 import {
 	buildFolderToolDefinitions,
 	executeFolderTool,
@@ -38,8 +34,12 @@ import {
 	type FolderToolExecution,
 	type FolderToolName,
 	isFolderToolName,
-} from "./folder-tools";
-import { RoomFolder } from "./room-folder";
+} from "./chat-tools-folder";
+import {
+	getFolderToolTitle,
+	summarizeFolderToolCall,
+} from "./chat-tools-folder-labels";
+import { RoomFolder } from "./chat-tools-room-folder";
 
 /** A tool call as a message part holds it. */
 type ToolCall = PixelMessageToolCallPart["toolCall"];

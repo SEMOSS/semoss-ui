@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { RoomStore } from "../../room/store/room.store";
-import { readRoomToolFile } from "../../room/store/room-tool-file";
+import { readRoomToolFile } from "../../tools/mcp/mcp-room-file";
 import {
 	readUserConnectorTools,
 	syncRoomConnectorTools,
@@ -11,7 +11,7 @@ import { ConnectorsStore } from "./connectors.store";
 // the user's connector file comes from the server, and so does the room's
 // tool file, which the tests leave out. The session's logins come from the
 // SDK, which the tests set through setSessionLogins.
-vi.mock("../../room/store/room-tool-file", async (importOriginal) => {
+vi.mock("../../tools/mcp/mcp-room-file", async (importOriginal) => {
 	const readRoomToolFile = vi.fn(
 		async (_room: unknown): Promise<unknown> => null,
 	);
@@ -20,7 +20,7 @@ vi.mock("../../room/store/room-tool-file", async (importOriginal) => {
 	);
 	return {
 		...(await importOriginal<
-			typeof import("../../room/store/room-tool-file")
+			typeof import("../../tools/mcp/mcp-room-file")
 		>()),
 		readRoomToolFile,
 		saveRoomToolFile,

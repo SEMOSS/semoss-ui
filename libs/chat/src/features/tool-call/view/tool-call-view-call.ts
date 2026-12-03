@@ -3,7 +3,7 @@ import type {
 	ToolViewCallStatus,
 	ToolViewMode,
 } from "@semoss/shared";
-import { readToolResponseDetail } from "../../tools/chat-tools/tool-response-detail";
+import { readToolResponseDetail } from "../../tools/chat-tools/chat-tools-response-detail";
 import type { ToolCallStore } from "../tool-call.store";
 import { isAskExecutionMode } from "../tool-call-execution";
 

@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
 import type { MCPConfig } from "@semoss/shared";
 import { Dialog, DialogContent } from "@semoss/ui/next";
-import type { AgentChoice, AgentOverlaySave, AgentRef } from "./agent-choice";
+import type {
+	AgentChoice,
+	AgentOverlaySave,
+	AgentRef,
+} from "../../agent/agent-choice";
 import { MCPOverlayPicker, type MCPOverlayTab } from "./mcp-overlay-picker";
 
 /** Props for {@link MCPOverlay}. */

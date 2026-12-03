@@ -2,11 +2,11 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { expect, test, vi } from "vitest";
 import { testChatOptions } from "../../test/chat-options";
+import type { AgentChoice } from "../agent/agent-choice";
 import type { RoomStore } from "../room/store/room.store";
-import type { AgentChoice } from "../tools/mcp/agent-choice";
+import { RoomToolsConnectorsSection } from "../tools/toolbox/toolbox-connectors-section";
+import { useToolboxRoomTools } from "../tools/toolbox/use-toolbox-room-tools";
 import { RoomSettingsForm } from "./room-settings-form";
-import { RoomToolsConnectorsSection } from "./tools/room-tools-connectors-section";
-import { useRoomToolbox } from "./tools/use-room-toolbox";
 
 vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({
@@ -78,8 +78,8 @@ const signIn = vi.fn();
 vi.mock("../connectors/accounts/use-connect-provider", () => ({
 	useConnectProvider: () => signIn,
 }));
-vi.mock("./tools/use-room-toolbox", () => ({
-	useRoomToolbox: vi.fn(),
+vi.mock("../tools/toolbox/use-toolbox-room-tools", () => ({
+	useToolboxRoomTools: vi.fn(),
 }));
 
 /** Knowledge, an added toolbox, and the room's own. */
@@ -330,7 +330,7 @@ test("leaves out the Agent and Toolboxes sections when they hold nothing", () =>
 
 test("the Connectors section's Refresh and Sign In never submit the form", () => {
 	const load = vi.fn();
-	vi.mocked(useRoomToolbox).mockReturnValue({
+	vi.mocked(useToolboxRoomTools).mockReturnValue({
 		status: "ready",
 		tools: [
 			{

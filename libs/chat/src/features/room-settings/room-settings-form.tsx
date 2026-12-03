@@ -28,11 +28,11 @@ import {
 	saveAgentOverlay,
 } from "../conversation/composer/use-composer-session";
 import { MCPOverlay } from "../tools/mcp/mcp-overlay";
+import { RoomToolsDefaultSection } from "../tools/toolbox/toolbox-default-section";
+import { SectionInfoTooltip } from "../tools/toolbox/toolbox-section-info-tooltip";
 import { isRemovableToolbox } from "../tools/toolbox/toolbox-selection";
+import { RoomToolsToolboxesSection } from "../tools/toolbox/toolbox-toolboxes-section";
 import { RoomSelectedResources } from "./room-selected-resources";
-import { RoomToolsDefaultSection } from "./tools/room-tools-default-section";
-import { RoomToolsToolboxesSection } from "./tools/room-tools-toolboxes-section";
-import { SectionInfoTooltip } from "./tools/section-info-tooltip";
 
 /** The one field the form itself validates; every other control saves as it changes. */
 const instructionsSchema = z.object({ instructions: z.string() });

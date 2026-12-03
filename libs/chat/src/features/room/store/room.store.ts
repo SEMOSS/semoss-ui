@@ -49,7 +49,8 @@ import {
 import { RoomMessageTree, redecorateTools } from "../../message/message-tree";
 import type { ToolCallStore, ToolData } from "../../tool-call/tool-call.store";
 import { ChatTools } from "../../tools/chat-tools/chat-tools";
-import { mergeRoomClientTools } from "../../tools/chat-tools/room-client-tools";
+import { mergeRoomClientTools } from "../../tools/chat-tools/chat-tools-room-client";
+import { updateRoomToolFile } from "../../tools/mcp/mcp-room-file";
 import {
 	AgentTurnRunner,
 	reconstructAllSubagents,
@@ -73,7 +74,6 @@ import {
 	type RoomStoreDependencies,
 } from "./room-snapshot";
 import { RoomStoredOptions } from "./room-stored-options";
-import { updateRoomToolFile } from "./room-tool-file";
 import {
 	createUploadError,
 	isAttachedToModel,

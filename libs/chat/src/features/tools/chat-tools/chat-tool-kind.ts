@@ -4,7 +4,7 @@ import {
 	findConnectorTool,
 } from "../../connectors/store/connector-catalog";
 import { getToolEngineId, ROOM_MCP_ID } from "../../tool-call/tool-call-owner";
-import { type FolderToolName, isFolderToolName } from "./folder-tools";
+import { type FolderToolName, isFolderToolName } from "./chat-tools-folder";
 
 /** A tool call as a message part holds it. */
 type ToolCall = PixelMessageToolCallPart["toolCall"];

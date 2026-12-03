@@ -20,7 +20,7 @@ import {
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { MCPConfig } from "../../../types";
-import { addAgent } from "./add-agent";
+import { addAgent } from "../../agent/agent-add";
 
 /** Props for {@link SaveAgentDialog}. */
 interface SaveAgentDialogProps {

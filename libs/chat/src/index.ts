@@ -72,21 +72,21 @@ export type { RoomStore } from "./features/room/store/room.store";
 export { ROOM_PANEL_TYPES } from "./features/room/store/room-workbench-layout";
 // The user's rooms, and search across them
 export { RoomHistory } from "./features/room-history/room-history";
-// Tools a host runs in the browser, and the folder tools a host offers over a folder of its own
-export { splitFolderPath } from "./features/tools/chat-tools/folder-path";
-export { FolderToolError } from "./features/tools/chat-tools/folder-text";
-export { summarizeFolderToolCall } from "./features/tools/chat-tools/folder-tool-labels";
 export {
 	describeFolderTool,
 	executeFolderTool,
 	FOLDER_TOOL_OPERATIONS,
 	type FolderSpace,
 	type FolderToolOperation,
-} from "./features/tools/chat-tools/folder-tools";
+} from "./features/tools/chat-tools/chat-tools-folder";
+export { summarizeFolderToolCall } from "./features/tools/chat-tools/chat-tools-folder-labels";
+// Tools a host runs in the browser, and the folder tools a host offers over a folder of its own
+export { splitFolderPath } from "./features/tools/chat-tools/chat-tools-folder-path";
+export { FolderToolError } from "./features/tools/chat-tools/chat-tools-folder-text";
 export type {
 	FolderEntry,
 	ToolFolder,
-} from "./features/tools/chat-tools/room-folder";
+} from "./features/tools/chat-tools/chat-tools-room-folder";
 // The user's settings dialog: the chat's pages, which a host hands it beside its own
 export { useDefaultUserSettingsSections } from "./features/user-settings/use-default-user-settings-sections";
 export {

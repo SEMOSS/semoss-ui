@@ -3,7 +3,7 @@ import type { PixelMessageToolCallPart } from "../../../types";
 import type { RoomStore } from "../../room/store/room.store";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { ChatTools } from "./chat-tools";
-import { FOLDER_TOOL_NAMES } from "./folder-tools";
+import { FOLDER_TOOL_NAMES } from "./chat-tools-folder";
 
 /** A tool call as a message part holds it. */
 type ToolCall = PixelMessageToolCallPart["toolCall"];

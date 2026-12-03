@@ -16,7 +16,7 @@ import { RoomProvider, useRoomOrContext } from "../room/scope/room.context";
 import type { RoomStore } from "../room/store/room.store";
 import { uploadTurnFiles } from "../room/store/room-turn-files";
 import { useRoomSelector } from "../room/store/use-room-selector";
-import { normalizeFolderPath } from "../tools/chat-tools/folder-path";
+import { normalizeFolderPath } from "../tools/chat-tools/chat-tools-folder-path";
 import { RoomWorkbenchRail } from "./rail/room-workbench-rail";
 import type { DraftWorkbenchPanels } from "./rail/use-workbench-panels";
 

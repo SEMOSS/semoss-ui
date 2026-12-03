@@ -5,9 +5,9 @@ import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { useComposerSession } from "../conversation/composer/use-composer-session";
 import { useRoom } from "../room/scope/room.context";
 import { useRoomSelector } from "../room/store/use-room-selector";
+import { RoomToolsConnectorsSection } from "../tools/toolbox/toolbox-connectors-section";
 import { DraftSettingsContext } from "./draft-settings.context";
 import { RoomSettingsForm } from "./room-settings-form";
-import { RoomToolsConnectorsSection } from "./tools/room-tools-connectors-section";
 
 /**
  * The room's settings: its model, instructions, knowledge, every tool the

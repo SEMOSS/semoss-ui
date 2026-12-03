@@ -6,7 +6,7 @@ import {
 	MCP_EXECUTION_ASK,
 	MCP_EXECUTION_AUTO,
 } from "../../tool-call/tool-call-execution";
-import { FOLDER_TOOL_NAMES } from "../../tools/chat-tools/folder-tools";
+import { FOLDER_TOOL_NAMES } from "../../tools/chat-tools/chat-tools-folder";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
 import { RoomStore } from "./room.store";
 import { ROOM_PANEL_TYPES } from "./room-workbench-layout";

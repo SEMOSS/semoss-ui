@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { WorkspaceDetails } from "@semoss/sdk";
 import type { MCPConfig } from "@semoss/shared";
 import { testChatOptions } from "../../../test/chat-options";
-import type { AgentChoice } from "./agent-choice";
+import type { AgentChoice } from "../../agent/agent-choice";
 import { MCPOverlay } from "./mcp-overlay";
 
 /** The read of an agent picked in the overlay, changed per test, and the agent last asked for. */
@@ -54,7 +54,7 @@ vi.mock("../../knowledge/new-knowledge-form", () => ({
 	NewKnowledgeForm: () => null,
 }));
 // Buttons stand in for the agent picker's choices
-vi.mock("./agent-selector", () => ({
+vi.mock("../../agent/agent-selector", () => ({
 	AgentSelector: ({
 		onChange,
 		choice,

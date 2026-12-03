@@ -57,7 +57,7 @@ vi.mock("../../chat/provider/chat-session.context", async (original) => {
 	};
 });
 // Publish as Agent saves through the agent actions, not the chat store
-vi.mock("../../room/actions/add-agent", () => ({
+vi.mock("../../agent/agent-add", () => ({
 	addAgent: mocks.addWorkspace,
 }));
 

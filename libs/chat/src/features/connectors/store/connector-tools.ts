@@ -7,15 +7,15 @@ import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import type { RoomStore } from "../../room/store/room.store";
 import {
+	type McpTool,
+	readMcpTools,
+} from "../../tools/chat-tools/chat-tool-info";
+import {
 	isMissingFileError,
 	parseMcpFile,
 	readRoomToolFile,
 	updateRoomToolFile,
-} from "../../room/store/room-tool-file";
-import {
-	type McpTool,
-	readMcpTools,
-} from "../../tools/chat-tools/chat-tool-info";
+} from "../../tools/mcp/mcp-room-file";
 import {
 	CONNECTOR_SERVICES,
 	CONNECTORS_GENERATOR,

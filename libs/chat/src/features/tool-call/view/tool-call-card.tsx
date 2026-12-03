@@ -29,8 +29,8 @@ import {
 	type FolderToolName,
 	isFolderToolName,
 	readBoolean,
-} from "../../tools/chat-tools/folder-tools";
-import { readToolResponseDetail } from "../../tools/chat-tools/tool-response-detail";
+} from "../../tools/chat-tools/chat-tools-folder";
+import { readToolResponseDetail } from "../../tools/chat-tools/chat-tools-response-detail";
 import { ToolInspector } from "../inspector/tool-call-inspector";
 import type { ToolCallStore } from "../tool-call.store";
 import { isAskExecutionMode } from "../tool-call-execution";
