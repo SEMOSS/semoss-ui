@@ -45,7 +45,7 @@ interface DependencyOptionListProps {
  * The engines or projects a dependency picker offers, scrolling, a page at a
  * time as the list nears its end: a spinner while the first page is read,
  * the read's error, "No ... found", or one row per option (its image, name and
- * type) with a check and the caller's word once picked. The Add Dependency
+ * type) with a check and the caller's word once picked. The Add Dependencies
  * dialog and the Engines panel's Manage dialog share it; each keeps its own
  * search and what is picked.
  */

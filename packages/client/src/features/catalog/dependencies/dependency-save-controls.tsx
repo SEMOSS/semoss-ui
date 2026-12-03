@@ -54,7 +54,7 @@ export const DependencySaveControls = ({
 		: !hasChanges
 			? "No changes to save"
 			: problemCount > 0
-				? "Fix the names marked in red before saving"
+				? "Remove one of the links marked in red before saving"
 				: null;
 	const isReminderShown = hasChanges && !isSaving;
 	const description = blockReason ?? "Save changes to the dependencies";
@@ -64,18 +64,18 @@ export const DependencySaveControls = ({
 		<div className="flex flex-wrap items-center justify-end gap-2">
 			<div
 				className={cn(
-					"flex flex-wrap items-center gap-2 rounded-md border px-2 py-1 font-medium text-foreground text-xs",
+					"text-foreground flex flex-wrap items-center gap-2 rounded-md border px-2 py-1 text-xs font-medium",
 					isReminderShown ? UNSAVED_TINT_CLASS : EDITING_TINT_CLASS,
 				)}
 			>
 				{isReminderShown ? (
 					<TriangleAlert
-						className="size-3.5 text-warning"
+						className="text-warning size-3.5"
 						aria-hidden="true"
 					/>
 				) : (
 					<Pencil
-						className="size-3.5 text-primary"
+						className="text-primary size-3.5"
 						aria-hidden="true"
 					/>
 				)}
@@ -99,7 +99,7 @@ export const DependencySaveControls = ({
 										? "1 change"
 										: `${changeCount} changes`
 								}: ${changes.join("; ")}`}
-								className="cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								className="focus-visible:ring-ring cursor-default focus-visible:ring-2 focus-visible:outline-none"
 							>
 								{changeCount === 1
 									? "1 change"

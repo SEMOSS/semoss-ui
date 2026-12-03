@@ -8,7 +8,7 @@ import type { DependencyOption } from "./catalog-dependency-draft";
 export type DependencySource = "ENGINE" | "PROJECT";
 
 /** Every project type a dependency can be. */
-const DEPENDENCY_PROJECT_TYPES: readonly CatalogType[] = [
+export const DEPENDENCY_PROJECT_TYPES: readonly Project["project_type"][] = [
 	"CODE",
 	"BLOCKS",
 	"INSIGHTS",
@@ -49,7 +49,7 @@ export interface UseDependencyOptionsResult {
 /**
  * The engines (`MyEngines`) or projects (`MyProjects`) the user can see, as
  * dependency targets, filtered by search and type, a page at a time. The
- * search is debounced. The Ontology tab's Add Dependency dialog and the
+ * search is debounced. The Ontology tab's Add Dependencies dialog and the
  * Engines panel's Manage dialog offer them, each with the user's access.
  *
  * @param input - The owner, the search, the source and the type.

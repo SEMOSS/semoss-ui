@@ -91,7 +91,7 @@ interface CatalogDependencyDrawerProps {
 	linkActions?: {
 		/** Whether the link is to be removed on save */
 		readonly isRemoved: boolean;
-		/** Opens the link's name and description in the link dialog */
+		/** Opens the link's description in the link dialog */
 		readonly onEdit: () => void;
 		/** Marks the link for removal, or drops a new one */
 		readonly onRemove: () => void;

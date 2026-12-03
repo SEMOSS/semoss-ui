@@ -50,7 +50,7 @@ interface ManageEnginesDialogProps {
  * the owner's manual dependency list with every other category (and
  * project-kind dependency) preserved, each with its name and description.
  * A name is required, so an engine picked here is named after itself, made
- * unique among the owner's other links; the Ontology tab renames it.
+ * unique among the owner's other links, as the Ontology tab names one.
  * Automatic engines of the category are listed read-only and never sent; the
  * backend keeps them. The backend refreshes the agent's engine context from
  * the saved list.

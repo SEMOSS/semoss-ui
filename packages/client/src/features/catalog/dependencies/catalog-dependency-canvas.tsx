@@ -43,7 +43,7 @@ export interface CanvasEditState {
 	readonly onRemove: (id: string) => void;
 	/** Brings back a link marked for removal */
 	readonly onRestore: (id: string) => void;
-	/** Opens a manual link's name and description in the link dialog */
+	/** Opens a manual link's description in the link dialog */
 	readonly onEditLink: (id: string) => void;
 }
 

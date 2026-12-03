@@ -10,6 +10,7 @@ import {
 	collectTakenNames,
 	createDependencyDraft,
 	type DependencyOption,
+	type DependencyPick,
 	type DraftLink,
 	getOwnDraftLink,
 	getSavedManualLinks,
@@ -19,8 +20,8 @@ import {
 	NAME_TAKEN_MESSAGE,
 	removeFromDraft,
 	restoreInDraft,
+	setDraftLinkDescription,
 	toDraftPayload,
-	updateDraftLink,
 	validateDependencyDraft,
 } from "./catalog-dependency-draft";
 
@@ -97,6 +98,12 @@ const READ: ItemDependencyGraph = {
 
 const SAVED = getSavedManualLinks(READ);
 
+/** The owner's saved links, one of them saved with another name. */
+const savedWithName = (id: string, name: string) =>
+	SAVED.map((link) =>
+		link.catalog_id === id ? { ...link, dependency_name: name } : link,
+	);
+
 /** A target the picker offers, with the user's access to it. */
 const LEDGER: DependencyOption = {
 	catalog_id: "ledger",
@@ -107,10 +114,17 @@ const LEDGER: DependencyOption = {
 	catalog_discoverable: true,
 };
 
-const LEDGER_FIELDS = {
-	dependency_name: "LEDGER",
-	dependency_description: "Journal entries",
+const LEDGER_PICK: DependencyPick = {
+	target: LEDGER,
+	description: "Journal entries",
 };
+
+/** A database the picker offers, by its id and name. */
+const database = (id: string, name: string): DependencyOption => ({
+	catalog_id: id,
+	catalog_type: "DATABASE",
+	catalog_name: name,
+});
 
 describe("dependency draft", () => {
 	it('starts from the owner\'s manual links only, a private one named "Private Resource"', () => {
@@ -123,42 +137,65 @@ describe("dependency draft", () => {
 		expect(listDraftChanges(draft, SAVED)).toHaveLength(0);
 	});
 
-	it("adds a target once, with its name, and brings back one marked for removal", () => {
+	it("adds a target once, named after it, and brings back one marked for removal with its own name", () => {
 		let draft = createDependencyDraft(SAVED);
-		draft = addToDraft(draft, LEDGER, LEDGER_FIELDS);
-		draft = addToDraft(draft, LEDGER, {
-			dependency_name: "OTHER",
-			dependency_description: "",
-		});
+		draft = addToDraft(draft, LEDGER_PICK);
+		draft = addToDraft(draft, { target: LEDGER, description: "Other" });
 		expect(
 			draft.links.filter((link) => link.catalog_id === "ledger"),
 		).toHaveLength(1);
 		expect(draft.links.at(-1)).toMatchObject({
 			isNew: true,
-			dependency_name: "LEDGER",
+			dependency_name: "Ledger",
 			dependency_description: "Journal entries",
 		});
+		// brought back with no description given, it keeps its own
 		draft = removeFromDraft(draft, "sales");
-		draft = addToDraft(
-			draft,
-			{
-				catalog_id: "sales",
-				catalog_type: "DATABASE",
-				catalog_name: "Sales",
-			},
-			{ dependency_name: "ORDERS", dependency_description: "" },
-		);
+		draft = addToDraft(draft, {
+			target: database("sales", "Sales"),
+			description: " ",
+		});
 		expect(
 			draft.links.find((link) => link.catalog_id === "sales"),
-		).toMatchObject({ isRemoved: false, dependency_name: "ORDERS" });
+		).toMatchObject({
+			isRemoved: false,
+			dependency_name: "SALES_DB",
+			dependency_description: "Orders",
+		});
+		draft = removeFromDraft(draft, "sales");
+		draft = addToDraft(draft, {
+			target: database("sales", "Sales"),
+			description: "Orders and accounts",
+		});
+		expect(
+			draft.links.find((link) => link.catalog_id === "sales"),
+		).toMatchObject({
+			dependency_name: "SALES_DB",
+			dependency_description: "Orders and accounts",
+		});
+	});
+
+	it("numbers a target's name another link has, ignoring case, a removed link's too", () => {
+		let draft = removeFromDraft(createDependencyDraft(SAVED), "sales");
+		draft = addToDraft(draft, {
+			target: database("warehouse", "sales_db"),
+			description: "",
+		});
+		draft = addToDraft(draft, {
+			target: database("archive", "Sales_DB"),
+			description: "",
+		});
+		expect(
+			draft.links.slice(-2).map((link) => link.dependency_name),
+		).toEqual(["sales_db 2", "Sales_DB 3"]);
+		// so undoing the removal repeats no name
+		expect(
+			validateDependencyDraft(restoreInDraft(draft, "sales")).size,
+		).toBe(0);
 	});
 
 	it("drops a new link at once, and keeps a saved one marked until undone", () => {
-		let draft = addToDraft(
-			createDependencyDraft(SAVED),
-			LEDGER,
-			LEDGER_FIELDS,
-		);
+		let draft = addToDraft(createDependencyDraft(SAVED), LEDGER_PICK);
 		draft = removeFromDraft(draft, "ledger");
 		expect(draft.links.some((link) => link.catalog_id === "ledger")).toBe(
 			false,
@@ -172,21 +209,19 @@ describe("dependency draft", () => {
 		expect(listDraftChanges(draft, SAVED)).toHaveLength(0);
 	});
 
-	it("counts a renamed link, and a rename back to the saved name as none", () => {
-		let draft = updateDraftLink(createDependencyDraft(SAVED), "sales", {
-			dependency_name: "WAREHOUSE",
-		});
+	it("counts a changed description, and a change back to the saved one as none", () => {
+		let draft = setDraftLinkDescription(
+			createDependencyDraft(SAVED),
+			"sales",
+			"Orders and accounts",
+		);
 		expect(listDraftChanges(draft, SAVED)).toHaveLength(1);
-		draft = updateDraftLink(draft, "sales", {
-			dependency_name: " SALES_DB ",
-		});
+		draft = setDraftLinkDescription(draft, "sales", " Orders ");
 		expect(listDraftChanges(draft, SAVED)).toHaveLength(0);
 	});
 
-	it("flags a name used twice, ignoring case, but not on a removed link", () => {
-		let draft = updateDraftLink(createDependencyDraft(SAVED), "payroll", {
-			dependency_name: "sales_db",
-		});
+	it("flags a saved name used twice, ignoring case, but not on a removed link", () => {
+		let draft = createDependencyDraft(savedWithName("payroll", "sales_db"));
 		const problems = validateDependencyDraft(draft);
 		expect(problems.get("sales")).toBe(NAME_TAKEN_MESSAGE);
 		expect(problems.get("payroll")).toBe(NAME_TAKEN_MESSAGE);
@@ -194,18 +229,20 @@ describe("dependency draft", () => {
 		expect(validateDependencyDraft(draft).size).toBe(0);
 	});
 
-	it("flags a name that is too long", () => {
-		const draft = updateDraftLink(createDependencyDraft(SAVED), "sales", {
-			dependency_name: "x".repeat(256),
-		});
+	it("flags a saved name that is too long", () => {
+		const draft = createDependencyDraft(
+			savedWithName("sales", "x".repeat(256)),
+		);
 		expect(validateDependencyDraft(draft).get("sales")).toMatch(/255/);
 	});
 
 	it("saves every link not removed, trimmed, a private one by its id", () => {
-		let draft = updateDraftLink(createDependencyDraft(SAVED), "sales", {
-			dependency_description: "  Orders and accounts ",
-		});
-		draft = addToDraft(draft, LEDGER, LEDGER_FIELDS);
+		let draft = setDraftLinkDescription(
+			createDependencyDraft(SAVED),
+			"sales",
+			"  Orders and accounts ",
+		);
+		draft = addToDraft(draft, LEDGER_PICK);
 		draft = removeFromDraft(draft, "payroll");
 		expect(toDraftPayload(draft)).toEqual([
 			{
@@ -217,7 +254,7 @@ describe("dependency draft", () => {
 			{
 				id: "ledger",
 				type: "DATABASE",
-				name: "LEDGER",
+				name: "Ledger",
 				description: "Journal entries",
 			},
 		]);
@@ -230,9 +267,9 @@ describe("dependency draft", () => {
 	});
 
 	it("lists the other links' names, trimmed and in lower case", () => {
-		let draft = updateDraftLink(createDependencyDraft(SAVED), "payroll", {
-			dependency_name: " Payroll ",
-		});
+		let draft = createDependencyDraft(
+			savedWithName("payroll", " Payroll "),
+		);
 		expect(collectTakenNames(draft.links, "sales")).toEqual(["payroll"]);
 		expect(collectTakenNames(draft.links, "payroll")).toEqual(["sales_db"]);
 		draft = removeFromDraft(draft, "sales");
@@ -279,11 +316,13 @@ describe("applyDraftToGraph", () => {
 	});
 
 	it("puts the draft in place of the owner's manual links", () => {
-		let draft = updateDraftLink(createDependencyDraft(SAVED), "sales", {
-			dependency_name: " WAREHOUSE ",
-		});
+		let draft = setDraftLinkDescription(
+			createDependencyDraft(SAVED),
+			"sales",
+			" Orders and accounts ",
+		);
 		draft = removeFromDraft(draft, "payroll");
-		draft = addToDraft(draft, LEDGER, LEDGER_FIELDS);
+		draft = addToDraft(draft, LEDGER_PICK);
 		const applied = applyDraftToGraph(READ, byId(draft.links));
 		// the new target is drawn from the picker, with the user's access to it
 		expect(applied.nodes.at(-1)).toMatchObject({
@@ -306,24 +345,24 @@ describe("applyDraftToGraph", () => {
 		).toEqual([
 			["owner", "model", null],
 			["sales", "payroll", null],
-			["owner", "sales", "WAREHOUSE"],
+			["owner", "sales", "SALES_DB"],
 			["owner", "payroll", null],
-			["owner", "ledger", "LEDGER"],
+			["owner", "ledger", "Ledger"],
 		]);
+		expect(applied.edges.at(2)?.description).toBe("Orders and accounts");
 		expect(applied.root).toBe("owner");
 	});
 
 	it("reads a public target the user holds no level on as public", () => {
-		const draft = addToDraft(
-			createDependencyDraft(SAVED),
-			{
+		const draft = addToDraft(createDependencyDraft(SAVED), {
+			target: {
 				catalog_id: "open",
 				catalog_type: "MODEL",
 				catalog_name: "Open",
 				catalog_global: true,
 			},
-			LEDGER_FIELDS,
-		);
+			description: "",
+		});
 		expect(
 			applyDraftToGraph(READ, byId(draft.links)).nodes.at(-1),
 		).toMatchObject({ id: "open", permission: 3, accessSource: "PUBLIC" });
@@ -332,16 +371,22 @@ describe("applyDraftToGraph", () => {
 
 describe("listDraftChanges", () => {
 	it("says each change in words, one per link", () => {
-		let draft = updateDraftLink(createDependencyDraft(SAVED), "sales", {
-			dependency_name: "WAREHOUSE",
-			dependency_description: "Orders and accounts",
-		});
+		let draft = setDraftLinkDescription(
+			createDependencyDraft(SAVED),
+			"sales",
+			"Orders and accounts",
+		);
 		draft = removeFromDraft(draft, "payroll");
-		draft = addToDraft(draft, LEDGER, LEDGER_FIELDS);
+		draft = addToDraft(draft, LEDGER_PICK);
+		draft = addToDraft(draft, {
+			target: database("ledger-copy", "Ledger"),
+			description: "",
+		});
 		expect(listDraftChanges(draft, SAVED)).toEqual([
-			"SALES: renamed to WAREHOUSE, description changed",
+			"SALES: description changed",
 			"Removed Private Resource",
-			"Added Ledger as LEDGER",
+			"Added Ledger",
+			"Added Ledger as Ledger 2",
 		]);
 	});
 });

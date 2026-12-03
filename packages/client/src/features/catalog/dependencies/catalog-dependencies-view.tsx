@@ -43,7 +43,6 @@ import { getDependencyTypeConfig } from "./catalog-dependency";
 import { CatalogDependencyCanvas } from "./catalog-dependency-canvas";
 import {
 	applyDraftToGraph,
-	collectTakenNames,
 	getOwnDraftLink,
 	getSavedManualLinks,
 } from "./catalog-dependency-draft";
@@ -125,10 +124,11 @@ const DEFAULT_EDIT_HINT = "Add or remove dependencies using the edit button";
  * draft: the toolbar says so beside Save, Reset and Done, as the database
  * metamodel page does; Add Dependency is a "+" on the canvas, a pencil on
  * each manual link's target opens it to edit, and Remove
- * or Undo at each manual link's midpoint. Adding a link and editing one open
- * the same dialog, with its target, its name (required) and its description;
- * an added link then reads as every other dependency does. Nothing is saved
- * until Save, which sends them all at once.
+ * or Undo at each manual link's midpoint. Adding links and editing one open
+ * the same dialog: adding picks any number of engines and projects, each
+ * with an optional description, and editing changes one link's description.
+ * A link is named after its target. An added link then reads as every other
+ * dependency does. Nothing is saved until Save, which sends them all at once.
  * Automatic ones come from the owner's configuration and show a lock.
  */
 export const CatalogDependenciesView = ({
@@ -346,7 +346,7 @@ export const CatalogDependenciesView = ({
 		setLinkDialog({ linkId: null });
 	}, []);
 
-	/** Opens a manual link's name and description in the link dialog. */
+	/** Opens a manual link's description in the link dialog. */
 	const handleEditLink = useCallback((id: string): void => {
 		setLinkDialog({ linkId: id });
 	}, []);
@@ -600,8 +600,8 @@ export const CatalogDependenciesView = ({
 													{draft.problems.size > 0
 														? draft.problems
 																.size === 1
-															? "1 dependency needs a different name before you can save."
-															: `${draft.problems.size} dependencies need different names before you can save.`
+															? "1 dependency has a name that can't be saved. Remove it before you can save."
+															: `${draft.problems.size} dependencies share names. Remove the extra ones before you can save.`
 														: draft.saveError}
 												</AlertDescription>
 											</Alert>
@@ -793,20 +793,15 @@ export const CatalogDependenciesView = ({
 								.map((link) => link.catalog_id),
 						)
 					}
-					problem={
-						linkDialog.linkId === null
-							? undefined
-							: draft.problems.get(linkDialog.linkId)
-					}
-					takenNames={collectTakenNames(
-						draftLinks.values(),
-						linkDialog.linkId ?? "",
-					)}
-					onSubmit={(target, fields) => {
+					onSubmit={(picks) => {
+						const [edited] = picks;
 						if (linkDialog.linkId === null) {
-							draft.add(target, fields);
-						} else {
-							draft.update(linkDialog.linkId, fields);
+							draft.add(picks);
+						} else if (edited) {
+							draft.setDescription(
+								linkDialog.linkId,
+								edited.description,
+							);
 						}
 						setLinkDialog(null);
 					}}

@@ -1071,6 +1071,12 @@ describe("editing dependencies on the canvas", () => {
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 
+	/** An engine the Add Dependencies dialog lists, by its name. */
+	const option = (dialog: HTMLElement, name: string) =>
+		within(
+			within(dialog).getByRole("list", { name: "Matching engines" }),
+		).getByRole("button", { name: new RegExp(name) });
+
 	/** Opens a manual link's Edit Dependency dialog from its drawer. */
 	const openLinkDialog = (name: string) => {
 		const drawer = openNode(name);
@@ -1080,7 +1086,7 @@ describe("editing dependencies on the canvas", () => {
 		return screen.getByRole("dialog", { name: "Edit Dependency" });
 	};
 
-	it("names and describes a manual link in the Edit Dependency dialog and saves every manual link at once", async () => {
+	it("describes a manual link in the Edit Dependency dialog and saves every manual link at once", async () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		const onRefresh = vi.fn();
 		renderAgentView({
@@ -1090,11 +1096,12 @@ describe("editing dependencies on the canvas", () => {
 		startEditing();
 
 		const dialog = openLinkDialog("Search");
-		fireEvent.change(within(dialog).getByLabelText(/^Name/), {
-			target: { value: " Lookup " },
-		});
+		// a link is named after its target, so there is no name to type
+		expect(
+			within(dialog).queryByLabelText(/^Name/),
+		).not.toBeInTheDocument();
 		fireEvent.change(
-			within(dialog).getByLabelText("Description (Optional)"),
+			within(dialog).getByLabelText("Description of Search"),
 			{ target: { value: "Finds sources" } },
 		);
 		fireEvent.click(
@@ -1119,7 +1126,6 @@ describe("editing dependencies on the canvas", () => {
 			{
 				id: "skill-1",
 				type: "SKILL",
-				name: "Lookup",
 				description: "Finds sources",
 			},
 		]);
@@ -1128,7 +1134,7 @@ describe("editing dependencies on the canvas", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("adds a named dependency in the Add Dependency dialog, and shows it as any other", async () => {
+	it("adds several dependencies at once, each named after its target and described, and shows them as any other", async () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		mocks.options = [
 			{
@@ -1142,39 +1148,50 @@ describe("editing dependencies on the canvas", () => {
 				engine_type: "DATABASE",
 				engine_user_permission: 2,
 			},
+			{
+				engine_id: "db-3",
+				engine_name: "drafting",
+				engine_type: "DATABASE",
+			},
 		];
-		renderAgentView({ links: [LINKS[3]] as Reply[] });
+		renderAgentView({ links: [LINKS[1], LINKS[3]] as Reply[] });
 		startEditing();
 		fireEvent.click(screen.getByRole("button", { name: "Add Dependency" }));
 
-		const dialog = screen.getByRole("dialog", { name: "Add Dependency" });
+		const dialog = screen.getByRole("dialog", { name: "Add Dependencies" });
 		// nothing picked yet
 		fireEvent.click(
 			within(dialog).getByRole("button", { name: "Add Dependency" }),
 		);
 		expect(
-			await within(dialog).findByText("Pick an engine or project"),
+			await within(dialog).findByText(
+				"Pick at least one engine or project",
+			),
 		).toBeInTheDocument();
 		// a target already linked is listed as Added, and cannot be picked
-		expect(
-			within(dialog).getByRole("button", { name: /Search/ }),
-		).toBeDisabled();
-		fireEvent.click(within(dialog).getByRole("button", { name: /Ledger/ }));
-		// the name starts as the target's, and cannot be left empty
-		const name = within(dialog).getByLabelText(/^Name/);
-		expect(name).toHaveValue("Ledger");
-		fireEvent.change(name, { target: { value: "  " } });
-		fireEvent.click(
-			within(dialog).getByRole("button", { name: "Add Dependency" }),
+		expect(option(dialog, "Search")).toBeDisabled();
+		fireEvent.click(option(dialog, "Ledger"));
+		fireEvent.click(option(dialog, "drafting"));
+		await waitFor(() =>
+			expect(
+				within(dialog).queryByText(
+					"Pick at least one engine or project",
+				),
+			).not.toBeInTheDocument(),
 		);
 		expect(
-			await within(dialog).findByText("Enter a name"),
-		).toBeInTheDocument();
-		expect(screen.queryByTestId("node-db-2")).not.toBeInTheDocument();
-
-		fireEvent.change(name, { target: { value: "LEDGER" } });
+			within(dialog).queryByLabelText(/^Name/),
+		).not.toBeInTheDocument();
+		// "Optional" is only a placeholder: drafting's description stays empty
+		expect(
+			within(dialog).getByLabelText("Description of drafting"),
+		).toHaveAttribute("placeholder", "Optional");
+		fireEvent.change(
+			within(dialog).getByLabelText("Description of Ledger"),
+			{ target: { value: " Journal entries " } },
+		);
 		fireEvent.click(
-			within(dialog).getByRole("button", { name: "Add Dependency" }),
+			within(dialog).getByRole("button", { name: "Add 2 Dependencies" }),
 		);
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -1183,8 +1200,9 @@ describe("editing dependencies on the canvas", () => {
 		// drawn as any other dependency: nothing opens on its own, and its
 		// drawer has the user's access and the same Edit and Remove
 		expect(screen.getByTestId("node-db-2")).toBeInTheDocument();
+		expect(screen.getByTestId("node-db-3")).toBeInTheDocument();
 		expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
-		expect(screen.getByText("1 change")).toBeInTheDocument();
+		expect(screen.getByText("2 changes")).toBeInTheDocument();
 		const drawer = openNode("Ledger");
 		expect(within(drawer).getAllByText("Editor").length).toBeGreaterThan(0);
 		expect(
@@ -1193,9 +1211,22 @@ describe("editing dependencies on the canvas", () => {
 
 		fireEvent.click(saveButton());
 		await waitFor(() => expect(mocks.runPixel).toHaveBeenCalledOnce());
+		// a name another link has is numbered
 		expect(sentPayload()).toEqual([
+			{
+				id: "model-1",
+				type: "MODEL",
+				name: "Drafting",
+				description: "Writes the first draft",
+			},
 			{ id: "skill-1", type: "SKILL" },
-			{ id: "db-2", type: "DATABASE", name: "LEDGER" },
+			{
+				id: "db-2",
+				type: "DATABASE",
+				name: "Ledger",
+				description: "Journal entries",
+			},
+			{ id: "db-3", type: "DATABASE", name: "drafting 2" },
 		]);
 	});
 
@@ -1217,32 +1248,9 @@ describe("editing dependencies on the canvas", () => {
 		expect(sentPayload()).toEqual([{ id: "db-1", type: "DATABASE" }]);
 	});
 
-	it("refuses a repeated name in the dialog and changes nothing", async () => {
-		renderAgentView({
-			links: [LINKS[1], LINKS[3]] as Reply[],
-		});
-		startEditing();
-
-		const dialog = openLinkDialog("Search");
-		const name = within(dialog).getByLabelText(/^Name/);
-		fireEvent.change(name, { target: { value: " drafting " } });
-		fireEvent.click(
-			within(dialog).getByRole("button", { name: "Update Dependency" }),
-		);
-
-		expect(
-			await within(dialog).findByText(
-				"Another dependency already has this name",
-			),
-		).toBeInTheDocument();
-		expect(name).toHaveAttribute("aria-invalid", "true");
-		expect(screen.queryByText("1 change")).not.toBeInTheDocument();
-		expect(mocks.runPixel).not.toHaveBeenCalled();
-	});
-
 	it("keeps the draft and shows why when the save is refused", async () => {
 		mocks.runPixel.mockResolvedValue({
-			errors: ["Name already used"],
+			errors: ["The dependencies could not be saved"],
 			pixelReturn: [],
 		});
 		const onRefresh = vi.fn();
@@ -1253,9 +1261,10 @@ describe("editing dependencies on the canvas", () => {
 		startEditing();
 
 		const dialog = openLinkDialog("Search");
-		fireEvent.change(within(dialog).getByLabelText(/^Name/), {
-			target: { value: "Lookup" },
-		});
+		fireEvent.change(
+			within(dialog).getByLabelText("Description of Search"),
+			{ target: { value: "Finds sources" } },
+		);
 		fireEvent.click(
 			within(dialog).getByRole("button", { name: "Update Dependency" }),
 		);
@@ -1265,7 +1274,7 @@ describe("editing dependencies on the canvas", () => {
 		fireEvent.click(saveButton());
 
 		expect(
-			await screen.findByText("Name already used"),
+			await screen.findByText("The dependencies could not be saved"),
 		).toBeInTheDocument();
 		expect(screen.getByText("Editing Dependencies")).toBeInTheDocument();
 		fireEvent.click(
@@ -1276,12 +1285,12 @@ describe("editing dependencies on the canvas", () => {
 		expect(
 			within(
 				screen.getByRole("dialog", { name: "Edit Dependency" }),
-			).getByLabelText(/^Name/),
-		).toHaveValue("Lookup");
+			).getByLabelText("Description of Search"),
+		).toHaveValue("Finds sources");
 		expect(onRefresh).not.toHaveBeenCalled();
 	});
 
-	it("closes Add Dependency on Escape in the expanded view, and stays expanded", async () => {
+	it("closes Add Dependencies on Escape in the expanded view, and stays expanded", async () => {
 		renderAgentView();
 		startEditing();
 		fireEvent.click(
@@ -1294,12 +1303,12 @@ describe("editing dependencies on the canvas", () => {
 			within(expanded).getByRole("button", { name: "Add Dependency" }),
 		);
 		const search = within(
-			screen.getByRole("dialog", { name: "Add Dependency" }),
-		).getByRole("searchbox", { name: "Search engines" });
+			screen.getByRole("dialog", { name: "Add Dependencies" }),
+		).getByRole("searchbox", { name: "Engines to Add" });
 		fireEvent.keyDown(search, { key: "Escape" });
 		await waitFor(() =>
 			expect(
-				screen.queryByRole("dialog", { name: "Add Dependency" }),
+				screen.queryByRole("dialog", { name: "Add Dependencies" }),
 			).not.toBeInTheDocument(),
 		);
 		expect(
@@ -1362,7 +1371,7 @@ describe("editing dependencies on the canvas", () => {
 		expect(sentPayload()).toEqual([{ id: "db-1", type: "DATABASE" }]);
 	});
 
-	it("names a link after each target picked, until a name is typed", () => {
+	it("picks several targets into the list below, and unpicks one from the list or with its Remove", () => {
 		mocks.options = [
 			{
 				engine_id: "db-2",
@@ -1378,63 +1387,88 @@ describe("editing dependencies on the canvas", () => {
 		renderAgentView({ links: [LINKS[3]] as Reply[] });
 		startEditing();
 		fireEvent.click(screen.getByRole("button", { name: "Add Dependency" }));
-		const dialog = screen.getByRole("dialog", { name: "Add Dependency" });
-		const name = within(dialog).getByLabelText(/^Name/);
+		const dialog = screen.getByRole("dialog", { name: "Add Dependencies" });
+		const toAdd = within(dialog).getByRole("region", {
+			name: /^Dependencies to Add/,
+		});
+		expect(
+			within(toAdd).getByText("Nothing picked yet"),
+		).toBeInTheDocument();
 
-		fireEvent.click(within(dialog).getByRole("button", { name: /Ledger/ }));
-		expect(name).toHaveValue("Ledger");
-		// a new pick replaces the name the last pick gave
-		fireEvent.click(
-			within(dialog).getByRole("button", { name: /Payroll/ }),
+		fireEvent.click(option(dialog, "Ledger"));
+		fireEvent.click(option(dialog, "Payroll"));
+		expect(option(dialog, "Ledger")).toHaveAttribute(
+			"aria-pressed",
+			"true",
 		);
-		expect(name).toHaveValue("Payroll");
-		// a name the user typed stays
-		fireEvent.change(name, { target: { value: "Pay" } });
-		fireEvent.click(within(dialog).getByRole("button", { name: /Ledger/ }));
-		expect(name).toHaveValue("Pay");
+		expect(toAdd).toHaveAccessibleName("Dependencies to Add (2)");
+		expect(within(toAdd).getAllByRole("listitem")).toHaveLength(2);
+		// each with its type
+		expect(within(toAdd).getAllByText("Database")).toHaveLength(2);
+		expect(
+			within(dialog).getByRole("button", { name: "Add 2 Dependencies" }),
+		).toBeInTheDocument();
+
+		// picking one again unpicks it
+		fireEvent.click(option(dialog, "Ledger"));
+		expect(option(dialog, "Ledger")).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+		expect(toAdd).toHaveAccessibleName("Dependencies to Add (1)");
+		// and so does its Remove
+		fireEvent.click(
+			within(toAdd).getByRole("button", {
+				name: "Remove Payroll from the list",
+			}),
+		);
+		expect(
+			within(toAdd).getByText("Nothing picked yet"),
+		).toBeInTheDocument();
+		expect(option(dialog, "Payroll")).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+		expect(
+			within(dialog).getByRole("button", { name: "Add Dependency" }),
+		).toBeInTheDocument();
 	});
 
-	it("marks the links whose names clash, and keeps Save off until one changes", async () => {
+	it("marks saved links whose names clash, and keeps Save off until one is removed", async () => {
 		renderAgentView({
-			links: [LINKS[1], LINKS[3]] as Reply[],
+			links: [
+				LINKS[1],
+				link("agent-1", "skill-1", { ...MANUAL, name: " drafting " }),
+			] as Reply[],
 		});
 		startEditing();
-		// a removed link's name is free, so Search can take "Drafting"
-		fireEvent.click(screen.getByRole("button", { name: "Remove GPT" }));
-		let dialog = openLinkDialog("Search");
-		fireEvent.change(within(dialog).getByLabelText(/^Name/), {
-			target: { value: "Drafting" },
-		});
+		const dialog = openLinkDialog("Search");
+		fireEvent.change(
+			within(dialog).getByLabelText("Description of Search"),
+			{ target: { value: "Finds sources" } },
+		);
 		fireEvent.click(
 			within(dialog).getByRole("button", { name: "Update Dependency" }),
 		);
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
-		// bringing the removed one back makes both names clash
-		fireEvent.click(screen.getByRole("button", { name: "Undo GPT" }));
 
 		expect(saveButton()).toHaveAttribute("aria-disabled", "true");
 		expect(saveButton()).toHaveAccessibleDescription(
-			"Fix the names marked in red before saving",
+			"Remove one of the links marked in red before saving",
 		);
-		const drawer = screen.getByRole("complementary");
 		expect(
-			within(drawer).getByText(
+			screen.getByText(
+				"2 dependencies share names. Remove the extra ones before you can save.",
+			),
+		).toBeInTheDocument();
+		expect(
+			within(screen.getByRole("complementary")).getByText(
 				"Another dependency already has this name",
 			),
 		).toBeInTheDocument();
-		// the edit dialog opens on the problem, and clears it once renamed
-		fireEvent.click(
-			within(drawer).getByRole("button", { name: "Edit Dependency" }),
-		);
-		dialog = screen.getByRole("dialog", { name: "Edit Dependency" });
-		const name = within(dialog).getByLabelText(/^Name/);
-		expect(name).toHaveAttribute("aria-invalid", "true");
-		fireEvent.change(name, { target: { value: "Lookup" } });
-		fireEvent.click(
-			within(dialog).getByRole("button", { name: "Update Dependency" }),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Remove Search" }));
 		await waitFor(() =>
 			expect(saveButton()).toHaveAttribute("aria-disabled", "false"),
 		);
@@ -1569,7 +1603,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 			screen.getByRole("button", { name: "Edit Dependencies" }),
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Add Dependency" }));
-		const dialog = screen.getByRole("dialog", { name: "Add Dependency" });
+		const dialog = screen.getByRole("dialog", { name: "Add Dependencies" });
 		fireEvent.click(within(dialog).getByRole("button", { name: /Ledger/ }));
 		fireEvent.click(
 			within(dialog).getByRole("button", { name: "Add Dependency" }),

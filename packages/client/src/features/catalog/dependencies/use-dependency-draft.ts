@@ -5,15 +5,14 @@ import {
 	addToDraft,
 	createDependencyDraft,
 	type DependencyDraft,
-	type DependencyOption,
+	type DependencyPick,
 	type DraftLink,
-	type DraftLinkFields,
 	listDraftChanges,
 	removeFromDraft,
 	restoreInDraft,
 	type SavedManualLink,
+	setDraftLinkDescription,
 	toDraftPayload,
-	updateDraftLink,
 	validateDependencyDraft,
 } from "./catalog-dependency-draft";
 
@@ -54,14 +53,17 @@ export interface UseDependencyDraftResult {
 	readonly discard: () => void;
 	/** Drops every change and keeps editing, from the links as saved */
 	readonly reset: () => void;
-	/** Adds a target with its link's name and description */
-	readonly add: (target: DependencyOption, fields: DraftLinkFields) => void;
+	/**
+	 * Adds the targets picked, in the order picked, each link named after its
+	 * target and with what it is for
+	 */
+	readonly add: (picks: readonly DependencyPick[]) => void;
 	/** Removes a target; a saved one can be brought back until the save */
 	readonly remove: (id: string) => void;
 	/** Brings back a target marked for removal */
 	readonly restore: (id: string) => void;
-	/** Changes a link's name or description */
-	readonly update: (id: string, change: Partial<DraftLinkFields>) => void;
+	/** Changes what a link is for */
+	readonly setDescription: (id: string, description: string) => void;
 	/**
 	 * Saves the draft in one call and stops editing. A refused save keeps the
 	 * draft and the reason. Resolves with whether it saved.
@@ -116,8 +118,8 @@ export const useDependencyDraft = ({
 		[],
 	);
 	const add = useCallback(
-		(target: DependencyOption, fields: DraftLinkFields) =>
-			change((current) => addToDraft(current, target, fields)),
+		(picks: readonly DependencyPick[]) =>
+			change((current) => picks.reduce(addToDraft, current)),
 		[change],
 	);
 	const remove = useCallback(
@@ -128,9 +130,11 @@ export const useDependencyDraft = ({
 		(id: string) => change((current) => restoreInDraft(current, id)),
 		[change],
 	);
-	const update = useCallback(
-		(id: string, fields: Partial<DraftLinkFields>) =>
-			change((current) => updateDraftLink(current, id, fields)),
+	const setDescription = useCallback(
+		(id: string, description: string) =>
+			change((current) =>
+				setDraftLinkDescription(current, id, description),
+			),
 		[change],
 	);
 
@@ -179,7 +183,7 @@ export const useDependencyDraft = ({
 		add,
 		remove,
 		restore,
-		update,
+		setDescription,
 		save,
 	};
 };
