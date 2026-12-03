@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { toast } from "@semoss/ui/next";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import {
 	CollaborationSessionProvider,
@@ -16,6 +17,10 @@ const insight = vi.hoisted(() => ({
 			],
 		})),
 	},
+}));
+vi.mock("@semoss/ui/next", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+	toast: vi.fn(),
 }));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -67,6 +72,10 @@ describe("NewWorkItemDialog", () => {
 		await waitFor(() => expect(onCreated).toHaveBeenCalled());
 		// every view of work is told, not only the one that mounted the dialog
 		expect(screen.getByLabelText("Work version")).toHaveTextContent("1");
+		expect(toast).toHaveBeenCalledWith(
+			"Work item created.",
+			expect.anything(),
+		);
 		expect(insight.actions.run).toHaveBeenCalledWith(
 			'WorkSaveWork(title=["Plan the offsite"]);',
 		);
@@ -94,5 +103,6 @@ describe("NewWorkItemDialog", () => {
 			),
 		).toBeTruthy();
 		expect(onCreated).not.toHaveBeenCalled();
+		expect(toast).not.toHaveBeenCalled();
 	});
 });

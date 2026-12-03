@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
 import {
@@ -18,6 +18,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 	Spinner,
+	toast,
 } from "@semoss/ui/next";
 import { createWorkItem } from "../api/work-items";
 import { isBrainEnabled } from "../state/collaboration.types";
@@ -60,6 +61,27 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 				topicId: topicId === NO_TOPIC ? undefined : topicId,
 			});
 			setIsOpen(false);
+			// shrink to the message and stay centred (sonner's default is a fixed, wider box)
+			toast("Work item created.", {
+				style: {
+					width: "fit-content",
+					left: 0,
+					right: 0,
+					marginInline: "auto",
+				},
+				// a cross on the right of this toast only; sonner's cancel button dismisses the toast itself
+				cancel: {
+					label: <X aria-label="Close" className="size-4" />,
+					onClick: () => undefined,
+				},
+				cancelButtonStyle: {
+					background: "transparent",
+					color: "inherit",
+					padding: 4,
+					height: "auto",
+					marginLeft: "auto",
+				},
+			});
 			markWorkChanged();
 			onCreated?.();
 		} catch (cause) {
