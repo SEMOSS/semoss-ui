@@ -41,8 +41,8 @@ import {
 	createTwinFolder,
 	getMyTwin,
 	hasTwinFolder,
+	type MeetingTranscript,
 	meetingTranscriptFile,
-	readMeetingTranscript,
 	readTwinHoldings,
 	TWIN_FILES_PATH,
 	type TwinCopy,
@@ -115,8 +115,9 @@ const GROUPS: TopicPlaceGroup[] = [
  * a search that suggests what to add from a description. A viewer, or the
  * search, saves an item into the page's files, as a viewer does in a chat,
  * and the page then copies it into the twin. After an email, its attachments
- * can be added in one go, and after a meeting what was said in it, where the
- * server can read that. A list marks what the twin already holds a copy of,
+ * can be added in one go. Where the server can read transcripts, the calendar
+ * marks the meetings that have one, and an opened meeting offers its
+ * transcript on its own. A list marks what the twin already holds a copy of,
  * whenever it was added. The copy is a snapshot: its Updates place lists the
  * copies whose original has changed since, and nothing is written over one
  * until the owner chooses.
@@ -152,13 +153,11 @@ export function TwinContents() {
 	const [heldKeys, setHeldKeys] = useState<ReadonlySet<string>>();
 	// the emails added here, whose attachments can be added too
 	const attachments = useTwinMailAttachments();
-	// the meetings added here, whose transcripts can be added too: only where the server's Microsoft sign in
-	// asks for the scope one is read with, and never where no session is around the page
+	// the calendar says which meetings have a transcript: only where the server's Microsoft sign in asks for the
+	// scope one is read with, and never where no session is around the page
 	const canReadTranscripts =
 		useOptionalCollaborationSession()?.state.settings.meetingTranscripts ===
 		true;
-	const [meetings, setMeetings] = useState<string[]>([]);
-	const [isAddingTranscripts, setIsAddingTranscripts] = useState(false);
 	const twin = contents.data;
 	const twinId = twin?.id;
 	const hasFolder = folderExists ?? twin?.hasFolder;
@@ -297,66 +296,29 @@ export function TwinContents() {
 	): Promise<void> => {
 		if (!(await addToTwin(twinId, file))) return;
 		attachments.offer(file);
-		// the calendar knows a meeting by its event's id
-		const eventId = file.itemKey;
-		if (
-			canReadTranscripts &&
-			file.service === "outlook-calendar" &&
-			eventId
-		)
-			setMeetings((current) =>
-				current.includes(eventId) ? current : [...current, eventId],
-			);
 	};
-	const handleAddTranscripts = async (twinId: string): Promise<void> => {
-		setIsAddingTranscripts(true);
-		setStatus("Reading what was said…");
-		let added = 0;
-		// why a meeting has no transcript, in the server's words
-		const notes: string[] = [];
+	/** Copy what was said in a meeting into the twin, as a file of its own among its meetings. Resolves to whether it is in. */
+	const addTranscript = async (
+		twinId: string,
+		transcript: Extract<MeetingTranscript, { text: string }>,
+	): Promise<boolean> => {
 		try {
-			for (const eventId of meetings) {
-				const transcript = await readMeetingTranscript(
-					actions,
-					eventId,
-				);
-				if ("message" in transcript) {
-					notes.push(transcript.message);
-				} else {
-					// into the page's files, as a viewer saves, then copied in beside its meeting
-					const [saved] = await uploadRoomFiles(insightId, [
-						meetingTranscriptFile(transcript),
-					]);
-					const isAdded =
-						saved !== undefined &&
-						(await addToTwin(twinId, {
-							path: saved.fileLocation,
-							name: saved.fileName,
-							service: "outlook-calendar",
-						}));
-					if (isAdded) added += 1;
-				}
-				// done with, whichever way it went, so a second try does not add it twice
-				setMeetings((current) =>
-					current.filter((id) => id !== eventId),
-				);
-			}
-			setStatus(
-				[
-					added > 0 &&
-						`Added ${added} ${added === 1 ? "transcript" : "transcripts"} to this twin.`,
-					...notes,
-				]
-					.filter(Boolean)
-					.join(" "),
-			);
+			// into the page's files, as a viewer saves, then copied in
+			const [saved] = await uploadRoomFiles(insightId, [
+				meetingTranscriptFile(transcript),
+			]);
+			if (!saved) throw new Error("The transcript could not be saved.");
+			return await addToTwin(twinId, {
+				path: saved.fileLocation,
+				name: saved.fileName,
+				service: "outlook-calendar",
+			});
 		} catch (cause) {
 			setStatus("The transcript was not added to this twin.");
 			toast.error("Could not add the transcript.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
-		} finally {
-			setIsAddingTranscripts(false);
+			return false;
 		}
 	};
 	const handleAddAttachments = async (twinId: string): Promise<void> => {
@@ -475,6 +437,11 @@ export function TwinContents() {
 				savedItems={savedItems}
 				// the viewer saved into this page's files; the copy reads them from the same insight
 				onSaved={(file) => void handleSaved(twin.id, file)}
+				onAddTranscript={
+					canReadTranscripts
+						? (transcript) => addTranscript(twin.id, transcript)
+						: undefined
+				}
 			/>
 		);
 	} else if (hasFolder) {
@@ -670,25 +637,6 @@ export function TwinContents() {
 										{attachments.pending === 1
 											? "Add the email's attachments"
 											: `Add the attachments of ${attachments.pending} emails`}
-									</Button>
-								)}
-								{twin && meetings.length > 0 && (
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										className="shrink-0 pointer-coarse:min-h-11"
-										disabled={isAddingTranscripts}
-										onClick={() =>
-											void handleAddTranscripts(twin.id)
-										}
-									>
-										{isAddingTranscripts && (
-											<Spinner aria-hidden="true" />
-										)}
-										{meetings.length === 1
-											? "Add the meeting's transcript"
-											: `Add the transcripts of ${meetings.length} meetings`}
 									</Button>
 								)}
 							</div>
