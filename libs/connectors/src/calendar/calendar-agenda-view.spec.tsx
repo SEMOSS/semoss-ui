@@ -203,6 +203,46 @@ it("hands events to a retained host and restores the originating row without ope
 	expect(document.activeElement).toBe(row);
 });
 
+it("shows what the host says about an event once it is opened here", async () => {
+	await render({
+		renderEventDetail: (opened) => <p>About {opened.subject}</p>,
+	});
+	expect(container.textContent).not.toContain("About Planning");
+	await act(async () =>
+		container
+			.querySelector<HTMLButtonElement>(
+				"[data-item-key='2026-09-30:event-1']",
+			)
+			?.click(),
+	);
+	expect(container.textContent).toContain("About Planning");
+});
+
+it("marks the events the host marks, in the list and in the canvas, and no others", async () => {
+	const eventMark = {
+		icon: () => <svg data-mark />,
+		label: "Has a transcript",
+		isMarked: (marked: CalendarEvent) => marked.id === "event-1",
+	};
+	await render({ eventMark });
+	const row = container.querySelector("[data-item-key='2026-09-30:event-1']");
+	expect(row?.closest("li")?.textContent).toContain("Has a transcript");
+	expect(row?.closest("li")?.querySelector("[data-mark]")).not.toBeNull();
+
+	await render({ eventMark, presentation: "default" });
+	const block = container.querySelector(
+		"[data-item-key='grid:2026-09-30:event-1']",
+	);
+	expect(block?.getAttribute("aria-label")).toMatch(/, Has a transcript$/);
+	expect(block?.querySelector("[data-mark]")).not.toBeNull();
+
+	await render({
+		eventMark: { ...eventMark, isMarked: () => false },
+		presentation: "default",
+	});
+	expect(container.querySelector("[data-mark]")).toBeNull();
+});
+
 it("preserves Playground's default calendar toolbar when presentation props are omitted", async () => {
 	await render({ presentation: undefined });
 	expect(

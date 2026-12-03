@@ -22,7 +22,7 @@ export const SYSTEM_ROUTINES = [
 	},
 	{
 		id: "wiki-maintenance",
-		name: "Wiki maintenance agent",
+		name: "Notes maintenance agent",
 		pixel: "WorkGetWikiRoutine();",
 	},
 ] as const;
