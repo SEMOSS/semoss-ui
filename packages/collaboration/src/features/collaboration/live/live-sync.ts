@@ -617,14 +617,23 @@ function planReviews(
 			review.kind === "topic_choice" &&
 			command?.targetTopicId
 				? "choose"
-				: decision;
+				: decision === "confirm"
+					? "Confirm"
+					: decision;
+
+		// Build paramValues: include topicId for choose, or pickedTopicIds for confirm
+		let paramValues: Record<string, unknown> | undefined;
+		if (command?.targetTopicId) {
+			paramValues = { topicId: command.targetTopicId };
+		} else if (decision === "confirm" && command?.pickedTopicIds) {
+			paramValues = { pickedTopicIds: command.pickedTopicIds };
+		}
+
 		plan.statements.push(
 			pixel("BrainResolveReview", {
 				reviewId: review.id,
 				action,
-				paramValues: command?.targetTopicId
-					? { topicId: command.targetTopicId }
-					: undefined,
+				paramValues,
 			}),
 		);
 	}

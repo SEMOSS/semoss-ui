@@ -602,7 +602,7 @@ export function collaborationReducer(
 			const review = state.reviews.find(
 				(candidate) => candidate.id === command.reviewId,
 			);
-			if (!review || review.status !== "open") break;
+			if (review?.status !== "open") break;
 			if (command.decision === "dismiss") {
 				review.status = "dismissed";
 				review.resolvedAt = now;
@@ -674,7 +674,29 @@ export function collaborationReducer(
 							? { ...link, source: "confirmed" }
 							: link,
 					);
-				else {
+				else if (
+					command.decision === "confirm" &&
+					command.pickedTopicIds
+				) {
+					// File only the picked topics, remove other suggested candidates
+					thread.topicLinks = thread.topicLinks
+						.filter(
+							(link) =>
+								link.source !== "suggested" ||
+								command.pickedTopicIds?.includes(
+									link.topicId,
+								) ||
+								!candidates.includes(link.topicId),
+						)
+						.map((link) => ({
+							...link,
+							source: command.pickedTopicIds?.includes(
+								link.topicId,
+							)
+								? "confirmed"
+								: link.source,
+						}));
+				} else {
 					const topicId = command.targetTopicId;
 					if (!topicId || !candidates.includes(topicId)) break;
 					thread.topicLinks = thread.topicLinks
