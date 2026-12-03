@@ -1548,6 +1548,19 @@ describe("what was said in a meeting", () => {
 		const long = await readMeetingTranscript(endless.actions, "event-1");
 		expect(long).toMatchObject({ isCutShort: true });
 		expect(endless.ran()).toHaveLength(12);
+
+		// one page is enough to say a meeting has a transcript
+		const first = transport({
+			MicrosoftCalendarGetMeetingTranscript: {
+				transcript: "Ann: Still talking.",
+				hasMore: true,
+				nextOffset: 1,
+			},
+		});
+		expect(
+			await readMeetingTranscript(first.actions, "event-1", 1),
+		).toMatchObject({ text: "Ann: Still talking.", isCutShort: true });
+		expect(first.ran()).toEqual([read()]);
 	});
 
 	it("writes a transcript as a file named for its meeting", async () => {

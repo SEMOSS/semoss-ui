@@ -1,5 +1,5 @@
 import { VideoIcon } from "lucide-react";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/next";
 import { safeHttpsUrl } from "@semoss/utility/browser";
@@ -44,6 +44,8 @@ interface CalendarEventViewProps
 	isSummaryComplete?: boolean;
 	/** Every explicit open, including selecting an existing tab, requests focus. */
 	focusRequestId?: number;
+	/** What the host says about the event, shown above its description. */
+	extra?: ReactNode;
 }
 
 /**
@@ -60,6 +62,7 @@ export const CalendarEventView = ({
 	isVisible = true,
 	onControlsChange,
 	focusRequestId,
+	extra,
 }: CalendarEventViewProps) => {
 	const { t } = useTranslation("connectors");
 	const describeTime = useEventTime();
@@ -179,6 +182,7 @@ export const CalendarEventView = ({
 				) : null
 			}
 		>
+			{extra}
 			{event ? (
 				<ConnectorTextBody
 					text={event.body}
