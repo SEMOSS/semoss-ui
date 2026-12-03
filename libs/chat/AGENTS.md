@@ -28,32 +28,40 @@ in the [README](./README.md); how it works inside is in [docs/](./docs/).
 
 ## Where a change goes
 
-Under `src/features/`. Tests sit beside their source; test helpers are in `src/test/`.
+Under `src/features/`, one folder per backend noun. Each file is named
+`<feature>-<what>.<role>` ([naming](../../docs/standards/general.md#naming)); a subfolder groups
+one capability (`composer/plus-menu/`), never a role, so there is no `store/` or `components/`.
+Tests sit beside their source; test helpers are in `src/test/`.
 
 | You are changing | Folder | Read first |
 |---|---|---|
-| What a host passes in; `ChatProvider` | `chat/config/`, `chat/provider/` | [README](./README.md) |
-| The session (`ChatStore`); one room (`RoomStore`); how a turn runs | `chat/store/`, `room/store/`, `room/turns/` | [State](./docs/state.md) |
-| Opening a room, its layout, header and name | `room/scope/`, `room/layout/`, `room/header/` | [Workspace](./docs/workbench.md) |
+| What a host passes in (`ChatConfig`, `ChatOptions`, `ToolsHost`) | `chat-config/` | [README](./README.md) |
+| The session (`ChatStore`) and `ChatProvider` | `chat/` | [State](./docs/state.md) |
+| One room (`RoomStore`), opening it (`RoomScope`), its dock state | `room/` | [State](./docs/state.md) |
+| How a turn runs (a request and its reply) | `room/turn/` | [State](./docs/state.md) |
+| A room's layout, header and name | `room/layout/`, `room/header/` | [Workspace](./docs/workbench.md) |
 | Favorite, Rename, Publish as Agent, Download, Delete | `room/actions/` | |
-| The room's Settings panel and its Tools section | `room-settings/` | [Tools](./docs/tools.md) |
-| Messages, markdown, follow-up suggestions | `conversation/messages/`, `conversation/suggestions/` | |
-| The composer, its editor, the plus menu, the "/" menu | `conversation/composer/` | [README](./README.md#customizing-the-chat) |
-| Files queued for the next message, file drop | `conversation/attachments/` | [Tools](./docs/tools.md#files-queued-for-the-next-message) |
-| Folder tools, Room Files, a host's client tools; tool views; the MCP picker | `tools/` | [Tools](./docs/tools.md) |
+| The room's options: its Settings panel | `room-options/` | |
+| Messages and their parts, markdown, feedback | `message/` | [State](./docs/state.md) |
+| A tool call: its store, status, decisions, views, inspector, panel | `tool-call/` | [Tools](./docs/tools.md) |
+| Tool definitions: folder tools, Room Files, client tools; toolboxes; the MCP picker | `tools/` | [Tools](./docs/tools.md) |
+| The agent a room runs: choice, picker, label | `agent/` | |
+| The message list, greeting, follow-up suggestions, scroll | `conversation/` | |
+| The composer, its editor, the plus menu, the "/" menu, files queued for the next message | `composer/` | [README](./README.md#customizing-the-chat) |
 | The Workspace's panels and rail | `workbench/` | [Workspace](./docs/workbench.md) |
 | Connectors: catalog, sign in, viewers, settings page | `connectors/` | [Connectors](./docs/connectors.md) |
-| The room history; the new-chat screen; the user's settings dialog | `room-history/`, `new-chat/`, `user-settings/` | |
-| Backend shapes | `src/types.ts` | |
+| The room history; the new-chat screen; the user's settings dialog; new knowledge | `room-history/`, `new-chat/`, `user-settings/`, `knowledge/` | |
+| Backend shapes of messages and parts | `message/message.types.ts` | |
 
 ## Invariants
 
 `src/architecture.test.ts` fails when rule 1, the theme boundary, or a retired name breaks.
 
-1. **`store/` and `turns/` hold no components and import no React**, except their `use-*.ts`
-   hooks. A store that needs something from chat UI takes it as an argument, as `ChatStore` takes
-   its `workbenchPanels`. So a store change can break any UI, and a UI change cannot break a store.
-2. **One config.** A host passes one `ChatConfig` (`chat/config/chat-config.context.tsx`) to
+1. **Model and store files import no React and no component.** Every plain `.ts` file that is
+   not a `use-*.ts` hook imports no React value and no `.tsx` file. A store that needs something
+   from chat UI takes it as an argument, as `ChatStore` takes its `workbenchPanels`. So a store
+   change can break any UI, and a UI change cannot break a store.
+2. **One config.** A host passes one `ChatConfig` (`chat-config/chat-config.context.tsx`) to
    `ChatProvider`, the only provider it uses: `options`, `callbacks` (each named `on…`), `tools`,
    `components`, and `workbenchPanels`. The store lasts while `tools` and `workbenchPanels` keep
    their identity; new options reach it through `ChatStore.setOptions`. A new host input is a
@@ -80,18 +88,22 @@ One word per concept, in code, comments, tests, and docs:
 
 | Concept | In code | In UI copy |
 |---|---|---|
-| An open room; a new chat's room before its first message | room (`RoomScope`); draft (`isDraft`, `useDraftRoom`) | |
+| An open room; a new chat's room before its first message | room (`RoomScope`); draft (`isDraft`, `useNewChatDraftRoom`) | |
 | The new-chat screen | new chat (`NewChat`) | New chat |
 | The user's rooms listed outside a room | room history (`RoomHistory`) | |
+| A room's messages, each with parts | message (`InputMessageStore`, `ResponseMessageStore`); part (`PixelMessage*Part`) | |
+| One request and its reply | turn (`TurnRunner`) | |
+| One invocation of a tool: a TOOL_CALL part and its result | tool call (`ToolCallStore`, `ToolCallStatus`) | |
+| What a model can call | tool (`ChatTools`, toolbox, MCP) | Tools |
 | Messages and composer | conversation (`RoomConversation`) | "Chat" is the mode |
 | The right-hand dock, its icon rail, what it can open | workbench (`RoomWorkbench`), workbench rail, workbench panels | Workspace |
-| The room's Settings panel; its activity log | room settings (`RoomOptionsForm`); activity log | Settings; Activity |
+| The room's Settings panel; its activity log | room options (`RoomOptionsForm`, the backend's `GetRoomOptions`); activity log | Settings; Activity |
 | The user's settings dialog and one tab of it | user settings (`UserSettingsDialog`); section | Settings |
 | A new chat's starting model, mode and agent | defaults (`UserNewChatDefaults`) | |
 | The room's own folder | Room Files | Room Files |
 | Tools a host runs in the browser | client tools (`ToolsHost`) | |
 
-- `Workspace` in `src/types.ts` is the backend's agent type, and `"sidebar"` is the backend's
+- `Workspace` from `@semoss/shared` is the backend's agent type, and `"sidebar"` is the backend's
   `displayLocation` and an i18n namespace; neither is the dock. Ids and i18n keys tied to copy
   keep "workspace" (`close-workspace`); the dock's copy is under `room:workbench.*`.
 - **`Room*`** on a component means it needs a room or lists rooms; a layout that needs neither is

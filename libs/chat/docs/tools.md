@@ -1,11 +1,11 @@
 # Tools in a chat
 
-> Part of the [chat guide](../AGENTS.md). Default folder tools, a host's client tools, tool views, and the files queued for the next message. Read it before changing `features/tools/`, `features/room-settings/tools/`, or `features/conversation/attachments/`.
+> Part of the [chat guide](../AGENTS.md). Default folder tools, a host's client tools, tool views, and the files queued for the next message. Read it before changing `features/tools/`, `features/tool-call/`, or the composer's files (`features/composer/composer-context-items.tsx`).
 
 ## Chat tools
 
-`features/tools/chat-tools/` and `features/tools/chat-tools/` give a chat its default file tools,
-and `features/room-settings/tools/` the Tools section of Settings.
+`features/tools/chat-tools/` gives a chat its default file tools, and `features/tools/toolbox/`
+the Tools section of Settings.
 `RoomStore.chatTools` (`ChatTools`) owns them per room. These details are easy to break:
 
 - **Room Files is the room's file space; a host's files sit beside it.** Room Files is the room's own folder: uploads, connector
@@ -14,14 +14,14 @@ and `features/room-settings/tools/` the Tools section of Settings.
   `FileExplorerHostProvider` and queues on `useNextMessageRoom() ?? room`, so files selected from
   a draft's prepared room appear in the new chat's composer and transfer before its first message.
 - **A chat gets default tools; an agent brings its own.** In chat mode every message carries the
-  default tools, the `folder_*` tools the browser runs in Room Files (`chat-tools/default-tools.ts`).
+  default tools, the `folder_*` tools the browser runs in Room Files (`chat-tools/chat-tools-default.ts`).
   Room Settings sets each to Auto, Ask, or Disabled (room option `defaultTools`; reads are Auto
   and changes Ask unless set); a disabled tool is not sent. The option is saved with the room's
   other options as the next message starts (`RoomStore.updateRoomOptions` skips a save the
   backend already holds); the backend only stores it. Agent runs bring the harness's
   own file, shell, and code tools and work in Room Files, so no folder tools go with them.
 - **Default tools run in the browser.** `ChatTools.runChatTool` runs each call against Room
-  Files through the insight asset pixels (`chat-tools/room-folder.ts`), so the mode the user
+  Files through the insight asset pixels (`chat-tools/chat-tools-room-folder.ts`), so the mode the user
   picked holds however the model asks.
 - **Chat turns send the tools in `paramValues.tools`, twice.** `AskPlayground` carries them, and so
   does every `AddPlaygroundToolExecution` (`tool-save-controller.ts`): the model's follow up call
@@ -48,10 +48,10 @@ and `features/room-settings/tools/` the Tools section of Settings.
   `RoomStore.agentTools` holds the agent's, read with `getWorkspace` when the room loads and
   whenever its agent changes (a draft, which has no insight, is handed them by `NewChat` through
   `setAgentTools`). Where the UI lists both, it builds the list with `listRoomTools`
-  (`tools/mcp/mcp-utils.ts`): the agent's first, then the room's whose id is not the agent's.
+  (`tools/toolbox/toolbox-selection.ts`): the agent's first, then the room's whose id is not the agent's.
   Components read an agent with `useAgentWorkspace` from `@semoss/shared`.
 - **Never send `DeleteInsightAssets` an empty path.** With no path it clears the whole space.
-  `RoomFolder` (`tools/chat-tools/room-folder.ts`) refuses to address its root for writes, moves, and deletes. The room
+  `RoomFolder` (`tools/chat-tools/chat-tools-room-folder.ts`) refuses to address its root for writes, moves, and deletes. The room
   folder also hides and refuses its `mcp` folder, where the room's tools are kept: rewriting it
   would switch the chat's tools and connectors off.
 - **Room tools that ask need the chat tool card.** `GetMCPTools` cannot resolve the room toolbox,
@@ -65,7 +65,7 @@ and `features/room-settings/tools/` the Tools section of Settings.
 ## Client tools
 
 A client tool is one a host runs in this browser rather than on the server. A host passes them
-as `ChatConfig.tools`, a `ToolsHost` (`tools/chat-tools/tools-host.ts`);
+as `ChatConfig.tools`, a `ToolsHost` (`chat-config/chat-tools-host.ts`);
 `ChatProvider` makes the chat store with it, which hands it to every `RoomStore`
 (`room.toolsHost`); a new tools host makes a new store. The contract is
 generic: the desktop app's tools over the folders the user attaches
@@ -106,7 +106,7 @@ its name (`desktop_*`). These details are easy to break:
   scope, so its explorer and panels refresh.
 - **The host keeps what it needs per room.** The chat calls `subscribe` as a room is made and
   stops as it is dropped, `load` once the room is open and its mode known, and `discard` when a
-  new chat is left before its first message (`usePreparedRoom`), so the desktop detaches folders
+  new chat is left before its first message (`useNewChatPreparedRoom`), so the desktop detaches folders
   attached to a room that is gone. A host's own Attach Folder prepares a new chat's room with
   `useComposer().prepareRoom()`.
 - **Folders as tools.** A host that offers a folder of its own reuses the chat's folder tools:
@@ -117,7 +117,7 @@ its name (`desktop_*`). These details are easy to break:
 
 ## Tool views
 
-`features/tools/views/` draws tool calls whose `SMSS_MCP_UI.resourceURI` is
+`features/tool-call/view/` draws tool calls whose `SMSS_MCP_UI.resourceURI` is
 `component://<library>/<view>`, with the views `@semoss/connectors` provides
 (`TOOL_VIEW_LIBRARIES`: `mail` and `calendar`), in the page and never in a frame. `RoomScope`
 mounts `ToolViewProvider` around the conversation workspace, so the conversation and the Workspace
@@ -151,7 +151,7 @@ both find them.
 
 ## Files queued for the next message
 
-`RoomStore.contextItems` (`ContextItemsStore`, `features/conversation/attachments/context-items.store.ts`)
+`RoomStore.contextItems` (`ContextItemsStore`, `features/room/room-context-items.store.ts`)
 holds the files queued for the room's next message, each already in Room Files: a connector viewer
 saved it there, or the user picked it in Room Files. `ContextItems` shows them as chips in the
 input. `RoomStore.askMessage` sends them as `media` with the next message the user sends, and puts

@@ -39,7 +39,7 @@ code and are easy to undo by accident:
   `ConnectorsStore` (`RoomWorkbenchController.closeHiddenConnectorPanels`) closes a viewer whose connector the chat can
   no longer show.
 - **Every panel opens from the Workspace's panel rail.** `RoomWorkbenchRail`
-  (`features/workbench/rail/room-workbench-rail.tsx`) is the host's own chrome in the dock's **left**
+  (`features/workbench/rail/workbench-rail.tsx`) is the host's own chrome in the dock's **left**
   border slot (`borderSlots.left.before`): the room's cog menu, a divider, then the icons of
   `ChatConfig.components.WorkbenchRail`, or `DefaultWorkbenchRail`: one `WorkbenchRailItem` per entry of
   `useWorkbenchPanels`, each with its label on hover. A host's rail reads the room and those
@@ -103,7 +103,7 @@ code and are easy to undo by accident:
 
 New chats keep draft settings in their temporary room store. Opening Settings shows them
 without creating a server room. Settings
-uses the same workbench shell as Files. Files, the activity log, and connector viewers share `usePreparedRoom` to prepare one room lazily
+uses the same workbench shell as Files. Files, the activity log, and connector viewers share `useNewChatPreparedRoom` to prepare one room lazily
 and transfer the draft's arrangement before opening their panels; a failed preparation opens the Workspace on its error, whose Retry opens the same panel again. Connector viewers queue
 attachments on the draft through `NextMessageRoomProvider` until the first message. `DraftRoomOptionsContext` keeps Settings and publishing
 bound to the current draft until submission, including after preparation. A draft's Settings
@@ -115,11 +115,11 @@ A draft's mode follows the host's `options.agentMode`. Under `choice` (the theme
 menu. Under `follows-agent` (the theme's `modeFollowsAgent`) the agent picker decides it: a saved agent
 or Default Agent runs in agent mode, and No Agent runs in chat mode, so picking No Agent is how
 Default Agent is removed. The menu shows no Chat and Agent choice and the `/agent-harness`
-command is left out (`canChooseAgentMode`, `features/conversation/composer/agent-mode-choice.ts`).
+command is left out (`canChooseAgentMode`, `features/composer/composer-agent-mode-choice.ts`).
 The composer, Settings and the picker all take the chat's `ComposerSession`
-(`conversation/composer/use-composer-session.ts`): a room's from `useComposerSession`, a new chat's
-from `useDraftAgent` (`new-chat/use-draft-agent.ts`). Its `agent` is an `AgentChoice`
-(`tools/mcp/agent-choice.ts`): `fixed` in a room, `saved` in a new chat, and `savedOrDefault`
+(`composer/use-composer-session.ts`): a room's from `useComposerSession`, a new chat's
+from `useNewChatDraftAgent` (`new-chat/use-new-chat-draft-agent.ts`). Its `agent` is an `AgentChoice`
+(`agent/agent-choice.ts`): `fixed` in a room, `saved` in a new chat, and `savedOrDefault`
 under `follows-agent`, where `MCPOverlay` and `AgentSelector` offer No Agent and Default Agent as separate
 choices. A picker's save reaches either through `applyAgentOverlaySave`.
 
@@ -137,14 +137,14 @@ shows a Default Agent chip beside the add button: editable in a new chat, where 
 agent picker and the menu's agent item reads "Agent: Default Agent", and read-only in an
 existing room.
 
-Panel ids and the Workspace's default layout live in `features/room/store/room-workbench-layout.ts`; the room's own
+Panel ids and the Workspace's default layout live in `features/room/room-workbench-layout.ts`; the room's own
 blueprints live in `features/workbench/`, and a feature's (the connector viewers) live in its
-folder. `features/workbench/panels/room-panel-components.ts` registers them all. Changing a panel type string
+folder. `features/workbench/workbench-default-panels.tsx` registers them all. Changing a panel type string
 affects only the current room instance.
 
 ## Slash menu
 
-`/` in the composer lists the commands its slot places (`features/conversation/composer/slash-command/`):
+`/` in the composer lists the commands its slot places (`features/composer/slash-command/`):
 the host's `ChatConfig.components.SlashCommands`, or `DefaultSlashCommands`. Each command is a
 `SlashCommand`, which draws nothing and registers itself while it is mounted; the composer's
 `SlashCommandRegistryProvider` keeps them in a `StoreState` and lists them in the order they are

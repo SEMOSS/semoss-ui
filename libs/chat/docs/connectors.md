@@ -64,11 +64,11 @@ account is not connected shows its switch in gray with a warning mark. These det
 - **The SDK owns the session's logins.** Playground keeps no login state or cache of its own:
   `useLogins()` from `@semoss/sdk/react` reads the SDK's `Session.logins`, shared by the whole page, and
   reads again when a view mounts or the window regains focus. `useConnectorLogins` hands it to
-  `ConnectorsStore.setSessionLogins`, and `useConnections` reads it for the Connectors page. Signing
+  `ConnectorsStore.setSessionLogins`, and `useConnectorConnections` reads it for the Connectors page. Signing
   in goes through `signInToProvider` (`connector-sign-in.ts`), which calls
   `Session.logins.connect`: a fresh sign in that never signs out the session's own login. See
   [the SDK guide](../../sdk/AGENTS.md#skills).
 - **Connector files are pixel calls, not session state.** `connector-tools.ts` reads the user's
   connector file with the SDK's `readUserAsset`, writes it with the SDK's
-  `makeUserPixelMcp`, and keeps each room's copy through `features/room/store/room-tool-file.ts`. It holds
+  `makeUserPixelMcp`, and keeps each room's copy through `features/tools/mcp/mcp-room-file.ts`. It holds
   no login code.
