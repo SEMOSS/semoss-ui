@@ -57,6 +57,23 @@ const AGENT_ART = {
 			</>
 		),
 	},
+	"wiki-maintenance": {
+		tileClassName: "fill-chart-5",
+		props: (clay) => (
+			<>
+				<rect
+					x="9.5"
+					y="2.5"
+					width="11"
+					height="7"
+					rx="1.2"
+					fill={clay}
+					stroke={clay}
+				/>
+				<path d="M15 2.5v7" className="stroke-chart-5" />
+			</>
+		),
+	},
 } satisfies Record<string, AgentArt>;
 
 const SYSTEM_ART: Partial<Record<string, AgentArt>> = AGENT_ART;
@@ -112,7 +129,7 @@ export function RoutineAgentAvatar({
 			aria-hidden="true"
 			// currentColor is the clay's light color, in both themes
 			className={cn(
-				"size-full text-background dark:text-foreground",
+				"text-background dark:text-foreground size-full",
 				className,
 			)}
 		>

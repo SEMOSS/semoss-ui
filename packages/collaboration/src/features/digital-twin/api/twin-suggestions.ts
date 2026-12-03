@@ -20,6 +20,8 @@ const suggestionSchema = z.object({
 	person: z
 		.object({ email: z.string().optional(), userId: z.string().optional() })
 		.optional(),
+	sensitivityLabel: z.string().optional(),
+	sensitivityWarning: z.string().optional(),
 });
 const suggestionsSchema = z.object({
 	suggestions: z.array(suggestionSchema),
@@ -35,6 +37,10 @@ export interface TwinSuggestionFilters {
 	kinds?: TwinSuggestion["kind"][];
 	/** How many days back to look; any time when left out. */
 	sinceDays?: number;
+	/** Optional twin projectId to seed from its description/sources and filter existing items. */
+	twinId?: string;
+	/** Exclude items already recorded in twin-sources.json (defaults true when twinId is given). */
+	excludeExisting?: boolean;
 }
 
 /** What a search for a twin's knowledge found. */
@@ -64,7 +70,15 @@ export function suggestTwinKnowledge(
 ): Promise<TwinSuggestions> {
 	return callPixel(
 		actions,
-		pixel("WorkSuggestTwinKnowledge", { prompt, ...filters }),
+		pixel("WorkSuggestTwinKnowledge", {
+			...(prompt.trim() ? { prompt } : {}),
+			...(filters.kinds ? { kinds: filters.kinds } : {}),
+			...(filters.sinceDays ? { sinceDays: filters.sinceDays } : {}),
+			...(filters.twinId ? { twinId: filters.twinId } : {}),
+			...(filters.excludeExisting !== undefined
+				? { excludeExisting: filters.excludeExisting }
+				: {}),
+		}),
 		suggestionsSchema,
 	);
 }

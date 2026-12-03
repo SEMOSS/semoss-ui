@@ -8,6 +8,7 @@ export type { CalendarEvent } from "./calendar/calendar.types";
 export {
 	CalendarAgendaView,
 	type CalendarAgendaViewProps,
+	type CalendarEventMark,
 	type CalendarEventSelection,
 } from "./calendar/calendar-agenda-view";
 export {

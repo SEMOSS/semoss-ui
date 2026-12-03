@@ -23,6 +23,11 @@ interface DashboardContextValue {
 	twinUpdates: VisibleResource<TwinUpdates>;
 	refreshSources: () => void;
 	refreshRevision: number;
+	/** In live mode (`COLLAB_BRAIN=false`), whether Microsoft 365 is currently signed in. */
+	microsoftSignedIn?: boolean;
+	/** Sign in to Microsoft 365 inline from Today panels, then refresh live sources. */
+	connectMicrosoft365?: () => Promise<void>;
+	isConnectingMicrosoft?: boolean;
 	isSearchOpen: boolean;
 	setIsSearchOpen: (open: boolean) => void;
 	searchReturnFocus: RefObject<HTMLElement | null>;
