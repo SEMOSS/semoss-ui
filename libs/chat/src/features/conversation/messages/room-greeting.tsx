@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { Markdown } from "@semoss/ui/next";
 import { useChatConfig } from "../../chat-config/chat-config.context";
-import type { RoomStore } from "../../room/store/room.store";
 import {
 	createMarkdownComponents,
 	createMarkdownUrlTransform,
-} from "./markdown/create-markdown-components";
+} from "../../message/markdown/markdown-components";
+import type { RoomStore } from "../../room/store/room.store";
 
 /** Props for {@link RoomGreeting}. */
 interface RoomGreetingProps {

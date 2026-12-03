@@ -11,6 +11,10 @@ import type {
 	PixelMessageSubagentPart,
 	PixelMessageToolCallPart,
 } from "../../../types";
+import { InputMessageStore } from "../../message/message-input.store";
+import type { ResponseMessageData } from "../../message/message-map";
+import { ResponseMessageStore } from "../../message/message-response.store";
+import { readInputPayload } from "../../message/message-response-placeholder";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
 import {
@@ -22,10 +26,6 @@ import {
 	isToolCallSettled,
 	type ToolCallStatus,
 } from "../../tool-call/tool-call-status";
-import { InputMessageStore } from "../store/input-message.store";
-import type { ResponseMessageData } from "../store/message-map";
-import { ResponseMessageStore } from "../store/response-message.store";
-import { readInputPayload } from "../store/response-placeholder";
 import type { RoomStore } from "../store/room.store";
 import { type Turn, type TurnRunner, trackTurn } from "./turn-runner";
 

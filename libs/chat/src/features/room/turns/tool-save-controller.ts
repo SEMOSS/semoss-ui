@@ -8,14 +8,14 @@ import type {
 	ResponsePixelMessage,
 	ToolOutcome,
 } from "../../../types";
+import type { CancelCommitOutput } from "../../message/message-map";
+import type { ResponseMessageStore } from "../../message/message-response.store";
+import { createResponsePlaceholder } from "../../message/message-response-placeholder";
 import type { ToolCallStore } from "../../tool-call/tool-call.store";
 import {
 	isToolCallSettled,
 	toToolCallStatus,
 } from "../../tool-call/tool-call-status";
-import type { CancelCommitOutput } from "../store/message-map";
-import type { ResponseMessageStore } from "../store/response-message.store";
-import { createResponsePlaceholder } from "../store/response-placeholder";
 import { applyResponseStreamChunk } from "./response-stream";
 import {
 	TOOL_CANCELLATION_PROMPT,

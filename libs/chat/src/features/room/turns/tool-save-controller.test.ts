@@ -14,8 +14,8 @@ import type {
 	PixelMessageToolCallPart,
 	ResponsePixelMessage,
 } from "../../../types";
+import type { ResponseMessageStore } from "../../message/message-response.store";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
-import type { ResponseMessageStore } from "../store/response-message.store";
 import { RoomStore } from "../store/room.store";
 import {
 	TOOL_CANCELLATION_PROMPT,

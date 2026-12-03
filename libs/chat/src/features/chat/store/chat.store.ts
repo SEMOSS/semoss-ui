@@ -23,12 +23,12 @@ import {
 } from "../../chat-config/chat-new-chat-defaults";
 import type { ResolvedChatOptions } from "../../chat-config/chat-options";
 import type { ToolsHost } from "../../chat-config/chat-tools-host";
+import { formatConversationMarkdown } from "../../message/message-conversation-markdown";
 import { RoomStore } from "../../room/store/room.store";
 import {
 	NEW_INSIGHT_ID,
 	ROOT_PLACEHOLDER_ID,
 } from "../../room/store/room-placeholders";
-import { formatConversationMarkdown } from "./conversation-markdown";
 
 /**
  * Shape of a room row as rendered in the nav list. Matches the columns

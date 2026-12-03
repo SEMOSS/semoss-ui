@@ -17,6 +17,8 @@ import type {
 	PixelMessage,
 	ResponsePixelMessage,
 } from "../../../types";
+import { InputMessageStore } from "../../message/message-input.store";
+import { ResponseMessageStore } from "../../message/message-response.store";
 import { MCP_EXECUTION_AUTO } from "../../tool-call/tool-call-execution";
 import { listRoomTools } from "../../tools/toolbox/toolbox-selection";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
@@ -24,8 +26,6 @@ import {
 	AgentTurnRunner,
 	reconstructAllSubagents,
 } from "../turns/agent-turn-runner";
-import { InputMessageStore } from "./input-message.store";
-import { ResponseMessageStore } from "./response-message.store";
 import { RoomStore } from "./room.store";
 
 vi.mock("@semoss/sdk", async (original) => ({

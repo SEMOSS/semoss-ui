@@ -6,7 +6,7 @@ import type {
 	WorkbenchPanelProps,
 } from "@semoss/workbench";
 import { useWorkbenchPanel } from "@semoss/workbench";
-import { getSubagentCardState } from "../../conversation/messages/response-message-subagent";
+import { getSubagentCardState } from "../../message/message-response-subagent";
 import { useRoom } from "../../room/scope/room.context";
 import { useRoomSelector } from "../../room/store/use-room-selector";
 
@@ -35,7 +35,7 @@ const RoomSubagentPanel = ({ id }: WorkbenchPanelProps) => {
 
 	if (!subagent) {
 		return (
-			<div className="p-4 text-muted-foreground text-sm">
+			<div className="text-muted-foreground p-4 text-sm">
 				{t("subagent.notFound")}
 			</div>
 		);
@@ -63,7 +63,7 @@ const RoomSubagentPanel = ({ id }: WorkbenchPanelProps) => {
 						{state.icon}
 					</div>
 					<div className="flex min-w-0 flex-col">
-						<span className="truncate font-medium text-foreground text-sm">
+						<span className="text-foreground truncate text-sm font-medium">
 							{subagent.alias || t("subagent.title")}
 						</span>
 						<span className="text-muted-foreground text-xs">
@@ -73,10 +73,10 @@ const RoomSubagentPanel = ({ id }: WorkbenchPanelProps) => {
 				</div>
 
 				<div className="flex flex-col gap-1">
-					<span className="font-medium text-foreground text-xs">
+					<span className="text-foreground text-xs font-medium">
 						{t("form.result")}
 					</span>
-					<p className="whitespace-pre-wrap text-muted-foreground text-sm">
+					<p className="text-muted-foreground text-sm whitespace-pre-wrap">
 						{body}
 					</p>
 				</div>

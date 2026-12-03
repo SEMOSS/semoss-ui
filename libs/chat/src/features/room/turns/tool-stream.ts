@@ -1,6 +1,6 @@
 import type { PixelMessageToolCallPart } from "../../../types";
+import type { ResponseMessageStore } from "../../message/message-response.store";
 import { EMPTY_ENGINE_META } from "../../tool-call/tool-call.store";
-import type { ResponseMessageStore } from "../store/response-message.store";
 
 /**
  * Shape of the `stream_type: "tool"` chunk's `data` payload — OpenAI-style

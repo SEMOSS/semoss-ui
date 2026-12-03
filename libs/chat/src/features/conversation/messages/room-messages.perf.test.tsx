@@ -9,8 +9,8 @@ import type {
 	PixelMessage,
 	ResponsePixelMessage,
 } from "../../../types";
-import type { InputMessageStore } from "../../room/store/input-message.store";
-import type { ResponseMessageStore } from "../../room/store/response-message.store";
+import type { InputMessageStore } from "../../message/message-input.store";
+import type { ResponseMessageStore } from "../../message/message-response.store";
 import { RoomStore } from "../../room/store/room.store";
 import { RoomMessages } from "./room-messages";
 
@@ -66,8 +66,9 @@ const countRow =
 	};
 
 // the real rows, each inside a profiler that counts its commits
-vi.mock("./response-message", async (original) => {
-	const real = await original<typeof import("./response-message")>();
+vi.mock("../../message/message-response", async (original) => {
+	const real =
+		await original<typeof import("../../message/message-response")>();
 	return {
 		ResponseMessage: (
 			props: Parameters<typeof real.ResponseMessage>[0],
@@ -81,8 +82,8 @@ vi.mock("./response-message", async (original) => {
 		),
 	};
 });
-vi.mock("./input-message", async (original) => {
-	const real = await original<typeof import("./input-message")>();
+vi.mock("../../message/message-input", async (original) => {
+	const real = await original<typeof import("../../message/message-input")>();
 	return {
 		InputMessage: (props: Parameters<typeof real.InputMessage>[0]) => (
 			<Profiler

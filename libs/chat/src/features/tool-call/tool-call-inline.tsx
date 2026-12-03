@@ -14,7 +14,7 @@ import {
 	TooltipTrigger,
 } from "@semoss/ui/next";
 import { TooltipButton } from "../conversation/tooltip-button";
-import type { ResponseMessageStore } from "../room/store/response-message.store";
+import type { ResponseMessageStore } from "../message/message-response.store";
 import type { RoomStore } from "../room/store/room.store";
 import type { ToolCallStore } from "./tool-call.store";
 import { getToolAppId } from "./tool-call-owner";

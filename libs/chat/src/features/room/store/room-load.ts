@@ -9,8 +9,8 @@ import {
 	type MessageData,
 	type MessageKey,
 	toMessageData,
-} from "./message-map";
-import { getModelOrnamentName } from "./response-placeholder";
+} from "../../message/message-map";
+import { getModelOrnamentName } from "../../message/message-response-placeholder";
 import { ROOT_PLACEHOLDER_ID } from "./room-placeholders";
 import { NO_AGENT_TOOLS, type RoomOptions } from "./room-snapshot";
 

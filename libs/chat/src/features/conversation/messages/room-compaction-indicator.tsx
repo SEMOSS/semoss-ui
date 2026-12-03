@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useLoadingMessage } from "@semoss/shared";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
-import type { ResponseMessageStore } from "../../room/store/response-message.store";
-import { useMessage } from "../../room/store/use-message";
+import type { ResponseMessageStore } from "../../message/message-response.store";
+import { useMessage } from "../../message/use-message";
 
 /** How long compaction must last before the bar shows, so a quick one does not flash. */
 const APPEAR_DELAY_MS = 150;
@@ -68,7 +68,7 @@ export const RoomCompactionIndicator = ({
 									className="absolute inset-0 opacity-18"
 									style={STRIPE_STYLE}
 								/>
-								<div className="relative z-10 flex items-center gap-1.5 rounded bg-background px-2 text-muted-foreground text-xs leading-normal">
+								<div className="bg-background text-muted-foreground relative z-10 flex items-center gap-1.5 rounded px-2 text-xs leading-normal">
 									<ArchiveIcon className="h-3 w-3" />
 									<span>{t("settings.compactedAbove")}</span>
 								</div>
@@ -84,7 +84,7 @@ export const RoomCompactionIndicator = ({
 							className="absolute inset-0 opacity-18"
 							style={STRIPE_STYLE}
 						/>
-						<div className="relative z-10 flex items-center gap-1.5 rounded bg-background px-2 text-muted-foreground text-xs leading-normal">
+						<div className="bg-background text-muted-foreground relative z-10 flex items-center gap-1.5 rounded px-2 text-xs leading-normal">
 							<ArchiveIcon className="h-3 w-3 animate-pulse" />
 							<span>{loadingMessage}</span>
 						</div>

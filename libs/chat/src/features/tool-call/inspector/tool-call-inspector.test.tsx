@@ -33,7 +33,7 @@ vi.mock("@semoss/i18n", () => ({
 vi.mock("../../room/turns/agent-turn-runner", () => ({
 	decideAgentToolAction: mocks.decideAgent,
 }));
-vi.mock("../../room/store/response-message.store", () => ({
+vi.mock("../../message/message-response.store", () => ({
 	ResponseMessageStore: class {},
 }));
 vi.mock("@semoss/sdk/react", () => ({}));

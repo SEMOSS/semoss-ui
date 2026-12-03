@@ -1,5 +1,5 @@
 import { type PixelStreamMessage, readPixelStreamChunk } from "@semoss/sdk";
-import type { ResponseMessageStore } from "../store/response-message.store";
+import type { ResponseMessageStore } from "../../message/message-response.store";
 import { applyToolStreamChunk } from "./tool-stream";
 
 /**

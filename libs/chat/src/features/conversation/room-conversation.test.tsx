@@ -52,10 +52,10 @@ vi.mock("@semoss/ui/next", async (importOriginal) => {
 	};
 });
 
-vi.mock("./messages/input-message", () => ({
+vi.mock("../message/message-input", () => ({
 	InputMessage: () => null,
 }));
-vi.mock("./messages/response-message", () => ({
+vi.mock("../message/message-response", () => ({
 	ResponseMessage: () => null,
 }));
 vi.mock("./composer/room-input", () => ({ RoomInput: () => null }));
@@ -73,7 +73,7 @@ vi.mock("./composer/use-graceful-errors", () => ({
 		getGracefulErrorMessage: (error: unknown) => String(error),
 	}),
 }));
-vi.mock("../room/store/response-message.store", () => ({
+vi.mock("../message/message-response.store", () => ({
 	ResponseMessageStore: mocks.MockResponseMessageStore,
 }));
 

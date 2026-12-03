@@ -10,10 +10,10 @@ import type {
 	ResponsePixelMessage,
 } from "../../../types";
 import type { ChatOptions } from "../../chat-config/chat-options";
-import type { InputMessageStore } from "../../room/store/input-message.store";
-import type { ResponseMessageStore } from "../../room/store/response-message.store";
+import type { InputMessageStore } from "../../message/message-input.store";
+import type { ResponseMessageStore } from "../../message/message-response.store";
+import { useMessage } from "../../message/use-message";
 import { RoomStore } from "../../room/store/room.store";
-import { useMessage } from "../../room/store/use-message";
 import { RoomMessages } from "./room-messages";
 
 const mocks = vi.hoisted(() => ({
@@ -73,14 +73,14 @@ vi.mock("../suggestions/room-suggestions", () => ({
 	RoomSuggestions: () => <aside aria-label="suggestions" />,
 }));
 // each row reads its own message, as the real ones do, and counts its renders
-vi.mock("./input-message", () => ({
+vi.mock("../../message/message-input", () => ({
 	InputMessage: ({ message }: { message: InputMessageStore }) => {
 		const id = useMessage(message, (current) => current.id);
 		mocks.renders[id] = (mocks.renders[id] ?? 0) + 1;
 		return <article aria-label={`input ${id}`} />;
 	},
 }));
-vi.mock("./response-message", () => ({
+vi.mock("../../message/message-response", () => ({
 	ResponseMessage: ({
 		message,
 		subsequentTools = [],

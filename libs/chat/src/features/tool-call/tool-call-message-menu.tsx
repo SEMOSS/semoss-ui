@@ -9,7 +9,7 @@ import {
 	DropdownMenuTrigger,
 	toast,
 } from "@semoss/ui/next";
-import type { ResponseMessageStore } from "../room/store/response-message.store";
+import type { ResponseMessageStore } from "../message/message-response.store";
 import { decideAgentToolAction } from "../room/turns/agent-turn-runner";
 import type { ToolCallStore } from "./tool-call.store";
 

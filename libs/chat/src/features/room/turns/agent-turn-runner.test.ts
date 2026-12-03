@@ -15,8 +15,8 @@ import { runPixel } from "@semoss/sdk/react";
 import { testChatOptions } from "../../../test/chat-options";
 import { servePixelTransport } from "../../../test/pixel-transport";
 import type { ResponsePixelMessage } from "../../../types";
-import { InputMessageStore } from "../store/input-message.store";
-import { ResponseMessageStore } from "../store/response-message.store";
+import { InputMessageStore } from "../../message/message-input.store";
+import { ResponseMessageStore } from "../../message/message-response.store";
 import { RoomStore } from "../store/room.store";
 import {
 	decideAgentToolAction,

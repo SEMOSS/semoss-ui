@@ -8,8 +8,8 @@ import {
 import { testChatOptions } from "../../../test/chat-options";
 import { servePixelTransport } from "../../../test/pixel-transport";
 import type { Engine, MCPConfig, PixelMessage } from "../../../types";
+import type { ResponseMessageStore } from "../../message/message-response.store";
 import { DEFAULT_WORKBENCH_PANELS } from "../../workbench/panels/default-workbench-panels";
-import type { ResponseMessageStore } from "./response-message.store";
 import { RoomStore } from "./room.store";
 
 vi.mock("@semoss/sdk", async (original) => ({

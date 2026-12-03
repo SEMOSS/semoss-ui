@@ -3,9 +3,9 @@ import type {
 	PixelMessageToolCallPart,
 	PixelMessageToolResultPart,
 } from "../../types";
-import type { InputMessageStore } from "../room/store/input-message.store";
-import type { MessageKey } from "../room/store/message-map";
-import { ResponseMessageStore } from "../room/store/response-message.store";
+import type { InputMessageStore } from "../message/message-input.store";
+import type { MessageKey } from "../message/message-map";
+import { ResponseMessageStore } from "../message/message-response.store";
 import type { RoomStore } from "../room/store/room.store";
 // direct, not through the barrel: these are plain constants, and the barrel
 // re-enters this module

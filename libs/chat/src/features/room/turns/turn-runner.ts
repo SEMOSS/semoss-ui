@@ -1,7 +1,7 @@
 import { toError } from "@semoss/utility/error";
-import type { InputMessageStore } from "../store/input-message.store";
-import type { ResponseMessageStore } from "../store/response-message.store";
-import { createResponsePlaceholder } from "../store/response-placeholder";
+import type { InputMessageStore } from "../../message/message-input.store";
+import type { ResponseMessageStore } from "../../message/message-response.store";
+import { createResponsePlaceholder } from "../../message/message-response-placeholder";
 
 /** One turn of a room: the user's message, the response it answers, and the reply. */
 export interface Turn {

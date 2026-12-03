@@ -34,6 +34,19 @@ import type {
 } from "../../chat-config/chat-tools-host";
 import { ConnectorsStore } from "../../connectors/store/connectors.store";
 import { ContextItemsStore } from "../../conversation/attachments/context-items.store";
+import type { AbstractMessageStore } from "../../message/message-abstract.store";
+import { InputMessageStore } from "../../message/message-input.store";
+import type {
+	CancelCommitOutput,
+	MessageData,
+	MessageKey,
+} from "../../message/message-map";
+import type { ResponseMessageStore } from "../../message/message-response.store";
+import {
+	createInputPlaceholder,
+	createResponsePlaceholder,
+} from "../../message/message-response-placeholder";
+import { RoomMessageTree, redecorateTools } from "../../message/message-tree";
 import type { ToolCallStore, ToolData } from "../../tool-call/tool-call.store";
 import { ChatTools } from "../../tools/chat-tools/chat-tools";
 import { mergeRoomClientTools } from "../../tools/chat-tools/room-client-tools";
@@ -48,22 +61,9 @@ import {
 	type StreamOptions,
 } from "../turns/stream-job-controller";
 import type { TurnRunner } from "../turns/turn-runner";
-import type { AbstractMessageStore } from "./abstract-message.store";
-import { InputMessageStore } from "./input-message.store";
-import type {
-	CancelCommitOutput,
-	MessageData,
-	MessageKey,
-} from "./message-map";
-import type { ResponseMessageStore } from "./response-message.store";
-import {
-	createInputPlaceholder,
-	createResponsePlaceholder,
-} from "./response-placeholder";
 import { RoomAgentTools } from "./room-agent-tools";
 import { compactConversation } from "./room-compaction";
 import { findActiveModelId, mergeAgentIntoRoom } from "./room-load";
-import { RoomMessageTree, redecorateTools } from "./room-message-tree";
 import { NEW_INSIGHT_ID } from "./room-placeholders";
 import { RoomRequests } from "./room-requests";
 import {

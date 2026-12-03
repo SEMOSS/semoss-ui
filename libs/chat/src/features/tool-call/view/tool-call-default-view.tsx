@@ -12,7 +12,7 @@ import {
 	DialogTitle,
 	toast,
 } from "@semoss/ui/next";
-import { ResponseMessageStore } from "../../room/store/response-message.store";
+import { ResponseMessageStore } from "../../message/message-response.store";
 import type { RoomStore } from "../../room/store/room.store";
 import { useRoomSelector } from "../../room/store/use-room-selector";
 import { decideAgentToolAction } from "../../room/turns/agent-turn-runner";
