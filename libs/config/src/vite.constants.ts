@@ -4,6 +4,7 @@ export const DEV_SERVER_PORTS = {
 	playground: 5174,
 	terminal: 5175,
 	browserAutomation: 5176,
+	auditlog: 5177,
 	chromeExtension: 5178,
 	automationWorkspace: 5179,
 	collaboration: 5180,

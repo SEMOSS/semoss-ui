@@ -154,6 +154,11 @@
 		"errorFetching": "خطأ في جلب السجلات: {{error}}",
 		"errorExporting": "خطأ في تصدير السجلات: {{error}}"
 	},
+	"layout": {
+		"appName": "سجل التدقيق",
+		"appDescription": "تطبيق سجل التدقيق",
+		"loadFailed": "تعذّر تحميل سجل التدقيق. حاول مرة أخرى، وإذا استمرت المشكلة، فاتصل بالدعم."
+	},
 	"accessReasons": {
 		"DIRECT": "مباشر",
 		"TEAM": "فريق",

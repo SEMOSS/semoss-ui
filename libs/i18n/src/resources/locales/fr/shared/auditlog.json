@@ -154,6 +154,11 @@
 		"errorFetching": "Erreur lors de la récupération des journaux : {{error}}",
 		"errorExporting": "Erreur lors de l'exportation des journaux : {{error}}"
 	},
+	"layout": {
+		"appName": "Journal d'audit",
+		"appDescription": "Application de journal d'audit",
+		"loadFailed": "Impossible de charger le journal d'audit. Réessayez et, si le problème persiste, contactez le support."
+	},
 	"accessReasons": {
 		"DIRECT": "Direct",
 		"TEAM": "Équipe",

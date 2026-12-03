@@ -154,6 +154,11 @@
 		"errorFetching": "Error fetching logs: {{error}}",
 		"errorExporting": "Error exporting logs: {{error}}"
 	},
+	"layout": {
+		"appName": "Audit Log",
+		"appDescription": "Audit log app",
+		"loadFailed": "We couldn't load the Audit Log. Try again, and if the issue persists, please contact support."
+	},
 	"accessReasons": {
 		"DIRECT": "Direct",
 		"TEAM": "Team",

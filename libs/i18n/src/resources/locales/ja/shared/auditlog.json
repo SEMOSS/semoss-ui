@@ -154,6 +154,11 @@
 		"errorFetching": "ログの取得中にエラーが発生しました: {{error}}",
 		"errorExporting": "ログのエクスポート中にエラーが発生しました: {{error}}"
 	},
+	"layout": {
+		"appName": "監査ログ",
+		"appDescription": "監査ログアプリ",
+		"loadFailed": "監査ログを読み込めませんでした。もう一度お試しください。問題が解決しない場合は、サポートにお問い合わせください。"
+	},
 	"accessReasons": {
 		"DIRECT": "直接",
 		"TEAM": "チーム",
