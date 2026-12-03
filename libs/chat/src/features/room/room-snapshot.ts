@@ -140,6 +140,9 @@ export interface RoomSnapshot {
 	 * calls), where there is no stream job to track.
 	 */
 	readonly isCancellingTools: boolean;
+
+	/** Whether a stop of the room's agent run is waiting on StopAgentRun and the run's end. */
+	readonly isCancellingRun: boolean;
 	/**
 	 * Counts the host's changes to the room's client tools and Files
 	 * sources, so chat UI reads them again.
@@ -176,6 +179,7 @@ export const INITIAL_ROOM: Omit<
 	canCancelJob: false,
 	isCancellingJob: false,
 	isCancellingTools: false,
+	isCancellingRun: false,
 	toolsHostVersion: 0,
 };
 

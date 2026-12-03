@@ -7,6 +7,7 @@ import {
 	loadPlaygroundRoom,
 	runPixelWithConsole,
 } from "@semoss/sdk";
+import { toError } from "@semoss/utility/error";
 import { StoreState } from "@semoss/utility/store";
 import type {
 	WorkbenchPanelId,
@@ -381,12 +382,13 @@ export class RoomStore {
 
 	/**
 	 * Whether there's something the user can still stop: a cancellable streaming
-	 * call (e.g. AskPlayground / the post-tool response), or a turn parked on
-	 * unfinished tool calls — and a stop isn't already underway.
+	 * call (e.g. AskPlayground / the post-tool response), an agent run, or a
+	 * turn parked on unfinished tool calls — and a stop isn't already underway.
 	 */
 	get canCancel() {
 		return (
 			this.snapshot.canCancelJob ||
+			(!this.snapshot.isCancellingRun && this.agentTurns.isRunning) ||
 			(!this.snapshot.isCancellingTools &&
 				Boolean(this.latestResponseMessage?.hasUnfinishedTools))
 		);
@@ -394,7 +396,11 @@ export class RoomStore {
 
 	/** A stop has been issued and it's still unwinding. */
 	get isCancelling() {
-		return this.snapshot.isCancellingJob || this.snapshot.isCancellingTools;
+		return (
+			this.snapshot.isCancellingJob ||
+			this.snapshot.isCancellingTools ||
+			this.snapshot.isCancellingRun
+		);
 	}
 
 	/** The room's last failure, if any. */
@@ -1027,14 +1033,31 @@ export class RoomStore {
 
 	/**
 	 * Stop whatever the current turn is doing. A live cancellable stream (e.g.
-	 * AskPlayground / the post-tool response) takes priority; otherwise, if the
-	 * turn is parked on unfinished tool calls, hard-stop the tool phase. No-op
-	 * when nothing is cancellable, so it's safe to wire to an always-visible
-	 * button.
+	 * AskPlayground / the post-tool response) takes priority; then an agent run,
+	 * stopped on the backend; otherwise, if the turn is parked on unfinished
+	 * tool calls, hard-stop the tool phase. No-op when nothing is cancellable,
+	 * so it's safe to wire to an always-visible button.
 	 */
 	cancelActiveJob = async (): Promise<void> => {
 		if (this.streamJob.canCancel) {
 			await this.streamJob.stop();
+			return;
+		}
+		// before the tool phase: an agent run's calls are the run's to cancel,
+		// not the chat turn's tool commit
+		if (this.agentTurns.isRunning) {
+			if (this.snapshot.isCancellingRun) {
+				return;
+			}
+			this.state.update({ isCancellingRun: true });
+			try {
+				await this.agentTurns.cancel();
+			} catch (e) {
+				console.error("Failed to stop the agent run", e);
+				this.setError(toError(e));
+			} finally {
+				this.state.update({ isCancellingRun: false });
+			}
 			return;
 		}
 		const message = this.latestResponseMessage;

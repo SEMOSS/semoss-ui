@@ -14,6 +14,7 @@ import {
 import { runPixel } from "@semoss/sdk/react";
 import { testChatOptions } from "../../../test/chat-options";
 import { servePixelTransport } from "../../../test/pixel-transport";
+import { readRoomTurnState } from "../../conversation/conversation-turn-state";
 import type { ResponsePixelMessage } from "../../message/message.types";
 import { InputMessageStore } from "../../message/message-input.store";
 import { ResponseMessageStore } from "../../message/message-response.store";
@@ -797,6 +798,111 @@ test("a completed run adopts its message ids and settles the turn", async () => 
 	expect(response.isThinking).toBe(false);
 	expect(room.error).toBeNull();
 	expect(room.history).toEqual([input, response]);
+});
+
+/** StopAgentRun answers CANCELLED; the poke that follows does nothing. */
+const runsStop = (runId: string) => {
+	const cancel = vi
+		.spyOn(AgentStore.prototype, "cancel")
+		.mockResolvedValue(runSnapshot(runId, "CANCELLED"));
+	const poke = vi
+		.spyOn(AgentStore.prototype, "pokeNow")
+		.mockImplementation(() => undefined);
+	return { cancel, poke };
+};
+
+test("stopping a run cancels it on the backend and keeps what streamed", async () => {
+	const room = await createAgentRoom();
+	const watches = recordWatches();
+	const { cancel, poke } = runsStop("run-stop");
+	const { agent, feed, sent, response, input } = await sendAgentMessage(
+		room,
+		"run-stop",
+		watches,
+	);
+	feed.start({
+		id: "message-1",
+		kind: "message",
+		role: "assistant",
+		text: "Partial",
+	});
+	feed.start(toolItem("search", "RUNNING"));
+	expect(readRoomTurnState(room).sendState).toBe("stop");
+
+	const stopping = room.cancelActiveJob();
+	await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+	expect(cancel.mock.contexts[0]).toBe(agent);
+	await vi.waitFor(() => expect(poke).toHaveBeenCalledTimes(1));
+	// the turn is stopping until the run reads CANCELLED
+	expect(room.isCancelling).toBe(true);
+	expect(readRoomTurnState(room).sendState).toBe("loading");
+
+	feed.reconcile(
+		runSnapshot("run-stop", "CANCELLED", {
+			errorMessage: "Agent run cancelled",
+		}),
+	);
+	await sent;
+	await stopping;
+
+	expect(room.error).toBeNull();
+	expect(room.history).toEqual([input, response]);
+	expect(response.parts.filter((part) => part.type === "TEXT")).toEqual([
+		{ type: "TEXT", text: "Partial", uiText: "Partial" },
+	]);
+	expect(room.getTool("search").status).toBe("CANCELLED");
+	expect(room.isCancelling).toBe(false);
+	expect(readRoomTurnState(room).sendState).toBe("send");
+});
+
+test("a stop pressed while the run starts cancels it once it has an id", async () => {
+	const room = await createAgentRoom();
+	const watches = recordWatches();
+	const { cancel } = runsStop("run-early");
+	const agent = new AgentStore("agent-test", "insight-test", "run-early");
+	let started: (agent: AgentStore) => void = () => undefined;
+	const start = vi.spyOn(AgentStore, "start").mockReturnValue(
+		new Promise((resolve) => {
+			started = resolve;
+		}),
+	);
+	const sent = room.askMessage("Plan my week");
+	await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+
+	const stopping = room.cancelActiveJob();
+	expect(room.isCancelling).toBe(true);
+	expect(cancel).not.toHaveBeenCalled();
+
+	started(agent);
+	await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+	const run = watches.runs.find((watched) => watched.agent === agent);
+	if (!run) {
+		throw new Error("The run was not watched");
+	}
+	feedRun(run).reconcile(runSnapshot("run-early", "CANCELLED"));
+	await sent;
+	await stopping;
+
+	expect(room.error).toBeNull();
+	expect(room.isCancelling).toBe(false);
+});
+
+test("a run cancelled elsewhere still fails its turn", async () => {
+	const room = await createAgentRoom();
+	vi.spyOn(AgentStore, "start").mockResolvedValue(
+		new AgentStore("agent-test", "insight-test", "run-other"),
+	);
+	runsSettleWith(
+		runSnapshot("run-other", "CANCELLED", {
+			errorMessage: "Agent run cancelled",
+		}),
+	);
+
+	await expect(room.askMessage("Plan my week")).rejects.toThrow(
+		"Agent run cancelled",
+	);
+
+	expect(room.error?.message).toBe("Agent run cancelled");
 });
 
 test("a run that streamed no text shows its final text", async () => {

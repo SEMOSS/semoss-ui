@@ -7,9 +7,8 @@ import { isToolCallSettled } from "../tool-call/tool-call-status";
  * Appearance of the send/stop button, computed by the parent from the turn +
  * cancel state:
  *  - "send"    — idle; submit the prompt (disabled while empty / tools pending)
- *  - "stop"    — a turn is in flight (model streaming, or tools executing); the
- *                button cancels it. Cancelling tool execution is a no-op today
- *                but the affordance stays so it lights up once that's wired.
+ *  - "stop"    — a turn is in flight (model streaming, tools executing, or an
+ *                agent run); the button cancels it.
  *  - "loading" — a spinner: stop was pressed and is unwinding, or the context is
  *                busy but has nothing to cancel (the new-room flow).
  */
@@ -85,15 +84,11 @@ export const readRoomTurnState = (room: RoomStore): RoomTurnState => {
 		return false;
 	})();
 
-	// Agent-run turns can't be interrupted server-side yet, so they show a plain
-	// spinner instead of a Stop button that would do nothing.
 	const sendState: SendButtonState = room.isCancelling
 		? "loading"
-		: room.mode === "agent" && isBusy
-			? "loading"
-			: room.canCancel || isBusy
-				? "stop"
-				: "send";
+		: room.canCancel || isBusy
+			? "stop"
+			: "send";
 
 	return { isBusy, isStreamingContent, waitingAskToolCount, sendState };
 };

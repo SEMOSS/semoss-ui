@@ -507,6 +507,23 @@ class AgentRunWriter {
 		}
 		this.syncPendingActions(snapshot.pendingActions);
 	}
+
+	/**
+	 * Mark the run's calls that never ended CANCELLED, for a run the user
+	 * stopped: its last snapshot carries no items, so they would spin on.
+	 */
+	cancelUnfinishedTools(): void {
+		const room = this.response.room;
+		for (const part of this.response.parts) {
+			if (part.type !== "TOOL_CALL") {
+				continue;
+			}
+			const tool = room.getTool(part.toolCall.id);
+			if (tool && !isToolCallSettled(tool.status)) {
+				tool.setStatus("CANCELLED");
+			}
+		}
+	}
 }
 
 /**
@@ -524,8 +541,54 @@ export class AgentTurnRunner implements TurnRunner {
 	/** The live watch of each run, by run id, for a reconnect to join. */
 	private readonly watches = new Map<string, Promise<void>>();
 
+	/** The runs the user stopped, by run id: their CANCELLED ends the turn cleanly. */
+	private readonly stoppedRuns = new Set<string>();
+
+	/** A turn's RunAgent call, until the run it starts has an id to watch or stop. */
+	private starting: Promise<AgentStore> | null = null;
+
 	/** @param room - The room whose turns it runs. */
 	constructor(private readonly room: RoomStore) {}
+
+	/** Whether a run is starting or being watched, so there is one to stop. */
+	get isRunning(): boolean {
+		return this.starting !== null || this.watches.size > 0;
+	}
+
+	/**
+	 * Stop the room's runs on the backend (StopAgentRun). A run still starting
+	 * is stopped once it has an id. Each stopped run's turn then settles
+	 * without an error, keeping what streamed.
+	 *
+	 * @returns Once every stopped run's watch has settled.
+	 * @throws When the backend could not stop a run.
+	 */
+	async cancel(): Promise<void> {
+		// its failure is the turn's to report
+		await this.starting?.catch(() => undefined);
+		const runIds = [...this.watches.keys()].filter(
+			(runId) => !this.stoppedRuns.has(runId),
+		);
+		await Promise.all(
+			runIds.map(async (runId) => {
+				const agent = this.agents.get(runId);
+				if (!agent) {
+					return;
+				}
+				this.stoppedRuns.add(runId);
+				try {
+					await agent.cancel();
+				} catch (e) {
+					this.stoppedRuns.delete(runId);
+					throw e;
+				}
+				// the poller reads the CANCELLED status now, not a poll later
+				agent.pokeNow();
+			}),
+		);
+		// a watch that rejects reports it through its own turn
+		await Promise.allSettled(this.watches.values());
+	}
 
 	/**
 	 * Start the turn's run and follow it to its end. INPUT_REQUIRED keeps the
@@ -540,7 +603,7 @@ export class AgentTurnRunner implements TurnRunner {
 		// the text, and attachments uploaded to the room's insight, as
 		// AskPlayground sends them
 		const { text, media } = readInputPayload(input);
-		const agent = await AgentStore.start(
+		const starting = AgentStore.start(
 			{
 				roomId: room.roomId,
 				command: text,
@@ -551,6 +614,15 @@ export class AgentTurnRunner implements TurnRunner {
 			},
 			room.insightId,
 		);
+		this.starting = starting;
+		let agent: AgentStore;
+		try {
+			agent = await starting;
+		} finally {
+			if (this.starting === starting) {
+				this.starting = null;
+			}
+		}
 		this.agents.set(agent.runId, agent);
 		await this.watch(agent, response, input);
 	}
@@ -604,6 +676,7 @@ export class AgentTurnRunner implements TurnRunner {
 	dispose(): void {
 		this.agents.clear();
 		this.watches.clear();
+		this.stoppedRuns.clear();
 	}
 
 	/**
@@ -644,6 +717,15 @@ export class AgentTurnRunner implements TurnRunner {
 						resolve();
 						return;
 					}
+					// a run the user stopped ends its turn, not as a failure
+					if (
+						snapshot.status === "CANCELLED" &&
+						this.stoppedRuns.has(runId)
+					) {
+						writer.cancelUnfinishedTools();
+						resolve();
+						return;
+					}
 					reject(
 						new Error(
 							snapshot.errorMessage ||
@@ -662,6 +744,7 @@ export class AgentTurnRunner implements TurnRunner {
 			if (this.watches.get(runId) === watching) {
 				this.watches.delete(runId);
 			}
+			this.stoppedRuns.delete(runId);
 		});
 		this.watches.set(runId, watching);
 		return watching;
