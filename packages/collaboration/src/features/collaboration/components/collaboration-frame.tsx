@@ -41,8 +41,10 @@ export function CollaborationFrame() {
 	const {
 		isCollapsed: isNavigationCollapsed,
 		setIsCollapsed: setIsNavigationCollapsed,
-		isSessionsOpen,
-		setIsSessionsOpen,
+		isChatsOpen,
+		setIsChatsOpen,
+		isRoutinesOpen,
+		setIsRoutinesOpen,
 		isProductivityOpen,
 		setIsProductivityOpen,
 	} = useNavigationPreferences(
@@ -185,8 +187,10 @@ export function CollaborationFrame() {
 						isCollapsed={isCollapsed}
 						isProductivityOpen={isProductivityOpen}
 						onProductivityOpenChange={setIsProductivityOpen}
-						isSessionsOpen={isSessionsOpen}
-						onSessionsOpenChange={setIsSessionsOpen}
+						isRoutinesOpen={isRoutinesOpen}
+						onRoutinesOpenChange={setIsRoutinesOpen}
+						isSessionsOpen={isChatsOpen}
+						onSessionsOpenChange={setIsChatsOpen}
 						toggle={{
 							ref: navigationToggleRef,
 							controls: navigationId,
@@ -272,8 +276,10 @@ export function CollaborationFrame() {
 									onProductivityOpenChange={
 										setIsProductivityOpen
 									}
-									isSessionsOpen={isSessionsOpen}
-									onSessionsOpenChange={setIsSessionsOpen}
+									isRoutinesOpen={isRoutinesOpen}
+									onRoutinesOpenChange={setIsRoutinesOpen}
+									isSessionsOpen={isChatsOpen}
+									onSessionsOpenChange={setIsChatsOpen}
 									onNavigate={() => {
 										isNavigating.current = true;
 										setIsNavOpen(false);

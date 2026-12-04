@@ -8,7 +8,13 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { cn, Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { ChatHistoryList } from "@/features/dashboard/chat-history-list";
@@ -37,6 +43,10 @@ interface CollaborationNavigationProps {
 	isProductivityOpen?: boolean;
 	/** Saves whether the person keeps the Productivity group open. */
 	onProductivityOpenChange?: (isOpen: boolean) => void;
+	/** Controls the recent runs under Routines when rendered by the shell; folded when left out. */
+	isRoutinesOpen?: boolean;
+	/** Saves whether the person keeps the recent runs under Routines unfolded. */
+	onRoutinesOpenChange?: (isOpen: boolean) => void;
 	/** Controls the saved session disclosure when rendered by the shell. */
 	isSessionsOpen?: boolean;
 	/** Saves the user's session disclosure preference. */
@@ -50,12 +60,15 @@ interface CollaborationNavigationProps {
 /**
  * The app's name leads home, then the person's own Digital Twin and the
  * personas they share or were given, then Productivity: a group that folds
- * away the work, the routines with their recent runs, and the chats.
+ * away the work, the routines with their recent runs, and the chats. The
+ * recent runs and the chats each start folded and open on their own.
  */
 export function CollaborationNavigation({
 	isCollapsed = false,
 	isProductivityOpen,
 	onProductivityOpenChange,
+	isRoutinesOpen,
+	onRoutinesOpenChange,
 	isSessionsOpen,
 	onSessionsOpenChange,
 	onNavigate,
@@ -70,6 +83,8 @@ export function CollaborationNavigation({
 	);
 	const [isLocalOpen, setIsLocalOpen] = useState(true);
 	const isOpen = isProductivityOpen ?? isLocalOpen;
+	const [areLocalRunsOpen, setAreLocalRunsOpen] = useState(false);
+	const areRunsOpen = isRoutinesOpen ?? areLocalRunsOpen;
 	const links = [
 		{
 			to: personaPath(),
@@ -145,7 +160,7 @@ export function CollaborationNavigation({
 		iconClassName,
 		count,
 		isActive,
-	}: (typeof links)[number]) => (
+	}: (typeof productivity)[number]) => (
 		// a fresh tooltip per rail state: hovered while expanded (no label drawn) it never closes, so collapsing would
 		// show every label hovered before
 		<Tooltip key={`${to}:${isCollapsed}`} disableHoverableContent={false}>
@@ -183,6 +198,33 @@ export function CollaborationNavigation({
 					{count > 0 ? ` · ${count}` : ""}
 				</TooltipContent>
 			)}
+		</Tooltip>
+	);
+	// at the end of the Routines row, which itself still opens the Routines page
+	const runsToggle = (
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Recent routines"
+					aria-expanded={areRunsOpen}
+					aria-controls={`${productivityId}-runs`}
+					className="text-muted-foreground absolute inset-y-0 end-0 my-auto pointer-coarse:size-11"
+					onClick={() =>
+						(onRoutinesOpenChange ?? setAreLocalRunsOpen)(
+							!areRunsOpen,
+						)
+					}
+				>
+					<ChevronRight
+						aria-hidden="true"
+						className={cn(areRunsOpen && "rotate-90")}
+					/>
+				</Button>
+			</TooltipTrigger>
+			<TooltipContent side="right">Recent routines</TooltipContent>
 		</Tooltip>
 	);
 	return (
@@ -237,7 +279,16 @@ export function CollaborationNavigation({
 							hidden={!isOpen}
 							className="flex flex-col gap-0.5 ps-6"
 						>
-							{productivity.map(renderLink)}
+							{productivity.map((link) =>
+								link.to === "/routines" ? (
+									<div key={link.to} className="relative">
+										{renderLink(link)}
+										{runsToggle}
+									</div>
+								) : (
+									renderLink(link)
+								),
+							)}
 						</div>
 					</>
 				)}
@@ -251,8 +302,15 @@ export function CollaborationNavigation({
 						(isCollapsed || !isOpen) && "hidden",
 					)}
 				>
-					{/* under Routines, the last link, but scrolling with Chats so a long list never pushes Settings off screen */}
-					<RoutineRecentRuns onNavigate={onNavigate} />
+					{/* under Routines, the last link, but scrolling with Chats so a long list never pushes Settings off screen;
+					    read while folded, so unfolding shows the runs at once */}
+					<div
+						id={`${productivityId}-runs`}
+						hidden={!areRunsOpen}
+						className="shrink-0"
+					>
+						<RoutineRecentRuns onNavigate={onNavigate} />
+					</div>
 					<ChatHistoryList
 						isOpen={isSessionsOpen}
 						onOpenChange={onSessionsOpenChange}
