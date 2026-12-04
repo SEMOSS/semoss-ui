@@ -121,8 +121,8 @@ export const GovernanceResourceDetails = ({
 	};
 
 	return (
-		<Card className="flex flex-1 flex-col gap-0 border border-border/60 py-0">
-			<div className="flex flex-col gap-3 border-border/60 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
+		<Card className="border-border/60 flex flex-1 flex-col gap-0 border py-0">
+			<div className="border-border/60 flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3">
 					<GovernanceResourceIcon
 						entry={entry}
@@ -130,7 +130,7 @@ export const GovernanceResourceDetails = ({
 						className="size-10"
 					/>
 					<div className="flex min-w-0 flex-col">
-						<H3 className="truncate font-semibold text-lg">
+						<H3 className="truncate text-lg font-semibold">
 							{name}
 						</H3>
 						<ResourceId id={resourceId} name={name} />

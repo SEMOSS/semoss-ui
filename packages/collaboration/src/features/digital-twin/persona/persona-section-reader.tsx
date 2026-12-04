@@ -158,7 +158,7 @@ export function PersonaSectionReader({
 				message:
 					cause instanceof Error
 						? cause.message
-						: "Your persona could not be saved.",
+						: "Your style could not be saved.",
 			});
 			return;
 		}
@@ -171,11 +171,11 @@ export function PersonaSectionReader({
 			aria-labelledby={id}
 			className="@container/reader min-w-0 space-y-3"
 		>
-			<H2 id={id} className="font-semibold text-lg">
-				Persona sections
+			<H2 id={id} className="text-lg font-semibold">
+				Style Sections
 			</H2>
-			<div className="flex min-w-0 @2xl/reader:flex-row flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
-				<div className="@2xl/reader:hidden border-b p-3">
+			<div className="bg-card text-card-foreground flex min-w-0 flex-col overflow-hidden rounded-xl border @2xl/reader:flex-row">
+				<div className="border-b p-3 @2xl/reader:hidden">
 					<Select
 						value={section.key}
 						disabled={isEditing}
@@ -187,8 +187,8 @@ export function PersonaSectionReader({
 						}}
 					>
 						<SelectTrigger
-							aria-label="Choose a persona section"
-							className="pointer-coarse:min-h-11 w-full"
+							aria-label="Choose a style section"
+							className="w-full pointer-coarse:min-h-11"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -202,8 +202,8 @@ export function PersonaSectionReader({
 					</Select>
 				</div>
 				<nav
-					aria-label="Choose a persona section"
-					className="@2xl/reader:flex hidden w-64 shrink-0 flex-col gap-0.5 border-e bg-muted/20 p-2"
+					aria-label="Choose a style section"
+					className="bg-muted/20 hidden w-64 shrink-0 flex-col gap-0.5 border-e p-2 @2xl/reader:flex"
 				>
 					{PERSONA_SECTIONS.map((entry) => {
 						const isActive = section.key === entry.key;
@@ -217,16 +217,16 @@ export function PersonaSectionReader({
 								aria-pressed={isActive}
 								aria-controls={`${id}-detail`}
 								className={cn(
-									"h-auto min-h-9 pointer-coarse:min-h-11 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-start font-normal",
+									"h-auto min-h-9 w-full justify-start gap-3 px-3 py-2 text-start font-normal whitespace-normal pointer-coarse:min-h-11",
 									isActive &&
-										"bg-assistant/10 font-semibold hover:bg-assistant/15",
+										"bg-assistant/10 hover:bg-assistant/15 font-semibold",
 								)}
 								onClick={() => setSection(entry)}
 							>
 								<ItemIcon
 									aria-hidden="true"
 									className={cn(
-										"size-4 text-muted-foreground",
+										"text-muted-foreground size-4",
 										isActive && "text-assistant",
 									)}
 								/>
@@ -236,7 +236,7 @@ export function PersonaSectionReader({
 								{isActive && (
 									<ChevronRight
 										aria-hidden="true"
-										className="size-4 text-assistant rtl:rotate-180"
+										className="text-assistant size-4 rtl:rotate-180"
 									/>
 								)}
 							</Button>
@@ -245,19 +245,19 @@ export function PersonaSectionReader({
 				</nav>
 				<div
 					id={`${id}-detail`}
-					className="min-w-0 flex-1 space-y-5 @2xl/reader:p-6 @4xl/reader:p-8 p-4"
+					className="min-w-0 flex-1 space-y-5 p-4 @2xl/reader:p-6 @4xl/reader:p-8"
 				>
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex min-w-0 flex-1 items-center gap-3">
 							<span
 								aria-hidden="true"
-								className="grid size-9 shrink-0 place-items-center rounded-lg bg-assistant/10 text-assistant"
+								className="bg-assistant/10 text-assistant grid size-9 shrink-0 place-items-center rounded-lg"
 							>
 								<Icon className="size-5" />
 							</span>
 							<H3
 								id={`${id}-section`}
-								className="wrap-anywhere font-display font-medium text-2xl leading-tight"
+								className="font-display text-2xl leading-tight font-medium wrap-anywhere"
 							>
 								{section.label}
 							</H3>
@@ -286,7 +286,7 @@ export function PersonaSectionReader({
 						>
 							<P
 								id={`${id}-hint`}
-								className="max-w-prose text-muted-foreground text-sm"
+								className="text-muted-foreground max-w-prose text-sm"
 							>
 								{section.hint}
 							</P>
@@ -320,7 +320,7 @@ export function PersonaSectionReader({
 											type="button"
 											variant="ghost"
 											size="icon"
-											className="pointer-coarse:size-11 shrink-0 text-muted-foreground"
+											className="text-muted-foreground shrink-0 pointer-coarse:size-11"
 											aria-label={`Remove point ${index + 1}`}
 											disabled={isSubmitting}
 											onClick={() => handleRemove(index)}
@@ -334,7 +334,7 @@ export function PersonaSectionReader({
 								type="button"
 								size="sm"
 								variant="outline"
-								className="pointer-coarse:min-h-11 self-start"
+								className="self-start pointer-coarse:min-h-11"
 								disabled={isSubmitting}
 								onClick={() =>
 									append(
@@ -375,7 +375,7 @@ export function PersonaSectionReader({
 											dir="auto"
 											className="py-3"
 										>
-											<P className="wrap-anywhere max-w-prose whitespace-pre-wrap leading-relaxed">
+											<P className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-wrap">
 												{text}
 											</P>
 										</li>
@@ -384,13 +384,13 @@ export function PersonaSectionReader({
 							) : currentText.trim() ? (
 								<P
 									dir="auto"
-									className="wrap-anywhere max-w-prose whitespace-pre-wrap leading-relaxed"
+									className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-wrap"
 								>
 									{currentText}
 								</P>
 							) : (
-								<div className="flex flex-col items-start gap-4 rounded-xl border border-dashed bg-muted/25 p-6">
-									<P className="max-w-prose text-muted-foreground text-sm leading-relaxed">
+								<div className="bg-muted/25 flex flex-col items-start gap-4 rounded-xl border border-dashed p-6">
+									<P className="text-muted-foreground max-w-prose text-sm leading-relaxed">
 										{section.hint}
 									</P>
 									<Button
@@ -398,7 +398,7 @@ export function PersonaSectionReader({
 										type="button"
 										size="sm"
 										variant="outline"
-										className="pointer-coarse:min-h-11 bg-background"
+										className="bg-background pointer-coarse:min-h-11"
 										onClick={() => startEditing("edit")}
 									>
 										<Pencil aria-hidden="true" />

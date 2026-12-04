@@ -1,19 +1,21 @@
 import {
 	CalendarClock,
+	ChevronRight,
 	Fingerprint,
-	House,
 	Layers,
 	Tags,
 	UsersRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { cn, Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { ChatHistoryList } from "@/features/dashboard/chat-history-list";
-import { useTwinUpdates } from "@/features/dashboard/dashboard.context";
-import { useDueToday } from "@/features/dashboard/use-due-today";
+import {
+	useTwinShares,
+	useTwinUpdates,
+} from "@/features/dashboard/dashboard.context";
 import { RoutineRecentRuns } from "@/features/routines/routine-recent-runs";
 import { lexicon } from "@/lib/lexicon";
 import { personaPath } from "@/lib/workspace-paths";
@@ -24,9 +26,17 @@ import {
 import { CollaborationProfileMenu } from "./collaboration-profile-menu";
 import { CollaborationSettingsLink } from "./collaboration-settings-link";
 
+// a row of the navigation: a link, or the button that opens the Productivity group
+const ROW_CLASS =
+	"hover:bg-sidebar-accent focus-visible:outline-ring flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-xs font-normal focus-visible:outline-2 pointer-coarse:min-h-11";
+
 interface CollaborationNavigationProps {
 	/** Renders a compact icon rail on desktop. */
 	isCollapsed?: boolean;
+	/** Controls the Productivity group when rendered by the shell; open when left out. */
+	isProductivityOpen?: boolean;
+	/** Saves whether the person keeps the Productivity group open. */
+	onProductivityOpenChange?: (isOpen: boolean) => void;
 	/** Controls the saved session disclosure when rendered by the shell. */
 	isSessionsOpen?: boolean;
 	/** Saves the user's session disclosure preference. */
@@ -37,16 +47,22 @@ interface CollaborationNavigationProps {
 	toggle?: NavigationToggle;
 }
 
-/** One quiet navigation follows the daily brief, the work and its topics, and conversations. */
+/**
+ * The app's name leads home, then the person's own Digital Twin and the
+ * personas they share or were given, then Productivity: a group that folds
+ * away the work, the routines with their recent runs, and the chats.
+ */
 export function CollaborationNavigation({
 	isCollapsed = false,
+	isProductivityOpen,
+	onProductivityOpenChange,
 	isSessionsOpen,
 	onSessionsOpenChange,
 	onNavigate,
 	toggle,
 }: CollaborationNavigationProps) {
 	const { pathname } = useLocation();
-	const dueToday = useDueToday();
+	const productivityId = useId();
 	const twinUpdates = useTwinUpdates();
 	const [localSessionsOpen, setLocalSessionsOpen] = useState(true);
 	const sessionsOpen = isSessionsOpen ?? localSessionsOpen;
@@ -61,21 +77,40 @@ export function CollaborationNavigation({
 		setIsRoutinesOpen(isOpen);
 		if (isOpen) changeSessionsOpen(false);
 	};
+	const twinShares = useTwinShares();
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
 	);
-	// filing and setup stay reachable from Settings and search; Topics sits under Work because the owner
-	// opens it often, and Routines stays here because it is the proactive part
+	const [isLocalOpen, setIsLocalOpen] = useState(true);
+	const isOpen = isProductivityOpen ?? isLocalOpen;
 	const links = [
 		{
-			to: "/",
-			label: lexicon.today,
-			icon: House,
-			iconClassName: "fill-primary/15 text-primary dark:brightness-125",
-			// only what is due today, so the badge stays meaningful
-			count: dueToday,
-			isActive: pathname === "/",
+			to: personaPath(),
+			label: lexicon.twin,
+			icon: Fingerprint,
+			// open strokes, so nothing to fill; as it is the color is too pale on the light page (2:1), so it is
+			// darkened there
+			iconClassName: "text-chart-5 brightness-75 dark:brightness-100",
+			count: 0,
+			// its interview too; opened from Personas the same page is under /twins, and that link stays lit
+			isActive: pathname.startsWith(personaPath()),
 		},
+		{
+			to: "/twins",
+			label: lexicon.personas,
+			icon: UsersRound,
+			iconClassName: "fill-assistant/15 text-assistant",
+			// what waits there: the copies in the owner's personas whose original changed, is gone or is copied
+			// twice, and the personas other people shared with them that they have not opened
+			count:
+				(twinUpdates.data?.updates.length ?? 0) +
+				(twinShares.data?.length ?? 0),
+			isActive: pathname.startsWith("/twins"),
+		},
+	];
+	// filing and setup stay reachable from Settings and search; Routines is last because its recent runs lead
+	// the scroller below and read as its own only right under it
+	const productivity = [
 		{
 			to: "/work",
 			label: "Work",
@@ -104,32 +139,6 @@ export function CollaborationNavigation({
 				]
 			: []),
 		{
-			to: "/twins",
-			label: "Digital Twins",
-			icon: UsersRound,
-			iconClassName: "fill-assistant/15 text-assistant",
-			// the copies in the owner's twins that wait for them: an original changed, is gone, or is copied twice
-			count: twinUpdates.data?.updates.length ?? 0,
-			isActive: pathname.startsWith("/twins"),
-		},
-		...(brainEnabled
-			? [
-					{
-						to: personaPath(),
-						label: "Persona",
-						icon: Fingerprint,
-						// open strokes, so nothing to fill; as it is the color is too pale on the light page (2:1), so it is
-						// darkened there
-						iconClassName:
-							"text-chart-5 brightness-75 dark:brightness-100",
-						count: 0,
-						// its interview too; opened from Digital Twins the same page is under /twins, and that link stays lit
-						isActive: pathname.startsWith(personaPath()),
-					},
-				]
-			: []),
-		// last: its recent runs lead the scroller below and read as its own only right under it
-		{
 			to: "/routines",
 			label: "Routines",
 			icon: CalendarClock,
@@ -138,6 +147,10 @@ export function CollaborationNavigation({
 			isActive: pathname === "/routines",
 		},
 	];
+	// a chat or a run's room is one of the group's own, though no link of it is lit for one
+	const isInProductivity =
+		productivity.some((link) => link.isActive) ||
+		pathname.startsWith("/thread/");
 	const renderLink = ({
 		to,
 		label,
@@ -156,7 +169,8 @@ export function CollaborationNavigation({
 					onClick={onNavigate}
 					aria-label={label}
 					className={cn(
-						"hover:bg-sidebar-accent focus-visible:outline-ring aria-[current=page]:bg-sidebar-accent flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-xs font-normal focus-visible:outline-2 aria-[current=page]:font-medium pointer-coarse:min-h-11",
+						ROW_CLASS,
+						"aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium",
 						isCollapsed && "justify-center px-0",
 					)}
 				>
@@ -179,7 +193,7 @@ export function CollaborationNavigation({
 			{isCollapsed && (
 				<TooltipContent side="right">
 					{label}
-					{count > 0 ? ` \u00b7 ${count}` : ""}
+					{count > 0 ? ` · ${count}` : ""}
 				</TooltipContent>
 			)}
 		</Tooltip>
@@ -198,12 +212,56 @@ export function CollaborationNavigation({
 				className="flex shrink-0 flex-col gap-0.5 px-2 pt-2 pr-3 pb-0.5"
 			>
 				{links.map(renderLink)}
+				{isCollapsed ? (
+					// the rail has no room for a group: one icon per destination
+					productivity.map(renderLink)
+				) : (
+					<>
+						<button
+							type="button"
+							aria-expanded={isOpen}
+							aria-controls={`${productivityId}-links ${productivityId}-lists`}
+							// closed over the page that is open: the group is where the person is
+							aria-current={
+								!isOpen && isInProductivity ? "true" : undefined
+							}
+							className={cn(
+								ROW_CLASS,
+								"aria-[current=true]:bg-sidebar-accent aria-[current=true]:font-medium",
+							)}
+							onClick={() =>
+								(onProductivityOpenChange ?? setIsLocalOpen)(
+									!isOpen,
+								)
+							}
+						>
+							<ChevronRight
+								aria-hidden="true"
+								className={cn(
+									"text-muted-foreground size-4 shrink-0",
+									isOpen && "rotate-90",
+								)}
+							/>
+							Productivity
+						</button>
+						{/* in from the left as far as the group's name, as the runs and chats below are */}
+						<div
+							id={`${productivityId}-links`}
+							hidden={!isOpen}
+							className="flex flex-col gap-0.5 ps-6"
+						>
+							{productivity.map(renderLink)}
+						</div>
+					</>
+				)}
 			</nav>
-			<div className="flex min-h-0 flex-1 flex-col pr-1">
+			<div className="flex min-h-0 flex-1 flex-col ps-6 pr-1">
+				{/* kept mounted while it is folded away, so a chat list read once is not read again */}
 				<div
+					id={`${productivityId}-lists`}
 					className={cn(
 						"flex min-h-0 flex-1 flex-col gap-2 pt-1.5",
-						isCollapsed && "hidden",
+						(isCollapsed || !isOpen) && "hidden",
 					)}
 				>
 					{/* under Routines, the last link; one of Routines and Chats is expanded and takes the rest of the height, the only scroller */}

@@ -308,12 +308,12 @@ export const config: BlockSettingsConfig = {
 								{/* Headers */}
 								<div className="mb-2 flex gap-2">
 									<div className="flex-1">
-										<p className="font-medium text-xs">
+										<p className="text-xs font-medium">
 											Label
 										</p>
 									</div>
 									<div className="flex-1">
-										<p className="font-medium text-xs">
+										<p className="text-xs font-medium">
 											Value
 										</p>
 									</div>

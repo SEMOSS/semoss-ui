@@ -28,7 +28,7 @@ const LIMITS = {
 		id: "limits",
 		kind: "choice",
 		title: "What should be left to you?",
-		detail: "The twins you share will not discuss or decide these for you, and your own Digital Twin leaves them to you unless you tell it otherwise.",
+		detail: "The personas you share will not discuss or decide these for you, and your own Digital Twin leaves them to you unless you tell it otherwise.",
 		options: ["Budgets and pricing", "Hiring"],
 		ordered: false,
 	},
@@ -117,7 +117,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** The interview as Digital Twins opens it, which is how it was before the persona had a door of its own. */
+/** The interview as Personas opens it, which is how it was before the persona had a door of its own. */
 function renderInterview(search = "") {
 	render(
 		<MemoryRouter initialEntries={[`/twins/persona/interview${search}`]}>
@@ -346,7 +346,9 @@ it("shows the persona it wrote to change and save, then how many of the owner's 
 		"Stay out of: Hiring.",
 	);
 	expect(
-		screen.getByText(/a twin can be talked into quoting what it was told/),
+		screen.getByText(
+			/a persona can be talked into quoting what it was told/,
+		),
 	).toBeVisible();
 	expect(
 		screen.getByRole("link", { name: "Keep grilling me" }),
@@ -357,15 +359,17 @@ it("shows the persona it wrote to change and save, then how many of the owner's 
 	const short = screen.getByLabelText("In short");
 	await user.clear(short);
 	await user.type(short, "Direct, brief and dry.");
-	await user.click(screen.getByRole("button", { name: "Save my persona" }));
+	await user.click(screen.getByRole("button", { name: "Save My Style" }));
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
-			name: "Meet your persona",
+			name: "Meet Your Style",
 		}),
 	).toHaveFocus();
 	expect(
-		screen.getByText("It now shapes how 2 of the twins you share answer."),
+		screen.getByText(
+			"It now shapes how 2 of the personas you share answer.",
+		),
 	).toBeVisible();
 	expect(
 		ran().find((statement) => statement.startsWith("WorkSaveTwinPersona")),
@@ -373,19 +377,19 @@ it("shows the persona it wrote to change and save, then how many of the owner's 
 		`WorkSaveTwinPersona(sections=[${JSON.stringify({ ...SECTIONS, short: "Direct, brief and dry." })}]);`,
 	);
 	expect(
-		screen.getByRole("link", { name: "Open your persona" }),
+		screen.getByRole("link", { name: "Open Your Style" }),
 	).toHaveAttribute("href", "/twins/persona");
-	// opened from Digital Twins, it leads back there
+	// opened from Personas, it leads back there
 	expect(
-		screen.getByRole("link", { name: "Back to Digital Twins" }),
+		screen.getByRole("link", { name: "Back to Personas" }),
 	).toHaveAttribute("href", "/twins");
-	expect(screen.getByRole("link", { name: "Your persona" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Your Style" })).toHaveAttribute(
 		"href",
 		"/twins/persona",
 	);
 });
 
-it("leads back to the persona's own page when it was opened from there, with no way to Digital Twins", async () => {
+it("leads back to the persona's own page when it was opened from there, with no way to Personas", async () => {
 	answers.WorkTwinPersonaInterview = [DONE];
 	answers.WorkSaveTwinPersona = {
 		exists: true,
@@ -398,19 +402,19 @@ it("leads back to the persona's own page when it was opened from there, with no 
 		level: 2,
 		name: "Here is what I wrote",
 	});
-	expect(screen.getByRole("link", { name: "Your persona" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Your Style" })).toHaveAttribute(
 		"href",
 		"/persona",
 	);
 	expect(
 		screen.getByRole("link", { name: "Keep grilling me" }),
 	).toHaveAttribute("href", "/persona/interview?go=more");
-	await user.click(screen.getByRole("button", { name: "Save my persona" }));
-	await screen.findByRole("heading", { level: 1, name: "Meet your persona" });
+	await user.click(screen.getByRole("button", { name: "Save My Style" }));
+	await screen.findByRole("heading", { level: 1, name: "Meet Your Style" });
 	expect(
-		screen.getByRole("link", { name: "Open your persona" }),
+		screen.getByRole("link", { name: "Open Your Style" }),
 	).toHaveAttribute("href", "/persona");
-	expect(screen.queryByRole("link", { name: /Digital Twins/ })).toBeNull();
+	expect(screen.queryByRole("link", { name: /Personas/ })).toBeNull();
 
 	// and so does the way to write it by hand, when the interview cannot be opened
 	cleanup();
@@ -427,13 +431,13 @@ it("says the persona is for the owner's own Digital Twin as well as the twins th
 	renderInterview();
 	await screen.findByText("May I read how you write?");
 	expect(
-		screen.getByText(/every twin you share answers the way you would/),
+		screen.getByText(/every persona you share answers the way you would/),
 	).toHaveTextContent(
 		/Your Digital Twin then weighs things and writes for you the way you would/,
 	);
 	expect(
 		screen.getByText(/Nothing changes for your Digital Twin or/),
-	).toHaveTextContent(/or the twins you share until you save/);
+	).toHaveTextContent(/or the personas you share until you save/);
 
 	// a server from before the switch says nothing of it, and uses the persona; a switch that is off is not spoken for
 	for (const [assistant, isSaid] of [
@@ -452,14 +456,16 @@ it("says the persona is for the owner's own Digital Twin as well as the twins th
 		answers.MyProjects = [];
 		const user = renderInterview();
 		await user.click(
-			await screen.findByRole("button", { name: "Save my persona" }),
+			await screen.findByRole("button", { name: "Save My Style" }),
 		);
 		await screen.findByRole("heading", {
 			level: 1,
-			name: "Meet your persona",
+			name: "Meet Your Style",
 		});
 		expect(
-			screen.getByText("The next twin you share will answer this way."),
+			screen.getByText(
+				"The next persona you share will answer this way.",
+			),
 		).toBeVisible();
 		expect(
 			screen.queryByText(
@@ -477,7 +483,7 @@ it("still shows the persona as saved when the twins cannot be counted, and keeps
 		level: 2,
 		name: "Here is what I wrote",
 	});
-	await user.click(screen.getByRole("button", { name: "Save my persona" }));
+	await user.click(screen.getByRole("button", { name: "Save My Style" }));
 	expect(await screen.findByRole("alert")).toHaveTextContent(
 		"Collaboration is not enabled.",
 	);
@@ -489,11 +495,11 @@ it("still shows the persona as saved when the twins cannot be counted, and keeps
 		offTwins: [],
 	};
 	answers.MyProjects = new Error("The server is restarting.");
-	await user.click(screen.getByRole("button", { name: "Save my persona" }));
-	await screen.findByRole("heading", { level: 1, name: "Meet your persona" });
+	await user.click(screen.getByRole("button", { name: "Save My Style" }));
+	await screen.findByRole("heading", { level: 1, name: "Meet Your Style" });
 	expect(
 		screen.getByText(
-			"The twins you share answer this way from their next chat.",
+			"The personas you share answer this way from their next chat.",
 		),
 	).toBeVisible();
 });
@@ -637,8 +643,8 @@ it("stands the owner's own Microsoft photo at the centre of a scene, and their i
 	);
 	await userEvent
 		.setup()
-		.click(await screen.findByRole("button", { name: "Save my persona" }));
-	await screen.findByRole("heading", { level: 1, name: "Meet your persona" });
+		.click(await screen.findByRole("button", { name: "Save My Style" }));
+	await screen.findByRole("heading", { level: 1, name: "Meet Your Style" });
 	// the portrait is decoration to a screen reader, so it is found as an element
 	const photo = document.querySelector("img");
 	expect(photo?.getAttribute("src")).toContain(

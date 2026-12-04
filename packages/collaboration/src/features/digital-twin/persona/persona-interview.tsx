@@ -177,7 +177,7 @@ export function PersonaInterview({
 					.length,
 			() => null,
 		);
-		toast.success("Persona saved");
+		toast.success("Style saved");
 		setSaved({ using, isAssistantOn: persona.assistant !== false });
 		return persona.sections;
 	};
@@ -187,16 +187,16 @@ export function PersonaInterview({
 
 	return (
 		<CollaborationPage>
-			<div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col">
+			<div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col">
 				<Button
 					asChild
 					variant="ghost"
 					size="sm"
-					className="-ml-2 mb-2 pointer-coarse:min-h-11 self-start"
+					className="mb-2 -ml-2 self-start pointer-coarse:min-h-11"
 				>
 					<Link to={personaTo}>
 						<ArrowLeft aria-hidden="true" />
-						Your persona
+						Your Style
 					</Link>
 				</Button>
 				{saved ? (
@@ -208,18 +208,18 @@ export function PersonaInterview({
 							...entry,
 							isLanded: true,
 						}))}
-						headline={{ working: "", ready: "Meet your persona" }}
+						headline={{ working: "", ready: "Meet Your Style" }}
 					>
 						<div className="flex w-full flex-col items-center gap-5">
 							<div className="flex flex-col gap-1">
 								<P className="text-muted-foreground text-sm">
 									{saved.using === null
-										? "The twins you share answer this way from their next chat."
+										? "The personas you share answer this way from their next chat."
 										: saved.using === 0
-											? "The next twin you share will answer this way."
+											? "The next persona you share will answer this way."
 											: saved.using === 1
-												? "It now shapes how the twin you share answers."
-												: `It now shapes how ${saved.using} of the twins you share answer.`}
+												? "It now shapes how the persona you share answers."
+												: `It now shapes how ${saved.using} of the personas you share answer.`}
 								</P>
 								{saved.isAssistantOn && (
 									<P className="text-muted-foreground text-sm">
@@ -236,9 +236,7 @@ export function PersonaInterview({
 									}
 									className="pointer-coarse:min-h-11"
 								>
-									<Link to={personaTo}>
-										Open your persona
-									</Link>
+									<Link to={personaTo}>Open Your Style</Link>
 								</Button>
 								{isFromTwins && (
 									<Button
@@ -246,7 +244,7 @@ export function PersonaInterview({
 										className="pointer-coarse:min-h-11"
 									>
 										<Link to="/twins">
-											Back to Digital Twins
+											Back to Personas
 										</Link>
 									</Button>
 								)}
@@ -276,7 +274,7 @@ export function PersonaInterview({
 							working:
 								scene.phase === "reading"
 									? "Reading how you write"
-									: "Writing your persona",
+									: "Writing your style",
 							ready: "",
 						}}
 					>
@@ -286,8 +284,8 @@ export function PersonaInterview({
 					<>
 						<CollaborationPageHeader
 							className="mb-6"
-							title="Build your persona"
-							description="A few steps on how you sound, how you decide and what you keep for yourself. Your Digital Twin then weighs things and writes for you the way you would, and every twin you share answers the way you would."
+							title="Build Your Style"
+							description="A few steps on how you sound, how you decide and what you keep for yourself. Your Digital Twin then weighs things and writes for you the way you would, and every persona you share answers the way you would."
 							actions={
 								(asking || view.phase === "done") && (
 									<Button
@@ -350,7 +348,7 @@ export function PersonaInterview({
 						{view.phase === "unwritten" && (
 							<Alert variant="destructive">
 								<AlertTitle>
-									Your persona could not be written
+									Your style could not be written
 								</AlertTitle>
 								<AlertDescription>
 									{view.reason} Your answers are all kept.
@@ -377,7 +375,7 @@ export function PersonaInterview({
 								}
 							>
 								<div className="flex flex-col gap-2">
-									<div className="flex items-center justify-between gap-4 text-muted-foreground text-sm">
+									<div className="text-muted-foreground flex items-center justify-between gap-4 text-sm">
 										<span>
 											Step {asking.progress.answered + 1}{" "}
 											of {asking.progress.of}
@@ -420,15 +418,15 @@ export function PersonaInterview({
 										</Alert>
 									)}
 								{isAtCheckpoint ? (
-									<div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-6">
+									<div className="bg-card flex min-w-0 flex-col gap-4 rounded-xl border p-6">
 										<H2
 											ref={focusHeading}
 											tabIndex={-1}
-											className="rounded-sm font-medium text-xl leading-snug focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+											className="focus-visible:outline-ring rounded-sm text-xl leading-snug font-medium focus-visible:outline-2 focus-visible:outline-offset-4"
 										>
 											That is a solid start
 										</H2>
-										<P className="max-w-prose text-muted-foreground text-sm">
+										<P className="text-muted-foreground max-w-prose text-sm">
 											I know how you sound and what to
 											leave to you. About five more
 											minutes cover how you decide, the
@@ -442,7 +440,7 @@ export function PersonaInterview({
 												<Button
 													type="button"
 													variant="ghost"
-													className="pointer-coarse:min-h-11 sm:me-auto"
+													className="sm:me-auto pointer-coarse:min-h-11"
 													onClick={handleBack}
 												>
 													<ArrowLeft aria-hidden="true" />
@@ -473,7 +471,7 @@ export function PersonaInterview({
 									<section
 										key={step.id}
 										aria-labelledby={`step-${step.id}`}
-										className="fade-in-0 motion-safe:slide-in-from-end-6 flex min-w-0 animate-in flex-col gap-6 duration-300 ease-out"
+										className="fade-in-0 motion-safe:slide-in-from-end-6 animate-in flex min-w-0 flex-col gap-6 duration-300 ease-out"
 									>
 										<div className="flex flex-col gap-1">
 											<H2
@@ -481,11 +479,11 @@ export function PersonaInterview({
 												id={`step-${step.id}`}
 												ref={focusHeading}
 												tabIndex={-1}
-												className="rounded-sm font-medium text-xl leading-snug focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+												className="focus-visible:outline-ring rounded-sm text-xl leading-snug font-medium focus-visible:outline-2 focus-visible:outline-offset-4"
 											>
 												{step.title}
 											</H2>
-											<P className="max-w-prose text-muted-foreground text-sm">
+											<P className="text-muted-foreground max-w-prose text-sm">
 												{step.detail}
 											</P>
 										</div>
@@ -616,14 +614,14 @@ export function PersonaInterview({
 						{view.phase === "done" && (
 							<div className="flex min-w-0 flex-col gap-6">
 								<div className="flex flex-col gap-1">
-									<H2 className="font-medium text-xl leading-snug">
+									<H2 className="text-xl leading-snug font-medium">
 										Here is what I wrote
 									</H2>
-									<P className="max-w-prose text-muted-foreground text-sm">
+									<P className="text-muted-foreground max-w-prose text-sm">
 										Change anything that is not you, then
-										save. The people you share a twin with
-										cannot open this, but a twin can be
-										talked into quoting what it was told:
+										save. The people you share a persona
+										with cannot open this, but a persona can
+										be talked into quoting what it was told:
 										leave nothing here that you would not
 										say to them.
 									</P>
@@ -641,7 +639,7 @@ export function PersonaInterview({
 								)}
 								<PersonaSectionsForm
 									sections={view.brief.sections}
-									submitLabel="Save my persona"
+									submitLabel="Save My Style"
 									onSave={handleSave}
 								>
 									<Button
@@ -668,7 +666,7 @@ export function PersonaInterview({
 									{told.learned.map((trait) => (
 										<li
 											key={trait}
-											className="wrap-anywhere fade-in-0 zoom-in-95 animate-in rounded-full border bg-card px-2.5 py-0.5 text-xs duration-300"
+											className="fade-in-0 zoom-in-95 animate-in bg-card rounded-full border px-2.5 py-0.5 text-xs wrap-anywhere duration-300"
 										>
 											{trait}
 										</li>

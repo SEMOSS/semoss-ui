@@ -1,6 +1,7 @@
 import {
 	PowerPointViewer,
 	type PowerPointViewerHandle,
+	type ViewerTheme,
 } from "pptx-react-viewer";
 import { translationsEn } from "pptx-react-viewer/i18n";
 import {
@@ -32,9 +33,35 @@ import { OfficeViewerFrame } from "./office/office-viewer-frame";
 import {
 	PPTX_SELECT_ONLY_CUSTOMIZATION,
 	PPTX_VIEWER_CUSTOMIZATION,
-	PPTX_VIEWER_THEME,
 } from "./office/pptx-viewer-policy";
 import "pptx-react-viewer/styles";
+
+/** Use the frame's Office palette without feeding PPTX's token aliases back into themselves. */
+const viewerTheme = {
+	colors: {
+		background: "var(--semoss-office-background)",
+		foreground: "var(--semoss-office-foreground)",
+		card: "var(--semoss-office-surface)",
+		cardForeground: "var(--semoss-office-foreground)",
+		popover: "var(--semoss-office-popover)",
+		popoverForeground: "var(--semoss-office-popover-foreground)",
+		primary: "var(--semoss-office-accent)",
+		primaryForeground: "var(--semoss-office-accent-foreground)",
+		secondary: "var(--semoss-office-surface)",
+		secondaryForeground: "var(--semoss-office-foreground)",
+		muted: "var(--semoss-office-surface)",
+		mutedForeground: "var(--semoss-office-muted-foreground)",
+		accent: "var(--semoss-office-selected)",
+		accentForeground: "var(--semoss-office-foreground)",
+		destructive: "var(--semoss-office-danger)",
+		destructiveForeground: "var(--semoss-office-danger-foreground)",
+		border: "var(--semoss-office-border)",
+		input: "var(--semoss-office-control-border)",
+		ring: "var(--semoss-office-ring)",
+	},
+	radius: "var(--semoss-office-radius)",
+	cssVars: { "--pptx-font": "var(--semoss-office-font)" },
+} satisfies ViewerTheme;
 
 let registered = false;
 const registerViewerCopy = (i18n: ReturnType<typeof getI18n>) => {
@@ -132,11 +159,9 @@ export const FilePptxView = ({
 
 	const handleDirtyChange = useCallback(
 		(dirty: boolean) => {
-			// Vendor "clean" means its original load, not the last host save. An
-			// undo to that load can still differ from what SEMOSS has persisted.
 			// A select-only viewer ignores edits: the vendor still lets a drag
 			// move a shape on screen, and that must never become savable.
-			if (dirty && !selectOnly) setIsDirty(true);
+			setIsDirty(dirty && !selectOnly);
 		},
 		[selectOnly],
 	);
@@ -161,7 +186,8 @@ export const FilePptxView = ({
 		serializingRef.current = true;
 		setIsSerializing(true);
 		try {
-			const bytes = await handle.getContent();
+			const snapshot = await handle.getSaveSnapshot();
+			const bytes = snapshot.content;
 			const latestPanel = panelRef.current;
 			if (
 				sessionRef.current !== session ||
@@ -174,10 +200,17 @@ export const FilePptxView = ({
 			if (bytes.byteLength === 0) {
 				throw new Error("Presentation content is not ready to save");
 			}
-			await latestPanel.save(encodeBytesToBase64(bytes));
-			// The public viewer has no markClean or per-edit revision callback.
-			// Keep its dirty state after persistence so later edits stay saveable
-			// without reloading the document and discarding its undo history.
+			const persisted = await latestPanel.save(
+				encodeBytesToBase64(bytes),
+			);
+			if (
+				persisted &&
+				sessionRef.current === session &&
+				!panelRef.current.readOnly
+			) {
+				const outcome = handle.acknowledgeSave(snapshot.revision);
+				if (outcome.status === "clean") setIsDirty(false);
+			}
 		} catch (error) {
 			if (sessionRef.current !== session) return;
 			const normalized =
@@ -245,7 +278,7 @@ export const FilePptxView = ({
 					ref={viewerRef}
 					content={content}
 					fileName={config.name}
-					theme={PPTX_VIEWER_THEME}
+					theme={viewerTheme}
 					customization={
 						selectOnly
 							? PPTX_SELECT_ONLY_CUSTOMIZATION

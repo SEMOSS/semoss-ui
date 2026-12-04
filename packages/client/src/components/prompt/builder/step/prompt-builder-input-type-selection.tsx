@@ -205,7 +205,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 							{INPUT_TYPE_HELP_TEXT[props.inputType] && (
 								<Tooltip disableHoverableContent={false}>
 									<TooltipTrigger asChild>
-										<Info className="h-3.5 w-3.5 cursor-pointer text-muted-foreground" />
+										<Info className="text-muted-foreground h-3.5 w-3.5 cursor-pointer" />
 									</TooltipTrigger>
 									<TooltipContent className="max-w-xs">
 										<p>
@@ -253,7 +253,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 										{selectOptions.map((option) => (
 											<span
 												key={option}
-												className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary text-xs"
+												className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
 											>
 												{option}
 												<button
@@ -261,7 +261,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 													onClick={() =>
 														removeOption(option)
 													}
-													className="ml-0.5 rounded-full hover:bg-primary/20"
+													className="hover:bg-primary/20 ml-0.5 rounded-full"
 												>
 													<X className="h-3 w-3" />
 												</button>

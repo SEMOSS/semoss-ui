@@ -11,7 +11,7 @@ import { AppGithubPage } from "@/pages/app/app-github.page";
 import { AppMcpUsagePage } from "@/pages/app/app-mcp-usage.page";
 import { AppSmssPage } from "@/pages/app/app-smss-page";
 import { AgentActivityPage } from "@/pages/project/agent/agent-activity-page";
-import { ProjectDependenciesPage } from "@/pages/project/project-dependencies-page";
+import { ProjectCatalogDependenciesPage } from "@/pages/project/project-dependencies.page";
 
 interface ProjectDetailTabsProps {
 	/** Tabs to show */
@@ -69,7 +69,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 
 	return (
 		<div
-			className={`flex h-full w-full flex-col gap-2 overflow-hidden bg-card p-2`}
+			className={`bg-card flex h-full w-full flex-col gap-2 overflow-hidden p-2`}
 		>
 			{visibleTabs.length > 0 && (
 				<Tabs value={activeTab?.component ?? ""}>
@@ -91,13 +91,13 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 					</div>
 				</Tabs>
 			)}
-			<div className="w-full flex-1 overflow-auto bg-card p-2">
+			<div className="bg-card w-full flex-1 overflow-auto p-2">
 				{/** TODO: should not be loading in Page. Load in the component directly */}
 				{activeTab?.component === "project-overview" && (
 					<ProjectOverview project={project} />
 				)}
 				{activeTab?.component === "project-dependencies" && (
-					<ProjectDependenciesPage />
+					<ProjectCatalogDependenciesPage />
 				)}
 				{activeTab?.component === "mcp-usage" && (
 					// a skill serves its own tools, so there is no remote
