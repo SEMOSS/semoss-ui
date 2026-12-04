@@ -114,6 +114,7 @@
 		"receivedQuarter": "Past 3 Months",
 		"receivedYear": "Past Year",
 		"hasAttachments": "Has Attachments",
+		"selectAll": "Select All",
 		"noFiltered": "No emails match these filters",
 		"pageError": "Could not load more messages.",
 		"emptyPage": "The mailbox returned an empty page. Try again.",

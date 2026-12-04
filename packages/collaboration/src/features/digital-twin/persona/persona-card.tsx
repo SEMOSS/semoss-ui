@@ -43,48 +43,48 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 		data?.assistant === false
 			? "It is switched off for your Digital Twin."
 			: "Your Digital Twin uses it.";
-	let forSharedTwins = `Used by ${using} of the ${twinIds.length} twins you share.`;
+	let forSharedTwins = `Used by ${using} of the ${twinIds.length} personas you share.`;
 	if (twinIds.length === 0)
-		forSharedTwins = "The next twin you share will use it.";
+		forSharedTwins = "The next persona you share will use it.";
 	else if (isOnlyTwin)
 		forSharedTwins = using
-			? "The twin you share uses it."
-			: "It is switched off for the twin you share.";
+			? "The persona you share uses it."
+			: "It is switched off for the persona you share.";
 	else if (using === twinIds.length)
-		forSharedTwins = `Used by all ${twinIds.length} twins you share.`;
+		forSharedTwins = `Used by all ${twinIds.length} personas you share.`;
 	else if (using === 0)
-		forSharedTwins = "It is switched off for all the twins you share.";
+		forSharedTwins = "It is switched off for all the personas you share.";
 
 	return (
 		<section aria-labelledby={titleId} className="@container min-w-0">
-			<div className="@2xl:flex grid grid-cols-[auto_1fr_auto] items-center @2xl:gap-5 gap-x-3 gap-y-2 overflow-hidden rounded-xl border border-assistant/15 bg-assistant/5 @2xl:p-0 p-4 @2xl:pe-5">
+			<div className="border-assistant/15 bg-assistant/5 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border p-4 @2xl:flex @2xl:gap-5 @2xl:p-0 @2xl:pe-5">
 				<span
 					aria-hidden="true"
-					className="persona-print-field grid size-10 @2xl:h-auto @2xl:min-h-28 @2xl:w-28 shrink-0 place-items-center @2xl:self-stretch @2xl:rounded-none rounded-md @2xl:border-assistant/15 @2xl:border-e bg-assistant/10 text-assistant/15"
+					className="persona-print-field @2xl:border-assistant/15 bg-assistant/10 text-assistant/15 grid size-10 shrink-0 place-items-center rounded-md @2xl:h-auto @2xl:min-h-28 @2xl:w-28 @2xl:self-stretch @2xl:rounded-none @2xl:border-e"
 				>
-					<span className="persona-fingerprint -rotate-9 @2xl:h-24 h-8 @2xl:w-20 w-7 bg-foreground/75" />
+					<span className="persona-fingerprint bg-foreground/75 h-8 w-7 -rotate-9 @2xl:h-24 @2xl:w-20" />
 				</span>
-				<div className="@2xl:flex contents @2xl:min-w-0 @2xl:flex-1 @2xl:flex-col @2xl:gap-1 @2xl:py-4">
+				<div className="contents @2xl:flex @2xl:min-w-0 @2xl:flex-1 @2xl:flex-col @2xl:gap-1 @2xl:py-4">
 					<H2
 						id={titleId}
-						className="col-span-2 font-semibold text-lg leading-tight"
+						className="col-span-2 text-lg leading-tight font-semibold"
 					>
-						Your persona
+						Your Style
 					</H2>
 					{data ? (
 						<>
 							<P
 								className={cn(
-									"wrap-anywhere col-span-full max-w-prose whitespace-pre-line font-display @2xl:text-xl text-lg leading-tight",
+									"font-display col-span-full max-w-prose text-lg leading-tight wrap-anywhere whitespace-pre-line @2xl:text-xl",
 									data.exists && "line-clamp-3",
 								)}
 							>
 								{data.exists
 									? opening
-									: "Teach your Digital Twin how you decide and write, and the twins you share how you sound. A few questions, once, and all of them use it."}
+									: "Teach your Digital Twin how you decide and write, and the personas you share how you sound. A few questions, once, and all of them use it."}
 							</P>
 							{data.exists && (
-								<P className="col-span-2 text-muted-foreground text-sm">
+								<P className="text-muted-foreground col-span-2 text-sm">
 									{forOwnTwin} {forSharedTwins}
 								</P>
 							)}
@@ -107,7 +107,7 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 							<Skeleton className="h-6 w-full" />
 							<Skeleton className="h-4 w-1/3" />
 							<output className="sr-only">
-								Loading your persona…
+								Loading your style…
 							</output>
 						</div>
 					)}
@@ -117,10 +117,10 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 						asChild
 						variant="outline"
 						size="sm"
-						className="pointer-coarse:min-h-11 shrink-0 border-assistant/25"
+						className="border-assistant/25 shrink-0 pointer-coarse:min-h-11"
 					>
 						<Link to={twinPersonaPath()}>
-							Open your persona
+							Open Your Style
 							<ArrowRight
 								aria-hidden="true"
 								className="rtl:rotate-180"
@@ -128,7 +128,7 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 						</Link>
 					</Button>
 				) : interview ? (
-					<div className="col-span-full flex shrink-0 @2xl:flex-col flex-wrap @2xl:items-end items-center gap-2">
+					<div className="col-span-full flex shrink-0 flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-end">
 						<Button
 							asChild
 							variant="outline"
@@ -141,7 +141,7 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 							asChild
 							variant="link"
 							size="sm"
-							className="h-auto pointer-coarse:min-h-11 p-0"
+							className="h-auto p-0 pointer-coarse:min-h-11"
 						>
 							<Link to={twinPersonaPath()}>
 								Or write it by hand

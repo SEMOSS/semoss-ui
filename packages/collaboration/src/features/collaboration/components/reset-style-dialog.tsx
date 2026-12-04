@@ -34,7 +34,7 @@ export function ResetStyleDialog({ onReset }: ResetStyleDialogProps) {
 						This removes your summary, examples, both audience
 						styles, and any proposal waiting for review. Email
 						drafts will not use an email style until you confirm a
-						new one. Your persona is not touched.
+						new one. Your Style is not touched.
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter className="flex-col sm:flex-row">

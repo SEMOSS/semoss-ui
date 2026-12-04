@@ -41,18 +41,18 @@ export function AppearanceSettings() {
 		<section className="min-w-0" aria-labelledby={`${id}-title`}>
 			<Card className="gap-0 p-5 shadow-none">
 				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${id}-title`} className="font-medium text-xl">
+					<H2 id={`${id}-title`} className="text-xl font-medium">
 						Appearance
 					</H2>
-					<P className="text-base text-muted-foreground">
-						Choose how Collaboration looks. Changes apply
-						immediately and are saved in this browser.
+					<P className="text-muted-foreground text-base">
+						Choose how Teamwork looks. Changes apply immediately and
+						are saved in this browser.
 					</P>
 				</header>
 				<RadioGroup
 					aria-label="Theme"
 					value={theme}
-					className="gap-0 divide-y divide-border"
+					className="divide-border gap-0 divide-y"
 					onValueChange={(value) => {
 						if (
 							value !== "light" &&
@@ -103,13 +103,13 @@ export function AppearanceSettings() {
 							<span className="min-w-0 space-y-1">
 								<span
 									id={`${id}-${value}-label`}
-									className="block font-medium text-base"
+									className="block text-base font-medium"
 								>
 									{label}
 								</span>
 								<span
 									id={`${id}-${value}-description`}
-									className="block font-normal text-base text-muted-foreground"
+									className="text-muted-foreground block text-base font-normal"
 								>
 									{description}
 								</span>
@@ -135,13 +135,13 @@ function TypefaceSettings() {
 	const id = useId();
 	return (
 		<div className="mt-6 border-t pt-4">
-			<H3 id={`${id}-title`} className="font-medium text-base">
+			<H3 id={`${id}-title`} className="text-base font-medium">
 				Font
 			</H3>
 			<RadioGroup
 				aria-labelledby={`${id}-title`}
 				value={typeface}
-				className="gap-0 divide-y divide-border"
+				className="divide-border gap-0 divide-y"
 				onValueChange={(value) => {
 					if (!TYPEFACES.includes(value as Typeface)) return;
 					try {
@@ -170,13 +170,13 @@ function TypefaceSettings() {
 						<span className="min-w-0 space-y-1">
 							<span
 								id={`${id}-${value}-label`}
-								className="block font-medium text-base"
+								className="block text-base font-medium"
 							>
 								{TYPEFACE_OPTIONS[value].label}
 							</span>
 							<span
 								id={`${id}-${value}-description`}
-								className="block font-normal text-base text-muted-foreground"
+								className="text-muted-foreground block text-base font-normal"
 							>
 								{TYPEFACE_OPTIONS[value].description}
 							</span>
