@@ -37,6 +37,11 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   alphabetical with Dangerous last; nothing sorts them at runtime.
 - **Catalog name key is reserved.** Engine import forms keep the catalog name under
   `CATALOG_NAME_KEY`; the backend drops it before writing the smss.
+- **The SMSS Variables view never parses SMSS text.** An engine's SMSS read returns `entries`,
+  its values in the order the SMSS holds them, and `updateEngineSmssValues` sends an ordered list
+  of changes the backend applies to the text: a changed key keeps its place, a new key goes at the
+  end, and every other line stays as it is. Secrets arrive without values and can only be replaced
+  (`features/smss-variables/`). Projects have the text view only.
 - **A dependency save sends only the manual rows.** `SetCatalogDependencies` replaces the manual
   links and keeps the automatic ones the backend records from configuration, so every save builds
   its payload from manual rows with `toCatalogDependencyPayload`. One target can be linked in two
