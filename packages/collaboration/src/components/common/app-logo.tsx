@@ -1,19 +1,38 @@
-import deloitteLogo from "@/assets/img/deloitte-logo.png";
+import { cn } from "@semoss/ui/next";
+
+// The logo's outlines, traced from the supplied artwork: the canvas is as tall as the "k" and ends at the "k",
+// or at the dot when only "D." is drawn. The counters of the letters are holes, so every outline fills even-odd.
+const HEIGHT = 296.2;
+const WIDTH = 1332.5;
+const COMPACT_WIDTH = 327.9;
+const D_OUTLINE =
+	"M1 17.6l102 0.1 13 0.8 9 1 7 1.1 9 1.8 8 2.1 6 1.9 8 3 9 4.2 7 3.9 9 6.1 6 4.8 8 7.8 3.3 3.6 4 5 4.1 6 3.1 5 2.7 5 3.2 7 2 5 2.9 9 0.4 2 0.7 2 2 9 1.9 13 0.9 13 0.2 8-0.2 10-0.9 13-1 8-1 6-2.1 10-1.9 7-1.9 6-3 8-3.2 7-3.8 7-5 8-7 9-7.5 8-6.9 6.2-5 4-9 6-7 3.9-11 5.1-11 3.9-8 2.2-9 2-3 0.4-3 0.6-7 1-10 0.9-15 0.4-89 0-1-0.6 0-273 0.7-1zM75 77.5l21 0 12 0.8 6 1.1 4 1.1 5 1.8 4 2 4 2.2 4 2.9 6.3 6.4 3 4 3.9 7 2.1 5 1.9 6 2.1 9 0.4 4 0.6 3 0.8 10 0.2 9-0.3 8-0.7 10-0.6 3-0.4 4-1.9 9-2.1 7-2.9 7-3.2 6-2.8 4-5.4 6-4 3.3-6 3.9-7 3.2-6 1.9-4 0.9-6 1-4 0.3-7 0.2-17 0-0.6-0.7 0-152 0.3-1z";
+const WORK_OUTLINE =
+	"M1105 0l73 0 0.5 0.8 0 114-0.2 14-0.9 17-0.7 5-0.4 7-1.8 13 0 1 0.5 0.9 1-0.4 0.5-0.5 10.3-16 7.1-10 3.8-5 46-58 2.6-3 0.7-0.4 80 0 0.7 0.4-0.4 1-4 5-68.7 84 0.1 1 76.6 119 1.2 2-0.5 0.6-83-0.1-4.2-6.5-41.4-68-1.4-1.4-21 16-2.5 2.4 0 57-0.5 0.6-73 0-0.5-0.6 0-291zM311 17.6l70 0 1 1.2 11.7 54 0.6 2 0.4 3 0.6 2 1.4 7 0.6 2 1.4 7 0.5 2 0.5 3 0.6 2 1.4 7 0.6 2 1.3 7 0.6 2 0.5 3 0.6 2 1.4 7 2.5 11 0.5 3 0.6 2 1.4 7 0.6 2 3.5 17 0.6 2 0.4 3 3.6 17 2.3 14 0.6 2 1.5 11 0.2 0.6 1 0.9 2.7-18.5 3-17 0.5-2 4.5-24 3.9-19 29.5-126 0.9-1.2 67 0 1 0.3 0.5 0.9 1.2 6 0.6 2 1.4 7 0.6 2 1.5 7 1.5 6 1.4 7 0.6 2 1.4 7 0.6 2 0.3 2 2.7 11 9.3 42 2.7 11 4 18 5.9 30 1.5 9 3.6 19 0.5 4 1.5 9 0.4 4 0.3 0.6 1.3-5.6 0.4-4 2.6-14 0.3-3 2.7-13 1.4-8 0.6-2 4.4-22 4.5-20 0.5-3 0.6-2 1.4-7 0.6-2 10.4-48 0.6-2 1.4-7 0.6-2 1.4-7 0.6-2 1.4-7 0.6-2 4.4-21 0.6-2 0.3-2 0.4-0.7 1-0.5 70 0 0.4 1.2-1.6 6-7.5 31-1.7 6-0.3 2-0.6 2-0.4 2-0.6 2-0.3 2-0.7 2-0.3 2-0.7 2-0.3 2-0.7 2-9.4 39-1.7 6-0.3 2-0.6 2-0.4 2-1.6 6-0.3 2-1.7 6-9.4 39-0.7 2-0.3 2-0.7 2-0.3 2-0.6 2-0.4 2-0.6 2-1.3 6-0.7 2-0.3 2-0.7 2-0.3 2-19.4 78.2-1 0.4-86 0-1.1-0.6-28.1-128-3.5-19-0.5-2-1.6-10-1.5-8-2.2-16-0.5-1.6-1.2 5.6-0.6 5-2.5 14-0.4 3-7 35-2.6 11-0.5 3-1.5 6-5.4 25-0.6 2-1.3 7-0.7 2-3.3 16-0.7 2-6.4 30-3.5 15-0.5 3-0.3 0.3-1 0.3-86 0-1-0.6-67.4-272-0.1-1 0.3-1zM791.2 75.8l14.8 0.6 8 1 5 1 8 2 9 3 9 4.2 5 2.8 5 3.1 4 2.9 5 4.1 5 4.8 3.2 3.5 4.1 5 4.8 7 4 7 3.3 7 2 5 2 6 1.9 7 2 10 1.1 9 0.4 13-0.4 15-1.1 10-2.1 11-2.8 10-2.2 6-1.7 4-5.2 10-6.2 9-6 7-4.1 4-5 4.3-7 5-7 4.1-8 3.7-9 3.2-7 1.9-5 1-7 1.1-8 0.8-6 0.3-14-0.1-11-1-6-1-9-2.1-1-0.5-2-0.4-4-1.6-2-0.5-5-2-8-4.1-9-5.8-4-3.2-4-3.6-7.4-7.5-6.9-9-4.9-8-2-4-3.1-7-3.1-9-2.9-12-1-6-1-9-0.3-7 0.2-18 1.1-11 2-11 2.1-8 3.9-11 3.9-8 2.2-4 4-6 5.2-6.6 7.4-7.4 3.6-3.3 4-3 8-5.1 10-4.9 5-1.9 7-2.2 8-2 3-0.4 2-0.5 9-1.1zM1057.5 75.8l4.5 0 10 0.7 7 1.2 1 0.3 0.5 0.8-6.6 68-0.9 0.4-4-0.9-9-0.9-15-0.2-6 0.4-6 0.9-4 1-5 1.8-4 2.1-3 2-5.4 5.4-2.8 4-1.1 2-2.1 5-0.9 3-1 5-0.7 10 0 104-1 0.6-72 0-0.5-0.6 0.1-212 0.4-0.4 1 0 53 0.1 1.4 3.3 10.1 30 0.5 0.6 3 0 0.6-0.6 5.2-8 5.9-7 3.3-3.3 6-5 6-4.1 7-3.8 8-3.2 8-2zM792 130.4l3 0.1 5 0.9 3 0.9 4 2 3 2.3 2.2 2.2 2.2 3 1.8 3 2.1 5 1 3 2.1 9 0.8 6 0.7 11 0.2 7-0.9 18-0.8 6-1 5-2 7-2 5-2.3 4-2.1 2.6-2.4 2.4-2.6 2-4 2-4 1.3-7 0.6-8-0.8-3-0.9-4-1.9-3-2-2.4-2.3-3-4-3-6-1.8-5-1.1-4-0.5-3-0.5-2-0.9-6-0.8-12-0.1-11 0.8-13 0.9-6 1-5 0.7-2 0.4-2 1.9-5 3.1-6 3.3-4 2.3-2 1.7-1.3 4-2.1 3-1 3.8-0.6z";
+
+interface AppLogoProps {
+	/** Draws only "D.", for the navigation's rail, where the whole name does not fit. */
+	isCompact?: boolean;
+	/** Sets the logo's height; its width follows. */
+	className?: string;
+}
 
 /**
- * The Deloitte mark beside the app's name, in the navigation and on the
- * sign-in page. It has no name of its own: the app's name next to it, or the
- * label of the link around it, says what it is.
+ * The D.Work logo, in the navigation and on the sign-in page. Its letters take the color of the text around
+ * them, so it reads in light and dark. It is decorative: the link or heading it sits in says the app's name.
  */
-export function AppLogo() {
+export function AppLogo({ isCompact = false, className }: AppLogoProps) {
 	return (
-		// its own black square in light and dark, so it is never inverted as a one-color mark would be
-		<img
-			src={deloitteLogo}
-			alt=""
-			width={28}
-			height={28}
-			className="size-7 shrink-0 rounded-md"
-		/>
+		<svg
+			viewBox={`0 0 ${isCompact ? COMPACT_WIDTH : WIDTH} ${HEIGHT}`}
+			fill="currentColor"
+			aria-hidden="true"
+			className={cn("h-5 w-auto shrink-0", className)}
+		>
+			<path fillRule="evenodd" d={D_OUTLINE} />
+			{/* the logo's own green in both themes: it is the artwork's color, not one the interface uses */}
+			<circle cx={282.6} cy={247.1} r={45.3} fill="#86bc25" />
+			{!isCompact && <path fillRule="evenodd" d={WORK_OUTLINE} />}
+		</svg>
 	);
 }

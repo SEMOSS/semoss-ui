@@ -156,9 +156,9 @@ describe("CollaborationNavigation", () => {
 		state.memories = [];
 		renderNavigation("/", state);
 
-		// the name is the way home: there is no row for it
-		const home = screen.getByRole("link", { name: "Teamwork" });
-		expect(home).toHaveTextContent(/^Teamwork$/);
+		// the logo is the way home: there is no row for it, and it spells the name, so no text repeats it
+		const home = screen.getByRole("link", { name: "D.Work" });
+		expect(home).toHaveTextContent(/^$/);
 		expect(home).toHaveAttribute("href", "/");
 		expect(screen.queryByRole("link", { name: "Today" })).toBeNull();
 		expect(screen.queryByText("Collaboration")).toBeNull();
@@ -222,7 +222,7 @@ describe("CollaborationNavigation", () => {
 	});
 
 	it.each([
-		["/", "Teamwork"],
+		["/", "D.Work"],
 		["/work", "Work"],
 		["/work/review", "Work"],
 		["/work/topics", "Topics"],
@@ -238,7 +238,7 @@ describe("CollaborationNavigation", () => {
 	])("marks only its own destination current on %s", (path, current) => {
 		renderNavigation(path);
 		for (const name of [
-			"Teamwork",
+			"D.Work",
 			"Work",
 			"Topics",
 			"Routines",
@@ -261,7 +261,7 @@ describe("CollaborationNavigation", () => {
 		expect(onNavigate).toHaveBeenCalledOnce();
 		expect(routines).toHaveAttribute("aria-current", "page");
 		expect(
-			screen.getByRole("link", { name: "Teamwork" }),
+			screen.getByRole("link", { name: "D.Work" }),
 		).not.toHaveAttribute("aria-current");
 	});
 
@@ -480,7 +480,7 @@ describe("CollaborationNavigation", () => {
 		);
 		const controls = [
 			// the logo alone is the way home there
-			screen.getByRole("link", { name: "Teamwork" }),
+			screen.getByRole("link", { name: "D.Work" }),
 			screen.getByRole("link", { name: "Digital Twin" }),
 			screen.getByRole("link", { name: "Personas" }),
 			screen.getByRole("link", { name: "Routines" }),

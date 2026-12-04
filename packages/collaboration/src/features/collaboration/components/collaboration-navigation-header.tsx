@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router";
 import {
 	Button,
 	cn,
-	Small,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
@@ -21,7 +20,7 @@ export interface NavigationToggle {
 }
 
 interface CollaborationNavigationHeaderProps {
-	/** Shows only the logo in compact navigation. */
+	/** Shows only the logo's "D." in compact navigation. */
 	isCollapsed: boolean;
 	/** Closes mobile navigation after returning home. */
 	onNavigate?: () => void;
@@ -29,8 +28,8 @@ interface CollaborationNavigationHeaderProps {
 }
 
 /**
- * The app's logo and name, which are the way home: the navigation has no row
- * of its own for the home page. The sidebar's collapse button sits beside it.
+ * The app's logo, which spells its name and is the way home: the navigation has no
+ * row of its own for the home page. The sidebar's collapse button sits beside it.
  */
 export function CollaborationNavigationHeader({
 	isCollapsed,
@@ -58,16 +57,11 @@ export function CollaborationNavigationHeader({
 						aria-label={lexicon.app}
 						aria-current={pathname === "/" ? "page" : undefined}
 						className={cn(
-							"hover:bg-sidebar-accent focus-visible:outline-ring aria-[current=page]:bg-sidebar-accent flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
-							isCollapsed && "justify-center px-0",
+							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
+							isCollapsed && "justify-center self-stretch px-0",
 						)}
 					>
-						<AppLogo />
-						{!isCollapsed && (
-							<Small className="truncate text-sm font-medium">
-								{lexicon.app}
-							</Small>
-						)}
+						<AppLogo isCompact={isCollapsed} />
 					</Link>
 				</TooltipTrigger>
 				{isCollapsed && (
