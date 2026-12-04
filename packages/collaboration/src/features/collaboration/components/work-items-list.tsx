@@ -878,7 +878,7 @@ function ReviewList({
 									key={item.id}
 									className="min-w-0 py-3 first:pt-0"
 								>
-									<div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
+									<div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center @max-xl/drawer:flex-col @max-xl/drawer:items-stretch">
 										<div className="min-w-0 flex-1 space-y-1.5">
 											<button
 												type="button"
@@ -943,7 +943,7 @@ function ReviewList({
 												)}
 											</div>
 										</div>
-										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0">
+										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0 @max-xl/drawer:pl-6">
 											<Button
 												size="sm"
 												variant="secondary"
@@ -2022,7 +2022,7 @@ export function WorkItems({
 								>
 									{(!topicId || mine.length > 1) && (
 										<div className="flex items-end justify-between gap-4 border-b">
-											<TabsList className="h-auto justify-start gap-6 rounded-none bg-transparent p-0">
+											<TabsList className="h-auto justify-start gap-6 rounded-none bg-transparent p-0 @max-xl/drawer:gap-4">
 												{(
 													[
 														[
