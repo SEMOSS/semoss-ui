@@ -1,5 +1,5 @@
 import type { InsightActions } from "@/lib/pixel";
-import { importChatMail } from "./import-chat-mail";
+import { importChatMail, MAIL_IMPORTED_EVENT } from "./import-chat-mail";
 
 const mocks = vi.hoisted(() => ({ call: vi.fn(), page: vi.fn() }));
 vi.mock("@/lib/pixel", () => ({
@@ -73,4 +73,36 @@ it("rejects a repeated continuation cursor", async () => {
 	await expect(importChatMail(actions, "1")).rejects.toThrow(
 		"could not be continued",
 	);
+});
+
+it("notifies topic views as soon as the import is persisted, even if reading context fails", async () => {
+	const listener = vi.fn();
+	window.addEventListener(MAIL_IMPORTED_EVENT, listener);
+	try {
+		mocks.page.mockImplementation(() => {
+			expect(listener).toHaveBeenCalledOnce();
+			throw new Error("Context unavailable");
+		});
+		await expect(importChatMail(actions, "1")).rejects.toThrow(
+			"Context unavailable",
+		);
+		expect(listener).toHaveBeenCalledOnce();
+	} finally {
+		window.removeEventListener(MAIL_IMPORTED_EVENT, listener);
+	}
+});
+
+it("does not notify topic views when ingestion is rejected", async () => {
+	const listener = vi.fn();
+	window.addEventListener(MAIL_IMPORTED_EVENT, listener);
+	try {
+		mocks.call.mockRejectedValue(new Error("Blocked by never-ingest"));
+		await expect(importChatMail(actions, "1")).rejects.toThrow(
+			"Blocked by never-ingest",
+		);
+		expect(listener).not.toHaveBeenCalled();
+		expect(mocks.page).not.toHaveBeenCalled();
+	} finally {
+		window.removeEventListener(MAIL_IMPORTED_EVENT, listener);
+	}
 });

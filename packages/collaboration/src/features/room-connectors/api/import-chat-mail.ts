@@ -7,6 +7,8 @@ import { callPixel, pixel } from "@/lib/pixel";
 
 const importedSchema = z.object({ threadId: z.string().min(1) });
 
+export const MAIL_IMPORTED_EVENT = "collaboration:mail-imported";
+
 /** Import an Outlook conversation and read only messages allowed by Brain. */
 export async function importChatMail(
 	actions: InsightActions,
@@ -17,6 +19,7 @@ export async function importChatMail(
 		pixel("BrainImportChatMail", { messageId }),
 		importedSchema,
 	);
+	window.dispatchEvent(new Event(MAIL_IMPORTED_EVENT));
 	const messages: SourceThreadDocument["messages"] = [];
 	const cursors = new Set<string>();
 	let cursor: string | undefined;

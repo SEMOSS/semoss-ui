@@ -6,6 +6,7 @@ import {
 	useState,
 } from "react";
 import { MAIL_SENT_EVENT } from "@/features/connectors/api/microsoft";
+import { MAIL_IMPORTED_EVENT } from "@/features/room-connectors/api/import-chat-mail";
 import type { InsightActions } from "@/lib/pixel";
 import type { Topic } from "../state/collaboration.types";
 import {
@@ -204,6 +205,12 @@ export function WorkUpdatesProvider({
 	}, [actions, dispatch, sync]);
 	const refreshRef = useRef(refresh);
 	refreshRef.current = refresh;
+	useEffect(() => {
+		const onImported = () => refreshRef.current();
+		window.addEventListener(MAIL_IMPORTED_EVENT, onImported);
+		return () =>
+			window.removeEventListener(MAIL_IMPORTED_EVENT, onImported);
+	}, []);
 	// the owner changed a step or item somewhere: the cards here (WorkListItems) are read again too
 	const { workVersion, markWorkChanged } = useWorkChanged();
 	const seenWorkVersion = useRef(workVersion);
