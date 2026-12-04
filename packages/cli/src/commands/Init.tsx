@@ -1,7 +1,7 @@
 import AdmZip from "adm-zip";
 import { Box, Text, useApp } from "ink";
 import { useMemo, useRef, useState } from "react";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CSRF, Env, Insight } from "@semoss/sdk";
 import { type Credentials, resolveCredentials } from "../auth/store.js";
@@ -12,12 +12,12 @@ import { saveConfig } from "../config.js";
 
 type Phase = "auth" | "name" | "confirm" | "running" | "done" | "error";
 
-/** Returns true when the current working directory has no files or folders. */
-function cwdIsEmpty(): boolean {
+/** Returns true when a smss.json config file already exists in the cwd. */
+function configExists(configPath: string): boolean {
 	try {
-		return readdirSync(process.cwd()).length === 0;
+		return existsSync(join(process.cwd(), configPath));
 	} catch {
-		return true;
+		return false;
 	}
 }
 
@@ -38,7 +38,7 @@ export function Init({
 	const [phase, setPhase] = useState<Phase>(() => {
 		if (!existingCreds) return "auth";
 		if (!initialName) return "name";
-		return cwdIsEmpty() ? "running" : "confirm";
+		return configExists(configPath) ? "confirm" : "running";
 	});
 
 	const [creds, setCreds] = useState<Credentials | null>(existingCreds);
@@ -202,7 +202,11 @@ export function Init({
 						if (!initialName) {
 							setPhase("name");
 						} else {
-							setPhase(cwdIsEmpty() ? "running" : "confirm");
+							setPhase(
+								configExists(configPath)
+									? "confirm"
+									: "running",
+							);
 						}
 					}}
 				/>
@@ -219,7 +223,11 @@ export function Init({
 						onSubmit={(v) => {
 							if (!v.trim()) return;
 							setAppName(v.trim());
-							setPhase(cwdIsEmpty() ? "running" : "confirm");
+							setPhase(
+								configExists(configPath)
+									? "confirm"
+									: "running",
+							);
 						}}
 					/>
 				</Box>

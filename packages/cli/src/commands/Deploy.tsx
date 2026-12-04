@@ -3,8 +3,9 @@ import { glob } from "glob";
 import { Box, Text, useApp } from "ink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { File } from "node:buffer";
-import { statSync } from "node:fs";
-import { dirname } from "node:path";
+import { execSync } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { Env, Insight, upload } from "@semoss/sdk";
 import { resolveCredentials } from "../auth/store.js";
 import { type Task, TaskList } from "../components/TaskList.js";
@@ -71,6 +72,27 @@ export function Deploy({
 						!insight.current.isReady
 					) {
 						throw new Error("Not authorized — run smss login");
+					}
+				},
+			},
+			{
+				title: "Building client",
+				run: async () => {
+					const clientPkg = join(
+						process.cwd(),
+						"client",
+						"package.json",
+					);
+					if (!existsSync(clientPkg)) return;
+					try {
+						execSync("pnpm run build", {
+							cwd: join(process.cwd(), "client"),
+							stdio: "pipe",
+						});
+					} catch (err: unknown) {
+						const msg =
+							err instanceof Error ? err.message : String(err);
+						throw new Error(`Client build failed: ${msg}`);
 					}
 				},
 			},
