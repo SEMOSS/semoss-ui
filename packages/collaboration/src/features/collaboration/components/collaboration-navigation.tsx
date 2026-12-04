@@ -64,6 +64,19 @@ export function CollaborationNavigation({
 	const { pathname } = useLocation();
 	const productivityId = useId();
 	const twinUpdates = useTwinUpdates();
+	const [localSessionsOpen, setLocalSessionsOpen] = useState(true);
+	const sessionsOpen = isSessionsOpen ?? localSessionsOpen;
+	// Routines and Chats take turns: at most one is expanded, so the open one gets the sidebar's height
+	const [isRoutinesOpen, setIsRoutinesOpen] = useState(() => !sessionsOpen);
+	const changeSessionsOpen = (isOpen: boolean) => {
+		setLocalSessionsOpen(isOpen);
+		onSessionsOpenChange?.(isOpen);
+		if (isOpen) setIsRoutinesOpen(false);
+	};
+	const changeRoutinesOpen = (isOpen: boolean) => {
+		setIsRoutinesOpen(isOpen);
+		if (isOpen) changeSessionsOpen(false);
+	};
 	const twinShares = useTwinShares();
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
@@ -247,15 +260,19 @@ export function CollaborationNavigation({
 				<div
 					id={`${productivityId}-lists`}
 					className={cn(
-						"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-1.5",
+						"flex min-h-0 flex-1 flex-col gap-2 pt-1.5",
 						(isCollapsed || !isOpen) && "hidden",
 					)}
 				>
-					{/* under Routines, the last link, but scrolling with Chats so a long list never pushes Settings off screen */}
-					<RoutineRecentRuns onNavigate={onNavigate} />
+					{/* under Routines, the last link; one of Routines and Chats is expanded and takes the rest of the height, the only scroller */}
+					<RoutineRecentRuns
+						isOpen={isRoutinesOpen}
+						onOpenChange={changeRoutinesOpen}
+						onNavigate={onNavigate}
+					/>
 					<ChatHistoryList
-						isOpen={isSessionsOpen}
-						onOpenChange={onSessionsOpenChange}
+						isOpen={sessionsOpen}
+						onOpenChange={changeSessionsOpen}
 						onNavigate={onNavigate}
 					/>
 				</div>

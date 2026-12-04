@@ -96,7 +96,7 @@ const EngineSettingsPanel: React.FC<EngineSettingsPanelProps> = ({ tabs }) => {
 					</div>
 				</Tabs>
 			)}
-			<div className="w-full flex-1 overflow-auto bg-card p-2">
+			<div className="bg-card w-full flex-1 overflow-auto p-2">
 				{activeTab?.component === "overview" && <EngineOverviewPage />}
 				{activeTab?.component === "usage" && <EngineUsagePage />}
 				{activeTab?.component === "dependencies" && (

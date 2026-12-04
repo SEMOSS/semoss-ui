@@ -52,7 +52,7 @@ export const DiscardChangesDialog = ({
 		>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{isLeaving
 							? "Leave Without Saving?"
 							: "Discard Changes?"}

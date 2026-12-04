@@ -45,7 +45,7 @@ export const DependencyItemImage = ({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"flex shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground",
+					"bg-muted text-muted-foreground flex shrink-0 items-center justify-center rounded-md",
 					className,
 				)}
 			>
@@ -66,7 +66,7 @@ export const DependencyItemImage = ({
 		<Avatar
 			key={engineImageUrl}
 			aria-hidden="true"
-			className={cn("shrink-0 rounded-md bg-muted", className)}
+			className={cn("bg-muted shrink-0 rounded-md", className)}
 		>
 			<AvatarImage
 				src={engineImageUrl}
@@ -75,7 +75,7 @@ export const DependencyItemImage = ({
 				decoding="async"
 				className="object-contain"
 			/>
-			<AvatarFallback className="rounded-md bg-muted">
+			<AvatarFallback className="bg-muted rounded-md">
 				<EngineSubtypeIcon
 					engineType={node.type}
 					engineSubtype={node.subtype ?? undefined}
