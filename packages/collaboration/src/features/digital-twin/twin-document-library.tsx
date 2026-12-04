@@ -83,7 +83,7 @@ interface TwinDocumentLibraryProps {
 	files: FileItem[];
 	/** Opens a file in this dock's native viewer once its explorer is ready. */
 	onOpen?: (file: FileItem) => void;
-	/** Switches to an existing knowledge source or finder in this twin. */
+	/** Switches to an existing knowledge source or finder in this persona. */
 	onPlaceChange: (place: string) => void;
 	/** Only needed for an older twin without its documents folder. */
 	onAddFolder?: () => void;
@@ -200,8 +200,8 @@ export function TwinDocumentLibrary({
 				>
 					<P className="col-span-full text-sm @lg/twins:text-base">
 						{files.length
-							? `${files.length.toLocaleString()} ${files.length === 1 ? "document" : "documents"} this twin can answer from.`
-							: "Give this twin its first document, email, or conversation."}
+							? `${files.length.toLocaleString()} ${files.length === 1 ? "document" : "documents"} this persona can answer from.`
+							: "Give this persona its first document, email, or conversation."}
 					</P>
 					<div className="col-span-full flex flex-wrap gap-2">
 						<Button

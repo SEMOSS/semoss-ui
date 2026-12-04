@@ -82,7 +82,7 @@ export function BriefHeader() {
 		<CollaborationHeroHeader
 			eyebrow={
 				<span className="text-xs font-medium tracking-widest uppercase">
-					Welcome to Collaboration
+					Welcome to Teamwork
 				</span>
 			}
 			title={`${greeting}${name ? `, ${name}` : ""}.`}
@@ -127,8 +127,8 @@ export function BriefHeader() {
 					className="hover:text-foreground focus-visible:outline-ring inline-flex min-h-7 items-center rounded-sm underline underline-offset-2 focus-visible:outline-2 pointer-coarse:min-h-11"
 				>
 					{twinUpdates.length === 1
-						? "1 update in a twin you share"
-						: `${twinUpdates.length} updates in ${isOneTwin ? "a twin" : "twins"} you share`}
+						? "1 update in a persona you share"
+						: `${twinUpdates.length} updates in ${isOneTwin ? "a persona" : "personas"} you share`}
 				</Link>
 			)}
 		</CollaborationHeroHeader>

@@ -119,7 +119,7 @@ export function MirrorStep({
 			</P>
 			<fieldset className="bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-4">
 				<legend className="text-muted-foreground px-1 text-xs">
-					A twin you share, as you. Tap what is not you.
+					A persona you share, as you. Tap what is not you.
 				</legend>
 				<div className="flex min-w-0 flex-wrap gap-1.5">
 					{sentences.map((sentence, index) => {

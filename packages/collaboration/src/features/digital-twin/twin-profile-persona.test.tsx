@@ -40,10 +40,10 @@ it("previews the first filled section even when the twin's use of the persona is
 	expect(screen.getByText("Plainspoken and curious.")).toBeVisible();
 	expect(screen.queryByText("Decide together.")).toBeNull();
 	expect(
-		screen.getByRole("switch", { name: "Use my persona" }),
+		screen.getByRole("switch", { name: "Use My Style" }),
 	).not.toBeChecked();
 	expect(
-		screen.getByRole("link", { name: "Open your persona" }),
+		screen.getByRole("link", { name: "Open Your Style" }),
 	).toHaveAttribute("href", "/twins/persona");
 });
 
@@ -64,7 +64,7 @@ it("resumes an unfinished interview and keeps a failed read separate from that s
 	rerender(<Profile value={null} />);
 	expect(screen.getByText(/couldn’t be loaded/)).toBeVisible();
 	expect(
-		screen.getByRole("link", { name: "Open your persona" }),
+		screen.getByRole("link", { name: "Open Your Style" }),
 	).toHaveAttribute("href", "/twins/persona");
 	expect(screen.queryByRole("switch")).toBeNull();
 });

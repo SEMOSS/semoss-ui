@@ -75,7 +75,7 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
 		return (
 			<div className="mx-auto max-w-lg space-y-3 p-8 text-sm">
 				<p className="font-medium">
-					Could not load your Collaboration data.
+					Could not load your Teamwork data.
 				</p>
 				<p className="text-muted-foreground">{error}</p>
 				<div className="flex gap-2">
@@ -87,7 +87,7 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
 		);
 	if (!state)
 		return (
-			<div className="p-8 text-muted-foreground text-sm">
+			<div className="text-muted-foreground p-8 text-sm">
 				Loading your work...
 			</div>
 		);

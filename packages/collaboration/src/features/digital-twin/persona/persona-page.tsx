@@ -23,7 +23,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	H1,
 	H2,
 	Label,
 	P,
@@ -37,10 +36,12 @@ import {
 } from "@semoss/ui/next";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
+import { lexicon } from "@/lib/lexicon";
 import {
 	personaInterviewPath,
 	twinPersonaInterviewPath,
 } from "@/lib/workspace-paths";
+import { MainTwinCard } from "../main-twin-card";
 import { useMainTwin } from "../use-main-twin";
 import { useTwinRead } from "../use-twin-read";
 import {
@@ -65,8 +66,9 @@ interface PersonaPageProps {
 }
 
 /**
- * The owner can read and edit their persona, open the interview, and choose
- * whether their own Digital Twin uses it.
+ * The signed-in person's Digital Twin page: who their own Digital Twin is, then
+ * their style (the code's persona) to read and edit, the interview that writes
+ * it, and whether their own Digital Twin uses it.
  */
 export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 	const { actions } = useInsight();
@@ -104,7 +106,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 		try {
 			const saved = await saveTwinPersona(actions, sections);
 			setChanged(saved);
-			toast.success("Persona saved");
+			toast.success("Style saved");
 			return saved.sections;
 		} finally {
 			setIsSaving(false);
@@ -119,7 +121,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 			setDeleteError(
 				cause instanceof Error
 					? cause.message
-					: "Your persona could not be deleted.",
+					: "Your style could not be deleted.",
 			);
 			return;
 		} finally {
@@ -131,7 +133,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 		setTab("persona");
 		// the switch goes with the persona, and what was said of it with the switch
 		setAssistantError("");
-		toast.success("Persona deleted");
+		toast.success("Style deleted");
 	};
 	const handleAssistantChange = async (isEnabled: boolean): Promise<void> => {
 		// one at a time: the switch shows where it was put until that one is answered
@@ -164,36 +166,37 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						asChild
 						variant="ghost"
 						size="sm"
-						className="-ms-2 pointer-coarse:min-h-11 self-start"
+						className="-ms-2 self-start pointer-coarse:min-h-11"
 					>
 						<Link to="/twins">
 							<ArrowLeft
 								aria-hidden="true"
 								className="rtl:rotate-180"
 							/>{" "}
-							Digital Twins
+							{lexicon.personas}
 						</Link>
 					</Button>
 				)}
-				<header className="flex min-w-0 overflow-hidden rounded-xl border border-assistant/20 bg-assistant/5">
-					<div className="flex min-w-0 flex-1 flex-col items-start gap-3 @3xl/persona:p-8 @md/persona:p-6 p-4">
-						<H1 className="flex items-center gap-2 font-semibold @lg/persona:text-2xl text-xl tracking-tight">
+				<MainTwinCard />
+				<header className="border-assistant/20 bg-assistant/5 flex min-w-0 overflow-hidden rounded-xl border">
+					<div className="flex min-w-0 flex-1 flex-col items-start gap-3 p-4 @md/persona:p-6 @3xl/persona:p-8">
+						<H2 className="flex items-center gap-2 text-xl font-semibold tracking-tight @lg/persona:text-2xl">
 							<span
 								aria-hidden="true"
-								className="persona-fingerprint @2xl/persona:hidden h-8 w-7 shrink-0 bg-assistant"
+								className="persona-fingerprint bg-assistant h-8 w-7 shrink-0 @2xl/persona:hidden"
 							/>
-							Your persona
-						</H1>
+							{lexicon.style}
+						</H2>
 						{summary.some((point) => point.prefix) ? (
 							<ul
-								aria-label="Persona summary"
-								className="w-full max-w-prose divide-y divide-assistant/20 font-display @lg/persona:text-2xl text-xl leading-snug"
+								aria-label="Style summary"
+								className="divide-assistant/20 font-display w-full max-w-prose divide-y text-xl leading-snug @lg/persona:text-2xl"
 							>
 								{summary.map(({ text, offset }) => (
 									<li
 										key={offset}
 										dir="auto"
-										className="wrap-anywhere whitespace-pre-line py-2 first:pt-0 last:pb-0"
+										className="py-2 wrap-anywhere whitespace-pre-line first:pt-0 last:pb-0"
 									>
 										{text}
 									</li>
@@ -202,15 +205,15 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 						) : summary.length ? (
 							<P
 								dir="auto"
-								className="wrap-anywhere max-w-prose whitespace-pre-line font-display @4xl/persona:text-3xl @lg/persona:text-2xl text-xl leading-snug"
+								className="font-display max-w-prose text-xl leading-snug wrap-anywhere whitespace-pre-line @lg/persona:text-2xl @4xl/persona:text-3xl"
 							>
 								{summary[0].text}
 							</P>
 						) : persona ? (
-							<P className="max-w-prose text-foreground/80 leading-relaxed">
+							<P className="text-foreground/80 max-w-prose leading-relaxed">
 								{persona.exists
 									? "How you communicate, make decisions, and set boundaries."
-									: "A short interview can draft your persona in under ten minutes. You can also write your first section below."}
+									: "A short interview can draft your style in under ten minutes. You can also write your first section below."}
 							</P>
 						) : (
 							!read.error && <Skeleton className="h-6 w-3/4" />
@@ -233,14 +236,14 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 					</div>
 					<div
 						aria-hidden="true"
-						className="persona-print-field @2xl/persona:flex hidden w-1/5 shrink-0 items-center justify-center border-assistant/15 border-s bg-assistant/10 text-assistant/15"
+						className="persona-print-field border-assistant/15 bg-assistant/10 text-assistant/15 hidden w-1/5 shrink-0 items-center justify-center border-s @2xl/persona:flex"
 					>
-						<span className="persona-fingerprint -rotate-9 @4xl/persona:h-44 h-32 @4xl/persona:w-32 w-24 bg-assistant/75" />
+						<span className="persona-fingerprint bg-assistant/75 h-32 w-24 -rotate-9 @4xl/persona:h-44 @4xl/persona:w-32" />
 					</div>
 				</header>
 				{read.error && !persona && (
 					<Alert variant="destructive">
-						<AlertTitle>Could not load your persona</AlertTitle>
+						<AlertTitle>Could not load your style</AlertTitle>
 						<AlertDescription>
 							{read.error}
 							<Button
@@ -260,22 +263,22 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 					className="min-w-0 gap-5"
 				>
 					<TabsList
-						aria-label="Your persona"
-						className="min-h-10 pointer-coarse:min-h-12 w-full sm:w-fit"
+						aria-label={lexicon.style}
+						className="min-h-10 w-full sm:w-fit pointer-coarse:min-h-12"
 					>
 						<TabsTrigger
 							value="persona"
 							ref={personaTab}
 							disabled={wanted !== undefined || isDeleting}
-							className="pointer-coarse:min-h-11 sm:px-4"
+							className="sm:px-4 pointer-coarse:min-h-11"
 						>
 							<Fingerprint aria-hidden="true" />
-							Persona
+							Style
 						</TabsTrigger>
 						<TabsTrigger
 							value="usage"
 							disabled={!persona}
-							className="pointer-coarse:min-h-11 sm:px-4"
+							className="sm:px-4 pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Usage
@@ -294,12 +297,12 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 									sections={persona.sections}
 									onSave={handleSave}
 								/>
-								<P className="flex max-w-prose items-start gap-2 text-muted-foreground text-sm">
+								<P className="text-muted-foreground flex max-w-prose items-start gap-2 text-sm">
 									<Shield
 										aria-hidden="true"
 										className="mt-0.5 size-4 shrink-0"
 									/>
-									Only you can open this page. A twin you
+									Only you can open this page. A persona you
 									share may quote what you write here.
 								</P>
 							</>
@@ -309,19 +312,19 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 									<Skeleton className="h-8 w-40" />
 									<Skeleton className="h-64 w-full" />
 									<output className="sr-only">
-										Loading your persona…
+										Loading your style…
 									</output>
 								</div>
 							)
 						)}
 					</TabsContent>
 					<TabsContent value="usage" className="max-w-3xl space-y-5">
-						<H2 className="font-semibold text-xl">
-							Where your persona is used
+						<H2 className="text-xl font-semibold">
+							Where Your Style Is Used
 						</H2>
 						{persona?.exists ? (
 							<>
-								<div className="divide-y rounded-xl border bg-card @lg/persona:px-6 px-4">
+								<div className="bg-card divide-y rounded-xl border px-4 @lg/persona:px-6">
 									<div className="flex items-start gap-3 py-5">
 										<AgentAvatar
 											agent={{
@@ -332,7 +335,7 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 										/>
 										<div className="min-w-0 flex-1 space-y-1">
 											<Label htmlFor={assistantId}>
-												Use My Persona With My Digital
+												Use My Style With My Digital
 												Twin
 											</Label>
 											<div
@@ -382,26 +385,26 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 											aria-hidden="true"
 											className="flex size-8 shrink-0 items-center justify-center"
 										>
-											<Users className="size-5 text-assistant" />
+											<Users className="text-assistant size-5" />
 										</span>
 										<div className="min-w-0 space-y-1">
 											<P className="font-semibold">
-												Twins You Share
+												Personas You Share
 											</P>
 											<P className="text-muted-foreground text-sm">
-												The twins you share use your
-												persona by default. You can
-												switch it off in each twin's
+												The personas you share use your
+												style by default. You can switch
+												it off in each persona's
 												profile.
 											</P>
 											<Button
 												asChild
 												variant="link"
 												size="sm"
-												className="h-auto pointer-coarse:min-h-11 px-0"
+												className="h-auto px-0 pointer-coarse:min-h-11"
 											>
 												<Link to="/twins">
-													Manage twins{" "}
+													Manage Personas{" "}
 													<ArrowRight
 														aria-hidden="true"
 														className="size-3.5 rtl:rotate-180"
@@ -418,14 +421,13 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 									<div className="min-w-0 flex-1 basis-60">
 										<H2
 											id={deleteId}
-											className="font-medium text-base"
+											className="text-base font-medium"
 										>
-											Delete your persona
+											Delete Your Style
 										</H2>
 										<P className="text-muted-foreground text-sm">
-											Removes your persona from your
-											Digital Twin and the twins you
-											share.
+											Removes your style from your Digital
+											Twin and the personas you share.
 										</P>
 									</div>
 									<Dialog
@@ -444,10 +446,10 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 													isSaving ||
 													wanted !== undefined
 												}
-												className="pointer-coarse:min-h-11 text-destructive"
+												className="text-destructive pointer-coarse:min-h-11"
 											>
 												<Trash2 aria-hidden="true" />
-												Delete persona
+												Delete Style
 											</Button>
 										</DialogTrigger>
 										<DialogContent
@@ -474,13 +476,13 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 										>
 											<DialogHeader>
 												<DialogTitle>
-													Delete your persona?
+													Delete Your Style?
 												</DialogTitle>
 												<DialogDescription>
-													Every section of your
-													persona is deleted. Your
-													Digital Twin stops using it,
-													and the twins you share stop
+													Every section of your style
+													is deleted. Your Digital
+													Twin stops using it, and the
+													personas you share stop
 													answering in your voice.
 													This cannot be undone.
 												</DialogDescription>
@@ -522,8 +524,8 @@ export function PersonaPage({ isFromTwins = false }: PersonaPageProps) {
 							</>
 						) : (
 							<P className="text-muted-foreground">
-								Write your first section to use your persona
-								with your Digital Twin and the twins you share.
+								Write your first section to use your style with
+								your Digital Twin and the personas you share.
 							</P>
 						)}
 					</TabsContent>

@@ -2,8 +2,8 @@
 const NAMED: Record<string, string> = {
 	ShowItem: "Open Beside Chat",
 	UseSkillInAssistant: "Digital Twin Skills",
-	SaveToDigitalTwin: "Add a File to This Twin",
-	RemoveFromDigitalTwin: "Remove a File From This Twin",
+	SaveToDigitalTwin: "Add a File to This Persona",
+	RemoveFromDigitalTwin: "Remove a File From This Persona",
 };
 
 /** Short joining words stay lowercase inside a title. */

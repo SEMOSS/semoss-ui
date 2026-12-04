@@ -61,7 +61,7 @@ export function TwinMeetingTranscript({
 
 	let note: string;
 	if (first.isLoading) note = "Looking for a transcript…";
-	else if (step === "added") note = "Its transcript is in this twin.";
+	else if (step === "added") note = "Its transcript is in this persona.";
 	else if (transcript) note = "This meeting has a transcript.";
 	else
 		note =
@@ -91,7 +91,7 @@ export function TwinMeetingTranscript({
 					onClick={() => void handleAdd()}
 				>
 					{step === "adding" && <Spinner aria-hidden="true" />}
-					Add transcript to this twin
+					Add transcript to this persona
 				</Button>
 			)}
 		</div>

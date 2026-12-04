@@ -81,7 +81,7 @@ export function ThreadAgentSelect(
 	const twins = useTwinRead(readTwins).data;
 	const twinLines = new Map<string, string>([
 		...(twins?.mine ?? []).map(
-			(mine) => [mine.id, "A twin you share"] as const,
+			(mine) => [mine.id, "A persona you share"] as const,
 		),
 		...(twins?.shared ?? []).map(
 			(shared) =>
