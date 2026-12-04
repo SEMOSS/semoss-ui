@@ -162,7 +162,7 @@ export function TopicsStep(props: OnboardingStepProps) {
 							<P className="font-medium">
 								{MAP_STEPS[job.step] ?? "Working"}
 							</P>
-							<P className="flex items-center gap-1.5 text-muted-foreground tabular-nums">
+							<P className="text-muted-foreground flex items-center gap-1.5 tabular-nums">
 								<LoaderCircle
 									className="size-3.5 animate-spin motion-reduce:animate-none"
 									aria-hidden="true"

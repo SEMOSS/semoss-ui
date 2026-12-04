@@ -71,7 +71,7 @@ it("lists compiled personal wiki pages, excludes system logs by default, and cop
 	expect(screen.queryByText("Raw Mail")).not.toBeInTheDocument();
 
 	await user.click(screen.getByRole("checkbox", { name: "Select FDIC RFI" }));
-	await user.click(screen.getByRole("button", { name: "Add to twin" }));
+	await user.click(screen.getByRole("button", { name: "Add to Persona" }));
 
 	await waitFor(() => expect(onAdded).toHaveBeenCalledOnce());
 	expect(insight.actions.run).toHaveBeenCalledWith(

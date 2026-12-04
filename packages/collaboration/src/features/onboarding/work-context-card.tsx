@@ -87,7 +87,7 @@ export function WorkContextCard({ actions }: { actions: InsightActions }) {
 		>
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0 space-y-1">
-					<P id={`${id}-title`} className="font-medium text-sm">
+					<P id={`${id}-title`} className="text-sm font-medium">
 						Your work (optional)
 					</P>
 					<P className="text-muted-foreground text-sm">
@@ -128,7 +128,7 @@ export function WorkContextCard({ actions }: { actions: InsightActions }) {
 			)}
 			<div
 				aria-live="polite"
-				className="min-h-5 text-muted-foreground text-xs"
+				className="text-muted-foreground min-h-5 text-xs"
 			>
 				{status === "saving" && "Saving..."}
 				{status === "saved" &&
@@ -136,7 +136,7 @@ export function WorkContextCard({ actions }: { actions: InsightActions }) {
 						? "Brain will suggest topics from your mail."
 						: "Saved. Your topics will start from these lines.")}
 				{status === "error" && (
-					<span className="flex items-center gap-2 text-destructive">
+					<span className="text-destructive flex items-center gap-2">
 						Not saved.
 						<Button
 							type="button"

@@ -83,7 +83,7 @@ const finderSchema = z.object({
 	prompt: z
 		.string()
 		.trim()
-		.min(1, "Say what this twin should know.")
+		.min(1, "Say what this persona should know.")
 		.max(
 			TWIN_SUGGESTION_PROMPT_MAX,
 			`Keep it to ${TWIN_SUGGESTION_PROMPT_MAX} characters or fewer.`,
@@ -498,7 +498,7 @@ export function TwinKnowledgeFinder({
 			>
 				<FormTextarea
 					name="prompt"
-					label="What Should This Twin Know?"
+					label="What Should This Persona Know?"
 					description="Nothing is added until you add it."
 					placeholder="Such as: the Apollo migration, its timeline, the vendor contract and the open risks"
 					rows={3}
@@ -682,7 +682,7 @@ export function TwinKnowledgeFinder({
 						) : (
 							<div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
 								<P className="text-muted-foreground text-sm">
-									{count}. Add the ones this twin should
+									{count}. Add the ones this persona should
 									answer from.
 								</P>
 								{pending.length > 0 && (
@@ -747,7 +747,7 @@ export function TwinKnowledgeFinder({
 						<DialogTitle>Confirm sensitivity warning</DialogTitle>
 						<DialogDescription>
 							This item carries a sensitivity label and copying it
-							adds a point-in-time snapshot to this Shared Twin.
+							adds a point-in-time snapshot to this persona.
 						</DialogDescription>
 					</DialogHeader>
 					{pendingConfirm && (
@@ -764,7 +764,7 @@ export function TwinKnowledgeFinder({
 								Audience:{" "}
 								{sharedCount !== undefined
 									? `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`
-									: "People you share this twin with"}
+									: "People you share this persona with"}
 							</p>
 							<p className="text-xs font-medium text-amber-800 dark:text-amber-200">
 								{sensitivityOf(pendingConfirm).warning ||
@@ -788,7 +788,7 @@ export function TwinKnowledgeFinder({
 								if (chosen) void performAdd(chosen);
 							}}
 						>
-							Copy to twin anyway
+							Copy to Persona Anyway
 						</Button>
 					</DialogFooter>
 				</DialogContent>

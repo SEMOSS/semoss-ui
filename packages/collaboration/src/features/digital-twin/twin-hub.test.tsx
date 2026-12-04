@@ -72,40 +72,38 @@ const renderHub = () =>
 
 it("offers to create a twin to someone who has none, and says nothing is shared with them", async () => {
 	renderHub();
-	expect(screen.getByText("Loading Digital Twins…")).toBeInTheDocument();
+	expect(screen.getByText("Loading personas…")).toBeInTheDocument();
 	expect(
-		await screen.findByRole("link", { name: "Create a Twin to Share" }),
+		await screen.findByRole("link", { name: "Create a Persona" }),
 	).toHaveAttribute("href", "/twins/mine?create=true");
 	expect(
-		screen.getByText(/No one has shared a Digital Twin with you yet/),
+		screen.getByText(/No one has shared a persona with you yet/),
 	).toBeVisible();
 	expect(
 		screen.getByText(
-			"You are not sharing a twin yet. Create one, choose what it knows, then name the people who can ask it about you.",
+			"You are not sharing a persona yet. Create one, choose what it knows, then name the people who can ask it about you.",
 		),
 	).toBeVisible();
 	// nothing is said of what shared twins know while there is none
 	expect(screen.queryByText(/Each knows only/)).toBeNull();
-	// the only chat is with their own twin
-	expect(screen.getAllByRole("link", { name: /^Chat/ })).toHaveLength(1);
+	// their own Digital Twin has its own page: this one has no chat to offer yet
+	expect(screen.queryByRole("link", { name: /^Chat/ })).toBeNull();
 	expect(
-		screen.getByRole("link", { name: "Chat: Your Digital Twin" }),
-	).toHaveAttribute("href", "/");
+		screen.queryByRole("region", { name: "Your Digital Twin" }),
+	).toBeNull();
 });
 
-it("leads with the person's own Digital Twin, whatever the lists below it are doing", async () => {
+it("says what the page is for whatever its lists are doing", async () => {
 	// while the twins are read
 	insight.actions.run.mockReturnValue(new Promise(() => undefined));
 	const loading = renderHub();
-	expect(screen.getByText("Loading Digital Twins…")).toBeInTheDocument();
+	expect(screen.getByText("Loading personas…")).toBeInTheDocument();
 	expect(
-		screen.getByRole("region", { name: "Your Digital Twin" }),
-	).toHaveTextContent(
-		"Private to you. Works with your mail, Teams, calendar, files, work and routines.",
-	);
+		screen.getByRole("heading", { level: 1, name: "Personas" }),
+	).toBeVisible();
 	expect(
 		screen.getByText(
-			"Your own Digital Twin, the twins you share, and the twins other people share with you.",
+			"The personas you share, and the personas other people share with you.",
 		),
 	).toBeVisible();
 	loading.unmount();
@@ -119,9 +117,7 @@ it("leads with the person's own Digital Twin, whatever the lists below it are do
 		"The server is restarting",
 	);
 	expect(
-		within(
-			screen.getByRole("region", { name: "Your Digital Twin" }),
-		).getByRole("link", { name: "Chat: Your Digital Twin" }),
+		screen.getByRole("link", { name: "Create a Persona" }),
 	).toBeVisible();
 });
 
@@ -130,7 +126,7 @@ it("shows all the owner's twins with their own links, and each shared twin with 
 	twins = { mine: [ROBIN, research], all: [ROBIN, research, DANA] };
 	renderHub();
 	const mine = within(
-		await screen.findByRole("region", { name: "Twins You Share" }),
+		await screen.findByRole("region", { name: "Personas You Share" }),
 	);
 	expect(
 		mine.getByRole("heading", { level: 3, name: "Robin Twin" }),
@@ -145,7 +141,7 @@ it("shows all the owner's twins with their own links, and each shared twin with 
 		mine.getByRole("link", { name: "Chat: Robin Twin" }),
 	).toHaveAttribute("href", "/twins/chat?agentId=twin-1");
 	expect(
-		screen.getByRole("link", { name: "Create a Twin to Share" }),
+		screen.getByRole("link", { name: "Create a Persona" }),
 	).toHaveAttribute("href", "/twins/mine?create=true");
 	expect(mine.getAllByRole("listitem")).toHaveLength(2);
 	expect(
@@ -194,7 +190,7 @@ it("marks a twin shared with the person as new until its chat has been opened in
 	// the person's own twins are never new to them
 	expect(
 		within(
-			screen.getByRole("region", { name: "Twins You Share" }),
+			screen.getByRole("region", { name: "Personas You Share" }),
 		).queryByText("New"),
 	).toBeNull();
 });
@@ -237,36 +233,29 @@ it("puts the owner's persona above their twins, counting the twins that use it",
 	};
 	renderHub();
 	const card = within(
-		await screen.findByRole("region", { name: "Your persona" }),
+		await screen.findByRole("region", { name: "Your Style" }),
 	);
 	expect(await card.findByText("Runs renewals.")).toBeVisible();
 	expect(
 		card.getByText(
-			"Your Digital Twin uses it. Used by 1 of the 2 twins you share.",
+			"Your Digital Twin uses it. Used by 1 of the 2 personas you share.",
 		),
 	).toBeVisible();
-	expect(
-		card.getByRole("link", { name: "Open your persona" }),
-	).toHaveAttribute("href", "/twins/persona");
-	// the person's own twin leads the page, then their persona, then the twins they share and the ones shared with them
+	expect(card.getByRole("link", { name: "Open Your Style" })).toHaveAttribute(
+		"href",
+		"/twins/persona",
+	);
+	// their style leads the page, then the personas they share and the ones shared with them
 	expect(
 		screen
 			.getAllByRole("heading", { level: 2 })
 			.map((heading) => heading.textContent),
-	).toEqual([
-		"Your Digital Twin",
-		"Your persona",
-		"Twins You Share",
-		"Shared With You",
-	]);
+	).toEqual(["Your Style", "Personas You Share", "Shared With You"]);
 	const regions = screen
 		.getAllByRole("region")
 		.map((region) => region.getAttribute("aria-labelledby"));
 	expect(regions[0]).toBe(
-		screen.getByRole("heading", { level: 2, name: "Your Digital Twin" }).id,
-	);
-	expect(regions[1]).toBe(
-		screen.getByRole("heading", { level: 2, name: "Your persona" }).id,
+		screen.getByRole("heading", { level: 2, name: "Your Style" }).id,
 	);
 	expect(
 		screen.getByText("Each knows only what you copied into it."),
@@ -283,7 +272,7 @@ it("still lists the twins when the persona cannot be read", async () => {
 	// the persona is read beside the twins, so its failure can land after they are listed
 	expect(
 		await within(
-			screen.getByRole("region", { name: "Your persona" }),
+			screen.getByRole("region", { name: "Your Style" }),
 		).findByRole("alert"),
 	).toHaveTextContent("The server is restarting.");
 });
@@ -307,7 +296,7 @@ it("expands the owned gallery and searches every twin and shared owner without c
 	};
 	renderHub();
 	const own = within(
-		await screen.findByRole("region", { name: "Twins You Share" }),
+		await screen.findByRole("region", { name: "Personas You Share" }),
 	);
 	expect(own.getAllByRole("listitem")).toHaveLength(3);
 	await user.click(own.getByRole("button", { name: "View all 4" }));
@@ -315,7 +304,7 @@ it("expands the owned gallery and searches every twin and shared owner without c
 	await user.click(own.getByRole("button", { name: "Show fewer" }));
 	expect(own.getAllByRole("listitem")).toHaveLength(3);
 	const search = screen.getByRole("searchbox", {
-		name: "Find a twin or owner",
+		name: "Find a persona or owner",
 	});
 	await user.type(search, "reviews");
 	expect(own.getByRole("link", { name: "Chat: Reviews" })).toBeVisible();
@@ -323,29 +312,22 @@ it("expands the owned gallery and searches every twin and shared owner without c
 	await user.type(search, "mAyA");
 	expect(screen.getByText("By Maya Chen")).toBeVisible();
 	expect(
-		screen.queryByRole("region", { name: "Twins You Share" }),
+		screen.queryByRole("region", { name: "Personas You Share" }),
 	).toBeNull();
 	expect(
 		screen.getByText(
-			"Your Digital Twin uses it. Used by all 4 twins you share.",
+			"Your Digital Twin uses it. Used by all 4 personas you share.",
 		),
-	).toBeVisible();
-	// the person's own twin is no search result: it stays whatever is searched for
-	expect(
-		screen.getByRole("region", { name: "Your Digital Twin" }),
 	).toBeVisible();
 	await user.type(search, "xyz");
 	expect(
-		screen.getByRole("heading", { name: "No matching twins" }),
-	).toBeVisible();
-	expect(
-		screen.getByRole("region", { name: "Your Digital Twin" }),
+		screen.getByRole("heading", { name: "No matching personas" }),
 	).toBeVisible();
 	await user.click(screen.getByRole("button", { name: "Clear search" }));
 	expect(search).toHaveFocus();
 	expect(
 		within(
-			screen.getByRole("region", { name: "Twins You Share" }),
+			screen.getByRole("region", { name: "Personas You Share" }),
 		).getAllByRole("listitem"),
 	).toHaveLength(3);
 });

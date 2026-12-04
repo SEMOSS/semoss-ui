@@ -137,7 +137,7 @@ export const AssistantSettings = () => {
 			: null;
 
 	return (
-		<ScrollArea className="[&_[data-slot=scroll-area-viewport]>div]:block! min-h-0 flex-1">
+		<ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
 			<div className="flex min-w-0 flex-col gap-4 p-3">
 				<Field>
 					<div className="flex min-h-7 items-center justify-between gap-2">
@@ -175,7 +175,7 @@ export const AssistantSettings = () => {
 				<Field>
 					<FieldLabel>Model</FieldLabel>
 					<EngineSelect
-						className="h-9 w-full max-w-none justify-start border border-input px-3 shadow-xs"
+						className="border-input h-9 w-full max-w-none justify-start border px-3 shadow-xs"
 						name={modelName}
 						value={model?.engine_id || ""}
 						engineTypes={["MODEL"]}
@@ -266,14 +266,14 @@ export const AssistantSettings = () => {
 				>
 					<CollapsibleTrigger className="flex w-full items-center justify-between gap-3 text-left">
 						<div>
-							<p className="font-medium text-sm">Advanced</p>
+							<p className="text-sm font-medium">Advanced</p>
 							<p className="text-muted-foreground text-xs">
 								Run limits and assistant behavior.
 							</p>
 						</div>
 						<ChevronDownIcon
 							className={cn(
-								"size-4 text-muted-foreground transition-transform",
+								"text-muted-foreground size-4 transition-transform",
 								isAdvancedOpen && "rotate-180",
 							)}
 						/>

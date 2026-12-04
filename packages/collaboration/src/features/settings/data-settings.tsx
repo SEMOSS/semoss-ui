@@ -9,22 +9,22 @@ export function DataSettings() {
 		<section className="min-w-0" aria-labelledby={titleId}>
 			<Card className="gap-5 p-5 shadow-none">
 				<header className="space-y-2 border-b pb-4">
-					<H2 id={titleId} className="font-medium text-xl">
+					<H2 id={titleId} className="text-xl font-medium">
 						Data
 					</H2>
-					<P className="text-base text-muted-foreground">
-						Manage your Collaboration data.
+					<P className="text-muted-foreground text-base">
+						Manage your Teamwork data.
 					</P>
 				</header>
 				<div className="space-y-4">
-					<H3 className="font-medium text-base">Reset your data</H3>
-					<P className="text-base text-muted-foreground">
+					<H3 className="text-base font-medium">Reset your data</H3>
+					<P className="text-muted-foreground text-base">
 						Delete your profile, people, topics, threads, rules,
 						memories, work items, and routines with their past runs
 						and the chats opened from them, then start onboarding
-						again. Your other chats, your persona, your Digital
-						Twin’s name and picture, and your Microsoft sign-in
-						stay. This cannot be undone.
+						again. Your other chats, your style, your Digital Twin’s
+						name and picture, and your Microsoft sign-in stay. This
+						cannot be undone.
 					</P>
 					<ResetMyData />
 				</div>

@@ -114,6 +114,7 @@
 		"receivedQuarter": "Afgelopen 3 maanden",
 		"receivedYear": "Afgelopen jaar",
 		"hasAttachments": "Met bijlagen",
+		"selectAll": "Alles selecteren",
 		"noFiltered": "Geen e-mails voldoen aan deze filters",
 		"pageError": "Meer berichten konden niet worden geladen.",
 		"emptyPage": "De mailbox gaf een lege pagina terug. Probeer het opnieuw.",

@@ -31,6 +31,10 @@ export type {
 	ConnectorViewerService,
 } from "./core/connector.types";
 export {
+	type ConnectorErrorInfo,
+	classifyConnectorError,
+} from "./core/connector-pixel";
+export {
 	type CalendarWindow,
 	useCalendarWindow,
 } from "./core/use-calendar-window";
@@ -61,9 +65,14 @@ export { MAIL_TOOL_VIEWS } from "./mail/mail-tool-views";
 export {
 	MailboxView,
 	type MailboxViewProps,
+	type MailSelectAll,
 } from "./mail/mailbox-view";
 export { type MailFolders, useMailFolders } from "./mail/use-mail-folders";
-export { type MailPages, useMailPages } from "./mail/use-mail-pages";
+export {
+	type MailListedThread,
+	type MailPages,
+	useMailPages,
+} from "./mail/use-mail-pages";
 export {
 	type MicrosoftItemRef,
 	microsoftItemKey,

@@ -81,7 +81,7 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 		row("Dana Ortiz"),
 	);
 	renderStart("twin-2");
-	expect(screen.getByText("Loading the Digital Twin…")).toBeInTheDocument();
+	expect(screen.getByText("Loading the persona…")).toBeInTheDocument();
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
@@ -100,18 +100,18 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 	expect(screen.getByText("Shared by Dana Ortiz")).toBeVisible();
 	// Markdown, not its source
 	expect(screen.getByText("renewal").tagName).toBe("STRONG");
-	expect(screen.getByText(/Ask this AI twin/)).toBeVisible();
+	expect(screen.getByText(/Ask this persona/)).toBeVisible();
 	expect(screen.getByText("The ask box")).toBeVisible();
 	expect(
 		screen.getByText(/no access to your own mail, calendar, or files/),
 	).toBeVisible();
 	expect(screen.getByText("Find a source")).toBeVisible();
 	expect(screen.queryByText("Add a document")).toBeNull();
-	expect(screen.queryByText("Choose What This Twin Shares")).toBeNull();
+	expect(screen.queryByText("Choose What This Persona Shares")).toBeNull();
 	expect([...readOpenedTwins(PERSON)]).toEqual(["twin-2"]);
 });
 
-it("explains approval and original files to the owner and links to this twin’s copies", async () => {
+it("explains approval and original files to the owner and links to this persona’s copies", async () => {
 	serve(
 		{
 			...twin({}),
@@ -123,11 +123,11 @@ it("explains approval and original files to the owner and links to this twin’s
 	renderStart("twin-2");
 	expect(
 		await screen.findByRole("heading", {
-			name: "Choose What This Twin Shares",
+			name: "Choose What This Persona Shares",
 		}),
 	).toBeVisible();
-	// their own twin is "this twin"; it is not named after them a second time
-	expect(screen.getByText(/^This twin answers/)).toBeVisible();
+	// their own twin is "this persona"; it is not named after them a second time
+	expect(screen.getByText(/^This persona answers/)).toBeVisible();
 	expect(screen.queryByText(/^Shared by/)).toBeNull();
 	expect(
 		screen.getByText(
@@ -166,7 +166,7 @@ it.each([
 	async ({ rows }) => {
 		serve(twin({}), rows);
 		renderStart("twin-2");
-		expect(await screen.findByText(/^Ask this AI twin/)).toBeVisible();
+		expect(await screen.findByText(/^Ask this persona/)).toBeVisible();
 		expect(screen.getByText("The ask box")).toBeVisible();
 		expect(screen.queryByText(/^Shared by/)).toBeNull();
 	},
@@ -189,14 +189,14 @@ it("says so instead of offering a chat with a twin the person cannot open", asyn
 	);
 	renderStart("twin-3");
 	const alert = await screen.findByRole("alert");
-	expect(alert).toHaveTextContent("This Digital Twin could not be opened");
+	expect(alert).toHaveTextContent("This persona could not be opened");
 	expect(alert).toHaveTextContent(
 		"User unauthorized to perform this operation",
 	);
 	expect(screen.queryByText("The ask box")).toBeNull();
 	// a twin that did not open stays new
 	expect(readOpenedTwins(PERSON).size).toBe(0);
-	expect(screen.getByRole("link", { name: "Digital Twins" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Personas" })).toHaveAttribute(
 		"href",
 		"/twins",
 	);
@@ -205,7 +205,7 @@ it("says so instead of offering a chat with a twin the person cannot open", asyn
 it("asks the server nothing for a link that names no twin", async () => {
 	renderStart("");
 	expect(await screen.findByRole("alert")).toHaveTextContent(
-		"The link names no Digital Twin.",
+		"The link names no persona.",
 	);
 	expect(insight.actions.run).not.toHaveBeenCalled();
 	expect(screen.queryByText("The ask box")).toBeNull();

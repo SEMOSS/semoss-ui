@@ -186,7 +186,7 @@ export const ProjectSelect = ({
 					aria-expanded={open}
 					disabled={disabled}
 					className={cn(
-						"w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2",
+						"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
 						className,
 					)}
 				>
@@ -201,14 +201,14 @@ export const ProjectSelect = ({
 						<span className="min-w-0 truncate">
 							{name || (!value && noneOption?.label) || "Select"}
 						</span>
-						<ChevronDown className="inline-block! ms-auto size-4 shrink-0 opacity-70" />
+						<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
 					</div>
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				{...popoverContentProps}
 				className={cn(
-					"w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[var(--radix-popover-trigger-width)] p-0",
+					"w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] min-w-64 p-0",
 					popoverContentProps.className,
 				)}
 			>
@@ -248,7 +248,7 @@ export const ProjectSelect = ({
 									{!value ? (
 										<CheckIcon
 											aria-hidden="true"
-											className="ms-2 size-4 shrink-0 text-primary"
+											className="text-primary ms-2 size-4 shrink-0"
 											strokeWidth={3}
 										/>
 									) : null}
@@ -288,18 +288,18 @@ export const ProjectSelect = ({
 												{displayName}
 											</span>
 											{showProjectId ? (
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													id: {project.project_id}
 												</span>
 											) : project.description ? (
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													{project.description}
 												</span>
 											) : null}
 										</div>
 										{isPicked ? (
 											<CheckIcon
-												className="ms-2 size-4 shrink-0 text-primary"
+												className="text-primary ms-2 size-4 shrink-0"
 												strokeWidth={3}
 											/>
 										) : null}

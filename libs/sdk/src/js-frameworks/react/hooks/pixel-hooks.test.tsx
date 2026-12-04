@@ -360,6 +360,83 @@ describe("usePixel compatibility", () => {
 		);
 		expect(session.insight.getSnapshot().insightId).toBe("");
 	});
+
+	it("never returns the previous pixel's result once the pixel changes", async () => {
+		mockRunPixel.mockImplementation(async (pixel) =>
+			answer(`${pixel} output`),
+		);
+		const renders: { pixel: string; status: string; data: unknown }[] = [];
+		const { result, rerender } = renderHook(
+			({ pixel }) => {
+				const state = usePixel<string>(
+					pixel,
+					{ data: "initial" },
+					"workspace",
+				);
+				renders.push({ pixel, status: state.status, data: state.data });
+				return state;
+			},
+			{ initialProps: { pixel: "First();" } },
+		);
+		await waitFor(() =>
+			expect(result.current.data).toBe("First(); output"),
+		);
+
+		rerender({ pixel: "Second();" });
+		const secondRenders = renders.filter(
+			(render) => render.pixel === "Second();",
+		);
+		expect(secondRenders[0]).toEqual({
+			pixel: "Second();",
+			status: "LOADING",
+			data: "initial",
+		});
+		expect(secondRenders.map((render) => render.data)).not.toContain(
+			"First(); output",
+		);
+		await waitFor(() =>
+			expect(result.current.data).toBe("Second(); output"),
+		);
+	});
+
+	it("never returns another insight's result once the insight changes", async () => {
+		mockRunPixel.mockImplementation(async (_pixel, insightId) =>
+			answer(`${insightId} output`),
+		);
+		const renders: { insightId: string; status: string; data: unknown }[] =
+			[];
+		const { result, rerender } = renderHook(
+			({ insightId }) => {
+				const state = usePixel<string>(
+					"Read();",
+					{ data: "initial" },
+					insightId,
+				);
+				renders.push({
+					insightId,
+					status: state.status,
+					data: state.data,
+				});
+				return state;
+			},
+			{ initialProps: { insightId: "first" } },
+		);
+		await waitFor(() => expect(result.current.data).toBe("first output"));
+
+		rerender({ insightId: "second" });
+		const secondRenders = renders.filter(
+			(render) => render.insightId === "second",
+		);
+		expect(secondRenders[0]).toEqual({
+			insightId: "second",
+			status: "LOADING",
+			data: "initial",
+		});
+		expect(secondRenders.map((render) => render.data)).not.toContain(
+			"first output",
+		);
+		await waitFor(() => expect(result.current.data).toBe("second output"));
+	});
 });
 
 describe("useSessionIteratorPixel", () => {

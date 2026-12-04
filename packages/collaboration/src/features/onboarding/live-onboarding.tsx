@@ -25,6 +25,7 @@ import {
 } from "@semoss/ui/next";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { type InsightActions, pixel } from "@/lib/pixel";
+import { personaInterviewPath, personaPath } from "@/lib/workspace-paths";
 import { finishSetup, getSetupState } from "./onboarding-api";
 import { rememberSetupEnded } from "./use-needs-onboarding";
 
@@ -33,7 +34,7 @@ type Stage = "welcome" | "about" | "persona";
 
 const STEPS: { id: Exclude<Stage, "welcome">; label: string }[] = [
 	{ id: "about", label: "About you" },
-	{ id: "persona", label: "Your Persona" },
+	{ id: "persona", label: "Your Style" },
 ];
 
 const str = (value: unknown, fallback = "") =>
@@ -172,7 +173,7 @@ export function LiveOnboarding({
 				<header className="flex flex-col gap-2">
 					<div className="flex items-center justify-between gap-2">
 						<P className="text-lg font-bold tracking-tight">
-							collaboration<span className="text-primary">.</span>
+							teamwork<span className="text-primary">.</span>
 						</P>
 						{stage !== "welcome" && (
 							<Button
@@ -213,8 +214,8 @@ export function LiveOnboarding({
 								</H1>
 								<P className="text-muted-foreground max-w-2xl">
 									No mailbox import or waiting required.
-									Collaboration reads your Microsoft 365 data
-									live when you ask.
+									Teamwork reads your Microsoft 365 data live
+									when you ask.
 								</P>
 							</div>
 
@@ -254,12 +255,12 @@ export function LiveOnboarding({
 										className="text-assistant size-5"
 									/>
 									<H2 className="text-sm font-medium">
-										Digital Twins
+										Digital Twin and Personas
 									</H2>
 									<P className="text-muted-foreground text-xs leading-relaxed">
-										Your private twin with live access, and
-										shared snapshot twins with explicit
-										copying.
+										Your private Digital Twin with live
+										access, and the personas you share as
+										snapshots, with explicit copying.
 									</P>
 								</Card>
 							</div>
@@ -311,7 +312,7 @@ export function LiveOnboarding({
 									disabled={isFinishing}
 									onClick={() => setStage("about")}
 								>
-									Set up your Persona
+									Set Up Your Style
 								</Button>
 								<Button
 									type="button"
@@ -425,13 +426,13 @@ export function LiveOnboarding({
 									Step 2 of {STEPS.length} · Optional
 								</P>
 								<H1 className="font-display text-2xl font-medium tracking-tight">
-									Your Persona
+									Your Style
 								</H1>
 								<P className="text-muted-foreground text-sm">
-									Persona is the single place for how you
-									write, decide, and work across your
-									assistant and Digital Twins. You can also
-									update this anytime under Digital Twins.
+									Your Style is the single place for how you
+									write, decide, and work across your Digital
+									Twin and the personas you share. You can
+									also update this anytime under Digital Twin.
 								</P>
 							</div>
 							<div className="bg-muted/30 flex items-start gap-4 rounded-xl border p-4">
@@ -442,15 +443,14 @@ export function LiveOnboarding({
 								<div className="space-y-3">
 									<div className="space-y-1">
 										<P className="text-sm font-medium">
-											Teach your assistant and Digital
-											Twins how you sound and decide
+											Teach your Digital Twin and your
+											personas how you sound and decide
 										</P>
 										<P className="text-muted-foreground text-xs">
 											Take a short guided interview or
-											write your persona sections
-											directly. It stays private to you
-											and any Shared Twins you allow to
-											use it.
+											write your style sections directly.
+											It stays private to you and any
+											personas you allow to use it.
 										</P>
 									</div>
 									<div className="flex flex-wrap items-center gap-2">
@@ -461,7 +461,7 @@ export function LiveOnboarding({
 											disabled={isFinishing}
 											onClick={() =>
 												void completeSetup(
-													"/twins/persona/interview",
+													personaInterviewPath(),
 												)
 											}
 										>
@@ -474,7 +474,7 @@ export function LiveOnboarding({
 											disabled={isFinishing}
 											onClick={() =>
 												void completeSetup(
-													"/twins/persona",
+													personaPath(),
 												)
 											}
 										>

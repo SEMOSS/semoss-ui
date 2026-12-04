@@ -125,7 +125,7 @@ export function WorkBuildMenu({ onDone }: { onDone?: () => void }) {
 						variant="ghost"
 						size="sm"
 						disabled={busy}
-						className="pointer-coarse:min-h-11 text-foreground"
+						className="text-foreground pointer-coarse:min-h-11"
 					>
 						{busy ? (
 							<RefreshCw
@@ -139,7 +139,7 @@ export function WorkBuildMenu({ onDone }: { onDone?: () => void }) {
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start">
-					<DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+					<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
 						Read your threads and add work items
 					</DropdownMenuLabel>
 					<DropdownMenuItem onSelect={() => void start({ days: 3 })}>

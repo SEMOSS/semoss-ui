@@ -28,12 +28,12 @@ export function TopicFiles({ files, emptyAction }: TopicFilesProps) {
 	return (
 		<>
 			{/* the tab already says Files; this line only counts them */}
-			<P className="px-4 py-3 text-muted-foreground text-sm tabular-nums md:px-5">
+			<P className="text-muted-foreground px-4 py-3 text-sm tabular-nums md:px-5">
 				{files.length} {files.length === 1 ? "file" : "files"}
 			</P>
 			<ul
 				aria-label="Topic files"
-				className="divide-y divide-border border-t"
+				className="divide-border divide-y border-t"
 			>
 				{files.map((file) => {
 					const isTeams = file.source === "teams";
@@ -44,7 +44,7 @@ export function TopicFiles({ files, emptyAction }: TopicFilesProps) {
 					return (
 						<li
 							key={file.itemId}
-							className="flex min-h-11 min-w-0 items-center gap-3 px-5 py-3 hover:bg-muted/30"
+							className="hover:bg-muted/30 flex min-h-11 min-w-0 items-center gap-3 px-5 py-3"
 						>
 							<Icon aria-hidden="true" />
 							{href ? (
@@ -53,14 +53,14 @@ export function TopicFiles({ files, emptyAction }: TopicFilesProps) {
 									data-testid={`topic-files-link-${file.itemId}`}
 									target="_blank"
 									rel="noopener noreferrer"
-									className="flex min-w-0 items-center gap-1.5 font-medium text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+									className="focus-visible:outline-ring flex min-w-0 items-center gap-1.5 text-sm font-medium hover:underline focus-visible:outline-2"
 								>
-									<span className="wrap-anywhere min-w-0">
+									<span className="min-w-0 wrap-anywhere">
 										{file.name}
 									</span>
 									<ExternalLink
 										aria-hidden="true"
-										className="size-3.5 shrink-0 text-muted-foreground"
+										className="text-muted-foreground size-3.5 shrink-0"
 									/>
 									<span className="sr-only">
 										{" "}
@@ -68,11 +68,11 @@ export function TopicFiles({ files, emptyAction }: TopicFilesProps) {
 									</span>
 								</a>
 							) : (
-								<span className="wrap-anywhere min-w-0 font-medium text-sm">
+								<span className="min-w-0 text-sm font-medium wrap-anywhere">
 									{file.name}
 								</span>
 							)}
-							<Small className="ml-auto shrink-0 font-normal text-muted-foreground text-xs">
+							<Small className="text-muted-foreground ml-auto shrink-0 text-xs font-normal">
 								{app}
 							</Small>
 						</li>
