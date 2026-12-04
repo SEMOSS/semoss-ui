@@ -33,6 +33,7 @@ export function RoomEmailApproval({
 				</Button>
 				<EmailSendActions
 					draft={draft}
+					approvalContext={action.approvalContext}
 					onSend={() => room.requestSend(draft)}
 					onReject={() => onRejectTool(action)}
 				/>

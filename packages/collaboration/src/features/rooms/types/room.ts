@@ -37,6 +37,20 @@ export interface RoomSettings {
 	temperature?: number | null;
 }
 
+/**
+ * What the owner should weigh before approving, as the backend's approvalContext: whether the run
+ * read content from outside them and, for a send, each recipient known or new. Recipient fields
+ * are absent for a viewer who is not the run's owner, so a missing `resolved` is not a failed check.
+ */
+export interface ApprovalContext {
+	untrusted?: boolean;
+	sources?: { from?: string | null }[];
+	/** `status` is "known" or "new"; other values are ignored. */
+	recipients?: { address: string; status: string }[];
+	/** False when the recipients could not be read; absent when none were looked up. */
+	resolved?: boolean;
+}
+
 /** A tool awaiting a human decision, with durable harness identity when available. */
 export interface PendingToolApproval {
 	actionId?: string;
@@ -51,6 +65,8 @@ export interface PendingToolApproval {
 	toolName: string;
 	arguments: Record<string, unknown>;
 	metadata?: Record<string, unknown>;
+	/** Kept out of `arguments`: a decision compares those with the call's own, so extra keys turn an approval into an edit. */
+	approvalContext?: ApprovalContext;
 	uiUrl?: string;
 }
 

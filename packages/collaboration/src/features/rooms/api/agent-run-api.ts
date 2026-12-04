@@ -29,6 +29,27 @@ const toolStatusSchema = z.enum([
 	"REJECTED",
 	"CANCELLED",
 ]);
+/**
+ * The backend's approvalContext, reduced to what the card reads. It is parsed on every poll, so a
+ * malformed one is dropped rather than failing the run and hiding the approval.
+ */
+const approvalContextSchema = z
+	.object({
+		untrusted: z.boolean().optional(),
+		// each risky field has its own catch, so a bad one cannot also drop the untrusted flag
+		sources: z
+			.array(z.object({ from: z.string().nullish() }))
+			.optional()
+			.catch(undefined),
+		recipients: z
+			.array(z.object({ address: z.string(), status: z.string() }))
+			.optional()
+			.catch(undefined),
+		resolved: z.boolean().optional(),
+	})
+	.nullish()
+	.transform((value) => value ?? undefined)
+	.catch(undefined);
 const actionSchema = z.object({
 	actionId: z.string().min(1),
 	runId: z.string().min(1),
@@ -38,6 +59,7 @@ const actionSchema = z.object({
 	toolArgs: record.nullish(),
 	editedArgs: record.nullish(),
 	toolMeta: record.nullish(),
+	approvalContext: approvalContextSchema,
 	uiUrl: z.string().nullish(),
 });
 

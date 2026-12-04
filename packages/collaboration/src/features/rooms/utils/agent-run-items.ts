@@ -116,6 +116,7 @@ export function runActionApproval(action: AgentAction): PendingToolApproval {
 		toolName: name,
 		arguments: tool.arguments,
 		metadata: tool.metadata,
+		approvalContext: action.approvalContext,
 		uiUrl: action.uiUrl || tool.uiUrl,
 		requiresResponse,
 	};
