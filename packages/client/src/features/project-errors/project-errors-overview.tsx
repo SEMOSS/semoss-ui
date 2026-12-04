@@ -2,6 +2,8 @@ import { useTranslation } from "@semoss/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@semoss/ui/next";
 
 interface ProjectErrorsOverviewProps {
+	/** Model attempts do not establish whether the calling workflow stopped. */
+	engine?: boolean;
 	/** Counts for the filters selected above the list. */
 	data: {
 		total: number;
@@ -11,7 +13,10 @@ interface ProjectErrorsOverviewProps {
 }
 
 /** Ranks error types by frequency across all occurrences matching the active filters. */
-export function ProjectErrorsOverview({ data }: ProjectErrorsOverviewProps) {
+export function ProjectErrorsOverview({
+	data,
+	engine = false,
+}: ProjectErrorsOverviewProps) {
 	const { t, i18n } = useTranslation("projectErrors");
 	const types = data.types;
 	const peak = Math.max(1, ...types.map(({ count }) => count));
@@ -30,18 +35,20 @@ export function ProjectErrorsOverview({ data }: ProjectErrorsOverviewProps) {
 						</p>
 					</CardContent>
 				</Card>
-				<Card className="gap-2 py-4">
-					<CardHeader>
-						<CardTitle className="text-sm">
-							{t("stopped")}
-						</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<p className="text-destructive text-3xl font-semibold tabular-nums">
-							{numbers.format(data.stopped)}
-						</p>
-					</CardContent>
-				</Card>
+				{!engine && (
+					<Card className="gap-2 py-4">
+						<CardHeader>
+							<CardTitle className="text-sm">
+								{t("stopped")}
+							</CardTitle>
+						</CardHeader>
+						<CardContent>
+							<p className="text-destructive text-3xl font-semibold tabular-nums">
+								{numbers.format(data.stopped)}
+							</p>
+						</CardContent>
+					</Card>
+				)}
 			</div>
 			<Card className="gap-3 py-4 lg:col-span-2">
 				<CardHeader>

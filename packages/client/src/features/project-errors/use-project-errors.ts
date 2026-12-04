@@ -13,15 +13,19 @@ import type {
 export function useProjectErrors(
 	project: string,
 	query: ProjectErrorQuery,
+	engine = false,
 ): {
 	data: z.infer<typeof projectErrorPageSchema> | null;
 	loading: boolean;
 	failed: boolean;
 	refresh: () => void;
 } {
-	const result = usePixel<unknown>(buildProjectErrorsPixel(project, query), {
-		data: null,
-	});
+	const result = usePixel<unknown>(
+		buildProjectErrorsPixel(project, query, engine),
+		{
+			data: null,
+		},
+	);
 	const parsed =
 		result.status === "SUCCESS" ? parseProjectErrors(result.data) : null;
 	return {

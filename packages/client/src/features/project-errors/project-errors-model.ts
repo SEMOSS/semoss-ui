@@ -14,10 +14,20 @@ export const projectErrorCategories = [
 	"IO",
 	"BROWSER",
 	"OTHER",
+	"RATE_LIMIT",
+	"PROVIDER_UNAVAILABLE",
+	"PROVIDER_ERROR",
+	"USAGE_LIMIT",
+	"USAGE_CHECK_UNAVAILABLE",
 ] as const;
 
 /** An app failure's execution outcome. */
-export const projectErrorOutcomes = ["ERROR", "STOPPED", "BROWSER"] as const;
+export const projectErrorOutcomes = [
+	"ERROR",
+	"STOPPED",
+	"BROWSER",
+	"ATTEMPT_FAILED",
+] as const;
 
 /** Server filters and the zero-based page to read. */
 export type ProjectErrorQuery = {
@@ -49,6 +59,9 @@ export const projectErrorPageSchema = z.object({
 			errorType: z.string(),
 			outcome: z.enum(projectErrorOutcomes),
 			requestId: z.string(),
+			engineId: z.string().default(""),
+			providerStatus: z.string().default(""),
+			providerReason: z.string().default(""),
 			userId: z.string(),
 			userType: z.string(),
 			userName: z.string(),

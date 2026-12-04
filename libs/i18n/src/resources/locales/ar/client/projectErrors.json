@@ -32,7 +32,8 @@
 	"outcomes": {
 		"ERROR": "خطأ",
 		"STOPPED": "متوقف",
-		"BROWSER": "خطأ في المتصفح"
+		"BROWSER": "خطأ في المتصفح",
+		"ATTEMPT_FAILED": "محاولة فاشلة"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "مفاعل غير معروف",
@@ -46,7 +47,12 @@
 		"DATABASE": "قاعدة البيانات",
 		"IO": "إدخال/إخراج",
 		"BROWSER": "المتصفح",
-		"OTHER": "أخرى"
+		"OTHER": "أخرى",
+		"RATE_LIMIT": "حد المعدل",
+		"PROVIDER_UNAVAILABLE": "الموفر غير متاح",
+		"PROVIDER_ERROR": "خطأ الموفر",
+		"USAGE_LIMIT": "حد الاستخدام",
+		"USAGE_CHECK_UNAVAILABLE": "تعذر التحقق من الاستخدام"
 	},
 	"details": "تفاصيل الخطأ",
 	"detailsDescription": "معلومات الخطأ المسجل ومستخدم الجلسة.",
@@ -57,5 +63,8 @@
 	"userEmail": "بريد المستخدم",
 	"unavailableUser": "غير معروف",
 	"notRecorded": "غير مسجل",
-	"viewDetails": "عرض تفاصيل {{operation}}"
+	"viewDetails": "عرض تفاصيل {{operation}}",
+	"engineId": "معرف المحرك",
+	"providerStatus": "حالة الموفر",
+	"providerReason": "سبب الموفر"
 }

@@ -32,7 +32,8 @@
 	"outcomes": {
 		"ERROR": "Fout",
 		"STOPPED": "Gestopt",
-		"BROWSER": "Browserfout"
+		"BROWSER": "Browserfout",
+		"ATTEMPT_FAILED": "Mislukte Poging"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "Onbekende Reactor",
@@ -46,7 +47,12 @@
 		"DATABASE": "Database",
 		"IO": "Invoer/Uitvoer",
 		"BROWSER": "Browser",
-		"OTHER": "Overig"
+		"OTHER": "Overig",
+		"RATE_LIMIT": "Verzoeklimiet",
+		"PROVIDER_UNAVAILABLE": "Provider Niet Beschikbaar",
+		"PROVIDER_ERROR": "Providerfout",
+		"USAGE_LIMIT": "Gebruikslimiet",
+		"USAGE_CHECK_UNAVAILABLE": "Gebruikscontrole Niet Beschikbaar"
 	},
 	"details": "Foutdetails",
 	"detailsDescription": "Geregistreerde gebeurtenis en sessiegebruiker.",
@@ -57,5 +63,8 @@
 	"userEmail": "E-mailadres",
 	"unavailableUser": "Onbekend",
 	"notRecorded": "Niet vastgelegd",
-	"viewDetails": "Details van {{operation}} bekijken"
+	"viewDetails": "Details van {{operation}} bekijken",
+	"engineId": "Engine-ID",
+	"providerStatus": "Providerstatus",
+	"providerReason": "Providerreden"
 }

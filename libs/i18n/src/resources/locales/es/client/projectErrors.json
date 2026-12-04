@@ -32,7 +32,8 @@
 	"outcomes": {
 		"ERROR": "Error",
 		"STOPPED": "Detenido",
-		"BROWSER": "Error del Navegador"
+		"BROWSER": "Error del Navegador",
+		"ATTEMPT_FAILED": "Intento Fallido"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "Reactor Desconocido",
@@ -46,7 +47,12 @@
 		"DATABASE": "Base de Datos",
 		"IO": "Entrada/Salida",
 		"BROWSER": "Navegador",
-		"OTHER": "Otros"
+		"OTHER": "Otros",
+		"RATE_LIMIT": "Límite de Solicitudes",
+		"PROVIDER_UNAVAILABLE": "Proveedor No Disponible",
+		"PROVIDER_ERROR": "Error del Proveedor",
+		"USAGE_LIMIT": "Límite de Uso",
+		"USAGE_CHECK_UNAVAILABLE": "Comprobación de Uso No Disponible"
 	},
 	"details": "Detalles del Error",
 	"detailsDescription": "Información del evento y del usuario de la sesión.",
@@ -57,5 +63,8 @@
 	"userEmail": "Correo del Usuario",
 	"unavailableUser": "Desconocido",
 	"notRecorded": "Sin registrar",
-	"viewDetails": "Ver detalles de {{operation}}"
+	"viewDetails": "Ver detalles de {{operation}}",
+	"engineId": "ID del Motor",
+	"providerStatus": "Estado del Proveedor",
+	"providerReason": "Motivo del Proveedor"
 }

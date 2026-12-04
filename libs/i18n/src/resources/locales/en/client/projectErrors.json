@@ -34,7 +34,8 @@
 	"outcomes": {
 		"ERROR": "Error",
 		"STOPPED": "Stopped",
-		"BROWSER": "Browser Error"
+		"BROWSER": "Browser Error",
+		"ATTEMPT_FAILED": "Failed Attempt"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "Unknown Reactor",
@@ -48,7 +49,12 @@
 		"DATABASE": "Database",
 		"IO": "Input/Output",
 		"BROWSER": "Browser",
-		"OTHER": "Other"
+		"OTHER": "Other",
+		"RATE_LIMIT": "Rate Limit",
+		"PROVIDER_UNAVAILABLE": "Provider Unavailable",
+		"PROVIDER_ERROR": "Provider Error",
+		"USAGE_LIMIT": "Usage Limit",
+		"USAGE_CHECK_UNAVAILABLE": "Usage Check Unavailable"
 	},
 	"details": "Error Details",
 	"detailsDescription": "Recorded occurrence and session user information.",
@@ -59,5 +65,8 @@
 	"userEmail": "User Email",
 	"unavailableUser": "Unknown",
 	"notRecorded": "Not recorded",
-	"viewDetails": "View details for {{operation}}"
+	"viewDetails": "View details for {{operation}}",
+	"engineId": "Engine ID",
+	"providerStatus": "Provider Status",
+	"providerReason": "Provider Reason"
 }

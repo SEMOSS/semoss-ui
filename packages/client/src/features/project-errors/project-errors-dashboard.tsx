@@ -38,6 +38,11 @@ const categoryDot = {
 	IO: "bg-chart-1",
 	BROWSER: "bg-chart-5",
 	OTHER: "bg-muted-foreground",
+	RATE_LIMIT: "bg-chart-3",
+	PROVIDER_UNAVAILABLE: "bg-chart-2",
+	PROVIDER_ERROR: "bg-destructive",
+	USAGE_LIMIT: "bg-chart-4",
+	USAGE_CHECK_UNAVAILABLE: "bg-chart-2",
 } as const;
 
 const initialQuery: ProjectErrorQuery = {
@@ -49,12 +54,22 @@ const initialQuery: ProjectErrorQuery = {
 };
 
 /** Shows all observed app error occurrences and supports resource-scoped filtering. */
-export function ProjectErrorsDashboard({ project }: { project: string }) {
+export function ProjectErrorsDashboard({
+	project,
+	engine = false,
+}: {
+	project: string;
+	engine?: boolean;
+}) {
 	const { t, i18n } = useTranslation("projectErrors");
 	const [query, setQuery] = useState(initialQuery);
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ProjectErrorEvent | null>(null);
-	const { data, loading, failed, refresh } = useProjectErrors(project, query);
+	const { data, loading, failed, refresh } = useProjectErrors(
+		project,
+		query,
+		engine,
+	);
 	const dates = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
 		dateStyle: "medium",
 		timeStyle: "short",
@@ -70,7 +85,9 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 			aria-label={t("tab")}
 			aria-busy={loading}
 		>
-			{data?.available && <ProjectErrorsOverview data={data} />}
+			{data?.available && (
+				<ProjectErrorsOverview data={data} engine={engine} />
+			)}
 			<Card className="gap-0 overflow-hidden py-0">
 				<div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-3">
 					<ProjectErrorFilter

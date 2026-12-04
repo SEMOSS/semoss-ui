@@ -32,7 +32,8 @@
 	"outcomes": {
 		"ERROR": "エラー",
 		"STOPPED": "中断",
-		"BROWSER": "ブラウザーエラー"
+		"BROWSER": "ブラウザーエラー",
+		"ATTEMPT_FAILED": "失敗した試行"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "不明なリアクター",
@@ -46,7 +47,12 @@
 		"DATABASE": "データベース",
 		"IO": "入出力",
 		"BROWSER": "ブラウザー",
-		"OTHER": "その他"
+		"OTHER": "その他",
+		"RATE_LIMIT": "レート制限",
+		"PROVIDER_UNAVAILABLE": "プロバイダー利用不可",
+		"PROVIDER_ERROR": "プロバイダーエラー",
+		"USAGE_LIMIT": "使用制限",
+		"USAGE_CHECK_UNAVAILABLE": "使用制限の確認不可"
 	},
 	"details": "エラーの詳細",
 	"detailsDescription": "記録されたエラーとセッションユーザーの情報。",
@@ -57,5 +63,8 @@
 	"userEmail": "メールアドレス",
 	"unavailableUser": "不明",
 	"notRecorded": "記録なし",
-	"viewDetails": "{{operation}} の詳細を表示"
+	"viewDetails": "{{operation}} の詳細を表示",
+	"engineId": "エンジンID",
+	"providerStatus": "プロバイダーのステータス",
+	"providerReason": "プロバイダーの理由"
 }

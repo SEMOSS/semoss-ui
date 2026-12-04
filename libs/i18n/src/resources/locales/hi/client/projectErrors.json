@@ -32,7 +32,8 @@
 	"outcomes": {
 		"ERROR": "त्रुटि",
 		"STOPPED": "रुका हुआ",
-		"BROWSER": "ब्राउज़र त्रुटि"
+		"BROWSER": "ब्राउज़र त्रुटि",
+		"ATTEMPT_FAILED": "असफल प्रयास"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "अज्ञात रिएक्टर",
@@ -46,7 +47,12 @@
 		"DATABASE": "डेटाबेस",
 		"IO": "इनपुट/आउटपुट",
 		"BROWSER": "ब्राउज़र",
-		"OTHER": "अन्य"
+		"OTHER": "अन्य",
+		"RATE_LIMIT": "अनुरोध दर सीमा",
+		"PROVIDER_UNAVAILABLE": "प्रदाता अनुपलब्ध",
+		"PROVIDER_ERROR": "प्रदाता त्रुटि",
+		"USAGE_LIMIT": "उपयोग सीमा",
+		"USAGE_CHECK_UNAVAILABLE": "उपयोग जाँच अनुपलब्ध"
 	},
 	"details": "त्रुटि विवरण",
 	"detailsDescription": "दर्ज घटना और सत्र उपयोगकर्ता की जानकारी।",
@@ -57,5 +63,8 @@
 	"userEmail": "ईमेल",
 	"unavailableUser": "अज्ञात",
 	"notRecorded": "दर्ज नहीं",
-	"viewDetails": "{{operation}} का विवरण देखें"
+	"viewDetails": "{{operation}} का विवरण देखें",
+	"engineId": "इंजन आईडी",
+	"providerStatus": "प्रदाता स्थिति",
+	"providerReason": "प्रदाता कारण"
 }

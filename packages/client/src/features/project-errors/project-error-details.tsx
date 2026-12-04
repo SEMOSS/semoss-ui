@@ -32,6 +32,13 @@ export function ProjectErrorDetails({
 				["errorType", event.errorType],
 				["outcome", t(`outcomes.${event.outcome}`)],
 				["reference", event.requestId],
+				...(event.engineId
+					? [
+							["engineId", event.engineId],
+							["providerStatus", event.providerStatus],
+							["providerReason", event.providerReason],
+						]
+					: []),
 				["userId", event.userId],
 				["userType", event.userType],
 				["userName", event.userName],

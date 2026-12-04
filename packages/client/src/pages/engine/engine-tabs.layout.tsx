@@ -1,6 +1,7 @@
 import { ChevronRightIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, matchPath, Navigate, Outlet, useLocation } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { EngineSubtypeIcon, EntityHeader } from "@semoss/shared";
@@ -47,6 +48,7 @@ interface EngineTabsLayoutProps {
  * visible tab goes to the first one.
  */
 export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
+	const { t: translate } = useTranslation("projectErrors");
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const { catalog, engine, permission, type, update } = useEngine();
@@ -216,7 +218,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						onWithdraw={accessRequest.withdraw}
 					/>
 				) : null}
-				<div className="flex flex-col rounded-lg bg-muted">
+				<div className="bg-muted flex flex-col rounded-lg">
 					{visibleTabs.length > 0 && (
 						<div>
 							<Tabs
@@ -242,7 +244,9 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 												}
 												data-testid={`engineLayout-${t.name}-tab`}
 											>
-												{t.name}
+												{t.path === "errors"
+													? translate("tab")
+													: t.name}
 											</TabsTrigger>
 										))}
 									</TabsList>
@@ -250,7 +254,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 							</Tabs>
 						</div>
 					)}
-					<div className="w-full bg-card p-4">
+					<div className="bg-card w-full p-4">
 						<Outlet />
 					</div>
 				</div>

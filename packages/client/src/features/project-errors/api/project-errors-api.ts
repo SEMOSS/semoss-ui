@@ -8,16 +8,17 @@ import {
 export function buildProjectErrorsPixel(
 	project: string,
 	query: ProjectErrorQuery,
+	engine = false,
 ): string {
 	const fields = [
-		["project", project],
+		[engine ? "engine" : "project", project],
 		["category", query.category],
 		["range", query.range],
 		["outcome", query.outcome],
 		["page", query.page],
 		...(query.search ? [["search", query.search] as const] : []),
 	] as const;
-	return `ProjectErrors(${fields.map(([key, value]) => `${key}=[${auditPixelLiteral(value)}]`).join(",")});`;
+	return `${engine ? "ModelErrors" : "ProjectErrors"}(${fields.map(([key, value]) => `${key}=[${auditPixelLiteral(value)}]`).join(",")});`;
 }
 
 /** Rejects malformed responses before they reach the dashboard. */

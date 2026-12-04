@@ -32,7 +32,8 @@
 	"outcomes": {
 		"ERROR": "Erreur",
 		"STOPPED": "Interrompu",
-		"BROWSER": "Erreur du Navigateur"
+		"BROWSER": "Erreur du Navigateur",
+		"ATTEMPT_FAILED": "Tentative Échouée"
 	},
 	"categories": {
 		"UNKNOWN_REACTOR": "Réacteur Inconnu",
@@ -46,7 +47,12 @@
 		"DATABASE": "Base de Données",
 		"IO": "Entrée/Sortie",
 		"BROWSER": "Navigateur",
-		"OTHER": "Autre"
+		"OTHER": "Autre",
+		"RATE_LIMIT": "Limite de Débit",
+		"PROVIDER_UNAVAILABLE": "Fournisseur Indisponible",
+		"PROVIDER_ERROR": "Erreur du Fournisseur",
+		"USAGE_LIMIT": "Limite d’Utilisation",
+		"USAGE_CHECK_UNAVAILABLE": "Vérification d’Utilisation Indisponible"
 	},
 	"details": "Détails de l’Erreur",
 	"detailsDescription": "Informations sur l’événement et l’utilisateur de la session.",
@@ -57,5 +63,8 @@
 	"userEmail": "E-mail de l’Utilisateur",
 	"unavailableUser": "Inconnu",
 	"notRecorded": "Non enregistré",
-	"viewDetails": "Voir les détails de {{operation}}"
+	"viewDetails": "Voir les détails de {{operation}}",
+	"engineId": "ID du Moteur",
+	"providerStatus": "Statut du Fournisseur",
+	"providerReason": "Motif du Fournisseur"
 }
