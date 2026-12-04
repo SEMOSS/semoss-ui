@@ -588,8 +588,10 @@ export type CollaborationCommand =
 	| {
 			type: "review.resolve";
 			reviewId: string;
-			decision: "accept" | "dismiss" | "both" | "merge";
+			decision: "accept" | "dismiss" | "both" | "merge" | "confirm";
 			targetTopicId?: string;
+			/** Topic IDs selected by user for multi-topic confirm action */
+			pickedTopicIds?: string[];
 	  }
 	| {
 			type: "profile.save";
