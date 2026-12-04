@@ -82,9 +82,8 @@ smss init
 # Non-interactive
 smss init --name "My App"
 
-# With a starter template
-smss init --name "My App" --template hco
-smss init --name "My App" --template bumed
+# With a starter template (pass the template UUID)
+smss init --name "My App" --template 526eb3fa-783b-49d0-bafd-2c02481e4be6
 ```
 
 `smss.json` is safe to commit — it contains only the app name and ID, no secrets.
@@ -176,8 +175,8 @@ node packages/cli/bin/run.js deploy --dry-run
 **`smss init`**
 
 - Interactive: prompts for app name if `--name` not passed
-- `--template <name>` for app scaffolding (e.g. `--template hco`, `--template bumed`)
-- Calls `CreateProject` pixel on the server
+- `--template <uuid>` to scaffold from an existing app template; uses `CreateAppFromTemplate` pixel
+- Without `--template`, calls `CreateProject` with `projectType=["CODE"]`
 - Writes `smss.json` with app ID and name — no secrets
 - Animated task list via Ink + ink-spinner
 

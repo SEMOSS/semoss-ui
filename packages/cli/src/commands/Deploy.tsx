@@ -144,7 +144,7 @@ export function Deploy({
 					);
 
 					await insight.current.actions.run(
-						`UnzipFile(filePath=["version/assets/${uploaded.fileName}"], space=["${appId}"])`,
+						`UnzipFile(filePath=["${uploaded.fileName}"], space=["${appId}"])`,
 					);
 					await insight.current.actions.run(
 						`DeleteAsset(filePath=["version/assets/${uploaded.fileName}"], space=["${appId}"])`,
