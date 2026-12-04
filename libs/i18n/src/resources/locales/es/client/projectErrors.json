@@ -2,7 +2,7 @@
 	"tab": "Errores",
 	"total": "Errores que Coinciden con los Filtros",
 	"stopped": "Ejecuciones Detenidas",
-	"trend": "Errores por Día (UTC)",
+	"trend": "Errores por Tipo",
 	"range": "Intervalo (UTC)",
 	"category": "Categoría",
 	"outcome": "Resultado",
@@ -47,5 +47,15 @@
 		"IO": "Entrada/Salida",
 		"BROWSER": "Navegador",
 		"OTHER": "Otros"
-	}
+	},
+	"details": "Detalles del Error",
+	"detailsDescription": "Información del evento y del usuario de la sesión.",
+	"eventId": "ID del Evento",
+	"userId": "ID de Usuario",
+	"userType": "Tipo de Inicio de Sesión",
+	"userName": "Nombre de Usuario",
+	"userEmail": "Correo del Usuario",
+	"unavailableUser": "Desconocido",
+	"notRecorded": "Sin registrar",
+	"viewDetails": "Ver detalles de {{operation}}"
 }

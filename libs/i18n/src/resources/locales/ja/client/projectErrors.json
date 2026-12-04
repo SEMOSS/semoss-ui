@@ -2,7 +2,7 @@
 	"tab": "エラー",
 	"total": "フィルターに一致するエラー",
 	"stopped": "中断した実行",
-	"trend": "日別エラー件数 (UTC)",
+	"trend": "種類別エラー",
 	"range": "期間 (UTC)",
 	"category": "カテゴリ",
 	"outcome": "結果",
@@ -47,5 +47,15 @@
 		"IO": "入出力",
 		"BROWSER": "ブラウザー",
 		"OTHER": "その他"
-	}
+	},
+	"details": "エラーの詳細",
+	"detailsDescription": "記録されたエラーとセッションユーザーの情報。",
+	"eventId": "イベントID",
+	"userId": "ユーザーID",
+	"userType": "ログイン方式",
+	"userName": "ユーザー名",
+	"userEmail": "メールアドレス",
+	"unavailableUser": "不明",
+	"notRecorded": "記録なし",
+	"viewDetails": "{{operation}} の詳細を表示"
 }

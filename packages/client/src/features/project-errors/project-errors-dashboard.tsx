@@ -14,8 +14,10 @@ import {
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/next";
+import { ProjectErrorDetails } from "./project-error-details";
 import { ProjectErrorFilter } from "./project-error-filter";
 import {
+	type ProjectErrorEvent,
 	type ProjectErrorQuery,
 	projectErrorCategories,
 	projectErrorOutcomes,
@@ -51,6 +53,7 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 	const { t, i18n } = useTranslation("projectErrors");
 	const [query, setQuery] = useState(initialQuery);
 	const [search, setSearch] = useState("");
+	const [selected, setSelected] = useState<ProjectErrorEvent | null>(null);
 	const { data, loading, failed, refresh } = useProjectErrors(project, query);
 	const dates = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
 		dateStyle: "medium",
@@ -67,9 +70,7 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 			aria-label={t("tab")}
 			aria-busy={loading}
 		>
-			{data?.available && (
-				<ProjectErrorsOverview data={data} range={query.range} />
-			)}
+			{data?.available && <ProjectErrorsOverview data={data} />}
 			<Card className="gap-0 overflow-hidden py-0">
 				<div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-3">
 					<ProjectErrorFilter
@@ -185,6 +186,7 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 										"operation",
 										"category",
 										"errorType",
+										"userId",
 										"reference",
 									].map((key) => (
 										<TableHead
@@ -199,7 +201,11 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 							</TableHeader>
 							<TableBody>
 								{data.events.map((event) => (
-									<TableRow key={event.id}>
+									<TableRow
+										key={event.id}
+										className="cursor-pointer"
+										onClick={() => setSelected(event)}
+									>
 										<TableCell>
 											<time
 												dateTime={event.when}
@@ -222,9 +228,15 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 											</Badge>
 										</TableCell>
 										<TableCell>
-											<code className="font-mono text-xs">
+											<button
+												type="button"
+												className="font-mono text-xs underline-offset-4 hover:underline focus-visible:underline"
+												aria-label={t("viewDetails", {
+													operation: event.operation,
+												})}
+											>
 												{event.operation}
-											</code>
+											</button>
 										</TableCell>
 										<TableCell>
 											<Badge variant="outline">
@@ -241,6 +253,10 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 											<code className="font-mono text-xs">
 												{event.errorType}
 											</code>
+										</TableCell>
+										<TableCell className="font-mono text-xs">
+											{event.userId ||
+												t("unavailableUser")}
 										</TableCell>
 										<TableCell
 											className="text-muted-foreground font-mono text-xs"
@@ -281,6 +297,10 @@ export function ProjectErrorsDashboard({ project }: { project: string }) {
 					</div>
 				)}
 			</Card>
+			<ProjectErrorDetails
+				event={selected}
+				onClose={() => setSelected(null)}
+			/>
 		</section>
 	);
 }

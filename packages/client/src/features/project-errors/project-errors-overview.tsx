@@ -1,32 +1,22 @@
 import { useTranslation } from "@semoss/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@semoss/ui/next";
-import { projectErrorTrend } from "./project-errors-model";
 
 interface ProjectErrorsOverviewProps {
 	/** Counts for the filters selected above the list. */
 	data: {
 		total: number;
 		stopped: number;
-		days: { date: string; count: number }[];
+		types: { errorType: string; count: number }[];
 	};
-	/** Determines the number of days shown in the chart. */
-	range: string;
 }
 
-/** Shows filtered totals and the recent UTC error trend. */
-export function ProjectErrorsOverview({
-	data,
-	range,
-}: ProjectErrorsOverviewProps) {
+/** Ranks error types by frequency across all occurrences matching the active filters. */
+export function ProjectErrorsOverview({ data }: ProjectErrorsOverviewProps) {
 	const { t, i18n } = useTranslation("projectErrors");
-	const days = projectErrorTrend(data.days, range, Date.now());
-	const peak = Math.max(1, ...days.map(({ count }) => count));
+	const types = data.types;
+	const peak = Math.max(1, ...types.map(({ count }) => count));
 	const numbers = new Intl.NumberFormat(i18n.resolvedLanguage);
-	const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-		month: "short",
-		day: "numeric",
-		timeZone: "UTC",
-	});
+
 	return (
 		<div className="grid gap-3 lg:grid-cols-3">
 			<div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
@@ -58,44 +48,32 @@ export function ProjectErrorsOverview({
 					<CardTitle className="text-sm">{t("trend")}</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<div
-						className="text-muted-foreground flex justify-between text-xs tabular-nums"
-						aria-hidden
-					>
-						<span>{numbers.format(peak)}</span>
-					</div>
 					<ul
 						aria-label={t("trend")}
-						className="border-border flex h-28 items-end gap-1 border-b px-1"
+						className="flex max-h-64 flex-col gap-3 overflow-y-auto"
 					>
-						{days.map(({ date: day, count }) => (
-							<li
-								key={day}
-								className="flex h-full flex-1 items-end"
-								title={`${date.format(new Date(day))} · ${numbers.format(count)}`}
-							>
-								<span className="sr-only">{`${date.format(new Date(day))} · ${numbers.format(count)}`}</span>
-								<div
-									aria-hidden
-									className="bg-chart-1 mx-auto w-full max-w-12 rounded-t-sm"
-									style={{
-										height: `${(count / peak) * 100}%`,
-									}}
-								/>
+						{types.map(({ errorType, count }) => (
+							<li key={errorType} className="flex flex-col gap-1">
+								<div className="flex justify-between gap-2 text-xs">
+									<span className="font-mono break-all">
+										{errorType}
+									</span>
+									<span className="tabular-nums">
+										{numbers.format(count)}
+									</span>
+								</div>
+								<div className="bg-muted h-3 rounded-sm">
+									<div
+										aria-hidden
+										className="bg-chart-1 h-full rounded-sm"
+										style={{
+											width: `${(count / peak) * 100}%`,
+										}}
+									/>
+								</div>
 							</li>
 						))}
 					</ul>
-					<div
-						className="text-muted-foreground mt-2 flex justify-between text-xs"
-						aria-hidden
-					>
-						{days.length > 1 && (
-							<span>{date.format(new Date(days[0].date))}</span>
-						)}
-						<span>
-							{date.format(new Date(days[days.length - 1].date))}
-						</span>
-					</div>
 				</CardContent>
 			</Card>
 		</div>

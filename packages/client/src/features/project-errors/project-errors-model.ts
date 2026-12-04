@@ -34,8 +34,11 @@ export const projectErrorPageSchema = z.object({
 	total: z.number().int().nonnegative(),
 	stopped: z.number().int().nonnegative(),
 	hasNext: z.boolean(),
-	days: z.array(
-		z.object({ date: z.iso.date(), count: z.number().int().nonnegative() }),
+	types: z.array(
+		z.object({
+			errorType: z.string(),
+			count: z.number().int().nonnegative(),
+		}),
 	),
 	events: z.array(
 		z.object({
@@ -46,22 +49,15 @@ export const projectErrorPageSchema = z.object({
 			errorType: z.string(),
 			outcome: z.enum(projectErrorOutcomes),
 			requestId: z.string(),
+			userId: z.string(),
+			userType: z.string(),
+			userName: z.string(),
+			userEmail: z.string(),
 		}),
 	),
 });
 
-/** Fills gaps so the chart uses the same UTC calendar and spacing as the filters. */
-export function projectErrorTrend(
-	counts: z.infer<typeof projectErrorPageSchema>["days"],
-	range: string,
-	now: number,
-): Array<{ date: string; count: number }> {
-	const values = new Map(counts.map(({ date, count }) => [date, count]));
-	const length = range === "TODAY" ? 1 : range === "WEEK" ? 7 : 14;
-	return Array.from({ length }, (_, index) => {
-		const date = new Date(now - (length - index - 1) * 86_400_000)
-			.toISOString()
-			.slice(0, 10);
-		return { date, count: values.get(date) ?? 0 };
-	});
-}
+/** One occurrence available to the app owner. */
+export type ProjectErrorEvent = z.infer<
+	typeof projectErrorPageSchema
+>["events"][number];

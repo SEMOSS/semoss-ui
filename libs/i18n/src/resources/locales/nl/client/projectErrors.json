@@ -2,7 +2,7 @@
 	"tab": "Fouten",
 	"total": "Fouten die aan de Filters Voldoen",
 	"stopped": "Gestopte Uitvoeringen",
-	"trend": "Fouten per Dag (UTC)",
+	"trend": "Fouten per Type",
 	"range": "Periode (UTC)",
 	"category": "Categorie",
 	"outcome": "Uitkomst",
@@ -47,5 +47,15 @@
 		"IO": "Invoer/Uitvoer",
 		"BROWSER": "Browser",
 		"OTHER": "Overig"
-	}
+	},
+	"details": "Foutdetails",
+	"detailsDescription": "Geregistreerde gebeurtenis en sessiegebruiker.",
+	"eventId": "Gebeurtenis-ID",
+	"userId": "Gebruikers-ID",
+	"userType": "Aanmeldingstype",
+	"userName": "Gebruikersnaam",
+	"userEmail": "E-mailadres",
+	"unavailableUser": "Onbekend",
+	"notRecorded": "Niet vastgelegd",
+	"viewDetails": "Details van {{operation}} bekijken"
 }

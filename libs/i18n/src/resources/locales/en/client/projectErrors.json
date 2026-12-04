@@ -2,7 +2,7 @@
 	"tab": "Errors",
 	"total": "Errors Matching Filters",
 	"stopped": "Stopped Executions",
-	"trend": "Errors per Day (UTC)",
+	"trend": "Errors by Type",
 	"range": "Time Range (UTC)",
 	"category": "Category",
 	"outcome": "Outcome",
@@ -49,5 +49,15 @@
 		"IO": "Input/Output",
 		"BROWSER": "Browser",
 		"OTHER": "Other"
-	}
+	},
+	"details": "Error Details",
+	"detailsDescription": "Recorded occurrence and session user information.",
+	"eventId": "Event ID",
+	"userId": "User ID",
+	"userType": "Login Type",
+	"userName": "User Name",
+	"userEmail": "User Email",
+	"unavailableUser": "Unknown",
+	"notRecorded": "Not recorded",
+	"viewDetails": "View details for {{operation}}"
 }
