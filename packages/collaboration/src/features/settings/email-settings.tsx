@@ -94,24 +94,24 @@ export function EmailSettings() {
 		<section className="min-w-0" aria-labelledby={`${fieldId}-title`}>
 			<Card className="gap-5 p-5 shadow-none">
 				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${fieldId}-title`} className="font-medium text-xl">
+					<H2 id={`${fieldId}-title`} className="text-xl font-medium">
 						Email
 					</H2>
-					<P className="text-base text-muted-foreground">
+					<P className="text-muted-foreground text-base">
 						How drafts look and where they are left in Outlook.
 						Nothing is sent until you send it. How you write is
 						under{" "}
 						<Link
 							to={personaPath()}
-							className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+							className="text-foreground focus-visible:outline-ring rounded-sm font-medium underline underline-offset-4 focus-visible:outline-2"
 						>
-							Persona
+							Your Style
 						</Link>
 						.
 					</P>
 				</header>
 				<DraftLook isLive={isLive} />
-				<div className="space-y-2 border-border border-t pt-5">
+				<div className="border-border space-y-2 border-t pt-5">
 					<Label htmlFor={`${fieldId}-folder`}>Draft folder</Label>
 					<Select
 						value={draftFolderId || DEFAULT_FOLDER}
@@ -248,11 +248,11 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 
 	return (
 		<section
-			className="space-y-4 border-border border-t pt-5"
+			className="border-border space-y-4 border-t pt-5"
 			aria-labelledby={`${fieldId}-title`}
 		>
 			<div className="space-y-1">
-				<H3 id={`${fieldId}-title`} className="font-medium text-base">
+				<H3 id={`${fieldId}-title`} className="text-base font-medium">
 					Font and signature
 				</H3>
 				<P className="text-muted-foreground text-sm">
@@ -382,7 +382,7 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 				)}
 			</div>
 			{notice && (
-				<output className="block text-muted-foreground text-sm">
+				<output className="text-muted-foreground block text-sm">
 					{notice}
 				</output>
 			)}
@@ -446,7 +446,7 @@ function PasteSignatureDialog({
 					onInput={() =>
 						setHasContent(Boolean(box.current?.textContent?.trim()))
 					}
-					className="min-h-32 rounded-md border bg-white p-3 text-black outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring min-h-32 rounded-md border bg-white p-3 text-black outline-none focus-visible:ring-2"
 				/>
 				<DialogFooter>
 					<Button

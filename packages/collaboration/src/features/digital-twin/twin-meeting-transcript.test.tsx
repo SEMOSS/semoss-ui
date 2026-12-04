@@ -14,7 +14,7 @@ const answer = (output: unknown) => ({
 	pixelReturn: [{ output, operationType: ["OPERATION"] }],
 });
 const offer = () =>
-	screen.queryByRole("button", { name: "Add transcript to this twin" });
+	screen.queryByRole("button", { name: "Add transcript to this persona" });
 
 beforeEach(() => {
 	insight.actions.run.mockReset();
@@ -30,11 +30,11 @@ it("adds a short meeting's transcript from the page that said it has one, withou
 	expect(screen.getByText("Looking for a transcript…")).toBeVisible();
 	await userEvent.click(
 		await screen.findByRole("button", {
-			name: "Add transcript to this twin",
+			name: "Add transcript to this persona",
 		}),
 	);
 	expect(
-		await screen.findByText("Its transcript is in this twin."),
+		await screen.findByText("Its transcript is in this persona."),
 	).toBeVisible();
 	expect(onAdd).toHaveBeenCalledWith({
 		subject: "Standup",
@@ -53,7 +53,7 @@ it("keeps offering a transcript that could not be added", async () => {
 	render(<TwinMeetingTranscript eventId="event-1" onAdd={onAdd} />);
 	await userEvent.click(
 		await screen.findByRole("button", {
-			name: "Add transcript to this twin",
+			name: "Add transcript to this persona",
 		}),
 	);
 	expect(onAdd).toHaveBeenCalledTimes(1);

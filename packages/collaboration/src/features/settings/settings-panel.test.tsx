@@ -205,11 +205,11 @@ it("leaves VIPs to People and keeps the missing-profile state usable inside Sett
 	expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
 });
 
-it("keeps how drafts look under Email, and sends the owner to Persona for how they write", async () => {
+it("keeps how drafts look under Email, and sends the owner to Your Style for how they write", async () => {
 	const user = userEvent.setup();
 	renderSettings("/settings/about-you");
 	expect(screen.getByText(/How you write is under/)).toBeVisible();
-	expect(screen.getByRole("link", { name: "Persona" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Your Style" })).toHaveAttribute(
 		"href",
 		"/persona",
 	);
@@ -224,10 +224,10 @@ it("keeps how drafts look under Email, and sends the owner to Persona for how th
 	).toBeEnabled();
 	// how the owner writes went to their persona, and its learning with it
 	expect(within(email).getByText(/How you write is under/)).toHaveTextContent(
-		"How drafts look and where they are left in Outlook. Nothing is sent until you send it. How you write is under Persona.",
+		"How drafts look and where they are left in Outlook. Nothing is sent until you send it. How you write is under Your Style.",
 	);
 	expect(
-		within(email).getByRole("link", { name: "Persona" }),
+		within(email).getByRole("link", { name: "Your Style" }),
 	).toHaveAttribute("href", "/persona");
 	expect(screen.queryByRole("region", { name: "In email" })).toBeNull();
 	expect(screen.queryByRole("button", { name: /Learn/ })).toBeNull();

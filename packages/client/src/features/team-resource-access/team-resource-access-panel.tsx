@@ -486,14 +486,14 @@ export const TeamResourceAccessPanel = ({
 											className="h-40"
 										>
 											{isLoading ? (
-												<p className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
+												<p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
 													<Spinner />
 													Loading {nouns.plural}...
 												</p>
 											) : error ? null : (
 												<div className="flex flex-col items-center gap-2 text-center">
 													<Boxes
-														className="size-5 text-muted-foreground"
+														className="text-muted-foreground size-5"
 														aria-hidden
 													/>
 													<p>
@@ -574,14 +574,14 @@ export const TeamResourceAccessPanel = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Remove Access
 						</DialogTitle>
 						<DialogDescription>
 							{removeTargets.length === 1 && firstRemoveTarget ? (
 								<>
 									The team loses its access to{" "}
-									<span className="font-medium text-foreground">
+									<span className="text-foreground font-medium">
 										{firstRemoveTarget.name}
 									</span>
 									.

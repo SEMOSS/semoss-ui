@@ -5,6 +5,8 @@ interface NavigationPreferences {
 	isCollapsed: boolean;
 	/** Whether the Sessions disclosure is expanded. */
 	isSessionsOpen: boolean;
+	/** Whether the Productivity group shows its links, recent runs and chats. */
+	isProductivityOpen: boolean;
 }
 
 interface NavigationPreferenceState extends NavigationPreferences {
@@ -39,6 +41,10 @@ function readPreferences(storageKey: string): NavigationPreferenceState {
 		storageKey,
 		isCollapsed: readPreference(`${storageKey}:isCollapsed`),
 		isSessionsOpen: readPreference(`${storageKey}:isSessionsOpen`, true),
+		isProductivityOpen: readPreference(
+			`${storageKey}:isProductivityOpen`,
+			true,
+		),
 	};
 }
 
@@ -49,6 +55,7 @@ export function useNavigationPreferences(
 ): NavigationPreferences & {
 	setIsCollapsed: (value: boolean) => void;
 	setIsSessionsOpen: (value: boolean) => void;
+	setIsProductivityOpen: (value: boolean) => void;
 } {
 	const storageKey = navigationStorageKey(account, deployment);
 	const [state, setState] = useState(() => readPreferences(storageKey));
@@ -82,7 +89,10 @@ export function useNavigationPreferences(
 	return {
 		isCollapsed: preferences.isCollapsed,
 		isSessionsOpen: preferences.isSessionsOpen,
+		isProductivityOpen: preferences.isProductivityOpen,
 		setIsCollapsed: (value) => updatePreference("isCollapsed", value),
 		setIsSessionsOpen: (value) => updatePreference("isSessionsOpen", value),
+		setIsProductivityOpen: (value) =>
+			updatePreference("isProductivityOpen", value),
 	};
 }

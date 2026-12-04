@@ -89,7 +89,7 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 				{people.map((person) => (
 					<li
 						key={person.id ?? person.email ?? person.name}
-						className="min-w-0 max-w-full"
+						className="max-w-full min-w-0"
 					>
 						<OrgChartPerson
 							person={person}
@@ -105,19 +105,19 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 
 	return (
 		<section
-			className="@container/chart w-full max-w-2xl rounded-xl border bg-card text-card-foreground"
+			className="bg-card text-card-foreground @container/chart w-full max-w-2xl rounded-xl border"
 			aria-label="Org chart"
 		>
 			<header className="flex min-h-12 flex-wrap items-center gap-2 border-b px-4 py-2">
 				<Network
 					aria-hidden="true"
-					className="size-4 text-muted-foreground"
+					className="text-muted-foreground size-4"
 				/>
 				<H4
 					ref={heading}
 					data-testid="org-chart-card-heading"
 					tabIndex={-1}
-					className="rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-ring"
+					className="focus-visible:outline-ring rounded-sm text-sm focus-visible:outline-2"
 				>
 					Org Chart
 					{result.status === "ok" && (
@@ -127,7 +127,7 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 						</span>
 					)}
 				</H4>
-				<Muted className="font-normal text-xs">Microsoft 365</Muted>
+				<Muted className="text-xs font-normal">Microsoft 365</Muted>
 				{pages.length > 1 && (
 					<Button
 						variant="ghost"
@@ -144,7 +144,7 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 			<output
 				className={
 					isLoading
-						? "flex items-center gap-2 px-4 pt-3 text-muted-foreground text-sm"
+						? "text-muted-foreground flex items-center gap-2 px-4 pt-3 text-sm"
 						: "sr-only"
 				}
 			>
@@ -157,7 +157,7 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 			</output>
 			{result.status === "ok" ? (
 				<>
-					<div className="@sm/chart:px-4 px-3 py-4 text-center">
+					<div className="px-3 py-4 text-center @sm/chart:px-4">
 						{result.manager ? (
 							<>
 								<Muted className="mb-1 block text-xs">
@@ -191,11 +191,11 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 								</Muted>
 								<div
 									aria-hidden="true"
-									className="mx-auto @sm/chart:block hidden h-4 w-px bg-border"
+									className="bg-border mx-auto hidden h-4 w-px @sm/chart:block"
 								/>
 								<ul
 									aria-label={`Direct reports of ${result.person.name}`}
-									className="mx-auto @sm/chart:mt-0 mt-2 flex @sm/chart:w-full w-fit @sm/chart:max-w-xl max-w-full @sm/chart:flex-row flex-col items-start @sm/chart:items-stretch @sm/chart:gap-0 gap-2 @sm/chart:border-0 border-border border-l @sm/chart:pl-0 pl-3 text-left @sm/chart:text-center"
+									className="border-border mx-auto mt-2 flex w-fit max-w-full flex-col items-start gap-2 border-l pl-3 text-left @sm/chart:mt-0 @sm/chart:w-full @sm/chart:max-w-xl @sm/chart:flex-row @sm/chart:items-stretch @sm/chart:gap-0 @sm/chart:border-0 @sm/chart:pl-0 @sm/chart:text-center"
 								>
 									{result.directReports
 										.slice(0, 3)
@@ -206,7 +206,7 @@ export function OrgChartCard({ tool }: { tool: ConversationTool }) {
 													person.email ??
 													person.name
 												}
-												className="before:-left-3 relative min-w-0 max-w-full @sm/chart:flex-1 @sm/chart:px-1 @sm/chart:pt-3 before:absolute @sm/chart:before:inset-x-0 @sm/chart:before:top-0 before:top-1/2 @sm/chart:before:w-auto before:w-3 before:border-border before:border-t @sm/chart:after:absolute @sm/chart:after:top-0 @sm/chart:after:left-1/2 @sm/chart:after:h-3 @sm/chart:after:border-border @sm/chart:after:border-l @sm/chart:first:before:left-1/2 @sm/chart:last:before:right-1/2"
+												className="before:border-border @sm/chart:after:border-border relative max-w-full min-w-0 before:absolute before:top-1/2 before:-left-3 before:w-3 before:border-t @sm/chart:flex-1 @sm/chart:px-1 @sm/chart:pt-3 @sm/chart:before:inset-x-0 @sm/chart:before:top-0 @sm/chart:before:w-auto @sm/chart:after:absolute @sm/chart:after:top-0 @sm/chart:after:left-1/2 @sm/chart:after:h-3 @sm/chart:after:border-l @sm/chart:first:before:left-1/2 @sm/chart:last:before:right-1/2"
 											>
 												<OrgChartPerson
 													person={person}

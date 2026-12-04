@@ -41,7 +41,7 @@ export function RoomAgentLine({
 		details =
 			"It answers only from what its owner shared with it. It cannot see your mail, calendar, or files unless you bring them into this chat.";
 	} else if (about?.kind === "ownTwin") {
-		label = "A twin you share";
+		label = "A persona you share";
 		details = "It answers only from the copies you gave it.";
 	} else if (about?.kind === "agent") {
 		details =
@@ -51,12 +51,12 @@ export function RoomAgentLine({
 	if (part === "line") return <>{line}</>;
 	return (
 		<>
-			<P className="break-words text-muted-foreground text-sm">
+			<P className="text-muted-foreground text-sm break-words">
 				{/* a person's own twin's sentence opens with its label, which is not said twice */}
 				{about?.kind === "mainTwin" ? name : line}
 			</P>
 			{details && (
-				<P className="break-words text-muted-foreground text-sm">
+				<P className="text-muted-foreground text-sm break-words">
 					{details}
 				</P>
 			)}

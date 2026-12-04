@@ -186,7 +186,7 @@ export function RoutineResult({
 						{showTitle && (
 							<H3
 								id={headingId}
-								className="font-medium text-base"
+								className="text-base font-medium"
 							>
 								{copy.title}
 							</H3>
@@ -196,7 +196,7 @@ export function RoutineResult({
 						)}
 					</div>
 					{run?.finishedAt && (
-						<Small className="font-normal text-muted-foreground">
+						<Small className="text-muted-foreground font-normal">
 							{new Intl.DateTimeFormat(undefined, {
 								dateStyle: "medium",
 								timeStyle: "short",
@@ -249,7 +249,7 @@ export function RoutineResult({
 					) : (
 						<ScrollArea
 							scrollOrientation="both"
-							className="size-full rounded-lg border focus-within:ring-2 focus-within:ring-ring"
+							className="focus-within:ring-ring size-full rounded-lg border focus-within:ring-2"
 						>
 							<article
 								// biome-ignore lint/a11y/noNoninteractiveTabindex: Focusing the content lets keyboard users scroll its containing viewport.
@@ -260,11 +260,11 @@ export function RoutineResult({
 								{!run ? (
 									<div className="flex items-start gap-3 p-6">
 										<FileText
-											className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+											className="text-muted-foreground mt-0.5 size-5 shrink-0"
 											aria-hidden="true"
 										/>
 										<div className="flex flex-col gap-1">
-											<P className="font-medium text-sm">
+											<P className="text-sm font-medium">
 												{copy.emptyTitle}
 											</P>
 											<P className="text-muted-foreground text-sm">
@@ -301,7 +301,7 @@ export function RoutineResult({
 											</AlertTitle>
 											<AlertDescription>
 												{run.error ||
-													"Check your inbox connection and Collaboration model configuration before the next scheduled run."}
+													"Check your inbox connection and Teamwork model configuration before the next scheduled run."}
 												<div className="flex flex-wrap gap-2">
 													{runAgain && (
 														<RunAgainButton
@@ -373,7 +373,7 @@ export function RoutineResult({
 												)}
 											</Markdown>
 										) : (
-											<P className="p-4 text-muted-foreground text-sm">
+											<P className="text-muted-foreground p-4 text-sm">
 												The run finished without a
 												summary.
 											</P>
