@@ -8,6 +8,7 @@ import {
 	graphLinkSchema,
 	parseReply,
 	permissionSchema,
+	reachedLinkAccessSchema,
 } from "./dependency-map";
 
 /**
@@ -38,6 +39,7 @@ const hiddenNodeSchema = z.object({
 
 const itemEdgeSchema = graphLinkSchema.extend({
 	isDelegated: z.boolean().default(false),
+	access: reachedLinkAccessSchema.nullable().default(null),
 });
 
 const itemGraphSchema = z.object({
@@ -62,6 +64,9 @@ export type ItemGraphNode = z.infer<typeof itemNodeSchema>;
  * role. `isDelegated` says the target gives the source a permission, which the
  * source's own work uses for people with no access to the target themselves;
  * `delegatedPermission` is its level, sent only to the source's editors.
+ * `access` is how the signed-in user gets through the link, as the backend
+ * walks every path to it from the item and the items shown that use it which
+ * they can use; null when no path of theirs reaches it.
  */
 export type ItemGraphEdge = z.infer<typeof itemEdgeSchema>;
 
@@ -109,18 +114,23 @@ const dependencyAccessSchema = z.object({
 	ready: z.boolean(),
 	missing: z.array(neededItemSchema).default([]),
 	delegated: z
-		.array(neededItemSchema.extend({ delegatedTo: z.string().min(1) }))
+		.array(
+			neededItemSchema.extend({
+				delegatedTo: z.array(z.string().min(1)).default([]),
+			}),
+		)
 		.default([]),
 });
 
 /**
  * Whether the signed-in user has everything an engine or project needs
- * (`getCatalogDependencyAccess`). `missing` lists each dependency, all the way
- * down, that they cannot use and nothing covers; `delegated` each one they
- * cannot use themselves that gives a permission to `delegatedTo`, the app, agent
- * or engine that reaches it for them. `ready` is true when nothing is missing.
- * Each has `dependentId`, the id of the item that uses it, and no name when it
- * is private to the user.
+ * (`getCatalogDependencyAccess`). The backend follows every path the item's
+ * calls take. `missing` lists each dependency that some path reaches with
+ * nothing to cover it; `delegated` each one they cannot use themselves that
+ * delegated permissions cover on every path, with `delegatedTo`, the ids of
+ * the apps, agents and engines that hold them. `ready` is true when nothing is
+ * missing. Each has `dependentId`, the id of the item that uses it, and no
+ * name when it is private to the user.
  */
 export type CatalogDependencyAccess = z.infer<typeof dependencyAccessSchema>;
 

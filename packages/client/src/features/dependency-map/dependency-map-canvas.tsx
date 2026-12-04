@@ -1,7 +1,7 @@
 import type { ReactFlowInstance, Viewport } from "@xyflow/react";
 import { KeyRound } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import type { UserCatalogAccess } from "@/api/dependency-map";
+import type { UserCatalogAccess, UserCatalogReach } from "@/api/dependency-map";
 import { getDependencyTypeConfig } from "@/features/catalog/dependencies/catalog-dependency";
 import { DELEGATED_ACCESS_STATUS } from "@/features/catalog/dependencies/dependency-access-status";
 import type { DependencyFlowEdge } from "./dependency-edge";
@@ -15,7 +15,6 @@ import {
 	ACCESS_LEVEL_LABELS,
 	type DependencyGraphIndex,
 	describeDelegatedAccess,
-	findDelegatedLinks,
 	type MapEmphasis,
 	NETWORK_FIT_MAX_ZOOM,
 	NETWORK_FIT_PADDING,
@@ -70,8 +69,7 @@ const EDGE_MARKER_COLORS = {
  * The badge a node shows for the picked user's access in User Access.
  *
  * @param access - Their access to the item, or null for none.
- * @param isDelegated - Whether an item they can use reaches it for them
- * through delegated access.
+ * @param isDelegated - Whether delegated permissions reach it for them.
  * @returns The node's status.
  */
 const toAccessStatus = (
@@ -103,8 +101,11 @@ export interface DependencyMapCanvasProps {
 	isLaidOutOnClient: boolean;
 	/** How strongly to draw each node and edge */
 	emphasis: MapEmphasis;
-	/** The picked user's access, or null when the User Access lens is off */
-	access: ReadonlyMap<string, UserCatalogAccess> | null;
+	/**
+	 * What the picked user can use and how far their calls reach, or null when
+	 * the User Access lens is off or it is being read
+	 */
+	reach: UserCatalogReach | null;
 	/**
 	 * In an exploration, how many items one link from each item shown are not
 	 * shown yet, which its card's corners show; null outside one
@@ -163,7 +164,7 @@ export const DependencyMapCanvas = ({
 	index,
 	isLaidOutOnClient,
 	emphasis,
-	access,
+	reach,
 	hidden,
 	groupLabels,
 	revealedAt,
@@ -179,20 +180,6 @@ export const DependencyMapCanvas = ({
 	renderMenu,
 	children,
 }: DependencyMapCanvasProps) => {
-	// the items the picked user holds no access to but reaches through
-	// delegated access
-	const delegatedTargets = useMemo(
-		() =>
-			access
-				? new Set(
-						findDelegatedLinks(index, access).map(
-							(edge) => edge.target,
-						),
-					)
-				: null,
-		[index, access],
-	);
-
 	// thousands of objects: rebuild them only when what they draw changes
 	const nodes = useMemo(
 		(): DependencyFlowNode[] =>
@@ -230,10 +217,12 @@ export const DependencyMapCanvas = ({
 					data: {
 						node,
 						emphasis: emphasis.nodes.get(node.id) ?? "normal",
-						status: access
+						// with a user picked, whether they can use the item themselves,
+						// reach it through delegated permissions, or neither
+						status: reach
 							? toAccessStatus(
-									access.get(node.id) ?? null,
-									delegatedTargets?.has(node.id) ?? false,
+									reach.items.get(node.id) ?? null,
+									reach.reachedIds.has(node.id),
 								)
 							: undefined,
 						frontier: nodeHidden
@@ -255,8 +244,7 @@ export const DependencyMapCanvas = ({
 			index,
 			isLaidOutOnClient,
 			emphasis,
-			access,
-			delegatedTargets,
+			reach,
 			selectedId,
 			hidden,
 			groupLabels,

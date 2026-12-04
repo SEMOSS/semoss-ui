@@ -97,6 +97,17 @@ export type DependencyGraphEdge = z.infer<typeof edgeSchema>;
 /** The platform's dependency network, or the network around one item. */
 export type DependencyGraph = z.infer<typeof graphSchema>;
 
+/**
+ * How a person gets through a link their calls reach, as the backend walks
+ * every path to it from where they start: `OWN` when they can use its
+ * dependency themselves, `DELEGATED` when a delegated permission covers it on
+ * every path, and `GAP` when some path has nothing to cover it.
+ */
+export const reachedLinkAccessSchema = z.enum(["OWN", "DELEGATED", "GAP"]);
+
+/** {@link reachedLinkAccessSchema}'s values. */
+export type ReachedLinkAccess = z.infer<typeof reachedLinkAccessSchema>;
+
 const accessSchema = z.object({
 	userId: z.string(),
 	access: z.array(
@@ -107,10 +118,41 @@ const accessSchema = z.object({
 			source: accessSourceSchema,
 		}),
 	),
+	links: z
+		.array(
+			z.object({
+				id: z.string().min(1),
+				access: reachedLinkAccessSchema,
+				delegatedTo: z.array(z.string().min(1)).default([]),
+			}),
+		)
+		.default([]),
+	reachedIds: z.array(z.string().min(1)).default([]),
 });
 
 /** One item a user can use, with their best access and where it comes from. */
 export type UserCatalogAccess = z.infer<typeof accessSchema>["access"][number];
+
+/**
+ * One link a user's calls reach, by the admin Ontology's edge id: how they get
+ * through it, and `delegatedTo`, the ids of the apps, agents and engines whose
+ * delegated permissions cover it on the paths they cover.
+ */
+export type UserLinkAccess = z.infer<typeof accessSchema>["links"][number];
+
+/**
+ * What a user can use and how far their calls reach, as the backend walks
+ * every path from each engine and project they can use. A link no path of
+ * theirs reaches is not in `links`.
+ */
+export interface UserCatalogReach {
+	/** Each engine and project they can use, by id */
+	readonly items: ReadonlyMap<string, UserCatalogAccess>;
+	/** Each link their calls reach, by edge id */
+	readonly links: ReadonlyMap<string, UserLinkAccess>;
+	/** The items they hold no access to that delegated permissions reach for them */
+	readonly reachedIds: ReadonlySet<string>;
+}
 
 const syncSchema = z.object({
 	engines: count,
@@ -225,28 +267,40 @@ export const parseDependencyGraph = (output: unknown): DependencyGraph =>
  * Reads a `getUserCatalogAccess` reply.
  *
  * @param output - The reply.
- * @returns The items the user can use.
+ * @returns The items the user can use and the links their calls reach.
  */
-export const parseUserCatalogAccess = (output: unknown): UserCatalogAccess[] =>
-	parseReply(accessSchema, output, "user access").access;
+export const parseUserCatalogAccess = (output: unknown): UserCatalogReach => {
+	const reply = parseReply(accessSchema, output, "user access");
+	// keyed by id, since the map looks up an item or a link for every card and
+	// edge it draws
+	return {
+		items: new Map(reply.access.map((item) => [item.id, item])),
+		links: new Map(reply.links.map((link) => [link.id, link])),
+		reachedIds: new Set(reply.reachedIds),
+	};
+};
 
 /**
  * Reads every engine and project a user can use
  * (`/auth/admin/user/getUserCatalogAccess`), with their best access as
- * Effective Permissions counts it (direct, through a team, or public). A user
- * is an id and a login type, since the same id can sign in two ways; without
- * the type the id alone is matched. Admin only.
+ * Effective Permissions counts it (direct, through a team, or public), and
+ * every link their calls reach from those, with how they get through it. The
+ * backend follows each path as the platform does when the calls run, so a
+ * delegated permission an item gives an app or agent behind a chain of
+ * engines covers the links that chain reaches. A user is an id and a login
+ * type, since the same id can sign in two ways; without the type the id alone
+ * is matched. Admin only.
  *
  * @param userId - The user.
  * @param userType - Their login type, such as NATIVE, or empty.
- * @returns The items the user can use.
+ * @returns The items the user can use and the links their calls reach.
  * @throws Error with the backend's reason, or when the reply is not the shape
  *   expected.
  */
 export const getUserCatalogAccess = async (
 	userId: string,
 	userType = "",
-): Promise<UserCatalogAccess[]> => {
+): Promise<UserCatalogReach> => {
 	const params = new URLSearchParams({ userId });
 	if (userType) {
 		params.set("userType", userType);

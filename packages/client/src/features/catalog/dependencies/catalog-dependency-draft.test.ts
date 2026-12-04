@@ -62,6 +62,7 @@ const edge = (
 	description: null,
 	isDelegated: false,
 	delegatedPermission: null,
+	access: "OWN",
 	...fields,
 });
 
@@ -89,9 +90,9 @@ const READ: ItemDependencyGraph = {
 	],
 	edges: [
 		edge("owner", "sales", { name: "SALES_DB", description: "Orders" }),
-		edge("owner", "payroll"),
+		edge("owner", "payroll", { access: "GAP" }),
 		edge("owner", "model", { role: "AGENT_MODEL", isAutomatic: true }),
-		edge("sales", "payroll"),
+		edge("sales", "payroll", { access: "GAP" }),
 	],
 	hidden: null,
 };
@@ -350,7 +351,31 @@ describe("applyDraftToGraph", () => {
 			["owner", "ledger", "Ledger"],
 		]);
 		expect(applied.edges.at(2)?.description).toBe("Orders and accounts");
+		// a drafted link keeps what the read said; a new one is the user's own
+		// when they can use its target
+		expect(applied.edges.map((link) => link.access)).toEqual([
+			"OWN",
+			"GAP",
+			"OWN",
+			"GAP",
+			"OWN",
+		]);
 		expect(applied.root).toBe("owner");
+	});
+
+	it("reads a new link to a target the user can't use as a gap until it is saved", () => {
+		const draft = addToDraft(createDependencyDraft(SAVED), {
+			target: {
+				catalog_id: "vault",
+				catalog_type: "STORAGE",
+				catalog_name: "Vault",
+				catalog_discoverable: true,
+			},
+			description: "",
+		});
+		expect(
+			applyDraftToGraph(READ, byId(draft.links)).edges.at(-1),
+		).toMatchObject({ target: "vault", access: "GAP" });
 	});
 
 	it("reads a public target the user holds no level on as public", () => {
@@ -363,9 +388,16 @@ describe("applyDraftToGraph", () => {
 			},
 			description: "",
 		});
-		expect(
-			applyDraftToGraph(READ, byId(draft.links)).nodes.at(-1),
-		).toMatchObject({ id: "open", permission: 3, accessSource: "PUBLIC" });
+		const applied = applyDraftToGraph(READ, byId(draft.links));
+		expect(applied.nodes.at(-1)).toMatchObject({
+			id: "open",
+			permission: 3,
+			accessSource: "PUBLIC",
+		});
+		expect(applied.edges.at(-1)).toMatchObject({
+			target: "open",
+			access: "OWN",
+		});
 	});
 });
 

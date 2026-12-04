@@ -113,14 +113,47 @@ describe("user access", () => {
 			data: {
 				userId: "u1",
 				access: [
-					{ id: "x", kind: "ENGINE", permission: 2, source: "TEAM" },
+					{ id: "x", kind: "PROJECT", permission: 2, source: "TEAM" },
 				],
+				links: [
+					{
+						id: "x|m|CODE_REFERENCE",
+						access: "DELEGATED",
+						delegatedTo: ["x"],
+					},
+					{ id: "m|g|GUARDRAIL", access: "GAP" },
+				],
+				reachedIds: ["m"],
 			},
 		});
 
-		await expect(getUserCatalogAccess("u1")).resolves.toEqual([
-			{ id: "x", kind: "ENGINE", permission: 2, source: "TEAM" },
-		]);
+		const reach = await getUserCatalogAccess("u1");
+
+		expect(reach.items).toEqual(
+			new Map([
+				[
+					"x",
+					{ id: "x", kind: "PROJECT", permission: 2, source: "TEAM" },
+				],
+			]),
+		);
+		expect(reach.links).toEqual(
+			new Map([
+				[
+					"x|m|CODE_REFERENCE",
+					{
+						id: "x|m|CODE_REFERENCE",
+						access: "DELEGATED",
+						delegatedTo: ["x"],
+					},
+				],
+				[
+					"m|g|GUARDRAIL",
+					{ id: "m|g|GUARDRAIL", access: "GAP", delegatedTo: [] },
+				],
+			]),
+		);
+		expect(reach.reachedIds).toEqual(new Set(["m"]));
 		expect(mocks.get).toHaveBeenCalledWith(
 			"/Monolith/api/auth/admin/user/getUserCatalogAccess?userId=u1",
 		);
@@ -129,9 +162,11 @@ describe("user access", () => {
 	it("names the login type with the id when it is known, encoded", async () => {
 		mocks.get.mockResolvedValue({ data: { userId: "a&b", access: [] } });
 
-		await expect(getUserCatalogAccess("a&b", "NATIVE")).resolves.toEqual(
-			[],
-		);
+		await expect(getUserCatalogAccess("a&b", "NATIVE")).resolves.toEqual({
+			items: new Map(),
+			links: new Map(),
+			reachedIds: new Set(),
+		});
 		expect(mocks.get).toHaveBeenCalledWith(
 			"/Monolith/api/auth/admin/user/getUserCatalogAccess?userId=a%26b&userType=NATIVE",
 		);
@@ -159,6 +194,16 @@ describe("user access", () => {
 						source: "DIRECT",
 					},
 				],
+			}),
+		).toThrow("The user access response could not be read.");
+	});
+
+	it("refuses a link access it does not know", () => {
+		expect(() =>
+			parseUserCatalogAccess({
+				userId: "u1",
+				access: [],
+				links: [{ id: "a|b|MANUAL", access: "PARTIAL" }],
 			}),
 		).toThrow("The user access response could not be read.");
 	});

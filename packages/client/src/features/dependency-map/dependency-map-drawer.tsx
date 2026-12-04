@@ -33,7 +33,7 @@ import {
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import type {
 	DependencyDirection,
-	UserCatalogAccess,
+	UserCatalogReach,
 } from "@/api/dependency-map";
 import { ResourceId } from "@/components/shared/resource-id";
 import { DependencyKindBadge } from "@/features/catalog/dependencies/dependency-kind-badge";
@@ -55,6 +55,7 @@ import {
 	ACCESS_SOURCE_LABELS,
 	type DependencyGraphIndex,
 	describeLink,
+	describeLinkForUser,
 	getLinkAccess,
 	traceGraph,
 } from "./dependency-graph";
@@ -108,8 +109,11 @@ export interface DependencyMapDrawerProps {
 	selectedId: string;
 	/** The selected link, which wins over the item */
 	selectedEdgeId: string;
-	/** The picked user's access, or null when the User Access lens is off */
-	access: ReadonlyMap<string, UserCatalogAccess> | null;
+	/**
+	 * What the picked user can use and how far their calls reach, or null when
+	 * the User Access lens is off or it is being read
+	 */
+	reach: UserCatalogReach | null;
 	/** The exploration shown, or null outside one */
 	exploration: DependencyExploration | null;
 	/** Clears the selection, closing the drawer */
@@ -137,8 +141,10 @@ export interface DependencyMapDrawerProps {
  * Resource Governance. Its header traverses one level upstream or downstream
  * from it, naming how many items that shows. A link shows both ends, its
  * role, where it came from, and the access its dependency delegates to the
- * item that uses it. With a user picked, an item also lists what they follow
- * through delegated access. The user who made an item, and the one who added
+ * item that uses it. With a user picked, a link says how they get through it
+ * and whose delegated access covers it, and an item lists the links out of it
+ * they can't follow and those delegated access covers, as the backend walks
+ * every path their calls take. The user who made an item, and the one who added
  * a link, is shown as people are everywhere (`PersonIdentity`), with the logo
  * of the login they used.
  */
@@ -146,7 +152,7 @@ export const DependencyMapDrawer = ({
 	index,
 	selectedId,
 	selectedEdgeId,
-	access,
+	reach,
 	exploration,
 	onClose,
 	onTraverse,
@@ -165,7 +171,7 @@ export const DependencyMapDrawer = ({
 	};
 
 	// how far a change reaches, both ways, all the way
-	const reach = useMemo(() => {
+	const changeReach = useMemo(() => {
 		if (!node) {
 			return null;
 		}
@@ -271,6 +277,25 @@ export const DependencyMapDrawer = ({
 						? `${targetName} gives ${sourceName} ${delegatedLevel} access. People who use ${sourceName} reach it through that, without access of their own.`
 						: `People who use ${sourceName} need access to ${targetName} too.`}
 				</p>
+				{/* how the picked user gets through this link, in red when a path
+				of theirs reaches it with nothing to cover it */}
+				{reach ? (
+					<section
+						aria-label="Picked User"
+						className="border-primary flex flex-col gap-1 border-l-2 pl-3"
+					>
+						<p className="text-sm font-medium">Picked User</p>
+						<p
+							className={
+								getLinkAccess(index, reach, edge) === "gap"
+									? "text-destructive text-sm"
+									: "text-sm"
+							}
+						>
+							{describeLinkForUser(index, reach, edge)}
+						</p>
+					</section>
+				) : null}
 				<Separator />
 				<section aria-label="From" className="flex flex-col gap-2">
 					<p className="text-sm font-medium">From</p>
@@ -297,26 +322,26 @@ export const DependencyMapDrawer = ({
 	} else if (node) {
 		const uses = index.outgoing.get(node.id) ?? [];
 		const usedBy = index.incoming.get(node.id) ?? [];
-		const userAccess = access ? (access.get(node.id) ?? null) : undefined;
-		// the links out of this item the picked user can't follow, and the
-		// ones they follow through delegated access, as getLinkAccess reads
-		// each: links to deleted items are left out
-		const gaps = access
-			? uses.filter(
-					(link) => getLinkAccess(index, access, link) === "gap",
-				)
+		// undefined with no user picked, and null when the picked user cannot
+		// use this item themselves
+		const userAccess = reach
+			? (reach.items.get(node.id) ?? null)
+			: undefined;
+		// the links out of this item a path of the picked user's reaches with
+		// nothing to cover it, and the ones delegated access covers on every
+		// path, as getLinkAccess reads each: links to deleted items are left out
+		const gaps = reach
+			? uses.filter((link) => getLinkAccess(index, reach, link) === "gap")
 			: [];
-		const delegated = access
+		const delegated = reach
 			? uses.filter(
-					(link) =>
-						getLinkAccess(index, access, link) === "delegated",
+					(link) => getLinkAccess(index, reach, link) === "delegated",
 				)
 			: [];
 		// the links that bring the picked user here with no access of their own
-		const delegatedFrom = access
+		const delegatedFrom = reach
 			? usedBy.filter(
-					(link) =>
-						getLinkAccess(index, access, link) === "delegated",
+					(link) => getLinkAccess(index, reach, link) === "delegated",
 				)
 			: [];
 		const catalogPath = node.missing
@@ -326,8 +351,8 @@ export const DependencyMapDrawer = ({
 			? formatDateTimeWithRelativeDay(node.dateCreated)
 			: "";
 		title = node.name;
-		const upstream = reach?.needs ?? 0;
-		const downstream = reach?.affected ?? 0;
+		const upstream = changeReach?.needs ?? 0;
+		const downstream = changeReach?.affected ?? 0;
 		headerMeta = (
 			<DrawerItemMeta
 				key={node.id}
@@ -446,7 +471,7 @@ export const DependencyMapDrawer = ({
 								<p className="text-sm">
 									{userAccess
 										? `${ACCESS_LEVEL_LABELS[userAccess.permission]}, ${ACCESS_SOURCE_LABELS[userAccess.source]}`
-										: delegatedFrom.length > 0
+										: reach?.reachedIds.has(node.id)
 											? "No access of their own. Reaches it through delegated access."
 											: "Has no access"}
 								</p>
