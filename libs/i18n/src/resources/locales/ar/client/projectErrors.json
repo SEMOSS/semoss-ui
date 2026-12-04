@@ -66,5 +66,6 @@
 	"viewDetails": "عرض تفاصيل {{operation}}",
 	"engineId": "معرف المحرك",
 	"providerStatus": "حالة الموفر",
-	"providerReason": "سبب الموفر"
+	"providerReason": "سبب الموفر",
+	"allUsers": "جميع المستخدمين"
 }

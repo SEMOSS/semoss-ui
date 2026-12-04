@@ -120,6 +120,41 @@ export function ProjectErrorsDashboard({
 						]}
 						onChange={(outcome) => updateFilter({ outcome })}
 					/>
+					<ProjectErrorFilter
+						label={t("userId")}
+						value={
+							query.userId === undefined
+								? "ALL_USERS"
+								: JSON.stringify([query.userId, query.userType])
+						}
+						options={[
+							["ALL_USERS", t("allUsers")],
+							...(data?.users ?? []).map(
+								(user) =>
+									[
+										JSON.stringify([
+											user.userId,
+											user.userType,
+										]),
+										`${user.userId} (${user.userType})`,
+									] as const,
+							),
+						]}
+						onChange={(value) => {
+							const user = data?.users.find(
+								(candidate) =>
+									JSON.stringify([
+										candidate.userId,
+										candidate.userType,
+									]) === value,
+							);
+							updateFilter({
+								userId: user?.userId,
+								userType: user?.userType,
+							});
+						}}
+					/>
+
 					<form
 						aria-label={t("search")}
 						className="flex min-w-0 gap-2 sm:col-span-2 lg:col-span-3"

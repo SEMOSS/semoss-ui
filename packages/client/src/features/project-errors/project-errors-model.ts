@@ -36,11 +36,16 @@ export type ProjectErrorQuery = {
 	outcome: string;
 	search: string;
 	page: number;
+	userId?: string;
+	userType?: string;
 };
 
 /** Validates the safe error projection and counts before rendering the dashboard. */
 export const projectErrorPageSchema = z.object({
 	available: z.boolean(),
+	users: z
+		.array(z.object({ userId: z.string(), userType: z.string() }))
+		.default([]),
 	total: z.number().int().nonnegative(),
 	stopped: z.number().int().nonnegative(),
 	hasNext: z.boolean(),

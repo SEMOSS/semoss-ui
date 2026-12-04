@@ -66,5 +66,6 @@
 	"viewDetails": "{{operation}} の詳細を表示",
 	"engineId": "エンジンID",
 	"providerStatus": "プロバイダーのステータス",
-	"providerReason": "プロバイダーの理由"
+	"providerReason": "プロバイダーの理由",
+	"allUsers": "すべてのユーザー"
 }

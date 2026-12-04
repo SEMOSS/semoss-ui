@@ -66,5 +66,6 @@
 	"viewDetails": "{{operation}} का विवरण देखें",
 	"engineId": "इंजन आईडी",
 	"providerStatus": "प्रदाता स्थिति",
-	"providerReason": "प्रदाता कारण"
+	"providerReason": "प्रदाता कारण",
+	"allUsers": "सभी उपयोगकर्ता"
 }

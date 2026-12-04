@@ -66,5 +66,6 @@
 	"viewDetails": "Voir les détails de {{operation}}",
 	"engineId": "ID du Moteur",
 	"providerStatus": "Statut du Fournisseur",
-	"providerReason": "Motif du Fournisseur"
+	"providerReason": "Motif du Fournisseur",
+	"allUsers": "Tous les Utilisateurs"
 }

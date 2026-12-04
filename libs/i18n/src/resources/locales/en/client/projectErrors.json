@@ -68,5 +68,6 @@
 	"viewDetails": "View details for {{operation}}",
 	"engineId": "Engine ID",
 	"providerStatus": "Provider Status",
-	"providerReason": "Provider Reason"
+	"providerReason": "Provider Reason",
+	"allUsers": "All Users"
 }

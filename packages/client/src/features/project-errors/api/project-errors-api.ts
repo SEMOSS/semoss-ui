@@ -16,6 +16,12 @@ export function buildProjectErrorsPixel(
 		["range", query.range],
 		["outcome", query.outcome],
 		["page", query.page],
+		...(query.userId !== undefined && query.userType !== undefined
+			? [
+					["userId", query.userId] as const,
+					["userType", query.userType] as const,
+				]
+			: []),
 		...(query.search ? [["search", query.search] as const] : []),
 	] as const;
 	return `${engine ? "ModelErrors" : "ProjectErrors"}(${fields.map(([key, value]) => `${key}=[${auditPixelLiteral(value)}]`).join(",")});`;

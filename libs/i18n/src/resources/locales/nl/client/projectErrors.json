@@ -66,5 +66,6 @@
 	"viewDetails": "Details van {{operation}} bekijken",
 	"engineId": "Engine-ID",
 	"providerStatus": "Providerstatus",
-	"providerReason": "Providerreden"
+	"providerReason": "Providerreden",
+	"allUsers": "Alle Gebruikers"
 }
