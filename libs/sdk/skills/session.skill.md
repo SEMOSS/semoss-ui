@@ -121,6 +121,8 @@ context and calls `runPixel` directly, without missing-insight recovery.
 `useInsightPixel(pixel, config?)` likewise never runs with an empty workspace ID.
 Both expose the same state, callbacks, `refresh` and `update` as `usePixel`.
 An empty pixel also leaves them `INITIAL`; losing an ID cancels stale results.
+From the render a pixel or ID changes in, they and `usePixel` report `LOADING` with the
+initial data, never the previous pixel's result.
 
 Existing `usePixel(pixel, config?, insightId?)` callers retain their routing:
 explicit ID, otherwise the nearest workspace ID, with no session fallback.

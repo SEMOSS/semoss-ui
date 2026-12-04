@@ -38,7 +38,7 @@ vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
 
 afterEach(cleanup);
 
-it("opens the persona with the way back to Digital Twins from there only, and its interview behind the same door", async () => {
+it("opens the persona with the way back to Personas from there only, and its interview behind the same door", async () => {
 	render(
 		<MemoryRouter>
 			<TwinPersonaPage />
@@ -47,7 +47,7 @@ it("opens the persona with the way back to Digital Twins from there only, and it
 	expect(
 		await screen.findByRole("link", { name: "Start the interview" }),
 	).toHaveAttribute("href", "/twins/persona/interview");
-	expect(screen.getByRole("link", { name: "Digital Twins" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Personas" })).toHaveAttribute(
 		"href",
 		"/twins",
 	);
@@ -61,7 +61,7 @@ it("opens the persona with the way back to Digital Twins from there only, and it
 	expect(
 		await screen.findByRole("link", { name: "Start the interview" }),
 	).toHaveAttribute("href", "/persona/interview");
-	expect(screen.queryByRole("link", { name: "Digital Twins" })).toBeNull();
+	expect(screen.queryByRole("link", { name: "Personas" })).toBeNull();
 });
 
 it("leads back from the interview to the persona page it was opened from", async () => {
@@ -71,7 +71,7 @@ it("leads back from the interview to the persona page it was opened from", async
 		</MemoryRouter>,
 	);
 	await screen.findByText("May I read how you write?");
-	expect(screen.getByRole("link", { name: "Your persona" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Your Style" })).toHaveAttribute(
 		"href",
 		"/twins/persona",
 	);
@@ -83,7 +83,7 @@ it("leads back from the interview to the persona page it was opened from", async
 		</MemoryRouter>,
 	);
 	await screen.findByText("May I read how you write?");
-	expect(screen.getByRole("link", { name: "Your persona" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Your Style" })).toHaveAttribute(
 		"href",
 		"/persona",
 	);
@@ -99,11 +99,11 @@ it("starts the interview page over when the address asks to go on with one that 
 		});
 		render(<RouterProvider router={router} />);
 		await screen.findByText("May I read how you write?");
-		const before = screen.getByRole("link", { name: "Your persona" });
+		const before = screen.getByRole("link", { name: "Your Style" });
 		await act(() => router.navigate(`${path}?go=more`));
 		await screen.findByText("May I read how you write?");
 		// a new page, with nothing left on it from the visit before
-		expect(screen.getByRole("link", { name: "Your persona" })).not.toBe(
+		expect(screen.getByRole("link", { name: "Your Style" })).not.toBe(
 			before,
 		);
 		expect(insight.actions.run).toHaveBeenLastCalledWith(

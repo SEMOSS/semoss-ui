@@ -22,6 +22,7 @@ import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { LandingChatComposer } from "@/features/daily-chat/landing-chat-composer";
+import { useTwinShares } from "@/features/dashboard/dashboard.context";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
 import type { InsightActions } from "@/lib/pixel";
 import { twinContentsPath } from "@/lib/workspace-paths";
@@ -55,7 +56,7 @@ const OWNER_PROMPTS = [
 		id: "add-document",
 		title: "Add a document",
 		context:
-			"I'd like to add a document to this twin. What should I attach here, and what will others be able to see?",
+			"I'd like to add a document to this persona. What should I attach here, and what will others be able to see?",
 	},
 ];
 const SHARED_PROMPTS = [
@@ -86,9 +87,13 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 	const { profile } = useCollaborationSession().state;
 	const person = profile.email || profile.id;
 	const isOpened = twin !== undefined;
+	const { refresh: refreshShares } = useTwinShares();
 	useEffect(() => {
-		if (isOpened) markTwinOpened(person, agentId);
-	}, [isOpened, person, agentId]);
+		if (!isOpened) return;
+		markTwinOpened(person, agentId);
+		// one fewer waits: the menu counts the personas shared with the person that they have not opened
+		refreshShares();
+	}, [isOpened, person, agentId, refreshShares]);
 	const portrait = agentImageUrl(agentId);
 	const greeting = twin?.config_json?.greeting_enabled
 		? twin.config_json.greeting?.trim()
@@ -100,14 +105,14 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 					asChild
 					variant="ghost"
 					size="sm"
-					className="-ms-2 pointer-coarse:min-h-11 self-start"
+					className="-ms-2 self-start pointer-coarse:min-h-11"
 				>
 					<Link to="/twins">
 						<ArrowLeft
 							aria-hidden="true"
 							className="rtl:rotate-180"
 						/>
-						Digital Twins
+						Personas
 					</Link>
 				</Button>
 				{twin ? (
@@ -118,28 +123,28 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 							portrait={portrait}
 						>
 							{sharedBy && (
-								<P className="wrap-anywhere col-span-full font-medium @lg/twins:text-lg">
+								<P className="col-span-full font-medium wrap-anywhere @lg/twins:text-lg">
 									Shared by {sharedBy}
 								</P>
 							)}
-							<P className="col-span-full max-w-prose @lg/twins:text-base @lg/twins:text-inherit text-muted-foreground text-sm leading-relaxed">
+							<P className="text-muted-foreground col-span-full max-w-prose text-sm leading-relaxed @lg/twins:text-base @lg/twins:text-inherit">
 								{canAdd
-									? "This twin answers questions using the emails, chats, and files you’ve shared with it."
-									: "Ask this AI twin about the emails, chats, and files its owner chose to share."}
+									? "This persona answers questions using the emails, chats, and files you’ve shared with it."
+									: "Ask this persona about the emails, chats, and files its owner chose to share."}
 							</P>
 						</TwinPageCover>
 						<section
 							aria-label="Start a conversation"
 							className="flex min-w-0 flex-col gap-3"
 						>
-							<H2 className="font-semibold text-xl tracking-tight">
+							<H2 className="text-xl font-semibold tracking-tight">
 								Start a conversation
 							</H2>
 							{greeting && (
 								<div className="flex min-w-0 items-start gap-3">
 									<MessageCircle
 										aria-hidden="true"
-										className="mt-1 size-4 shrink-0 text-muted-foreground"
+										className="text-muted-foreground mt-1 size-4 shrink-0"
 									/>
 									<Markdown
 										dir="auto"
@@ -160,26 +165,26 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 							/>
 						</section>
 						{canAdd ? (
-							<section className="flex min-w-0 items-start @lg/twins:gap-4 gap-3 rounded-xl border border-assistant/20 bg-assistant/5 @lg/twins:p-5 p-4">
+							<section className="border-assistant/20 bg-assistant/5 flex min-w-0 items-start gap-3 rounded-xl border p-4 @lg/twins:gap-4 @lg/twins:p-5">
 								<Files
 									aria-hidden="true"
-									className="mt-0.5 size-5 shrink-0 text-assistant"
+									className="text-assistant mt-0.5 size-5 shrink-0"
 								/>
 								<div className="min-w-0 space-y-1">
-									<H2 className="font-semibold text-base">
-										Choose What This Twin Shares
+									<H2 className="text-base font-semibold">
+										Choose What This Persona Shares
 									</H2>
 									<P className="max-w-prose text-sm leading-relaxed">
 										{fileAccess === "manage"
 											? "Ask it to add a document from this chat or stop sharing one by deleting its saved copy. You review and approve each change. Your original files stay where they are."
-											: "Ask it to add a document from this chat. You review and approve each addition before anyone else can use the copy in a chat with this twin."}
+											: "Ask it to add a document from this chat. You review and approve each addition before anyone else can use the copy in a chat with this persona."}
 									</P>
 									{twin.permission === "OWNER" && (
 										<Button
 											asChild
 											size="sm"
 											variant="link"
-											className="h-auto min-h-8 pointer-coarse:min-h-11 px-0"
+											className="h-auto min-h-8 px-0 pointer-coarse:min-h-11"
 										>
 											<Link
 												to={twinContentsPath(
@@ -200,16 +205,16 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 							<aside className="flex items-start gap-3 border-t py-4">
 								<BookOpenText
 									aria-hidden="true"
-									className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+									className="text-muted-foreground mt-0.5 size-5 shrink-0"
 								/>
 								<div className="min-w-0 space-y-1">
-									<H2 className="font-semibold text-base">
+									<H2 className="text-base font-semibold">
 										Ask for the source
 									</H2>
-									<P className="max-w-prose text-muted-foreground text-sm leading-relaxed">
+									<P className="text-muted-foreground max-w-prose text-sm leading-relaxed">
 										Ask which shared email, conversation, or
-										file supports an answer. The twin has no
-										access to your own mail, calendar, or
+										file supports an answer. The persona has
+										no access to your own mail, calendar, or
 										files unless you bring material into
 										this chat.
 									</P>
@@ -220,7 +225,7 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 				) : welcome.error ? (
 					<Alert variant="destructive">
 						<AlertTitle>
-							This Digital Twin could not be opened
+							This persona could not be opened
 						</AlertTitle>
 						<AlertDescription>
 							It may have been deleted, or it is no longer shared
@@ -229,11 +234,11 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 					</Alert>
 				) : (
 					<div className="flex flex-col gap-5">
-						<Skeleton className="@lg/twins:h-48 h-32 w-full" />
+						<Skeleton className="h-32 w-full @lg/twins:h-48" />
 						<Skeleton className="h-7 w-48" />
 						<Skeleton className="h-32 w-full" />
 						<output className="sr-only">
-							Loading the Digital Twin…
+							Loading the persona…
 						</output>
 					</div>
 				)}

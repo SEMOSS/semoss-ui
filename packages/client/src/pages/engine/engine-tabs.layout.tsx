@@ -216,7 +216,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						onWithdraw={accessRequest.withdraw}
 					/>
 				) : null}
-				<div className="flex flex-col rounded-lg bg-muted">
+				<div className="bg-muted flex flex-col rounded-lg">
 					{visibleTabs.length > 0 && (
 						<div>
 							<Tabs
@@ -227,7 +227,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 								}
 								className="gap-0 bg-transparent"
 							>
-								<div className="w-full overflow-x-auto md:w-4/5">
+								<div className="w-full overflow-x-auto">
 									<TabsList className="w-max flex-nowrap gap-2">
 										{visibleTabs.map((t) => (
 											<TabsTrigger
@@ -250,7 +250,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 							</Tabs>
 						</div>
 					)}
-					<div className="w-full bg-card p-4">
+					<div className="bg-card w-full p-4">
 						<Outlet />
 					</div>
 				</div>

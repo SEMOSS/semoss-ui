@@ -74,7 +74,7 @@ export const getTypePlural = (
 		switch (type) {
 			case "CODE":
 			case "BLOCKS":
-			case "INSIGHT":
+			case "INSIGHTS":
 				return "apps";
 			case "WORKSPACE":
 				return "agents";

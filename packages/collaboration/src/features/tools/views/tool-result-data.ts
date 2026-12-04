@@ -39,7 +39,7 @@ export function resultText(value: unknown): string {
 export function toolFieldLabel(key: string): string {
 	const labels: Record<string, string> = {
 		inAssistant: "Used by your Digital Twin",
-		assistantAvailable: "Collaboration model ready",
+		assistantAvailable: "Teamwork model ready",
 		skillMd: "Instructions",
 		webUrl: "Link",
 		webLink: "Link",

@@ -847,7 +847,7 @@ describe("who the room is with", () => {
 		const { unmount } = render(<RoomWorkspace {...defaultProps} />);
 		await waitFor(() =>
 			expect(screen.getByLabelText("Header line")).toHaveTextContent(
-				"Research agent · A twin you share",
+				"Research agent · A persona you share",
 			),
 		);
 		expect(screen.getByLabelText("Header details")).toHaveTextContent(

@@ -17,7 +17,7 @@ const PLACES: { source: InterviewSource; label: string; hint: string }[] = [
 	{
 		source: "memory",
 		label: "What Your Digital Twin Has Learned About You",
-		hint: "How you like things done, as Collaboration saved it from your chats.",
+		hint: "How you like things done, as Teamwork saved it from your chats.",
 	},
 ];
 
@@ -37,10 +37,10 @@ export function PersonaSources({ onStart }: PersonaSourcesProps) {
 	const id = useId();
 
 	return (
-		<div className="flex min-w-0 max-w-2xl flex-col gap-6">
+		<div className="flex max-w-2xl min-w-0 flex-col gap-6">
 			<div className="flex flex-col gap-2">
-				<P className="font-medium text-lg">May I read how you write?</P>
-				<P className="max-w-prose text-muted-foreground text-sm">
+				<P className="text-lg font-medium">May I read how you write?</P>
+				<P className="text-muted-foreground max-w-prose text-sm">
 					I start by reading a little of your own writing, so I can
 					guess before I ask. Only your account is read, only now, and
 					I keep my notes on how you write, never what I read. Switch
@@ -51,7 +51,7 @@ export function PersonaSources({ onStart }: PersonaSourcesProps) {
 				{PLACES.map((place) => (
 					<li
 						key={place.source}
-						className="flex min-w-0 items-start gap-3 rounded-xl border bg-card p-4"
+						className="bg-card flex min-w-0 items-start gap-3 rounded-xl border p-4"
 					>
 						<Switch
 							id={`${id}-${place.source}`}
@@ -83,14 +83,14 @@ export function PersonaSources({ onStart }: PersonaSourcesProps) {
 					</li>
 				))}
 			</ul>
-			<P className="max-w-prose text-muted-foreground text-sm">
+			<P className="text-muted-foreground max-w-prose text-sm">
 				It takes under ten minutes, and you can wrap up early. Nothing
-				changes for your Digital Twin or the twins you share until you
-				save what I write.
+				changes for your Digital Twin or the personas you share until
+				you save what I write.
 			</P>
 			<Button
 				type="button"
-				className="pointer-coarse:min-h-11 self-start"
+				className="self-start pointer-coarse:min-h-11"
 				onClick={() =>
 					// in the order they are read, whatever order they were switched in
 					onStart(

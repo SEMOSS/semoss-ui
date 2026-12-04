@@ -65,9 +65,9 @@ export function ResetMyData() {
 						Your profile, people, topics, threads, rules, memories,
 						work items, and routines with their past runs and the
 						chats opened from them are deleted, and onboarding
-						starts again. Your other chats, your persona, your
-						Digital Twin’s name and picture, and your Microsoft
-						sign-in stay. This cannot be undone.
+						starts again. Your other chats, your style, your Digital
+						Twin’s name and picture, and your Microsoft sign-in
+						stay. This cannot be undone.
 					</DialogDescription>
 				</DialogHeader>
 				{error && (

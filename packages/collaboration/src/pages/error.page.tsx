@@ -19,10 +19,10 @@ export const ErrorPage = ({ onRetry, isRetrying = false }: ErrorPageProps) => {
 		>
 			<TriangleAlert
 				aria-hidden="true"
-				className="size-8 text-destructive"
+				className="text-destructive size-8"
 			/>
-			<H3>Collaboration could not start</H3>
-			<P className="max-w-prose text-muted-foreground">
+			<H3>Teamwork could not start</H3>
+			<P className="text-muted-foreground max-w-prose">
 				An error has occurred. Please try again or contact support if
 				the problem persists.
 			</P>

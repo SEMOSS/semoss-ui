@@ -132,7 +132,7 @@ export const COLLABORATION_TOOL_VIEWS = {
 	UploadDriveFile: { title: "Upload a file to OneDrive", family: "files" },
 	// a Digital Twin's alone, in the chat its owner has with it
 	SaveToDigitalTwin: {
-		title: "Add a File to This Twin",
+		title: "Add a File to This Persona",
 		family: "files",
 	},
 	Remember: { title: "Remember a detail", family: "memory" },

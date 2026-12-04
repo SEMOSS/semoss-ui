@@ -204,7 +204,7 @@ it("wraps up with the line the server gave for it, and says when the persona cou
 	await waitFor(() => expect(result.current.view.phase).toBe("asking"));
 
 	answers = [
-		{ phase: "writing", job: running("Writing your persona") },
+		{ phase: "writing", job: running("Writing your style") },
 		{
 			...running("stopped"),
 			status: "failed",

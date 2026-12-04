@@ -421,7 +421,8 @@ describe("CollaborationFrame", () => {
 				}),
 			).toBeVisible();
 			expect(
-				within(navigation).getByRole("link", { name: "Today" }),
+				// the logo alone is the way home in the rail
+				within(navigation).getByRole("link", { name: "Teamwork" }),
 			).toBeVisible();
 			const expand = screen.getByRole("button", {
 				name: "Expand navigation",
@@ -624,7 +625,9 @@ describe("CollaborationFrame", () => {
 		const dialog = screen.getByRole("dialog", {
 			name: "Navigation",
 		});
-		await user.click(within(dialog).getByRole("link", { name: "Today" }));
+		await user.click(
+			within(dialog).getByRole("link", { name: "Teamwork" }),
+		);
 		await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/");

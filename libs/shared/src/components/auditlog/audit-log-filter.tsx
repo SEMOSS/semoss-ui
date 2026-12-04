@@ -154,11 +154,11 @@ const MultiSelectDropdown = ({
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="max-h-[300px] overflow-y-auto">
 				{loading ? (
-					<div className="px-2 py-1.5 text-muted-foreground text-sm">
+					<div className="text-muted-foreground px-2 py-1.5 text-sm">
 						{t("filter.loading")}
 					</div>
 				) : options.length === 0 ? (
-					<div className="px-2 py-1.5 text-muted-foreground text-sm">
+					<div className="text-muted-foreground px-2 py-1.5 text-sm">
 						{t("filter.noOptions")}
 					</div>
 				) : (
@@ -617,7 +617,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 				</Button>
 				<Button
 					variant="outline"
-					className="w-fit justify-end bg-primary text-white"
+					className="bg-primary w-fit justify-end text-white"
 					size="sm"
 					onClick={() => {
 						setDateOpen(false);
@@ -661,7 +661,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 		<div className="flex w-full flex-wrap items-center gap-2">
 			{/** unified compact toolbar: search + filters + actions */}
 			<div className="relative flex w-[200px] items-center">
-				<Search className="absolute start-2 size-4 text-muted-foreground" />
+				<Search className="text-muted-foreground absolute start-2 size-4" />
 				<Input
 					type="text"
 					placeholder={t("filter.searchPlaceholder")}
@@ -679,7 +679,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 						<DropdownMenu>
 							<DropdownMenuTrigger
 								asChild
-								className="flex w-[150px] justify-between align-center"
+								className="align-center flex w-[150px] justify-between"
 							>
 								<Button
 									variant="outline"
@@ -729,12 +729,12 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 						<DropdownMenu>
 							<DropdownMenuTrigger
 								asChild
-								className="flex w-[150px] justify-between align-center"
+								className="align-center flex w-[150px] justify-between"
 							>
 								<Button
 									variant="outline"
 									size="sm"
-									className={`flex min-w-[150px] justify-between align-center`}
+									className={`align-center flex min-w-[150px] justify-between`}
 								>
 									<div className="flex w-full justify-between">
 										<span className="flex justify-start">
@@ -819,7 +819,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 							{t("filter.allRooms")}
 						</DropdownMenuCheckboxItem>
 						{loadingFilters.roomId ? (
-							<div className="px-2 py-1.5 text-muted-foreground text-sm">
+							<div className="text-muted-foreground px-2 py-1.5 text-sm">
 								{t("filter.loading")}
 							</div>
 						) : (
@@ -915,7 +915,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 							{t("filter.allUsers")}
 						</DropdownMenuCheckboxItem>
 						{loadingFilters.user && (
-							<div className="px-2 py-1.5 text-muted-foreground text-sm">
+							<div className="text-muted-foreground px-2 py-1.5 text-sm">
 								{t("filter.loading")}
 							</div>
 						)}
@@ -932,7 +932,7 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 								>
 									{user.userName || user.userId}
 									{user.userType ? (
-										<span className="ms-2 text-muted-foreground text-xs">
+										<span className="text-muted-foreground ms-2 text-xs">
 											{user.userType}
 										</span>
 									) : null}

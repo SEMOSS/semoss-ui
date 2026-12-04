@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
 	hasMore: false,
 	// what the view last asked its pages for
 	pageOptions: undefined as unknown,
+	// the whole-listing read behind Select All
+	readThreads: vi.fn(),
 }));
 vi.mock("@semoss/sdk/react", () => ({
 	useInsight: () => ({ insightId: "origin" }),
@@ -32,6 +34,7 @@ vi.mock("../core/use-connector-query", () => ({
 	}),
 }));
 vi.mock("./use-mail-pages", () => ({
+	readMailThreads: (...args: unknown[]) => mocks.readThreads(...args),
 	useMailPages: (options: unknown) => {
 		mocks.pageOptions = options;
 		return {
@@ -298,4 +301,46 @@ it("keeps Playground's inline refresh and toggle toolbar when optional controls 
 	expect(container.textContent).toContain("mail.unreadOnly");
 	expect(container.textContent).toContain("mail.conversations");
 	expect(container.textContent).not.toContain("mail.filters");
+});
+
+it("offers Select All only to a host that takes it, on a page of its own, and hands over the listing as it is narrowed", async () => {
+	const selectAll = () =>
+		[...container.querySelectorAll("button")].find(
+			(button) => button.textContent === "mail.selectAll",
+		);
+	await render({ presentation: "page" });
+	expect(selectAll()).toBeUndefined();
+	const onSelectAll = vi.fn();
+	await render({ presentation: "default", onSelectAll });
+	expect(selectAll()).toBeUndefined();
+
+	const threads = [{ conversationId: "c1", subject: "Budget" }];
+	mocks.readThreads.mockResolvedValue({ threads, isCapped: true });
+	await render({ presentation: "page", onSelectAll });
+	await act(async () => selectAll()?.click());
+	// read with what the list itself is read with, whatever its grouping
+	const { isGrouped: _isGrouped, ...listing } = mocks.pageOptions as Record<
+		string,
+		unknown
+	>;
+	expect(mocks.readThreads).toHaveBeenCalledExactlyOnceWith(
+		"origin",
+		listing,
+	);
+	expect(onSelectAll).toHaveBeenCalledExactlyOnceWith({
+		threads,
+		isCapped: true,
+		folderName: "mail.inbox",
+	});
+
+	// a listing that could not be read hands nothing over, and the button comes back
+	mocks.readThreads.mockRejectedValue(new Error("Graph is busy"));
+	await act(async () => selectAll()?.click());
+	expect(onSelectAll).toHaveBeenCalledOnce();
+	expect(selectAll()?.disabled).toBe(false);
+
+	// nothing listed, nothing to take
+	mocks.messages = [];
+	await render({ presentation: "page", onSelectAll });
+	expect(selectAll()?.disabled).toBe(true);
 });

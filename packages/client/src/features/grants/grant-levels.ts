@@ -92,7 +92,7 @@ export const getTargetNoun = (
 			return "automation";
 		case "CODE":
 		case "BLOCKS":
-		case "INSIGHT":
+		case "INSIGHTS":
 			return "app";
 		default:
 			return "project";
