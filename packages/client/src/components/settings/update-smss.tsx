@@ -12,7 +12,11 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { HttpError } from "@semoss/sdk";
+import {
+	isSmssChangedError,
+	readSmssEntries,
+	type SmssChange,
+} from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
 import { MonacoEditor, type monaco, type OnMount } from "@semoss/shared";
 import {
@@ -36,17 +40,19 @@ import {
 	Muted,
 	Spinner,
 	Toggle,
+	ToggleGroup,
+	ToggleGroupItem,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 	toast,
 	useTheme,
 } from "@semoss/ui/next";
-import { isRecord } from "@semoss/utility/object";
 import {
 	updateDatabaseSmssProperties,
 	updateProjectSmssProperties,
 } from "@/api";
+import { SmssVariablesTable } from "@/features/smss-variables/smss-variables-table";
 import { useSettings } from "@/hooks";
 import type { ALL_TYPES } from "@/types";
 
@@ -71,7 +77,15 @@ interface SmssCopy {
 	smss: string;
 	/** The hash of the SMSS as it was read, which a save sends back */
 	smssHash: string;
+	/** The SMSS values in the order it holds them, read with readSmssEntries */
+	entries?: unknown;
 }
+
+/**
+ * How the SMSS is shown: as its text in an editor, or as a table of its
+ * variables, which only engines offer.
+ */
+type SmssView = "TEXT" | "VARIABLES";
 
 interface UpdateSMSSFormProps {
 	/**
@@ -95,15 +109,20 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	const [contentHeight, setContentHeight] = useState<number | null>(null);
 	const [hasConflict, setHasConflict] = useState(false);
 	const [isConfirmingLoadLatest, setIsConfirmingLoadLatest] = useState(false);
+	const [view, setView] = useState<SmssView>("TEXT");
+	const [variableChanges, setVariableChanges] = useState<SmssChange[]>([]);
 	const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 
-	const getSMSS = usePixel<SmssCopy | undefined>(
+	const isEngine =
 		type === "DATABASE" ||
-			type === "STORAGE" ||
-			type === "MODEL" ||
-			type === "VECTOR" ||
-			type === "GUARDRAIL" ||
-			type === "FUNCTION"
+		type === "STORAGE" ||
+		type === "MODEL" ||
+		type === "VECTOR" ||
+		type === "GUARDRAIL" ||
+		type === "FUNCTION";
+
+	const getSMSS = usePixel<SmssCopy | undefined>(
+		isEngine
 			? adminMode
 				? `AdminGetEngineSMSS(engine=['${id}'])`
 				: `GetEngineSMSS(engine=['${id}'])`
@@ -125,6 +144,16 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	const savedSmss =
 		getSMSS.status === "SUCCESS" ? getSMSS.data?.smss : undefined;
 	const hasUnsavedEdits = savedSmss !== undefined && value !== savedSmss;
+	const hasUnsavedChanges = hasUnsavedEdits || variableChanges.length > 0;
+	const smssEntries = useMemo(
+		() =>
+			readSmssEntries(
+				getSMSS.status === "SUCCESS"
+					? getSMSS.data?.entries
+					: undefined,
+			),
+		[getSMSS.status, getSMSS.data],
+	);
 
 	// Sizes the loading and error placeholders, and the editor until it reports
 	// what it actually laid out. Counts logical lines, so it undercounts once
@@ -299,12 +328,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 				toast.error("Unable to update SMSS Properties");
 			}
 		} catch (error) {
-			if (
-				error instanceof HttpError &&
-				error.status === 409 &&
-				isRecord(error.data) &&
-				error.data.errorCode === "SMSS_CHANGED"
-			) {
+			if (isSmssChangedError(error)) {
 				setHasConflict(true);
 				return;
 			}
@@ -315,20 +339,21 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 
 	/**
 	 * Reads the SMSS again. The editor takes the latest text once it lands, so
-	 * any unsaved edits are dropped.
+	 * any unsaved edits are dropped, and so are the staged variable changes.
 	 */
 	const loadLatest = () => {
 		setIsConfirmingLoadLatest(false);
 		setHasConflict(false);
+		setVariableChanges([]);
 		getSMSS.refresh();
 	};
 
 	/**
 	 * Loads the latest SMSS, asking first when the editor holds unsaved edits
-	 * that loading would drop.
+	 * or the variables table holds staged changes that loading would drop.
 	 */
 	const handleLoadLatest = () => {
-		if (hasUnsavedEdits) {
+		if (hasUnsavedChanges) {
 			setIsConfirmingLoadLatest(true);
 			return;
 		}
@@ -337,8 +362,8 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	};
 
 	return (
-		<div className="w-full overflow-hidden rounded-md border border-input bg-transparent dark:bg-input/30">
-			<div className="flex w-full flex-row items-center gap-1 border-input border-b bg-muted px-4 py-2 text-muted-foreground">
+		<div className="border-input dark:bg-input/30 w-full overflow-hidden rounded-md border bg-transparent">
+			<div className="border-input bg-muted text-muted-foreground flex w-full flex-row items-center gap-1 border-b px-4 py-2">
 				<Tooltip disableHoverableContent={false}>
 					<TooltipTrigger asChild>
 						<Button
@@ -353,77 +378,128 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 					<TooltipContent>Refresh</TooltipContent>
 				</Tooltip>
 				<Label className="flex-1 truncate">SMSS Editor</Label>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Toggle
-							aria-label={
-								wordWrap
-									? "Disable Word Wrap"
-									: "Enable Word Wrap"
-							}
-							size="sm"
-							pressed={wordWrap}
-							onPressedChange={setWordWrap}
-							data-test-id="updateSMSS-wordWrap-btn"
-						>
-							<WrapTextIcon />
-						</Toggle>
-					</TooltipTrigger>
-					<TooltipContent>Word Wrap</TooltipContent>
-				</Tooltip>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							aria-label={
-								readOnly ? "Unlock Editor" : "Lock Editor"
-							}
-							variant="ghost"
-							size="icon-sm"
-							onClick={() => {
-								const updated = !readOnly;
-								if (updated && savedSmss !== undefined) {
-									setValue(savedSmss);
-								}
-								setReadOnly(!readOnly);
-							}}
-							data-test-id="updateSMSS-updateSNSS-btn"
-						>
-							{readOnly ? <LockIcon /> : <UnlockIcon />}
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>
-						{readOnly ? "Unlock" : "Lock"}
-					</TooltipContent>
-				</Tooltip>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<span
-							className="inline-flex"
-							tabIndex={
-								readOnly || !hasUnsavedEdits ? 0 : undefined
-							}
-						>
-							<Button
-								aria-label={"Update SMSS Properties"}
-								disabled={readOnly || !hasUnsavedEdits}
-								size="sm"
-								onClick={() => {
-									updateSMSSProperties();
-								}}
-								data-test-id="updateSMSS-editSNSS-btn"
+				{isEngine && (
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<span
+								className="inline-flex"
+								tabIndex={hasUnsavedChanges ? 0 : undefined}
 							>
-								Save
-							</Button>
-						</span>
-					</TooltipTrigger>
-					<TooltipContent>
-						{readOnly || !hasUnsavedEdits
-							? readOnly
-								? "You do not have permission to update these properties"
-								: "No changes to save"
-							: "Save"}
-					</TooltipContent>
-				</Tooltip>
+								<ToggleGroup
+									type="single"
+									variant="outline"
+									size="sm"
+									value={view}
+									disabled={hasUnsavedChanges}
+									onValueChange={(next) => {
+										if (
+											next === "TEXT" ||
+											next === "VARIABLES"
+										) {
+											setView(next);
+										}
+									}}
+									aria-label="Show the SMSS as"
+									data-test-id="updateSMSS-view-toggle"
+								>
+									<ToggleGroupItem value="TEXT">
+										Text
+									</ToggleGroupItem>
+									<ToggleGroupItem value="VARIABLES">
+										Variables
+									</ToggleGroupItem>
+								</ToggleGroup>
+							</span>
+						</TooltipTrigger>
+						<TooltipContent>
+							{hasUnsavedChanges
+								? "Save or discard your changes to switch views"
+								: "Show the SMSS as text or as a table of variables"}
+						</TooltipContent>
+					</Tooltip>
+				)}
+				{view === "TEXT" && (
+					<>
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<Toggle
+									aria-label={
+										wordWrap
+											? "Disable Word Wrap"
+											: "Enable Word Wrap"
+									}
+									size="sm"
+									pressed={wordWrap}
+									onPressedChange={setWordWrap}
+									data-test-id="updateSMSS-wordWrap-btn"
+								>
+									<WrapTextIcon />
+								</Toggle>
+							</TooltipTrigger>
+							<TooltipContent>Word Wrap</TooltipContent>
+						</Tooltip>
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<Button
+									aria-label={
+										readOnly
+											? "Unlock Editor"
+											: "Lock Editor"
+									}
+									variant="ghost"
+									size="icon-sm"
+									onClick={() => {
+										const updated = !readOnly;
+										if (
+											updated &&
+											savedSmss !== undefined
+										) {
+											setValue(savedSmss);
+										}
+										setReadOnly(!readOnly);
+									}}
+									data-test-id="updateSMSS-updateSNSS-btn"
+								>
+									{readOnly ? <LockIcon /> : <UnlockIcon />}
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>
+								{readOnly ? "Unlock" : "Lock"}
+							</TooltipContent>
+						</Tooltip>
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<span
+									className="inline-flex"
+									tabIndex={
+										readOnly || !hasUnsavedEdits
+											? 0
+											: undefined
+									}
+								>
+									<Button
+										aria-label={"Update SMSS Properties"}
+										disabled={readOnly || !hasUnsavedEdits}
+										size="sm"
+										onClick={() => {
+											updateSMSSProperties();
+										}}
+										data-test-id="updateSMSS-editSNSS-btn"
+									>
+										Save
+									</Button>
+								</span>
+							</TooltipTrigger>
+							<TooltipContent>
+								{readOnly || !hasUnsavedEdits
+									? readOnly
+										? "You do not have permission to update these properties"
+										: "No changes to save"
+									: "Save"}
+							</TooltipContent>
+						</Tooltip>
+					</>
+				)}
 			</div>
 
 			{hasConflict && (
@@ -479,7 +555,24 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 						</Muted>
 					</div>
 				)}
-				{getSMSS.status === "SUCCESS" && (
+				{getSMSS.status === "SUCCESS" &&
+					getSMSS.data &&
+					view === "VARIABLES" && (
+						<SmssVariablesTable
+							engineId={id}
+							entries={smssEntries}
+							smssHash={getSMSS.data.smssHash}
+							changes={variableChanges}
+							onChangesChange={setVariableChanges}
+							admin={adminMode}
+							onSaved={() => {
+								setHasConflict(false);
+								getSMSS.refresh();
+							}}
+							onConflict={() => setHasConflict(true)}
+						/>
+					)}
+				{getSMSS.status === "SUCCESS" && view === "TEXT" && (
 					<ContextMenu>
 						<ContextMenuTrigger asChild>
 							<div className="w-full">
@@ -600,7 +693,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Load the latest SMSS?
 						</DialogTitle>
 						<DialogDescription>

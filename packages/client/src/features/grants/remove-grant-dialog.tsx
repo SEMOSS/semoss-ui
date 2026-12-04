@@ -50,7 +50,7 @@ export const RemoveGrantDialog = ({
 	>
 		<DialogContent onCloseAutoFocus={onCloseAutoFocus}>
 			<DialogHeader>
-				<DialogTitle className="font-medium text-base leading-6">
+				<DialogTitle className="text-base leading-6 font-medium">
 					Remove Access
 				</DialogTitle>
 				<DialogDescription>{description}</DialogDescription>

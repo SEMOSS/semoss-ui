@@ -337,7 +337,7 @@ export const AddGrantedAccessDialog = ({
 				className="flex min-w-0 flex-col gap-4"
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Add Access
 					</DialogTitle>
 					<DialogDescription>
@@ -460,7 +460,7 @@ export const AddGrantedAccessDialog = ({
 					/>
 				</div>
 				{start ? (
-					<div className="rounded-md border border-border px-3 py-2">
+					<div className="border-border rounded-md border px-3 py-2">
 						<GrantResource
 							type={start.type}
 							id={start.id}
@@ -513,7 +513,7 @@ export const AddGrantedAccessDialog = ({
 									off.{isFromGrantee ? ownedHint : ""}
 								</FieldDescription>
 								{pickNote ? (
-									<output className="block text-muted-foreground text-xs">
+									<output className="text-muted-foreground block text-xs">
 										{pickNote}
 									</output>
 								) : null}

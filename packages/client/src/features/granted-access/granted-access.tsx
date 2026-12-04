@@ -70,7 +70,7 @@ export const GrantedAccess = ({ admin = false }: GrantedAccessProps) => {
 				<InputGroup className="w-full lg:max-w-xs">
 					<InputGroupAddon>
 						<SearchIcon
-							className="size-4 text-muted-foreground"
+							className="text-muted-foreground size-4"
 							aria-hidden="true"
 						/>
 					</InputGroupAddon>

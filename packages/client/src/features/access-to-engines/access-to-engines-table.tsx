@@ -97,8 +97,8 @@ export const AccessToEnginesTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="rounded-xl border border-border">
-				<div className="flex flex-col gap-1 rounded-t-xl border-border border-b bg-background px-6 py-3">
+			<div className="border-border rounded-xl border">
+				<div className="border-border bg-background flex flex-col gap-1 rounded-t-xl border-b px-6 py-3">
 					<div className="flex flex-wrap items-center gap-2">
 						<H4 id={headingId}>
 							What This {capitalize(noun)} Can Use
@@ -120,7 +120,7 @@ export const AccessToEnginesTable = ({
 					</Muted>
 				</div>
 				<Table
-					className="rounded-b-xl bg-background"
+					className="bg-background rounded-b-xl"
 					aria-labelledby={headingId}
 				>
 					<TableHeader>
@@ -189,7 +189,7 @@ export const AccessToEnginesTable = ({
 									className="text-center"
 								>
 									{isLoading ? (
-										<span className="flex items-center justify-center gap-2 text-muted-foreground">
+										<span className="text-muted-foreground flex items-center justify-center gap-2">
 											<Spinner />
 											Loading...
 										</span>

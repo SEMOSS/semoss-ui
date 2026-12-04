@@ -79,7 +79,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 						>
 							{rank > 0 &&
 								(step.ordered ? (
-									<span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground text-xs">
+									<span className="bg-primary text-primary-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium">
 										{rank}
 									</span>
 								) : (
@@ -101,7 +101,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 					{own.map((text) => (
 						<li
 							key={text}
-							className="wrap-anywhere flex min-w-0 items-center gap-1 rounded-md border border-primary bg-primary/10 py-1 ps-3 pe-1 text-sm"
+							className="border-primary bg-primary/10 flex min-w-0 items-center gap-1 rounded-md border py-1 ps-3 pe-1 text-sm wrap-anywhere"
 						>
 							{text}
 							<Button
@@ -109,7 +109,7 @@ export function ChoiceStep({ step, initial, onChange }: ChoiceStepProps) {
 								variant="ghost"
 								size="icon"
 								aria-label={`Remove ${text}`}
-								className="pointer-coarse:size-11 size-6 shrink-0"
+								className="size-6 shrink-0 pointer-coarse:size-11"
 								onClick={() => {
 									const left = own.filter(
 										(entry) => entry !== text,

@@ -128,7 +128,9 @@ export async function checkTwinUpdates(
 	while (check.status === "running" && check.id) {
 		onProgress?.(check);
 		if (Date.now() > deadline)
-			throw new Error("Checking the twins you share is taking too long.");
+			throw new Error(
+				"Checking the personas you share is taking too long.",
+			);
 		await wait(CHECK_POLL_MS);
 		check = await callPixel(
 			actions,
@@ -147,7 +149,7 @@ export function twinCopyName(path: string): string {
 
 function requireCopyPath(path: string): void {
 	if (!COPY_PATH.test(path))
-		throw new Error("That is not a copy in a Digital Twin.");
+		throw new Error("That is not a copy in a persona.");
 }
 
 /**
@@ -194,7 +196,7 @@ async function refuse(
 	await settle(actions, update, "dismissed");
 	throw new Error(
 		now === "gone"
-			? "That copy is no longer in this twin."
+			? "That copy is no longer in this persona."
 			: "That copy has changed since the last check. Check again.",
 	);
 }

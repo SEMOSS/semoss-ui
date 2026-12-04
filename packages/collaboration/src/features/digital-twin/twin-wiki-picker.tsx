@@ -115,7 +115,7 @@ export function TwinWikiPicker({
 			const addedCount = result.added;
 			const skippedNote =
 				result.skipped > 0 ? ` (${result.skipped} skipped)` : "";
-			const summary = `Copied ${addedCount} ${addedCount === 1 ? "note" : "notes"} into this twin${skippedNote}.`;
+			const summary = `Copied ${addedCount} ${addedCount === 1 ? "note" : "notes"} into this persona${skippedNote}.`;
 			setStatus(summary);
 			toast.success(summary);
 			setSelected(new Set());
@@ -124,7 +124,7 @@ export function TwinWikiPicker({
 			const message =
 				cause instanceof Error
 					? cause.message
-					: "Could not copy notes into this twin.";
+					: "Could not copy notes into this persona.";
 			setStatus(message);
 			toast.error("Could not copy from your notes.", {
 				description: message,
@@ -138,9 +138,9 @@ export function TwinWikiPicker({
 		<div className="flex h-full min-h-0 flex-col">
 			<div className="space-y-3 border-b p-4">
 				<P className="text-muted-foreground text-xs">
-					Copies selected notes into this twin&apos;s snapshot. Future
-					updates to your notes stay private unless you copy them
-					again.
+					Copies selected notes into this persona&apos;s snapshot.
+					Future updates to your notes stay private unless you copy
+					them again.
 				</P>
 				<div className="flex flex-wrap items-center gap-2">
 					<div className="relative min-w-48 flex-1">
@@ -208,7 +208,7 @@ export function TwinWikiPicker({
 						<P className="text-muted-foreground text-xs">
 							{bundle?.exists
 								? "Try clearing your search or showing system/source files."
-								: "Ask Collaboration to save something in a chat and it will show up here."}
+								: "Ask Teamwork to save something in a chat and it will show up here."}
 						</P>
 					</div>
 				) : (
@@ -293,7 +293,7 @@ export function TwinWikiPicker({
 					) : (
 						<Plus aria-hidden="true" className="size-3.5" />
 					)}
-					{isAdding ? "Copying..." : "Add to twin"}
+					{isAdding ? "Copying..." : "Add to Persona"}
 				</Button>
 			</div>
 		</div>

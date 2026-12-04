@@ -16,6 +16,7 @@ import type {
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
+	MailboxViewProps,
 } from "@semoss/connectors";
 import { toast } from "@semoss/ui/next";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -31,6 +32,14 @@ const insight = vi.hoisted(() => ({
 // saving a found item reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 const saveAttachments = vi.hoisted(() => vi.fn());
+// the whole folder the mailbox hands over when its Select All is pressed
+const folder = vi.hoisted(() => ({
+	found: { folderName: "Project X", threads: [], isCapped: false } as {
+		folderName: string;
+		threads: { conversationId: string; subject?: string }[];
+		isCapped: boolean;
+	},
+}));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useInsight: () => insight,
@@ -44,10 +53,12 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 			showHeader,
 			savedItems,
 			onSaved,
+			onSelectAll,
 			renderEventDetail,
 			eventMark,
 		}: ConnectorViewerProps &
 			ConnectorSavedItemsProps &
+			Pick<MailboxViewProps, "onSelectAll"> &
 			Pick<
 				CalendarAgendaViewProps,
 				"renderEventDetail" | "eventMark"
@@ -73,6 +84,15 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 						}
 					>
 						Save to {saveTargetName}
+					</button>
+				)}
+				{/* only a viewer the host lets take its whole list offers to */}
+				{onSelectAll && (
+					<button
+						type="button"
+						onClick={() => onSelectAll(folder.found)}
+					>
+						Select All
 					</button>
 				)}
 				{/* the calendar's one meeting, marked where the host marks it, and opened: the host says more about it */}
@@ -151,7 +171,7 @@ vi.mock("@/features/dashboard/dashboard.context", () => ({
 }));
 
 // the marker a viewer puts on an item the twin holds; the rail's group heading says the same words
-const HELD = ["In This Twin", { selector: "p" }] as const;
+const HELD = ["In This Persona", { selector: "p" }] as const;
 const BROWSE = 'BrowseAppAssets(filePath=["/"], project=["twin-1"]);';
 // the one item the viewers offer, as the twin records where a copy of it came from
 const RECORD = { "public/emails/Budget review.md": "budget-review" };
@@ -249,6 +269,7 @@ beforeEach(() => {
 	vi.spyOn(toast, "success").mockImplementation(() => "");
 	vi.spyOn(toast, "error").mockImplementation(() => "");
 	vi.spyOn(toast, "warning").mockImplementation(() => "");
+	vi.spyOn(toast, "info").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
@@ -306,13 +327,13 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 	expect(
 		screen.getByRole("heading", {
 			level: 1,
-			name: "What This Twin Knows",
+			name: "What This Persona Knows",
 		}),
 	).toBeVisible();
-	expect(screen.getByText("Loading this twin...")).toBeInTheDocument();
+	expect(screen.getByText("Loading this persona...")).toBeInTheDocument();
 	// with no twin read yet, the way back is to the list of them
 	expect(
-		screen.getByRole("link", { name: "Back to Digital Twins" }),
+		screen.getByRole("link", { name: "Back to Personas" }),
 	).toHaveAttribute("href", "/twins");
 	expect(
 		await screen.findByText(
@@ -346,7 +367,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 	);
 	// the back link is the one way back to the twin's own page
 	expect(
-		screen.getByRole("link", { name: "Back to This Twin" }),
+		screen.getByRole("link", { name: "Back to This Persona" }),
 	).toHaveAttribute("href", "/twins/mine?twinId=twin-1");
 	expect(screen.queryByRole("link", { name: "Done" })).toBeNull();
 	// nothing is made just by opening the page
@@ -381,7 +402,7 @@ it("copies to the selected twin and keeps it selected when changing places", asy
 	];
 	const { router, user } = renderContents("outlook", "twin-1");
 	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() => expect(ran()).toContain(SAVE_RECORD));
 	expect(ran().find((statement) => statement.startsWith("Copy("))).toContain(
@@ -408,7 +429,7 @@ it("does not carry copied-item markers to another twin", async () => {
 	];
 	const { router, user } = renderContents("outlook", "twin-1");
 	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() => expect(ran()).toContain(SAVE_RECORD));
 	expect(screen.getByText(...HELD)).toBeVisible();
@@ -416,14 +437,14 @@ it("does not carry copied-item markers to another twin", async () => {
 		await router.navigate("/twins/mine/contents?twinId=twin-2&in=outlook");
 	});
 	expect(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	).toBeVisible();
 	expect(screen.queryByText(...HELD)).toBeNull();
 	expect(ran()).toContain(
 		'BrowseAppAssets(filePath=["/"], project=["twin-2"]);',
 	);
 	expect(
-		screen.getByRole("link", { name: "Back to This Twin" }),
+		screen.getByRole("link", { name: "Back to This Persona" }),
 	).toHaveAttribute("href", "/twins/mine?twinId=twin-2");
 });
 
@@ -443,16 +464,16 @@ it.each([
 			screen.getByRole("heading", { level: 2, name: title }),
 		).toBeVisible();
 		expect(
-			screen.getByText("Save an item to copy it into this twin."),
+			screen.getByText("Save an item to copy it into this persona."),
 		).toBeVisible();
 
 		await user.click(
-			screen.getByRole("button", { name: "Save to Digital Twin" }),
+			screen.getByRole("button", { name: "Save to Persona" }),
 		);
 
 		await waitFor(() =>
 			expect(toast.success).toHaveBeenCalledWith(
-				'Added "Budget review.md" to this twin.',
+				'Added "Budget review.md" to this persona.',
 			),
 		);
 		expect(ran()).toContain(
@@ -468,13 +489,13 @@ it.each([
 		expect(index.twinId).toBe("twin-1");
 		expect(index.request).toHaveBeenCalledTimes(1);
 		expect(
-			screen.getByText('Added "Budget review.md" to this twin.'),
+			screen.getByText('Added "Budget review.md" to this persona.'),
 		).toBeVisible();
 		expect(toast.error).not.toHaveBeenCalled();
 		// its viewer marks it from here on, in place of offering it again
 		expect(screen.getByText(...HELD)).toBeVisible();
 		expect(
-			screen.queryByRole("button", { name: "Save to Digital Twin" }),
+			screen.queryByRole("button", { name: "Save to Persona" }),
 		).not.toBeInTheDocument();
 	},
 );
@@ -506,11 +527,11 @@ it("finds what to add from a description, copies an added suggestion into the tw
 		await screen.findByRole("heading", { level: 2, name: "Find with AI" }),
 	).toBeVisible();
 	expect(
-		screen.getByText("Add a suggestion to copy it into this twin."),
+		screen.getByText("Add a suggestion to copy it into this persona."),
 	).toBeVisible();
 	const question = () =>
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		});
 	await user.type(question(), "The Apollo cutover");
 	await user.click(screen.getByRole("button", { name: "Find suggestions" }));
@@ -521,7 +542,7 @@ it("finds what to add from a description, copies an added suggestion into the tw
 	// saved into the page's files as its own viewer saves it, then copied into the twin from there
 	await waitFor(() =>
 		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Apollo cutover.md" to this twin.',
+			'Added "Apollo cutover.md" to this persona.',
 		),
 	);
 	expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
@@ -542,7 +563,7 @@ it("finds what to add from a description, copies an added suggestion into the tw
 		within(
 			screen.getByTestId("twin-knowledge-finder-group-email"),
 		).getByRole("listitem");
-	expect(found()).toHaveTextContent("In This Twin");
+	expect(found()).toHaveTextContent("In This Persona");
 	expect(within(found()).queryByRole("button")).toBeNull();
 
 	// a look at another place does not lose what was asked or what was found
@@ -561,7 +582,7 @@ it("marks what the twin already holds when the page opens, and offers a copy the
 	const held = renderContents("outlook");
 	expect(await screen.findByText(...HELD)).toBeVisible();
 	expect(
-		screen.queryByRole("button", { name: "Save to Digital Twin" }),
+		screen.queryByRole("button", { name: "Save to Persona" }),
 	).not.toBeInTheDocument();
 	held.router.dispose();
 	cleanup();
@@ -569,7 +590,7 @@ it("marks what the twin already holds when the page opens, and offers a copy the
 	holdCopy(false);
 	renderContents("outlook");
 	expect(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	).toBeVisible();
 	expect(screen.queryByText(...HELD)).not.toBeInTheDocument();
 });
@@ -588,7 +609,7 @@ it("reads what the twin holds again when the owner comes back from its files", a
 	holdCopy(false);
 	await user.click(within(rail).getByRole("button", { name: "Outlook" }));
 	expect(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	).toBeVisible();
 	// and what the files hold is described again, since they may have changed
 	expect(index.request).toHaveBeenCalledTimes(1);
@@ -598,7 +619,7 @@ it("keeps an added item marked, and says so, when where it came from could not b
 	answers.SaveAppAssets = new Error("The disk is full");
 	const { user } = renderContents("outlook");
 	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() =>
 		expect(toast.warning).toHaveBeenCalledWith(
@@ -608,7 +629,7 @@ it("keeps an added item marked, and says so, when where it came from could not b
 	);
 	// it is in the twin all the same
 	expect(toast.success).toHaveBeenCalledWith(
-		'Added "Budget review.md" to this twin.',
+		'Added "Budget review.md" to this persona.',
 	);
 	expect(screen.getByText(...HELD)).toBeVisible();
 });
@@ -619,11 +640,11 @@ it("says when a copy fails, with the server's reason, and keeps the viewer", asy
 	);
 	const { user } = renderContents("outlook");
 	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() =>
 		expect(toast.error).toHaveBeenCalledWith(
-			'Could not add "Budget review.md" to this twin.',
+			'Could not add "Budget review.md" to this persona.',
 			{
 				description:
 					"Project twin-1 does not exist or user does not have edit access",
@@ -631,7 +652,7 @@ it("says when a copy fails, with the server's reason, and keeps the viewer", asy
 		),
 	);
 	expect(
-		screen.getByText('"Budget review.md" was not added to this twin.'),
+		screen.getByText('"Budget review.md" was not added to this persona.'),
 	).toBeVisible();
 	expect(toast.success).not.toHaveBeenCalled();
 	expect(index.request).not.toHaveBeenCalled();
@@ -639,7 +660,7 @@ it("says when a copy fails, with the server's reason, and keeps the viewer", asy
 	// not in the twin, so it is offered again and not marked
 	expect(screen.queryByText(...HELD)).not.toBeInTheDocument();
 	expect(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
+		screen.getByRole("button", { name: "Save to Persona" }),
 	).toBeVisible();
 });
 
@@ -731,7 +752,7 @@ it("offers an added email's attachments, copies them in beside it, and says what
 	const { user } = renderContents("find");
 	await user.type(
 		await screen.findByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		}),
 		"The Apollo cutover",
 	);
@@ -769,7 +790,7 @@ it("offers an added email's attachments, copies them in beside it, and says what
 	await user.click(offer() as HTMLElement);
 	expect(
 		await screen.findByText(
-			"Added 1 attachment to this twin. Left out for being over 25 MB: Recording.mp4.",
+			"Added 1 attachment to this persona. Left out for being over 25 MB: Recording.mp4.",
 		),
 	).toBeVisible();
 	expect(saveAttachments).toHaveBeenLastCalledWith("insight-1", "conv-1");
@@ -787,11 +808,11 @@ it("offers an added email's attachments, copies them in beside it, and says what
 it("offers no attachments for something that is not an email", async () => {
 	const { user } = renderContents("teams-chats");
 	await user.click(
-		await screen.findByRole("button", { name: "Save to Digital Twin" }),
+		await screen.findByRole("button", { name: "Save to Persona" }),
 	);
 	await waitFor(() =>
 		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Budget review.md" to this twin.',
+			'Added "Budget review.md" to this persona.',
 		),
 	);
 	expect(screen.queryByRole("button", { name: /attachments/ })).toBeNull();
@@ -803,12 +824,10 @@ it("copies a meeting from the calendar into the twin's meetings, and offers no t
 	expect(
 		await screen.findByText("The Outlook calendar, without its own header"),
 	).toBeVisible();
-	await user.click(
-		screen.getByRole("button", { name: "Save to Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
 	await waitFor(() =>
 		expect(toast.success).toHaveBeenCalledWith(
-			'Added "Budget review.md" to this twin.',
+			'Added "Budget review.md" to this persona.',
 		),
 	);
 	expect(ran().find((statement) => statement.startsWith("Copy("))).toBe(
@@ -866,10 +885,10 @@ it("says an opened meeting has a transcript and adds it on its own, where the se
 	).toEqual([read()]);
 
 	await user.click(
-		screen.getByRole("button", { name: "Add transcript to this twin" }),
+		screen.getByRole("button", { name: "Add transcript to this persona" }),
 	);
 	expect(
-		await screen.findByText("Its transcript is in this twin."),
+		await screen.findByText("Its transcript is in this persona."),
 	).toBeVisible();
 	// the meeting itself was never saved
 	expect(
@@ -939,4 +958,176 @@ it("says why an opened meeting has no transcript, in the server's words, and off
 	).toBeVisible();
 	expect(uploadToPage).not.toHaveBeenCalled();
 	expect(screen.queryByRole("button", { name: /transcript/ })).toBeNull();
+});
+
+/** A mailbox folder of four conversations, the first of which the twin holds a copy of. */
+const offerFolder = (isCapped = false): void => {
+	answers.BrowseAppAssets = [
+		{ name: "public", path: "/public/", type: "directory" },
+		{ name: "twin-sources.json", path: "/twin-sources.json", type: "json" },
+	];
+	answers.GetAppAssets = JSON.stringify({
+		"public/emails/Held.md": "conversation:c-held",
+	});
+	answers.SearchAppAssets = [
+		{ name: "Held.md", path: "/public/emails/Held.md" },
+	];
+	folder.found = {
+		folderName: "Project X",
+		threads: ["c-held", "c-1", "c-2", "c-3"].map((conversationId) => ({
+			conversationId,
+			subject: `Subject ${conversationId}`,
+		})),
+		isCapped,
+	};
+	// saved as the mail viewer saves a thread: a file in the page's files, known by its conversation
+	saveItem.mockImplementation(
+		async (_insightId: string, item: { conversationId: string }) => ({
+			path: `${item.conversationId}.md`,
+			name: `${item.conversationId}.md`,
+			service: "outlook-mail",
+			itemKey: `conversation:${item.conversationId}`,
+		}),
+	);
+};
+const copies = (): string[] =>
+	ran().filter((statement) => statement.startsWith("Copy("));
+
+it("takes a whole Outlook folder after a go-ahead: skips what is held, copies each quietly, and reports once", async () => {
+	offerFolder(true);
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+
+	const dialog = within(
+		await screen.findByRole("dialog", {
+			name: "Add 3 Conversations to This Persona?",
+		}),
+	);
+	expect(
+		dialog.getByText(
+			'Every conversation in "Project X", as the list is searched and narrowed now.',
+		),
+	).toBeVisible();
+	// what the owner agrees to: one is held, the folder holds more, and a conversation brings its other folders
+	expect(
+		dialog.getByText("1 more is already in this persona and is skipped."),
+	).toBeVisible();
+	expect(dialog.getByText(/The folder holds more than these/)).toBeVisible();
+	expect(
+		dialog.getByText(/taken whole, with its emails in your other folders/),
+	).toBeVisible();
+	// nothing happens before the go-ahead
+	expect(saveItem).not.toHaveBeenCalled();
+
+	insight.actions.run.mockClear();
+	await user.click(dialog.getByRole("button", { name: "Add 3" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(
+		saveItem.mock.calls.map(([insightId, item]) => [insightId, item]),
+	).toEqual(
+		["c-1", "c-2", "c-3"].map((conversationId) => [
+			"insight-1",
+			{
+				kind: "email",
+				conversationId,
+				subject: `Subject ${conversationId}`,
+			},
+		]),
+	);
+	expect(copies()).toHaveLength(3);
+	expect(copies()[0]).toContain('sourceFilePath=["c-1.md"]');
+	// said once for the run, not once a copy, and the index is asked for once
+	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+		"Added 3 conversations to this persona.",
+		{ description: undefined },
+	);
+	expect(toast.error).not.toHaveBeenCalled();
+	expect(index.request).toHaveBeenCalledOnce();
+	// their attachments are not offered for a run of them
+	expect(screen.queryByRole("button", { name: /attachments/ })).toBeNull();
+
+	// taken again, there is nothing left to take: no dialog
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	expect(toast.info).toHaveBeenCalledExactlyOnceWith(
+		'Every conversation in "Project X" is already in this persona.',
+	);
+	expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("stops a folder's run after the conversation on its way, and counts one that could not be copied", async () => {
+	offerFolder();
+	let release: (() => void) | undefined;
+	// the first conversation waits until it is let go; the second cannot be read
+	saveItem.mockImplementationOnce(
+		(_insightId: string, item: { conversationId: string }) =>
+			new Promise((resolve) => {
+				release = () =>
+					resolve({
+						path: `${item.conversationId}.md`,
+						name: `${item.conversationId}.md`,
+						service: "outlook-mail",
+						itemKey: `conversation:${item.conversationId}`,
+					});
+			}),
+	);
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+	await user.click(await screen.findByRole("button", { name: "Add 3" }));
+
+	// it stays open as the run's progress, and cannot be dismissed while it runs
+	const dialog = within(
+		await screen.findByRole("dialog", { name: "Adding Conversations" }),
+	);
+	expect(dialog.getByText("0 of 3")).toBeVisible();
+	expect(dialog.queryByRole("button", { name: "Close" })).toBeNull();
+	await user.keyboard("{Escape}");
+	expect(screen.getByRole("dialog")).toBeVisible();
+	await user.click(dialog.getByRole("button", { name: "Stop" }));
+	expect(dialog.getByRole("button", { name: "Stopping…" })).toBeDisabled();
+
+	await act(async () => release?.());
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(saveItem).toHaveBeenCalledOnce();
+	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+		"Added 1 conversation to this persona.",
+		{ description: "Stopped after 1 of 3." },
+	);
+
+	// a conversation that cannot be copied does not stop the rest
+	vi.mocked(toast.success).mockClear();
+	answers.Copy = new Error("The persona is locked.");
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	await user.click(await screen.findByRole("button", { name: "Add 2" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+		"Could not take the conversations to this persona.",
+		{ description: "2 conversations could not be taken." },
+	);
+	expect(toast.success).not.toHaveBeenCalled();
+});
+
+it("ends a folder's run when the Microsoft sign-in is lost, saying how far it got", async () => {
+	offerFolder();
+	saveItem.mockImplementationOnce(async () => ({
+		path: "c-1.md",
+		name: "c-1.md",
+		service: "outlook-mail",
+		itemKey: "conversation:c-1",
+	}));
+	saveItem.mockImplementationOnce(async () => {
+		throw new Error("Microsoft Graph returned HTTP 401");
+	});
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+	await user.click(await screen.findByRole("button", { name: "Add 3" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	// the third is not tried: without a sign-in it cannot be read either
+	expect(saveItem).toHaveBeenCalledTimes(2);
+	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+		"Sign in to Microsoft 365 to go on.",
+		{
+			description:
+				"Added 1 conversation to this persona. The rest of the folder was not read.",
+		},
+	);
 });

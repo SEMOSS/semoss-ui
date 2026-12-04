@@ -451,15 +451,17 @@ it("says how long an item has been quiet, only once it has been a while", () => 
 	expect(quietLabel(undefined, now)).toBeNull();
 });
 
+/** Stands in for another view that changes work outside the list. */
+function Probe() {
+	const { markWorkChanged } = useWorkChanged();
+	return (
+		<button type="button" onClick={() => markWorkChanged()}>
+			Changed elsewhere
+		</button>
+	);
+}
+
 it("reads the list again when another view changes work, but not for its own change", async () => {
-	function Probe() {
-		const { markWorkChanged } = useWorkChanged();
-		return (
-			<button type="button" onClick={() => markWorkChanged()}>
-				Changed elsewhere
-			</button>
-		);
-	}
 	render(
 		<CollaborationSessionProvider
 			initialState={createInitialCollaborationState()}

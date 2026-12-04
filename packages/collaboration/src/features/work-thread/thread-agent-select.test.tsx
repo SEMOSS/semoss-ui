@@ -287,7 +287,9 @@ it("says whose twin a listed agent is, from one read each time the picker opens"
 	);
 	expect(mine).toHaveRole("option");
 	await waitFor(() =>
-		expect(mine).toHaveAccessibleName(/Robin Hale Twin\s*A twin you share/),
+		expect(mine).toHaveAccessibleName(
+			/Robin Hale Twin\s*A persona you share/,
+		),
 	);
 	const shared = screen.getByTestId("thread-agent-select-option-twin-dana");
 	expect(shared).toHaveAccessibleName(/Renewals\s*Shared by Dana Ortiz/);
