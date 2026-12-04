@@ -59,17 +59,23 @@ export interface DependencyDraft {
 	readonly links: readonly DraftLink[];
 }
 
-/** A target to add, as the picker offers it, with the user's access to it. */
+/**
+ * A target to add, as the picker offers it, with the user's access to it. Its
+ * type is text, as a draft link's is, so the link the dialog edits is a target
+ * too; `getDependencyTypeConfig` shows a type it does not know.
+ */
 export type DependencyOption = Pick<
 	CatalogDependency,
 	| "catalog_id"
 	| "catalog_name"
-	| "catalog_type"
 	| "catalog_subtype"
 	| "permission_name"
 	| "catalog_global"
 	| "catalog_discoverable"
->;
+> & {
+	/** The target's specific type, such as MODEL or SKILL */
+	catalog_type: string;
+};
 
 /** A target picked in the Add Dependencies dialog, with what its link is for. */
 export interface DependencyPick {
