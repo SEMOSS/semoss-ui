@@ -156,9 +156,9 @@ describe("CollaborationNavigation", () => {
 		state.memories = [];
 		renderNavigation("/", state);
 
-		// the logo is the way home: there is no row for it, and it spells the name, so no text repeats it
 		const home = screen.getByRole("link", { name: "D.Work" });
-		expect(home).toHaveTextContent(/^$/);
+		expect(home).toHaveTextContent(/^D\.Work$/);
+		expect(within(home).getByText(".")).toBeVisible();
 		expect(home).toHaveAttribute("href", "/");
 		expect(screen.queryByRole("link", { name: "Today" })).toBeNull();
 		expect(screen.queryByText("Collaboration")).toBeNull();
@@ -478,9 +478,10 @@ describe("CollaborationNavigation", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Toggle navigation fixture" }),
 		);
+		const home = screen.getByRole("link", { name: "D.Work" });
+		expect(home).toHaveTextContent(/^$/);
 		const controls = [
-			// the logo alone is the way home there
-			screen.getByRole("link", { name: "D.Work" }),
+			home,
 			screen.getByRole("link", { name: "Digital Twin" }),
 			screen.getByRole("link", { name: "Personas" }),
 			screen.getByRole("link", { name: "Routines" }),

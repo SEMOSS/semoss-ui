@@ -8,8 +8,10 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import { AppLogo } from "@/components/common/app-logo";
+import semossMark from "@/assets/img/semoss-mark-green.svg";
 import { lexicon } from "@/lib/lexicon";
+
+const [nameStart, dot, ...nameEnd] = lexicon.app.split(/(\.)/);
 
 /** The desktop shell's collapse button; mobile navigation has none. */
 export interface NavigationToggle {
@@ -20,17 +22,14 @@ export interface NavigationToggle {
 }
 
 interface CollaborationNavigationHeaderProps {
-	/** Shows only the logo's "D." in compact navigation. */
+	/** Shows the SEMOSS mark alone in compact navigation. */
 	isCollapsed: boolean;
 	/** Closes mobile navigation after returning home. */
 	onNavigate?: () => void;
 	toggle?: NavigationToggle;
 }
 
-/**
- * The app's logo, which spells its name and is the way home: the navigation has no
- * row of its own for the home page. The sidebar's collapse button sits beside it.
- */
+/** The SEMOSS mark and app name link home beside the sidebar toggle. */
 export function CollaborationNavigationHeader({
 	isCollapsed,
 	onNavigate,
@@ -57,11 +56,26 @@ export function CollaborationNavigationHeader({
 						aria-label={lexicon.app}
 						aria-current={pathname === "/" ? "page" : undefined}
 						className={cn(
-							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
+							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
 							isCollapsed && "justify-center self-stretch px-0",
 						)}
 					>
-						<AppLogo isCompact={isCollapsed} />
+						<img
+							src={semossMark}
+							alt=""
+							width={24}
+							height={28}
+							className="h-6 w-auto shrink-0"
+						/>
+						{!isCollapsed && (
+							<span className="text-xl leading-none font-bold tracking-tight">
+								{nameStart}
+								<span className="text-dwork-green text-3xl leading-0 font-black">
+									{dot}
+								</span>
+								{nameEnd.join("")}
+							</span>
+						)}
 					</Link>
 				</TooltipTrigger>
 				{isCollapsed && (

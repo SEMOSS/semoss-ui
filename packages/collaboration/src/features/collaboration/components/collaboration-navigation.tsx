@@ -34,7 +34,7 @@ import { CollaborationSettingsLink } from "./collaboration-settings-link";
 
 // a row of the navigation: a link, or the button that opens the Productivity group
 const ROW_CLASS =
-	"hover:bg-sidebar-accent focus-visible:outline-ring flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-xs font-normal focus-visible:outline-2 pointer-coarse:min-h-11";
+	"hover:bg-sidebar-accent focus-visible:outline-ring aria-[current]:text-sidebar-accent-foreground flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-xs font-normal focus-visible:outline-2 pointer-coarse:min-h-11";
 
 interface CollaborationNavigationProps {
 	/** Renders a compact icon rail on desktop. */
