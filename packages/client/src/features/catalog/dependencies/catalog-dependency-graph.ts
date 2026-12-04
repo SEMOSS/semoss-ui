@@ -4,11 +4,11 @@ import {
 	type ItemGraphEdge,
 	type ItemGraphNode,
 } from "@/api/catalog-dependencies";
+import type { ReachedLinkAccess } from "@/api/dependency-map";
 import {
-	classifyLinkAccess,
-	type LinkAccess,
 	rankSearchMatches,
 	type SearchEntry,
+	toLinkAccess,
 } from "@/features/dependency-map/dependency-graph";
 import { getResourcePagePath } from "@/utility/catalog";
 import {
@@ -85,8 +85,8 @@ export interface CatalogGraphNode {
 	readonly isPrivate: boolean;
 	/**
 	 * Whether the user, who cannot use it themselves, reaches it through
-	 * delegated access: an item they can use depends on it and has a
-	 * permission on it
+	 * delegated access: delegated permissions cover a link to it on every path
+	 * of theirs
 	 */
 	readonly hasDelegatedAccess: boolean;
 	/** How many items it stands for; set only on the dependents the user cannot view */
@@ -197,27 +197,26 @@ const toHiddenNode = ({
 });
 
 /**
- * What a link means for the signed-in user, by the rule the admin Ontology
- * reads a picked user's links with. A link to or from the dependents they
- * cannot view says nothing about them.
+ * How the user gets through a link two reads sent, each walked from its own
+ * starting items: a gap when either read found a path to it that nothing
+ * covers, and null only when neither reached it. Whether they can use its
+ * dependency is the same in every read, so own and delegated never differ.
  *
- * @param nodes - The graph's nodes, by id.
- * @param edge - The link.
- * @returns What the link means for them.
+ * @param kept - What the read that sent it first says.
+ * @param added - What another read says.
+ * @returns What the link means for them across both reads.
  */
-const getLinkAccess = (
-	nodes: ReadonlyMap<string, CatalogGraphNode>,
-	edge: CatalogGraphEdge,
-): LinkAccess => {
-	const source = nodes.get(edge.source)?.access;
-	const target = nodes.get(edge.target)?.access;
-	return source && target
-		? classifyLinkAccess(
-				canUseDependency(source),
-				canUseDependency(target),
-				edge.isDelegated,
-			)
-		: "unreached";
+const mergeReachedAccess = (
+	kept: ReachedLinkAccess | null,
+	added: ReachedLinkAccess | null,
+): ReachedLinkAccess | null => {
+	// the first read did not reach the link, so the other read's answer stands
+	if (kept === null) {
+		return added;
+	}
+	// a path one read found with nothing to cover it makes the link a gap
+	// whatever the other read found
+	return added === "GAP" ? added : kept;
 };
 
 /**
@@ -228,9 +227,11 @@ const getLinkAccess = (
  * linked to what they use, and a dependent linked only through one of them is
  * linked to that node. What was read from an item traversed from is added
  * around it as `RELATED`: an item is kept where it was first placed, so only
- * the new ones and the links are added. An item the user cannot use, but that
- * gives an item they can use a permission, is marked as reached through
- * delegated access.
+ * the new ones and the links are added. Each read says how the user gets
+ * through its links, walked from the items it shows that they can use, so a
+ * link two reads send keeps what both say together
+ * ({@link mergeReachedAccess}). An item the user cannot use is marked as
+ * reached through delegated access when a link to it is delegated for them.
  *
  * @param input - The owner's graph and what was read from items traversed from.
  * @returns The graph.
@@ -242,15 +243,25 @@ export const buildCatalogDependencyGraph = ({
 }: BuildCatalogDependencyGraphInput): CatalogDependencyGraph => {
 	const nodes = new Map<string, CatalogGraphNode>();
 	const edges: CatalogGraphEdge[] = [];
-	const edgeIds = new Set<string>();
+	const edgeIndexById = new Map<string, number>();
 	const addEdge = (edge: CatalogGraphEdge): void => {
-		if (
-			!edgeIds.has(edge.id) &&
-			nodes.has(edge.source) &&
-			nodes.has(edge.target)
-		) {
-			edgeIds.add(edge.id);
+		// a link is drawn only between two items the graph has
+		if (!nodes.has(edge.source) || !nodes.has(edge.target)) {
+			return;
+		}
+		// a link no read has sent yet is added where the next one goes
+		const at = edgeIndexById.get(edge.id);
+		const kept = at === undefined ? undefined : edges[at];
+		if (at === undefined || kept === undefined) {
+			edgeIndexById.set(edge.id, edges.length);
 			edges.push(edge);
+			return;
+		}
+		// a link another read sent too keeps its place, with what both reads say
+		// of how the user gets through it
+		const access = mergeReachedAccess(kept.access, edge.access);
+		if (access !== kept.access) {
+			edges[at] = { ...kept, access };
 		}
 	};
 
@@ -326,9 +337,11 @@ export const buildCatalogDependencyGraph = ({
 		}
 	}
 
+	// an item the user reaches over a link delegated permissions cover for
+	// them is marked, so its card, badge and drawer say it works for them
 	for (const edge of edges) {
 		const target = nodes.get(edge.target);
-		if (target && getLinkAccess(nodes, edge) === "delegated") {
+		if (target && toLinkAccess(edge.access) === "delegated") {
 			nodes.set(target.id, { ...target, hasDelegatedAccess: true });
 		}
 	}
@@ -575,8 +588,9 @@ export const getNodeLinks = (
 
 /**
  * Whether something an item uses, all the way down as read, may not work for
- * the user: they cannot use it themselves, and it gives the item that uses it
- * no delegated permission to reach it for them.
+ * the user: a link below it, through what they use themselves or reach
+ * through delegated access, is a gap for them. The open item's own check
+ * (`getCatalogDependencyAccess`) says exactly what is missing.
  *
  * @param graph - The graph.
  * @param id - The item.
@@ -591,11 +605,15 @@ export const hasUnreachableDependency = (
 	const walked = new Set(queue);
 	while (queue.length > 0) {
 		for (const edge of usesOf.get(queue.shift() ?? "") ?? []) {
-			const linkAccess = getLinkAccess(graph.nodes, edge);
+			const linkAccess = toLinkAccess(edge.access);
+			// a path of the user's reaches this link with nothing to cover it
 			if (linkAccess === "gap") {
 				return true;
 			}
-			if (linkAccess === "own" && !walked.has(edge.target)) {
+			// the user gets through it, themselves or by delegated access, so what
+			// its dependency uses is checked too; a link none of their calls reach
+			// says nothing about them
+			if (linkAccess !== "unreached" && !walked.has(edge.target)) {
 				walked.add(edge.target);
 				queue.push(edge.target);
 			}

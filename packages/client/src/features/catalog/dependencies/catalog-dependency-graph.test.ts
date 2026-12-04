@@ -52,6 +52,7 @@ const NO_ACCESS = { permission: null, accessSource: null } as const;
 /** An item the user cannot see: the backend sends its id and type only. */
 const PRIVATE = { name: "", isPrivate: true, ...NO_ACCESS } as const;
 
+/** A link the user can follow on their own. */
 const edge = (
 	source: string,
 	target: string,
@@ -66,6 +67,7 @@ const edge = (
 	description: null,
 	isDelegated: false,
 	delegatedPermission: null,
+	access: "OWN",
 	...fields,
 });
 
@@ -93,7 +95,7 @@ const read = (
 		edge("agent", "model"),
 		edge("agent", "vector", { role: "KNOWLEDGE" }),
 		edge("vector", "embedder", { role: "EMBEDDER" }),
-		edge("agent", "db", { ...MANUAL, name: "PAYROLL" }),
+		edge("agent", "db", { ...MANUAL, name: "PAYROLL", access: "GAP" }),
 		edge("app", "agent", MANUAL),
 		edge("portal", "app", MANUAL),
 	],
@@ -274,7 +276,11 @@ describe("buildCatalogDependencyGraph", () => {
 			read: read({
 				edges: [
 					// the private database gives the agent a permission
-					edge("agent", "db", { ...MANUAL, isDelegated: true }),
+					edge("agent", "db", {
+						...MANUAL,
+						isDelegated: true,
+						access: "DELEGATED",
+					}),
 					// so does the model, which the user can use anyway
 					edge("agent", "model", { isDelegated: true }),
 				],
@@ -286,6 +292,91 @@ describe("buildCatalogDependencyGraph", () => {
 			buildCatalogDependencyGraph({ read: read() }).nodes.get("db")
 				?.hasDelegatedAccess,
 		).toBe(false);
+	});
+
+	it("marks an item the agent behind the calls reaches, with no permission given to the item that uses it", () => {
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					...read().nodes.filter((item) => item.id !== "embedder"),
+					node("embedder", "MODEL", { depth: 2, ...PRIVATE }),
+				],
+				edges: [
+					edge("agent", "vector", { role: "KNOWLEDGE" }),
+					edge("vector", "embedder", {
+						role: "EMBEDDER",
+						access: "DELEGATED",
+					}),
+				],
+			}),
+		});
+		expect(graph.nodes.get("embedder")?.hasDelegatedAccess).toBe(true);
+	});
+
+	it("keeps a gap either read found on a link both sent, and a read's answer where the other had none", () => {
+		const embedder = node("embedder", "MODEL", { depth: 2, ...PRIVATE });
+		const graph = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					...read().nodes.filter((item) => item.id !== "embedder"),
+					embedder,
+				],
+				edges: [
+					edge("agent", "vector", { role: "KNOWLEDGE" }),
+					// the agent's permission covers the agent's own calls
+					edge("vector", "embedder", {
+						role: "EMBEDDER",
+						access: "DELEGATED",
+					}),
+					edge("portal", "app", { ...MANUAL, access: null }),
+				],
+			}),
+			// the vector database used on its own has nothing to cover it
+			traversedUpstream: new Map([
+				[
+					"vector",
+					{
+						root: "vector",
+						nodes: [
+							node("vector", "VECTOR", {
+								side: "ROOT",
+								depth: 0,
+							}),
+							embedder,
+						],
+						edges: [
+							edge("vector", "embedder", {
+								role: "EMBEDDER",
+								access: "GAP",
+							}),
+						],
+						hidden: null,
+					},
+				],
+			]),
+			traversedDownstream: new Map([
+				[
+					"app",
+					{
+						root: "app",
+						nodes: [
+							node("app", "WORKSPACE", {
+								side: "ROOT",
+								depth: 0,
+							}),
+							node("portal", "WORKSPACE", { side: "DEPENDENTS" }),
+						],
+						edges: [edge("portal", "app", MANUAL)],
+						hidden: null,
+					},
+				],
+			]),
+		});
+		const accessOf = (id: string) =>
+			graph.edges.find((link) => link.id === id)?.access;
+		expect(accessOf("vector|embedder|EMBEDDER")).toBe("GAP");
+		expect(accessOf("portal|app|MANUAL")).toBe("OWN");
+		expect(graph.nodes.get("embedder")?.hasDelegatedAccess).toBe(false);
 	});
 });
 
@@ -311,7 +402,10 @@ describe("hasUnreachableDependency", () => {
 				nodes,
 				edges: [
 					...edges,
-					edge("vector", "embedder", { role: "EMBEDDER" }),
+					edge("vector", "embedder", {
+						role: "EMBEDDER",
+						access: "GAP",
+					}),
 				],
 			}),
 		});
@@ -326,12 +420,35 @@ describe("hasUnreachableDependency", () => {
 					edge("vector", "embedder", {
 						role: "EMBEDDER",
 						isDelegated: true,
+						access: "DELEGATED",
 					}),
 				],
 			}),
 		});
 		expect(hasUnreachableDependency(delegated, "vector")).toBe(false);
 		expect(hasUnreachableDependency(delegated, "agent")).toBe(false);
+
+		const pastDelegated = buildCatalogDependencyGraph({
+			read: read({
+				nodes: [
+					...nodes,
+					node("judge", "MODEL", { depth: 3, ...PRIVATE }),
+				],
+				edges: [
+					...edges,
+					edge("vector", "embedder", {
+						role: "EMBEDDER",
+						access: "DELEGATED",
+					}),
+					edge("embedder", "judge", {
+						role: "JUDGE_MODEL",
+						access: "GAP",
+					}),
+				],
+			}),
+		});
+		expect(hasUnreachableDependency(pastDelegated, "vector")).toBe(true);
+		expect(hasUnreachableDependency(pastDelegated, "agent")).toBe(true);
 	});
 });
 

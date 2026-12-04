@@ -3,14 +3,16 @@ import type {
 	DependencyGraph,
 	DependencyGraphEdge,
 	DependencyGraphNode,
+	ReachedLinkAccess,
 	UserCatalogAccess,
+	UserCatalogReach,
 } from "@/api/dependency-map";
 import {
 	buildGraphIndex,
-	classifyLinkAccess,
 	countUsableItems,
 	type DependencyMapFilters,
 	describeDelegatedAccess,
+	describeLinkForUser,
 	findAccessGaps,
 	findDelegatedLinks,
 	getDependencyFamily,
@@ -19,6 +21,7 @@ import {
 	getNetworkBounds,
 	searchNodes,
 	selectMapSubset,
+	toLinkAccess,
 	traceGraph,
 } from "./dependency-graph";
 
@@ -113,14 +116,75 @@ const delegatedIndex = buildGraphIndex({
 	),
 });
 
+/**
+ * What a user can use and how far their calls reach, as the backend sends it.
+ *
+ * @param items - What they can use.
+ * @param links - How they get through each link their calls reach, by edge
+ *   id, with the holders of the delegated permissions that cover it.
+ * @param reachedIds - What delegated permissions reach for them.
+ * @returns The read.
+ */
+const reachOf = (
+	items: readonly UserCatalogAccess[],
+	links: Readonly<
+		Record<string, ReachedLinkAccess | [ReachedLinkAccess, string[]]>
+	> = {},
+	reachedIds: readonly string[] = [],
+): UserCatalogReach => ({
+	items: new Map(items.map((item) => [item.id, item])),
+	links: new Map(
+		Object.entries(links).map(([id, link]) => {
+			const [access, delegatedTo] = Array.isArray(link)
+				? link
+				: [link, []];
+			return [id, { id, access, delegatedTo }];
+		}),
+	),
+	reachedIds: new Set(reachedIds),
+});
+
+const AGENT_ACCESS: UserCatalogAccess = {
+	id: "agent",
+	kind: "PROJECT",
+	permission: 3,
+	source: "DIRECT",
+};
+const VECTOR_ACCESS: UserCatalogAccess = {
+	id: "vector",
+	kind: "ENGINE",
+	permission: 3,
+	source: "TEAM",
+};
+const APP_OWNER_ACCESS: UserCatalogAccess = {
+	id: "app",
+	kind: "PROJECT",
+	permission: 1,
+	source: "DIRECT",
+};
+
 /** A user who can use the agent and the vector database, and nothing else. */
-const agentUserAccess = new Map<string, UserCatalogAccess>([
-	[
-		"agent",
-		{ id: "agent", kind: "PROJECT", permission: 3, source: "DIRECT" },
-	],
-	["vector", { id: "vector", kind: "ENGINE", permission: 3, source: "TEAM" }],
-]);
+const agentUserReach = reachOf([AGENT_ACCESS, VECTOR_ACCESS], {
+	"agent|vector|KNOWLEDGE": "OWN",
+	"agent|model|AGENT_MODEL": "GAP",
+	"vector|model|EMBEDDER": "GAP",
+});
+
+/**
+ * The same user where the model gives the agent Read-Only access: the agent's
+ * calls reach the model, which the vector database's own calls don't, and the
+ * model's guardrail past it is a gap.
+ */
+const delegatedUserReach = reachOf(
+	[AGENT_ACCESS, VECTOR_ACCESS],
+	{
+		"agent|vector|KNOWLEDGE": "OWN",
+		"agent|model|AGENT_MODEL": ["DELEGATED", ["agent"]],
+		"vector|model|EMBEDDER": ["GAP", ["agent"]],
+		"model|guardrail|GUARDRAIL": "GAP",
+	},
+	["model"],
+);
 
 describe("buildGraphIndex", () => {
 	it("leaves out links to items that are not on the map", () => {
@@ -305,25 +369,10 @@ describe("getMapEmphasis", () => {
 	});
 
 	it("dims what a user cannot use and marks their gaps", () => {
-		const access = new Map<string, UserCatalogAccess>([
-			[
-				"agent",
-				{
-					id: "agent",
-					kind: "PROJECT",
-					permission: 3,
-					source: "DIRECT",
-				},
-			],
-			[
-				"vector",
-				{ id: "vector", kind: "ENGINE", permission: 3, source: "TEAM" },
-			],
-		]);
 		const { nodes, edges } = getMapEmphasis(
 			index,
 			noFilters,
-			{ kind: "access", access, showGaps: true },
+			{ kind: "access", reach: agentUserReach, showGaps: true },
 			new Set(),
 		);
 		expect(nodes.get("agent")).toBe("normal");
@@ -385,7 +434,7 @@ describe("selectMapSubset", () => {
 
 	it("keeps what a user can use, and the items their gaps point to while gaps are marked", () => {
 		const lens = (showGaps: boolean) =>
-			({ kind: "access", access: agentUserAccess, showGaps }) as const;
+			({ kind: "access", reach: agentUserReach, showGaps }) as const;
 		expect(ids(selectMapSubset(index, noFilters, lens(false)))).toEqual({
 			nodes: ["agent", "vector"],
 			edges: ["agent|vector|KNOWLEDGE"],
@@ -405,7 +454,7 @@ describe("selectMapSubset", () => {
 			ids(
 				selectMapSubset(delegatedIndex, noFilters, {
 					kind: "access",
-					access: agentUserAccess,
+					reach: delegatedUserReach,
 					showGaps: false,
 				}),
 			),
@@ -422,7 +471,7 @@ describe("selectMapSubset", () => {
 	it("keeps what the filters keep while the user's access is read", () => {
 		const subset = selectMapSubset(index, noFilters, {
 			kind: "access",
-			access: null,
+			reach: null,
 			showGaps: true,
 		});
 		expect(subset.nodes).toHaveLength(graph.nodes.length);
@@ -431,17 +480,18 @@ describe("selectMapSubset", () => {
 });
 
 describe("delegated access", () => {
-	it("reads what each link means for a user", () => {
+	it("reads what each link means for a user as the backend walked it", () => {
 		const read = (id: string) => {
 			const link = delegatedIndex.edges.get(id);
 			return link
-				? getLinkAccess(delegatedIndex, agentUserAccess, link)
+				? getLinkAccess(delegatedIndex, delegatedUserReach, link)
 				: undefined;
 		};
 		expect(read("agent|vector|KNOWLEDGE")).toBe("own");
 		expect(read("agent|model|AGENT_MODEL")).toBe("delegated");
 		expect(read("vector|model|EMBEDDER")).toBe("gap");
-		expect(read("model|guardrail|GUARDRAIL")).toBe("unreached");
+		expect(read("model|guardrail|GUARDRAIL")).toBe("gap");
+		expect(read("app|agent|AUTOMATION_NODE")).toBe("unreached");
 	});
 
 	it("draws a delegated link and its item, with or without gaps marked", () => {
@@ -449,12 +499,15 @@ describe("delegated access", () => {
 			const { nodes, edges } = getMapEmphasis(
 				delegatedIndex,
 				noFilters,
-				{ kind: "access", access: agentUserAccess, showGaps },
+				{ kind: "access", reach: delegatedUserReach, showGaps },
 				new Set(),
 			);
 			expect(edges.get("agent|model|AGENT_MODEL")).toBe("delegated");
 			expect(nodes.get("model")).toBe("normal");
 			expect(edges.get("vector|model|EMBEDDER")).toBe(
+				showGaps ? "gap" : "dimmed",
+			);
+			expect(edges.get("model|guardrail|GUARDRAIL")).toBe(
 				showGaps ? "gap" : "dimmed",
 			);
 			expect(nodes.get("guardrail")).toBe("dimmed");
@@ -463,28 +516,26 @@ describe("delegated access", () => {
 
 	it("counts a delegated link as followed, not as a gap", () => {
 		expect(
-			findAccessGaps(delegatedIndex, agentUserAccess).map(
+			findAccessGaps(delegatedIndex, delegatedUserReach).map(
 				(gap) => gap.id,
 			),
-		).toEqual(["vector|model|EMBEDDER"]);
+		).toEqual(["vector|model|EMBEDDER", "model|guardrail|GUARDRAIL"]);
 		expect(
-			findDelegatedLinks(delegatedIndex, agentUserAccess).map(
+			findDelegatedLinks(delegatedIndex, delegatedUserReach).map(
 				(link) => link.id,
 			),
 		).toEqual(["agent|model|AGENT_MODEL"]);
-		expect(findDelegatedLinks(index, agentUserAccess)).toEqual([]);
+		expect(findDelegatedLinks(index, agentUserReach)).toEqual([]);
 	});
 });
 
 describe("findAccessGaps", () => {
 	it("lists links the user cannot follow, leaving out deleted items", () => {
-		const access = new Map<string, UserCatalogAccess>([
-			[
-				"app",
-				{ id: "app", kind: "PROJECT", permission: 1, source: "DIRECT" },
-			],
-		]);
-		expect(findAccessGaps(index, access).map((gap) => gap.id)).toEqual([
+		const reach = reachOf([APP_OWNER_ACCESS], {
+			"app|agent|AUTOMATION_NODE": "GAP",
+			"app|gone|MANUAL": "GAP",
+		});
+		expect(findAccessGaps(index, reach).map((gap) => gap.id)).toEqual([
 			"app|agent|AUTOMATION_NODE",
 		]);
 	});
@@ -492,45 +543,54 @@ describe("findAccessGaps", () => {
 
 describe("countUsableItems", () => {
 	it("counts only the items the network draws", () => {
-		const access = new Map<string, UserCatalogAccess>([
-			[
-				"app",
-				{ id: "app", kind: "PROJECT", permission: 1, source: "DIRECT" },
-			],
-			[
-				"model",
-				{
-					id: "model",
-					kind: "ENGINE",
-					permission: 3,
-					source: "PUBLIC",
-				},
-			],
-			[
-				"deleted-engine",
-				{
-					id: "deleted-engine",
-					kind: "ENGINE",
-					permission: 2,
-					source: "TEAM",
-				},
-			],
+		const reach = reachOf([
+			APP_OWNER_ACCESS,
+			{ id: "model", kind: "ENGINE", permission: 3, source: "PUBLIC" },
+			{
+				id: "deleted-engine",
+				kind: "ENGINE",
+				permission: 2,
+				source: "TEAM",
+			},
 		]);
-		expect(countUsableItems(index, access)).toBe(2);
-		expect(countUsableItems(index, new Map())).toBe(0);
+		expect(countUsableItems(index, reach)).toBe(2);
+		expect(countUsableItems(index, reachOf([]))).toBe(0);
 	});
 });
 
-describe("classifyLinkAccess", () => {
-	it("reads a link by whether its ends can be used and what is delegated", () => {
-		expect(classifyLinkAccess(true, true, false)).toBe("own");
-		// access of their own comes before a delegated permission
-		expect(classifyLinkAccess(true, true, true)).toBe("own");
-		expect(classifyLinkAccess(true, false, true)).toBe("delegated");
-		expect(classifyLinkAccess(true, false, false)).toBe("gap");
-		// a link from an item they cannot use says nothing about them
-		expect(classifyLinkAccess(false, false, true)).toBe("unreached");
-		expect(classifyLinkAccess(false, true, false)).toBe("unreached");
+describe("toLinkAccess", () => {
+	it("reads how the backend says a user gets through a link", () => {
+		expect(toLinkAccess("OWN")).toBe("own");
+		expect(toLinkAccess("DELEGATED")).toBe("delegated");
+		expect(toLinkAccess("GAP")).toBe("gap");
+		expect(toLinkAccess(null)).toBe("unreached");
+		expect(toLinkAccess(undefined)).toBe("unreached");
+	});
+});
+
+describe("describeLinkForUser", () => {
+	it("names whose delegated access covers a link, and on which paths", () => {
+		const say = (id: string) => {
+			const link = delegatedIndex.edges.get(id);
+			return link
+				? describeLinkForUser(delegatedIndex, delegatedUserReach, link)
+				: undefined;
+		};
+		expect(say("agent|vector|KNOWLEDGE")).toBe(
+			"Can use Policies themselves.",
+		);
+		expect(say("agent|model|AGENT_MODEL")).toBe(
+			"Can't use GPT Model themselves. Delegated access given to Claims Agent covers it on every path their calls take.",
+		);
+		expect(say("vector|model|EMBEDDER")).toBe(
+			"Can't use GPT Model. Delegated access given to Claims Agent covers some paths their calls take to it, but not every one, so it may fail for them.",
+		);
+		expect(say("model|guardrail|GUARDRAIL")).toBe(
+			"Can't use PII Guard, and no delegated access covers it, so it may fail for them.",
+		);
+		expect(say("app|agent|AUTOMATION_NODE")).toBe(
+			"None of their calls reach this link.",
+		);
 	});
 });
 

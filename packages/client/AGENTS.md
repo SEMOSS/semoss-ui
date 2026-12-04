@@ -58,8 +58,13 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   edges around the item, what it uses and what uses it, each node with the signed-in user's own
   access. The tab builds its graph from that read alone, and a traversal reads the same reactor
   around another item. Its node and edge schemas extend the admin Ontology's (`graphItemSchema`,
-  `graphLinkSchema` in `api/dependency-map.ts`), and `classifyLinkAccess` decides what a link
-  means for someone on both graphs, delegated access included.
+  `graphLinkSchema` in `api/dependency-map.ts`).
+- **The backend decides what a link means for someone.** It walks every path their calls take,
+  delegated permissions given to the app or agent behind a chain of engines included, and a link
+  is a gap when any path to it has nothing to cover it. `getUserCatalogAccess` sends each link a
+  picked user's calls reach on the admin Ontology, by edge id, and `GetCatalogDependencyGraph`
+  sends `access` on each edge of an item's Ontology tab; a tab link two reads send keeps the worse
+  answer. `toLinkAccess` reads both. The client never works a link out from its two ends.
 - **The open-app warning asks the backend.** `/auth/catalogDependency/getCatalogDependencyAccess`
   lists what the user is missing, all the way down, and what delegated access covers; the client
   never works that out from a graph.

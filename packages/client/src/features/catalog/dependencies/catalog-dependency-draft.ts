@@ -6,7 +6,9 @@ import type {
 	ItemGraphNode,
 } from "@/api/catalog-dependencies";
 import {
+	canUseDependency,
 	getDependencyTypeConfig,
+	getGraphNodeAccess,
 	getPermissionIdForAccessLevel,
 	PRIVATE_DEPENDENCY_NAME,
 	toCatalogDependencyPayload,
@@ -442,7 +444,9 @@ export const getOwnDraftLink = (
  * The owner's graph with the draft in place of its manual links. Removed
  * links stay, so they can be undone, and a target the graph did not have is
  * drawn from what the picker gave, the user's access to it included, so it
- * reads as every other dependency does.
+ * reads as every other dependency does. A drafted link keeps how the user
+ * gets through it when the read sent it; a new one is theirs when they can
+ * use its target, and a gap otherwise, until a save reads it again.
  *
  * @param read - The graph around the owner, as read.
  * @param links - The draft's links, by target id; null when not editing.
@@ -457,49 +461,66 @@ export const applyDraftToGraph = (
 	}
 	const known = new Set(read.nodes.map((node) => node.id));
 	const drafted = [...links.values()];
+	// how the read says the user gets through each link it sent, so a drafted
+	// link the read already had keeps that answer
+	const readAccess = new Map(
+		read.edges.map((edge) => [edge.id, edge.access]),
+	);
+	// a target the read did not have is drawn from what the picker gave
+	const nodes = [
+		...read.nodes,
+		...drafted
+			.filter((link) => !known.has(link.catalog_id))
+			.map((link): ItemGraphNode => {
+				const permission = getPermissionIdForAccessLevel(
+					link.permission_name,
+				);
+				const isGlobal = link.catalog_global ?? false;
+				return {
+					id: link.catalog_id,
+					kind: getDependencyTypeConfig(link.catalog_type).kind,
+					type: link.catalog_type,
+					subtype: link.catalog_subtype ?? null,
+					name: link.catalog_name,
+					description: null,
+					discoverable: link.catalog_discoverable ?? false,
+					global: isGlobal,
+					dateCreated: null,
+					side: "DEPENDENCIES",
+					depth: 1,
+					// the picker lists only items the user can see
+					isPrivate: false,
+					tags: [],
+					permission: permission ?? (isGlobal ? 3 : null),
+					accessSource: permission
+						? "DIRECT"
+						: isGlobal
+							? "PUBLIC"
+							: null,
+					requestedPermission: null,
+				};
+			}),
+	];
+	const nodeById = new Map(nodes.map((node) => [node.id, node]));
 	return {
 		...read,
-		nodes: [
-			...read.nodes,
-			...drafted
-				.filter((link) => !known.has(link.catalog_id))
-				.map((link): ItemGraphNode => {
-					const permission = getPermissionIdForAccessLevel(
-						link.permission_name,
-					);
-					const isGlobal = link.catalog_global ?? false;
-					return {
-						id: link.catalog_id,
-						kind: getDependencyTypeConfig(link.catalog_type).kind,
-						type: link.catalog_type,
-						subtype: link.catalog_subtype ?? null,
-						name: link.catalog_name,
-						description: null,
-						discoverable: link.catalog_discoverable ?? false,
-						global: isGlobal,
-						dateCreated: null,
-						side: "DEPENDENCIES",
-						depth: 1,
-						// the picker lists only items the user can see
-						isPrivate: false,
-						tags: [],
-						permission: permission ?? (isGlobal ? 3 : null),
-						accessSource: permission
-							? "DIRECT"
-							: isGlobal
-								? "PUBLIC"
-								: null,
-						requestedPermission: null,
-					};
-				}),
-		],
+		nodes,
 		edges: [
+			// the owner's manual links are the draft's to draw; every other link
+			// stays as read
 			...read.edges.filter(
 				(edge) => edge.source !== read.root || edge.isAutomatic,
 			),
-			...drafted.map(
-				(link): ItemGraphEdge => ({
-					id: `${read.root}|${link.catalog_id}|MANUAL`,
+			...drafted.map((link): ItemGraphEdge => {
+				const id = `${read.root}|${link.catalog_id}|MANUAL`;
+				const target = nodeById.get(link.catalog_id);
+				// a new link is the user's own when they can use its target, and a gap
+				// otherwise, until a save reads the graph again
+				const canUseTarget =
+					target !== undefined &&
+					canUseDependency(getGraphNodeAccess(target));
+				return {
+					id,
 					source: read.root,
 					target: link.catalog_id,
 					role: "MANUAL",
@@ -508,8 +529,10 @@ export const applyDraftToGraph = (
 					description: link.dependency_description.trim() || null,
 					isDelegated: false,
 					delegatedPermission: null,
-				}),
-			),
+					access:
+						readAccess.get(id) ?? (canUseTarget ? "OWN" : "GAP"),
+				};
+			}),
 		],
 	};
 };

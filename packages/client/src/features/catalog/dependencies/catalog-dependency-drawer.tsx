@@ -391,9 +391,11 @@ export const CatalogDependencyDrawer = ({
 								change or withdraw the request.
 							</P>
 						) : null}
-						{!node.isPrivate && delegatedThrough.length > 0 ? (
+						{!node.isPrivate && node.hasDelegatedAccess ? (
 							<P className={DRAWER_NOTE_CLASS}>
-								{`${delegatedThrough.join(", ")} has delegated access to it, so it works for you there without access of your own.`}
+								{delegatedThrough.length > 0
+									? `${delegatedThrough.join(", ")} has delegated access to it, so it works for you there without access of your own.`
+									: "Delegated access reaches it for you, so it works without access of your own."}
 							</P>
 						) : null}
 						{/* a private item's notice already says what is missing */}

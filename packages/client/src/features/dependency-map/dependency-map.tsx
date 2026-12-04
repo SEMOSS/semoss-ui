@@ -135,7 +135,7 @@ export const DependencyMap = () => {
 		view.lens === "access" ? view.userId : "",
 		view.userType,
 	);
-	const access = view.lens === "access" ? userAccess.access : null;
+	const reach = view.lens === "access" ? userAccess.reach : null;
 	const hasSelection = view.selectedId !== "" || view.selectedEdgeId !== "";
 
 	const filters = useMemo(
@@ -155,10 +155,10 @@ export const DependencyMap = () => {
 			};
 		}
 		if (view.lens === "access") {
-			return { kind: "access", access, showGaps: view.showGaps };
+			return { kind: "access", reach, showGaps: view.showGaps };
 		}
 		return { kind: "none" };
-	}, [exploration, view.lens, view.showGaps, access]);
+	}, [exploration, view.lens, view.showGaps, reach]);
 
 	const drawn = useMemo(() => {
 		if (!network || !view.showSubsetOnly) {
@@ -428,7 +428,7 @@ export const DependencyMap = () => {
 		if (isSubsetDrawn && drawn.nodes.size === 0) {
 			const hasFilters = view.families !== null || view.links !== "ALL";
 			let reason = "The filters leave out every item.";
-			if (lens.kind === "access" && lens.access) {
+			if (lens.kind === "access" && lens.reach) {
 				reason = hasFilters
 					? "They can't use anything the filters keep."
 					: "They can't use anything in the ontology.";
@@ -519,7 +519,7 @@ export const DependencyMap = () => {
 				index={drawn}
 				isLaidOutOnClient={exploration !== null || isSubsetDrawn}
 				emphasis={emphasis}
-				access={access}
+				reach={reach}
 				hidden={exploration?.hidden ?? null}
 				groupLabels={groupLabels}
 				revealedAt={exploration?.revealedAt ?? null}
@@ -590,7 +590,7 @@ export const DependencyMap = () => {
 							onJump={handleJump}
 							userName={userName}
 							onUserNameChange={setUserName}
-							access={access}
+							reach={reach}
 							isAccessLoading={userAccess.isLoading}
 							accessError={
 								view.lens === "access" ? userAccess.error : null
@@ -656,7 +656,7 @@ export const DependencyMap = () => {
 							index={index}
 							selectedId={view.selectedId}
 							selectedEdgeId={view.selectedEdgeId}
-							access={access}
+							reach={reach}
 							exploration={exploration}
 							onClose={handleClearSelection}
 							onTraverse={handleTraverse}

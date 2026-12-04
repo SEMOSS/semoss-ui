@@ -17,7 +17,7 @@ import { Button, ButtonGroup, Muted, Spinner, Toggle } from "@semoss/ui/next";
 import { getAllUsers } from "@/api/auth";
 import type {
 	DependencyDirection,
-	UserCatalogAccess,
+	UserCatalogReach,
 } from "@/api/dependency-map";
 import type { SETTINGS_MEMBER } from "@/components/settings/settings.types";
 import { AgentRunFilterSelect } from "@/features/agent-runs/agent-run-filter-select";
@@ -170,8 +170,11 @@ export interface DependencyMapViewBarProps {
 	userName: string;
 	/** Records the picked user's name, for the picker */
 	onUserNameChange: (name: string) => void;
-	/** The picked user's access, or null while unknown or outside User Access */
-	access: ReadonlyMap<string, UserCatalogAccess> | null;
+	/**
+	 * What the picked user can use and how far their calls reach, or null
+	 * while unknown or outside User Access
+	 */
+	reach: UserCatalogReach | null;
 	/** Whether the user's access is being read */
 	isAccessLoading: boolean;
 	/** Why the user's access could not be read, or null */
@@ -207,23 +210,23 @@ export const DependencyMapViewBar = ({
 	onJump,
 	userName,
 	onUserNameChange,
-	access,
+	reach,
 	isAccessLoading,
 	accessError,
 }: DependencyMapViewBarProps) => {
 	// the links the picked user can't follow
 	const gapCount = useMemo(
-		() => (access ? findAccessGaps(index, access).length : null),
-		[index, access],
+		() => (reach ? findAccessGaps(index, reach).length : null),
+		[index, reach],
 	);
-	// the links they follow only because the dependency delegates access
+	// the links they follow only because delegated permissions cover them
 	const delegatedCount = useMemo(
-		() => (access ? findDelegatedLinks(index, access).length : null),
-		[index, access],
+		() => (reach ? findDelegatedLinks(index, reach).length : null),
+		[index, reach],
 	);
 	const usableCount = useMemo(
-		() => (access ? countUsableItems(index, access) : null),
-		[index, access],
+		() => (reach ? countUsableItems(index, reach) : null),
+		[index, reach],
 	);
 
 	if (view.lens === "explore") {
@@ -462,7 +465,7 @@ export const DependencyMapViewBar = ({
 							<Spinner className="size-3" />
 							Reading their access...
 						</span>
-					) : access ? (
+					) : reach ? (
 						<span className="text-muted-foreground">
 							Can use {(usableCount ?? 0).toLocaleString()} of{" "}
 							{index.nodes.size.toLocaleString()}

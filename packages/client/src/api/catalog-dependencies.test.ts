@@ -113,6 +113,7 @@ describe("parseItemDependencyGraph", () => {
 			isAutomatic: false,
 			isDelegated: false,
 			delegatedPermission: null,
+			access: null,
 		});
 	});
 
@@ -149,6 +150,31 @@ describe("parseItemDependencyGraph", () => {
 		expect(graph.nodes.map((node) => node.id)).toEqual(["model"]);
 		expect(graph.hidden).toEqual({ count: 2, depth: 1 });
 		expect(graph.edges[0]?.source).toBe(HIDDEN_DEPENDENTS_ID);
+	});
+
+	it("reads how the user gets through a link", () => {
+		const graph = parseItemDependencyGraph({
+			root: "agent",
+			nodes: [],
+			edges: [
+				{
+					id: "agent|vector|KNOWLEDGE",
+					source: "agent",
+					target: "vector",
+					access: "DELEGATED",
+				},
+				{
+					id: "vector|model|EMBEDDER",
+					source: "vector",
+					target: "model",
+					access: "GAP",
+				},
+			],
+		});
+		expect(graph.edges.map((edge) => edge.access)).toEqual([
+			"DELEGATED",
+			"GAP",
+		]);
 	});
 
 	it("refuses a reply that is not a graph", () => {
@@ -207,7 +233,7 @@ describe("parseCatalogDependencyAccess", () => {
 					name: "Vector",
 					dependentId: "agent",
 					role: "KNOWLEDGE",
-					delegatedTo: "agent",
+					delegatedTo: ["agent", "app"],
 				},
 			],
 		});
@@ -215,7 +241,7 @@ describe("parseCatalogDependencyAccess", () => {
 		expect(access.missing[0]).toMatchObject({ id: "model", name: "" });
 		expect(access.delegated[0]).toMatchObject({
 			name: "Vector",
-			delegatedTo: "agent",
+			delegatedTo: ["agent", "app"],
 		});
 	});
 
