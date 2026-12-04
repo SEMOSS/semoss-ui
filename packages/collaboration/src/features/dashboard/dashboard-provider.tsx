@@ -15,8 +15,14 @@ import {
 	connectMicrosoft,
 	listCalendarEvents,
 } from "@/features/connectors/api/microsoft";
+import { listTwins } from "@/features/digital-twin/api/digital-twin";
 import { listTwinUpdates } from "@/features/digital-twin/api/twin-updates";
-import { roomPath } from "@/lib/workspace-paths";
+import {
+	markTwinsAnnounced,
+	readAnnouncedTwins,
+	readOpenedTwins,
+} from "@/features/digital-twin/opened-twins";
+import { roomPath, twinChatPath } from "@/lib/workspace-paths";
 import { DashboardContext, type SourceSelection } from "./dashboard.context";
 import { dashboardStorageKey } from "./dashboard-layout";
 import { RoomSourceAssociationsProvider } from "./room-source-associations-provider";
@@ -107,6 +113,45 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 		true,
 		isTwinCheckRunning ? 3_000 : 5 * 60_000,
 	);
+	// The personas shared with the person that they have not opened here. A share is a row in a list and
+	// arrives with no event, so it is found by reading the list again, as often as what waits in their own.
+	const loadTwinShares = useCallback(async () => {
+		const opened = readOpenedTwins(account);
+		return (await listTwins(actions)).shared.filter(
+			(twin) => !opened.has(twin.id),
+		);
+	}, [actions, account]);
+	const twinShares = useVisibleResource(loadTwinShares, true, 5 * 60_000);
+	const newShares = twinShares.data;
+	useEffect(() => {
+		if (!newShares?.length) return;
+		const announced = readAnnouncedTwins(account);
+		const fresh = newShares.filter((twin) => !announced.has(twin.id));
+		if (fresh.length === 0) return;
+		// remembered before it is said, so a second read of the same list says nothing
+		markTwinsAnnounced(
+			account,
+			fresh.map((twin) => twin.id),
+		);
+		const [first] = fresh;
+		if (fresh.length === 1)
+			toast(
+				`${first.ownerName ?? "Someone"} shared a persona with you: ${first.name}`,
+				{
+					action: {
+						label: "Open",
+						onClick: () => void navigate(twinChatPath(first.id)),
+					},
+				},
+			);
+		else
+			toast(`${fresh.length} personas were shared with you`, {
+				action: {
+					label: "Open Personas",
+					onClick: () => void navigate("/twins"),
+				},
+			});
+	}, [newShares, account, navigate]);
 	function refreshSources(): void {
 		if (!brainEnabled) connection.refresh();
 		calendar.refresh();
@@ -152,6 +197,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 				history,
 				calendar,
 				twinUpdates,
+				twinShares,
 				refreshSources,
 				refreshRevision,
 				microsoftSignedIn,

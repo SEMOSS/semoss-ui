@@ -111,11 +111,11 @@ export function StyleSettings({ profile }: { profile: Profile }) {
 	return (
 		<section className="max-w-3xl space-y-4" aria-label="In email">
 			<div className="space-y-1">
-				<H2 className="font-medium text-base">In email</H2>
-				<P className="max-w-prose text-muted-foreground text-sm">
-					For email only, on top of your persona. Drafts use the style
-					you confirm here. Learning reads up to 50 emails you sent
-					and your chat messages from the last 30 days, and keeps
+				<H2 className="text-base font-medium">In email</H2>
+				<P className="text-muted-foreground max-w-prose text-sm">
+					For email only, on top of Your Style. Drafts use the email
+					style you confirm here. Learning reads up to 50 emails you
+					sent and your chat messages from the last 30 days, and keeps
 					nothing until you agree to it.
 				</P>
 			</div>
@@ -154,7 +154,7 @@ export function StyleSettings({ profile }: { profile: Profile }) {
 			)}
 			{proposal ? (
 				<div className="space-y-3">
-					<Small className="block text-muted-foreground">
+					<Small className="text-muted-foreground block">
 						{describeProposal(proposal)}
 					</Small>
 					<StyleForm
@@ -175,7 +175,7 @@ export function StyleSettings({ profile }: { profile: Profile }) {
 				</div>
 			) : (
 				<div className="space-y-3">
-					<Small className="block text-muted-foreground">
+					<Small className="text-muted-foreground block">
 						{style.confirmed
 							? "Confirmed. Email drafts use this style."
 							: "Not confirmed yet. Email drafts do not use it."}

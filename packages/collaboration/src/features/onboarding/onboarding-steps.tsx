@@ -116,15 +116,14 @@ export function WelcomeStep({
 				eyebrow="Before you start"
 				title="Set up with your mail"
 			>
-				Set up Collaboration with your recent mail. Choose what to
-				exclude, review your people and topics, and find conversations
-				that need your attention. Nothing is read until you start.
+				Set up Teamwork with your recent mail. Choose what to exclude,
+				review your people and topics, and find conversations that need
+				your attention. Nothing is read until you start.
 			</StepHeader>
 			<ul className="text-muted-foreground space-y-2 text-sm">
 				<li>Choose how much recent mail to include.</li>
 				<li>
-					Exclude senders and domains you do not want in
-					Collaboration.
+					Exclude senders and domains you do not want in Teamwork.
 				</li>
 				<li>Review the people and topics suggested for you.</li>
 			</ul>
@@ -720,8 +719,8 @@ export function ImportStep({
 				eyebrow={eyebrow}
 				title={`Bring in the last ${days} days`}
 			>
-				Add recent email conversations to Collaboration. Include Teams
-				chats if you want them in Work. Your exclusions still apply.
+				Add recent email conversations to Teamwork. Include Teams chats
+				if you want them in Work. Your exclusions still apply.
 			</StepHeader>
 			{active ? (
 				<div className="flex flex-col gap-2">

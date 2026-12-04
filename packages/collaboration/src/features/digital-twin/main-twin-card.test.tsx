@@ -39,16 +39,15 @@ function Today() {
 	);
 }
 
-/** The card on the Digital Twins page, for a twin the server sent or, with none, an older server. */
+/** The card on the Digital Twin page, for a twin the server sent or, with none, an older server. */
 function renderCard(mainTwin?: MainTwin, isSignedIn = true) {
 	const base = createInitialCollaborationState();
 	const router = createMemoryRouter(
 		[
-			{ path: "/twins", Component: MainTwinCard },
+			{ path: "/persona", Component: MainTwinCard },
 			{ path: "/", Component: Today },
-			{ path: "/twins/persona", element: <div>Persona page</div> },
 		],
-		{ initialEntries: ["/twins"] },
+		{ initialEntries: ["/persona"] },
 	);
 	render(
 		<CollaborationSessionProvider
@@ -66,11 +65,11 @@ function renderCard(mainTwin?: MainTwin, isSignedIn = true) {
 	return screen.getByRole("region", { name: "Your Digital Twin" });
 }
 
-it("names the person's own twin, says it is private and what it works with, and leads to its chat and persona", async () => {
+it("heads the page with the person's own twin, says it is private and what it works with, and leads to its chat", async () => {
 	const card = renderCard(ROBIN);
 	expect(
 		within(card).getByRole("heading", {
-			level: 2,
+			level: 1,
 			name: "Your Digital Twin",
 		}),
 	).toBeVisible();
@@ -80,10 +79,10 @@ it("names the person's own twin, says it is private and what it works with, and 
 			"Private to you. Works with your mail, Teams, calendar, files, work and routines.",
 		),
 	).toBeVisible();
-	expect(within(card).getByRole("link", { name: "Persona" })).toHaveAttribute(
-		"href",
-		"/twins/persona",
-	);
+	// the style is the rest of the page the card heads, so the card has no link to it
+	expect(
+		within(card).queryByRole("link", { name: /style|persona/i }),
+	).toBeNull();
 	// the button reads Chat, and says which chat to someone who cannot see the card around it
 	const chat = within(card).getByRole("link", {
 		name: "Chat: Robin's Digital Twin",
@@ -127,7 +126,6 @@ it("shows no second name and no way to change it on a server that predates the t
 	expect(
 		within(card).getByRole("link", { name: "Chat: Your Digital Twin" }),
 	).toBeVisible();
-	expect(within(card).getByRole("link", { name: "Persona" })).toBeVisible();
 	expect(
 		within(card).queryByRole("button", { name: "Name and Picture" }),
 	).toBeNull();
