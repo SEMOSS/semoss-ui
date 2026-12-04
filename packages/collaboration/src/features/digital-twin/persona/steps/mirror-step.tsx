@@ -113,12 +113,12 @@ export function MirrorStep({
 
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
-			<P className="wrap-anywhere rounded-2xl rounded-ss-sm bg-muted px-4 py-3 text-sm">
+			<P className="bg-muted rounded-2xl rounded-ss-sm px-4 py-3 text-sm wrap-anywhere">
 				<span className="text-muted-foreground">Asked: </span>
 				{round.ask}
 			</P>
-			<fieldset className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4">
-				<legend className="px-1 text-muted-foreground text-xs">
+			<fieldset className="bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-4">
+				<legend className="text-muted-foreground px-1 text-xs">
 					A twin you share, as you. Tap what is not you.
 				</legend>
 				<div className="flex min-w-0 flex-wrap gap-1.5">
@@ -135,10 +135,10 @@ export function MirrorStep({
 								variant="ghost"
 								aria-pressed={isFlagged}
 								className={cn(
-									"wrap-anywhere h-auto min-h-8 pointer-coarse:min-h-11 whitespace-normal rounded-md px-2 py-1 text-start font-normal text-sm",
+									"h-auto min-h-8 rounded-md px-2 py-1 text-start text-sm font-normal wrap-anywhere whitespace-normal pointer-coarse:min-h-11",
 									isFlagged &&
 										// the dark hover of a ghost button would paint over the mark
-										"bg-destructive/10 text-destructive line-through hover:bg-destructive/15 hover:text-destructive dark:hover:bg-destructive/15",
+										"bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive dark:hover:bg-destructive/15 line-through",
 								)}
 								onClick={() =>
 									change({

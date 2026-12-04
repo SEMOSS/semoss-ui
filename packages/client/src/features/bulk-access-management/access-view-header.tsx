@@ -48,7 +48,7 @@ export const AccessViewHeader = ({
 	const Heading = headingLevel === 3 ? H3 : H2;
 	return (
 		<div className="@container w-full">
-			<div className="flex @4xl:flex-row flex-col @4xl:items-start @4xl:justify-between @4xl:gap-6 gap-3">
+			<div className="flex flex-col gap-3 @4xl:flex-row @4xl:items-start @4xl:justify-between @4xl:gap-6">
 				<div className="flex min-w-0 flex-1 items-start gap-2">
 					{/* the back button is centered on the title's first line, 28px tall at both heading levels */}
 					{backTo ? (
@@ -79,8 +79,8 @@ export const AccessViewHeader = ({
 						<Heading
 							className={
 								headingLevel === 3
-									? "font-medium text-lg"
-									: "font-medium text-xl"
+									? "text-lg font-medium"
+									: "text-xl font-medium"
 							}
 						>
 							{title}
@@ -91,7 +91,7 @@ export const AccessViewHeader = ({
 					</div>
 				</div>
 				{actions ? (
-					<div className="flex @4xl:shrink-0 flex-wrap @4xl:flex-nowrap gap-2">
+					<div className="flex flex-wrap gap-2 @4xl:shrink-0 @4xl:flex-nowrap">
 						{actions}
 					</div>
 				) : null}

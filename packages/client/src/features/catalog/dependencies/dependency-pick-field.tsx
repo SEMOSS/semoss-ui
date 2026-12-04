@@ -1,0 +1,75 @@
+import { X } from "lucide-react";
+import { Badge, Button, FormTextarea } from "@semoss/ui/next";
+import { GrantResource } from "@/features/grants/grant-resource";
+import { getDependencyTypeConfig } from "./catalog-dependency";
+import type { DependencyOption } from "./catalog-dependency-draft";
+
+/** Props for {@link DependencyPickField}. */
+export interface DependencyPickFieldProps {
+	/** The target the link goes to */
+	target: DependencyOption;
+	/** The form path of the link's description, such as `picks.0.description` */
+	descriptionName: string;
+	/** Unpicks the target; left out where it stays, as when a link is edited */
+	onRemove?: () => void;
+}
+
+/**
+ * One target in the dependency link dialog, as a row of Add Access's list: its
+ * image or logo, name and id, its type as a badge, and Remove while it can be
+ * unpicked, with the optional description of its link under it. The link is
+ * named after the target, so there is no name to type. The description's
+ * label names the target for screen readers, as the dialog can list several.
+ */
+export const DependencyPickField = ({
+	target,
+	descriptionName,
+	onRemove,
+}: DependencyPickFieldProps) => {
+	const config = getDependencyTypeConfig(target.catalog_type);
+	const isProject = config.kind === "PROJECT";
+	const name = target.catalog_name || target.catalog_id;
+
+	return (
+		<div className="flex flex-col gap-2">
+			<div className="flex items-center gap-3">
+				<div className="min-w-0 flex-1">
+					<GrantResource
+						type={isProject ? "PROJECT" : target.catalog_type}
+						id={target.catalog_id}
+						name={name}
+						subtype={
+							isProject
+								? target.catalog_type
+								: (target.catalog_subtype ?? null)
+						}
+						isLinked={false}
+					/>
+				</div>
+				<Badge variant="secondary">{config.label}</Badge>
+				{onRemove ? (
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label={`Remove ${name} from the list`}
+						onClick={onRemove}
+					>
+						<X className="size-4" aria-hidden="true" />
+					</Button>
+				) : null}
+			</div>
+			<FormTextarea
+				name={descriptionName}
+				label={
+					<>
+						Description
+						<span className="sr-only">{` of ${name}`}</span>
+					</>
+				}
+				placeholder="Optional"
+				rows={2}
+			/>
+		</div>
+	);
+};

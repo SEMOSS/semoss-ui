@@ -72,7 +72,7 @@ export const reloadApp = async (
 /** What {@link getProjectInfo} reads. Field names are the backend's. */
 export interface ProjectInfo {
 	/** What the app is built with; empty or missing for a plain project. */
-	project_type?: "BLOCKS" | "CODE" | "INSIGHT" | "";
+	project_type?: "BLOCKS" | "CODE" | "INSIGHTS" | "";
 	[key: string]: unknown;
 }
 

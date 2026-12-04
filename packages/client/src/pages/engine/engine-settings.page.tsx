@@ -64,7 +64,7 @@ export const EngineSettingsPage = ({
 		>
 			<div className="flex w-full flex-col items-start gap-6 self-stretch">
 				<section className="w-full">
-					<H2 className="mb-2 font-medium text-xl">
+					<H2 className="mb-2 text-xl font-medium">
 						Access Settings
 					</H2>
 					<SettingsTiles
@@ -76,7 +76,7 @@ export const EngineSettingsPage = ({
 				</section>
 				<section className="w-full">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-						<H2 className="font-medium text-xl">
+						<H2 className="text-xl font-medium">
 							Member Permissions
 						</H2>
 						{view === "MEMBERS" && canOpenViews ? (

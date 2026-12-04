@@ -236,7 +236,7 @@ export const PermissionBatchReviewDialog = ({
 		>
 			<DialogContent className="sm:max-w-3xl">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Review and Apply
 					</DialogTitle>
 					<DialogDescription>
@@ -249,7 +249,7 @@ export const PermissionBatchReviewDialog = ({
 				</DialogHeader>
 
 				{isChecking ? (
-					<output className="flex items-center gap-2 text-muted-foreground text-sm">
+					<output className="text-muted-foreground flex items-center gap-2 text-sm">
 						<Spinner className="size-4" />
 						Checking the changes...
 					</output>
@@ -327,13 +327,13 @@ export const PermissionBatchReviewDialog = ({
 							</ToggleGroup>
 						</div>
 
-						<div className="max-h-80 overflow-y-auto rounded-md border border-border">
+						<div className="border-border max-h-80 overflow-y-auto rounded-md border">
 							{shown.length === 0 ? (
-								<p className="px-3 py-6 text-center text-muted-foreground text-sm">
+								<p className="text-muted-foreground px-3 py-6 text-center text-sm">
 									No changes match
 								</p>
 							) : (
-								<ul className="flex flex-col divide-y divide-border">
+								<ul className="divide-border flex flex-col divide-y">
 									{shown.map((item) => (
 										<ReviewChangeRow
 											key={`${item.batchIndex}:${item.changeIndex}`}
@@ -355,7 +355,7 @@ export const PermissionBatchReviewDialog = ({
 								</ul>
 							)}
 							{visible.length > shown.length ? (
-								<div className="flex items-center justify-between gap-2 border-border border-t px-3 py-2">
+								<div className="border-border flex items-center justify-between gap-2 border-t px-3 py-2">
 									<span className="text-muted-foreground text-xs">
 										Showing {shown.length.toLocaleString()}{" "}
 										of {visible.length.toLocaleString()}
