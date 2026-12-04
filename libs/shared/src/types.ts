@@ -27,6 +27,11 @@ export interface Engine {
 	markdown?: string;
 	"data classification"?: string[];
 	"data restrictions"?: string[];
+	/** What a model engine is, from GetEngineMetadata; model engines only */
+	capabilities?: {
+		/** The provider model id the model calls */
+		modelId?: string;
+	};
 	/** @deprecated legacy keys from MyEngines */
 	app_id?: string;
 	/** @deprecated legacy keys from MyEngines */
