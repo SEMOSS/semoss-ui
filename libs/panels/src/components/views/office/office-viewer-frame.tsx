@@ -23,7 +23,7 @@ export const OfficeViewerFrame = ({
 			aria-label={label}
 			data-office-theme={resolvedTheme}
 			className={cn(
-				"office-viewer-scope relative size-full min-h-0 min-w-0 bg-background font-sans text-foreground",
+				"office-viewer-scope bg-background text-foreground relative size-full min-h-0 min-w-0 font-sans",
 				className,
 			)}
 		>

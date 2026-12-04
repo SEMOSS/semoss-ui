@@ -149,8 +149,8 @@ export const GrantedAppsTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="rounded-xl border border-border">
-				<div className="flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-border border-b bg-background px-6 py-3">
+			<div className="border-border rounded-xl border">
+				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
 					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
 						<div className="flex flex-wrap items-center gap-2">
 							<H4 id={headingId}>
@@ -191,7 +191,7 @@ export const GrantedAppsTable = ({
 					) : null}
 				</div>
 				<Table
-					className="rounded-b-xl bg-background"
+					className="bg-background rounded-b-xl"
 					aria-labelledby={headingId}
 				>
 					<TableHeader>
@@ -209,7 +209,7 @@ export const GrantedAppsTable = ({
 								<TableHead className="px-4">Ends</TableHead>
 							) : null}
 							{canChangeEngines ? (
-								<TableHead className="w-px whitespace-nowrap px-4 text-center">
+								<TableHead className="w-px px-4 text-center whitespace-nowrap">
 									Actions
 								</TableHead>
 							) : null}
@@ -317,7 +317,7 @@ export const GrantedAppsTable = ({
 									className="text-center"
 								>
 									{grants.isLoading ? (
-										<span className="flex items-center justify-center gap-2 text-muted-foreground">
+										<span className="text-muted-foreground flex items-center justify-center gap-2">
 											<Spinner />
 											Loading apps and agents...
 										</span>
@@ -379,7 +379,7 @@ export const GrantedAppsTable = ({
 							{isAgent(removeRow.grantee)
 								? "The runs of "
 								: "The custom reactors of "}
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{removeRow.grantee.subject.name}
 							</span>{" "}
 							stop using this {noun} for people who have no access

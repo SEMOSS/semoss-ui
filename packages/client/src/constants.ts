@@ -56,7 +56,7 @@ export const TYPE_TO_ROUTE = {
 	PROJECT: "/app",
 	CODE: "/app",
 	BLOCKS: "/app",
-	INSIGHT: "/app",
+	INSIGHTS: "/app",
 	SKILL: "/skill",
 	NOTEBOOK: "/notebook",
 	AUTOMATION: "/automation",

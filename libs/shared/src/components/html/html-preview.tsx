@@ -166,7 +166,7 @@ export function HtmlPreview({
 						className="max-h-32 shrink-0 overflow-auto rounded-none"
 					>
 						<AlertTitle>{t("cellOutput.panels.error")}</AlertTitle>
-						<AlertDescription className="wrap-anywhere min-w-0">
+						<AlertDescription className="min-w-0 wrap-anywhere">
 							{error || t("fileExplorer.overlay.toasts.anError")}
 						</AlertDescription>
 					</Alert>
@@ -179,7 +179,7 @@ export function HtmlPreview({
 						sandbox="allow-scripts"
 						referrerPolicy="no-referrer"
 						// design-lint-disable-next-line arbitrary-color -- native Canvas must match the light document, not the host theme
-						className="scheme-light min-h-0 w-full flex-1 border-0 bg-[Canvas]"
+						className="min-h-0 w-full flex-1 border-0 bg-[Canvas] scheme-light"
 					/>
 				)}
 			</div>
