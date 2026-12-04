@@ -16,8 +16,9 @@ A shared sidebar provides For you, Work, Brain,
 foldable Topics and Sessions, with sessions grouped by date. Compact 12px labels
 and 32px rows retain 44px minimum touch targets. A keyboard-accessible rail along
 the sidebar edge switches between 256px navigation and a 64px icon rail. Desktop
-collapse and both disclosure preferences are stored per account and deployment.
-Sessions start expanded and retain their selection and scroll position when folded.
+collapse and the disclosure preferences are stored per account and deployment.
+Chats and the recent runs under Routines start folded; Chats retain their selection
+and scroll position when folded.
 Mobile navigation remains a
 drawer below 1024px. Waiting on others and Handled are always linked from the
 For you summary. Brain contains Review, People, Threads, and Sources navigation;
