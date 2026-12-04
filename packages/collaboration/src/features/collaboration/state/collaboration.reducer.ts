@@ -697,22 +697,27 @@ export function collaborationReducer(
 								: link.source,
 						}));
 				} else {
-					const topicId = command.targetTopicId;
-					if (!topicId || !candidates.includes(topicId)) break;
-					thread.topicLinks = thread.topicLinks
-						.filter(
-							(link) =>
-								link.source !== "suggested" ||
-								link.topicId === topicId ||
-								!candidates.includes(link.topicId),
-						)
-						.map((link) => ({
-							...link,
-							source:
-								link.topicId === topicId
-									? "confirmed"
-									: link.source,
-						}));
+					// For confirm without picked topics, skip to status update
+					if (command.decision === "confirm") {
+						// Just mark needsTopicChoice as resolved; topics already synced
+					} else {
+						const topicId = command.targetTopicId;
+						if (!topicId || !candidates.includes(topicId)) break;
+						thread.topicLinks = thread.topicLinks
+							.filter(
+								(link) =>
+									link.source !== "suggested" ||
+									link.topicId === topicId ||
+									!candidates.includes(link.topicId),
+							)
+							.map((link) => ({
+								...link,
+								source:
+									link.topicId === topicId
+										? "confirmed"
+										: link.source,
+							}));
+					}
 				}
 				thread.needsTopicChoice = false;
 				syncThreadItems(state, thread.id);

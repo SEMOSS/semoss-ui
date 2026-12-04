@@ -137,12 +137,12 @@ export function ReviewCard({
 				topicId,
 				operation: "add",
 			});
-		resolve("confirm");
+		resolve("confirm", undefined, picked);
 	};
 	const ignore = (): void => {
 		if (!thread) return;
 		resolve("dismiss");
-		ignoreThread(dispatch, thread);
+		ignoreThread(dispatch, thread, review.id);
 	};
 	return (
 		<article
