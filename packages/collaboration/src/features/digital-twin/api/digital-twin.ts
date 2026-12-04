@@ -265,13 +265,13 @@ export async function getMyTwin(
 		const twin = twins.find((entry) => entry.id === twinId);
 		if (!twin)
 			throw new Error(
-				"This Digital Twin is unavailable or is not yours to manage.",
+				"This persona is unavailable or is not yours to manage.",
 			);
 		return twin;
 	}
 	if (twins.length > 1) {
 		throw new Error(
-			"You share more than one twin. Go back to Digital Twins and choose one.",
+			"You share more than one persona. Go back to Personas and choose one.",
 		);
 	}
 	return twins[0] ?? null;
@@ -295,7 +295,7 @@ export async function getTwinChatWelcome(
 	fileAccess: "manage" | "add" | "read";
 	ownerName?: string;
 }> {
-	if (!twinId.trim()) throw new Error("The link names no Digital Twin.");
+	if (!twinId.trim()) throw new Error("The link names no persona.");
 	const [payload, ownerName] = await Promise.all([
 		callPixel(
 			actions,
@@ -573,7 +573,7 @@ export async function saveTwinChanges(
 		} catch (cause) {
 			saved.usePersona = null;
 			throw new Error(
-				`${hasSaved ? "Your changes were saved, but your" : "Your"} persona could not be switched ${usePersona ? "on" : "off"} for it: ${reason(cause)}`,
+				`${hasSaved ? "Your changes were saved, but your" : "Your"} style could not be switched ${usePersona ? "on" : "off"} for it: ${reason(cause)}`,
 				{ cause },
 			);
 		}
@@ -778,7 +778,7 @@ export async function createTwin(
 			run: () => saveTwinNote(actions, twinId, profile.about),
 		},
 		persona: {
-			failure: "your persona could not be switched off for it",
+			failure: "your style could not be switched off for it",
 			run: () => setTwinPersona(actions, twinId, false),
 		},
 		knowledge: {
@@ -792,7 +792,7 @@ export async function createTwin(
 			await during(step, setUp[step].run);
 		} catch (cause) {
 			throw new TwinSetupError(
-				`The new twin was created, but ${setUp[step].failure}: ${reason(cause)}`,
+				`The new persona was created, but ${setUp[step].failure}: ${reason(cause)}`,
 				twinId,
 				{ cause },
 			);
@@ -931,8 +931,8 @@ const twinIndexSchema = z.object({
 	described: z.number(),
 	remaining: z.number(),
 });
-// the server describes about a dozen files a pass, so this covers a first pass over a large twin
-const MAX_INDEX_PASSES = 10;
+// the server describes about a dozen files a pass, so this covers the most a whole folder adds at once (500)
+const MAX_INDEX_PASSES = 45;
 
 /**
  * Bring the twin's index of what its files hold up to date, so a chat with it

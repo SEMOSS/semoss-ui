@@ -91,7 +91,7 @@ function Host({
 		<TwinKnowledgeFinder
 			savedItems={{
 				isSaved: (itemKey) => held.includes(itemKey),
-				label: "In This Twin",
+				label: "In This Persona",
 			}}
 			onSaved={async (file) => {
 				await onSaved(file);
@@ -105,7 +105,7 @@ async function find(prompt = "Everything about Apollo") {
 	const user = userEvent.setup();
 	await user.type(
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		}),
 		prompt,
 	);
@@ -122,7 +122,7 @@ const group = (kind: "email" | "chat" | "file", count: number) => {
 /** What is said above the list once all four of the server's suggestions are in it. */
 const foundAll = () =>
 	screen.findByText(
-		"4 suggestions. Add the ones this twin should answer from.",
+		"4 suggestions. Add the ones this persona should answer from.",
 	);
 
 beforeEach(() => {
@@ -165,7 +165,7 @@ it("asks what the twin should know before it searches anything", async () => {
 
 	await user.click(screen.getByRole("button", { name: "Find suggestions" }));
 	expect(
-		await screen.findByText("Say what this twin should know."),
+		await screen.findByText("Say what this persona should know."),
 	).toBeVisible();
 	expect(insight.actions.run).not.toHaveBeenCalled();
 });
@@ -223,7 +223,7 @@ it("lists what was found by kind with the reason for each, and marks what the tw
 	expect(emails[0]).toHaveTextContent("Sets the cutover date");
 	expect(emails[0]).toHaveTextContent("Confirmed for the 14th");
 	// held already: it says so in place of offering it again
-	expect(emails[1]).toHaveTextContent("In This Twin");
+	expect(emails[1]).toHaveTextContent("In This Persona");
 	expect(within(emails[1]).queryByRole("button")).toBeNull();
 	expect(within(group("chat", 1)).getByRole("listitem")).toHaveTextContent(
 		"Teams chatMessage from Grace",
@@ -286,7 +286,7 @@ it("adds a suggestion the way its own viewer saves it, and marks it once the hos
 	await waitFor(() =>
 		expect(
 			within(group("file", 1)).getByRole("listitem"),
-		).toHaveTextContent("In This Twin"),
+		).toHaveTextContent("In This Persona"),
 	);
 	expect(save).toHaveBeenCalledExactlyOnceWith("insight-1", {
 		kind: "file",
@@ -365,7 +365,7 @@ it("says why a search failed and keeps what was asked, so it can be tried again"
 	).toBeNull();
 	expect(
 		screen.getByRole("textbox", {
-			name: "What Should This Twin Know?",
+			name: "What Should This Persona Know?",
 		}),
 	).toHaveValue("Everything about Apollo");
 
@@ -440,7 +440,7 @@ it("supports Find new material with twinId + excludeExisting and requires confir
 		<TwinKnowledgeFinder
 			twinId="twin-1"
 			sharedCount={3}
-			savedItems={{ isSaved: () => false, label: "In This Twin" }}
+			savedItems={{ isSaved: () => false, label: "In This Persona" }}
 			onSaved={onSaved}
 		/>,
 	);
@@ -469,7 +469,7 @@ it("supports Find new material with twinId + excludeExisting and requires confir
 	expect(onSaved).not.toHaveBeenCalled();
 
 	await user.click(
-		within(dialog).getByRole("button", { name: "Copy to twin anyway" }),
+		within(dialog).getByRole("button", { name: "Copy to Persona Anyway" }),
 	);
 	await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
 });

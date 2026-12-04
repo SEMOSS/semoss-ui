@@ -140,7 +140,7 @@ export const ModelUsageRuleRow = ({
 		t(`usageLimit.metrics.${metric}`);
 
 	return (
-		<li className="flex flex-col gap-2 rounded-md border border-border p-3">
+		<li className="border-border flex flex-col gap-2 rounded-md border p-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<InputGroup className="w-40">
 					{draft.metric === "COST" ? (

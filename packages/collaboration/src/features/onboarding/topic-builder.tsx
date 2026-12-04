@@ -328,15 +328,15 @@ export function TopicBuilder({
 										onClick={() =>
 											setCard(fromBuilt(topic))
 										}
-										className="flex min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left text-sm hover:bg-muted/50 disabled:opacity-60"
+										className="hover:bg-muted/50 flex min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left text-sm disabled:opacity-60"
 									>
-										<span className="max-w-full break-words font-medium">
+										<span className="max-w-full font-medium break-words">
 											{topic.name}
 										</span>
-										<span className="w-full text-muted-foreground text-xs tabular-nums">
+										<span className="text-muted-foreground w-full text-xs tabular-nums">
 											{topic.description && (
 												<span
-													className="block truncate text-muted-foreground"
+													className="text-muted-foreground block truncate"
 													title={topic.description}
 												>
 													{topic.description}
@@ -390,14 +390,14 @@ export function TopicBuilder({
 					)}
 					{queue.length > 0 && (
 						<div className="space-y-1">
-							<P className="font-medium text-sm">Up next</P>
+							<P className="text-sm font-medium">Up next</P>
 							{queue.map((item) => (
 								<div
 									key={item.line}
-									className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-transparent border-x pr-1"
+									className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-x border-transparent pr-1"
 								>
 									<div className="min-w-0">
-										<P className="break-words text-sm">
+										<P className="text-sm break-words">
 											{item.name}
 										</P>
 										<span className="text-muted-foreground text-xs">
@@ -462,7 +462,7 @@ export function TopicBuilder({
 					) : (
 						<section
 							aria-labelledby={`${id}-ask`}
-							className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-5"
+							className="border-primary/30 bg-primary/5 space-y-3 rounded-xl border p-5"
 						>
 							<H3
 								id={`${id}-ask`}
@@ -482,17 +482,18 @@ export function TopicBuilder({
 							{isStarting ? (
 								<div
 									aria-live="polite"
-									className="rounded-md border bg-background p-3"
+									className="bg-background rounded-md border p-3"
 								>
-									<P className="font-medium text-sm">
+									<P className="text-sm font-medium">
 										Preparing your topic cards
 									</P>
-									<ul className="mt-2 space-y-1 text-muted-foreground text-sm">
+									<ul className="text-muted-foreground mt-2 space-y-1 text-sm">
 										{text
 											.split("\n")
 											.map((line) => line.trim())
 											.filter(Boolean)
 											.map((line, index) => (
+												// biome-ignore lint/suspicious/noArrayIndexKey: lines are positional and can repeat
 												<li key={`${index}-${line}`}>
 													{line}
 												</li>
@@ -534,7 +535,7 @@ export function TopicBuilder({
 							</div>
 							{!text.trim() && starters.length > 0 && (
 								<details className="space-y-2">
-									<summary className="cursor-pointer font-medium text-sm">
+									<summary className="cursor-pointer text-sm font-medium">
 										Other suggested topics (
 										{starters.length})
 									</summary>
@@ -544,7 +545,7 @@ export function TopicBuilder({
 												key={topic.key}
 												className="space-y-1"
 											>
-												<P className="font-medium text-sm">
+												<P className="text-sm font-medium">
 													{topic.own?.name ||
 														topic.name}
 												</P>
@@ -561,8 +562,9 @@ export function TopicBuilder({
 													.slice(0, 2)
 													.map((subject, index) => (
 														<P
+															// biome-ignore lint/suspicious/noArrayIndexKey: subjects are positional and can repeat
 															key={`${index}-${subject}`}
-															className="break-words text-muted-foreground text-xs"
+															className="text-muted-foreground text-xs break-words"
 														>
 															{subject}
 														</P>
@@ -607,9 +609,7 @@ export function TopicBuilder({
 			{!card && (
 				<StepActions
 					onBack={
-						isStarting || isBusy || !!text.trim()
-							? undefined
-							: onBack
+						isStarting || isBusy || text.trim() ? undefined : onBack
 					}
 				>
 					<Button

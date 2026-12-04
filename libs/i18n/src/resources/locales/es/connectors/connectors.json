@@ -114,6 +114,7 @@
 		"receivedQuarter": "Últimos 3 meses",
 		"receivedYear": "Último año",
 		"hasAttachments": "Con archivos adjuntos",
+		"selectAll": "Seleccionar todo",
 		"noFiltered": "Ningún correo coincide con estos filtros",
 		"pageError": "No se pudieron cargar más mensajes.",
 		"emptyPage": "El buzón devolvió una página vacía. Inténtalo de nuevo.",

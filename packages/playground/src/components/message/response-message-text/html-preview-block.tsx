@@ -57,7 +57,7 @@ export const HtmlPreviewBlock = ({
 
 	return (
 		<>
-			<div className="relative overflow-hidden rounded-md border border-border bg-background">
+			<div className="border-border bg-background relative overflow-hidden rounded-md border">
 				<BlockHeader
 					label="HTML Preview"
 					isCollapsed={isCollapsed}
@@ -69,7 +69,7 @@ export const HtmlPreviewBlock = ({
 					<Tooltip disableHoverableContent={false}>
 						<TooltipTrigger asChild>
 							<Button
-								className="text-muted-foreground text-xs hover:text-foreground"
+								className="text-muted-foreground hover:text-foreground text-xs"
 								variant="ghost"
 								size="sm"
 								disabled={!html}
@@ -97,7 +97,7 @@ export const HtmlPreviewBlock = ({
 						<TooltipTrigger asChild>
 							<Button
 								ref={fullViewButtonRef}
-								className="text-muted-foreground text-xs hover:text-foreground"
+								className="text-muted-foreground hover:text-foreground text-xs"
 								variant="ghost"
 								size="sm"
 								disabled={!html}
@@ -112,7 +112,7 @@ export const HtmlPreviewBlock = ({
 					<Tooltip disableHoverableContent={false}>
 						<TooltipTrigger asChild>
 							<Button
-								className="text-muted-foreground text-xs hover:text-foreground"
+								className="text-muted-foreground hover:text-foreground text-xs"
 								variant="ghost"
 								size="sm"
 								disabled={!room || !html || isLoading}
@@ -129,7 +129,7 @@ export const HtmlPreviewBlock = ({
 					<Tooltip disableHoverableContent={false}>
 						<TooltipTrigger asChild>
 							<Button
-								className="text-muted-foreground text-xs hover:text-foreground"
+								className="text-muted-foreground hover:text-foreground text-xs"
 								variant="ghost"
 								size="sm"
 								disabled={!html || isLoading}
@@ -180,7 +180,7 @@ export const HtmlPreviewBlock = ({
 							/>
 							{isLoading && (
 								<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-									<output className="flex items-center gap-2 rounded-md border border-border/70 bg-background/75 px-3 py-1 font-medium text-muted-foreground text-xs shadow-sm">
+									<output className="border-border/70 bg-background/75 text-muted-foreground flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-medium shadow-sm">
 										<Spinner
 											aria-hidden
 											className="size-3"
@@ -215,7 +215,7 @@ export const HtmlPreviewBlock = ({
 						/>
 						{isLoading && (
 							<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-								<output className="flex items-center gap-2 rounded-md border border-border/70 bg-background/75 px-3 py-1 font-medium text-muted-foreground text-xs shadow-sm">
+								<output className="border-border/70 bg-background/75 text-muted-foreground flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-medium shadow-sm">
 									<Spinner aria-hidden className="size-3" />
 									Loading Preview...
 								</output>

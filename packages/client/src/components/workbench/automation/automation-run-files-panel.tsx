@@ -47,7 +47,7 @@ const RunFilesExplorer = ({
 };
 
 const EmptyRunFiles = ({ children }: { children: React.ReactNode }) => (
-	<div className="flex size-full items-center justify-center bg-background p-6 text-center text-muted-foreground text-sm">
+	<div className="bg-background text-muted-foreground flex size-full items-center justify-center p-6 text-center text-sm">
 		{children}
 	</div>
 );

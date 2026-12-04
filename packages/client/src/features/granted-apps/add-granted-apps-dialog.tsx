@@ -239,7 +239,7 @@ export const AddGrantedAppsDialog = ({
 				className="flex min-w-0 flex-col gap-4"
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Add Apps and Agents
 					</DialogTitle>
 					<DialogDescription>
@@ -305,7 +305,7 @@ export const AddGrantedAppsDialog = ({
 									off.
 								</FieldDescription>
 								{pickNote ? (
-									<output className="block text-muted-foreground text-xs">
+									<output className="text-muted-foreground block text-xs">
 										{pickNote}
 									</output>
 								) : null}
