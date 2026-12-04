@@ -1,0 +1,12 @@
+{
+	"extends": "@semoss/config/tsconfig.base.json",
+	"compilerOptions": {
+		"outDir": "./dist",
+		"rootDir": "./src",
+		"strict": true,
+		"declaration": true,
+		"noEmit": false
+	},
+	"include": ["src/**/*", "tsup.config.ts"],
+	"exclude": ["node_modules", "dist"]
+}

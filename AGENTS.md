@@ -99,4 +99,5 @@ Applications: [client](./packages/client/AGENTS.md) ·
 [playground](./packages/playground/AGENTS.md) · [terminal](./packages/terminal/AGENTS.md) ·
 [auditlog](./packages/auditlog/AGENTS.md) · [automation](./packages/automation/AGENTS.md) ·
 [browser-automation](./packages/browser-automation/AGENTS.md) ·
+[cli](./packages/cli/AGENTS.md) ·
 collaboration ([technical guide](./packages/collaboration/docs/technical-guide.md))

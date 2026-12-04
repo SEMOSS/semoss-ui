@@ -291,17 +291,18 @@ packages/cli/
 
 ## Build Tasks
 
-- [ ] Delete `packages/cli/dist/` and `packages/cli/node_modules/` — stale compiled output, not from source
-- [ ] Scaffold `package.json`, `tsconfig.json`, `bin/run.js`
-- [ ] Wire into `pnpm-workspace.yaml` and `turbo.json`
-- [ ] Implement `auth/store.ts` — credential read/write to `~/.semoss/`
-- [ ] Implement `smss login` with browser open + local callback server
-- [ ] Implement `smss logout` and `smss whoami`
-- [ ] Build shared `TaskList.tsx` and `AuthPrompt.tsx` Ink components
-- [ ] Implement `smss init` with Ink task list + `--template` flag for HCO/bumed
-- [ ] Implement `smss deploy` with Ink progress (zip → delete → upload → publish)
-- [ ] Add `--dry-run` to `smss deploy`
-- [ ] Write README covering local dev, CI/CD, and HCO/bumed app flow
+- [x] Delete `packages/cli/dist/` and `packages/cli/node_modules/` — stale compiled output, not from source
+- [x] Scaffold `package.json`, `tsconfig.json`, `bin/run.js`
+- [x] Wire into `pnpm-workspace.yaml` and `turbo.json`
+- [x] Implement `auth/store.ts` — credential read/write to `~/.semoss/`
+- [x] Implement `smss login` with credential prompts + SDK validation
+- [x] Implement `smss logout` and `smss whoami`
+- [x] Build shared `TaskList.tsx`, `TextInput.tsx`, and `AuthPrompt.tsx` Ink components
+- [x] Implement `smss init` with Ink task list + `--template` flag for HCO/bumed
+- [x] Implement `smss deploy` with Ink progress (zip → delete → upload → publish)
+- [x] Add `--dry-run` to `smss deploy`
+- [x] Build succeeds (`pnpm --filter @semoss/cli build`) — `smss --version` and `smss --help` work
+- [ ] Team testing: validate `smss login` / `smss init` / `smss deploy` against a real server
 - [ ] Publish as `@semoss/cli@1.0.0-beta.16`
 
 ## Open Questions for the Team

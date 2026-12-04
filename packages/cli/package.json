@@ -1,0 +1,37 @@
+{
+    "name": "@semoss/cli",
+    "version": "1.0.0-beta.16",
+    "description": "SEMOSS CLI — deploy apps to a SEMOSS server",
+    "type": "module",
+    "bin": {
+        "smss": "./bin/run.js"
+    },
+    "files": [
+        "/bin",
+        "/dist"
+    ],
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch"
+    },
+    "dependencies": {
+        "@semoss/sdk": "workspace:*",
+        "adm-zip": "^0.5.18",
+        "glob": "^11.0.0",
+        "ink": "^5.0.0",
+        "minimist": "^1.2.8",
+        "react": "^18.3.1"
+    },
+    "devDependencies": {
+        "@semoss/config": "workspace:*",
+        "@types/adm-zip": "^0.5.3",
+        "@types/minimist": "^1.2.5",
+        "@types/node": "^26.0.0",
+        "@types/react": "^18.3.0",
+        "tsup": "*",
+        "typescript": "~6.0.0"
+    },
+    "engines": {
+        "node": ">=26.0.0"
+    }
+}
