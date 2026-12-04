@@ -41,6 +41,12 @@ export const TOOL_OUTPUT_UNREADABLE_PROMPT = `This tool returned a response, but
 // Hidden note sent to the model after the user stops a turn — whether mid text
 // stream or while tools were still running — so the next turn it knows the
 // prior turn was cut short rather than complete.
+// Hidden note injected when the user uploads a file that the theme does not
+// allow as a direct model attachment (e.g. a .csv or .pdf that lands in the
+// room folder instead). The model won't see the file in media=[] so this tells
+// it to use tools to locate and process it.
+export const FILE_IN_ROOM_PROMPT = `The user has uploaded a file to the room's storage folder. It was not attached directly to this message because the file type is not sent inline to the model. Use the available tools to locate and process the file.`;
+
 export const TURN_CANCELLATION_PROMPT = `The user stopped your previous response before it finished. This could be for various reasons (they had enough, saw it going the wrong way, changed their mind, or wanted to redirect). Guidance:
 1. Don't announce the stop or draw attention to it on your own — just respond naturally to whatever the user says next. If they ask what happened, keep it plain and everyday (e.g. "you stopped me before I finished"); never describe it as a "turn," "interruption," or other system jargon.
 2. Internally, treat the previous response as incomplete: don't assume anything it described, began, or called (including any tools) actually ran or took effect. If that matters for what the user asks next, check or ask rather than guessing — but don't volunteer that uncertainty on your own.

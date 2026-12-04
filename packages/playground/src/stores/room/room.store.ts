@@ -25,7 +25,7 @@ import {
 	type WorkbenchSnapshot,
 	type WorkbenchState,
 } from "@semoss/workbench";
-import { STREAMING_PLACEHOLDER_ID } from "@/constants";
+import { FILE_IN_ROOM_PROMPT, STREAMING_PLACEHOLDER_ID } from "@/constants";
 import { ChatToolsStore } from "@/features/chat-tools/chat-tools.store";
 import { ConnectorsStore } from "@/features/connectors/connectors.store";
 import { CONNECTOR_SOURCES } from "@/features/connectors/sources/connector-sources";
@@ -1463,6 +1463,7 @@ export class RoomStore {
 			fileName: string;
 			fileLocation: string;
 		}[] = [];
+		let hasRoomFolderFiles = false;
 
 		try {
 			// save the settings this turn runs with, when they changed
@@ -1502,6 +1503,9 @@ export class RoomStore {
 
 			// Append media parts to the already-visible input message; files
 			// outside the theme's list stay in the room for tools
+			hasRoomFolderFiles = mediaInputs.some(
+				(file) => !this.shouldAttachToModel(file.fileName),
+			);
 			runInAction(() => {
 				mediaInputs
 					.filter((file) => this.shouldAttachToModel(file.fileName))
@@ -1545,7 +1549,11 @@ export class RoomStore {
 
 		// run the message, reusing the upload placeholder as the streaming response
 		try {
-			await parentMessage.runMessage(inputMessage, uploadPlaceholder);
+			await parentMessage.runMessage(
+				inputMessage,
+				uploadPlaceholder,
+				hasRoomFolderFiles ? FILE_IN_ROOM_PROMPT : undefined,
+			);
 		} catch (e) {
 			// the message is withdrawn and its text restored, so its queued files
 			// wait with it

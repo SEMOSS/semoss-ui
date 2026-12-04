@@ -173,6 +173,7 @@ export class ResponseMessageStore extends AbstractMessageStore {
 	runMessage = async (
 		inputMessage: InputMessageStore,
 		existingResponse?: ResponseMessageStore,
+		hiddenMessage?: string,
 	) => {
 		const room = this.room;
 
@@ -270,35 +271,38 @@ paramValues=[${JSON.stringify({
 						responseMessage: ResponsePixelMessage;
 					},
 				]
-			>(`AskPlayground(${turnParams});`, {
-				onEmit: (chunk) => {
-					runInAction(() =>
-						applyResponseStreamChunk(
+			>(
+				`AskPlayground(${turnParams}${hiddenMessage ? `, hiddenMessage=["<encode>${hiddenMessage}</encode>"]` : ""});`,
+				{
+					onEmit: (chunk) => {
+						runInAction(() =>
+							applyResponseStreamChunk(
+								responseMessage,
+								toolStreamIndexToId,
+								chunk,
+							),
+						);
+					},
+					onResult: ({ results }) => {
+						const { output } = results[0];
+
+						// sync with the results
+						inputMessage.sync(output.inputMessage);
+						responseMessage.sync(output.responseMessage);
+
+						// start running tools if there are any
+						responseMessage.continueToolExecution();
+					},
+					// The user stopped the stream mid-response: persist what they
+					// saw, rather than treating it as a result or error.
+					onCancel: () =>
+						this.recordCancelledTurn(
+							turnParams,
+							inputMessage,
 							responseMessage,
-							toolStreamIndexToId,
-							chunk,
 						),
-					);
 				},
-				onResult: ({ results }) => {
-					const { output } = results[0];
-
-					// sync with the results
-					inputMessage.sync(output.inputMessage);
-					responseMessage.sync(output.responseMessage);
-
-					// start running tools if there are any
-					responseMessage.continueToolExecution();
-				},
-				// The user stopped the stream mid-response: persist what they
-				// saw, rather than treating it as a result or error.
-				onCancel: () =>
-					this.recordCancelledTurn(
-						turnParams,
-						inputMessage,
-						responseMessage,
-					),
-			});
+			);
 		} catch (e) {
 			// remove message if we failed
 			this.removeChild(inputMessage);
