@@ -148,6 +148,10 @@ errors, unlike `useInsight().actions.run`. Check `errors` before reading
 `pixelReturn`, and throw `new Error(errors.join(""))` where the caller expects a throw.
 Session pixels should start with `META |` so they stay out of the insight's recipe.
 
+`runAsync` returns `{ jobId }`. `watchPixelConsole(jobId, { onLines, signal })` sends the
+lines the job's reactors log to `onLines` while it runs, then returns its
+`{ errors, insightId, results }`, with pixel failures in `errors`.
+
 ## Config
 
 `useConfig((state) => ...)` returns `{ status, config, theme, error }`, with `status`
