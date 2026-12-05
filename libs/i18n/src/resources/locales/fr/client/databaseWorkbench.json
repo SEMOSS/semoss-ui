@@ -1,0 +1,125 @@
+{
+	"columns": {
+		"newTable": "Nouvelle table depuis un fichier",
+		"upload": "Téléverser un fichier",
+		"uploadDescription": "Ajoutez des lignes à cette table ou remplacez-la à partir d'un fichier csv, tsv, txt ou excel.",
+		"empty": "Cette base de données n'a encore aucune table.",
+		"noResults": "Aucun résultat trouvé"
+	},
+	"query": {
+		"options": {
+			"title": "Options d'exécution",
+			"button": "Options d'exécution",
+			"buttonChanged": "Options d'exécution (modifiées)",
+			"apply": "Appliquer",
+			"oneTransactionBadge": "Une transaction",
+			"commit": {
+				"label": "Validation",
+				"each": "Chaque instruction",
+				"eachDescription": "Chaque instruction est validée séparément lors de son exécution.",
+				"one": "Une transaction",
+				"oneDescription": "Toutes les instructions sont validées ensemble, ou aucune."
+			},
+			"timeout": {
+				"label": "Délai d'expiration (secondes)",
+				"placeholder": "Aucune limite",
+				"problems": {
+					"invalid": "Utilisez 1 seconde entière ou plus, ou laissez vide."
+				}
+			},
+			"rowLimit": {
+				"label": "Limite de lignes",
+				"description": "Le nombre maximal de lignes renvoyées par chaque instruction.",
+				"problems": {
+					"invalid": "Utilisez un nombre entier de lignes, 1 ou plus.",
+					"tooHigh": "Cette limite de lignes est trop élevée. Utilisez-en une plus petite."
+				}
+			},
+			"raw": {
+				"label": "Valeurs brutes",
+				"description": "Affiche chaque valeur telle que la base de données la stocke, comme des URI complets, au lieu de son nom court."
+			}
+		}
+	},
+	"upload": {
+		"titles": {
+			"upload": "Téléverser un fichier",
+			"sheet": "Choix de la feuille et de la plage",
+			"preview": "Aperçu et choix de la table",
+			"create": "Créer une table",
+			"append": "Ajouter des lignes",
+			"replace": "Remplacer la table"
+		},
+		"descriptions": {
+			"upload": "Choisissez un fichier csv, tsv, txt ou excel pour afficher ses premières lignes.",
+			"sheet": "Choisissez la feuille, puis le tableau qu'elle contient ou la plage de cellules à lire.",
+			"preview": "Vérifiez les premières lignes, puis choisissez la table dans laquelle les charger.",
+			"loading": "Cette fenêtre pourra être fermée une fois le chargement des lignes terminé.",
+			"loadFailed": "Revenez en arrière pour choisir une autre table, ou fermez cette fenêtre."
+		},
+		"fields": {
+			"file": "Fichier",
+			"delimiter": "Délimiteur",
+			"delimiters": {
+				"comma": "Virgule",
+				"tab": "Tabulation",
+				"semicolon": "Point-virgule",
+				"pipe": "Barre verticale",
+				"other": "Autre"
+			},
+			"otherDelimiter": "Autre délimiteur",
+			"workbookNext": "La feuille et la plage à lire se choisissent à l'étape suivante.",
+			"sheet": "Feuille",
+			"sheetPlaceholder": "Sélectionnez une feuille",
+			"range": "Plage",
+			"noTables": "Aucun tableau n'a été trouvé sur cette feuille. Saisissez la plage à lire.",
+			"customRange": "Plage personnalisée",
+			"customRangeDescription": "Saisissez les cellules à lire, ligne d'en-tête en premier, par exemple A1:F100.",
+			"customRangeInput": "Cellules à lire",
+			"customRangePlaceholder": "A1:F100",
+			"preview": "Aperçu",
+			"targetTable": "Table cible",
+			"targetPlaceholder": "Sélectionnez une table ou créez-en une nouvelle",
+			"newTableOption": "Nouvelle table",
+			"newTableName": "Nom de la nouvelle table",
+			"newTableNamePlaceholder": "Saisissez un nom de table",
+			"savedAs": "La table sera nommée {{table}}.",
+			"mode": "Mode",
+			"append": "Ajouter des lignes",
+			"replace": "Remplacer la table",
+			"replaceDescription": "Supprime la table et la recrée à partir des colonnes de ce fichier."
+		},
+		"problems": {
+			"fileMissing": "Choisissez un fichier à téléverser.",
+			"delimiterMissing": "Saisissez le caractère qui sépare les valeurs.",
+			"sheetMissing": "Choisissez la feuille à lire.",
+			"rangeMissing": "Choisissez un tableau ou saisissez la plage à lire.",
+			"rangeInvalid": "Saisissez une plage d'une cellule à une autre, par exemple A1:F100.",
+			"nameMissing": "Saisissez un nom pour la nouvelle table, avec des lettres, des chiffres ou des traits de soulignement.",
+			"nameTaken": "Une table nommée {{table}} existe déjà.",
+			"tableMissing": "Choisissez une table ou créez-en une nouvelle."
+		},
+		"progress": {
+			"create": "Création de {{table}}",
+			"append": "Ajout de lignes à {{table}}",
+			"replace": "Remplacement de {{table}}",
+			"log": "Journal du téléversement",
+			"waiting": "En attente de la première ligne du journal...",
+			"noLines": "Aucune ligne n'a été écrite dans le journal.",
+			"failed": "Échec du téléversement",
+			"failedDescription": "Les lignes n'ont pas pu être chargées."
+		},
+		"buttons": {
+			"next": "Suivant"
+		},
+		"toasts": {
+			"create": "Table {{table}} créée.",
+			"append": "Lignes ajoutées à {{table}}.",
+			"replace": "Table {{table}} remplacée.",
+			"uploadFailed": "Le fichier n'a pas pu être téléversé.",
+			"previewFailed": "L'aperçu du fichier n'a pas pu être affiché.",
+			"workbookFailed": "Les feuilles du classeur n'ont pas pu être lues."
+		},
+		"noData": "Aucune donnée"
+	}
+}
