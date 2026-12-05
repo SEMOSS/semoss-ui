@@ -48,7 +48,8 @@ Node or SSR compatibility promise. The published surface is stable and versioned
 - **`Env.DEPENDENCIES` comes from `LoadApp`.** `LoadApp` returns `{ message, dependencies }`,
   each named manual dependency mapped to its engine or project id. `setupInsight` in
   [insight.store.ts](./src/stores/insight/insight.store.ts) copies it into `Env` only when the
-  insight's app is the page's `Env.APP`, since `Env` is page-global. Usage is in the
+  insight's app is the page's `Env.APP`, since `Env` is page-global, and keeps only the names
+  mapped to a non-empty string id. Usage is in the
   [README](./README.md#app-dependencies).
 - Never edit `dist/`. Be careful with `src/index.ts`, the React entry, `env.ts`, `listener.ts`, and
   `vite.config.ts`: every package depends on them.
