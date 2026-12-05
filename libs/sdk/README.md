@@ -569,3 +569,21 @@ must provide these routes and the caller must have edit permission.
 and GIF files up to 10 MiB are accepted. The backend also verifies image bytes and
 limits decoded images to 25 million pixels. Upload failures reject the promise;
 retain the created ID and retry the upload without creating another resource.
+
+## Resource names
+
+A new resource's name is part of its folder on the server, so the backend checks it
+when it makes the resource. Check a name before sending it:
+
+```ts
+import { getResourceNameError, toResourceName } from "@semoss/sdk";
+
+getResourceNameError("Sales.v2"); // "Start with a letter, then use only ..."
+getResourceNameError("Sales v2"); // null
+toResourceName("2024/Sales.v2"); // "Sales v2", for a default name
+```
+
+The rule is the same for every resource the backend makes: apps, agents, notebooks,
+automations, skills, engines of every type, and clones. `RESOURCE_NAME_PATTERN` and
+`RESOURCE_NAME_PATTERN_MESSAGE` give it to a form field that takes a pattern rule. A
+display name set after the resource exists is free text.
