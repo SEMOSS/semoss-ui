@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { SerializedState } from "@semoss/renderer";
-import { readPixelMessages } from "@semoss/sdk";
+import { getResourceNameError, readPixelMessages } from "@semoss/sdk";
 import { useConfig, useSession, useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
 import {
@@ -240,7 +240,10 @@ export const NewAppModal = (props: NewAppModalProps) => {
 						<Controller
 							name="APP_NAME"
 							control={control}
-							rules={{ required: true }}
+							rules={{
+								validate: (value) =>
+									getResourceNameError(value) ?? true,
+							}}
 							render={({ field }) => (
 								<div className="flex flex-col gap-1.5">
 									<Label htmlFor={nameId}>Name</Label>
@@ -248,11 +251,25 @@ export const NewAppModal = (props: NewAppModalProps) => {
 										id={nameId}
 										value={field.value ?? ""}
 										disabled={isLoading}
+										aria-invalid={!!errors.APP_NAME}
+										aria-describedby={
+											errors.APP_NAME
+												? `${nameId}-error`
+												: undefined
+										}
 										onChange={(e) =>
 											field.onChange(e.target.value)
 										}
 										data-testid="newAppModal-textField-name"
 									/>
+									{errors.APP_NAME && (
+										<p
+											id={`${nameId}-error`}
+											className="text-destructive text-xs"
+										>
+											{errors.APP_NAME.message}
+										</p>
+									)}
 								</div>
 							)}
 						/>
