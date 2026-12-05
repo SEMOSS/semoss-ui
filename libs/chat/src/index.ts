@@ -1,0 +1,113 @@
+/**
+ * The chat's public entry. A host composes these pieces: `ChatProvider` at
+ * the top, `RoomHistory` in its own navigation, and a room's pieces inside
+ * `RoomScope`, laid
+ * out however it likes. Every piece is a named export, so a host bundles only
+ * what it imports.
+ *
+ * Biome keeps these exports sorted by path, so they are grouped by feature
+ * folder, each with a comment on its first export.
+ */
+
+export type { ChatStore } from "./features/chat/chat.store";
+// The session: its provider, its chat store, and the hook that reads it
+export { ChatProvider } from "./features/chat/chat-provider";
+export { useChatSession } from "./features/chat/chat-session.context";
+// The host's contract: its config and the components it draws in the chat's places
+export type {
+	ChatCallbacks,
+	ChatComponents,
+	ChatConfig,
+} from "./features/chat-config/chat-config.context";
+export type {
+	AgentModePolicy,
+	ChatOptions,
+} from "./features/chat-config/chat-options";
+export { ROOM_PANEL_TYPES } from "./features/chat-config/chat-panel-types";
+export type {
+	ClientTool,
+	ClientToolExecution,
+	ClientToolOutcome,
+	HostFiles,
+	ToolsHost,
+	ToolsHostChange,
+} from "./features/chat-config/chat-tools-host";
+export { RoomComposer } from "./features/composer/composer";
+// The composer's plus menu and "/" menu, for a host that draws its own
+export type { Composer } from "./features/composer/composer.context";
+export { useComposer } from "./features/composer/composer.context";
+// The conversation: its file drop, composer, and messages
+export { FileDropProvider } from "./features/composer/composer-file-drop.context";
+export { AgentItem } from "./features/composer/plus-menu/plus-menu-agent-item";
+export { AttachFilesItem } from "./features/composer/plus-menu/plus-menu-attach-files-item";
+export { DefaultPlusMenu } from "./features/composer/plus-menu/plus-menu-default";
+export { KnowledgeItem } from "./features/composer/plus-menu/plus-menu-knowledge-item";
+export { ModeItem } from "./features/composer/plus-menu/plus-menu-mode-item";
+export { ToolsItem } from "./features/composer/plus-menu/plus-menu-tools-item";
+export {
+	SlashCommand,
+	type SlashCommandProps,
+} from "./features/composer/slash-command/slash-command";
+export { DefaultSlashCommands } from "./features/composer/slash-command/slash-command-defaults";
+export { RoomConversation } from "./features/conversation/conversation";
+export { RoomMessages } from "./features/conversation/conversation-messages";
+export { RoomSuggestions } from "./features/conversation/conversation-suggestions";
+// Knowledge
+export { NewKnowledgeForm } from "./features/knowledge/knowledge-new-form";
+// The new chat before its first message, and the pieces a host places in it
+export { NewChat } from "./features/new-chat/new-chat";
+export { NewChatBackdrop } from "./features/new-chat/new-chat-backdrop";
+export { NewChatBanner } from "./features/new-chat/new-chat-banner";
+export { NewChatWelcome } from "./features/new-chat/new-chat-welcome";
+// A room's actions: Publish as Agent's dialog
+export { SaveAgentDialog } from "./features/room/actions/room-save-agent-dialog";
+// An open room: its header, layout, scope, and the hooks that read it
+export { RoomHeader } from "./features/room/header/room-header";
+export { RoomTitle } from "./features/room/header/room-title";
+export { RoomFrame } from "./features/room/layout/room-frame";
+export { SplitLayout } from "./features/room/layout/room-split-layout";
+export { useRoomWorkbenchNavigation } from "./features/room/layout/use-room-workbench-navigation";
+export { useRoom } from "./features/room/room.context";
+export type { RoomStore } from "./features/room/room.store";
+export { RoomScope } from "./features/room/room-scope";
+// The user's rooms, and search across them
+export { RoomHistory } from "./features/room-history/room-history";
+export {
+	describeFolderTool,
+	executeFolderTool,
+	FOLDER_TOOL_OPERATIONS,
+	type FolderSpace,
+	type FolderToolOperation,
+} from "./features/tools/chat-tools/chat-tools-folder";
+export { summarizeFolderToolCall } from "./features/tools/chat-tools/chat-tools-folder-labels";
+// Tools a host runs in the browser, and the folder tools a host offers over a folder of its own
+export {
+	normalizeFolderPath,
+	splitFolderPath,
+} from "./features/tools/chat-tools/chat-tools-folder-path";
+export { FolderToolError } from "./features/tools/chat-tools/chat-tools-folder-text";
+export type {
+	FolderEntry,
+	ToolFolder,
+} from "./features/tools/chat-tools/chat-tools-room-folder";
+// The user's settings dialog: the chat's pages, which a host hands it beside its own
+export { useUserSettingsDefaultSections } from "./features/user-settings/use-user-settings-default-sections";
+export {
+	type UseUserSettingsDialogReturn,
+	useUserSettingsDialog,
+} from "./features/user-settings/use-user-settings-dialog";
+export type { UserSettingsSection } from "./features/user-settings/user-settings-dialog";
+export { UserSettingsDialog } from "./features/user-settings/user-settings-dialog";
+export {
+	useWorkbenchRail,
+	type WorkbenchRailValue,
+} from "./features/workbench/rail/workbench-rail.context";
+export { DefaultWorkbenchRail } from "./features/workbench/rail/workbench-rail-default";
+export {
+	WorkbenchRailItem,
+	type WorkbenchRailItemProps,
+} from "./features/workbench/rail/workbench-rail-item";
+export { RoomWorkbenchToggle } from "./features/workbench/rail/workbench-rail-toggle";
+export { RoomWorkbench } from "./features/workbench/workbench";
+// The room's Workspace: its panel blueprints, toggle, and rail, for a host that draws its own icons
+export { DEFAULT_WORKBENCH_PANELS } from "./features/workbench/workbench-default-panels";

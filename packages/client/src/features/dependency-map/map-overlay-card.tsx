@@ -12,7 +12,7 @@ export const MapOverlayCard = ({
 }: ComponentProps<"div">) => (
 	<div
 		className={cn(
-			"rounded-lg border bg-card p-2 text-card-foreground shadow-sm",
+			"bg-card text-card-foreground rounded-lg border p-2 shadow-sm",
 			className,
 		)}
 		{...props}

@@ -133,7 +133,7 @@ export const DependencyFlowCanvas = ({
 			<ContextMenuTrigger asChild disabled={!menuItems}>
 				<section
 					aria-label={ariaLabel}
-					className="relative size-full min-h-0 overflow-hidden bg-background"
+					className="bg-background relative size-full min-h-0 overflow-hidden"
 					onKeyDown={handleKeyDown}
 				>
 					<ReactFlow<DependencyFlowNode, DependencyFlowEdge>
@@ -164,7 +164,7 @@ export const DependencyFlowCanvas = ({
 						<Background gap={24} />
 						<Controls
 							showInteractive={false}
-							className="overflow-hidden rounded-md border border-border"
+							className="border-border overflow-hidden rounded-md border"
 						/>
 						{children}
 					</ReactFlow>
