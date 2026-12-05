@@ -62,6 +62,7 @@ const backendConfig = (
 	anonymousUsers: false,
 	notificationEnabled: false,
 	adminOnlyViewMenuBarFlag: false,
+	adminOnlyProjectExternalMcp: false,
 	auditLogEnabled: false,
 	timeout: 120,
 	...overrides,

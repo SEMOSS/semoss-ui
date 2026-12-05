@@ -75,7 +75,8 @@ Where a pixel runs:
 
 Ask whether the user may act on a resource with `useSessionPermissions(type, id)`
 (`permission`, `canEdit`, `isOwner`, `refresh`, `sync`), and whether the config keeps
-an operation for admins with `Session.canPerform(resource, operation)`.
+an operation for admins with `Session.canPerform(resource, operation)`. Whether only
+admins may point a project at an external MCP server is `Config.isExternalMcpAdminOnly()`.
 
 ### Insights
 

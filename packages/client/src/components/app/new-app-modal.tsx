@@ -2,7 +2,8 @@ import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { SerializedState } from "@semoss/renderer";
-import { useSessionInsight } from "@semoss/sdk/react";
+import { readPixelMessages } from "@semoss/sdk";
+import { useConfig, useSession, useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
 import {
 	Badge,
@@ -15,6 +16,7 @@ import {
 	Input,
 	Label,
 	Progress,
+	Switch,
 	Textarea,
 	toast,
 } from "@semoss/ui/next";
@@ -26,6 +28,14 @@ type NewAppForm = {
 	APP_DESCRIPTION: string;
 	APP_TAGS: string[];
 	APP_IMG: File[] | null;
+	/** Whether a code app's MCP points at an external MCP server */
+	MCP_CONNECT: boolean;
+	/** The external MCP server's URL */
+	MCP_ENDPOINT: string;
+	/** The external MCP server's auth scheme, blank for the default */
+	MCP_AUTH_SCHEME: string;
+	/** The external MCP server's credential, blank for none */
+	MCP_AUTH_TOKEN: string;
 };
 
 interface NewAppModalProps {
@@ -42,7 +52,9 @@ interface NewAppModalProps {
 
 /**
  * Creates an automation, blocks or code app with a name, and an optional
- * description, tags and image. A code app starts with a placeholder index page.
+ * description, tags and image. A code app starts with a placeholder index page,
+ * and its MCP can point at an external MCP server from the start when the user
+ * may set one.
  */
 export const NewAppModal = (props: NewAppModalProps) => {
 	const { open, options, onClose = () => null } = props;
@@ -53,13 +65,33 @@ export const NewAppModal = (props: NewAppModalProps) => {
 	const descId = useId();
 	const tagsId = useId();
 	const imgId = useId();
+	const mcpConnectId = useId();
+	const mcpEndpointId = useId();
+	const mcpSchemeId = useId();
+	const mcpTokenId = useId();
+	const isAdmin = useSession((state) => state.user?.isAdmin === true);
+	const isExternalMcpAdminOnly = useConfig((state) =>
+		state.isExternalMcpAdminOnly(),
+	);
+	const canSetExternalMcp =
+		options.type === "code" && (isAdmin || !isExternalMcpAdminOnly);
 
-	const { getValues, handleSubmit, control, watch } = useForm<NewAppForm>({
+	const {
+		getValues,
+		handleSubmit,
+		control,
+		watch,
+		formState: { errors },
+	} = useForm<NewAppForm>({
 		defaultValues: {
 			APP_NAME: "",
 			APP_DESCRIPTION: "",
 			APP_TAGS: [],
 			APP_IMG: null,
+			MCP_CONNECT: false,
+			MCP_ENDPOINT: "",
+			MCP_AUTH_SCHEME: "",
+			MCP_AUTH_TOKEN: "",
 		},
 	});
 
@@ -128,13 +160,28 @@ export const NewAppModal = (props: NewAppModalProps) => {
 
 				if (!(await saveMetadata(appId, ["AUTOMATION"]))) return;
 			} else if (type === "code") {
-				const pixel = `CreateProject(catalogName=["${data.APP_NAME}"], portal=[true], projectType=["CODE"]);`;
+				// the external MCP is set by the same call that creates the app
+				const mcpEndpoint =
+					canSetExternalMcp && data.MCP_CONNECT
+						? data.MCP_ENDPOINT.trim()
+						: "";
+				const mcpParams = mcpEndpoint
+					? `, mcpEndpoint=${JSON.stringify([mcpEndpoint])}, mcpAuthScheme=${JSON.stringify(
+							[data.MCP_AUTH_SCHEME.trim()],
+						)}, mcpAuthToken=${JSON.stringify([data.MCP_AUTH_TOKEN.trim()])}`
+					: "";
+				const pixel = `CreateProject(catalogName=["${data.APP_NAME}"], portal=[true], projectType=["CODE"]${mcpParams});`;
 				const { errors, pixelReturn } =
 					await runPixel<[Project]>(pixel);
 
 				if (errors.length > 0) throw new Error(errors.join(","));
 
 				appId = pixelReturn[0].output.project_id;
+				// the app is made even when its external MCP could not be saved
+				for (const warning of readPixelMessages(pixelReturn[0])
+					.warnings) {
+					toast.warning(warning);
+				}
 
 				if (data.APP_IMG && appId) {
 					await uploadImage(data.APP_IMG, appId, insightId);
@@ -184,7 +231,7 @@ export const NewAppModal = (props: NewAppModalProps) => {
 		<Dialog open={open} onOpenChange={() => !isLoading && onClose()}>
 			<DialogContent aria-describedby={undefined} className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						New App
 					</DialogTitle>
 				</DialogHeader>
@@ -316,6 +363,134 @@ export const NewAppModal = (props: NewAppModalProps) => {
 								</div>
 							)}
 						/>
+						{canSetExternalMcp && (
+							<Controller
+								name="MCP_CONNECT"
+								control={control}
+								render={({ field }) => (
+									<div className="flex items-center justify-between gap-3">
+										<Label htmlFor={mcpConnectId}>
+											Connect to an External MCP
+										</Label>
+										<Switch
+											id={mcpConnectId}
+											checked={field.value}
+											disabled={isLoading}
+											onCheckedChange={field.onChange}
+											data-testid="newAppModal-mcp-switch"
+										/>
+									</div>
+								)}
+							/>
+						)}
+						{canSetExternalMcp && watchAll.MCP_CONNECT && (
+							<>
+								<Controller
+									name="MCP_ENDPOINT"
+									control={control}
+									rules={{
+										validate: (value, form) =>
+											!form.MCP_CONNECT ||
+											!!value.trim() ||
+											"Enter the URL of the external MCP server.",
+									}}
+									render={({ field }) => (
+										<div className="flex flex-col gap-1.5">
+											<Label htmlFor={mcpEndpointId}>
+												Server URL
+											</Label>
+											<Input
+												id={mcpEndpointId}
+												value={field.value}
+												disabled={isLoading}
+												placeholder="https://example.com/mcp"
+												aria-invalid={
+													!!errors.MCP_ENDPOINT
+												}
+												aria-describedby={
+													errors.MCP_ENDPOINT
+														? `${mcpEndpointId}-error`
+														: undefined
+												}
+												onChange={(e) =>
+													field.onChange(
+														e.target.value,
+													)
+												}
+												data-testid="newAppModal-mcp-endpoint"
+											/>
+											{errors.MCP_ENDPOINT && (
+												<p
+													id={`${mcpEndpointId}-error`}
+													className="text-destructive text-xs"
+												>
+													{
+														errors.MCP_ENDPOINT
+															.message
+													}
+												</p>
+											)}
+										</div>
+									)}
+								/>
+								<Controller
+									name="MCP_AUTH_SCHEME"
+									control={control}
+									render={({ field }) => (
+										<div className="flex flex-col gap-1.5">
+											<Label htmlFor={mcpSchemeId}>
+												Auth Scheme
+											</Label>
+											<Input
+												id={mcpSchemeId}
+												value={field.value}
+												disabled={isLoading}
+												placeholder="Bearer"
+												onChange={(e) =>
+													field.onChange(
+														e.target.value,
+													)
+												}
+												data-testid="newAppModal-mcp-auth-scheme"
+											/>
+											<p className="text-muted-foreground text-xs">
+												Optional. Defaults to Bearer
+												when a token is given.
+											</p>
+										</div>
+									)}
+								/>
+								<Controller
+									name="MCP_AUTH_TOKEN"
+									control={control}
+									render={({ field }) => (
+										<div className="flex flex-col gap-1.5">
+											<Label htmlFor={mcpTokenId}>
+												Auth Token
+											</Label>
+											<Input
+												id={mcpTokenId}
+												type="password"
+												value={field.value}
+												disabled={isLoading}
+												placeholder="Token sent on every request"
+												onChange={(e) =>
+													field.onChange(
+														e.target.value,
+													)
+												}
+												data-testid="newAppModal-mcp-auth-token"
+											/>
+											<p className="text-muted-foreground text-xs">
+												Optional. Stored on the server
+												and never returned to the
+												browser.
+											</p>
+										</div>
+									)}
+								/>
+							</>
+						)}
 					</div>
 					<DialogFooter className="pt-2">
 						<Button
