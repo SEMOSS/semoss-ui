@@ -4,16 +4,27 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
+	useState,
 	useSyncExternalStore,
 } from "react";
-import { FILE_PANEL_EVENTS, getFilePanelScope } from "@semoss/panels";
+import {
+	FILE_PANEL_EVENTS,
+	type FileExplorerHost,
+	FileExplorerHostProvider,
+	getFilePanelScope,
+} from "@semoss/panels";
 import { Alert, AlertDescription, toast } from "@semoss/ui/next";
 import type { Thread } from "@/features/collaboration/state/collaboration.types";
+import { readRoomFile } from "@/features/connectors/api/room-file";
 import type { AgentTurnSnapshot } from "@/features/rooms/api/agent-turn-controller";
 import { roomWorkbenchTriggerId } from "@/features/rooms/room-workbench-trigger-id";
 import type { RoomSource } from "@/features/rooms/source-import/room-source";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import type { ShownItem } from "@/features/tools/utils/shown-item";
+import {
+	type AttachTarget,
+	AttachToDraftDialog,
+} from "./attach-to-draft-dialog";
 import { RoomEmailContext, type RoomEmailSession } from "./room-email.context";
 import { ROOM_EMAIL_PANEL_TYPE } from "./room-email-panel";
 import { ROOM_EMAIL_SOURCE_PANEL_TYPE } from "./room-email-source-panel";
@@ -277,6 +288,67 @@ export function RoomEmailProvider({
 			store,
 		],
 	);
+	const [attachFile, setAttachFile] = useState<{
+		path: string;
+		name: string;
+	} | null>(null);
+	// a room file is offered to an email draft from the Files panel's menu; folders are not
+	const explorerHost = useMemo<FileExplorerHost>(
+		() => ({
+			secondaryActions: (item) =>
+				item.type === "directory"
+					? []
+					: [
+							{
+								name: "Attach to draft",
+								action: async () => {
+									setAttachFile({
+										path: item.path,
+										name: item.name,
+									});
+								},
+							},
+						],
+		}),
+		[],
+	);
+	const attachToDraft = useCallback(
+		(target: AttachTarget): void => {
+			const file = attachFile;
+			setAttachFile(null);
+			if (!file) return;
+			const draft =
+				target === "new"
+					? store.requestEmailDraft(
+							{
+								id: JSON.stringify([
+									"room-file",
+									roomId,
+									crypto.randomUUID(),
+								]),
+								mode: "new",
+								to: "",
+								cc: "",
+								bcc: "",
+								subject: "",
+								body: "",
+							},
+							false,
+						)
+					: target;
+			openDraft(draft.seed.id);
+			void draft.attachRoomFile(
+				JSON.stringify(["room-file", file.path, crypto.randomUUID()]),
+				() =>
+					readRoomFile(
+						session.insight.actions,
+						session.insight.insightId,
+						file.path,
+					),
+			);
+		},
+		[attachFile, openDraft, roomId, session, store],
+	);
 	return (
 		<RoomEmailContext.Provider
 			value={{
@@ -304,7 +376,15 @@ export function RoomEmailProvider({
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			)}
-			{children}
+			<FileExplorerHostProvider host={explorerHost}>
+				{children}
+			</FileExplorerHostProvider>
+			<AttachToDraftDialog
+				file={attachFile}
+				drafts={memory.emailDrafts}
+				onChoose={attachToDraft}
+				onClose={() => setAttachFile(null)}
+			/>
 		</RoomEmailContext.Provider>
 	);
 }
