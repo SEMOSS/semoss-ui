@@ -163,6 +163,11 @@ after each sign in and sign out, including when the backend ends the session. If
 after a sign out fails, the config is reset to `IDLE` rather than kept naming the old
 user's logins.
 
+`useConfig((state) => state.isExternalMcpAdminOnly())` says whether only admins may point a
+project, of any type, at an external MCP server. Select the boolean, not the action, so the
+view updates when the config loads. Like the flags `canPerform` reads, it counts as
+admin-only until the config is read.
+
 ## Permissions
 
 ```tsx

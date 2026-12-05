@@ -83,6 +83,11 @@ export const getSystemConfig = async () => {
 		notificationEnabled: boolean;
 		/** Whether only admins see the menu bar. */
 		adminOnlyViewMenuBarFlag: boolean;
+		/**
+		 * Whether only admins may point a project, of any type, at an external
+		 * MCP server.
+		 */
+		adminOnlyProjectExternalMcp: boolean;
 		/** Whether the audit log is on. */
 		auditLogEnabled: boolean;
 		/** How many minutes an idle session lasts. */
