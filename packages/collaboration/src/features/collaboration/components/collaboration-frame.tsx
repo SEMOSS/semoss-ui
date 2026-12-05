@@ -41,8 +41,10 @@ export function CollaborationFrame() {
 	const {
 		isCollapsed: isNavigationCollapsed,
 		setIsCollapsed: setIsNavigationCollapsed,
-		isSessionsOpen,
-		setIsSessionsOpen,
+		isChatsOpen,
+		setIsChatsOpen,
+		isRoutinesOpen,
+		setIsRoutinesOpen,
 		isProductivityOpen,
 		setIsProductivityOpen,
 	} = useNavigationPreferences(
@@ -176,7 +178,7 @@ export function CollaborationFrame() {
 				data-side="left"
 				data-state={isCollapsed ? "collapsed" : "expanded"}
 				className={cn(
-					"border-sidebar-border bg-background relative hidden shrink-0 flex-col border-r lg:flex",
+					"border-sidebar-border bg-sidebar text-sidebar-foreground relative hidden shrink-0 flex-col border-r lg:flex",
 					isCollapsed ? "w-16" : "w-64",
 				)}
 			>
@@ -185,8 +187,10 @@ export function CollaborationFrame() {
 						isCollapsed={isCollapsed}
 						isProductivityOpen={isProductivityOpen}
 						onProductivityOpenChange={setIsProductivityOpen}
-						isSessionsOpen={isSessionsOpen}
-						onSessionsOpenChange={setIsSessionsOpen}
+						isRoutinesOpen={isRoutinesOpen}
+						onRoutinesOpenChange={setIsRoutinesOpen}
+						isSessionsOpen={isChatsOpen}
+						onSessionsOpenChange={setIsChatsOpen}
 						toggle={{
 							ref: navigationToggleRef,
 							controls: navigationId,
@@ -230,7 +234,7 @@ export function CollaborationFrame() {
 							<SheetContent
 								side="left"
 								showCloseButton={false}
-								className="bg-background flex w-72 flex-col gap-0 p-0 pt-12 motion-reduce:animate-none"
+								className="border-sidebar-border bg-sidebar text-sidebar-foreground flex w-72 flex-col gap-0 p-0 pt-12 motion-reduce:animate-none"
 								aria-describedby={undefined}
 								onCloseAutoFocus={(event) => {
 									if (
@@ -272,8 +276,10 @@ export function CollaborationFrame() {
 									onProductivityOpenChange={
 										setIsProductivityOpen
 									}
-									isSessionsOpen={isSessionsOpen}
-									onSessionsOpenChange={setIsSessionsOpen}
+									isRoutinesOpen={isRoutinesOpen}
+									onRoutinesOpenChange={setIsRoutinesOpen}
+									isSessionsOpen={isChatsOpen}
+									onSessionsOpenChange={setIsChatsOpen}
 									onNavigate={() => {
 										isNavigating.current = true;
 										setIsNavOpen(false);
