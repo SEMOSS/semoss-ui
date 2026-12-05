@@ -27,6 +27,7 @@ export const mcpConfigSchema = z.object({
 const mcpEntrySchema = z.object({
 	id: z.string(),
 	name: z.string().nullish(),
+	display_name: z.string().nullish(),
 	type: z.string(),
 });
 
@@ -128,7 +129,8 @@ export function toWorkspaceAgent(payload: WorkspacePayload): WorkspaceAgent {
 			.filter((entry) => isMcpType(entry.type.toUpperCase()))
 			.map((entry) => ({
 				id: entry.id,
-				name: entry.name ?? entry.id,
+				// `name` is the shared catalog name (e.g. "platform"); render `display_name`
+				name: entry.display_name?.trim() || entry.name || entry.id,
 				type: entry.type.toUpperCase() as AgentConfiguration["mcp"][number]["type"],
 			})),
 		skills: (payload.skills ?? []).map((entry) => ({
