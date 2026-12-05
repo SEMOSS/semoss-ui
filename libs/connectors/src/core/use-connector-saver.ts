@@ -23,6 +23,8 @@ export interface ConnectorSaveRequest {
 	source: ConnectorSaveSource;
 	/** The drive a drive file is in, when known, which the saved file then names. */
 	driveId?: string;
+	/** Native Outlook email whose thread is imported when added to context. */
+	mailMessageId?: string;
 }
 
 /** What {@link useConnectorSaver} returns. */
@@ -67,6 +69,7 @@ export const useConnectorSaver = (
 		onSaved,
 		onOpenFile,
 		onAddToContext,
+		onAddMailToContext,
 		prepareSave,
 		savedItems,
 	} = host;
@@ -110,6 +113,15 @@ export const useConnectorSaver = (
 			try {
 				const prepared = await prepareSave?.();
 				if (typeof prepared === "function") release = prepared;
+				if (
+					intent === "context" &&
+					service === "outlook-mail" &&
+					request.mailMessageId &&
+					onAddMailToContext
+				) {
+					await onAddMailToContext(request.mailMessageId);
+					return;
+				}
 				const file = await saveToInsight(
 					insightId,
 					service,
@@ -158,6 +170,7 @@ export const useConnectorSaver = (
 		[
 			insightId,
 			onAddToContext,
+			onAddMailToContext,
 			onOpenFile,
 			onSaved,
 			prepareSave,
