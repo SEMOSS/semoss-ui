@@ -11,8 +11,12 @@ import { Router } from "@/pages";
 
 // The server writes MODULE into index.html (semoss-env tag, read when the SDK
 // loads) and it always wins; .env, then "/Monolith", cover a page without one.
+// ACCESS_KEY / SECRET_KEY come from .env.local via vite.config.ts and are
+// stripped from production builds; the SDK sends them as Basic auth.
 Env.update({
 	MODULE: Env.MODULE || import.meta.env.MODULE || "/Monolith",
+	ACCESS_KEY: Env.ACCESS_KEY || import.meta.env.ACCESS_KEY || "",
+	SECRET_KEY: Env.SECRET_KEY || import.meta.env.SECRET_KEY || "",
 });
 
 // create a new i18n instance for the playground. Languages load lazily (one

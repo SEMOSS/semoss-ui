@@ -14,6 +14,7 @@ import {
 	isServiceCovered as isCoveredByServer,
 } from "./connector-access";
 import { signInToProvider } from "./connector-sign-in";
+import { useHiddenConnectorProviders } from "./connector-visibility";
 
 /** Where one provider stands for the current session. */
 export interface ProviderConnection {
@@ -40,7 +41,10 @@ export interface ProviderConnection {
 export interface UseConnectionsResult {
 	/** Whether the session's logins have loaded. */
 	status: "loading" | "ready" | "error";
-	/** Every provider, in display order. */
+	/**
+	 * Every provider the theme offers the user, in display order. One the
+	 * theme keeps from them is left out, not shown unavailable.
+	 */
 	connections: ProviderConnection[];
 	/** The provider whose sign in popup is open, if any. */
 	connectingProviderId: ConnectorProviderId | null;
@@ -76,7 +80,8 @@ export interface UseConnectionsResult {
 /**
  * The Microsoft and Google accounts the session can use for connectors.
  *
- * Availability comes from the deployment's configured OAuth providers;
+ * Availability comes from the deployment's configured OAuth providers, and
+ * the theme's `connectors.providerGroups` can leave a provider out entirely;
  * whether a provider is connected comes from the session's logins, a read the
  * whole page shares, which is taken again after every sign in.
  *
@@ -93,6 +98,7 @@ export const useConnections = (): UseConnectionsResult => {
 		refresh: refreshLogins,
 		disconnect: disconnectLogin,
 	} = useLogins();
+	const hiddenProviders = useHiddenConnectorProviders();
 	const [connectingProviderId, setConnectingProviderId] =
 		useState<ConnectorProviderId | null>(null);
 	const [disconnectingProviderId, setDisconnectingProviderId] =
@@ -147,7 +153,9 @@ export const useConnections = (): UseConnectionsResult => {
 		[disconnectLogin],
 	);
 
-	const connections = CONNECTOR_PROVIDERS.map((provider) => ({
+	const connections = CONNECTOR_PROVIDERS.filter(
+		(provider) => !hiddenProviders.includes(provider.id),
+	).map((provider) => ({
 		provider: provider,
 		isAvailable: isProviderOffered(availableProviders, provider),
 		isConnected: provider.loginKey in logins,

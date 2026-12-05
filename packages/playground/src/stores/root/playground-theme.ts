@@ -55,6 +55,10 @@ const DEFAULT_THEME: PlaygroundTheme = {
 	allowedUrlPrefixes: [],
 	defaultTools: [],
 	gracefulErrors: [],
+	connectors: {
+		// every account is offered to everyone
+		providerGroups: {},
+	},
 	featureFlags: {
 		// These will be the defaults, used when the user has no theme
 		enableModelSelect: true,
@@ -188,6 +192,12 @@ export const mergePlaygroundTheme = (
 			...(theme?.gracefulErrors || []),
 		],
 		tour: theme?.tour || base.tour,
+		connectors: {
+			providerGroups: {
+				...base.connectors?.providerGroups,
+				...(theme?.connectors?.providerGroups || {}),
+			},
+		},
 		featureFlags: resolvedFeatureFlags,
 	};
 };

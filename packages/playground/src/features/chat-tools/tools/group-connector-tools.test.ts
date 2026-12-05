@@ -99,3 +99,23 @@ describe("a service's access issue", () => {
 		expect(outlookIssue({ connectedProviders: null })).toBeNull();
 	});
 });
+
+describe("an account the theme hides", () => {
+	test("leaves its tools out of the toolbox, with no notice naming it", () => {
+		const { groups, otherTools, notices } = groupConnectorTools(
+			[
+				tool("MicrosoftOutlookListMail"),
+				tool("GoogleGmailListMail"),
+				tool("MyOwnTool"),
+			],
+			access({
+				isProviderOffered: (provider) => provider !== "MICROSOFT",
+				hiddenProviders: ["MICROSOFT"],
+			}),
+			label,
+		);
+		expect(groups.map((group) => group.service.id)).toEqual(["gmail"]);
+		expect(otherTools.map((entry) => entry.reactor)).toEqual(["MyOwnTool"]);
+		expect(notices).toEqual([]);
+	});
+});
