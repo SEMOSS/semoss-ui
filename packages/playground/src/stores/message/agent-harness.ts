@@ -373,6 +373,85 @@ export const decideAgentToolAction = async (
 };
 
 /**
+ * Point the turn's messages at the ones the backend saved for the run, so
+ * later actions (feedback, rewrite, branching) find them. Must already be
+ * inside a mobx action.
+ */
+const adoptSavedMessageIds = (
+	snapshot: AgentRunSnapshot,
+	responseMessage: ResponseMessageStore,
+	inputMessage: InputMessageStore | null,
+) => {
+	if (inputMessage && snapshot.inputMessageId) {
+		inputMessage.id = snapshot.inputMessageId;
+	}
+	if (snapshot.finalOutputMessageId) {
+		responseMessage.id = snapshot.finalOutputMessageId;
+	}
+};
+
+/**
+ * Mark the reply of a run that stopped or failed the way the backend saves
+ * it: how the run ended, whether it wrote any text, and its unfinished tool
+ * calls cancelled. A reply that already carries the marks, as a reloaded one
+ * does, keeps them. Must already be inside a mobx action.
+ */
+const markRunEnded = (
+	responseMessage: ResponseMessageStore,
+	status: "CANCELLED" | "FAILED",
+) => {
+	const room = responseMessage.room;
+	// A reloaded reply's marks come from the saved message, where a stand-in
+	// line counts as text here but not on the backend
+	if (!responseMessage.ornaments?.agentRunStatus) {
+		responseMessage.ornaments = {
+			...responseMessage.ornaments,
+			agentRunStatus: status,
+			agentRunPartialText: responseMessage.parts.some(
+				(part) => part.type === "TEXT" && part.text.trim().length > 0,
+			),
+		};
+	}
+	// The run will never finish these tools, and a tool left loading keeps
+	// the room's tool-phase Stop showing
+	responseMessage.parts.forEach((part) => {
+		if (part.type !== "TOOL_CALL") {
+			return;
+		}
+		const tool = room.getTool(part.toolCall.id);
+		if (tool && (tool.status === "LOADING" || tool.status === "INITIAL")) {
+			tool.status = "CANCELLED";
+		}
+	});
+};
+
+/**
+ * Cancel a watched run on the backend. StopAgentRun waits briefly for the
+ * backend to save the stopped turn, so its snapshot usually names the saved
+ * messages; the poll loop is woken to see the terminal status at once.
+ */
+const stopWatchedRun = async (
+	agent: AgentStore,
+	responseMessage: ResponseMessageStore,
+	inputMessage: InputMessageStore | null,
+): Promise<void> => {
+	try {
+		const snapshot = await agent.cancel();
+		// The poll loop can reconcile before the save lands, so the stop's own
+		// snapshot is the surer source of the saved ids
+		runInAction(() => {
+			adoptSavedMessageIds(snapshot, responseMessage, inputMessage);
+		});
+	} catch (e) {
+		// Stop is a button with no caller to rethrow to, so the room shows it
+		responseMessage.room.setError(toError(e));
+	} finally {
+		// Without this the UI waits out the poll interval to show the stop
+		agent.pokeNow();
+	}
+};
+
+/**
  * Poll a run to completion, applying its events/snapshots onto
  * responseMessage. Shared between a fresh submit (runAgentMessage) and
  * reconnecting to one already in progress after a page reload
@@ -383,8 +462,16 @@ const watchAgentRun = (
 	agent: AgentStore,
 	responseMessage: ResponseMessageStore,
 	inputMessage: InputMessageStore | null,
-): Promise<void> =>
-	new Promise<void>((resolve, reject) => {
+): Promise<void> => {
+	const room = responseMessage.room;
+	// Registered for the whole watch, including a reconnect after reload, so
+	// the room's Stop reaches whichever run is on screen
+	room.setActiveAgentRun({
+		runId: agent.runId,
+		stop: () => stopWatchedRun(agent, responseMessage, inputMessage),
+	});
+
+	return new Promise<void>((resolve, reject) => {
 		const settleTerminal = (snapshot: AgentRunSnapshot) => {
 			const status: AgentRunStatusValue = snapshot.status;
 			if (
@@ -396,8 +483,16 @@ const watchAgentRun = (
 			}
 			agent.stop();
 			// the harness's tools write Chat Files server-side, so an open explorer misses the turn's files
-			responseMessage.room.refreshSidebarFileExplorer();
+			room.refreshSidebarFileExplorer();
+			// The backend keeps a stopped or failed turn, so the reply stays on
+			// screen, marked the way the saved one will be after a reload
 			if (status !== "COMPLETED") {
+				runInAction(() => {
+					markRunEnded(responseMessage, status);
+				});
+			}
+			// A user's stop is not an error; a failure is
+			if (status === "FAILED") {
 				reject(
 					new Error(
 						snapshot.errorMessage ||
@@ -425,12 +520,11 @@ const watchAgentRun = (
 			},
 			onReconcile: (snapshot) => {
 				runInAction(() => {
-					if (inputMessage && snapshot.inputMessageId) {
-						inputMessage.id = snapshot.inputMessageId;
-					}
-					if (snapshot.finalOutputMessageId) {
-						responseMessage.id = snapshot.finalOutputMessageId;
-					}
+					adoptSavedMessageIds(
+						snapshot,
+						responseMessage,
+						inputMessage,
+					);
 
 					// if nothing streamed as visible text, fall back to finalText
 					const hasStreamedText = responseMessage.parts.some(
@@ -456,18 +550,24 @@ const watchAgentRun = (
 			},
 		});
 	}).finally(() => {
+		// By run id, so a newer watch that replaced this one keeps its Stop
+		room.clearActiveAgentRun(agent.runId);
 		if (agentsByRunId.get(agent.runId) === agent) {
 			agentsByRunId.delete(agent.runId);
 		}
 	});
+};
 
 /**
  * Run a user message through the server-side agent harness (RunAgent).
  *
  * Submits without waiting (wait=false), then drives the response via
- * AgentStore.watch. A non-COMPLETED terminal status rejects (caller removes
- * the optimistic input). INPUT_REQUIRED leaves the turn mounted and pending;
- * paused tool calls surface via ToolStore.pendingAction for the approval UI.
+ * AgentStore.watch. Once the run starts its turn stays, since the backend
+ * saves the question and the reply also when the run is stopped or fails; a
+ * failure shows as the room's error and the call still resolves. Only a run
+ * that never started removes the optimistic input and rejects.
+ * INPUT_REQUIRED leaves the turn mounted and pending; paused tool calls
+ * surface via ToolStore.pendingAction for the approval UI.
  */
 export const runAgentMessage = async (
 	message: ResponseMessageStore,
@@ -499,6 +599,7 @@ export const runAgentMessage = async (
 	// This path doesn't go through streamJob, so it owns isLoading itself.
 	room.setIsLoading(true);
 
+	let started = false;
 	try {
 		if (!existingResponse) {
 			// connect to the parent
@@ -539,19 +640,24 @@ export const runAgentMessage = async (
 			},
 			room.insightId,
 		);
+		// From here the backend owns the turn and saves it however the run ends
+		started = true;
 		agentsByRunId.set(handle.runId, handle);
 
 		await watchAgentRun(handle, responseMessage, inputMessage);
 	} catch (e) {
-		// remove message if we failed
-		message.removeChild(inputMessage);
-
 		// A chat turn's stream sets the room error itself; nothing does for a
 		// run, and a new chat sends its first message without awaiting it, so
 		// without this the failure is never shown.
 		room.setError(toError(e));
 
-		throw e;
+		// A run that started keeps its turn, as the backend saved it, so the
+		// caller has no question to take back. One that never started
+		// withdraws it, and the rethrow lets the composer restore it.
+		if (!started) {
+			message.removeChild(inputMessage);
+			throw e;
+		}
 	} finally {
 		runInAction(() => {
 			// turn off thinking
@@ -665,7 +771,8 @@ export const reconstructAllSubagents = async (room: RoomStore) => {
  */
 export const reconnectAgentRun = (responseMessage: ResponseMessageStore) => {
 	const runId = responseMessage.agentRun?.runId;
-	if (!runId) {
+	// a reply marked with how its run ended closes a turn that already settled
+	if (!runId || responseMessage.ornaments?.agentRunStatus) {
 		return;
 	}
 
