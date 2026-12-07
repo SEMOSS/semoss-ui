@@ -183,7 +183,7 @@ export function ProjectErrorsDashboard({
 			{data?.available && (
 				<ProjectErrorsOverview data={data} engine={engine} />
 			)}
-			<div className="flex min-w-0 flex-col items-start gap-4 xl:flex-row">
+			<div className="min-w-0">
 				<Card className="w-full min-w-0 flex-1 gap-0 overflow-hidden py-0">
 					<div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
 						<div className="flex flex-wrap items-baseline gap-2">
@@ -374,10 +374,8 @@ export function ProjectErrorsDashboard({
 						event={selected}
 						project={project}
 						engine={engine}
-						onClose={() => {
-							setSelected(null);
-							selectedTrigger.current?.focus();
-						}}
+						onClose={() => setSelected(null)}
+						onRestoreFocus={() => selectedTrigger.current?.focus()}
 					/>
 				)}
 			</div>
