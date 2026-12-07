@@ -1,0 +1,125 @@
+{
+	"columns": {
+		"newTable": "Nieuwe tabel uit bestand",
+		"upload": "Bestand uploaden",
+		"uploadDescription": "Voeg rijen toe aan deze tabel of vervang deze met een csv-, tsv-, txt- of excel-bestand.",
+		"empty": "Deze database heeft nog geen tabellen.",
+		"noResults": "Geen resultaten gevonden"
+	},
+	"query": {
+		"options": {
+			"title": "Uitvoeropties",
+			"button": "Uitvoeropties",
+			"buttonChanged": "Uitvoeropties (gewijzigd)",
+			"apply": "Toepassen",
+			"oneTransactionBadge": "Eén transactie",
+			"commit": {
+				"label": "Vastleggen",
+				"each": "Elke instructie",
+				"eachDescription": "Elke instructie wordt afzonderlijk vastgelegd tijdens het uitvoeren.",
+				"one": "Eén transactie",
+				"oneDescription": "Alle instructies worden samen vastgelegd, of geen enkele."
+			},
+			"timeout": {
+				"label": "Time-out (seconden)",
+				"placeholder": "Geen limiet",
+				"problems": {
+					"invalid": "Gebruik 1 of meer hele seconden, of laat het leeg."
+				}
+			},
+			"rowLimit": {
+				"label": "Rijlimiet",
+				"description": "Het maximale aantal rijen dat elke instructie retourneert.",
+				"problems": {
+					"invalid": "Gebruik een geheel aantal rijen, 1 of meer.",
+					"tooHigh": "Die rijlimiet is te hoog. Gebruik een lagere."
+				}
+			},
+			"raw": {
+				"label": "Ruwe waarden",
+				"description": "Toon elke waarde zoals de database die opslaat, zoals volledige URI's, in plaats van de korte naam."
+			}
+		}
+	},
+	"upload": {
+		"titles": {
+			"upload": "Bestand uploaden",
+			"sheet": "Blad en bereik kiezen",
+			"preview": "Voorbeeld en tabel kiezen",
+			"create": "Tabel maken",
+			"append": "Rijen toevoegen",
+			"replace": "Tabel vervangen"
+		},
+		"descriptions": {
+			"upload": "Kies een csv-, tsv-, txt- of excel-bestand om de eerste rijen te bekijken.",
+			"sheet": "Kies het blad en daarna de tabel erop of het celbereik dat wordt gelezen.",
+			"preview": "Controleer de eerste rijen en kies de tabel waarin ze worden geladen.",
+			"loading": "Dit venster kan worden gesloten zodra de rijen zijn geladen.",
+			"loadFailed": "Ga terug om een andere tabel te kiezen, of sluit dit venster."
+		},
+		"fields": {
+			"file": "Bestand",
+			"delimiter": "Scheidingsteken",
+			"delimiters": {
+				"comma": "Komma",
+				"tab": "Tab",
+				"semicolon": "Puntkomma",
+				"pipe": "Verticale streep",
+				"other": "Anders"
+			},
+			"otherDelimiter": "Ander scheidingsteken",
+			"workbookNext": "Het blad en het bereik worden in de volgende stap gekozen.",
+			"sheet": "Blad",
+			"sheetPlaceholder": "Selecteer een blad",
+			"range": "Bereik",
+			"noTables": "Er is geen tabel gevonden op dit blad. Voer het bereik in dat moet worden gelezen.",
+			"customRange": "Aangepast bereik",
+			"customRangeDescription": "Voer de cellen in die moeten worden gelezen, met de koprij eerst, bijvoorbeeld A1:F100.",
+			"customRangeInput": "Te lezen cellen",
+			"customRangePlaceholder": "A1:F100",
+			"preview": "Voorbeeld",
+			"targetTable": "Doeltabel",
+			"targetPlaceholder": "Selecteer een tabel of maak een nieuwe",
+			"newTableOption": "Nieuwe tabel",
+			"newTableName": "Naam nieuwe tabel",
+			"newTableNamePlaceholder": "Voer een tabelnaam in",
+			"savedAs": "De tabel krijgt de naam {{table}}.",
+			"mode": "Modus",
+			"append": "Rijen toevoegen",
+			"replace": "Tabel vervangen",
+			"replaceDescription": "Verwijdert de tabel en maakt deze opnieuw aan met de kolommen van dit bestand."
+		},
+		"problems": {
+			"fileMissing": "Kies een bestand om te uploaden.",
+			"delimiterMissing": "Voer het teken in dat de waarden scheidt.",
+			"sheetMissing": "Kies het blad dat moet worden gelezen.",
+			"rangeMissing": "Kies een tabel of voer het bereik in dat moet worden gelezen.",
+			"rangeInvalid": "Voer een bereik van de ene cel tot de andere in, bijvoorbeeld A1:F100.",
+			"nameMissing": "Voer een naam in voor de nieuwe tabel, met letters, cijfers of underscores.",
+			"nameTaken": "Er bestaat al een tabel met de naam {{table}}.",
+			"tableMissing": "Kies een tabel of maak een nieuwe."
+		},
+		"progress": {
+			"create": "{{table}} wordt gemaakt",
+			"append": "Rijen worden toegevoegd aan {{table}}",
+			"replace": "{{table}} wordt vervangen",
+			"log": "Uploadlogboek",
+			"waiting": "Wachten op de eerste logregel...",
+			"noLines": "Er zijn geen logregels geschreven.",
+			"failed": "Upload mislukt",
+			"failedDescription": "De rijen konden niet worden geladen."
+		},
+		"buttons": {
+			"next": "Volgende"
+		},
+		"toasts": {
+			"create": "Tabel {{table}} gemaakt.",
+			"append": "Rijen toegevoegd aan {{table}}.",
+			"replace": "Tabel {{table}} vervangen.",
+			"uploadFailed": "Het bestand kon niet worden geüpload.",
+			"previewFailed": "Er kon geen voorbeeld van het bestand worden getoond.",
+			"workbookFailed": "De bladen van de werkmap konden niet worden gelezen."
+		},
+		"noData": "Geen gegevens"
+	}
+}

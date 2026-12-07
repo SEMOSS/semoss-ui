@@ -43,9 +43,10 @@ export const LoginPage = () => {
 	return (
 		<main className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-xs space-y-6">
-				<div className="flex items-center justify-center gap-3">
-					<AppLogo />
-					<H1 className="text-xl font-medium">{lexicon.app}</H1>
+				<div className="flex justify-center">
+					<AppLogo className="h-9" />
+					{/* the logo spells the name; the heading says it to a screen reader */}
+					<H1 className="sr-only">{lexicon.app}</H1>
 				</div>
 				<LoginForm />
 			</div>

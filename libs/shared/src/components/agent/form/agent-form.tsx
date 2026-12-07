@@ -5,6 +5,7 @@ import {
 	cn,
 	Field,
 	FieldDescription,
+	FieldError,
 	FieldLabel,
 	Input,
 	Separator,
@@ -45,6 +46,12 @@ export interface AgentFormProps {
 	links?: AgentLinks;
 	/** Shows an editable Name field (hosts that rename agents here). */
 	showName?: boolean;
+	/**
+	 * What is wrong with the name, shown under the Name field. A host that
+	 * creates an agent sets it after a create attempt, since a new agent's name
+	 * follows the backend's name rule; a rename is free text.
+	 */
+	nameError?: string | null;
 	/** Applies the MCP tag filter to knowledge sources. Defaults to true. */
 	enableKnowledgeMCP?: boolean;
 	/** Lists SYSTEM-tagged toolboxes in the picker. Defaults to true. */
@@ -71,6 +78,7 @@ export const AgentForm = ({
 	workspaceId,
 	links,
 	showName,
+	nameError,
 	enableKnowledgeMCP = true,
 	showSystemTools = true,
 	showSystemSkills = true,
@@ -115,15 +123,26 @@ export const AgentForm = ({
 							name="name"
 							control={control}
 							render={({ field }) => (
-								<Field>
+								<Field data-invalid={!!nameError || undefined}>
 									<FieldLabel htmlFor={nameId}>
 										{t("form.name")}
 									</FieldLabel>
 									<Input
 										id={nameId}
 										placeholder={t("form.namePlaceholder")}
+										aria-invalid={!!nameError || undefined}
+										aria-describedby={
+											nameError
+												? `${nameId}-error`
+												: undefined
+										}
 										{...field}
 									/>
+									{nameError ? (
+										<FieldError id={`${nameId}-error`}>
+											{nameError}
+										</FieldError>
+									) : null}
 								</Field>
 							)}
 						/>

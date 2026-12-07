@@ -1,3 +1,4 @@
+import { sleep } from "@semoss/utility/async";
 import { Env } from "../env";
 import { CSRF, get, post } from "../utility";
 /**
@@ -82,6 +83,11 @@ export const getSystemConfig = async () => {
 		notificationEnabled: boolean;
 		/** Whether only admins see the menu bar. */
 		adminOnlyViewMenuBarFlag: boolean;
+		/**
+		 * Whether only admins may point a project, of any type, at an external
+		 * MCP server.
+		 */
+		adminOnlyProjectExternalMcp: boolean;
 		/** Whether the audit log is on. */
 		auditLogEnabled: boolean;
 		/** How many minutes an idle session lasts. */
@@ -290,6 +296,71 @@ export const console = async (insightId: string) => {
 	});
 
 	return response.data;
+};
+
+/**
+ * Job statuses after which a pixel job writes nothing more to its console:
+ * it finished, failed or was canceled, or the backend no longer knows it.
+ */
+const FINISHED_CONSOLE_STATUSES = new Set([
+	"ProgressComplete",
+	"Complete",
+	"Error",
+	"Canceled",
+	"UnknownJob",
+]);
+
+/** Where {@link watchPixelConsole} sends a job's console lines, and how to stop it. */
+export interface WatchPixelConsoleOptions {
+	/** Called with the lines the job wrote since the last call, oldest first. Never called with none. */
+	onLines: (lines: string[]) => void;
+	/** Stops watching. The job itself keeps running on the server. */
+	signal?: AbortSignal;
+	/** Milliseconds between reads of the console. Defaults to 1000. */
+	intervalMs?: number;
+}
+
+/**
+ * Send a pixel job's console lines to `onLines` as the job writes them, then
+ * return the job's result once it finishes. The lines are what the job's
+ * reactors log at info level through their job logger.
+ *
+ * @param jobId - The job id returned from {@link runPixelAsync}.
+ * @param options - Where the lines go, and how to stop watching.
+ * @returns The job's results, with any pixel errors in `errors`.
+ * @throws When a request fails, or with the abort reason when `signal` aborts.
+ */
+export const watchPixelConsole = async <O extends unknown[] | []>(
+	jobId: string,
+	{ onLines, signal, intervalMs = 1000 }: WatchPixelConsoleOptions,
+) => {
+	if (!jobId) {
+		throw Error("No job id provided to watch");
+	}
+
+	// each read returns only the lines written since the read before it
+	const readConsole = async () => {
+		const { message, status } = await console(jobId);
+		if (message.length > 0) {
+			onLines(message);
+		}
+		return status;
+	};
+
+	signal?.throwIfAborted();
+	let status = await readConsole();
+	while (!FINISHED_CONSOLE_STATUSES.has(status)) {
+		await sleep(intervalMs);
+		signal?.throwIfAborted();
+		status = await readConsole();
+	}
+
+	// the backend reads the lines before the status, so lines written while
+	// the job finished arrive on one more read
+	await readConsole();
+	signal?.throwIfAborted();
+
+	return getPixelAsyncResult<O>(jobId);
 };
 
 /** A content chunk from a streaming pixel job */

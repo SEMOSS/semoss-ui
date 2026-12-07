@@ -10,13 +10,15 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-it("defaults to expanded navigation and Sessions without writing storage", () => {
+it("defaults to expanded navigation and an open Productivity group, with Chats and the recent runs folded, without writing storage", () => {
 	const write = vi.spyOn(Storage.prototype, "setItem");
 	const { result } = renderHook(() =>
 		useNavigationPreferences("one", "deployment-a"),
 	);
 	expect(result.current.isCollapsed).toBe(false);
-	expect(result.current.isSessionsOpen).toBe(true);
+	expect(result.current.isProductivityOpen).toBe(true);
+	expect(result.current.isChatsOpen).toBe(false);
+	expect(result.current.isRoutinesOpen).toBe(false);
 	expect(write).not.toHaveBeenCalled();
 });
 
@@ -26,26 +28,31 @@ it("restores all preferences after a remount, including batched changes and rese
 	);
 	act(() => {
 		result.current.setIsCollapsed(true);
-		result.current.setIsSessionsOpen(false);
+		result.current.setIsChatsOpen(true);
+		result.current.setIsRoutinesOpen(true);
 	});
 	expect(result.current.isCollapsed).toBe(true);
-	expect(result.current.isSessionsOpen).toBe(false);
+	expect(result.current.isChatsOpen).toBe(true);
+	expect(result.current.isRoutinesOpen).toBe(true);
 	unmount();
 	const restored = renderHook(() =>
 		useNavigationPreferences("one", "deployment-a"),
 	);
 	expect(restored.result.current.isCollapsed).toBe(true);
-	expect(restored.result.current.isSessionsOpen).toBe(false);
+	expect(restored.result.current.isChatsOpen).toBe(true);
+	expect(restored.result.current.isRoutinesOpen).toBe(true);
 	act(() => {
 		restored.result.current.setIsCollapsed(false);
-		restored.result.current.setIsSessionsOpen(true);
+		restored.result.current.setIsChatsOpen(false);
+		restored.result.current.setIsRoutinesOpen(false);
 	});
 	restored.unmount();
 	const reset = renderHook(() =>
 		useNavigationPreferences("one", "deployment-a"),
 	);
 	expect(reset.result.current.isCollapsed).toBe(false);
-	expect(reset.result.current.isSessionsOpen).toBe(true);
+	expect(reset.result.current.isChatsOpen).toBe(false);
+	expect(reset.result.current.isRoutinesOpen).toBe(false);
 });
 
 it("changes account and deployment without exposing or overwriting the previous values", () => {
@@ -60,11 +67,11 @@ it("changes account and deployment without exposing or overwriting the previous 
 	);
 	act(() => {
 		result.current.setIsCollapsed(true);
-		result.current.setIsSessionsOpen(false);
+		result.current.setIsChatsOpen(true);
 	});
 	rerender({ account: "two", deployment: "deployment-a" });
 	expect(result.current.isCollapsed).toBe(false);
-	expect(result.current.isSessionsOpen).toBe(true);
+	expect(result.current.isChatsOpen).toBe(false);
 	expect(
 		rendered
 			.filter((entry) => entry.account === "two")
@@ -72,10 +79,10 @@ it("changes account and deployment without exposing or overwriting the previous 
 	).toBe(true);
 	rerender({ account: "one", deployment: "deployment-a" });
 	expect(result.current.isCollapsed).toBe(true);
-	expect(result.current.isSessionsOpen).toBe(false);
+	expect(result.current.isChatsOpen).toBe(true);
 	rerender({ account: "one", deployment: "deployment-b" });
 	expect(result.current.isCollapsed).toBe(false);
-	expect(result.current.isSessionsOpen).toBe(true);
+	expect(result.current.isChatsOpen).toBe(false);
 	rerender({ account: "two", deployment: "deployment-a" });
 	expect(result.current.isCollapsed).toBe(false);
 });
@@ -91,12 +98,15 @@ it.each(["{", '"true"', "1", "null", "{}", "[]", "TRUE"])(
 	(value) => {
 		const key = navigationStorageKey("one", "deployment-a");
 		localStorage.setItem(`${key}:isCollapsed`, value);
-		localStorage.setItem(`${key}:isSessionsOpen`, value);
+		localStorage.setItem(`${key}:isChatsOpen`, value);
+		localStorage.setItem(`${key}:isProductivityOpen`, value);
 		const { result } = renderHook(() =>
 			useNavigationPreferences("one", "deployment-a"),
 		);
 		expect(result.current.isCollapsed).toBe(false);
-		expect(result.current.isSessionsOpen).toBe(true);
+		expect(result.current.isChatsOpen).toBe(false);
+		// the one that defaults to open: a value wrongly read as false would show here
+		expect(result.current.isProductivityOpen).toBe(true);
 		act(() => result.current.setIsCollapsed(true));
 		expect(result.current.isCollapsed).toBe(true);
 		expect(localStorage.getItem(`${key}:isCollapsed`)).toBe("true");
@@ -109,12 +119,23 @@ it("ignores preferences from an unknown storage version", () => {
 		":v2:",
 	);
 	localStorage.setItem(`${key}:isCollapsed`, "true");
-	localStorage.setItem(`${key}:isSessionsOpen`, "false");
+	localStorage.setItem(`${key}:isChatsOpen`, "true");
 	const { result } = renderHook(() =>
 		useNavigationPreferences("one", "deployment-a"),
 	);
 	expect(result.current.isCollapsed).toBe(false);
-	expect(result.current.isSessionsOpen).toBe(true);
+	expect(result.current.isChatsOpen).toBe(false);
+});
+
+it("leaves a Chats choice saved under the earlier name unread, so Chats start folded, and saves the next one beside it", () => {
+	const key = navigationStorageKey("one", "deployment-a");
+	localStorage.setItem(`${key}:isSessionsOpen`, "true");
+	const { result } = renderHook(() =>
+		useNavigationPreferences("one", "deployment-a"),
+	);
+	expect(result.current.isChatsOpen).toBe(false);
+	act(() => result.current.setIsChatsOpen(true));
+	expect(localStorage.getItem(`${key}:isChatsOpen`)).toBe("true");
 });
 
 it("remains interactive and account-isolated when reads and writes are blocked", () => {
@@ -130,15 +151,15 @@ it("remains interactive and account-isolated when reads and writes are blocked",
 	);
 	act(() => {
 		result.current.setIsCollapsed(true);
-		result.current.setIsSessionsOpen(false);
+		result.current.setIsChatsOpen(true);
 	});
 	expect(result.current.isCollapsed).toBe(true);
-	expect(result.current.isSessionsOpen).toBe(false);
+	expect(result.current.isChatsOpen).toBe(true);
 	act(() => result.current.setIsCollapsed(false));
 	expect(result.current.isCollapsed).toBe(false);
 	rerender({ account: "two" });
 	expect(result.current.isCollapsed).toBe(false);
-	expect(result.current.isSessionsOpen).toBe(true);
+	expect(result.current.isChatsOpen).toBe(false);
 });
 
 it("handles an unavailable localStorage property", () => {
@@ -149,9 +170,9 @@ it("handles an unavailable localStorage property", () => {
 		useNavigationPreferences("one", "deployment-a"),
 	);
 	expect(result.current.isCollapsed).toBe(false);
-	expect(result.current.isSessionsOpen).toBe(true);
+	expect(result.current.isChatsOpen).toBe(false);
 	act(() => {
-		result.current.setIsSessionsOpen(false);
+		result.current.setIsChatsOpen(true);
 	});
-	expect(result.current.isSessionsOpen).toBe(false);
+	expect(result.current.isChatsOpen).toBe(true);
 });

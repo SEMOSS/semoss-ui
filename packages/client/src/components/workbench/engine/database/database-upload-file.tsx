@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import type { ColumnInterface } from "@semoss/sdk/react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { DataTypeIcon } from "@semoss/shared";
 import {
 	Button,
 	Dialog,
@@ -10,6 +12,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 	Field,
+	FieldContent,
+	FieldDescription,
+	FieldError,
 	FieldGroup,
 	FieldLabel,
 	FileDropzone,
@@ -32,302 +37,472 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
+import {
+	type DatabaseUploadPreview,
+	type DatabaseUploadSheet,
+	type DatabaseUploadSource,
+	previewDatabaseUploadFile,
+	readDatabaseUploadWorkbook,
+} from "@/api/database-upload";
 import { useEngine } from "@/hooks/useEngine";
+import { DatabaseUploadDelimiter } from "./database-upload-delimiter";
+import { DatabaseUploadProgress } from "./database-upload-progress";
+import { DatabaseUploadSheetRange } from "./database-upload-sheet-range";
+import {
+	CUSTOM_RANGE,
+	type DelimiterChoice,
+	getDefaultDelimiterChoice,
+	getUploadFileKind,
+	resolveDelimiter,
+	resolveSheetRange,
+	UPLOAD_FILE_EXTENSIONS,
+} from "./database-upload-source";
+import {
+	cleanTableName,
+	type DatabaseUploadMode,
+	NEW_TABLE_TARGET,
+	resolveUploadTarget,
+} from "./database-upload-target";
+import { useDatabaseUpload } from "./use-database-upload";
 
-const NEW_DATABASE = "TABLE";
+/** The preview before a file is read. */
+const NO_PREVIEW: DatabaseUploadPreview = { headers: [], types: [], rows: [] };
 
-interface DatabaseUploadFileProps {
-	/** usePixel return to get the table structure */
+/** Props for {@link DatabaseUploadFile}. */
+export interface DatabaseUploadFileProps {
+	/** The database's tables and their columns. */
 	structure: {
 		table: string;
 		columns: ColumnInterface[];
 	}[];
 
-	/** Selected table */
+	/** The table the dialog starts on, or empty to start on a new table. */
 	table: string;
 
-	/** Track if open */
+	/** Whether the dialog is open. */
 	open: boolean;
 
-	/** Callback when the dialog is closed */
+	/** Called when the dialog closes, with whether rows were loaded. */
 	onClose: (success: boolean) => void;
 }
 
 /**
- * Uploads a CSV file into one of the database's tables, or a new one: the
- * file is read and previewed first, then appended to or replaces the table.
+ * Uploads a file into one of the database's tables, or a new one: a CSV, TSV
+ * or TXT file split on the delimiter chosen, or a range of an Excel sheet,
+ * chosen from the tables found on the sheet or typed in. The rows are
+ * previewed first, then created as a new table, appended to a table, or
+ * replace a table, while the lines ToDatabase logs show as it works.
  */
-export const DatabaseUploadCsv = ({
+export const DatabaseUploadFile = ({
 	structure,
 	table,
 	open,
 	onClose,
 }: DatabaseUploadFileProps) => {
+	const { t } = useTranslation("databaseWorkbench");
 	const { engine } = useEngine();
-	const { run: runPixel, upload } = useSessionInsight();
+	const insight = useSessionInsight();
+	const {
+		status: uploadStatus,
+		logs: uploadLogs,
+		error: uploadError,
+		start: startUpload,
+		reset: resetUpload,
+	} = useDatabaseUpload();
 
 	const targetTableId = useId();
 	const appendModeId = useId();
 	const replaceModeId = useId();
-	const delimiterInputId = useId();
 	const newTableNameId = useId();
 
-	// Step state
-	const [step, setStep] = useState<"upload" | "preview">("upload");
+	const [step, setStep] = useState<"upload" | "sheet" | "preview" | "load">(
+		"upload",
+	);
 
-	// Step 1: Upload & Delimiter
+	// Step 1: the file and, for a text file, its delimiter
 	const [file, setFile] = useState<File | null>(null);
-	const [delimiter, setDelimiter] = useState(",");
+	const [delimiterChoice, setDelimiterChoice] =
+		useState<DelimiterChoice>("comma");
+	const [otherDelimiter, setOtherDelimiter] = useState("");
+	const [isReadingFile, setIsReadingFile] = useState(false);
+	const [filePath, setFilePath] = useState("");
 
-	// Step 2: Preview & Configuration
-	const [filePath, setFilePath] = useState<string>("");
+	// Step 2, for an Excel file: the sheet and the range on it
+	const [sheets, setSheets] = useState<DatabaseUploadSheet[]>([]);
+	const [sheet, setSheet] = useState("");
+	const [rangeChoice, setRangeChoice] = useState("");
+	const [customRange, setCustomRange] = useState("");
 
-	const [headers, setHeaders] = useState<string[]>([]);
-	const [values, setValues] = useState<unknown[][]>([]);
-
+	// Step 3: the preview, how it was read, and the table to load into
+	const [preview, setPreview] = useState<DatabaseUploadPreview>(NO_PREVIEW);
+	const [source, setSource] = useState<DatabaseUploadSource | null>(null);
 	const [target, setTarget] = useState("");
 	const [newTableName, setNewTableName] = useState("");
 	const [method, setMethod] = useState<"append" | "replace">("append");
-	const [isLoading, setIsLoading] = useState(false);
+
+	// Step 4: the table being loaded, as the backend names it
+	const [loadTarget, setLoadTarget] = useState<{
+		table: string;
+		mode: DatabaseUploadMode;
+	} | null>(null);
+
+	// problems show once a step's button was pressed with something missing
+	const [showProblems, setShowProblems] = useState(false);
+
+	const isBusy = isReadingFile || uploadStatus === "RUNNING";
+	const uploadFailed = uploadStatus === "ERROR";
 
 	useEffect(() => {
 		if (!open) {
 			return;
 		}
 
-		// Reset to step 1 when dialog opens
+		// start over each time the dialog opens
 		setStep("upload");
 		setFile(null);
-		setDelimiter(",");
+		setDelimiterChoice("comma");
+		setOtherDelimiter("");
 		setFilePath("");
-		setHeaders([]);
-		setValues([]);
-		setTarget(table);
+		setSheets([]);
+		setSheet("");
+		setRangeChoice("");
+		setCustomRange("");
+		setPreview(NO_PREVIEW);
+		setSource(null);
+		setTarget(table || NEW_TABLE_TARGET);
 		setNewTableName("");
 		setMethod("append");
-	}, [open, table]);
+		setLoadTarget(null);
+		setShowProblems(false);
+		resetUpload();
+	}, [open, table, resetUpload]);
+
+	const resolvedTarget = resolveUploadTarget({
+		target,
+		newTableName,
+		method,
+		tables: structure.map((entry) => entry.table),
+	});
+	const cleanedTableName = cleanTableName(newTableName);
+	const fileKind = file ? getUploadFileKind(file.name) : "delimited";
+	const delimiter = resolveDelimiter(delimiterChoice, otherDelimiter);
+	const resolvedRange = resolveSheetRange(rangeChoice, customRange);
+
+	let fileProblem = "";
+	let delimiterProblem = "";
+	let sheetProblem = "";
+	let rangeProblem = "";
+	let targetProblem = "";
+	let newTableNameProblem = "";
+	if (showProblems) {
+		if (!file) {
+			fileProblem = t("upload.problems.fileMissing");
+		}
+		if (fileKind === "delimited" && delimiter === undefined) {
+			delimiterProblem = t("upload.problems.delimiterMissing");
+		}
+		if (!sheet) {
+			sheetProblem = t("upload.problems.sheetMissing");
+		}
+		if (!resolvedRange.ok) {
+			rangeProblem = t(`upload.problems.${resolvedRange.problem}`);
+		}
+		if (!resolvedTarget.ok) {
+			if (resolvedTarget.problem === "tableMissing") {
+				targetProblem = t("upload.problems.tableMissing");
+			} else if (resolvedTarget.problem === "nameTaken") {
+				newTableNameProblem = t("upload.problems.nameTaken", {
+					table: cleanedTableName,
+				});
+			} else {
+				newTableNameProblem = t("upload.problems.nameMissing");
+			}
+		}
+	}
+
+	/** Start a new file on the delimiter its extension suggests. */
+	const handleFileChange = (next: File | null) => {
+		setFile(next);
+		setDelimiterChoice(
+			next ? getDefaultDelimiterChoice(next.name) : "comma",
+		);
+		setOtherDelimiter("");
+	};
+
+	/** Choose a sheet, starting on the first table found on it, or on a typed range when none was. */
+	const chooseSheet = (workbook: DatabaseUploadSheet[], name: string) => {
+		const tables =
+			workbook.find((entry) => entry.name === name)?.tables ?? [];
+		setSheet(name);
+		setRangeChoice(tables[0]?.range ?? CUSTOM_RANGE);
+		setCustomRange("");
+	};
 
 	/**
-	 * Handle previewing the data by uploading the file and executing a FileRead pixel to get the first 500 rows.
-	 * @returns
+	 * Read the first rows of the uploaded file with FileRead, and show them.
+	 *
+	 * @param location - Where the upload put the file.
+	 * @param fileSource - How to read it.
 	 */
-	const handlePreviewData = async () => {
-		if (!file) {
-			toast.error("Please choose a file.");
+	const showPreview = async (
+		location: string,
+		fileSource: DatabaseUploadSource,
+	) => {
+		const filePreview = await previewDatabaseUploadFile(
+			insight,
+			location,
+			fileSource,
+		);
+		setPreview(filePreview);
+		setSource(fileSource);
+		setShowProblems(false);
+		setStep("preview");
+	};
+
+	/**
+	 * Upload the file. A text file is previewed next; for a workbook, its
+	 * sheets and the tables found on them are read, to choose from next.
+	 */
+	const handleReadFile = async () => {
+		if (!file || (fileKind === "delimited" && delimiter === undefined)) {
+			setShowProblems(true);
 			return;
 		}
 
-		if (!delimiter) {
-			toast.error("Please enter a delimiter.");
-			return;
-		}
-
+		setIsReadingFile(true);
 		try {
-			setIsLoading(true);
-
-			// Upload file first
-			const uploaded = await upload(file);
-
-			if (!uploaded?.length || !uploaded[0]?.fileLocation) {
-				toast.error("File upload failed.");
+			const uploaded = await insight.upload(file);
+			const location = uploaded?.[0]?.fileLocation;
+			if (!location) {
+				toast.error(t("upload.toasts.uploadFailed"));
 				return;
 			}
+			setFilePath(location);
 
-			const filePath = uploaded[0].fileLocation;
-
-			// preview the data
-			const pixel = `FileRead(filePath=[${JSON.stringify(filePath)}], delimiter=[${JSON.stringify(delimiter)}]) | Iterate() | Collect(500);`;
-
-			const response =
-				await runPixel<
-					[
-						{
-							data: {
-								headers: string[];
-								values: unknown[][];
-							};
-							headerInfo: {
-								dataType: string;
-								additionalDataType: string;
-								alias: string;
-								header: string;
-								type: string;
-								derived: boolean;
-							}[];
-						},
-					]
-				>(pixel);
-
-			if (response.errors?.length > 0) {
-				throw new Error(response.errors?.join("\n"));
+			if (fileKind === "excel") {
+				const workbook = await readDatabaseUploadWorkbook(
+					insight,
+					location,
+				);
+				setSheets(workbook);
+				chooseSheet(workbook, workbook[0]?.name ?? "");
+				setShowProblems(false);
+				setStep("sheet");
+			} else if (delimiter !== undefined) {
+				await showPreview(location, { kind: "delimited", delimiter });
 			}
-
-			const output = response.pixelReturn[0].output;
-
-			setFilePath(filePath);
-			setHeaders(output.data.headers);
-			setValues(output.data.values);
-			setStep("preview");
 		} catch (err) {
 			toast.error(
 				getErrorMessage(
 					err,
-					"An error occurred while previewing the file.",
+					t(
+						fileKind === "excel"
+							? "upload.toasts.workbookFailed"
+							: "upload.toasts.previewFailed",
+					),
 				),
 			);
 		} finally {
-			setIsLoading(false);
+			setIsReadingFile(false);
 		}
 	};
 
-	/**
-	 * Handle uploading the table data
-	 * @returns
-	 */
-	const handleUploadTableData = async () => {
-		// Validate target
-		let resolvedTarget = target;
-		if (target === NEW_DATABASE) {
-			if (!newTableName || newTableName.trim() === "") {
-				toast.error("Please enter a table name for the new table.");
-				return;
-			}
-
-			for (const t of structure) {
-				if (t.table === newTableName) {
-					toast.error(
-						`Table "${newTableName}" already exists. Please choose a different name.`,
-					);
-					return;
-				}
-			}
-
-			resolvedTarget = newTableName;
-		}
-
-		if (!resolvedTarget) {
-			toast.error("Please select or create a target table.");
+	/** Preview the rows of the sheet and range chosen. */
+	const handleReadSheet = async () => {
+		if (!sheet || !resolvedRange.ok) {
+			setShowProblems(true);
 			return;
 		}
 
+		setIsReadingFile(true);
 		try {
-			setIsLoading(true);
-
-			// Build the upload pixel using RdbmsUploadTableData pattern
-			const pixel = `FileRead(filePath=[${JSON.stringify(filePath)}], delimiter=[${JSON.stringify(delimiter)}]) | ToDatabase(targetDatabase=[${JSON.stringify(engine.engine_id)}], targetTable=[${JSON.stringify(resolvedTarget)}], override=[${method === "replace"}]);`;
-
-			const response = await runPixel(pixel);
-			if (response.errors?.length > 0) {
-				throw new Error(response.errors?.join("\n"));
-			}
-
-			toast.success(
-				method === "replace"
-					? `Replaced table ${resolvedTarget}.`
-					: target === "new"
-						? `Created and populated new table ${resolvedTarget}.`
-						: `Appended rows to ${resolvedTarget}.`,
-			);
-
-			onClose(true);
+			await showPreview(filePath, {
+				kind: "excel",
+				sheet,
+				range: resolvedRange.range,
+			});
 		} catch (err) {
-			toast.error(
-				getErrorMessage(err, "An error occurred while uploading."),
-			);
+			toast.error(getErrorMessage(err, t("upload.toasts.previewFailed")));
 		} finally {
-			setIsLoading(false);
+			setIsReadingFile(false);
 		}
 	};
+
+	/** Go back to choosing the file, which is uploaded again on Next. */
+	const backToFile = () => {
+		setStep("upload");
+		setFilePath("");
+		setSheets([]);
+		setSheet("");
+		setPreview(NO_PREVIEW);
+		setSource(null);
+		setShowProblems(false);
+	};
+
+	/**
+	 * Load the file into the table chosen, showing what ToDatabase logs until
+	 * it finishes. The dialog closes once the rows load, and stays on the log
+	 * with the failure when they do not.
+	 */
+	const handleUploadTableData = async () => {
+		if (!resolvedTarget.ok || !source) {
+			setShowProblems(true);
+			return;
+		}
+
+		const { table: loadTable, mode } = resolvedTarget;
+		setLoadTarget({ table: loadTable, mode });
+		setStep("load");
+
+		const loaded = await startUpload({
+			engineId: engine.engine_id,
+			table: loadTable,
+			filePath,
+			source,
+			replace: mode === "replace",
+		});
+		if (loaded) {
+			toast.success(t(`upload.toasts.${mode}`, { table: loadTable }));
+			onClose(true);
+		}
+	};
+
+	let title = t("upload.titles.upload");
+	let description = t("upload.descriptions.upload");
+	if (step === "sheet") {
+		title = t("upload.titles.sheet");
+		description = t("upload.descriptions.sheet");
+	} else if (step === "preview") {
+		title = t("upload.titles.preview");
+		description = t("upload.descriptions.preview");
+	} else if (step === "load" && loadTarget) {
+		title = t(`upload.titles.${loadTarget.mode}`);
+		description = uploadFailed
+			? t("upload.descriptions.loadFailed")
+			: t("upload.descriptions.loading");
+	}
 
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={() => {
-				if (isLoading) {
+				if (isBusy) {
 					return;
 				}
 
 				onClose(false);
 			}}
 		>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent className="sm:max-w-3xl" showCloseButton={!isBusy}>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
-						{step === "upload"
-							? "Upload File"
-							: "Preview & Configure"}
+					<DialogTitle className="text-base leading-6 font-medium">
+						{title}
 					</DialogTitle>
-					<DialogDescription>
-						{step === "upload"
-							? "Select a file to preview the data."
-							: "Review the preview, rename columns if needed, and select a target table."}
-					</DialogDescription>
+					<DialogDescription>{description}</DialogDescription>
 				</DialogHeader>
 
-				{step === "upload" ? (
-					// ===== STEP 1: UPLOAD & DELIMITER =====
+				{step === "upload" && (
 					<FieldGroup>
-						<Field>
-							<FieldLabel>File</FieldLabel>
+						<Field data-invalid={Boolean(fileProblem)}>
+							<FieldLabel>{t("upload.fields.file")}</FieldLabel>
 							<FileDropzone
-								extensions={[".csv"]}
+								extensions={UPLOAD_FILE_EXTENSIONS}
 								multiple={false}
 								value={file}
 								onChange={(v) => {
-									setFile(v as File | null);
+									handleFileChange(v as File | null);
 								}}
-								disabled={isLoading}
+								disabled={isBusy}
 							/>
+							{fileProblem && (
+								<FieldError>{fileProblem}</FieldError>
+							)}
 						</Field>
 
-						<Field>
-							<FieldLabel htmlFor={delimiterInputId}>
-								Delimiter
-							</FieldLabel>
-							<Input
-								id={delimiterInputId}
-								type="text"
-								placeholder=","
-								value={delimiter}
-								onChange={(e) => setDelimiter(e.target.value)}
-								disabled={isLoading}
-								maxLength={1}
+						{fileKind === "delimited" ? (
+							<DatabaseUploadDelimiter
+								choice={delimiterChoice}
+								onChoiceChange={setDelimiterChoice}
+								other={otherDelimiter}
+								onOtherChange={setOtherDelimiter}
+								problem={delimiterProblem}
+								disabled={isBusy}
 							/>
-						</Field>
+						) : (
+							<FieldDescription>
+								{t("upload.fields.workbookNext")}
+							</FieldDescription>
+						)}
 					</FieldGroup>
-				) : (
-					// ===== STEP 2: PREVIEW & CONFIGURATION =====
+				)}
+
+				{step === "sheet" && (
+					<DatabaseUploadSheetRange
+						sheets={sheets}
+						sheet={sheet}
+						onSheetChange={(name) => chooseSheet(sheets, name)}
+						rangeChoice={rangeChoice}
+						onRangeChoiceChange={setRangeChoice}
+						customRange={customRange}
+						onCustomRangeChange={setCustomRange}
+						sheetProblem={sheetProblem}
+						rangeProblem={rangeProblem}
+						disabled={isBusy}
+					/>
+				)}
+
+				{step === "preview" && (
 					<div className="space-y-4">
-						{/* Preview Table */}
 						<Field>
 							<FieldLabel className="mb-2 block">
-								Preview
+								{t("upload.fields.preview")}
 							</FieldLabel>
 							<div className="flex h-[40vh] w-full flex-col items-center justify-center overflow-hidden">
-								{values.length === 0 ? (
-									<div className="flex w-full flex-1 items-center justify-center rounded-md border border-border">
-										<Muted>No data</Muted>
+								{preview.rows.length === 0 ? (
+									<div className="border-border flex w-full flex-1 items-center justify-center rounded-md border">
+										<Muted>{t("upload.noData")}</Muted>
 									</div>
 								) : (
 									<Table wrapperClassName="flex-1 w-full rounded-md border border-border overflow-auto">
-										<TableHeader className="sticky top-0 z-10 bg-secondary">
+										<TableHeader className="bg-secondary sticky top-0 z-10">
 											<TableRow>
-												{headers.map((header) => (
-													<TableHead key={header}>
-														{header}
-													</TableHead>
-												))}
+												{preview.headers.map(
+													(header, headerIdx) => (
+														<TableHead
+															key={header}
+															title={
+																preview.types[
+																	headerIdx
+																] || undefined
+															}
+														>
+															<span className="flex items-center gap-1.5">
+																<DataTypeIcon
+																	type={
+																		preview
+																			.types[
+																			headerIdx
+																		]
+																	}
+																	className="text-muted-foreground size-3.5"
+																/>
+																{header}
+															</span>
+														</TableHead>
+													),
+												)}
 											</TableRow>
 										</TableHeader>
 										<TableBody>
-											{values.map((row, rowIdx) => (
+											{preview.rows.map((row, rowIdx) => (
 												// biome-ignore lint/suspicious/noArrayIndexKey: Preview rows are stable and won't reorder
 												<TableRow key={`row-${rowIdx}`}>
-													{(row as unknown[]).map(
+													{row.map(
 														(cell, cellIdx) => (
 															<TableCell
 																key={
-																	headers[
+																	preview
+																		.headers[
 																		cellIdx
 																	]
 																}
@@ -346,11 +521,10 @@ export const DatabaseUploadCsv = ({
 							</div>
 						</Field>
 
-						{/* Target Table Selection */}
 						<FieldGroup>
-							<Field>
+							<Field data-invalid={Boolean(targetProblem)}>
 								<FieldLabel htmlFor={targetTableId}>
-									Target Table
+									{t("upload.fields.targetTable")}
 								</FieldLabel>
 								<Select
 									value={target}
@@ -358,54 +532,86 @@ export const DatabaseUploadCsv = ({
 										setTarget(value);
 										setNewTableName("");
 									}}
-									disabled={isLoading}
+									disabled={isBusy}
 								>
 									<SelectTrigger
 										id={targetTableId}
 										className="w-full"
+										aria-invalid={Boolean(targetProblem)}
 									>
-										<SelectValue placeholder="Select a table or create new" />
+										<SelectValue
+											placeholder={t(
+												"upload.fields.targetPlaceholder",
+											)}
+										/>
 									</SelectTrigger>
 									<SelectContent>
 										<SelectItem
-											value={NEW_DATABASE}
+											value={NEW_TABLE_TARGET}
 											className="text-muted-foreground italic"
 										>
-											New
+											{t("upload.fields.newTableOption")}
 										</SelectItem>
-										{structure.map((t) => (
+										{structure.map((entry) => (
 											<SelectItem
-												key={t.table}
-												value={t.table}
+												key={entry.table}
+												value={entry.table}
 											>
-												{t.table}
+												{entry.table}
 											</SelectItem>
 										))}
 									</SelectContent>
 								</Select>
+								{targetProblem && (
+									<FieldError>{targetProblem}</FieldError>
+								)}
 							</Field>
 
-							{target === NEW_DATABASE && (
-								<Field>
+							{target === NEW_TABLE_TARGET && (
+								<Field
+									data-invalid={Boolean(newTableNameProblem)}
+								>
 									<FieldLabel htmlFor={newTableNameId}>
-										New Table Name
+										{t("upload.fields.newTableName")}
 									</FieldLabel>
 									<Input
 										id={newTableNameId}
 										type="text"
-										placeholder="Enter table name"
+										placeholder={t(
+											"upload.fields.newTableNamePlaceholder",
+										)}
 										value={newTableName}
 										onChange={(e) =>
 											setNewTableName(e.target.value)
 										}
-										disabled={isLoading}
+										disabled={isBusy}
+										aria-invalid={Boolean(
+											newTableNameProblem,
+										)}
+										data-testid="database-upload--new-table-name"
 									/>
+									{cleanedTableName &&
+										cleanedTableName !==
+											newTableName.trim() && (
+											<FieldDescription>
+												{t("upload.fields.savedAs", {
+													table: cleanedTableName,
+												})}
+											</FieldDescription>
+										)}
+									{newTableNameProblem && (
+										<FieldError>
+											{newTableNameProblem}
+										</FieldError>
+									)}
 								</Field>
 							)}
 
-							{target && target !== NEW_DATABASE && (
+							{target && target !== NEW_TABLE_TARGET && (
 								<Field>
-									<FieldLabel>Mode</FieldLabel>
+									<FieldLabel>
+										{t("upload.fields.mode")}
+									</FieldLabel>
 									<RadioGroup
 										value={method}
 										onValueChange={(value) => {
@@ -416,7 +622,7 @@ export const DatabaseUploadCsv = ({
 												setMethod(value);
 											}
 										}}
-										disabled={isLoading}
+										disabled={isBusy}
 										className="gap-2"
 									>
 										<Field
@@ -431,23 +637,27 @@ export const DatabaseUploadCsv = ({
 												htmlFor={appendModeId}
 												className="font-normal"
 											>
-												Append rows
+												{t("upload.fields.append")}
 											</FieldLabel>
 										</Field>
-										<Field
-											orientation="horizontal"
-											className="items-center"
-										>
+										<Field orientation="horizontal">
 											<RadioGroupItem
 												id={replaceModeId}
 												value="replace"
 											/>
-											<FieldLabel
-												htmlFor={replaceModeId}
-												className="font-normal"
-											>
-												Replace all rows
-											</FieldLabel>
+											<FieldContent>
+												<FieldLabel
+													htmlFor={replaceModeId}
+													className="font-normal"
+												>
+													{t("upload.fields.replace")}
+												</FieldLabel>
+												<FieldDescription>
+													{t(
+														"upload.fields.replaceDescription",
+													)}
+												</FieldDescription>
+											</FieldContent>
 										</Field>
 									</RadioGroup>
 								</Field>
@@ -456,52 +666,121 @@ export const DatabaseUploadCsv = ({
 					</div>
 				)}
 
+				{step === "load" && loadTarget && (
+					<DatabaseUploadProgress
+						mode={loadTarget.mode}
+						table={loadTarget.table}
+						logs={uploadLogs}
+						failed={uploadFailed}
+						error={uploadError}
+					/>
+				)}
+
 				<DialogFooter>
-					{step === "upload" ? (
-						// Step 1 footer
+					{step === "upload" && (
 						<>
 							<Button
 								variant="outline"
 								onClick={() => onClose(false)}
-								disabled={isLoading}
+								disabled={isBusy}
 							>
-								Cancel
+								{t("common:buttons.cancel")}
 							</Button>
 							<Button
-								onClick={handlePreviewData}
-								disabled={isLoading || !file}
+								onClick={handleReadFile}
+								disabled={isBusy}
+								data-testid="database-upload--next-btn"
 							>
-								{isLoading ? <Spinner /> : "Next"}
+								{isReadingFile ? (
+									<Spinner />
+								) : (
+									t("upload.buttons.next")
+								)}
 							</Button>
 						</>
-					) : (
-						// Step 2 footer
+					)}
+
+					{step === "sheet" && (
+						<>
+							<Button
+								variant="outline"
+								onClick={() => onClose(false)}
+								disabled={isBusy}
+							>
+								{t("common:buttons.cancel")}
+							</Button>
+							<Button
+								variant="outline"
+								onClick={backToFile}
+								disabled={isBusy}
+							>
+								{t("common:buttons.back")}
+							</Button>
+							<Button
+								onClick={handleReadSheet}
+								disabled={isBusy}
+								data-testid="database-upload--sheet-next-btn"
+							>
+								{isReadingFile ? (
+									<Spinner />
+								) : (
+									t("upload.buttons.next")
+								)}
+							</Button>
+						</>
+					)}
+
+					{step === "preview" && (
 						<>
 							<Button
 								onClick={() => onClose(false)}
 								variant="outline"
-								disabled={isLoading}
+								disabled={isBusy}
 							>
-								Cancel
+								{t("common:buttons.cancel")}
 							</Button>
 							<Button
 								variant="outline"
 								onClick={() => {
-									setStep("upload");
-									setFilePath("");
-									setHeaders([]);
-									setValues([]);
+									// a workbook goes back to its sheet and range,
+									// keeping the upload; a text file to the file
+									if (source?.kind === "excel") {
+										setStep("sheet");
+										setPreview(NO_PREVIEW);
+										setSource(null);
+										setShowProblems(false);
+									} else {
+										backToFile();
+									}
 								}}
-								disabled={isLoading}
+								disabled={isBusy}
 							>
-								Back
+								{t("common:buttons.back")}
 							</Button>
-
 							<Button
 								onClick={handleUploadTableData}
-								disabled={isLoading}
+								disabled={isBusy}
+								data-testid="database-upload--upload-btn"
 							>
-								{isLoading ? <Spinner /> : "Upload"}
+								{t("common:buttons.upload")}
+							</Button>
+						</>
+					)}
+
+					{step === "load" && uploadFailed && (
+						<>
+							<Button
+								variant="outline"
+								onClick={() => {
+									setStep("preview");
+									setLoadTarget(null);
+									resetUpload();
+								}}
+							>
+								{t("common:buttons.back")}
+							</Button>
+							<Button onClick={() => onClose(false)}>
+								{t("common:buttons.close")}
 							</Button>
 						</>
 					)}

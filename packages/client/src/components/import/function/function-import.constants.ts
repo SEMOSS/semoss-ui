@@ -16,7 +16,10 @@ import PYTHON from "@/assets/img/PYTHON.svg";
 import RESTAPI from "@/assets/img/REST-API.svg";
 import SERVICE_NOW from "@/assets/img/SERVICE_NOW.svg";
 import SMTP from "@/assets/img/SMTP.svg";
-import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 
 export const FUNCTION_CONNECTIONS = {
 	description: {
@@ -55,11 +58,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -132,11 +131,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -204,11 +199,7 @@ export const FUNCTION_CONNECTIONS = {
 					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -275,11 +266,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -352,11 +339,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -410,11 +393,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -470,11 +449,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -721,11 +696,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -940,11 +911,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1329,11 +1296,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1611,11 +1574,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2023,11 +1982,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2110,11 +2065,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2170,11 +2121,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2528,11 +2475,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2632,11 +2575,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2882,11 +2821,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -3027,11 +2962,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -3353,11 +3284,7 @@ export const FUNCTION_CONNECTIONS = {
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
