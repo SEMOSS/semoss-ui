@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
-import { P, Progress } from "@semoss/ui/next";
+import { cn, P, Progress } from "@semoss/ui/next";
 import type { InsightActions } from "@/lib/pixel";
 import type { MailboxOverview } from "./onboarding-api";
 import {
@@ -27,6 +27,8 @@ const STEPS = [
 	{ label: "Topics" },
 	{ label: "Work" },
 ];
+// People: where setup resumes once an import has finished
+const AFTER_IMPORT = 3;
 
 /** First run with real mail: look, keep out, import headers, people, sort, topics from what is left, then file into Work. */
 export function Onboarding({
@@ -38,7 +40,12 @@ export function Onboarding({
 	initialStep?: number;
 }) {
 	const { step, started, isResuming, error, start, next, back } =
-		useOnboardingProgress(actions, initialStep, STEPS.length - 1);
+		useOnboardingProgress(
+			actions,
+			initialStep,
+			STEPS.length - 1,
+			AFTER_IMPORT,
+		);
 	const [days, setDays] = useState(30);
 	const [overview, setOverview] = useState<MailboxOverview | null>(null);
 	const [managerId, setManagerId] = useState("");
@@ -61,11 +68,17 @@ export function Onboarding({
 	}, [step]);
 
 	return (
-		<div className="min-h-dvh bg-background text-foreground">
-			<div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 md:p-6">
+		<div className="bg-background text-foreground min-h-dvh">
+			<div
+				className={cn(
+					"mx-auto flex flex-col gap-4 p-4 md:p-6",
+					// topics is a list and a detail side by side, so it takes the whole window
+					started && step === 6 ? "max-w-screen-2xl" : "max-w-5xl",
+				)}
+			>
 				<header className="flex flex-col gap-2">
-					<P className="font-bold text-lg tracking-tight">
-						collaboration<span className="text-primary">.</span>
+					<P className="text-lg font-bold tracking-tight">
+						teamwork<span className="text-primary">.</span>
 					</P>
 					<Progress
 						value={started ? ((step + 1) / STEPS.length) * 100 : 0}
@@ -88,10 +101,11 @@ export function Onboarding({
 				</header>
 				<main
 					key={step}
-					className="fade-in-0 flex min-w-0 animate-in flex-col gap-6 rounded-xl border bg-card p-4 duration-200 motion-reduce:animate-none sm:p-6"
+					className="fade-in-0 animate-in bg-card flex min-w-0 flex-col gap-6 rounded-xl border p-4 duration-200 motion-reduce:animate-none sm:p-6"
 				>
 					{!started && !isResuming && !error && (
 						<WelcomeStep
+							actions={actions}
 							onStart={() => {
 								void start();
 							}}
@@ -141,7 +155,7 @@ export function Onboarding({
 					{started && step === 6 && <TopicsStep {...common} />}
 					{started && step === 7 && <FilingStep {...common} />}
 				</main>
-				<P className="flex items-center gap-2 text-muted-foreground text-xs">
+				<P className="text-muted-foreground flex items-center gap-2 text-xs">
 					<Lock className="size-3.5 shrink-0" aria-hidden="true" />{" "}
 					Your keep-out preferences apply throughout setup.
 				</P>

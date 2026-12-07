@@ -352,21 +352,22 @@ export const denyProjectUserAccessRequest = async (
 };
 
 /**
- * Propagate user permissions to project dependencies. The backend gives each
- * person the access the signed-in user can give on each dependency, and asks
- * the dependency's owners for the rest. There is no admin version.
- * @param projectId - The project ID
+ * Propagate user permissions to the dependencies of an engine or project. The
+ * backend gives each person the access the signed-in user can give on each
+ * dependency, and asks the dependency's owners for the rest. There is no admin
+ * version.
+ * @param catalogId - The engine ID or project ID whose dependencies get the access
  * @param users - Array of users with their permissions to propagate
  * @returns Whether the operation was successful
  */
-export const propagateUserPermissions = async (
-	projectId: string,
+export const propagateCatalogDependencyPermissions = async (
+	catalogId: string,
 	users: PostUser[],
 ): Promise<boolean> => {
 	const response = await post<{ success: boolean }>(
-		`${Env.MODULE}/api/auth/project/propagateProjectDependencyPermissions`,
+		`${Env.MODULE}/api/auth/catalogDependency/propagateCatalogDependencyPermissions`,
 		{
-			projectId,
+			catalogId,
 			userpermissions: users,
 		},
 		{},
@@ -466,12 +467,15 @@ export const getEngineUsersNoCredentials = async (
  * @param projectId - The project ID
  * @param users - Array of users with their permissions to add
  * @param admin - Whether to use admin endpoint
+ * @param endDate - When the access ends, as an ISO date and time with a zone;
+ * left out for access with no end
  * @returns Whether the operation was successful
  */
 export const addProjectUserPermissions = async (
 	projectId: string,
 	users: PostUser[],
 	admin = false,
+	endDate?: string,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
 	if (admin) {
@@ -484,6 +488,7 @@ export const addProjectUserPermissions = async (
 		{
 			projectId,
 			userpermissions: users,
+			...(endDate ? { endDate } : {}),
 		},
 		{},
 	);

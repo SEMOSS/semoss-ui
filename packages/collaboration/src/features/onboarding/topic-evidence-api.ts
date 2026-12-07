@@ -78,6 +78,18 @@ const correctionInputSchema = z
 export const topicReviewChangeSchema = z.union([
 	correctionInputSchema,
 	z.object({ type: z.literal("undo"), changeId: z.string().min(1) }),
+	// one topic as the owner set it up in the builder
+	z.object({
+		type: z.literal("build"),
+		topicKey: z.string().max(100).optional(),
+		name: z.string().trim().min(1).max(255),
+		description: z.string().max(12000),
+		terms: z.string().max(4000),
+		people: z.array(z.string().min(1).max(100)).max(60),
+		include: z.array(z.string().min(1).max(100)).max(60),
+		exclude: z.array(z.string().min(1).max(100)).max(60),
+		fromSuggestions: z.array(z.string().min(1).max(100)).max(30),
+	}),
 	z.object({
 		type: z.literal("organize"),
 		groups: topicOrganizationGroupsSchema,
@@ -157,53 +169,4 @@ export async function changeTopicReview(
 		);
 	}
 	return saved;
-}
-
-const conversationContextSchema = z.object({
-	threadId: z.string(),
-	source: z.enum(["email", "teams", "calendar"]),
-	messages: z.array(
-		z.object({
-			id: z.string(),
-			fromName: z
-				.string()
-				.nullish()
-				.transform((value) => value ?? ""),
-			fromAddress: z
-				.string()
-				.nullish()
-				.transform((value) => value ?? ""),
-			at: z
-				.string()
-				.nullish()
-				.transform((value) => value ?? ""),
-			text: z
-				.string()
-				.nullish()
-				.transform((value) => value ?? ""),
-			excluded: z.boolean().optional(),
-			webLink: z.string().url().optional(),
-		}),
-	),
-	hiddenCount: z.number().int().nonnegative(),
-	unavailableCount: z.number().int().nonnegative(),
-	hasMore: z.boolean(),
-});
-export type TopicConversationContext = z.infer<
-	typeof conversationContextSchema
->;
-
-/** Fetch rule-gated clean text live; it remains transient and never enters the durable draft. */
-export async function getTopicConversationContext(
-	actions: InsightActions,
-	threadId: string,
-): Promise<TopicConversationContext> {
-	const page = await callPixel(
-		actions,
-		pixel("BrainGetThreadMessages", { threadId, limit: 5 }),
-		conversationContextSchema,
-	);
-	if (page.threadId !== threadId)
-		throw new Error("Received context for a different conversation.");
-	return page;
 }

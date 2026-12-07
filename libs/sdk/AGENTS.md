@@ -1,218 +1,73 @@
 # AGENTS.md - @semoss/sdk
 
-This document provides context for AI coding assistants working with the SEMOSS core SDK.
+> **Inherits from:** [root AGENTS.md](../../AGENTS.md): non-negotiables, task skills, and [standards](../../docs/README.md#standards).
 
-> **Inherits from:** [../../AGENTS.md](../../AGENTS.md) for code style, file-naming, package
-> structure, commit messages, Biome config, and Node/pnpm requirements.
+## Skills
 
-## Overview
+These guides ship in the package's `skills/` folder (via `files` and `npmSkills.publish.source` in
+[package.json](./package.json)), so apps get them under `node_modules/@semoss/sdk/skills/`. This
+file is the only place in the repo that routes to them.
 
-`@semoss/sdk` is the core client SDK for talking to a SEMOSS backend (pixel/API calls, insight
-state, environment config). It has framework-independent stores and optional **React**
-bindings on a subpath; this is not a blanket Node/SSR compatibility guarantee.
-It has **no internal runtime workspace dependencies**. Treat its published public
-surface as stable and versioned.
+- [Session, config and permissions](./skills/session.skill.md): sign in and out, the user and
+  their metadata, `useSession`/`useConfig`/`useSessionPermissions`/`useLogins`, and which insight
+  a pixel runs in.
+- [Rooms, chat and agent runs](./skills/sdk-chat/SKILL.md): rooms, AskRoom jobs,
+  RunAgent/`AgentStore`, tool approvals, and streaming.
 
-## Build System
+Rules for working with them:
 
-- **Bundler**: Vite 8 library mode (Rolldown) → ES modules (`dist/index.mjs`) with types in `dist/types/` (via unplugin-dts).
-- Two entry points via `exports`:
+- Keep them self-contained for outside consumers: no links to `docs/`, root `skills/`, or other
+  packages.
+- When an API they describe changes, update the skill in the same change. Do not keep a second
+  copy of their API tables anywhere else.
+- Verify signatures, exports, and defaults against [src/index.ts](./src/index.ts) and nearby tests.
+- Comments and mocked tests do not prove backend behavior. Keep the guides' compatibility caveats
+  until the backend is verified.
+- Repo callers: a room keeps its own `InsightProvider`; sign in, the user, and permissions come
+  from `Session`. Keep chat job streaming separate from agent-run polling.
 
-| Import | Source entry | Published JavaScript |
-|--------|--------------|----------------------|
-| `@semoss/sdk` | `src/index.ts` | `dist/index.mjs` |
-| `@semoss/sdk/react` | `src/js-frameworks/react/index.ts` | `dist/js-frameworks/react/index.mjs` |
+## Purpose
 
-The package also ships `skills/` via `files` and `npmSkills.publish.source` in
-[package.json](./package.json). Keep [the SDK chat guide](./skills/sdk-chat/SKILL.md)
-self-contained at that path for external consumers. The
-[flat repository skill](../../skills/sdk-chat.skill.md) routes to it; it is not a
-second API reference.
+The core client SDK for a SEMOSS backend: pixel and API calls, insight state, environment config,
+and session. Framework-independent stores with optional React bindings. This is not a blanket
+Node or SSR compatibility promise. The published surface is stable and versioned.
 
-### Commands
+## Boundaries
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Watch mode (`vite build --watch`) |
-| `pnpm build` | Production build |
-| `pnpm build:dev` | Development build |
-| `pnpm test` | Run tests once (Vitest) |
-| `pnpm test:watch` | Tests in watch mode |
-| `pnpm test:coverage` | Coverage report |
+- **No runtime dependencies.** `@semoss/utility` is a devDependency the build bundles into `dist`;
+  public types must never reference utility types, because declarations are not bundled.
+- React-only code lives under `src/js-frameworks/react`, published as `@semoss/sdk/react`.
 
-## Structure
+## Invariants
 
-Follows the standard `src/` layout from the root AGENTS.md (a library, so no `pages/` or
-router):
+- **Two kinds of store; do not convert them.** `Config`, `Session`, `Session.insight`,
+  `Session.logins`, and the permission cache hold a private `StoreState` and are the reference
+  for the [state standard](../../docs/standards/react.md#state). `InsightStore`, `AgentStore`,
+  `RoomStore`, and `Env` hold plain private state behind getters.
+- **All statuses are upper case** (`INITIALIZING`, `READY`, `ERROR`, …).
+- **`Env.DEPENDENCIES` comes from `LoadApp`.** `LoadApp` returns `{ message, dependencies }`,
+  each named manual dependency mapped to its engine or project id. `setupInsight` in
+  [insight.store.ts](./src/stores/insight/insight.store.ts) copies it into `Env` only when the
+  insight's app is the page's `Env.APP`, since `Env` is page-global. Usage is in the
+  [README](./README.md#app-dependencies).
+- Never edit `dist/`. Be careful with `src/index.ts`, the React entry, `env.ts`, `listener.ts`, and
+  `vite.config.ts`: every package depends on them.
 
-| Folder / file | Purpose |
-|---------------|---------|
-| `api/` | API / pixel call implementations |
-| `stores/` | State (e.g. `InsightStore`, exported as `Insight`) |
-| `utility/` | Utility functions |
-| `js-frameworks/react/` | React binding (published as `@semoss/sdk/react`) |
-| `constants.ts` | Shared constants |
-| `env.ts` | Environment configuration |
-| `listener.ts` | Side-effect listener imported at the top of `index.ts` |
-| `types.ts` | Shared TypeScript types |
-| `index.ts` | Main barrel |
+## When Adding to the SDK
 
-## Agent Guardrails
+Follow [call-backend](../../skills/call-backend.skill.md). Framework-agnostic code goes outside
+`js-frameworks/`. Export from `src/index.ts` or the React entry. When a change touches chat,
+agents, or MCP, inspect the owner and its tests: [api/chat.ts](./src/api/chat.ts),
+[api/base.ts](./src/api/base.ts), [api/agent.ts](./src/api/agent.ts),
+[api/mcp.ts](./src/api/mcp.ts), [AgentStore](./src/stores/agent/agent.store.ts),
+[RoomStore](./src/stores/room/room.store.ts), [types.ts](./src/types.ts).
 
-### Do Not Modify
-
-- **`dist/`** — build output, regenerated by Vite.
-
-### Be Cautious With
-
-- **`src/index.ts` and `src/js-frameworks/react`** — the public API. This package is published
-  and consumed by every other package; breaking changes ripple everywhere.
-- **`env.ts` / `listener.ts`** — environment wiring and the side-effect import in `index.ts`.
-- **`vite.config.ts`** — build configuration and the two entry points.
-
-### When Adding to the SDK
-
-1. Keep framework-agnostic logic out of `js-frameworks/` — React-only code belongs under
-   `js-frameworks/react`.
-2. Export new public API from `src/index.ts` (core) or the React entry as appropriate.
-3. Verify both entries build:
-   ```bash
-   pnpm --filter @semoss/sdk build
-   ```
-
-### Testing Changes
-
-For SDK source changes, run the relevant tests first, then the package gates:
+## Validation
 
 ```bash
 pnpm --filter @semoss/sdk test
-pnpm --filter @semoss/sdk build
+pnpm --filter @semoss/sdk build    # both entries must build
 ```
 
-For documentation-only edits, check local links, skill metadata, package inclusion,
-and examples against source exports/types. Run focused tests for lifecycle claims;
-do not present those checks as backend integration verification. Follow the
-[repository validation guidance](../../skills/react-standard.skill.md#validation),
-with [biome.json](../../biome.json) as lint/formatting authority.
-
-## Chat and Agent Ownership
-
-Load the [SDK chat guide](./skills/sdk-chat/SKILL.md) for API contracts, examples,
-transport selection, lifecycle cleanup, and known gaps. Maintain those details
-there instead of repeating them in AGENTS files.
-
-When changing an API, inspect its owning implementation and adjacent tests:
-
-- [Chat wrappers](./src/api/chat.ts) and [pixel transport](./src/api/base.ts).
-- [Agent wrappers](./src/api/agent.ts) and [AgentStore](./src/stores/agent/agent.store.ts).
-- [MCP wrappers](./src/api/mcp.ts): `runMcpTool` and `makeUserPixelMcp`.
-- [RoomStore](./src/stores/room/room.store.ts) and [shared types](./src/types.ts).
-- [Core exports](./src/index.ts) and [React exports](./src/js-frameworks/react/index.ts).
-
-Update the packaged guide with signature/behavior changes. Comments and mocked
-tests are not backend authority; retain its compatibility caveats until verified.
-
-## Engine and App Actions
-
-- [`api/engine.ts`](./src/api/engine.ts): `cloneEngine` (`CloneEngine`) clones an engine into a
-  private engine the user owns and returns the clone's id, name and type, throwing when the
-  backend returns no engine id. `restartEngine` (`CloseEngine`) closes an engine so its next use
-  starts it with its current files.
-- [`api/app.ts`](./src/api/app.ts): `reloadApp` (`ReloadProject`) clears the app modules python
-  has cached, so the next run imports the current .py files.
-- These return the success and warning messages the reactor adds beside its output, read by
-  `readPixelMessages` in [`api/pixel-messages.ts`](./src/api/pixel-messages.ts). A warning means
-  the action ran here but the other servers in a cluster could not be told, for example.
-
-## Session Logins
-
-The SDK owns what the session is signed in to, so an app never tracks or caches it:
-
-- [`Logins`](./src/stores/logins/logins.store.ts) holds the session's logins for the whole
-  page, shared by every `InsightStore` and view. `InsightStore` fills it from the system config
-  when it loads. After a login it reads `/api/config` again, since the copy read while signed
-  out names no logins, and refills it from that, or from a fresh logins read when the config
-  cannot be read. On logout it only resets it, so views still on screen show the logins as
-  unknown rather than signed out.
-- A reset drops any read still in flight, so an answer for the old session never lands in the
-  new one. Provider keys are compared and sent in upper case, the way the backend lists and
-  signs them out.
-- `refresh` joins a read in flight and reuses one younger than 30 seconds; `useLogins()` reads
-  again when a view mounts and whenever the window regains focus.
-- `accountIds` is the user id of each login, from the config's `loginDetails`; the logins read
-  has no ids. A read drops the id of a login the session signed out of, and a login signed in to
-  since the config was read has none until the config is read again. Once logins are known, a
-  config only adds the id of a login that has none, and only when it names that login the same
-  way, so a config cached for an earlier session never replaces them. The client app seeds
-  `Logins` from its own config read, at start and after each login, and resets it on logout.
-- `connect` signs in to one more provider with a fresh popup (see `connectLogin` in
-  [`api/auth.ts`](./src/api/auth.ts)): a listed provider is signed out first, since the backend
-  keeps listing an expired token. Neither it nor `disconnect` ever signs out the session's own
-  login (`primaryLogin`), which would end the session or change whose it is.
-- Every sign in popup, `connectLogin` and the first login's `oauth`, waits through
-  `waitForSignInPopup`: the backend sends a finished popup to its configured `redirect`, which can
-  be another app or origin (a dev server's popup lands on the deployed client), where the popup
-  cannot be read. So besides watching the popup close or come back, it reads the login every two
-  seconds and closes the popup once it is there. `oauth` rejects when the popup ends without the
-  login rather than leaving the sign in waiting. Apps call the SDK's `oauth`; none keeps a copy.
-
-## Permission Batches
-
-[`api/access.ts`](./src/api/access.ts) holds Bulk Access Management's calls to the backend's
-permission batch endpoints, `/api/auth/permissionBatch`, or `/api/auth/admin/permissionBatch` when
-a call's `admin` is true, where an admin can read and change anything:
-
-- `getResourcePermissions` (`getPermissions`) reads the people and teams who can use a project or
-  engine and what the signed in user may change (`allowedPermissionChanges`). `getTeamPeople`
-  reads a custom team's members or managers through the same endpoint.
-- `validatePermissionBatches` and `savePermissionBatches` post the batches as JSON in the
-  `batches` form field. Validating returns one result per batch, in the order sent, and each
-  change's result carries its index in its batch. Saving saves every change of every batch, or
-  none.
-- `getPermissionsToCopy` reads the people to copy from one project, engine or team into another,
-  with their access on both. `getEffectivePermissions` reads everyone who can use a project or
-  engine, and where their access comes from.
-
-Each call checks the response's shape and throws when it is not what the call reads. Lists of
-people leave out rows without an id, login type or known level; validation results are never
-left out, since they are matched to the batches by position.
-
-## Model Usage Limits
-
-A model's usage limits share one shape, `ModelUsageLimit` (`unlimited`, and `rules` of
-`ModelUsageLimitRule`: `metric`, `amount`, `window`, `windowLength`, `counts`), defined in
-[`api/access.ts`](./src/api/access.ts). Null is no limit defined, everywhere. Every rule has an
-amount: cost amounts are millionths of a US dollar and compute time is milliseconds.
-`readModelUsageLimit` reads one from any response, as an object or a JSON string; the backend
-leaves out null fields, so a missing limit is null, a rule with no amount is left out, and a limit
-with no rules that is not Unlimited is null too.
-
-- **Window lengths.** `windowLength` is how many minutes (1 to 59) or hours (1 to 24) a `MINUTE`
-  or `HOUR` rule's window spans, such as every 10 minutes. Missing or null means 1, so every
-  reader of rules (limits, Effective Permissions' rules and the path's `UsageLimitRuleUsage`)
-  keeps it only when it is a whole number above 1 on a minute or hour window, and a rule sends it
-  only when it is more than 1.
-
-- **Grants.** `PermissionGrant.usageLimit` is a model grant's limit. A `ModelLimitChange` (`PUBLIC` or `MODEL`
-  subject, `CHANGE` only, `to: { usageLimit }`) changes a model's public use limit or its total.
-- **Reads.** `getResourcePermissions` adds a model's `publicUse`, `modelTotal`,
-  `costLimitsAvailable` and `price`, and `allowedPermissionChanges.limitLevels` and
-  `canChangeModelLimits`. Only a model's owners, and admins in admin mode, set usage limits: they
-  get every level in `limitLevels` and `canChangeModelLimits` true, and everyone else gets none
-  and false. `getEffectivePermissions` adds each person's `usage` (who their calls are
-  billed to), `publicUse`, `ceilings` and each provider team's `usageLimit`.
-- **How limits apply to one person.** `getUsageLimitPath(engineId, person, admin)` (the model's
-  editors and owners, or admins) and `getMyUsageLimitPath(engineId)` (the signed in person) read a
-  `UsageLimitPath`: the ceilings, then each source in order, as `UsageLimitPathStep`s whose rules
-  are `UsageLimitRuleUsage` with `used` and `resetsAt` in UTC. Outside admin mode the backend
-  hides the rules of someone else's `ALL_MODELS` and `PLATFORM` steps: such a step comes with no
-  rules and `rulesHidden` true (false when not sent), and a team step may come without its
-  `teamTotal`, read as null.
-- **Defaults and totals.** [`api/model-usage.ts`](./src/api/model-usage.ts) holds the admin-only
-  `getPlatformDefaultLimit`, `setPlatformDefaultLimit`, `getTeamTotalLimit` and
-  `setTeamTotalLimit` (`/api/auth/admin/modelUsage`). Setting null removes the limit. The set
-  calls resolve with the limit the backend saved, read from its `{ usageLimit }` answer, and
-  reject when the save fails.
-- **The engine user endpoints.** `PostUser.usageLimit` carries a model member's limit through
-  `addEngineUserPermissions` and `editEngineUserPermissions`, and `getEngineUsers` reads each
-  model member's `usage_limit`, sent as an object or a JSON string.
+For documentation-only edits, check links, skill metadata, that the skills are included in the
+package, and examples against exports. Do not present those checks as backend verification.

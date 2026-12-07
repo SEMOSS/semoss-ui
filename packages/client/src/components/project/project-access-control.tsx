@@ -1,10 +1,13 @@
 import { ListChecks } from "lucide-react";
 import { Link, useLocation } from "react-router";
+import { useConfig } from "@semoss/sdk/react";
 import { MembersTable } from "@semoss/shared";
 import { Button, H2 } from "@semoss/ui/next";
-import { PendingMembersTable, SettingsTiles } from "@/components/settings";
+import { PendingMembersTable } from "@/components/settings/pending-members-table";
+import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
-import { SettingsContext } from "@/contexts";
+import { SettingsContext } from "@/contexts/settings-context";
+import { AccessToEnginesTable } from "@/features/access-to-engines/access-to-engines-table";
 import {
 	type AccessControlView,
 	getAccessControlPath,
@@ -12,9 +15,10 @@ import {
 import { BulkAccessManagement } from "@/features/bulk-access-management/bulk-access-management";
 import { BulkAccessManagementCard } from "@/features/bulk-access-management/bulk-access-management-card";
 import { EffectivePermissions } from "@/features/effective-permissions/effective-permissions";
-import { useConfig, useProject } from "@/hooks";
+import { GrantedAppsTable } from "@/features/granted-apps/granted-apps-table";
+import { useProject } from "@/hooks/use-project";
 
-export interface ProjectAccessControlProps {
+interface ProjectAccessControlProps {
 	/**
 	 * What shows under Member Permissions: the members, Bulk Access Management
 	 * or Effective Permissions. The access settings above stay as they are.
@@ -23,19 +27,20 @@ export interface ProjectAccessControlProps {
 }
 
 /**
- * An app's access control: its access settings, then its members, or Bulk
- * Access Management or Effective Permissions in their place.
+ * A project's access control: its access settings, then its members, its
+ * teams, the apps and agents that can use it, and the engines and projects it
+ * can use, or Bulk Access Management or Effective Permissions in their place.
  */
 export const ProjectAccessControl = ({
 	view = "MEMBERS",
 }: ProjectAccessControlProps) => {
-	const { project, permission, refresh } = useProject();
+	const { project, permission, refresh, type } = useProject();
 
 	// bulk access management, effective permissions and teams go by the user's own access:
 	// an admin uses them in admin mode, from the settings pages
 	const canEditAccess = permission === "OWNER" || permission === "EDIT";
 	const isDirectoryAvailable = useConfig(
-		(state) => state.config.msGraphLookup === true,
+		(state) => state.config?.msGraphLookup === true,
 	);
 	// the other views are reached from the access control tab only, not where
 	// the page is shown inside another one
@@ -57,7 +62,7 @@ export const ProjectAccessControl = ({
 			<div className="flex w-full flex-col items-start gap-6 self-stretch">
 				{permission === "OWNER" && (
 					<section className="w-full">
-						<H2 className="mb-2 font-medium text-xl">
+						<H2 className="mb-2 text-xl font-medium">
 							Access Settings
 						</H2>
 						<SettingsTiles
@@ -75,7 +80,7 @@ export const ProjectAccessControl = ({
 
 				<section className="w-full">
 					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-						<H2 className="font-medium text-xl">
+						<H2 className="text-xl font-medium">
 							Member Permissions
 						</H2>
 						{view === "MEMBERS" && canOpenViews ? (
@@ -145,6 +150,21 @@ export const ProjectAccessControl = ({
 									canViewPeople={canEditAccess}
 								/>
 							</div>
+							{canEditAccess ? (
+								<div className="mt-6 flex flex-col gap-6">
+									<GrantedAppsTable
+										key={project.project_id}
+										target={target}
+										type={type}
+									/>
+									<AccessToEnginesTable
+										key={`access-to-engines-${project.project_id}`}
+										resourceType="PROJECT"
+										id={project.project_id}
+										type={type}
+									/>
+								</div>
+							) : null}
 						</div>
 					)}
 				</section>

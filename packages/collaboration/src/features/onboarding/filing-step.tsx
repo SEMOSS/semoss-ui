@@ -9,6 +9,7 @@ import {
 	StepActions,
 	StepHeader,
 } from "./onboarding-ui";
+import { useFinishSetup } from "./use-finish-setup";
 import { useTopicFiling } from "./use-topic-filing";
 
 /** Show the saved topic profiles and the confirmed filing result before opening Work. */
@@ -38,27 +39,23 @@ export function FilingStep({ actions, onBack, eyebrow }: OnboardingStepProps) {
 		? noTopics
 			? "Setup saved without topics"
 			: "Your Work is ready"
-		: partial
-			? "Some threads still need filing"
-			: running
-				? "Filing your mail"
-				: isLoading
-					? "Checking your saved setup"
-					: review?.appliedRevision === review?.revision && review
-						? "Your topics are saved"
-						: "Check your topic setup";
-	const finish = (): void => {
-		if (!ready) return;
-		window.location.hash = "#/work";
-		window.location.reload();
-	};
+		: running
+			? "Filing your mail"
+			: isLoading
+				? "Checking your saved setup"
+				: review?.appliedRevision === review?.revision && review
+					? "Your topics are saved"
+					: "Check your topic setup";
+	const { isFinishing, finish } = useFinishSetup(actions);
 	return (
 		<>
 			<StepHeader eyebrow={eyebrow} title={title}>
 				{ready && noTopics
 					? "Your mail stays available in Work. You can add topics later."
 					: ready
-						? "Your saved topics are ready, and the filing result is confirmed."
+						? partial
+							? "Your saved topics are ready, and most of your mail is filed."
+							: "Your saved topics are ready, and the filing result is confirmed."
 						: "We are checking the filing job for the topic review you saved."}
 			</StepHeader>
 			{isLoading && (
@@ -139,7 +136,12 @@ export function FilingStep({ actions, onBack, eyebrow }: OnboardingStepProps) {
 						{isRetrying && <Spinner />}Retry filing
 					</Button>
 				)}
-				<Button onClick={finish} disabled={!ready}>
+				<Button
+					onClick={() => {
+						if (ready) void finish();
+					}}
+					disabled={!ready || isFinishing}
+				>
 					Open Work
 					<ArrowRight className="size-4" aria-hidden="true" />
 				</Button>

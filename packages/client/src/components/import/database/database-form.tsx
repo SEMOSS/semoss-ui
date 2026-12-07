@@ -4,7 +4,10 @@
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { console as getPixelConsole } from "@semoss/sdk/react";
+import {
+	console as getPixelConsole,
+	useSessionInsight,
+} from "@semoss/sdk/react";
 import { PairedFileUpload, type PairedFileUploadRow } from "@semoss/shared";
 import {
 	Button,
@@ -33,7 +36,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { capitalize } from "@semoss/utility/text";
-import { useSession } from "@/hooks";
+import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
 import { EngineFormHeader } from "../shared/engine-form-header";
 import { computeOptions, computeVisibility } from "../shared/import-form.utils";
@@ -46,7 +49,11 @@ import { MetaModelConnections } from "./metamodel-editor-jdbc";
 const hasParameterizedValue = (str: string) => /<([^>]+)>/.test(str);
 const CONSOLE_POLL_INTERVAL_MS = 1000;
 
-export interface ParsedResult {
+/**
+ * What a predict pixel returns for an uploaded file: its columns and their
+ * types, and its suggested tables and relations.
+ */
+interface ParsedResult {
 	headers: string[];
 	dataTypes: Record<string, string>;
 	cleanHeaders: string[];
@@ -55,11 +62,41 @@ export interface ParsedResult {
 		relName: string;
 		fromTable: string;
 		toTable: string;
-		toCol: string;
+		toCol?: string;
+		fromCol?: string;
 	}[];
 	nodeProp: Record<string, string[]>;
 }
 
+interface DatabaseFormProps {
+	/**
+	 * The tab the database type was picked from. Connections reads the
+	 * database's tables and views to pick from; File Uploads uploads files.
+	 */
+	selectedTab: string;
+	/** The database type's name: the form's title, and how an Excel or ZIP upload is read. */
+	title: string;
+	/** Helper text shown below the title. */
+	description: string;
+	/** The database type's logo, shown beside the title. */
+	icon?: string;
+	/**
+	 * The database type's fields, from its connection constants, grouped into
+	 * sections by their category. Left untyped: the field configs are not
+	 * modeled yet, and their shapes vary by type.
+	 */
+	fields;
+	/** Fields shown folded away under Advanced. */
+	advanced;
+	/** Each section's description, by field category. */
+	categoryDescription: Record<string, string>;
+}
+
+/**
+ * Adds a database of the chosen type to the catalog: a connection, with the
+ * tables and views to bring in, or uploaded files, with their columns or
+ * metamodel to review before the import.
+ */
 export const DatabaseForm = ({
 	selectedTab,
 	title,
@@ -68,7 +105,7 @@ export const DatabaseForm = ({
 	fields,
 	advanced,
 	categoryDescription,
-}) => {
+}: DatabaseFormProps) => {
 	const [step, setStep] = useState<
 		"fileUpload" | "table" | "metaModel" | "connections"
 	>("fileUpload");
@@ -127,9 +164,7 @@ export const DatabaseForm = ({
 	const debounceTimeoutsRef = useRef<
 		Record<string, ReturnType<typeof setTimeout>>
 	>({});
-	const runPixel = useSession((state) => state.runPixel);
-	const upload = useSession((state) => state.upload);
-	const insightID = useSession((state) => state.insightID);
+	const { run: runPixel, upload, insightId } = useSessionInsight();
 	const navigate = useNavigate();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
@@ -238,7 +273,7 @@ export const DatabaseForm = ({
 							tag: formData.DATABASE_TAG,
 						}),
 					};
-					const pixel = `databaseVar = CreateEmptyRdbmsDatabase(database=[${JSON.stringify(formData.NAME)}], rdbmsType=[${JSON.stringify(formData.dbDriver)}], username=[${JSON.stringify(formData.USERNAME ?? "")}], password=[${JSON.stringify(formData.PASSWORD ?? "")}]);SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);SyncDatabaseWithLocalMaster(database=[databaseVar]);`;
+					const pixel = `databaseVar = CreateEmptyRdbmsDatabase(catalogName=[${JSON.stringify(formData[CATALOG_NAME_KEY])}], rdbmsType=[${JSON.stringify(formData.dbDriver)}], username=[${JSON.stringify(formData.USERNAME ?? "")}], password=[${JSON.stringify(formData.PASSWORD ?? "")}]);SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);SyncDatabaseWithLocalMaster(database=[databaseVar]);`;
 					const response = await runPixel(pixel);
 					if (response.errors?.length > 0) {
 						toast.error(response.errors.join(""));
@@ -361,7 +396,7 @@ export const DatabaseForm = ({
 							tag: formData.DATABASE_TAG,
 						}),
 					};
-					const pixel = `databaseVar = RdfLoaderSheetUpload(database=[${JSON.stringify(formData.DATABASE_NAME)}], filePath=["${filePath}"], customBaseURI=[${JSON.stringify(customBaseURI)}]);SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);SyncDatabaseWithLocalMaster(database=[databaseVar]);`;
+					const pixel = `databaseVar = RdfLoaderSheetUpload(database=[${JSON.stringify(formData[CATALOG_NAME_KEY])}], filePath=["${filePath}"], customBaseURI=[${JSON.stringify(customBaseURI)}]);SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);SyncDatabaseWithLocalMaster(database=[databaseVar]);`;
 					const response = await runPixelWithConsole(pixel);
 					if (response.errors?.length > 0) {
 						toast.error(response.errors.join(""));
@@ -497,7 +532,6 @@ export const DatabaseForm = ({
 	const runPixelWithConsole = async <O extends unknown[] | []>(
 		pixel: string,
 	) => {
-		const insightId = insightID;
 		if (!insightId) {
 			throw new Error("Missing insight ID for database import request.");
 		}
@@ -606,7 +640,7 @@ export const DatabaseForm = ({
 
 				const databaseParam =
 					index === 0
-						? `["${String(formValuesLocal.DATABASE_NAME ?? "")}"]`
+						? `["${String(formValuesLocal[CATALOG_NAME_KEY] ?? "")}"]`
 						: `[databaseVar]`;
 
 				const existingParam = index === 0 ? `[false]` : `[true]`;
@@ -645,7 +679,7 @@ export const DatabaseForm = ({
 			};
 
 			const response = await runPixel(
-				`${pixelCommands.join("")}SetDatabaseMetadata(database=[${JSON.stringify(formValuesLocal.DATABASE_NAME)}], meta=[${JSON.stringify(meta)}]);`,
+				`${pixelCommands.join("")}SetDatabaseMetadata(database=[${JSON.stringify(formValuesLocal[CATALOG_NAME_KEY])}], meta=[${JSON.stringify(meta)}]);`,
 			);
 
 			if (response.errors?.length > 0) {
@@ -677,7 +711,7 @@ export const DatabaseForm = ({
 		setOpenLoadingLog(false);
 		let pixelStatements = payloadArray
 			.map((payloadObject) => {
-				return `newDbInfo=RdbmsUploadExcelData(database=["${formValues.DATABASE_NAME}"],filePath=${JSON.stringify(payloadObject.filePath)},dataTypeMap=[${JSON.stringify(payloadObject.dataTypeMap)}],newHeaders=[${JSON.stringify(payloadObject.newHeaders)}],additionalDataTypes=[${JSON.stringify(payloadObject.additionalDataTypes)}],descriptionMap=[${JSON.stringify(payloadObject.descriptionMap)}],logicalNamesMap=[${JSON.stringify(payloadObject.logicalNamesMap)}],existing=[${payloadObject.existing}],tables=[${JSON.stringify(payloadObject.tables)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
+				return `newDbInfo=RdbmsUploadExcelData(database=["${formValues[CATALOG_NAME_KEY]}"],filePath=${JSON.stringify(payloadObject.filePath)},dataTypeMap=[${JSON.stringify(payloadObject.dataTypeMap)}],newHeaders=[${JSON.stringify(payloadObject.newHeaders)}],additionalDataTypes=[${JSON.stringify(payloadObject.additionalDataTypes)}],descriptionMap=[${JSON.stringify(payloadObject.descriptionMap)}],logicalNamesMap=[${JSON.stringify(payloadObject.logicalNamesMap)}],existing=[${payloadObject.existing}],tables=[${JSON.stringify(payloadObject.tables)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
 			})
 			.join("");
 		const meta = {
@@ -688,7 +722,7 @@ export const DatabaseForm = ({
 				tag: formValues.DATABASE_TAG,
 			}),
 		};
-		pixelStatements += `SetDatabaseMetadata(database=["${formValues.DATABASE_NAME}"],meta=[${JSON.stringify(meta)}])`;
+		pixelStatements += `SetDatabaseMetadata(database=["${formValues[CATALOG_NAME_KEY]}"],meta=[${JSON.stringify(meta)}])`;
 		try {
 			const response = await runPixelWithConsole(pixelStatements);
 			const output = response.pixelReturn[0].output as {
@@ -719,7 +753,7 @@ export const DatabaseForm = ({
 		setOpenLoadingLog(false);
 		let pixel = payloadObject
 			.map((pixel) => {
-				return `newDbInfo=RdbmsUploadTableData(database=["${formValues.DATABASE_NAME}"],filePath=["${pixel.filePath}"],delimiter=["${formValues.DELIMITER}"],dataTypeMap=[${JSON.stringify(pixel.dataTypeMap)}],newHeaders=[${JSON.stringify(pixel.newHeaders)}],additionalDataTypes=[${JSON.stringify(pixel.additionalDataTypes)}],descriptionMap=[${JSON.stringify(pixel.descriptionMap)}],logicalNamesMap=[${JSON.stringify(pixel.logicalNamesMap)}],existing=[${JSON.stringify(pixel.existing)}],table=[${JSON.stringify(pixel.table)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
+				return `newDbInfo=RdbmsUploadTableData(database=["${formValues[CATALOG_NAME_KEY]}"],filePath=["${pixel.filePath}"],delimiter=["${formValues.DELIMITER}"],dataTypeMap=[${JSON.stringify(pixel.dataTypeMap)}],newHeaders=[${JSON.stringify(pixel.newHeaders)}],additionalDataTypes=[${JSON.stringify(pixel.additionalDataTypes)}],descriptionMap=[${JSON.stringify(pixel.descriptionMap)}],logicalNamesMap=[${JSON.stringify(pixel.logicalNamesMap)}],existing=[${JSON.stringify(pixel.existing)}],table=[${JSON.stringify(pixel.table)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
 			})
 			.join("");
 		const meta = {
@@ -730,7 +764,7 @@ export const DatabaseForm = ({
 				tag: formValues.DATABASE_TAG,
 			}),
 		};
-		pixel += `SetDatabaseMetadata(database=["${formValues.DATABASE_NAME}"],meta=[${JSON.stringify(meta)}])`;
+		pixel += `SetDatabaseMetadata(database=["${formValues[CATALOG_NAME_KEY]}"],meta=[${JSON.stringify(meta)}])`;
 
 		try {
 			const response = await runPixelWithConsole(pixel);
@@ -765,7 +799,7 @@ export const DatabaseForm = ({
 		const newFormValues = Object.fromEntries(
 			Object.entries(formValues).filter(
 				([key]) =>
-					key !== "NAME" &&
+					key !== CATALOG_NAME_KEY &&
 					key !== "DATABASE_DESCRIPTION" &&
 					key !== "DATABASE_TAG" &&
 					key !== "FILE_UPLOAD" &&
@@ -786,7 +820,7 @@ export const DatabaseForm = ({
 		setLoadingMessage("Starting database synchronization...");
 		setLoadingLogMessages(["Starting database synchronization..."]);
 		setOpenLoadingLog(false);
-		const pixel = `newDbInfo=RdbmsExternalUpload(conDetails=[${JSON.stringify(newFormValues)}],database=["${formValues.NAME}"], metamodel=[{"relationships":${JSON.stringify(formValues.relationships)},"tables":${JSON.stringify(formValues.tables)}}]);SetDatabaseMetadata(database=[newDbInfo],meta=[${JSON.stringify(meta)}]);SaveOwlPositions(database=[newDbInfo],positionMap=[${JSON.stringify(formValues.positions)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
+		const pixel = `newDbInfo=RdbmsExternalUpload(conDetails=[${JSON.stringify(newFormValues)}],database=["${formValues[CATALOG_NAME_KEY]}"], metamodel=[{"relationships":${JSON.stringify(formValues.relationships)},"tables":${JSON.stringify(formValues.tables)}}]);SetDatabaseMetadata(database=[newDbInfo],meta=[${JSON.stringify(meta)}]);SaveOwlPositions(database=[newDbInfo],positionMap=[${JSON.stringify(formValues.positions)}]);SyncDatabaseWithLocalMaster(database=[newDbInfo]);`;
 		try {
 			const response = await runPixelWithConsole(pixel);
 			const output = response.pixelReturn[0].output as {
@@ -1317,7 +1351,7 @@ export const DatabaseForm = ({
 									)}
 								</P>
 								<div
-									className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+									className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 									onClick={() =>
 										fileInputRefs.current[val.key]?.click()
 									}
@@ -1353,7 +1387,7 @@ export const DatabaseForm = ({
 										data-testid={`database-form-input-${val.key}`}
 									/>
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -1368,20 +1402,21 @@ export const DatabaseForm = ({
 								{/* File List - Using field.value */}
 								{field.value && field.value?.length > 0 && (
 									<div className="mt-2 flex flex-col gap-2">
-										<P className="font-medium text-foreground text-sm">
+										<P className="text-foreground text-sm font-medium">
 											{field.value.length} file(s)
 											selected:
 										</P>
-										<div className="flex max-h-[200px] max-w-full flex-col gap-1 overflow-auto rounded-md border border-border bg-muted/30 p-2">
+										<div className="border-border bg-muted/30 flex max-h-[200px] max-w-full flex-col gap-1 overflow-auto rounded-md border p-2">
 											{field.value.map((file, index) => (
 												<div
+													// biome-ignore lint/suspicious/noArrayIndexKey: file names can repeat, so the position is part of the key
 													key={`${file.name}-${index}`}
-													className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-background px-3 py-2 transition-colors hover:bg-accent"
+													className="bg-background hover:bg-accent flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 transition-colors"
 													data-testid={`uploaded-file-item-${index}`}
 												>
 													<div className="flex min-w-0 flex-1 items-center gap-2">
 														<div className="min-w-0 flex-1">
-															<P className="truncate text-foreground text-sm">
+															<P className="text-foreground truncate text-sm">
 																{file.name}
 															</P>
 															<P className="text-muted-foreground text-xs">
@@ -1408,7 +1443,7 @@ export const DatabaseForm = ({
 																	[],
 															);
 														}}
-														className="size-8 shrink-0 hover:bg-destructive/10 hover:text-destructive"
+														className="hover:bg-destructive/10 hover:text-destructive size-8 shrink-0"
 														data-testid={`remove-file-btn-${index}`}
 													>
 														<X className="size-4" />
@@ -1524,7 +1559,7 @@ export const DatabaseForm = ({
 										{field.value.map((tag) => (
 											<span
 												key={tag}
-												className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+												className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 											>
 												{tag}
 												<button
@@ -1578,10 +1613,10 @@ export const DatabaseForm = ({
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="w-full max-w-2xl px-4">
-					<div className="flex flex-col items-center gap-5 rounded-md border border-border bg-card p-6">
-						<div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-border bg-card flex flex-col items-center gap-5 rounded-md border p-6">
+						<div className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent" />
 						<div className="flex flex-col items-center gap-1">
-							<H4 className="text-center font-semibold text-lg tracking-tight">
+							<H4 className="text-center text-lg font-semibold tracking-tight">
 								Syncing Database
 							</H4>
 							<Muted className="text-center text-sm leading-6">
@@ -1589,7 +1624,7 @@ export const DatabaseForm = ({
 							</Muted>
 						</div>
 						<div className="flex w-full max-w-xl flex-col items-center gap-1">
-							<Muted className="text-xs uppercase tracking-wide">
+							<Muted className="text-xs tracking-wide uppercase">
 								Latest Status
 							</Muted>
 							<P className="text-center text-base leading-6">
@@ -1620,14 +1655,15 @@ export const DatabaseForm = ({
 								</CollapsibleTrigger>
 							</div>
 							<CollapsibleContent>
-								<div className="mt-3 max-h-64 overflow-auto rounded-md border border-border bg-background p-3">
+								<div className="border-border bg-background mt-3 max-h-64 overflow-auto rounded-md border p-3">
 									{loadingLogMessages.length > 0 ? (
 										<div className="space-y-1.5">
 											{loadingLogMessages.map(
 												(entry, index) => (
 													<P
+														// biome-ignore lint/suspicious/noArrayIndexKey: log messages are positional and can repeat
 														key={`${index}-${entry}`}
-														className="wrap-break-word text-muted-foreground text-sm leading-6"
+														className="text-muted-foreground text-sm leading-6 wrap-break-word"
 													>
 														{entry}
 													</P>
@@ -1635,7 +1671,7 @@ export const DatabaseForm = ({
 											)}
 										</div>
 									) : (
-										<P className="text-center text-muted-foreground text-sm">
+										<P className="text-muted-foreground text-center text-sm">
 											No console messages received yet.
 										</P>
 									)}
@@ -1770,7 +1806,7 @@ export const DatabaseForm = ({
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 								<div className="flex flex-1 flex-col gap-1">
 									<H4
-										className="font-semibold text-base tracking-tight"
+										className="text-base font-semibold tracking-tight"
 										data-testid="database-importForm-category-title"
 									>
 										{category}

@@ -3,8 +3,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runConnectorPixel } from "../core/connector-pixel";
 import {
+	MAIL_THREAD_LIMIT,
 	type MailPageOptions,
 	type MailPages,
+	readMailThreads,
 	useMailPages,
 } from "./use-mail-pages";
 
@@ -21,7 +23,7 @@ const read = vi.mocked(runConnectorPixel);
 const defaults: MailPageOptions = {
 	provider: "microsoft",
 	folder: "inbox",
-	subject: "",
+	search: "",
 	unreadOnly: false,
 	isGrouped: true,
 };
@@ -67,6 +69,23 @@ afterEach(async () => {
 	await act(async () => root.unmount());
 	container.remove();
 	vi.unstubAllGlobals();
+});
+
+it("reads with the sender and the cutoff it is narrowed to, and starts over when one changes", async () => {
+	read.mockResolvedValue(page(0));
+	await render({ ...defaults, from: "ada", sinceDays: 30 });
+	expect(read).toHaveBeenLastCalledWith(
+		expect.stringContaining(
+			'from=["<encode>ada</encode>"], sinceDays=[30]',
+		),
+		"origin",
+	);
+	await act(async () => current().loadMore());
+	expect(read.mock.lastCall?.[0]).toContain("offset=[25]");
+
+	await render({ ...defaults, from: "ada", sinceDays: 7 });
+	expect(read.mock.lastCall?.[0]).toContain("offset=[0]");
+	expect(read.mock.lastCall?.[0]).toContain("sinceDays=[7]");
 });
 
 it("loads more than 100 messages through successive fixed 25-message pages", async () => {
@@ -131,7 +150,7 @@ it("blocks concurrent pages and retains results for retry at the failed offset",
 
 it.each([
 	{ folder: "sent" },
-	{ subject: "hello" },
+	{ search: "from:ada hello" },
 	{ unreadOnly: true },
 	{ isGrouped: false },
 	{ provider: "google" as const },
@@ -184,4 +203,101 @@ it("does not loop or claim completion when a server page is empty but hasMore", 
 	await act(async () => current().loadMore());
 	expect(read.mock.calls[2]?.[0]).toContain("offset=[25]");
 	expect(current().hasMore).toBe(false);
+});
+
+/** A page of a listing whose emails belong to the conversations named, one email each. */
+const threadPage = (
+	conversations: (string | undefined)[],
+	hasMore: boolean,
+	count = conversations.length,
+) => ({
+	count,
+	hasMore,
+	messages: conversations.map((conversationId, index) => ({
+		id: `${conversationId ?? "alone"}-${index}`,
+		conversationId,
+		subject: `Subject ${conversationId ?? "alone"} ${index}`,
+	})),
+});
+const listing = { ...defaults, from: "ada", sinceDays: 30, search: "budget" };
+
+it("reads a whole listing page after page as one entry a thread, with the filters it is given", async () => {
+	read.mockResolvedValueOnce(threadPage(["a", "a", "b"], true));
+	// an email that belongs to no conversation cannot be read as a thread
+	read.mockResolvedValueOnce(threadPage(["b", undefined, "c"], false));
+	await expect(readMailThreads("origin", listing)).resolves.toEqual({
+		// the first email a listing gives of a thread is its newest
+		threads: [
+			{ conversationId: "a", subject: "Subject a 0" },
+			{ conversationId: "b", subject: "Subject b 2" },
+			{ conversationId: "c", subject: "Subject c 2" },
+		],
+		isCapped: false,
+	});
+	expect(read).toHaveBeenCalledTimes(2);
+	for (const [pixel, insightId] of read.mock.calls) {
+		expect(pixel).toContain("limit=[100]");
+		expect(pixel).toContain(
+			'from=["<encode>ada</encode>"], sinceDays=[30]',
+		);
+		expect(pixel).toContain("budget");
+		expect(insightId).toBe("origin");
+	}
+	// by what the server counted, not by what could be read
+	expect(read.mock.calls[1]?.[0]).toContain("offset=[3]");
+});
+
+it("stops at its thread limit and says whether more may follow", async () => {
+	const pageOf = (start: number, hasMore: boolean) =>
+		threadPage(
+			Array.from({ length: 100 }, (_, index) => `t${start + index}`),
+			hasMore,
+		);
+	for (let start = 0; start < 600; start += 100)
+		read.mockResolvedValueOnce(pageOf(start, true));
+	const capped = await readMailThreads("origin", defaults);
+	expect(capped.threads).toHaveLength(MAIL_THREAD_LIMIT);
+	expect(capped.isCapped).toBe(true);
+	// the sixth page is never asked for
+	expect(read).toHaveBeenCalledTimes(5);
+
+	read.mockReset();
+	for (let start = 0; start < 500; start += 100)
+		read.mockResolvedValueOnce(pageOf(start, start < 400));
+	// exactly as many as the limit, and the listing ends there: nothing was left out
+	await expect(readMailThreads("origin", defaults)).resolves.toMatchObject({
+		isCapped: false,
+	});
+});
+
+it("ends at a page that holds nothing though more is said to follow, and at its page limit", async () => {
+	read.mockResolvedValueOnce(threadPage(["a"], true));
+	// a searched listing past what its reactor reads: asking again would never end
+	read.mockResolvedValueOnce(threadPage([], true));
+	await expect(readMailThreads("origin", defaults)).resolves.toEqual({
+		threads: [{ conversationId: "a", subject: "Subject a 0" }],
+		isCapped: true,
+	});
+	expect(read).toHaveBeenCalledTimes(2);
+
+	read.mockReset();
+	let asked = 0;
+	// one long thread: every page holds only more of its emails
+	read.mockImplementation(async () => {
+		asked += 1;
+		return threadPage(["a"], true);
+	});
+	await expect(readMailThreads("origin", defaults)).resolves.toMatchObject({
+		threads: [{ conversationId: "a" }],
+		isCapped: true,
+	});
+	expect(asked).toBe(20);
+});
+
+it("fails with the page that could not be read", async () => {
+	read.mockResolvedValueOnce(threadPage(["a"], true));
+	read.mockRejectedValueOnce(new Error("Graph is busy"));
+	await expect(readMailThreads("origin", defaults)).rejects.toThrow(
+		"Graph is busy",
+	);
 });

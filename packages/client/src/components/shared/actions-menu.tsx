@@ -28,7 +28,7 @@ export interface ActionsMenuItem {
 	onSelect: () => void;
 }
 
-export interface ActionsMenuProps {
+interface ActionsMenuProps {
 	/** The actions the viewer has, in order. With none, the menu is not shown. */
 	items: ActionsMenuItem[];
 	/** Prefix for the data-testid of the trigger and each item */
@@ -136,6 +136,7 @@ export const ActionsMenu = ({ items, testIdPrefix }: ActionsMenuProps) => {
 				align="end"
 				onPointerEnter={handlePointerEnter}
 				onPointerLeave={handlePointerLeave}
+				// @ts-expect-error Radix forwards this focus handler at runtime but omits it from DropdownMenuContentProps.
 				onOpenAutoFocus={handleAutoFocus}
 				onCloseAutoFocus={(event) => {
 					handleAutoFocus(event);

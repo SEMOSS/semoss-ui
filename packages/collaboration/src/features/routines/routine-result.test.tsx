@@ -70,10 +70,12 @@ describe("RoutineResult email panel", () => {
 		});
 		expect(content).toHaveAttribute("tabindex", "0");
 		expect(
-			within(content).queryByRole("button", { name: "Ask Assistant" }),
+			within(content).queryByRole("button", {
+				name: "Ask Your Digital Twin",
+			}),
 		).toBeNull();
 		expect(
-			screen.getByRole("button", { name: "Ask Assistant" }),
+			screen.getByRole("button", { name: "Ask Your Digital Twin" }),
 		).toHaveAttribute("type", "button");
 		expect(
 			screen.queryByRole("link", { name: "Open session" }),
@@ -87,7 +89,7 @@ describe("RoutineResult email panel", () => {
 			expect(screen.queryByTitle("Latest brief email")).toBeNull();
 			expect(screen.getByText("brief").tagName).toBe("STRONG");
 			expect(
-				screen.getByRole("button", { name: "Ask Assistant" }),
+				screen.getByRole("button", { name: "Ask Your Digital Twin" }),
 			).toBeEnabled();
 		},
 	);
@@ -124,7 +126,7 @@ describe("RoutineResult email panel", () => {
 		await showResult({ ...completedRun, summary: null });
 		expect(screen.getByTitle("Latest brief email")).toBeVisible();
 		expect(
-			screen.queryByRole("button", { name: "Ask Assistant" }),
+			screen.queryByRole("button", { name: "Ask Your Digital Twin" }),
 		).toBeNull();
 	});
 
@@ -138,7 +140,7 @@ describe("RoutineResult email panel", () => {
 		);
 		expect(screen.getByTitle("Latest brief email")).toBeVisible();
 		expect(
-			screen.getByRole("button", { name: "Ask Assistant" }),
+			screen.getByRole("button", { name: "Ask Your Digital Twin" }),
 		).toBeEnabled();
 	});
 
@@ -161,7 +163,7 @@ describe("RoutineResult email panel", () => {
 			expect(screen.getByText(message)).toBeVisible();
 			expect(screen.queryByTitle("Latest brief email")).toBeNull();
 			expect(
-				screen.queryByRole("button", { name: "Ask Assistant" }),
+				screen.queryByRole("button", { name: "Ask Your Digital Twin" }),
 			).toBeNull();
 		},
 	);
@@ -177,6 +179,9 @@ describe("RoutineResult email panel", () => {
 			"href",
 			"/thread/room%3Asource-room",
 		);
+		expect(
+			screen.queryByRole("button", { name: "Ask Your Digital Twin" }),
+		).toBeNull();
 	});
 
 	it("does not link the room of a built-in routine's run", async () => {
@@ -202,6 +207,39 @@ describe("RoutineResult email panel", () => {
 		expect(
 			screen.getByRole("link", { name: "Manage inbox connection" }),
 		).toBeVisible();
+	});
+
+	it("offers Retry on a failed run and Run again on a stopped one, only while the routine is on", async () => {
+		const onRunNow = vi.fn().mockResolvedValue(undefined);
+		const failed = {
+			...completedRun,
+			status: "failed",
+			errorCause: "agent",
+		} satisfies NonNullable<RoutineStatus["lastRun"]>;
+		const view = (lastRun: RoutineStatus["lastRun"], enabled = true) => (
+			<MemoryRouter>
+				<RoutineResult
+					copy={INBOX_RESULT_COPY}
+					routine={{
+						id: "inbox-daily-brief",
+						enabled,
+						timezone: "UTC",
+						lastRun,
+					}}
+					onRunNow={onRunNow}
+				/>
+			</MemoryRouter>
+		);
+		const { rerender } = render(view(failed));
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		});
+		expect(onRunNow).toHaveBeenCalledTimes(1);
+		rerender(view({ ...failed, errorCause: "cancelled" }));
+		expect(screen.getByRole("button", { name: "Run again" })).toBeVisible();
+		// an off routine cannot run, so it offers neither
+		rerender(view(failed, false));
+		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 	});
 
 	it("shows how long a run has been going", async () => {

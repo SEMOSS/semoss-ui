@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import type {
 	CollaborationState,
@@ -18,16 +18,83 @@ import type {
 	WorkItem,
 } from "@/features/collaboration/state/collaboration.types";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
+import { pixel } from "@/lib/pixel";
 import { TopicPage } from "./topic.page";
 import { WorkPage } from "./work.page";
 
 const sessions = vi.hoisted(() => ({ mounted: vi.fn() }));
+// the topic page opens its assistant by default; these tests are not about it
+vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
+	LandingChatComposer: () => null,
+}));
+// the Work hero's mail check reads the shell's dashboard, which these page tests do not mount
+vi.mock("@/features/dashboard/mail-check-status", () => ({
+	MailCheckStatus: () => null,
+}));
 vi.mock("@/features/dashboard/topic-sessions", () => ({
 	TopicSessions: ({ topicId }: { topicId: string }) => {
 		sessions.mounted(topicId);
 		return <p>Sessions for {topicId}</p>;
 	},
 }));
+// the Work list and its build menu read the server; one actions object, since their loads rerun when it changes
+const insight = vi.hoisted(() => ({
+	workItems: [] as Record<string, unknown>[],
+	actions: {
+		run: vi.fn(async (statement: string) => {
+			const topicId = /topicId=\["([^"]+)"\]/.exec(statement)?.[1];
+			const workItems = topicId
+				? insight.workItems.filter((item) =>
+						(item.topics as { id: string }[] | undefined)?.some(
+							(topic) => topic.id === topicId,
+						),
+					)
+				: insight.workItems;
+			return {
+				pixelReturn: statement
+					.split(");")
+					.filter((part) => part.trim())
+					.map((part) => ({
+						output: part.trim().startsWith("WorkListMyWork")
+							? { selfId: "me", workItems }
+							: {},
+						operationType: ["OPERATION"],
+					})),
+			};
+		}),
+	},
+}));
+vi.mock("@semoss/sdk/react", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
+	useInsight: () => insight,
+}));
+
+/** A kept work item the server lists for the owner, under one topic. */
+const serverItem = (
+	id: string,
+	topicId: string,
+	extra: Record<string, unknown> = {},
+) => ({
+	id,
+	title: `Work ${id}`,
+	state: "active",
+	mine: true,
+	topics: [{ id: topicId, name: topicId, primary: true }],
+	openSteps: [],
+	...extra,
+});
+
+beforeEach(() => {
+	insight.workItems = [
+		{
+			id: "launch",
+			title: "Ship the Alpha launch",
+			state: "active",
+			mine: true,
+			openSteps: [],
+		},
+	];
+});
 
 afterEach(() => {
 	cleanup();
@@ -53,9 +120,6 @@ function workState(): CollaborationState {
 			description: "Ship the launch with the customer.",
 			status: "active",
 			stats: { threads: 999, openItems: 999, lastActivity: "" },
-			goals: [
-				{ noteId: "goal", text: "Launch by Friday", status: "open" },
-			],
 			people: [
 				{
 					personId: person.id,
@@ -79,7 +143,6 @@ function workState(): CollaborationState {
 			name: "Beta hiring",
 			short: "Beta",
 			description: "Build the hiring team.",
-			goals: [],
 			people: [],
 		},
 		{
@@ -223,9 +286,13 @@ function workState(): CollaborationState {
 function renderWork(path: string, initialState = workState()) {
 	const router = createMemoryRouter(
 		[
-			...["/work", "/work/all", "/work/waiting", "/work/done"].map(
-				(route) => ({ path: route, Component: WorkPage }),
-			),
+			...[
+				"/work",
+				"/work/topics",
+				"/work/all",
+				"/work/waiting",
+				"/work/done",
+			].map((route) => ({ path: route, Component: WorkPage })),
 			{ path: "/topics/:topicId", Component: TopicPage },
 			{ path: "/thread/:threadId", element: <p>Source import</p> },
 		],
@@ -239,21 +306,60 @@ function renderWork(path: string, initialState = workState()) {
 	return { router, user: userEvent.setup() };
 }
 
-it("opens Work as a topic index with selector-based counts and the existing new-topic dialog", async () => {
-	const { user } = renderWork("/work");
-	expect(screen.getByRole("heading", { name: "Work" })).toBeVisible();
+it.each(["/work", "/work/all", "/work/waiting", "/work/done"])(
+	"opens %s as the work items list with topics one link away",
+	async (path) => {
+		const { router } = renderWork(path);
+		expect(
+			await screen.findByRole("link", {
+				name: "Ship the Alpha launch",
+			}),
+		).toHaveAttribute("href", "/work/item/launch");
+		expect(router.state.location.pathname).toBe("/work");
+		expect(
+			screen.getByRole("heading", { name: "Your work, in focus." }),
+		).toBeVisible();
+		expect(
+			screen.getByRole("region", { name: "Your priorities" }),
+		).toBeVisible();
+		expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute(
+			"href",
+			"/work/topics",
+		);
+	},
+);
+
+it("opens the Work topic index with counts of each topic's kept work items and the existing new-topic dialog", async () => {
+	insight.workItems = [
+		serverItem("alpha-1", "alpha"),
+		serverItem("alpha-2", "alpha"),
+		serverItem("alpha-3", "alpha", {
+			openSteps: [
+				{
+					id: "s1",
+					text: "Send the deck",
+					status: "open",
+					assigneeId: "someone-else",
+				},
+			],
+		}),
+		serverItem("alpha-new", "alpha", { state: "proposed" }),
+	];
+	const { user } = renderWork("/work/topics");
+	expect(screen.getByRole("heading", { name: "Your topics." })).toBeVisible();
+	expect(screen.getByRole("region", { name: "All topics" })).toBeVisible();
 	const index = screen.getByRole("list", { name: "Work topics" });
 	const alpha = within(index).getByRole("link", { name: /Alpha launch/ });
 	expect(alpha).toHaveAttribute("href", "/topics/alpha");
 	expect(alpha).toHaveTextContent("Ship the launch with the customer.");
-	expect(alpha).toHaveTextContent("3 open");
+	await waitFor(() => expect(alpha).toHaveTextContent("3 open"));
 	expect(alpha).toHaveTextContent("1 waiting");
 	expect(alpha).not.toHaveTextContent("999");
 	expect(screen.queryByText("Archived topic")).not.toBeInTheDocument();
 	expect(screen.queryByRole("article")).not.toBeInTheDocument();
 	expect(screen.getByRole("link", { name: "All work" })).toHaveAttribute(
 		"href",
-		"/work/all",
+		"/work",
 	);
 	const create = screen.getByRole("button", { name: "New topic" });
 	await user.click(create);
@@ -262,18 +368,13 @@ it("opens Work as a topic index with selector-based counts and the existing new-
 	expect(create).toHaveFocus();
 });
 
-it("combines scoped work with editable goals, people, and notes in one topic", async () => {
-	const { user } = renderWork("/topics/alpha");
+it("combines scoped work with people and notes in one topic", async () => {
+	insight.workItems = [
+		serverItem("alpha-kickoff", "alpha", { title: "Alpha kickoff" }),
+		serverItem("beta-interviews", "beta", { title: "Beta interviews" }),
+	];
+	renderWork("/topics/alpha");
 	expect(screen.getByRole("heading", { name: "Alpha launch" })).toBeVisible();
-	expect(
-		screen.getByRole("checkbox", { name: "Launch by Friday" }),
-	).not.toBeChecked();
-	await user.click(
-		screen.getByRole("checkbox", { name: "Launch by Friday" }),
-	);
-	expect(
-		screen.getByRole("checkbox", { name: "Launch by Friday" }),
-	).toBeChecked();
 	expect(
 		screen.queryByRole("link", { name: "Edit in Brain" }),
 	).not.toBeInTheDocument();
@@ -296,127 +397,96 @@ it("combines scoped work with editable goals, people, and notes in one topic", a
 	expect(
 		screen.queryByRole("heading", { name: "Brain wants to check" }),
 	).not.toBeInTheDocument();
+	expect(screen.getByRole("tab", { name: "Work items" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
 	expect(
-		screen.getByRole("button", { name: "Filter work: Open 3" }),
+		await screen.findByRole("link", { name: "Alpha kickoff" }),
 	).toBeVisible();
+	expect(insight.actions.run).toHaveBeenCalledWith(
+		pixel("WorkListMyWork", { includeSuggested: true, topicId: "alpha" }),
+	);
 	expect(
-		screen.queryByRole("link", { name: "Action beta-open" }),
+		screen.queryByRole("link", { name: "Beta interviews" }),
 	).not.toBeInTheDocument();
 	expect(sessions.mounted).not.toHaveBeenCalled();
 });
 
-it("shows a goal resolution as plain text and keeps it when reopening and completing the goal", async () => {
+it("opens on the tab a link back from the add-or-remove page asks for, and links to that page", async () => {
+	const { router } = renderWork("/topics/beta");
+	await act(() =>
+		router.navigate("/topics/alpha", { state: { tab: "threads" } }),
+	);
+	expect(screen.getByRole("tab", { name: "Threads" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	expect(screen.getByRole("link", { name: "Add or remove" })).toHaveAttribute(
+		"href",
+		"/topics/alpha/contents",
+	);
+	// a tab the page does not have falls back to Work items
+	await act(() =>
+		router.navigate("/topics/beta", { state: { tab: "anything" } }),
+	);
+	expect(screen.getByRole("tab", { name: "Work items" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+});
+
+it("lists a topic's linked files on their own tab, each opening where it lives, with the page to add more", async () => {
 	const state = workState();
-	const goal = {
-		noteId: "goal",
-		text: "Get room code for Florida",
-		status: "done" as const,
-		resolution: "Florida room code is 444553 <b>Keep this code</b>",
-	};
-	state.topics[0].goals = [goal];
-	const { user } = renderWork("/topics/alpha", state);
-	const checkbox = screen.getByRole("checkbox", { name: goal.text });
-	const resolution = screen.getByText(goal.resolution);
-	expect(checkbox).toBeChecked();
-	expect(resolution).toBeVisible();
-	expect(resolution.querySelector("b")).toBeNull();
-	expect(resolution.closest(".line-through")).toBeNull();
-	expect(screen.getByText(goal.text)).not.toHaveClass("line-through");
-	await user.click(checkbox);
-	expect(checkbox).not.toBeChecked();
-	expect(screen.getByText(goal.resolution)).toBeVisible();
-	await user.click(checkbox);
-	expect(checkbox).toBeChecked();
-	expect(screen.getByText(goal.resolution)).toBeVisible();
-});
+	const [alpha] = state.topics;
+	if (!alpha) throw new Error("Missing topic fixture");
+	// a saved topic: the server keeps its file links
+	alpha.isSample = false;
+	alpha.files = [
+		{
+			itemId: "item-1",
+			driveId: "drive-1",
+			name: "Budget.xlsx",
+			source: "onedrive",
+			webUrl: "https://contoso.sharepoint.com/budget",
+		},
+		{
+			itemId: "item-2",
+			name: "Plan.docx",
+			source: "teams",
+			webUrl: "javascript:alert(1)",
+		},
+	];
+	const { router, user } = renderWork("/topics/alpha", state);
+	await user.click(screen.getByRole("tab", { name: "Files" }));
 
-it("combines topic status and source filters, keeps multi-topic work, and sorts scoped rows", async () => {
-	const { user } = renderWork("/topics/alpha");
-	const openFilter = () =>
-		user.click(screen.getByRole("button", { name: /^Filter work:/ }));
-	await openFilter();
-	expect(
-		screen.getByRole("menuitemradio", { name: "All sources 3" }),
-	).toBeVisible();
-	expect(
-		screen.getByRole("menuitemradio", { name: "Teams 1" }),
-	).toBeVisible();
-	await user.click(screen.getByRole("menuitemradio", { name: "Email 2" }));
-	const actions = screen.getByRole("region", { name: "Open 2, Email" });
-	expect(within(actions).getAllByRole("article")).toHaveLength(2);
-	expect(within(actions).getAllByRole("article")[0]).toHaveTextContent(
-		"Action alpha-email",
+	const list = screen.getByRole("list", { name: "Topic files" });
+	const budget = within(list).getByTestId("topic-files-link-item-1");
+	expect(budget).toHaveAttribute(
+		"href",
+		"https://contoso.sharepoint.com/budget",
 	);
-	expect(
-		within(actions).getByRole("link", { name: "Action shared" }),
-	).toHaveAttribute("href", "/thread/shared");
-	await openFilter();
-	await user.click(screen.getByRole("menuitemradio", { name: "Latest" }));
-	expect(
-		within(
-			screen.getByRole("region", { name: "Open 2, Latest, Email" }),
-		).getAllByRole("article")[0],
-	).toHaveTextContent("Action shared");
-	await openFilter();
-	await user.click(screen.getByRole("menuitemradio", { name: "Waiting 1" }));
-	expect(
-		screen.getByRole("link", { name: "Action alpha-wait" }),
-	).toBeVisible();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-email" }),
-	).not.toBeInTheDocument();
-	await openFilter();
-	await user.click(screen.getByRole("menuitemradio", { name: "Handled 1" }));
-	const handled = screen.getByRole("region", { name: /^Handled 1/ });
-	await user.click(
-		within(handled).getByRole("button", { name: "Move back" }),
+	expect(budget).toHaveAccessibleName(/Budget\.xlsx\s*\(opens in OneDrive\)/);
+	// only an https address becomes a link
+	expect(within(list).queryAllByRole("link")).toHaveLength(1);
+	expect(within(list).getByText("Plan.docx")).toBeVisible();
+	expect(screen.getByRole("link", { name: "Add or remove" })).toHaveAttribute(
+		"href",
+		"/topics/alpha/contents?in=onedrive",
 	);
-	await openFilter();
-	expect(
-		screen.getByRole("menuitemradio", { name: "Handled 0" }),
-	).toBeVisible();
-	await user.click(screen.getByRole("menuitemradio", { name: "Open 4" }));
-	await openFilter();
-	await user.click(
-		screen.getByRole("menuitemradio", { name: "All sources 4" }),
-	);
-	expect(
-		screen.getByRole("link", { name: "Action alpha-done" }),
-	).toBeVisible();
-	await openFilter();
-	await user.click(screen.getByRole("menuitemradio", { name: "Snoozed 1" }));
-	expect(
-		screen.getByRole("link", { name: "Action alpha-snooze" }),
-	).toBeVisible();
-});
 
-it("defaults All work to Needs you while preserving Open and direct legacy statuses", async () => {
-	const { router, user } = renderWork("/work/all");
+	// the add-or-remove page comes back to this tab; a sample topic has no server to link a file on
+	await act(() =>
+		router.navigate("/topics/beta", { state: { tab: "files" } }),
+	);
+	expect(screen.getByRole("tab", { name: "Files" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	expect(screen.getByText(/^No files in this topic yet\./)).toBeVisible();
 	expect(
-		screen.getByRole("button", { name: "Filter work: Needs you 3" }),
-	).toBeVisible();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-fyi" }),
+		screen.queryByRole("link", { name: "Add files" }),
 	).not.toBeInTheDocument();
-	await user.click(screen.getByRole("button", { name: /^Filter work:/ }));
-	await user.click(screen.getByRole("menuitemradio", { name: "Open 4" }));
-	expect(
-		screen.getByRole("link", { name: "Action alpha-fyi" }),
-	).toBeVisible();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-muted" }),
-	).not.toBeInTheDocument();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-auto" }),
-	).not.toBeInTheDocument();
-	await act(() => router.navigate("/work/waiting"));
-	expect(
-		screen.getByRole("button", { name: "Filter work: Waiting 1" }),
-	).toBeVisible();
-	await act(() => router.navigate("/work/done"));
-	expect(
-		screen.getByRole("button", { name: "Filter work: Handled 1" }),
-	).toBeVisible();
 });
 
 it("opens source threads by their canonical import route and reads sessions only on selection", async () => {
@@ -436,19 +506,21 @@ it("opens source threads by their canonical import route and reads sessions only
 	).toBeVisible();
 	await user.click(screen.getByRole("tab", { name: "Chats" }));
 	expect(sessions.mounted).toHaveBeenCalledWith("alpha");
-	await user.click(screen.getByRole("tab", { name: /^Actions/ }));
+	await user.click(screen.getByRole("tab", { name: "Work items" }));
 	expect(screen.queryByText("Sessions for alpha")).not.toBeInTheDocument();
 	await act(() => router.navigate("/topics/beta"));
-	expect(screen.getByRole("tab", { name: /^Actions/ })).toHaveAttribute(
+	expect(screen.getByRole("tab", { name: "Work items" })).toHaveAttribute(
 		"aria-selected",
 		"true",
 	);
-	expect(
-		screen.getByRole("button", { name: "Filter work: Open 2" }),
-	).toBeVisible();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-email" }),
-	).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(insight.actions.run).toHaveBeenCalledWith(
+			pixel("WorkListMyWork", {
+				includeSuggested: true,
+				topicId: "beta",
+			}),
+		),
+	);
 });
 
 it("never falls back to global work for an unknown topic", () => {
@@ -458,160 +530,32 @@ it("never falls back to global work for an unknown topic", () => {
 	).toBeVisible();
 	expect(screen.getByRole("link", { name: "All topics" })).toHaveAttribute(
 		"href",
-		"/work",
+		"/work/topics",
 	);
 	expect(screen.queryByRole("article")).not.toBeInTheDocument();
 	expect(screen.queryByRole("tab")).not.toBeInTheDocument();
 });
 
-it("keeps empty-topic setup optional and preserves context when toggled", async () => {
-	const { user } = renderWork("/topics/beta");
-	const toggle = screen.getByRole("button", { name: "Context" });
-	expect(toggle).toHaveAttribute("aria-expanded", "false");
-	expect(
-		screen.queryByRole("complementary", { name: "Topic context" }),
-	).not.toBeInTheDocument();
-	expect(
-		screen.getByRole("link", { name: "Action beta-open" }),
-	).toBeVisible();
-	await user.click(toggle);
-	expect(
-		screen.getByRole("heading", { name: "Topic settings" }),
-	).toBeVisible();
-	expect(
-		screen.getByRole("combobox", { name: "Topic status" }),
-	).toBeVisible();
-	await user.click(
-		screen.getByRole("button", { name: "Notes for the assistant" }),
-	);
-	await user.click(toggle);
-	expect(
-		screen.queryByRole("button", { name: "Add keyword" }),
-	).not.toBeInTheDocument();
-	await user.click(toggle);
-	expect(
-		screen.getByRole("button", { name: "Notes for the assistant" }),
-	).toHaveAttribute("aria-expanded", "true");
-	expect(toggle).toHaveFocus();
-});
-
-it("finds work within status and source, clears an empty search, and restores keyboard focus", async () => {
-	const { user } = renderWork("/work/all");
-	const search = screen.getByRole("searchbox", { name: "Find work" });
-	await user.type(search, " ALPHA email ");
-	expect(
-		screen.getByRole("link", { name: "Action alpha-email" }),
-	).toBeVisible();
-	expect(screen.getByRole("link", { name: "Action shared" })).toBeVisible();
-	expect(
-		screen.queryByRole("link", { name: "Action beta-open" }),
-	).not.toBeInTheDocument();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-fyi" }),
-	).not.toBeInTheDocument();
-	await user.click(screen.getByRole("button", { name: /^Filter work:/ }));
-	await user.click(screen.getByRole("menuitemradio", { name: "Waiting 1" }));
-	await waitFor(() =>
-		expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
-	);
-	expect(
-		screen.getByRole("link", { name: "Action alpha-wait" }),
-	).toBeVisible();
-	await user.clear(search);
-	await user.type(search, "no matching work");
-	expect(
-		screen.getByText("No work matches your search in this view."),
-	).toBeVisible();
-	await user.click(
-		within(screen.getByRole("region", { name: "Waiting 0" })).getByRole(
-			"button",
-			{ name: "Clear search" },
-		),
-	);
-	expect(search).toHaveValue("");
-	expect(search).toHaveFocus();
-	expect(
-		screen.getByRole("link", { name: "Action alpha-wait" }),
-	).toBeVisible();
-	await user.type(search, "alpha");
-	await user.keyboard("{Escape}");
-	expect(search).toHaveValue("");
-	expect(search).toHaveFocus();
-});
-
-it("searches summaries and people while retaining the selected source", async () => {
-	const state = workState();
-	const email = state.threads.find((thread) => thread.id === "alpha-email");
-	const fyi = state.threads.find((thread) => thread.id === "alpha-fyi");
-	if (!email || !fyi) throw new Error("Missing search fixtures");
-	email.summary = "Confirm the rollout schedule";
-	fyi.summary = "Rollout notes";
-	const { user } = renderWork("/work/all", state);
-	await user.click(screen.getByRole("button", { name: /^Filter work:/ }));
-	await user.click(screen.getByRole("menuitemradio", { name: "Open 4" }));
-	await user.click(screen.getByRole("button", { name: /^Filter work:/ }));
-	await user.click(screen.getByRole("menuitemradio", { name: "Teams 1" }));
-	const search = screen.getByRole("searchbox", { name: "Find work" });
-	await user.type(search, "rollout");
-	expect(
-		screen.getByRole("link", { name: "Action alpha-fyi" }),
-	).toBeVisible();
-	expect(
-		screen.queryByRole("link", { name: "Action alpha-email" }),
-	).not.toBeInTheDocument();
-	await user.clear(search);
-	await user.type(search, state.people[0].name);
-	expect(
-		screen.getByRole("link", { name: "Action alpha-fyi" }),
-	).toBeVisible();
-});
-
-it("keeps urgency visible and classification reasons under row details", async () => {
-	const state = workState();
-	const item = state.items.find((item) => item.id === "alpha-email");
-	if (!item) throw new Error("Missing details fixture");
-	item.reasons = ["Asks you to act", "From a VIP", "Urgency: Today"];
-	const thread = state.threads.find((thread) => thread.id === item.threadId);
-	if (!thread) throw new Error("Missing details thread");
-	thread.participants = [
-		{ personId: state.people[0].id, role: "Participant", included: false },
+it("shows an empty topic's context beside its work, with nothing to open first", async () => {
+	insight.workItems = [
+		serverItem("beta-open", "beta", { title: "Action beta-open" }),
 	];
-	const { user } = renderWork("/work/all", state);
-	expect(screen.getByText("Today")).toBeVisible();
-	expect(screen.getByText("1 participant excluded")).toBeVisible();
-	expect(screen.getByText("From a VIP")).not.toBeVisible();
-	await user.click(
-		screen.getByRole("button", {
-			name: "Thread actions for Source alpha-email",
-		}),
-	);
-	await user.click(screen.getByRole("button", { name: "Show details" }));
-	expect(screen.getByText("From a VIP")).toBeVisible();
+	renderWork("/topics/beta");
 	expect(
-		screen.getByRole("list", { name: "Why this is in your work list" }),
-	).toHaveTextContent("Asks you to act");
+		screen.queryByRole("button", { name: "Context" }),
+	).not.toBeInTheDocument();
 	expect(
-		screen.getByRole("button", {
-			name: "Thread actions for Source alpha-email",
-		}),
-	).toHaveFocus();
-});
-
-it("takes focus to context below the viewport and returns to the work on close", async () => {
-	const { user } = renderWork("/topics/beta");
-	const context = screen.getByRole("complementary", { hidden: true });
-	vi.spyOn(context, "getBoundingClientRect").mockReturnValue(
-		new DOMRect(0, 1200, 320, 800),
-	);
-	const toggle = screen.getByRole("button", { name: "Context" });
-	await user.click(toggle);
-	await waitFor(() => expect(context).toHaveFocus());
-	await user.click(
-		screen.getByRole("button", { name: "Close topic context" }),
-	);
-	expect(toggle).toHaveFocus();
-	expect(toggle).toHaveAttribute("aria-expanded", "false");
-	expect(context).not.toBeVisible();
+		await screen.findByRole("link", { name: "Action beta-open" }),
+	).toBeVisible();
+	const context = screen.getByRole("complementary", {
+		name: "Topic context",
+	});
+	expect(
+		within(context).getByRole("heading", { name: "Topic settings" }),
+	).toBeVisible();
+	expect(
+		within(context).getByRole("combobox", { name: "Topic status" }),
+	).toBeVisible();
 });
 
 // Route composition is exercised with isolated child views; hydration has its own integration coverage.

@@ -1,0 +1,19 @@
+{
+	"$schema": "https://unpkg.com/knip@5/schema.json",
+	"ignoreExportsUsedInFile": true,
+	"ignoreIssues": {
+		"**/vitest.setup.ts": ["files"],
+		"**/*.test-fixtures.ts": ["files"],
+		"**/*.fixtures.ts": ["files"],
+		"**/test-utils/**": ["files"],
+		"libs/renderer/src/testing/**": ["files"],
+		"packages/collaboration/dev-server.ts": ["files"],
+		"libs/ui/src/{hooks,next}/**": ["exports", "types"]
+	},
+	"workspaces": {
+		"libs/panels": {
+			"entry": ["src/vite/ai-sdk-stub.ts!"]
+		}
+	},
+	"ignoreDependencies": ["@vitest/coverage-v8"]
+}

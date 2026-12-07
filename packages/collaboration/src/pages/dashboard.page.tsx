@@ -1,28 +1,60 @@
-import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
+import { Navigate } from "react-router";
+import { CollaborationHeroPage } from "@/features/collaboration/components/collaboration-hero-page";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
+import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { LandingChatComposer } from "@/features/daily-chat/landing-chat-composer";
+import { BriefActivity } from "@/features/dashboard/brief-activity";
 import { BriefDay } from "@/features/dashboard/brief-day";
 import { BriefHeader } from "@/features/dashboard/brief-header";
-import { BriefNeeds } from "@/features/dashboard/brief-needs";
+import { BriefInbox } from "@/features/dashboard/brief-inbox";
+import { BriefWork } from "@/features/dashboard/brief-work";
 import { TodaySuggestions } from "@/features/dashboard/today-suggestions";
+import { useNeedsOnboarding } from "@/features/onboarding/use-needs-onboarding";
 
-/** Today: what is due, an ask box, the short task list and the day's meetings. */
+/** Today: a greeting over the hero photo, an ask box, then the live day/inbox/files or Brain work items. */
 export function DashboardPage() {
+	const brainEnabled = isBrainEnabled(
+		useOptionalCollaborationSession()?.state.settings,
+	);
+	// until the owner finishes or skips setup, Today sends them back to it; other pages keep their deep links
+	if (useNeedsOnboarding()) return <Navigate to="/onboarding" replace />;
+
 	return (
-		<CollaborationPage>
-			{/* the ask box leads; today's list waits below it */}
-			<div className="mx-auto w-full max-w-3xl pt-4 pb-12 sm:pt-12">
-				<BriefHeader />
-				<LandingChatComposer />
+		<CollaborationHeroPage>
+			<BriefHeader />
+			{/* the ask box leads; today's cards wait below it */}
+			<div className="mx-auto w-full max-w-6xl">
+				<LandingChatComposer isHero />
 				<TodaySuggestions />
 			</div>
-			<div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-6 lg:grid-cols-12">
-				<div className="min-w-0 lg:col-span-8">
-					<BriefNeeds />
+			{brainEnabled ? (
+				<div className="mt-10 grid grid-cols-1 gap-6 @3xl:grid-cols-2 @6xl:grid-cols-13">
+					<div className="min-w-0 @3xl:col-span-2 @6xl:col-span-5">
+						<BriefWork />
+					</div>
+					<div className="min-w-0 @6xl:col-span-4">
+						<BriefDay />
+					</div>
+					<div className="min-w-0 @6xl:col-span-4">
+						<BriefActivity />
+					</div>
 				</div>
-				<div className="min-w-0 lg:col-span-4">
-					<BriefDay />
+			) : (
+				<div className="mt-10 space-y-6">
+					<div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @6xl:grid-cols-12">
+						<div className="min-w-0 @6xl:col-span-4">
+							<BriefDay />
+						</div>
+						<div className="min-w-0 @6xl:col-span-5">
+							<BriefInbox />
+						</div>
+						<div className="min-w-0 @6xl:col-span-3">
+							<BriefActivity />
+						</div>
+					</div>
+					<BriefWork hideWhenEmpty />
 				</div>
-			</div>
-		</CollaborationPage>
+			)}
+		</CollaborationHeroPage>
 	);
 }

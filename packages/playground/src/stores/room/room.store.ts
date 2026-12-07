@@ -1,9 +1,8 @@
-import { makeAutoObservable, observable, runInAction } from "mobx";
+import { makeAutoObservable, observable, reaction, runInAction } from "mobx";
 import type { StoreApi } from "zustand";
 import { getI18n } from "@semoss/i18n";
 import {
 	FILE_PANEL_TYPES,
-	type FilePanelMode,
 	type FilePanelValue,
 	getFilePanelType,
 	isFilePanelType,
@@ -29,6 +28,7 @@ import {
 import { STREAMING_PLACEHOLDER_ID } from "@/constants";
 import { ChatToolsStore } from "@/features/chat-tools/chat-tools.store";
 import { ConnectorsStore } from "@/features/connectors/connectors.store";
+import { CONNECTOR_SOURCES } from "@/features/connectors/sources/connector-sources";
 import { ContextItemsStore } from "@/features/conversation/context-items.store";
 import type { AbstractMessageStore } from "@/stores/message/abstract-message.store";
 import {
@@ -52,9 +52,10 @@ import type {
 	Workspace,
 } from "@/types";
 import {
+	createRoomSidebarLayout,
+	getPanelFileMode,
 	getRoomFileMode,
 	ROOM_PANEL_TYPES,
-	ROOM_SIDEBAR_LAYOUT,
 } from "./room-sidebar";
 import {
 	type StreamHandlers,
@@ -74,6 +75,15 @@ const getStoredMcp = (mcp: MCPConfig[] = []): MCPConfig[] =>
  */
 const getStoredOptionsKey = (options: { mcp?: MCPConfig[] }): string =>
 	stringifyJsonWithSortedKeys({ ...options, mcp: getStoredMcp(options.mcp) });
+
+/** An agent run the room is watching, as the room's Stop needs it. */
+export interface ActiveAgentRun {
+	/** Run being watched */
+	runId: string;
+
+	/** Cancel the run on the backend; the run's turn stays in the conversation */
+	stop: () => Promise<void>;
+}
 
 interface RoomStoreInterface {
 	/**
@@ -260,7 +270,10 @@ export class RoomStore {
 	readonly workbench: StoreApi<WorkbenchState>;
 
 	/** Stable initialization reference shared by the store and every sidebar mount. */
-	sidebarSnapshot: WorkbenchSnapshot = ROOM_SIDEBAR_LAYOUT;
+	sidebarSnapshot: WorkbenchSnapshot;
+
+	/** Whether the Workspace's rail offers Files; a new chat's draft does not. */
+	private readonly _includesFiles: boolean;
 	/**
 	 * The default tools the room's chat sends and the user's decisions on the
 	 * calls that wait for them. Its own store with its own observability, like
@@ -285,13 +298,34 @@ export class RoomStore {
 		 * down.
 		 */
 		panelComponents: Record<string, WorkbenchPanelConfigAny>;
+		/**
+		 * Whether the Workspace's rail offers Files. A new chat's draft has no
+		 * insight for Files to read, so it leaves Files out until it prepares
+		 * the room that takes its arrangement.
+		 */
+		includeFiles?: boolean;
 	}) {
-		const { theme, roomId, insightId = "new", panelComponents } = options;
+		const {
+			theme,
+			roomId,
+			insightId = "new",
+			panelComponents,
+			includeFiles = true,
+		} = options;
 		this._theme = theme;
 		// register the roomId, insightId, and actions
 		this._store.roomId = roomId;
 		this._store.insightId = insightId;
 
+		this._includesFiles = includeFiles;
+		this.sidebarSnapshot = createRoomSidebarLayout({
+			fileMode: includeFiles ? this.fileMode : null,
+			filesName: this._getDefaultPanelName("files", panelComponents),
+			settingsName: this._getDefaultPanelName(
+				"settings",
+				panelComponents,
+			),
+		});
 		this.workbench = createWorkbenchStore({ components: panelComponents });
 		this.workbench
 			.getState()
@@ -304,25 +338,56 @@ export class RoomStore {
 
 		// make it observable -- the dock is a zustand store with its own
 		// subscription model, and deep-observing it would be nonsense
-		makeAutoObservable(this, {
+		makeAutoObservable<RoomStore, "activeAgentRun">(this, {
 			workbench: false,
 			chatTools: false,
 			connectors: false,
 			contextItems: false,
 			sidebarSnapshot: observable.ref,
+			activeAgentRun: observable.ref,
 		});
 
 		this._watchSidebar();
+		// a viewer closes when its connector can no longer be shown
+		reaction(
+			() =>
+				this.connectors.availableSources
+					.map((source) => source.service)
+					.join(),
+			() => this._closeHiddenConnectorPanels(),
+			{ fireImmediately: true },
+		);
 	}
 
 	/**
-	 * Mirror the dock's two facts the rest of the room cares about: a tool whose
-	 * panel was closed is no longer open, and a sidebar with nothing left in it
-	 * closes itself.
+	 * A default panel's tab label. There are no translations outside the app,
+	 * as in tests, so it falls back to the blueprint's own name.
+	 */
+	private _getDefaultPanelName = (
+		panel: "files" | "settings",
+		panelComponents: Record<string, WorkbenchPanelConfigAny>,
+	): string => {
+		const type =
+			panel === "files"
+				? FILE_PANEL_TYPES.FILE_EXPLORER
+				: ROOM_PANEL_TYPES.CONFIGURATION;
+		return (
+			getI18n()?.t(`room:workspacePlaces.${panel}`) ??
+			panelComponents[type]?.name ??
+			panel
+		);
+	};
+
+	/**
+	 * Return tools inline when their tabs close.
 	 *
 	 * This is the replacement for the FlexLayout change listener, and the reason
-	 * the room store holds the dock: both reactions have to fire whether the
-	 * close came from the tab's × or from `closeTool`.
+	 * the room store holds the dock: the reaction has to fire whether the close
+	 * came from the tab's × or from `closeTool`. There is no "closed the last
+	 * tab" rule any more — every tab closes, including Files and Settings, and
+	 * an empty Workspace still shows its rail, which reopens any of them. It
+	 * closes from the header toggle, the slash command, or dragging the divider
+	 * to the edge.
 	 */
 	private _watchSidebar = (): void => {
 		let previous = this.workbench.getState().layout.panels;
@@ -344,14 +409,9 @@ export class RoomStore {
 				}
 				const toolId = (record.config as { toolId?: string })?.toolId;
 				const tool = toolId ? this.getTool(toolId) : null;
-				tool?.setIsOpen(false);
-			}
-
-			if (
-				this._store.sidebar.isOpen &&
-				state.layout.openPanelIds.length === 0
-			) {
-				this.closeSidebar();
+				if (tool?.isOpen && tool.display === "sidebar") {
+					tool.openTool("inline");
+				}
 			}
 		});
 	};
@@ -392,21 +452,48 @@ export class RoomStore {
 	private cancellingTools = false;
 
 	/**
-	 * Whether there's something the user can still stop: a cancellable streaming
-	 * call (e.g. AskPlayground / the post-tool response), or a turn parked on
-	 * unfinished tool calls — and a stop isn't already underway.
+	 * The agent run the room is watching; null while none is. The agent harness
+	 * sets it for the length of each watch, so Stop reaches the run without the
+	 * room knowing how runs are driven. Held by reference: the stop function
+	 * must stay the harness's own.
+	 */
+	private activeAgentRun: ActiveAgentRun | null = null;
+
+	/** An agent run stop is waiting on the backend. */
+	private cancellingAgentRun = false;
+
+	/**
+	 * The latest reply parked on tool calls the room runs itself. An agent run
+	 * runs its own tools, so its replies never count.
+	 */
+	private get replyWithUnfinishedTools(): ResponseMessageStore | null {
+		const message = this.latestResponseMessage;
+		return message && !message.agentRun && message.hasUnfinishedTools
+			? message
+			: null;
+	}
+
+	/**
+	 * Whether there's something the user can still stop, and a stop isn't
+	 * already underway: a cancellable streaming call (e.g. AskPlayground or the
+	 * post-tool response), a watched agent run, or a turn parked on unfinished
+	 * tool calls.
 	 */
 	get canCancel() {
 		return (
 			this.streamJob.canCancel ||
-			(!this.cancellingTools &&
-				Boolean(this.latestResponseMessage?.hasUnfinishedTools))
+			(this.activeAgentRun !== null && !this.cancellingAgentRun) ||
+			(!this.cancellingTools && this.replyWithUnfinishedTools !== null)
 		);
 	}
 
 	/** A stop has been issued and it's still unwinding. */
 	get isCancelling() {
-		return this.streamJob.isCancelling || this.cancellingTools;
+		return (
+			this.streamJob.isCancelling ||
+			this.cancellingTools ||
+			this.cancellingAgentRun
+		);
 	}
 
 	/**
@@ -819,8 +906,10 @@ export class RoomStore {
 					.output as Workspace;
 
 				// Store workspace name for display
-				if (workspaceOutput?.name && newOptions.workspace) {
-					newOptions.workspace.name = workspaceOutput.name;
+				const workspaceName =
+					workspaceOutput?.display_name || workspaceOutput?.name;
+				if (workspaceName && newOptions.workspace) {
+					newOptions.workspace.name = workspaceName;
 				}
 
 				agentDefaultModelId =
@@ -1086,20 +1175,63 @@ export class RoomStore {
 			.layout.actions.selectPanel(type, config, name ? { name } : {});
 	};
 
-	/** Adopt a draft's arrangement before mounting this room's first sidebar. */
+	/**
+	 * Adopt a draft's arrangement before mounting this room's first sidebar.
+	 *
+	 * A draft is built without Files, having no insight for it to read, so the
+	 * room it prepares gains it here — behind whatever tab the draft was on.
+	 */
 	restoreSidebarLayout = (snapshot: WorkbenchSnapshot): void => {
 		this.sidebarSnapshot = snapshot;
-		this.workbench.getState().layout.actions.loadSnapshot(snapshot);
-	};
-
-	/** Restore the existing work area, or open Room settings when it is empty. */
-	openSidebar = (): void => {
-		if (this.workbench.getState().layout.openPanelIds.length === 0) {
-			this.openSidebarPanel(ROOM_PANEL_TYPES.CONFIGURATION);
+		const { actions } = this.workbench.getState().layout;
+		actions.loadSnapshot(snapshot);
+		this._syncSidebarFileMode();
+		const hasFiles = actions.findPanels(
+			(record) =>
+				record.type === FILE_PANEL_TYPES.FILE_EXPLORER &&
+				// a connector's work folder is another explorer, not Files
+				getPanelFileMode(record)?.type === "INSIGHT",
+		).length;
+		if (!this._includesFiles || hasFiles) {
 			return;
 		}
+		const selected = this.workbench.getState().layout.selection.panel;
+		actions.spawnPanel(FILE_PANEL_TYPES.FILE_EXPLORER, {
+			config: { mode: this.fileMode },
+			name: this._getDefaultPanelName(
+				"files",
+				this.workbench.getState().layout.components,
+			),
+		});
+		if (selected) {
+			actions.navigatePanel(selected);
+		}
+	};
 
+	/** Open the Workspace as it was left, its panel rail always beside it. */
+	openSidebar = (): void => {
 		this._store.sidebar.isOpen = true;
+	};
+
+	/**
+	 * Close any connector viewer the chat can no longer show, the panels
+	 * having been opened on demand from the Workspace's rail.
+	 */
+	private _closeHiddenConnectorPanels = (): void => {
+		const { actions } = this.workbench.getState().layout;
+		const availableTypes = new Set(
+			this.connectors.availableSources.map((source) => source.panelType),
+		);
+		for (const record of actions.findPanels(
+			(candidate) =>
+				!availableTypes.has(candidate.type) &&
+				CONNECTOR_SOURCES.some(
+					(source) => source.panelType === candidate.type,
+				),
+		)) {
+			actions.updatePanel(record.id, { canClose: true });
+			actions.closePanel(record.id);
+		}
 	};
 
 	/**
@@ -1149,9 +1281,7 @@ export class RoomStore {
 		const mode = this.fileMode;
 
 		for (const record of actions.findPanels((candidate) => {
-			const panelMode = (
-				candidate.config as { mode?: FilePanelMode } | undefined
-			)?.mode;
+			const panelMode = getPanelFileMode(candidate);
 			return (
 				isFilePanelType(candidate.type) &&
 				panelMode?.type === "INSIGHT" &&
@@ -1186,7 +1316,7 @@ export class RoomStore {
 			FILE_PANEL_TYPES.FILE_EXPLORER,
 			{ mode: this.fileMode },
 			// no translations outside the app, as in tests; the blueprint names it
-			name ?? getI18n()?.t("room:menuFileExplorer.name"),
+			name ?? getI18n()?.t("room:workspacePlaces.files"),
 		);
 
 		if (initialPath) {
@@ -1237,10 +1367,16 @@ export class RoomStore {
 	};
 
 	/**
-	 * Close the sidebar
+	 * Close the sidebar and return its open tools inline. Other panels retain
+	 * their arrangement for the next time the workspace opens.
 	 */
 	closeSidebar = async (): Promise<void> => {
 		this._store.sidebar.isOpen = false;
+		for (const tool of Object.values(this.tools)) {
+			if (tool.isOpen && tool.display === "sidebar") {
+				tool.openTool("inline");
+			}
+		}
 	};
 
 	/**
@@ -1254,6 +1390,25 @@ export class RoomStore {
 	 */
 	setIsLoading = (isLoading: boolean): void => {
 		this._store.isLoading = isLoading;
+	};
+
+	/**
+	 * Set the agent run the room is watching, so Stop cancels it.
+	 * @param agentRun - the run and how to stop it
+	 */
+	setActiveAgentRun = (agentRun: ActiveAgentRun): void => {
+		this.activeAgentRun = agentRun;
+	};
+
+	/**
+	 * Clear the agent run the room is watching once its watch ends. Leaves a
+	 * run that has since replaced it, such as a reconnect's, in place.
+	 * @param runId - the run whose watch ended
+	 */
+	clearActiveAgentRun = (runId: string): void => {
+		if (this.activeAgentRun?.runId === runId) {
+			this.activeAgentRun = null;
+		}
 	};
 
 	/**
@@ -1651,10 +1806,11 @@ export class RoomStore {
 
 	/**
 	 * Stop whatever the current turn is doing. A live cancellable stream (e.g.
-	 * AskPlayground / the post-tool response) takes priority; otherwise, if the
-	 * turn is parked on unfinished tool calls, hard-stop the tool phase. No-op
-	 * when nothing is cancellable, so it's safe to wire to an always-visible
-	 * button.
+	 * AskPlayground or the post-tool response) takes priority; then a watched
+	 * agent run, which the backend cancels while keeping its turn; otherwise,
+	 * if the turn is parked on unfinished tool calls, hard-stop the tool phase.
+	 * No-op when nothing is cancellable, so it's safe to wire to an
+	 * always-visible button.
 	 */
 	cancelActiveJob = async (): Promise<void> => {
 		if (this.streamJob.canCancel) {
@@ -1662,8 +1818,28 @@ export class RoomStore {
 			return;
 		}
 
-		const message = this.latestResponseMessage;
-		if (message?.hasUnfinishedTools && !this.cancellingTools) {
+		const agentRun = this.activeAgentRun;
+		if (agentRun) {
+			// A second click while the first stop waits on the backend does nothing
+			if (this.cancellingAgentRun) {
+				return;
+			}
+			// Shows the composer's spinner while StopAgentRun waits for the save
+			runInAction(() => {
+				this.cancellingAgentRun = true;
+			});
+			try {
+				await agentRun.stop();
+			} finally {
+				runInAction(() => {
+					this.cancellingAgentRun = false;
+				});
+			}
+			return;
+		}
+
+		const message = this.replyWithUnfinishedTools;
+		if (message && !this.cancellingTools) {
 			runInAction(() => {
 				this.cancellingTools = true;
 			});

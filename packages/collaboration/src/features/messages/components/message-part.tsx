@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { P } from "@semoss/ui/next";
+import { cn, P } from "@semoss/ui/next";
 import { AgentRunCard } from "@/features/runs/components/agent-run-card";
 import { ToolCallCard } from "@/features/tools/components/tool-call-card";
 import type {
@@ -9,6 +9,7 @@ import type {
 } from "../types/message";
 import { MessageMarkdown } from "./message-markdown";
 import { MessageMediaPart } from "./message-media-part";
+import { MessageRichText } from "./message-rich-text";
 import { MessageThinkingPart } from "./message-thinking-part";
 
 /** Render one part with its source message's streaming lifecycle. */
@@ -34,8 +35,12 @@ export const MessagePart = memo(function MessagePart({
 	switch (part.type) {
 		case "text":
 			return (
-				<div className="min-w-0 max-w-prose">
-					{role === "user" ? (
+				<div
+					className={cn("min-w-0", role === "user" && "max-w-prose")}
+				>
+					{role === "user" && part.contentFormat === "html-v1" ? (
+						<MessageRichText html={part.text} />
+					) : role === "user" ? (
 						<P
 							dir="auto"
 							className="wrap-anywhere whitespace-pre-wrap text-sm leading-6 group-data-[layout=bubbles]/message:text-base"

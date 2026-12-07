@@ -33,6 +33,10 @@ describe("audit labels", () => {
 		["PROJECT_GLOBAL_UPDATE", "App Made Public Or Private"],
 		["PROJECT_DISCOVERABLE_UPDATE", "App Discoverability Changed"],
 		["PROJECT_TEMPLATE_UPDATE", "App Template Setting Changed"],
+		[
+			"PROJECT_CUSTOM_LOGIN_UPDATE",
+			"App Custom Login Page Setting Changed",
+		],
 		["PROJECT_METADATA_UPDATE", "App Metadata Changed"],
 		["PROJECT_BLOCKS_UPDATE", "App Blocks Saved"],
 		["PROJECT_REPLACE", "App Replaced By Upload"],
@@ -49,6 +53,19 @@ describe("audit labels", () => {
 		expect(describeAuditEvent(eventType, null, "SUCCESS")).toBe(label);
 	});
 
+	it.each([
+		["PROJECT_EXPORT", "App Exported"],
+		["ENGINE_EXPORT", "Engine Exported"],
+	])("names the export %s %s", (eventType, label) => {
+		expect(describeAuditEvent(eventType, null, "SUCCESS")).toBe(label);
+	});
+
+	it("names an admin closing a user's agent room", () => {
+		expect(describeAuditEvent("AGENT_ROOM_CLOSE", null, "SUCCESS")).toBe(
+			"Agent Room Closed",
+		);
+	});
+
 	it("names a grant removed at its end date Access Ended, without repeating the action", () => {
 		expect(
 			describeAuditEvent(
@@ -61,9 +78,31 @@ describe("audit labels", () => {
 			describeAuditAction("PERMISSION_DELETE", PERMISSION_EXPIRED_ACTION),
 		).toBe("");
 		expect(describeAuditAction("LOGIN", "LOGIN")).toBe("");
+		expect(describeAuditEvent("PERMISSION_DELETE", null, "SUCCESS")).toBe(
+			"Access Removed",
+		);
 		expect(
 			describeAuditAction("PERMISSION_BULK_GRANT", "GRANT_ALL_ENGINES"),
 		).toBe("GRANT_ALL_ENGINES");
+	});
+
+	it("names a place in a team removed at its end date Team Membership Ended", () => {
+		expect(
+			describeAuditEvent(
+				"GROUP_MEMBER_REMOVE",
+				PERMISSION_EXPIRED_ACTION,
+				"SUCCESS",
+			),
+		).toBe("Team Membership Ended");
+		expect(
+			describeAuditAction(
+				"GROUP_MEMBER_REMOVE",
+				PERMISSION_EXPIRED_ACTION,
+			),
+		).toBe("");
+		expect(describeAuditEvent("GROUP_MEMBER_REMOVE", null, "SUCCESS")).toBe(
+			"Team Member Removed",
+		);
 	});
 
 	it("puts values with no label in words, and leaves missing values empty", () => {

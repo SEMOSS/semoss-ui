@@ -14,6 +14,7 @@ import { givenFirst } from "@/lib/person-name";
 import { threadPath } from "@/lib/workspace-paths";
 import { channelMeta } from "../channel-meta";
 import { dateLabel } from "../date-label";
+import { localDue } from "../live/live-state";
 import { selectThreadContext } from "../state/collaboration.selectors";
 import type { WorkItem } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
@@ -53,7 +54,7 @@ export function WorkItemCard({
 	);
 	const author =
 		(person?.name && givenFirst(person.name)) ||
-		(item.actorId === "assistant" ? "Assistant" : "You");
+		(item.actorId === "assistant" ? "Your Digital Twin" : "You");
 	const { label: channelLabel, icon: Icon } = channelMeta(item.channel);
 	const path = threadPath(thread.id);
 	// open and waiting rows keep their two actions out of the way until the row is hovered or focused
@@ -203,7 +204,12 @@ export function WorkItemCard({
 											"text-destructive",
 									)}
 								>
-									Due {dateLabel(item.due, undefined, "date")}
+									Due{" "}
+									{dateLabel(
+										localDue(item.due),
+										undefined,
+										"date",
+									)}
 								</span>
 							)}
 							{item.reasons
@@ -394,7 +400,10 @@ export function WorkItemCard({
 								>
 									{item.reasons.map((reason, index) => (
 										<li key={`${index}-${reason}`}>
-											{reason}
+											{/* the stored reason keeps its old word */}
+											{reason === "Suggested by assistant"
+												? "Suggested by your Digital Twin"
+												: reason}
 										</li>
 									))}
 								</ul>

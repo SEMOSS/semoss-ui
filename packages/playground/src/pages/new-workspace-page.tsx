@@ -2,7 +2,8 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { usePixel } from "@semoss/sdk/react";
+import { getResourceNameError } from "@semoss/sdk";
+import { useSessionPixel } from "@semoss/sdk/react";
 import {
 	AGENT_FORM_DEFAULT_VALUES,
 	type AgentDefaultTool,
@@ -44,15 +45,20 @@ export const NewWorkspacePage = observer(() => {
 	);
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
+	const [hasTriedCreate, setHasTriedCreate] = useState(false);
 
 	// The built-in tool catalog and hook kinds are deployment-level, so they
 	// are available before the agent exists
-	const formOptions = usePixel<{
+	const formOptions = useSessionPixel<{
 		default_tools?: AgentDefaultTool[];
 		known_hook_kinds?: string[];
 	}>("GetAgentFormOptions();");
 	const isLoadingOptions =
 		formOptions.status === "INITIAL" || formOptions.status === "LOADING";
+	// the agent is created with the name trimmed
+	const nameError = hasTriedCreate
+		? getResourceNameError(formValues.name.trim())
+		: null;
 
 	const handleCancel = () => {
 		navigate("/agent");
@@ -61,6 +67,8 @@ export const NewWorkspacePage = observer(() => {
 	const handleCreate = async () => {
 		const name = formValues.name.trim();
 		if (isSaving || isLoadingOptions || !name) return;
+		setHasTriedCreate(true);
+		if (getResourceNameError(name)) return;
 		setIsSaving(true);
 		setSaveError(null);
 		try {
@@ -88,9 +96,9 @@ export const NewWorkspacePage = observer(() => {
 		<div className="@container h-full w-full overflow-y-auto">
 			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
 				{/* Sticky header so Cancel/Create stay reachable while scrolling */}
-				<div className="-mx-4 -mt-6 sm:-mx-6 sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b bg-background px-4 py-4 sm:px-6">
+				<div className="bg-background sticky top-0 z-20 -mx-4 -mt-6 flex flex-wrap items-center gap-3 border-b px-4 py-4 sm:-mx-6 sm:px-6">
 					<div className="min-w-0 flex-1">
-						<div className="font-semibold text-2xl text-foreground leading-tight">
+						<div className="text-foreground text-2xl leading-tight font-semibold">
 							{t("workspace:new.title")}
 						</div>
 						<div className="text-muted-foreground text-sm">
@@ -145,6 +153,7 @@ export const NewWorkspacePage = observer(() => {
 							featureFlags?.showPlatformLinks,
 						)}
 						showName
+						nameError={nameError}
 						enableKnowledgeMCP={featureFlags?.enableKnowledgeMCP}
 						showSystemTools={featureFlags?.showSystemTools}
 						showSystemSkills={featureFlags?.showSystemSkills}

@@ -1,5 +1,5 @@
 import { VideoIcon } from "lucide-react";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/next";
 import { safeHttpsUrl } from "@semoss/utility/browser";
@@ -24,7 +24,7 @@ import type { CalendarApp } from "./calendar-apps";
 import { useEventTime } from "./use-event-time";
 
 /** Props for {@link CalendarEventView}. */
-export interface CalendarEventViewProps
+interface CalendarEventViewProps
 	extends Pick<ConnectorViewerProps, "isVisible" | "onControlsChange"> {
 	/** The calendar the event is on. */
 	app: CalendarApp;
@@ -44,6 +44,8 @@ export interface CalendarEventViewProps
 	isSummaryComplete?: boolean;
 	/** Every explicit open, including selecting an existing tab, requests focus. */
 	focusRequestId?: number;
+	/** What the host says about the event, shown above its description. */
+	extra?: ReactNode;
 }
 
 /**
@@ -60,6 +62,7 @@ export const CalendarEventView = ({
 	isVisible = true,
 	onControlsChange,
 	focusRequestId,
+	extra,
 }: CalendarEventViewProps) => {
 	const { t } = useTranslation("connectors");
 	const describeTime = useEventTime();
@@ -77,6 +80,7 @@ export const CalendarEventView = ({
 	const serviceName = t(app.nameKey);
 	const title = shown.subject || t("calendar.noTitle");
 	const webUrl = safeHttpsUrl(event?.webLink);
+	const joinUrl = safeHttpsUrl(event?.joinUrl);
 	const { addToContext } = saver;
 	const isEventBusy = saver.isBusy(summary.id);
 
@@ -162,10 +166,10 @@ export const CalendarEventView = ({
 						}
 						onSave={() => saver.save(request(event))}
 					>
-						{event.joinUrl ? (
+						{joinUrl ? (
 							<Button variant="ghost" size="sm" asChild>
 								<a
-									href={event.joinUrl}
+									href={joinUrl}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -178,6 +182,7 @@ export const CalendarEventView = ({
 				) : null
 			}
 		>
+			{extra}
 			{event ? (
 				<ConnectorTextBody
 					text={event.body}

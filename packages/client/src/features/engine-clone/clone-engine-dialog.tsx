@@ -1,4 +1,11 @@
-import { cloneEngine } from "@semoss/sdk";
+import {
+	applyModelCatalogMetadata,
+	cloneEngine,
+	getResourceNameError,
+	setModelId,
+	toResourceName,
+} from "@semoss/sdk";
+import { useSessionInsight } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
@@ -18,7 +25,7 @@ import {
 	zodResolver,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
-import { useSession } from "@/hooks/use-session";
+import { modelIdSchema } from "@/features/engine-model-id/model-id-schema";
 
 /** Added to the engine's name for the name the clone starts with */
 const DEFAULT_NAME_SUFFIX = " Copy";
@@ -27,49 +34,106 @@ const schema = z.object({
 	name: z
 		.string()
 		.trim()
-		.min(1, "Name is required")
 		.max(255, "Use 255 characters or fewer")
-		// the name is part of the clone's folder on the server
-		.refine(
-			(name) => !name.includes("/") && !name.includes("\\"),
-			"Names cannot contain / or \\",
-		),
+		// a clone's name follows the rule for a new engine's name, whatever
+		// the engine's type
+		.superRefine((name, ctx) => {
+			const message = getResourceNameError(name);
+			if (message) ctx.addIssue({ code: "custom", message });
+		}),
+	modelId: modelIdSchema.optional(),
 });
 
 type CloneEngineValues = z.infer<typeof schema>;
 
-export interface CloneEngineDialogProps {
+interface CloneEngineDialogProps {
 	/** Whether the dialog is open */
 	open: boolean;
 	/** The engine to clone */
 	engineId: string;
-	/** The engine's name, which the clone's name starts from */
+	/**
+	 * The engine's name. The clone's name starts from it, without the characters
+	 * a new engine's name cannot hold.
+	 */
 	engineName: string;
 	/** What the catalog calls this kind of engine, such as "Database" */
 	engineLabel: string;
+	/**
+	 * The provider model id a model engine calls. Given only for a model, it
+	 * adds a Model ID field so the clone can call another model.
+	 */
+	modelId?: string;
 	/** Called when the dialog closes: with the clone's id after a clone, or nothing */
 	onSubmit: (cloneId?: string) => void;
 }
 
 /**
  * Names and clones an engine into a new private engine the signed in user
- * owns, with a copy of all its files, settings, metadata and image. Mount it
- * with a new key each time it opens so the name starts from the engine's.
+ * owns, with a copy of all its files, settings, metadata and image. A model's
+ * clone can call another model: it then takes the model catalog's settings for
+ * the new id, when the catalog has an entry for it. Mount it with a new key
+ * each time it opens so the name starts from the engine's.
  */
 export const CloneEngineDialog = ({
 	open,
 	engineId,
 	engineName,
 	engineLabel,
+	modelId,
 	onSubmit,
 }: CloneEngineDialogProps) => {
-	const insightID = useSession((state) => state.insightID);
+	const { insightId } = useSessionInsight();
 	const form = useForm<CloneEngineValues>({
 		resolver: zodResolver(schema),
-		defaultValues: { name: `${engineName}${DEFAULT_NAME_SUFFIX}` },
+		defaultValues: {
+			name: `${toResourceName(engineName)}${DEFAULT_NAME_SUFFIX}`.trim(),
+			modelId,
+		},
 	});
 	const { errors, isSubmitting } = form.formState;
 	const label = engineLabel.toLowerCase();
+
+	/**
+	 * Point the clone at its new model id and take the catalog's settings for
+	 * it. The clone is already made, so a failure here is reported and the
+	 * dialog still closes on the clone.
+	 */
+	const moveCloneToModel = async (
+		cloneId: string,
+		cloned: string,
+		newModelId: string,
+	): Promise<void> => {
+		let catalogKey: string | null;
+		try {
+			const change = await setModelId(
+				{ engineId: cloneId, modelId: newModelId },
+				insightId,
+			);
+			catalogKey = change.catalogKey;
+		} catch (e: unknown) {
+			toast.warning(
+				`${cloned}, but its model ID could not be changed: ${getErrorMessage(e, "unknown error")}`,
+			);
+			return;
+		}
+		if (!catalogKey) {
+			toast.warning(
+				`${cloned}. It calls ${newModelId}, which the model catalog has no entry for, so it keeps the settings of ${engineName}.`,
+			);
+			return;
+		}
+		try {
+			await applyModelCatalogMetadata({ engineId: cloneId }, insightId);
+		} catch (e: unknown) {
+			toast.warning(
+				`${cloned}. It calls ${newModelId}, but its settings could not be reset to the catalog's: ${getErrorMessage(e, "unknown error")}`,
+			);
+			return;
+		}
+		toast.success(
+			`${cloned}. It calls ${newModelId} with the model catalog's settings for it.`,
+		);
+	};
 
 	const handleSubmit = async (values: CloneEngineValues): Promise<void> => {
 		let cloneId: string;
@@ -77,7 +141,7 @@ export const CloneEngineDialog = ({
 		try {
 			const clone = await cloneEngine(
 				{ engineId, name: values.name },
-				insightID,
+				insightId,
 			);
 			cloneId = clone.engineId;
 			cloneName = clone.name || values.name;
@@ -88,7 +152,12 @@ export const CloneEngineDialog = ({
 			});
 			return;
 		}
-		toast.success(`Cloned ${engineName} as ${cloneName}`);
+		const cloned = `Cloned ${engineName} as ${cloneName}`;
+		if (modelId && values.modelId && values.modelId !== modelId) {
+			await moveCloneToModel(cloneId, cloned, values.modelId);
+		} else {
+			toast.success(cloned);
+		}
 		onSubmit(cloneId);
 	};
 
@@ -122,12 +191,12 @@ export const CloneEngineDialog = ({
 					className="flex flex-col gap-6"
 				>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Clone {engineLabel}
 						</DialogTitle>
 						<DialogDescription>
 							Makes a private copy of{" "}
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{engineName}
 							</span>{" "}
 							that you own, with its files, settings, description,
@@ -145,6 +214,19 @@ export const CloneEngineDialog = ({
 						disabled={isSubmitting}
 						data-testid="cloneEngineDialog-name-input"
 					/>
+					{modelId ? (
+						<FormInput
+							name="modelId"
+							label="Model ID"
+							description="The ID the clone sends its provider on every call. Give another model's ID and the clone calls that model with the model catalog's settings for it."
+							required
+							autoComplete="off"
+							spellCheck={false}
+							disabled={isSubmitting}
+							className="font-mono"
+							data-testid="cloneEngineDialog-model-id-input"
+						/>
+					) : null}
 					{errors.root?.server?.message ? (
 						<Alert variant="destructive">
 							<AlertDescription>

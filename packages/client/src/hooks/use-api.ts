@@ -7,6 +7,7 @@ import * as API from "@/api";
 // also exports non-function values (Env, constants, classes) that would
 // break the (...args: any) => any constraint on ApiType[A].
 const SdkAPI = { getUserEnginePermission, getUserProjectPermission };
+const combinedAPI = { ...SdkAPI, ...API };
 
 type ApiType = typeof API & typeof SdkAPI;
 
@@ -17,6 +18,12 @@ interface APIState<A extends keyof ApiType> {
 	data?: Awaited<ReturnType<ApiType[A]>>;
 	/** Error returned from the api call */
 	error?: Error;
+}
+
+/** The state of an api call, with the request it answers */
+interface APIResult<A extends keyof ApiType> extends APIState<A> {
+	/** The api and arguments the state answers, as JSON */
+	request: string;
 }
 
 interface APIConfig<A extends keyof ApiType> {
@@ -42,6 +49,11 @@ interface useAPI<A extends keyof ApiType> extends APIState<A> {
 
 /**
  * Execute an api on the backend and recieve a response
+ *
+ * The state always answers the api and arguments of the current render. From
+ * the render either changes, it is `LOADING` (`INITIAL` with the initial data
+ * when there is no api), never the previous call's result, so a page reading an
+ * id from the address never shows the item it showed before under the new id.
  *
  * @param api - api string to call
  *
@@ -76,9 +88,13 @@ export function useAPI<A extends keyof ApiType>(
 		};
 	}, [config?.onSuccess, config?.onError, config?.onFinal]);
 
+	const request = JSON.stringify(api);
+	const hasApi = Boolean(api && api.length > 0);
+
 	// store the state
 	const [count, setCount] = useState(0);
-	const [state, setState] = useState<APIState<A>>({
+	const [state, setState] = useState<APIResult<A>>({
+		request,
 		status: "INITIAL",
 		data: config?.data,
 	});
@@ -110,6 +126,7 @@ export function useAPI<A extends keyof ApiType>(
 			// no api reset it
 			if (!api || api.length === 0) {
 				setState({
+					request,
 					status: "INITIAL",
 					data: initialData,
 				});
@@ -118,29 +135,18 @@ export function useAPI<A extends keyof ApiType>(
 			}
 
 			setState({
+				request,
 				status: "LOADING",
 			});
 
 			try {
 				const [func, ...args] = api;
 
-				// This is a bit of a hack to allow us to call both the client and sdk API without worrying about where the function is coming from. We check the client API first, then the sdk API.
-				const response = await (
-					(
-						API as {
-							[key: string]: (
-								...args: unknown[]
-							) => Promise<unknown>;
-						}
-					)[func] ??
-					(
-						SdkAPI as {
-							[key: string]: (
-								...args: unknown[]
-							) => Promise<unknown>;
-						}
-					)[func]
-				).apply(null, args);
+				const response = await Reflect.apply(
+					combinedAPI[func],
+					null,
+					args,
+				);
 
 				// ignore if its cancelled
 				if (isCancelled) {
@@ -153,6 +159,7 @@ export function useAPI<A extends keyof ApiType>(
 
 				// set as success
 				setState({
+					request,
 					status: "SUCCESS",
 					data: wrappedResponse,
 				});
@@ -172,6 +179,7 @@ export function useAPI<A extends keyof ApiType>(
 				}
 
 				setState({
+					request,
 					status: "ERROR",
 					error: wrappedError,
 				});
@@ -191,10 +199,19 @@ export function useAPI<A extends keyof ApiType>(
 		return () => {
 			isCancelled = true;
 		};
-	}, [count, JSON.stringify(api), initialData]);
+	}, [count, request, initialData]);
+
+	const current: APIState<A> =
+		state.request === request
+			? state
+			: hasApi
+				? { status: "LOADING" }
+				: { status: "INITIAL", data: initialData };
 
 	return {
-		...state,
+		status: current.status,
+		data: current.data,
+		error: current.error,
 		refresh: refresh,
 		update: update,
 	};

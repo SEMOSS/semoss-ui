@@ -2,15 +2,18 @@ import {
 	Bell,
 	BellOff,
 	BookOpen,
+	Bot,
 	Check,
 	Clock,
 	ExternalLink,
 	Link2,
 	type LucideIcon,
+	MessageSquarePlus,
 	PanelRightOpen,
 	Plus,
 	RotateCcw,
 	Sparkles,
+	UserCheck,
 	X,
 } from "lucide-react";
 import { type RefObject, useContext } from "react";
@@ -18,11 +21,13 @@ import { useLocation, useNavigate } from "react-router";
 import { toast } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility";
 import { safeSourceUrl } from "@/features/connectors/api/microsoft";
+import { useAddToCurrentChat } from "@/features/rooms/current-chat";
 import { threadPath } from "@/lib/workspace-paths";
 import type { Thread, WorkItem } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import {
 	ignoreThread,
+	markNotAutomated,
 	noResponseNeeded,
 	resumeThread,
 } from "../work-item-actions";
@@ -66,6 +71,7 @@ export function useThreadMenuActions({
 	const isBrain = pathname === "/brain" || pathname.startsWith("/brain/");
 	const navigate = useNavigate();
 	const sidebar = useContext(CollaborationSidebarContext)?.sidebar;
+	const addToChat = useAddToCurrentChat();
 	const workPath = threadPath(thread.id);
 	const brainPath = `/brain/threads/${encodeURIComponent(thread.id)}`;
 	const go = (path: string) => {
@@ -83,6 +89,17 @@ export function useThreadMenuActions({
 					movesFocus: true,
 					onSelect: () => go(workPath),
 				},
+				// a session thread has no saved source to read
+				...(addToChat && !thread.id.startsWith("session:")
+					? [
+							{
+								id: "add-to-chat",
+								label: addToChat.label,
+								icon: MessageSquarePlus,
+								onSelect: () => addToChat.add(thread.id),
+							},
+						]
+					: []),
 			],
 		},
 		{
@@ -147,6 +164,32 @@ export function useThreadMenuActions({
 							? resumeThread(dispatch, thread)
 							: ignoreThread(dispatch, thread),
 				},
+				...(thread.automated
+					? [
+							{
+								id: "not-automated",
+								label: "Not automated",
+								icon: UserCheck,
+								onSelect: () =>
+									markNotAutomated(dispatch, thread),
+							},
+						]
+					: []),
+				...(thread.notAutomated
+					? [
+							{
+								id: "allow-automated",
+								label: "Let it be marked automated again",
+								icon: Bot,
+								onSelect: () =>
+									dispatch({
+										type: "thread.notAutomated",
+										threadId: thread.id,
+										notAutomated: false,
+									}),
+							},
+						]
+					: []),
 			],
 		},
 	];

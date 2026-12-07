@@ -1,3 +1,7 @@
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 import type {
 	CategoryTexts,
 	ImportableModels,
@@ -22,17 +26,13 @@ export const JEV_PROVIDER: ImportableModels["providers"][number] = {
 			model_types: ["evaluation"],
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					type: "text",
 					required: true,
 					category: "General",
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Use letters, numbers, spaces, underscores, or dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom_rules: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message: "This catalog name is already in use.",

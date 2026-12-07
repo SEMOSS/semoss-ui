@@ -64,17 +64,7 @@ interface CatalogOverviewProps {
 	id: string;
 	/** Keys to show in the overview */
 	metaKeys: {
-		display_options:
-			| "input"
-			| "textarea"
-			| "markdown"
-			| "single-checklist"
-			| "multi-checklist"
-			| "single-select"
-			| "multi-select"
-			| "single-typeahead"
-			| "multi-typeahead"
-			| "select-box";
+		display_options?: string;
 		display_order: number;
 		metakey: string;
 		single_multi: string;
@@ -204,7 +194,7 @@ export const CatalogOverview = ({
 	};
 
 	return (
-		<div className="my-1 space-y-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(16rem,24rem)] lg:gap-x-8 lg:space-y-0">
+		<div className="my-1 space-y-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(16rem,24rem)] lg:space-y-0 lg:gap-x-8">
 			{markdown.trim() ? (
 				<div>
 					<Field>
@@ -225,7 +215,7 @@ export const CatalogOverview = ({
 				/>
 			)}
 			<div>
-				<div className="space-y-6 lg:rounded-xl lg:border lg:bg-card lg:p-4">
+				<div className="lg:bg-card space-y-6 lg:rounded-xl lg:border lg:p-4">
 					<Field>
 						<FieldLabel>Description</FieldLabel>
 						{description.trim() ? (

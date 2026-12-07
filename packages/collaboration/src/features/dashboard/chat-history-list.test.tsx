@@ -4,6 +4,8 @@ import {
 	fireEvent,
 	render,
 	screen,
+	waitFor,
+	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -17,6 +19,7 @@ const dashboard = vi.hoisted(() => ({
 		],
 		closedRoomIds: [] as string[],
 		setRoomClosed: vi.fn(),
+		renameRoom: vi.fn(),
 		closeError: "",
 		isLoading: false,
 		error: "",
@@ -53,6 +56,11 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Chats starts folded: open it, as a person does before reaching a chat. */
+function unfoldChats(): void {
+	fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+}
+
 it("keeps five recent chats and the older active chat reachable, with the archive available on request", async () => {
 	dashboard.history.rooms = Array.from({ length: 8 }, (_, index) => ({
 		roomId: `room-${index}`,
@@ -64,6 +72,7 @@ it("keeps five recent chats and the older active chat reachable, with the archiv
 		{ initialEntries: ["/thread/room%3Aroom-7"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Conversation 4" }),
 	).toBeVisible();
@@ -99,6 +108,11 @@ it.each(["empty", "loading", "error"])(
 			{ initialEntries: ["/"] },
 		);
 		render(<RouterProvider router={router} />);
+		expect(screen.getByRole("button", { name: "Chats" })).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
+		unfoldChats();
 		const content =
 			state === "loading"
 				? screen.getByRole("status", { name: "Loading chats" })
@@ -133,6 +147,7 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(observe).not.toHaveBeenCalled();
 	await user.click(screen.getByRole("button", { name: "All chats" }));
 	expect(observe).toHaveBeenCalledOnce();
@@ -150,6 +165,7 @@ it("collapses by keyboard without losing the mounted sessions, selection, or scr
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	const trigger = screen.getByRole("button", { name: "Chats" });
 	const session = screen.getByRole("button", {
 		name: "Pricing conversation",
@@ -193,6 +209,7 @@ it("marks a directly opened room from its canonical conversation URL", () => {
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Pricing conversation" }),
 	).toHaveAttribute("aria-current", "page");
@@ -214,6 +231,7 @@ it("marks the saved session opened into a Work thread and moves the selection to
 		},
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Pricing conversation" }),
 	).toHaveAttribute("aria-current", "page");
@@ -233,7 +251,7 @@ it("marks the saved session opened into a Work thread and moves the selection to
 	).not.toHaveAttribute("aria-current");
 });
 
-it("closes the current chat by keyboard and returns to Today", async () => {
+it("closes the current chat from its menu by keyboard and returns to Today", async () => {
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
 		[
@@ -243,16 +261,67 @@ it("closes the current chat by keyboard and returns to Today", async () => {
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	act(() =>
 		screen
-			.getByRole("button", { name: "Close chat: Pricing conversation" })
+			.getByRole("button", {
+				name: "More actions for Pricing conversation",
+			})
 			.focus(),
 	);
 	await user.keyboard("{Enter}");
-	expect(dashboard.history.setRoomClosed).toHaveBeenCalledWith(
-		"room-one",
-		true,
+	await waitFor(() =>
+		expect(screen.getByRole("menuitem", { name: "Rename…" })).toHaveFocus(),
+	);
+	await user.keyboard("{ArrowDown}{Enter}");
+	await waitFor(() =>
+		expect(dashboard.history.setRoomClosed).toHaveBeenCalledWith(
+			"room-one",
+			true,
+		),
 	);
 	expect(router.state.location.pathname).toBe("/");
 	expect(dashboard.openRoom).not.toHaveBeenCalled();
+	expect(dashboard.history.renameRoom).not.toHaveBeenCalled();
+});
+
+it("renames a chat from its menu, keeping the dialog and the typed name when saving fails", async () => {
+	dashboard.history.renameRoom
+		.mockRejectedValueOnce(new Error("SEMOSS did not save the room name."))
+		.mockResolvedValueOnce(undefined);
+	const user = userEvent.setup();
+	const router = createMemoryRouter(
+		[{ path: "/", Component: ChatHistoryList }],
+		{ initialEntries: ["/"] },
+	);
+	render(<RouterProvider router={router} />);
+	unfoldChats();
+	const trigger = screen.getByRole("button", {
+		name: "More actions for Pricing conversation",
+	});
+	await user.click(trigger);
+	await user.click(screen.getByRole("menuitem", { name: "Rename…" }));
+	const dialog = await screen.findByRole("dialog", { name: "Rename chat" });
+	const field = within(dialog).getByRole("textbox", {
+		name: "Name (required)",
+	});
+	expect(field).toHaveValue("Pricing conversation");
+	await user.clear(field);
+	await user.click(within(dialog).getByRole("button", { name: "Save" }));
+	expect(await within(dialog).findByText("Name is required.")).toBeVisible();
+	expect(dashboard.history.renameRoom).not.toHaveBeenCalled();
+	await user.type(field, "  Q3 pricing  ");
+	await user.click(within(dialog).getByRole("button", { name: "Save" }));
+	expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+		"SEMOSS did not save the room name.",
+	);
+	expect(field).toHaveValue("  Q3 pricing  ");
+	await user.click(within(dialog).getByRole("button", { name: "Save" }));
+	await waitFor(() => expect(dialog).not.toBeInTheDocument());
+	expect(dashboard.history.renameRoom).toHaveBeenLastCalledWith(
+		"room-one",
+		"Q3 pricing",
+	);
+	await waitFor(() => expect(trigger).toHaveFocus());
+	expect(dashboard.history.setRoomClosed).not.toHaveBeenCalled();
 });

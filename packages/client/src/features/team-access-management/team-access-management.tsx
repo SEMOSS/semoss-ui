@@ -15,7 +15,7 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import { AccessViewHeader } from "@/features/bulk-access-management/access-view-header";
-import { AddPeopleCard } from "@/features/bulk-access-management/add-people-card";
+import { AddPeopleBar } from "@/features/bulk-access-management/add-people-bar";
 import type { BringInAccessItem } from "@/features/bulk-access-management/bring-in-access-menu";
 import { CopyAccessDialog } from "@/features/bulk-access-management/copy-access-dialog";
 import { CopyTeamPeopleDialog } from "@/features/bulk-access-management/copy-team-people-dialog";
@@ -40,7 +40,7 @@ type TeamAccessDialog =
 	| "DISCARD"
 	| null;
 
-export interface TeamAccessManagementProps {
+interface TeamAccessManagementProps {
 	/** The custom team */
 	groupId: string;
 	/** Where the team's page is, relative to this view */
@@ -159,7 +159,7 @@ export const TeamAccessManagement = ({
 
 	return (
 		// a line and space set the view apart from the team's header above it
-		<div className="flex w-full flex-col gap-6 border-border border-t pt-6">
+		<div className="border-border flex w-full flex-col gap-6 border-t pt-6">
 			<AccessViewHeader
 				title="Bulk Access Management"
 				description={
@@ -224,7 +224,7 @@ export const TeamAccessManagement = ({
 			) : null}
 
 			{isFirstLoad ? (
-				<output className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
 					<Spinner className="size-4" />
 					Loading the team...
 				</output>
@@ -271,26 +271,8 @@ export const TeamAccessManagement = ({
 							forceMount
 							className="data-[state=inactive]:hidden"
 						>
-							{/* the list's column stretches to the card's height, so the two end together */}
-							<div className="flex flex-col gap-6 md:flex-row">
-								<div className="flex min-w-0 flex-1 flex-col">
-									<TeamRoleList
-										role={item}
-										people={people[item]}
-										edits={edits[item]}
-										canChange={team.canChange[item]}
-										onRemove={(person) =>
-											team.removePerson(item, person)
-										}
-										onUndo={(key) =>
-											team.undoPeople(item, [key])
-										}
-									/>
-								</div>
-
-								{/* the search stays in view while the list scrolls */}
-								<AddPeopleCard
-									className="md:sticky md:top-4 md:w-80 md:shrink-0 md:self-start lg:w-96"
+							<div className="flex flex-col gap-6">
+								<AddPeopleBar
 									description={
 										TEAM_ROLE_COPY[item].addDescription
 									}
@@ -299,10 +281,22 @@ export const TeamAccessManagement = ({
 									isStaged={(person) =>
 										stagedKeys.has(getTeamPersonKey(person))
 									}
-									onAdd={(person) =>
-										team.addPeople(item, [person])
+									onAdd={(people) =>
+										team.addPeople(item, people)
 									}
 									disabled={!team.canChange[item]}
+								/>
+								<TeamRoleList
+									role={item}
+									people={people[item]}
+									edits={edits[item]}
+									canChange={team.canChange[item]}
+									onRemove={(person) =>
+										team.removePerson(item, person)
+									}
+									onUndo={(key) =>
+										team.undoPeople(item, [key])
+									}
 								/>
 							</div>
 						</TabsContent>

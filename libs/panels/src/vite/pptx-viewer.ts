@@ -41,13 +41,25 @@ const scopePptxViewerCss = (code: string): string => {
 
 /**
  * Scope the pptx viewer's stylesheet. See `scopePptxViewerCss` — the scope
- * class is applied by `file-pptx-view-content.tsx` around the viewer mount.
+ * class is applied by `file-pptx-view.tsx` around the viewer mount.
  *
  * Every host that mounts the file panels needs this; it lives with them rather
  * than being copied into each app's vite config.
  */
 export const scopePptxViewerCssPlugin: Plugin = {
 	name: "scope-pptx-viewer-css",
+	config() {
+		return {
+			optimizeDeps: {
+				// Visio's development workers import these CommonJS packages through
+				// core. Explicit optimization supplies browser ESM to the worker graph.
+				include: [
+					"@semoss/panels > visio-react-viewer > ooxml-ui > ooxml-core > @xmldom/xmldom",
+					"@semoss/panels > visio-react-viewer > ooxml-ui > ooxml-core > jszip",
+				],
+			},
+		};
+	},
 	transform(code: string, id: string) {
 		if (
 			!id.includes("pptx-react-viewer") ||

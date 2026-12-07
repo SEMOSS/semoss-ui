@@ -12,7 +12,7 @@ interface ResponseMessageTextProps {
 	/** Message to render */
 	message: ResponseMessageStore;
 
-	/** Text part to render */
+	/** Text part to render; its display text (`uiText`) shows, else its `text` */
 	part: PixelMessageTextPart;
 
 	/**
@@ -29,6 +29,8 @@ interface ResponseMessageTextProps {
 	 * message queue can advance. Fires whenever the internal chunk queue's last
 	 * chunk catches up — the parent's guard decides whether to actually advance
 	 * (it holds while this is the last part and the message is still streaming).
+	 * It fires again when this callback changes, which the parent does when a
+	 * part lands below this one, so a caught up part releases the queue.
 	 */
 	onComplete: () => void;
 
@@ -45,8 +47,9 @@ interface ResponseMessageTextProps {
  * Orchestrates sequential chunk animation for a single text part, and reports
  * upward to the parent message queue when it has caught up.
  *
- * Parses `part.text` into ordered segments of `md` and `html` chunks on every
- * render. Chunks animate one at a time while this part is "active"; once the
+ * Parses the part's display text (`uiText`, else `text`) into ordered segments
+ * of `md` and `html` chunks on every render. The model can read more than the
+ * user sees, such as the note on a stopped agent run's reply. Chunks animate one at a time while this part is "active"; once the
  * parent marks it "done", every chunk renders its full content directly.
  */
 export const ResponseMessageText: React.FC<ResponseMessageTextProps> = observer(
@@ -61,7 +64,8 @@ export const ResponseMessageText: React.FC<ResponseMessageTextProps> = observer(
 		// queue when the last chunk catches up, so this part reports its own
 		// completion without extra wiring. On a return view, seed at the latest
 		// chunk to jump to the frontier.
-		const chunks = useMemo(() => parseChunks(part.text), [part.text]);
+		const displayText = part.uiText || part.text;
+		const chunks = useMemo(() => parseChunks(displayText), [displayText]);
 		const { chunkCallbacks, getChunkStatus } = useActiveIndex(
 			chunks.length,
 			isActive,

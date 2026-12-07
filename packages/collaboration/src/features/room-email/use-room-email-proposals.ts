@@ -79,7 +79,7 @@ export function useRoomEmailProposals({
 	loadAttachment,
 	onOpen,
 }: {
-	thread: Pick<Thread, "id" | "subject" | "source">;
+	thread: Pick<Thread, "subject" | "source">;
 	composer: EmailEditorStore;
 	snapshot: { turn: AgentTurnSnapshot };
 	allowedSources: Set<string>;
@@ -91,6 +91,7 @@ export function useRoomEmailProposals({
 	onOpenRef.current = onOpen;
 	const observedRun = useRef(false);
 	const baseline = useRef<number | null>(null);
+	const hasNewCompletion = useRef(false);
 	const [error, setError] = useState("");
 	useEffect(() => {
 		if (!isReady) return;
@@ -111,6 +112,7 @@ export function useRoomEmailProposals({
 			observedRun.current &&
 			snapshot.turn.phase === "completed" &&
 			snapshot.turn.settlementVersion > baseline.current;
+		hasNewCompletion.current = isNewCompletion;
 		baseline.current = snapshot.turn.settlementVersion;
 		if (!isRunning) observedRun.current = false;
 		// Ordinary generation waits for settlement; a paused send must review its
@@ -143,7 +145,7 @@ export function useRoomEmailProposals({
 						part.type === "text"
 							? readThreadCommand(part.command ?? part.text)
 							: null;
-					if (command?.context.threadId === thread.id) {
+					if (command) {
 						selectedSource =
 							command.context.selectedSourceMessageId;
 						openEmail = command.context.openEmail;
@@ -168,7 +170,7 @@ export function useRoomEmailProposals({
 						target.seed.sourceUid !== proposal.sourceMessageId)
 				) {
 					setError(
-						"This change is for a different email or a different kind of draft. Your open draft was kept. Ask the assistant to create a separate draft.",
+						"This change is for a different email or a different kind of draft. Your open draft was kept. Ask in the chat for a separate draft.",
 					);
 					continue;
 				}
@@ -181,7 +183,7 @@ export function useRoomEmailProposals({
 						state.bodyRevision !== openEmail.bodyRevision
 					) {
 						setError(
-							"You edited the email while the assistant was writing, so your edits were kept. Ask again to apply the change.",
+							"You edited the email while the change was being written, so your edits were kept. Ask again to apply the change.",
 						);
 					} else {
 						// a reply or forward keeps its thread's subject and has no bcc
@@ -239,7 +241,7 @@ export function useRoomEmailProposals({
 			) {
 				if (isNewCompletion && index > lastUserIndex)
 					setError(
-						"This draft does not match the selected, included email. Ask the assistant to try again; nothing was saved.",
+						"This draft does not match the selected, included email. Ask in the chat to try again; nothing was saved.",
 					);
 				continue;
 			}
@@ -262,8 +264,23 @@ export function useRoomEmailProposals({
 		if (toOpen) onOpenRef.current?.(toOpen);
 	}, [allowedSources, composer, isReady, snapshot.turn, thread]);
 	useEffect(() => {
-		if (!isReady) return;
-		const messages = readyEmailMessages(snapshot.turn);
+		// only the run the effect above (which runs first) saw finish, or one paused to review a send; never history
+		if (
+			!isReady ||
+			(!hasNewCompletion.current &&
+				snapshot.turn.phase !== "awaiting_approval")
+		)
+			return;
+		const lastUser = snapshot.turn.messages.reduce(
+			(last, message, index) => (message.role === "user" ? index : last),
+			-1,
+		);
+		const thisRun = new Set(
+			snapshot.turn.messages.slice(lastUser + 1).map(({ id }) => id),
+		);
+		const messages = readyEmailMessages(snapshot.turn).filter((message) =>
+			thisRun.has(message.id),
+		);
 		for (const message of messages) {
 			for (const part of message.parts) {
 				const proposal = readDraftProposal({
@@ -282,7 +299,7 @@ export function useRoomEmailProposals({
 					.emailDrafts.find((draft) => draft.seed.id === id);
 				if (!target) {
 					setError(
-						"The email for these attachments is no longer open. Ask the assistant to attach them to the current email.",
+						"The email for these attachments is no longer open. Ask in the chat to attach them to the current email.",
 					);
 					continue;
 				}

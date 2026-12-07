@@ -1,7 +1,7 @@
 import { formatUnderscoreLabel } from "@semoss/utility/text";
 
 /** What each event the audit trail records is called, by its stored type. */
-export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
+const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
 	LOGIN: "Signed In",
 	LOGOUT: "Signed Out",
 	LOGIN_FAILED: "Sign In Failed",
@@ -37,17 +37,20 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
 	PROJECT_GLOBAL_UPDATE: "App Made Public Or Private",
 	PROJECT_DISCOVERABLE_UPDATE: "App Discoverability Changed",
 	PROJECT_TEMPLATE_UPDATE: "App Template Setting Changed",
+	PROJECT_CUSTOM_LOGIN_UPDATE: "App Custom Login Page Setting Changed",
 	PROJECT_METADATA_UPDATE: "App Metadata Changed",
 	PROJECT_BLOCKS_UPDATE: "App Blocks Saved",
 	PROJECT_DELETE: "App Deleted",
 	PROJECT_UPLOAD: "App Uploaded",
 	PROJECT_REPLACE: "App Replaced By Upload",
+	PROJECT_EXPORT: "App Exported",
 	PROJECT_VIEW: "App Opened",
 	INSIGHT_UPDATE: "Insight Updated",
 	INSIGHT_DELETE: "Insight Deleted",
 	WORKSPACE_CREATE: "Workspace Created",
 	WORKSPACE_UPDATE: "Workspace Updated",
 	WORKSPACE_DELETE: "Workspace Deleted",
+	AGENT_ROOM_CLOSE: "Agent Room Closed",
 	ENGINE_CREATE: "Engine Created",
 	ENGINE_UPDATE: "Engine Updated",
 	ENGINE_RENAME: "Engine Renamed",
@@ -57,12 +60,20 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
 	ENGINE_METADATA_UPDATE: "Engine Metadata Changed",
 	ENGINE_VISIBILITY_UPDATE: "Engine Shown Or Hidden In A User's Lists",
 	ENGINE_DELETE: "Engine Deleted",
+	ENGINE_EXPORT: "Engine Exported",
 	MODEL_CREATE: "Model Created",
 	VECTOR_CREATE: "Vector Database Created",
 	STORAGE_CREATE: "Storage Created",
 	FUNCTION_CREATE: "Function Created",
 	GUARDRAIL_CREATE: "Guardrail Created",
 	DATABASE_WRITE: "Database Write",
+	GUARDRAIL_BLOCK: "Guardrail Blocked A Call",
+	GUARDRAIL_MASK: "Guardrail Masked A Call",
+	GUARDRAIL_RESPOND: "Guardrail Answered A Call",
+	GUARDRAIL_ROOM_CLOSE: "Room Closed By Guardrail Hits",
+	GUARDRAIL_USER_LOCK: "User Locked Out By Guardrail Hits",
+	GUARDRAIL_LOCKED_REQUEST: "Call Refused While Locked Out",
+	GUARDRAIL_LOCK_CLEAR: "Guardrail Lock Cleared",
 	AUTOMATION_CREATE: "Automation Created",
 	AUTOMATION_UPDATE: "Automation Saved",
 	AUTOMATION_RUN_START: "Automation Run Started",
@@ -149,8 +160,9 @@ export const AUDIT_TARGET_LABELS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The action of the PERMISSION_DELETE SEMOSS records when a grant's end date
- * passes and it removes the grant.
+ * The action SEMOSS records when it removes access whose end date passed: on the
+ * PERMISSION_DELETE of a grant, and on the GROUP_MEMBER_REMOVE of a place in a
+ * team.
  */
 export const PERMISSION_EXPIRED_ACTION = "PERMISSION_EXPIRED";
 
@@ -182,8 +194,9 @@ export function auditLabel(
 }
 
 /**
- * Names an event: a denied request is Access Denied, whatever it tried, and a
- * grant SEMOSS removed when its end date passed is Access Ended.
+ * Names an event: a denied request is Access Denied, whatever it tried, a grant
+ * SEMOSS removed when its end date passed is Access Ended, and a place in a team
+ * that ended is Team Membership Ended.
  *
  * @param eventType the stored event type
  * @param action the stored action
@@ -196,11 +209,10 @@ export function describeAuditEvent(
 	status: unknown,
 ): string {
 	if (status === "DENIED") return AUDIT_EVENT_LABELS.AUTHORIZATION_DENIED;
-	if (
-		eventType === "PERMISSION_DELETE" &&
-		action === PERMISSION_EXPIRED_ACTION
-	)
-		return "Access Ended";
+	if (action === PERMISSION_EXPIRED_ACTION) {
+		if (eventType === "PERMISSION_DELETE") return "Access Ended";
+		if (eventType === "GROUP_MEMBER_REMOVE") return "Team Membership Ended";
+	}
 	return auditLabel(AUDIT_EVENT_LABELS, eventType);
 }
 

@@ -1,7 +1,7 @@
 import { CheckIcon, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useIteratorPixel } from "@semoss/sdk/react";
+import { useSessionIteratorPixel } from "@semoss/sdk/react";
 import {
 	Button,
 	Command,
@@ -27,6 +27,10 @@ export interface ProjectSelectProps {
 	id?: string;
 	/** Field description announced when the trigger receives focus. */
 	"aria-describedby"?: string;
+	/** Whether the field has a problem, for assistive technology. */
+	"aria-invalid"?: boolean;
+	/** Focuses the trigger, as a form does for a field with a problem. */
+	ref?: React.Ref<HTMLButtonElement>;
 	/** CSS classes for styling customization. */
 	className?: string;
 	/** Whether the select is disabled. */
@@ -41,6 +45,16 @@ export interface ProjectSelectProps {
 	projectTypes?: Project["project_type"][];
 	/** Additional metadata filters for the project query. */
 	metaFilters?: unknown[];
+	/**
+	 * Lists every project through the admin read, for an admin in admin mode.
+	 * Outside it the list is the projects the user can see.
+	 */
+	admin?: boolean;
+	/**
+	 * Lists only the projects the user owns, directly or through a team.
+	 * Admin mode lists every project.
+	 */
+	isOwnedOnly?: boolean;
 	/** Props forwarded to the PopoverContent component. */
 	popoverContentProps?: React.ComponentProps<typeof PopoverContent>;
 	/** Show the project ID under the project name instead of the description. */
@@ -53,10 +67,31 @@ export interface ProjectSelectProps {
 	 * scrolling it.
 	 */
 	modal?: boolean;
+	/**
+	 * Lets the user pick several projects without the list closing: each project
+	 * picked is passed to onChange, and the projects with these ids are shown
+	 * checked. The caller adds or takes off each one picked; `name` is what the
+	 * trigger shows, such as how many are picked.
+	 */
+	selectedIds?: readonly string[];
+	/**
+	 * Offers a choice of no project, first in the list, with this label: for a
+	 * picker that narrows something to one project or none, such as "All
+	 * agents". It is chosen while `value` is empty.
+	 */
+	noneOption?: {
+		/** The choice's label. */
+		label: string;
+		/** Called when the choice is picked. */
+		onSelect: () => void;
+	};
 }
 
 /**
- * Searchable, paginated project picker backed by MyProjects.
+ * Searchable, paginated project picker backed by MyProjects, or by
+ * AdminMyProjects in admin mode, narrowed to the projects the user owns with
+ * isOwnedOnly. The list is read in the session's insight, so the picker works
+ * outside any `InsightProvider`.
  *
  * @name ProjectSelect
  * @return A project selector with filtering and infinite scrolling.
@@ -64,6 +99,8 @@ export interface ProjectSelectProps {
 export const ProjectSelect = ({
 	id,
 	"aria-describedby": ariaDescribedBy,
+	"aria-invalid": ariaInvalid,
+	ref,
 	className,
 	disabled,
 	name,
@@ -71,19 +108,23 @@ export const ProjectSelect = ({
 	onChange,
 	projectTypes,
 	metaFilters,
+	admin = false,
+	isOwnedOnly = false,
 	popoverContentProps = {},
 	showProjectId,
 	showProjectImage = false,
 	modal = false,
+	noneOption,
+	selectedIds,
 }: ProjectSelectProps) => {
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search);
 
-	const getProjects = useIteratorPixel<Project[], Project>(
+	const getProjects = useSessionIteratorPixel<Project[], Project>(
 		(limit, offset) =>
 			open
-				? `META | MyProjects(${
+				? `META | ${admin ? "AdminMyProjects" : "MyProjects"}(${
 						debouncedSearch
 							? `filterWord=${JSON.stringify(debouncedSearch)}, `
 							: ""
@@ -95,6 +136,10 @@ export const ProjectSelect = ({
 						metaFilters
 							? `metaFilters=${JSON.stringify(metaFilters)}, `
 							: ""
+					}${
+						isOwnedOnly && !admin
+							? "effectivePermissions=[1], "
+							: ""
 					}limit=[${limit}], offset=[${offset}]);`
 				: "",
 		(response) => (response.length === 0 ? -1 : Infinity),
@@ -102,6 +147,8 @@ export const ProjectSelect = ({
 		{ limit: 15 },
 		[
 			open,
+			admin,
+			isOwnedOnly,
 			debouncedSearch,
 			JSON.stringify(projectTypes),
 			JSON.stringify(metaFilters),
@@ -130,14 +177,16 @@ export const ProjectSelect = ({
 		<Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
 			<PopoverTrigger asChild>
 				<Button
+					ref={ref}
 					id={id}
 					aria-describedby={ariaDescribedBy}
+					aria-invalid={ariaInvalid}
 					variant="outline"
 					role="combobox"
 					aria-expanded={open}
 					disabled={disabled}
 					className={cn(
-						"w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2",
+						"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
 						className,
 					)}
 				>
@@ -150,16 +199,16 @@ export const ProjectSelect = ({
 							/>
 						) : null}
 						<span className="min-w-0 truncate">
-							{name || "Select"}
+							{name || (!value && noneOption?.label) || "Select"}
 						</span>
-						<ChevronDown className="inline-block! ms-auto size-4 shrink-0 opacity-70" />
+						<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
 					</div>
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				{...popoverContentProps}
 				className={cn(
-					"w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[var(--radix-popover-trigger-width)] p-0",
+					"w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] min-w-64 p-0",
 					popoverContentProps.className,
 				)}
 			>
@@ -181,20 +230,49 @@ export const ProjectSelect = ({
 							)}
 						</CommandEmpty>
 						<CommandGroup>
+							{noneOption && !debouncedSearch ? (
+								<CommandItem
+									value="__none__"
+									onSelect={() => {
+										noneOption.onSelect();
+										setOpen(false);
+									}}
+									className={cn(
+										!value &&
+											"bg-primary/10 data-[selected=true]:bg-primary/15",
+									)}
+								>
+									<span className="flex-1 truncate">
+										{noneOption.label}
+									</span>
+									{!value ? (
+										<CheckIcon
+											aria-hidden="true"
+											className="text-primary ms-2 size-4 shrink-0"
+											strokeWidth={3}
+										/>
+									) : null}
+								</CommandItem>
+							) : null}
 							{getProjects.data.map((project) => {
 								const displayName =
 									project.project_display_name ||
 									project.project_name;
+								const isPicked = selectedIds
+									? selectedIds.includes(project.project_id)
+									: value === project.project_id;
 								return (
 									<CommandItem
 										key={project.project_id}
 										value={project.project_id}
 										onSelect={() => {
 											onChange(project);
-											setOpen(false);
+											if (!selectedIds) {
+												setOpen(false);
+											}
 										}}
 										className={cn(
-											value === project.project_id &&
+											isPicked &&
 												"bg-primary/10 data-[selected=true]:bg-primary/15",
 										)}
 									>
@@ -210,20 +288,25 @@ export const ProjectSelect = ({
 												{displayName}
 											</span>
 											{showProjectId ? (
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													id: {project.project_id}
 												</span>
 											) : project.description ? (
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													{project.description}
 												</span>
 											) : null}
 										</div>
-										{value === project.project_id ? (
+										{isPicked ? (
 											<CheckIcon
-												className="ms-2 size-4 shrink-0 text-primary"
+												className="text-primary ms-2 size-4 shrink-0"
 												strokeWidth={3}
 											/>
+										) : null}
+										{selectedIds && isPicked ? (
+											<span className="sr-only">
+												, picked
+											</span>
 										) : null}
 									</CommandItem>
 								);

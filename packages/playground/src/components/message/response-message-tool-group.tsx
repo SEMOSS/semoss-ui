@@ -20,7 +20,7 @@ import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { ResponseMessageTool } from "./response-message-tool";
 
-export interface ResponseMessageToolGroupProps {
+interface ResponseMessageToolGroupProps {
 	/** Consecutive tools in transcript order. */
 	tools: ToolStore[];
 }
@@ -76,6 +76,20 @@ export const ResponseMessageToolGroup = observer(
 					tool={firstTool}
 					isLarge={needsDecision(firstTool)}
 				/>
+			);
+		}
+		// every call is waiting on the user, so there is no activity to summarize
+		if (!activity.length) {
+			return (
+				<div className="flex min-w-0 flex-col gap-2">
+					{pending.map((tool) => (
+						<ResponseMessageTool
+							key={tool.id}
+							tool={tool}
+							isLarge
+						/>
+					))}
+				</div>
 			);
 		}
 		return (

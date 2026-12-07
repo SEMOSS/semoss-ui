@@ -6,6 +6,8 @@ import type { InsightActions } from "@/lib/pixel";
 type RoomSourceAssociation = {
 	threadId?: string | null;
 	topicIds?: string[];
+	/** Topics the owner took off the chat; they outrank a topic its source thread is in. */
+	dismissedTopicIds?: string[];
 } & ({ status: "loading" | "ready" } | { status: "error"; error: string });
 
 interface AssociationRead {
@@ -30,6 +32,7 @@ export interface RoomSourceAssociations {
 /** Cache metadata while keeping reads lazy and abandoned activations inert. */
 export function createRoomSourceAssociations(
 	getActions: () => InsightActions,
+	isTopicsEnabled: () => boolean = () => true,
 ): RoomSourceAssociations {
 	let snapshot = new Map<string, AssociationRead>();
 	const listeners = new Set<() => void>();
@@ -126,20 +129,32 @@ export function createRoomSourceAssociations(
 										}
 										if (!isActive()) return;
 										try {
-											// Delegation rooms are not assistant chats and reject topic reads.
-											const topics = isDelegation
-												? []
-												: await listRoomTopics(
-														getActions(),
-														id,
+											// Delegation rooms and live mode (no Brain topics) skip topic reads.
+											const topics =
+												isDelegation ||
+												!isTopicsEnabled()
+													? []
+													: await listRoomTopics(
+															getActions(),
+															id,
+														);
+											const withState = (
+												state: string,
+											): string[] =>
+												topics
+													.filter(
+														(topic) =>
+															topic.state ===
+															state,
+													)
+													.map(
+														(topic) =>
+															topic.topicId,
 													);
-											value.topicIds = topics
-												.filter(
-													(topic) =>
-														topic.state ===
-														"linked",
-												)
-												.map((topic) => topic.topicId);
+											value.topicIds =
+												withState("linked");
+											value.dismissedTopicIds =
+												withState("dismissed");
 										} catch (cause) {
 											value = {
 												...value,

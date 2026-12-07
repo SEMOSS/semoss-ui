@@ -2,6 +2,10 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: TODO
 import type { ReasoningConfig } from "@/components/engine/engine-metadata-display";
 import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
+import {
 	JEV_CATEGORY_TEXT,
 	JEV_MODEL_VERSIONS,
 	JEV_PROVIDER,
@@ -397,17 +401,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -538,17 +538,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -676,17 +672,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -799,17 +791,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							rules: {
 								required: true,
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -947,17 +935,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1057,11 +1041,19 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
 						},
 						{
 							key: "MODEL_TYPE",
@@ -1172,18 +1164,14 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
 								required: true,
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1251,17 +1239,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1380,7 +1364,22 @@ export const IMPORTABLE_MODELS = {
 							required: true,
 							disabled: true,
 							default:
-								"import genai_client;${VAR_NAME} = genai_client.GoogleGenAiTextClient(model_name = '${MODEL}', region='${GCP_REGION}', project='${PROJECT}', service_account_credentials = ${SERVICE_ACCOUNT_CREDENTIALS})",
+								"import genai_client;${VAR_NAME} = genai_client.GoogleGenAiTextClient(model_name = '${MODEL}', region='${GCP_REGION}', project='${PROJECT}', service_account_credentials = ${SERVICE_ACCOUNT_CREDENTIALS}, generation_api='${GENERATION_API}')",
+							category: "Settings",
+						},
+						{
+							key: "GENERATION_API",
+							label: "Generation API",
+							type: "select",
+							options: ["interactions", "generate_content"],
+							optionLabels: {
+								generate_content: "GenerateContent",
+								interactions: "Interactions",
+							},
+							required: true,
+							default: "generate_content",
+							helperText:
+								"Interactions applies to new Gemini conversations and requires a global, us, or eu location. Existing conversations keep their API.",
 							category: "Settings",
 						},
 					],
@@ -1389,17 +1388,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1493,17 +1488,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1680,17 +1671,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1767,17 +1754,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -1901,17 +1884,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -2014,17 +1993,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -2145,17 +2120,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["embedding"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -2225,17 +2196,13 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
 							rules: {
-								pattern: {
-									value: /^[\w\-\s]+$/,
-									message:
-										"Catalog names can only contain alphanumeric characters and dashes.",
-								},
+								pattern: CATALOG_NAME_PATTERN_RULE,
 								custom_rules: {
 									value: 'CheckEngineName ( "[VALUE]") ;',
 									message:
@@ -2366,11 +2333,19 @@ export const IMPORTABLE_MODELS = {
 					model_types: ["llm"],
 					fields: [
 						{
-							key: "NAME",
+							key: CATALOG_NAME_KEY,
 							label: "Catalog Name",
 							type: "text",
 							required: true,
 							category: "General",
+							rules: {
+								pattern: CATALOG_NAME_PATTERN_RULE,
+								custom_rules: {
+									value: 'CheckEngineName ( "[VALUE]") ;',
+									message:
+										"This Catalog name has already been used, please try another.",
+								},
+							},
 						},
 						{
 							key: "DESCRIPTION",

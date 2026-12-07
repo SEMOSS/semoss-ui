@@ -44,8 +44,9 @@ vi.mock("@/features/dashboard/use-chat-history", () => ({
 	useChatHistory: () => remote.history,
 }));
 vi.mock("@/features/dashboard/use-visible-resource", () => ({
+	// nothing read yet, which every resource the shell reads (the calendar, what waits in the twins) starts as
 	useVisibleResource: () => ({
-		data: [],
+		data: null,
 		error: "",
 		isLoading: false,
 		checkedAt: null,
@@ -309,6 +310,32 @@ describe("CollaborationFrame", () => {
 		).toBe(header);
 	});
 
+	it("scrolls each hero page together with its header, from the top, and leaves other pages to scroll themselves", async () => {
+		const { router } = renderFrame();
+		const column = screen
+			.getByRole("button", { name: "Search" })
+			.closest("header")?.parentElement;
+		if (!column) throw new Error("Missing the content column");
+		expect(column).toHaveClass("overflow-y-auto");
+		column.scrollTop = 200;
+		expect(column.scrollTop).toBe(200);
+		await act(() => router.navigate("/brain"));
+		expect(column).not.toHaveClass("overflow-y-auto");
+		// the browser hands the old offset back with the scroller; Today must not reopen part-way down
+		await act(() => router.navigate("/"));
+		expect(column).toHaveClass("overflow-y-auto");
+		expect(column.scrollTop).toBe(0);
+		// one column scrolls every hero page, so the next one would inherit this page's offset
+		for (const path of ["/work", "/work/review", "/work/topics"]) {
+			column.scrollTop = 200;
+			await act(() => router.navigate(path));
+			expect(column).toHaveClass("overflow-y-auto");
+			expect(column.scrollTop).toBe(0);
+		}
+		await act(() => router.navigate("/routines"));
+		expect(column).not.toHaveClass("overflow-y-auto");
+	});
+
 	it("keeps one header and search palette mounted across page and room navigation", async () => {
 		const { router, user } = renderFrame();
 		const header = screen
@@ -394,7 +421,8 @@ describe("CollaborationFrame", () => {
 				}),
 			).toBeVisible();
 			expect(
-				within(navigation).getByRole("link", { name: "Today" }),
+				// the logo alone is the way home in the rail
+				within(navigation).getByRole("link", { name: "D.Work" }),
 			).toBeVisible();
 			const expand = screen.getByRole("button", {
 				name: "Expand navigation",
@@ -435,6 +463,7 @@ describe("CollaborationFrame", () => {
 
 	it("collapses navigation when opening a room hides a focused session", async () => {
 		const { user } = renderFrame();
+		await user.click(screen.getByRole("button", { name: "Chats" }));
 		act(() =>
 			screen
 				.getByRole("button", { name: "Pricing conversation" })
@@ -472,8 +501,26 @@ describe("CollaborationFrame", () => {
 		).toBe(false);
 	});
 
-	it("moves focus out of the sidebar when a room opens and its session links collapse", async () => {
+	it("gives a persona's interview the navigation's width, and gives it back on the persona's own page", async () => {
 		const { router } = renderFrame();
+		const navigation = screen.getByRole("complementary", {
+			name: "Navigation",
+		});
+		expect(navigation).toHaveClass("w-64");
+		await act(() => router.navigate("/twins/persona/interview?go=more"));
+		expect(navigation).toHaveClass("w-16");
+		await act(() => router.navigate("/twins/persona"));
+		expect(navigation).toHaveClass("w-64");
+		// the same behind the door the sidebar opens
+		await act(() => router.navigate("/persona/interview?go=more"));
+		expect(navigation).toHaveClass("w-16");
+		await act(() => router.navigate("/persona"));
+		expect(navigation).toHaveClass("w-64");
+	});
+
+	it("moves focus out of the sidebar when a room opens and its session links collapse", async () => {
+		const { router, user } = renderFrame();
+		await user.click(screen.getByRole("button", { name: "Chats" }));
 		const session = screen.getByRole("button", {
 			name: "Pricing conversation",
 		});
@@ -485,9 +532,13 @@ describe("CollaborationFrame", () => {
 		).toHaveAttribute("aria-expanded", "false");
 	});
 
-	it("restores the collapsed sidebar and Chats disclosure together after a fresh mount", async () => {
+	it("starts with Chats and the recent runs folded, and restores the collapsed sidebar and both unfolded after a fresh mount", async () => {
 		const { user } = renderFrame();
-		await user.click(screen.getByRole("button", { name: "Chats" }));
+		for (const name of ["Chats", "Recent routines"]) {
+			const disclosure = screen.getByRole("button", { name });
+			expect(disclosure).toHaveAttribute("aria-expanded", "false");
+			await user.click(disclosure);
+		}
 		await user.click(
 			screen.getByRole("button", { name: "Collapse navigation" }),
 		);
@@ -496,13 +547,12 @@ describe("CollaborationFrame", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Expand navigation" }),
 		);
-		expect(screen.getByRole("button", { name: "Chats" })).toHaveAttribute(
-			"aria-expanded",
-			"false",
-		);
-		expect(
-			screen.queryByRole("navigation", { name: "Chats" }),
-		).not.toBeInTheDocument();
+		for (const name of ["Chats", "Recent routines"])
+			expect(screen.getByRole("button", { name })).toHaveAttribute(
+				"aria-expanded",
+				"true",
+			);
+		expect(screen.getByRole("navigation", { name: "Chats" })).toBeVisible();
 	});
 
 	it("shares Sessions disclosure between the mobile drawer and desktop navigation", async () => {
@@ -523,19 +573,22 @@ describe("CollaborationFrame", () => {
 			within(screen.getByRole("dialog")).getByRole("button", {
 				name: "Chats",
 			}),
-		).toHaveAttribute("aria-expanded", "false");
+		).toHaveAttribute("aria-expanded", "true");
 		setDesktop(true);
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
 		expect(screen.getByRole("button", { name: "Chats" })).toHaveAttribute(
 			"aria-expanded",
-			"false",
+			"true",
 		);
-		await user.click(screen.getByRole("button", { name: "Chats" }));
 		expect(
 			screen.getByRole("button", { name: "Pricing conversation" }),
 		).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Chats" }));
+		expect(
+			screen.queryByRole("button", { name: "Pricing conversation" }),
+		).not.toBeInTheDocument();
 	});
 
 	it.each(["Escape", "Close navigation"])(
@@ -580,7 +633,7 @@ describe("CollaborationFrame", () => {
 		const dialog = screen.getByRole("dialog", {
 			name: "Navigation",
 		});
-		await user.click(within(dialog).getByRole("link", { name: "Today" }));
+		await user.click(within(dialog).getByRole("link", { name: "D.Work" }));
 		await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/");

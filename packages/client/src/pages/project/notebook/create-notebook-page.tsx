@@ -1,6 +1,7 @@
 import { ChevronRight, UploadIcon, X } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { getResourceNameError } from "@semoss/sdk";
 import { runPixel } from "@semoss/sdk/react";
 import {
 	Badge,
@@ -12,6 +13,7 @@ import {
 	BreadcrumbSeparator,
 	Button,
 	Field,
+	FieldError,
 	FieldLabel,
 	H4,
 	Input,
@@ -29,6 +31,7 @@ export const CreateNotebookPage = () => {
 	const navigate = useNavigate();
 	const [isUploadOpen, setIsUploadOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const [hasTriedCreate, setHasTriedCreate] = useState(false);
 	const [tagInput, setTagInput] = useState("");
 	const [form, setForm] = useState<{
 		name: string;
@@ -45,6 +48,7 @@ export const CreateNotebookPage = () => {
 	const tagId = useId();
 
 	const isValid = form.name.trim().length > 0;
+	const nameError = hasTriedCreate ? getResourceNameError(form.name) : null;
 
 	const navigateNotebook = (appId: string) => {
 		if (!appId) {
@@ -62,7 +66,7 @@ export const CreateNotebookPage = () => {
 				{
 					project_id: string;
 				}[]
-			>(`CreateNotebook(project=[${JSON.stringify(form.name)}]);`);
+			>(`CreateNotebook(catalogName=[${JSON.stringify(form.name)}]);`);
 
 			if (errors.length > 0) throw new Error(errors.join(","));
 
@@ -124,7 +128,7 @@ export const CreateNotebookPage = () => {
 						Upload
 					</Button>
 				</div>
-				<P className="mb-3 text-muted-foreground">
+				<P className="text-muted-foreground mb-3">
 					Create and manage notebooks to build reusable data
 					processing and analysis workflows. This page helps you
 					define, organize, and publish notebooks that agents can
@@ -135,6 +139,8 @@ export const CreateNotebookPage = () => {
 					onSubmit={(e) => {
 						e.preventDefault();
 						if (!isValid || isLoading) return;
+						setHasTriedCreate(true);
+						if (getResourceNameError(form.name)) return;
 						onSubmit();
 					}}
 					autoComplete="off"
@@ -142,7 +148,7 @@ export const CreateNotebookPage = () => {
 					<div className="mb-4 flex flex-col gap-4">
 						<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 							<div className="flex flex-1 flex-col gap-1">
-								<H4 className="font-semibold text-base tracking-tight">
+								<H4 className="text-base font-semibold tracking-tight">
 									Details
 								</H4>
 								<Muted className="text-muted-foreground text-sm leading-6">
@@ -150,7 +156,7 @@ export const CreateNotebookPage = () => {
 								</Muted>
 							</div>
 							<div className="flex flex-2 flex-col gap-3">
-								<Field>
+								<Field data-invalid={!!nameError || undefined}>
 									<FieldLabel htmlFor={nameId}>
 										Name{" "}
 										<span className="text-destructive">
@@ -161,6 +167,12 @@ export const CreateNotebookPage = () => {
 										id={nameId}
 										placeholder="My Notebook"
 										value={form.name}
+										aria-invalid={!!nameError || undefined}
+										aria-describedby={
+											nameError
+												? `${nameId}-error`
+												: undefined
+										}
 										onChange={(e) =>
 											setForm((prev) => ({
 												...prev,
@@ -168,6 +180,11 @@ export const CreateNotebookPage = () => {
 											}))
 										}
 									/>
+									{nameError ? (
+										<FieldError id={`${nameId}-error`}>
+											{nameError}
+										</FieldError>
+									) : null}
 								</Field>
 								<Field>
 									<FieldLabel htmlFor={descId}>

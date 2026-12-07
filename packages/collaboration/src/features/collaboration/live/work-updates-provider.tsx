@@ -7,12 +7,16 @@ import {
 } from "react";
 import { MAIL_SENT_EVENT } from "@/features/connectors/api/microsoft";
 import type { InsightActions } from "@/lib/pixel";
-import { useCollaborationSession } from "../state/collaboration-session.context";
+import { isBrainEnabled, type Topic } from "../state/collaboration.types";
+import {
+	useCollaborationSession,
+	useWorkChanged,
+} from "../state/collaboration-session.context";
 import {
 	type MailCheck,
 	type MailSyncResult,
 	readMailCheck,
-	readTopicGoals,
+	readTopic,
 	readWorkUpdates,
 	syncMail,
 } from "./live-state";
@@ -47,6 +51,7 @@ export function WorkUpdatesProvider({
 	children: ReactNode;
 }) {
 	const { dispatch, state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const latest = useRef(state);
 	latest.current = state;
 	const [status, setStatus] = useState({
@@ -61,7 +66,7 @@ export function WorkUpdatesProvider({
 		syncError: "",
 	});
 	const pending = useRef(false);
-	// a reload asked for while one is in flight (a finished sync) runs right after it
+	// a reload asked for while one is in flight runs right after it
 	const queued = useRef(false);
 	const syncing = useRef(false);
 	const lastMailAttempt = useRef(0);
@@ -72,45 +77,12 @@ export function WorkUpdatesProvider({
 			!source.isSample,
 	);
 	const generation = useRef(0);
-	const refreshTopicGoal = useCallback(
-		(topic: { topicId?: string; topic?: string }, noteId: string) => {
-			const token = generation.current;
-			const before = latest.current.topics;
-			void (async () => {
-				await sync?.settled();
-				const incoming = await readTopicGoals(actions, topic);
-				await sync?.settled();
-				if (token !== generation.current) return;
-				const localId = sync?.localId ?? ((id: string) => id);
-				const topicId = localId(incoming.id);
-				const goal = incoming.goals.find(
-					(entry) => entry.noteId === noteId,
-				);
-				if (!goal) return;
-				const goalId = localId(goal.noteId);
-				dispatch({
-					type: "topic.goal.server",
-					topicId,
-					before: before
-						.find((entry) => entry.id === topicId)
-						?.goals.find((entry) => entry.noteId === goalId),
-					goal: { ...goal, noteId: goalId },
-				});
-			})().catch((cause: unknown) => {
-				if (token === generation.current)
-					setStatus((current) => ({
-						...current,
-						error:
-							cause instanceof Error
-								? cause.message
-								: "Topic goals could not be refreshed.",
-					}));
-			});
-		},
-		[actions, dispatch, sync],
-	);
 	const refresh = useCallback(() => {
-		if (pending.current) return;
+		if (!brainEnabled) return;
+		if (pending.current) {
+			queued.current = true;
+			return;
+		}
 		const token = generation.current;
 		const requestedState = latest.current;
 		pending.current = true;
@@ -158,13 +130,30 @@ export function WorkUpdatesProvider({
 					updates: {
 						...updates,
 						workspaces,
+						// links to a topic made on this page come back with its server id
+						threads: updates.threads.map((thread) => ({
+							...thread,
+							topicLinks: thread.topicLinks.map((link) => ({
+								...link,
+								topicId: localId(link.topicId),
+							})),
+						})),
 						items: updates.items.map((item) => ({
 							...item,
 							id: localId(item.id),
+							topicIds: item.topicIds.map(localId),
 						})),
 						memories: updates.memories.map((memory) => ({
 							...memory,
 							id: localId(memory.id),
+							replacesId: memory.replacesId
+								? localId(memory.replacesId)
+								: null,
+							about: memory.about.map((ref) =>
+								ref.type === "topic"
+									? { ...ref, id: localId(ref.id) }
+									: ref,
+							),
 						})),
 						keepItemIds: changedSince(
 							requestedState.items,
@@ -214,12 +203,60 @@ export function WorkUpdatesProvider({
 					refreshRef.current();
 				}
 			});
-	}, [actions, dispatch, sync]);
+	}, [actions, brainEnabled, dispatch, sync]);
 	const refreshRef = useRef(refresh);
 	refreshRef.current = refresh;
+	// the owner changed a step or item somewhere: the cards here (WorkListItems) are read again too
+	const { workVersion, markWorkChanged } = useWorkChanged();
+	const seenWorkVersion = useRef(workVersion);
+	useEffect(() => {
+		if (seenWorkVersion.current === workVersion) return;
+		seenWorkVersion.current = workVersion;
+		refreshRef.current();
+	}, [workVersion]);
+	const refreshTopic = useCallback(
+		(topic: { topicId?: string; topic?: string }) => {
+			const token = generation.current;
+			const before = latest.current.topics;
+			void (async () => {
+				await sync?.settled();
+				const incoming = await readTopic(actions, topic);
+				await sync?.settled();
+				if (token !== generation.current) return;
+				const id = sync?.localId(incoming.id) ?? incoming.id;
+				// once: not over the page's copy, and not back after the owner deleted it during the read
+				const known = (topics: Topic[]) =>
+					topics.some((entry) => entry.id === id);
+				if (!known(before) && !known(latest.current.topics))
+					dispatch({
+						type: "topic.server",
+						topic: { ...incoming, id },
+					});
+			})()
+				// a call that failed left no topic to show
+				.catch(() => undefined)
+				.finally(() => {
+					if (token !== generation.current) return;
+					// its emails come back on the threads; a reload already running read them too early
+					refreshRef.current();
+				});
+		},
+		[actions, dispatch, sync],
+	);
+	const serverId = useCallback(
+		async (id: string): Promise<string> => {
+			await sync?.settled();
+			return sync?.serverId(id) ?? id;
+		},
+		[sync],
+	);
+	const localId = useCallback(
+		(id: string): string => sync?.localId(id) ?? id,
+		[sync],
+	);
 	/** The Refresh button: pull new mail from Microsoft 365 first, then reload Brain and Work. */
 	const syncNow = useCallback(() => {
-		if (syncing.current) return;
+		if (!brainEnabled || syncing.current) return;
 		const token = generation.current;
 		syncing.current = true;
 		lastMailAttempt.current = Date.now();
@@ -228,8 +265,11 @@ export function WorkUpdatesProvider({
 			.then((result) => {
 				if (token !== generation.current) return;
 				setMail({ isSyncing: false, lastSync: result, syncError: "" });
-				if (pending.current) queued.current = true;
-				else refreshRef.current();
+				// Work and Today read their own copy: tell them when the sync changed anything. The version is
+				// taken as seen so this provider's own listener does not read a second time.
+				if (result.newMessages > 0 || result.closedByReply > 0)
+					seenWorkVersion.current = markWorkChanged();
+				refreshRef.current();
 			})
 			.catch((cause: unknown) => {
 				if (token !== generation.current) return;
@@ -245,9 +285,10 @@ export function WorkUpdatesProvider({
 			.finally(() => {
 				if (token === generation.current) syncing.current = false;
 			});
-	}, [actions]);
+	}, [actions, brainEnabled, markWorkChanged]);
 	// a reply sent from the app reaches Sent Items a moment later; sync it in so the card it answered closes
 	useEffect(() => {
+		if (!brainEnabled) return;
 		let timer: number | undefined;
 		const onSent = () => {
 			window.clearTimeout(timer);
@@ -258,9 +299,10 @@ export function WorkUpdatesProvider({
 			window.clearTimeout(timer);
 			window.removeEventListener(MAIL_SENT_EVENT, onSent);
 		};
-	}, [syncNow]);
+	}, [brainEnabled, syncNow]);
 	// the session load has the data but not when mail was last checked
 	useEffect(() => {
+		if (!brainEnabled) return;
 		let cancelled = false;
 		readMailCheck(actions)
 			.then((lastMailCheck) => {
@@ -275,11 +317,12 @@ export function WorkUpdatesProvider({
 		return () => {
 			cancelled = true;
 		};
-	}, [actions]);
+	}, [actions, brainEnabled]);
 	// Follow a running sync and its summaries with a cheap job check.
 	const watched = status.lastMailCheck;
 	useEffect(() => {
 		if (
+			!brainEnabled ||
 			mail.isSyncing ||
 			!watched ||
 			(watched.status !== "running" && !watched.insightsPending)
@@ -309,9 +352,10 @@ export function WorkUpdatesProvider({
 			cancelled = true;
 			window.clearTimeout(timer);
 		};
-	}, [actions, watched, mail.isSyncing]);
+	}, [actions, brainEnabled, watched, mail.isSyncing]);
 	const lastRead = useRef(0);
 	useEffect(() => {
+		if (!brainEnabled) return;
 		// Graph cannot notify local servers; keep all Collaboration views current while visible.
 		const checkMail = () => {
 			if (
@@ -344,7 +388,7 @@ export function WorkUpdatesProvider({
 			window.removeEventListener("focus", check);
 			document.removeEventListener("visibilitychange", check);
 		};
-	}, [refresh, syncNow, hasConnectedMail]);
+	}, [brainEnabled, refresh, syncNow, hasConnectedMail]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Changing the insight invalidates its pending requests.
 	useEffect(
 		() => () => {
@@ -362,8 +406,10 @@ export function WorkUpdatesProvider({
 				...status,
 				...mail,
 				refresh,
-				refreshTopicGoal,
+				refreshTopic,
 				syncMail: syncNow,
+				serverId,
+				localId,
 			}}
 		>
 			{children}

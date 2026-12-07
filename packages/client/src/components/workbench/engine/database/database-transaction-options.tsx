@@ -1,56 +1,43 @@
 import { useId } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	Field,
+	FieldContent,
+	FieldDescription,
 	FieldError,
 	FieldLabel,
+	FieldLegend,
+	FieldSet,
 	FormField,
 	Input,
-	ToggleGroup,
-	ToggleGroupItem,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
+	RadioGroup,
+	RadioGroupItem,
 	useFormContext,
 } from "@semoss/ui/next";
 import type { DatabaseRunOptionsInput } from "./database-run-options";
 
-/** The two ways a SQL script can commit, each named so the control says which is on. */
+/** The two ways a SQL script can commit, with the databaseWorkbench keys that name and explain each. */
 const COMMIT_MODES = [
 	{
 		value: "EACH",
-		label: "Each statement",
-		hint: "Each statement commits on its own as it runs.",
+		label: "query.options.commit.each",
+		description: "query.options.commit.eachDescription",
 	},
 	{
 		value: "ONE",
-		label: "One transaction",
-		hint: "All statements commit together, or none do.",
+		label: "query.options.commit.one",
+		description: "query.options.commit.oneDescription",
 	},
 ] as const;
 
 /**
- * The chosen commit mode in the primary color, hovered or not, so it stands out
- * from the other segment. It is styled by aria-checked, which the toggle group
- * sets on the chosen segment, since the tooltip around each segment replaces
- * the segment's data-state, and with it the toggle's own chosen style.
+ * A SQL query panel's commit choice in its run options: Each Statement or One
+ * Transaction, and in one transaction a timeout for the whole script. Renders
+ * inside the run options form, whose fields it edits. Its problems are
+ * databaseWorkbench keys, which it translates.
  */
-const CHOSEN_MODE_CLASSES =
-	"aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground aria-checked:hover:bg-primary/90 aria-checked:hover:text-primary-foreground";
-
-/** Props for {@link DatabaseTransactionOptions}. */
-export interface DatabaseTransactionOptionsProps {
-	/** Whether the options are locked, as they are while the script runs. */
-	disabled?: boolean;
-}
-
-/**
- * A SQL query panel's commit control, sized for the editor's toolbar: Each
- * statement or One transaction, and in one transaction a timeout for the whole
- * script. Renders inside the panel's run options form, whose fields it reads.
- */
-export const DatabaseTransactionOptions = ({
-	disabled = false,
-}: DatabaseTransactionOptionsProps) => {
+export const DatabaseTransactionOptions = () => {
+	const { t } = useTranslation("databaseWorkbench");
 	const { control, watch } = useFormContext<DatabaseRunOptionsInput>();
 	const isOneTransaction = watch("isOneTransaction");
 	const id = useId();
@@ -59,93 +46,85 @@ export const DatabaseTransactionOptions = ({
 	const timeoutErrorId = `${id}-timeout-error`;
 
 	return (
-		<div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-			<div className="flex items-center gap-2">
-				<span
-					id={commitLabelId}
-					className="text-muted-foreground text-sm"
-				>
-					Commit
-				</span>
-				<FormField
-					control={control}
-					name="isOneTransaction"
-					render={({ field }) => (
-						<ToggleGroup
-							type="single"
-							variant="outline"
-							size="sm"
+		<>
+			<FormField
+				control={control}
+				name="isOneTransaction"
+				render={({ field }) => (
+					<FieldSet>
+						<FieldLegend id={commitLabelId} variant="label">
+							{t("query.options.commit.label")}
+						</FieldLegend>
+						<RadioGroup
 							value={field.value ? "ONE" : "EACH"}
-							onValueChange={(value) => {
-								// a single toggle group sends "" when the chosen item is
-								// pressed again; one mode is always chosen
-								if (value) {
-									field.onChange(value === "ONE");
-								}
-							}}
-							disabled={disabled}
+							onValueChange={(value) =>
+								field.onChange(value === "ONE")
+							}
 							aria-labelledby={commitLabelId}
+							className="gap-2"
 							data-testid="query-commit-mode"
 						>
 							{COMMIT_MODES.map((mode) => (
-								<Tooltip
+								<Field
 									key={mode.value}
-									disableHoverableContent={false}
+									orientation="horizontal"
 								>
-									<TooltipTrigger asChild>
-										<ToggleGroupItem
-											value={mode.value}
-											className={CHOSEN_MODE_CLASSES}
+									<RadioGroupItem
+										id={`${id}-${mode.value}`}
+										value={mode.value}
+									/>
+									<FieldContent>
+										<FieldLabel
+											htmlFor={`${id}-${mode.value}`}
+											className="font-normal"
 										>
-											{mode.label}
-										</ToggleGroupItem>
-									</TooltipTrigger>
-									<TooltipContent>{mode.hint}</TooltipContent>
-								</Tooltip>
+											{t(mode.label)}
+										</FieldLabel>
+										<FieldDescription>
+											{t(mode.description)}
+										</FieldDescription>
+									</FieldContent>
+								</Field>
 							))}
-						</ToggleGroup>
-					)}
-				/>
-			</div>
+						</RadioGroup>
+					</FieldSet>
+				)}
+			/>
 			{isOneTransaction && (
 				<FormField
 					control={control}
 					name="timeout"
 					render={({ field, fieldState }) => (
-						<Field
-							orientation="horizontal"
-							data-invalid={!!fieldState.error}
-							className="w-auto gap-2"
-						>
-							<FieldLabel
-								htmlFor={timeoutId}
-								className="font-normal text-muted-foreground"
-							>
-								Timeout (sec)
+						<Field data-invalid={!!fieldState.error}>
+							<FieldLabel htmlFor={timeoutId}>
+								{t("query.options.timeout.label")}
 							</FieldLabel>
 							<Input
 								{...field}
 								id={timeoutId}
-								placeholder="No limit"
+								placeholder={t(
+									"query.options.timeout.placeholder",
+								)}
 								inputMode="numeric"
 								autoComplete="off"
-								disabled={disabled}
 								aria-invalid={!!fieldState.error}
 								aria-describedby={
 									fieldState.error
 										? timeoutErrorId
 										: undefined
 								}
-								className="h-8 w-24"
+								className="w-40"
 								data-testid="query-transaction-timeout-input"
 							/>
-							<FieldError id={timeoutErrorId} className="text-xs">
-								{fieldState.error?.message}
+							<FieldError id={timeoutErrorId}>
+								{fieldState.error?.message
+									? t(fieldState.error.message)
+									: undefined}
 							</FieldError>
 						</Field>
 					)}
 				/>
 			)}
-		</div>
+		</>
 	);
 };

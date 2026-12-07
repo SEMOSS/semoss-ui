@@ -1,5 +1,7 @@
+import { isRecord } from "@semoss/utility/object";
+import { asString } from "@semoss/utility/string";
 import { Env } from "../env";
-import { post } from "../utility";
+import { HttpError, post } from "../utility";
 import { runPixel } from "./base";
 import { type PixelMessages, readPixelMessages } from "./pixel-messages";
 
@@ -71,10 +73,10 @@ export const cloneEngine = async (
 ): Promise<ClonedEngine> => {
 	const { engineId } = params;
 	const name = params.name?.trim();
-	const nameClause = name ? `, name=${JSON.stringify([name])}` : "";
+	const nameClause = name ? `, catalogName=${JSON.stringify([name])}` : "";
 
 	const response = await runPixel<[unknown]>(
-		`CloneEngine(engine=${JSON.stringify([engineId])}${nameClause});`,
+		`CloneEngine(engineId=${JSON.stringify([engineId])}${nameClause});`,
 		insightId,
 	);
 
@@ -133,3 +135,239 @@ export const restartEngine = async (
 
 	return readPixelMessages(response.pixelReturn[0]);
 };
+
+/** The model id {@link setModelId} gave a model engine. */
+export interface ModelIdChange {
+	/** The model engine. */
+	engineId: string;
+	/** The provider model id the engine now calls. */
+	modelId: string;
+	/** The model id it called before, or null when it had none. */
+	previousModelId: string | null;
+	/**
+	 * The model catalog entry the new id resolves to, or null when the catalog
+	 * has none. {@link applyModelCatalogMetadata} applies its settings.
+	 */
+	catalogKey: string | null;
+	/** What the backend reported, such as that the engine restarts on its next use. */
+	messages: PixelMessages;
+}
+
+/**
+ * Change the provider model id a model engine calls (SetModelId), the `MODEL`
+ * value of its smss. The engine restarts on its next use, its stored model id
+ * changes with it, and the model catalog entry picked for the old id is
+ * cleared; its other settings stay as they are. Only the engine's owners can
+ * change it.
+ *
+ * @param params.engineId - The model engine.
+ * @param params.modelId - The provider model id it is to call, such as
+ * `claude-sonnet-5-5`: letters, digits and `. _ - : / @ +` only.
+ * @param insightId - Insight to run the pixel against.
+ * @returns The change, with the catalog entry the new id resolves to.
+ * @throws Error when the backend refuses the change.
+ */
+export const setModelId = async (
+	params: { engineId: string; modelId: string },
+	insightId?: string,
+): Promise<ModelIdChange> => {
+	const modelId = params.modelId.trim();
+	const response = await runPixel<[unknown]>(
+		`SetModelId(engine=${JSON.stringify([params.engineId])}, modelId=${JSON.stringify([modelId])});`,
+		insightId,
+	);
+
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+
+	const [statement] = response.pixelReturn;
+	const statementOutput = statement?.output;
+	const output: Record<string, unknown> = isRecord(statementOutput)
+		? statementOutput
+		: {};
+	return {
+		engineId: params.engineId,
+		modelId: asString(output.modelId) || modelId,
+		previousModelId: asString(output.previousModelId) || null,
+		catalogKey: asString(output.catalogKey) || null,
+		messages: readPixelMessages(statement),
+	};
+};
+
+/** What {@link applyModelCatalogMetadata} did to a model engine's settings. */
+export interface ModelCatalogApply {
+	/** `UPDATED`, `NO_CHANGE`, or `WOULD_UPDATE` for a dry run. */
+	status: string;
+	/** The catalog entry applied, or null when the engine has none. */
+	catalogKey: string | null;
+	/** The settings the entry changed, or would change in a dry run. */
+	changedFields: string[];
+}
+
+/**
+ * Overwrite a model engine's settings with its model catalog entry
+ * (ApplyModelCatalogMetadata): the entry picked by hand, else the one its model
+ * id resolves to, or `catalogKey` to pick another entry first. Settings the
+ * catalog does not define, such as the serving provider, are kept. Only the
+ * engine's owners can change its prices, so an editor's apply that would change
+ * them is refused.
+ *
+ * @param params.engineId - The model engine.
+ * @param params.catalogKey - A catalog entry to pick and apply instead.
+ * @param params.dryRun - Report the settings that would change without changing them.
+ * @param insightId - Insight to run the pixel against.
+ * @returns The status and the settings the entry changed.
+ * @throws Error when the backend refuses, such as when the catalog has no
+ * entry for the model.
+ */
+export const applyModelCatalogMetadata = async (
+	params: { engineId: string; catalogKey?: string; dryRun?: boolean },
+	insightId?: string,
+): Promise<ModelCatalogApply> => {
+	const catalogKey = params.catalogKey?.trim();
+	const catalogClause = catalogKey
+		? `, catalogKey=${JSON.stringify([catalogKey])}`
+		: "";
+	const dryRunClause = params.dryRun ? ", dryRun=[true]" : "";
+	const response = await runPixel<[unknown]>(
+		`ApplyModelCatalogMetadata(engine=${JSON.stringify([params.engineId])}${catalogClause}${dryRunClause});`,
+		insightId,
+	);
+
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+
+	const statementOutput = response.pixelReturn[0]?.output;
+	const output: Record<string, unknown> = isRecord(statementOutput)
+		? statementOutput
+		: {};
+	return {
+		status: asString(output.status),
+		catalogKey: asString(output.catalogModelKey) || null,
+		changedFields: Array.isArray(output.changedFields)
+			? output.changedFields.map(String)
+			: [],
+	};
+};
+
+/** Where an smss value the engine reads is kept. */
+export type SmssValueStore = "FILE" | "SECRET_STORE";
+
+/** One value of an engine's or project's smss, as its owners and admins read it. */
+export interface SmssEntry {
+	/** The key. */
+	key: string;
+	/** The value the engine reads, or null for a secret, whose value is never sent. */
+	value: string | null;
+	/** Whether the value is a secret, decided on the server from the key's name. */
+	secret: boolean;
+	/** Where the value the engine reads is kept. */
+	storedIn: SmssValueStore;
+	/** Whether the key names the item itself (its id, name or type), which cannot change. */
+	locked: boolean;
+	/**
+	 * Whether a save can remove the key. A key the smss file holds cannot be
+	 * removed when a secret store is set up, since a save then leaves the file as
+	 * it is.
+	 */
+	removable: boolean;
+}
+
+/** A change to one smss value: a new value for the key, or its removal. */
+export type SmssChange =
+	| { key: string; value: string; remove?: false }
+	| { key: string; remove: true };
+
+/**
+ * Read the `entries` an smss read (GetEngineSMSS, AdminGetEngineSMSS) returns:
+ * the smss values in the order the smss holds them. Anything that is not an
+ * entry is left out.
+ *
+ * @param value - The `entries` the read returned.
+ * @returns The entries, in order; empty when there are none.
+ */
+export const readSmssEntries = (value: unknown): SmssEntry[] => {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+	const entries: SmssEntry[] = [];
+	for (const item of value) {
+		if (!isRecord(item) || typeof item.key !== "string" || !item.key) {
+			continue;
+		}
+		entries.push({
+			key: item.key,
+			value: typeof item.value === "string" ? item.value : null,
+			secret: item.secret === true,
+			storedIn:
+				item.storedIn === "SECRET_STORE" ? "SECRET_STORE" : "FILE",
+			locked: item.locked === true,
+			removable: item.removable === true && item.locked !== true,
+		});
+	}
+	return entries;
+};
+
+/**
+ * Save changes to some of an engine's smss values, in order: each changed key
+ * keeps its place in the smss, a new key goes at the end, and every other line
+ * stays as it is. The engine opens again with them, as after a save of the whole
+ * smss. Only the engine's owners can save, or an admin in admin mode.
+ *
+ * @param params.engineId - The engine.
+ * @param params.changes - The changes, in the order they are applied, each key
+ * at most once.
+ * @param params.smssHash - The hash the smss was read with. The save is refused
+ * with a 409 and the error code `SMSS_CHANGED` when the smss changed since.
+ * @param params.admin - Whether to save in admin mode, where an admin can update
+ * any engine; outside it the user must own the engine.
+ * @returns The hash of the smss as saved.
+ * @throws HttpError when the backend refuses the save, such as a 409 when the
+ * smss changed or a 400 with the reason.
+ */
+export const updateEngineSmssValues = async (params: {
+	engineId: string;
+	changes: SmssChange[];
+	smssHash: string;
+	admin?: boolean;
+}): Promise<{ smssHash: string }> => {
+	const { engineId, changes, smssHash, admin = false } = params;
+	const response = await post<unknown>(
+		admin
+			? `${Env.MODULE}/api/auth/admin/engine/updateSmssValues`
+			: `${Env.MODULE}/api/e-${engineId}/updateSmssValues`,
+		{
+			engineId,
+			changes: JSON.stringify(
+				changes.map((change) =>
+					change.remove
+						? { key: change.key, remove: true }
+						: { key: change.key, value: change.value },
+				),
+			),
+			smssHash,
+		},
+		{},
+	);
+	const data = response?.data;
+	if (!isRecord(data) || data.success !== true) {
+		throw new Error("The smss values were not saved.");
+	}
+	return { smssHash: asString(data.smssHash) };
+};
+
+/**
+ * Whether an smss save was refused because someone saved the smss after it was
+ * read: a 409 with the error code `SMSS_CHANGED`. The page then offers to load
+ * the latest version instead of showing an error.
+ *
+ * @param error - What the save threw.
+ * @returns Whether the smss changed since it was read.
+ */
+export const isSmssChangedError = (error: unknown): boolean =>
+	error instanceof HttpError &&
+	error.status === 409 &&
+	isRecord(error.data) &&
+	error.data.errorCode === "SMSS_CHANGED";

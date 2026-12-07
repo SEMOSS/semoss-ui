@@ -30,14 +30,14 @@ export interface EmailDraftSeed {
 }
 
 /** A paused SendEmail call waiting on this email; pressing Send approves it with the saved draft. */
-export interface EmailSendApproval {
+interface EmailSendApproval {
 	toolId: string;
 	approve: (draftId: string) => Promise<void>;
 	reject: () => Promise<void>;
 }
 
 /** How an approved send ended; a turned-down or cancelled one sent nothing. */
-export type EmailSendOutcome =
+type EmailSendOutcome =
 	| { sent: true }
 	| { sent: false; error: string; isNotSent: boolean };
 
@@ -315,7 +315,7 @@ export class EmailDraftEditor {
 					attachmentError:
 						cause instanceof Error
 							? cause.message
-							: "Attachments could not be added. Ask the assistant to try again.",
+							: "Attachments could not be added. Ask in the chat to try again.",
 				});
 		} finally {
 			if (!this.disposed)

@@ -7,7 +7,7 @@ import { EmailDraftDialog } from "./email-draft-dialog";
 import { MailSearchForm } from "./mail-search-form";
 import { SourcePreview } from "./source-preview";
 
-export interface SourcesViewProps {
+interface SourcesViewProps {
 	/** Adds a selected, validated source to the shared session; no fixture substitution. */
 	onImport: (source: ImportedSource) => void;
 	onDraftReply?: (source: ImportedSource) => void;
@@ -316,10 +316,10 @@ export function SourcesView({
 				/>
 			)}
 			<P className="text-muted-foreground">
-				Imported sources stay in this session. Asking the assistant
-				about them stores the selected context in the backend
-				conversation. Source permissions and saved conversations are
-				separate from local filing edits.
+				Imported sources stay in this session. Asking about them in a
+				chat stores the selected context in the backend conversation.
+				Source permissions and saved conversations are separate from
+				local filing edits.
 			</P>
 			<EmailDraftDialog
 				isOpen={isNewDraftOpen}

@@ -12,7 +12,6 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { TopicPage } from "@/pages/topic.page";
-import { WorkPage } from "@/pages/work.page";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import { selectThreadContext } from "../state/collaboration.selectors";
 import type {
@@ -24,6 +23,30 @@ import {
 	useCollaborationSession,
 } from "../state/collaboration-session.context";
 
+// the topic page opens its assistant by default; these tests are not about it
+vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
+	LandingChatComposer: () => null,
+}));
+const insight = vi.hoisted(() => ({
+	workItems: [] as Record<string, unknown>[],
+	actions: {
+		run: vi.fn(async (statement: string) => ({
+			pixelReturn: statement
+				.split(");")
+				.filter((part) => part.trim())
+				.map((part) => ({
+					output: part.trim().startsWith("WorkListMyWork")
+						? { selfId: "me", workItems: insight.workItems }
+						: {},
+					operationType: ["OPERATION"],
+				})),
+		})),
+	},
+}));
+vi.mock("@semoss/sdk/react", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
+	useInsight: () => insight,
+}));
 vi.mock("../api/use-collaboration-search", () => ({
 	useCollaborationSearch: () => ({
 		entries: [],
@@ -38,6 +61,7 @@ import { BrainMemory } from "./brain-memory";
 import { BrainReview } from "./brain-review";
 import { BrainThread } from "./brain-thread";
 import { CollaborationSearch } from "./collaboration-search";
+import { PeopleDirectory } from "./people-directory";
 import { PersonDetail } from "./person-detail";
 import { ProfileForm } from "./profile-form";
 import { RulesEditor } from "./rules-editor";
@@ -75,12 +99,11 @@ function renderSession(
 ) {
 	const router = createMemoryRouter(
 		[
-			{ path: "/work/all", Component: WorkPage },
-			{ path: "/work/done", Component: WorkPage },
 			{ path: "/brain", Component: BrainReview },
 			{ path: "/brain/memory", Component: BrainMemory },
 			{ path: "/topics/:topicId", Component: TopicPage },
 			{ path: "/brain/threads/:threadId", Component: BrainThread },
+			{ path: "/brain/people", Component: PeopleDirectory },
 			{ path: "/brain/people/:personId", Component: PersonDetail },
 			{ path: "/rules", Component: RulesEditor },
 			{ path: "/search", Component: CollaborationSearch },
@@ -119,120 +142,12 @@ function sectionFor(heading: string): HTMLElement {
 	return section;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	insight.workItems = [];
+});
 
 describe("collaboration Work and Brain integration", () => {
-	it("carries Work topic confirmation into Brain's learned links and the assistant snapshot", async () => {
-		const user = userEvent.setup();
-		const router = renderSession("/work/all");
-		expect(
-			submittedContext().topics.map((topic) => topic.id),
-		).not.toContain("t-trip");
-		await user.click(
-			screen.getByRole("button", {
-				name: "Confirm Northwind onsite for Agent architecture at our Oct 15 eng review?",
-			}),
-		);
-		expect(submittedContext().topics.map((topic) => topic.id)).toContain(
-			"t-trip",
-		);
-		await act(() => router.navigate("/brain"));
-		await user.click(screen.getByRole("tab", { name: "Learned recently" }));
-		const panel = screen.getByRole("tabpanel", {
-			name: "Learned recently",
-		});
-		const rows = within(panel).getAllByRole("article");
-		expect(
-			rows.some(
-				(row) =>
-					row.textContent?.includes(
-						"Agent architecture at our Oct 15 eng review?",
-					) &&
-					row.textContent.includes("Filed under Northwind onsite"),
-			),
-		).toBe(true);
-	});
-
-	it("shows completed Work items in Done and reopens the selected item", async () => {
-		const user = userEvent.setup();
-		const router = renderSession("/work/all");
-		const title = "Confirm Oct 15 architecture review slot with Ava";
-		await user.click(
-			within(articleFor(title)).getByRole("button", {
-				name: "Done",
-			}),
-		);
-		expect(
-			screen.queryByRole("link", { name: title }),
-		).not.toBeInTheDocument();
-		await act(() => router.navigate("/work/done"));
-		expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
-		await user.click(
-			within(articleFor(title)).getByRole("button", {
-				name: "Move back",
-			}),
-		);
-		await act(() => router.navigate("/work/all"));
-		expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
-	});
-
-	it("clears an item with No response needed and keeps it out of Done", async () => {
-		const user = userEvent.setup();
-		const router = renderSession("/work/all");
-		const title = "Confirm Oct 15 architecture review slot with Ava";
-		await user.click(
-			within(articleFor(title)).getByRole("button", {
-				name: /actions for/,
-			}),
-		);
-		await user.click(
-			within(
-				await screen.findByRole("dialog", { name: /actions for/ }),
-			).getByRole("button", { name: "No response needed" }),
-		);
-		expect(
-			screen.queryByRole("link", { name: title }),
-		).not.toBeInTheDocument();
-		await act(() => router.navigate("/work/done"));
-		expect(
-			screen.queryByRole("link", { name: title }),
-		).not.toBeInTheDocument();
-	});
-
-	it("ignores a thread from its card and resumes it from the thread page", async () => {
-		const user = userEvent.setup();
-		const state = createInitialCollaborationState();
-		const title = "Confirm Oct 15 architecture review slot with Ava";
-		const threadId = state.items.find(
-			(item) => item.title === title,
-		)?.threadId;
-		if (!threadId) throw new Error("Missing thread");
-		const router = renderSession("/work/all", state);
-		await user.click(
-			within(articleFor(title)).getByRole("button", {
-				name: /actions for/,
-			}),
-		);
-		await user.click(
-			within(
-				await screen.findByRole("dialog", { name: /actions for/ }),
-			).getByRole("button", { name: "Ignore thread" }),
-		);
-		expect(
-			screen.queryByRole("link", { name: title }),
-		).not.toBeInTheDocument();
-		await act(() =>
-			router.navigate(`/brain/threads/${encodeURIComponent(threadId)}`),
-		);
-		const ignored = screen.getByRole("switch", {
-			name: "Ignore this thread",
-		});
-		expect(ignored).toBeChecked();
-		await user.click(ignored);
-		await act(() => router.navigate("/work/all"));
-		expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
-	});
-
 	it("keeps a suggested memory from review, which puts it in use", async () => {
 		const user = userEvent.setup();
 		const router = renderSession("/brain");
@@ -254,7 +169,7 @@ describe("collaboration Work and Brain integration", () => {
 			within(kept).queryByText("Not used until you keep it"),
 		).not.toBeInTheDocument();
 		expect(
-			within(kept).getByText(/Suggested by the assistant/),
+			within(kept).getByText(/Learned in chat, confirmed/),
 		).toBeInTheDocument();
 	});
 
@@ -305,7 +220,7 @@ describe("collaboration Work and Brain integration", () => {
 		const note = screen.getByLabelText("New note");
 		await user.type(note, "Hugo owns the demo environment.");
 		const notesTrigger = screen.getByRole("button", {
-			name: "Notes for the assistant",
+			name: "Notes for Your Digital Twin",
 		});
 		await user.click(notesTrigger);
 		expect(
@@ -354,66 +269,28 @@ describe("collaboration Work and Brain integration", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("updates a topic goal and keeps it completed while switching workspace views", async () => {
-		const user = userEvent.setup();
-		renderSession("/topics/t-geng");
-		const title =
-			"Present agent architecture at Northwind eng review (Oct 15)";
-		const checkbox = screen.getByRole("checkbox", { name: title });
-		await user.click(checkbox);
-		expect(checkbox).toBeChecked();
-		expect(
-			submittedContext().topics[0].goals.find(
-				(goal) => goal.text === title,
-			)?.status,
-		).toBe("done");
-		await user.click(screen.getByRole("tab", { name: "Threads" }));
-		await user.click(screen.getByRole("tab", { name: /^Actions/ }));
-		expect(screen.getByRole("checkbox", { name: title })).toBeChecked();
-		expect(screen.getByText(title)).not.toHaveClass("line-through");
-	});
-
-	it("adds goals, keywords, and people through the compact topic controls", async () => {
+	it("adds keywords and people through the compact topic controls", async () => {
 		const user = userEvent.setup();
 		const state = createInitialCollaborationState();
 		const topic = state.topics.find(
 			(candidate) => candidate.id === "t-geng",
 		);
 		if (!topic) throw new Error("Missing sample topic");
-		topic.goals = [];
 		topic.keywords = [];
 		topic.people = [];
 		state.memories = [];
 		renderSession("/topics/t-geng", state);
 		expect(
-			screen.queryByRole("textbox", { name: "New goal" }),
-		).not.toBeInTheDocument();
-		expect(
 			screen.queryByRole("textbox", { name: "Add keyword" }),
 		).not.toBeInTheDocument();
 		expect(
-			screen.queryByRole("combobox", { name: "Add someone" }),
+			screen.queryByRole("searchbox", {
+				name: "Search people by name or email",
+			}),
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("textbox", { name: "New note" }),
 		).not.toBeInTheDocument();
-
-		// topic setup lives in the Context panel, which starts closed
-		await user.click(screen.getByRole("button", { name: "Context" }));
-		const goalTrigger = screen.getByRole("button", { name: "Add goal" });
-		await user.click(goalTrigger);
-		const goal = screen.getByLabelText("New goal");
-		await user.type(goal, "Share the architecture review.");
-		const goalForm = goal.closest("form");
-		if (!goalForm) throw new Error("Missing goal form");
-		await user.click(
-			within(goalForm).getByRole("button", { name: "Add goal" }),
-		);
-		expect(
-			screen.getByRole("checkbox", {
-				name: "Share the architecture review.",
-			}),
-		).not.toBeChecked();
 
 		await user.click(screen.getByRole("button", { name: "Add keyword" }));
 		const keyword = screen.getByRole("textbox", { name: "Add keyword" });
@@ -437,17 +314,21 @@ describe("collaboration Work and Brain integration", () => {
 			name: "Add people",
 		});
 		await user.click(peopleTrigger);
-		act(() =>
-			screen.getByRole("combobox", { name: "Add someone" }).focus(),
+		const picker = screen.getByRole("dialog", { name: "Add people" });
+		const search = within(picker).getByRole("searchbox", {
+			name: "Search people by name or email",
+		});
+		await waitFor(() => expect(search).toHaveFocus());
+		await user.type(search, "ava");
+		await user.click(
+			within(picker).getByRole("button", {
+				name: "Add Ava Reed to this topic",
+			}),
 		);
-		await user.keyboard("{Enter}");
-		await waitFor(() =>
-			expect(
-				screen.getByRole("option", { name: "Ava Reed" }),
-			).toHaveFocus(),
+		expect(within(picker).getByRole("status")).toHaveTextContent(
+			"Added Ava Reed to this topic.",
 		);
-		await user.keyboard("{Enter}");
-		await user.click(screen.getByRole("button", { name: "Add person" }));
+		expect(search).toHaveFocus();
 		await user.keyboard("{Escape}");
 		expect(
 			within(sectionFor("In this topic")).getByRole("link", {
@@ -457,50 +338,327 @@ describe("collaboration Work and Brain integration", () => {
 		await waitFor(() => expect(peopleTrigger).toHaveFocus());
 	});
 
-	it("counts each active feed thread once and distinguishes open, waiting, and muted threads", async () => {
+	it("finds people for a topic with the ones on its threads first, and adds or ignores them", async () => {
 		const user = userEvent.setup();
 		const state = createInitialCollaborationState();
-		const item = state.items.find(
-			(candidate) => candidate.threadId === "th-geng-review",
+		// Mia is on two of the topic's threads, Dan on one; neither is a member
+		const extra = state.threads.find(
+			(thread) =>
+				thread.topicLinks.some((link) => link.topicId === "t-geng") &&
+				!thread.participants.some(
+					(participant) => participant.personId === "p-mia",
+				),
 		);
-		const mutedThread = state.threads.find(
-			(candidate) => candidate.id === "th-hugo-chat",
-		);
-		if (!item || !mutedThread)
-			throw new Error("Missing sample thread or item");
-		mutedThread.muted = true;
-		state.items.push(
-			{ ...item, id: "second-review-action" },
-			{ ...item, id: "muted-action", threadId: mutedThread.id },
-		);
+		if (!extra) throw new Error("Missing sample thread");
+		extra.participants.push({
+			personId: "p-mia",
+			role: "cc",
+			included: true,
+		});
 		renderSession("/topics/t-geng", state);
-		await user.click(screen.getByRole("tab", { name: "Threads" }));
-		expect(screen.getByText("2 in your feed")).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Add people" }));
+		const picker = screen.getByRole("dialog", { name: "Add people" });
+		const onThreads = within(picker).getByRole("list", {
+			name: "On its threads",
+		});
 		expect(
-			screen.queryByRole("link", { name: "Open feed" }),
-		).not.toBeInTheDocument();
-		const openRow = screen
-			.getByRole("link", {
-				name: "Agent architecture at our Oct 15 eng review?",
-			})
-			.closest("li");
-		const waitingRow = screen
-			.getByRole("link", { name: "Sandbox access for pilot team" })
-			.closest("li");
-		const mutedRow = screen
-			.getByRole("link", { name: mutedThread.subject })
-			.closest("li");
-		if (!openRow || !waitingRow || !mutedRow)
-			throw new Error("Missing topic thread row");
-		expect(within(openRow).getByText("Open action")).toBeInTheDocument();
-		expect(within(waitingRow).getByText("Waiting")).toBeInTheDocument();
+			within(onThreads)
+				.getAllByRole("listitem")
+				.map((row) => row.textContent),
+		).toEqual([
+			expect.stringContaining("Mia Cole"),
+			expect.stringContaining("Dan Price"),
+		]);
 		expect(
-			within(waitingRow).queryByText("Open action"),
-		).not.toBeInTheDocument();
+			within(onThreads).getByText("On 2 of its threads"),
+		).toBeInTheDocument();
+		const search = within(picker).getByRole("searchbox", {
+			name: "Search people by name or email",
+		});
+
+		await user.click(
+			within(picker).getByRole("button", {
+				name: "Ignore Dan Price in this topic",
+			}),
+		);
+		expect(within(picker).getByRole("status")).toHaveTextContent(
+			"Ignoring Dan Price in this topic.",
+		);
+		expect(search).toHaveFocus();
+		expect(within(onThreads).getByText("Ignored")).toBeInTheDocument();
+
+		await user.type(search, "zzz");
 		expect(
-			within(mutedRow).queryByText("Open action"),
+			within(picker).getByText('No one matches "zzz".'),
+		).toBeInTheDocument();
+		await user.click(
+			within(picker).getByRole("button", { name: "Clear search" }),
+		);
+		expect(search).toHaveValue("");
+		expect(search).toHaveFocus();
+
+		await user.click(
+			within(picker).getByRole("button", {
+				name: "Add Mia Cole to this topic",
+			}),
+		);
+		expect(within(picker).getByRole("status")).toHaveTextContent(
+			"Added Mia Cole to this topic.",
+		);
+		await user.keyboard("{Escape}");
+		expect(
+			within(sectionFor("In this topic")).getByRole("link", {
+				name: "Mia Cole",
+			}),
+		).toBeInTheDocument();
+		expect(
+			within(sectionFor("Ignored here")).getByRole("link", {
+				name: "Dan Price",
+			}),
+		).toBeInTheDocument();
+	});
+
+	it("makes a member a VIP in the topic and ignores them there until stopped", async () => {
+		const user = userEvent.setup();
+		renderSession("/topics/t-geng");
+		const settings = () =>
+			within(sectionFor("In this topic")).getByRole("button", {
+				name: "Settings for Ava Reed in this topic",
+			});
+		await user.click(settings());
+		await user.click(
+			screen.getByRole("menuitemcheckbox", { name: "VIP in this topic" }),
+		);
+		expect(
+			within(sectionFor("In this topic")).getByText("Topic VIP"),
+		).toBeInTheDocument();
+
+		await user.click(settings());
+		await user.click(
+			screen.getByRole("menuitem", { name: "Ignore in this topic" }),
+		);
+		const ignored = sectionFor("Ignored here");
+		expect(
+			within(ignored).getByRole("link", { name: "Ava Reed" }),
+		).toBeInTheDocument();
+		await user.click(
+			within(ignored).getByRole("button", {
+				name: "Stop ignoring Ava Reed in this topic",
+			}),
+		);
+		expect(
+			screen.queryByRole("heading", { name: "Ignored here" }),
 		).not.toBeInTheDocument();
-		expect(within(mutedRow).queryByText("Waiting")).not.toBeInTheDocument();
+	});
+
+	it("lists every topic a person is a VIP in, or ignored in, on their page", () => {
+		const state = createInitialCollaborationState();
+		const vipIn = ["t-geng", "t-gsales"].map((id) => {
+			const topic = state.topics.find((candidate) => candidate.id === id);
+			if (!topic) throw new Error(`Missing sample topic ${id}`);
+			topic.people = [
+				...topic.people.filter((member) => member.personId !== "p-ava"),
+				{
+					personId: "p-ava",
+					role: "",
+					engagement: null,
+					state: "member",
+					origin: "you",
+					vip: true,
+				},
+			];
+			return topic.short;
+		});
+		state.rules.push({
+			id: "r-ignore",
+			kind: "exclude_topic",
+			value: "",
+			topicId: "t-board",
+			personId: "p-ava",
+			createdBy: "you",
+			createdAt: "2026-10-29T12:00:00.000Z",
+			isSample: true,
+		});
+		renderSession("/brain/people/p-ava", state);
+		const topics = sectionFor("Topics");
+		const row = (label: string) => {
+			const found = within(topics).getByText(label).parentElement;
+			if (!found) throw new Error(`No ${label} row`);
+			return within(found);
+		};
+		for (const short of vipIn)
+			expect(
+				row("VIP in").getByRole("link", { name: short }),
+			).toBeInTheDocument();
+		expect(
+			row("Ignored in").getByRole("link", { name: "Board" }),
+		).toBeInTheDocument();
+	});
+
+	it("lists VIPs once on People, in a section of their own, and moves a removed one under the people followed", async () => {
+		const user = userEvent.setup();
+		renderSession("/brain/people");
+		const section = (name: RegExp) =>
+			within(screen.getByRole("region", { name }));
+		const ava = { name: "Ava Reed" };
+		expect(section(/^VIPs \(4\)$/).getByRole("link", ava)).toBeVisible();
+		expect(section(/^You follow/).queryByRole("link", ava)).toBeNull();
+		await user.click(
+			screen.getByRole("button", { name: "Remove VIP Ava Reed" }),
+		);
+		expect(section(/^VIPs \(3\)$/).queryByRole("link", ava)).toBeNull();
+		expect(section(/^You follow/).getByRole("link", ava)).toBeVisible();
+	});
+
+	it("makes someone a VIP from their row on People, starting from none", async () => {
+		const user = userEvent.setup();
+		const state = createInitialCollaborationState();
+		for (const person of state.people) person.vip = false;
+		renderSession("/brain/people", state);
+		const section = (name: RegExp) =>
+			within(screen.getByRole("region", { name }));
+		expect(
+			section(/^VIPs \(0\)$/).getByText(/Choose Make VIP beside anyone/),
+		).toBeVisible();
+		const make = screen.getByRole("button", { name: "Make VIP Ava Reed" });
+		// what is read on the button; the name spoken for it adds whose row it is
+		expect(make).toHaveTextContent(/^Make VIP$/);
+		await user.click(make);
+		expect(
+			section(/^VIPs \(1\)$/).getByRole("button", {
+				name: "Remove VIP Ava Reed",
+			}),
+		).toHaveTextContent(/^Remove VIP$/);
+		expect(
+			section(/^You follow/).queryByRole("link", { name: "Ava Reed" }),
+		).toBeNull();
+	});
+
+	it("follows someone made a VIP from a search on People, so they stay followed once they stop being one", async () => {
+		const user = userEvent.setup();
+		const state = createInitialCollaborationState();
+		const ava = state.people.find((person) => person.id === "p-ava");
+		if (!ava) throw new Error("Missing sample person");
+		ava.vip = false;
+		ava.follow = "declined";
+		renderSession("/brain/people", state);
+		const section = (name: RegExp) =>
+			within(screen.getByRole("region", { name }));
+		const link = { name: "Ava Reed" };
+		// not followed, so only a search finds them
+		expect(
+			screen.queryByRole("button", { name: /VIP Ava Reed/ }),
+		).toBeNull();
+		await user.type(
+			screen.getByRole("textbox", { name: "Name or email" }),
+			"ava",
+		);
+		expect(
+			section(/^Everyone else$/).getByRole("link", link),
+		).toBeVisible();
+		await user.click(
+			screen.getByRole("button", { name: "Make VIP Ava Reed" }),
+		);
+		expect(section(/^VIPs \(1\)$/).getByRole("link", link)).toBeVisible();
+		await user.click(
+			screen.getByRole("button", { name: "Remove VIP Ava Reed" }),
+		);
+		expect(
+			section(/^You follow \(1\)$/).getByRole("link", link),
+		).toBeVisible();
+	});
+
+	it("keeps keyboard focus on a person's VIP button as their row moves between sections on People", async () => {
+		const user = userEvent.setup();
+		renderSession("/brain/people");
+		const button = (action: "Make" | "Remove") =>
+			screen.getByRole("button", { name: `${action} VIP Hugo Lane` });
+		button("Make").focus();
+		await user.keyboard("{Enter}");
+		expect(button("Remove")).toHaveFocus();
+		// pressed again it undoes itself; it never lands on another person's button
+		await user.keyboard("{Enter}");
+		expect(button("Make")).toHaveFocus();
+		// a pointer click does not pull the page to wherever the row went
+		await user.click(button("Make"));
+		expect(button("Remove")).not.toHaveFocus();
+	});
+
+	it("leaves the focus in the filter on People when a search finds someone whose row had left the page", async () => {
+		const user = userEvent.setup();
+		const state = createInitialCollaborationState();
+		const ava = state.people.find((person) => person.id === "p-ava");
+		if (!ava) throw new Error("Missing sample person");
+		// a VIP who is not followed, as older records can be: no longer a VIP, they are on no list
+		ava.follow = "declined";
+		renderSession("/brain/people", state);
+		screen.getByRole("button", { name: "Remove VIP Ava Reed" }).focus();
+		await user.keyboard("{Enter}");
+		expect(
+			screen.queryByRole("button", { name: /VIP Ava Reed/ }),
+		).toBeNull();
+		const filter = screen.getByRole("textbox", { name: "Name or email" });
+		await user.type(filter, "ava");
+		expect(
+			screen.getByRole("button", { name: "Make VIP Ava Reed" }),
+		).toBeVisible();
+		expect(filter).toHaveFocus();
+		expect(filter).toHaveValue("ava");
+	});
+
+	it("lists the work waiting on a person, with the step they owe, on their page", async () => {
+		insight.workItems = [
+			{
+				id: "review",
+				title: "Architecture review",
+				state: "active",
+				mine: true,
+				openSteps: [
+					{
+						id: "s1",
+						text: "Send the pre-read",
+						status: "open",
+						assigneeId: "p-ava",
+					},
+				],
+			},
+			{
+				id: "booking",
+				title: "Room booking",
+				state: "active",
+				mine: true,
+				openSteps: [
+					{
+						id: "s2",
+						text: "Book the room",
+						status: "open",
+						assigneeId: "me",
+					},
+				],
+			},
+		];
+		renderSession("/brain/people/p-ava");
+		expect(
+			await screen.findByRole("link", { name: "Architecture review" }),
+		).toHaveAttribute("href", "/work/item/review");
+		expect(screen.getByText("Send the pre-read")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("link", { name: "Room booking" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("marks a topic's people with the settings that hold everywhere", () => {
+		const state = createInitialCollaborationState();
+		const ava = state.people.find((person) => person.id === "p-ava");
+		if (!ava) throw new Error("Missing sample person");
+		ava.vip = true;
+		ava.neverIngest = true;
+		renderSession("/topics/t-geng", state);
+		const members = sectionFor("In this topic");
+		expect(within(members).getByText("VIP everywhere")).toBeInTheDocument();
+		expect(
+			within(members).getByText("Excluded everywhere"),
+		).toBeInTheDocument();
 	});
 
 	it("shows an unloaded participant's name without linking to a missing person", async () => {
@@ -609,7 +767,7 @@ describe("collaboration Work and Brain integration", () => {
 		).toBe(true);
 		await user.click(
 			screen.getByRole("switch", {
-				name: "Include Ben Carter in assistant context",
+				name: "Include Ben Carter in what your Digital Twin reads",
 			}),
 		);
 		expect(
@@ -619,7 +777,7 @@ describe("collaboration Work and Brain integration", () => {
 		).toBe(false);
 		expect(
 			screen.getByRole("switch", {
-				name: "Include Ben Carter in assistant context",
+				name: "Include Ben Carter in what your Digital Twin reads",
 			}),
 		).not.toBeChecked();
 	});
@@ -686,7 +844,7 @@ describe("collaboration Work and Brain integration", () => {
 		await user.type(workingHours, "9 to 5");
 		await user.click(
 			screen.getByRole("button", {
-				name: "Save profile for this session",
+				name: "Save profile",
 			}),
 		);
 		await user.clear(role);

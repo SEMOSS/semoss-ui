@@ -24,6 +24,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { ChatReasoning } from "@semoss/shared";
 import {
 	Button,
 	ButtonGroup,
@@ -52,7 +53,6 @@ import type { ResponseMessageStore } from "@/stores/message/response-message.sto
 import type { RoomStore } from "@/stores/room/room.store";
 import { ResponseMessageSubagent } from "./response-message-subagent";
 import { ResponseMessageText } from "./response-message-text";
-import { ResponseMessageThinking } from "./response-message-thinking";
 import { ResponseMessageToolGroup } from "./response-message-tool-group";
 
 const getExtIcon = (fileName: string) => {
@@ -107,7 +107,7 @@ const hasStreamedContent = (parts: ResponseMessageStore["parts"]) =>
 			part.type === "MEDIA",
 	);
 
-export interface ResponseMessageProps {
+interface ResponseMessageProps {
 	/** Room */
 	room: RoomStore;
 
@@ -123,8 +123,18 @@ export const ResponseMessage = observer(
 		const { t } = useTranslation("chat");
 		const { root } = useRoot();
 
+		// Set on the reply that ends a stopped or failed agent run's turn. When
+		// the run wrote no text, the reply's text is only a stand-in line, and
+		// the translated label below says it instead.
+		const agentRunStatus = message.ornaments?.agentRunStatus;
+		const hidesStandInText =
+			agentRunStatus !== undefined &&
+			message.ornaments?.agentRunPartialText === false;
+
 		const allParts = [
-			...message.parts,
+			...(hidesStandInText
+				? message.parts.filter((part) => part.type !== "TEXT")
+				: message.parts),
 			...subsequentTools.flatMap((sub) => sub.parts),
 		];
 
@@ -313,7 +323,9 @@ export const ResponseMessage = observer(
 			room.getTool(id),
 		);
 
-		const hasText = message.parts.some((part) => part.type === "TEXT");
+		const hasText =
+			!hidesStandInText &&
+			message.parts.some((part) => part.type === "TEXT");
 
 		const hasVisibleContent = message.hasVisibleContent;
 
@@ -408,12 +420,15 @@ export const ResponseMessage = observer(
 									});
 								}
 							};
-							return isImage && !!p.mediaInfo.base64Data ? (
-								<Tooltip key={`${message.id}-part-${pIdx}`}>
+							return isImage && p.mediaInfo.base64Data ? (
+								<Tooltip
+									// biome-ignore lint/suspicious/noArrayIndexKey: message parts have no id and keep their order
+									key={`${message.id}-part-${pIdx}`}
+								>
 									<TooltipTrigger asChild>
 										<button
 											type="button"
-											className="w-fit cursor-zoom-in overflow-hidden rounded-lg border border-border"
+											className="border-border w-fit cursor-zoom-in overflow-hidden rounded-lg border"
 											onClick={handleClick}
 											aria-label={`View ${p.mediaInfo.fileName}`}
 										>
@@ -431,20 +446,23 @@ export const ResponseMessage = observer(
 									</TooltipContent>
 								</Tooltip>
 							) : (
-								<div key={`${message.id}-part-${pIdx}`}>
+								<div
+									// biome-ignore lint/suspicious/noArrayIndexKey: message parts have no id and keep their order
+									key={`${message.id}-part-${pIdx}`}
+								>
 									<Tooltip>
 										<TooltipTrigger asChild>
 											<button
 												type="button"
-												className="group relative flex size-22 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border border-border bg-muted"
+												className="group border-border bg-muted relative flex size-22 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border"
 												onClick={handleClick}
 												aria-label={`View ${p.mediaInfo.fileName}`}
 											>
 												<Icon
-													className="size-8 shrink-0 text-muted-foreground"
+													className="text-muted-foreground size-8 shrink-0"
 													strokeWidth={1.25}
 												/>
-												<span className="max-w-16 truncate font-medium text-muted-foreground text-xs uppercase">
+												<span className="text-muted-foreground max-w-16 truncate text-xs font-medium uppercase">
 													{ext}
 												</span>
 											</button>
@@ -466,12 +484,10 @@ export const ResponseMessage = observer(
 								return null;
 							}
 							return (
-								<ResponseMessageThinking
+								<ChatReasoning
 									key={key}
-									message={message}
-									part={p}
-									status={status}
-									isFirstView={isFirstView}
+									thinking={p.thinking}
+									isStreaming={status === "active"}
 								/>
 							);
 						} else if (p.type === "TOOL_CALL") {
@@ -494,7 +510,15 @@ export const ResponseMessage = observer(
 
 						return null;
 					})}
+					{agentRunStatus && (
+						<p className="text-muted-foreground text-sm italic">
+							{agentRunStatus === "FAILED"
+								? t("response.agentRunFailed")
+								: t("response.agentRunStopped")}
+						</p>
+					)}
 					{!hasVisibleContent &&
+						!agentRunStatus &&
 						message.id !== STREAMING_PLACEHOLDER_ID && (
 							<p className="text-muted-foreground text-sm italic">
 								{t("response.emptyResponse")}
@@ -763,7 +787,10 @@ export const ResponseMessage = observer(
 											const text = allParts
 												.map((part) => {
 													if (part.type === "TEXT") {
-														return part.text;
+														return (
+															part.uiText ||
+															part.text
+														);
 													} else if (
 														part.type === "MEDIA"
 													) {
@@ -891,11 +918,11 @@ export const ResponseMessage = observer(
 				>
 					<DialogContent className="flex h-[80vh] max-w-4xl flex-col gap-3 p-4">
 						<div className="flex items-center gap-2 border-b pb-3">
-							<div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
-								<FileBadgeIcon className="size-4 text-muted-foreground" />
+							<div className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
+								<FileBadgeIcon className="text-muted-foreground size-4" />
 							</div>
 							<span
-								className="truncate text-muted-foreground text-sm"
+								className="text-muted-foreground truncate text-sm"
 								title={previewPdf?.fileName}
 							>
 								{previewPdf?.fileName}
@@ -908,7 +935,7 @@ export const ResponseMessage = observer(
 								type="application/pdf"
 								aria-label={`Preview of ${previewPdf.fileName}`}
 							>
-								<p className="p-4 text-muted-foreground text-sm">
+								<p className="text-muted-foreground p-4 text-sm">
 									Your browser doesn't support PDF viewing.
 								</p>
 							</object>
@@ -924,11 +951,11 @@ export const ResponseMessage = observer(
 				>
 					<DialogContent className="flex h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 sm:max-w-[calc(100vw-2rem)]">
 						<div className="flex items-center gap-2 border-b pb-3">
-							<div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
-								<ImageIcon className="size-4 text-muted-foreground" />
+							<div className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
+								<ImageIcon className="text-muted-foreground size-4" />
 							</div>
 							<span
-								className="truncate text-muted-foreground text-sm"
+								className="text-muted-foreground truncate text-sm"
 								title={previewImage?.fileName}
 							>
 								{previewImage?.fileName}

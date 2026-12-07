@@ -3,6 +3,7 @@ import { useTranslation } from "@semoss/i18n";
 import type { ModelUsageCounts, ModelUsageMetric } from "@semoss/sdk";
 import {
 	Button,
+	Input,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
@@ -34,7 +35,7 @@ import {
 } from "./model-usage-rule-draft";
 
 /** Props for {@link ModelUsageRuleRow}. */
-export interface ModelUsageRuleRowProps {
+interface ModelUsageRuleRowProps {
 	/** The rule as the editor holds it */
 	draft: ModelUsageRuleDraft;
 	/** Its place in the list, from 1, for the controls' names */
@@ -58,8 +59,10 @@ export interface ModelUsageRuleRowProps {
 
 /**
  * One rule of a usage limit: its amount, what it counts, its window and, for a
- * team or public use, whose use it counts. A minute or hour window has a length
- * beside it, so the rule reads "every 10 minutes".
+ * team, an app or public use, whose use it counts. A minute or hour window has
+ * "Every" and a length before it, kept on one line with the window's units, so
+ * the rule reads "Every 10 Minutes". The length is a box of its own, so a click
+ * puts the caret where it lands.
  */
 export const ModelUsageRuleRow = ({
 	draft,
@@ -118,6 +121,16 @@ export const ModelUsageRuleRow = ({
 				? t("usageLimit.counts.publicShared")
 				: t("usageLimit.counts.publicEach");
 		}
+		if (source === "APP") {
+			return counts === "SHARED"
+				? t("usageLimit.counts.appShared")
+				: t("usageLimit.counts.appEach");
+		}
+		if (source === "ENGINE") {
+			return counts === "SHARED"
+				? t("usageLimit.counts.engineShared")
+				: t("usageLimit.counts.engineEach");
+		}
 		return counts === "SHARED"
 			? t("usageLimit.counts.teamShared")
 			: t("usageLimit.counts.teamEach");
@@ -127,7 +140,7 @@ export const ModelUsageRuleRow = ({
 		t(`usageLimit.metrics.${metric}`);
 
 	return (
-		<li className="flex flex-col gap-2 rounded-md border border-border p-3">
+		<li className="border-border flex flex-col gap-2 rounded-md border p-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<InputGroup className="w-40">
 					{draft.metric === "COST" ? (
@@ -192,74 +205,80 @@ export const ModelUsageRuleRow = ({
 						)}
 					</SelectContent>
 				</Select>
-				{isLengthShown ? (
-					<InputGroup className="w-28">
-						<InputGroupAddon>
-							{t("usageLimit.rule.every")}
-						</InputGroupAddon>
-						<InputGroupInput
-							inputMode="numeric"
-							aria-label={t("usageLimit.rule.windowLength", {
-								number,
-							})}
-							// marked only while the row shows a problem, which is this
-							// one or an earlier one such as a missing amount
-							aria-invalid={
-								problem !== null && lengthProblem !== null
-							}
-							aria-describedby={
-								isLengthTheProblem ? problemId : undefined
-							}
-							value={draft.lengthText}
-							onChange={(e) =>
-								onChange({
-									...draft,
-									lengthText: cleanLengthInput(
-										e.target.value,
-									),
-								})
-							}
-							onBlur={() => {
-								const lengthText = clampLengthInput(
-									draft.window,
-									draft.lengthText,
-								);
-								if (lengthText !== draft.lengthText) {
-									onChange({ ...draft, lengthText });
+				<div className="flex shrink-0 items-center gap-2">
+					{isLengthShown ? (
+						<>
+							<span className="text-sm">
+								{t("usageLimit.rule.every")}
+							</span>
+							<Input
+								className="w-16"
+								inputMode="numeric"
+								aria-label={t("usageLimit.rule.windowLength", {
+									number,
+								})}
+								// marked only while the row shows a problem, which is this
+								// one or an earlier one such as a missing amount
+								aria-invalid={
+									problem !== null && lengthProblem !== null
 								}
-							}}
-						/>
-					</InputGroup>
-				) : null}
-				<Select value={draft.window} onValueChange={handleWindowChange}>
-					<SelectTrigger
-						size="sm"
-						className="w-32"
-						aria-label={t("usageLimit.rule.window", { number })}
+								aria-describedby={
+									isLengthTheProblem ? problemId : undefined
+								}
+								value={draft.lengthText}
+								onChange={(e) =>
+									onChange({
+										...draft,
+										lengthText: cleanLengthInput(
+											e.target.value,
+										),
+									})
+								}
+								onBlur={() => {
+									const lengthText = clampLengthInput(
+										draft.window,
+										draft.lengthText,
+									);
+									if (lengthText !== draft.lengthText) {
+										onChange({ ...draft, lengthText });
+									}
+								}}
+							/>
+						</>
+					) : null}
+					<Select
+						value={draft.window}
+						onValueChange={handleWindowChange}
 					>
-						{/* after "Every" and a length, the window reads as its units. The
-						label is always given, so the select never copies the chosen
-						item's text into the same node, which can leave it blank when
-						the window changes between the two */}
-						<SelectValue>
-							{isLengthShown
-								? t(
-										`usageLimit.rule.windowUnits.${draft.window}`,
-										{
-											count: lengthCount,
-										},
-									)
-								: t(`usageLimit.windows.${draft.window}`)}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{MODEL_USAGE_WINDOWS.map((window) => (
-							<SelectItem key={window} value={window}>
-								{t(`usageLimit.windows.${window}`)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+						<SelectTrigger
+							size="sm"
+							className="w-32"
+							aria-label={t("usageLimit.rule.window", { number })}
+						>
+							{/* after "Every" and a length, the window reads as its units. The
+							label is always given, so the select never copies the chosen
+							item's text into the same node, which can leave it blank when
+							the window changes between the two */}
+							<SelectValue>
+								{isLengthShown
+									? t(
+											`usageLimit.rule.windowUnits.${draft.window}`,
+											{
+												count: lengthCount,
+											},
+										)
+									: t(`usageLimit.windows.${draft.window}`)}
+							</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							{MODEL_USAGE_WINDOWS.map((window) => (
+								<SelectItem key={window} value={window}>
+									{t(`usageLimit.windows.${window}`)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</div>
 				{countsOffered.length > 1 ? (
 					<Select
 						value={draft.counts}

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWorkbenchStore } from "@semoss/workbench";
-import { WORKBENCH_COMPONENTS } from "../workbench.constants";
+import {
+	WORKBENCH_COMPONENTS,
+	WORKBENCH_PANEL_RECORDS,
+} from "../workbench.constants";
 import {
 	buildQueryPixel,
 	createDatabaseWorkbenchStore,
@@ -224,7 +227,25 @@ describe("database query pixels", () => {
 		);
 	});
 
-	it("never sends a transaction for SPARQL or admin SQL", () => {
+	it("runs admin SQL one statement at a time unless asked for one transaction", () => {
+		expect(
+			buildQueryPixel({ ...base, mode: "ADMIN_SQL", transaction: false }),
+		).toBe(
+			'AdminSqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], commit=[true]);',
+		);
+		expect(
+			buildQueryPixel({
+				...base,
+				mode: "ADMIN_SQL",
+				transaction: true,
+				timeout: 30,
+			}),
+		).toBe(
+			'AdminSqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], commit=[true], transaction=[true], timeout=[30]);',
+		);
+	});
+
+	it("never sends a transaction for SPARQL", () => {
 		expect(
 			buildQueryPixel({
 				...base,
@@ -235,22 +256,46 @@ describe("database query pixels", () => {
 		).toBe(
 			'SparqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], raw=[true], commit=[true]);',
 		);
+	});
+
+	it("asks every reactor for the row limit given", () => {
+		expect(
+			buildQueryPixel({
+				...base,
+				mode: "SQL",
+				transaction: false,
+				limit: 10_000,
+			}),
+		).toBe(
+			'SqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], commit=[true], limit=[10000]);',
+		);
 		expect(
 			buildQueryPixel({
 				...base,
 				mode: "ADMIN_SQL",
 				transaction: true,
 				timeout: 30,
+				limit: 250_000,
 			}),
 		).toBe(
-			'AdminSqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], commit=[true]);',
+			'AdminSqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], commit=[true], limit=[250000], transaction=[true], timeout=[30]);',
+		);
+		expect(
+			buildQueryPixel({
+				...base,
+				mode: "SPARQL",
+				transaction: false,
+				limit: 10_000,
+			}),
+		).toBe(
+			'SparqlQuery(database=["db-1"], query=["<encode>SELECT 1</encode>"], raw=[true], commit=[true], limit=[10000]);',
 		);
 	});
 });
 
 describe("database query runs", () => {
 	/** A workbench store for one engine, in the given mode, without its first reads. */
-	const makeStore = (mode: "SQL" | "SPARQL" = "SQL") => {
+	const makeStore = (mode: "SQL" | "SPARQL" | "ADMIN_SQL" = "SQL") => {
 		const workbench = createWorkbenchStore({
 			components: {
 				[WORKBENCH_COMPONENTS.DATABASE_QUERY]: {
@@ -318,6 +363,42 @@ describe("database query runs", () => {
 		});
 	});
 
+	it("shows an admin script run in one transaction as its statements and their outcome", async () => {
+		const store = makeStore("ADMIN_SQL");
+		pixel.run.mockResolvedValueOnce(
+			replyWith({
+				outcome: "COMMITTED",
+				message:
+					"All 1 statements ran and were committed in one transaction",
+				statements: [
+					{
+						statement: 1,
+						query: "DELETE FROM SMSS_GROUP WHERE ID = 'a';",
+						route: "WRITE",
+						status: "SUCCESS",
+						type: "MESSAGE",
+						message: "Statement executed successfully",
+						timeToRun: 2,
+						updateCount: 1,
+					},
+				],
+			}),
+		);
+
+		await store.getState().onQuery({
+			panelId: "query-1",
+			query: "DELETE FROM SMSS_GROUP WHERE ID = 'a';",
+			transaction: true,
+		});
+
+		expect(pixel.run.mock.calls[0][0]).toMatch(/^AdminSqlQuery\(/);
+		expect(pixel.run.mock.calls[0][0]).toContain("transaction=[true]");
+		expect(store.getState().results["query-1"]).toMatchObject({
+			type: "BATCH",
+			transaction: { outcome: "COMMITTED" },
+		});
+	});
+
 	it("reads a reply that is not a transaction result as any other reply", async () => {
 		const store = makeStore();
 		pixel.run.mockResolvedValueOnce(replyWith("Script ran"));
@@ -349,5 +430,76 @@ describe("database query runs", () => {
 		expect(store.getState().results["query-1"]).toMatchObject({
 			type: "MESSAGE",
 		});
+	});
+
+	it("runs with the row limit the panel gives", async () => {
+		const store = makeStore();
+		pixel.run.mockResolvedValueOnce(replyWith("Done"));
+
+		await store.getState().onQuery({
+			panelId: "query-1",
+			query: "SELECT * FROM orders",
+			limit: 10_000,
+		});
+
+		expect(pixel.run.mock.calls[0][0]).toContain("limit=[10000]");
+	});
+});
+
+describe("database results placement", () => {
+	beforeEach(() => {
+		pixel.run.mockReset();
+		pixel.run.mockResolvedValue({ errors: [], pixelReturn: [] });
+	});
+
+	it("docks results in run order ahead of the terminal", async () => {
+		const workbench = createWorkbenchStore({
+			components: {
+				[WORKBENCH_COMPONENTS.DATABASE_RESULTS]: {
+					name: "Results",
+					content: () => null,
+				},
+				[WORKBENCH_COMPONENTS.TERMINAL]: {
+					name: "Terminal",
+					content: () => null,
+				},
+			},
+		});
+		workbench.getState().layout.actions.loadSnapshot({
+			tree: {
+				type: "tabset",
+				id: "main",
+				size: 1,
+				panelIds: [],
+				activeId: null,
+			},
+			panels: {
+				[WORKBENCH_PANEL_RECORDS.TERMINAL.id]:
+					WORKBENCH_PANEL_RECORDS.TERMINAL,
+			},
+			borders: {
+				bottom: {
+					panelIds: [WORKBENCH_COMPONENTS.TERMINAL],
+					activeId: null,
+					size: 300,
+				},
+			},
+		});
+		const store = createDatabaseWorkbenchStore({ workbench });
+		store.setState({ engineId: "engine-1", mode: "SQL" });
+
+		await store
+			.getState()
+			.onQuery({ panelId: "query-1", query: "SELECT 1" });
+		await store
+			.getState()
+			.onQuery({ panelId: "query-2", query: "SELECT 2" });
+
+		const { borders, panels } = workbench.getState().layout;
+		expect(
+			borders.bottom.panelIds.map(
+				(pid) => panels[pid]?.config?.sourcePanel ?? panels[pid]?.type,
+			),
+		).toEqual(["query-1", "query-2", WORKBENCH_COMPONENTS.TERMINAL]);
 	});
 });

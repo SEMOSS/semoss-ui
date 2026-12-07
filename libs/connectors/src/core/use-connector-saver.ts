@@ -3,6 +3,7 @@ import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/next";
 import type {
+	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
 } from "./connector.types";
@@ -20,6 +21,8 @@ export interface ConnectorSaveRequest {
 	name: string;
 	/** How to put it into the insight's files. */
 	source: ConnectorSaveSource;
+	/** The drive a drive file is in, when known, which the saved file then names. */
+	driveId?: string;
 }
 
 /** What {@link useConnectorSaver} returns. */
@@ -28,8 +31,15 @@ export interface ConnectorSaver {
 	saveLabel: string;
 	/** Whether the item with this key is being saved. */
 	isBusy: (key: string) => boolean;
+	/**
+	 * What to say where the item with this key would be offered for saving,
+	 * when the host already holds it; undefined for an item it does not hold.
+	 */
+	savedLabel: (key: string) => string | undefined;
 	/** Save an item into the insight's files. */
 	save: (request: ConnectorSaveRequest) => void;
+	/** Fetch a file and open it when the host supports file previews. */
+	open?: (request: ConnectorSaveRequest) => void;
 	/**
 	 * Save an item, then add it to the conversation. Undefined when the host
 	 * takes nothing into its context, so the action can be left out.
@@ -50,9 +60,16 @@ export interface ConnectorSaver {
  */
 export const useConnectorSaver = (
 	service: ConnectorViewerService,
-	host: ConnectorViewerProps,
+	host: ConnectorViewerProps & ConnectorSavedItemsProps,
 ): ConnectorSaver => {
-	const { saveTargetName, onSaved, onAddToContext, prepareSave } = host;
+	const {
+		saveTargetName,
+		onSaved,
+		onOpenFile,
+		onAddToContext,
+		prepareSave,
+		savedItems,
+	} = host;
 	const { insightId } = useInsight();
 	const { t } = useTranslation("connectors");
 	const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(
@@ -72,7 +89,7 @@ export const useConnectorSaver = (
 	const run = useCallback(
 		async (
 			request: ConnectorSaveRequest,
-			intent: "save" | "context",
+			intent: "save" | "context" | "open",
 		): Promise<void> => {
 			if (!insightId) {
 				toast.error(
@@ -98,10 +115,16 @@ export const useConnectorSaver = (
 					service,
 					request.source,
 				);
-				if (intent === "context" && onAddToContext) {
+				if (intent === "open" && onOpenFile) {
+					onOpenFile(file);
+				} else if (intent === "context" && onAddToContext) {
 					onAddToContext(file);
 				} else if (onSaved) {
-					onSaved(file);
+					onSaved({
+						...file,
+						itemKey: request.key,
+						...(request.driveId && { driveId: request.driveId }),
+					});
 				} else {
 					toast.success(t("actions.saved", { name: file.name }));
 				}
@@ -132,7 +155,15 @@ export const useConnectorSaver = (
 				}
 			}
 		},
-		[insightId, onAddToContext, onSaved, prepareSave, service, t],
+		[
+			insightId,
+			onAddToContext,
+			onOpenFile,
+			onSaved,
+			prepareSave,
+			service,
+			t,
+		],
 	);
 
 	const save = useCallback(
@@ -149,12 +180,22 @@ export const useConnectorSaver = (
 		[run],
 	);
 
+	const open = useCallback(
+		(request: ConnectorSaveRequest) => {
+			void run(request, "open");
+		},
+		[run],
+	);
+
 	return {
 		saveLabel: saveTargetName
 			? t("actions.saveTo", { target: saveTargetName })
 			: t("actions.save"),
 		isBusy: (key) => busyKeys.has(key),
+		savedLabel: (key) =>
+			savedItems?.isSaved(key) ? savedItems.label : undefined,
 		save: save,
+		open: onOpenFile ? open : undefined,
 		addToContext: onAddToContext ? addToContext : undefined,
 	};
 };

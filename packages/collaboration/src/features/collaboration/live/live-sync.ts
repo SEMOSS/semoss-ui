@@ -5,9 +5,10 @@ import type {
 	CollaborationCommand,
 	CollaborationState,
 	Memory,
+	Profile,
+	ProfileStyle,
 	Rule,
 	Topic,
-	TopicGoal,
 } from "../state/collaboration.types";
 import type { CollaborationChange } from "../state/collaboration-session.context";
 import { runBatch } from "./live-state";
@@ -26,9 +27,18 @@ const SESSION_ONLY = new Set<CollaborationCommand["type"]>([
 	"source.import",
 	"source.status",
 	"live-profile.set",
+	"profile.style.server",
+	"main-twin.server",
 	"snooze.expire",
 	"memory.server",
-	"topic.goal.server",
+	"topic.server",
+]);
+
+// what the server already holds when they land, even beside a user edit: a new topic with a server id would
+// otherwise be saved again as an accepted suggestion
+const SERVER_RECORDS = new Set<CollaborationCommand["type"]>([
+	"records.loaded",
+	"topic.server",
 ]);
 
 // a create returns the server id for the local one
@@ -57,12 +67,27 @@ export type LiveSync = ((change: CollaborationChange) => void) & {
 	settled: () => Promise<void>;
 	/** Keep session identities stable when a created row returns in a refresh. */
 	localId: (serverId: string) => string;
+	/** The server id of a row this page created, once `settled`; any other id as is. */
+	serverId: (localId: string) => string;
 };
+
+/** A saved topic merge or delete the server can put back with `BrainUndoTopicChange`. */
+export interface TopicChange {
+	kind: "merge" | "delete";
+	/** The id `BrainMergeTopics` or `BrainDeleteTopic` returned. */
+	changeId: string;
+	/** The topic that was merged away or deleted. */
+	topicId: string;
+	name: string;
+	/** What it was merged into. */
+	intoName?: string;
+}
 
 /** Queue-backed saver: changes go out one at a time and in order. */
 export function createLiveSync(
 	actions: InsightActions,
 	onError: (message: string) => void,
+	onTopicChange?: (change: TopicChange) => void,
 ): LiveSync {
 	const ids = new Map<string, string>();
 	const id = (value: string) => ids.get(value) ?? value;
@@ -76,7 +101,7 @@ export function createLiveSync(
 		// Hydration is already saved; diff a simultaneous user edit against the loaded records.
 		const previous = settled.commands.reduce(
 			(state, command) =>
-				command.type === "records.loaded"
+				SERVER_RECORDS.has(command.type)
 					? collaborationReducer(
 							state,
 							command,
@@ -107,7 +132,13 @@ export function createLiveSync(
 					ids.set(create.localId, serverId);
 				}
 				// statements built before the creates ran still hold local ids
-				await runBatch(actions, plan.statements.map(withServerIds));
+				const outputs = await runBatch(
+					actions,
+					plan.statements.map(withServerIds),
+				);
+				// a merge or delete says how to put it back; offer that once it is saved
+				if (onTopicChange)
+					announceTopicChanges(change, outputs, onTopicChange);
 			})
 			.catch((cause: unknown) =>
 				onError(cause instanceof Error ? cause.message : String(cause)),
@@ -117,6 +148,42 @@ export function createLiveSync(
 		settled: () => queue,
 		localId: (serverId: string): string =>
 			[...ids].find(([, value]) => value === serverId)?.[0] ?? serverId,
+		serverId: id,
+	});
+}
+
+function announceTopicChanges(
+	change: CollaborationChange,
+	outputs: unknown[],
+	announce: (change: TopicChange) => void,
+) {
+	const commands = change.commands.filter(
+		(command) =>
+			command.type === "topic.merge" || command.type === "topic.delete",
+	);
+	// one output per command, in order; anything else saved beside them is not undoable here
+	if (commands.length !== outputs.length) return;
+	const nameOf = (topicId: string) =>
+		change.previous.topics.find((topic) => topic.id === topicId)?.name ??
+		"Topic";
+	commands.forEach((command, index) => {
+		const output = outputs[index] as { changeId?: unknown } | null;
+		if (typeof output?.changeId !== "string" || !output.changeId) return;
+		if (command.type === "topic.merge")
+			announce({
+				kind: "merge",
+				changeId: output.changeId,
+				topicId: command.sourceId,
+				name: nameOf(command.sourceId),
+				intoName: nameOf(command.targetId),
+			});
+		else if (command.type === "topic.delete")
+			announce({
+				kind: "delete",
+				changeId: output.changeId,
+				topicId: command.topicId,
+				name: nameOf(command.topicId),
+			});
 	});
 }
 
@@ -141,6 +208,39 @@ function planChange(
 					targetTopicId: id(merge.targetId),
 				}),
 			);
+		return plan;
+	}
+	// a new topic merged into an existing one: the answer keeps the new topic, then the merge moves its
+	// conversations, people, and notes to the chosen topic and removes it
+	const reviewMerges = change.commands.filter(
+		(
+			command,
+		): command is Extract<
+			CollaborationCommand,
+			{ type: "review.resolve" }
+		> =>
+			command.type === "review.resolve" &&
+			command.decision === "merge" &&
+			!!command.targetTopicId,
+	);
+	if (reviewMerges.length) {
+		for (const merge of reviewMerges) {
+			const review = prev.reviews.find(
+				(candidate) => candidate.id === merge.reviewId,
+			);
+			if (!review?.refId || !merge.targetTopicId) continue;
+			plan.statements.push(
+				pixel("BrainResolveReview", {
+					reviewId: review.id,
+					action: "merge",
+					paramValues: { topicId: merge.targetTopicId },
+				}),
+				pixel("BrainMergeTopics", {
+					sourceTopicId: id(review.refId),
+					targetTopicId: id(merge.targetTopicId),
+				}),
+			);
+		}
 		return plan;
 	}
 	// a delete drops the topic's links, people, notes, and rules on the server in one call
@@ -210,12 +310,7 @@ function planTopics(
 						topic: { id: topic.id, ...fields },
 					}),
 				);
-			planTopicParts(
-				plan,
-				{ ...topic, goals: [], people: [] },
-				topic,
-				id,
-			);
+			planTopicParts(plan, { ...topic, people: [] }, topic, id);
 			continue;
 		}
 		const changed = TOPIC_FIELDS.filter(
@@ -250,48 +345,17 @@ function planTopicParts(
 	id: (v: string) => string,
 ) {
 	const topicId = id(topic.id);
-	const notes = (goals: TopicGoal[]) =>
-		new Map<string, { kind: string; text: string; state: string }>(
-			goals.map(
-				(goal) =>
-					[
-						goal.noteId,
-						{ kind: "goal", text: goal.text, state: goal.status },
-					] as const,
-			),
-		);
-	const before = notes(old.goals);
-	const after = notes(topic.goals);
-	for (const [noteId, note] of after) {
-		const was = before.get(noteId);
-		if (was && same(was, note)) continue;
-		if (!was && LOCAL.test(noteId))
-			plan.creates.push({
-				localId: noteId,
-				statement: pixel("BrainSaveTopicNote", { topicId, ...note }),
-				idOf: (out) => (out as { noteId?: string })?.noteId,
-			});
-		else
-			plan.statements.push(
-				pixel("BrainSaveTopicNote", {
-					topicId,
-					noteId: id(noteId),
-					...note,
-				}),
-			);
-	}
-	for (const noteId of before.keys())
-		if (!after.has(noteId))
-			plan.statements.push(
-				pixel("BrainDeleteTopicNote", { topicId, noteId: id(noteId) }),
-			);
-
 	const members = new Map(
 		old.people.map((person) => [person.personId, person]),
 	);
 	for (const person of topic.people) {
 		const was = members.get(person.personId);
-		if (was && was.state === person.state && was.role === person.role)
+		if (
+			was &&
+			was.state === person.state &&
+			was.role === person.role &&
+			Boolean(was.vip) === Boolean(person.vip)
+		)
 			continue;
 		plan.statements.push(
 			pixel("BrainSetTopicPerson", {
@@ -299,6 +363,7 @@ function planTopicParts(
 				personId: person.personId,
 				state: person.state,
 				role: person.role || undefined,
+				vip: person.vip,
 			}),
 		);
 	}
@@ -328,6 +393,13 @@ function planThreads(
 				pixel("BrainSetThreadMuted", {
 					threadId: thread.id,
 					muted: thread.muted,
+				}),
+			);
+		if (Boolean(old.notAutomated) !== Boolean(thread.notAutomated))
+			plan.statements.push(
+				pixel("BrainSetThreadNotAutomated", {
+					threadId: thread.id,
+					notAutomated: Boolean(thread.notAutomated),
 				}),
 			);
 		for (const participant of thread.participants) {
@@ -378,11 +450,6 @@ function planThreads(
 					topicId: id(link.topicId),
 					primary: link.primary,
 				}),
-			);
-		const goal = next.workspaces[thread.id]?.goal ?? "";
-		if (goal !== (prev.workspaces[thread.id]?.goal ?? ""))
-			plan.statements.push(
-				pixel("WorkSetThreadGoal", { threadId: thread.id, goal }),
 			);
 	}
 }
@@ -522,6 +589,12 @@ function planReviews(
 	_id: (v: string) => string,
 ) {
 	const before = byId(prev.reviews);
+	// undo: the question goes back to open
+	for (const command of commands)
+		if (command.type === "review.reopen")
+			plan.statements.push(
+				pixel("BrainReopenReview", { reviewId: command.reviewId }),
+			);
 	for (const review of next.reviews) {
 		const old = before.get(review.id);
 		if (!old || old.status === review.status || review.status === "open")
@@ -655,7 +728,43 @@ const SETTINGS_FIELDS = [
 	"memory",
 	"draftFolderId",
 	"draftFolderName",
+	"draftFont",
+	"draftFontSize",
+	"draftSignatureHtml",
+	"draftSignatureOn",
+	"syncEveryMinutes",
+	"newTopicsEveryHours",
+	"closeAcrossThreads",
+	"twinCheckEveryHours",
 ] as const;
+
+/**
+ * Only the style fields that changed leave the browser, because the server treats a `summary` as the owner's own
+ * words. The proposal is written by the server alone; a reviewed one goes out as `pending: null`, which clears it.
+ */
+function serverProfileChanges(
+	changes: Partial<Profile>,
+	old: ProfileStyle,
+): Record<string, unknown> {
+	const next = changes.style;
+	if (!next) return changes;
+	const style: Record<string, unknown> = {};
+	for (const field of [
+		"summary",
+		"source",
+		"confirmed",
+		"examples",
+		"variants",
+	] as const)
+		if (!same(old[field], next[field])) style[field] = next[field];
+	if (old.pending && !next.pending) style.pending = null;
+	// the server reads who agreed to the style together with the summary or confirmation that changed
+	if ("summary" in style || "confirmed" in style) {
+		style.source = next.source;
+		style.confirmed = next.confirmed;
+	}
+	return { ...changes, style };
+}
 
 function planProfile(
 	plan: Plan,
@@ -670,7 +779,12 @@ function planProfile(
 		);
 		if (changed.length)
 			plan.statements.push(
-				pixel("BrainSaveProfile", { profile: pick(profile, changed) }),
+				pixel("BrainSaveProfile", {
+					profile: serverProfileChanges(
+						pick(profile, changed),
+						old.style,
+					),
+				}),
 			);
 	}
 	const changed = SETTINGS_FIELDS.filter(

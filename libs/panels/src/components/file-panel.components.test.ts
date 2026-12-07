@@ -16,8 +16,17 @@ const ROUTES: [string, string][] = [
 	["/work/analysis.ipynb", FILE_PANEL_TYPES.FILE_NOTEBOOK_EDITOR],
 	["/assets/logo.png", FILE_PANEL_TYPES.FILE_IMAGE_VIEWER],
 	["/docs/Amtrak RVR to ALX.pdf", FILE_PANEL_TYPES.FILE_PDF_VIEWER],
+	["/docs/report.docx", FILE_PANEL_TYPES.FILE_DOCX_VIEWER],
 	["/docs/deck.pptx", FILE_PANEL_TYPES.FILE_PPTX_VIEWER],
-	["/docs/report.xlsx", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/docs/report.xlsx", FILE_PANEL_TYPES.FILE_XLSX_VIEWER],
+	["/docs/network.vsdx", FILE_PANEL_TYPES.FILE_VISIO_VIEWER],
+	["/docs/report.doc", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/files/archive.zip", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/files/video.MP4", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/files/email.msg", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/files/scan.tiff", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/files/workbook.xlsm", FILE_PANEL_TYPES.FILE_DOWNLOAD],
+	["/files/report.docm", FILE_PANEL_TYPES.FILE_DOWNLOAD],
 	["/LICENSE", FILE_PANEL_TYPES.FILE_CODE_EDITOR],
 ];
 
@@ -61,6 +70,24 @@ describe("FILE_PANEL_COMPONENTS", () => {
 	it.each(ROUTES)("opens %s in a registered panel", (path, type) => {
 		expect(getFilePanelType(path)).toBe(type);
 		expect(FILE_PANEL_COMPONENTS[type]).toBeDefined();
+	});
+
+	it("keeps a shape-picking PowerPoint tab apart from an editing tab of the same file", () => {
+		const { matches } =
+			FILE_PANEL_COMPONENTS[FILE_PANEL_TYPES.FILE_PPTX_VIEWER];
+		const editing = {
+			mode: { type: "APP", app: "app-1" },
+			name: "deck.pptx",
+			path: "/deck.pptx",
+		};
+		const picking = { ...editing, selectOnly: true };
+
+		expect(matches?.(editing, { ...editing })).toBe(true);
+		expect(matches?.(picking, { ...picking })).toBe(true);
+		expect(matches?.(picking, editing)).toBe(false);
+		expect(matches?.(editing, { ...editing, path: "/other.pptx" })).toBe(
+			false,
+		);
 	});
 
 	it("agrees with isFilePanelType", () => {

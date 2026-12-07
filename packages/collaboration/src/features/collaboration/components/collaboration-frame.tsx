@@ -15,6 +15,12 @@ import {
 } from "@semoss/ui/next";
 import { useDashboard } from "@/features/dashboard/dashboard.context";
 import { DashboardSourceDialog } from "@/features/dashboard/dashboard-source-dialog";
+import {
+	isHeroPath,
+	personaInterviewPath,
+	twinContentsPath,
+	twinPersonaInterviewPath,
+} from "@/lib/workspace-paths";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { CollaborationHeader } from "./collaboration-header";
 import {
@@ -35,8 +41,12 @@ export function CollaborationFrame() {
 	const {
 		isCollapsed: isNavigationCollapsed,
 		setIsCollapsed: setIsNavigationCollapsed,
-		isSessionsOpen,
-		setIsSessionsOpen,
+		isChatsOpen,
+		setIsChatsOpen,
+		isRoutinesOpen,
+		setIsRoutinesOpen,
+		isProductivityOpen,
+		setIsProductivityOpen,
 	} = useNavigationPreferences(
 		state.profile.email || state.profile.id,
 		`${window.location.origin}${Env.MODULE}${window.location.pathname}`,
@@ -71,13 +81,28 @@ export function CollaborationFrame() {
 		// An explicit expansion applies only until the user opens another page.
 		setNavigationOverride(null);
 	}
-	const isRoom = pathname.startsWith("/thread/");
+	// a room, a topic's contents page and a twin's are workbenches, and a persona's interview is one thing at a
+	// time, whichever door it was opened from: they get the navigation's width
+	const isRoom =
+		pathname.startsWith("/thread/") ||
+		/^\/topics\/[^/]+\/contents$/.test(pathname) ||
+		pathname === twinContentsPath() ||
+		pathname === twinPersonaInterviewPath() ||
+		pathname === personaInterviewPath();
+	// a hero page scrolls with the header as one, so its photo can run up behind the search box
+	const hasHero = isHeroPath(pathname);
 	const isCollapsed =
 		navigationOverride?.pathname === pathname
 			? navigationOverride.isCollapsed
 			: isRoom || isNavigationCollapsed;
 	const mainId = useId();
 	const navigationId = useId();
+	const contentRef = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		// the column keeps its scroll offset from one page to the next, even across pages that scroll themselves; a hero page opens at its top
+		if (isHeroPath(pathname) && contentRef.current)
+			contentRef.current.scrollTop = 0;
+	}, [pathname]);
 	const mainRef = useRef<HTMLElement>(null);
 	const desktopNavigationRef = useRef<HTMLElement>(null);
 	const navigationToggleRef = useRef<HTMLButtonElement>(null);
@@ -135,11 +160,11 @@ export function CollaborationFrame() {
 		<SidebarProvider
 			open={!isCollapsed}
 			onOpenChange={handleNavigationOpenChange}
-			className="-m-4 collaboration-frame relative h-dvh min-h-0 w-auto overflow-hidden bg-muted/20 text-foreground"
+			className="collaboration-frame bg-muted/20 text-foreground relative -m-4 h-dvh min-h-0 w-auto overflow-hidden"
 		>
 			<a
 				href={`#${mainId}`}
-				className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-background focus:p-3"
+				className="focus:bg-background sr-only focus:not-sr-only focus:absolute focus:z-30 focus:p-3"
 				onClick={(event) => {
 					event.preventDefault();
 					mainRef.current?.focus();
@@ -153,15 +178,19 @@ export function CollaborationFrame() {
 				data-side="left"
 				data-state={isCollapsed ? "collapsed" : "expanded"}
 				className={cn(
-					"relative hidden shrink-0 flex-col border-sidebar-border border-r bg-background lg:flex",
+					"border-sidebar-border bg-sidebar text-sidebar-foreground relative hidden shrink-0 flex-col border-r lg:flex",
 					isCollapsed ? "w-16" : "w-64",
 				)}
 			>
 				<div id={navigationId} className="h-full min-h-0">
 					<CollaborationNavigation
 						isCollapsed={isCollapsed}
-						isSessionsOpen={isSessionsOpen}
-						onSessionsOpenChange={setIsSessionsOpen}
+						isProductivityOpen={isProductivityOpen}
+						onProductivityOpenChange={setIsProductivityOpen}
+						isRoutinesOpen={isRoutinesOpen}
+						onRoutinesOpenChange={setIsRoutinesOpen}
+						isSessionsOpen={isChatsOpen}
+						onSessionsOpenChange={setIsChatsOpen}
 						toggle={{
 							ref: navigationToggleRef,
 							controls: navigationId,
@@ -171,11 +200,18 @@ export function CollaborationFrame() {
 					/>
 				</div>
 			</aside>
-			<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+			<div
+				ref={contentRef}
+				className={cn(
+					"relative flex min-h-0 min-w-0 flex-1 flex-col",
+					hasHero && "overflow-y-auto",
+				)}
+			>
 				<CollaborationHeaderContext.Provider value={headerControls}>
 					<CollaborationHeader
 						roomControlsRef={setHeaderControls}
 						conversationWidth={conversationWidth}
+						isOverPage={hasHero}
 					>
 						<Sheet
 							open={isNavOpen}
@@ -198,7 +234,7 @@ export function CollaborationFrame() {
 							<SheetContent
 								side="left"
 								showCloseButton={false}
-								className="flex w-72 flex-col gap-0 bg-background p-0 pt-12 motion-reduce:animate-none"
+								className="border-sidebar-border bg-sidebar text-sidebar-foreground flex w-72 flex-col gap-0 p-0 pt-12 motion-reduce:animate-none"
 								aria-describedby={undefined}
 								onCloseAutoFocus={(event) => {
 									if (
@@ -236,8 +272,14 @@ export function CollaborationFrame() {
 									</Button>
 								</SheetClose>
 								<CollaborationNavigation
-									isSessionsOpen={isSessionsOpen}
-									onSessionsOpenChange={setIsSessionsOpen}
+									isProductivityOpen={isProductivityOpen}
+									onProductivityOpenChange={
+										setIsProductivityOpen
+									}
+									isRoutinesOpen={isRoutinesOpen}
+									onRoutinesOpenChange={setIsRoutinesOpen}
+									isSessionsOpen={isChatsOpen}
+									onSessionsOpenChange={setIsChatsOpen}
 									onNavigate={() => {
 										isNavigating.current = true;
 										setIsNavOpen(false);
@@ -250,7 +292,11 @@ export function CollaborationFrame() {
 						ref={mainRef}
 						id={mainId}
 						tabIndex={-1}
-						className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
+						className={cn(
+							"flex min-w-0 flex-col outline-none",
+							// as tall as its content when the column around it scrolls
+							hasHero ? "flex-none" : "min-h-0 flex-1",
+						)}
 					>
 						<CollaborationHeaderLayoutContext.Provider
 							value={setConversationColumn}

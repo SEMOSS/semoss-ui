@@ -16,7 +16,12 @@ import { MAIL_APPS } from "./mail-apps";
 export interface MailPageOptions {
 	provider: ConnectorAccount;
 	folder: string;
-	subject: string;
+	/** A search as a person types it, empty when nothing is searched for. */
+	search: string;
+	/** Words the sender's name or address has to contain. */
+	from?: string;
+	/** How many days back to read; every email in the folder when left out. */
+	sinceDays?: number;
 	unreadOnly: boolean;
 	isGrouped: boolean;
 }
@@ -47,16 +52,19 @@ interface PageRun {
 
 /** Read fixed-size pages; raw server counts advance the cursor independently of valid IDs. */
 export const useMailPages = (options: MailPageOptions): MailPages => {
-	const { provider, folder, subject, unreadOnly, isGrouped } = options;
+	const { provider, folder, search, from, sinceDays, unreadOnly, isGrouped } =
+		options;
 	const { insightId } = useInsight();
 	const { t } = useTranslation("connectors");
 	const key = JSON.stringify([
 		insightId,
 		provider,
 		folder,
-		subject,
+		search,
 		unreadOnly,
 		isGrouped,
+		from,
+		sinceDays,
 	]);
 	const [refreshId, setRefreshId] = useState(0);
 	const [state, setState] = useState<PageState>({
@@ -84,7 +92,9 @@ export const useMailPages = (options: MailPageOptions): MailPages => {
 				const raw = await runConnectorPixel(
 					MAIL_APPS[provider].pixels.listMail({
 						folder,
-						subject,
+						search,
+						from,
+						sinceDays,
 						unreadOnly,
 						limit: 25,
 						offset,
@@ -128,7 +138,16 @@ export const useMailPages = (options: MailPageOptions): MailPages => {
 				run.isPending = false;
 			}
 		},
-		[insightId, provider, folder, subject, unreadOnly, emptyPageMessage],
+		[
+			insightId,
+			provider,
+			folder,
+			search,
+			from,
+			sinceDays,
+			unreadOnly,
+			emptyPageMessage,
+		],
 	);
 
 	// refreshId explicitly starts a new sequence even when its filters are unchanged.
@@ -184,4 +203,84 @@ export const useMailPages = (options: MailPageOptions): MailPages => {
 		reload,
 		loadMore,
 	};
+};
+
+/** A thread of a listing, as a host that takes the whole listing needs it. */
+export interface MailListedThread {
+	/** Ties the thread's emails together; a save reads the thread by it. */
+	conversationId: string;
+	/** The subject of its newest listed email, for the saved file's name. */
+	subject?: string;
+}
+
+/** What {@link readMailThreads} read. */
+export interface MailThreadListing {
+	/** One entry a thread, in the order the listing gives them: newest first. */
+	threads: MailListedThread[];
+	/** Whether the listing may hold threads that were not read. */
+	isCapped: boolean;
+}
+
+/** The most threads one reading of a whole listing takes. */
+export const MAIL_THREAD_LIMIT = 500;
+// the reactors' largest page
+const THREAD_PAGE_SIZE = 100;
+// shortcut: 20 pages of 100 emails is where a whole-listing read stops, since a searched listing is read
+// again from its first email for every page and ends at 1,000; read by a server-side cursor to go further
+const THREAD_PAGE_LIMIT = 20;
+
+/**
+ * Read every thread of a mailbox listing, not only the page a list shows: the
+ * folder as it is searched and narrowed. It reads page after page and keeps one
+ * entry a thread, however many of its emails the listing holds. An email that
+ * belongs to no conversation is left out, since nothing reads it as a thread.
+ * It stops at {@link MAIL_THREAD_LIMIT} threads, at its page limit, and at a
+ * page that holds nothing though more is said to follow, and says when it
+ * stopped short.
+ *
+ * @param insightId - The insight the listing is read in.
+ * @param options - The listing: the same options {@link useMailPages} reads its pages with.
+ * @return The threads, and whether there may be more.
+ * @throws ConnectorSignInError when the account has to sign in, or Error when a page could not be read.
+ */
+export const readMailThreads = async (
+	insightId: string,
+	options: Omit<MailPageOptions, "isGrouped">,
+): Promise<MailThreadListing> => {
+	const { provider, folder, search, from, sinceDays, unreadOnly } = options;
+	const threads = new Map<string, MailListedThread>();
+	let offset = 0;
+	for (let page = 0; page < THREAD_PAGE_LIMIT; page += 1) {
+		const { messages, rawCount, hasMore } = parseMailPage(
+			await runConnectorPixel(
+				MAIL_APPS[provider].pixels.listMail({
+					folder,
+					search,
+					from,
+					sinceDays,
+					unreadOnly,
+					limit: THREAD_PAGE_SIZE,
+					offset,
+				}),
+				insightId,
+			),
+		);
+		for (const [index, message] of messages.entries()) {
+			const id = message.conversationId;
+			if (!id || threads.has(id)) continue;
+			threads.set(id, { conversationId: id, subject: message.subject });
+			if (threads.size >= MAIL_THREAD_LIMIT) {
+				return {
+					threads: [...threads.values()],
+					isCapped: hasMore || index < messages.length - 1,
+				};
+			}
+		}
+		// a page with nothing in it is the end, whatever it says of more: asking again would never stop
+		if (!hasMore || rawCount === 0) {
+			return { threads: [...threads.values()], isCapped: hasMore };
+		}
+		offset += rawCount;
+	}
+	return { threads: [...threads.values()], isCapped: true };
 };

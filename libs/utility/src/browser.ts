@@ -9,6 +9,29 @@ export const safeHttpsUrl = (value: string | undefined): string | undefined => {
 	}
 };
 
+/**
+ * Remove legacy HTML comment markers from style-element text in an inert
+ * document. This is preprocessing only; sanitize the result before rendering.
+ *
+ * @param html - An HTML fragment or document.
+ * @returns The normalized document, or the original input when it has no comment
+ * markers or style elements.
+ */
+export const uncommentHtmlStyles = (html: string): string => {
+	if (!html.includes("<!--")) {
+		return html;
+	}
+	const doc = new DOMParser().parseFromString(html, "text/html");
+	const styles = doc.querySelectorAll("style");
+	if (styles.length === 0) {
+		return html;
+	}
+	for (const style of styles) {
+		style.textContent = (style.textContent ?? "").replace(/<!--|-->/g, "");
+	}
+	return doc.documentElement.outerHTML;
+};
+
 /** Replace favicon links; browser globals are accessed only when called. */
 export const setFavicon = (href: string) => {
 	// Remove existing icon links
@@ -50,4 +73,35 @@ export const downloadBlob = (blob: Blob, fileName: string): void => {
 		link?.remove();
 		URL.revokeObjectURL(url);
 	}
+};
+
+/**
+ * Scroll an element's ancestors, the page included, back to the top, such as
+ * when one view replaces another in place.
+ *
+ * @param element - The element whose ancestors are scrolled.
+ * @returns Puts each ancestor back where it was, including one scrolled only
+ * after this call, such as when the first view comes back.
+ */
+export const scrollAncestorsToTop = (element: Element | null): (() => void) => {
+	const ancestors: { node: Element; top: number }[] = [];
+	for (
+		let node = element?.parentElement ?? null;
+		node;
+		node = node.parentElement
+	) {
+		ancestors.push({ node, top: node.scrollTop });
+	}
+	for (const { node, top } of ancestors) {
+		if (top > 0) {
+			node.scrollTop = 0;
+		}
+	}
+	return () => {
+		for (const { node, top } of ancestors) {
+			if (node.scrollTop !== top) {
+				node.scrollTop = top;
+			}
+		}
+	};
 };

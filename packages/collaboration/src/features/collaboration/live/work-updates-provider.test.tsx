@@ -12,13 +12,16 @@ import { MAIL_SENT_EVENT } from "@/features/connectors/api/microsoft";
 import { deferred } from "@/features/onboarding/topic-review.test-fixtures";
 import type { InsightActions } from "@/lib/pixel";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
+import type { Topic } from "../state/collaboration.types";
 import {
 	CollaborationSessionProvider,
 	useCollaborationSession,
+	useWorkChanged,
 } from "../state/collaboration-session.context";
+import { memoriesAbout } from "../state/memory";
 import {
 	readMailCheck,
-	readTopicGoals,
+	readTopic,
 	readWorkUpdates,
 	syncMail,
 } from "./live-state";
@@ -29,10 +32,13 @@ import { WorkUpdatesProvider } from "./work-updates-provider";
 
 vi.mock("./live-state", () => ({
 	readMailCheck: vi.fn().mockResolvedValue(null),
-	readTopicGoals: vi.fn(),
+	readTopic: vi.fn(),
 	readWorkUpdates: vi.fn(),
 	syncMail: vi.fn(),
 }));
+function WorkVersionBadge() {
+	return <output aria-label="version">{useWorkChanged().workVersion}</output>;
+}
 function Harness() {
 	const updates = useWorkUpdates();
 	const { state, dispatch } = useCollaborationSession();
@@ -65,148 +71,6 @@ function Harness() {
 	);
 }
 
-it("refreshes an approved goal after queued saves while preserving other goals and newer local edits", async () => {
-	const state = createInitialCollaborationState();
-	const topic = state.topics[0];
-	topic.isSample = false;
-	topic.goals = [
-		{ noteId: "local-goal", text: "Ship the release", status: "open" },
-		{ noteId: "other-goal", text: "Keep editing", status: "open" },
-	];
-	const saving = deferred<void>();
-	const read = deferred<Awaited<ReturnType<typeof readTopicGoals>>>();
-	const sync: LiveSync = Object.assign(vi.fn(), {
-		settled: vi
-			.fn()
-			.mockReturnValueOnce(saving.promise)
-			.mockResolvedValue(undefined),
-		localId: (id: string) => (id === "server-goal" ? "local-goal" : id),
-	});
-	vi.mocked(readTopicGoals).mockReset().mockReturnValueOnce(read.promise);
-	const { result, unmount } = renderHook(
-		() => ({
-			...useCollaborationSession(),
-			updates: useWorkUpdates(),
-		}),
-		{
-			wrapper: ({ children }) => (
-				<CollaborationSessionProvider initialState={state}>
-					<WorkUpdatesProvider
-						actions={{} as InsightActions}
-						sync={sync}
-					>
-						{children}
-					</WorkUpdatesProvider>
-				</CollaborationSessionProvider>
-			),
-		},
-	);
-	act(() =>
-		result.current.updates?.refreshTopicGoal(
-			{ topicId: topic.id },
-			"server-goal",
-		),
-	);
-	expect(readTopicGoals).not.toHaveBeenCalled();
-	await act(async () => saving.resolve());
-	expect(readTopicGoals).toHaveBeenCalledWith({}, { topicId: topic.id });
-	const server = {
-		id: topic.id,
-		goals: [
-			{
-				noteId: "server-goal",
-				text: "Ship the release",
-				status: "done" as const,
-				resolution: "Released version 2.0",
-			},
-			{
-				noteId: "other-goal",
-				text: "Stale server copy",
-				status: "done" as const,
-			},
-		],
-	};
-	await act(async () => read.resolve(server));
-	expect(result.current.state.topics[0].goals).toEqual([
-		{
-			...topic.goals[0],
-			status: "done",
-			resolution: "Released version 2.0",
-		},
-		topic.goals[1],
-	]);
-
-	const stale = deferred<typeof server>();
-	vi.mocked(readTopicGoals).mockReturnValueOnce(stale.promise);
-	act(() =>
-		result.current.updates?.refreshTopicGoal(
-			{ topicId: topic.id },
-			"server-goal",
-		),
-	);
-	await waitFor(() => expect(readTopicGoals).toHaveBeenCalledTimes(2));
-	act(() =>
-		result.current.dispatch({
-			type: "topic.note",
-			topicId: topic.id,
-			kind: "goal",
-			operation: "save",
-			noteId: "local-goal",
-			text: "Updated locally",
-			status: "open",
-		}),
-	);
-	await act(async () => stale.resolve(server));
-	expect(result.current.state.topics[0].goals[0]).toEqual({
-		noteId: "local-goal",
-		text: "Updated locally",
-		status: "open",
-		resolution: "Released version 2.0",
-	});
-	unmount();
-});
-
-it("does not mark a goal done when the server still says open or the read fails", async () => {
-	const state = createInitialCollaborationState();
-	const topic = state.topics[0];
-	topic.isSample = false;
-	const goal = topic.goals[0];
-	goal.status = "open";
-	vi.mocked(readTopicGoals)
-		.mockReset()
-		.mockResolvedValueOnce({ id: topic.id, goals: [goal] })
-		.mockRejectedValueOnce(new Error("Topic read unavailable"));
-	const { result } = renderHook(
-		() => ({
-			...useCollaborationSession(),
-			updates: useWorkUpdates(),
-		}),
-		{
-			wrapper: ({ children }) => (
-				<CollaborationSessionProvider initialState={state}>
-					<WorkUpdatesProvider actions={{} as InsightActions}>
-						{children}
-					</WorkUpdatesProvider>
-				</CollaborationSessionProvider>
-			),
-		},
-	);
-	await act(async () =>
-		result.current.updates?.refreshTopicGoal(
-			{ topicId: topic.id },
-			goal.noteId,
-		),
-	);
-	expect(result.current.state.topics[0].goals[0].status).toBe("open");
-	await act(async () =>
-		result.current.updates?.refreshTopicGoal(
-			{ topicId: topic.id },
-			goal.noteId,
-		),
-	);
-	expect(result.current.updates?.error).toBe("Topic read unavailable");
-	expect(result.current.state.topics[0].goals[0].status).toBe("open");
-});
 it("deduplicates server echoes, ignores removed actions during a refresh, and releases its listener", async () => {
 	const state = createInitialCollaborationState();
 	const threadId = state.threads[0].id;
@@ -241,6 +105,7 @@ it("deduplicates server echoes, ignores removed actions during a refresh, and re
 	const sync: LiveSync = Object.assign(vi.fn(), {
 		settled: async () => undefined,
 		localId: (id: string) => (id === "server-step" ? "local-step-1" : id),
+		serverId: (id: string) => id,
 	});
 	vi.mocked(readWorkUpdates).mockResolvedValueOnce(updates);
 	const view = render(
@@ -254,12 +119,14 @@ it("deduplicates server echoes, ignores removed actions during a refresh, and re
 	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(1));
 	expect(screen.getByRole("status")).toHaveTextContent(/^Saved reminder$/);
 	let finish: ((value: typeof updates) => void) | undefined;
-	vi.mocked(readWorkUpdates).mockImplementationOnce(
-		() =>
-			new Promise((resolve) => {
-				finish = resolve;
-			}),
-	);
+	vi.mocked(readWorkUpdates)
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = resolve;
+				}),
+		)
+		.mockReturnValueOnce(new Promise(() => undefined));
 	fireEvent.click(screen.getByText("Refresh"));
 	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(2));
 	fireEvent.click(screen.getByText("Refresh"));
@@ -267,9 +134,11 @@ it("deduplicates server echoes, ignores removed actions during a refresh, and re
 	fireEvent.click(screen.getByText("Remove"));
 	await act(async () => finish?.(updates));
 	expect(screen.getByRole("status")).toBeEmptyDOMElement();
+	// the Refresh pressed during that read runs once it is done
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(3));
 	view.unmount();
 	fireEvent(window, new Event("focus"));
-	expect(readWorkUpdates).toHaveBeenCalledTimes(2);
+	expect(readWorkUpdates).toHaveBeenCalledTimes(3);
 });
 
 it("pulls new mail before reloading when Refresh is pressed, and shows sync failures", async () => {
@@ -337,6 +206,54 @@ it("pulls new mail before reloading when Refresh is pressed, and shows sync fail
 		expect(screen.getByText("Microsoft login expired")).toBeInTheDocument(),
 	);
 	expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+});
+
+it("tells Work and Today when a sync brought in mail, once, without reading twice for its own signal", async () => {
+	vi.mocked(syncMail).mockReset();
+	const state = createInitialCollaborationState();
+	vi.mocked(readWorkUpdates).mockResolvedValue({
+		threads: state.threads,
+		items: [],
+		workspaces: {},
+		memories: [],
+		lastMailCheck: null,
+	});
+	vi.mocked(syncMail)
+		.mockResolvedValueOnce({
+			newMessages: 0,
+			closedByReply: 0,
+			outcomes: {},
+			changes: [],
+		})
+		.mockResolvedValueOnce({
+			newMessages: 0,
+			closedByReply: 1,
+			outcomes: {},
+			changes: [],
+		});
+	render(
+		<MemoryRouter>
+			<CollaborationSessionProvider initialState={state}>
+				<WorkUpdatesProvider actions={{} as InsightActions}>
+					<WorkRefreshStatus />
+					<WorkVersionBadge />
+				</WorkUpdatesProvider>
+			</CollaborationSessionProvider>
+		</MemoryRouter>,
+	);
+	const version = () => screen.getByLabelText("version").textContent;
+	fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+	await waitFor(() => expect(syncMail).toHaveBeenCalledTimes(1));
+	// nothing new: nothing to tell
+	await new Promise((resolve) => setTimeout(resolve, 30));
+	expect(version()).toBe("0");
+	const reads = vi.mocked(readWorkUpdates).mock.calls.length;
+	fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+	await waitFor(() => expect(version()).toBe("1"));
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	// its own signal did not start another read, and nothing looped
+	expect(version()).toBe("1");
+	expect(vi.mocked(readWorkUpdates).mock.calls.length).toBe(reads + 1);
 });
 
 it("syncs once shortly after a reply is sent from the app", async () => {
@@ -525,3 +442,305 @@ it.each(["sample", "off"])(
 		}
 	},
 );
+
+it("gives a topic made on this page its server id after queued saves, and keeps its own id when a refresh echoes it", async () => {
+	const state = createInitialCollaborationState();
+	const [thread] = state.threads;
+	const [item] = state.items;
+	const saving = deferred<void>();
+	const sync: LiveSync = Object.assign(vi.fn(), {
+		settled: () => saving.promise,
+		localId: (id: string) => (id === "server-topic" ? "local-topic-9" : id),
+		serverId: (id: string) =>
+			id === "local-topic-9" ? "server-topic" : id,
+	});
+	const link = {
+		source: "you" as const,
+		confidence: 100,
+		primary: true,
+	};
+	vi.mocked(readWorkUpdates).mockResolvedValueOnce({
+		threads: [
+			{ ...thread, topicLinks: [{ ...link, topicId: "server-topic" }] },
+		],
+		items: [{ ...item, topicIds: ["server-topic"] }],
+		workspaces: {},
+		memories: [],
+		lastMailCheck: null,
+	});
+	const { result } = renderHook(
+		() => ({
+			...useCollaborationSession(),
+			updates: useWorkUpdates(),
+		}),
+		{
+			wrapper: ({ children }) => (
+				<CollaborationSessionProvider initialState={state}>
+					<WorkUpdatesProvider
+						actions={{} as InsightActions}
+						sync={sync}
+					>
+						{children}
+					</WorkUpdatesProvider>
+				</CollaborationSessionProvider>
+			),
+		},
+	);
+	let serverId: string | undefined;
+	act(() => {
+		void result.current.updates?.serverId("local-topic-9").then((id) => {
+			serverId = id;
+		});
+	});
+	expect(serverId).toBeUndefined();
+	await act(async () => saving.resolve());
+	expect(serverId).toBe("server-topic");
+
+	act(() => result.current.updates?.refresh());
+	await waitFor(() =>
+		expect(
+			result.current.state.threads.find((entry) => entry.id === thread.id)
+				?.topicLinks,
+		).toEqual([{ ...link, topicId: "local-topic-9" }]),
+	);
+	expect(
+		result.current.state.items.find((entry) => entry.id === item.id)
+			?.topicIds,
+	).toEqual(["local-topic-9"]);
+});
+
+it("keeps a note on a topic made on this page when a refresh returns both with server ids", async () => {
+	const state = createInitialCollaborationState();
+	state.topics.push({ ...state.topics[0], id: "local-topic-9" });
+	const note = {
+		...state.memories[0],
+		id: "local-memory-1",
+		about: [{ type: "topic" as const, id: "local-topic-9" }],
+		isSample: false,
+	};
+	state.memories = [note];
+	const serverIds: Record<string, string> = {
+		"server-topic": "local-topic-9",
+		"server-memory": "local-memory-1",
+	};
+	const sync: LiveSync = Object.assign(vi.fn(), {
+		settled: async () => undefined,
+		localId: (id: string) => serverIds[id] ?? id,
+		serverId: (id: string) => id,
+	});
+	vi.mocked(readWorkUpdates).mockResolvedValueOnce({
+		threads: [],
+		items: [],
+		workspaces: {},
+		memories: [
+			{
+				...note,
+				id: "server-memory",
+				text: "Saved on the server",
+				about: [{ type: "topic", id: "server-topic" }],
+			},
+		],
+		lastMailCheck: null,
+	});
+	const { result } = renderHook(
+		() => ({
+			...useCollaborationSession(),
+			updates: useWorkUpdates(),
+		}),
+		{
+			wrapper: ({ children }) => (
+				<CollaborationSessionProvider initialState={state}>
+					<WorkUpdatesProvider
+						actions={{} as InsightActions}
+						sync={sync}
+					>
+						{children}
+					</WorkUpdatesProvider>
+				</CollaborationSessionProvider>
+			),
+		},
+	);
+	act(() => result.current.updates?.refresh());
+	await waitFor(() =>
+		expect(result.current.updates?.lastUpdated).not.toBeNull(),
+	);
+	// the topic page lists notes by the id the page knows the topic by
+	expect(
+		memoriesAbout(result.current.state.memories, {
+			type: "topic",
+			id: "local-topic-9",
+		}).map((memory) => [memory.id, memory.text]),
+	).toEqual([["local-memory-1", "Saved on the server"]]);
+});
+
+function renderUpdates(
+	state: ReturnType<typeof createInitialCollaborationState>,
+) {
+	return renderHook(
+		() => ({
+			...useCollaborationSession(),
+			updates: useWorkUpdates(),
+		}),
+		{
+			wrapper: ({ children }) => (
+				<CollaborationSessionProvider initialState={state}>
+					<WorkUpdatesProvider actions={{} as InsightActions}>
+						{children}
+					</WorkUpdatesProvider>
+				</CollaborationSessionProvider>
+			),
+		},
+	);
+}
+
+it("adds a topic the assistant made once, then reloads threads for the emails it filed", async () => {
+	const state = createInitialCollaborationState();
+	const [own] = state.topics;
+	const made: Topic = {
+		...own,
+		id: "server-topic",
+		name: "Uber Trip Receipts",
+		short: "Uber Trip Receipts",
+		people: [],
+		isSample: false,
+	};
+	vi.mocked(readWorkUpdates).mockReset().mockResolvedValue({
+		threads: state.threads,
+		items: [],
+		workspaces: {},
+		memories: [],
+		lastMailCheck: null,
+	});
+	vi.mocked(readTopic)
+		.mockReset()
+		.mockResolvedValueOnce(made)
+		.mockResolvedValueOnce({ ...own, name: "Renamed by the assistant" })
+		.mockRejectedValueOnce(new Error("No topic is named Lyft"));
+	const { result } = renderUpdates(state);
+
+	await act(async () =>
+		result.current.updates?.refreshTopic({ topic: "Uber Trip Receipts" }),
+	);
+	expect(readTopic).toHaveBeenCalledWith({}, { topic: "Uber Trip Receipts" });
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(1));
+	// the page counts a topic's threads and items from its own links
+	expect(
+		result.current.state.topics.filter((topic) => topic.id === made.id),
+	).toEqual([{ ...made, stats: expect.any(Object) }]);
+
+	// the page's own copy stays as the owner left it, and a call that made no topic shows no error
+	await act(async () =>
+		result.current.updates?.refreshTopic({ topicId: own.id }),
+	);
+	await act(async () =>
+		result.current.updates?.refreshTopic({ topic: "Lyft" }),
+	);
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(3));
+	expect(
+		result.current.state.topics.find((topic) => topic.id === own.id)?.name,
+	).toBe(own.name);
+	expect(result.current.state.topics).toHaveLength(state.topics.length + 1);
+	expect(result.current.updates?.error).toBe("");
+});
+
+it("reloads threads again when a reload was already running before the assistant's change", async () => {
+	const state = createInitialCollaborationState();
+	const updates = {
+		threads: state.threads,
+		items: [],
+		workspaces: {},
+		memories: [],
+		lastMailCheck: null,
+	};
+	const running = deferred<typeof updates>();
+	vi.mocked(readWorkUpdates)
+		.mockReset()
+		.mockReturnValueOnce(running.promise)
+		.mockResolvedValue(updates);
+	vi.mocked(readTopic).mockReset().mockResolvedValue(state.topics[0]);
+	const { result } = renderUpdates(state);
+
+	act(() => result.current.updates?.refresh());
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(1));
+	await act(async () =>
+		result.current.updates?.refreshTopic({ topicId: state.topics[0].id }),
+	);
+	expect(readWorkUpdates).toHaveBeenCalledTimes(1);
+	await act(async () => running.resolve(updates));
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(2));
+});
+
+it("reloads again after the running reload when another is asked for meanwhile", async () => {
+	const state = createInitialCollaborationState();
+	const updates = {
+		threads: state.threads,
+		items: [],
+		workspaces: {},
+		memories: [],
+		lastMailCheck: null,
+	};
+	const running = deferred<typeof updates>();
+	vi.mocked(readWorkUpdates)
+		.mockReset()
+		.mockReturnValueOnce(running.promise)
+		.mockResolvedValue(updates);
+	const { result } = renderUpdates(state);
+
+	act(() => result.current.updates?.refresh());
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(1));
+	// linking a folder files conversations the running read has already missed
+	act(() => result.current.updates?.refresh());
+	expect(readWorkUpdates).toHaveBeenCalledTimes(1);
+	await act(async () => running.resolve(updates));
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(2));
+});
+
+it("reads the work cards again when the owner changes work in another view", async () => {
+	const state = createInitialCollaborationState();
+	const updates = {
+		threads: state.threads,
+		items: [],
+		workspaces: {},
+		memories: [],
+		lastMailCheck: null,
+	};
+	vi.mocked(readWorkUpdates).mockReset().mockResolvedValue(updates);
+	const { result } = renderUpdates(state);
+	// nothing changed yet, so nothing is read on mount
+	expect(readWorkUpdates).not.toHaveBeenCalled();
+	act(() => {
+		result.current.markWorkChanged();
+	});
+	await waitFor(() => expect(readWorkUpdates).toHaveBeenCalledTimes(1));
+});
+
+it("disables mail polling, focus re-reads, and mail-sent syncs when brainEnabled is false", async () => {
+	vi.useFakeTimers();
+	const visibility = vi.spyOn(document, "visibilityState", "get");
+	visibility.mockReturnValue("visible");
+	try {
+		const state = createInitialCollaborationState();
+		state.settings.brainEnabled = false;
+		state.sources[0].isSample = false;
+		vi.mocked(syncMail).mockReset();
+		vi.mocked(readWorkUpdates).mockReset();
+		vi.mocked(readMailCheck).mockReset();
+		const { result, unmount } = renderUpdates(state);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(120_000);
+			window.dispatchEvent(new Event(MAIL_SENT_EVENT));
+			await vi.advanceTimersByTimeAsync(10_000);
+			fireEvent(document, new Event("visibilitychange"));
+			fireEvent(window, new Event("focus"));
+			result.current.updates?.syncMail();
+			result.current.updates?.refresh();
+		});
+		expect(syncMail).not.toHaveBeenCalled();
+		expect(readWorkUpdates).not.toHaveBeenCalled();
+		expect(readMailCheck).not.toHaveBeenCalled();
+		unmount();
+	} finally {
+		visibility.mockRestore();
+		vi.useRealTimers();
+	}
+});

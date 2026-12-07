@@ -1,51 +1,17 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { InsightActions } from "@/lib/pixel";
-import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import {
 	loadLiveState,
-	loadThreadMessages,
+	localDue,
+	mapMainTwin,
 	mapMemory,
+	mapStyle,
 	readThreadInsights,
 	readThreadMessagesPage,
-	readTopicGoals,
 	readWorkUpdates,
 	summarizeThread,
 	syncMail,
 } from "./live-state";
-
-it("reads authoritative goals with optional resolutions and rejects invalid topic results", async () => {
-	const topic = {
-		id: "topic",
-		goals: [
-			{
-				noteId: "goal",
-				text: "Get room code for Florida",
-				status: "done",
-				resolution: "Florida room code is 444553",
-			},
-			{ noteId: "next", text: "Book the room", status: "open" },
-		],
-	};
-	const run = vi
-		.fn()
-		.mockResolvedValueOnce({ pixelReturn: [{ output: topic }] })
-		.mockResolvedValueOnce({
-			pixelReturn: [
-				{
-					output: {
-						...topic,
-						goals: [{ ...topic.goals[0], status: "closed" }],
-					},
-				},
-			],
-		});
-	const actions = { run } as unknown as InsightActions;
-	expect(await readTopicGoals(actions, { topic: "Launch" })).toEqual(topic);
-	expect(run).toHaveBeenCalledWith('BrainListTopics(topic=["Launch"]);');
-	await expect(readTopicGoals(actions, { topicId: "topic" })).rejects.toThrow(
-		"unexpected shape",
-	);
-});
 
 it("uses only native source ids provided by BrainListThreads", async () => {
 	const run = vi.fn().mockResolvedValue({
@@ -105,27 +71,16 @@ it("uses only native source ids provided by BrainListThreads", async () => {
 
 it("loads each topic once when the list contains duplicate records", async () => {
 	const topics = [
-		{
-			id: "one",
-			name: "First",
-			goals: [
-				{
-					noteId: "goal",
-					text: "Get room code for Florida",
-					status: "done",
-					resolution: "Florida room code is 444553",
-				},
-			],
-		},
+		{ id: "one", name: "First" },
 		{ id: "two", name: "Second" },
 	];
 	const response = (outputs: unknown[]) => ({
 		pixelReturn: outputs.map((output) => ({ output, operationType: [] })),
 	});
 	const run = vi.fn(async (statement: string) => {
+		if (statement === "BrainGetSettings();") return response([{}]);
 		if (statement.startsWith("BrainGetTopic")) return response(topics);
 		return response([
-			{},
 			{},
 			{ items: [] },
 			{ items: [topics[0], topics[0], topics[1], topics[1]] },
@@ -133,11 +88,101 @@ it("loads each topic once when the list contains duplicate records", async () =>
 		]);
 	});
 	const state = await loadLiveState({ run } as unknown as InsightActions);
-	expect(run.mock.calls[1]?.[0]).toBe(
+	expect(run.mock.calls[2]?.[0]).toBe(
 		'BrainGetTopic(topicId=["one"]); BrainGetTopic(topicId=["two"]);',
 	);
 	expect(state.topics).toMatchObject(topics);
-	expect(state.topics[1].goals).toEqual([]);
+});
+
+it("loads only 4 lightweight calls when brainEnabled is false", async () => {
+	const response = (outputs: unknown[]) => ({
+		pixelReturn: outputs.map((output) => ({ output, operationType: [] })),
+	});
+	const run = vi.fn(async (statement: string) => {
+		if (statement === "BrainGetSettings();")
+			return response([{ brainEnabled: false }]);
+		return response([
+			{ name: "Ada Lovelace", email: "ada@example.com" },
+			{ items: [] },
+			{ items: [] },
+		]);
+	});
+	const state = await loadLiveState({ run } as unknown as InsightActions);
+	expect(run).toHaveBeenCalledTimes(2);
+	expect(run.mock.calls[0]?.[0]).toBe("BrainGetSettings();");
+	expect(run.mock.calls[1]?.[0]).toBe(
+		'BrainGetProfile(); BrainListRules(); BrainListMemories(state=["active","suggested"], limit=[500]);',
+	);
+	expect(state.settings.brainEnabled).toBe(false);
+	expect(state.topics).toEqual([]);
+	expect(state.threads).toEqual([]);
+	expect(state.items).toEqual([]);
+	expect(state.people).toEqual([]);
+	expect(state.reviews).toEqual([]);
+});
+
+it("maps the person's own Digital Twin from the settings, with the seeded agent's id and a picture address built once", async () => {
+	const load = async (settings: Record<string, unknown>) => {
+		const run = vi.fn(async (statement: string) => ({
+			pixelReturn: (statement === "BrainGetSettings();"
+				? [settings]
+				: statement.startsWith("BrainGetTopic")
+					? []
+					: [{}, ...Array.from({ length: 12 }, () => ({ items: [] }))]
+			).map((output) => ({ output, operationType: [] })),
+		}));
+		return loadLiveState({ run } as unknown as InsightActions);
+	};
+	const assistantAgent = {
+		id: "collaboration-agent",
+		name: "Collaboration Agent",
+		modelId: "model-1",
+	};
+	// a name only: the person's Microsoft photo stands in, so no picture is held
+	expect(
+		(
+			await load({
+				assistantAgent,
+				mainTwin: { name: "Robin's Digital Twin" },
+			})
+		).mainTwin,
+	).toEqual({
+		name: "Robin's Digital Twin",
+		avatar: "",
+		agentId: "collaboration-agent",
+	});
+	// a chosen picture arrives bare and is held as an address
+	expect(
+		(
+			await load({
+				assistantAgent,
+				mainTwin: { name: "Rob", image: "AAAA" },
+			})
+		).mainTwin,
+	).toEqual({
+		name: "Rob",
+		avatar: "data:image/png;base64,AAAA",
+		agentId: "collaboration-agent",
+	});
+	// an older server sends none, and the state holds none
+	expect((await load({ assistantAgent })).mainTwin).toBeUndefined();
+	// no seeded agent to name: the twin is still held, for its name and picture
+	expect((await load({ mainTwin: { name: "Rob" } })).mainTwin).toEqual({
+		name: "Rob",
+		avatar: "",
+		agentId: "",
+	});
+});
+
+it("reads a save's answer as the settings' twin, and nothing from an answer with no name", () => {
+	expect(mapMainTwin({ name: " Rob ", image: "AAAA" }, "agent-1")).toEqual({
+		name: "Rob",
+		avatar: "data:image/png;base64,AAAA",
+		agentId: "agent-1",
+	});
+	expect(mapMainTwin({ name: "  " }, "agent-1")).toBeUndefined();
+	expect(mapMainTwin(null, "agent-1")).toBeUndefined();
+	expect(mapMainTwin("Rob", "agent-1")).toBeUndefined();
 });
 
 it("requests optional display bodies while preserving exclusions, links and legacy text", async () => {
@@ -165,21 +210,17 @@ it("requests optional display bodies while preserving exclusions, links and lega
 			},
 		],
 	});
-	const attach = await loadThreadMessages(
+	const { messages } = await readThreadMessagesPage(
 		{ run } as unknown as InsightActions,
 		"thread",
 	);
-	const thread = createInitialCollaborationState().threads[0];
-	const command = attach(thread);
 	expect(run.mock.calls[0]?.[0]).toContain("includeDisplayBody=[true]");
-	if (command.type !== "source.import")
-		throw new Error("Expected source import");
-	expect(command.workspace?.messages?.[0]).toMatchObject({
+	expect(messages[0]).toMatchObject({
 		displayBody,
 		excluded: true,
 		webLink: "https://outlook.office.com/mail/rich",
 	});
-	expect(command.workspace?.messages?.[1]).toMatchObject({
+	expect(messages[1]).toMatchObject({
 		text: "Old server",
 		displayBody: undefined,
 	});
@@ -288,6 +329,20 @@ it("surfaces a failed mail sync instead of reporting success", async () => {
 	).rejects.toThrow("Microsoft login expired");
 });
 
+it("reads a due day saved as midnight UTC at local midnight, so it shows on that day in any zone", () => {
+	const shown = localDue("2026-11-06T00:00:00Z");
+	expect(shown).toBe("2026-11-06T00:00");
+	expect(new Date(shown ?? "").getDate()).toBe(6);
+	expect(localDue("2026-11-06T16:30:00Z")).toBe("2026-11-06T16:30:00Z");
+	expect(localDue(null)).toBeNull();
+});
+
+it("reads a due the server stored at noon UTC as that day, and keeps a real time as it is", () => {
+	expect(localDue("2026-11-20T12:00:00Z")).toBe("2026-11-20T00:00");
+	expect(localDue("2026-11-20T12:00:00.000Z")).toBe("2026-11-20T00:00");
+	expect(localDue("2026-11-20T15:30:00Z")).toBe("2026-11-20T15:30:00Z");
+});
+
 it("reads Brain's summary runs with generated steps and plain due days", async () => {
 	const run = vi.fn().mockResolvedValue({
 		pixelReturn: [
@@ -380,5 +435,47 @@ it("maps a server memory and drops links it does not know", () => {
 		kind: "fact",
 		state: "dismissed",
 		origin: "you",
+	});
+});
+
+describe("mapStyle", () => {
+	it("maps agreed variants and a pending proposal, and ignores malformed ones", () => {
+		const style = mapStyle({
+			summary: "Short",
+			source: "you",
+			confirmed: true,
+			examples: ["Hi", 3],
+			variants: {
+				internal: { summary: "Casual", examples: ["Hey"] },
+				external: { summary: "  " },
+			},
+			pending: {
+				summary: "Warm",
+				examples: ["Thanks"],
+				variants: { external: { summary: "Formal", examples: [] } },
+				learnedAt: "2026-10-29T10:00:00Z",
+				sample: { emails: 4, chats: 2, windowDays: 30 },
+			},
+		});
+		expect(style.examples).toEqual(["Hi"]);
+		expect(Object.keys(style.variants ?? {})).toEqual(["internal"]);
+		expect(style.pending?.variants.external?.summary).toBe("Formal");
+		expect(style.pending?.sample).toEqual({
+			emails: 4,
+			chats: 2,
+			windowDays: 30,
+		});
+	});
+
+	it("reads a profile saved before variants and proposals existed", () => {
+		const style = mapStyle({ summary: "Plain", confirmed: false });
+		expect(style).toMatchObject({
+			summary: "Plain",
+			source: "learned",
+			confirmed: false,
+			examples: [],
+			variants: {},
+			pending: null,
+		});
 	});
 });

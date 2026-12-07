@@ -1,8 +1,9 @@
 import { MoveDownIcon, MoveUpIcon, TriangleAlertIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { MCPToolResponse } from "@semoss/sdk";
+import { ChatGeneratingIndicator } from "@semoss/shared";
 import {
 	Button,
 	cn,
@@ -19,6 +20,7 @@ import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
+import { ConversationScrollContext } from "@/features/conversation/conversation-scroll.context";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
 import { useChat } from "@/hooks/use-chat";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
@@ -26,22 +28,20 @@ import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import type { InputMessageStore } from "@/stores/message/input-message.store";
 import { ResponseMessageStore } from "@/stores/message/response-message.store";
 import type { RoomStore } from "@/stores/room/room.store";
-import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { RoomCompactionIndicator } from "./room-compaction-indicator";
-import { RoomGeneratingIndicator } from "./room-generating-indicator";
 import { RoomGreeting } from "./room-greeting";
 import { RoomSuggestions } from "./room-suggestions";
 
 const SCROLL_THRESHOLD = 150;
 
-export interface RoomContentProps {
+interface RoomContentProps {
 	/** Room to load */
 	room: RoomStore;
 }
 
 /**
- * The page for a room
+ * A room's conversation and its composer
  */
 export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const { chat } = useChat();
@@ -79,17 +79,6 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	};
 
 	/**
-	 * Open the room configuration sidebar tab
-	 */
-	const handleOpenSettings = useCallback(() => {
-		room.openSidebarPanel(
-			ROOM_PANEL_TYPES.CONFIGURATION,
-			{},
-			t("settings.panelTitle"),
-		);
-	}, [room, t]);
-
-	/**
 	 * Compact messages in the room
 	 */
 	const handleCompactMessages = async (
@@ -107,15 +96,17 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		}
 	};
 
+	// the room header floats over the conversation and blurs once it scrolls
+	const reportConversationScrolled = useContext(ConversationScrollContext);
+
 	/**
 	 * Handle scroll events to detect user scrolling
 	 */
 	const handleScroll = useCallback(() => {
-		if (!scrollEle) {
-			setShowScrolldown(false);
-			setShowScrollup(false);
-			return;
-		}
+		// the effect that calls this only does so once the element exists
+		if (!scrollEle) return;
+
+		reportConversationScrolled?.(scrollEle.scrollTop > 0);
 
 		// show scroll up if near the top
 		if (scrollEle.scrollTop > SCROLL_THRESHOLD) {
@@ -141,7 +132,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			// Lock scroll when user scrolls away from bottom
 			setIsScrollLocked(true);
 		}
-	}, [scrollEle]);
+	}, [scrollEle, reportConversationScrolled]);
 
 	/**
 	 * Scroll to target position based on direction
@@ -402,20 +393,22 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		return false;
 	})();
 
-	// Agent-run turns can't actually be interrupted server-side yet, so show a
-	// plain spinner instead of a Stop button that would look actionable but do
-	// nothing.
+	// An agent run can be stopped once it has started; until then (the short
+	// wait for RunAgent to answer) a plain spinner stands in for a Stop button
+	// that would have nothing to stop.
 	const sendState: SendButtonState = room.isCancelling
 		? "loading"
-		: room.mode === "agent" && showLoadingState
-			? "loading"
-			: room.canCancel || showLoadingState
-				? "stop"
+		: room.canCancel
+			? "stop"
+			: showLoadingState
+				? room.mode === "agent"
+					? "loading"
+					: "stop"
 				: "send";
 
 	// A response that's actively generating with nothing to show yet — no
 	// text, tool calls, media, or even real thinking content — renders as
-	// no entry at all; RoomGeneratingIndicator covers that window instead,
+	// no entry at all; ChatGeneratingIndicator covers that window instead,
 	// so it never mounts as its own block only to fold away again the
 	// moment it gets its first tool call. The instant any real content
 	// exists (including thinking) it gets its own entry immediately.
@@ -476,14 +469,14 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	return (
 		<div
 			className={cn(
-				"@container flex h-full w-full min-w-0 flex-col border-2 border-transparent bg-background",
+				"bg-background @container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
 				isDragging && "border-primary",
 			)}
 		>
 			<div className="relative w-full flex-1 overflow-hidden">
 				<ScrollArea
 					// Force Radix's table-display viewport wrapper to block so wide content can't push the column past the viewport width
-					className="[&_[data-slot=scroll-area-viewport]>div]:block! h-full w-full overflow-hidden"
+					className="h-full w-full overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!"
 					viewportRef={(ele) => {
 						setScrollEle(ele);
 					}}
@@ -493,7 +486,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							setContentEle(ele);
 						}}
 					>
-						<div className="mx-auto flex w-full max-w-3xl flex-col gap-4 @md:px-6 px-4 py-6">
+						<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 px-4 pt-20 pb-6 md:pt-17 @md:px-6">
 							{room.agentGreeting && (
 								<RoomGreeting
 									room={room}
@@ -517,7 +510,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 										<React.Fragment key={m.key}>
 											{showModelName && (
 												<div className="relative mb-4 flex flex-col items-center justify-center">
-													<Muted className="z-10 bg-background px-2 text-base leading-normal">
+													<Muted className="bg-background z-10 px-2 text-xs leading-normal">
 														{m.ornaments.modelName}
 													</Muted>
 													<Separator className="absolute top-1/2" />
@@ -569,7 +562,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 								},
 							)}
 							<div className="-mt-4">
-								<RoomGeneratingIndicator
+								<ChatGeneratingIndicator
 									active={
 										(showLoadingState &&
 											!isStreamingContent) ||
@@ -592,7 +585,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							)}
 						</div>
 						{room.error ? (
-							<div className="mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-destructive text-sm shadow-sm">
+							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
 								<div className="flex h-10 w-10 items-center justify-center rounded-full">
 									<TriangleAlertIcon
 										aria-hidden="true"
@@ -608,7 +601,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 				{showScrollup && (
 					<Tooltip>
 						<TooltipTrigger asChild>
-							<span className="absolute end-4 top-4 z-50">
+							<span className="absolute end-4 top-16 z-50 md:top-14">
 								<Button
 									size="icon-sm"
 									variant={"outline"}
@@ -649,41 +642,39 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					</Tooltip>
 				)}
 			</div>
-			<div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col @md:px-6 px-4 py-4">
-				<RoomInput
-					predefinedPrompts={room.options.predefinedPrompts}
-					className="max-h-72 min-h-24"
-					isLoading={showLoadingState}
-					model={room.model}
-					room={room}
-					setModel={(model) => {
-						room.setModel(model);
-						chat.setSelectedModel(model);
-					}}
-					options={room.options}
-					onMcpChange={(mcp) =>
-						room.setOptions({
-							...room.options,
-							mcp,
-						})
-					}
-					onPrompt={handlePrompt}
-					hasOutstandingTools={
-						room.latestResponseMessage.hasUnfinishedTools
-					}
-					sendState={sendState}
-					onStop={room.cancelActiveJob}
-					onCompact={handleCompactMessages}
-					onOpenSettings={handleOpenSettings}
-					excludeCommandIds={[
-						"agent",
-						"workspace",
-						// A room's mode is fixed at creation — never let an
-						// existing room switch into agent-harness mid-chat.
-						"agent-harness",
-						"harness",
-					]}
-				/>
+			<div className="flex w-full shrink-0 flex-col px-4 py-4 @md:px-6">
+				<div className="mx-auto flex w-full max-w-3xl flex-col">
+					<RoomInput
+						predefinedPrompts={room.options.predefinedPrompts}
+						className="max-h-72 min-h-24"
+						isLoading={showLoadingState}
+						model={room.model}
+						room={room}
+						setModel={(model) => {
+							room.setModel(model);
+							chat.setSelectedModel(model);
+						}}
+						options={room.options}
+						onMcpChange={(mcp) =>
+							room.setOptions({
+								...room.options,
+								mcp,
+							})
+						}
+						onPrompt={handlePrompt}
+						hasOutstandingTools={
+							room.latestResponseMessage.hasUnfinishedTools
+						}
+						sendState={sendState}
+						onStop={room.cancelActiveJob}
+						onCompact={handleCompactMessages}
+						excludeCommandIds={[
+							// A room's mode is fixed at creation — never let an
+							// existing room switch into agent-harness mid-chat.
+							"agent-harness",
+						]}
+					/>
+				</div>
 			</div>
 		</div>
 	);

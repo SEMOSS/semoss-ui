@@ -4,6 +4,7 @@ import { z } from "@semoss/ui/next";
 export type RoutineId =
 	| "inbox-daily-brief"
 	| "weekly-meeting-agendas"
+	| "wiki-maintenance"
 	| "expense-review"
 	// the id of one of the owner's own routines
 	| (string & {});
@@ -83,7 +84,6 @@ export const routineStatusSchema = z.object({
 		.default(null),
 });
 
-export type RoutineDay = z.infer<typeof routineDaySchema>;
 /** What the shared result view and form parts read from either routine. */
 export type RoutineStatus = z.infer<typeof routineStatusSchema> & {
 	enabled: boolean;
