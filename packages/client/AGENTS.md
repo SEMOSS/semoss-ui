@@ -129,4 +129,5 @@ touched paths can miss broken consumers. Check UI manually with `pnpm dev`.
 [state migration](../../docs/architecture/packages.md#state-migration),
 [workbench](../../libs/workbench/AGENTS.md), [testing](../../docs/standards/testing.md),
 [catalog dependencies](./src/features/catalog/dependencies/),
-[dependency map](./src/features/dependency-map/).
+[dependency map](./src/features/dependency-map/),
+[model serving](./src/features/model-serving/AGENTS.md).

@@ -242,6 +242,15 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
+		title: "Model Serving",
+		path: "model-serving",
+		description:
+			"Start, stop, and watch the models SEMOSS serves on KServe, and serve new ones from the approved catalog.",
+		history: ["settings/"],
+		group: "PLATFORM",
+		admin: true,
+	},
+	{
 		title: "Jobs",
 		path: "jobs",
 		description: "Manage and schedule cron jobs for the platform",
