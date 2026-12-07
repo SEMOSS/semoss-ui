@@ -3,7 +3,7 @@
 // a "persona" is an agent they share (the code's `twin`), and "Your Style" is how they write and decide
 // (the code's `persona`).
 export const lexicon = {
-	app: "Teamwork",
+	app: "D.Work",
 	twin: "Digital Twin",
 	personas: "Personas",
 	style: "Your Style",

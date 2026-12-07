@@ -30,7 +30,9 @@
 		"fastForwardToEnd": "最後まで早送り",
 		"completeToolsAsk_one": "続行するにはツールを完了してください。",
 		"completeToolsAsk_other": "続行するにはすべてのツールを完了してください。",
-		"emptyResponse": "空のレスポンス。"
+		"emptyResponse": "空のレスポンス。",
+		"agentRunStopped": "応答を停止しました。",
+		"agentRunFailed": "応答に失敗しました。"
 	},
 	"input": {
 		"copyMessage": "メッセージをコピー"

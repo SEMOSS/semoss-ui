@@ -1,7 +1,9 @@
 import {
 	applyModelCatalogMetadata,
 	cloneEngine,
+	getResourceNameError,
 	setModelId,
+	toResourceName,
 } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
@@ -32,13 +34,13 @@ const schema = z.object({
 	name: z
 		.string()
 		.trim()
-		.min(1, "Name is required")
 		.max(255, "Use 255 characters or fewer")
-		// the name is part of the clone's folder on the server
-		.refine(
-			(name) => !name.includes("/") && !name.includes("\\"),
-			"Names cannot contain / or \\",
-		),
+		// a clone's name follows the rule for a new engine's name, whatever
+		// the engine's type
+		.superRefine((name, ctx) => {
+			const message = getResourceNameError(name);
+			if (message) ctx.addIssue({ code: "custom", message });
+		}),
 	modelId: modelIdSchema.optional(),
 });
 
@@ -49,7 +51,10 @@ interface CloneEngineDialogProps {
 	open: boolean;
 	/** The engine to clone */
 	engineId: string;
-	/** The engine's name, which the clone's name starts from */
+	/**
+	 * The engine's name. The clone's name starts from it, without the characters
+	 * a new engine's name cannot hold.
+	 */
 	engineName: string;
 	/** What the catalog calls this kind of engine, such as "Database" */
 	engineLabel: string;
@@ -81,7 +86,7 @@ export const CloneEngineDialog = ({
 	const form = useForm<CloneEngineValues>({
 		resolver: zodResolver(schema),
 		defaultValues: {
-			name: `${engineName}${DEFAULT_NAME_SUFFIX}`,
+			name: `${toResourceName(engineName)}${DEFAULT_NAME_SUFFIX}`.trim(),
 			modelId,
 		},
 	});

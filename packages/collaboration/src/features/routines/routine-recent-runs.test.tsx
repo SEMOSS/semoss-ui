@@ -216,8 +216,13 @@ describe("RoutineRecentRuns", () => {
 		);
 	});
 
-	it("shows nothing until a routine has run", async () => {
-		insight.actions.run.mockResolvedValue(answer({ routines: [] }));
+	it("shows nothing while the first read is out, then says that no routine has run", async () => {
+		let finish: (value: unknown) => void = () => {};
+		insight.actions.run.mockReturnValue(
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+		);
 		const { container } = render(
 			<RouterProvider
 				router={createMemoryRouter([
@@ -228,9 +233,10 @@ describe("RoutineRecentRuns", () => {
 		await vi.waitFor(() =>
 			expect(insight.actions.run).toHaveBeenCalledOnce(),
 		);
-		// let the read settle before checking that it added nothing
-		await act(() => Promise.resolve());
 		expect(container).toBeEmptyDOMElement();
+		await act(async () => finish(answer({ routines: [] })));
+		expect(screen.getByText("No routines have run yet.")).toBeVisible();
+		expect(screen.queryByRole("list")).toBeNull();
 	});
 
 	it("offers a retry when the first read fails, then shows the runs", async () => {
