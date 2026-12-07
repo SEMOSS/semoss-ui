@@ -7,7 +7,7 @@ afterEach(() => {
 	Session.logins.reset();
 });
 
-it("knows the signed in user by login type and id, and by id alone for a person kept with no type", () => {
+it("knows the signed in user by login type and id", () => {
 	Session.logins.seed({
 		logins: { native: "Ada", microsoft: "Ada Lovelace" },
 		loginDetails: { native: { id: "ada" }, microsoft: { id: "ms-ada" } },
@@ -19,9 +19,9 @@ it("knows the signed in user by login type and id, and by id alone for a person 
 	expect(isCurrentLogin("microsoft", "ms-ada")).toBe(true);
 	// the same id under another login type is someone else
 	expect(isCurrentLogin("MICROSOFT", "ada")).toBe(false);
-	// the server matches a person kept with no login type by id alone
-	expect(isCurrentLogin(null, "ms-ada")).toBe(true);
-	expect(isCurrentLogin("", "ada")).toBe(true);
+	// nobody without a login type
+	expect(isCurrentLogin(null, "ms-ada")).toBe(false);
+	expect(isCurrentLogin("", "ada")).toBe(false);
 	expect(isCurrentLogin(undefined, "bob")).toBe(false);
 	// nobody without an id
 	expect(isCurrentLogin("NATIVE", "")).toBe(false);
