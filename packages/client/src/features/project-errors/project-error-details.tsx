@@ -54,7 +54,7 @@ export function ProjectErrorDetails({
 	return (
 		<aside
 			aria-labelledby="error-details-title"
-			className="bg-card order-first w-full min-w-0 rounded-xl border p-4 xl:sticky xl:top-4 xl:order-last xl:max-h-screen xl:w-96 xl:shrink-0 xl:overflow-y-auto"
+			className="bg-card order-first w-full min-w-0 rounded-xl border p-4 xl:sticky xl:top-4 xl:max-h-screen xl:w-96 xl:shrink-0 xl:overflow-y-auto"
 			onKeyDown={(event) => {
 				if (event.key === "Escape") {
 					event.stopPropagation();
