@@ -18,7 +18,7 @@ import {
 } from "./project-errors-model";
 import { useProjectErrorDetail } from "./use-project-errors";
 
-/** Uses the Activity Log drawer pattern for selected error diagnostics, opening on the left. */
+/** Uses the Activity Log drawer pattern for selected error diagnostics, opening on the right. */
 export function ProjectErrorDetails({
 	event,
 	project,
@@ -79,7 +79,7 @@ export function ProjectErrorDetails({
 			}}
 		>
 			<SheetContent
-				side="left"
+				side="right"
 				showCloseButton={false}
 				className="bg-card w-full min-w-0 gap-0 sm:max-w-xl"
 				onCloseAutoFocus={(event) => {
