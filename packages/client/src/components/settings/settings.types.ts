@@ -26,6 +26,17 @@ export interface SETTINGS_MEMBER {
 	 * null for no limit defined
 	 */
 	model_usage_limit?: ModelUsageLimit | null;
+	/**
+	 * The id of the person who made the account for them, such as the admin who
+	 * added them, or null when they made it themselves
+	 */
+	created_by?: string | null;
+	/** The login type of the person who made the account, beside `created_by` */
+	created_by_type?: string | null;
+	/** True until the person signs in for the first time */
+	awaiting_first_login?: boolean | null;
+	/** When the person first signed in, or null when they have not */
+	first_login?: string | null;
 }
 
 export type SETTINGS_PENDING_USER = {
