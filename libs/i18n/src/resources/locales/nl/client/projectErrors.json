@@ -19,7 +19,6 @@
 	"when": "Tijdstip",
 	"operation": "Bewerking",
 	"errorType": "Fouttype",
-	"reference": "Verzoek",
 	"previous": "Vorige",
 	"next": "Volgende",
 	"page": "Pagina {{page}}",
@@ -73,8 +72,15 @@
 	"appId": "App-ID",
 	"roomId": "Ruimte-ID",
 	"insightId": "Insight-ID",
-	"sessionId": "Sessiereferentie",
 	"stackTrace": "Stacktrace",
 	"noStackTrace": "Voor deze fout is geen stacktrace vastgelegd.",
-	"traceTruncated": "De vastgelegde stacktrace is afgekapt."
+	"traceTruncated": "De vastgelegde stacktrace is afgekapt.",
+	"requestId": "Verzoek-ID",
+	"requestText": "Verzoek",
+	"responseText": "Antwoord / Foutuitvoer",
+	"technicalReferences": "Technische Referenties",
+	"payloadNotTracked": "Het bijhouden van invoer en uitvoer is uitgeschakeld voor deze engine.",
+	"payloadLegacy": "Deze fout is vastgelegd voordat verzoeken en antwoorden werden opgeslagen.",
+	"payloadUnavailable": "Voor deze fout zijn geen gegevens vastgelegd.",
+	"payloadTruncated": "De vastgelegde gegevens zijn afgekapt."
 }

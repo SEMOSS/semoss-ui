@@ -249,7 +249,6 @@ export function ProjectErrorsDashboard({
 											"category",
 											"errorType",
 											"userId",
-											"reference",
 										].map((key) => (
 											<TableHead
 												key={key}
@@ -337,19 +336,6 @@ export function ProjectErrorsDashboard({
 											<TableCell className="font-mono text-xs">
 												{event.userId ||
 													t("unavailableUser")}
-											</TableCell>
-											<TableCell
-												className="text-muted-foreground font-mono text-xs"
-												title={
-													event.requestId || undefined
-												}
-											>
-												{event.requestId
-													? event.requestId.slice(
-															0,
-															8,
-														)
-													: "—"}
 											</TableCell>
 										</TableRow>
 									))}

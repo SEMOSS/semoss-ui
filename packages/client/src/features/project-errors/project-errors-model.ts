@@ -86,7 +86,22 @@ export const projectErrorDetailSchema = z.object({
 	appId: z.string(),
 	roomId: z.string(),
 	insightId: z.string(),
-	sessionId: z.string(),
 	stackTrace: z.string(),
 	stackTraceTruncated: z.boolean(),
+	requestText: z.string().default(""),
+	responseText: z.string().default(""),
+	requestTruncated: z.boolean().default(false),
+	responseTruncated: z.boolean().default(false),
+	payloadStatus: z
+		.enum(["CAPTURED", "NOT_TRACKED", "UNAVAILABLE", "LEGACY"])
+		.default("LEGACY"),
 });
+
+/** Pretty-prints structured diagnostics while keeping Pixel expressions and plain errors readable. */
+export function formatProjectErrorPayload(text: string): string {
+	try {
+		return JSON.stringify(JSON.parse(text), null, 2);
+	} catch {
+		return text;
+	}
+}

@@ -19,7 +19,6 @@
 	"when": "When",
 	"operation": "Operation",
 	"errorType": "Error Type",
-	"reference": "Request",
 	"previous": "Previous",
 	"next": "Next",
 	"page": "Page {{page}}",
@@ -75,8 +74,15 @@
 	"appId": "App ID",
 	"roomId": "Room ID",
 	"insightId": "Insight ID",
-	"sessionId": "Session Reference",
 	"stackTrace": "Stack Trace",
 	"noStackTrace": "No stack trace was recorded for this error.",
-	"traceTruncated": "The recorded stack trace was truncated."
+	"traceTruncated": "The recorded stack trace was truncated.",
+	"requestId": "Request ID",
+	"requestText": "Request",
+	"responseText": "Response / Error Output",
+	"technicalReferences": "Technical References",
+	"payloadNotTracked": "Input/output tracking is disabled for this engine.",
+	"payloadLegacy": "This error was recorded before request/response capture was added.",
+	"payloadUnavailable": "No payload was recorded for this error.",
+	"payloadTruncated": "The recorded payload was truncated."
 }

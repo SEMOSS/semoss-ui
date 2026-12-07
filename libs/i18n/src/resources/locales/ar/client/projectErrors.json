@@ -19,7 +19,6 @@
 	"when": "الوقت",
 	"operation": "العملية",
 	"errorType": "نوع الخطأ",
-	"reference": "الطلب",
 	"previous": "السابق",
 	"next": "التالي",
 	"page": "الصفحة {{page}}",
@@ -73,8 +72,15 @@
 	"appId": "معرّف التطبيق",
 	"roomId": "معرّف الغرفة",
 	"insightId": "معرّف Insight",
-	"sessionId": "مرجع الجلسة",
 	"stackTrace": "تتبّع المكدس",
 	"noStackTrace": "لم يُسجَّل تتبّع مكدس لهذا الخطأ.",
-	"traceTruncated": "تم اقتطاع تتبّع المكدس المسجَّل."
+	"traceTruncated": "تم اقتطاع تتبّع المكدس المسجَّل.",
+	"requestId": "معرّف الطلب",
+	"requestText": "الطلب",
+	"responseText": "الاستجابة / تفاصيل الخطأ",
+	"technicalReferences": "المراجع التقنية",
+	"payloadNotTracked": "تتبّع المدخلات والمخرجات معطّل لهذا المحرك.",
+	"payloadLegacy": "تم تسجيل هذا الخطأ قبل إضافة تسجيل الطلبات والاستجابات.",
+	"payloadUnavailable": "لم تُسجَّل بيانات لهذا الخطأ.",
+	"payloadTruncated": "تم اقتطاع البيانات المسجَّلة."
 }

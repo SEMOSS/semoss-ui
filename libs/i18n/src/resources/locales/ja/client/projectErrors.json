@@ -19,7 +19,6 @@
 	"when": "日時",
 	"operation": "操作",
 	"errorType": "エラーの種類",
-	"reference": "リクエスト",
 	"previous": "前へ",
 	"next": "次へ",
 	"page": "ページ {{page}}",
@@ -73,8 +72,15 @@
 	"appId": "アプリID",
 	"roomId": "ルームID",
 	"insightId": "インサイトID",
-	"sessionId": "セッション参照",
 	"stackTrace": "スタックトレース",
 	"noStackTrace": "このエラーのスタックトレースは記録されていません。",
-	"traceTruncated": "記録されたスタックトレースは切り詰められています。"
+	"traceTruncated": "記録されたスタックトレースは切り詰められています。",
+	"requestId": "リクエストID",
+	"requestText": "リクエスト",
+	"responseText": "レスポンス / エラー出力",
+	"technicalReferences": "技術的な参照情報",
+	"payloadNotTracked": "このエンジンでは入出力の追跡が無効になっています。",
+	"payloadLegacy": "このエラーはリクエストとレスポンスの記録機能が追加される前に記録されました。",
+	"payloadUnavailable": "このエラーのデータは記録されていません。",
+	"payloadTruncated": "記録されたデータは切り詰められています。"
 }

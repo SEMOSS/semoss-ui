@@ -19,7 +19,6 @@
 	"when": "Date",
 	"operation": "Opération",
 	"errorType": "Type d’Erreur",
-	"reference": "Requête",
 	"previous": "Précédent",
 	"next": "Suivant",
 	"page": "Page {{page}}",
@@ -73,8 +72,15 @@
 	"appId": "ID de l’Application",
 	"roomId": "ID de la Salle",
 	"insightId": "ID de l’Insight",
-	"sessionId": "Référence de Session",
 	"stackTrace": "Trace de Pile",
 	"noStackTrace": "Aucune trace de pile n’a été enregistrée pour cette erreur.",
-	"traceTruncated": "La trace de pile enregistrée a été tronquée."
+	"traceTruncated": "La trace de pile enregistrée a été tronquée.",
+	"requestId": "ID de la Requête",
+	"requestText": "Requête",
+	"responseText": "Réponse / Détails de l’Erreur",
+	"technicalReferences": "Références Techniques",
+	"payloadNotTracked": "Le suivi des entrées et sorties est désactivé pour ce moteur.",
+	"payloadLegacy": "Cette erreur a été enregistrée avant l’ajout de la capture des requêtes et réponses.",
+	"payloadUnavailable": "Aucune donnée n’a été enregistrée pour cette erreur.",
+	"payloadTruncated": "Les données enregistrées ont été tronquées."
 }

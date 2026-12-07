@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Alert, AlertDescription, Button } from "@semoss/ui/next";
-import type { ProjectErrorEvent } from "./project-errors-model";
+import {
+	formatProjectErrorPayload,
+	type ProjectErrorEvent,
+} from "./project-errors-model";
 import { useProjectErrorDetail } from "./use-project-errors";
 
 /** Keeps selected diagnostics beside the list without blocking filtering or row navigation. */
@@ -27,7 +30,6 @@ export function ProjectErrorDetails({
 		title.current?.focus();
 	}, []);
 	const fields = [
-		["eventId", event.id],
 		[
 			"when",
 			new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -39,7 +41,6 @@ export function ProjectErrorDetails({
 		["category", t(`categories.${event.category}`)],
 		["errorType", event.errorType],
 		["outcome", t(`outcomes.${event.outcome}`)],
-		["reference", event.requestId],
 		...(event.engineId
 			? [
 					["engineId", event.engineId],
@@ -112,7 +113,6 @@ export function ProjectErrorDetails({
 							["appId", data.appId],
 							["roomId", data.roomId],
 							["insightId", data.insightId],
-							["sessionId", data.sessionId],
 						].map(([label, value]) => (
 							<div key={label}>
 								<dt className="text-muted-foreground text-xs">
@@ -124,6 +124,48 @@ export function ProjectErrorDetails({
 							</div>
 						))}
 					</dl>
+					{[
+						{
+							label: "requestText",
+							text: data.requestText,
+							truncated: data.requestTruncated,
+						},
+						{
+							label: "responseText",
+							text: data.responseText,
+							truncated: data.responseTruncated,
+						},
+					].map(({ label, text, truncated }) => (
+						<details
+							key={label}
+							open
+							className="mt-4 border-t pt-4"
+						>
+							<summary className="cursor-pointer text-sm font-semibold">
+								{t(label)}
+							</summary>
+							{text ? (
+								<pre className="bg-muted mt-2 max-h-72 overflow-auto rounded-md p-3 font-mono text-xs break-all whitespace-pre-wrap">
+									{formatProjectErrorPayload(text)}
+								</pre>
+							) : (
+								<p className="text-muted-foreground mt-2 text-sm">
+									{t(
+										data.payloadStatus === "NOT_TRACKED"
+											? "payloadNotTracked"
+											: data.payloadStatus === "LEGACY"
+												? "payloadLegacy"
+												: "payloadUnavailable",
+									)}
+								</p>
+							)}
+							{truncated && (
+								<p className="text-muted-foreground mt-2 text-xs">
+									{t("payloadTruncated")}
+								</p>
+							)}
+						</details>
+					))}
 					<h4 className="mt-4 text-sm font-semibold">
 						{t("stackTrace")}
 					</h4>
@@ -143,6 +185,26 @@ export function ProjectErrorDetails({
 					)}
 				</>
 			)}
+			<details className="mt-4 border-t pt-4">
+				<summary className="cursor-pointer text-sm font-semibold">
+					{t("technicalReferences")}
+				</summary>
+				<dl className="mt-3 grid gap-3">
+					{[
+						["eventId", event.id],
+						["requestId", event.requestId],
+					].map(([label, value]) => (
+						<div key={label}>
+							<dt className="text-muted-foreground text-xs">
+								{t(label)}
+							</dt>
+							<dd className="text-sm break-all">
+								{value || t("notRecorded")}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</details>
 		</aside>
 	);
 }
