@@ -198,6 +198,7 @@ export const MembersTable = ({
 			: (editUser.usage_limit ?? null);
 		const payload: PostUser = {
 			userid: editUser.id,
+			type: editUser.type,
 			permission: editPermission,
 			...(isModel ? { usageLimit: toExplicitUsageLimit(limit) } : {}),
 		};
@@ -229,9 +230,9 @@ export const MembersTable = ({
 	return (
 		<div className="w-full">
 			{/* Header Section */}
-			<div className="flex flex-column gap-2.5 rounded-xl rounded-ee-none rounded-es-none border-border border-b bg-muted p-4 align-start">
-				<div className="flex h-9 w-full flex-column gap-2">
-					<InputGroup className="flex h-auto gap-1 self-stretch bg-background px-2 py-1 align-center">
+			<div className="flex-column border-border bg-muted align-start flex gap-2.5 rounded-xl rounded-ee-none rounded-es-none border-b p-4">
+				<div className="flex-column flex h-9 w-full gap-2">
+					<InputGroup className="bg-background align-center flex h-auto gap-1 self-stretch px-2 py-1">
 						<InputGroupInput
 							aria-label="Search"
 							placeholder="Search"
@@ -250,10 +251,10 @@ export const MembersTable = ({
 							<Button
 								type="button"
 								size="sm"
-								className="flex h-auto flex-column gap-2 align-center"
+								className="flex-column align-center flex h-auto gap-2"
 								onClick={() => setOpenAddMembers(true)}
 							>
-								<div className="flex flex-column items-center gap-2">
+								<div className="flex-column flex items-center gap-2">
 									<Plus />
 									<span>
 										{source?.addLabel ?? "Add Members"}
@@ -303,7 +304,7 @@ export const MembersTable = ({
 			{editUser && (
 				<Dialog open onOpenChange={() => setEditUser(null)}>
 					<DialogContent className="sm:max-w-2xl">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Edit Member
 						</DialogTitle>
 						<DialogDescription>
@@ -313,7 +314,7 @@ export const MembersTable = ({
 						</DialogDescription>
 						<div className="flex flex-col gap-4 py-2">
 							{/* User card */}
-							<div className="rounded-md border bg-muted/40 px-3 py-2.5">
+							<div className="bg-muted/40 rounded-md border px-3 py-2.5">
 								<PersonIdentity
 									name={editUser.name}
 									type={editUser.type}
