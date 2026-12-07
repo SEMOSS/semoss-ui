@@ -852,6 +852,39 @@ it("gives a row someone else drives the chat menu, without the reorder items", a
 	).not.toBeInTheDocument();
 });
 
+it("opens the other people's section when an item is made, and the owner can still toggle it", async () => {
+	insight.workItems = [workItem("a"), workItem("x", { mine: false })];
+	const user = userEvent.setup();
+	const page = (signal: number) => (
+		<CollaborationSessionProvider
+			initialState={createInitialCollaborationState()}
+		>
+			<MemoryRouter>
+				<WorkItems openOthersSignal={signal} />
+			</MemoryRouter>
+		</CollaborationSessionProvider>
+	);
+	const { rerender } = render(page(0));
+	const toggle = await screen.findByRole("button", {
+		name: /other people are driving/,
+	});
+	// closed until something is made
+	expect(toggle).toHaveAttribute("aria-expanded", "false");
+	rerender(page(1));
+	expect(toggle).toHaveAttribute("aria-expanded", "true");
+	// made again while open: stays open
+	rerender(page(2));
+	expect(toggle).toHaveAttribute("aria-expanded", "true");
+	// the owner closes it, and it stays closed until the next one is made
+	await user.click(toggle);
+	expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await user.click(toggle);
+	expect(toggle).toHaveAttribute("aria-expanded", "true");
+	await user.click(toggle);
+	rerender(page(3));
+	expect(toggle).toHaveAttribute("aria-expanded", "true");
+});
+
 it("merges one chat of an item into another of its chats", async () => {
 	insight.workItems = [workItem("a", { rooms: twoChats })];
 	const user = userEvent.setup();

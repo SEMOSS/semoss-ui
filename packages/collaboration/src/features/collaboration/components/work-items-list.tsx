@@ -1475,10 +1475,13 @@ function DoneWork() {
 export function WorkItems({
 	review: reviewing,
 	topicId,
+	openOthersSignal = 0,
 }: {
 	review?: boolean;
 	/** One topic's work, on its page: new items are reviewed in place, and the owner's order is kept on Work. */
 	topicId?: string;
+	/** Counts the work items just made by hand; each one opens the "other people are driving" section, where a new item lands. */
+	openOthersSignal?: number;
 }) {
 	const { actions } = useInsight();
 	const { state } = useCollaborationSession();
@@ -1519,6 +1522,10 @@ export function WorkItems({
 	const [dragId, setDragId] = useState<string | null>(null);
 	const dragFrom = useRef("");
 	const [showOthers, setShowOthers] = useState(false);
+	// a new item lands in this section: open it if it is closed, leave it open if it is; the owner can still toggle it
+	useEffect(() => {
+		if (openOthersSignal) setShowOthers(true);
+	}, [openOthersSignal]);
 	// single steps fold away on a topic's page, where its work items lead
 	const [showSteps, setShowSteps] = useState(false);
 	const [showTopicReview, setShowTopicReview] = useState(false);
@@ -2431,6 +2438,7 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
 	);
+	const [createdCount, setCreatedCount] = useState(0);
 	return (
 		<CollaborationHeroPage>
 			{brainEnabled && review ? (
@@ -2469,7 +2477,9 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 							<WorkBuildMenu />
 						</>
 					)}
-					<NewWorkItemDialog />
+					<NewWorkItemDialog
+						onCreated={() => setCreatedCount((n) => n + 1)}
+					/>
 					{brainEnabled && (
 						<Button
 							asChild
@@ -2485,7 +2495,10 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 					)}
 				</CollaborationHeroHeader>
 			)}
-			<WorkItems review={brainEnabled && review} />
+			<WorkItems
+				review={brainEnabled && review}
+				openOthersSignal={createdCount}
+			/>
 		</CollaborationHeroPage>
 	);
 }
