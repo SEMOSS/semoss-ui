@@ -58,7 +58,6 @@
 	"detailsDescription": "Geregistreerde gebeurtenis en sessiegebruiker.",
 	"eventId": "Gebeurtenis-ID",
 	"userId": "Gebruikers-ID",
-	"userType": "Aanmeldingstype",
 	"userName": "Gebruikersnaam",
 	"userEmail": "E-mailadres",
 	"unavailableUser": "Onbekend",
@@ -67,5 +66,15 @@
 	"engineId": "Engine-ID",
 	"providerStatus": "Providerstatus",
 	"providerReason": "Providerreden",
-	"allUsers": "Alle Gebruikers"
+	"allUsers": "Alle Gebruikers",
+	"closeDetails": "Sluiten",
+	"loadingDetails": "Foutdetails laden…",
+	"detailsError": "De foutdetails konden niet worden geladen. Probeer het opnieuw.",
+	"appId": "App-ID",
+	"roomId": "Ruimte-ID",
+	"insightId": "Insight-ID",
+	"sessionId": "Sessiereferentie",
+	"stackTrace": "Stacktrace",
+	"noStackTrace": "Voor deze fout is geen stacktrace vastgelegd.",
+	"traceTruncated": "De vastgelegde stacktrace is afgekapt."
 }

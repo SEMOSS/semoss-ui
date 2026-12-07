@@ -141,7 +141,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 									{
 										name: "Errors",
 										path: "errors",
-										restrict: ["OWNER"],
+										restrict: ["EDIT", "OWNER"],
 									},
 									{
 										name: "Audit Trail",

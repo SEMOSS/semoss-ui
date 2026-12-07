@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	Alert,
@@ -64,6 +64,7 @@ export function ProjectErrorsDashboard({
 	const { t, i18n } = useTranslation("projectErrors");
 	const [query, setQuery] = useState(initialQuery);
 	const [search, setSearch] = useState("");
+	const selectedTrigger = useRef<HTMLButtonElement | null>(null);
 	const [selected, setSelected] = useState<ProjectErrorEvent | null>(null);
 	const { data, loading, failed, refresh } = useProjectErrors(
 		project,
@@ -75,19 +76,20 @@ export function ProjectErrorsDashboard({
 		timeStyle: "short",
 	});
 	const numbers = new Intl.NumberFormat(i18n.resolvedLanguage);
-	const updateFilter = (filter: Partial<Omit<ProjectErrorQuery, "page">>) =>
+	const updateFilter = (filter: Partial<Omit<ProjectErrorQuery, "page">>) => {
+		setSelected(null);
 		setQuery((previous) => ({ ...previous, ...filter, page: 0 }));
-	const movePage = (by: number) =>
+	};
+	const movePage = (by: number) => {
+		setSelected(null);
 		setQuery((previous) => ({ ...previous, page: previous.page + by }));
+	};
 	return (
 		<section
 			className="flex min-w-0 flex-col gap-4"
 			aria-label={t("tab")}
 			aria-busy={loading}
 		>
-			{data?.available && (
-				<ProjectErrorsOverview data={data} engine={engine} />
-			)}
 			<Card className="gap-0 overflow-hidden py-0">
 				<div className="grid gap-3 border-b p-4 sm:grid-cols-2 lg:grid-cols-3">
 					<ProjectErrorFilter
@@ -136,7 +138,7 @@ export function ProjectErrorsDashboard({
 											user.userId,
 											user.userType,
 										]),
-										`${user.userId} (${user.userType})`,
+										user.userId,
 									] as const,
 							),
 						]}
@@ -177,182 +179,222 @@ export function ProjectErrorsDashboard({
 						</Button>
 					</form>
 				</div>
-				<div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-					<div className="flex flex-wrap items-baseline gap-2">
-						<h2 className="text-sm font-semibold">{t("tab")}</h2>
-						{data?.available && (
-							<span className="text-muted-foreground text-xs">
-								{t("matching", { count: data.total })}
-							</span>
-						)}
+			</Card>
+			{data?.available && (
+				<ProjectErrorsOverview data={data} engine={engine} />
+			)}
+			<div className="flex min-w-0 flex-col items-start gap-4 xl:flex-row">
+				<Card className="w-full min-w-0 flex-1 gap-0 overflow-hidden py-0">
+					<div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+						<div className="flex flex-wrap items-baseline gap-2">
+							<h2 className="text-sm font-semibold">
+								{t("tab")}
+							</h2>
+							{data?.available && (
+								<span className="text-muted-foreground text-xs">
+									{t("matching", { count: data.total })}
+								</span>
+							)}
+						</div>
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={refresh}
+							disabled={loading}
+						>
+							{t("refresh")}
+						</Button>
 					</div>
-					<Button
-						size="sm"
-						variant="outline"
-						onClick={refresh}
-						disabled={loading}
-					>
-						{t("refresh")}
-					</Button>
-				</div>
-				{loading && (
-					<p
-						className="text-muted-foreground p-4 text-sm"
-						role="status"
-					>
-						{t("loading")}
-					</p>
-				)}
-				{failed && (
-					<div className="p-4">
-						<Alert variant="destructive">
-							<AlertDescription>
-								{t("readError")}
-							</AlertDescription>
-						</Alert>
-					</div>
-				)}
-				{data && !data.available && (
-					<p
-						className="text-muted-foreground p-4 text-sm"
-						role="status"
-					>
-						{t("unavailable")}
-					</p>
-				)}
-				{data?.available &&
-					(data.events.length === 0 ? (
+					{loading && (
 						<p
 							className="text-muted-foreground p-4 text-sm"
 							role="status"
 						>
-							{t("empty")}
+							{t("loading")}
 						</p>
-					) : (
-						<Table>
-							<TableHeader className="bg-muted/50">
-								<TableRow>
-									{[
-										"when",
-										"outcome",
-										"operation",
-										"category",
-										"errorType",
-										"userId",
-										"reference",
-									].map((key) => (
-										<TableHead
-											key={key}
-											scope="col"
-											className="text-muted-foreground text-xs"
-										>
-											{t(key)}
-										</TableHead>
-									))}
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{data.events.map((event) => (
-									<TableRow
-										key={event.id}
-										className="cursor-pointer"
-										onClick={() => setSelected(event)}
-									>
-										<TableCell>
-											<time
-												dateTime={event.when}
-												className="tabular-nums"
+					)}
+					{failed && (
+						<div className="p-4">
+							<Alert variant="destructive">
+								<AlertDescription>
+									{t("readError")}
+								</AlertDescription>
+							</Alert>
+						</div>
+					)}
+					{data && !data.available && (
+						<p
+							className="text-muted-foreground p-4 text-sm"
+							role="status"
+						>
+							{t("unavailable")}
+						</p>
+					)}
+					{data?.available &&
+						(data.events.length === 0 ? (
+							<p
+								className="text-muted-foreground p-4 text-sm"
+								role="status"
+							>
+								{t("empty")}
+							</p>
+						) : (
+							<Table>
+								<TableHeader className="bg-muted/50">
+									<TableRow>
+										{[
+											"when",
+											"outcome",
+											"operation",
+											"category",
+											"errorType",
+											"userId",
+											"reference",
+										].map((key) => (
+											<TableHead
+												key={key}
+												scope="col"
+												className="text-muted-foreground text-xs"
 											>
-												{dates.format(
-													new Date(event.when),
-												)}
-											</time>
-										</TableCell>
-										<TableCell>
-											<Badge
-												variant={
-													event.outcome === "STOPPED"
-														? "destructive"
-														: "secondary"
+												{t(key)}
+											</TableHead>
+										))}
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{data.events.map((event) => (
+										<TableRow
+											key={event.id}
+											className="cursor-pointer"
+											data-state={
+												selected?.id === event.id
+													? "selected"
+													: undefined
+											}
+											onClick={(click) => {
+												selectedTrigger.current =
+													click.currentTarget.querySelector(
+														"button",
+													);
+												setSelected(event);
+											}}
+										>
+											<TableCell>
+												<time
+													dateTime={event.when}
+													className="tabular-nums"
+												>
+													{dates.format(
+														new Date(event.when),
+													)}
+												</time>
+											</TableCell>
+											<TableCell>
+												<Badge
+													variant={
+														event.outcome ===
+														"STOPPED"
+															? "destructive"
+															: "secondary"
+													}
+												>
+													{t(
+														`outcomes.${event.outcome}`,
+													)}
+												</Badge>
+											</TableCell>
+											<TableCell>
+												<button
+													type="button"
+													className="font-mono text-xs underline-offset-4 hover:underline focus-visible:underline"
+													aria-label={t(
+														"viewDetails",
+														{
+															operation:
+																event.operation,
+														},
+													)}
+												>
+													{event.operation}
+												</button>
+											</TableCell>
+											<TableCell>
+												<Badge variant="outline">
+													<span
+														aria-hidden
+														className={`size-2 rounded-full ${categoryDot[event.category]}`}
+													/>
+													{t(
+														`categories.${event.category}`,
+													)}
+												</Badge>
+											</TableCell>
+											<TableCell>
+												<code className="font-mono text-xs">
+													{event.errorType}
+												</code>
+											</TableCell>
+											<TableCell className="font-mono text-xs">
+												{event.userId ||
+													t("unavailableUser")}
+											</TableCell>
+											<TableCell
+												className="text-muted-foreground font-mono text-xs"
+												title={
+													event.requestId || undefined
 												}
 											>
-												{t(`outcomes.${event.outcome}`)}
-											</Badge>
-										</TableCell>
-										<TableCell>
-											<button
-												type="button"
-												className="font-mono text-xs underline-offset-4 hover:underline focus-visible:underline"
-												aria-label={t("viewDetails", {
-													operation: event.operation,
-												})}
-											>
-												{event.operation}
-											</button>
-										</TableCell>
-										<TableCell>
-											<Badge variant="outline">
-												<span
-													aria-hidden
-													className={`size-2 rounded-full ${categoryDot[event.category]}`}
-												/>
-												{t(
-													`categories.${event.category}`,
-												)}
-											</Badge>
-										</TableCell>
-										<TableCell>
-											<code className="font-mono text-xs">
-												{event.errorType}
-											</code>
-										</TableCell>
-										<TableCell className="font-mono text-xs">
-											{event.userId ||
-												t("unavailableUser")}
-										</TableCell>
-										<TableCell
-											className="text-muted-foreground font-mono text-xs"
-											title={event.requestId || undefined}
-										>
-											{event.requestId
-												? event.requestId.slice(0, 8)
-												: "—"}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					))}
-				{data?.available && (query.page > 0 || data.hasNext) && (
-					<div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
-						<Button
-							size="sm"
-							variant="outline"
-							disabled={query.page === 0}
-							onClick={() => movePage(-1)}
-						>
-							{t("previous")}
-						</Button>
-						<span className="text-muted-foreground text-sm">
-							{t("page", {
-								page: numbers.format(query.page + 1),
-							})}
-						</span>
-						<Button
-							size="sm"
-							variant="outline"
-							disabled={!data.hasNext}
-							onClick={() => movePage(1)}
-						>
-							{t("next")}
-						</Button>
-					</div>
+												{event.requestId
+													? event.requestId.slice(
+															0,
+															8,
+														)
+													: "—"}
+											</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
+						))}
+					{data?.available && (query.page > 0 || data.hasNext) && (
+						<div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={query.page === 0}
+								onClick={() => movePage(-1)}
+							>
+								{t("previous")}
+							</Button>
+							<span className="text-muted-foreground text-sm">
+								{t("page", {
+									page: numbers.format(query.page + 1),
+								})}
+							</span>
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={!data.hasNext}
+								onClick={() => movePage(1)}
+							>
+								{t("next")}
+							</Button>
+						</div>
+					)}
+				</Card>
+				{selected && (
+					<ProjectErrorDetails
+						key={selected.id}
+						event={selected}
+						project={project}
+						engine={engine}
+						onClose={() => {
+							setSelected(null);
+							selectedTrigger.current?.focus();
+						}}
+					/>
 				)}
-			</Card>
-			<ProjectErrorDetails
-				event={selected}
-				onClose={() => setSelected(null)}
-			/>
+			</div>
 		</section>
 	);
 }

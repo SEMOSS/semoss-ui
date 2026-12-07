@@ -1,6 +1,7 @@
 import { auditPixelLiteral } from "@/api/audit-pixel";
 import {
 	type ProjectErrorQuery,
+	projectErrorDetailSchema,
 	projectErrorPageSchema,
 } from "../project-errors-model";
 
@@ -32,4 +33,23 @@ export function parseProjectErrors(
 	payload: unknown,
 ): ReturnType<typeof projectErrorPageSchema.safeParse> {
 	return projectErrorPageSchema.safeParse(payload);
+}
+
+/** Requests diagnostics with both resource scope and event identity for authorization. */
+export function buildProjectErrorDetailPixel(
+	project: string,
+	eventId: string,
+	engine = false,
+): string {
+	return `${engine ? "ModelErrors" : "ProjectErrors"}(${engine ? "engine" : "project"}=[${auditPixelLiteral(project)}],eventId=[${auditPixelLiteral(eventId)}]);`;
+}
+
+/** Rejects incomplete diagnostics and a response for a different selected occurrence. */
+export function parseProjectErrorDetail(
+	payload: unknown,
+	eventId: string,
+): ReturnType<typeof projectErrorDetailSchema.safeParse> {
+	return projectErrorDetailSchema
+		.refine((detail) => detail.id === eventId)
+		.safeParse(payload);
 }

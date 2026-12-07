@@ -58,7 +58,6 @@
 	"detailsDescription": "दर्ज घटना और सत्र उपयोगकर्ता की जानकारी।",
 	"eventId": "घटना आईडी",
 	"userId": "उपयोगकर्ता आईडी",
-	"userType": "लॉगिन प्रकार",
 	"userName": "उपयोगकर्ता नाम",
 	"userEmail": "ईमेल",
 	"unavailableUser": "अज्ञात",
@@ -67,5 +66,15 @@
 	"engineId": "इंजन आईडी",
 	"providerStatus": "प्रदाता स्थिति",
 	"providerReason": "प्रदाता कारण",
-	"allUsers": "सभी उपयोगकर्ता"
+	"allUsers": "सभी उपयोगकर्ता",
+	"closeDetails": "बंद करें",
+	"loadingDetails": "त्रुटि का विवरण लोड हो रहा है…",
+	"detailsError": "त्रुटि का विवरण लोड नहीं हो सका। फिर से प्रयास करें।",
+	"appId": "ऐप आईडी",
+	"roomId": "रूम आईडी",
+	"insightId": "इनसाइट आईडी",
+	"sessionId": "सत्र संदर्भ",
+	"stackTrace": "स्टैक ट्रेस",
+	"noStackTrace": "इस त्रुटि के लिए कोई स्टैक ट्रेस दर्ज नहीं किया गया।",
+	"traceTruncated": "दर्ज किए गए स्टैक ट्रेस को छोटा किया गया है।"
 }

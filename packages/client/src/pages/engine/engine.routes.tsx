@@ -290,7 +290,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 									{
 										name: "Errors",
 										path: "errors",
-										restrict: ["OWNER"],
+										restrict: ["EDIT", "OWNER"],
 									},
 									{
 										name: "Audit Trail",

@@ -58,7 +58,6 @@
 	"detailsDescription": "Información del evento y del usuario de la sesión.",
 	"eventId": "ID del Evento",
 	"userId": "ID de Usuario",
-	"userType": "Tipo de Inicio de Sesión",
 	"userName": "Nombre de Usuario",
 	"userEmail": "Correo del Usuario",
 	"unavailableUser": "Desconocido",
@@ -67,5 +66,15 @@
 	"engineId": "ID del Motor",
 	"providerStatus": "Estado del Proveedor",
 	"providerReason": "Motivo del Proveedor",
-	"allUsers": "Todos los Usuarios"
+	"allUsers": "Todos los Usuarios",
+	"closeDetails": "Cerrar",
+	"loadingDetails": "Cargando los detalles del error…",
+	"detailsError": "No se pudieron cargar los detalles del error. Inténtalo de nuevo.",
+	"appId": "ID de Aplicación",
+	"roomId": "ID de Sala",
+	"insightId": "ID de Insight",
+	"sessionId": "Referencia de Sesión",
+	"stackTrace": "Traza de Pila",
+	"noStackTrace": "No se registró ninguna traza de pila para este error.",
+	"traceTruncated": "La traza de pila registrada se truncó."
 }

@@ -58,7 +58,6 @@
 	"detailsDescription": "記録されたエラーとセッションユーザーの情報。",
 	"eventId": "イベントID",
 	"userId": "ユーザーID",
-	"userType": "ログイン方式",
 	"userName": "ユーザー名",
 	"userEmail": "メールアドレス",
 	"unavailableUser": "不明",
@@ -67,5 +66,15 @@
 	"engineId": "エンジンID",
 	"providerStatus": "プロバイダーのステータス",
 	"providerReason": "プロバイダーの理由",
-	"allUsers": "すべてのユーザー"
+	"allUsers": "すべてのユーザー",
+	"closeDetails": "閉じる",
+	"loadingDetails": "エラーの詳細を読み込み中…",
+	"detailsError": "エラーの詳細を読み込めませんでした。もう一度お試しください。",
+	"appId": "アプリID",
+	"roomId": "ルームID",
+	"insightId": "インサイトID",
+	"sessionId": "セッション参照",
+	"stackTrace": "スタックトレース",
+	"noStackTrace": "このエラーのスタックトレースは記録されていません。",
+	"traceTruncated": "記録されたスタックトレースは切り詰められています。"
 }

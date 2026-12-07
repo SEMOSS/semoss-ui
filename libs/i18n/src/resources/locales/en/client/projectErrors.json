@@ -60,7 +60,6 @@
 	"detailsDescription": "Recorded occurrence and session user information.",
 	"eventId": "Event ID",
 	"userId": "User ID",
-	"userType": "Login Type",
 	"userName": "User Name",
 	"userEmail": "User Email",
 	"unavailableUser": "Unknown",
@@ -69,5 +68,15 @@
 	"engineId": "Engine ID",
 	"providerStatus": "Provider Status",
 	"providerReason": "Provider Reason",
-	"allUsers": "All Users"
+	"allUsers": "All Users",
+	"closeDetails": "Close",
+	"loadingDetails": "Loading error details…",
+	"detailsError": "Unable to load error details. Try again.",
+	"appId": "App ID",
+	"roomId": "Room ID",
+	"insightId": "Insight ID",
+	"sessionId": "Session Reference",
+	"stackTrace": "Stack Trace",
+	"noStackTrace": "No stack trace was recorded for this error.",
+	"traceTruncated": "The recorded stack trace was truncated."
 }

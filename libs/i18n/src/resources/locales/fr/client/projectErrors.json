@@ -58,7 +58,6 @@
 	"detailsDescription": "Informations sur l’événement et l’utilisateur de la session.",
 	"eventId": "ID de l’Événement",
 	"userId": "ID Utilisateur",
-	"userType": "Type de Connexion",
 	"userName": "Nom de l’Utilisateur",
 	"userEmail": "E-mail de l’Utilisateur",
 	"unavailableUser": "Inconnu",
@@ -67,5 +66,15 @@
 	"engineId": "ID du Moteur",
 	"providerStatus": "Statut du Fournisseur",
 	"providerReason": "Motif du Fournisseur",
-	"allUsers": "Tous les Utilisateurs"
+	"allUsers": "Tous les Utilisateurs",
+	"closeDetails": "Fermer",
+	"loadingDetails": "Chargement des détails de l’erreur…",
+	"detailsError": "Impossible de charger les détails de l’erreur. Réessayez.",
+	"appId": "ID de l’Application",
+	"roomId": "ID de la Salle",
+	"insightId": "ID de l’Insight",
+	"sessionId": "Référence de Session",
+	"stackTrace": "Trace de Pile",
+	"noStackTrace": "Aucune trace de pile n’a été enregistrée pour cette erreur.",
+	"traceTruncated": "La trace de pile enregistrée a été tronquée."
 }

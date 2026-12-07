@@ -1,77 +1,148 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import type { ProjectErrorEvent } from "./project-errors-model";
+import { useProjectErrorDetail } from "./use-project-errors";
 
-/** Displays the occurrence metadata and session actor visible to the project owner. */
+/** Keeps selected diagnostics beside the list without blocking filtering or row navigation. */
 export function ProjectErrorDetails({
 	event,
+	project,
+	engine,
 	onClose,
 }: {
-	event: ProjectErrorEvent | null;
+	event: ProjectErrorEvent;
+	project: string;
+	engine: boolean;
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation("projectErrors");
-	const fields = event
-		? [
-				["eventId", event.id],
-				[
-					"when",
-					new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-						dateStyle: "long",
-						timeStyle: "long",
-					}).format(new Date(event.when)),
-				],
-				["operation", event.operation],
-				["category", t(`categories.${event.category}`)],
-				["errorType", event.errorType],
-				["outcome", t(`outcomes.${event.outcome}`)],
-				["reference", event.requestId],
-				...(event.engineId
-					? [
-							["engineId", event.engineId],
-							["providerStatus", event.providerStatus],
-							["providerReason", event.providerReason],
-						]
-					: []),
-				["userId", event.userId],
-				["userType", event.userType],
-				["userName", event.userName],
-				["userEmail", event.userEmail],
-			]
-		: [];
+	const title = useRef<HTMLHeadingElement>(null);
+	const { data, loading, failed, refresh } = useProjectErrorDetail(
+		project,
+		event.id,
+		engine,
+	);
+	useEffect(() => {
+		title.current?.focus();
+	}, []);
+	const fields = [
+		["eventId", event.id],
+		[
+			"when",
+			new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+				dateStyle: "long",
+				timeStyle: "long",
+			}).format(new Date(event.when)),
+		],
+		["operation", event.operation],
+		["category", t(`categories.${event.category}`)],
+		["errorType", event.errorType],
+		["outcome", t(`outcomes.${event.outcome}`)],
+		["reference", event.requestId],
+		...(event.engineId
+			? [
+					["engineId", event.engineId],
+					["providerStatus", event.providerStatus],
+					["providerReason", event.providerReason],
+				]
+			: []),
+		["userId", event.userId],
+		["userName", event.userName],
+		["userEmail", event.userEmail],
+	];
 	return (
-		<Dialog
-			open={event !== null}
-			onOpenChange={(open) => {
-				if (!open) onClose();
+		<aside
+			aria-labelledby="error-details-title"
+			className="bg-card order-first w-full min-w-0 rounded-xl border p-4 xl:sticky xl:top-4 xl:order-last xl:max-h-screen xl:w-96 xl:shrink-0 xl:overflow-y-auto"
+			onKeyDown={(event) => {
+				if (event.key === "Escape") {
+					event.stopPropagation();
+					onClose();
+				}
 			}}
 		>
-			<DialogContent className="max-h-screen overflow-y-auto">
-				<DialogHeader>
-					<DialogTitle>{t("details")}</DialogTitle>
-					<DialogDescription>
-						{t("detailsDescription")}
-					</DialogDescription>
-				</DialogHeader>
-				<dl className="grid gap-3">
-					{fields.map(([label, value]) => (
-						<div key={label}>
-							<dt className="text-muted-foreground text-xs">
-								{t(label)}
-							</dt>
-							<dd className="text-sm break-all">
-								{value || t("notRecorded")}
-							</dd>
-						</div>
-					))}
-				</dl>
-			</DialogContent>
-		</Dialog>
+			<div className="flex items-center justify-between gap-2">
+				<h3
+					id="error-details-title"
+					ref={title}
+					tabIndex={-1}
+					className="text-base font-semibold outline-none"
+				>
+					{t("details")}
+				</h3>
+				<Button size="sm" variant="ghost" onClick={onClose}>
+					{t("closeDetails")}
+				</Button>
+			</div>
+			<p className="text-muted-foreground mt-2 text-sm">
+				{t("detailsDescription")}
+			</p>
+			<dl className="mt-4 grid gap-3">
+				{fields.map(([label, value]) => (
+					<div key={label}>
+						<dt className="text-muted-foreground text-xs">
+							{t(label)}
+						</dt>
+						<dd className="text-sm break-all">
+							{value || t("notRecorded")}
+						</dd>
+					</div>
+				))}
+			</dl>
+			{loading && (
+				<p role="status" className="text-muted-foreground mt-4 text-sm">
+					{t("loadingDetails")}
+				</p>
+			)}
+			{failed && (
+				<Alert variant="destructive" className="mt-4">
+					<AlertDescription>
+						{t("detailsError")}
+						<Button variant="outline" size="sm" onClick={refresh}>
+							{t("refresh")}
+						</Button>
+					</AlertDescription>
+				</Alert>
+			)}
+			{data && (
+				<>
+					<dl className="mt-4 grid gap-3 border-t pt-4">
+						{[
+							["appId", data.appId],
+							["roomId", data.roomId],
+							["insightId", data.insightId],
+							["sessionId", data.sessionId],
+						].map(([label, value]) => (
+							<div key={label}>
+								<dt className="text-muted-foreground text-xs">
+									{t(label)}
+								</dt>
+								<dd className="text-sm break-all">
+									{value || t("notRecorded")}
+								</dd>
+							</div>
+						))}
+					</dl>
+					<h4 className="mt-4 text-sm font-semibold">
+						{t("stackTrace")}
+					</h4>
+					{data.stackTrace ? (
+						<pre className="bg-muted mt-2 max-h-96 overflow-auto rounded-md p-3 font-mono text-xs break-all whitespace-pre-wrap">
+							{data.stackTrace}
+						</pre>
+					) : (
+						<p className="text-muted-foreground mt-2 text-sm">
+							{t("noStackTrace")}
+						</p>
+					)}
+					{data.stackTraceTruncated && (
+						<p className="text-muted-foreground mt-2 text-xs">
+							{t("traceTruncated")}
+						</p>
+					)}
+				</>
+			)}
+		</aside>
 	);
 }

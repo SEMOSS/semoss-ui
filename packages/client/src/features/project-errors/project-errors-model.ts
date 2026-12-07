@@ -75,7 +75,18 @@ export const projectErrorPageSchema = z.object({
 	),
 });
 
-/** One occurrence available to the app owner. */
+/** One occurrence available to resource editors and owners. */
 export type ProjectErrorEvent = z.infer<
 	typeof projectErrorPageSchema
 >["events"][number];
+
+/** Diagnostic payload loaded only when an occurrence is selected. */
+export const projectErrorDetailSchema = z.object({
+	id: z.string(),
+	appId: z.string(),
+	roomId: z.string(),
+	insightId: z.string(),
+	sessionId: z.string(),
+	stackTrace: z.string(),
+	stackTraceTruncated: z.boolean(),
+});

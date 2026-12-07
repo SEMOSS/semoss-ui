@@ -58,7 +58,6 @@
 	"detailsDescription": "معلومات الخطأ المسجل ومستخدم الجلسة.",
 	"eventId": "معرف الحدث",
 	"userId": "معرف المستخدم",
-	"userType": "نوع تسجيل الدخول",
 	"userName": "اسم المستخدم",
 	"userEmail": "بريد المستخدم",
 	"unavailableUser": "غير معروف",
@@ -67,5 +66,15 @@
 	"engineId": "معرف المحرك",
 	"providerStatus": "حالة الموفر",
 	"providerReason": "سبب الموفر",
-	"allUsers": "جميع المستخدمين"
+	"allUsers": "جميع المستخدمين",
+	"closeDetails": "إغلاق",
+	"loadingDetails": "جارٍ تحميل تفاصيل الخطأ…",
+	"detailsError": "تعذر تحميل تفاصيل الخطأ. حاول مرة أخرى.",
+	"appId": "معرّف التطبيق",
+	"roomId": "معرّف الغرفة",
+	"insightId": "معرّف Insight",
+	"sessionId": "مرجع الجلسة",
+	"stackTrace": "تتبّع المكدس",
+	"noStackTrace": "لم يُسجَّل تتبّع مكدس لهذا الخطأ.",
+	"traceTruncated": "تم اقتطاع تتبّع المكدس المسجَّل."
 }
