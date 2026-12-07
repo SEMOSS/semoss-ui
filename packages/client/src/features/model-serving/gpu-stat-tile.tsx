@@ -20,11 +20,11 @@ export function GpuStatTile({
 			<span className="text-muted-foreground text-xs">{label}</span>
 			{/* one height for both, so a reading arriving does not move the tile */}
 			{value === null ? (
-				<span className="flex h-7 items-center text-muted-foreground text-sm">
+				<span className="text-muted-foreground flex h-7 items-center text-sm">
 					No reading
 				</span>
 			) : (
-				<span className="flex h-7 items-center font-semibold text-xl">
+				<span className="flex h-7 items-center text-xl font-semibold">
 					{value}
 				</span>
 			)}

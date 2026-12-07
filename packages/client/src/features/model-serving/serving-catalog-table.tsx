@@ -159,7 +159,7 @@ export function ServingCatalogTable({
 										<span className="font-medium">
 											{entry.displayName ?? entry.id}
 										</span>
-										<Muted className="break-all text-xs">
+										<Muted className="text-xs break-all">
 											{entry.id}
 										</Muted>
 									</div>

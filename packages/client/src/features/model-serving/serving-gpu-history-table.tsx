@@ -55,7 +55,7 @@ export function ServingGpuHistoryTable({
 			aria-labelledby={captionId}
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: the region scrolls, so keyboard users must be able to reach it
 			tabIndex={0}
-			className="max-h-72 overflow-auto rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+			className="focus-visible:ring-ring/50 max-h-72 overflow-auto rounded-md border focus-visible:ring-2 focus-visible:outline-none"
 		>
 			<Table>
 				<TableCaption id={captionId} className="sr-only">

@@ -152,7 +152,7 @@ export function LinkServedModelEngineDialog({
 										<Label
 											key={engine.engineId}
 											htmlFor={optionId}
-											className="flex cursor-pointer items-start gap-3 rounded-md border p-3 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
+											className="has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-md border p-3"
 										>
 											<RadioGroupItem
 												id={optionId}
@@ -160,10 +160,10 @@ export function LinkServedModelEngineDialog({
 												className="mt-0.5"
 											/>
 											<span className="flex min-w-0 flex-col gap-1">
-												<span className="font-medium text-sm">
+												<span className="text-sm font-medium">
 													{engine.engineName}
 												</span>
-												<span className="break-all font-normal text-muted-foreground text-xs">
+												<span className="text-muted-foreground text-xs font-normal break-all">
 													{[
 														engine.model
 															? `Model ${engine.model}`

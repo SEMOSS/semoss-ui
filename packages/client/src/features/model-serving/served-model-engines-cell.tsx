@@ -35,7 +35,7 @@ export function ServedModelEnginesCell({
 					key={engine.engineId}
 					asChild
 					variant="link"
-					className="h-auto whitespace-normal break-words p-0 text-left text-sm"
+					className="h-auto p-0 text-left text-sm break-words whitespace-normal"
 				>
 					<RouterLink to={engineSettingsPath(engine.engineId)}>
 						{engine.engineName}

@@ -22,15 +22,15 @@ export function MissingServedModelRow({
 	return (
 		<TableRow className="align-top">
 			<TableCell className="max-w-64 whitespace-normal">
-				<span className="break-all font-medium">
+				<span className="font-medium break-all">
 					{missing.servedModel}
 				</span>
 			</TableCell>
-			<TableCell className="min-w-56 max-w-80 whitespace-normal">
+			<TableCell className="max-w-80 min-w-56 whitespace-normal">
 				<div className="flex min-w-0 flex-col items-start gap-1.5">
 					<Badge variant="outline" className="gap-1">
 						<CircleDashed
-							className="size-3.5 text-muted-foreground"
+							className="text-muted-foreground size-3.5"
 							aria-hidden
 						/>
 						Not in the cluster

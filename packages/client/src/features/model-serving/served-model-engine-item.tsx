@@ -21,13 +21,13 @@ export function ServedModelEngineItem({
 				<Button
 					asChild
 					variant="link"
-					className="h-auto self-start whitespace-normal break-words p-0 text-left"
+					className="h-auto self-start p-0 text-left break-words whitespace-normal"
 				>
 					<RouterLink to={engineSettingsPath(engine.engineId)}>
 						{engine.engineName}
 					</RouterLink>
 				</Button>
-				<Muted className="break-all text-xs">
+				<Muted className="text-xs break-all">
 					{[
 						engine.model ? `Model ${engine.model}` : null,
 						engine.endpoint,

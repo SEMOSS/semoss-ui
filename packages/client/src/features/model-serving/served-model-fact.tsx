@@ -18,7 +18,7 @@ export function ServedModelFact({
 	return (
 		<>
 			<dt className="text-muted-foreground text-sm">{term}</dt>
-			<dd className="min-w-0 break-words text-sm sm:col-span-2">
+			<dd className="min-w-0 text-sm break-words sm:col-span-2">
 				{children}
 			</dd>
 		</>

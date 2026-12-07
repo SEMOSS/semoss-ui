@@ -81,13 +81,13 @@ export function ServedModelsTable({
 							<div className="flex min-w-0 flex-col items-start gap-1">
 								<Button
 									variant="link"
-									className="h-auto p-0 text-foreground"
+									className="text-foreground h-auto p-0"
 									onClick={() => onAction("details", model)}
 								>
 									{model.servedModel}
 								</Button>
 								{model.displayName || model.catalogEntry ? (
-									<Muted className="break-all text-xs">
+									<Muted className="text-xs break-all">
 										{model.displayName ??
 											model.catalogEntry}
 									</Muted>
@@ -99,7 +99,7 @@ export function ServedModelsTable({
 								)}
 							</div>
 						</TableCell>
-						<TableCell className="min-w-56 max-w-80 whitespace-normal">
+						<TableCell className="max-w-80 min-w-56 whitespace-normal">
 							<div className="flex min-w-0 flex-col items-start gap-1.5">
 								<ServedModelStateBadge state={model.state} />
 								{model.state === "STARTING" ? (
@@ -109,7 +109,7 @@ export function ServedModelsTable({
 								) : null}
 								{model.failure ? (
 									<Muted className="text-xs">
-										<span className="font-medium text-destructive">
+										<span className="text-destructive font-medium">
 											{servingLabel(
 												SERVED_MODEL_FAILURE_LABELS,
 												model.failure.cause,
@@ -128,7 +128,7 @@ export function ServedModelsTable({
 								{model.warnings.length > 0 ? (
 									<Muted className="flex items-center gap-1 text-xs">
 										<TriangleAlert
-											className="size-3.5 text-warning"
+											className="text-warning size-3.5"
 											aria-hidden
 										/>
 										{model.warnings.length === 1
@@ -141,7 +141,7 @@ export function ServedModelsTable({
 						<TableCell className="max-w-72 whitespace-normal">
 							{model.endpoint ? (
 								<div className="flex min-w-0 flex-col items-start gap-1">
-									<InlineCode className="break-all text-xs">
+									<InlineCode className="text-xs break-all">
 										{model.endpoint}
 									</InlineCode>
 									{model.hostPort !== null ? (

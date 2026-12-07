@@ -63,16 +63,16 @@ export function ServingGpuPanel({
 		<div className="flex min-w-0 flex-col gap-4">
 			<div className="flex min-w-0 flex-col gap-1">
 				<div className="flex items-center gap-2">
-					<Cpu className="size-4 text-muted-foreground" aria-hidden />
-					<span className="font-medium text-sm">{title}</span>
+					<Cpu className="text-muted-foreground size-4" aria-hidden />
+					<span className="text-sm font-medium">{title}</span>
 				</div>
 				{facts.length > 0 ? (
-					<Muted className="break-words text-xs">
+					<Muted className="text-xs break-words">
 						{facts.join(" · ")}
 					</Muted>
 				) : null}
 				{hasMetrics ? (
-					<P className="break-words text-sm">
+					<P className="text-sm break-words">
 						{gpu.usedBy.length > 0
 							? `Used by ${gpu.usedBy.map(describeWorkload).join(", ")}`
 							: "No pod is using it"}

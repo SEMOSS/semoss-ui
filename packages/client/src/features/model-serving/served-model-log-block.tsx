@@ -24,11 +24,11 @@ export function ServedModelLogBlock({
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable
 			tabIndex={0}
 			className={cn(
-				"overflow-auto rounded-md border bg-muted p-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+				"bg-muted text-foreground focus-visible:outline-ring overflow-auto rounded-md border p-3 focus-visible:outline-2",
 				className,
 			)}
 		>
-			<pre className="whitespace-pre-wrap break-all font-mono text-xs">
+			<pre className="font-mono text-xs break-all whitespace-pre-wrap">
 				{lines.length > 0 ? lines.join("\n") : "No lines yet."}
 			</pre>
 		</section>

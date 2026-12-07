@@ -302,7 +302,7 @@ export function ModelServing(): ReactElement {
 								{updatedAt?.toLocaleTimeString() ??
 									"the last read"}
 							</AlertTitle>
-							<AlertDescription className="break-words text-foreground">
+							<AlertDescription className="text-foreground break-words">
 								They could not be read again: {error}
 							</AlertDescription>
 						</Alert>
@@ -365,9 +365,9 @@ export function ModelServing(): ReactElement {
 								it.
 							</Muted>
 							{engines.error ? (
-								<P className="flex items-start gap-2 text-muted-foreground text-sm">
+								<P className="text-muted-foreground flex items-start gap-2 text-sm">
 									<TriangleAlert
-										className="mt-0.5 size-4 shrink-0 text-warning"
+										className="text-warning mt-0.5 size-4 shrink-0"
 										aria-hidden
 									/>
 									<span>

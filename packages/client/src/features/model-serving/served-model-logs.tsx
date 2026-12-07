@@ -174,11 +174,11 @@ export function ServedModelLogs({
 			) : value ? (
 				<div className="flex min-h-0 flex-col gap-1">
 					{error ? (
-						<Muted className="break-words text-xs">
+						<Muted className="text-xs break-words">
 							Showing the last log read: {error}
 						</Muted>
 					) : null}
-					<Muted className="break-all text-xs">
+					<Muted className="text-xs break-all">
 						{[
 							value.pod ? `Pod ${value.pod}` : null,
 							lineCount === 1 ? "1 line" : `${lineCount} lines`,

@@ -222,8 +222,49 @@ const ENGINES = {
 	],
 };
 
+/**
+ * Each reactor's answer when a test does not replace it. Kept at module level:
+ * Biome reads these capitalized handlers as components when a function makes them
+ */
+const DEFAULT_REACTORS: Record<
+	string,
+	(pixel: string) => ReturnType<typeof answer>
+> = {
+	ListServedModels: () =>
+		answer({ namespace: "semoss", servedModels: [SAMPLE, DEFINED] }),
+	GetServingCapacity: () => answer(CAPACITY),
+	GetServingGpuStatus: () => answer(GPU_STATUS),
+	StartServedModel: () =>
+		answer({ ...DEFINED, state: "STARTING", changed: true }),
+	StopServedModel: () =>
+		answer({ ...SAMPLE, state: "STOPPING", changed: true }),
+	RemoveServedModel: () =>
+		answer({
+			servedModel: "olmo-2-1b",
+			removed: true,
+			state: "REMOVED",
+		}),
+	DefineServedModel: () =>
+		answer({ ...DEFINED, servedModel: "olmo-2-0425-1b-instruct" }),
+	ListServedModelEngines: () => answer(ENGINES),
+	LinkServedModelEngine: () =>
+		answer({
+			...ENGINES.engines[1],
+			servedModel: "olmo-2-1b-instruct",
+			namespace: "semoss",
+			changed: true,
+		}),
+	UnlinkServedModelEngine: () =>
+		answer({
+			engineId: "linked-1",
+			engineName: "KServe test sample",
+			unlinkedFrom: "olmo-2-1b-instruct",
+			changed: true,
+		}),
+};
+
 /** Each reactor's answer to the pixels the page sends */
-let reactors: Record<string, (pixel: string) => ReturnType<typeof answer>>;
+let reactors: typeof DEFAULT_REACTORS;
 
 const sent = (reactor: string): string[] =>
 	mocks.runPixel.mock.calls
@@ -231,39 +272,7 @@ const sent = (reactor: string): string[] =>
 		.filter((pixel) => pixel.startsWith(`${reactor}(`));
 
 beforeEach(() => {
-	reactors = {
-		ListServedModels: () =>
-			answer({ namespace: "semoss", servedModels: [SAMPLE, DEFINED] }),
-		GetServingCapacity: () => answer(CAPACITY),
-		GetServingGpuStatus: () => answer(GPU_STATUS),
-		StartServedModel: () =>
-			answer({ ...DEFINED, state: "STARTING", changed: true }),
-		StopServedModel: () =>
-			answer({ ...SAMPLE, state: "STOPPING", changed: true }),
-		RemoveServedModel: () =>
-			answer({
-				servedModel: "olmo-2-1b",
-				removed: true,
-				state: "REMOVED",
-			}),
-		DefineServedModel: () =>
-			answer({ ...DEFINED, servedModel: "olmo-2-0425-1b-instruct" }),
-		ListServedModelEngines: () => answer(ENGINES),
-		LinkServedModelEngine: () =>
-			answer({
-				...ENGINES.engines[1],
-				servedModel: "olmo-2-1b-instruct",
-				namespace: "semoss",
-				changed: true,
-			}),
-		UnlinkServedModelEngine: () =>
-			answer({
-				engineId: "linked-1",
-				engineName: "KServe test sample",
-				unlinkedFrom: "olmo-2-1b-instruct",
-				changed: true,
-			}),
-	};
+	reactors = { ...DEFAULT_REACTORS };
 	mocks.runPixel.mockImplementation(async (pixel: string) => {
 		const reactor = pixel.slice(0, pixel.indexOf("("));
 		const handle = reactors[reactor];

@@ -38,9 +38,9 @@ export function ServingCapacitySummary({
 	}
 	if (!capacity) {
 		return error ? (
-			<P className="flex items-start gap-2 text-muted-foreground text-sm">
+			<P className="text-muted-foreground flex items-start gap-2 text-sm">
 				<TriangleAlert
-					className="mt-0.5 size-4 shrink-0 text-warning"
+					className="text-warning mt-0.5 size-4 shrink-0"
 					aria-hidden
 				/>
 				<span>The GPU and memory use could not be read: {error}</span>
@@ -75,10 +75,10 @@ export function ServingCapacitySummary({
 				<div className="flex min-w-0 flex-col gap-2 rounded-lg border p-3">
 					<div className="flex items-center gap-2">
 						<Cpu
-							className="size-4 text-muted-foreground"
+							className="text-muted-foreground size-4"
 							aria-hidden
 						/>
-						<span className="font-medium text-sm">GPUs</span>
+						<span className="text-sm font-medium">GPUs</span>
 					</div>
 					<P className="text-sm">
 						{gpus.offered === null
@@ -94,10 +94,10 @@ export function ServingCapacitySummary({
 				<div className="flex min-w-0 flex-col gap-2 rounded-lg border p-3">
 					<div className="flex items-center gap-2">
 						<MemoryStick
-							className="size-4 text-muted-foreground"
+							className="text-muted-foreground size-4"
 							aria-hidden
 						/>
-						<span className="font-medium text-sm">
+						<span className="text-sm font-medium">
 							Unified memory
 						</span>
 					</div>
@@ -126,10 +126,10 @@ export function ServingCapacitySummary({
 			{capacity.warnings.map((warning) => (
 				<P
 					key={warning}
-					className="flex items-start gap-2 text-muted-foreground text-sm"
+					className="text-muted-foreground flex items-start gap-2 text-sm"
 				>
 					<TriangleAlert
-						className="mt-0.5 size-4 shrink-0 text-warning"
+						className="text-warning mt-0.5 size-4 shrink-0"
 						aria-hidden
 					/>
 					<span>{warning}</span>

@@ -139,7 +139,7 @@ export function Sparkline({
 									timeDomain,
 									stepSeconds,
 								)}
-								className="fill-none stroke-muted-foreground"
+								className="stroke-muted-foreground fill-none"
 								strokeWidth={2}
 								strokeLinecap="round"
 								strokeLinejoin="round"
@@ -174,7 +174,7 @@ export function Sparkline({
 					</>
 				) : null}
 			</div>
-			<p className="truncate text-muted-foreground text-xs">
+			<p className="text-muted-foreground truncate text-xs">
 				{active
 					? `${format(active[1])} at ${formatPointTime(active[0])}`
 					: caption}

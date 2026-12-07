@@ -80,7 +80,7 @@ export function ServedModelDetails({
 				<Alert className="border-warning/40 bg-warning/10 text-warning">
 					<TriangleAlert aria-hidden />
 					<AlertTitle>Showing the last status read</AlertTitle>
-					<AlertDescription className="break-words text-foreground">
+					<AlertDescription className="text-foreground break-words">
 						{error}
 					</AlertDescription>
 				</Alert>
@@ -159,14 +159,14 @@ export function ServedModelDetails({
 				<dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-3">
 					<ServedModelFact term="SEMOSS calls">
 						{detail.endpoint ? (
-							<InlineCode className="break-all text-xs">
+							<InlineCode className="text-xs break-all">
 								{detail.endpoint}
 							</InlineCode>
 						) : null}
 					</ServedModelFact>
 					<ServedModelFact term="In the cluster">
 						{detail.inClusterUrl ? (
-							<InlineCode className="break-all text-xs">
+							<InlineCode className="text-xs break-all">
 								{detail.inClusterUrl}
 							</InlineCode>
 						) : null}
@@ -195,7 +195,7 @@ export function ServedModelDetails({
 					</ServedModelFact>
 					<ServedModelFact term="Weights">
 						{detail.storageUri ? (
-							<InlineCode className="break-all text-xs">
+							<InlineCode className="text-xs break-all">
 								{detail.storageUri}
 							</InlineCode>
 						) : null}
@@ -302,14 +302,14 @@ export function ServedModelDetails({
 					<ul className="flex flex-col gap-2">
 						{detail.events.map((event, index) => (
 							<li
-								// events have no id; the same reason can repeat at another time
+								// biome-ignore lint/suspicious/noArrayIndexKey: events have no id; the same reason can repeat at another time
 								key={`${event.time}-${event.reason}-${index}`}
 								className="flex flex-col gap-0.5 rounded-md border p-2"
 							>
 								<div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
 									{event.type === "Warning" ? (
 										<TriangleAlert
-											className="size-3.5 text-warning"
+											className="text-warning size-3.5"
 											aria-hidden
 										/>
 									) : null}
@@ -322,7 +322,7 @@ export function ServedModelDetails({
 										</span>
 									) : null}
 									{event.object ? (
-										<Muted className="break-all text-xs">
+										<Muted className="text-xs break-all">
 											{event.object}
 										</Muted>
 									) : null}
@@ -340,7 +340,7 @@ export function ServedModelDetails({
 									) : null}
 								</div>
 								{event.message ? (
-									<P className="break-words text-muted-foreground text-xs">
+									<P className="text-muted-foreground text-xs break-words">
 										{event.message}
 									</P>
 								) : null}

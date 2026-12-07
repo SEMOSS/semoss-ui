@@ -87,9 +87,9 @@ export function ServingGpuCard(): ReactElement | null {
 	}
 	if (!status) {
 		return error ? (
-			<P className="flex items-start gap-2 text-muted-foreground text-sm">
+			<P className="text-muted-foreground flex items-start gap-2 text-sm">
 				<TriangleAlert
-					className="mt-0.5 size-4 shrink-0 text-warning"
+					className="text-warning mt-0.5 size-4 shrink-0"
 					aria-hidden
 				/>
 				<span>The GPU status could not be read: {error}</span>
@@ -118,7 +118,7 @@ export function ServingGpuCard(): ReactElement | null {
 			className="flex min-w-0 flex-col gap-4 rounded-lg border p-4"
 		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<H3 id={titleId} className="font-medium text-sm">
+				<H3 id={titleId} className="text-sm font-medium">
 					GPU status
 				</H3>
 				{grafanaUrl ? (
@@ -158,10 +158,10 @@ export function ServingGpuCard(): ReactElement | null {
 			].map((warning) => (
 				<P
 					key={warning}
-					className="flex items-start gap-2 text-muted-foreground text-sm"
+					className="text-muted-foreground flex items-start gap-2 text-sm"
 				>
 					<TriangleAlert
-						className="mt-0.5 size-4 shrink-0 text-warning"
+						className="text-warning mt-0.5 size-4 shrink-0"
 						aria-hidden
 					/>
 					<span className="min-w-0 break-words">{warning}</span>
@@ -175,7 +175,7 @@ export function ServingGpuCard(): ReactElement | null {
 							type="button"
 							variant="ghost"
 							size="sm"
-							className="-ml-2 text-muted-foreground"
+							className="text-muted-foreground -ml-2"
 						>
 							<Table2 className="size-4" aria-hidden />
 							Table View
@@ -201,7 +201,7 @@ export function ServingGpuCard(): ReactElement | null {
 				</Collapsible>
 			) : null}
 
-			<Muted className="break-words text-xs">
+			<Muted className="text-xs break-words">
 				{hasMetrics
 					? [
 							`${capitalize(windowLabel)}, ${describeStep(status.stepSeconds)}`,
