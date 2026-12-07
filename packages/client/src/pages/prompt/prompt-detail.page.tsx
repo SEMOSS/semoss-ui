@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { useSession, useSessionInsight } from "@semoss/sdk/react";
+import { useSessionInsight } from "@semoss/sdk/react";
+import { useIsCurrentLogin } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -113,7 +114,8 @@ const normalizeModelOption = (value: unknown): LlmModelOption | null => {
  */
 export const PromptDetailPage = () => {
 	const { promptId } = useParams<{ promptId: string }>();
-	const userId = useSession((state) => state.user?.id ?? "");
+	// the user owns the prompt when one of the session's logins saved it
+	const isCurrentLogin = useIsCurrentLogin();
 	const { run: runPixel } = useSessionInsight();
 	const navigate = useNavigate();
 
@@ -139,8 +141,11 @@ export const PromptDetailPage = () => {
 
 	const isOwner = useMemo(() => {
 		if (!latestVersion) return false;
-		return latestVersion.created_by === userId;
-	}, [latestVersion, userId]);
+		return isCurrentLogin(
+			latestVersion.created_by_type,
+			latestVersion.created_by,
+		);
+	}, [latestVersion, isCurrentLogin]);
 
 	const loadPrompt = () => {
 		if (!promptId) return;
@@ -384,7 +389,7 @@ export const PromptDetailPage = () => {
 					}}
 				>
 					<span
-						className="font-semibold text-2xl"
+						className="text-2xl font-semibold"
 						style={{ color: initialsColor }}
 					>
 						{buildInitials(promptTitle, 3)}
@@ -394,13 +399,13 @@ export const PromptDetailPage = () => {
 				{/* Title + ID */}
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<h1
-						className="font-semibold text-2xl text-foreground leading-normal md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-[30px]"
+						className="text-foreground text-2xl leading-normal font-semibold md:overflow-hidden md:text-[30px] md:text-ellipsis md:whitespace-nowrap"
 						title={latestVersion.title}
 					>
 						{latestVersion.title}
 					</h1>
 					{promptId && (
-						<div className="flex items-center gap-1 text-muted-foreground text-sm">
+						<div className="text-muted-foreground flex items-center gap-1 text-sm">
 							<span>{promptId}</span>
 							<Tooltip disableHoverableContent={false}>
 								<TooltipTrigger asChild>
@@ -428,7 +433,7 @@ export const PromptDetailPage = () => {
 					{isOwner && (
 						<Button
 							variant="ghost"
-							className="gap-2 text-destructive hover:bg-transparent hover:text-destructive"
+							className="text-destructive hover:text-destructive gap-2 hover:bg-transparent"
 							onClick={() => setIsDeleteModalOpen(true)}
 						>
 							<Trash2 className="size-4" />
@@ -473,7 +478,7 @@ export const PromptDetailPage = () => {
 						</div>
 					) : null}
 				</div>
-				<div className="flex flex-col items-start gap-1 text-left text-muted-foreground text-sm md:items-end md:text-right">
+				<div className="text-muted-foreground flex flex-col items-start gap-1 text-left text-sm md:items-end md:text-right">
 					<span>
 						Published by: {latestVersion.created_by || "Unknown"}
 					</span>
@@ -504,9 +509,9 @@ export const PromptDetailPage = () => {
 							open={showVersions}
 							onOpenChange={setShowVersions}
 						>
-							<div className="rounded-lg border bg-card shadow-sm">
+							<div className="bg-card rounded-lg border shadow-sm">
 								<div className="flex items-center justify-between px-4 py-3">
-									<span className="font-semibold text-sm">
+									<span className="text-sm font-semibold">
 										Template Versions
 									</span>
 									<CollapsibleTrigger asChild>
@@ -523,7 +528,7 @@ export const PromptDetailPage = () => {
 												<button
 													key={`${version.id}-${version.version ?? index}`}
 													type="button"
-													className="flex w-full cursor-pointer gap-3 text-left hover:bg-muted/40"
+													className="hover:bg-muted/40 flex w-full cursor-pointer gap-3 text-left"
 													onClick={() =>
 														selectVersion(index)
 													}
@@ -542,7 +547,7 @@ export const PromptDetailPage = () => {
 															versions.length -
 																1 && (
 															<div
-																className="w-0.5 flex-1 bg-border"
+																className="bg-border w-0.5 flex-1"
 																style={{
 																	minHeight: 40,
 																}}
@@ -564,7 +569,7 @@ export const PromptDetailPage = () => {
 																versions.length -
 																	index) + 1}
 														</span>
-														<div className="text-[11px] text-muted-foreground">
+														<div className="text-muted-foreground text-[11px]">
 															{formatTimeAgo(
 																version.date_created,
 															)}
@@ -573,7 +578,7 @@ export const PromptDetailPage = () => {
 																: ""}
 														</div>
 														{version.intent && (
-															<div className="text-[11px] text-muted-foreground">
+															<div className="text-muted-foreground text-[11px]">
 																{version.intent}
 															</div>
 														)}
@@ -611,25 +616,25 @@ export const PromptDetailPage = () => {
 				{/* Prompt Content */}
 				<div className="flex flex-1 flex-col gap-4">
 					{/* Description */}
-					<div className="rounded-lg border bg-card p-6 shadow-sm">
+					<div className="bg-card rounded-lg border p-6 shadow-sm">
 						<div className="mb-3">
-							<span className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+							<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 								Description
 							</span>
 						</div>
-						<P className="whitespace-pre-wrap text-sm leading-relaxed">
+						<P className="text-sm leading-relaxed whitespace-pre-wrap">
 							{currentVersion.intent || "No description"}
 						</P>
 					</div>
 
 					{/* System Prompt */}
-					<div className="flex-1 rounded-lg border bg-card p-6 shadow-sm">
+					<div className="bg-card flex-1 rounded-lg border p-6 shadow-sm">
 						<div className="mb-3 flex items-center justify-between">
-							<span className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+							<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 								Prompt Context
 							</span>
 						</div>
-						<P className="whitespace-pre-wrap text-sm leading-relaxed">
+						<P className="text-sm leading-relaxed whitespace-pre-wrap">
 							{currentVersion.context || "No context provided"}
 						</P>
 					</div>
@@ -638,30 +643,30 @@ export const PromptDetailPage = () => {
 					<Collapsible
 						open={isTesterOpen}
 						onOpenChange={setIsTesterOpen}
-						className="rounded-lg border bg-card shadow-sm"
+						className="bg-card rounded-lg border shadow-sm"
 					>
 						<CollapsibleTrigger className="flex w-full items-center justify-between px-6 py-4 text-left">
 							<div className="flex items-center gap-2">
-								<span className="font-semibold text-sm">
+								<span className="text-sm font-semibold">
 									Test Prompt
 								</span>
 							</div>
 							<ChevronRight
-								className={`size-4 text-muted-foreground transition-transform duration-200 ${
+								className={`text-muted-foreground size-4 transition-transform duration-200 ${
 									isTesterOpen ? "rotate-90" : ""
 								}`}
 							/>
 						</CollapsibleTrigger>
 						<CollapsibleContent>
 							<div className="border-t px-6 pt-4 pb-6">
-								<P className="mb-5 text-muted-foreground text-sm">
+								<P className="text-muted-foreground mb-5 text-sm">
 									Run this prompt against a model and inspect
 									the output inline.
 								</P>
 
 								<div className="grid gap-4 md:grid-cols-[minmax(220px,32%)_minmax(0,1fr)]">
 									<div className="flex flex-col gap-2">
-										<span className="font-medium text-sm">
+										<span className="text-sm font-medium">
 											Model
 										</span>
 										<Select
@@ -714,7 +719,7 @@ export const PromptDetailPage = () => {
 
 									<div className="flex flex-col gap-4">
 										<div className="flex flex-col gap-2">
-											<span className="font-medium text-sm">
+											<span className="text-sm font-medium">
 												Test input
 											</span>
 											<Textarea
@@ -743,12 +748,12 @@ export const PromptDetailPage = () => {
 										) : null}
 
 										<div className="flex flex-col gap-2">
-											<span className="font-medium text-sm">
+											<span className="text-sm font-medium">
 												Output
 											</span>
-											<div className="max-h-96 min-h-40 overflow-y-auto rounded-md border bg-muted/20 p-4 text-sm">
+											<div className="bg-muted/20 max-h-96 min-h-40 overflow-y-auto rounded-md border p-4 text-sm">
 												{isTesterRunning ? (
-													<div className="flex h-full min-h-32 items-center justify-center gap-2 text-muted-foreground">
+													<div className="text-muted-foreground flex h-full min-h-32 items-center justify-center gap-2">
 														<Spinner className="size-4" />
 														<span>
 															Running prompt
@@ -796,7 +801,7 @@ export const PromptDetailPage = () => {
 														}
 													>
 														<TooltipTrigger asChild>
-															<Info className="size-4 text-muted-foreground" />
+															<Info className="text-muted-foreground size-4" />
 														</TooltipTrigger>
 														<TooltipContent>
 															Creates a new
@@ -833,8 +838,8 @@ export const PromptDetailPage = () => {
 					</Collapsible>
 
 					{/* Metadata */}
-					<div className="rounded-lg border bg-card p-4 shadow-sm">
-						<span className="mb-3 block font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+					<div className="bg-card rounded-lg border p-4 shadow-sm">
+						<span className="text-muted-foreground mb-3 block text-xs font-semibold tracking-wider uppercase">
 							Metadata
 						</span>
 						<div className="grid grid-cols-2 gap-4 text-sm">
@@ -894,7 +899,7 @@ export const PromptDetailPage = () => {
 							</Button>
 							<Tooltip disableHoverableContent={false}>
 								<TooltipTrigger asChild>
-									<Info className="size-4 text-muted-foreground" />
+									<Info className="text-muted-foreground size-4" />
 								</TooltipTrigger>
 								<TooltipContent>
 									Creates a new version with this version's
