@@ -2,6 +2,8 @@ import type { ConnectorSavedFile } from "../core/connector.types";
 import { saveToInsight } from "../core/connector-files";
 import { runConnectorPixel } from "../core/connector-pixel";
 import {
+	mailMessageFileName,
+	mailMessageToMarkdown,
 	mailThreadFileName,
 	mailThreadToMarkdown,
 } from "../mail/mail.markdown";
@@ -12,6 +14,7 @@ import {
 import { mailSaveKey } from "../mail/mail.threads";
 import { MAIL_APPS } from "../mail/mail-apps";
 import { readConversation } from "../mail/mail-thread-view";
+import type { MailListedThread } from "../mail/use-mail-pages";
 import { teamsChatFileName, teamsChatToMarkdown } from "./microsoft.markdown";
 import {
 	parseChatDetail,
@@ -27,13 +30,9 @@ import { CHAT_MESSAGE_LIMIT } from "./teams/teams-chat-detail";
  * list, such as a search of its own.
  */
 export type MicrosoftItemRef =
-	| {
-			kind: "email";
-			/** The email's thread: a save takes the whole thread. */
-			conversationId: string;
-			/** The thread's subject, for the saved file's name. */
-			subject?: string;
-	  }
+	// an email by its thread, which a save takes whole, or by its own id where
+	// it belongs to no thread: the shapes a mailbox's whole listing hands over
+	| ({ kind: "email" } & MailListedThread)
 	| { kind: "chat"; chatId: string }
 	| {
 			kind: "file";
@@ -54,15 +53,20 @@ export type MicrosoftItemRef =
  */
 export const microsoftItemKey = (item: MicrosoftItemRef): string => {
 	if (item.kind === "email") {
-		return mailSaveKey({ id: "", conversationId: item.conversationId });
+		return mailSaveKey(
+			"messageId" in item
+				? { id: item.messageId }
+				: { id: "", conversationId: item.conversationId },
+		);
 	}
 	return item.kind === "chat" ? item.chatId : item.itemId;
 };
 
 /**
  * Save an item into the insight's files the way its viewer does: an email as
- * its whole thread and a Teams chat as its newest messages, each written out
- * as Markdown, and a drive file as it is.
+ * its whole thread, or on its own where it belongs to none, and a Teams chat
+ * as its newest messages, each written out as Markdown, and a drive file as
+ * it is.
  *
  * @param insightId - The insight whose files receive the item.
  * @param item - The item.
@@ -79,16 +83,32 @@ export const saveMicrosoftItem = async (
 	let saved: ConnectorSavedFile;
 	if (item.kind === "email") {
 		const app = MAIL_APPS.microsoft;
-		const thread = await readConversation(app, read, item.conversationId);
-		// a thread deleted since it was found would be saved as an empty file
-		if (thread.length === 0) {
-			throw new Error("That email is no longer in the mailbox.");
+		if ("messageId" in item) {
+			// a listing is read without bodies, so the email is read in full
+			const email = parseMailMessageDetail(
+				await read(app.pixels.getMail(item.messageId)),
+			);
+			saved = await saveToInsight(insightId, app.service, {
+				kind: "text",
+				fileName: mailMessageFileName(email),
+				getContent: () => mailMessageToMarkdown(app, email),
+			});
+		} else {
+			const thread = await readConversation(
+				app,
+				read,
+				item.conversationId,
+			);
+			// a thread deleted since it was found would be saved as an empty file
+			if (thread.length === 0) {
+				throw new Error("That email is no longer in the mailbox.");
+			}
+			saved = await saveToInsight(insightId, app.service, {
+				kind: "text",
+				fileName: mailThreadFileName(item.subject ?? thread[0].subject),
+				getContent: () => mailThreadToMarkdown(app, thread),
+			});
 		}
-		saved = await saveToInsight(insightId, app.service, {
-			kind: "text",
-			fileName: mailThreadFileName(item.subject ?? thread[0].subject),
-			getContent: () => mailThreadToMarkdown(app, thread),
-		});
 	} else if (item.kind === "chat") {
 		const [chat, { messages }] = await Promise.all([
 			read(MICROSOFT_PIXELS.teamsGetChat(item.chatId)).then(

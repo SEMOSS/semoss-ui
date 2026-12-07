@@ -9,6 +9,7 @@ import {
 } from "../core/connector-pixel";
 import type { ConnectorQuery } from "../core/use-connector-query";
 import { parseMailPage } from "./mail.parsers";
+import { mailSaveKey } from "./mail.threads";
 import type { MailMessage } from "./mail.types";
 import { MAIL_APPS } from "./mail-apps";
 
@@ -205,23 +206,37 @@ export const useMailPages = (options: MailPageOptions): MailPages => {
 	};
 };
 
-/** A thread of a listing, as a host that takes the whole listing needs it. */
-export interface MailListedThread {
-	/** Ties the thread's emails together; a save reads the thread by it. */
-	conversationId: string;
-	/** The subject of its newest listed email, for the saved file's name. */
-	subject?: string;
-}
+/**
+ * A thread of a listing, or an email of it that belongs to no thread, as a
+ * host that takes the whole listing needs it.
+ */
+export type MailListedThread =
+	| {
+			/** Ties the thread's emails together; a save reads the thread by it. */
+			conversationId: string;
+			/** The subject of its newest listed email, for the saved file's name. */
+			subject?: string;
+	  }
+	| {
+			/**
+			 * An email that belongs to no thread, as every email in Outlook's
+			 * Online Archive does: a save reads that one email.
+			 */
+			messageId: string;
+	  };
 
 /** What {@link readMailThreads} read. */
 export interface MailThreadListing {
-	/** One entry a thread, in the order the listing gives them: newest first. */
+	/**
+	 * One entry a thread, and one an email that belongs to none, in the order
+	 * the listing gives them: newest first.
+	 */
 	threads: MailListedThread[];
-	/** Whether the listing may hold threads that were not read. */
+	/** Whether the listing may hold more than was read. */
 	isCapped: boolean;
 }
 
-/** The most threads one reading of a whole listing takes. */
+/** The most threads, emails that belong to none among them, one reading of a whole listing takes. */
 export const MAIL_THREAD_LIMIT = 500;
 // the reactors' largest page
 const THREAD_PAGE_SIZE = 100;
@@ -233,8 +248,9 @@ const THREAD_PAGE_LIMIT = 20;
  * Read every thread of a mailbox listing, not only the page a list shows: the
  * folder as it is searched and narrowed. It reads page after page and keeps one
  * entry a thread, however many of its emails the listing holds. An email that
- * belongs to no conversation is left out, since nothing reads it as a thread.
- * It stops at {@link MAIL_THREAD_LIMIT} threads, at its page limit, and at a
+ * belongs to no conversation is an entry of its own, since nothing reads it as
+ * a thread: a folder of Outlook's Online Archive holds no other kind.
+ * It stops at {@link MAIL_THREAD_LIMIT} entries, at its page limit, and at a
  * page that holds nothing though more is said to follow, and says when it
  * stopped short.
  *
@@ -266,9 +282,18 @@ export const readMailThreads = async (
 			),
 		);
 		for (const [index, message] of messages.entries()) {
-			const id = message.conversationId;
-			if (!id || threads.has(id)) continue;
-			threads.set(id, { conversationId: id, subject: message.subject });
+			// what a save of the email is known by: its thread, or itself
+			const key = mailSaveKey(message);
+			if (threads.has(key)) continue;
+			threads.set(
+				key,
+				message.conversationId
+					? {
+							conversationId: message.conversationId,
+							subject: message.subject,
+						}
+					: { messageId: message.id },
+			);
 			if (threads.size >= MAIL_THREAD_LIMIT) {
 				return {
 					threads: [...threads.values()],

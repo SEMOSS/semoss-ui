@@ -36,6 +36,10 @@ export function TwinFolderAddDialog({
 	if (!selection) return null;
 	const count = selection.threads.length;
 	const isRunning = progress !== null;
+	// a folder of the Online Archive: none of its mail is read as a conversation
+	const isEachOnItsOwn = selection.threads.every(
+		(thread) => "messageId" in thread,
+	);
 	return (
 		<Dialog
 			open
@@ -96,9 +100,11 @@ export function TwinFolderAddDialog({
 							</li>
 						)}
 						<li>
-							Each conversation is taken whole, with its emails in
-							your other folders. Subfolders are not included, and
-							neither are attachments.
+							{isEachOnItsOwn
+								? "In the Online Archive each email is a conversation of its own: its replies in your other folders are not brought along."
+								: "Each conversation is taken whole, with its emails in your other folders."}{" "}
+							Subfolders are not included, and neither are
+							attachments.
 						</li>
 						{audience && <li>{audience}</li>}
 						<li>
