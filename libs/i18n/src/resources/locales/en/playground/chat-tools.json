@@ -1,0 +1,91 @@
+{
+	"sections": {
+		"tools": {
+			"tooltip": "What the assistant can use in your next message."
+		},
+		"about": "About {{section}}",
+		"default": {
+			"title": "Default",
+			"tooltip": "Tools this browser adds to every message and runs in Room Files. Auto runs a tool on its own, Ask waits for your approval of each call, and Disabled leaves it out.",
+			"agentNote": "Agent runs bring their own file, shell, and code tools, and work in Room Files."
+		},
+		"connectors": {
+			"title": "Connectors",
+			"tooltip": "Tools from the apps you switched on in Settings > Connectors. Each one runs on its own or asks first.",
+			"manage": "Manage Connectors",
+			"empty": "No connectors are switched on.",
+			"error": "Could not read this room's toolbox.",
+			"otherTools": "Other Tools"
+		},
+		"agent": {
+			"title": "Agent",
+			"tooltip": "Toolboxes this room's agent brings. Edit the agent to change them."
+		},
+		"toolboxes": {
+			"title": "Toolboxes",
+			"tooltip": "Toolboxes you added to this room. Open one to see its tools."
+		},
+		"toolbox": {
+			"error": "Could not read this toolbox's tools.",
+			"empty": "This toolbox has no tools."
+		}
+	},
+	"details": {
+		"parameters": "Parameters",
+		"required": "Required",
+		"noParameters": "No parameters."
+	},
+	"defaultTools": {
+		"modes": {
+			"auto": "Auto",
+			"ask": "Ask",
+			"disabled": "Disabled"
+		}
+	},
+	"tools": {
+		"rootFolder": "Top of the Folder",
+		"moveSummary": "{{from}} to {{to}}",
+		"titles": {
+			"folder_list": "List Folder",
+			"folder_read": "Read File",
+			"folder_search": "Search Folder",
+			"folder_write": "Write File",
+			"folder_edit": "Edit File",
+			"folder_create_directory": "Create Folder",
+			"folder_move": "Move or Rename",
+			"folder_delete": "Delete"
+		}
+	},
+	"card": {
+		"status": {
+			"waiting": "Needs Approval",
+			"queued": "Queued",
+			"running": "Running",
+			"done": "Done",
+			"failed": "Failed",
+			"notRun": "Not Run"
+		},
+		"folderApproval": "The assistant wants to change a file in Room Files. Review the change, then allow or deny it.",
+		"connectorApproval": "The assistant wants to act with your account. Review the details, then allow or deny it.",
+		"file": "File",
+		"path": "Path",
+		"rootFolder": "Top of the Folder",
+		"query": "Looking For",
+		"newContents": "New Contents",
+		"replace": "Replace",
+		"with": "With",
+		"replaceAll": "Every occurrence is replaced.",
+		"from": "From",
+		"to": "To",
+		"deleteRecursive": "Everything inside this folder is deleted too.",
+		"noArguments": "No Details",
+		"result": "Result",
+		"error": "Error",
+		"allow": "Allow",
+		"allowing": "Allowing...",
+		"deny": "Deny",
+		"denying": "Denying...",
+		"decisionError": "Could not complete that. {{message}}",
+		"roomFiles": "Room Files"
+	}
+}

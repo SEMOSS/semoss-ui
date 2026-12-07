@@ -1,12 +1,18 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
 import type {
 	AutomationNodeTrace,
 	AutomationRunDetail,
+	AutomationRunSummary,
 } from "../domain/automation.types";
 import type { AutomationInspectorSnapshot } from "../domain/automation-inspector";
+import { getVisibleRun } from "../domain/automation-visible-run";
 import type { N8nImportConversionModel } from "../domain/n8n-import-adapter";
 import type { AutomationCanvasHandle } from "./canvas-editor/automation-canvas";
 import { AutomationCanvas } from "./canvas-editor/automation-canvas-loader";
+import {
+	PptxPickContext,
+	type PptxShapeSelection,
+} from "./canvas-editor/pptx-pick-context";
 import { InspectorTab } from "./canvas-editor/tabs/inspector-tab";
 import {
 	type AutomationTraceSnapshot,
@@ -25,6 +31,12 @@ export interface AutomationWorkbenchContextValue {
 	onHistoryChanged: () => void;
 	inspectorSnapshot: AutomationInspectorSnapshot | null;
 	traceSnapshot: AutomationTraceSnapshot | null;
+	activeRuns: AutomationRunSummary[];
+	followedRunId: string | null;
+	selectedRun: AutomationRunDetail | null;
+	onRunsChange: (runs: AutomationRunSummary[]) => void;
+	onViewRun: (run: AutomationRunDetail) => void;
+	onExitHistoricalView: () => void;
 	historyRefreshToken: number;
 	onOpenOutput: (output: string) => void;
 	onAskAssistant: (prompt: string) => void;
@@ -37,12 +49,18 @@ export interface AutomationWorkbenchContextValue {
 	 * so re-focusing the same node (after navigating away) still takes effect. */
 	runDetailsFocusNodeId: string | null;
 	runDetailsFocusToken: number;
+	/** Set by the host when a shape is selected in an open PPTX panel. The
+	 *  TemplatePptxForm uses this to add replacements when pick mode is active. */
+	pptxShapeSelection: PptxShapeSelection | null;
+	/** Opens a TemplatePPTX step's template in a PPTX panel and focuses the inspector, so
+	 *  shapes can be picked from it. */
+	onPickShapes: (templateFile: string) => void;
 }
 
 export const AutomationWorkbenchContext =
 	createContext<AutomationWorkbenchContextValue | null>(null);
 
-function useAutomationWorkbenchContext(): AutomationWorkbenchContextValue {
+export function useAutomationWorkbenchContext(): AutomationWorkbenchContextValue {
 	const context = useContext(AutomationWorkbenchContext);
 	if (!context) {
 		throw new Error(
@@ -64,6 +82,7 @@ export const AutomationEditorPanel = () => {
 			onTraceChange={context.onTraceChange}
 			onInspectorChange={context.onInspectorChange}
 			onHistoryChanged={context.onHistoryChanged}
+			onExitHistoricalView={context.onExitHistoricalView}
 		/>
 	);
 };
@@ -71,51 +90,79 @@ export const AutomationEditorPanel = () => {
 export const AutomationInspectorPanel = () => {
 	const context = useAutomationWorkbenchContext();
 	const snapshot = context.inspectorSnapshot;
+	const { pptxShapeSelection, onPickShapes } = context;
+	const runInsightId =
+		getVisibleRun(context.traceSnapshot, context.selectedRun)
+			?.executionInsightId ?? undefined;
+	const pptxPick = useMemo(
+		() => ({
+			shapeSelection: pptxShapeSelection,
+			onPickShapes,
+			runInsightId,
+		}),
+		[pptxShapeSelection, onPickShapes, runInsightId],
+	);
 	return (
-		<InspectorTab
-			appId={context.appId}
-			description={snapshot?.description ?? ""}
-			devMode={snapshot?.devMode ?? false}
-			editingStep={snapshot?.editingStep ?? null}
-			onPrepareSchedule={() =>
-				context.canvasRef.current?.prepareSchedule() ??
-				Promise.resolve(false)
-			}
-			upstreamVars={snapshot?.upstreamVars ?? []}
-			stepRunStatus={snapshot?.stepRunStatus}
-			stepRunError={snapshot?.stepRunError}
-			readOnly={context.readOnly || Boolean(snapshot?.readOnly)}
-			onDescriptionChange={(description) =>
-				context.canvasRef.current?.applyInspectorAction({
-					type: "update-description",
-					description,
-				})
-			}
-			onClose={() =>
-				context.canvasRef.current?.applyInspectorAction({
-					type: "close",
-				})
-			}
-			onUpdate={(step) =>
-				context.canvasRef.current?.applyInspectorAction({
-					type: "update-step",
-					step,
-				})
-			}
-			onDelete={(stepId) =>
-				context.canvasRef.current?.applyInspectorAction({
-					type: "delete-step",
-					stepId,
-				})
-			}
-			onOpenPythonEditor={context.onOpenPythonEditor}
-			pythonFileOpen={
-				snapshot?.editingStep
-					? context.isPythonFileOpen(snapshot.editingStep.id)
-					: false
-			}
-			onViewRunDetails={context.onViewRunDetails}
-		/>
+		<PptxPickContext.Provider value={pptxPick}>
+			<InspectorTab
+				appId={context.appId}
+				description={snapshot?.description ?? ""}
+				devMode={snapshot?.devMode ?? false}
+				editingStep={snapshot?.editingStep ?? null}
+				editingNodeGroup={snapshot?.editingNodeGroup ?? null}
+				onPrepareSchedule={() =>
+					context.canvasRef.current?.prepareSchedule() ??
+					Promise.resolve(false)
+				}
+				upstreamVars={snapshot?.upstreamVars ?? []}
+				scopeEntries={snapshot?.scopeEntries ?? []}
+				stepRunStatus={snapshot?.stepRunStatus}
+				stepRunError={snapshot?.stepRunError}
+				readOnly={context.readOnly || Boolean(snapshot?.readOnly)}
+				onDescriptionChange={(description) =>
+					context.canvasRef.current?.applyInspectorAction({
+						type: "update-description",
+						description,
+					})
+				}
+				onClose={() =>
+					context.canvasRef.current?.applyInspectorAction({
+						type: "close",
+					})
+				}
+				onUpdate={(step) =>
+					context.canvasRef.current?.applyInspectorAction({
+						type: "update-step",
+						step,
+					})
+				}
+				onDelete={(stepId) =>
+					context.canvasRef.current?.applyInspectorAction({
+						type: "delete-step",
+						stepId,
+					})
+				}
+				onUpdateNodeGroup={(group) =>
+					context.canvasRef.current?.applyInspectorAction({
+						type: "update-node-group",
+						group,
+					})
+				}
+				onUngroupNodeGroup={(groupId) =>
+					context.canvasRef.current?.applyInspectorAction({
+						type: "delete-node-group",
+						groupId,
+					})
+				}
+				onOpenPythonEditor={context.onOpenPythonEditor}
+				pythonFileOpen={
+					snapshot?.editingStep
+						? context.isPythonFileOpen(snapshot.editingStep.id)
+						: false
+				}
+				onViewRunDetails={context.onViewRunDetails}
+			/>
+		</PptxPickContext.Provider>
 	);
 };
 
@@ -125,6 +172,7 @@ export const AutomationTracePanel = () => {
 	return (
 		<RunsTab
 			appId={context.appId}
+			devMode={context.inspectorSnapshot?.devMode ?? false}
 			refreshToken={context.historyRefreshToken}
 			running={snapshot?.running ?? false}
 			latestRunStatus={snapshot?.latestRunStatus ?? null}
@@ -133,15 +181,17 @@ export const AutomationTracePanel = () => {
 			steps={snapshot?.steps ?? []}
 			results={snapshot?.results ?? []}
 			executedDefinition={snapshot?.executedDefinition ?? null}
+			activeRun={snapshot?.activeRun ?? null}
+			activeRuns={context.activeRuns}
+			followedRunId={context.followedRunId}
+			selectedRun={context.selectedRun}
+			onRunsChange={context.onRunsChange}
 			onDismiss={() => undefined}
 			onOpenOutput={context.onOpenOutput}
 			onAskAssistant={context.onAskAssistant}
-			onViewRun={(run) =>
-				context.canvasRef.current?.viewHistoricalRun(run)
-			}
-			onExitHistoricalView={() =>
-				context.canvasRef.current?.exitHistoricalView()
-			}
+			onViewRun={context.onViewRun}
+			onViewAgentRun={context.onAgentRunTrace}
+			onExitHistoricalView={context.onExitHistoricalView}
 			focusNodeId={context.runDetailsFocusNodeId}
 			focusToken={context.runDetailsFocusToken}
 		/>

@@ -18,6 +18,7 @@ import {
 import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, matchPath, useLocation } from "react-router";
+import { useConfig, useSession } from "@semoss/sdk/react";
 import {
 	Sidebar as ShadcnSidebar,
 	SidebarContent as ShadcnSidebarContent,
@@ -34,9 +35,11 @@ import {
 	SidebarProvider,
 	SidebarSeparator,
 } from "@semoss/ui/next";
-import { useConfig, usePage, useSession } from "@/hooks";
-import { formatToDataTestId } from "@/utility";
-import { LogoutPopover } from "./LogoutPopover";
+import { formatToDataTestId } from "@semoss/utility/text";
+import { Help } from "@/components/help/help";
+import { usePage } from "@/hooks/use-page";
+import { usePlatformTheme } from "@/hooks/use-platform-theme";
+import { LogoutPopover } from "./logout-popover";
 
 const CATALOG_ROUTES = [
 	{
@@ -100,19 +103,27 @@ const SIDEBAR_WIDTH = "18rem";
 const NAV_BUTTON_CLASS =
 	"h-auto rounded-none px-4 py-2 text-sm data-[active=true]:rounded-md data-[active=true]:bg-primary/10 data-[active=true]:text-primary";
 
+/**
+ * The app's navigation: Home, the catalogs (hidden from non-admins when the
+ * menu bar is admin only), Settings, Help and the account. Pinned, it sits
+ * beside the page; otherwise it opens over the page and closes when the
+ * pointer leaves it, unless one of its menus is open.
+ */
 export const Sidebar: React.FC = () => {
-	const themeName = useConfig((state) => state.theme.name);
+	const themeName = usePlatformTheme().name;
 	const adminOnlyViewMenuBarFlag = useConfig(
-		(state) => state.config.adminOnlyViewMenuBarFlag,
+		(state) => state.config?.adminOnlyViewMenuBarFlag ?? false,
 	);
-	const isAdmin = useSession((state) => state.user.admin);
-	const userName = useSession((state) => state.user.name);
+	const isAdmin = useSession((state) => state.user?.isAdmin === true);
+	const userName = useSession((state) => state.user?.name ?? "");
 	const page = usePage();
 
 	const { pathname } = useLocation();
 
 	const [viewSidebar, setViewSidebar] = useState(false);
 	const [isLogoutPopoverOpen, setIsLogoutPopoverOpen] = useState(false);
+	const [isHelpMenuOpen, setIsHelpMenuOpen] = useState(false);
+	const isMenuOpen = isLogoutPopoverOpen || isHelpMenuOpen;
 
 	useEffect(() => {
 		if (isAdmin) {
@@ -123,7 +134,7 @@ export const Sidebar: React.FC = () => {
 	}, [isAdmin, adminOnlyViewMenuBarFlag]);
 
 	function closeSidebar() {
-		if (page.sidebar.pinned || isLogoutPopoverOpen) {
+		if (page.sidebar.pinned || isMenuOpen) {
 			return;
 		}
 		page.closeSidebar();
@@ -307,12 +318,16 @@ export const Sidebar: React.FC = () => {
 
 				<SidebarSeparator className="mx-0" />
 
-				{/* Footer: User / Logout */}
+				{/* Footer: Help / User / Logout */}
 				<ShadcnSidebarFooter
 					className="p-0"
 					data-testid="sidebar-footer"
 				>
 					<SidebarMenu className="gap-0" aria-label="user navigation">
+						<Help
+							className={NAV_BUTTON_CLASS}
+							onOpenChange={setIsHelpMenuOpen}
+						/>
 						<SidebarMenuItem>
 							<LogoutPopover
 								onOpenChange={setIsLogoutPopoverOpen}
@@ -325,9 +340,9 @@ export const Sidebar: React.FC = () => {
 									)}
 								>
 									<span className="flex w-7 min-w-0 shrink-0 items-center">
-										<CircleUserRound className="size-6" />
+										<CircleUserRound className="size-4" />
 									</span>
-									<span className="max-w-full flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
+									<span className="flex-1 truncate text-left">
 										{userName || ""}
 									</span>
 								</SidebarMenuButton>
@@ -356,7 +371,7 @@ export const Sidebar: React.FC = () => {
 		<Sheet
 			open={page.sidebar.open}
 			onOpenChange={(open) => {
-				if (!open && !isLogoutPopoverOpen) {
+				if (!open && !isMenuOpen) {
 					closeSidebar();
 				}
 			}}

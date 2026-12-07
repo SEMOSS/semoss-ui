@@ -1,10 +1,9 @@
 import { observer } from "mobx-react-lite";
-import { Help } from "@/components/help";
 import { Sidebar } from "./app-sidebar";
 import { Navbar } from "./navbar";
 import { PlatformMessages } from "./platform-messages";
 
-export interface PageProps {
+interface PageProps {
 	/** Content to include in the main section of the page */
 	children: React.ReactNode;
 }
@@ -28,7 +27,6 @@ export const Page: React.FC<PageProps> = observer(({ children }) => {
 				</div>
 			</div>
 			<PlatformMessages />
-			<Help />
 		</div>
 	);
 });

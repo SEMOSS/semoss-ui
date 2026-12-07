@@ -6,14 +6,16 @@ import {
 	Database,
 	GitBranch,
 	LayoutGrid,
+	ListTree,
 	type LucideIcon,
 	Play,
+	Repeat2,
 	Sigma,
 } from "lucide-react";
+import { formatDurationMs } from "@semoss/utility/date";
 import type { AutomationNode, AutomationNodeType } from "./automation.types";
-import { formatDurationMs } from "./automation-utils";
 
-export const STEP_TYPES: {
+const STEP_TYPES: {
 	type: AutomationNodeType;
 	label: string;
 	description: string;
@@ -56,6 +58,13 @@ export const STEP_TYPES: {
 		color: "text-cyan-600",
 	},
 	{
+		type: "data",
+		label: "Extract Value",
+		description: "Read one value from JSON, XML, or a downloaded file",
+		icon: ListTree,
+		color: "text-teal-600",
+	},
+	{
 		type: "app",
 		label: "Run App",
 		description: "Run a custom function from this app",
@@ -69,13 +78,20 @@ export const STEP_TYPES: {
 		icon: Clock,
 		color: "text-sky-600",
 	},
+	{
+		type: "export.template_pptx",
+		label: "Template PPTX",
+		description: "Generate a PPTX file from a template",
+		icon: LayoutGrid,
+		color: "text-indigo-600",
+	},
 ];
 
 // Two namespaces in one map: UPPERCASE keys match RunStatus/NodeStatus from the
 // backend (PENDING, RUNNING, SUCCESS, FAILED, SKIPPED, INTERRUPTED, CANCELLED);
 // lowercase keys match the FE-only StepRunStatus used during live poll (idle,
 // running, waiting, success, error). getStatusClasses() handles both.
-export const STATUS_STYLES: Record<string, string> = {
+const STATUS_STYLES: Record<string, string> = {
 	PENDING: "bg-muted text-muted-foreground",
 	RUNNING: "bg-primary/10 text-primary",
 	WAITING_FOR_INPUT: "bg-warning/10 text-warning",
@@ -93,7 +109,7 @@ export const STATUS_STYLES: Record<string, string> = {
 	idle: "bg-muted text-muted-foreground",
 };
 
-export const TYPE_DISPLAY_META: Record<
+const TYPE_DISPLAY_META: Record<
 	string,
 	{
 		label: string;
@@ -113,8 +129,16 @@ export const TYPE_DISPLAY_META: Record<
 	"vector-engine": STEP_TYPES[2],
 	"storage-engine": STEP_TYPES[3],
 	"function-engine": STEP_TYPES[4],
-	app: STEP_TYPES[5],
-	wait: STEP_TYPES[6],
+	data: STEP_TYPES[5],
+	app: STEP_TYPES[6],
+	wait: STEP_TYPES[7],
+	"export.template_pptx": STEP_TYPES[8],
+	loop: {
+		label: "Loop over items",
+		description: "Repeat a nested sequence for every item or batch",
+		icon: Repeat2,
+		color: "text-primary",
+	},
 	branch: {
 		label: "Decision",
 		description: "Evaluate a condition and route to the matching path",

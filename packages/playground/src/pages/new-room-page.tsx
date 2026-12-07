@@ -1,79 +1,58 @@
-import {
-	BotIcon,
-	CheckIcon,
-	MessageCircleIcon,
-	Settings2Icon,
-	SparklesIcon,
-	XIcon,
-} from "lucide-react";
 import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
-import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { InsightProvider, usePixel } from "@semoss/sdk/react";
 import {
+	InsightProvider,
+	useSession,
+	useSessionPixel,
+} from "@semoss/sdk/react";
+import {
+	Alert,
+	AlertDescription,
 	Button,
-	cn,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	ResizableHandle,
-	ResizablePanel,
-	ResizablePanelGroup,
-	ScrollArea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
+	H2,
+	Muted,
 	toast,
-	useIsMobile,
 	useTheme,
 } from "@semoss/ui/next";
-import landingImage from "@/assets/img/landing.png";
-import landingDarkImage from "@/assets/img/landing-darkmode.png";
+import { getErrorMessage } from "@semoss/utility/error";
+import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
+import { RoomGreeting } from "@/components/room/room-greeting";
+import { RoomInput } from "@/components/room/room-input";
+import { RoomWorkbench } from "@/components/room/room-workbench";
+import { FileDragProvider } from "@/contexts/file-drag-context";
 import {
-	RoomGreeting,
-	RoomInput,
-	RoomInputMenuFileExplorer,
-	RoomInputMenuMCP,
-	RoomInputMenuNewFileExplorer,
-	RoomInputMenuUpload,
-	RoomSidebar,
-} from "@/components";
-import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels";
-import { RoomOptionsForm } from "@/components/room/room-options-form";
-import { FileDragProvider, useFileDrag } from "@/contexts";
-import { useChat, useGlobalBreadcrumbs, useRoot } from "@/hooks";
-import { RoomStore } from "@/stores";
+	canChooseAgentMode,
+	isAgentModeOnly,
+	newChatModes,
+} from "@/features/conversation/agent-mode-choice";
+import { clearAgentOptions } from "@/features/conversation/clear-agent-options";
+import { DropHighlight } from "@/features/conversation/drop-highlight";
+import { NextMessageRoomProvider } from "@/features/conversation/next-message-room.context";
+import { RoomLayout } from "@/features/conversation/room-layout";
+import { useNewRoom } from "@/features/conversation/use-new-room";
+import {
+	readDeploymentNewChatDefaults,
+	readNewChatPreferences,
+	readSessionNewChat,
+	resolveNewChatAgentId,
+	resolveNewChatMode,
+	writeSessionNewChat,
+} from "@/features/new-chat-preferences/new-chat-preferences";
+import { RoomHeader } from "@/features/room-header/room-header";
+import { DraftSettingsContext } from "@/features/workbench/draft-settings.context";
+import {
+	NEW_ROOM_READY_PANEL_KINDS,
+	type NewRoomPanelRequest,
+	type NewRoomWorkbenchPanels,
+} from "@/features/workbench/use-workbench-panels";
+import { useChat } from "@/hooks/use-chat";
+import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
+import { RoomStore } from "@/stores/room/room.store";
+import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import type { MCPConfig, Prompt, Workspace } from "@/types";
-
-/**
- * Highlights its border while a file is being dragged over it. Must render
- * inside a FileDragProvider.
- */
-const DropHighlight = ({
-	className,
-	children,
-}: {
-	className?: string;
-	children: ReactNode;
-}) => {
-	const { isDragging } = useFileDrag();
-
-	return (
-		<div
-			className={cn(
-				className,
-				// Sits above the absolutely positioned background image, which
-				// would otherwise paint over this border regardless of DOM order.
-				"relative border-2 border-transparent transition-all duration-200 ease-in-out",
-				isDragging && "border-primary",
-			)}
-		>
-			{children}
-		</div>
-	);
-};
 
 /**
  * The page to create a new room
@@ -81,37 +60,29 @@ const DropHighlight = ({
  * @component
  */
 export const NewRoomPage = observer(() => {
-	const { t } = useTranslation(["room", "workspace", "common", "chat"]);
-	const { root } = useRoot();
+	const { t } = useTranslation([
+		"room",
+		"workspace",
+		"common",
+		"chat",
+		"chatConnectors",
+	]);
+	const theme = usePlaygroundTheme();
 	const { theme: colorMode } = useTheme();
-	const isMobile = useIsMobile();
 
 	const isDark =
 		colorMode === "dark" ||
 		(colorMode === "system" &&
 			window.matchMedia("(prefers-color-scheme: dark)").matches);
 
-	const landingSrc = isDark
-		? root.theme.images.landingDark || landingDarkImage
-		: root.theme.images.landing || landingImage;
-	useGlobalBreadcrumbs({
-		breadcrumbs: [
-			{
-				name: t("workspace:breadcrumbs.home"),
-				path: "/",
-			},
-		],
-	});
+	const landingSrc = isDark ? theme.images.landingDark : theme.images.landing;
 
 	const { chat } = useChat();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-
-	// Re-fetch the user's profile default model each time this page mounts so
-	// changes made in the token-usage embed are reflected immediately.
-	useEffect(() => {
-		chat.refreshProfileDefaultModel();
-	}, [chat]);
+	const userName = useSession((state) => state.user?.name) ?? "";
+	const lastLogin = useSession((state) => state.user?.lastLogin);
+	const userMeta = useSession((state) => state.user?.meta);
 
 	const initialPrompt = searchParams.get("prompt") ?? "";
 
@@ -121,24 +92,43 @@ export const NewRoomPage = observer(() => {
 	/**
 	 * State
 	 */
-	// Create a temporary RoomStore instance to handle options mutations
-	// This prevents re-renders on tool selection since MobX handles the mutations
-	const tempRoomStore = useMemo(
+	// The new room holds the new chat's options until its first message;
+	// MobX handles the mutations, so tool selection does not re-render the page
+	const newRoom = useMemo(
 		() =>
 			new RoomStore({
-				theme: root.theme,
+				theme: theme,
 				roomId: "temp",
 				panelComponents: ROOM_PANEL_COMPONENTS,
+				// no insight for Files to read until the draft prepares its room
+				includeFiles: false,
 			}),
-		[root.theme],
+		[theme],
 	);
+	// Remember manual provenance when an agent also supplies the same resource.
+	const manualMcpRef = useRef(
+		new Map(
+			newRoom.options.mcp
+				.filter((item) => !item.fromWorkspace)
+				.map((item) => [item.id, item]),
+		),
+	);
+	useEffect(() => {
+		const next = new Map<string, MCPConfig>();
+		for (const item of newRoom.options.mcp) {
+			const manual = item.fromWorkspace
+				? manualMcpRef.current.get(item.id)
+				: item;
+			if (manual) next.set(item.id, manual);
+		}
+		manualMcpRef.current = next;
+	}, [newRoom.options.mcp]);
 	const bannerRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		if (!bannerRef.current) return;
 		// The url stripping here is primarily due to a BE theme bug where single quote apostrophes get serial added when saving
-		const urls =
-			(root.theme.banner ?? "").match(/https?:\/\/[^\s'"<>]+/g) ?? [];
+		const urls = (theme.banner ?? "").match(/https?:\/\/[^\s'"<>]+/g) ?? [];
 		bannerRef.current
 			.querySelectorAll("a")
 			.forEach((a: HTMLAnchorElement, i: number) => {
@@ -146,41 +136,97 @@ export const NewRoomPage = observer(() => {
 				a.rel = "noopener noreferrer";
 				if (urls[i]) a.setAttribute("href", urls[i]);
 			});
-	}, [root.theme.banner]);
+	}, [theme.banner]);
 
 	const [isLoading, setIsLoading] = useState(false);
-	const [isConfigurationOpen, setIsConfgurationOpen] = useState(false);
-	const [preCreatedRoom, setPreCreatedRoom] = useState<RoomStore | null>(
-		null,
-	);
-	// the pre-created room's sidebar is opened before it is ever rendered, so
-	// its blueprints are registered from here rather than from RoomContent
 	const submittedRef = useRef(false);
 	const greetingRoomStartedForRef = useRef<string>("");
-	const [mode, setMode] = useState<"chat" | "agent">("chat");
+	// A new chat starts as the last chat started in this login session did,
+	// else as the user's defaults say (Settings > General), else as the
+	// deployment's do. Read once: a default changed meanwhile applies to the
+	// next new chat.
+	const [initialChat] = useState(() => {
+		const session = readSessionNewChat(lastLogin);
+		const preferences = readNewChatPreferences(userMeta);
+		const deployment = readDeploymentNewChatDefaults(theme);
+		const initialMode = resolveNewChatMode(
+			session,
+			preferences,
+			deployment,
+			newChatModes(theme.featureFlags),
+		);
+		return {
+			mode: initialMode,
+			// an agent link names its own agent
+			agentId:
+				initialMode === "agent" && !workspaceIdSearchParams
+					? resolveNewChatAgentId(session, preferences, deployment)
+					: "",
+		};
+	});
+	const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>(
+		initialChat.agentId,
+	);
+	const [chosenMode, setChosenMode] = useState<"chat" | "agent">(
+		initialChat.mode,
+	);
+	// The agent the defaults picked: one the user can no longer open is
+	// dropped quietly, for Default Agent, rather than shown as an error.
+	const defaultAgentIdRef = useRef(initialChat.agentId);
+	// With modeFollowsAgent the agent picker decides the mode: a saved agent
+	// or Default Agent runs in agent mode, No Agent in chat mode. agentModeOnly
+	// is the same without No Agent, so every chat runs in agent mode.
+	const agentModeOnly = isAgentModeOnly(theme.featureFlags);
+	const modeFollowsAgent =
+		!agentModeOnly && !!theme.featureFlags?.modeFollowsAgent;
+	const mode: "chat" | "agent" =
+		agentModeOnly || (modeFollowsAgent && selectedWorkspaceId)
+			? "agent"
+			: chosenMode;
+	const {
+		room: preparedRoom,
+		isPreparing,
+		hasError: preparationError,
+		prepare,
+	} = useNewRoom(newRoom, mode, submittedRef);
+	// the room whose Workspace shows: the prepared room once there is one
+	const workbenchRoom = preparedRoom ?? newRoom;
+	// what Retry opens again after a failed preparation
+	const pendingPanelRef = useRef<NewRoomPanelRequest>({ kind: "workbench" });
 
-	// tempRoomStore is only created once (createRoom below builds the real,
+	// newRoom is only created once (createRoom below builds the real,
 	// separate room), so RoomInput's agent-harness chip — keyed off
 	// room.mode — needs this synced explicitly rather than reading straight
 	// off local mode state.
 	useEffect(() => {
-		tempRoomStore.setMode(mode);
-	}, [mode, tempRoomStore]);
-	const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>("");
+		newRoom.setMode(mode);
+	}, [mode, newRoom]);
 	// The agent whose default model has already been applied to the picker
 	const appliedAgentModelRef = useRef<string>("");
+	const appliedAgentOptionsRef = useRef<string>("");
 	const [prompts, setPrompts] = useState<string[]>([]);
 	const previewPrompts = useMemo(
-		() => tempRoomStore.options.predefinedPrompts.slice(0, 5),
-		[tempRoomStore.options.predefinedPrompts],
+		() => newRoom.options.predefinedPrompts.slice(0, 5),
+		[newRoom.options.predefinedPrompts],
 	);
 
-	const getWorkspace = usePixel<Workspace | null>(
-		selectedWorkspaceId ? `GetWorkspace("${selectedWorkspaceId}");` : "",
+	const getWorkspace = useSessionPixel<Workspace | null>(
+		selectedWorkspaceId
+			? `GetWorkspace(${JSON.stringify(selectedWorkspaceId)});`
+			: "",
 		{
 			data: null,
 		},
 	);
+
+	const agentOptionsPending = Boolean(
+		selectedWorkspaceId &&
+			appliedAgentOptionsRef.current !== selectedWorkspaceId,
+	);
+	const agentLoadFailed =
+		agentOptionsPending &&
+		(getWorkspace.status === "ERROR" ||
+			(getWorkspace.status === "SUCCESS" && !getWorkspace.data));
 
 	// Direct/shared agent link, rather than the in-room "+" modal.
 	const isWorkspaceFromUrl =
@@ -196,7 +242,7 @@ export const NewRoomPage = observer(() => {
 			: "";
 
 	// Fetch knowledge vector engine if knowledgeId is provided
-	const getKnowledge = usePixel<
+	const getKnowledge = useSessionPixel<
 		| {
 				engine_id: string;
 				engine_name: string;
@@ -210,7 +256,7 @@ export const NewRoomPage = observer(() => {
 		{ data: null },
 	);
 
-	const getPrompts = usePixel<Prompt[]>(
+	const getPrompts = useSessionPixel<Prompt[]>(
 		selectedWorkspaceId && prompts.length > 0
 			? `META | ListPrompt(filters=[Filter( (PROMPT__ID == [${prompts.map((p) => `"${p}"`).join(", ")}]) )])`
 			: "",
@@ -218,18 +264,22 @@ export const NewRoomPage = observer(() => {
 			data: [],
 		},
 	);
-	// On initial load, set the default options from the theme using the temporary RoomStore
 	useEffect(() => {
-		tempRoomStore.setOptions({
+		void newRoom.connectors.loadUserConnectors();
+	}, [newRoom]);
+
+	// On initial load, set the default options from the theme
+	useEffect(() => {
+		newRoom.setOptions({
 			instructions: "",
-			mcp: [...(root.theme.defaultTools || [])],
+			mcp: [...(theme.defaultTools || [])],
 			workspace: undefined,
 			predefinedPrompts: [],
-			temperature: root.theme.featureFlags?.enableTemperature
-				? (root.theme.defaultRoomSettings?.temperature ?? 0)
+			temperature: theme.featureFlags?.enableTemperature
+				? (theme.defaultRoomSettings?.temperature ?? 0)
 				: undefined,
 		});
-	}, [tempRoomStore, root.theme]);
+	}, [newRoom, theme]);
 
 	/**
 	 * Options shared by every room-creation path: current MCPs, the agent
@@ -237,21 +287,35 @@ export const NewRoomPage = observer(() => {
 	 */
 	const buildRoomOptions = (): RoomStore["options"] => {
 		const options = {
-			...tempRoomStore.options,
-			mcp: tempRoomStore.options.mcp,
+			...newRoom.options,
+			mcp: newRoom.options.mcp,
 			// Persisted so agent mode survives a reload.
 			harnessType: mode === "agent" ? "semoss" : undefined,
 		};
 
-		// add workspace id and name
-		if (selectedWorkspaceId) {
-			options.workspace = {
-				workspace_id: getWorkspace.data?.workspace_id || "",
-				name: getWorkspace.data?.name,
-			};
-		}
-
 		return options;
+	};
+
+	/** Transfer queued context and copy connectors before the first message. */
+	const prepareRoom = async (room: RoomStore): Promise<void> => {
+		room.contextItems.adopt(newRoom.contextItems);
+		try {
+			await room.connectors.adopt(newRoom.connectors);
+		} catch (error) {
+			toast.error(
+				t("chatConnectors:connectors.adoptError", {
+					message: getErrorMessage(error, ""),
+				}),
+			);
+		}
+	};
+
+	/** Remember the chat started, so the next new chat starts as it did. */
+	const rememberChat = (options: RoomStore["options"]): void => {
+		writeSessionNewChat(lastLogin, {
+			mode: mode,
+			agentId: options.workspace?.workspace_id ?? "",
+		});
 	};
 
 	/** Shared error handling for every room-creation path below. */
@@ -282,8 +346,8 @@ export const NewRoomPage = observer(() => {
 		askOptions?: { visible?: boolean },
 	) => {
 		// ignore if loading
-		if (isLoading) {
-			return;
+		if (isLoading || isPreparing || agentOptionsPending) {
+			return false;
 		}
 
 		try {
@@ -292,18 +356,20 @@ export const NewRoomPage = observer(() => {
 
 			const options = buildRoomOptions();
 
-			if (preCreatedRoom) {
+			if (preparedRoom) {
 				// Room was pre-created so files could be uploaded to its insight.
 				// Sync final mode/options, fire askMessage, then navigate.
 				// Files from the file explorer are already in the insight —
 				// only RoomInput drag/drop/paste attachments are passed here.
-				preCreatedRoom.setMode(mode === "agent" ? "agent" : "chat");
-				preCreatedRoom.setMetadata({ name: prompt.substring(0, 15) });
-				await preCreatedRoom.updateRoomOptions(options);
+				preparedRoom.setModel(chat.models.selected);
+				preparedRoom.setMode(mode === "agent" ? "agent" : "chat");
+				preparedRoom.setMetadata({ name: prompt.substring(0, 15) });
+				await preparedRoom.updateRoomOptions(options);
+				await prepareRoom(preparedRoom);
 				// Optimistically surface the room in the nav — GetPlaygroundRooms
 				// won't return it until its first message has data.
 				chat.addOptimisticRoom({
-					ROOM_ID: preCreatedRoom.roomId,
+					ROOM_ID: preparedRoom.roomId,
 					ROOM_NAME: prompt.substring(0, 100),
 					DATE_CREATED: new Date().toISOString(),
 					WORKSPACE_ID: options.workspace?.workspace_id,
@@ -311,7 +377,7 @@ export const NewRoomPage = observer(() => {
 				// Fire-and-forget so we navigate without waiting on the response.
 				(async () => {
 					try {
-						await preCreatedRoom.askMessage(
+						await preparedRoom.askMessage(
 							prompt,
 							files,
 							askOptions,
@@ -323,11 +389,12 @@ export const NewRoomPage = observer(() => {
 						if ((e as Error)?.name === "UploadError") {
 							toast.error(t("room:errors.fileInUse"));
 						}
-						chat.removeOptimisticRoom(preCreatedRoom.roomId);
+						chat.removeOptimisticRoom(preparedRoom.roomId);
 					}
 				})();
 				submittedRef.current = true;
-				navigate(`/room/${preCreatedRoom.roomId}`);
+				rememberChat(options);
+				navigate(`/room/${preparedRoom.roomId}`);
 			} else {
 				// Standard flow — create room and send first message together.
 				const room = await chat.createRoom(
@@ -335,14 +402,18 @@ export const NewRoomPage = observer(() => {
 					prompt,
 					files,
 					options,
-					getWorkspace.data?.workspace_id,
+					options.workspace?.workspace_id,
 					askOptions,
+					prepareRoom,
 				);
 				submittedRef.current = true;
+				rememberChat(options);
 				navigate(`/room/${room.roomId}`);
 			}
+			return true;
 		} catch (error: unknown) {
 			handleCreateRoomError(error);
+			return false;
 		} finally {
 			setIsLoading(false);
 		}
@@ -357,7 +428,7 @@ export const NewRoomPage = observer(() => {
 		workspaceId: string,
 		name: string,
 	) => {
-		if (isLoading) {
+		if (isLoading || isPreparing) {
 			return;
 		}
 
@@ -373,8 +444,10 @@ export const NewRoomPage = observer(() => {
 				name,
 				options,
 				workspaceId,
+				prepareRoom,
 			);
 			submittedRef.current = true;
+			rememberChat(options);
 			navigate(`/room/${room.roomId}`);
 		} catch (error: unknown) {
 			handleCreateRoomError(error);
@@ -393,15 +466,13 @@ export const NewRoomPage = observer(() => {
 		}
 	}, [workspaceIdSearchParams]);
 
-	// Handle workspace data loading from RoomWorkspace component selection
+	// Handle workspace data loading
 	useEffect(() => {
 		if (!selectedWorkspaceId) {
 			// clearing the agent clears the guard below, so picking the same
 			// agent again applies its default model again
 			appliedAgentModelRef.current = "";
-			if (chat.profileDefaultModelId) {
-				void chat.selectModelById(chat.profileDefaultModelId);
-			}
+			appliedAgentOptionsRef.current = "";
 			return;
 		}
 		if (getWorkspace.status !== "SUCCESS" || !getWorkspace.data) {
@@ -415,7 +486,9 @@ export const NewRoomPage = observer(() => {
 			return;
 		}
 
-		// Sync options using the temporary RoomStore
+		if (appliedAgentOptionsRef.current === selectedWorkspaceId) return;
+		appliedAgentOptionsRef.current = selectedWorkspaceId;
+		// Sync options
 		// Add workspace MCPs with fromWorkspace flag to the mcp array
 		const workspaceMCPs = (getWorkspace.data.mcp || []).map((mcp) => ({
 			...mcp,
@@ -423,7 +496,7 @@ export const NewRoomPage = observer(() => {
 		}));
 
 		// Preserve existing tools that are not from workspace
-		const nonWorkspaceMCPs = tempRoomStore.options.mcp.filter(
+		const nonWorkspaceMCPs = newRoom.options.mcp.filter(
 			(mcp) => !mcp.fromWorkspace,
 		);
 
@@ -457,24 +530,35 @@ export const NewRoomPage = observer(() => {
 					)
 				: [],
 		);
-		tempRoomStore.setOptions({
-			...tempRoomStore.options,
-			instructions:
-				getWorkspace.data?.system_prompt ||
-				tempRoomStore.options.instructions,
+		newRoom.setOptions({
+			...newRoom.options,
+			instructions: getWorkspace.data.system_prompt || "",
 			mcp: Array.from(mcpMap.values()),
 			workspace: {
 				workspace_id: getWorkspace.data.workspace_id,
-				name: getWorkspace.data.name,
+				name: getWorkspace.data.display_name || getWorkspace.data.name,
 			},
 		});
 	}, [
 		selectedWorkspaceId,
 		getWorkspace.status,
 		getWorkspace.data,
-		tempRoomStore,
+		newRoom,
 		chat,
 	]);
+
+	// A default agent the user can no longer open gives way to Default Agent
+	useEffect(() => {
+		if (
+			!agentLoadFailed ||
+			!defaultAgentIdRef.current ||
+			selectedWorkspaceId !== defaultAgentIdRef.current
+		) {
+			return;
+		}
+		defaultAgentIdRef.current = "";
+		setSelectedWorkspaceId("");
+	}, [agentLoadFailed, selectedWorkspaceId]);
 
 	// A URL-routed agent with a greeting drops straight into a room with it
 	// already rendered, instead of the landing page.
@@ -505,7 +589,7 @@ export const NewRoomPage = observer(() => {
 
 		void startAgentGreetingRoom(
 			selectedWorkspaceId,
-			getWorkspace.data.name,
+			getWorkspace.data.display_name || getWorkspace.data.name,
 		);
 	}, [
 		isWorkspaceFromUrl,
@@ -524,9 +608,9 @@ export const NewRoomPage = observer(() => {
 			return;
 		}
 
-		// Add the knowledge MCP to options using the temporary RoomStore
+		// Add the knowledge MCP to options
 		// Check if this knowledge MCP already exists
-		const existingMcp = tempRoomStore.options.mcp.find(
+		const existingMcp = newRoom.options.mcp.find(
 			(mcp) => mcp.id === knowledgeId && mcp.type === "VECTOR",
 		);
 
@@ -545,344 +629,376 @@ export const NewRoomPage = observer(() => {
 				knowledgeId,
 		};
 
-		tempRoomStore.setOptions({
-			...tempRoomStore.options,
-			mcp: [...tempRoomStore.options.mcp, knowledgeMcp],
+		newRoom.setOptions({
+			...newRoom.options,
+			mcp: [...newRoom.options.mcp, knowledgeMcp],
 		});
-	}, [knowledgeId, getKnowledge.status, getKnowledge.data, tempRoomStore]);
+	}, [knowledgeId, getKnowledge.status, getKnowledge.data, newRoom]);
 
 	// Handle prompts from URL parameter
 	useEffect(() => {
-		if (getPrompts.status !== "SUCCESS" || !getPrompts.data?.length) {
+		if (
+			!selectedWorkspaceId ||
+			prompts.length === 0 ||
+			getPrompts.status !== "SUCCESS" ||
+			!getPrompts.data?.length
+		) {
 			return;
 		}
 
-		const prompts: Prompt[] = getPrompts.data.map((p) => ({
-			id: p.id,
-			title: p.title,
-			context: p.context,
-			tags: p.tags,
-			version: p.version,
-			intent: p.intent,
-			// TODO: figure out why this is done this way
-			createdBy: (p as unknown as { created_by: string }).created_by,
-			dateCreated: (p as unknown as { date_created: string })
-				.date_created,
-			global: false, // TODO: figure out if this is needed
-		}));
+		const loadedPrompts: Prompt[] = getPrompts.data
+			.filter((prompt) => prompts.includes(prompt.id))
+			.map((p) => ({
+				id: p.id,
+				title: p.title,
+				context: p.context,
+				tags: p.tags,
+				version: p.version,
+				intent: p.intent,
+				// TODO: figure out why this is done this way
+				createdBy: (p as unknown as { created_by: string }).created_by,
+				dateCreated: (p as unknown as { date_created: string })
+					.date_created,
+				global: false, // TODO: figure out if this is needed
+			}));
 
-		tempRoomStore.setOptions({
-			...tempRoomStore.options,
-			predefinedPrompts: prompts,
+		newRoom.setOptions({
+			...newRoom.options,
+			predefinedPrompts: loadedPrompts,
 		});
-	}, [getPrompts.status, getPrompts.data, tempRoomStore]);
+	}, [
+		selectedWorkspaceId,
+		prompts,
+		getPrompts.status,
+		getPrompts.data,
+		newRoom,
+	]);
 
-	// Clear instructions and workspace MCPs when no workspace is selected
-	useEffect(() => {
-		if (!selectedWorkspaceId) {
-			tempRoomStore.setOptions({
-				...tempRoomStore.options,
-				instructions: "",
-				mcp: [...(root.theme.defaultTools || [])], // Remove workspace MCPs
+	const handleAgentChange = (
+		next: RoomStore["options"]["workspace"] | null,
+	) => {
+		if (isLoading || isPreparing) return;
+		defaultAgentIdRef.current = "";
+		if (next?.workspace_id !== newRoom.options.workspace?.workspace_id) {
+			// an agent's model gives way to the new chat's default with it
+			if (!next && appliedAgentModelRef.current) {
+				chat.selectNewChatDefaultModel();
+			}
+			appliedAgentOptionsRef.current = "";
+			appliedAgentModelRef.current = "";
+			setPrompts([]);
+			const cleared = clearAgentOptions(newRoom.options);
+			newRoom.setOptions({
+				...cleared,
+				mcp: Array.from(
+					new Map(
+						[...manualMcpRef.current.values(), ...cleared.mcp].map(
+							(item) => [item.id, item],
+						),
+					).values(),
+				),
+				workspace: next ?? undefined,
 			});
 		}
-	}, [selectedWorkspaceId, root.theme.defaultTools, tempRoomStore]);
-
-	// Close the configuration panel when the file-explorer sidebar opens.
-	useEffect(() => {
-		if (preCreatedRoom?.sidebar.isOpen) {
-			setIsConfgurationOpen(false);
+		setSelectedWorkspaceId(next?.workspace_id ?? "");
+	};
+	const handleSelectChat = () => {
+		setChosenMode("chat");
+	};
+	const handleDefaultAgentChange = (isDefaultAgent: boolean) => {
+		if (isLoading || isPreparing) return;
+		setChosenMode(isDefaultAgent ? "agent" : "chat");
+	};
+	/** Shows the Workspace, or one of its panels, in a room. */
+	const showPanel = (room: RoomStore, request: NewRoomPanelRequest): void => {
+		switch (request.kind) {
+			case "workbench":
+				room.openSidebar();
+				return;
+			case "settings":
+				room.chatTools.openRoomSettings();
+				return;
+			case "files":
+				room.openSidebarFileExplorer();
+				return;
+			case "activity":
+				room.openSidebarPanel(
+					ROOM_PANEL_TYPES.AUDIT_LOG,
+					{},
+					t("room:workspacePlaces.activity"),
+				);
+				return;
+			case "connector":
+				room.connectors.openSourcePanel(request.service);
 		}
-	}, [preCreatedRoom?.sidebar.isOpen]);
+	};
 
-	// Discard a pre-created room if the user navigates away without submitting.
-	useEffect(() => {
-		return () => {
-			if (preCreatedRoom && !submittedRef.current) {
-				// Fire-and-forget server-side cleanup.
-				chat.closeRoom(preCreatedRoom.roomId);
-			}
-		};
-	}, [preCreatedRoom, chat]);
+	/**
+	 * Opens the Workspace or one of its panels, preparing the draft's room for
+	 * it. Every request shares preparation, layout transfer, and
+	 * abandoned-draft cleanup. The Workspace and Settings show on the draft at
+	 * once and carry over to the room, unless closed meanwhile; Files, the
+	 * activity log, and the viewers read the room's insight, so they wait for
+	 * it. A failure shows in the Workspace, where Retry opens the same panel.
+	 *
+	 * @param request - What to open.
+	 */
+	const openPanel = async (request: NewRoomPanelRequest): Promise<void> => {
+		// submitting builds its own room
+		if (isLoading) return;
+		if (preparedRoom) {
+			showPanel(preparedRoom, request);
+			return;
+		}
+		pendingPanelRef.current = request;
+		const isReady = NEW_ROOM_READY_PANEL_KINDS.has(request.kind);
+		if (isReady) showPanel(newRoom, request);
+		const room = await prepare();
+		if (!room) {
+			if (!isReady) newRoom.openSidebar();
+			return;
+		}
+		if (!isReady) showPanel(room, request);
+		else if (newRoom.sidebar.isOpen) room.openSidebar();
+	};
+
+	const handleRetryPreparation = () => {
+		void openPanel(pendingPanelRef.current);
+	};
+
+	const newRoomPanels: NewRoomWorkbenchPanels = {
+		onOpenPanel: (request) => void openPanel(request),
+		isBusy: isPreparing || isLoading,
+		connectors: newRoom.connectors,
+	};
+
+	const workbench = (
+		<RoomWorkbench room={workbenchRoom} newRoomPanels={newRoomPanels} />
+	);
 
 	return (
 		<div className="flex h-full w-full flex-col overflow-hidden">
-			{root.theme.banner ? (
+			{theme.banner ? (
 				<div
 					ref={bannerRef}
-					className="w-full shrink-0 bg-primary px-4 py-2 text-center text-sm text-white opacity-80 [&_a]:underline"
+					className="w-full shrink-0 px-4 py-2 text-center text-sm [&_a]:underline"
+					style={{
+						backgroundColor:
+							theme.bannerBackgroundColor || "var(--primary)",
+						color:
+							theme.bannerTextColor ||
+							"var(--primary-foreground)",
+					}}
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
-					dangerouslySetInnerHTML={{ __html: root.theme.banner }}
+					dangerouslySetInnerHTML={{ __html: theme.banner }}
 				/>
 			) : null}
-			<ResizablePanelGroup direction="horizontal" className="flex-1">
-				<ResizablePanel className="relative">
-					<FileDragProvider>
-						<img
-							src={landingSrc}
-							alt="Background"
-							className="absolute inset-0 h-full w-full select-none object-cover"
+			<div className="min-h-0 flex-1">
+				<RoomLayout
+					isWorkbenchOpen={workbenchRoom.sidebar.isOpen}
+					onWorkbenchCollapse={() =>
+						void workbenchRoom.closeSidebar()
+					}
+					header={
+						<RoomHeader
+							room={workbenchRoom}
+							newRoomPanels={newRoomPanels}
 						/>
-						<DropHighlight className="flex h-full flex-col items-center justify-center overflow-auto p-2">
-							<div className="z-10 mx-auto flex w-full max-w-2xl flex-col gap-6">
-								{root.theme.landing ? (
+					}
+					workbench={
+						<DraftSettingsContext.Provider
+							value={{
+								disabled:
+									isLoading ||
+									isPreparing ||
+									agentOptionsPending,
+								model: chat.models.selected,
+								options: newRoom.options,
+								onModelChange: (model) => {
+									if (model) chat.setSelectedModel(model);
+								},
+								agentEditable: true,
+								isAgentMode: mode === "agent",
+								onDefaultAgentChange: modeFollowsAgent
+									? handleDefaultAgentChange
+									: undefined,
+								onOptionsChange: (opts) => {
+									if ("workspace" in opts)
+										handleAgentChange(
+											opts.workspace ?? null,
+										);
+									newRoom.setOptions({
+										...newRoom.options,
+										...opts,
+									});
+								},
+							}}
+						>
+							<div className="flex h-full min-h-0 flex-col">
+								{preparationError && (
+									<Alert
+										variant="destructive"
+										className="m-4 w-auto"
+									>
+										<AlertDescription>
+											{t("room:studio.prepareError")}
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												onClick={handleRetryPreparation}
+											>
+												{t("room:studio.retry")}
+											</Button>
+										</AlertDescription>
+									</Alert>
+								)}
+								<div className="min-h-0 flex-1">
+									{preparedRoom ? (
+										<InsightProvider
+											key={preparedRoom.roomId}
+											options={{
+												insightId:
+													preparedRoom.insightId,
+											}}
+											destroyOnUnmount={false}
+										>
+											<NextMessageRoomProvider
+												room={newRoom}
+											>
+												{workbench}
+											</NextMessageRoomProvider>
+										</InsightProvider>
+									) : (
+										workbench
+									)}
+								</div>
+							</div>
+						</DraftSettingsContext.Provider>
+					}
+				>
+					<FileDragProvider>
+						{landingSrc && (
+							<img
+								src={landingSrc}
+								alt=""
+								className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+							/>
+						)}
+						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 py-8 sm:px-6">
+							<div className="relative z-10 mx-auto my-auto flex w-full max-w-3xl flex-col gap-6 py-6">
+								{theme.landing ? (
 									<div
 										className="mx-auto flex max-w-xl"
 										// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
 										dangerouslySetInnerHTML={{
 											__html:
-												root.theme?.altLandingKey &&
+												theme?.altLandingKey &&
 												searchParams.has(
-													root.theme.altLandingKey,
+													theme.altLandingKey,
 												) &&
-												root.theme.altLanding
-													? root.theme.altLanding
-													: root.theme.landing,
+												theme.altLanding
+													? theme.altLanding
+													: theme.landing,
 										}}
 									/>
 								) : (
 									<div className="mx-auto flex max-w-xl flex-col items-center gap-3">
-										<div className="text-center font-semibold text-4xl text-foreground leading-normal">
+										<H2 className="text-center">
 											{t("room:welcome", {
-												name: chat.user.name,
+												name: userName,
 											})}
-										</div>
-										{root.theme.description ? (
-											<div className="text-center text-muted-foreground text-sm leading-normal">
-												{root.theme.description}
-											</div>
+										</H2>
+										{theme.description ? (
+											<Muted className="text-center">
+												{theme.description}
+											</Muted>
 										) : null}
 									</div>
 								)}
 								{agentGreeting && (
 									<RoomGreeting
-										room={tempRoomStore}
+										room={workbenchRoom}
 										greeting={agentGreeting}
 									/>
 								)}
+								{agentLoadFailed && (
+									<Alert variant="destructive">
+										<AlertDescription>
+											{t("room:settings.agentLoadError")}
+										</AlertDescription>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={getWorkspace.refresh}
+										>
+											{t("room:studio.retry")}
+										</Button>
+									</Alert>
+								)}
 								<RoomInput
 									predefinedPrompts={
-										tempRoomStore.options.predefinedPrompts
+										newRoom.options.predefinedPrompts
 									}
-									className="max-h-64 min-h-48 bg-background"
-									isLoading={isLoading}
+									className="max-h-72"
+									isLoading={isLoading || isPreparing}
+									isSubmitDisabled={agentOptionsPending}
 									initialValue={initialPrompt}
 									model={chat.models.selected}
-									room={tempRoomStore}
+									room={newRoom}
 									setModel={(m) => {
 										chat.setSelectedModel(m);
 									}}
-									options={tempRoomStore.options}
+									options={newRoom.options}
 									onMcpChange={(mcp) =>
-										tempRoomStore.setOptions({
-											...tempRoomStore.options,
+										newRoom.setOptions({
+											...newRoom.options,
 											mcp,
 										})
 									}
-									onWorkspaceChange={(next) => {
-										if (next) {
-											setSelectedWorkspaceId(
-												next.workspace_id,
-											);
-											tempRoomStore.setOptions({
-												...tempRoomStore.options,
-												workspace: next,
-											});
-										} else {
-											setSelectedWorkspaceId("");
-											tempRoomStore.setOptions({
-												...tempRoomStore.options,
-												workspace: undefined,
-											});
-										}
-									}}
-									onPrompt={async (prompt, files) => {
-										await createRoom(prompt, files);
-
-										return true;
-									}}
-									excludeCommandIds={[
-										"compact",
-										...(root.theme.featureFlags
-											?.enableAgentHarness
+									onWorkspaceChange={handleAgentChange}
+									onPrompt={createRoom}
+									excludeCommandIds={
+										canChooseAgentMode(theme.featureFlags)
 											? []
-											: ["agent-harness", "harness"]),
-									]}
-									onSwitchToAgentHarness={() =>
-										setMode("agent")
+											: ["agent-harness", "chat-mode"]
 									}
-									onExitAgentHarness={() => setMode("chat")}
+									onSwitchToAgentHarness={() =>
+										setChosenMode("agent")
+									}
+									onExitAgentHarness={handleSelectChat}
+									onDefaultAgentChange={
+										modeFollowsAgent
+											? handleDefaultAgentChange
+											: undefined
+									}
 									// The new-room flow has no cancellable turn, so
 									// it's only ever busy (spinner) or idle (send).
-									sendState={isLoading ? "loading" : "send"}
-									onOpenSettings={() =>
-										setIsConfgurationOpen(true)
+									sendState={
+										isLoading || isPreparing
+											? "loading"
+											: "send"
 									}
-									MenuComponent={observer(
-										({
-											onOpenChange,
-											onOpenMcpOverlay,
-										}) => (
-											<>
-												<RoomInputMenuUpload
-													onSelect={() =>
-														onOpenChange(false)
-													}
-												/>
-												<DropdownMenuSeparator />
-												{root.theme.featureFlags
-													?.enableAgentHarness && (
-													<>
-														<DropdownMenuItem
-															onSelect={() => {
-																setMode("chat");
-																onOpenChange(
-																	false,
-																);
-															}}
-														>
-															<MessageCircleIcon />
-															<span className="flex-1">
-																{t(
-																	"room:modes.ask",
-																)}
-															</span>
-															{mode === "chat" ? (
-																<div className="px-1">
-																	<CheckIcon />
-																</div>
-															) : null}
-														</DropdownMenuItem>
-														<DropdownMenuItem
-															onSelect={() => {
-																setMode(
-																	"agent",
-																);
-																onOpenChange(
-																	false,
-																);
-															}}
-														>
-															<SparklesIcon />
-															<span className="flex-1">
-																{t(
-																	"room:modes.agent",
-																)}
-															</span>
-
-															{mode ===
-															"agent" ? (
-																<div className="px-1">
-																	<CheckIcon />
-																</div>
-															) : null}
-														</DropdownMenuItem>
-														<DropdownMenuSeparator />
-													</>
-												)}
-												<DropdownMenuItem
-													onSelect={() => {
-														onOpenMcpOverlay(
-															"AGENT",
-														);
-														onOpenChange(false);
-													}}
-												>
-													<BotIcon />
-													<span className="flex-1">
-														{t(
-															"room:menuWorkspace.selectAgent",
-														)}
-													</span>
-													{tempRoomStore.options
-														.workspace ? (
-														<div className="px-1">
-															<CheckIcon />
-														</div>
-													) : null}
-												</DropdownMenuItem>
-												<RoomInputMenuMCP
-													type="KNOWLEDGE"
-													options={
-														tempRoomStore.options
-													}
-													onSelect={() => {
-														onOpenMcpOverlay(
-															"KNOWLEDGE",
-														);
-														onOpenChange(false);
-													}}
-												/>
-												<RoomInputMenuMCP
-													type="TOOLBOX"
-													options={
-														tempRoomStore.options
-													}
-													onSelect={() => {
-														onOpenMcpOverlay(
-															"TOOLBOX",
-														);
-														onOpenChange(false);
-													}}
-												/>
-												<DropdownMenuSeparator />
-												{preCreatedRoom ? (
-													<RoomInputMenuFileExplorer
-														room={preCreatedRoom}
-														onSelect={() =>
-															onOpenChange(false)
-														}
-													/>
-												) : (
-													<RoomInputMenuNewFileExplorer
-														mode={mode}
-														options={
-															tempRoomStore.options
-														}
-														onRoomCreated={(room) =>
-															setPreCreatedRoom(
-																room,
-															)
-														}
-														onSelect={() =>
-															onOpenChange(false)
-														}
-													/>
-												)}
-												<DropdownMenuItem
-													onSelect={() => {
-														setIsConfgurationOpen(
-															!isConfigurationOpen,
-														);
-														onOpenChange(false);
-													}}
-												>
-													<Settings2Icon />
-													<span className="flex-1">
-														{isConfigurationOpen
-															? t(
-																	"room:settings.close",
-																)
-															: t(
-																	"room:settings.open",
-																)}
-													</span>
-												</DropdownMenuItem>
-											</>
-										),
-									)}
+									workbenchPanels={{
+										room: workbenchRoom,
+										newRoomPanels: newRoomPanels,
+									}}
 								/>
-								{tempRoomStore.options.predefinedPrompts
-									.length > 0 ? (
+								{newRoom.options.predefinedPrompts.length >
+								0 ? (
 									<div className="mx-auto flex w-full flex-col items-center gap-3">
-										<div className="flex max-h-34 w-full flex-wrap justify-center gap-2 overflow-hidden">
+										<div className="flex w-full flex-wrap justify-center gap-2">
 											{previewPrompts.map((prompt) => {
 												return (
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-10 gap-2 rounded-md border border-input px-6 py-2 shadow-xs"
-														disabled={isLoading}
+														className="h-auto min-h-10 max-w-full gap-2 whitespace-normal rounded-xl px-4 py-2 text-start"
+														disabled={
+															isLoading ||
+															isPreparing
+														}
 														onClick={() =>
 															createRoom(
 																prompt.context,
@@ -900,137 +1016,8 @@ export const NewRoomPage = observer(() => {
 							</div>
 						</DropHighlight>
 					</FileDragProvider>
-				</ResizablePanel>
-				{isConfigurationOpen && !isMobile && (
-					<>
-						<ResizableHandle />
-						<ResizablePanel
-							className="relative h-full w-full p-2"
-							defaultSize={25}
-						>
-							<div
-								className={`relative h-full w-full overflow-hidden rounded-lg border border-input bg-background shadow-xs`}
-							>
-								<Tooltip>
-									<TooltipTrigger asChild>
-										<Button
-											className="absolute end-2 top-2 z-10"
-											variant="ghost"
-											size="icon-sm"
-											onClick={() => {
-												// close it
-												setIsConfgurationOpen(false);
-											}}
-										>
-											<XIcon />
-										</Button>
-									</TooltipTrigger>
-									<TooltipContent>
-										{t("room:settings.close")}
-									</TooltipContent>
-								</Tooltip>
-
-								<ScrollArea className="h-full w-full px-2">
-									<RoomOptionsForm
-										model={chat.models.selected}
-										options={tempRoomStore.options}
-										onModelChange={(model) => {
-											if (model) {
-												chat.setSelectedModel(model);
-											}
-										}}
-										agentEditable
-										onOptionsChange={(opts) => {
-											if (!opts) return;
-											if ("workspace" in opts) {
-												if (opts.workspace) {
-													setSelectedWorkspaceId(
-														opts.workspace
-															.workspace_id,
-													);
-												} else {
-													setSelectedWorkspaceId("");
-												}
-											}
-											tempRoomStore.setOptions({
-												...tempRoomStore.options,
-												...opts,
-											});
-										}}
-									/>
-								</ScrollArea>
-							</div>
-						</ResizablePanel>
-					</>
-				)}
-				{isConfigurationOpen && isMobile && (
-					<div className="fixed inset-0 z-50 flex flex-col bg-background">
-						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									className="absolute end-2 top-2 z-10"
-									variant="ghost"
-									size="icon-sm"
-									onClick={() => {
-										// close it
-										setIsConfgurationOpen(false);
-									}}
-								>
-									<XIcon />
-								</Button>
-							</TooltipTrigger>
-							<TooltipContent>
-								{t("room:settings.close")}
-							</TooltipContent>
-						</Tooltip>
-
-						<ScrollArea className="h-full w-full px-2">
-							<RoomOptionsForm
-								model={chat.models.selected}
-								options={tempRoomStore.options}
-								onModelChange={(model) => {
-									if (model) {
-										chat.setSelectedModel(model);
-									}
-								}}
-								agentEditable
-								onOptionsChange={(opts) => {
-									if (!opts) return;
-									if ("workspace" in opts) {
-										if (opts.workspace) {
-											setSelectedWorkspaceId(
-												opts.workspace.workspace_id,
-											);
-										} else {
-											setSelectedWorkspaceId("");
-										}
-									}
-									tempRoomStore.setOptions({
-										...tempRoomStore.options,
-										...opts,
-									});
-								}}
-							/>
-						</ScrollArea>
-					</div>
-				)}
-				{preCreatedRoom?.sidebar.isOpen && (
-					<>
-						<ResizableHandle />
-						<ResizablePanel defaultSize={50} minSize={20}>
-							<InsightProvider
-								key={preCreatedRoom.roomId}
-								options={{
-									insightId: preCreatedRoom.insightId,
-								}}
-								destroyOnUnmount={false}
-							>
-								<RoomSidebar room={preCreatedRoom} />
-							</InsightProvider>
-						</ResizablePanel>
-					</>
-				)}
-			</ResizablePanelGroup>
+				</RoomLayout>
+			</div>
 		</div>
 	);
 });

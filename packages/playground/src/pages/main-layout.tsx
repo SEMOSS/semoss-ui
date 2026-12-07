@@ -1,67 +1,67 @@
 import { observer } from "mobx-react-lite";
-import React, {
-	type ReactNode,
+import {
+	type CSSProperties,
+	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
-import { Link, matchPath, Outlet, useLocation } from "react-router";
-import { useInsight } from "@semoss/sdk/react";
+import { matchPath, Outlet, useLocation } from "react-router";
 import {
-	Breadcrumb,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbList,
-	BreadcrumbSeparator,
 	cn,
-	Separator,
 	SidebarInset,
 	SidebarProvider,
-	SidebarTrigger,
 	useCacheState,
-	useTheme,
 } from "@semoss/ui/next";
-import { GlobalFooter, GlobalNav } from "@/components";
+import { setFavicon } from "@semoss/utility/browser";
 import { GlobalDialog } from "@/components/common/global-dialog";
+import { GlobalFooter } from "@/components/common/global-footer";
+import { GlobalNav } from "@/components/common/global-nav";
 import { LandingTour } from "@/components/common/landing-tour";
-import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels";
-import { ChatContext, NavbarContext, TourContext } from "@/contexts";
-import { useRoot } from "@/hooks";
+import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
+import { ChatContext } from "@/contexts/chat-context";
+import { TourContext } from "@/contexts/tour-context";
+import { useWorkspaceNavigation } from "@/features/conversation/use-workspace-navigation";
+import { WorkspaceNavigationContext } from "@/features/conversation/workspace-navigation.context";
+import { NavigationButton } from "@/features/navigation/navigation-button";
+import { PageHeaderContext } from "@/features/navigation/page-header.context";
+import { SettingsDialogProvider } from "@/features/settings/settings-dialog-provider";
+import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { useThemeTitle } from "@/hooks/use-theme-title";
-import { ChatStore } from "@/stores";
-import { setFavicon } from "@/utility/utils";
+import { ChatStore } from "@/stores/chat/chat.store";
 
 export const MainLayout = observer(() => {
-	const { actions } = useInsight();
-	const { root } = useRoot();
-	const theme = root.theme;
-	const [navbarActions, setNavbarActions] = useState<ReactNode | null>(null);
+	const theme = usePlaygroundTheme();
+	// React freezes DOM style props in development; keep the observable theme mutable.
+	const layoutStyle = { ...theme.overrides["main-layout"] };
 	const { pathname } = useLocation();
 	const [isTourOpen, setIsTourOpen] = useState(false);
 	const [pendingTour, setPendingTour] = useState(false);
-
-	const { theme: colorMode } = useTheme();
-
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
+	// Routes with their own header hold the mobile navigation button there.
+	const [pageHeaderCount, setPageHeaderCount] = useState(0);
+	const registerPageHeader = useCallback(() => {
+		setPageHeaderCount((count) => count + 1);
+		return () => setPageHeaderCount((count) => count - 1);
+	}, []);
+	const hasPageHeader = pageHeaderCount > 0;
 
 	const [isSidebarOpen, setIsSidebarOpen] = useCacheState(
 		theme.sidebar.expandedByDefault,
 		`sidebar--isOpen`,
 	);
 
+	const navigation = useWorkspaceNavigation(isSidebarOpen, setIsSidebarOpen);
+
 	// set up the chat store
 	const chatStore = useMemo(() => {
-		const store = new ChatStore(root.theme, actions, ROOM_PANEL_COMPONENTS);
+		const store = new ChatStore(theme, ROOM_PANEL_COMPONENTS);
 
 		// initialize it
 		store.initialize();
 
 		return store;
-	}, [root.theme, actions]);
+	}, [theme]);
 
 	// Refs for embed iframe sync
 	const iframeRefs = useRef<Record<string, HTMLIFrameElement | null>>({});
@@ -144,20 +144,20 @@ export const MainLayout = observer(() => {
 	// Auto-show tour for first-time users (resets when cookies are cleared).
 	// If the welcome dialog is visible, defer until it is acknowledged.
 	useEffect(() => {
-		if (root.theme.tour?.show === false) return;
+		if (theme.tour?.show === false) return;
 		const hasSeen = document.cookie
 			.split("; ")
 			.find((c) => c.startsWith("hasSeenTour="));
 		if (!hasSeen) {
 			// biome-ignore lint/suspicious/noDocumentCookie: TODO: why not use localStorage?
 			document.cookie = "hasSeenTour=true; path=/; max-age=31536000"; // 1 year
-			if (root.theme.dialog) {
+			if (theme.dialog) {
 				setPendingTour(true);
 			} else {
 				setIsTourOpen(true);
 			}
 		}
-	}, [root.theme.tour?.show, root.theme.dialog]);
+	}, [theme.tour?.show, theme.dialog]);
 
 	return (
 		<ChatContext.Provider
@@ -165,171 +165,98 @@ export const MainLayout = observer(() => {
 				chat: chatStore,
 			}}
 		>
-			<NavbarContext.Provider
-				value={{ actions: navbarActions, setActions: setNavbarActions }}
+			<TourContext.Provider
+				value={{
+					isOpen: isTourOpen,
+					startTour: () => setIsTourOpen(true),
+					stopTour: () => setIsTourOpen(false),
+				}}
 			>
-				<TourContext.Provider
-					value={{
-						isOpen: isTourOpen,
-						startTour: () => setIsTourOpen(true),
-						stopTour: () => setIsTourOpen(false),
-					}}
-				>
+				<SettingsDialogProvider>
 					<LandingTour />
-					<SidebarProvider
-						open={isSidebarOpen}
-						onOpenChange={setIsSidebarOpen}
-						style={
-							{
-								"--sidebar-width": "19rem",
-								"--sidebar-width-mobile": "19rem",
-							} as React.CSSProperties
-						}
+					<WorkspaceNavigationContext.Provider
+						value={navigation.setWorkAreaOpen}
 					>
-						<GlobalNav />
-						<SidebarInset className="m-0! min-w-0 rounded-none! shadow-none">
-							<GlobalDialog
-								onAcknowledge={() => {
-									if (pendingTour) {
-										setPendingTour(false);
-										setIsTourOpen(true);
-									}
-								}}
-							/>
-							<div
-								data-testid="main-layout"
-								className="flex h-dvh w-full flex-col overflow-hidden bg-background"
-								style={{
-									...(!isDark && {
-										background:
-											"linear-gradient(180deg, #FCFCFC 58.78%, #F6F7FF 81.97%, #F1F8FF 94.04%), var(--base-secondary-background, #FFF)",
-									}),
-									...root.theme.overrides["main-layout"],
-								}}
+						<PageHeaderContext.Provider value={registerPageHeader}>
+							<SidebarProvider
+								open={navigation.isNavigationOpen}
+								onOpenChange={navigation.setNavigationOpen}
+								style={
+									{
+										"--sidebar-width": "16rem",
+										"--sidebar-width-mobile": "16rem",
+									} as CSSProperties
+								}
 							>
-								<div className="flex h-12.5 w-full shrink-0 flex-row items-center px-4">
-									<div className="flex min-w-0 flex-row items-center justify-center gap-1.5">
-										<SidebarTrigger />
-										<Separator
-											orientation="vertical"
-											style={{ height: "17px" }}
-										/>
-										<Breadcrumb className="min-w-0">
-											<BreadcrumbList className="min-w-0 flex-nowrap">
-												{root.breadcrumbs.map(
-													(crumb, index) => {
-														const isLast =
-															index ===
-															root.breadcrumbs
-																.length -
-																1;
-
-														return (
-															<React.Fragment
-																key={`${index}-${crumb.path}`}
-															>
-																<BreadcrumbItem
-																	className={
-																		isLast
-																			? "min-w-0"
-																			: undefined
-																	}
-																>
-																	{crumb.path ? (
-																		<BreadcrumbLink
-																			className={cn(
-																				"min-w-0 truncate",
-																				isLast &&
-																					"text-foreground",
-																			)}
-																			asChild
-																		>
-																			<Link
-																				to={`${crumb.path}`}
-																			>
-																				{
-																					crumb.name
-																				}
-																			</Link>
-																		</BreadcrumbLink>
-																	) : (
-																		<span
-																			className={cn(
-																				"min-w-0 truncate",
-																				isLast
-																					? "text-foreground"
-																					: "text-muted-foreground",
-																			)}
-																		>
-																			{
-																				crumb.name
-																			}
-																		</span>
-																	)}
-																</BreadcrumbItem>
-																{!isLast && (
-																	<BreadcrumbSeparator />
-																)}
-															</React.Fragment>
-														);
+								<GlobalNav />
+								<SidebarInset className="m-0! min-w-0 rounded-none! shadow-none">
+									<GlobalDialog
+										onAcknowledge={() => {
+											if (pendingTour) {
+												setPendingTour(false);
+												setIsTourOpen(true);
+											}
+										}}
+									/>
+									<div
+										data-testid="main-layout"
+										className={cn(
+											"relative flex h-dvh w-full flex-col overflow-hidden bg-background",
+											// room for the open-navigation button, kept while the desktop
+											// navigation is open too so the page never shifts
+											!hasPageHeader && "pt-14 md:pt-10",
+										)}
+										style={layoutStyle}
+									>
+										{!hasPageHeader && <NavigationButton />}
+										<div className="relative min-h-0 w-full flex-1 overflow-hidden">
+											<Outlet />
+											{Object.values(
+												chatStore.embeddedPageMap,
+											).map((item) => {
+												const isActive = matchPath(
+													{
+														path: `/embed/${item.path}`,
+														end: false,
 													},
-												)}
-											</BreadcrumbList>
-										</Breadcrumb>
+													pathname,
+												);
+												return (
+													<iframe
+														key={item.path}
+														ref={(el) => {
+															iframeRefs.current[
+																item.path
+															] = el;
+														}}
+														src={item.url}
+														title={item.path}
+														className="absolute inset-0 h-full w-full border-none"
+														style={{
+															// visibility:hidden removes the iframe from
+															// the browser touch hit-test pipeline on
+															// mobile (opacity:0 alone does not), so
+															// inactive iframes no longer intercept swipe
+															visibility: isActive
+																? "visible"
+																: "hidden",
+															pointerEvents:
+																isActive
+																	? "auto"
+																	: "none",
+														}}
+													/>
+												);
+											})}
+										</div>
+										<GlobalFooter />
 									</div>
-									<div className="flex-1" />
-									<div className="flex items-center gap-2">
-										{navbarActions ?? null}
-									</div>
-								</div>
-								<Separator />
-								<div className="relative w-full flex-1 overflow-hidden">
-									<Outlet />
-									{Object.values(
-										chatStore.embeddedPageMap,
-									).map((item) => {
-										const isActive = matchPath(
-											{
-												path: `/embed/${item.path}`,
-												end: false,
-											},
-											pathname,
-										);
-										return (
-											<iframe
-												key={item.path}
-												ref={(el) => {
-													iframeRefs.current[
-														item.path
-													] = el;
-												}}
-												src={item.url}
-												title={item.path}
-												className="absolute inset-0 h-full w-full border-none"
-												// @ts-expect-error fetchpriority is not yet in React's typings
-												fetchpriority="high"
-												style={{
-													// visibility:hidden removes the iframe from
-													// the browser touch hit-test pipeline on
-													// mobile (opacity:0 alone does not), so
-													// inactive iframes no longer intercept swipe
-													visibility: isActive
-														? "visible"
-														: "hidden",
-													pointerEvents: isActive
-														? "auto"
-														: "none",
-												}}
-											/>
-										);
-									})}
-								</div>
-								<GlobalFooter />
-							</div>
-						</SidebarInset>
-					</SidebarProvider>
-				</TourContext.Provider>
-			</NavbarContext.Provider>
+								</SidebarInset>
+							</SidebarProvider>
+						</PageHeaderContext.Provider>
+					</WorkspaceNavigationContext.Provider>
+				</SettingsDialogProvider>
+			</TourContext.Provider>
 		</ChatContext.Provider>
 	);
 });

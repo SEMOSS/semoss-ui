@@ -8,7 +8,8 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import { formatToDataTestId } from "@/utility";
+import { formatToDataTestId } from "@semoss/utility/text";
+import type { ModelVersionDefinition } from "./model-import.constants";
 
 const normalizeEngineKey = (value?: string) =>
 	(value || "").trim().replace(/\W+/g, "_").toUpperCase();
@@ -80,18 +81,7 @@ const resolveModelSubtype = (
 const isRemoteModelIcon = (icon?: string) =>
 	Boolean(icon) && !icon?.startsWith("/src/assets/img/");
 
-interface Model {
-	name: string;
-	display: string;
-	icon: string;
-	modelBrand?: string;
-	disable?: boolean;
-	description?: string;
-	embedding: boolean;
-	audio?: boolean;
-	image?: boolean;
-	link?: string; // optional documentation link
-}
+type Model = ModelVersionDefinition;
 
 interface ModelEngineIconProps {
 	model: Pick<Model, "icon" | "name"> & {
@@ -185,10 +175,10 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 		// biome-ignore lint/a11y/useSemanticElements: legacy clickable card container
 		<div
 			className={cn(
-				"flex min-h-[204px] w-full cursor-pointer flex-col justify-between rounded-lg border border-input bg-card p-4 sm:w-[215px]",
-				"hover:border-[1.5px] hover:border-primary hover:bg-primary/5",
+				"border-input bg-card flex min-h-[204px] w-full cursor-pointer flex-col justify-between rounded-lg border p-4 sm:w-[215px]",
+				"hover:border-primary hover:bg-primary/5 hover:border-[1.5px]",
 				model.disable &&
-					"cursor-auto opacity-60 hover:border hover:border-input hover:bg-card",
+					"hover:border-input hover:bg-card cursor-auto opacity-60 hover:border",
 			)}
 			onClick={handleCardClick}
 			onKeyDown={handleCardKeyDown}
@@ -223,7 +213,7 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 						)}
 						{!model.disable && model.image && (
 							<Badge
-								className="rounded-2xl border-none bg-primary/10 px-2.5 font-semibold text-[13px] text-primary"
+								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"
 								data-testid={formatToDataTestId(
 									`importPageContent-${model.name}-image-tag`,
 								)}
@@ -233,7 +223,7 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 						)}
 						{!model.disable && model.audio && (
 							<Badge
-								className="rounded-2xl border-none bg-primary/10 px-2.5 font-semibold text-[13px] text-primary"
+								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"
 								data-testid={formatToDataTestId(
 									`importPageContent-${model.name}-audio-tag`,
 								)}
@@ -246,13 +236,13 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 				<div className="flex w-full items-center gap-2">
 					<p
 						ref={textRef}
-						className="mt-1 self-stretch overflow-hidden text-ellipsis whitespace-nowrap font-medium text-secondary-foreground text-sm leading-[143%] tracking-[0.17px]"
+						className="text-secondary-foreground mt-1 self-stretch overflow-hidden text-sm leading-[143%] font-medium tracking-[0.17px] text-ellipsis whitespace-nowrap"
 					>
 						{model.display || model.name}
 					</p>
 				</div>
 				<p
-					className="mt-1 line-clamp-3 text-[12px] text-muted-foreground leading-[1.3]"
+					className="text-muted-foreground mt-1 line-clamp-3 text-[12px] leading-[1.3]"
 					title={model.description || ""}
 				>
 					{model.description}

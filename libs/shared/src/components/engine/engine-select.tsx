@@ -19,13 +19,16 @@ import {
 	useInfiniteScroll,
 } from "@semoss/ui/next";
 import type { Engine } from "../../types";
-import { EngineSubtypeIcon } from "../engine-subtype-icon";
+import { EngineOption } from "./engine-option";
 
 // ============================================================================
 // TypeScript Interfaces
 // ============================================================================
 
-interface EngineSelectProps {
+/** Props for {@link EngineSelect}. */
+export interface EngineSelectProps {
+	/** Associates the trigger with a field label. */
+	id?: string;
 	/** CSS classes for styling customization */
 	className?: string;
 
@@ -47,6 +50,18 @@ interface EngineSelectProps {
 	/** Additional metadata filters for engine query */
 	metaFilters?: unknown[];
 
+	/**
+	 * Lists every engine through the admin read, for an admin in admin mode.
+	 * Outside it the list is the engines the user can see.
+	 */
+	admin?: boolean;
+
+	/**
+	 * Lists only the engines the user owns, directly or through a team.
+	 * Admin mode lists every engine.
+	 */
+	isOwnedOnly?: boolean;
+
 	/** Props forwarded to the PopoverContent component */
 	popoverContentProps?: React.ComponentProps<typeof PopoverContent>;
 
@@ -55,6 +70,55 @@ interface EngineSelectProps {
 
 	/** Show the engine subtype icon next to each option. Defaults to true. */
 	showEngineIcon?: boolean;
+
+	/** Optional icon rendered before the selected name in the trigger. */
+	triggerIcon?: React.ReactNode;
+	/**
+	 * Opens the list as a modal popover. Set it when the picker is inside a
+	 * dialog: the list is rendered outside the dialog, which otherwise blocks
+	 * scrolling it.
+	 */
+	modal?: boolean;
+
+	/**
+	 * Lists these engines instead of reading the user's engines page by page,
+	 * for a picker that offers only some of them, such as one subtype. The
+	 * search then matches their names and ids, and engineTypes and
+	 * metaFilters do not apply.
+	 */
+	engines?: Engine[];
+
+	/** Offers a choice of no engine, first in the list, with this label. */
+	noneOption?: {
+		/** The choice's label, such as "Use the first route". */
+		label: string;
+		/** Called when the choice is picked. */
+		onSelect: () => void;
+	};
+
+	/**
+	 * The chosen engine when the list does not offer it, such as one that no
+	 * longer fits the field: it shows first in the list, disabled, with the
+	 * note under its name.
+	 */
+	unavailable?: { engine: Engine; note: string };
+
+	/**
+	 * Lets the user pick several engines without the list closing: each engine
+	 * picked is passed to onChange, and the engines with these ids are shown
+	 * checked. The caller adds or takes off each one picked; `name` is what the
+	 * trigger shows, such as how many are picked.
+	 */
+	selectedIds?: readonly string[];
+
+	/** Focuses the trigger, as a form does for a field with a problem. */
+	ref?: React.Ref<HTMLButtonElement>;
+
+	/** The ids of the elements that describe the field. */
+	"aria-describedby"?: string;
+
+	/** Whether the field has a problem, for assistive technology. */
+	"aria-invalid"?: boolean;
 }
 
 // ============================================================================
@@ -68,10 +132,14 @@ interface EngineSelectProps {
  * - Lazy loading with pagination (15 items per page)
  * - Real-time search with debouncing
  * - Infinite scroll for large datasets
- * - Filter by engine type and metadata
- * - Displays engine name and description
+ * - Filter by engine type and metadata, or to the engines the user owns
+ * - Every engine through AdminMyEngines in admin mode, or the user's own
+ *   through MyEngines
+ * - Displays engine name and description, or its id with showEngineId
+ * - Or lists a given set of engines (engines), searched by name and id
  */
 export const EngineSelect = ({
+	id,
 	className,
 	disabled,
 	name,
@@ -79,9 +147,20 @@ export const EngineSelect = ({
 	onChange,
 	engineTypes,
 	metaFilters,
+	admin = false,
+	isOwnedOnly = false,
 	popoverContentProps = {},
 	showEngineId,
 	showEngineIcon = true,
+	triggerIcon,
+	modal = false,
+	engines,
+	noneOption,
+	unavailable,
+	selectedIds,
+	ref,
+	"aria-describedby": ariaDescribedBy,
+	"aria-invalid": ariaInvalid,
 }: EngineSelectProps) => {
 	// ========================================================================
 	// State & Hooks
@@ -104,14 +183,16 @@ export const EngineSelect = ({
 	 * - filterWord: Text search across engine names/descriptions
 	 * - engineTypes: Filter by engine type (MODEL, DATABASE, etc.)
 	 * - metaFilters: Additional metadata-based filtering
+	 * - effectivePermissions: Only the engines the user owns, with isOwnedOnly
 	 * - limit/offset: Pagination parameters
 	 *
-	 * Only runs when popover is open to avoid unnecessary queries
+	 * Only runs when popover is open to avoid unnecessary queries, and never
+	 * when the caller gives the engines to list
 	 */
 	const getEngines = useIteratorPixel<Engine[], Engine>(
 		(limit, offset) =>
-			open
-				? `META | MyEngines(${
+			open && !engines
+				? `META | ${admin ? "AdminMyEngines" : "MyEngines"}(${
 						debouncedSearch
 							? `filterWord=${JSON.stringify(debouncedSearch)}, `
 							: ""
@@ -123,6 +204,8 @@ export const EngineSelect = ({
 						metaFilters
 							? `metaFilters=${JSON.stringify(metaFilters)},`
 							: ""
+					} ${
+						isOwnedOnly && !admin ? "effectivePermissions=[1]," : ""
 					} limit=[${limit}], offset=[${offset}]);`
 				: "",
 		// Determine if there are more pages to load
@@ -145,6 +228,8 @@ export const EngineSelect = ({
 		},
 		[
 			open,
+			admin,
+			isOwnedOnly,
 			debouncedSearch,
 			JSON.stringify(engineTypes),
 			JSON.stringify(metaFilters),
@@ -168,9 +253,25 @@ export const EngineSelect = ({
 	}, []);
 
 	const { setScroll } = useInfiniteScroll({
-		disabled: getEngines.isLoading || !getEngines.hasMore || !open,
+		disabled:
+			!!engines || getEngines.isLoading || !getEngines.hasMore || !open,
 		onNext: handleNext,
 	});
+
+	// a given list is searched here; the user's engines are searched by the pixel
+	const query = search.trim().toLowerCase();
+	const listedEngines = engines
+		? engines.filter(
+				(engine) =>
+					!query ||
+					[
+						engine.engine_display_name,
+						engine.engine_name,
+						engine.engine_id,
+					].some((text) => text?.toLowerCase().includes(query)),
+			)
+		: getEngines.data;
+	const isLoadingEngines = !engines && getEngines.isLoading;
 
 	const listRef = useCallback(
 		(node: HTMLDivElement | null) => {
@@ -184,30 +285,36 @@ export const EngineSelect = ({
 	// ========================================================================
 
 	return (
-		<Popover open={open && !disabled} onOpenChange={setOpen}>
+		<Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
 			<PopoverTrigger asChild>
 				<Button
+					ref={ref}
+					id={id}
+					type="button"
 					variant="outline"
 					role="combobox"
-					aria-expanded={open}
+					aria-expanded={open && !disabled}
+					aria-describedby={ariaDescribedBy}
+					aria-invalid={ariaInvalid}
 					disabled={disabled}
 					className={cn(
-						"w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2",
+						"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
 						className,
 					)}
 				>
 					<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
+						{triggerIcon}
 						<span className="min-w-0 truncate">
 							{name || "Select"}
 						</span>
-						<ChevronDown className="inline-block! ms-auto size-4 shrink-0 opacity-70" />
+						<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
 					</div>
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				{...popoverContentProps}
 				className={cn(
-					"w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[var(--radix-popover-trigger-width)] p-0",
+					"w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] min-w-64 p-0",
 					popoverContentProps?.className,
 				)}
 			>
@@ -221,8 +328,7 @@ export const EngineSelect = ({
 					<CommandList ref={listRef}>
 						<CommandEmpty>
 							{/* Show spinner during initial load, otherwise "Not Found" */}
-							{getEngines.isLoading &&
-							getEngines.data.length === 0 ? (
+							{isLoadingEngines && listedEngines.length === 0 ? (
 								<div className="flex items-center justify-center py-4">
 									<Spinner />
 								</div>
@@ -231,12 +337,63 @@ export const EngineSelect = ({
 							)}
 						</CommandEmpty>
 						<CommandGroup>
-							{getEngines.data.map((engine) => {
+							{noneOption && !query && (
+								<CommandItem
+									value="__none__"
+									onSelect={() => {
+										noneOption.onSelect();
+										setOpen(false);
+									}}
+									className={cn(
+										!value &&
+											"bg-primary/10 data-[selected=true]:bg-primary/15",
+									)}
+								>
+									<span className="flex-1 truncate">
+										{noneOption.label}
+									</span>
+									{!value && (
+										<CheckIcon
+											aria-hidden
+											strokeWidth={3}
+											className="text-primary ms-2 size-4 shrink-0"
+										/>
+									)}
+								</CommandItem>
+							)}
+							{unavailable &&
+								unavailable.engine.engine_id === value &&
+								!query && (
+									<CommandItem value={value} disabled>
+										<EngineOption
+											engineId={value}
+											name={
+												unavailable.engine
+													.engine_display_name ||
+												unavailable.engine.engine_name
+											}
+											engineType={
+												unavailable.engine.engine_type
+											}
+											engineSubtype={
+												unavailable.engine
+													.engine_subtype
+											}
+											description={unavailable.note}
+											showEngineIcon={showEngineIcon}
+											isSelected
+										/>
+									</CommandItem>
+								)}
+							{listedEngines.map((engine) => {
 								// Prefer display name over internal name
 								const displayName =
 									engine.engine_display_name ||
 									engine.engine_name;
 								const engineId = engine.engine_id;
+								const isPicked = selectedIds
+									? selectedIds.includes(engineId)
+									: value === engineId;
 
 								return (
 									<CommandItem
@@ -244,64 +401,41 @@ export const EngineSelect = ({
 										value={engineId}
 										onSelect={() => {
 											onChange(engine);
-											setOpen(false);
+											if (!selectedIds) {
+												setOpen(false);
+											}
 										}}
 										className={cn(
-											value === engineId &&
+											isPicked &&
 												"bg-primary/10 data-[selected=true]:bg-primary/15",
 										)}
 									>
-										{showEngineIcon && (
-											<EngineSubtypeIcon
-												engineType={engine.engine_type}
-												engineSubtype={
-													engine.engine_subtype
-												}
-												alt={`${displayName} icon`}
-												className="me-2 size-6 shrink-0 object-contain"
-											/>
-										)}
-										<div className="flex flex-1 flex-col truncate">
-											<span className="truncate">
-												{displayName}
+										<EngineOption
+											engineId={engineId}
+											name={displayName}
+											engineType={engine.engine_type}
+											engineSubtype={
+												engine.engine_subtype
+											}
+											description={engine.description}
+											showEngineId={showEngineId}
+											showEngineIcon={showEngineIcon}
+											isSelected={isPicked}
+										/>
+										{selectedIds && isPicked ? (
+											<span className="sr-only">
+												, picked
 											</span>
-											{showEngineId ? (
-												<span
-													title={engineId}
-													className="truncate text-muted-foreground text-xs"
-												>
-													id: {engineId}
-												</span>
-											) : (
-												engine.description && (
-													<span
-														title={
-															engine.description
-														}
-														className="truncate text-muted-foreground text-xs"
-													>
-														{engine.description}
-													</span>
-												)
-											)}
-										</div>
-										{/* Right-aligned check marks the selected engine without shifting the row's left content */}
-										{value === engineId && (
-											<CheckIcon
-												strokeWidth={3}
-												className="ms-2 size-4 shrink-0 text-primary"
-											/>
-										)}
+										) : null}
 									</CommandItem>
 								);
 							})}
 							{/* Loading spinner shown at bottom while fetching next page */}
-							{getEngines.isLoading &&
-								getEngines.data.length > 0 && (
-									<div className="flex items-center justify-center py-2">
-										<Spinner className="size-4" />
-									</div>
-								)}
+							{isLoadingEngines && listedEngines.length > 0 && (
+								<div className="flex items-center justify-center py-2">
+									<Spinner className="size-4" />
+								</div>
+							)}
 						</CommandGroup>
 					</CommandList>
 				</Command>

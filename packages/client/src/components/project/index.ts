@@ -1,11 +1,9 @@
 export { CloneProjectDialog } from "./clone-project-dialog";
 export { CodeRenderer } from "./code-renderer";
-export { EditProjectDependenciesDialog } from "./edit-project-dependencies-dialog";
 export { ProjectAccessControl } from "./project-access-control";
 export { ProjectAccessRequestButton } from "./project-access-request-button";
 export { ProjectCatalog } from "./project-catalog";
 export { ProjectDetailTabs } from "./project-detail-tabs";
-export { ProjectGridItem } from "./project-grid-item";
 export { ProjectNavbar } from "./project-navbar";
 export { ProjectOverview } from "./project-overview";
 export { ProjectShareButton } from "./project-share-button";

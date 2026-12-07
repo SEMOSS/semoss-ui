@@ -1,7 +1,8 @@
 import { Link2, Link2Off, Pencil } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
+import { useConfig, useSession, useSessionInsight } from "@semoss/sdk/react";
 import { Button, H4, Input, Label, Spinner, toast } from "@semoss/ui/next";
-import { useSession } from "@/hooks";
+import { getErrorMessage } from "@semoss/utility/error";
 
 /**
  * Placeholder the backend returns in place of a stored credential. Must match
@@ -35,6 +36,7 @@ const hasPixelError = (operationType?: string[] | string): boolean => {
 	return false;
 };
 
+/** Props for {@link RemoteMcpConnection}. */
 export interface RemoteMcpConnectionProps {
 	/** Id of the project/app whose MCP connection is being configured */
 	projectId: string;
@@ -44,16 +46,26 @@ export interface RemoteMcpConnectionProps {
 }
 
 /**
- * Connects an app to an external MCP server. Shows the current connection when
- * one exists, with the stored credential rendered as a fixed mask that cannot be
- * read or edited in place, and otherwise collects the endpoint plus an optional
- * auth scheme and token.
+ * Connects an app to an external MCP server, in its own card. Shows the current
+ * connection when one exists, with the stored credential rendered as a fixed
+ * mask that cannot be read or edited in place, and otherwise collects the
+ * endpoint plus an optional auth scheme and token.
+ *
+ * When only admins may set a project's external MCP server, a user who is not
+ * an admin sees nothing for an app without one. For an app that has one, they
+ * can still change its credential or disconnect it, but not change its URL, as
+ * the backend allows.
  */
 export const RemoteMcpConnection = ({
 	projectId,
 	onChange,
 }: RemoteMcpConnectionProps) => {
-	const runPixel = useSession((state) => state.runPixel);
+	const { run: runPixel } = useSessionInsight();
+	const isAdmin = useSession((state) => state.user?.isAdmin === true);
+	const isExternalMcpAdminOnly = useConfig((state) =>
+		state.isExternalMcpAdminOnly(),
+	);
+	const canSetEndpoint = isAdmin || !isExternalMcpAdminOnly;
 
 	const endpointId = useId();
 	const schemeId = useId();
@@ -141,9 +153,10 @@ export const RemoteMcpConnection = ({
 				onChange?.();
 			} catch (error) {
 				toast.error(
-					error instanceof Error
-						? error.message
-						: "Unable to update the external MCP connection.",
+					getErrorMessage(
+						error,
+						"Unable to update the external MCP connection.",
+					),
 				);
 			} finally {
 				setSaving(false);
@@ -164,17 +177,24 @@ export const RemoteMcpConnection = ({
 		save("", "", "");
 	}, [save]);
 
+	// with nothing the user can set, the card shows only an existing connection
+	if (!canSetEndpoint && (loading || !connected)) {
+		return null;
+	}
+
 	if (loading) {
 		return (
-			<div className="flex items-center gap-2 text-muted-foreground text-sm">
-				<Spinner className="size-4" />
-				Loading connection...
+			<div className="border-base rounded-2xl border p-6 shadow-xs">
+				<div className="text-muted-foreground flex items-center gap-2 text-sm">
+					<Spinner className="size-4" />
+					Loading connection...
+				</div>
 			</div>
 		);
 	}
 
 	return (
-		<div className="space-y-4">
+		<div className="border-base space-y-4 rounded-2xl border p-6 shadow-xs">
 			<div>
 				<H4>
 					{connected
@@ -193,11 +213,16 @@ export const RemoteMcpConnection = ({
 				<Input
 					id={endpointId}
 					value={endpoint}
-					disabled={saving}
+					disabled={saving || !canSetEndpoint}
 					placeholder="https://example.com/mcp"
 					onChange={(e) => setEndpoint(e.target.value)}
 					data-testid="remote-mcp-endpoint"
 				/>
+				{!canSetEndpoint && (
+					<p className="text-muted-foreground text-xs">
+						Only admins can change the server URL.
+					</p>
+				)}
 			</div>
 
 			<div className="grid gap-4 md:grid-cols-2">

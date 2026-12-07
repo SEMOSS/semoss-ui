@@ -4,14 +4,17 @@ import type {
 	AutomationNodeTrace,
 } from "../domain/automation.types";
 
-export interface AutomationContextValue {
+interface AutomationContextValue {
 	nodes: AutomationNode[];
 	readOnly: boolean;
 	viewingHistory: boolean;
 	running: boolean;
-	openNode: (nodeId: string) => void;
+	openNode: (nodeId: string, bodyNodeId?: string) => void;
+	openLoopEditor: (nodeId: string) => void;
 	deleteNode: (nodeId: string) => void;
+	deleteNodeAndDownstream: (nodeId: string) => void;
 	addNodeAfter: (nodeId: string, sourceHandle?: string) => void;
+	updateNode: (node: AutomationNode) => void;
 	viewAgentRun: (trace: AutomationNodeTrace) => void;
 }
 

@@ -2,16 +2,17 @@ import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import {
 	type AutomationWorkflowDocument,
+	buildAutomationImportSaveAggregate,
 	downloadAutomationExport,
 	downloadN8nExport,
 	parseAutomationImportFileAsync,
 } from "@semoss/automation";
-import { usePixel } from "@semoss/sdk/react";
+import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
 import {
 	Button,
 	Card,
-	CardContent,
+	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
@@ -21,7 +22,6 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H3,
 	P,
 	Select,
 	SelectContent,
@@ -31,9 +31,11 @@ import {
 	Spinner,
 	toast,
 } from "@semoss/ui/next";
-import { useSession } from "@/hooks";
+import { encodeTextToBase64 } from "@semoss/utility/encoding";
+import { getErrorMessage } from "@semoss/utility/error";
 
 interface AutomationImportExportCardProps {
+	/** The automation project whose workflow is imported and exported */
 	project: Project;
 }
 
@@ -50,7 +52,10 @@ interface PendingImport {
 interface ModelEngine {
 	engine_id: string;
 	engine_name: string;
+	engine_display_name?: string;
 }
+
+const LEAVE_DATABASE_UNASSIGNED = "__leave_database_unassigned__";
 
 function isSavedAutomation(value: unknown): value is SavedAutomation {
 	return (
@@ -61,17 +66,16 @@ function isSavedAutomation(value: unknown): value is SavedAutomation {
 	);
 }
 
-function encodeBase64(value: string): string {
-	const bytes = new TextEncoder().encode(value);
-	let binary = "";
-	for (const byte of bytes) binary += String.fromCharCode(byte);
-	return btoa(binary);
-}
-
+/**
+ * Import and export an automation's workflow: export it as an automation file
+ * or for n8n, and import a file, choosing a model engine for the model steps
+ * that have none and a replacement for each database engine the user cannot
+ * use before it is saved.
+ */
 export const AutomationImportExportCard = ({
 	project,
 }: AutomationImportExportCardProps) => {
-	const runPixel = useSession((state) => state.runPixel);
+	const { run: runPixel } = useSessionInsight();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [isExporting, setIsExporting] = useState(false);
 	const [isImporting, setIsImporting] = useState(false);
@@ -79,9 +83,22 @@ export const AutomationImportExportCard = ({
 		null,
 	);
 	const [modelEngineId, setModelEngineId] = useState("");
+	const [databaseEngineMappings, setDatabaseEngineMappings] = useState<
+		Record<string, string>
+	>({});
 	const modelEngines = usePixel<ModelEngine[]>(
 		pendingImport
 			? 'MyEngines(metaKeys=[], metaFilters=[{"tag":"text-generation"}], engineTypes=["MODEL"]);'
+			: "",
+		{ data: [] },
+	);
+	const hasDatabaseNodes =
+		pendingImport?.document.graph.nodes.some((node) =>
+			node.type.startsWith("database."),
+		) ?? false;
+	const databaseEngines = usePixel<ModelEngine[]>(
+		hasDatabaseNodes
+			? 'MyEngines(engineTypes=["DATABASE"], limit=[1000], offset=[0]);'
 			: "",
 		{ data: [] },
 	);
@@ -91,6 +108,29 @@ export const AutomationImportExportCard = ({
 			(typeof node.config.engineId !== "string" ||
 				node.config.engineId.trim() === ""),
 	);
+	const importedDatabaseEngineIds = Array.from(
+		new Set(
+			(pendingImport?.document.graph.nodes ?? [])
+				.filter((node) => node.type.startsWith("database."))
+				.map((node) =>
+					typeof node.config.engineId === "string"
+						? node.config.engineId
+						: "",
+				),
+		),
+	);
+	const accessibleDatabaseEngineIds = new Set(
+		databaseEngines.data.map((engine) => engine.engine_id),
+	);
+	const unresolvedDatabaseEngineIds =
+		databaseEngines.status === "SUCCESS"
+			? importedDatabaseEngineIds.filter(
+					(engineId) => !accessibleDatabaseEngineIds.has(engineId),
+				)
+			: [];
+	const hasUnassignedDatabaseMapping = Object.values(
+		databaseEngineMappings,
+	).includes(LEAVE_DATABASE_UNASSIGNED);
 
 	const loadAutomation = async (): Promise<SavedAutomation> => {
 		const response = await runPixel(
@@ -122,11 +162,7 @@ export const AutomationImportExportCard = ({
 			}
 		} catch (error) {
 			console.error(error);
-			toast.error(
-				error instanceof Error
-					? error.message
-					: "Unable to export automation.",
-			);
+			toast.error(getErrorMessage(error, "Unable to export automation."));
 		} finally {
 			setIsExporting(false);
 		}
@@ -138,14 +174,11 @@ export const AutomationImportExportCard = ({
 			const parsed = await parseAutomationImportFileAsync(
 				await file.text(),
 			);
+			setDatabaseEngineMappings({});
 			setPendingImport(parsed);
 		} catch (error) {
 			console.error(error);
-			toast.error(
-				error instanceof Error
-					? error.message
-					: "Unable to import automation.",
-			);
+			toast.error(getErrorMessage(error, "Unable to import automation."));
 		} finally {
 			setIsImporting(false);
 		}
@@ -157,52 +190,112 @@ export const AutomationImportExportCard = ({
 			toast.error("Select a model engine before importing.");
 			return;
 		}
+		if (hasDatabaseNodes && databaseEngines.status !== "SUCCESS") {
+			toast.error("Unable to verify accessible database engines.");
+			return;
+		}
+		if (
+			unresolvedDatabaseEngineIds.some(
+				(engineId) => !databaseEngineMappings[engineId],
+			)
+		) {
+			toast.error(
+				"Select a replacement for each inaccessible database engine.",
+			);
+			return;
+		}
 		try {
 			setIsImporting(true);
-			const document = unresolvedModelNodes?.length
-				? {
-						...pendingImport.document,
-						graph: {
-							...pendingImport.document.graph,
-							nodes: pendingImport.document.graph.nodes.map(
-								(node) =>
-									unresolvedModelNodes.some(
-										(candidate) => candidate.id === node.id,
-									)
-										? {
-												...node,
-												config: {
-													...node.config,
-													engineId: modelEngineId,
-												},
-											}
-										: node,
-							),
-						},
-					}
-				: pendingImport.document;
+			const unresolvedModelNodeIds = new Set(
+				(unresolvedModelNodes ?? []).map((node) => node.id),
+			);
+			const databaseEngineNames = new Map(
+				databaseEngines.data.map((engine) => [
+					engine.engine_id,
+					engine.engine_display_name || engine.engine_name,
+				]),
+			);
+			const document = {
+				...pendingImport.document,
+				graph: {
+					...pendingImport.document.graph,
+					nodes: pendingImport.document.graph.nodes.map((node) => {
+						const importedEngineId =
+							typeof node.config.engineId === "string"
+								? node.config.engineId
+								: "";
+						const databaseEngineMapping =
+							node.type.startsWith("database.") &&
+							unresolvedDatabaseEngineIds.includes(
+								importedEngineId,
+							)
+								? databaseEngineMappings[importedEngineId]
+								: undefined;
+						const databaseEngineId =
+							databaseEngineMapping === LEAVE_DATABASE_UNASSIGNED
+								? ""
+								: databaseEngineMapping;
+						const databaseEngineName =
+							databaseEngineMapping === LEAVE_DATABASE_UNASSIGNED
+								? ""
+								: databaseEngineId
+									? (databaseEngineNames.get(
+											databaseEngineId,
+										) ?? databaseEngineId)
+									: undefined;
+						const modelEngine = unresolvedModelNodeIds.has(node.id)
+							? modelEngineId
+							: undefined;
+						if (
+							databaseEngineMapping === undefined &&
+							!modelEngine
+						) {
+							return node;
+						}
+						return {
+							...node,
+							config: {
+								...node.config,
+								...(databaseEngineMapping !== undefined
+									? {
+											engineId: databaseEngineId,
+											engineName: databaseEngineName,
+										}
+									: {}),
+								...(modelEngine
+									? { engineId: modelEngine }
+									: {}),
+							},
+						};
+					}),
+				},
+			};
+			const aggregate = buildAutomationImportSaveAggregate(
+				pendingImport,
+				document,
+			);
 			const response = await runPixel(
-				`SaveAutomation(project=${JSON.stringify([project.project_id])}, json=${JSON.stringify([encodeBase64(JSON.stringify(document))])}, nodeSources=${JSON.stringify([encodeBase64(JSON.stringify(pendingImport.nodeSources))])});`,
+				`SaveAutomation(project=${JSON.stringify([project.project_id])}, json=${JSON.stringify([encodeTextToBase64(aggregate.definitionJson)])}, nodeSources=${JSON.stringify([encodeTextToBase64(aggregate.nodeSourcesJson)])});`,
 			);
 			if (response.errors.length > 0) {
 				throw new Error(response.errors.join("\n"));
 			}
 			setPendingImport(null);
 			setModelEngineId("");
-			if (pendingImport.warnings.length > 0) {
+			setDatabaseEngineMappings({});
+			if (
+				pendingImport.warnings.length > 0 ||
+				hasUnassignedDatabaseMapping
+			) {
 				toast.warning(
-					`Automation imported with ${pendingImport.warnings.length} warning(s)`,
+					`Automation imported with ${pendingImport.warnings.length + Number(hasUnassignedDatabaseMapping)} warning(s)${hasUnassignedDatabaseMapping ? "; database engines remain unassigned" : ""}`,
 				);
 			} else {
 				toast.success("Automation imported");
 			}
 		} catch (error) {
 			console.error(error);
-			toast.error(
-				error instanceof Error
-					? error.message
-					: "Unable to save automation.",
-			);
+			toast.error(getErrorMessage(error, "Unable to save automation."));
 		} finally {
 			setIsImporting(false);
 		}
@@ -210,62 +303,68 @@ export const AutomationImportExportCard = ({
 
 	return (
 		<>
-			<Card className="gap-1 p-4">
-				<CardHeader className="px-0">
-					<CardTitle>
-						<H3>Automation Workflow</H3>
-					</CardTitle>
+			<Card>
+				<CardHeader>
+					<CardTitle>Automation Workflow</CardTitle>
 					<CardDescription>
 						Importing replaces the current workflow. Exporting here
 						only downloads the automation definition, not the full
 						project.
 					</CardDescription>
+					<CardAction className="flex flex-col gap-2 self-center sm:flex-row">
+						<input
+							ref={fileInputRef}
+							type="file"
+							accept=".json,application/json"
+							className="sr-only"
+							tabIndex={-1}
+							aria-hidden="true"
+							onChange={(event) => {
+								const file = event.target.files?.[0];
+								event.target.value = "";
+								if (file) void selectImportFile(file);
+							}}
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isExporting}
+							onClick={() => fileInputRef.current?.click()}
+						>
+							{isImporting ? (
+								<Spinner className="size-4" />
+							) : (
+								<UploadIcon aria-hidden />
+							)}
+							Import Workflow
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isExporting}
+							onClick={() => void exportAutomation("native")}
+						>
+							{isExporting ? (
+								<Spinner className="size-4" />
+							) : (
+								<DownloadIcon aria-hidden />
+							)}
+							Export SEMOSS
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isExporting}
+							onClick={() => void exportAutomation("n8n")}
+						>
+							<DownloadIcon aria-hidden />
+							Export n8n
+						</Button>
+					</CardAction>
 				</CardHeader>
-				<CardContent className="flex flex-wrap gap-2 px-0">
-					<input
-						ref={fileInputRef}
-						type="file"
-						accept=".json,application/json"
-						className="sr-only"
-						onChange={(event) => {
-							const file = event.target.files?.[0];
-							event.target.value = "";
-							if (file) void selectImportFile(file);
-						}}
-					/>
-					<Button
-						variant="outline"
-						disabled={isImporting || isExporting}
-						onClick={() => fileInputRef.current?.click()}
-					>
-						{isImporting ? (
-							<Spinner className="size-4" />
-						) : (
-							<UploadIcon className="size-4" />
-						)}
-						Import workflow
-					</Button>
-					<Button
-						variant="outline"
-						disabled={isImporting || isExporting}
-						onClick={() => void exportAutomation("native")}
-					>
-						{isExporting ? (
-							<Spinner className="size-4" />
-						) : (
-							<DownloadIcon className="size-4" />
-						)}
-						Export SEMOSS
-					</Button>
-					<Button
-						variant="outline"
-						disabled={isImporting || isExporting}
-						onClick={() => void exportAutomation("n8n")}
-					>
-						<DownloadIcon className="size-4" />
-						Export n8n
-					</Button>
-				</CardContent>
 			</Card>
 			<Dialog
 				open={pendingImport !== null}
@@ -273,6 +372,7 @@ export const AutomationImportExportCard = ({
 					if (!open) {
 						setPendingImport(null);
 						setModelEngineId("");
+						setDatabaseEngineMappings({});
 					}
 				}}
 			>
@@ -320,6 +420,71 @@ export const AutomationImportExportCard = ({
 							</Select>
 						</div>
 					) : null}
+					{hasDatabaseNodes &&
+						databaseEngines.status === "LOADING" && (
+							<P className="text-sm">
+								Checking database engine access...
+							</P>
+						)}
+					{hasDatabaseNodes && databaseEngines.status === "ERROR" && (
+						<div className="flex flex-col items-start gap-2">
+							<P className="text-destructive text-sm">
+								Could not load accessible database engines.
+							</P>
+							<Button
+								variant="outline"
+								onClick={() => databaseEngines.refresh()}
+							>
+								Retry
+							</Button>
+						</div>
+					)}
+					{unresolvedDatabaseEngineIds.map((engineId) => (
+						<div className="flex flex-col gap-2" key={engineId}>
+							<P className="text-sm">
+								Choose a replacement for database engine{" "}
+								{engineId || "(not selected)"}.
+							</P>
+							<Select
+								value={databaseEngineMappings[engineId] ?? ""}
+								onValueChange={(value) =>
+									setDatabaseEngineMappings((previous) => ({
+										...previous,
+										[engineId]: value,
+									}))
+								}
+								disabled={databaseEngines.status !== "SUCCESS"}
+							>
+								<SelectTrigger
+									aria-label={`Replacement for database engine ${engineId || "not selected"}`}
+								>
+									<SelectValue placeholder="Select a database engine" />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem
+										value={LEAVE_DATABASE_UNASSIGNED}
+									>
+										Leave unassigned
+									</SelectItem>
+									{databaseEngines.data.map((engine) => (
+										<SelectItem
+											key={engine.engine_id}
+											value={engine.engine_id}
+										>
+											{engine.engine_display_name ||
+												engine.engine_name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
+					))}
+					{hasUnassignedDatabaseMapping && (
+						<P className="text-muted-foreground text-sm">
+							Unassigned database steps need an accessible engine
+							before they can be saved or run from the editor.
+						</P>
+					)}
 					<DialogFooter>
 						<Button
 							variant="outline"
@@ -331,6 +496,12 @@ export const AutomationImportExportCard = ({
 						<Button
 							disabled={
 								isImporting ||
+								(hasDatabaseNodes &&
+									databaseEngines.status !== "SUCCESS") ||
+								unresolvedDatabaseEngineIds.some(
+									(engineId) =>
+										!databaseEngineMappings[engineId],
+								) ||
 								Boolean(
 									unresolvedModelNodes?.length &&
 										!modelEngineId,

@@ -1,0 +1,116 @@
+import { Fragment } from "react";
+import { NavLink } from "react-router";
+import { Button } from "@semoss/ui/next";
+import { threadNeedsTopic } from "@/features/collaboration/state/collaboration.selectors";
+import {
+	type CollaborationState,
+	isBrainEnabled,
+} from "@/features/collaboration/state/collaboration.types";
+import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
+import { suggestedMemories } from "@/features/collaboration/state/memory";
+
+// Old Brain routes stay as they are so links and bookmarks keep working.
+// Order: your account and connections, then what the assistant knows, then the app itself.
+// Topics is not among them: it has its own place in the sidebar.
+const SETUP_DESTINATIONS: {
+	to: string;
+	label: string;
+	count?: (state: CollaborationState) => number;
+	/** Starts a new group, shown with a divider before it. */
+	startsGroup?: boolean;
+	/** Only shown when Brain pre-ingestion & Topics are enabled. */
+	brainOnly?: boolean;
+}[] = [
+	{ to: "/settings/about-you", label: "About you" },
+	{ to: "/brain/sources", label: "Connections" },
+	{ to: "/settings/email", label: "Email" },
+	{
+		to: "/brain",
+		label: "Review",
+		count: (state) =>
+			state.reviews.filter((review) => review.status === "open").length,
+		startsGroup: true,
+		brainOnly: true,
+	},
+	{
+		to: "/brain/threads",
+		label: "Conversations",
+		count: (state) => state.threads.filter(threadNeedsTopic).length,
+		brainOnly: true,
+	},
+	{ to: "/brain/people", label: "People", brainOnly: true },
+	{
+		to: "/brain/memory",
+		label: "Memory",
+		count: (state) => suggestedMemories(state.memories).length,
+	},
+	{ to: "/settings/wiki", label: "Notes" },
+	{ to: "/settings/skills", label: "Skills" },
+	{ to: "/settings/rules", label: "Rules" },
+	{ to: "/settings/appearance", label: "Appearance", startsGroup: true },
+	{ to: "/settings/data", label: "Data" },
+];
+
+/** Everything the owner sets up once, in one tab bar shared by Settings and the setup pages. */
+function SettingsNavigation({
+	onNavigate,
+}: {
+	/** Runs after choosing a destination. */
+	onNavigate?: () => void;
+}) {
+	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
+	const destinations = brainEnabled
+		? SETUP_DESTINATIONS
+		: SETUP_DESTINATIONS.filter((item) => !item.brainOnly);
+	return (
+		<nav aria-label="Settings" className="flex flex-wrap gap-1">
+			{destinations.map(({ to, label, count, startsGroup }) => {
+				const total = count?.(state) ?? 0;
+				const showDivider =
+					startsGroup || (!brainEnabled && to === "/brain/memory");
+				return (
+					<Fragment key={to}>
+						{showDivider && (
+							<span
+								aria-hidden="true"
+								className="bg-border mx-1 my-2 w-px self-stretch"
+							/>
+						)}
+						<Button
+							asChild
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-9 gap-1.5 px-3 font-normal aria-[current=page]:font-medium pointer-coarse:min-h-11"
+						>
+							<NavLink
+								to={to}
+								data-testid={`settings-navigation-link-${to}`}
+								end={to === "/brain"}
+								onClick={onNavigate}
+							>
+								{label}
+								{total > 0 && (
+									<span className="text-muted-foreground text-xs tabular-nums">
+										{total}
+									</span>
+								)}
+							</NavLink>
+						</Button>
+					</Fragment>
+				);
+			})}
+		</nav>
+	);
+}
+
+/** The tab bar strip placed above Settings and setup page content. */
+export function SettingsTabBar() {
+	return (
+		<div className="bg-muted/15 shrink-0 border-b px-4 py-3 sm:px-6 lg:px-8">
+			<div className="mx-auto w-full max-w-screen-2xl">
+				<SettingsNavigation />
+			</div>
+		</div>
+	);
+}

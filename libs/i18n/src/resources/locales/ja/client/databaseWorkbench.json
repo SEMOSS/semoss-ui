@@ -1,0 +1,125 @@
+{
+	"columns": {
+		"newTable": "ファイルから新しいテーブル",
+		"upload": "ファイルのアップロード",
+		"uploadDescription": "csv、tsv、txt、または excel ファイルから、このテーブルに行を追加するか、テーブルを置き換えます。",
+		"empty": "このデータベースにはまだテーブルがありません。",
+		"noResults": "結果が見つかりません"
+	},
+	"query": {
+		"options": {
+			"title": "実行オプション",
+			"button": "実行オプション",
+			"buttonChanged": "実行オプション (変更あり)",
+			"apply": "適用",
+			"oneTransactionBadge": "1 つのトランザクション",
+			"commit": {
+				"label": "コミット",
+				"each": "ステートメントごと",
+				"eachDescription": "各ステートメントは実行時に個別にコミットされます。",
+				"one": "1 つのトランザクション",
+				"oneDescription": "すべてのステートメントがまとめてコミットされるか、どれもコミットされません。"
+			},
+			"timeout": {
+				"label": "タイムアウト (秒)",
+				"placeholder": "制限なし",
+				"problems": {
+					"invalid": "1 以上の整数の秒数を入力するか、空欄のままにしてください。"
+				}
+			},
+			"rowLimit": {
+				"label": "行数の上限",
+				"description": "各ステートメントが返す最大行数です。",
+				"problems": {
+					"invalid": "1 以上の整数で行数を入力してください。",
+					"tooHigh": "この行数の上限は大きすぎます。より小さい値を入力してください。"
+				}
+			},
+			"raw": {
+				"label": "生の値",
+				"description": "各値を、完全な URI など、データベースに保存されているとおりに表示します。短い名前は使いません。"
+			}
+		}
+	},
+	"upload": {
+		"titles": {
+			"upload": "ファイルのアップロード",
+			"sheet": "シートと範囲の選択",
+			"preview": "プレビューとテーブルの選択",
+			"create": "テーブルの作成",
+			"append": "行の追加",
+			"replace": "テーブルの置換"
+		},
+		"descriptions": {
+			"upload": "csv、tsv、txt、または excel ファイルを選択すると、最初の行をプレビューできます。",
+			"sheet": "シートを選択してから、そのシート上の表か、読み込むセル範囲を選択してください。",
+			"preview": "最初の行を確認してから、読み込み先のテーブルを選択してください。",
+			"loading": "行の読み込みが終わると、このウィンドウを閉じられます。",
+			"loadFailed": "戻って別のテーブルを選択するか、このウィンドウを閉じてください。"
+		},
+		"fields": {
+			"file": "ファイル",
+			"delimiter": "区切り文字",
+			"delimiters": {
+				"comma": "カンマ",
+				"tab": "タブ",
+				"semicolon": "セミコロン",
+				"pipe": "パイプ",
+				"other": "その他"
+			},
+			"otherDelimiter": "その他の区切り文字",
+			"workbookNext": "読み込むシートと範囲は次の手順で選択します。",
+			"sheet": "シート",
+			"sheetPlaceholder": "シートを選択",
+			"range": "範囲",
+			"noTables": "このシートに表が見つかりませんでした。読み込む範囲を入力してください。",
+			"customRange": "カスタム範囲",
+			"customRangeDescription": "読み込むセルを、見出し行を先頭にして入力してください (例: A1:F100)。",
+			"customRangeInput": "読み込むセル",
+			"customRangePlaceholder": "A1:F100",
+			"preview": "プレビュー",
+			"targetTable": "対象テーブル",
+			"targetPlaceholder": "テーブルを選択するか、新しく作成してください",
+			"newTableOption": "新しいテーブル",
+			"newTableName": "新しいテーブル名",
+			"newTableNamePlaceholder": "テーブル名を入力",
+			"savedAs": "テーブル名は {{table}} になります。",
+			"mode": "モード",
+			"append": "行を追加",
+			"replace": "テーブルを置換",
+			"replaceDescription": "テーブルを削除し、このファイルの列で作成し直します。"
+		},
+		"problems": {
+			"fileMissing": "アップロードするファイルを選択してください。",
+			"delimiterMissing": "値を区切る文字を入力してください。",
+			"sheetMissing": "読み込むシートを選択してください。",
+			"rangeMissing": "表を選択するか、読み込む範囲を入力してください。",
+			"rangeInvalid": "A1:F100 のように、セルからセルまでの範囲を入力してください。",
+			"nameMissing": "英字、数字、アンダースコアを使って新しいテーブルの名前を入力してください。",
+			"nameTaken": "{{table}} という名前のテーブルは既に存在します。",
+			"tableMissing": "テーブルを選択するか、新しく作成してください。"
+		},
+		"progress": {
+			"create": "{{table}} を作成しています",
+			"append": "{{table}} に行を追加しています",
+			"replace": "{{table}} を置換しています",
+			"log": "アップロード ログ",
+			"waiting": "最初のログ行を待っています...",
+			"noLines": "ログ行は書き込まれませんでした。",
+			"failed": "アップロードに失敗しました",
+			"failedDescription": "行を読み込めませんでした。"
+		},
+		"buttons": {
+			"next": "次へ"
+		},
+		"toasts": {
+			"create": "テーブル {{table}} を作成しました。",
+			"append": "{{table}} に行を追加しました。",
+			"replace": "テーブル {{table}} を置換しました。",
+			"uploadFailed": "ファイルをアップロードできませんでした。",
+			"previewFailed": "ファイルをプレビューできませんでした。",
+			"workbookFailed": "ブックのシートを読み込めませんでした。"
+		},
+		"noData": "データがありません"
+	}
+}

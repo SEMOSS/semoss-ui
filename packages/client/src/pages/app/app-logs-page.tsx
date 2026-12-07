@@ -117,7 +117,7 @@ export const AppLogsPage = () => {
 						onChange={(e) => setQuery(e.target.value)}
 						onKeyDown={(e) => {
 							if (e.key === "Enter") {
-								void runSearch(0, query, levels);
+								void runSearch(0, { query, levels });
 							}
 						}}
 						aria-label="Search application log text"

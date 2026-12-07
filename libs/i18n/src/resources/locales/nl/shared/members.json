@@ -3,16 +3,25 @@
 		"title": "Leden toevoegen",
 		"description": "Zoek gebruikers en nodig ze uit voor deze resource."
 	},
+	"source": {
+		"label": "Zoeken in",
+		"existing": "Bestaande gebruikers",
+		"directory": "Je organisatie",
+		"existingHint": "Mensen die hier al een account hebben.",
+		"directoryHint": "Iedereen in je organisatie, ook als ze nog nooit zijn aangemeld. Ze krijgen een account wanneer je ze toevoegt."
+	},
 	"search": {
 		"placeholder": "Zoeken op naam of e-mail...",
 		"searching": "Gebruikers zoeken...",
 		"empty": "Geen gebruikers gevonden",
+		"emptyDirectory": "Niemand in je organisatie komt overeen met die zoekopdracht",
 		"added": "Toegevoegd"
 	},
 	"selected": {
 		"count_one": "{{count}} gebruiker geselecteerd",
 		"count_other": "{{count}} gebruikers geselecteerd",
-		"empty": "Geen gebruikers geselecteerd"
+		"empty": "Geen gebruikers geselecteerd",
+		"remove": "{{name}} verwijderen"
 	},
 	"permission": {
 		"viewer": "Kijker",
@@ -35,6 +44,24 @@
 		"monthly": "Maandelijks",
 		"yearly": "Jaarlijks",
 		"allTime": "Altijd"
+	},
+	"usageLimit": {
+		"notDefinedHint": {
+			"APP": "Mensen die het model via deze app gebruiken, vallen onder de limiet voor openbaar gebruik, hun eigen totale modellimiet of de algemene platformlimiet.",
+			"ENGINE": "Mensen die het model via deze engine gebruiken, vallen onder de limiet voor openbaar gebruik, hun eigen totale modellimiet of de algemene platformlimiet."
+		},
+		"unlimitedHint": {
+			"APP": "Geen plafond voor de aanroepen die de aangepaste reactors van deze app met de machtiging van de app doen. Het modeltotaal blijft gelden.",
+			"ENGINE": "Geen plafond voor de aanroepen die de eigen code van deze engine met de machtiging van de engine doet. Het modeltotaal blijft gelden."
+		},
+		"counts": {
+			"appShared": "Gedeeld door de app",
+			"appEach": "Voor elke gebruiker",
+			"engineShared": "Gedeeld door de engine",
+			"engineEach": "Voor elke gebruiker"
+		},
+		"eachUserNote": "Regels voor elke gebruiker tellen alleen de aanroepen waarop de limiet van deze app van toepassing is.",
+		"eachEngineUserNote": "Regels voor elke gebruiker tellen alleen de aanroepen waarop de limiet van deze engine van toepassing is."
 	},
 	"footer": {
 		"add": "Toevoegen",

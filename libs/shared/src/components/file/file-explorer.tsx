@@ -16,6 +16,7 @@ import {
 	TreeView,
 } from "@semoss/ui/next";
 import type { FileItem } from "./file.types";
+import { canCreateItems } from "./file-explorer.adapters";
 import type {
 	FileExplorerApi,
 	FileExplorerItemActions,
@@ -52,6 +53,23 @@ export interface FileExplorerProps {
 	 * action column, and extra context-menu entries.
 	 */
 	itemActions?: (item: FileItem) => FileExplorerItemActions;
+
+	/**
+	 * Draw a failed listing the host's own way, such as a sign in prompt for a
+	 * signed out account. Return undefined to fall back to the error message.
+	 */
+	renderError?: (
+		error: Error | undefined,
+		retry: () => void,
+	) => React.ReactNode;
+
+	/**
+	 * A line to show under a listing, such as that its source stopped at a
+	 * limit and holds more. Called with the items of the current directory and
+	 * of each expanded one, and the directory they were listed in; return
+	 * undefined for a listing with nothing to say.
+	 */
+	listingNote?: (items: FileItem[], path: string) => string | undefined;
 }
 
 /**
@@ -74,6 +92,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 	header,
 	newFileOverlay: NewFileOverlayComponent,
 	itemActions,
+	renderError,
+	listingNote,
 }) => {
 	const { t } = useTranslation("common");
 	const { capabilities, commands, dnd, newFile, tree } = explorer;
@@ -89,6 +109,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 		!showFullSpinner &&
 		!tree.isUploading &&
 		(tree.status === "SUCCESS" || tree.status === "LOADING");
+	const rootNote = showTree ? listingNote?.(tree.items, path) : undefined;
 
 	const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
 		if (e.key !== "Escape") return;
@@ -204,6 +225,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 					<span className="w-[var(--date-col-width,100px)] overflow-hidden truncate px-2 text-end font-medium">
 						{t("fileExplorer.dateModified")}
 					</span>
+					{/* the width of each row's More actions button */}
+					<span aria-hidden className="w-7 shrink-0" />
 				</div>
 
 				<ScrollArea className="[&>div>div]:block! h-full min-h-0 w-full flex-1">
@@ -213,14 +236,17 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 						</div>
 					)}
 
-					{tree.status === "ERROR" && (
-						<div className="flex items-center justify-center py-16">
-							<Muted className="text-destructive">
-								{tree.error?.message ||
-									t("fileExplorer.failedToLoadFiles")}
-							</Muted>
-						</div>
-					)}
+					{tree.status === "ERROR" &&
+						(renderError?.(tree.error, () =>
+							commands.refresh(),
+						) ?? (
+							<div className="flex items-center justify-center py-16">
+								<Muted className="text-destructive">
+									{tree.error?.message ||
+										t("fileExplorer.failedToLoadFiles")}
+								</Muted>
+							</div>
+						))}
 
 					{showTree && (
 						<TreeView<FileItem>
@@ -254,6 +280,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 									explorer={explorer}
 									item={item}
 									itemActions={itemActions}
+									listingNote={listingNote}
 								/>
 							))}
 						</TreeView>
@@ -268,6 +295,15 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 							</Muted>
 						</div>
 					)}
+
+					{rootNote ? (
+						<Muted
+							data-testid="file-explorer-listing-note"
+							className="flex items-center justify-center px-3 py-2 text-center text-xs"
+						>
+							{rootNote}
+						</Muted>
+					) : null}
 					<ScrollBar orientation="horizontal" />
 				</ScrollArea>
 			</div>
@@ -284,10 +320,11 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 			)}
 
 			{NewFileOverlayComponent &&
-				(capabilities.mutate || capabilities.upload) && (
+				(canCreateItems(capabilities) || capabilities.upload) && (
 					<NewFileOverlayComponent
 						key={newFile.instance}
 						mode={explorer.mode}
+						adapter={explorer.adapter}
 						path={newFile.path}
 						open={newFile.isOpen}
 						action={newFile.action}

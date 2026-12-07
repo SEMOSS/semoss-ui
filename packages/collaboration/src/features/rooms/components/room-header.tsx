@@ -1,0 +1,161 @@
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { type ReactNode, useContext, useId } from "react";
+import { createPortal } from "react-dom";
+import {
+	Button,
+	H1,
+	P,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
+import { AgentAvatar } from "@/components/common/agent-avatar";
+import type { AgentConfiguration } from "@/features/agents/types/agent";
+import { CollaborationHeaderContext } from "@/features/collaboration/components/collaboration-header.context";
+
+interface RoomHeaderProps {
+	/** The agent assigned to this conversation. */
+	agent: AgentConfiguration;
+	/** The agent's image, such as a Digital Twin's own; its initials show without one. */
+	agentImage?: string;
+	/** The conversation title, available in full from its details popover. */
+	title: string;
+	/** Who the chat is with, drawn under its title; left out, the title stands alone. */
+	agentLine?: ReactNode;
+	/** That line in full and what the agent can reach, in the title's details; left out, they name it as an AI agent. */
+	agentDetails?: ReactNode;
+	isToolWorkbenchOpen: boolean;
+	showToolWorkbench?: boolean;
+	/** Stable focus destination for an automatically opened room workbench. */
+	workbenchTriggerId?: string;
+	onToggleToolWorkbench: () => void;
+	/** Contextual thread actions retain their owning workflows. */
+	actions?: ReactNode;
+	/** The chat's topic chips. */
+	topics?: ReactNode;
+}
+
+/** Compose room identity and actions into the shell without moving their state. */
+export function RoomHeader({
+	agent,
+	agentImage,
+	title,
+	agentLine,
+	agentDetails,
+	isToolWorkbenchOpen,
+	showToolWorkbench = true,
+	workbenchTriggerId,
+	onToggleToolWorkbench,
+	actions,
+	topics,
+}: RoomHeaderProps) {
+	const detailsLabelId = useId();
+	const titleId = useId();
+	const agentLineId = useId();
+	const headerControls = useContext(CollaborationHeaderContext);
+	const conversationTitle = title.trim() || "Untitled conversation";
+	const toolWorkbenchLabel = isToolWorkbenchOpen
+		? "Close workbench"
+		: "Open workbench";
+	const controls = (
+		<>
+			<Popover>
+				{/* the start of the title button's name: what it opens. Hidden, so it is never read on its own */}
+				<span id={detailsLabelId} hidden>
+					Conversation details:
+				</span>
+				{/* the heading is the conversation's title alone, not the whole name of the button it holds */}
+				<H1
+					className="min-w-0 flex-1 font-medium text-sm"
+					aria-labelledby={titleId}
+				>
+					<PopoverTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							className="h-11 w-full min-w-0 justify-start gap-2 px-1 text-left font-normal"
+							// named by what it opens, then by everything it shows: the title and the line under it
+							aria-labelledby={
+								agentLine
+									? `${detailsLabelId} ${titleId} ${agentLineId}`
+									: `${detailsLabelId} ${titleId}`
+							}
+						>
+							<AgentAvatar
+								agent={{ name: agent.name, avatar: agentImage }}
+								size="xs"
+							/>
+							<span className="flex min-w-0 flex-col">
+								<span
+									id={titleId}
+									className="truncate font-medium text-sm leading-tight"
+								>
+									{conversationTitle}
+								</span>
+								{agentLine && (
+									<span
+										id={agentLineId}
+										className="truncate text-muted-foreground text-xs leading-tight"
+									>
+										{agentLine}
+									</span>
+								)}
+							</span>
+						</Button>
+					</PopoverTrigger>
+				</H1>
+				<PopoverContent
+					align="start"
+					aria-label="Conversation details"
+					className="space-y-2 motion-reduce:animate-none"
+				>
+					<P className="break-words font-medium text-sm">
+						{conversationTitle}
+					</P>
+					{agentDetails ?? (
+						<P className="break-words text-muted-foreground text-sm">
+							{agent.name} · AI agent
+						</P>
+					)}
+				</PopoverContent>
+			</Popover>
+			{topics}
+			<div className="flex shrink-0 items-center gap-1">
+				{actions}
+				{showToolWorkbench && (
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<Button
+								id={workbenchTriggerId}
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="pointer-coarse:size-11 shrink-0 text-muted-foreground"
+								aria-label={toolWorkbenchLabel}
+								aria-expanded={isToolWorkbenchOpen}
+								onClick={onToggleToolWorkbench}
+							>
+								{isToolWorkbenchOpen ? (
+									<PanelRightClose aria-hidden="true" />
+								) : (
+									<PanelRightOpen aria-hidden="true" />
+								)}
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent>{toolWorkbenchLabel}</TooltipContent>
+					</Tooltip>
+				)}
+			</div>
+		</>
+	);
+	if (headerControls) return createPortal(controls, headerControls);
+	if (headerControls === null) return null;
+	return (
+		<header className="flex h-14 shrink-0 items-center gap-2 @sm/conversation:px-4 px-3">
+			{controls}
+		</header>
+	);
+}

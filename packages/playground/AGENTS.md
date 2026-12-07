@@ -1,196 +1,53 @@
 # AGENTS.md - @semoss/playground
 
-This document provides context for AI coding assistants working with the SEMOSS Playground application.
+> **Inherits from:** [root AGENTS.md](../../AGENTS.md): non-negotiables, task skills, and [standards](../../docs/README.md#standards).
 
-> **Inherits from:** [root AGENTS.md](../../AGENTS.md). Load the applicable
-> [root skills](../../skills/README.md), including the [React standard](../../skills/react-standard.skill.md)
-> and [SDK chat skill](../../skills/sdk-chat.skill.md) for room work.
+## Purpose
 
-## Overview
+The SEMOSS chat application (private): rooms, messages, the room Workspace dock, knowledge, tools,
+connectors, and agents.
 
-`@semoss/playground` is the SEMOSS chat application. It is private (not published), with
-room, message, workspace, knowledge, and MCP surfaces.
+## Boundaries
 
-## Structure & Conventions
+- Source-only libraries compile in the app; run `pnpm dev:playground` from the root so built
+  libraries watch too.
+- **No `api/` folder, and none should be added.** Shared backend calls live in `libs/sdk/src/api/`;
+  asset pixels come from `@semoss/shared`'s `getFileExplorerAdapter`.
+- New features go in `src/features/<feature>/`, importing anything outside their folder through
+  `@/`.
+- New state lives in hooks over SDK stores or a `StoreState` store, never new MobX or Zustand.
+  `RoomStore`, `ChatStore`, and the message, tool, connector, and context-item stores are MobX and
+  migrate one at a time. `room.workbench` stays Zustand until the dock moves.
+- Never edit `.env.local` / `.env.*.local`, committed proxy targets, or credentials.
 
-The existing app uses `components/`, `contexts/`, `stores/`, `hooks/`, and `pages/`.
-Follow the React skill's [architecture policy](../../skills/react-standard.skill.md#architecture-and-exports)
-for new features and imports; existing feature folders are not an implicit migration task.
+## Glossary
 
-## Build System
+| Part | Name in code |
+|---|---|
+| Right-hand dock | **Workbench** (`RoomWorkbench`); "Workspace" in UI copy; `RoomStore` still says `sidebar` on purpose |
+| Messages and composer | **conversation** (`RoomContent`); "Chat" is the mode |
+| Icon rail on the dock's edge | **Workbench rail** (`RoomWorkbenchRail`) |
+| Favorite, Rename, Publish, Download, Delete | **room actions** (`useRoomActionItems`) |
+| A chat before its first message | **new room**; once created lazily, **prepared room** |
+| The room's own folder | **Room Files** |
 
-- **Bundler**: Vite 8
-- **Framework**: React 19 with TypeScript
-- **Styling**: Tailwind CSS v4
-- **Testing**: Vitest with jsdom
+Ids and i18n keys tied to copy keep "workspace" (`workspace` slash group, `close-workspace`).
 
-### Commands
+## Invariants
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Start dev server on port 5174 |
-| `pnpm build` | Production build |
-| `pnpm build:dev` | Development build |
-| `pnpm test` | Run tests once |
-| `pnpm test:watch` | Run tests in watch mode |
-| `pnpm test:ui` | Run tests with Vitest UI |
-| `pnpm test:coverage` | Run tests with coverage report |
-| `pnpm type-check` | TypeScript type checking |
+- **Sign in, the user, and config come from the SDK.** `main.tsx` calls `Session.initialize()`
+  once, after embed auth. `AuthenticatedLayout` sends `UNAUTHENTICATED` to `/login` and shows Retry
+  (`useSessionRetry`) on `ERROR`.
+- **Only rooms are insights.** The app has no `InsightProvider` of its own. A room page mounts one
+  with `options={{ insightId: room.insightId }}` and `destroyOnUnmount={false}`, since `RoomStore`
+  owns it. Pixels outside a room use the session insight (`useSessionPixel`,
+  `useSessionInsight().run`).
+- **Never send `DeleteInsightAssets` an empty path.** It clears the whole space.
 
-Run these from `packages/playground`, or use `pnpm --filter @semoss/playground <command>`.
-
-## Environment Variables
-
-### `.env` (Development Defaults)
-
-```bash
-# Server proxy configuration
-ENDPOINT=http://localhost:9090    # Backend server URL
-MODULE=/Monolith                   # Deployed instance path
-
-# Platform
-VITE_PLATFORM_URL="../../client/dist"
-
-# Theming
-VITE_NAME="Playground"
-VITE_THEME="{}"
-
-# Model configuration
-VITE_DEFAUlT_MODEL_ID=""
-VITE_DEFAUlT_MODEL_NAME=""
-```
-
-### Environment File Precedence
-
-Highest to lowest priority for development: existing process environment,
-`.env.development.local`, `.env.development`, `.env.local`, then `.env`.
-Mode-specific files are optional; never edit local override files as part of repository work.
-
-## Vite Configuration
-
-### Proxy Setup
-
-The dev server proxies API requests to the backend:
-
-```typescript
-server: {
-  port: 5174,
-  proxy: {
-    [MODULE]: {
-      target: ENDPOINT,
-      changeOrigin: true,
-      secure: false,
-    },
-  },
-}
-```
-
-### Path Aliases
-
-- `@/` → `./src/` (e.g., `import { foo } from "@/components/foo"`)
-
-## Testing Configuration
-
-### Vitest Setup
-
-- **Environment**: jsdom
-- **Pool**: vmForks (for isolation)
-- **Timeout**: 10 seconds
-- **Setup file**: `vitest.setup.ts`
-
-The setup file includes:
-- `@testing-library/jest-dom` matchers
-- Canvas mock for components using `<canvas>`
-
-### Coverage
-
-Coverage reports output to `./coverage/packages/playground/` and include only `src/components/`.
-
-## Workspace Dependencies
-
-```json
-{
-  "@semoss/i18n": "workspace:*",
-  "@semoss/panels": "workspace:*",
-  "@semoss/sdk": "workspace:*",
-  "@semoss/shared": "workspace:*",
-  "@semoss/ui": "workspace:*",
-  "@semoss/workbench": "workspace:*"
-}
-```
-
-Source-only libraries are compiled by the app. Built libraries need their build/watch
-process running; use the root `pnpm dev:playground` command for dependency orchestration.
-
-## The room sidebar
-
-The right-hand panel is a `@semoss/workbench` dock. These details are not obvious from the
-code and are easy to undo by accident:
-
-- **The dock store belongs to `RoomStore`, not to `<Workbench>`.** Tools open panels from outside
-  React and while the sidebar is closed, and the arrangement has to survive closing it — which
-  unmounts the shell. `RoomStore` builds the store and restores its arrangement in its
-  constructor; `<WorkbenchProvider store={room.workbench}>` only hands it down.
-- **Blueprints are handed to `RoomStore`, not registered later.** They reach into `@/components`,
-  which imports `@/stores`, so the store cannot import them without closing a module cycle. The
-  composition root passes them instead: `MainLayout` → `ChatStore` → `RoomStore`, plus the two
-  places that build a room directly (`new-room-page`, the new-file-explorer menu item). They have
-  to be in place before the first `openSidebarPanel`, which for a streaming tool is long before
-  anything mounts — without them the dock falls back to a shallow compare of config, and since a
-  file panel's `mode` is a fresh object per call, every open would spawn another tab.
-- **`RoomSidebar` always starts from `ROOM_SIDEBAR_LAYOUT`.** The sidebar arrangement is owned by
-  the room instance and is not persisted between room sessions. Panels opened while the sidebar
-  is closed remain in that room's workbench store until the sidebar mounts.
-- **A restored file panel is re-pointed at the room's live insight.** A room binds to a fresh
-  insight on every load, and a file panel's `mode.insightId` is what its reads and saves run
-  against. `_syncSidebarFileMode` rewrites them once, before anything mounts.
-- **Close and maximize live in the sidebar's own header**, because they act on the container. The
-  only genuinely per-panel control — "open inline" — is registered by the tool panel with
-  `useWorkbenchControl`.
-- **The layout is not cached.** Each new `RoomStore` starts with the empty default arrangement,
-  so switching rooms cannot bleed panel state between room instances.
-
-Panel ids and the sidebar's default layout live in `stores/room/room-sidebar.ts`; the blueprints
-live in `components/room/panels/`. Changing a panel type string affects only the current room
-instance.
-
-## Design-System Notes
-
-Follow the root [Design System & Styling](../../AGENTS.md#design-system--styling) rules and
-[DESIGN.md](../../DESIGN.md). The playground is an operational chat application, not a
-visual sandbox; use the [root skills](../../skills/README.md) for UI behavior and validation.
-
-## Agent Guardrails
-
-### Do Not Modify
-
-- **`.env.local`** / **`.env.*.local`** - Local developer overrides (gitignored)
-- **Proxy target URLs** in committed `.env` - May contain sensitive endpoints
-- **`ACCESS_KEY`** / **`SECRET_KEY`** - Credentials (only in local env files)
-
-### Be Cautious With
-
-- **`vite.config.ts`** - Affects dev server, build, and test configuration
-- **Proxy configuration** - Changes affect how API requests are routed
-- **`vitest.setup.ts`** - Changes affect all tests
-
-### When Adding Features
-
-Follow the [React standard](../../skills/react-standard.skill.md) for new-feature layout,
-direct internal imports, state ownership, and tests. Preserve the room sidebar contracts above.
-
-### Testing Changes
+## Validation
 
 ```bash
-pnpm test           # Run tests
-pnpm type-check     # Verify TypeScript
-pnpm dev            # Manual testing
+pnpm --filter @semoss/playground test
+pnpm --filter @semoss/playground type-check
+pnpm --filter @semoss/playground dev   # with a backend on ENDPOINT
 ```
-
-### Running with Backend
-
-To connect to a local SEMOSS backend:
-
-1. Start the backend on port 9090 (or update `ENDPOINT` in `.env.local`)
-2. Run `pnpm dev`
-3. Access at http://localhost:5174

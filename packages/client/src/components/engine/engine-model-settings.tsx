@@ -1,8 +1,10 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Role } from "@semoss/sdk";
-import { usePixel } from "@semoss/sdk/react";
+import type { ModelIdChange, Role } from "@semoss/sdk";
+import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import {
+	Alert,
+	AlertDescription,
 	Badge,
 	Button,
 	Card,
@@ -33,12 +35,13 @@ import {
 	ToggleGroupItem,
 	toast,
 } from "@semoss/ui/next";
+import { getErrorMessage } from "@semoss/utility/error";
 import type {
 	CatalogMatchState,
 	CatalogMatchSuggestion,
 } from "@/components/import/model/model-catalog-match";
 import { ModelCatalogMatch } from "@/components/import/model/model-catalog-match";
-import { useSession } from "@/hooks";
+import { ChangeModelIdDialog } from "@/features/engine-model-id/change-model-id-dialog";
 import {
 	MODEL_PROVIDER_OPTIONS,
 	SERVING_PROVIDER_OPTIONS,
@@ -79,12 +82,7 @@ import {
 	toModelSettingsValues,
 	toReasoningConfig,
 } from "./engine-metadata-display";
-
-/**
- * Radix Select rejects empty item values, so the nullable columns need a
- * sentinel for their "Not set" option.
- */
-const VALUE_NONE = "__none__";
+import { EngineProviderField, VALUE_NONE } from "./engine-provider-field";
 
 /**
  * Reader-facing names for the metadata fields ApplyModelCatalogMetadata can
@@ -128,12 +126,9 @@ const sortCatalogFields = (fields: string[]) => {
 	return [...fields].sort((a, b) => orderOf(a) - orderOf(b));
 };
 
-/** The catalog entry name as a small inline code chip. */
-const CatalogEntryName = ({ name }: { name: string | null }) => (
-	<span className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">
-		{name}
-	</span>
-);
+/** Classes that show a catalog entry name as a small inline code chip. */
+const CATALOG_ENTRY_NAME_CLASS =
+	"rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs";
 
 /** What ApplyModelCatalogMetadata's dry run reported for a pending action. */
 type CatalogApplyDryRun =
@@ -170,49 +165,6 @@ const parseOptionalPositiveInteger = (label: string, value: string) => {
 	return parsed;
 };
 
-/**
- * Select for one of the nullable provider columns. Both are free to be unset,
- * so "Not set" is always offered alongside the curated list.
- */
-const ProviderField = ({
-	label,
-	description,
-	value,
-	options,
-	format,
-	onChange,
-	testId,
-}: {
-	label: string;
-	description: string;
-	value: string;
-	options: string[];
-	format: (value: string) => string;
-	onChange: (value: string) => void;
-	testId: string;
-}) => (
-	<Field>
-		<FieldLabel>{label}</FieldLabel>
-		<Select
-			value={value !== "" ? value : VALUE_NONE}
-			onValueChange={(next) => onChange(next === VALUE_NONE ? "" : next)}
-		>
-			<SelectTrigger className="w-full" data-testid={testId}>
-				<SelectValue placeholder={`Select a ${label.toLowerCase()}`} />
-			</SelectTrigger>
-			<SelectContent>
-				<SelectItem value={VALUE_NONE}>Not set</SelectItem>
-				{options.map((option) => (
-					<SelectItem key={option} value={option}>
-						{format(option)}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
-		<FieldDescription>{description}</FieldDescription>
-	</Field>
-);
-
 interface EngineModelSettingsProps {
 	/** Id of the model engine */
 	engineId: string;
@@ -220,20 +172,25 @@ interface EngineModelSettingsProps {
 	/** User's permission for the engine */
 	permission: Role;
 
-	/** Called after a successful save so the parent can refresh engine data */
+	/**
+	 * Called after a successful save or model id change so the parent can
+	 * refresh engine data
+	 */
 	onUpdated?: () => void;
 }
 
 /**
  * Editable card for the model-specific settings (identity, capability,
- * modalities, and token limits) backed by Get/UpdateModelMetadata.
+ * modalities, and token limits) backed by Get/UpdateModelMetadata. Owners can
+ * change the provider model id (SetModelId), after which the card offers the
+ * catalog settings of the new id.
  */
 export const EngineModelSettings = ({
 	engineId,
 	permission,
 	onUpdated,
 }: EngineModelSettingsProps) => {
-	const runPixel = useSession((state) => state.runPixel);
+	const { run: runPixel } = useSessionInsight();
 
 	const fieldId = useId();
 	const modelIdFieldId = `${fieldId}-model-id`;
@@ -247,6 +204,9 @@ export const EngineModelSettings = ({
 		null,
 	);
 	const [isApplyingCatalog, setIsApplyingCatalog] = useState(false);
+	const [isChangingModelId, setIsChangingModelId] = useState(false);
+	const [changeModelIdKey, setChangeModelIdKey] = useState(0);
+	const [isPageUpdatePending, setIsPageUpdatePending] = useState(false);
 	const [form, setForm] = useState<ModelSettingsValues>(
 		toModelSettingsValues(undefined),
 	);
@@ -258,7 +218,8 @@ export const EngineModelSettings = ({
 		engineId ? `GetModelMetadata(engine=["${engineId}"]);` : "",
 	);
 
-	const isEditable = permission === "OWNER" || permission === "EDIT";
+	const isOwner = permission === "OWNER";
+	const isEditable = isOwner || permission === "EDIT";
 	const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
 
 	// Read through a ref so the resync effect below can check for unsaved work
@@ -571,9 +532,7 @@ export const EngineModelSettings = ({
 			onUpdated?.();
 		} catch (error) {
 			toast.error(
-				error instanceof Error
-					? error.message
-					: "Error updating model settings",
+				getErrorMessage(error, "Error updating model settings"),
 			);
 		} finally {
 			setIsSaving(false);
@@ -631,10 +590,10 @@ export const EngineModelSettings = ({
 		} catch (error) {
 			dryRun = {
 				status: "ERROR",
-				message:
-					error instanceof Error
-						? error.message
-						: "Unable to check the catalog entry.",
+				message: getErrorMessage(
+					error,
+					"Unable to check the catalog entry.",
+				),
 			};
 		}
 
@@ -681,6 +640,7 @@ export const EngineModelSettings = ({
 				setDiscardRevision((revision) => revision + 1);
 			}
 			setCatalogApply(null);
+			setIsPageUpdatePending(false);
 			toast.success(
 				isClear
 					? "Catalog entry match removed"
@@ -698,13 +658,47 @@ export const EngineModelSettings = ({
 			onUpdated?.();
 		} catch (error) {
 			toast.error(
-				error instanceof Error
-					? error.message
-					: "Error updating the catalog entry",
+				getErrorMessage(error, "Error updating the catalog entry"),
 			);
 		} finally {
 			setIsApplyingCatalog(false);
 		}
+	};
+
+	/**
+	 * Close the catalog apply dialog without applying. A page update held back
+	 * for the dialog runs now.
+	 */
+	const closeCatalogApply = () => {
+		setCatalogApply(null);
+		if (isPageUpdatePending) {
+			setIsPageUpdatePending(false);
+			onUpdated?.();
+		}
+	};
+
+	const openChangeModelId = () => {
+		setChangeModelIdKey((key) => key + 1);
+		setIsChangingModelId(true);
+	};
+
+	/**
+	 * Read the settings again after a model id change, and offer the catalog
+	 * settings of the new id when the catalog has an entry for it. A page update
+	 * remounts this card, so it waits until that offer closes.
+	 */
+	const handleModelIdClose = (change?: ModelIdChange) => {
+		setIsChangingModelId(false);
+		if (!change) {
+			return;
+		}
+		getModelMetadata.refresh();
+		if (change.catalogKey) {
+			setIsPageUpdatePending(true);
+			openCatalogApply("reset", null);
+			return;
+		}
+		onUpdated?.();
 	};
 
 	const handleCatalogPick = (catalogKey: string | null) => {
@@ -726,9 +720,11 @@ export const EngineModelSettings = ({
 
 	if (getModelMetadata.status === "ERROR") {
 		return (
-			<p className="text-destructive text-sm">
-				Unable to load model settings.
-			</p>
+			<Alert variant="destructive">
+				<AlertDescription>
+					Unable to load model settings.
+				</AlertDescription>
+			</Alert>
 		);
 	}
 
@@ -781,9 +777,8 @@ export const EngineModelSettings = ({
 							>
 								{isSaving ? (
 									<Spinner className="size-4" />
-								) : (
-									"Save"
-								)}
+								) : null}
+								{isSaving ? "Saving..." : "Save"}
 							</Button>
 						</CardAction>
 					)}
@@ -795,15 +790,33 @@ export const EngineModelSettings = ({
 								<FieldLabel htmlFor={modelIdFieldId}>
 									Model ID
 								</FieldLabel>
-								<Input
-									id={modelIdFieldId}
-									value={modelId}
-									disabled
-									className="font-mono"
-								/>
+								<div className="flex gap-2">
+									<Input
+										id={modelIdFieldId}
+										value={modelId}
+										disabled
+										className="font-mono"
+									/>
+									{isOwner && (
+										<Button
+											type="button"
+											variant="outline"
+											disabled={
+												isSaving || isApplyingCatalog
+											}
+											onClick={openChangeModelId}
+											data-testid="engine-model-settings--change-model-id-btn"
+										>
+											Change
+										</Button>
+									)}
+								</div>
 								<FieldDescription>
-									Assigned by the connected provider and
-									cannot be edited.
+									The ID the model sends its provider on every
+									call.
+									{isOwner
+										? ""
+										: " Only an owner can change it."}
 								</FieldDescription>
 								<div className="mt-2 flex flex-col gap-2">
 									<ModelCatalogMatch
@@ -814,7 +827,7 @@ export const EngineModelSettings = ({
 											picked: (
 												<>
 													Matched to catalog entry{" "}
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{storedCatalogKey}
 													</span>
 													. The settings below are
@@ -826,7 +839,7 @@ export const EngineModelSettings = ({
 											matched: (
 												<>
 													Recognized as{" "}
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{
 															catalogMatch?.exactMatch
 														}
@@ -838,7 +851,7 @@ export const EngineModelSettings = ({
 											),
 											unmatched: (
 												<>
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{modelId}
 													</span>{" "}
 													is not in the model catalog,
@@ -880,7 +893,7 @@ export const EngineModelSettings = ({
 							</Field>
 
 							<div className="grid gap-7 sm:grid-cols-2 sm:gap-4">
-								<ProviderField
+								<EngineProviderField
 									label="Model provider"
 									description="Organization that created the model."
 									value={form.modelProvider}
@@ -894,7 +907,7 @@ export const EngineModelSettings = ({
 									}
 									testId="engine-model-settings--model-provider"
 								/>
-								<ProviderField
+								<EngineProviderField
 									label="Serving provider"
 									description="Platform serving the model."
 									value={form.servingProvider}
@@ -1298,13 +1311,13 @@ export const EngineModelSettings = ({
 				open={catalogApply !== null}
 				onOpenChange={(open) => {
 					if (!open && !isApplyingCatalog) {
-						setCatalogApply(null);
+						closeCatalogApply();
 					}
 				}}
 			>
 				<DialogContent data-testid="engine-model-settings--catalog-apply-dialog">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{catalogApply?.kind === "reset"
 								? "Reset to catalog defaults"
 								: catalogApply?.kind === "clear"
@@ -1315,16 +1328,18 @@ export const EngineModelSettings = ({
 							{catalogApply?.kind === "reset" ? (
 								<>
 									The metadata the model catalog holds for{" "}
-									<CatalogEntryName name={resetEntry} /> will
-									overwrite these model settings and be saved
-									immediately.
+									<span className={CATALOG_ENTRY_NAME_CLASS}>
+										{resetEntry}
+									</span>{" "}
+									will overwrite these model settings and be
+									saved immediately.
 								</>
 							) : catalogApply?.kind === "clear" ? (
 								<>
 									The match to{" "}
-									<CatalogEntryName
-										name={storedCatalogKey || null}
-									/>{" "}
+									<span className={CATALOG_ENTRY_NAME_CLASS}>
+										{storedCatalogKey || null}
+									</span>{" "}
 									will be removed. The settings keep their
 									current values, but they will no longer be
 									checked against this entry, and resetting to
@@ -1334,9 +1349,9 @@ export const EngineModelSettings = ({
 							) : (
 								<>
 									This model will be matched to{" "}
-									<CatalogEntryName
-										name={catalogApply?.catalogKey ?? null}
-									/>
+									<span className={CATALOG_ENTRY_NAME_CLASS}>
+										{catalogApply?.catalogKey ?? null}
+									</span>
 									, and the catalog metadata for that entry
 									will overwrite these model settings and be
 									saved immediately.
@@ -1347,7 +1362,7 @@ export const EngineModelSettings = ({
 
 					<div className="flex flex-col gap-3 text-sm">
 						{catalogDryRun?.status === "LOADING" && (
-							<div className="flex items-center gap-2 text-muted-foreground">
+							<div className="text-muted-foreground flex items-center gap-2">
 								<Spinner className="size-4" />
 								Checking what would change...
 							</div>
@@ -1405,7 +1420,7 @@ export const EngineModelSettings = ({
 					<DialogFooter>
 						<Button
 							variant="outline"
-							onClick={() => setCatalogApply(null)}
+							onClick={closeCatalogApply}
 							disabled={isApplyingCatalog}
 							data-testid="engine-model-settings--catalog-apply-cancel"
 						>
@@ -1435,6 +1450,16 @@ export const EngineModelSettings = ({
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
+
+			{isOwner && (
+				<ChangeModelIdDialog
+					key={changeModelIdKey}
+					open={isChangingModelId}
+					engineId={engineId}
+					modelId={modelId}
+					onClose={handleModelIdClose}
+				/>
+			)}
 		</>
 	);
 };

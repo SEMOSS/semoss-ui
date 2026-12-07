@@ -20,21 +20,10 @@ import {
 	TooltipTrigger,
 	toast,
 } from "@semoss/ui/next";
-import { PromptModal } from "../../../pages/prompt/PromptModal";
+import { buildInitials, hashString } from "@semoss/utility/text";
+import { PromptModal } from "../../../pages/prompt/prompt-modal";
 import type { Prompt } from "../prompt.types";
 import { PromptDeleteModal } from "../prompt-delete-modal";
-
-/**
- * Hash string to number for gradient generation
- */
-const hashString = (str: string): number => {
-	let h = 0;
-	for (let i = 0; i < str.length; i++) {
-		h = (h << 5) - h + str.charCodeAt(i);
-		h |= 0;
-	}
-	return Math.abs(h);
-};
 
 /**
  * Generate gradient based on prompt title
@@ -80,23 +69,27 @@ const formatUpdatedAgo = (dateString?: string | null): string | null => {
 	return `Updated ${years} year${years === 1 ? "" : "s"} ago`;
 };
 
-/**
- * Build initials from prompt title
- */
-const buildInitials = (label: string): string => {
-	const tokens = label.split(/[^A-Za-z0-9]+/).filter((t) => t.length > 0);
-	const chars = tokens.map((t) => t[0].toUpperCase());
-	return chars.slice(0, 3).join("");
-};
-
 interface PromptCardProps {
+	/** The prompt to show */
 	prompt: Prompt;
+
+	/** Called when the card is clicked */
 	onClick: (p: Prompt) => void;
+
+	/** A catalog card, or a row of a list. Defaults to a card. */
 	variant?: "catalog" | "row";
+
+	/** Whether the user owns the prompt, which lets them edit and delete it */
 	isOwner?: boolean;
+
+	/** Called after the prompt is deleted */
 	onDelete?: (p: Prompt) => void;
 }
 
+/**
+ * A prompt in the prompt library, as a card or a list row, with its details and
+ * actions to copy its ID, open, duplicate, edit and delete it.
+ */
 export const PromptCard = (props: PromptCardProps) => {
 	const {
 		prompt,
@@ -123,7 +116,7 @@ export const PromptCard = (props: PromptCardProps) => {
 	);
 
 	const initials = useMemo(
-		() => buildInitials(prompt.title || "Prompt"),
+		() => buildInitials(prompt.title || "Prompt", 3),
 		[prompt.title],
 	);
 

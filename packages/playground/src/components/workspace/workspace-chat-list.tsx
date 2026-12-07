@@ -10,7 +10,11 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { runPixel, useIteratorPixel, usePixel } from "@semoss/sdk/react";
+import {
+	runPixel,
+	useSessionIteratorPixel,
+	useSessionPixel,
+} from "@semoss/sdk/react";
 import {
 	Button,
 	cn,
@@ -33,12 +37,12 @@ import {
 	useDebouncedValue,
 	useInfiniteScroll,
 } from "@semoss/ui/next";
-import { useChat } from "@/hooks";
 import {
 	DATE_BUCKET_ORDER,
 	getDateBucket,
-	normalizeTimestamp,
-} from "@/utility";
+	parseTimestampWithUtcDefault,
+} from "@semoss/utility/date";
+import { useChat } from "@/hooks";
 
 interface WorkspaceChatListProps {
 	/**
@@ -96,7 +100,7 @@ export const WorkspaceChatList = ({
 	const [isRenaming, setIsRenaming] = useState(false);
 	const [renamedMap, setRenamedMap] = useState<Record<string, string>>({});
 
-	const getWorkspaceRooms = useIteratorPixel<
+	const getWorkspaceRooms = useSessionIteratorPixel<
 		{ total_count: number; rooms: Room[] },
 		Room
 	>(
@@ -114,7 +118,7 @@ export const WorkspaceChatList = ({
 	});
 
 	// Cross-workspace pinned-rooms query — filtered locally to this workspace
-	const getPinnedRooms = usePixel<PinnedRoom[]>(
+	const getPinnedRooms = useSessionPixel<PinnedRoom[]>(
 		`META | GetPlaygroundRooms(pinned=[true], sort=["DESC"]);`,
 		{ data: [] },
 	);
@@ -138,7 +142,7 @@ export const WorkspaceChatList = ({
 	const groups = useMemo(() => {
 		const byBucket = new Map<string, Room[]>();
 		for (const room of visibleRooms) {
-			const d = normalizeTimestamp(room.date_updated);
+			const d = parseTimestampWithUtcDefault(room.date_updated);
 			if (!d.isValid()) continue;
 			const bucket = getDateBucket(d);
 			const rooms = byBucket.get(bucket);

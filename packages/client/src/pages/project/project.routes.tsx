@@ -1,35 +1,38 @@
-import { Outlet } from "react-router";
-import { ProjectAccessControl, ProjectCatalog } from "@/components/project";
-import { AutomationWorkbenchPage } from "@/components/workbench/automation";
-import {
-	AppGithubPage,
-	AppGithubSelectRepoPage,
-	AppLogsPage,
-	AppMcpUsagePage,
-	AppSettingsPage,
-	AppSmssPage,
-	NewPromptBuilderAppPage,
-	ViewAppPage,
-} from "../app";
+import { Navigate, Outlet } from "react-router";
+import { ProjectAccessControl } from "@/components/project/project-access-control";
+import { ProjectCatalog } from "@/components/project/project-catalog";
+import { AutomationWorkbenchPage } from "@/components/workbench/automation/automation-workbench";
+import { AppActivityPage } from "../app/app-activity-page";
+import { AppGithubPage } from "../app/app-github.page";
+import { AppGithubSelectRepoPage } from "../app/app-github-select-repo-page";
+import { AppLogsPage } from "../app/app-logs-page";
+import { AppMcpUsagePage } from "../app/app-mcp-usage.page";
+import { AppSmssPage } from "../app/app-smss-page";
+import { NewPromptBuilderAppPage } from "../app/NewPromptBuilderAppPage";
+import { ViewAppPage } from "../app/view-app-page";
 import { AgentActivityPage } from "./agent/agent-activity-page";
-import { CreateAgentPage } from "./agent/create-agent-page";
+import { AgentOverviewPage } from "./agent/agent-overview-page";
+import { CreateAgentPage } from "./agent/create-agent.page";
 import { EditAgentPage } from "./agent/edit-agent-page";
-import { ViewAgentPage } from "./agent/view-agent-page";
-import { CreateAppPage } from "./app/create-app-page";
+import { CreateAppPage } from "./app/create-app.page";
 import { EditAppPage } from "./app/edit-app-page";
-import { CreateAutomationPage } from "./automation/create-automation-page";
+import { CreateAutomationPage } from "./automation/create-automation.page";
 import { CreateNotebookPage } from "./notebook/create-notebook-page";
 import { EditNotebookPage } from "./notebook/edit-notebook-page";
 import { ViewNotebookPage } from "./notebook/view-notebook-page";
-import { ProjectDependenciesPage } from "./project-dependencies-page";
-import { ProjectLayout } from "./project-layout";
+import { ProjectLayout } from "./project.layout";
+import { ProjectAuditPage } from "./project-audit.page";
+import { ProjectCatalogDependenciesPage } from "./project-dependencies.page";
 import { ProjectOverviewPage } from "./project-overview-page";
-import { ProjectTabsLayout } from "./project-tabs-layout";
-import { CreateSkillPage } from "./skill/create-skill-page";
+import { ProjectSettingsLayout } from "./project-settings-layout";
+import { PROJECT_SETTINGS_SECTIONS } from "./project-settings-sections";
+import { ProjectTabsLayout } from "./project-tabs.layout";
+import { CreateSkillPage } from "./skill/create-skill.page";
 import { EditSkillPage } from "./skill/edit-skill-page";
 import { ViewSkillPage } from "./skill/view-skill-page";
 
-export const PROJECT_ROUTES: {
+/** One project route. */
+interface ProjectRoute {
 	/** Name of the specific path */
 	path: string;
 
@@ -37,8 +40,33 @@ export const PROJECT_ROUTES: {
 	element: React.ReactNode;
 
 	/** Child routes */
-	children?: (typeof PROJECT_ROUTES)[number][];
-}[] = [
+	children?: ProjectRoute[];
+}
+
+/**
+ * The Settings tab every project type shares: each section at its own path,
+ * in the left-menu layout, which shows the sections the viewer has on the
+ * project and sends any other path to the first of them.
+ *
+ * @returns The route.
+ */
+const buildProjectSettingsRoute = (): ProjectRoute => ({
+	path: "settings",
+	element: <ProjectSettingsLayout />,
+	children: [
+		...PROJECT_SETTINGS_SECTIONS.map(({ path, element }) => ({
+			path,
+			element,
+		})),
+		{ path: "*", element: null },
+	],
+});
+
+/**
+ * Every project type's routes: its catalog, its new pages, and each project's
+ * pages and tabs.
+ */
+export const PROJECT_ROUTES: ProjectRoute[] = [
 	{
 		path: "app",
 		element: <Outlet />,
@@ -74,8 +102,8 @@ export const PROJECT_ROUTES: {
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
-										name: "Dependencies",
-										path: "dependencies",
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"OWNER",
 											"EDIT",
@@ -92,18 +120,32 @@ export const PROJECT_ROUTES: {
 										],
 									},
 									{
+										name: "Activity Log",
+										path: "activity",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "GitHub",
 										path: "github",
 										restrict: ["OWNER"],
 									},
 									{
-										name: "Settings",
-										path: "settings",
+										name: "Access Control",
+										path: "access-control",
+										restrict: ["OWNER", "EDIT"],
+									},
+									{
+										name: "Audit Trail",
+										path: "audit",
 										restrict: ["OWNER"],
 									},
 									{
-										name: "Access Control",
-										path: "access-control",
+										name: "Settings",
+										path: "settings",
 										restrict: ["OWNER", "EDIT"],
 									},
 									{
@@ -125,12 +167,27 @@ export const PROJECT_ROUTES: {
 								element: <ProjectOverviewPage />,
 							},
 							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
 								path: "dependencies",
-								element: <ProjectDependenciesPage />,
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							{
 								path: "mcp-usage",
 								element: <AppMcpUsagePage />,
+							},
+							{
+								path: "activity",
+								element: <AppActivityPage />,
 							},
 
 							{
@@ -141,10 +198,7 @@ export const PROJECT_ROUTES: {
 								path: "github/select-repo",
 								element: <AppGithubSelectRepoPage />,
 							},
-							{
-								path: "settings",
-								element: <AppSettingsPage />,
-							},
+							buildProjectSettingsRoute(),
 							{
 								path: "access-control",
 								element: <ProjectAccessControl />,
@@ -152,6 +206,22 @@ export const PROJECT_ROUTES: {
 							{
 								path: "logs",
 								element: <AppLogsPage />,
+							},
+							{
+								path: "audit",
+								element: <ProjectAuditPage />,
+							},
+							{
+								path: "access-control/bulk-access-management",
+								element: (
+									<ProjectAccessControl view="BULK_ACCESS_MANAGEMENT" />
+								),
+							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<ProjectAccessControl view="EFFECTIVE" />
+								),
 							},
 							{
 								path: "smss",
@@ -194,8 +264,26 @@ export const PROJECT_ROUTES: {
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
+										name: "Activity Log",
+										path: "activity",
 										restrict: [
 											"OWNER",
 											"EDIT",
@@ -213,6 +301,16 @@ export const PROJECT_ROUTES: {
 										restrict: ["OWNER", "EDIT"],
 									},
 									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
+										name: "Settings",
+										path: "settings",
+										restrict: ["OWNER", "EDIT"],
+									},
+									{
 										name: "SMSS",
 										path: "smss",
 										restrict: ["OWNER"],
@@ -226,6 +324,21 @@ export const PROJECT_ROUTES: {
 								element: <ProjectOverviewPage />,
 							},
 							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								// a skill serves its own tools, so there is no
 								// remote endpoint to repoint it at
 								path: "mcp-usage",
@@ -234,6 +347,10 @@ export const PROJECT_ROUTES: {
 										showRemoteConnection={false}
 									/>
 								),
+							},
+							{
+								path: "activity",
+								element: <AppActivityPage />,
 							},
 
 							{
@@ -247,6 +364,23 @@ export const PROJECT_ROUTES: {
 							{
 								path: "access-control",
 								element: <ProjectAccessControl />,
+							},
+							{
+								path: "access-control/bulk-access-management",
+								element: (
+									<ProjectAccessControl view="BULK_ACCESS_MANAGEMENT" />
+								),
+							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<ProjectAccessControl view="EFFECTIVE" />
+								),
+							},
+							buildProjectSettingsRoute(),
+							{
+								path: "audit",
+								element: <ProjectAuditPage />,
 							},
 							{
 								path: "smss",
@@ -289,6 +423,24 @@ export const PROJECT_ROUTES: {
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
+										name: "Activity Log",
+										path: "activity",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "GitHub",
 										path: "github",
 										restrict: ["OWNER"],
@@ -296,6 +448,16 @@ export const PROJECT_ROUTES: {
 									{
 										name: "Access Control",
 										path: "access-control",
+										restrict: ["OWNER", "EDIT"],
+									},
+									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
+										name: "Settings",
+										path: "settings",
 										restrict: ["OWNER", "EDIT"],
 									},
 									{
@@ -311,6 +473,25 @@ export const PROJECT_ROUTES: {
 								path: "",
 								element: <ProjectOverviewPage />,
 							},
+							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
+								path: "activity",
+								element: <AppActivityPage />,
+							},
 
 							{
 								path: "github",
@@ -323,6 +504,23 @@ export const PROJECT_ROUTES: {
 							{
 								path: "access-control",
 								element: <ProjectAccessControl />,
+							},
+							{
+								path: "access-control/bulk-access-management",
+								element: (
+									<ProjectAccessControl view="BULK_ACCESS_MANAGEMENT" />
+								),
+							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<ProjectAccessControl view="EFFECTIVE" />
+								),
+							},
+							buildProjectSettingsRoute(),
+							{
+								path: "audit",
+								element: <ProjectAuditPage />,
 							},
 							{
 								path: "smss",
@@ -361,8 +559,8 @@ export const PROJECT_ROUTES: {
 								tabs={[
 									{ name: "Overview", path: "" },
 									{
-										name: "Dependencies",
-										path: "dependencies",
+										name: "Ontology",
+										path: "ontology",
 										restrict: [
 											"OWNER",
 											"EDIT",
@@ -379,18 +577,32 @@ export const PROJECT_ROUTES: {
 										],
 									},
 									{
+										name: "Activity Log",
+										path: "activity",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "GitHub",
 										path: "github",
 										restrict: ["OWNER"],
 									},
 									{
-										name: "Settings",
-										path: "settings",
+										name: "Access Control",
+										path: "access-control",
+										restrict: ["OWNER", "EDIT"],
+									},
+									{
+										name: "Audit Trail",
+										path: "audit",
 										restrict: ["OWNER"],
 									},
 									{
-										name: "Access Control",
-										path: "access-control",
+										name: "Settings",
+										path: "settings",
 										restrict: ["OWNER", "EDIT"],
 									},
 									{
@@ -407,12 +619,27 @@ export const PROJECT_ROUTES: {
 								element: <ProjectOverviewPage />,
 							},
 							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
 								path: "dependencies",
-								element: <ProjectDependenciesPage />,
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
 							},
 							{
 								path: "mcp-usage",
 								element: <AppMcpUsagePage />,
+							},
+							{
+								path: "activity",
+								element: <AppActivityPage />,
 							},
 
 							{
@@ -423,13 +650,26 @@ export const PROJECT_ROUTES: {
 								path: "github/select-repo",
 								element: <AppGithubSelectRepoPage />,
 							},
-							{
-								path: "settings",
-								element: <AppSettingsPage />,
-							},
+							buildProjectSettingsRoute(),
 							{
 								path: "access-control",
 								element: <ProjectAccessControl />,
+							},
+							{
+								path: "audit",
+								element: <ProjectAuditPage />,
+							},
+							{
+								path: "access-control/bulk-access-management",
+								element: (
+									<ProjectAccessControl view="BULK_ACCESS_MANAGEMENT" />
+								),
+							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<ProjectAccessControl view="EFFECTIVE" />
+								),
 							},
 							{
 								path: "smss",
@@ -462,8 +702,10 @@ export const PROJECT_ROUTES: {
 						element: <EditAgentPage />,
 					},
 					{
+						// Agents land on their Overview tab; keep old /view
+						// links working
 						path: "view",
-						element: <ViewAgentPage />,
+						element: <Navigate to=".." relative="path" replace />,
 					},
 					{
 						path: "*",
@@ -471,6 +713,15 @@ export const PROJECT_ROUTES: {
 							<ProjectTabsLayout
 								tabs={[
 									{ name: "Overview", path: "" },
+									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
 									{
 										name: "GitHub",
 										path: "github",
@@ -486,9 +737,32 @@ export const PROJECT_ROUTES: {
 										],
 									},
 									{
+										name: "Activity Log",
+										path: "activity",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
+									},
+									{
 										name: "Access Control",
 										path: "access-control",
 										restrict: ["OWNER", "EDIT"],
+									},
+									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
+										name: "Settings",
+										path: "settings",
+										restrict: [
+											"OWNER",
+											"EDIT",
+											"READ_ONLY",
+										],
 									},
 									{
 										name: "SMSS",
@@ -501,8 +775,24 @@ export const PROJECT_ROUTES: {
 						children: [
 							{
 								path: "",
-								element: <ProjectOverviewPage />,
+								element: <AgentOverviewPage />,
 							},
+							{
+								path: "ontology",
+								element: <ProjectCatalogDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							buildProjectSettingsRoute(),
 							{
 								path: "github",
 								element: <AppGithubPage />,
@@ -516,8 +806,28 @@ export const PROJECT_ROUTES: {
 								element: <AgentActivityPage />,
 							},
 							{
+								path: "activity",
+								element: <AppActivityPage />,
+							},
+							{
 								path: "access-control",
 								element: <ProjectAccessControl />,
+							},
+							{
+								path: "audit",
+								element: <ProjectAuditPage />,
+							},
+							{
+								path: "access-control/bulk-access-management",
+								element: (
+									<ProjectAccessControl view="BULK_ACCESS_MANAGEMENT" />
+								),
+							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<ProjectAccessControl view="EFFECTIVE" />
+								),
 							},
 							{
 								path: "smss",

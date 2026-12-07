@@ -1,11 +1,10 @@
 {
 	"welcome": "Bienvenido, {{name}}",
+	"suggestions": {
+		"title": "Seguimientos sugeridos"
+	},
 	"settings": {
-		"title": "Configuración de la sala",
-		"description": "Actualizar la configuración de la sala y modificar el comportamiento del chat",
-		"open": "Abrir Configuración",
-		"close": "Cerrar",
-		"edit": "Editar configuración",
+		"description": "Modelo, instrucciones, conocimiento y herramientas de esta sala.",
 		"compact": "Compactar mensajes de herramientas",
 		"compactSuccess": "Mensajes de herramientas compactados correctamente",
 		"compactError": "Error al compactar los mensajes de herramientas",
@@ -21,23 +20,31 @@
 			"SUMMARY": "Sustituye los mensajes antiguos por un resumen generado por IA. Preserva el contexto general de la conversación y libera espacio de tokens.",
 			"TOOL_PRUNE": "Elimina los resultados detallados de las llamadas a herramientas del historial de la conversación. Ideal cuando las salidas de las herramientas son extensas y los detalles ya no son necesarios.",
 			"AUTO": "Seleccionará el resumen o la reducción de herramientas según la conversación actual."
-		}
+		},
+		"noKnowledge": "No hay conocimiento seleccionado.",
+		"fromRoom": "De la sala",
+		"inheritedSelection": "Las selecciones heredadas no se pueden quitar de este chat.",
+		"removeSelection": "Quitar {{name}}",
+		"agentLoadError": "No se pudo cargar el agente. Inténtalo de nuevo o selecciona otro.",
+		"toolsTitle": "Herramientas"
 	},
 	"form": {
 		"modelLabel": "Modelo",
 		"instructionsLabel": "Instrucciones",
 		"agentLabel": "Agente",
 		"knowledgeLabel": "Conocimiento",
-		"toolboxLabel": "Cajas de herramientas",
 		"temperatureLabel": "Temperatura"
 	},
 	"modes": {
-		"ask": "Modo Chat",
-		"agent": "Modo Arnés de agente",
-		"exitAgent": "Salir del modo arnés de agente"
+		"ask": "Chat",
+		"agent": "Agente",
+		"exitAgent": "Cambiar a chat",
+		"selectedAgent": "Agente: {{name}}",
+		"defaultAgent": "Agente predeterminado",
+		"noAgent": "Sin agente"
 	},
 	"workspace": {
-		"publishTooltip": "Publicar como agente",
+		"publish": "Publicar como agente",
 		"publishTitle": "Publicar agente",
 		"publishDescription": "Publica un nuevo agente con la configuración actual de la sala, incluyendo instrucciones y MCPs.",
 		"nameLabel": "Nombre *",
@@ -55,7 +62,7 @@
 		"ariaPlaceholder": "Ingresa texto",
 		"thinking": "Pensando...",
 		"menuPrompt": "¿Cómo puedo ayudarte hoy?",
-		"openSettings": "Agregar archivos, agentes y más",
+		"addToChat": "Añadir a tu chat",
 		"recordLabel": "Grabar al modelo",
 		"stopRecording": "Detener grabación",
 		"record": "Grabar",
@@ -67,14 +74,18 @@
 		"errorProcessing": "Error al procesar el chat",
 		"stopLabel": "Detener la respuesta",
 		"stopTooltip": "Detener",
-		"stoppingTooltip": "Deteniendo"
+		"stoppingTooltip": "Deteniendo",
+		"recordUnavailable": "El dictado no está disponible en este navegador",
+		"historyHint": "Mensaje anterior {{index}} de {{total}} · ↑/↓ explorar · Esc para restaurar el borrador",
+		"draftRestored": "Borrador restaurado",
+		"removeFile": "Quitar {{name}}"
 	},
 	"content": {
 		"scrollToTop": "Ir al inicio",
 		"scrollToBottom": "Ir al final"
 	},
 	"inlineTool": {
-		"openInSidebar": "Abrir en barra lateral",
+		"openInSidebar": "Abrir en el espacio de trabajo",
 		"minimize": "Minimizar",
 		"maximize": "Maximizar",
 		"close": "Cerrar"
@@ -86,10 +97,10 @@
 		"copyFailed": "Error al copiar al portapapeles"
 	},
 	"menuToolbox": {
-		"addToolbox": "Agregar cajas de herramientas"
+		"addToolbox": "Añadir herramientas"
 	},
 	"menuKnowledge": {
-		"addKnowledge": "Agregar conocimiento"
+		"addKnowledge": "Añadir conocimiento"
 	},
 	"menuWorkspace": {
 		"selectAgent": "Seleccionar agente",
@@ -97,12 +108,10 @@
 		"notFound": "No encontrado"
 	},
 	"menuUpload": {
-		"attachDocument": "Agregar Documentos"
+		"attachDocument": "Adjuntar archivos"
 	},
 	"menuFileExplorer": {
-		"name": "Explorador de Archivos",
-		"open": "Abrir Explorador de Archivos",
-		"close": "Cerrar Explorador de Archivos"
+		"name": "Archivos de la sala"
 	},
 	"errors": {
 		"createRoom": "Ocurrió un error al crear la sala. Error: {{message}}",
@@ -122,5 +131,119 @@
 		"searchPlaceholder": "Buscar conocimiento y cajas de herramientas",
 		"noResults": "No se encontraron elementos coincidentes",
 		"noItemsAvailable": "No hay conocimiento o cajas de herramientas disponibles"
+	},
+	"studio": {
+		"views": "Vistas de la conversación",
+		"chat": "Chat",
+		"workspace": "Espacio de trabajo",
+		"toolsLocked": "No se pueden cambiar las herramientas mientras se genera una respuesta.",
+		"toolsHint": "Las selecciones se aplican a tu próximo mensaje.",
+		"moreActions": "Más acciones",
+		"prompts": "Prompts",
+		"removeFile": "Eliminar {{name}}",
+		"errorTitle": "Se ha producido un error",
+		"errorDescription": "Actualiza la página o vuelve al inicio e inténtalo de nuevo.",
+		"backHome": "Volver al inicio",
+		"export": "Exportar",
+		"refresh": "Actualizar",
+		"exportCsv": "Exportar como CSV",
+		"exportPdf": "Exportar como PDF",
+		"closeWorkspace": "Cerrar espacio de trabajo",
+		"openWorkspace": "Abrir espacio de trabajo",
+		"preparingWorkspace": "Preparando espacio de trabajo…",
+		"prepareError": "No se pudo preparar el espacio de trabajo. Se conserva tu borrador.",
+		"retry": "Intentar de nuevo"
+	},
+	"workspacePlaces": {
+		"files": "Archivos",
+		"openPanel": "Abrir un panel",
+		"activity": "Actividad",
+		"settings": "Configuración",
+		"descriptions": {
+			"files": "Los archivos que subes aquí y lo que crean las herramientas de la sala",
+			"settings": "El modelo, las instrucciones, el conocimiento y las herramientas de esta sala",
+			"activity": "Cada llamada a herramientas y cada cambio en esta sala"
+		}
+	},
+	"optimizer": {
+		"optimize": "Optimizar mensaje",
+		"revert": "Volver al mensaje anterior",
+		"optimizing": "Optimizando…",
+		"success": "¡Mensaje optimizado!",
+		"noModel": "Selecciona un modelo para optimizar el mensaje",
+		"invalidResponse": "No se recibió ningún mensaje optimizado",
+		"failed": "No se pudo optimizar el mensaje",
+		"tooLarge": "El mensaje es demasiado largo para optimizarlo. Acórtalo primero.",
+		"noPermission": "No tienes permiso para usar este modelo"
+	},
+	"contextItems": {
+		"label": "Añadido a tu próximo mensaje",
+		"remove": "Quitar {{name}} de tu próximo mensaje"
+	},
+	"header": {
+		"untitled": "Sala sin título",
+		"renameLabel": "Nombre de la sala",
+		"roomSection": "Sala"
+	},
+	"slash": {
+		"empty": "No se encontraron comandos",
+		"openPlace": "Abrir {{name}} en el espacio de trabajo",
+		"groups": {
+			"chat": "Chat",
+			"workspace": "Espacio de trabajo",
+			"room": "Sala",
+			"prompts": "Prompts"
+		},
+		"commands": {
+			"attach": {
+				"label": "Adjuntar archivos",
+				"description": "Añade archivos a tu próximo mensaje"
+			},
+			"knowledge": {
+				"label": "Añadir conocimiento",
+				"description": "Permite que el asistente busque en tus fuentes de conocimiento"
+			},
+			"toolbox": {
+				"label": "Añadir herramientas",
+				"description": "Añade cajas de herramientas que el asistente puede usar"
+			},
+			"agent": {
+				"label": "Elegir agente",
+				"description": "Elige el agente que ejecuta esta sala"
+			},
+			"agent-harness": {
+				"label": "Cambiar a agente",
+				"description": "Ejecuta esta sala con un agente"
+			},
+			"chat-mode": {
+				"label": "Cambiar a chat",
+				"description": "Ejecuta esta sala sin un agente"
+			},
+			"compact": {
+				"label": "Compactar",
+				"description": "Resume la conversación para liberar contexto"
+			},
+			"close-workspace": {
+				"description": "Oculta el espacio de trabajo y conserva sus pestañas"
+			},
+			"favorite": {
+				"description": "Fija esta sala al principio de tu lista"
+			},
+			"unfavorite": {
+				"description": "Desfija esta sala del principio de tu lista"
+			},
+			"rename": {
+				"description": "Cambia el nombre de esta sala"
+			},
+			"download": {
+				"description": "Guarda esta conversación como Word o PDF"
+			},
+			"delete": {
+				"description": "Elimina esta sala y su conversación"
+			},
+			"publish": {
+				"description": "Guarda las instrucciones y herramientas de esta sala como un agente"
+			}
+		}
 	}
 }

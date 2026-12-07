@@ -14,10 +14,13 @@ import {
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/next";
+import { isRecord } from "@semoss/utility/object";
+import { readNonBlankString } from "@semoss/utility/text";
 import type { BuiltinToolSelection } from "@/api/engines";
 import {
 	getOptionLabels,
 	MODEL_PROVIDER_OPTIONS,
+	type ModelMetadataOption,
 	SERVING_PROVIDER_OPTIONS,
 } from "@/model-metadata.constants";
 
@@ -35,6 +38,18 @@ export type ModelMetadata = {
 	modelProvider?: string | null;
 	/** Platform serving the model, e.g. AWS_BEDROCK. */
 	servingProvider?: string | null;
+	/**
+	 * Who serves the model as a lowercase catalog key, such as google: the
+	 * serving provider, or what the engine's settings say when it is blank
+	 */
+	effectiveServingProvider?: string | null;
+	/**
+	 * The price entry cost limits count calls at: the serving provider's, else
+	 * the model maker's, else the first; null when the model has no known prices
+	 */
+	costPriceEntry?: ModelPricing | null;
+	/** Whether that entry is the serving provider's own, and not one used in its place */
+	costPriceForServingProvider?: boolean | null;
 	capability?: string | null;
 	inputModalities?: string[] | null;
 	outputModalities?: string[] | null;
@@ -61,7 +76,7 @@ export type ModelMetadata = {
  * A single published benchmark result. Only `name` and `score` are guaranteed;
  * every qualifier below is optional and frequently missing.
  */
-export interface ModelBenchmark {
+interface ModelBenchmark {
 	name: string;
 	score: number;
 	metric?: string;
@@ -184,6 +199,82 @@ export const formatPricingProviderLabel = (value: string) => {
 };
 
 /**
+ * A provider as prices are matched on, the way the backend reads it
+ * (`StaticBuiltinToolsCatalog.normalizeProviderKey`): lowercase, with spaces and
+ * hyphens as underscores, and the names one provider goes by read as one, so
+ * `GOOGLE_VERTEX`, `google-vertex` and `vertex` are all `google`.
+ *
+ * @param value - a provider, from a price entry or the serving provider list
+ * @returns the key
+ */
+export const toPricingProviderKey = (value: string): string => {
+	const key = value
+		.trim()
+		.toLowerCase()
+		.replace(/[\s-]+/g, "_");
+	switch (key) {
+		case "open_ai":
+			return "openai";
+		case "azure_open_ai":
+		case "azure_openai":
+			return "azure";
+		case "vertex":
+		case "vertex_ai":
+		case "google_vertex":
+			return "google";
+		case "aws_bedrock":
+		case "amazon_bedrock":
+			return "bedrock";
+		default:
+			return key;
+	}
+};
+
+/**
+ * The providers a model can get prices for: every serving provider it has no
+ * price for yet, its own first, since that is the price cost limits use. A
+ * model can be moved to another provider, so any of them can be priced ahead
+ * of time.
+ *
+ * @param entries - the model's price entries
+ * @param servingProvider - the provider serving the model now, or null
+ * @returns the providers, as the value to store and its label
+ */
+export const getAddablePricingProviders = (
+	entries: readonly Record<string, unknown>[],
+	servingProvider: string | null,
+): ModelMetadataOption[] => {
+	const priced = new Set(
+		entries.flatMap((entry) =>
+			typeof entry.servingProvider === "string"
+				? [toPricingProviderKey(entry.servingProvider)]
+				: [],
+		),
+	);
+	const own = servingProvider ? toPricingProviderKey(servingProvider) : null;
+	const options: ModelMetadataOption[] = [...SERVING_PROVIDER_OPTIONS];
+	// a serving provider the list does not have can still be priced
+	if (
+		servingProvider &&
+		!options.some((option) => toPricingProviderKey(option.value) === own)
+	) {
+		options.push({
+			value: servingProvider,
+			label: formatPricingProviderLabel(servingProvider),
+		});
+	}
+	const addable = options.filter(
+		(option) => !priced.has(toPricingProviderKey(option.value)),
+	);
+	const ownOption = addable.find(
+		(option) => toPricingProviderKey(option.value) === own,
+	);
+	return ownOption
+		? [ownOption, ...addable.filter((option) => option !== ownOption)]
+		: addable;
+};
+
+/**
  * The selectable provider values: the curated list, plus whatever is currently
  * stored. A value the list never had - an older enum, or one written straight
  * to the column - still has to render, or opening the form would silently
@@ -288,18 +379,6 @@ export type StaticModelMetadata = {
 	max_output_tokens?: number | null;
 	reasoning?: boolean | null;
 };
-
-/**
- * Whether the catalog actually knows this model. The pixel answers with an
- * empty map for a model it has never heard of, which is the signal that none
- * of the advisory checks below can say anything.
- */
-export const hasCatalogEntry = (
-	metadata: StaticModelMetadata | undefined,
-): boolean =>
-	!!metadata &&
-	typeof metadata === "object" &&
-	Object.keys(metadata).length > 0;
 
 /**
  * Modalities the curated catalog is capable of expressing. VECTOR and FILE
@@ -436,7 +515,7 @@ export interface ReasoningConfig {
 
 /** The stored config, or null when the column is empty. */
 export const toReasoningConfig = (value: unknown): ReasoningConfig | null => {
-	if (!value || typeof value !== "object" || Array.isArray(value)) {
+	if (!isRecord(value)) {
 		return null;
 	}
 
@@ -598,18 +677,13 @@ const normalizeBenchmarks = (value: unknown): ModelBenchmark[] => {
 		return [];
 	}
 
-	const optionalText = (raw: unknown) => {
-		const text = typeof raw === "string" ? raw.trim() : "";
-		return text !== "" ? text : undefined;
-	};
-
 	return value.flatMap((entry) => {
 		if (!entry || typeof entry !== "object") {
 			return [];
 		}
 
 		const record = entry as Record<string, unknown>;
-		const name = optionalText(record.name);
+		const name = readNonBlankString(record.name)?.trim();
 		const score = Number(record.score);
 
 		if (!name || !Number.isFinite(score)) {
@@ -620,11 +694,11 @@ const normalizeBenchmarks = (value: unknown): ModelBenchmark[] => {
 			{
 				name,
 				score,
-				metric: optionalText(record.metric),
-				harness: optionalText(record.harness),
-				variant: optionalText(record.variant),
-				version: optionalText(record.version),
-				dataset: optionalText(record.dataset),
+				metric: readNonBlankString(record.metric)?.trim(),
+				harness: readNonBlankString(record.harness)?.trim(),
+				variant: readNonBlankString(record.variant)?.trim(),
+				version: readNonBlankString(record.version)?.trim(),
+				dataset: readNonBlankString(record.dataset)?.trim(),
 			},
 		];
 	});
@@ -656,18 +730,15 @@ export const normalizePricing = (value: unknown): ModelPricing[] => {
 		return undefined;
 	};
 
-	const optionalText = (raw: unknown) => {
-		const text = typeof raw === "string" ? raw.trim() : "";
-		return text !== "" ? text : undefined;
-	};
-
 	return value.flatMap((entry) => {
-		if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+		if (!isRecord(entry)) {
 			return [];
 		}
 
 		const record = entry as Record<string, unknown>;
-		const servingProvider = optionalText(record.servingProvider);
+		const servingProvider = readNonBlankString(
+			record.servingProvider,
+		)?.trim();
 		const input = optionalRate(record.input);
 		const output = optionalRate(record.output);
 		const cacheRead = optionalRate(record.cache_read);
@@ -686,7 +757,7 @@ export const normalizePricing = (value: unknown): ModelPricing[] => {
 		return [
 			{
 				servingProvider,
-				modelId: optionalText(record.modelId),
+				modelId: readNonBlankString(record.modelId)?.trim(),
 				input,
 				output,
 				cache_read: cacheRead,
@@ -929,7 +1000,7 @@ const BADGE_TONES = {
 		"border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/10 dark:text-emerald-300",
 } as const;
 
-export type BadgeTone = keyof typeof BADGE_TONES;
+type BadgeTone = keyof typeof BADGE_TONES;
 
 /**
  * Render a list of values as outline badges, or the shared empty state.

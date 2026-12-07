@@ -1,96 +1,98 @@
 import { Home, OctagonAlert } from "lucide-react";
 import { useNavigate } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import {
 	Button,
-	ResizablePanel,
-	ResizablePanelGroup,
+	cn,
+	H1,
+	P,
 	SidebarTrigger,
+	Spinner,
 	useTheme,
 } from "@semoss/ui/next";
-import background from "@/assets/img/render-error-background.png";
-import backgroundDark from "@/assets/img/render-error-background-darkmode.jpg";
-import { useRoot } from "@/hooks";
+import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 
-export interface ErrorPageProps {
+interface ErrorPageProps {
+	/** Fill the main area beside the navigation rather than the whole page. */
 	isInnerComponent?: boolean;
+	/** Offers Retry in place of going home or reloading. */
+	onRetry?: () => void;
+	/** Whether the retry is running; disables Retry. */
+	isRetrying?: boolean;
 }
 
-/**
- * Page displayed when a FE rendering error occurs
- */
-export const ErrorPage = ({ isInnerComponent = false }: ErrorPageProps) => {
+export const ErrorPage = ({
+	isInnerComponent = false,
+	onRetry,
+	isRetrying = false,
+}: ErrorPageProps) => {
+	const { t } = useTranslation("room");
 	const navigate = useNavigate();
-	const { root } = useRoot();
-	const { theme: colorMode } = useTheme();
-
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-	const src = isDark
-		? root.theme.images.errorDark || backgroundDark
-		: root.theme.images.error || background;
-
-	const content = (
-		<div className="max-w-md p-8 text-center">
-			<div className="mb-6 flex justify-center">
-				<OctagonAlert
-					className="text-destructive"
-					size={50}
-					strokeWidth={1.5}
-				/>
-			</div>
-
-			<h1 className="mb-2 whitespace-nowrap text-center font-semibold text-3xl text-foreground leading-normal">
-				Something went wrong.
-			</h1>
-
-			<p className="mb-6 w-[396px] max-w-[400px] text-center font-normal text-lg text-muted-foreground leading-normal">
-				An unexpected error occurred. Please try refreshing or returning
-				to the home page.
-			</p>
-
-			<Button
-				type="button"
-				onClick={() => navigate("/")}
-				size="lg"
-				variant="outline"
-			>
-				<Home />
-				Back to Home
-			</Button>
-		</div>
-	);
-
-	if (isInnerComponent) {
-		return (
-			<div className="relative h-full w-full overflow-hidden">
-				<div className="absolute start-2 top-2 z-10 flex h-12.5 items-center px-4">
-					<SidebarTrigger />
-				</div>
-				<ResizablePanelGroup direction="horizontal">
-					<ResizablePanel className="relative flex flex-col items-center justify-center overflow-auto p-2">
-						<img
-							src={src}
-							alt="Background"
-							className="absolute inset-0 h-full w-full object-cover"
-						/>
-						<div className="z-10">{content}</div>
-					</ResizablePanel>
-				</ResizablePanelGroup>
-			</div>
-		);
-	}
+	const theme = usePlaygroundTheme();
+	const { resolvedTheme } = useTheme();
+	const src =
+		resolvedTheme === "dark" ? theme.images.errorDark : theme.images.error;
 
 	return (
-		<div className="relative flex min-h-screen items-center justify-center overflow-hidden">
-			<img
-				src={src}
-				alt="Background"
-				className="absolute inset-0 h-full w-full object-cover"
-			/>
-			<div className="z-10">{content}</div>
+		<div
+			className={cn(
+				"relative flex w-full items-center justify-center overflow-auto bg-background p-6",
+				isInnerComponent ? "h-full" : "min-h-svh",
+			)}
+		>
+			{src && (
+				<img
+					src={src}
+					alt=""
+					className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+				/>
+			)}
+			{isInnerComponent && (
+				<div className="absolute start-4 top-4">
+					<SidebarTrigger />
+				</div>
+			)}
+			<div className="relative flex w-full max-w-md flex-col items-center gap-4 rounded-xl border bg-card p-6 text-center">
+				<OctagonAlert
+					className="size-10 text-destructive"
+					aria-hidden="true"
+				/>
+				<H1 className="font-medium text-2xl">
+					{t("studio.errorTitle")}
+				</H1>
+				<P className="text-base text-muted-foreground">
+					{t("studio.errorDescription")}
+				</P>
+				<div className="flex flex-wrap justify-center gap-2">
+					{onRetry ? (
+						<Button
+							type="button"
+							disabled={isRetrying}
+							onClick={onRetry}
+						>
+							{isRetrying ? <Spinner aria-hidden="true" /> : null}
+							{t("studio.retry")}
+						</Button>
+					) : (
+						<>
+							<Button
+								type="button"
+								onClick={() => navigate("/")}
+								variant="outline"
+							>
+								<Home aria-hidden="true" />
+								{t("studio.backHome")}
+							</Button>
+							<Button
+								type="button"
+								onClick={() => window.location.reload()}
+							>
+								{t("studio.refresh")}
+							</Button>
+						</>
+					)}
+				</div>
+			</div>
 		</div>
 	);
 };

@@ -7,13 +7,31 @@ description: "Use when working with @semoss/sdk rooms, AskRoom chat jobs, RunAge
 
 This self-contained guide ships with the SDK. Its signatures and lifecycle notes
 describe this package's implementation, not a guarantee about every SEMOSS server.
-Use an authenticated, configured SDK environment and a ready insight. Pass actual
+Use a signed in session (`Session`; see the SDK's `session.skill.md`) and a ready
+insight for the room's workspace. Pass actual
 SEMOSS model engine IDs, not provider model names such as `gpt-4o`.
 
 Import core functions, `RoomStore`, `AgentStore`, and types from `@semoss/sdk`.
 React hooks/providers such as `useInsight` and `InsightProvider` live under
-`@semoss/sdk/react`. There is no core export named `Room`. Framework-independent
+`@semoss/sdk/react`. A room's `InsightProvider` is its workspace; sign in and the
+user come from `Session` and `useSession`, not from the room's insight. There is no core export named `Room`. Framework-independent
 state does not imply that all SDK entry points are safe in Node or SSR environments.
+
+## Agent Profile Images
+
+Agent workspaces and skills use project catalog images. After creation returns a
+project ID, call `uploadProjectImage(projectId, file)` from `@semoss/sdk`.
+`uploadEngineImage(engineId, file)` handles engine catalog images. Both return
+`Promise<CatalogImageUploadResult>` with `id`, `name`, `message`, `imageUrl`, and
+`contentType`. `imageUrl` is a path on the backend origin, not necessarily the
+frontend origin. These calls require edit access and the resource-scoped image
+upload routes on Monolith.
+
+Use `CATALOG_IMAGE_ACCEPT`, `CATALOG_IMAGE_MAX_BYTES`, and
+`getCatalogImageValidationError(file)` for file-picker validation. Supported files
+are PNG, JPEG, and GIF up to 10 MiB. The server validates the bytes and enforces a
+25-million-pixel limit. A failure rejects; preserve the new project ID so a retry
+uploads to the same agent. Do not pass a temporary form ID or an agent run ID.
 
 ## Choose the Transport Explicitly
 
@@ -235,8 +253,13 @@ async function observeChatJob(
 ```
 
 `PixelStreamMessage` is discriminated by `stream_type`: `content` carries
-`data.content`, `thinking` carries `data.thinking`, and `tool` carries optional
-`data.index`, `id`, and `function` name/argument fragments. Do not execute tools
+`data.content`, `thinking` carries `data.thinking`, `tool` carries optional
+`data.index`, `id`, and `function` name/argument fragments, and `usage` carries
+`data.input_tokens` or `data.output_tokens`. Read chunks with
+`readPixelStreamChunk(chunk, { onText, onThinking, onTool, onUsage })` rather
+than branching on `stream_type` yourself: it skips empty text and reasoning,
+hands each kind to its handler, and ignores a kind it does not know instead of
+taking it for a tool call. Do not execute tools
 from incomplete streamed arguments. Validate the settled `unknown` output before
 reading message parts or executing tool calls. A generic type argument is not
 runtime validation. Keep one consumer per job's incremental stream.
@@ -265,6 +288,18 @@ assumed `room.model.app_id` field. `RoomStore` has no `model` field. The wrapper
 passes this string through; verify the deployed reactor's identifier contract.
 It wraps tool output in `<encode>` markers and does not URL-encode it.
 
+To run a chat tool call itself, `runMcpTool({ project, roomId, name, paramValues }, insightId?)`
+calls RunMCPTool and returns `Promise<string>`: the tool's text, JSON for output
+that is not text, or `""` for none. It rejects when the pixel fails or answers
+with no statement; submit that failure with `mcpToolStatus: "error"`. Use
+`decideAgentRunAction` instead for a paused agent run's tool.
+`makeUserPixelMcp({ filePath, generator, tools })` writes a generator's tools
+into a pixel MCP file in the user's own assets.
+`getMcpTools({ id, type })` calls GetMCPTools and returns the MCP document as
+the backend returns it, with its `tools` (each tool's definition and `_meta`).
+A `PROJECT` is read by project and every other catalog type by engine. It
+rejects when the pixel fails.
+
 The client owns chat tool execution, authorization, concurrency, and result
 submission. There is no SDK `toolAutoExecutionLimit` option or default of five.
 Report a genuine tool failure using `mcpToolStatus: "error"`; a failure to save a
@@ -280,14 +315,22 @@ validate objects too. A string alone does not prove another tool should run.
 ## Agent Runs
 
 `runAgent(params, insightId?)` requires `roomId` and `command` strings. Optional
-fields are `engine`, `harnessType`, `agentId` (strings), `maxTurns` and
-`maxReflections` (numbers), `media` and `urls` (`string[]`), and
+fields are `engine`, `harnessType`, `agentId`, `space`, `subdir` (strings),
+`maxTurns` and `maxReflections` (numbers), `media` and `urls` (`string[]`), and
 `paramValues` (`Record<string, unknown>`, not the chat array form).
 There is no `images` or separate `agentParams` parameter in this version.
 
+`space` picks where the run works: `INSIGHT` (the room's folder, and what a run
+without `space` uses), `USER` (the user's file space), or an editable project
+id. `subdir` narrows that to a folder inside it. The backend refuses
+`paramValues.space`, `space` together with `paramValues.project`, and a
+`subdir` that leaves the space.
+
 The wrapper JSON-serializes raw command text, maps `agentId` to `workspaceId`,
-`urls` to `url`, and `media` to `media`; nonempty `paramValues` is sent as a
-one-element array. It does not URL-encode commands or inject a harness default.
+`urls` to `url`, and `media` to `media`; `space` is sent as its own argument
+and `subdir` as `paramValues.subdir`, replacing one already there. Nonempty
+`paramValues` is sent as a one-element array. It does not URL-encode commands
+or inject a harness default.
 The returned status is typed as `AgentRunStatusValue`, not guaranteed by local
 validation to equal `"SUBMITTED"`.
 
@@ -307,6 +350,12 @@ optional fields are `inputMessageId`, `finalOutputMessageId`, `finalText`,
 and `errorMessage`. Status values are `SUBMITTED`, `RUNNING`,
 `INPUT_REQUIRED`, `COMPLETED`, `FAILED`, and `CANCELLED`. `INPUT_REQUIRED` is a
 pause, not a terminal success. Do not infer durable success from streamed text.
+A `CANCELLED` or `FAILED` run of the `semoss` harness keeps its turn in the
+room: `inputMessageId` names the user's question and `finalOutputMessageId` the
+reply that ends the turn, which holds the text streamed before the stop and
+carries the message ornaments `agentRunStatus` (`CANCELLED` or `FAILED`) and
+`agentRunPartialText` (`false` when nothing had streamed). The ids appear once
+the backend saved the turn, which can be just after the status turns terminal.
 `getAgentRun` and `stopAgentRun` normalize missing `pendingActions` to `[]`;
 `pollAgentRun` returns the endpoint payload without that normalization.
 

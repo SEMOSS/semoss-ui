@@ -1,7 +1,13 @@
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { useIteratorPixel, usePixel } from "@semoss/sdk/react";
+import {
+	useConfig,
+	useIteratorPixel,
+	usePixel,
+	useSession,
+	useSessionInsight,
+} from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
 import {
 	Button,
@@ -11,22 +17,33 @@ import {
 	useDebouncedValue,
 	useInfiniteScroll,
 } from "@semoss/ui/next";
-import { setProjectFavorite, setProjectGlobal } from "@/api";
-import { SystemAppGridItem } from "@/components/app";
-import {
-	CatalogGrid,
-	CatalogLayout,
-	CatalogSearchBar,
-	CatalogTabs,
-} from "@/components/catalog";
+import { setProjectFavorite, setProjectGlobal } from "@/api/projects";
+import { SystemAppGridItem } from "@/components/app/system-app-grid-item";
 import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
-import { Help } from "@/components/help";
+import { CatalogGrid } from "@/components/catalog/catalog-grid";
+import { CatalogLayout } from "@/components/catalog/catalog-layout";
+import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
+import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
-import { useConfig, useSession } from "@/hooks";
-import { getProjectLabel, isOwnerPermission } from "@/utility/catalog";
-import { NavbarHeader, NavbarLeft } from "../shared";
+import {
+	buildAccessFilterParams,
+	type CatalogAccessFilter,
+	getProjectLabel,
+	isOwnerPermission,
+} from "@/utility/catalog";
+import { NavbarHeader } from "../shared/navbar-header";
+import { NavbarLeft } from "../shared/navbar-left";
 import { CloneProjectDialog } from "./clone-project-dialog";
 import { ProjectGridItem } from "./project-grid-item";
+
+/** Catalog item link; an empty `itemSubPath` lands on the item's overview. */
+const getItemPath = (
+	config: { basePath: string; itemSubPath: string },
+	projectId: string,
+) =>
+	config.itemSubPath
+		? `${config.basePath}/${projectId}/${config.itemSubPath}`
+		: `${config.basePath}/${projectId}`;
 
 const CATALOG_CONFIG = {
 	CODE: {
@@ -65,7 +82,8 @@ const CATALOG_CONFIG = {
 			"Agents are autonomous AI assistants configured with specific skills, knowledge bases, and behavioral guidelines to accomplish complex tasks. Create agents tailored to your workflows, from customer support and data analysis to content generation and research. Manage and deploy intelligent agents that can reason, plan, and execute multi-step processes.",
 		createPath: "/agent/new",
 		basePath: "/agent",
-		itemSubPath: "edit",
+		// Agents open on their overview; view/edit are reachable from there
+		itemSubPath: "",
 		projectTypes: ["WORKSPACE"],
 		showSystemTab: false,
 	},
@@ -130,19 +148,25 @@ const SYSTEM_APPS: {
 ];
 
 interface ProjectCatalogProps {
+	/** The kind of project the catalog lists; CODE lists code and blocks apps */
 	type: Project["project_type"];
 }
 
+/**
+ * A project catalog: the user's projects, bookmarked first, the ones they can
+ * discover, and for apps the system apps, with search, sort, filters and a
+ * page at a time as the page scrolls.
+ */
 export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	const config = CATALOG_CONFIG[type as keyof typeof CATALOG_CONFIG];
-	const projectMetaKeys = useConfig((state) => state.config.projectMetaKeys);
+	const projectMetaKeys = useConfig(
+		(state) => state.config?.projectMetaKeys ?? [],
+	);
 	const adminOnlyViewMenuBarFlag = useConfig(
-		(state) => state.config.adminOnlyViewMenuBarFlag,
+		(state) => state.config?.adminOnlyViewMenuBarFlag ?? false,
 	);
-	const runPixel = useSession((state) => state.runPixel);
-	const isEngineOperationAvailable = useSession(
-		(state) => state.isEngineOperationAvailable,
-	);
+	const { run: runPixel } = useSessionInsight();
+	const canPerform = useSession((state) => state.canPerform);
 
 	// get metakeys of the ones we want
 	const metaKeys = projectMetaKeys
@@ -168,8 +192,11 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	const [gridStyle, setGridStyle] = useState<"LIST" | "CARD">("LIST");
 
 	const [metaFilters, setMetaFilters] = useState<Record<string, unknown>>({});
+	const [access, setAccess] = useState<CatalogAccessFilter[]>([]);
 	const [filterKey, setFilterKey] = useState<number>(0);
 	const [tab, setTab] = useState<string>("Mine");
+	// the access filters apply to what the user can already use
+	const accessParams = tab === "Mine" ? buildAccessFilterParams(access) : "";
 
 	const [isDeletingProject, setIsDeletingProject] = useState(false);
 	const [projectToDelete, setProjectToDelete] = useState<Project | null>(
@@ -196,7 +223,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 					metaKeysDescription,
 				)}, metaFilters=[${JSON.stringify(
 					metaFilters,
-				)}], filterWord=["${debouncedSearch}"], sort=[{"${sortValue}" : "${sortOrder}"}], ${projectTypeFilter}, onlyFavorites=[true]);`
+				)}], filterWord=["${debouncedSearch}"], ${accessParams}sort=[{"${sortValue}" : "${sortOrder}"}], ${projectTypeFilter}, onlyFavorites=[true]);`
 			: "",
 		{
 			data: [],
@@ -219,7 +246,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 				metaKeysDescription,
 			)}, metaFilters=[${JSON.stringify(
 				metaFilters,
-			)}], filterWord=["${debouncedSearch}"], sort=[{"${sortValue}" : "${sortOrder}"}], ${projectTypeFilter}, limit=[${limit}], offset=[${offset}]);`;
+			)}], filterWord=["${debouncedSearch}"], ${accessParams}sort=[{"${sortValue}" : "${sortOrder}"}], ${projectTypeFilter}, limit=[${limit}], offset=[${offset}]);`;
 		},
 		(response) => {
 			// if its less than the limit, we know its the end
@@ -241,6 +268,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			sortValue,
 			sortOrder,
 			JSON.stringify(metaFilters),
+			accessParams,
 		],
 	);
 
@@ -277,6 +305,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 
 		setSearch("");
 		setMetaFilters({});
+		setAccess([]);
 		setSortValue("PROJECTNAME");
 		setSortOrder("ASC");
 		setGridStyle("LIST");
@@ -409,7 +438,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 				}
 				description={config.description}
 				headerActions={
-					isEngineOperationAvailable(
+					canPerform(
 						CATALOG_PERMISSION_TYPE[
 							type as keyof typeof CATALOG_PERMISSION_TYPE
 						],
@@ -488,7 +517,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 				}
 				filterBox={
 					!adminOnlyViewMenuBarFlag &&
-					isEngineOperationAvailable(
+					canPerform(
 						CATALOG_PERMISSION_TYPE[
 							type as keyof typeof CATALOG_PERMISSION_TYPE
 						],
@@ -502,6 +531,8 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 							onChange={(filters) => {
 								setMetaFilters(filters);
 							}}
+							access={tab === "Mine" ? access : undefined}
+							onAccessChange={setAccess}
 						/>
 					) : null
 				}
@@ -527,7 +558,10 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 										<ProjectGridItem
 											key={project.project_id}
 											variant={gridStyle}
-											path={`${config.basePath}/${project.project_id}/${config.itemSubPath}`}
+											path={getItemPath(
+												config,
+												project.project_id,
+											)}
 											project={project}
 											isFavorited={true}
 											showFavorite={true}
@@ -567,7 +601,10 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 									<ProjectGridItem
 										key={project.project_id}
 										variant={gridStyle}
-										path={`${config.basePath}/${project.project_id}/${config.itemSubPath}`}
+										path={getItemPath(
+											config,
+											project.project_id,
+										)}
 										project={project}
 										isFavorited={
 											project.project_favorite === 1
@@ -675,7 +712,6 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						)}
 					</CatalogGrid>
 				)}
-				<Help />
 			</CatalogLayout>
 
 			{/* Clone Dialog */}

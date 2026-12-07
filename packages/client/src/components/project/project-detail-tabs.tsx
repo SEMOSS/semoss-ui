@@ -1,21 +1,25 @@
 import { useMemo, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/next";
-import { ProjectAccessControl, ProjectOverview } from "@/components/project";
-import { useProject } from "@/hooks";
+import { ProjectAccessControl } from "@/components/project/project-access-control";
+import { ProjectOverview } from "@/components/project/project-overview";
+import { ProjectSettingsPanel } from "@/components/project/project-settings-panel";
+import { ResourceAuditTrail } from "@/features/audit-trail/resource-audit-trail";
+import { useProject } from "@/hooks/use-project";
 import { AppActivityPage } from "@/pages/app/app-activity-page";
-import { AppGithubPage } from "@/pages/app/app-github-page";
+import { AppGithubPage } from "@/pages/app/app-github.page";
+import { AppMcpUsagePage } from "@/pages/app/app-mcp-usage.page";
 import { AppLogsPage } from "@/pages/app/app-logs-page";
-import { AppMcpUsagePage } from "@/pages/app/app-mcp-usage-page";
-import { AppSettingsPage } from "@/pages/app/app-settings-page";
 import { AppSmssPage } from "@/pages/app/app-smss-page";
 import { AgentActivityPage } from "@/pages/project/agent/agent-activity-page";
-import { ProjectDependenciesPage } from "@/pages/project/project-dependencies-page";
+import { ProjectCatalogDependenciesPage } from "@/pages/project/project-dependencies.page";
 
 interface ProjectDetailTabsProps {
 	/** Tabs to show */
 	tabs: {
+		/** The tab's label, which also names it */
 		name: string;
+		/** What the tab shows */
 		component:
 			| "project-overview"
 			| "project-dependencies"
@@ -26,19 +30,27 @@ interface ProjectDetailTabsProps {
 			| "logs"
 			| "settings"
 			| "access-control"
+			| "audit"
 			| "smss";
+		/** The roles that see the tab; everyone when empty */
 		restrict?: Role[];
 	}[];
 }
 
+/**
+ * A project's details as tabs, showing the ones the user's role allows; Audit
+ * is for the project's owners, admins included only when they own it. Opens on
+ * Overview, or else the first tab.
+ */
 export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
-	const { project, type, permission, refresh } = useProject();
+	const { project, type, permission } = useProject();
 
 	const [selectedTabName, setSelectedTabName] = useState<string>("Overview");
 
 	// see all the visible tabs
 	const visibleTabs = useMemo(() => {
 		return tabs.filter((tab) => {
+			if (tab.component === "audit") return permission === "OWNER";
 			if (!tab.restrict || tab.restrict.length === 0) {
 				return true;
 			}
@@ -84,14 +96,10 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 			<div className="w-full flex-1 overflow-auto bg-card p-2">
 				{/** TODO: should not be loading in Page. Load in the component directly */}
 				{activeTab?.component === "project-overview" && (
-					<ProjectOverview
-						project={project}
-						permission={permission}
-						refresh={refresh}
-					/>
+					<ProjectOverview project={project} />
 				)}
 				{activeTab?.component === "project-dependencies" && (
-					<ProjectDependenciesPage />
+					<ProjectCatalogDependenciesPage />
 				)}
 				{activeTab?.component === "mcp-usage" && (
 					// a skill serves its own tools, so there is no remote
@@ -104,11 +112,20 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 				)}
 				{activeTab?.component === "github" && <AppGithubPage />}
 				{activeTab?.component === "logs" && <AppLogsPage />}
-				{activeTab?.component === "settings" && <AppSettingsPage />}
+				{activeTab?.component === "settings" && (
+					<ProjectSettingsPanel />
+				)}
 				{activeTab?.component === "access-control" && (
 					<ProjectAccessControl />
 				)}
 				{activeTab?.component === "smss" && <AppSmssPage />}
+				{activeTab?.component === "audit" && permission === "OWNER" && (
+					<ResourceAuditTrail
+						key={project.project_id}
+						scope="PROJECT"
+						resourceId={project.project_id}
+					/>
+				)}
 			</div>
 		</div>
 	);

@@ -16,7 +16,8 @@
 		"createAgent": "Een agent aanmaken",
 		"edit": "Bewerken",
 		"delete": "Verwijderen",
-		"newChat": "Nieuwe chat"
+		"newChat": "Nieuwe chat",
+		"moreActions": "Meer acties voor {{name}}"
 	},
 	"card": {
 		"deleteConfirmTitle": "Weet u het zeker?",
@@ -139,21 +140,6 @@
 		"noPrompts": "Geen prompts gevonden",
 		"searchPlaceholder": "Prompts zoeken..."
 	},
-	"chats": {
-		"title": "Alle chats",
-		"subtitle": "Blader door, zoek en ruim uw chats op.",
-		"selectAll": "Alles selecteren",
-		"deselectAll": "Alles deselecteren",
-		"favorites": "Favorieten",
-		"selectChat": "Chat {{name}} selecteren",
-		"selectedCount": "{{count}} geselecteerd",
-		"totalCount": "{{count}} chats",
-		"deleteSelected": "{{count}} geselecteerde verwijderen",
-		"bulkDeleteConfirmTitle": "{{count}} chats verwijderen?",
-		"bulkDeleteConfirmDescription": "Hiermee worden {{count}} chats permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
-		"bulkDeleteSuccess": "{{count}} chats verwijderd",
-		"bulkDeletePartialFail": "Verwijderen van {{failed}} van {{total}} chats mislukt"
-	},
 	"instructions": {
 		"expand": "Uitvouwen",
 		"viewTitle": "Instructies",
@@ -165,5 +151,22 @@
 	},
 	"skills": {
 		"noSkills": "Geen vaardigheden toegevoegd"
+	},
+	"catalog": {
+		"title": "Mijn agents",
+		"description": "Chat met de agents die je kunt gebruiken, of maak je eigen agent.",
+		"filters": {
+			"label": "Agents filteren",
+			"createdByMe": "Door mij gemaakt",
+			"owner": "Eigenaar",
+			"edit": "Kan bewerken",
+			"view": "Alleen bekijken"
+		},
+		"sort": {
+			"label": "Agents sorteren",
+			"name": "Naam",
+			"newest": "Nieuwste",
+			"edited": "Onlangs bewerkt"
+		}
 	}
 }

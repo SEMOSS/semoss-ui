@@ -1,37 +1,122 @@
+import { sleep } from "@semoss/utility/async";
 import { Env } from "../env";
 import { CSRF, get, post } from "../utility";
 /**
  * Get the System's configuration information
  */
-export const getSystemConfig = async (): Promise<{
-	logins: { [key: string]: unknown };
-	/**
-	 * List of available providers (logins) that are available
-	 */
-	availableProviders: {
-		provider: string;
-		name: string;
-		isOauth: boolean;
-	}[];
-	[key: string]: unknown;
-}> => {
+export const getSystemConfig = async () => {
 	// get the response
+	// nulls are left out of backend responses, so a field that may be null is optional
 	const response = await get<{
-		logins: { [key: string]: unknown };
+		/**
+		 * The session's logins: the account name by provider, keyed by its
+		 * upper case label such as `NATIVE` or `MICROSOFT`. Empty when signed
+		 * out.
+		 */
+		logins: { [key: string]: string };
+		/** The user id and name of each login, keyed like `logins`. Empty when signed out. */
+		loginDetails: {
+			[key: string]: {
+				id: string;
+				name: string;
+				san?: Record<string, string>;
+			};
+		};
+		/** The login the session belongs to, in upper case. Only sent when signed in. */
+		primaryLogin?: string;
+		/**
+		 * What each OAuth sign in lets connectors use, by provider and app. Only
+		 * sent for a signed in, non anonymous user.
+		 */
+		connectorAccess?: { [provider: string]: { [app: string]: boolean } };
+		/**
+		 * List of available providers (logins) that are available
+		 */
 		availableProviders: {
+			/** The provider's lower case key, such as `native` or `ms`. */
 			provider: string;
+			/** The name shown for it. */
 			name: string;
+			/** The provider's upper case label, such as `NATIVE` or `MICROSOFT`. */
+			label: string;
 			isOauth: boolean;
 		}[];
+		/** Catalog metadata fields for engines */
+		databaseMetaKeys: {
+			metakey: string;
+			display_order: number;
+			single_multi: string;
+			display_options?: string;
+			display_values?: string;
+		}[];
+		/** Catalog metadata fields for projects */
+		projectMetaKeys: {
+			metakey: string;
+			display_order: number;
+			single_multi: string;
+			display_options?: string;
+			display_values?: string;
+		}[];
+		/** The active admin theme, or empty when there is none. */
+		theme: {
+			ID?: string;
+			THEME_NAME?: string;
+			/** The theme as a JSON string. */
+			THEME_MAP?: string;
+			IS_ACTIVE?: boolean;
+		};
+		/** Left out when the server cannot read its version. */
+		version?: { version: string; datetime: string };
+		/** Whether people may create native accounts. */
+		nativeRegistration: boolean;
+		/** Whether people searches can look in the organization's Microsoft directory */
+		msGraphLookup: boolean;
+		/** Whether requests must carry a CSRF token. */
+		csrf: boolean;
+		/** Whether the server can run R. */
+		r: boolean;
+		/** Whether the server can run Python. */
+		python: boolean;
+		/** Whether people who have not signed in may use the server. */
+		anonymousUsers: boolean;
+		/** Whether in-app notifications are on. */
+		notificationEnabled: boolean;
+		/** Whether only admins see the menu bar. */
+		adminOnlyViewMenuBarFlag: boolean;
+		/**
+		 * Whether only admins may point a project, of any type, at an external
+		 * MCP server.
+		 */
+		adminOnlyProjectExternalMcp: boolean;
+		/** Whether the audit log is on. */
+		auditLogEnabled: boolean;
+		/** How many minutes an idle session lasts. */
+		timeout: number;
+		/** The password rules for native accounts; left out when they cannot be read. */
+		passwordRequirements?: {
+			minPassLength: number;
+			requireUpperCase: boolean;
+			requireLowerCase: boolean;
+			requireNumeric: boolean;
+			requireSpecial: boolean;
+			passwordExpirationDays: number;
+			requireAdminResetForExpiration: boolean;
+			allowUserChangePassword: boolean;
+			passReuseCount: number;
+			daysToLock: number;
+			daysToLockEmail: number;
+		};
 		[key: string]: unknown;
 	}>(`${Env.MODULE}/api/config`);
 
 	if (response.data?.csrf) {
-		const token = response.data["X-CSRF-Token"] as string;
-
-		// enable and store the token
+		// enable csrf; the config does not carry the token, so a token already
+		// fetched through /api/config/fetchCsrf is kept rather than cleared
 		CSRF.isEnabled = true;
-		CSRF.token = token;
+		const token = response.data["X-CSRF-Token"];
+		if (typeof token === "string" && token) {
+			CSRF.token = token;
+		}
 	}
 
 	// save the config data
@@ -213,6 +298,71 @@ export const console = async (insightId: string) => {
 	return response.data;
 };
 
+/**
+ * Job statuses after which a pixel job writes nothing more to its console:
+ * it finished, failed or was canceled, or the backend no longer knows it.
+ */
+const FINISHED_CONSOLE_STATUSES = new Set([
+	"ProgressComplete",
+	"Complete",
+	"Error",
+	"Canceled",
+	"UnknownJob",
+]);
+
+/** Where {@link watchPixelConsole} sends a job's console lines, and how to stop it. */
+export interface WatchPixelConsoleOptions {
+	/** Called with the lines the job wrote since the last call, oldest first. Never called with none. */
+	onLines: (lines: string[]) => void;
+	/** Stops watching. The job itself keeps running on the server. */
+	signal?: AbortSignal;
+	/** Milliseconds between reads of the console. Defaults to 1000. */
+	intervalMs?: number;
+}
+
+/**
+ * Send a pixel job's console lines to `onLines` as the job writes them, then
+ * return the job's result once it finishes. The lines are what the job's
+ * reactors log at info level through their job logger.
+ *
+ * @param jobId - The job id returned from {@link runPixelAsync}.
+ * @param options - Where the lines go, and how to stop watching.
+ * @returns The job's results, with any pixel errors in `errors`.
+ * @throws When a request fails, or with the abort reason when `signal` aborts.
+ */
+export const watchPixelConsole = async <O extends unknown[] | []>(
+	jobId: string,
+	{ onLines, signal, intervalMs = 1000 }: WatchPixelConsoleOptions,
+) => {
+	if (!jobId) {
+		throw Error("No job id provided to watch");
+	}
+
+	// each read returns only the lines written since the read before it
+	const readConsole = async () => {
+		const { message, status } = await console(jobId);
+		if (message.length > 0) {
+			onLines(message);
+		}
+		return status;
+	};
+
+	signal?.throwIfAborted();
+	let status = await readConsole();
+	while (!FINISHED_CONSOLE_STATUSES.has(status)) {
+		await sleep(intervalMs);
+		signal?.throwIfAborted();
+		status = await readConsole();
+	}
+
+	// the backend reads the lines before the status, so lines written while
+	// the job finished arrive on one more read
+	await readConsole();
+	signal?.throwIfAborted();
+
+	return getPixelAsyncResult<O>(jobId);
+};
+
 /** A content chunk from a streaming pixel job */
 export type PixelStreamContentMessage = {
 	stream_type: "content";
@@ -255,11 +405,23 @@ export type PixelStreamThinkingMessage = {
 	};
 };
 
+/** A token usage chunk from a streaming pixel job */
+export type PixelStreamUsageMessage = {
+	stream_type: "usage";
+	data: {
+		/** Tokens in the prompt */
+		input_tokens?: number;
+		/** Tokens in the response */
+		output_tokens?: number;
+	};
+};
+
 /** Union of all message chunk types yielded by a streaming pixel job */
 export type PixelStreamMessage =
 	| PixelStreamContentMessage
 	| PixelStreamToolMessage
-	| PixelStreamThinkingMessage;
+	| PixelStreamThinkingMessage
+	| PixelStreamUsageMessage;
 
 /** Status values returned by the pixelJobStreaming endpoint */
 export type PixelJobStreamingStatus =

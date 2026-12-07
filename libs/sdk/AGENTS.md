@@ -1,112 +1,73 @@
 # AGENTS.md - @semoss/sdk
 
-This document provides context for AI coding assistants working with the SEMOSS core SDK.
+> **Inherits from:** [root AGENTS.md](../../AGENTS.md): non-negotiables, task skills, and [standards](../../docs/README.md#standards).
 
-> **Inherits from:** [../../AGENTS.md](../../AGENTS.md) for code style, file-naming, package
-> structure, commit messages, Biome config, and Node/pnpm requirements.
+## Skills
 
-## Overview
+These guides ship in the package's `skills/` folder (via `files` and `npmSkills.publish.source` in
+[package.json](./package.json)), so apps get them under `node_modules/@semoss/sdk/skills/`. This
+file is the only place in the repo that routes to them.
 
-`@semoss/sdk` is the core client SDK for talking to a SEMOSS backend (pixel/API calls, insight
-state, environment config). It has framework-independent stores and optional **React**
-bindings on a subpath; this is not a blanket Node/SSR compatibility guarantee.
-It has **no internal runtime workspace dependencies**. Treat its published public
-surface as stable and versioned.
+- [Session, config and permissions](./skills/session.skill.md): sign in and out, the user and
+  their metadata, `useSession`/`useConfig`/`useSessionPermissions`/`useLogins`, and which insight
+  a pixel runs in.
+- [Rooms, chat and agent runs](./skills/sdk-chat/SKILL.md): rooms, AskRoom jobs,
+  RunAgent/`AgentStore`, tool approvals, and streaming.
 
-## Build System
+Rules for working with them:
 
-- **Bundler**: Vite 8 library mode (Rolldown) → ES modules (`dist/index.mjs`) with types in `dist/types/` (via unplugin-dts).
-- Two entry points via `exports`:
+- Keep them self-contained for outside consumers: no links to `docs/`, root `skills/`, or other
+  packages.
+- When an API they describe changes, update the skill in the same change. Do not keep a second
+  copy of their API tables anywhere else.
+- Verify signatures, exports, and defaults against [src/index.ts](./src/index.ts) and nearby tests.
+- Comments and mocked tests do not prove backend behavior. Keep the guides' compatibility caveats
+  until the backend is verified.
+- Repo callers: a room keeps its own `InsightProvider`; sign in, the user, and permissions come
+  from `Session`. Keep chat job streaming separate from agent-run polling.
 
-| Import | Source entry | Published JavaScript |
-|--------|--------------|----------------------|
-| `@semoss/sdk` | `src/index.ts` | `dist/index.mjs` |
-| `@semoss/sdk/react` | `src/js-frameworks/react/index.ts` | `dist/js-frameworks/react/index.mjs` |
+## Purpose
 
-The package also ships `skills/` via `files` and `npmSkills.publish.source` in
-[package.json](./package.json). Keep [the SDK chat guide](./skills/sdk-chat/SKILL.md)
-self-contained at that path for external consumers. The
-[flat repository skill](../../skills/sdk-chat.skill.md) routes to it; it is not a
-second API reference.
+The core client SDK for a SEMOSS backend: pixel and API calls, insight state, environment config,
+and session. Framework-independent stores with optional React bindings. This is not a blanket
+Node or SSR compatibility promise. The published surface is stable and versioned.
 
-### Commands
+## Boundaries
 
-| Command | Description |
-|---------|-------------|
-| `pnpm dev` | Watch mode (`vite build --watch`) |
-| `pnpm build` | Production build |
-| `pnpm build:dev` | Development build |
-| `pnpm test` | Run tests once (Vitest) |
-| `pnpm test:watch` | Tests in watch mode |
-| `pnpm test:coverage` | Coverage report |
+- **No runtime dependencies.** `@semoss/utility` is a devDependency the build bundles into `dist`;
+  public types must never reference utility types, because declarations are not bundled.
+- React-only code lives under `src/js-frameworks/react`, published as `@semoss/sdk/react`.
 
-## Structure
+## Invariants
 
-Follows the standard `src/` layout from the root AGENTS.md (a library, so no `pages/` or
-router):
+- **Two kinds of store; do not convert them.** `Config`, `Session`, `Session.insight`,
+  `Session.logins`, and the permission cache hold a private `StoreState` and are the reference
+  for the [state standard](../../docs/standards/react.md#state). `InsightStore`, `AgentStore`,
+  `RoomStore`, and `Env` hold plain private state behind getters.
+- **All statuses are upper case** (`INITIALIZING`, `READY`, `ERROR`, …).
+- **`Env.DEPENDENCIES` comes from `LoadApp`.** `LoadApp` returns `{ message, dependencies }`,
+  each named manual dependency mapped to its engine or project id. `setupInsight` in
+  [insight.store.ts](./src/stores/insight/insight.store.ts) copies it into `Env` only when the
+  insight's app is the page's `Env.APP`, since `Env` is page-global. Usage is in the
+  [README](./README.md#app-dependencies).
+- Never edit `dist/`. Be careful with `src/index.ts`, the React entry, `env.ts`, `listener.ts`, and
+  `vite.config.ts`: every package depends on them.
 
-| Folder / file | Purpose |
-|---------------|---------|
-| `api/` | API / pixel call implementations |
-| `stores/` | State (e.g. `InsightStore`, exported as `Insight`) |
-| `utility/` | Utility functions |
-| `js-frameworks/react/` | React binding (published as `@semoss/sdk/react`) |
-| `constants.ts` | Shared constants |
-| `env.ts` | Environment configuration |
-| `listener.ts` | Side-effect listener imported at the top of `index.ts` |
-| `types.ts` | Shared TypeScript types |
-| `index.ts` | Main barrel |
+## When Adding to the SDK
 
-## Agent Guardrails
+Follow [call-backend](../../skills/call-backend.skill.md). Framework-agnostic code goes outside
+`js-frameworks/`. Export from `src/index.ts` or the React entry. When a change touches chat,
+agents, or MCP, inspect the owner and its tests: [api/chat.ts](./src/api/chat.ts),
+[api/base.ts](./src/api/base.ts), [api/agent.ts](./src/api/agent.ts),
+[api/mcp.ts](./src/api/mcp.ts), [AgentStore](./src/stores/agent/agent.store.ts),
+[RoomStore](./src/stores/room/room.store.ts), [types.ts](./src/types.ts).
 
-### Do Not Modify
-
-- **`dist/`** — build output, regenerated by Vite.
-
-### Be Cautious With
-
-- **`src/index.ts` and `src/js-frameworks/react`** — the public API. This package is published
-  and consumed by every other package; breaking changes ripple everywhere.
-- **`env.ts` / `listener.ts`** — environment wiring and the side-effect import in `index.ts`.
-- **`vite.config.ts`** — build configuration and the two entry points.
-
-### When Adding to the SDK
-
-1. Keep framework-agnostic logic out of `js-frameworks/` — React-only code belongs under
-   `js-frameworks/react`.
-2. Export new public API from `src/index.ts` (core) or the React entry as appropriate.
-3. Verify both entries build:
-   ```bash
-   pnpm --filter @semoss/sdk build
-   ```
-
-### Testing Changes
-
-For SDK source changes, run the relevant tests first, then the package gates:
+## Validation
 
 ```bash
 pnpm --filter @semoss/sdk test
-pnpm --filter @semoss/sdk build
+pnpm --filter @semoss/sdk build    # both entries must build
 ```
 
-For documentation-only edits, check local links, skill metadata, package inclusion,
-and examples against source exports/types. Run focused tests for lifecycle claims;
-do not present those checks as backend integration verification. Follow the
-[repository validation guidance](../../skills/react-standard.skill.md#validation),
-with [biome.json](../../biome.json) as lint/formatting authority.
-
-## Chat and Agent Ownership
-
-Load the [SDK chat guide](./skills/sdk-chat/SKILL.md) for API contracts, examples,
-transport selection, lifecycle cleanup, and known gaps. Maintain those details
-there instead of repeating them in AGENTS files.
-
-When changing an API, inspect its owning implementation and adjacent tests:
-
-- [Chat wrappers](./src/api/chat.ts) and [pixel transport](./src/api/base.ts).
-- [Agent wrappers](./src/api/agent.ts) and [AgentStore](./src/stores/agent/agent.store.ts).
-- [RoomStore](./src/stores/room/room.store.ts) and [shared types](./src/types.ts).
-- [Core exports](./src/index.ts) and [React exports](./src/js-frameworks/react/index.ts).
-
-Update the packaged guide with signature/behavior changes. Comments and mocked
-tests are not backend authority; retain its compatibility caveats until verified.
+For documentation-only edits, check links, skill metadata, that the skills are included in the
+package, and examples against exports. Do not present those checks as backend verification.

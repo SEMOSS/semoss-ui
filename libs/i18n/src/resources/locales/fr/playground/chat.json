@@ -1,5 +1,6 @@
 {
 	"messages": {
+		"actions": "Actions du message",
 		"placeholder": "Tapez un message...",
 		"sending": "Envoi en cours...",
 		"error": "Échec de l'envoi du message"
@@ -29,7 +30,9 @@
 		"fastForwardToEnd": "Aller à la fin",
 		"completeToolsAsk_one": "Veuillez compléter l'outil pour continuer.",
 		"completeToolsAsk_other": "Veuillez compléter les outils pour continuer.",
-		"emptyResponse": "Réponse vide."
+		"emptyResponse": "Réponse vide.",
+		"agentRunStopped": "Réponse interrompue.",
+		"agentRunFailed": "Échec de la réponse."
 	},
 	"input": {
 		"copyMessage": "Copier le message"

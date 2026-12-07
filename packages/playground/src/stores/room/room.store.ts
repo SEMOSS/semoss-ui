@@ -1,8 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable, observable, reaction, runInAction } from "mobx";
 import type { StoreApi } from "zustand";
+import { getI18n } from "@semoss/i18n";
 import {
 	FILE_PANEL_TYPES,
-	type FilePanelMode,
 	type FilePanelValue,
 	getFilePanelType,
 	isFilePanelType,
@@ -15,26 +15,30 @@ import {
 	uploadInsight,
 } from "@semoss/sdk/react";
 import type { FileExplorerApi, ThemeMap } from "@semoss/shared";
+import { stringifyJsonWithSortedKeys } from "@semoss/utility/json";
 import {
 	createWorkbenchStore,
 	type WorkbenchPanelConfigAny,
 	type WorkbenchPanelId,
 	type WorkbenchPanelParams,
 	type WorkbenchPanelType,
+	type WorkbenchSnapshot,
 	type WorkbenchState,
 } from "@semoss/workbench";
 import { STREAMING_PLACEHOLDER_ID } from "@/constants";
-import {
-	type AbstractMessageStore,
-	createMessageStore,
-	InputMessageStore,
-	ResponseMessageStore,
-	ToolStore,
-} from "@/stores";
+import { ChatToolsStore } from "@/features/chat-tools/chat-tools.store";
+import { ConnectorsStore } from "@/features/connectors/connectors.store";
+import { CONNECTOR_SOURCES } from "@/features/connectors/sources/connector-sources";
+import { ContextItemsStore } from "@/features/conversation/context-items.store";
+import type { AbstractMessageStore } from "@/stores/message/abstract-message.store";
 import {
 	reconnectAgentRun,
 	reconstructAllSubagents,
 } from "@/stores/message/agent-harness";
+import { InputMessageStore } from "@/stores/message/input-message.store";
+import { ResponseMessageStore } from "@/stores/message/response-message.store";
+import { createMessageStore } from "@/stores/message/utility";
+import { ToolStore } from "@/stores/tool/tool.store";
 import type {
 	Engine,
 	InputPixelMessage,
@@ -48,15 +52,38 @@ import type {
 	Workspace,
 } from "@/types";
 import {
+	createRoomSidebarLayout,
+	getPanelFileMode,
 	getRoomFileMode,
 	ROOM_PANEL_TYPES,
-	ROOM_SIDEBAR_LAYOUT,
 } from "./room-sidebar";
 import {
 	type StreamHandlers,
 	StreamJobController,
 	type StreamOptions,
 } from "./stream-job-controller";
+
+/**
+ * The MCPs the backend stores for a room. Workspace MCPs and the room's own
+ * toolbox, which is read from the room folder, are reported but not stored.
+ */
+const getStoredMcp = (mcp: MCPConfig[] = []): MCPConfig[] =>
+	mcp.filter((item) => !item?.fromWorkspace && !item?.fromRoom);
+
+/**
+ * A comparable key for room options as the backend stores them.
+ */
+const getStoredOptionsKey = (options: { mcp?: MCPConfig[] }): string =>
+	stringifyJsonWithSortedKeys({ ...options, mcp: getStoredMcp(options.mcp) });
+
+/** An agent run the room is watching, as the room's Stop needs it. */
+export interface ActiveAgentRun {
+	/** Run being watched */
+	runId: string;
+
+	/** Cancel the run on the backend; the run's turn stays in the conversation */
+	stop: () => Promise<void>;
+}
 
 interface RoomStoreInterface {
 	/**
@@ -162,6 +189,14 @@ interface RoomStoreInterface {
 		 * Temperature of the model (0–1). Only used when enableTemperature is true.
 		 */
 		temperature?: number;
+
+		/**
+		 * How this chat runs each default tool: `auto`, `ask`, or `disabled`,
+		 * by tool name, for the tools set apart from their usual way. The
+		 * browser sends the tools that are not disabled with every chat
+		 * message; the backend only stores the setting.
+		 */
+		defaultTools?: Record<string, "auto" | "ask" | "disabled">;
 	};
 
 	/**
@@ -175,15 +210,6 @@ interface RoomStoreInterface {
 		 * room's workbench store, which outlives every open/close.
 		 */
 		isOpen: boolean;
-
-		/**
-		 * Track if the sidebar is blown up over the page.
-		 *
-		 * Here rather than in the sidebar's own React state because a panel's
-		 * chrome has to put it back — opening a tool inline while the sidebar
-		 * covers the page would otherwise reveal nothing.
-		 */
-		isMaximized: boolean;
 	};
 }
 
@@ -221,9 +247,14 @@ export class RoomStore {
 		},
 		sidebar: {
 			isOpen: false,
-			isMaximized: false,
 		},
 	};
+
+	/**
+	 * Key of the options the backend holds, as of the last read or save. A
+	 * save that would not change them is skipped.
+	 */
+	private _storedOptionsKey: string | null = null;
 
 	/**
 	 * The dock backing the sidebar.
@@ -238,6 +269,24 @@ export class RoomStore {
 	 */
 	readonly workbench: StoreApi<WorkbenchState>;
 
+	/** Stable initialization reference shared by the store and every sidebar mount. */
+	sidebarSnapshot: WorkbenchSnapshot;
+
+	/** Whether the Workspace's rail offers Files; a new chat's draft does not. */
+	private readonly _includesFiles: boolean;
+	/**
+	 * The default tools the room's chat sends and the user's decisions on the
+	 * calls that wait for them. Its own store with its own observability, like
+	 * the dock, and so are the two below.
+	 */
+	readonly chatTools: ChatToolsStore;
+
+	/** The connectors switched on for the room and the accounts they sign in with. */
+	readonly connectors: ConnectorsStore;
+
+	/** The files queued for the room's next message. */
+	readonly contextItems: ContextItemsStore;
+
 	constructor(options: {
 		theme: ThemeMap["playground"];
 		roomId: string;
@@ -249,34 +298,96 @@ export class RoomStore {
 		 * down.
 		 */
 		panelComponents: Record<string, WorkbenchPanelConfigAny>;
+		/**
+		 * Whether the Workspace's rail offers Files. A new chat's draft has no
+		 * insight for Files to read, so it leaves Files out until it prepares
+		 * the room that takes its arrangement.
+		 */
+		includeFiles?: boolean;
 	}) {
-		const { theme, roomId, insightId = "new", panelComponents } = options;
+		const {
+			theme,
+			roomId,
+			insightId = "new",
+			panelComponents,
+			includeFiles = true,
+		} = options;
 		this._theme = theme;
 		// register the roomId, insightId, and actions
 		this._store.roomId = roomId;
 		this._store.insightId = insightId;
 
+		this._includesFiles = includeFiles;
+		this.sidebarSnapshot = createRoomSidebarLayout({
+			fileMode: includeFiles ? this.fileMode : null,
+			filesName: this._getDefaultPanelName("files", panelComponents),
+			settingsName: this._getDefaultPanelName(
+				"settings",
+				panelComponents,
+			),
+		});
 		this.workbench = createWorkbenchStore({ components: panelComponents });
 		this.workbench
 			.getState()
-			.layout.actions.loadSnapshot(ROOM_SIDEBAR_LAYOUT);
+			.layout.actions.loadSnapshot(this.sidebarSnapshot);
 		this._syncSidebarFileMode();
+
+		this.chatTools = new ChatToolsStore(this);
+		this.connectors = new ConnectorsStore(this);
+		this.contextItems = new ContextItemsStore();
 
 		// make it observable -- the dock is a zustand store with its own
 		// subscription model, and deep-observing it would be nonsense
-		makeAutoObservable(this, { workbench: false });
+		makeAutoObservable<RoomStore, "activeAgentRun">(this, {
+			workbench: false,
+			chatTools: false,
+			connectors: false,
+			contextItems: false,
+			sidebarSnapshot: observable.ref,
+			activeAgentRun: observable.ref,
+		});
 
 		this._watchSidebar();
+		// a viewer closes when its connector can no longer be shown
+		reaction(
+			() =>
+				this.connectors.availableSources
+					.map((source) => source.service)
+					.join(),
+			() => this._closeHiddenConnectorPanels(),
+			{ fireImmediately: true },
+		);
 	}
 
 	/**
-	 * Mirror the dock's two facts the rest of the room cares about: a tool whose
-	 * panel was closed is no longer open, and a sidebar with nothing left in it
-	 * closes itself.
+	 * A default panel's tab label. There are no translations outside the app,
+	 * as in tests, so it falls back to the blueprint's own name.
+	 */
+	private _getDefaultPanelName = (
+		panel: "files" | "settings",
+		panelComponents: Record<string, WorkbenchPanelConfigAny>,
+	): string => {
+		const type =
+			panel === "files"
+				? FILE_PANEL_TYPES.FILE_EXPLORER
+				: ROOM_PANEL_TYPES.CONFIGURATION;
+		return (
+			getI18n()?.t(`room:workspacePlaces.${panel}`) ??
+			panelComponents[type]?.name ??
+			panel
+		);
+	};
+
+	/**
+	 * Return tools inline when their tabs close.
 	 *
 	 * This is the replacement for the FlexLayout change listener, and the reason
-	 * the room store holds the dock: both reactions have to fire whether the
-	 * close came from the tab's × or from `closeTool`.
+	 * the room store holds the dock: the reaction has to fire whether the close
+	 * came from the tab's × or from `closeTool`. There is no "closed the last
+	 * tab" rule any more — every tab closes, including Files and Settings, and
+	 * an empty Workspace still shows its rail, which reopens any of them. It
+	 * closes from the header toggle, the slash command, or dragging the divider
+	 * to the edge.
 	 */
 	private _watchSidebar = (): void => {
 		let previous = this.workbench.getState().layout.panels;
@@ -298,14 +409,9 @@ export class RoomStore {
 				}
 				const toolId = (record.config as { toolId?: string })?.toolId;
 				const tool = toolId ? this.getTool(toolId) : null;
-				tool?.setIsOpen(false);
-			}
-
-			if (
-				this._store.sidebar.isOpen &&
-				state.layout.openPanelIds.length === 0
-			) {
-				this.closeSidebar();
+				if (tool?.isOpen && tool.display === "sidebar") {
+					tool.openTool("inline");
+				}
 			}
 		});
 	};
@@ -346,21 +452,48 @@ export class RoomStore {
 	private cancellingTools = false;
 
 	/**
-	 * Whether there's something the user can still stop: a cancellable streaming
-	 * call (e.g. AskPlayground / the post-tool response), or a turn parked on
-	 * unfinished tool calls — and a stop isn't already underway.
+	 * The agent run the room is watching; null while none is. The agent harness
+	 * sets it for the length of each watch, so Stop reaches the run without the
+	 * room knowing how runs are driven. Held by reference: the stop function
+	 * must stay the harness's own.
+	 */
+	private activeAgentRun: ActiveAgentRun | null = null;
+
+	/** An agent run stop is waiting on the backend. */
+	private cancellingAgentRun = false;
+
+	/**
+	 * The latest reply parked on tool calls the room runs itself. An agent run
+	 * runs its own tools, so its replies never count.
+	 */
+	private get replyWithUnfinishedTools(): ResponseMessageStore | null {
+		const message = this.latestResponseMessage;
+		return message && !message.agentRun && message.hasUnfinishedTools
+			? message
+			: null;
+	}
+
+	/**
+	 * Whether there's something the user can still stop, and a stop isn't
+	 * already underway: a cancellable streaming call (e.g. AskPlayground or the
+	 * post-tool response), a watched agent run, or a turn parked on unfinished
+	 * tool calls.
 	 */
 	get canCancel() {
 		return (
 			this.streamJob.canCancel ||
-			(!this.cancellingTools &&
-				Boolean(this.latestResponseMessage?.hasUnfinishedTools))
+			(this.activeAgentRun !== null && !this.cancellingAgentRun) ||
+			(!this.cancellingTools && this.replyWithUnfinishedTools !== null)
 		);
 	}
 
 	/** A stop has been issued and it's still unwinding. */
 	get isCancelling() {
-		return this.streamJob.isCancelling || this.cancellingTools;
+		return (
+			this.streamJob.isCancelling ||
+			this.cancellingTools ||
+			this.cancellingAgentRun
+		);
 	}
 
 	/**
@@ -371,12 +504,13 @@ export class RoomStore {
 	}
 
 	/**
-	 * Surface an error on the room. Public so callers outside this store — e.g.
-	 * ToolSaveController, when a tool-phase stop fails to persist — can report a
-	 * failure that isn't already caught by runRoomPixel/streamJob's own
-	 * setErrorOnFail handling.
+	 * Surface an error on the room, or clear it with null. Public so callers
+	 * outside this store — e.g. ToolSaveController, when a tool-phase stop fails
+	 * to persist — can report a failure that isn't already caught by
+	 * runRoomPixel/streamJob's own setErrorOnFail handling, and so a rewrite
+	 * starts its turn without the last one's error.
 	 */
-	setError = (error: Error): void => {
+	setError = (error: Error | null): void => {
 		runInAction(() => {
 			this._store.error = error;
 		});
@@ -600,8 +734,11 @@ export class RoomStore {
 	/** Actions */
 	/**
 	 * Initialize the room and load messages and options if they are there
+	 *
+	 * @param options - `isNew`: the room was just created, so it has no tool
+	 * file for its connectors to be read from.
 	 */
-	initialize = async () => {
+	initialize = async ({ isNew = false }: { isNew?: boolean } = {}) => {
 		try {
 			// get all of the messages, get all the options
 			const response = await this.runRoomPixel<
@@ -620,12 +757,20 @@ export class RoomStore {
 				OPTIONS?: RoomStoreInterface["options"];
 				ROOM_NAME?: string;
 			};
+			// read before the workspace merge below edits the nested objects
+			const storedOptionsKey = optionsOutput.OPTIONS
+				? getStoredOptionsKey(optionsOutput.OPTIONS)
+				: null;
 
 			// sync the insight ID
 			runInAction(() => {
 				this._store.insightId = response.insightId;
 			});
 			this._syncSidebarFileMode();
+
+			// the insight is bound to the room now, so the room's tool file can
+			// be read, unless the room was only just created
+			void this.connectors.restore({ isNew: isNew });
 
 			// create the root
 			const root = new ResponseMessageStore(this, {
@@ -752,14 +897,19 @@ export class RoomStore {
 						PixelMessage[],
 						{ OPTIONS?: Workspace }, // partial because this doesn't work for old rooms
 					]
-				>(`GetWorkspace('${newOptions.workspace?.workspace_id}')`);
+				>(
+					`GetWorkspace('${newOptions.workspace?.workspace_id}')`,
+					false,
+				);
 
 				const workspaceOutput = workspaceResponse.pixelReturn[0]
 					.output as Workspace;
 
 				// Store workspace name for display
-				if (workspaceOutput?.name && newOptions.workspace) {
-					newOptions.workspace.name = workspaceOutput.name;
+				const workspaceName =
+					workspaceOutput?.display_name || workspaceOutput?.name;
+				if (workspaceName && newOptions.workspace) {
+					newOptions.workspace.name = workspaceName;
 				}
 
 				agentDefaultModelId =
@@ -805,11 +955,16 @@ export class RoomStore {
 			}
 
 			// set the model based on the history, or on the agent's default when
-			// the room has never named one
+			// the room has never named one. A room that already holds that model,
+			// as a new room does, has nothing to look up.
 			const modelIdToLoad = activeModelId || agentDefaultModelId;
-			if (modelIdToLoad) {
+			if (
+				modelIdToLoad &&
+				modelIdToLoad !== this._store.model?.engine_id
+			) {
 				const { pixelReturn } = await this.runRoomPixel<[Engine[]]>(
 					`META | MyEngines(metaKeys=[], metaFilters=[{"tag":"text-generation"}], engineTypes=['MODEL'], filterWord=${JSON.stringify(modelIdToLoad)})`,
+					false,
 				);
 
 				const model = pixelReturn[0].output[0];
@@ -823,6 +978,7 @@ export class RoomStore {
 			runInAction(() => {
 				// set the options based on the history
 				this.setOptions(newOptions);
+				this._storedOptionsKey = storedOptionsKey;
 
 				this._store.agentGreeting = agentGreeting;
 
@@ -884,6 +1040,7 @@ export class RoomStore {
 					...fetched.OPTIONS,
 					mcp: merged,
 				});
+				this._storedOptionsKey = getStoredOptionsKey(fetched.OPTIONS);
 			});
 		} catch (e) {
 			// non-critical — swallow errors so the chat isn't disrupted
@@ -892,26 +1049,31 @@ export class RoomStore {
 	};
 
 	/**
-	 * UpdateRoomOptions
+	 * UpdateRoomOptions. Skips the save when the backend already holds these
+	 * options, and leaves the room's loading state alone, since it runs ahead
+	 * of the turn that uses them.
 	 * @param options - full set of new options
 	 */
 	updateRoomOptions = async (options: RoomStore["options"]) => {
 		try {
-			// Filter out MCPs the backend reports but does not store: workspace MCPs
-			// and the room's own toolbox, which is read from the room folder.
 			const optionsToSave = {
 				...options,
 				modelId: this._store.model.engine_id,
-				mcp: options.mcp.filter(
-					(mcp) => !mcp?.fromWorkspace && !mcp?.fromRoom,
-				),
+				mcp: getStoredMcp(options.mcp),
 			};
 
-			await this.runRoomPixel(
-				`UpdateRoomOptions(roomId=${JSON.stringify(this._store.roomId)}, roomOptions=[${JSON.stringify(
-					optionsToSave,
-				)}]);`,
-			);
+			const optionsKey = getStoredOptionsKey(optionsToSave);
+			if (optionsKey !== this._storedOptionsKey) {
+				await this.runRoomPixel(
+					`UpdateRoomOptions(roomId=${JSON.stringify(this._store.roomId)}, roomOptions=[${JSON.stringify(
+						optionsToSave,
+					)}]);`,
+					false,
+				);
+				runInAction(() => {
+					this._storedOptionsKey = optionsKey;
+				});
+			}
 
 			this.setOptions(options);
 		} catch (e) {
@@ -1014,6 +1176,65 @@ export class RoomStore {
 	};
 
 	/**
+	 * Adopt a draft's arrangement before mounting this room's first sidebar.
+	 *
+	 * A draft is built without Files, having no insight for it to read, so the
+	 * room it prepares gains it here — behind whatever tab the draft was on.
+	 */
+	restoreSidebarLayout = (snapshot: WorkbenchSnapshot): void => {
+		this.sidebarSnapshot = snapshot;
+		const { actions } = this.workbench.getState().layout;
+		actions.loadSnapshot(snapshot);
+		this._syncSidebarFileMode();
+		const hasFiles = actions.findPanels(
+			(record) =>
+				record.type === FILE_PANEL_TYPES.FILE_EXPLORER &&
+				// a connector's work folder is another explorer, not Files
+				getPanelFileMode(record)?.type === "INSIGHT",
+		).length;
+		if (!this._includesFiles || hasFiles) {
+			return;
+		}
+		const selected = this.workbench.getState().layout.selection.panel;
+		actions.spawnPanel(FILE_PANEL_TYPES.FILE_EXPLORER, {
+			config: { mode: this.fileMode },
+			name: this._getDefaultPanelName(
+				"files",
+				this.workbench.getState().layout.components,
+			),
+		});
+		if (selected) {
+			actions.navigatePanel(selected);
+		}
+	};
+
+	/** Open the Workspace as it was left, its panel rail always beside it. */
+	openSidebar = (): void => {
+		this._store.sidebar.isOpen = true;
+	};
+
+	/**
+	 * Close any connector viewer the chat can no longer show, the panels
+	 * having been opened on demand from the Workspace's rail.
+	 */
+	private _closeHiddenConnectorPanels = (): void => {
+		const { actions } = this.workbench.getState().layout;
+		const availableTypes = new Set(
+			this.connectors.availableSources.map((source) => source.panelType),
+		);
+		for (const record of actions.findPanels(
+			(candidate) =>
+				!availableTypes.has(candidate.type) &&
+				CONNECTOR_SOURCES.some(
+					(source) => source.panelType === candidate.type,
+				),
+		)) {
+			actions.updatePanel(record.id, { canClose: true });
+			actions.closePanel(record.id);
+		}
+	};
+
+	/**
 	 * Reveal the sidebar's editor for a file, opening it if it is not there.
 	 *
 	 * Which editor depends on the extension — `getFilePanelType` picks between
@@ -1060,9 +1281,7 @@ export class RoomStore {
 		const mode = this.fileMode;
 
 		for (const record of actions.findPanels((candidate) => {
-			const panelMode = (
-				candidate.config as { mode?: FilePanelMode } | undefined
-			)?.mode;
+			const panelMode = getPanelFileMode(candidate);
 			return (
 				isFilePanelType(candidate.type) &&
 				panelMode?.type === "INSIGHT" &&
@@ -1084,7 +1303,9 @@ export class RoomStore {
 	 * convention did.
 	 *
 	 * @param initialPath - Directory to show. Defaults to wherever it was.
-	 * @param name - Tab label for a newly created instance.
+	 * @param name - Tab label for a newly created instance. Defaults to the
+	 * chat files label, which keeps the room's own files apart from a
+	 * connector work folder.
 	 * @return The revealed or created panel id.
 	 */
 	openSidebarFileExplorer = (
@@ -1094,7 +1315,8 @@ export class RoomStore {
 		const pid = this.openSidebarPanel(
 			FILE_PANEL_TYPES.FILE_EXPLORER,
 			{ mode: this.fileMode },
-			name,
+			// no translations outside the app, as in tests; the blueprint names it
+			name ?? getI18n()?.t("room:workspacePlaces.files"),
 		);
 
 		if (initialPath) {
@@ -1110,6 +1332,22 @@ export class RoomStore {
 		}
 
 		return pid;
+	};
+
+	/**
+	 * Reload the chat files explorer, if it is open, after a file was saved
+	 * into the room's folder from outside it.
+	 */
+	refreshSidebarFileExplorer = (): void => {
+		const { actions, values } = this.workbench.getState().layout;
+		for (const record of actions.matchPanels(
+			FILE_PANEL_TYPES.FILE_EXPLORER,
+			{ mode: this.fileMode },
+		)) {
+			(
+				values[record.id] as FileExplorerApi | undefined
+			)?.commands.refresh();
+		}
 	};
 
 	/**
@@ -1129,18 +1367,16 @@ export class RoomStore {
 	};
 
 	/**
-	 * Blow the sidebar up over the page, or put it back.
-	 */
-	setSidebarMaximized = (isMaximized: boolean): void => {
-		this._store.sidebar.isMaximized = isMaximized;
-	};
-
-	/**
-	 * Close the sidebar
+	 * Close the sidebar and return its open tools inline. Other panels retain
+	 * their arrangement for the next time the workspace opens.
 	 */
 	closeSidebar = async (): Promise<void> => {
 		this._store.sidebar.isOpen = false;
-		this._store.sidebar.isMaximized = false;
+		for (const tool of Object.values(this.tools)) {
+			if (tool.isOpen && tool.display === "sidebar") {
+				tool.openTool("inline");
+			}
+		}
 	};
 
 	/**
@@ -1154,6 +1390,46 @@ export class RoomStore {
 	 */
 	setIsLoading = (isLoading: boolean): void => {
 		this._store.isLoading = isLoading;
+	};
+
+	/**
+	 * Set the agent run the room is watching, so Stop cancels it.
+	 * @param agentRun - the run and how to stop it
+	 */
+	setActiveAgentRun = (agentRun: ActiveAgentRun): void => {
+		this.activeAgentRun = agentRun;
+	};
+
+	/**
+	 * Clear the agent run the room is watching once its watch ends. Leaves a
+	 * run that has since replaced it, such as a reconnect's, in place.
+	 * @param runId - the run whose watch ended
+	 */
+	clearActiveAgentRun = (runId: string): void => {
+		if (this.activeAgentRun?.runId === runId) {
+			this.activeAgentRun = null;
+		}
+	};
+
+	/**
+	 * Whether a file goes to the model with the message. The theme may limit
+	 * this to some extensions; other files stay in the room for tools.
+	 *
+	 * @param fileName - The file's name.
+	 * @return True when the file is sent to the model.
+	 */
+	shouldAttachToModel = (fileName: string): boolean => {
+		const allowed = this._theme.allowedFileTypes;
+		if (!allowed || allowed.length === 0) {
+			return true;
+		}
+		const normalize = (value: string) =>
+			value.trim().toLowerCase().replace(/^\./, "");
+		const extension = normalize(fileName.split(".").pop() ?? "");
+		return (
+			extension !== "" &&
+			allowed.some((type) => normalize(type) === extension)
+		);
 	};
 
 	/**
@@ -1179,9 +1455,12 @@ export class RoomStore {
 		}
 
 		this.setIsLoading(true);
+		// a new turn starts without the last one's error
+		this._store.error = null;
 
 		// Create the input message immediately so the user's bubble and the
-		// thinking placeholder are visible during the file upload wait
+		// thinking placeholder are visible while the options save and the
+		// files upload
 		const inputMessage = new InputMessageStore(this, {
 			io: "INPUT",
 			type: "INPUT_TEXT",
@@ -1231,6 +1510,10 @@ export class RoomStore {
 			uploadPlaceholder.isThinking = true;
 		});
 
+		// files queued from the sidebar are already in the room's folder, so
+		// they go with the message as they are; a silent turn leaves them queued
+		const queuedFiles = visible ? this.contextItems.take() : [];
+
 		// upload the files
 		let mediaInputs: {
 			fileName: string;
@@ -1238,6 +1521,9 @@ export class RoomStore {
 		}[] = [];
 
 		try {
+			// save the settings this turn runs with, when they changed
+			await this.updateRoomOptions(this.options);
+
 			// upload the files if there are any
 			if (files.length > 0) {
 				const response = await uploadInsight(
@@ -1259,29 +1545,23 @@ export class RoomStore {
 					throw uploadError;
 				}
 
-				const normalizeExt = (value: string) =>
-					value.trim().toLowerCase().replace(/^\./, "");
+				mediaInputs = uploaded;
+			}
 
-				mediaInputs = uploaded.filter((f) => {
-					const allowed = this._theme.allowedFileTypes;
+			mediaInputs = [
+				...mediaInputs,
+				...queuedFiles.map((item) => ({
+					fileName: item.name,
+					fileLocation: item.path,
+				})),
+			];
 
-					// If not configured (or empty), allow all
-					if (!allowed || allowed.length === 0) return true;
-
-					const allowedSet = new Set(allowed.map(normalizeExt));
-
-					const rawExt = f.fileName.split(".").pop() ?? "";
-					const ext = normalizeExt(rawExt);
-
-					// If there's no extension, it's not allowed (when allow-list is configured)
-					if (!ext) return false;
-
-					return allowedSet.has(ext);
-				});
-
-				// Append media parts to the already-visible input message
-				runInAction(() => {
-					mediaInputs.forEach((file) => {
+			// Append media parts to the already-visible input message; files
+			// outside the theme's list stay in the room for tools
+			runInAction(() => {
+				mediaInputs
+					.filter((file) => this.shouldAttachToModel(file.fileName))
+					.forEach((file) => {
 						inputMessage.parts.push({
 							type: "MEDIA",
 							mediaInfo: {
@@ -1294,9 +1574,11 @@ export class RoomStore {
 							},
 						});
 					});
-				});
-			}
+			});
 		} catch (e) {
+			// the queued files were not sent, so they wait for the next try
+			this.contextItems.restore(queuedFiles);
+
 			// remove the placeholder messages and stop the room spinner
 			runInAction(() => {
 				uploadPlaceholder.isThinking = false;
@@ -1318,7 +1600,14 @@ export class RoomStore {
 		}
 
 		// run the message, reusing the upload placeholder as the streaming response
-		await parentMessage.runMessage(inputMessage, uploadPlaceholder);
+		try {
+			await parentMessage.runMessage(inputMessage, uploadPlaceholder);
+		} catch (e) {
+			// the message is withdrawn and its text restored, so its queued files
+			// wait with it
+			this.contextItems.restore(queuedFiles);
+			throw e;
+		}
 	};
 
 	/**
@@ -1517,10 +1806,11 @@ export class RoomStore {
 
 	/**
 	 * Stop whatever the current turn is doing. A live cancellable stream (e.g.
-	 * AskPlayground / the post-tool response) takes priority; otherwise, if the
-	 * turn is parked on unfinished tool calls, hard-stop the tool phase. No-op
-	 * when nothing is cancellable, so it's safe to wire to an always-visible
-	 * button.
+	 * AskPlayground or the post-tool response) takes priority; then a watched
+	 * agent run, which the backend cancels while keeping its turn; otherwise,
+	 * if the turn is parked on unfinished tool calls, hard-stop the tool phase.
+	 * No-op when nothing is cancellable, so it's safe to wire to an
+	 * always-visible button.
 	 */
 	cancelActiveJob = async (): Promise<void> => {
 		if (this.streamJob.canCancel) {
@@ -1528,8 +1818,28 @@ export class RoomStore {
 			return;
 		}
 
-		const message = this.latestResponseMessage;
-		if (message?.hasUnfinishedTools && !this.cancellingTools) {
+		const agentRun = this.activeAgentRun;
+		if (agentRun) {
+			// A second click while the first stop waits on the backend does nothing
+			if (this.cancellingAgentRun) {
+				return;
+			}
+			// Shows the composer's spinner while StopAgentRun waits for the save
+			runInAction(() => {
+				this.cancellingAgentRun = true;
+			});
+			try {
+				await agentRun.stop();
+			} finally {
+				runInAction(() => {
+					this.cancellingAgentRun = false;
+				});
+			}
+			return;
+		}
+
+		const message = this.replyWithUnfinishedTools;
+		if (message && !this.cancellingTools) {
 			runInAction(() => {
 				this.cancellingTools = true;
 			});

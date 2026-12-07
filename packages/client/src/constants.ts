@@ -1,6 +1,6 @@
 import Logo from "@/assets/logo.svg";
 import LogoLight from "@/assets/logo-light.svg";
-import type { ALL_TYPES } from "./types";
+import type { ENGINE_TYPES } from "./types";
 
 const THEME_TITLE = import.meta.env.VITE_THEME_TITLE;
 
@@ -11,7 +11,7 @@ export const THEME = {
 };
 
 export const PERMISSION_DESCRIPTION_MAP: Record<
-	ALL_TYPES,
+	ENGINE_TYPES | "PROJECT",
 	Record<string, string>
 > = {
 	PROJECT: {
@@ -56,9 +56,10 @@ export const TYPE_TO_ROUTE = {
 	PROJECT: "/app",
 	CODE: "/app",
 	BLOCKS: "/app",
-	INSIGHT: "/app",
+	INSIGHTS: "/app",
 	SKILL: "/skill",
 	NOTEBOOK: "/notebook",
+	AUTOMATION: "/automation",
 	WORKSPACE: "/agent",
 	FUNCTION: "/function",
 	MODEL: "/model",
@@ -66,9 +67,4 @@ export const TYPE_TO_ROUTE = {
 	VECTOR: "/vector",
 	STORAGE: "/storage",
 	GUARDRAIL: "/guardrail",
-} as const;
-
-export const MCP = {
-	DRIVER_PATHS: ["/py/mcp_driver.py"],
-	JSON_PATHS: ["/mcp/py_mcp.json", "/mcp/pixel_mcp.json"],
 } as const;

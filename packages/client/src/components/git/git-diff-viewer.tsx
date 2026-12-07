@@ -13,7 +13,7 @@ import type { GitDataStatus } from "./git-commit-row";
 import { getGitDiffCodeModels } from "./git-diff.utility";
 
 /** Props for displaying a standalone Git diff. */
-export interface GitDiffEditorProps {
+interface GitDiffEditorProps {
 	/** Repository-relative path being compared. */
 	path: string;
 	/** Loaded diff data. */
@@ -43,7 +43,7 @@ export const GitDiffEditor = ({
 	onAction,
 	renderSideBySide = true,
 }: GitDiffEditorProps) => {
-	const actionLabel = action === "UNSTAGE" ? "Unstage file" : "Stage file";
+	const actionLabel = action === "UNSTAGE" ? "Unstage File" : "Stage File";
 	const actionMenuItems: CodeEditorMenuItem[] | undefined =
 		action && onAction
 			? [

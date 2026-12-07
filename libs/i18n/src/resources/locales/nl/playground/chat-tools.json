@@ -1,0 +1,91 @@
+{
+	"sections": {
+		"tools": {
+			"tooltip": "Wat de assistent in je volgende bericht kan gebruiken."
+		},
+		"about": "Over {{section}}",
+		"default": {
+			"title": "Standaard",
+			"tooltip": "Tools die deze browser aan elk bericht toevoegt en uitvoert in Kamerbestanden. Automatisch voert een tool zelfstandig uit, Vragen wacht bij elke aanroep op je goedkeuring en Uitgeschakeld laat hem weg.",
+			"agentNote": "Agentruns hebben hun eigen tools voor bestanden, shell en code, en werken in Kamerbestanden."
+		},
+		"connectors": {
+			"title": "Connectors",
+			"tooltip": "Tools van de apps die je hebt aangezet in Instellingen > Connectors. Elke tool werkt zelfstandig of vraagt eerst.",
+			"manage": "Connectors beheren",
+			"empty": "Er staan geen connectors aan.",
+			"error": "De toolbox van deze chat kon niet worden gelezen.",
+			"otherTools": "Andere tools"
+		},
+		"agent": {
+			"title": "Agent",
+			"tooltip": "Toolboxen die de agent van deze kamer meebrengt. Bewerk de agent om ze te wijzigen."
+		},
+		"toolboxes": {
+			"title": "Toolboxen",
+			"tooltip": "Toolboxen die je aan deze kamer hebt toegevoegd. Open er een om de tools te zien."
+		},
+		"toolbox": {
+			"error": "De tools van deze toolbox konden niet worden gelezen.",
+			"empty": "Deze toolbox heeft geen tools."
+		}
+	},
+	"details": {
+		"parameters": "Parameters",
+		"required": "Verplicht",
+		"noParameters": "Geen parameters."
+	},
+	"defaultTools": {
+		"modes": {
+			"auto": "Automatisch",
+			"ask": "Vragen",
+			"disabled": "Uitgeschakeld"
+		}
+	},
+	"tools": {
+		"rootFolder": "Hoofdniveau van de map",
+		"moveSummary": "{{from}} naar {{to}}",
+		"titles": {
+			"folder_list": "Map weergeven",
+			"folder_read": "Bestand lezen",
+			"folder_search": "Map doorzoeken",
+			"folder_write": "Bestand schrijven",
+			"folder_edit": "Bestand bewerken",
+			"folder_create_directory": "Map maken",
+			"folder_move": "Verplaatsen of hernoemen",
+			"folder_delete": "Verwijderen"
+		}
+	},
+	"card": {
+		"status": {
+			"waiting": "Goedkeuring nodig",
+			"queued": "In wachtrij",
+			"running": "Bezig",
+			"done": "Voltooid",
+			"failed": "Mislukt",
+			"notRun": "Niet uitgevoerd"
+		},
+		"folderApproval": "De assistent wil een bestand in Kamerbestanden wijzigen. Bekijk de wijziging en sta deze toe of weiger deze.",
+		"connectorApproval": "De assistent wil een actie uitvoeren met je account. Bekijk de details en sta de actie toe of weiger deze.",
+		"file": "Bestand",
+		"path": "Pad",
+		"rootFolder": "Hoofdniveau van de map",
+		"query": "Zoekterm",
+		"newContents": "Nieuwe inhoud",
+		"replace": "Vervangen",
+		"with": "Door",
+		"replaceAll": "Elke overeenkomst wordt vervangen.",
+		"from": "Van",
+		"to": "Naar",
+		"deleteRecursive": "Alles in deze map wordt ook verwijderd.",
+		"noArguments": "Geen details",
+		"result": "Resultaat",
+		"error": "Fout",
+		"allow": "Toestaan",
+		"allowing": "Bezig met toestaan...",
+		"deny": "Weigeren",
+		"denying": "Bezig met weigeren...",
+		"decisionError": "Kan dit niet voltooien. {{message}}",
+		"roomFiles": "Kamerbestanden"
+	}
+}

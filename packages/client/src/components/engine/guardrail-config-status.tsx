@@ -7,9 +7,10 @@ import {
 	cn,
 	toast,
 } from "@semoss/ui/next";
+import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { GuardrailFileStatus } from "./engine-guardrail-settings.constants";
 
-export interface GuardrailConfigStatusProps {
+interface GuardrailConfigStatusProps {
 	/** State of the stored pipeline file, as reported by the backend. */
 	status: GuardrailFileStatus;
 
@@ -48,15 +49,6 @@ const GuardrailNotice = ({
 	</div>
 );
 
-const copyToClipboard = async (content: string) => {
-	try {
-		await navigator.clipboard.writeText(content);
-		toast.success("Copied the stored configuration");
-	} catch {
-		toast.error("Unable to copy the stored configuration");
-	}
-};
-
 /**
  * Reports whether the engine actually loads a guardrail file. A rule set that
  * looks complete in the editor still screens nothing while the engine has no
@@ -82,7 +74,7 @@ export const GuardrailConfigStatus = ({
 						Guardrails are not enabled yet.
 					</span>{" "}
 					This engine has no pipeline file, so every request and
-					response reaches the model unchecked. {savingHint}
+					response reaches it unchecked. {savingHint}
 				</GuardrailNotice>
 			)}
 
@@ -155,7 +147,19 @@ export const GuardrailConfigStatus = ({
 									variant="outline"
 									size="sm"
 									onClick={() =>
-										copyToClipboard(status.rawContent ?? "")
+										copyTextToClipboard(
+											status.rawContent ?? "",
+											{
+												onSuccess: () =>
+													toast.success(
+														"Copied the stored configuration",
+													),
+												onError: () =>
+													toast.error(
+														"Unable to copy the stored configuration",
+													),
+											},
+										)
 									}
 								>
 									<Copy className="size-4" aria-hidden />

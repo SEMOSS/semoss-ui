@@ -1,0 +1,91 @@
+{
+	"sections": {
+		"tools": {
+			"tooltip": "Lo que el asistente puede usar en tu próximo mensaje."
+		},
+		"about": "Acerca de {{section}}",
+		"default": {
+			"title": "Predeterminadas",
+			"tooltip": "Herramientas que este navegador añade a cada mensaje y ejecuta en Archivos de la sala. Automático ejecuta una herramienta sola, Preguntar espera tu aprobación en cada llamada y Desactivada la deja fuera.",
+			"agentNote": "Las ejecuciones del agente traen sus propias herramientas de archivos, shell y código, y trabajan en Archivos de la sala."
+		},
+		"connectors": {
+			"title": "Conectores",
+			"tooltip": "Herramientas de las aplicaciones que activaste en Configuración > Conectores. Cada una se ejecuta sola o pregunta primero.",
+			"manage": "Administrar conectores",
+			"empty": "No hay conectores activados.",
+			"error": "No se pudo leer la caja de herramientas de este chat.",
+			"otherTools": "Otras herramientas"
+		},
+		"agent": {
+			"title": "Agente",
+			"tooltip": "Cajas de herramientas que trae el agente de esta sala. Edita el agente para cambiarlas."
+		},
+		"toolboxes": {
+			"title": "Cajas de herramientas",
+			"tooltip": "Cajas de herramientas que añadiste a esta sala. Abre una para ver sus herramientas."
+		},
+		"toolbox": {
+			"error": "No se pudieron leer las herramientas de esta caja.",
+			"empty": "Esta caja de herramientas no tiene herramientas."
+		}
+	},
+	"details": {
+		"parameters": "Parámetros",
+		"required": "Obligatorio",
+		"noParameters": "Sin parámetros."
+	},
+	"defaultTools": {
+		"modes": {
+			"auto": "Automático",
+			"ask": "Preguntar",
+			"disabled": "Desactivada"
+		}
+	},
+	"tools": {
+		"rootFolder": "Nivel superior de la carpeta",
+		"moveSummary": "{{from}} a {{to}}",
+		"titles": {
+			"folder_list": "Listar carpeta",
+			"folder_read": "Leer archivo",
+			"folder_search": "Buscar en la carpeta",
+			"folder_write": "Escribir archivo",
+			"folder_edit": "Editar archivo",
+			"folder_create_directory": "Crear carpeta",
+			"folder_move": "Mover o renombrar",
+			"folder_delete": "Eliminar"
+		}
+	},
+	"card": {
+		"status": {
+			"waiting": "Requiere aprobación",
+			"queued": "En cola",
+			"running": "En ejecución",
+			"done": "Completado",
+			"failed": "Fallido",
+			"notRun": "No ejecutado"
+		},
+		"folderApproval": "El asistente quiere cambiar un archivo en Archivos de la sala. Revisa el cambio y luego permítelo o deniégalo.",
+		"connectorApproval": "El asistente quiere actuar con tu cuenta. Revisa los detalles y luego permite o deniega la acción.",
+		"file": "Archivo",
+		"path": "Ruta",
+		"rootFolder": "Nivel superior de la carpeta",
+		"query": "Búsqueda",
+		"newContents": "Contenido nuevo",
+		"replace": "Reemplazar",
+		"with": "Por",
+		"replaceAll": "Se reemplazan todas las apariciones.",
+		"from": "Origen",
+		"to": "Destino",
+		"deleteRecursive": "También se elimina todo lo que contiene esta carpeta.",
+		"noArguments": "Sin detalles",
+		"result": "Resultado",
+		"error": "Error",
+		"allow": "Permitir",
+		"allowing": "Permitiendo...",
+		"deny": "Denegar",
+		"denying": "Denegando...",
+		"decisionError": "No se pudo completar la acción. {{message}}",
+		"roomFiles": "Archivos de la sala"
+	}
+}

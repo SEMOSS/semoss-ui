@@ -10,7 +10,7 @@ import {
 import type { ToolStore } from "@/stores";
 import type { InputPixelMessage, ResponsePixelMessage } from "@/types";
 import { ResponseMessageStore } from "./response-message.store";
-import { applyToolStreamChunk } from "./tool-stream";
+import { applyResponseStreamChunk } from "./response-stream";
 import { type CancelCommitOutput, spliceHiddenMessages } from "./utility";
 
 /** A tool result waiting to be written to room history via the save queue. */
@@ -372,32 +372,13 @@ export class ToolSaveController {
 				pixel,
 				{
 					onEmit: (chunk) => {
-						runInAction(() => {
-							if (chunk.stream_type === "content") {
-								if (chunk.data.content) {
-									responseMessage.savePart({
-										type: "TEXT",
-										text: chunk.data.content,
-										uiText: chunk.data.content,
-									});
-								}
-							} else if (chunk.stream_type === "thinking") {
-								if (chunk.data.thinking) {
-									responseMessage.savePart({
-										type: "THINKING",
-										thinking: chunk.data.thinking,
-									});
-								}
-							} else if (chunk.stream_type === "tool") {
-								applyToolStreamChunk(
-									responseMessage,
-									toolStreamIndexToId,
-									chunk.data,
-								);
-							} else {
-								console.error(`Unknown stream type`, chunk);
-							}
-						});
+						runInAction(() =>
+							applyResponseStreamChunk(
+								responseMessage,
+								toolStreamIndexToId,
+								chunk,
+							),
+						);
 					},
 					onResult: ({ results }) => {
 						const modelReply = this.reconcile(batch, results);
@@ -557,7 +538,12 @@ export class ToolSaveController {
 		}
 	};
 
-	/** Inner AddPlaygroundToolExecution params (no wrapper) for a save entry. */
+	/**
+	 * Inner AddPlaygroundToolExecution params (no wrapper) for a save entry.
+	 * The work folder's tools go out again here: the model's follow up call
+	 * only adds the room's own tools, so without them the folder would vanish
+	 * from the model halfway through a task.
+	 */
 	private buildParams = (entry: ToolSaveEntry): string =>
 		`engine=["${this.message.room.model.engine_id}"],
 roomId=["${this.message.room.roomId}"],
@@ -565,7 +551,7 @@ ${this.message.id ? `parentMessageId=["${this.message.id}"],` : ""}
 toolId=["${entry.tool.id}"],
 toolName=["${entry.tool.json.name}"],
 toolExecutionResponse=["<encode>${entry.toolResponse}</encode>"],
-paramValues=[${JSON.stringify({})}],
+paramValues=[${JSON.stringify(this.message.room.chatTools.chatParamValues)}],
 mcpToolStatus=${JSON.stringify(entry.toolStatus)},
 toolParameterValues=[${JSON.stringify(entry.executedParameters ?? {})}]`;
 }

@@ -3,7 +3,7 @@ import {
 	download,
 	getRoomForInsight,
 	getRoomOptions,
-	getSystemConfig,
+	type getSystemConfig,
 	login,
 	loginLDAP,
 	loginOTP,
@@ -21,34 +21,36 @@ import {
 import { Env } from "../../env";
 import type { MCPToolResponse, Script } from "../../types";
 import { UnauthorizedError } from "../../utility";
+import { Config } from "../config/config.store";
 import { createRoom, RoomStore } from "../room";
+import { Session } from "../session/session.store";
 
 /**
- * Module-level cache for the system config. It is static for a page session, so
- * multiple InsightProviders (e.g. the playground's app-level provider plus a
- * room-level provider that attaches to an existing insight) can share a single
- * `/api/config` fetch instead of each re-fetching it. The in-flight promise is
- * shared so concurrent initializations dedupe to one request.
+ * The system information from the config, over the defaults every app reads.
+ *
+ * @param data - The config, or nothing when it could not be read.
+ * @returns The system, or null without a config.
  */
-let cachedSystemConfig: Awaited<ReturnType<typeof getSystemConfig>> | null =
-	null;
-let cachedSystemConfigPromise: ReturnType<typeof getSystemConfig> | null = null;
-
-const loadSystemConfig = async () => {
-	if (cachedSystemConfig) {
-		return cachedSystemConfig;
+const createSystem = (
+	data: Awaited<ReturnType<typeof getSystemConfig>> | null | undefined,
+): InsightStoreInterface["system"] => {
+	if (!data) {
+		return null;
 	}
-	if (!cachedSystemConfigPromise) {
-		cachedSystemConfigPromise = getSystemConfig();
+	const system: NonNullable<InsightStoreInterface["system"]> = {
+		config: {
+			logins: {},
+			availableProviders: [],
+			theme: {
+				playground: {},
+			},
+			systemDate: "",
+		},
+	};
+	for (const key in data) {
+		system.config[key] = data[key];
 	}
-	try {
-		cachedSystemConfig = await cachedSystemConfigPromise;
-		return cachedSystemConfig;
-	} catch (e) {
-		// allow a retry on the next initialize if the fetch failed
-		cachedSystemConfigPromise = null;
-		throw e;
-	}
+	return system;
 };
 
 /** Options accepted by {@link InsightStore.initialize}. */
@@ -176,14 +178,15 @@ export class InsightStore {
 		return this._store.insightId;
 	}
 	/**
-	 * If the insight is initialied
+	 * Whether the system config has been read for the insight. The config is
+	 * read once for the page, through `Config`.
 	 */
 	get isInitialized() {
 		return this._store.isInitialized;
 	}
 
 	/**
-	 * If the user is authorized
+	 * Whether initialization or this insight's own auth actions authorized it.
 	 */
 	get isAuthorized() {
 		return this._store.isAuthorized;
@@ -204,6 +207,10 @@ export class InsightStore {
 
 	/**
 	 * System information
+	 *
+	 * @deprecated Use `Config.getSnapshot().config`, or
+	 * `useConfig((state) => state.config)` in React. Its meta key lists come
+	 * sorted and its theme comes parsed as `theme`.
 	 */
 	get system() {
 		return this._store.system;
@@ -213,6 +220,8 @@ export class InsightStore {
 	 * Update user meta with a model selection
 	 * @param modelName - The model name (e.g., "text-generation-model", "code-generation-model")
 	 * @param modelId - The model ID to set
+	 * @deprecated Use `Session.setMetadata({ [modelName]: modelId })`, which
+	 * also saves it to the backend.
 	 */
 	updateUserDefaultModel(modelName: string, modelId: string): void {
 		this._store.meta = {
@@ -223,6 +232,9 @@ export class InsightStore {
 
 	/**
 	 * Get the default Text Generation model ID (UUID) from user meta
+	 *
+	 * @deprecated Use `Session.getSnapshot().user?.defaultModels.textGeneration`,
+	 * or `useSession((state) => state.user?.defaultModels.textGeneration)`.
 	 */
 	get defaultTextGenerationModel(): string {
 		const meta = this._store.meta;
@@ -237,6 +249,9 @@ export class InsightStore {
 
 	/**
 	 * Get the default Code Generation model ID (UUID) from user meta
+	 *
+	 * @deprecated Use `Session.getSnapshot().user?.defaultModels.codeGeneration`,
+	 * or `useSession((state) => state.user?.defaultModels.codeGeneration)`.
 	 */
 	get defaultCodeGenerationModel(): string {
 		const meta = this._store.meta;
@@ -252,6 +267,9 @@ export class InsightStore {
 	/**
 	 * Set the user meta with a full meta record
 	 * @param meta - full meta record to store
+	 * @deprecated The session reads the user's meta itself, from
+	 * `GetUserMetadata`; read `Session.getSnapshot().user?.meta`, and change it
+	 * with `Session.setMetadata`.
 	 */
 	setUserDefaultModel(meta: Record<string, unknown>): void {
 		this._store.meta = { ...meta };
@@ -442,34 +460,41 @@ export class InsightStore {
 		this._store.isInitialized = false;
 
 		// get the response (shared across providers via a module-level cache)
-		const data = await loadSystemConfig();
+		const data = await Config.load();
 
-		let system: InsightStoreInterface["system"] = null;
+		this._store.system = createSystem(data);
 		if (data) {
-			// create the system
-			system = {
-				config: {
-					logins: {},
-					availableProviders: [],
-					theme: {
-						playground: {},
-					},
-					systemDate: "",
-				},
-			};
-
-			// save the other config data
-			for (const key in data) {
-				system.config[key] = data[key];
-			}
+			Session.logins.seed(data);
 		}
-
-		this._store.system = system;
 		if (this._store.system) {
 			this._store.isInitialized = true;
 		} else {
 			this._store.isInitialized = false;
 		}
+	};
+
+	/**
+	 * Read the system config again after a login, as the signed in user sees
+	 * it: the copy read before names none of the session's logins or what they
+	 * allow. The page's logins start over from it. When it cannot be read, the
+	 * system keeps the copy there is and the logins are read on their own; the
+	 * session's own login and what its sign ins allow then arrive with the
+	 * next config read, such as when another insight loads.
+	 */
+	private refreshSystem = async (): Promise<void> => {
+		try {
+			const data = await Config.load({ force: true });
+			if (data) {
+				this._store.system = createSystem(data);
+				Session.logins.reset();
+				Session.logins.seed(data);
+				return;
+			}
+		} catch (error) {
+			console.warn(error);
+		}
+		Session.logins.reset();
+		void Session.logins.refresh({ maxAgeMs: 0 }).catch(() => undefined);
 	};
 
 	/**
@@ -495,7 +520,7 @@ export class InsightStore {
 		// load the app reactors (if they exist)
 		let pixel = "";
 		if (this._store.options.appId) {
-			pixel += `SetContext("${this._store.options.appId}");`;
+			pixel += `LoadApp("${this._store.options.appId}");`;
 		}
 
 		// load the python code int
@@ -535,10 +560,13 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		}
 
 		// create the new insight
-		const { insightId, errors } = await runPixel<[Record<string, unknown>]>(
-			pixel,
-			this._store.insightId,
-		);
+		const { insightId, errors, pixelReturn } = await runPixel<
+			[
+				{
+					dependencies: Record<string, string>;
+				},
+			]
+		>(pixel, this._store.insightId);
 
 		// log errors if it exists
 		if (errors.length) {
@@ -547,6 +575,16 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 
 		// set the insight ID
 		this._store.insightId = insightId;
+
+		// LoadApp, the first pixel, returns the app's named dependencies. Env is
+		// page-global, so only the page's own app (APP) fills it.
+		const appId = this._store.options.appId;
+		if (appId && appId === Env.APP) {
+			const dependencies = pixelReturn?.[0]?.output?.dependencies;
+			if (dependencies) {
+				Env.update({ DEPENDENCIES: dependencies });
+			}
+		}
 
 		// point the insight space toward the room
 		if (Env?.TOOL?.roomId && !this._store.options.disableRoom) {
@@ -638,6 +676,8 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		 * @param username - username to login with
 		 * @param pin - pin to login with
 		 * @returns true if the challenge was accepted
+		 * @deprecated Use `Session.requestOTP`, which throws when the backend
+		 * refuses the pin rather than returning false.
 		 */
 		requestOTP: async (username: string, pin: string): Promise<boolean> => {
 			try {
@@ -653,6 +693,9 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		 * Allow the user to login
 		 * @param credentials
 		 * @returns
+		 * @deprecated Use `Session.login`, which takes the same credentials and
+		 * throws when the sign in is refused rather than returning false. A sign
+		 * in is for the whole page, not one insight.
 		 */
 		login: async (
 			credentials:
@@ -710,6 +753,9 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 				}
 
 				if (loggedIn) {
+					// the config read before the login has none of its logins
+					await this.refreshSystem();
+
 					// track that the user is now authorized
 					this._store.isAuthorized = true;
 
@@ -731,6 +777,10 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 
 		/**
 		 * Allow the user to logout
+		 *
+		 * @deprecated Use `Session.logout`, which also clears the user's logins
+		 * and permissions, and throws when the backend refuses rather than
+		 * returning false. The backend drops the session's insights on sign out.
 		 */
 		logout: async (): Promise<boolean> => {
 			try {
@@ -746,6 +796,13 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 				this._store.insightId = "";
 				this._store.isReady = false;
 				this._room = null;
+
+				// the logins, and the config read while signed in, belong to the
+				// session that ended: forget them, and the next login reads them
+				// again. Nothing is read now, so views still on screen show the
+				// logins as unknown rather than signed out.
+				Config.reset();
+				Session.logins.reset();
 
 				// success
 				return true;
@@ -1006,7 +1063,8 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		},
 
 		/**
-		 * @deprecated use uploadInsight from sdk/api/insight
+		 * @deprecated Use `actions.uploadInsight`, or `uploadInsight` from
+		 * `@semoss/sdk`.
 		 * Upload a file to the project space
 		 *
 		 * @param files- file objects to upload

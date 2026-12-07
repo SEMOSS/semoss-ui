@@ -5,13 +5,13 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useSessionInsight } from "@semoss/sdk/react";
 import {
 	Button,
 	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	DialogTitle,
 	Field,
 	FieldDescription,
 	FieldLabel,
@@ -31,11 +31,36 @@ import {
 	Spinner,
 	toast,
 } from "@semoss/ui/next";
-import { useSession } from "@/hooks";
+import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
 import { EngineFormHeader } from "../shared/engine-form-header";
+import { ImportEngineSelect } from "../shared/import-engine-select";
 import { computeVisibility } from "../shared/import-form.utils";
 
+interface VectorFormProps {
+	/** The vector database type's name, shown as the form's title. */
+	title: string;
+	/** Helper text shown below the title. */
+	description: string;
+	/** The vector database type's logo, shown beside the title. */
+	icon?: string;
+	/**
+	 * The vector database type's fields, from its connection constants,
+	 * grouped into sections by their category. Left untyped: the field configs
+	 * are not modeled yet, and their shapes vary by type.
+	 */
+	fields;
+	/** Fields shown folded away under Advanced. */
+	advanced;
+	/** Each section's description, by field category. */
+	categoryDescription: Record<string, string>;
+}
+
+/**
+ * Adds a vector database of the chosen type to the catalog, with its
+ * description and tags, then makes embeddings from any documents uploaded with
+ * it.
+ */
 export const VectorForm = ({
 	title,
 	description,
@@ -43,7 +68,7 @@ export const VectorForm = ({
 	fields,
 	advanced,
 	categoryDescription,
-}) => {
+}: VectorFormProps) => {
 	const [openAdvanced, setOpenAdvanced] = useState(false);
 	const [resolvedFields, setResolvedFields] = useState(fields);
 	const [isValidDatabaseName, setIsValidDatabaseName] =
@@ -71,8 +96,7 @@ export const VectorForm = ({
 	});
 
 	const watchedFieldRef = useRef({});
-	const runPixel = useSession((state) => state.runPixel);
-	const upload = useSession((state) => state.upload);
+	const { run: runPixel, upload } = useSessionInsight();
 	const navigate = useNavigate();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
@@ -96,9 +120,9 @@ export const VectorForm = ({
 		const metaData = JSON.stringify({ description, tag });
 
 		setLoading(true);
-		const pixel = `CreateVectorDatabaseEngine(database=["${
-			formData.NAME
-		}"],conDetails=[${JSON.stringify(newFormData)}]);SetDatabaseMetadata(database=["${formData.NAME}"],meta=[${metaData}])`;
+		const pixel = `CreateVectorDatabaseEngine(catalogName=["${
+			formData[CATALOG_NAME_KEY]
+		}"],conDetails=[${JSON.stringify(newFormData)}]);SetDatabaseMetadata(database=["${formData[CATALOG_NAME_KEY]}"],meta=[${metaData}])`;
 
 		runPixel(pixel).then(async (response) => {
 			const pixelOutput = response.pixelReturn[0].output as {
@@ -481,6 +505,48 @@ export const VectorForm = ({
 							</Field>
 						);
 
+					case "engine":
+						return (
+							<Field
+								className={
+									computeVisibility(val, {}) ? "" : "hidden"
+								}
+							>
+								<FieldLabel htmlFor={val.key}>
+									{val.label}
+									{val?.required && (
+										<span className="text-destructive">
+											*
+										</span>
+									)}
+								</FieldLabel>
+								<ImportEngineSelect
+									ref={field.ref}
+									id={val.key}
+									value={field.value || ""}
+									onChange={field.onChange}
+									engineTypes={val.engineRule.engineTypes}
+									metaFilters={val.engineRule.metaFilters}
+									placeholder={`Select ${val.label}`}
+									disabled={val.disabled}
+									aria-invalid={!!error}
+								/>
+								{error ? (
+									<FieldDescription className="text-destructive">
+										{error.message ||
+											(val.rules?.pattern?.message ??
+												val.helperText)}
+									</FieldDescription>
+								) : (
+									val.helperText && (
+										<FieldDescription>
+											{val.helperText}
+										</FieldDescription>
+									)
+								)}
+							</Field>
+						);
+
 					case "radio":
 						return (
 							<Field
@@ -535,32 +601,46 @@ export const VectorForm = ({
 
 					case "file-upload":
 						return (
-							<div className="flex flex-col gap-2">
-								<DialogTitle data-testid="vector-zip-upload-title">
+							<Field>
+								<FieldLabel
+									htmlFor={val.key}
+									data-testid="vector-zip-upload-title"
+								>
 									{val.label}
-								</DialogTitle>
-								{/* Custom file upload - will need to replace FileDropzone */}
-								<div
-									className="flex min-h-[100px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-4 transition-colors hover:border-primary hover:bg-accent"
-									onClick={() => {
-										const input =
-											document.createElement("input");
-										input.type = "file";
-										input.accept =
+									{val.required && (
+										<span className="text-destructive">
+											*
+										</span>
+									)}
+								</FieldLabel>
+								<div className="relative flex min-h-24 flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-4 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring hover:border-primary hover:bg-accent">
+									<Input
+										id={val.key}
+										name={field.name}
+										ref={field.ref}
+										type="file"
+										accept={
 											val.options?.extensions?.join(
 												",",
-											) || "*";
-										input.onchange = (e) => {
-											const file = (
-												e.target as HTMLInputElement
-											).files?.[0];
-											if (file) {
-												field.onChange(file);
-											}
-										};
-										input.click();
-									}}
-								>
+											) || "*"
+										}
+										disabled={val.disabled}
+										required={val.required}
+										aria-invalid={Boolean(error)}
+										aria-describedby={
+											error
+												? `${val.key}-error`
+												: undefined
+										}
+										className="absolute inset-0 h-full cursor-pointer opacity-0"
+										onBlur={field.onBlur}
+										onChange={(event) => {
+											const file =
+												event.currentTarget.files?.[0];
+											if (file) field.onChange(file);
+										}}
+										data-testid={`vector-form-input-${val.key}`}
+									/>
 									{field.value ? (
 										<P className="text-center text-foreground">
 											{(field.value as File).name ||
@@ -568,22 +648,22 @@ export const VectorForm = ({
 										</P>
 									) : (
 										<P className="text-center text-muted-foreground">
-											Drop your file here or click to
-											browse
+											Click to browse
 										</P>
 									)}
 								</div>
 								{error && (
-									<P
+									<FieldDescription
+										id={`${val.key}-error`}
 										className="text-destructive text-sm"
 										data-testid={`vector-form-error-${val.key}`}
 									>
 										{error.message ||
 											(val.rules?.pattern?.message ??
 												val.helperText)}
-									</P>
+									</FieldDescription>
 								)}
-							</div>
+							</Field>
 						);
 					case "checkbox":
 						return (

@@ -3,7 +3,7 @@ import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
 } from "@semoss/workbench";
-import { WorkspaceConsole } from "@/components/workspace/panels";
+import { WorkspaceConsole } from "@/components/workspace/panels/workspace-console";
 import { useProject } from "@/hooks";
 
 const ProjectAppConsolePanelContent: WorkbenchComponent = () => {

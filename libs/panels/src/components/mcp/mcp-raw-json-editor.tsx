@@ -1,9 +1,9 @@
 import { AlertCircle, CheckCircle2, Wand2 } from "lucide-react";
 import { useMemo } from "react";
 import { Button, Textarea } from "@semoss/ui/next";
-import { locateJsonError } from "../../utility/mcp-json-utils";
+import { locateJsonError } from "@semoss/utility/json";
 
-export interface MCPRawJsonEditorProps {
+interface MCPRawJsonEditorProps {
 	value: string;
 
 	/** Parse error for the current text, if any */

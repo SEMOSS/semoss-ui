@@ -1,27 +1,19 @@
-import {
-	ChevronsLeftRightIcon,
-	ChevronsRightLeftIcon,
-	MoreHorizontalIcon,
-	PanelRightCloseIcon,
-	PanelRightOpenIcon,
-	TvMinimalIcon,
-	XCircleIcon,
-} from "lucide-react";
+import { MoreHorizontalIcon, XCircleIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
-	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 	toast,
-	useIsMobile,
 } from "@semoss/ui/next";
-import type { ResponseMessageStore, ToolStore } from "@/stores";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
+import type { ResponseMessageStore } from "@/stores/message/response-message.store";
+import type { ToolStore } from "@/stores/tool/tool.store";
 
-export interface ResponseMessageToolMenuProps {
+interface ResponseMessageToolMenuProps {
 	message: ResponseMessageStore;
 	tool: ToolStore;
 	isFullButton?: boolean;
@@ -36,8 +28,9 @@ export const ResponseMessageToolMenu = ({
 	label,
 	showCancelInMenu,
 }: ResponseMessageToolMenuProps) => {
-	const isMobile = useIsMobile();
 	const { t } = useTranslation("tool");
+	const cancellingRef = useRef(false);
+	const [isCancelling, setIsCancelling] = useState(false);
 
 	return (
 		<DropdownMenu>
@@ -45,9 +38,10 @@ export const ResponseMessageToolMenu = ({
 				{!isFullButton ? (
 					<Button
 						type="button"
-						size={label ? "sm" : "icon"}
+						aria-label={t("activity.actions")}
+						size={label ? "sm" : "icon-sm"}
 						variant="ghost"
-						className="me-2 shrink-0 gap-1.5"
+						className="shrink-0 gap-1.5"
 						onClick={(e) => e.stopPropagation()}
 					>
 						{label && (
@@ -55,12 +49,18 @@ export const ResponseMessageToolMenu = ({
 								{label}
 							</span>
 						)}
-						<MoreHorizontalIcon className="size-4" />
+						<MoreHorizontalIcon
+							aria-hidden="true"
+							className="size-4"
+						/>
 					</Button>
 				) : (
-					<button
+					<Button
 						type="button"
-						className="flex shrink-0 cursor-pointer items-center gap-2 self-stretch rounded-e-lg px-4.5 hover:bg-accent"
+						variant="ghost"
+						size="sm"
+						aria-label={t("activity.actions")}
+						className="h-auto min-h-8 shrink-0 gap-2 self-stretch rounded-s-none rounded-e-lg px-2"
 						onClick={(e) => e.stopPropagation()}
 					>
 						{label && (
@@ -68,91 +68,48 @@ export const ResponseMessageToolMenu = ({
 								{label}
 							</span>
 						)}
-						<MoreHorizontalIcon className="size-4 text-muted-foreground" />
-					</button>
+						<MoreHorizontalIcon
+							aria-hidden="true"
+							className="size-4 text-muted-foreground"
+						/>
+					</Button>
 				)}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
-				<DropdownMenuItem
-					onClick={() => {
-						if (tool.isOpen && tool.display === "inline") {
-							tool.closeTool();
-						} else {
-							tool.openTool("inline");
-						}
-					}}
-				>
-					{tool.isOpen && tool.display === "inline" ? (
-						<ChevronsRightLeftIcon />
-					) : (
-						<ChevronsLeftRightIcon />
-					)}
-					{tool.isOpen && tool.display === "inline"
-						? t("actions.collapse")
-						: t("actions.openInline")}
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					onClick={() => {
-						tool.openTool("inline");
-						tool.setIsExpanded(true);
-					}}
-				>
-					<TvMinimalIcon />
-					{t("actions.expand")}
-				</DropdownMenuItem>
-				{(!isMobile || (tool.isOpen && tool.display === "sidebar")) && (
-					<DropdownMenuItem
-						onClick={() => {
-							if (tool.isOpen && tool.display === "sidebar") {
-								tool.closeTool();
-							} else {
-								tool.openTool("sidebar");
-							}
-						}}
-					>
-						{tool.isOpen && tool.display === "sidebar" ? (
-							<PanelRightOpenIcon />
-						) : (
-							<PanelRightCloseIcon />
-						)}
-						{tool.isOpen && tool.display === "sidebar"
-							? t("actions.closeInSidebar")
-							: t("actions.openInSidebar")}
-					</DropdownMenuItem>
-				)}
-
 				{showCancelInMenu && (
-					<>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem
-							variant="destructive"
-							onClick={async () => {
-								if (tool.pendingAction) {
-									try {
-										await decideAgentToolAction(
-											tool,
-											"reject",
-										);
-									} catch (e: unknown) {
-										const error = e as { message: string };
-										toast.error(error.message);
-										return;
-									}
-								} else {
-									message.saveToolExecution(
+					<DropdownMenuItem
+						variant="destructive"
+						disabled={isCancelling}
+						onClick={async () => {
+							if (cancellingRef.current) return;
+							cancellingRef.current = true;
+							setIsCancelling(true);
+							try {
+								if (tool.pendingAction)
+									await decideAgentToolAction(tool, "reject");
+								else
+									await message.saveToolExecution(
 										tool,
 										"",
 										"cancelled",
 										{},
 									);
-								}
 								tool.closeTool();
-							}}
-						>
-							<XCircleIcon />
-							{t("actions.cancel")}
-						</DropdownMenuItem>
-					</>
+							} catch (error) {
+								toast.error(
+									error instanceof Error
+										? error.message
+										: t("activity.cancelError"),
+								);
+							} finally {
+								cancellingRef.current = false;
+								setIsCancelling(false);
+							}
+						}}
+					>
+						<XCircleIcon />
+						{t("actions.cancel")}
+					</DropdownMenuItem>
 				)}
 			</DropdownMenuContent>
 		</DropdownMenu>

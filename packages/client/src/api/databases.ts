@@ -1,69 +1,35 @@
-import { Env, get, post } from "@semoss/sdk/react";
+import { Env, post } from "@semoss/sdk/react";
 
-export const getDatabases = async (admin: boolean) => {
-	let url = `${Env.MODULE}/api/auth/`;
-	if (admin) {
-		url += "admin/";
-	}
-	url += "database/getDatabases";
-	// get the response
-	const response = await get<
-		{
-			app_global: boolean;
-			app_id: string;
-			app_name: string;
-			app_permission: string;
-			app_visibility: boolean;
-		}[]
-	>(url).catch((error) => {
-		throw Error(error);
-	});
-	// there was no response, that is an error
-	if (!response) {
-		throw Error("No Response to get Apps");
-	}
-	return response.data;
-};
-
+/**
+ * Saves new SMSS content for an engine, which opens again with it.
+ *
+ * @param databaseId - The engine's id.
+ * @param smssProps - The new content of the SMSS file.
+ * @param smssHash - The hash the SMSS was read with. The save is refused with
+ * a 409 and the error code `SMSS_CHANGED` when the SMSS changed since.
+ * @param admin - Whether to save in admin mode, where an admin can update any
+ * engine; outside it the user must own the engine.
+ * @returns The response, whose `success` says the save went through and whose
+ * `smssHash` is the hash of the SMSS as saved.
+ */
 export const updateDatabaseSmssProperties = async (
 	databaseId: string,
 	smssProps: string,
+	smssHash: string,
+	admin = false,
 ) => {
 	return await post<{
 		success: boolean;
+		smssHash?: string;
 	}>(
-		`${Env.MODULE}/api/e-${databaseId}/updateSmssFile`,
+		admin
+			? `${Env.MODULE}/api/auth/admin/engine/updateSmssFile`
+			: `${Env.MODULE}/api/e-${databaseId}/updateSmssFile`,
 		{
 			smss: smssProps,
+			smssHash,
 			engineId: databaseId,
 		},
 		{},
 	);
-};
-
-export const setDatabaseDiscoverable = async (
-	admin: boolean,
-	appId: string,
-	discoverable: boolean,
-) => {
-	let url = `${Env.MODULE}/api/auth/`;
-	if (admin) {
-		url += "admin/";
-	}
-	// change to database
-	url += "app/setAppDiscoverable";
-	const postData = {
-		appId: appId,
-		discoverable: discoverable,
-	};
-	const response = await post<{
-		success: boolean;
-	}>(url, postData, {
-		headers: {
-			"content-type": "application/x-www-form-urlencoded",
-		},
-	}).catch((error) => {
-		throw Error(error);
-	});
-	return response;
 };

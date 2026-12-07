@@ -13,6 +13,20 @@ vi.mock("./code", () => ({
 afterEach(cleanup);
 
 describe("Markdown math", () => {
+	it("renders raw HTML and math together", () => {
+		const { container } = render(
+			createElement(
+				MathMarkdown,
+				null,
+				'<span title="sample">Raw HTML</span> and $x^2$.',
+			),
+		);
+		expect(
+			container.querySelector('span[title="sample"]')?.textContent,
+		).toBe("Raw HTML");
+		expect(container.querySelector("math")).not.toBeNull();
+	});
+
 	it.each([
 		[
 			"dollar inline",
@@ -149,5 +163,16 @@ describe("Markdown math", () => {
 		expect(container.querySelector(".katex")).toBeNull();
 		expect(container.textContent).toContain("Costs $5 and $10.");
 		expect(container.querySelector("strong")?.textContent).toBe("Total");
+	});
+});
+
+describe("Markdown document preset", () => {
+	it("keeps the number an ordered list starts at", () => {
+		const { container } = render(
+			<Markdown variant="document">
+				{"Steps so far.\n\n3. Third\n4. Fourth"}
+			</Markdown>,
+		);
+		expect(container.querySelector("ol")?.getAttribute("start")).toBe("3");
 	});
 });

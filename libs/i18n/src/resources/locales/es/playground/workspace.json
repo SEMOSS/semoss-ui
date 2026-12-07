@@ -16,7 +16,8 @@
 		"createAgent": "Crear un Agente",
 		"edit": "Editar",
 		"delete": "Eliminar",
-		"newChat": "Nuevo Chat"
+		"newChat": "Nuevo Chat",
+		"moreActions": "Más acciones para {{name}}"
 	},
 	"card": {
 		"deleteConfirmTitle": "¿Está seguro?",
@@ -139,21 +140,6 @@
 		"noPrompts": "No se encontraron indicaciones",
 		"searchPlaceholder": "Buscar indicaciones..."
 	},
-	"chats": {
-		"title": "Todos los chats",
-		"subtitle": "Explora, busca y limpia tus chats.",
-		"selectAll": "Seleccionar todo",
-		"deselectAll": "Deseleccionar todo",
-		"favorites": "Favoritos",
-		"selectChat": "Seleccionar chat {{name}}",
-		"selectedCount": "{{count}} seleccionados",
-		"totalCount": "{{count}} chats",
-		"deleteSelected": "Eliminar {{count}} seleccionados",
-		"bulkDeleteConfirmTitle": "¿Eliminar {{count}} chats?",
-		"bulkDeleteConfirmDescription": "Esto eliminará permanentemente {{count}} chats. Esta acción no se puede deshacer.",
-		"bulkDeleteSuccess": "Se eliminaron {{count}} chats",
-		"bulkDeletePartialFail": "Error al eliminar {{failed}} de {{total}} chats"
-	},
 	"instructions": {
 		"expand": "Expandir",
 		"viewTitle": "Instrucciones",
@@ -166,5 +152,22 @@
 	},
 	"skills": {
 		"noSkills": "No se han añadido habilidades"
+	},
+	"catalog": {
+		"title": "Mis agentes",
+		"description": "Chatea con los agentes que puedes usar o crea el tuyo.",
+		"filters": {
+			"label": "Filtrar agentes",
+			"createdByMe": "Creados por mí",
+			"owner": "Propietario",
+			"edit": "Puede editar",
+			"view": "Solo lectura"
+		},
+		"sort": {
+			"label": "Ordenar agentes",
+			"name": "Nombre",
+			"newest": "Más recientes",
+			"edited": "Editados recientemente"
+		}
 	}
 }

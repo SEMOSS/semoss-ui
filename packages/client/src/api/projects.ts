@@ -1,5 +1,11 @@
-import { runPixel } from "@semoss/sdk";
-import { Env, get, post } from "@semoss/sdk/react";
+import { getI18n } from "@semoss/i18n";
+import {
+	Env,
+	get,
+	post,
+	runPixel,
+	type SessionInsightStore,
+} from "@semoss/sdk/react";
 
 export interface SearchAppLogsResult {
 	lines: string[];
@@ -95,7 +101,7 @@ export const setProjectFavorite = async (
 
 	const response = await post<{
 		success: boolean;
-	}>(url, processPostData(postData), {});
+	}>(url, { ...postData }, {});
 	return response;
 };
 
@@ -190,7 +196,7 @@ export const deleteProjectPermission = async (
 	}
 	const response = await post<{
 		success: boolean;
-	}>(url, processPostData(postData), {});
+	}>(url, { ...postData }, {});
 	return response;
 };
 
@@ -263,6 +269,29 @@ export const setProjectTemplate = async (
 	return post<{ success: boolean }>(url, postData, {});
 };
 
+/**
+ * Set whether a project's portal has its own login page, so the portal is
+ * served to signed out visitors for them to sign in there. Without one, only
+ * signed in users who can view the project get its portal.
+ *
+ * @param admin - whether to set it as an admin, on any project
+ * @param projectId - the project
+ * @param hasCustomLogin - whether the portal has its own login page
+ * @returns whether the setting was saved
+ */
+export const setProjectCustomLogin = async (
+	admin: boolean,
+	projectId: string,
+	hasCustomLogin: boolean,
+) => {
+	const url = `${Env.MODULE}/api/auth/${admin ? "admin/" : ""}project/setProjectCustomLogin`;
+	return post<{ success: boolean }>(
+		url,
+		{ projectId, customLogin: hasCustomLogin },
+		{},
+	);
+};
+
 export const setProjectVisiblity = async (admin, appId, visible) => {
 	let url = `${Env.MODULE}/api/auth/`;
 
@@ -317,26 +346,94 @@ export const uploadImage = async (
 	return response.data;
 };
 
-const processPostData = (data: Record<string, unknown>) => {
-	const postRecordData: Record<string, unknown> = {};
-	Object.keys(data).forEach((item) => {
-		postRecordData[item] = data[item];
-	});
-	return postRecordData;
-};
-
+/**
+ * Saves new SMSS content for a project, which opens again with it.
+ *
+ * @param projectId - The project's id.
+ * @param smssProps - The new content of the SMSS file.
+ * @param smssHash - The hash the SMSS was read with. The save is refused with
+ * a 409 and the error code `SMSS_CHANGED` when the SMSS changed since.
+ * @param admin - Whether to save in admin mode, where an admin can update any
+ * project; outside it the user must own the project.
+ * @returns The response, whose `success` says the save went through and whose
+ * `smssHash` is the hash of the SMSS as saved.
+ */
 export const updateProjectSmssProperties = async (
 	projectId: string,
 	smssProps: string,
+	smssHash: string,
+	admin = false,
 ) => {
 	return await post<{
 		success: boolean;
+		smssHash?: string;
 	}>(
-		`${Env.MODULE}/api/project-${projectId}/updateSmssFile`,
+		admin
+			? `${Env.MODULE}/api/auth/admin/project/updateSmssFile`
+			: `${Env.MODULE}/api/project-${projectId}/updateSmssFile`,
 		{
 			smss: smssProps,
+			smssHash,
 			engineId: projectId,
+			projectId,
 		},
 		{},
 	);
+};
+
+/**
+ * Set the name a project is displayed under. Only the project's owner can.
+ *
+ * @name setProjectDisplayName
+ * @param insightId - Insight the pixel executes against.
+ * @param projectId - Project to rename.
+ * @param name - New display name.
+ * @return Resolves when the display name is persisted.
+ */
+export const setProjectDisplayName = async (
+	insightId: string,
+	projectId: string,
+	name: string,
+): Promise<void> => {
+	const response = await runPixel<[boolean]>(
+		`SetProjectDisplayName(project=[${JSON.stringify(projectId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		insightId,
+	);
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+};
+
+/** Replace the app's assets from a ZIP and publish only after extraction and compilation succeed. */
+export const updateAppFromZip = async (
+	insight: Pick<SessionInsightStore, "run" | "upload">,
+	projectId: string,
+	file: File,
+): Promise<void> => {
+	const assetsPath = "version/assets/";
+	const project = JSON.stringify(projectId);
+	const runStep = async (pixel: string, ignoredError?: string) => {
+		const { errors } = await insight.run(pixel);
+		const failures = errors.filter((error) => error !== ignoredError);
+		if (failures.length) {
+			throw new Error(failures.join("\n"));
+		}
+	};
+
+	// A retry after a failed upload can find the previous assets already cleared.
+	await runStep(
+		`DeleteAsset(filePath=["${assetsPath}"], space=[${project}]);`,
+		"Could not find any of the files passed in to delete",
+	);
+	const [uploaded] = await insight.upload([file], projectId, assetsPath);
+	if (!uploaded?.fileName) {
+		throw new Error(getI18n().t("common:fileExplorer.toasts.uploadFailed"));
+	}
+
+	// UnzipFile starts in the project's assets directory, while upload starts at the project root.
+	await runStep(
+		`UnzipFile(filePath=${JSON.stringify([uploaded.fileName])}, space=[${project}]);`,
+	);
+	await runStep(`CompileAppReactors(project=${project}, release=true);`);
+	await runStep(`PublishProject(project=${project}, release=true);`);
 };

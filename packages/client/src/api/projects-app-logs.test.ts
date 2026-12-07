@@ -4,14 +4,11 @@ const sdkMocks = vi.hoisted(() => ({
 	runPixel: vi.fn(),
 }));
 
-vi.mock("@semoss/sdk", () => ({
-	runPixel: sdkMocks.runPixel,
-}));
-
 vi.mock("@semoss/sdk/react", () => ({
 	Env: { MODULE: "" },
 	get: vi.fn(),
 	post: vi.fn(),
+	runPixel: sdkMocks.runPixel,
 }));
 
 import { searchAppLogs } from "./projects";
