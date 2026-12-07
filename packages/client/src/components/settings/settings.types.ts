@@ -33,6 +33,10 @@ export interface SETTINGS_MEMBER {
 	created_by?: string | null;
 	/** The login type of the person who made the account, beside `created_by` */
 	created_by_type?: string | null;
+	/** The name of the person who made the account, beside `created_by` */
+	created_by_name?: string | null;
+	/** The email of the person who made the account, beside `created_by` */
+	created_by_email?: string | null;
 	/** True until the person signs in for the first time */
 	awaiting_first_login?: boolean | null;
 	/** When the person first signed in, or null when they have not */
