@@ -53,10 +53,13 @@
 			"folder_edit": "Editar archivo",
 			"folder_create_directory": "Crear carpeta",
 			"folder_move": "Mover o renombrar",
-			"folder_delete": "Eliminar"
+			"folder_delete": "Eliminar",
+			"office_inspect": "Leer Documento de Office",
+			"office_add_comments": "Comentar Documento de Office"
 		}
 	},
 	"card": {
+		"comments": "Comentarios",
 		"status": {
 			"waiting": "Requiere aprobación",
 			"queued": "En cola",

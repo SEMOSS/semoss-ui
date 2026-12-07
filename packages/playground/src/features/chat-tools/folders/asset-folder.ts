@@ -1,9 +1,11 @@
 import { decodeBase64Asset, type FileExplorerAdapter } from "@semoss/shared";
 import { encodeBytesToBase64 } from "@semoss/utility/encoding";
+import { isRecord } from "@semoss/utility/object";
 import {
 	getFolderPathName,
 	getParentFolderPath,
 	joinFolderPath,
+	normalizeFolderPath,
 	splitFolderPath,
 } from "./folder-path";
 import { FolderToolError } from "./folder-text";
@@ -125,6 +127,38 @@ export class AssetFolderProvider implements WorkFolderProvider {
 		await this.run(
 			this.space.assets.createDirectory(this.toAssetPath(path, false)),
 		);
+	}
+
+	/** Keep existing files even if another write claims the requested name during review. */
+	async createBinary(path: string, bytes: Uint8Array): Promise<string> {
+		const assetPath = this.toAssetPath(path, false);
+		const output = await this.run(
+			this.space.assets.save(
+				assetPath,
+				encodeBytesToBase64(bytes),
+				true,
+				false,
+			),
+		);
+		const result =
+			Array.isArray(output) && output.length === 1 ? output[0] : null;
+		if (!isRecord(result) || typeof result.savedPath !== "string") {
+			throw new FolderToolError(
+				`The server did not confirm the reviewed copy's saved path. Check ${path} before retrying.`,
+			);
+		}
+		const saved = normalizeFolderPath(result.savedPath);
+		const relative = this.root ? saved.slice(this.root.length + 1) : saved;
+		if (
+			(this.root && !saved.startsWith(`${this.root}/`)) ||
+			getParentFolderPath(relative) !== getParentFolderPath(path)
+		) {
+			throw new FolderToolError(
+				"The server returned a saved path outside the requested folder.",
+			);
+		}
+		this.toAssetPath(relative, false);
+		return relative;
 	}
 
 	async move(from: string, to: string): Promise<void> {

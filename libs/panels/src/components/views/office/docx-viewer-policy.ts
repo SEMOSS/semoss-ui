@@ -9,7 +9,7 @@ export const DOCX_VIEWER_CUSTOMIZATION = {
 		export: false,
 		print: false,
 		settings: false,
-		comment: false,
+		comment: true,
 		review: false,
 	},
 } satisfies WordCustomization;
@@ -48,11 +48,6 @@ export const DOCX_HIDDEN_ACTIONS = [
 	"reject",
 	"accept-all",
 	"reject-all",
-	"add-comment",
-	"comments",
-	"delete-comment",
-	"previous-comment",
-	"next-comment",
 	"help",
 	"print",
 ] as const satisfies readonly RibbonActionInput[];

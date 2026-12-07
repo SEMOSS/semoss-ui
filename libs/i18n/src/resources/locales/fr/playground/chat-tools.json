@@ -53,10 +53,13 @@
 			"folder_edit": "Modifier le fichier",
 			"folder_create_directory": "Créer un dossier",
 			"folder_move": "Déplacer ou renommer",
-			"folder_delete": "Supprimer"
+			"folder_delete": "Supprimer",
+			"office_inspect": "Lire un Document Office",
+			"office_add_comments": "Commenter un Document Office"
 		}
 	},
 	"card": {
+		"comments": "Commentaires",
 		"status": {
 			"waiting": "Approbation requise",
 			"queued": "En file d'attente",

@@ -101,9 +101,15 @@ export interface FileExplorerAdapter {
 	/**
 	 * Overwrite a file's contents. `base64` selects the `*Base64` reactor, for
 	 * bytes that are not text (a re-serialised pptx) — the same switch
-	 * {@link read} takes.
+	 * {@link read} takes. Pass `override: false` to keep existing files and save
+	 * beside them under a copy number. The reactor returns the actual saved path.
 	 */
-	save(path: string, content: string, base64?: boolean): string;
+	save(
+		path: string,
+		content: string,
+		base64?: boolean,
+		override?: boolean,
+	): string;
 	/** `path` is the full destination path, name included. */
 	createFile(path: string): string;
 	/** `path` is the full destination path, name included. */
@@ -207,8 +213,8 @@ const createAssetAdapter = (family: AssetFamily): FileExplorerAdapter => ({
 	// than part of this change.
 	read: (path, base64 = false) =>
 		`${base64 ? family.reactors.readBase64 : family.reactors.read}(filePath=[${JSON.stringify(path)}]${family.scopeTail});`,
-	save: (path, content, base64 = false) =>
-		`${base64 ? family.reactors.saveBase64 : family.reactors.save}(${family.scopeLead}filePath=[${JSON.stringify(path)}], content=["<encode>${content}</encode>"]);`,
+	save: (path, content, base64 = false, override = true) =>
+		`${base64 ? family.reactors.saveBase64 : family.reactors.save}(${family.scopeLead}filePath=[${JSON.stringify(path)}], content=["<encode>${content}</encode>"]${override ? "" : ", override=[false]"});`,
 	createFile: (path) =>
 		`${family.reactors.createFile}(${family.scopeLead}filePath=["${path}"]);`,
 	createDirectory: (path) =>
@@ -462,8 +468,8 @@ export const scopeFileExplorerAdapter = (
 		remove: (path) => adapter.remove(toSource(path)),
 		download: (path) => adapter.download(toSource(path)),
 		read: (path, base64) => adapter.read(toSource(path), base64),
-		save: (path, content, base64) =>
-			adapter.save(toSource(path), content, base64),
+		save: (path, content, base64, override) =>
+			adapter.save(toSource(path), content, base64, override),
 		createFile: (path) => adapter.createFile(toSource(path)),
 		createDirectory: (path) => adapter.createDirectory(toSource(path)),
 		unzip: (path) => adapter.unzip(toSource(path)),

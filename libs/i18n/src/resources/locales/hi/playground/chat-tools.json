@@ -53,10 +53,13 @@
 			"folder_edit": "फ़ाइल संपादित करें",
 			"folder_create_directory": "फ़ोल्डर बनाएं",
 			"folder_move": "स्थानांतरित करें या नाम बदलें",
-			"folder_delete": "हटाएं"
+			"folder_delete": "हटाएं",
+			"office_inspect": "Office दस्तावेज़ पढ़ें",
+			"office_add_comments": "Office दस्तावेज़ पर टिप्पणी करें"
 		}
 	},
 	"card": {
+		"comments": "टिप्पणियाँ",
 		"status": {
 			"waiting": "स्वीकृति आवश्यक",
 			"queued": "कतार में",

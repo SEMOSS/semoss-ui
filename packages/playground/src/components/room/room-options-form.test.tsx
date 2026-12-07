@@ -235,7 +235,7 @@ test("agent mode notes its own tools in place of the default tools", () => {
 	const { rerender } = render(<Settings />);
 	const defaults = () =>
 		screen.getByRole("region", { name: "sections.default.title" });
-	expect(within(defaults()).getAllByRole("combobox")).toHaveLength(8);
+	expect(within(defaults()).getAllByRole("combobox")).toHaveLength(10);
 	expect(
 		within(defaults()).queryByText("sections.default.agentNote"),
 	).toBeNull();
@@ -264,6 +264,16 @@ test("every default tool is a row with its mode in the mode column, and the sect
 			name: /^tools\.titles\.folder_read/,
 		}),
 	).toHaveTextContent("defaultTools.modes.disabled");
+	expect(
+		within(defaults).getByRole("combobox", {
+			name: /^tools\.titles\.office_inspect/,
+		}),
+	).toHaveTextContent("defaultTools.modes.auto");
+	expect(
+		within(defaults).getByRole("combobox", {
+			name: /^tools\.titles\.office_add_comments/,
+		}),
+	).toHaveTextContent("defaultTools.modes.ask");
 	fireEvent.click(
 		within(defaults).getByRole("button", {
 			name: "tools.titles.folder_read",

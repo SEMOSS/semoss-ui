@@ -22,6 +22,7 @@ import {
 import {
 	buildFolderToolDefinitions,
 	executeFolderTool,
+	FOLDER_TOOL_NAMES,
 	type FolderToolDefinition,
 	type FolderToolName,
 	type FolderToolOutcome,
@@ -231,6 +232,10 @@ export class ChatToolsStore {
 		);
 		if (!outcome.isError && outcome.changes.length > 0) {
 			this.room.refreshSidebarFileExplorer();
+			if (name === FOLDER_TOOL_NAMES.OFFICE_ADD_COMMENTS) {
+				// The new copy has its own panel; never refresh or replace unsaved source edits.
+				this.room.openFileSidebarPanel(outcome.changes[0].path);
+			}
 		}
 		return outcome;
 	};

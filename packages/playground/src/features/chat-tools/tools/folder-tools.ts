@@ -13,6 +13,7 @@ import type {
 	FolderEntry,
 	WorkFolderProvider,
 } from "../folders/work-folder.types";
+import { OFFICE_TOOL_DEFINITIONS } from "../office/office-definitions";
 
 /**
  * The tools a work folder gives the assistant. The names are what the model
@@ -28,6 +29,8 @@ export const FOLDER_TOOL_NAMES = {
 	CREATE_DIRECTORY: "folder_create_directory",
 	MOVE: "folder_move",
 	DELETE: "folder_delete",
+	OFFICE_INSPECT: "office_inspect",
+	OFFICE_ADD_COMMENTS: "office_add_comments",
 } as const;
 
 /** One of the work folder tools. */
@@ -65,6 +68,7 @@ const READ_TOOLS: ReadonlySet<FolderToolName> = new Set([
 	FOLDER_TOOL_NAMES.LIST,
 	FOLDER_TOOL_NAMES.READ,
 	FOLDER_TOOL_NAMES.SEARCH,
+	FOLDER_TOOL_NAMES.OFFICE_INSPECT,
 ]);
 
 /**
@@ -196,7 +200,7 @@ export const buildFolderToolDefinitions = (
 		{
 			name: FOLDER_TOOL_NAMES.READ,
 			title: "Read File",
-			description: `Read a text file from ${FOLDER_DESCRIPTION}. Returns up to ${DEFAULT_READ_LINES} lines per call; use offset and limit to read further. PDFs, images, and Office documents cannot be read as text, so ask the user to attach those to the chat instead.`,
+			description: `Read a text file from ${FOLDER_DESCRIPTION}. Returns up to ${DEFAULT_READ_LINES} lines per call; use offset and limit to read further. Use office_inspect for .docx and .pptx documents. PDFs, images and other Office formats cannot be read as text, so ask the user to attach those to the chat instead.`,
 			inputSchema: {
 				type: "object",
 				properties: {
@@ -334,7 +338,9 @@ export const buildFolderToolDefinitions = (
 		},
 	];
 
-	return definitions.reduce<FolderToolDefinition[]>((offered, definition) => {
+	return [...definitions, ...OFFICE_TOOL_DEFINITIONS].reduce<
+		FolderToolDefinition[]
+	>((offered, definition) => {
 		const execution = context.executionOf(definition.name);
 		if (!execution) {
 			return offered;
@@ -517,6 +523,13 @@ export const executeFolderTool = async (
 ): Promise<FolderToolOutcome> => {
 	try {
 		switch (name) {
+			case FOLDER_TOOL_NAMES.OFFICE_INSPECT:
+			case FOLDER_TOOL_NAMES.OFFICE_ADD_COMMENTS: {
+				const { executeOfficeTool } = await import(
+					"../office/office-tools"
+				);
+				return await executeOfficeTool(provider, name, args);
+			}
 			case FOLDER_TOOL_NAMES.LIST:
 				return await listFolder(provider, args, folderName);
 			case FOLDER_TOOL_NAMES.READ:
