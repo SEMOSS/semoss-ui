@@ -22,6 +22,7 @@ import { encodeBytesToBase64 } from "@semoss/utility/encoding";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
+import { useOfficeViewerStyles } from "../../hooks/use-office-viewer-styles";
 import { getFilePanelScope } from "../../types/file-panel.types";
 import type {
 	FilePptxPanelParams,
@@ -103,6 +104,7 @@ export const FilePptxView = ({
 	const [commandTarget, setCommandTarget] = useState<HTMLDivElement | null>(
 		null,
 	);
+	useOfficeViewerStyles(commandTarget);
 	const sessionRef = useRef<PresentationSession | null>(null);
 	const scope = getFilePanelScope(config.mode);
 	useLayoutEffect(() => {

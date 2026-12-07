@@ -6,6 +6,7 @@ import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeEditorSession } from "../../hooks/use-office-editor-session";
 import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
+import { useOfficeViewerStyles } from "../../hooks/use-office-viewer-styles";
 import { getFilePanelScope } from "../../types/file-panel.types";
 import type { FileViewProps } from "../../types/file-view.types";
 import {
@@ -21,6 +22,7 @@ export const FileDocxView = ({ config, onControls }: FileViewProps) => {
 	const panel = useFilePanel(config, { base64: true });
 	const [handle, setHandle] = useState<EditorHandle | null>(null);
 	const element = handle?.element ?? null;
+	useOfficeViewerStyles(element);
 	const content = useMemo(
 		() => decodeBase64Asset(panel.read.data),
 		[panel.read.data],

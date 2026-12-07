@@ -15,6 +15,8 @@ export const DOCX_VIEWER_CUSTOMIZATION = {
 } satisfies WordCustomization;
 
 export const DOCX_HIDDEN_ACTIONS = [
+	"get-add-ins",
+	"my-add-ins",
 	"document-themes",
 	"document-colors",
 	"document-fonts",
