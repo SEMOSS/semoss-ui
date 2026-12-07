@@ -56,6 +56,11 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Chats starts folded: open it, as a person does before reaching a chat. */
+function unfoldChats(): void {
+	fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+}
+
 it("keeps five recent chats and the older active chat reachable, with the archive available on request", async () => {
 	dashboard.history.rooms = Array.from({ length: 8 }, (_, index) => ({
 		roomId: `room-${index}`,
@@ -67,6 +72,7 @@ it("keeps five recent chats and the older active chat reachable, with the archiv
 		{ initialEntries: ["/thread/room%3Aroom-7"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Conversation 4" }),
 	).toBeVisible();
@@ -102,6 +108,11 @@ it.each(["empty", "loading", "error"])(
 			{ initialEntries: ["/"] },
 		);
 		render(<RouterProvider router={router} />);
+		expect(screen.getByRole("button", { name: "Chats" })).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
+		unfoldChats();
 		const content =
 			state === "loading"
 				? screen.getByRole("status", { name: "Loading chats" })
@@ -136,6 +147,7 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(observe).not.toHaveBeenCalled();
 	await user.click(screen.getByRole("button", { name: "All chats" }));
 	expect(observe).toHaveBeenCalledOnce();
@@ -153,6 +165,7 @@ it("collapses by keyboard without losing the mounted sessions, selection, or scr
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	const trigger = screen.getByRole("button", { name: "Chats" });
 	const session = screen.getByRole("button", {
 		name: "Pricing conversation",
@@ -196,6 +209,7 @@ it("marks a directly opened room from its canonical conversation URL", () => {
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Pricing conversation" }),
 	).toHaveAttribute("aria-current", "page");
@@ -217,6 +231,7 @@ it("marks the saved session opened into a Work thread and moves the selection to
 		},
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	expect(
 		screen.getByRole("button", { name: "Pricing conversation" }),
 	).toHaveAttribute("aria-current", "page");
@@ -246,6 +261,7 @@ it("closes the current chat from its menu by keyboard and returns to Today", asy
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	act(() =>
 		screen
 			.getByRole("button", {
@@ -279,6 +295,7 @@ it("renames a chat from its menu, keeping the dialog and the typed name when sav
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);
+	unfoldChats();
 	const trigger = screen.getByRole("button", {
 		name: "More actions for Pricing conversation",
 	});

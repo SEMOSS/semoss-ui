@@ -35,7 +35,7 @@ const dateLabels: Record<DateBucket, string> = {
 const RECENT_CHAT_LIMIT = 5;
 
 interface ChatHistoryListProps {
-	/** Controls the disclosure when the shell owns its saved preference. */
+	/** Controls the disclosure when the shell owns its saved preference; folded when left out. */
 	isOpen?: boolean;
 	/** Saves the user's disclosure choice. */
 	onOpenChange?: (isOpen: boolean) => void;
@@ -52,7 +52,7 @@ export function ChatHistoryList({
 	const navigate = useNavigate();
 	const disclosureRef = useRef<HTMLButtonElement>(null);
 	const shouldFocusContent = useRef(false);
-	const [isLocalOpen, setIsLocalOpen] = useState(true);
+	const [isLocalOpen, setIsLocalOpen] = useState(false);
 	const [isShowingAll, setIsShowingAll] = useState(false);
 	const isExpanded = isOpen ?? isLocalOpen;
 	const { history, openRoom, openingRoom } = useDashboard();
@@ -149,7 +149,7 @@ export function ChatHistoryList({
 							type="button"
 							variant="ghost"
 							size="sm"
-							className="pointer-coarse:min-h-11 w-full justify-start gap-2 px-2 font-normal text-muted-foreground text-xs has-[>svg]:px-2"
+							className="text-muted-foreground w-full justify-start gap-2 px-2 text-xs font-normal has-[>svg]:px-2 pointer-coarse:min-h-11"
 						>
 							<ChevronRight
 								aria-hidden="true"
@@ -177,7 +177,7 @@ export function ChatHistoryList({
 							<Button
 								variant="ghost"
 								size="sm"
-								className="pointer-coarse:min-h-11 w-full justify-start px-2 text-muted-foreground text-xs"
+								className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
 								onClick={() => setIsShowingAll(false)}
 							>
 								Show recent chats
@@ -186,7 +186,7 @@ export function ChatHistoryList({
 						<nav aria-label={lexicon.chats} className="space-y-2">
 							{roomsByDate.map(({ bucket, rooms }) => (
 								<div key={bucket} className="space-y-0.5">
-									<Small className="px-2 text-muted-foreground text-xs leading-4">
+									<Small className="text-muted-foreground px-2 text-xs leading-4">
 										{dateLabels[bucket]}
 									</Small>
 									{rooms.map((room) => {
@@ -217,7 +217,7 @@ export function ChatHistoryList({
 															: title
 													}
 													className={cn(
-														"h-auto min-h-8 pointer-coarse:min-h-11 min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 py-1 font-normal text-xs hover:bg-foreground/5",
+														"hover:bg-foreground/5 h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 py-1 text-xs font-normal pointer-coarse:min-h-11",
 														isActive &&
 															"bg-foreground/5 font-medium",
 													)}
@@ -253,7 +253,7 @@ export function ChatHistoryList({
 														openingRoom ===
 														room.roomId
 													}
-													className="opacity-0 pointer-coarse:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+													className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
 													onRename={(name) =>
 														history.renameRoom(
 															room.roomId,
@@ -304,7 +304,7 @@ export function ChatHistoryList({
 								<Button
 									size="sm"
 									variant="outline"
-									className="pointer-coarse:min-h-11 px-2 text-xs"
+									className="px-2 text-xs pointer-coarse:min-h-11"
 									onClick={history.retry}
 								>
 									Retry chats
@@ -314,7 +314,7 @@ export function ChatHistoryList({
 						{!history.isLoading &&
 							!history.error &&
 							activeRooms.length === 0 && (
-								<P className="p-2 text-muted-foreground text-xs leading-4">
+								<P className="text-muted-foreground p-2 text-xs leading-4">
 									{history.closedRoomIds.length
 										? "No open chats here. Start a new chat or find a previous one in Search."
 										: "Your conversations will appear here after your first message."}
@@ -327,7 +327,7 @@ export function ChatHistoryList({
 								<Button
 									variant="ghost"
 									size="sm"
-									className="pointer-coarse:min-h-11 w-full justify-start px-2 text-muted-foreground text-xs"
+									className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
 									onClick={() => setIsShowingAll(true)}
 								>
 									All chats
@@ -340,7 +340,7 @@ export function ChatHistoryList({
 								<Button
 									variant="ghost"
 									size="sm"
-									className="pointer-coarse:min-h-11 w-full px-2 text-muted-foreground text-xs"
+									className="text-muted-foreground w-full px-2 text-xs pointer-coarse:min-h-11"
 									onClick={history.loadMore}
 								>
 									Load more chats

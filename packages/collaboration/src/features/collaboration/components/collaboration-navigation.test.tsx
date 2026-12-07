@@ -156,9 +156,9 @@ describe("CollaborationNavigation", () => {
 		state.memories = [];
 		renderNavigation("/", state);
 
-		// the name is the way home: there is no row for it
-		const home = screen.getByRole("link", { name: "Teamwork" });
-		expect(home).toHaveTextContent(/^Teamwork$/);
+		const home = screen.getByRole("link", { name: "D.Work" });
+		expect(home).toHaveTextContent(/^D\.Work$/);
+		expect(within(home).getByText(".")).toBeVisible();
 		expect(home).toHaveAttribute("href", "/");
 		expect(screen.queryByRole("link", { name: "Today" })).toBeNull();
 		expect(screen.queryByText("Collaboration")).toBeNull();
@@ -174,6 +174,7 @@ describe("CollaborationNavigation", () => {
 			"Work",
 			"Topics",
 			"Routines",
+			"Recent routines",
 		]);
 		const main = screen.getByRole("navigation", { name: "Main" });
 		// the person's own Digital Twin, with their style; its mark is open strokes, which a fill would blot
@@ -221,7 +222,7 @@ describe("CollaborationNavigation", () => {
 	});
 
 	it.each([
-		["/", "Teamwork"],
+		["/", "D.Work"],
 		["/work", "Work"],
 		["/work/review", "Work"],
 		["/work/topics", "Topics"],
@@ -237,7 +238,7 @@ describe("CollaborationNavigation", () => {
 	])("marks only its own destination current on %s", (path, current) => {
 		renderNavigation(path);
 		for (const name of [
-			"Teamwork",
+			"D.Work",
 			"Work",
 			"Topics",
 			"Routines",
@@ -260,7 +261,7 @@ describe("CollaborationNavigation", () => {
 		expect(onNavigate).toHaveBeenCalledOnce();
 		expect(routines).toHaveAttribute("aria-current", "page");
 		expect(
-			screen.getByRole("link", { name: "Teamwork" }),
+			screen.getByRole("link", { name: "D.Work" }),
 		).not.toHaveAttribute("aria-current");
 	});
 
@@ -279,6 +280,9 @@ describe("CollaborationNavigation", () => {
 			},
 		];
 		const { user, router, onNavigate } = renderNavigation();
+		await user.click(
+			screen.getByRole("button", { name: "Recent routines" }),
+		);
 		const recent = await screen.findByRole("list", {
 			name: "Recent routines",
 		});
@@ -289,9 +293,12 @@ describe("CollaborationNavigation", () => {
 				.compareDocumentPosition(recent) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
-		expect(recent.parentElement).toContainElement(
-			screen.getByRole("region", { name: "Chats" }),
-		);
+		const chats = screen.getByRole("region", { name: "Chats" });
+		expect(chats.parentElement).toContainElement(recent);
+		expect(
+			recent.compareDocumentPosition(chats) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 		await user.click(
 			within(recent).getByRole("link", {
 				name: "Inbox daily brief agent",
@@ -312,8 +319,51 @@ describe("CollaborationNavigation", () => {
 		expect(recent.closest(".hidden")).toBeNull();
 	});
 
+	it("keeps the recent runs and Chats folded until the person opens each, and reads the runs meanwhile", async () => {
+		insight.routines = [
+			{
+				routineId: "inbox-daily-brief",
+				name: null,
+				runs: [
+					{
+						runId: "inbox-1",
+						status: "completed",
+						startedAt: new Date().toISOString(),
+					},
+				],
+			},
+		];
+		const { user } = renderNavigation();
+		const runs = screen.getByRole("button", { name: "Recent routines" });
+		const chats = screen.getByRole("button", { name: "Chats" });
+		expect(runs).toHaveAttribute("aria-expanded", "false");
+		expect(chats).toHaveAttribute("aria-expanded", "false");
+		// read while folded, so they are there the moment the person asks
+		const routine = await screen.findByText("Inbox daily brief agent");
+		expect(routine).not.toBeVisible();
+		expect(
+			document.getElementById(runs.getAttribute("aria-controls") ?? ""),
+		).toContainElement(routine);
+		const chat = screen.getByText("Pricing conversation");
+		expect(chat).not.toBeVisible();
+
+		await user.click(runs);
+		expect(runs).toHaveAttribute("aria-expanded", "true");
+		expect(routine).toBeVisible();
+		// each opens on its own
+		expect(chats).toHaveAttribute("aria-expanded", "false");
+		expect(chat).not.toBeVisible();
+		await user.click(chats);
+		expect(chat).toBeVisible();
+		await user.click(runs);
+		expect(runs).toHaveAttribute("aria-expanded", "false");
+		expect(routine).not.toBeVisible();
+		expect(chat).toBeVisible();
+	});
+
 	it("folds Productivity away with its links, recent runs and chats, and lights it for the page inside it", async () => {
 		const { user, router } = renderNavigation("/work");
+		await user.click(screen.getByRole("button", { name: "Chats" }));
 		const group = screen.getByRole("button", { name: "Productivity" });
 		expect(group).toHaveAttribute("aria-expanded", "true");
 		// open, the link of the page says where the person is
@@ -336,6 +386,7 @@ describe("CollaborationNavigation", () => {
 			"Work",
 			"Topics",
 			"Routines",
+			"Recent routines",
 		]);
 
 		// a chat is one of the group's own; a page outside it is not
@@ -393,6 +444,7 @@ describe("CollaborationNavigation", () => {
 
 	it("preserves the mounted session scroller, its position, and selection when collapsed", async () => {
 		const { user } = renderNavigation("/thread/room%3Aroom-one");
+		await user.click(screen.getByRole("button", { name: "Chats" }));
 		const session = screen.getByRole("button", {
 			name: "Pricing conversation",
 		});
@@ -426,9 +478,10 @@ describe("CollaborationNavigation", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Toggle navigation fixture" }),
 		);
+		const home = screen.getByRole("link", { name: "D.Work" });
+		expect(home).toHaveTextContent(/^$/);
 		const controls = [
-			// the logo alone is the way home there
-			screen.getByRole("link", { name: "Teamwork" }),
+			home,
 			screen.getByRole("link", { name: "Digital Twin" }),
 			screen.getByRole("link", { name: "Personas" }),
 			screen.getByRole("link", { name: "Routines" }),
@@ -482,6 +535,7 @@ describe("CollaborationNavigation", () => {
 			"Productivity",
 			"Work",
 			"Routines",
+			"Recent routines",
 		]);
 		const main = screen.getByRole("navigation", { name: "Main" });
 		expect(

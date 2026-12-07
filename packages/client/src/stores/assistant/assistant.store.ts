@@ -382,7 +382,8 @@ export interface AssistantState {
 	setDraft: (draft: string | ((current: string) => string)) => void;
 	/**
 	 * Cancel the active run (StopAgentRun). The run's stream observes the
-	 * CANCELLED status and reconciles; failures surface as error notices.
+	 * CANCELLED status and reconciles, and the backend keeps the run's turn
+	 * in the room; a failed stop request surfaces as an error notice.
 	 * Resolves when the stop request has been applied.
 	 */
 	stop: () => Promise<void>;
@@ -477,6 +478,9 @@ export const createAssistantStore = (
 			promise: Promise<AgentRunSnapshot>;
 		}
 	>();
+	// Runs the user stopped with stop(). Their turn already reads Cancelled,
+	// so ending CANCELLED pushes no failure notice.
+	const stoppedRunIds = new Set<string>();
 	let abortController = new AbortController();
 	let initialization: { insightId: string; promise: Promise<void> } | null =
 		null;
@@ -1279,9 +1283,10 @@ export const createAssistantStore = (
 					const finalStatus = (finalSnapshot.status ?? "")
 						.trim()
 						.toUpperCase();
+					const stoppedByUser = stoppedRunIds.delete(record.runId);
 					if (
 						finalStatus === "FAILED" ||
-						finalStatus === "CANCELLED"
+						(finalStatus === "CANCELLED" && !stoppedByUser)
 					) {
 						pushNotice(
 							buildRunFailureMessage(
@@ -1800,6 +1805,7 @@ export const createAssistantStore = (
 				const { insightId, activeRunId } = get();
 				if (!insightId || !activeRunId) return;
 
+				stoppedRunIds.add(activeRunId);
 				try {
 					await stopAgentRun(activeRunId, insightId);
 					// The stream observes the CANCELLED snapshot on its

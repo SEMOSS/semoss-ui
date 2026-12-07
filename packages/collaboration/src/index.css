@@ -8,39 +8,50 @@
 @source "./**/*.{ts,tsx}";
 @source "../../automation/src/**/*.{ts,tsx}";
 
-/* Swappable font: Settings > Appearance, default in lib/typeface.ts. "standard" keeps the shared Geist. */
+:root,
+.dark {
+	--sidebar-accent: var(--accent);
+	--sidebar-accent-foreground: var(--primary);
+	--sidebar-ring: var(--ring);
+}
+
 :root {
+	--radius: 0.5rem;
 	--font-display: var(--font-sans);
 }
+
+:root:not(.dark) {
+	--background: #f8f9f7;
+	--primary: #436713;
+	--accent: #edf3e5;
+	--accent-foreground: #324d10;
+	--muted-foreground: #545950;
+	--border: #dcdfd9;
+	--input: #c6cbc2;
+	--ring: #24340f;
+	--ring-offset: var(--background);
+}
+
+.dark {
+	--primary: var(--color-dwork-green);
+	--primary-foreground: #11160c;
+	--accent: #293322;
+	--accent-foreground: #daefbd;
+	--ring: #a4d54f;
+	--sidebar: #101210;
+	--sidebar-border: #333731;
+}
+
+/* Settings > Appearance keeps the typeface independent of the palette. */
 :root[data-typeface="calm"] {
 	--font-sans:
 		"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI",
 		sans-serif;
 	--font-display: "Petrona", Georgia, "Times New Roman", serif;
 }
-/* Calm light paper: no pure white or flat grey; neutrals lean toward the blue primary so they sit with it */
-:root[data-typeface="calm"]:not(.dark) {
-	--background: oklch(98.6% 0.004 255);
-	--secondary-background: oklch(99.4% 0.003 255);
-	--card: oklch(99.4% 0.003 255);
-	--popover: oklch(99.4% 0.003 255);
-	--foreground: oklch(21% 0.014 255);
-	--card-foreground: oklch(21% 0.014 255);
-	--popover-foreground: oklch(21% 0.014 255);
-	--secondary: oklch(96.2% 0.006 255);
-	--secondary-foreground: oklch(25% 0.014 255);
-	--muted: oklch(96.2% 0.006 255);
-	--muted-foreground: oklch(50% 0.016 255);
-	--accent-foreground: oklch(25% 0.014 255);
-	--border: oklch(91.5% 0.007 255);
-	--input: oklch(89.5% 0.008 255);
-	--ring-offset: oklch(98.6% 0.004 255);
-	--sidebar: oklch(97.4% 0.005 255);
-	--sidebar-foreground: oklch(21% 0.014 255);
-	--sidebar-border: oklch(91.5% 0.007 255);
-}
 
 @theme inline {
+	--color-dwork-green: #86bc25;
 	--font-display: var(--font-display);
 }
 

@@ -955,6 +955,12 @@ export const attachDurableMessages = (
 ): void => {
 	for (const message of messages) {
 		const timestamp = normalizeTimestamp(message.dateCreated);
+		// The reply that ends a stopped or failed run's turn holds only a
+		// stand-in line when the run wrote no text; the run's header already
+		// says how it ended.
+		const isStandInReply =
+			message.ornaments?.agentRunStatus !== undefined &&
+			message.ornaments.agentRunPartialText === false;
 		for (const [partIndex, part] of (message.parts ?? []).entries()) {
 			const taggedRunId =
 				message.agentRun?.runId ?? message.ornaments?.agentRunId;
@@ -991,15 +997,19 @@ export const attachDurableMessages = (
 				continue;
 			}
 
+			// the display text; the model can read more, such as the note on
+			// a stopped run's reply
+			const displayText = part.uiText || part.text;
 			if (
 				part.type === "TEXT" &&
 				message.io === "OUTPUT" &&
-				part.text?.trim()
+				!isStandInReply &&
+				displayText?.trim()
 			) {
 				const durableMessage: BuildMessage = {
 					id: message.messageId ?? `${runId}:message:${partIndex}`,
 					kind: "text",
-					text: part.text,
+					text: displayText,
 					timestamp,
 					completed: true,
 				};

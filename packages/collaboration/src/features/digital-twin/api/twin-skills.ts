@@ -1,3 +1,7 @@
+import {
+	RESOURCE_NAME_PATTERN,
+	RESOURCE_NAME_PATTERN_MESSAGE,
+} from "@semoss/sdk";
 import { z } from "@semoss/ui/next";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
@@ -7,10 +11,8 @@ export const twinSkillSchema = z.object({
 		.string()
 		.trim()
 		.min(1, "Name is required")
-		.refine(
-			(value) => !/[\\/]/.test(value) && !value.includes(".."),
-			"Use a name without slashes or two consecutive dots.",
-		),
+		// the server's rule for a new skill's name
+		.regex(RESOURCE_NAME_PATTERN, RESOURCE_NAME_PATTERN_MESSAGE),
 	description: z.string().trim().min(1, "Description is required"),
 	content: z.string().trim().min(1, "Instructions are required"),
 });

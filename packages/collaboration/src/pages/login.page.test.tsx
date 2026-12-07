@@ -50,6 +50,10 @@ it.each(["UNAUTHENTICATED", "ERROR"] as const)(
 		mocks.status = status;
 		renderLogin();
 
+		// the logo is a drawing, so the page's name reaches a screen reader through this heading
+		expect(
+			screen.getByRole("heading", { level: 1, name: "D.Work" }),
+		).toBeInTheDocument();
 		expect(screen.getByText("Login form")).toBeInTheDocument();
 	},
 );
