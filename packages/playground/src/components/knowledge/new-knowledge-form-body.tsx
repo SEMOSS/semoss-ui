@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { type Engine, EngineSelect, NewEngineInput } from "@semoss/shared";
 import {
@@ -70,7 +71,15 @@ export const NewKnowledgeFormBody = observer(
 					name: z
 						.string()
 						.trim()
-						.min(1, t("validation:nameRequired")),
+						.min(1, t("validation:nameRequired"))
+						// a new engine's name follows the backend's name rule
+						.superRefine((name, ctx) => {
+							const message = name
+								? getResourceNameError(name)
+								: null;
+							if (message)
+								ctx.addIssue({ code: "custom", message });
+						}),
 					description: z
 						.string()
 						.trim()

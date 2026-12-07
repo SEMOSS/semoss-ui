@@ -30,7 +30,9 @@
 		"fastForwardToEnd": "التقدم السريع إلى النهاية",
 		"completeToolsAsk_one": "يرجى إكمال الأداة للمتابعة.",
 		"completeToolsAsk_other": "يرجى إكمال الأدوات للمتابعة.",
-		"emptyResponse": "استجابة فارغة."
+		"emptyResponse": "استجابة فارغة.",
+		"agentRunStopped": "تم إيقاف الرد.",
+		"agentRunFailed": "فشل الرد."
 	},
 	"input": {
 		"copyMessage": "نسخ الرسالة"

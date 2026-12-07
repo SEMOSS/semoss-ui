@@ -616,6 +616,11 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									validateRouterConfig(value),
 							}
 						: {}),
+					// the backend refuses a new engine's name outside this
+					// rule, so the name is checked again on submit
+					...(f.key === CATALOG_NAME_KEY && f.rules?.pattern
+						? { pattern: f.rules.pattern }
+						: {}),
 				}}
 				render={({
 					field: { ref, ...field },

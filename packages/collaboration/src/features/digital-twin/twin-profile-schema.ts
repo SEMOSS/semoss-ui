@@ -1,4 +1,8 @@
-import { getCatalogImageValidationError } from "@semoss/sdk";
+import {
+	getCatalogImageValidationError,
+	RESOURCE_NAME_PATTERN,
+	RESOURCE_NAME_PATTERN_MESSAGE,
+} from "@semoss/sdk";
 import { AGENT_MAX_GREETING_LENGTH } from "@semoss/shared";
 import { z } from "@semoss/ui/next";
 import { mcpConfigSchema } from "@/features/agents/api/agent-schemas";
@@ -16,10 +20,7 @@ export const twinProfileSchema = z.object({
 		.trim()
 		.min(1, "Name is required")
 		// the server's rule for an agent's name
-		.regex(
-			/^[a-zA-Z][a-zA-Z0-9 _-]*$/,
-			"Start with a letter, then use only letters, numbers, spaces, hyphens and underscores.",
-		),
+		.regex(RESOURCE_NAME_PATTERN, RESOURCE_NAME_PATTERN_MESSAGE),
 	instructions: z.string(),
 	greeting: z
 		.string()

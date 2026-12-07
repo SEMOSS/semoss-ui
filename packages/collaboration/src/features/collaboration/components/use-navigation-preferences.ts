@@ -3,8 +3,13 @@ import { useState } from "react";
 interface NavigationPreferences {
 	/** Whether desktop navigation is displayed as an icon rail. */
 	isCollapsed: boolean;
-	/** Whether the Sessions disclosure is expanded. */
-	isSessionsOpen: boolean;
+	/**
+	 * Whether the Chats list is unfolded; folded until the person opens it. Saved under this name and not the
+	 * earlier `isSessionsOpen`, whose values date from when Chats started unfolded and would keep them unfolded.
+	 */
+	isChatsOpen: boolean;
+	/** Whether the recent runs under Routines are unfolded; folded until the person opens them. */
+	isRoutinesOpen: boolean;
 	/** Whether the Productivity group shows its links, recent runs and chats. */
 	isProductivityOpen: boolean;
 }
@@ -40,7 +45,8 @@ function readPreferences(storageKey: string): NavigationPreferenceState {
 	return {
 		storageKey,
 		isCollapsed: readPreference(`${storageKey}:isCollapsed`),
-		isSessionsOpen: readPreference(`${storageKey}:isSessionsOpen`, true),
+		isChatsOpen: readPreference(`${storageKey}:isChatsOpen`),
+		isRoutinesOpen: readPreference(`${storageKey}:isRoutinesOpen`),
 		isProductivityOpen: readPreference(
 			`${storageKey}:isProductivityOpen`,
 			true,
@@ -54,7 +60,8 @@ export function useNavigationPreferences(
 	deployment: string,
 ): NavigationPreferences & {
 	setIsCollapsed: (value: boolean) => void;
-	setIsSessionsOpen: (value: boolean) => void;
+	setIsChatsOpen: (value: boolean) => void;
+	setIsRoutinesOpen: (value: boolean) => void;
 	setIsProductivityOpen: (value: boolean) => void;
 } {
 	const storageKey = navigationStorageKey(account, deployment);
@@ -88,10 +95,12 @@ export function useNavigationPreferences(
 
 	return {
 		isCollapsed: preferences.isCollapsed,
-		isSessionsOpen: preferences.isSessionsOpen,
+		isChatsOpen: preferences.isChatsOpen,
+		isRoutinesOpen: preferences.isRoutinesOpen,
 		isProductivityOpen: preferences.isProductivityOpen,
 		setIsCollapsed: (value) => updatePreference("isCollapsed", value),
-		setIsSessionsOpen: (value) => updatePreference("isSessionsOpen", value),
+		setIsChatsOpen: (value) => updatePreference("isChatsOpen", value),
+		setIsRoutinesOpen: (value) => updatePreference("isRoutinesOpen", value),
 		setIsProductivityOpen: (value) =>
 			updatePreference("isProductivityOpen", value),
 	};

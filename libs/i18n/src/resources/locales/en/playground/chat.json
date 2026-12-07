@@ -30,7 +30,9 @@
 		"fastForwardToEnd": "Fast Forward to End",
 		"completeToolsAsk_one": "Please complete the tool to proceed.",
 		"completeToolsAsk_other": "Please complete the tools to proceed.",
-		"emptyResponse": "Empty response."
+		"emptyResponse": "Empty response.",
+		"agentRunStopped": "Response stopped.",
+		"agentRunFailed": "Response failed."
 	},
 	"input": {
 		"copyMessage": "Copy Message"
