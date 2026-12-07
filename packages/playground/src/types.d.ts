@@ -181,6 +181,10 @@ export interface AbstractPixelMessage {
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	pruneToolsAbove: boolean;
 }
@@ -212,6 +216,10 @@ export interface ResponsePixelMessage extends AbstractPixelMessage {
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	feedback?: {
 		rating: boolean;
@@ -387,26 +395,4 @@ export interface User {
 	id: string;
 	type: string;
 	email: string;
-}
-
-export interface ProjectDependency {
-	engine_type:
-		| "PROJECT"
-		| "STORAGE"
-		| "DATABASE"
-		| "FUNCTION"
-		| "MODEL"
-		| "VECTOR";
-	engine_id: string;
-	engine_name: string;
-	engine_subtype?: string;
-	description?: string;
-	engine_discoverable?: boolean;
-	permission_name?: "READ_ONLY" | "EDIT" | "OWNER";
-	engine_global?: boolean;
-	access_permission?: number; // The permission level the user has requested, if any
-	tags?: string; // comma separated tags
-	can_view_dependencies?: boolean;
-	engine_date_created?: string;
-	dependencies?: string[]; // Array of dependency engine IDs
 }

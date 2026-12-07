@@ -33,11 +33,11 @@ export function TwinSkillContent({ skill }: TwinSkillContentProps) {
 					{skill.name}
 				</DialogTitle>
 				<DialogDescription>
-					The saved instructions this twin can follow.
+					The saved instructions this persona can follow.
 				</DialogDescription>
 			</DialogHeader>
 			{content.isLoading ? (
-				<output className="flex items-center gap-2 text-muted-foreground">
+				<output className="text-muted-foreground flex items-center gap-2">
 					<Spinner aria-hidden="true" />
 					Loading skill…
 				</output>
@@ -54,7 +54,7 @@ export function TwinSkillContent({ skill }: TwinSkillContentProps) {
 					</Button>
 				</Alert>
 			) : (
-				<P className="wrap-anywhere whitespace-pre-wrap text-base">
+				<P className="text-base wrap-anywhere whitespace-pre-wrap">
 					{content.data || "This skill has no instructions."}
 				</P>
 			)}

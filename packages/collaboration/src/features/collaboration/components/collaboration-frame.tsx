@@ -41,8 +41,12 @@ export function CollaborationFrame() {
 	const {
 		isCollapsed: isNavigationCollapsed,
 		setIsCollapsed: setIsNavigationCollapsed,
-		isSessionsOpen,
-		setIsSessionsOpen,
+		isChatsOpen,
+		setIsChatsOpen,
+		isRoutinesOpen,
+		setIsRoutinesOpen,
+		isProductivityOpen,
+		setIsProductivityOpen,
 	} = useNavigationPreferences(
 		state.profile.email || state.profile.id,
 		`${window.location.origin}${Env.MODULE}${window.location.pathname}`,
@@ -156,11 +160,11 @@ export function CollaborationFrame() {
 		<SidebarProvider
 			open={!isCollapsed}
 			onOpenChange={handleNavigationOpenChange}
-			className="-m-4 collaboration-frame relative h-dvh min-h-0 w-auto overflow-hidden bg-muted/20 text-foreground"
+			className="collaboration-frame bg-muted/20 text-foreground relative -m-4 h-dvh min-h-0 w-auto overflow-hidden"
 		>
 			<a
 				href={`#${mainId}`}
-				className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-background focus:p-3"
+				className="focus:bg-background sr-only focus:not-sr-only focus:absolute focus:z-30 focus:p-3"
 				onClick={(event) => {
 					event.preventDefault();
 					mainRef.current?.focus();
@@ -174,15 +178,19 @@ export function CollaborationFrame() {
 				data-side="left"
 				data-state={isCollapsed ? "collapsed" : "expanded"}
 				className={cn(
-					"relative hidden shrink-0 flex-col border-sidebar-border border-r bg-background lg:flex",
+					"border-sidebar-border bg-sidebar text-sidebar-foreground relative hidden shrink-0 flex-col border-r lg:flex",
 					isCollapsed ? "w-16" : "w-64",
 				)}
 			>
 				<div id={navigationId} className="h-full min-h-0">
 					<CollaborationNavigation
 						isCollapsed={isCollapsed}
-						isSessionsOpen={isSessionsOpen}
-						onSessionsOpenChange={setIsSessionsOpen}
+						isProductivityOpen={isProductivityOpen}
+						onProductivityOpenChange={setIsProductivityOpen}
+						isRoutinesOpen={isRoutinesOpen}
+						onRoutinesOpenChange={setIsRoutinesOpen}
+						isSessionsOpen={isChatsOpen}
+						onSessionsOpenChange={setIsChatsOpen}
 						toggle={{
 							ref: navigationToggleRef,
 							controls: navigationId,
@@ -226,7 +234,7 @@ export function CollaborationFrame() {
 							<SheetContent
 								side="left"
 								showCloseButton={false}
-								className="flex w-72 flex-col gap-0 bg-background p-0 pt-12 motion-reduce:animate-none"
+								className="border-sidebar-border bg-sidebar text-sidebar-foreground flex w-72 flex-col gap-0 p-0 pt-12 motion-reduce:animate-none"
 								aria-describedby={undefined}
 								onCloseAutoFocus={(event) => {
 									if (
@@ -264,8 +272,14 @@ export function CollaborationFrame() {
 									</Button>
 								</SheetClose>
 								<CollaborationNavigation
-									isSessionsOpen={isSessionsOpen}
-									onSessionsOpenChange={setIsSessionsOpen}
+									isProductivityOpen={isProductivityOpen}
+									onProductivityOpenChange={
+										setIsProductivityOpen
+									}
+									isRoutinesOpen={isRoutinesOpen}
+									onRoutinesOpenChange={setIsRoutinesOpen}
+									isSessionsOpen={isChatsOpen}
+									onSessionsOpenChange={setIsChatsOpen}
 									onNavigate={() => {
 										isNavigating.current = true;
 										setIsNavOpen(false);

@@ -2,6 +2,7 @@ import { ChevronRight, UploadIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import {
 	AGENT_FORM_DEFAULT_VALUES,
@@ -43,6 +44,7 @@ export const CreateAgentPage = () => {
 	const { run: runPixel } = useSessionInsight();
 	const [isUploadOpen, setIsUploadOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const [hasTriedCreate, setHasTriedCreate] = useState(false);
 	const [formValues, setFormValues] = useState<AgentFormValues>(
 		AGENT_FORM_DEFAULT_VALUES,
 	);
@@ -53,6 +55,9 @@ export const CreateAgentPage = () => {
 		default_tools?: AgentDefaultTool[];
 		known_hook_kinds?: string[];
 	}>("GetAgentFormOptions();");
+	const nameError = hasTriedCreate
+		? getResourceNameError(formValues.name)
+		: null;
 
 	const navigateAgent = (appId: string) => {
 		if (!appId) return;
@@ -61,6 +66,8 @@ export const CreateAgentPage = () => {
 
 	const onCreate = async () => {
 		if (isLoading || !formValues.name.trim()) return;
+		setHasTriedCreate(true);
+		if (getResourceNameError(formValues.name)) return;
 		try {
 			setIsLoading(true);
 
@@ -133,7 +140,7 @@ export const CreateAgentPage = () => {
 						Upload
 					</Button>
 				</div>
-				<P className="mb-3 text-muted-foreground">
+				<P className="text-muted-foreground mb-3">
 					In a platform where intelligent automation drives results,
 					agents are autonomous workers that turn data into decisions.
 					Whether you're a developer, data engineer, or product owner,
@@ -159,6 +166,7 @@ export const CreateAgentPage = () => {
 						defaultTools={formOptions.data?.default_tools ?? []}
 						links={CLIENT_AGENT_LINKS}
 						showName
+						nameError={nameError}
 						className="px-0"
 					/>
 				)}

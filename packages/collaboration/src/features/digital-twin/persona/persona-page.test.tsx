@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** The page as Digital Twins opens it, which is how it was before it had a door of its own. */
+/** The page as Personas opens it, which is how it was before it had a door of its own. */
 const renderPage = () => {
 	render(
 		<MemoryRouter>
@@ -94,12 +94,12 @@ const signedIn = (): CollaborationState => {
 };
 const assistantSwitch = () =>
 	screen.findByRole("switch", {
-		name: "Use My Persona With My Digital Twin",
+		name: "Use My Style With My Digital Twin",
 	});
 
 const openTab = async (
 	user: ReturnType<typeof userEvent.setup>,
-	name: "Persona" | "Usage",
+	name: "Style" | "Usage",
 ): Promise<void> => {
 	const tab = await screen.findByRole("tab", { name });
 	await vi.waitFor(() => expect(tab).toBeEnabled());
@@ -112,16 +112,29 @@ it("opens on the saved summary and one readable section, with access to every se
 		voice: "Direct.",
 	});
 	renderPage();
-	expect(screen.getByText("Loading your persona…")).toBeInTheDocument();
+	expect(screen.getByText("Loading your style…")).toBeInTheDocument();
+	// the page is the person's Digital Twin: its card heads it, and their style comes under it
+	const headings = screen
+		.getAllByRole("heading")
+		.map((heading) => `${heading.tagName} ${heading.textContent}`);
+	expect(headings.slice(0, 2)).toEqual([
+		"H1 Your Digital Twin",
+		"H2 Your Style",
+	]);
+	expect(
+		within(
+			screen.getByRole("region", { name: "Your Digital Twin" }),
+		).getByRole("link", { name: /^Chat/ }),
+	).toHaveAttribute("href", "/");
 	expect(
 		await screen.findByText("I help colleagues find a clear next step."),
 	).toBeVisible();
-	expect(screen.getByRole("tab", { name: "Persona" })).toHaveAttribute(
+	expect(screen.getByRole("tab", { name: "Style" })).toHaveAttribute(
 		"aria-selected",
 		"true",
 	);
 	expect(
-		screen.getByRole("heading", { name: "Persona sections" }),
+		screen.getByRole("heading", { name: "Style Sections" }),
 	).toBeVisible();
 	expect(screen.getByRole("button", { name: "Voice" })).toHaveAttribute(
 		"aria-pressed",
@@ -142,10 +155,10 @@ it("opens on the saved summary and one readable section, with access to every se
 	}
 	expect(
 		screen.getByText(
-			"Only you can open this page. A twin you share may quote what you write here.",
+			"Only you can open this page. A persona you share may quote what you write here.",
 		),
 	).toBeVisible();
-	expect(screen.getByRole("link", { name: "Digital Twins" })).toHaveAttribute(
+	expect(screen.getByRole("link", { name: "Personas" })).toHaveAttribute(
 		"href",
 		"/twins",
 	);
@@ -194,8 +207,8 @@ it("asks for a section before saving a persona that says nothing, and offers no 
 	answers.WorkGetTwinPersona = persona();
 	const user = renderPage();
 	await openTab(user, "Usage");
-	expect(screen.queryByRole("button", { name: "Delete persona" })).toBeNull();
-	await openTab(user, "Persona");
+	expect(screen.queryByRole("button", { name: "Delete Style" })).toBeNull();
+	await openTab(user, "Style");
 	await user.click(
 		await screen.findByRole("button", { name: "Write section" }),
 	);
@@ -210,18 +223,18 @@ it("deletes the persona only after confirmation and resets the section reader", 
 	const user = renderPage();
 	await openTab(user, "Usage");
 	const trigger = await screen.findByRole("button", {
-		name: "Delete persona",
+		name: "Delete Style",
 	});
 	await user.click(trigger);
 	const dialog = within(
-		screen.getByRole("dialog", { name: "Delete your persona?" }),
+		screen.getByRole("dialog", { name: "Delete Your Style?" }),
 	);
 	await user.click(dialog.getByRole("button", { name: "Cancel" }));
 	await vi.waitFor(() => expect(trigger).toHaveFocus());
 	expect(ran()).toEqual(["WorkGetTwinPersona();"]);
 
 	answers.WorkDeleteTwinPersona = new Error("The database is down.");
-	await user.click(screen.getByRole("button", { name: "Delete persona" }));
+	await user.click(screen.getByRole("button", { name: "Delete Style" }));
 	await user.click(
 		within(screen.getByRole("dialog")).getByRole("button", {
 			name: "Delete",
@@ -236,22 +249,22 @@ it("deletes the persona only after confirmation and resets the section reader", 
 			name: "Cancel",
 		}),
 	);
-	await openTab(user, "Persona");
+	await openTab(user, "Style");
 	expect(screen.getByText("Direct.")).toBeVisible();
 
 	answers.WorkDeleteTwinPersona = persona();
 	await openTab(user, "Usage");
-	await user.click(screen.getByRole("button", { name: "Delete persona" }));
+	await user.click(screen.getByRole("button", { name: "Delete Style" }));
 	await user.click(
 		within(screen.getByRole("dialog")).getByRole("button", {
 			name: "Delete",
 		}),
 	);
 	await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	const personaTab = screen.getByRole("tab", { name: "Persona" });
+	const personaTab = screen.getByRole("tab", { name: "Style" });
 	expect(personaTab).toHaveAttribute("aria-selected", "true");
 	await vi.waitFor(() => expect(personaTab).toHaveFocus());
-	expect(screen.queryByRole("button", { name: "Delete persona" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Delete Style" })).toBeNull();
 	expect(screen.getByRole("button", { name: "Write section" })).toBeVisible();
 	expect(screen.queryByText("Direct.")).toBeNull();
 	expect(ran().at(-1)).toBe("WorkDeleteTwinPersona();");
@@ -294,14 +307,14 @@ it("leads to the interview from the page, named for where the interview is", asy
 	expect(screen.getByRole("button", { name: "Edit" })).toBeEnabled();
 });
 
-it("opens from the sidebar as the same page with no way back to Digital Twins, and its interview behind the same door", async () => {
+it("opens from the sidebar as the same page with no way back to Personas, and its interview behind the same door", async () => {
 	answers.WorkGetTwinPersona = {
 		...persona({ voice: "Direct." }),
 		interview: { answered: 6, of: 6, wrapped: true, done: true },
 	};
 	renderOwnPage();
 	expect(await screen.findByText("Direct.")).toBeVisible();
-	expect(screen.queryByRole("link", { name: "Digital Twins" })).toBeNull();
+	expect(screen.queryByRole("link", { name: "Personas" })).toBeNull();
 	expect(
 		screen.getByRole("link", { name: "Keep grilling me" }),
 	).toHaveAttribute("href", "/persona/interview?go=more");
@@ -330,7 +343,7 @@ it("has the person's own Digital Twin use the persona until it is switched off, 
 	expect(toggle).toHaveFocus();
 
 	// A later persona save preserves the independently saved switch.
-	await openTab(user, "Persona");
+	await openTab(user, "Style");
 	await user.click(screen.getByRole("button", { name: "Edit" }));
 	await user.type(
 		screen.getByRole("textbox", { name: "Voice" }),
@@ -395,27 +408,27 @@ it("keeps usage changes and deletion unavailable while a section save is pending
 	);
 	await user.click(screen.getByRole("button", { name: "Save" }));
 	await openTab(user, "Usage");
-	const remove = screen.getByRole("button", { name: "Delete persona" });
+	const remove = screen.getByRole("button", { name: "Delete Style" });
 	expect(remove).toBeDisabled();
 	await user.click(await assistantSwitch());
 	expect(ran()).toHaveLength(2);
 	expect(ran()[1]).toMatch(/^WorkSaveTwinPersona/);
 	await act(async () => finish());
 	await vi.waitFor(() => expect(remove).toBeEnabled());
-	await openTab(user, "Persona");
+	await openTab(user, "Style");
 	expect(screen.getByText("Direct. Be warm.")).toBeVisible();
 });
 
 it("offers the switch for the person's own twin only once a section is saved, using the value the server returned", async () => {
 	// with nothing written yet, the tab says what a first section is for
 	const emptyUsage =
-		"Write your first section to use your persona with your Digital Twin and the twins you share.";
+		"Write your first section to use your style with your Digital Twin and the personas you share.";
 	answers.WorkGetTwinPersona = persona();
 	const user = renderOwnPage();
 	await openTab(user, "Usage");
 	expect(screen.queryByRole("switch")).toBeNull();
 	expect(screen.getByText(emptyUsage)).toBeVisible();
-	await openTab(user, "Persona");
+	await openTab(user, "Style");
 	await user.click(await screen.findByRole("button", { name: "Voice" }));
 	await user.click(screen.getByRole("button", { name: "Write section" }));
 	await user.type(screen.getByRole("textbox", { name: "Voice" }), "Direct.");
@@ -433,18 +446,18 @@ it("explains which features stop using the persona before deletion", async () =>
 	const user = renderOwnPage();
 	await openTab(user, "Usage");
 	await user.click(
-		await screen.findByRole("button", { name: "Delete persona" }),
+		await screen.findByRole("button", { name: "Delete Style" }),
 	);
 	expect(
-		screen.getByRole("dialog", { name: "Delete your persona?" }),
+		screen.getByRole("dialog", { name: "Delete Your Style?" }),
 	).toHaveAccessibleDescription(
-		"Every section of your persona is deleted. Your Digital Twin stops using it, and the twins you share stop answering in your voice. This cannot be undone.",
+		"Every section of your style is deleted. Your Digital Twin stops using it, and the personas you share stop answering in your voice. This cannot be undone.",
 	);
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
 	expect(
-		screen.getByRole("region", { name: "Delete your persona" }),
+		screen.getByRole("region", { name: "Delete Your Style" }),
 	).toHaveTextContent(
-		"Removes your persona from your Digital Twin and the twins you share.",
+		"Removes your style from your Digital Twin and the personas you share.",
 	);
 });
 
@@ -460,7 +473,7 @@ it("leads Usage with the person's own Digital Twin and its picture, then the twi
 	});
 	await openTab(user, "Usage");
 	const toggle = await assistantSwitch();
-	const shared = screen.getByText("Twins You Share");
+	const shared = screen.getByText("Personas You Share");
 	// their own twin's row comes first, led by the twin's picture
 	expect(
 		toggle.compareDocumentPosition(shared) &
@@ -473,13 +486,12 @@ it("leads Usage with the person's own Digital Twin and its picture, then the twi
 	);
 	expect(
 		screen.getByText(
-			"The twins you share use your persona by default. You can switch it off in each twin's profile.",
+			"The personas you share use your style by default. You can switch it off in each persona's profile.",
 		),
 	).toBeVisible();
-	expect(screen.getByRole("link", { name: "Manage twins" })).toHaveAttribute(
-		"href",
-		"/twins",
-	);
+	expect(
+		screen.getByRole("link", { name: "Manage Personas" }),
+	).toHaveAttribute("href", "/twins");
 });
 
 it("keeps a section edit across Usage and offers one persona even with a legacy email style", async () => {
@@ -489,12 +501,12 @@ it("keeps a section edit across Usage and offers one persona even with a legacy 
 	await user.type(voice, " Ask first.");
 
 	expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-		"Persona",
+		"Style",
 		"Usage",
 	]);
 	await openTab(user, "Usage");
 	expect(await assistantSwitch()).toBeVisible();
-	await openTab(user, "Persona");
+	await openTab(user, "Style");
 	expect(screen.getByRole("textbox", { name: "Voice" })).toHaveValue(
 		"Direct. Ask first.",
 	);
@@ -508,7 +520,7 @@ it("renders a dash-led summary as separate points in the page header", async () 
 	});
 	renderPage();
 	const summary = await screen.findByRole("list", {
-		name: "Persona summary",
+		name: "Style summary",
 	});
 	expect(
 		within(summary)

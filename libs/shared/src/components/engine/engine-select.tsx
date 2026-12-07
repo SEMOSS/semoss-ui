@@ -298,7 +298,7 @@ export const EngineSelect = ({
 					aria-invalid={ariaInvalid}
 					disabled={disabled}
 					className={cn(
-						"w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2",
+						"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
 						className,
 					)}
 				>
@@ -307,14 +307,14 @@ export const EngineSelect = ({
 						<span className="min-w-0 truncate">
 							{name || "Select"}
 						</span>
-						<ChevronDown className="inline-block! ms-auto size-4 shrink-0 opacity-70" />
+						<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
 					</div>
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				{...popoverContentProps}
 				className={cn(
-					"w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[var(--radix-popover-trigger-width)] p-0",
+					"w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] min-w-64 p-0",
 					popoverContentProps?.className,
 				)}
 			>
@@ -356,7 +356,7 @@ export const EngineSelect = ({
 										<CheckIcon
 											aria-hidden
 											strokeWidth={3}
-											className="ms-2 size-4 shrink-0 text-primary"
+											className="text-primary ms-2 size-4 shrink-0"
 										/>
 									)}
 								</CommandItem>

@@ -30,7 +30,9 @@
 		"fastForwardToEnd": "Snel doorspoelen naar het einde",
 		"completeToolsAsk_one": "Voltooi de tool om door te gaan.",
 		"completeToolsAsk_other": "Voltooi de tools om door te gaan.",
-		"emptyResponse": "Leeg antwoord."
+		"emptyResponse": "Leeg antwoord.",
+		"agentRunStopped": "Antwoord gestopt.",
+		"agentRunFailed": "Antwoord mislukt."
 	},
 	"input": {
 		"copyMessage": "Bericht kopiëren"

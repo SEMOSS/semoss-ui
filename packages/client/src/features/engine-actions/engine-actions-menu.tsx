@@ -82,6 +82,12 @@ export const EngineActionsMenu = () => {
 				engineId={engine.engine_id}
 				engineName={engineName}
 				engineLabel={catalog.name}
+				modelId={
+					engine.engine_type === "MODEL" &&
+					engine.engine_subtype !== "MODEL_ROUTER"
+						? engine.capabilities?.modelId || undefined
+						: undefined
+				}
 				onSubmit={(cloneId) => {
 					setDialog(null);
 					if (cloneId) {
