@@ -48,15 +48,20 @@ export interface MailForward {
 }
 
 /**
- * The most folders the folder listings return at once, read whole so nested
- * folders are not cut off.
+ * How many folders one read of the folder listing asks for, which is the most
+ * the server gives at once. A mailbox with more is read a batch at a time.
  */
 const FOLDER_LIMIT = 500;
 
 /** The pixel for each mail operation a viewer runs, against one mailbox. */
 export interface MailPixels {
-	/** @return The pixel for the places the mailbox files mail, nested ones included. */
-	listFolders: () => string;
+	/**
+	 * One batch of the places the mailbox files mail, nested ones included.
+	 *
+	 * @param offset - How many folders the batches before it held; the first batch when left out.
+	 * @return The pixel.
+	 */
+	listFolders: (offset?: number) => string;
 	/**
 	 * The newest emails in a folder, without their bodies.
 	 *
@@ -175,8 +180,12 @@ const outgoingKeys = (mail: OutgoingMail) => ({
  * @return The pixels.
  */
 export const mailPixels = (prefix: string): MailPixels => ({
-	listFolders: () =>
-		call(`${prefix}ListMailFolders`, { limit: FOLDER_LIMIT }),
+	listFolders: (offset) =>
+		call(`${prefix}ListMailFolders`, {
+			limit: FOLDER_LIMIT,
+			// left out for the first batch, so its pixel reads as it always has
+			offset: offset || undefined,
+		}),
 	listMail: (options) =>
 		call(`${prefix}ListMail`, {
 			folder: id(options.folder),
