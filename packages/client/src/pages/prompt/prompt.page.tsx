@@ -1,6 +1,7 @@
 import { Filter, LayoutGrid, List, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useSession, useSessionInsight } from "@semoss/sdk/react";
+import { useSessionInsight } from "@semoss/sdk/react";
+import { useIsCurrentLogin } from "@semoss/shared";
 import {
 	Badge,
 	Button,
@@ -36,7 +37,8 @@ type PromptTabMode = "My Prompts" | "Global Prompts";
  */
 export const PromptPage = () => {
 	const { run: runPixel } = useSessionInsight();
-	const userId = useSession((state) => state.user?.id ?? "");
+	// My Prompts are the ones one of the session's logins saved
+	const isCurrentLogin = useIsCurrentLogin();
 	const navigate = useNavigate();
 	const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
 	const [promptMode, setPromptMode] = useState("");
@@ -71,6 +73,7 @@ export const PromptPage = () => {
 					promptArr.push({
 						context: prompt.context ? prompt.context : "",
 						created_by: prompt.created_by ? prompt.created_by : "",
+						created_by_type: prompt.created_by_type ?? null,
 						date_created: prompt.date_created
 							? prompt.date_created
 							: "",
@@ -112,7 +115,10 @@ export const PromptPage = () => {
 
 		return allPrompts
 			.filter((prompt) => {
-				if (mode === "My Prompts" && prompt.created_by !== userId) {
+				if (
+					mode === "My Prompts" &&
+					!isCurrentLogin(prompt.created_by_type, prompt.created_by)
+				) {
 					return false;
 				}
 				if (mode === "Global Prompts" && !prompt.global) {
@@ -143,7 +149,7 @@ export const PromptPage = () => {
 				if (firstTitle > secondTitle) return 1;
 				return 0;
 			});
-	}, [allPrompts, filters, searchValue, mode, userId]);
+	}, [allPrompts, filters, searchValue, mode, isCurrentLogin]);
 
 	const hasActiveFilter = filters.length > 0;
 
@@ -238,7 +244,7 @@ export const PromptPage = () => {
 												<button
 													key={tag}
 													type="button"
-													className={`px-4 py-2 text-left text-sm capitalize hover:bg-muted/50 ${
+													className={`hover:bg-muted/50 px-4 py-2 text-left text-sm capitalize ${
 														filters.includes(tag)
 															? "bg-muted font-medium"
 															: ""
@@ -329,7 +335,7 @@ export const PromptPage = () => {
 											prev.filter((t) => t !== f),
 										)
 									}
-									className="ml-1 hover:text-destructive"
+									className="hover:text-destructive ml-1"
 									aria-label={`Remove ${f} filter`}
 								>
 									<X className="size-3" />
@@ -355,18 +361,18 @@ export const PromptPage = () => {
 								setMode(val as PromptTabMode)
 							}
 						>
-							<TabsList className="w-full flex-nowrap justify-start gap-4 overflow-x-auto rounded-none bg-transparent p-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+							<TabsList className="w-full [scrollbar-width:none] flex-nowrap justify-start gap-4 overflow-x-auto rounded-none bg-transparent p-0 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 								<TabsTrigger
 									value="My Prompts"
 									data-testid="promptPage-myPrompts-btn"
-									className="after:-bottom-px relative flex-none! whitespace-nowrap rounded-none border-0! bg-transparent! px-1 pb-3 text-sm shadow-none! after:absolute after:right-0 after:left-0 after:h-0.5 after:bg-primary after:opacity-0 hover:bg-transparent! data-[state=active]:bg-transparent! data-[state=active]:text-primary! data-[state=active]:shadow-none! data-[state=active]:after:opacity-100"
+									className="after:bg-primary data-[state=active]:text-primary! relative flex-none! rounded-none border-0! bg-transparent! px-1 pb-3 text-sm whitespace-nowrap shadow-none! after:absolute after:right-0 after:-bottom-px after:left-0 after:h-0.5 after:opacity-0 hover:bg-transparent! data-[state=active]:bg-transparent! data-[state=active]:shadow-none! data-[state=active]:after:opacity-100"
 								>
 									My Prompts
 								</TabsTrigger>
 								<TabsTrigger
 									value="Global Prompts"
 									data-testid="promptPage-globalPrompts-btn"
-									className="after:-bottom-px relative flex-none! whitespace-nowrap rounded-none border-0! bg-transparent! px-1 pb-3 text-sm shadow-none! after:absolute after:right-0 after:left-0 after:h-0.5 after:bg-primary after:opacity-0 hover:bg-transparent! data-[state=active]:bg-transparent! data-[state=active]:text-primary! data-[state=active]:shadow-none! data-[state=active]:after:opacity-100"
+									className="after:bg-primary data-[state=active]:text-primary! relative flex-none! rounded-none border-0! bg-transparent! px-1 pb-3 text-sm whitespace-nowrap shadow-none! after:absolute after:right-0 after:-bottom-px after:left-0 after:h-0.5 after:opacity-0 hover:bg-transparent! data-[state=active]:bg-transparent! data-[state=active]:shadow-none! data-[state=active]:after:opacity-100"
 								>
 									Global Prompts
 								</TabsTrigger>
@@ -378,7 +384,6 @@ export const PromptPage = () => {
 						<PromptLibraryCards
 							prompts={filteredPrompts}
 							view={view}
-							currentUserId={userId}
 							onClick={(p: Prompt) => {
 								handlePromptClick(p);
 							}}
@@ -387,7 +392,7 @@ export const PromptPage = () => {
 							}}
 						/>
 					) : (
-						<div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
+						<div className="text-muted-foreground rounded-lg border border-dashed p-8 text-center">
 							<P>No prompts found matching your search.</P>
 						</div>
 					)}

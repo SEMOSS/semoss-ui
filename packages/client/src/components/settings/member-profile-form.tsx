@@ -5,10 +5,12 @@ import {
 	findModelUsageLimitProblem,
 	ModelUsageLimitEditor,
 	type ModelUsageLimitEditorHandle,
+	PersonIdentity,
 	toExplicitUsageLimit,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
-import { Button, Input, Label, Switch, toast } from "@semoss/ui/next";
+import { Button, cn, Input, Label, Switch, toast } from "@semoss/ui/next";
+import { formatLocalDateTime } from "@semoss/utility/date";
 import { editMemberInfo } from "@/api";
 import { useSettings } from "@/hooks";
 import type { SETTINGS_MEMBER } from "./settings.types";
@@ -82,6 +84,11 @@ export const MemberProfileForm = ({
 	}, [user]);
 
 	const isNative = (user.type ?? "").toUpperCase() === "NATIVE";
+	// an account with no first sign in time that is not awaiting one leaves the
+	// field out
+	const firstSignIn = user.awaiting_first_login
+		? "Not signed in yet"
+		: formatLocalDateTime(user.first_login ?? undefined);
 	const dirty = useMemo(
 		() => JSON.stringify(form) !== JSON.stringify(initial),
 		[form, initial],
@@ -187,7 +194,7 @@ export const MemberProfileForm = ({
 		<div className="flex flex-col gap-4">
 			{/* Account (read-only identity) */}
 			<section className="flex flex-col gap-2">
-				<p className="font-medium text-sm">Account</p>
+				<p className="text-sm font-medium">Account</p>
 				<div className="grid gap-2.5 sm:grid-cols-2">
 					<Field label="User Id">
 						<Input value={user.id} disabled />
@@ -195,12 +202,28 @@ export const MemberProfileForm = ({
 					<Field label="Login Type">
 						<Input value={user.type || "-"} disabled />
 					</Field>
+					{firstSignIn ? (
+						<Field label="First Sign In">
+							<Input value={firstSignIn} disabled />
+						</Field>
+					) : null}
+					{user.created_by ? (
+						<Field label="Added By" className="sm:col-span-2">
+							<PersonIdentity
+								name={user.created_by_name || user.created_by}
+								type={user.created_by_type ?? ""}
+								id={user.created_by}
+								email={user.created_by_email}
+								className="border-border/60 rounded-md border px-3 py-2"
+							/>
+						</Field>
+					) : null}
 				</div>
 			</section>
 
 			{/* Details */}
 			<section className="flex flex-col gap-2">
-				<p className="font-medium text-sm">Details</p>
+				<p className="text-sm font-medium">Details</p>
 				<div className="grid gap-2.5 sm:grid-cols-2">
 					<Field label="Name">
 						<Input
@@ -256,16 +279,16 @@ export const MemberProfileForm = ({
 
 			{/* the default usage limit for all models */}
 			<section className="flex flex-col gap-2">
-				<p className="font-medium text-sm">User's Total Model Limit</p>
-				<div className="flex flex-col gap-3 rounded-lg border border-border/60 p-3">
+				<p className="text-sm font-medium">User's Total Model Limit</p>
+				<div className="border-border/60 flex flex-col gap-3 rounded-lg border p-3">
 					<div className="flex items-start gap-3">
-						<div className="rounded-md bg-muted p-2">
+						<div className="bg-muted rounded-md p-2">
 							<Gauge
-								className="size-4 text-muted-foreground"
+								className="text-muted-foreground size-4"
 								aria-hidden
 							/>
 						</div>
-						<p className="flex-1 text-muted-foreground text-xs">
+						<p className="text-muted-foreground flex-1 text-xs">
 							This member's limit on any model where nothing more
 							specific applies: a Direct Limit, a Team Limit or
 							the Public Use Limit. Cost rules do not count models
@@ -291,14 +314,14 @@ export const MemberProfileForm = ({
 
 			{/* Roles */}
 			<section className="flex flex-col gap-2">
-				<p className="font-medium text-sm">Roles</p>
+				<p className="text-sm font-medium">Roles</p>
 				{roles.map((role) => (
 					<div
 						key={role.key}
-						className="flex items-center justify-between gap-4 rounded-md border border-border/60 p-2.5"
+						className="border-border/60 flex items-center justify-between gap-4 rounded-md border p-2.5"
 					>
 						<div>
-							<p className="font-medium text-sm">{role.label}</p>
+							<p className="text-sm font-medium">{role.label}</p>
 							<p className="text-muted-foreground text-xs">
 								{role.description}
 							</p>
@@ -314,7 +337,7 @@ export const MemberProfileForm = ({
 			</section>
 
 			{/* Actions */}
-			<div className="sticky bottom-0 flex justify-end gap-2 border-border/60 border-t bg-background py-2">
+			<div className="border-border/60 bg-background sticky bottom-0 flex justify-end gap-2 border-t py-2">
 				<Button
 					variant="outline"
 					disabled={!dirty || saving}
@@ -333,11 +356,13 @@ export const MemberProfileForm = ({
 const Field = ({
 	label,
 	children,
+	className,
 }: {
 	label: string;
 	children: React.ReactNode;
+	className?: string;
 }) => (
-	<div className="flex flex-col gap-1">
+	<div className={cn("flex flex-col gap-1", className)}>
 		<Label className="text-muted-foreground text-xs">{label}</Label>
 		{children}
 	</div>

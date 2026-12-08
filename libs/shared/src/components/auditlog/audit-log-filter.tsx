@@ -552,6 +552,8 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 			accessReasons: selectedAccessReasons,
 			filterUserId:
 				ownerStatus === "owner" ? (selectedUser?.userId ?? "") : "",
+			filterUserType:
+				ownerStatus === "owner" ? (selectedUser?.userType ?? "") : "",
 			roomId: selectedRoomId,
 			searchTerm,
 		};
