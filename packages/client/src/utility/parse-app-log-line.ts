@@ -21,9 +21,9 @@ export interface ParsedAppLogLine {
 }
 
 // Matches AppLogManager's per-project pattern:
-// "[%-5level] %d{yyyy-MM-dd HH:mm:ss} %c{1.}:%L [user=%X{userId}] [insight=%X{insightId}] %maskMsg%n"
+// "[%-5level] %d{yyyy-MM-dd HH:mm:ss} %c{1.}:%L [user=%X{userId}] [insight=%X{insightId}] [session=%X{sessionId}] %maskMsg%n"
 const LINE_REGEX =
-	/^\[(\w+)\s*\]\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+\[user=([^\]]*)\]\s*(?:\[insight=[^\]]*\]\s*)?(.*)$/;
+	/^\[(\w+)\s*\]\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+\[user=([^\]]*)\]\s*(?:\[insight=[^\]]*\]\s*)?(?:\[session=[^\]]*\]\s*)?(.*)$/;
 
 const HEADER_REGEX = /^\[[A-Za-z]+\s*\]/;
 

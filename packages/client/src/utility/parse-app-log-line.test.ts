@@ -20,7 +20,7 @@ describe("parseAppLogLine", () => {
 	it("skips the insight tag when parsing the message", () => {
 		expect(
 			parseAppLogLine(
-				"[INFO ] 2026-09-23 11:00:00 p.c.Logger:42 [user=u1] [insight=i-1] hello",
+				"[INFO ] 2026-09-23 11:00:00 p.c.Logger:42 [user=u1] [insight=i-1] [session=ab12] hello",
 			).message,
 		).toBe("hello");
 	});
