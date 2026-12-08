@@ -42,7 +42,10 @@ export interface Prompt {
 	tags: string[];
 	context: string;
 	intent: string;
+	/** User id of the login that saved this version. */
 	created_by: string;
+	/** Login type of the login that saved this version, when the server has one. */
+	created_by_type?: string | null;
 	date_created: string;
 	version?: number;
 	global?: boolean;

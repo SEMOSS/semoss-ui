@@ -142,6 +142,10 @@ export type PlaygroundMessage = {
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	/** Ordered content parts of the message. */
 	parts?: PlaygroundMessagePart[];

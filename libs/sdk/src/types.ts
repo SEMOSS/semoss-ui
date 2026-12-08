@@ -30,13 +30,24 @@ export interface User {
 	usage_limit?: ModelUsageLimit | null;
 }
 
+/**
+ * A person by user id and login type, as the project, engine and insight user
+ * endpoints name the people a change is for
+ */
+export interface PermissionLogin {
+	/** User id */
+	id: string;
+	/** Login type, such as NATIVE; left out, the id's sole login is used */
+	type?: string | null;
+}
+
 /** A person's access to add or change through the project and engine user endpoints */
 export interface PostUser {
 	/** User id */
 	userid: string;
 	/** The access level */
 	permission: Role;
-	/** Login type, for a person picked from the directory */
+	/** Login type, such as NATIVE; left out, the id's sole login is used */
 	type?: string | null;
 	/** Display name, for a person picked from the directory */
 	name?: string | null;

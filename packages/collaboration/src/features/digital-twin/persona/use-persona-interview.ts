@@ -95,8 +95,7 @@ export function usePersonaInterview(shouldGoOn: boolean): PersonaInterview {
 						setView({
 							phase: "unwritten",
 							reason:
-								job.error ||
-								"Your persona could not be written.",
+								job.error || "Your style could not be written.",
 						});
 						return;
 					}

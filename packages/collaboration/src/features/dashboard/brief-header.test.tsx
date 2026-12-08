@@ -73,20 +73,20 @@ it("links to the copies that wait in the twins the owner shares, and says nothin
 	dashboard.twinUpdates = [{ twinId: "twin-1" }, { twinId: "twin-1" }];
 	renderHeader();
 	expect(
-		screen.getByRole("link", { name: "2 updates in a twin you share" }),
+		screen.getByRole("link", { name: "2 updates in a persona you share" }),
 	).toHaveAttribute("href", "/twins/mine/contents?twinId=twin-1&in=updates");
 	cleanup();
 	// in several: to the twins, whose cards each say how many
 	dashboard.twinUpdates = [{ twinId: "twin-1" }, { twinId: "twin-2" }];
 	renderHeader();
 	expect(
-		screen.getByRole("link", { name: "2 updates in twins you share" }),
+		screen.getByRole("link", { name: "2 updates in personas you share" }),
 	).toHaveAttribute("href", "/twins");
 	cleanup();
 	dashboard.twinUpdates = [{ twinId: "twin-2" }];
 	renderHeader();
 	expect(
-		screen.getByRole("link", { name: "1 update in a twin you share" }),
+		screen.getByRole("link", { name: "1 update in a persona you share" }),
 	).toBeVisible();
 });
 

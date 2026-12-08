@@ -10,14 +10,17 @@ import { AgentRunsPage } from "./agent-runs.page";
 import { AllResourceDelegatedAccessPage } from "./all-resource-delegated-access.page";
 import { AuditTrailPage } from "./audit-trail.page";
 import { ConfigurationsPage } from "./configurations-page";
+import { DependencyMapPage } from "./dependency-map.page";
 import { EnterpriseUsagePage } from "./enterprise-usage.page";
 import { GitHubAppPage } from "./github-app.page";
 import { LLMFeedbackPage } from "./llm-feedback-page";
 import { ManagedTeamDetailPage } from "./managed-team-detail.page";
 import { ManagedTeamsPage } from "./managed-teams-page";
 import { MemberSettingsPage } from "./member-settings-page";
+import { ModelServingPage } from "./model-serving.page";
 import { MyFilesPage } from "./my-files-page";
 import { MyProfilePage } from "./my-profile.page";
+import { OntologyRedirect } from "./ontology-redirect";
 import { RDFMapPage } from "./rdf-map-page";
 import { ResourceDelegatedAccessPage } from "./resource-delegated-access.page";
 import { ResourceGovernancePage } from "./resource-governance-page";
@@ -37,12 +40,14 @@ const SETTINGS_COMPONENTS: Record<string, ComponentType> = {
 	"resources/:type": ResourceGovernancePage,
 	"resources/:type/:id": ResourceGovernancePage,
 	"service-accounts": ServiceAccountsSettingsPage,
+	ontology: DependencyMapPage,
 	"social-properties": ConfigurationsPage,
 	"github-app": GitHubAppPage,
 	"admin-query": AdminQueryPage,
 	"audit-trail": AuditTrailPage,
 	"agent-runs": AgentRunsPage,
 	"enterprise-usage": EnterpriseUsagePage,
+	"model-serving": ModelServingPage,
 	"admin-theme": AdminThemePage,
 	"my-profile": MyProfilePage,
 	"my-files": MyFilesPage,
@@ -81,6 +86,8 @@ export const SETTINGS_ROUTE: RouteObject = {
 	element: <SettingsLayout />,
 	children: [
 		...SETTINGS_CHILDREN,
+		// the Ontology was at dependencies; old links still open it
+		{ path: "dependencies", element: <OntologyRedirect /> },
 		{ path: "*", element: <Navigate to="." replace /> },
 	],
 };

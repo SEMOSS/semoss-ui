@@ -112,6 +112,8 @@ export abstract class AbstractMessageStore {
 		this.ornaments = {
 			modelName: message.ornaments?.modelName,
 			routing: message.ornaments?.routing,
+			agentRunStatus: message.ornaments?.agentRunStatus,
+			agentRunPartialText: message.ornaments?.agentRunPartialText,
 		};
 
 		makeObservable(this, {
@@ -216,6 +218,8 @@ export abstract class AbstractMessageStore {
 		this.ornaments = {
 			modelName: message.ornaments?.modelName,
 			routing: message.ornaments?.routing,
+			agentRunStatus: message.ornaments?.agentRunStatus,
+			agentRunPartialText: message.ornaments?.agentRunPartialText,
 		};
 	}
 

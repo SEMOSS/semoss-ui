@@ -1,5 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import {
 	Alert,
 	AlertDescription,
@@ -42,7 +43,18 @@ export const SaveWorkspaceDialog = observer(
 		const form = useForm({
 			resolver: zodResolver(
 				z.object({
-					name: z.string().trim().min(1, t("workspace.nameRequired")),
+					name: z
+						.string()
+						.trim()
+						.min(1, t("workspace.nameRequired"))
+						// a new agent's name follows the backend's name rule
+						.superRefine((name, ctx) => {
+							const message = name
+								? getResourceNameError(name)
+								: null;
+							if (message)
+								ctx.addIssue({ code: "custom", message });
+						}),
 					description: z.string(),
 				}),
 			),

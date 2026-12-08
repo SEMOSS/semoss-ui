@@ -44,6 +44,8 @@ interface LLMFeedback {
 	PROJECT_ID: string;
 	WORKSPACE_ID: string;
 	USER_ID: string;
+	/** The login type of USER_ID, such as NATIVE */
+	USER_TYPE: string;
 	USER_NAME: string;
 	ENGINE_ID: string;
 	DATE_CREATED: string;
@@ -76,6 +78,7 @@ export const LLMFeedbackPage = () => {
 	const [engineId, setEngineId] = useState<string>("");
 	const [projectId, setProjectId] = useState<string>("");
 	const [userId, setUserId] = useState<string>("");
+	const [userType, setUserType] = useState<string>("");
 	const [startDate, setStartDate] = useState<Date | undefined>(
 		thirtyDaysFilter,
 	);
@@ -91,6 +94,7 @@ export const LLMFeedbackPage = () => {
 			"PROJECT_ID",
 			"WORKSPACE_ID",
 			"USER_NAME",
+			"USER_TYPE",
 			"DATE_CREATED",
 			"RATING",
 			"MESSAGE_ID",
@@ -117,6 +121,7 @@ export const LLMFeedbackPage = () => {
 		PROJECT_ID: 140,
 		WORKSPACE_ID: 140,
 		USER_NAME: 140,
+		USER_TYPE: 110,
 		DATE_CREATED: 170,
 		RATING: 110,
 		MESSAGE_ID: 140,
@@ -134,8 +139,8 @@ export const LLMFeedbackPage = () => {
 						variant="outline"
 						className={
 							value === true
-								? "border-success/30 font-normal text-success"
-								: "border-destructive/30 font-normal text-destructive"
+								? "border-success/30 text-success font-normal"
+								: "border-destructive/30 text-destructive font-normal"
 						}
 					>
 						{value === true ? "Positive" : "Negative"}
@@ -180,14 +185,14 @@ export const LLMFeedbackPage = () => {
 		shouldFetchData
 			? `AdminGetLlmFeedback(
             limit=[${limit}], 
-            offset=[${offset}]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
+            offset=[${offset}]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
 			: "",
 		{ data: [] },
 	);
 
 	const getCount = usePixel<{ TOTAL_FEEDBACK: string }[]>(
 		shouldFetchData
-			? `AdminGetLlmFeedbackCount(${engineId ? `engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
+			? `AdminGetLlmFeedbackCount(${engineId ? `engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
 			: "",
 		{ data: [{ TOTAL_FEEDBACK: "0" }] },
 	);
@@ -220,7 +225,7 @@ export const LLMFeedbackPage = () => {
 		try {
 			const exportPixel = `AdminGetLlmFeedback(
                 limit=[${count}],
-                offset=[0]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`;
+                offset=[0]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`;
 
 			const response = await runPixel(exportPixel);
 			const firstResult = response?.pixelReturn?.[0];
@@ -281,6 +286,14 @@ export const LLMFeedbackPage = () => {
 		[feedback],
 	);
 
+	const uniqueUserTypes = useMemo(
+		() =>
+			Array.from(new Set(feedback.map((item) => item.USER_TYPE)))
+				.filter(Boolean)
+				.sort(),
+		[feedback],
+	);
+
 	const uniqueProjectIds = useMemo(
 		() =>
 			Array.from(new Set(feedback.map((item) => item.PROJECT_ID)))
@@ -298,7 +311,7 @@ export const LLMFeedbackPage = () => {
 	return (
 		<>
 			{isLoading && (
-				<div className="fixed inset-0 z-[1501] flex items-center justify-center bg-background/50">
+				<div className="bg-background/50 fixed inset-0 z-[1501] flex items-center justify-center">
 					<div className="flex flex-col items-center gap-1">
 						<Spinner />
 						<p className="text-sm">
@@ -366,6 +379,18 @@ export const LLMFeedbackPage = () => {
 							</InputGroupAddon>
 						) : null}
 					</InputGroup>
+					<Select value={userType} onValueChange={setUserType}>
+						<SelectTrigger className="w-[140px]">
+							<SelectValue placeholder="User Type" />
+						</SelectTrigger>
+						<SelectContent>
+							{uniqueUserTypes.map((type) => (
+								<SelectItem key={type} value={type}>
+									{type}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
 					<Popover>
 						<PopoverTrigger asChild>
 							<Button
@@ -417,7 +442,7 @@ export const LLMFeedbackPage = () => {
 					<div className="ml-auto flex gap-2">
 						<Button
 							variant="outline"
-							className="bg-transparent text-muted-foreground"
+							className="text-muted-foreground bg-transparent"
 							disabled={isExporting || count === 0 || isLoading}
 							onClick={handleExportToCsv}
 						>
@@ -426,7 +451,7 @@ export const LLMFeedbackPage = () => {
 						</Button>
 						<Button
 							variant="outline"
-							className="bg-transparent text-muted-foreground"
+							className="text-muted-foreground bg-transparent"
 							onClick={() => {
 								setEngineId("");
 								setProjectId("");
@@ -448,7 +473,7 @@ export const LLMFeedbackPage = () => {
 			>
 				<SheetContent className="w-full overflow-y-auto sm:max-w-xl">
 					<SheetHeader>
-						<SheetTitle className="font-medium text-base leading-6">
+						<SheetTitle className="text-base leading-6 font-medium">
 							Feedback Details
 						</SheetTitle>
 						<SheetDescription>
@@ -458,15 +483,15 @@ export const LLMFeedbackPage = () => {
 					{selectedRow && (
 						<div className="flex flex-col gap-4 px-4 pb-6">
 							<div className="flex items-center gap-2">
-								<span className="font-medium text-muted-foreground text-xs">
+								<span className="text-muted-foreground text-xs font-medium">
 									Rating
 								</span>
 								<Badge
 									variant="outline"
 									className={
 										selectedRow.RATING === true
-											? "border-success/30 font-normal text-success"
-											: "border-destructive/30 font-normal text-destructive"
+											? "border-success/30 text-success font-normal"
+											: "border-destructive/30 text-destructive font-normal"
 									}
 								>
 									{selectedRow.RATING === true
@@ -495,13 +520,13 @@ export const LLMFeedbackPage = () => {
 											className="group flex flex-col gap-1"
 										>
 											<div className="flex items-center gap-1.5">
-												<span className="font-medium text-muted-foreground text-xs">
+												<span className="text-muted-foreground text-xs font-medium">
 													{label}
 												</span>
 												<Button
 													variant="ghost"
 													size="icon"
-													className="size-5 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+													className="size-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 													onClick={() => {
 														if (!display) {
 															toast.error(
@@ -529,7 +554,7 @@ export const LLMFeedbackPage = () => {
 												</Button>
 											</div>
 											{isLong ? (
-												<pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-2 font-mono text-xs">
+												<pre className="bg-muted/40 max-h-72 overflow-auto rounded-md border p-2 font-mono text-xs break-words whitespace-pre-wrap">
 													{display ||
 														(field ===
 														"FEEDBACK_TEXT"
@@ -537,7 +562,7 @@ export const LLMFeedbackPage = () => {
 															: "")}
 												</pre>
 											) : (
-												<span className="break-all text-sm">
+												<span className="text-sm break-all">
 													{display}
 												</span>
 											)}
@@ -555,7 +580,7 @@ export const LLMFeedbackPage = () => {
 							{columnDefinitions.map((field) => (
 								<th
 									key={field}
-									className="whitespace-nowrap px-3 py-2 text-left font-medium text-muted-foreground"
+									className="text-muted-foreground px-3 py-2 text-left font-medium whitespace-nowrap"
 									style={{
 										maxWidth: columnMaxWidth[field],
 									}}
@@ -570,7 +595,7 @@ export const LLMFeedbackPage = () => {
 							<tr>
 								<td
 									colSpan={columnDefinitions.length}
-									className="py-8 text-center text-muted-foreground"
+									className="text-muted-foreground py-8 text-center"
 								>
 									No data to display.
 								</td>
@@ -579,7 +604,7 @@ export const LLMFeedbackPage = () => {
 							feedback.map((row) => (
 								<tr
 									key={row.id}
-									className="cursor-pointer border-t hover:bg-muted/30"
+									className="hover:bg-muted/30 cursor-pointer border-t"
 									onClick={() => setSelectedRow(row)}
 								>
 									{columnDefinitions.map((field) => (
@@ -607,7 +632,7 @@ export const LLMFeedbackPage = () => {
 				</table>
 			</div>
 			{/* Pagination */}
-			<div className="mt-2 flex items-center justify-between text-muted-foreground text-sm">
+			<div className="text-muted-foreground mt-2 flex items-center justify-between text-sm">
 				<div className="flex items-center gap-2">
 					<span>Rows per page:</span>
 					<Select

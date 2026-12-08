@@ -229,7 +229,7 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 								}
 								className="gap-0 bg-transparent"
 							>
-								<div className="w-full overflow-x-auto md:w-4/5">
+								<div className="w-full overflow-x-auto">
 									<TabsList className="w-max flex-nowrap gap-2">
 										{visibleTabs.map((t) => (
 											<TabsTrigger

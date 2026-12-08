@@ -350,6 +350,12 @@ optional fields are `inputMessageId`, `finalOutputMessageId`, `finalText`,
 and `errorMessage`. Status values are `SUBMITTED`, `RUNNING`,
 `INPUT_REQUIRED`, `COMPLETED`, `FAILED`, and `CANCELLED`. `INPUT_REQUIRED` is a
 pause, not a terminal success. Do not infer durable success from streamed text.
+A `CANCELLED` or `FAILED` run of the `semoss` harness keeps its turn in the
+room: `inputMessageId` names the user's question and `finalOutputMessageId` the
+reply that ends the turn, which holds the text streamed before the stop and
+carries the message ornaments `agentRunStatus` (`CANCELLED` or `FAILED`) and
+`agentRunPartialText` (`false` when nothing had streamed). The ids appear once
+the backend saved the turn, which can be just after the status turns terminal.
 `getAgentRun` and `stopAgentRun` normalize missing `pendingActions` to `[]`;
 `pollAgentRun` returns the endpoint payload without that normalization.
 

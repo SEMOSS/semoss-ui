@@ -1,6 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Role } from "@semoss/sdk";
+import type { ModelIdChange, Role } from "@semoss/sdk";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import {
 	Alert,
@@ -41,6 +41,7 @@ import type {
 	CatalogMatchSuggestion,
 } from "@/components/import/model/model-catalog-match";
 import { ModelCatalogMatch } from "@/components/import/model/model-catalog-match";
+import { ChangeModelIdDialog } from "@/features/engine-model-id/change-model-id-dialog";
 import {
 	MODEL_PROVIDER_OPTIONS,
 	SERVING_PROVIDER_OPTIONS,
@@ -171,13 +172,18 @@ interface EngineModelSettingsProps {
 	/** User's permission for the engine */
 	permission: Role;
 
-	/** Called after a successful save so the parent can refresh engine data */
+	/**
+	 * Called after a successful save or model id change so the parent can
+	 * refresh engine data
+	 */
 	onUpdated?: () => void;
 }
 
 /**
  * Editable card for the model-specific settings (identity, capability,
- * modalities, and token limits) backed by Get/UpdateModelMetadata.
+ * modalities, and token limits) backed by Get/UpdateModelMetadata. Owners can
+ * change the provider model id (SetModelId), after which the card offers the
+ * catalog settings of the new id.
  */
 export const EngineModelSettings = ({
 	engineId,
@@ -198,6 +204,9 @@ export const EngineModelSettings = ({
 		null,
 	);
 	const [isApplyingCatalog, setIsApplyingCatalog] = useState(false);
+	const [isChangingModelId, setIsChangingModelId] = useState(false);
+	const [changeModelIdKey, setChangeModelIdKey] = useState(0);
+	const [isPageUpdatePending, setIsPageUpdatePending] = useState(false);
 	const [form, setForm] = useState<ModelSettingsValues>(
 		toModelSettingsValues(undefined),
 	);
@@ -209,7 +218,8 @@ export const EngineModelSettings = ({
 		engineId ? `GetModelMetadata(engine=["${engineId}"]);` : "",
 	);
 
-	const isEditable = permission === "OWNER" || permission === "EDIT";
+	const isOwner = permission === "OWNER";
+	const isEditable = isOwner || permission === "EDIT";
 	const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
 
 	// Read through a ref so the resync effect below can check for unsaved work
@@ -630,6 +640,7 @@ export const EngineModelSettings = ({
 				setDiscardRevision((revision) => revision + 1);
 			}
 			setCatalogApply(null);
+			setIsPageUpdatePending(false);
 			toast.success(
 				isClear
 					? "Catalog entry match removed"
@@ -652,6 +663,42 @@ export const EngineModelSettings = ({
 		} finally {
 			setIsApplyingCatalog(false);
 		}
+	};
+
+	/**
+	 * Close the catalog apply dialog without applying. A page update held back
+	 * for the dialog runs now.
+	 */
+	const closeCatalogApply = () => {
+		setCatalogApply(null);
+		if (isPageUpdatePending) {
+			setIsPageUpdatePending(false);
+			onUpdated?.();
+		}
+	};
+
+	const openChangeModelId = () => {
+		setChangeModelIdKey((key) => key + 1);
+		setIsChangingModelId(true);
+	};
+
+	/**
+	 * Read the settings again after a model id change, and offer the catalog
+	 * settings of the new id when the catalog has an entry for it. A page update
+	 * remounts this card, so it waits until that offer closes.
+	 */
+	const handleModelIdClose = (change?: ModelIdChange) => {
+		setIsChangingModelId(false);
+		if (!change) {
+			return;
+		}
+		getModelMetadata.refresh();
+		if (change.catalogKey) {
+			setIsPageUpdatePending(true);
+			openCatalogApply("reset", null);
+			return;
+		}
+		onUpdated?.();
 	};
 
 	const handleCatalogPick = (catalogKey: string | null) => {
@@ -743,15 +790,33 @@ export const EngineModelSettings = ({
 								<FieldLabel htmlFor={modelIdFieldId}>
 									Model ID
 								</FieldLabel>
-								<Input
-									id={modelIdFieldId}
-									value={modelId}
-									disabled
-									className="font-mono"
-								/>
+								<div className="flex gap-2">
+									<Input
+										id={modelIdFieldId}
+										value={modelId}
+										disabled
+										className="font-mono"
+									/>
+									{isOwner && (
+										<Button
+											type="button"
+											variant="outline"
+											disabled={
+												isSaving || isApplyingCatalog
+											}
+											onClick={openChangeModelId}
+											data-testid="engine-model-settings--change-model-id-btn"
+										>
+											Change
+										</Button>
+									)}
+								</div>
 								<FieldDescription>
-									Assigned by the connected provider and
-									cannot be edited.
+									The ID the model sends its provider on every
+									call.
+									{isOwner
+										? ""
+										: " Only an owner can change it."}
 								</FieldDescription>
 								<div className="mt-2 flex flex-col gap-2">
 									<ModelCatalogMatch
@@ -762,7 +827,7 @@ export const EngineModelSettings = ({
 											picked: (
 												<>
 													Matched to catalog entry{" "}
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{storedCatalogKey}
 													</span>
 													. The settings below are
@@ -774,7 +839,7 @@ export const EngineModelSettings = ({
 											matched: (
 												<>
 													Recognized as{" "}
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{
 															catalogMatch?.exactMatch
 														}
@@ -786,7 +851,7 @@ export const EngineModelSettings = ({
 											),
 											unmatched: (
 												<>
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{modelId}
 													</span>{" "}
 													is not in the model catalog,
@@ -1246,13 +1311,13 @@ export const EngineModelSettings = ({
 				open={catalogApply !== null}
 				onOpenChange={(open) => {
 					if (!open && !isApplyingCatalog) {
-						setCatalogApply(null);
+						closeCatalogApply();
 					}
 				}}
 			>
 				<DialogContent data-testid="engine-model-settings--catalog-apply-dialog">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{catalogApply?.kind === "reset"
 								? "Reset to catalog defaults"
 								: catalogApply?.kind === "clear"
@@ -1297,7 +1362,7 @@ export const EngineModelSettings = ({
 
 					<div className="flex flex-col gap-3 text-sm">
 						{catalogDryRun?.status === "LOADING" && (
-							<div className="flex items-center gap-2 text-muted-foreground">
+							<div className="text-muted-foreground flex items-center gap-2">
 								<Spinner className="size-4" />
 								Checking what would change...
 							</div>
@@ -1355,7 +1420,7 @@ export const EngineModelSettings = ({
 					<DialogFooter>
 						<Button
 							variant="outline"
-							onClick={() => setCatalogApply(null)}
+							onClick={closeCatalogApply}
 							disabled={isApplyingCatalog}
 							data-testid="engine-model-settings--catalog-apply-cancel"
 						>
@@ -1385,6 +1450,16 @@ export const EngineModelSettings = ({
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
+
+			{isOwner && (
+				<ChangeModelIdDialog
+					key={changeModelIdKey}
+					open={isChangingModelId}
+					engineId={engineId}
+					modelId={modelId}
+					onClose={handleModelIdClose}
+				/>
+			)}
 		</>
 	);
 };

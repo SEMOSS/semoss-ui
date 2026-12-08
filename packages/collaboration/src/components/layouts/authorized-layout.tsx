@@ -11,7 +11,7 @@ import { ErrorPage } from "@/pages/error.page";
 /** Shown while the session, then the app's insight, is read. */
 const LOADING = (
 	<div className="flex h-full w-full items-center justify-center py-4">
-		<Spinner aria-label="Loading Collaboration" />
+		<Spinner aria-label="Loading Teamwork" />
 	</div>
 );
 

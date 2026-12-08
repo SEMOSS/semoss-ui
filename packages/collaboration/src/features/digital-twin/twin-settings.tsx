@@ -146,11 +146,11 @@ export function TwinSettings() {
 			setDeleteError(
 				cause instanceof Error
 					? cause.message
-					: "This twin could not be deleted.",
+					: "This persona could not be deleted.",
 			);
 			return;
 		}
-		toast.success("Digital Twin deleted");
+		toast.success("Persona deleted");
 		void navigate("/twins", { replace: true });
 	};
 
@@ -163,7 +163,7 @@ export function TwinSettings() {
 		>
 			<Link to="/twins">
 				<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
-				Digital Twins
+				Personas
 			</Link>
 		</Button>
 	);
@@ -174,7 +174,7 @@ export function TwinSettings() {
 				{back}
 				{error ? (
 					<Alert variant="destructive">
-						<AlertTitle>Could not load this twin</AlertTitle>
+						<AlertTitle>Could not load this persona</AlertTitle>
 						<AlertDescription>
 							{error}
 							<Button
@@ -193,7 +193,7 @@ export function TwinSettings() {
 						<Skeleton className="h-16 w-full" />
 						<Skeleton className="h-96 w-full" />
 						<output className="sr-only">
-							Loading this twin...
+							Loading this persona...
 						</output>
 					</div>
 				)}
@@ -250,7 +250,7 @@ export function TwinSettings() {
 							asChild
 							size="sm"
 							variant="outline"
-							className="pointer-coarse:min-h-11 bg-card text-card-foreground"
+							className="bg-card text-card-foreground pointer-coarse:min-h-11"
 						>
 							<Link to={twinContentsPath(undefined, twinId)}>
 								<BookOpenText aria-hidden="true" />
@@ -273,19 +273,19 @@ export function TwinSettings() {
 					className="gap-6"
 				>
 					<TabsList
-						aria-label="Twin settings"
-						className="min-h-10 pointer-coarse:min-h-12 w-full sm:w-fit"
+						aria-label="Persona settings"
+						className="min-h-10 w-full sm:w-fit pointer-coarse:min-h-12"
 					>
 						<TabsTrigger
 							value="profile"
-							className="pointer-coarse:min-h-11 px-4"
+							className="px-4 pointer-coarse:min-h-11"
 						>
 							<SlidersHorizontal aria-hidden="true" />
 							Profile
 						</TabsTrigger>
 						<TabsTrigger
 							value="people"
-							className="pointer-coarse:min-h-11 px-4"
+							className="px-4 pointer-coarse:min-h-11"
 						>
 							<Users aria-hidden="true" />
 							People
@@ -410,10 +410,10 @@ export function TwinSettings() {
 								type="button"
 								variant="ghost"
 								size="sm"
-								className="pointer-coarse:min-h-11 text-muted-foreground hover:text-destructive"
+								className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11"
 							>
 								<Trash2 aria-hidden="true" />
-								Delete Digital Twin
+								Delete Persona
 							</Button>
 						</DialogTrigger>
 						<DialogContent

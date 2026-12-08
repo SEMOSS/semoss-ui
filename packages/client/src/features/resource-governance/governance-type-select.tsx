@@ -35,7 +35,7 @@ export const GovernanceTypeSelect = ({
 	<Select value={value ?? ""} onValueChange={onValueChange}>
 		<SelectTrigger className="w-full min-w-0">
 			<span className="flex min-w-0 items-center gap-2">
-				<span className="shrink-0 text-muted-foreground">Type</span>
+				<span className="text-muted-foreground shrink-0">Type</span>
 				<SelectValue className="truncate" placeholder="Choose one" />
 			</span>
 		</SelectTrigger>

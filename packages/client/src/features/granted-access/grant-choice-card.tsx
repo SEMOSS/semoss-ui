@@ -19,8 +19,8 @@ export interface GrantChoiceCardProps {
 }
 
 /**
- * One choice of a radio group in Add Access, as a card with its title and what
- * choosing it means. Put it inside a `RadioGroup`.
+ * One choice of a radio group in Add Access or Add Dependencies, as a card
+ * with its title and what choosing it means. Put it inside a `RadioGroup`.
  */
 export const GrantChoiceCard = ({
 	value,

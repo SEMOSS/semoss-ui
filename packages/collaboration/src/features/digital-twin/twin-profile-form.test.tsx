@@ -551,7 +551,7 @@ it("saves the owner's note only when it changed, and takes the file away when it
 	await edit("Instructions and greeting");
 	const about = screen.getByRole("textbox", { name: "About you" });
 	expect(about).toHaveValue("I run renewals.");
-	expect(about).toHaveAccessibleDescription(/A note your twin reads/);
+	expect(about).toHaveAccessibleDescription(/A note this persona reads/);
 	// something else changed: the note is left as the twin holds it
 	await user.type(screen.getByLabelText("Greeting"), " there");
 	await autosave();
@@ -648,9 +648,9 @@ it("switches the owner's persona for the twin with the rest of the form, and onl
 			.map(([statement]) => String(statement))
 			.filter((statement) => statement.startsWith("WorkSetTwinPersona"));
 	const { user, onSaved } = renderForm(false, false, { isUsed: true });
-	const persona = screen.getByRole("switch", { name: "Use my persona" });
+	const persona = screen.getByRole("switch", { name: "Use My Style" });
 	expect(persona).toBeChecked();
-	expect(screen.queryByText(/You have no persona yet/)).toBeNull();
+	expect(screen.queryByText(/You have no style yet/)).toBeNull();
 
 	await autosave();
 	expect(insight.actions.run).not.toHaveBeenCalled();
@@ -669,15 +669,15 @@ it("switches the owner's persona for the twin with the rest of the form, and onl
 it("opens with the switch off for a twin its owner switched their persona off for", () => {
 	renderForm(false, false, { isUsed: false });
 	expect(
-		screen.getByRole("switch", { name: "Use my persona" }),
+		screen.getByRole("switch", { name: "Use My Style" }),
 	).not.toBeChecked();
 });
 
 it("shows no switch to someone with no persona, says where to write one, and leaves the twin's as it is", async () => {
 	const { user, onSaved, edit } = renderForm();
-	expect(screen.queryByRole("switch", { name: "Use my persona" })).toBeNull();
+	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
 	expect(
-		screen.getByRole("link", { name: "Create your persona" }),
+		screen.getByRole("link", { name: "Create Your Style" }),
 	).toBeVisible();
 	await edit("Instructions and greeting");
 	await user.type(screen.getByLabelText("Greeting"), " there");
@@ -689,7 +689,7 @@ it("shows no switch to someone with no persona, says where to write one, and lea
 it("keeps the form open when the persona switch fails", async () => {
 	answers.WorkSetTwinPersona = new Error("It is not yours.");
 	const { user, onSaved } = renderForm(false, false, { isUsed: true });
-	await user.click(screen.getByRole("switch", { name: "Use my persona" }));
+	await user.click(screen.getByRole("switch", { name: "Use My Style" }));
 	await autosave();
 	expect(await screen.findByRole("alert")).toHaveTextContent(
 		"It is not yours.",

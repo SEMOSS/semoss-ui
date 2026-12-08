@@ -93,14 +93,14 @@ export const PromptBuilderContextTestDialog = (
 		>
 			<DialogContent aria-describedby={undefined} className="max-w-2xl">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Test Prompt
 					</DialogTitle>
 				</DialogHeader>
 				<div className="flex h-[40vh] w-full items-center justify-center">
 					{loading ? (
-						<div className="flex flex-col items-center gap-2 text-muted-foreground">
-							<div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+						<div className="text-muted-foreground flex flex-col items-center gap-2">
+							<div className="border-primary h-6 w-6 animate-spin rounded-full border-2 border-t-transparent" />
 							<span className="text-xs">
 								Running your prompt context against the selected
 								LLM...
@@ -111,8 +111,8 @@ export const PromptBuilderContextTestDialog = (
 							<AlertDescription>{error}</AlertDescription>
 						</Alert>
 					) : (
-						<div className="h-full w-full overflow-y-auto rounded-md border border-border bg-muted/40 p-4">
-							<p className="whitespace-pre-wrap text-sm leading-relaxed">
+						<div className="border-border bg-muted/40 h-full w-full overflow-y-auto rounded-md border p-4">
+							<p className="text-sm leading-relaxed whitespace-pre-wrap">
 								{response}
 							</p>
 						</div>

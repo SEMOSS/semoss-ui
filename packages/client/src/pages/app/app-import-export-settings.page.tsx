@@ -16,6 +16,7 @@ import {
 	useForm,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
+import { updateAppFromZip } from "@/api/projects";
 import { useAppExport } from "@/features/app-export/use-app-export";
 import { useProject } from "@/hooks/use-project";
 import { AutomationImportExportCard } from "./app-detail-tabs/automation-import-export-card";
@@ -31,7 +32,7 @@ type UpdateAppForm = {
  */
 export const AppImportExportSettingsPage = () => {
 	const { project } = useProject();
-	const { run: sessionRunPixel, upload: sessionUpload } = useSessionInsight();
+	const insight = useSessionInsight();
 	const canPerform = useSession((state) => state.canPerform);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const { isExporting, exportApp } = useAppExport(project.project_id);
@@ -59,33 +60,10 @@ export const AppImportExportSettingsPage = () => {
 				);
 			}
 
-			const path = "version/assets/";
-
-			// clear the current assets
-			await sessionRunPixel(
-				`DeleteAsset(filePath=["${path}"], space=["${project.project_id}"]);`,
-			);
-
-			// upload the file
-			const uploaded = await sessionUpload(
-				[data.PROJECT_UPLOAD],
+			await updateAppFromZip(
+				insight,
 				project.project_id,
-				path,
-			);
-
-			// unzip the file in the app
-			await sessionRunPixel(
-				`UnzipFile(filePath=["${`${path}${uploaded[0].fileName}`}"], space=["${project.project_id}"]);`,
-			);
-
-			// load the insight classes
-			await sessionRunPixel(
-				`CompileAppReactors(project='${project.project_id}', release=true);`,
-			);
-
-			// publish the app
-			await sessionRunPixel(
-				`PublishProject(project='${project.project_id}', release=true);`,
+				data.PROJECT_UPLOAD,
 			);
 			toast.success("Updated the app");
 

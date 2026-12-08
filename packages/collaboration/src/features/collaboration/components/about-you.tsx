@@ -15,17 +15,17 @@ export function AboutYou() {
 		<section className="min-w-0" aria-labelledby={titleId}>
 			<Card className="gap-5 p-5 shadow-none">
 				<header className="space-y-2 border-b pb-4">
-					<H2 id={titleId} className="font-medium text-xl">
+					<H2 id={titleId} className="text-xl font-medium">
 						About you
 					</H2>
-					<P className="text-base text-muted-foreground">
+					<P className="text-muted-foreground text-base">
 						The profile your Digital Twin knows you by. How you
 						write is under{" "}
 						<Link
 							to={personaPath()}
-							className="font-medium text-foreground underline underline-offset-2 hover:text-primary"
+							className="text-foreground hover:text-primary font-medium underline underline-offset-2"
 						>
-							Persona
+							Your Style
 						</Link>
 						.
 					</P>
@@ -39,10 +39,10 @@ export function AboutYou() {
 								email={profile.email}
 							/>
 							<div className="min-w-0 space-y-1">
-								<P className="break-words font-medium text-base">
+								<P className="text-base font-medium break-words">
 									{givenFirst(profile.name)}
 								</P>
-								<P className="break-words text-base text-muted-foreground">
+								<P className="text-muted-foreground text-base break-words">
 									{profile.email}
 									{profile.org ? ` · ${profile.org}` : ""}
 								</P>
@@ -55,7 +55,7 @@ export function AboutYou() {
 						/>
 					</>
 				) : (
-					<P className="text-base text-muted-foreground">
+					<P className="text-muted-foreground text-base">
 						Your account profile is unavailable. You can still
 						change your other settings.
 					</P>

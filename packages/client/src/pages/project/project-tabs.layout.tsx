@@ -165,6 +165,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 								{permission !== "OWNER" && (
 									<ProjectAccessRequestButton
 										project={project}
+										catalogName={catalog.name}
 										permission={permission}
 										request={accessRequest.request}
 										isRequestLoading={

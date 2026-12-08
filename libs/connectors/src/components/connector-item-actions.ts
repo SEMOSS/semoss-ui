@@ -16,8 +16,8 @@ export interface ConnectorItemActions {
 	/** The save action's label, such as `Save to Chat files`. */
 	saveLabel: string;
 	/**
-	 * Set when the host already holds the item, such as `In your Digital
-	 * Twin`: the row says so in place of its save button.
+	 * Set when the host already holds the item, such as `In This Persona`:
+	 * the row says so in place of its save button.
 	 */
 	savedLabel?: string;
 	/** Opens the item in its own app. Offered only when it is an absolute HTTPS URL. */

@@ -105,8 +105,8 @@ export function WikiRoutineForm({
 						avatar={
 							<RoutineAgentAvatar routineId="wiki-maintenance" />
 						}
-						title="Wiki maintenance agent"
-						description="Weekly wiki lint, stale-claim checks against live mail and Teams, and log rotation."
+						title="Notes maintenance agent"
+						description="Weekly notes check, stale-claim checks against live mail and Teams, and log rotation."
 						routine={routine}
 						saveStatus={
 							<RoutineSaveStatus
@@ -120,7 +120,7 @@ export function WikiRoutineForm({
 						<FieldGroup className="min-w-0">
 							<FormSwitch
 								name="enabled"
-								label="Enable weekly wiki maintenance"
+								label="Enable weekly notes maintenance"
 								aria-describedby={`${id}-opt-in`}
 								description={
 									<span
@@ -223,7 +223,7 @@ export function WikiRoutineForm({
 				</Form>
 			</Card>
 			<RoutineFlowSection
-				title="Wiki maintenance agent"
+				title="Notes maintenance agent"
 				flow={routine.flow}
 			/>
 		</div>

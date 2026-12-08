@@ -2,6 +2,7 @@ import {
 	BookOpen,
 	ChevronDown,
 	ChevronRight,
+	FileText,
 	Lock,
 	Pencil,
 	Search,
@@ -25,13 +26,13 @@ import {
 	H2,
 	H3,
 	Input,
-	Markdown,
 	P,
 	Skeleton,
 	Spinner,
 	Textarea,
 	toast,
 } from "@semoss/ui/next";
+import { NotePageView } from "@/features/notes/note-page-view";
 import {
 	deleteWikiPage,
 	getWikiPage,
@@ -57,19 +58,8 @@ function folderLabel(folder: string): string {
 	return folder ? `${folder}/` : "Root";
 }
 
-function stripFrontmatter(markdown: string): string {
-	const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n*/.exec(markdown);
-	return match ? markdown.slice(match[0].length) : markdown;
-}
-
-function statusVariant(
-	status: string,
-): "default" | "secondary" | "outline" | "destructive" {
-	const lower = status.trim().toLowerCase();
-	if (lower === "stable") return "secondary";
-	if (lower === "deprecated") return "outline";
-	return "outline";
-}
+// a source descriptor is titled with the file it stands for
+const FILE_TITLE = /\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|gif|webp)$/i;
 
 /** Browse, preview, edit, and delete pages in the owner's personal Markdown knowledge wiki. */
 export function WikiSettings() {
@@ -110,7 +100,7 @@ export function WikiSettings() {
 				setLoadError(
 					cause instanceof Error
 						? cause.message
-						: "Could not load your wiki.",
+						: "Could not load your notes.",
 				);
 			} finally {
 				setIsLoading(false);
@@ -206,7 +196,7 @@ export function WikiSettings() {
 			await loadBundle(pageDetail.path);
 			await loadDetail(pageDetail.path);
 		} catch (cause) {
-			toast.error("Could not save wiki page.", {
+			toast.error("Could not save the note.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -224,7 +214,7 @@ export function WikiSettings() {
 			setPageDetail(null);
 			await loadBundle();
 		} catch (cause) {
-			toast.error("Could not delete wiki page.", {
+			toast.error("Could not delete the note.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -232,6 +222,10 @@ export function WikiSettings() {
 		}
 	};
 
+	const knownPaths = useMemo(
+		() => new Set((bundle?.pages ?? []).map((page) => page.path)),
+		[bundle?.pages],
+	);
 	const isSystemPage = pageDetail ? SYSTEM_FILES.has(pageDetail.path) : false;
 	const isReadOnly = Boolean(pageDetail?.readonly);
 
@@ -241,12 +235,12 @@ export function WikiSettings() {
 				<header className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
 					<div className="min-w-0 space-y-1">
 						<H2 id={titleId} className="text-xl font-medium">
-							Personal Wiki
+							Notes
 						</H2>
 						<P className="text-muted-foreground text-base">
-							Your persistent Markdown knowledge wiki stored in
-							user assets. Collaboration compounds durable
-							research and decisions here across chats.
+							What you have asked Teamwork to keep for later
+							chats: trackers, rosters, decisions, and documents.
+							Just say "save this" in a chat.
 						</P>
 					</div>
 					{bundle?.exists && (
@@ -286,13 +280,13 @@ export function WikiSettings() {
 						/>
 						<div className="space-y-1">
 							<H3 className="text-base font-medium">
-								No wiki pages yet
+								No notes yet
 							</H3>
 							<P className="text-muted-foreground max-w-prose text-sm">
-								Collaboration automatically compounds durable
-								multi-source work (project briefs, client
-								history, comparisons, and decisions) into your
-								personal Wiki as you chat.
+								Ask Teamwork to "save this" or "keep track of
+								this" in a chat: a tracker, a roster, a
+								decision, or a document you will need again. It
+								may offer when a result looks worth keeping.
 							</P>
 						</div>
 						<Button asChild size="sm">
@@ -308,8 +302,8 @@ export function WikiSettings() {
 									className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
 								/>
 								<Input
-									aria-label="Search wiki pages"
-									placeholder="Search wiki pages"
+									aria-label="Search notes"
+									placeholder="Search notes"
 									value={query}
 									onChange={(event) =>
 										setQuery(event.target.value)
@@ -318,7 +312,7 @@ export function WikiSettings() {
 								/>
 							</div>
 
-							<div className="max-h-96 space-y-3 overflow-y-auto pr-1">
+							<div className="max-h-[calc(100vh-22rem)] min-h-96 space-y-3 overflow-y-auto pr-1">
 								{groupedPages.length === 0 ? (
 									<P className="text-muted-foreground text-sm">
 										No matching wiki pages.
@@ -350,9 +344,20 @@ export function WikiSettings() {
 																}`}
 															>
 																<span className="flex items-center justify-between gap-2">
-																	<span className="truncate">
-																		{page.title ||
-																			page.path}
+																	<span className="flex min-w-0 items-center gap-1.5">
+																		{FILE_TITLE.test(
+																			page.title ??
+																				"",
+																		) && (
+																			<FileText
+																				aria-hidden="true"
+																				className="text-muted-foreground size-3.5 shrink-0"
+																			/>
+																		)}
+																		<span className="truncate">
+																			{page.title ||
+																				page.path}
+																		</span>
 																	</span>
 																	{page.readonly && (
 																		<Lock
@@ -367,18 +372,6 @@ export function WikiSettings() {
 																			page.path
 																		}
 																	</span>
-																	{page.status && (
-																		<Badge
-																			variant={statusVariant(
-																				page.status,
-																			)}
-																			className="h-4 px-1 text-[10px]"
-																		>
-																			{
-																				page.status
-																			}
-																		</Badge>
-																	)}
 																</span>
 															</button>
 														</li>
@@ -447,15 +440,6 @@ export function WikiSettings() {
 											</H3>
 											<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
 												<span>{pageDetail.path}</span>
-												{pageDetail.status && (
-													<Badge
-														variant={statusVariant(
-															pageDetail.status,
-														)}
-													>
-														{pageDetail.status}
-													</Badge>
-												)}
 												{pageDetail.updated && (
 													<span>
 														Updated{" "}
@@ -489,33 +473,29 @@ export function WikiSettings() {
 													Edit
 												</Button>
 											)}
-											{!isReadOnly &&
-												!isSystemPage &&
-												!isEditing && (
-													<Button
-														type="button"
-														variant="outline"
-														size="sm"
-														onClick={() =>
-															setConfirmDelete(
-																true,
-															)
-														}
-													>
-														<Trash2
-															aria-hidden="true"
-															className="size-3.5"
-														/>
-														Delete
-													</Button>
-												)}
+											{!isSystemPage && !isEditing && (
+												<Button
+													type="button"
+													variant="outline"
+													size="sm"
+													onClick={() =>
+														setConfirmDelete(true)
+													}
+												>
+													<Trash2
+														aria-hidden="true"
+														className="size-3.5"
+													/>
+													Delete
+												</Button>
+											)}
 										</div>
 									</div>
 
 									{isEditing ? (
 										<div className="space-y-3">
 											<Textarea
-												aria-label="Edit wiki page Markdown"
+												aria-label="Edit note Markdown"
 												value={draftContent}
 												onChange={(event) =>
 													setDraftContent(
@@ -556,13 +536,15 @@ export function WikiSettings() {
 											</div>
 										</div>
 									) : (
-										<div className="prose prose-sm dark:prose-invert max-w-none overflow-x-auto">
-											<Markdown>
-												{stripFrontmatter(
-													pageDetail.content,
-												)}
-											</Markdown>
-										</div>
+										<NotePageView
+											content={pageDetail.content}
+											path={pageDetail.path}
+											title={
+												pageDetail.title ?? undefined
+											}
+											knownPaths={knownPaths}
+											onOpenPath={setSelectedPath}
+										/>
 									)}
 								</div>
 							) : (
@@ -580,10 +562,11 @@ export function WikiSettings() {
 			<Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>Delete wiki page?</DialogTitle>
+						<DialogTitle>Delete note?</DialogTitle>
 						<DialogDescription>
-							This permanently deletes {pageDetail?.path} from
-							your personal Wiki.
+							{isReadOnly
+								? `This permanently deletes ${pageDetail?.path} and the file it describes from your notes. Notes that cite it keep their links, which will no longer open.`
+								: `This permanently deletes ${pageDetail?.path} from your notes.`}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
