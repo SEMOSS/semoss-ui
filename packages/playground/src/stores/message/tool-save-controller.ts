@@ -210,7 +210,7 @@ export class ToolSaveController {
 					ornaments: {
 						modelName:
 							room.model.engine_display_name ||
-							room.model.app_name,
+							room.model.engine_name,
 					},
 				} as ResponsePixelMessage);
 			if (!message.toolResponseMessage) {
@@ -350,7 +350,8 @@ export class ToolSaveController {
 				tokens: 0,
 				ornaments: {
 					modelName:
-						room.model.engine_display_name || room.model.app_name,
+						room.model.engine_display_name ||
+						room.model.engine_name,
 				},
 			} as ResponsePixelMessage);
 		if (!message.toolResponseMessage) {

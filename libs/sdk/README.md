@@ -4,6 +4,12 @@
 bindings. Import core APIs from `@semoss/sdk`; import React hooks and providers
 from `@semoss/sdk/react`.
 
+The React entry no longer exports `debounced`, `useDebouncedCallback`, or
+`useDebouncedValue`. Import `useDebouncedCallback` (also the replacement for
+`debounced`) or `useDebouncedValue` from `@semoss/ui/next`. The UI value hook
+returns the initial value immediately rather than `undefined`; subsequent changes
+use a 300 ms delay by default instead of 500 ms. Pass a delay to override it.
+
 ## Getting Started:
 
 Install the SDK using a package manager:

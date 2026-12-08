@@ -213,6 +213,7 @@ export function JobsPage() {
 							lastRun: job.PREV_FIRE_TIME,
 							nextRun: job.NEXT_FIRE_TIME,
 							ownerId: job.USER_ID,
+							ownerType: job.USER_TYPE ?? "",
 							isActive: job.NEXT_FIRE_TIME !== "INACTIVE",
 							group: job.jobGroup,
 							pixel: job.recipe,
@@ -737,13 +738,13 @@ export function JobsPage() {
 							<TabsList className="flex">
 								<TabsTrigger
 									value="Jobs"
-									className={`px-4 py-2 font-medium text-sm`}
+									className={`px-4 py-2 text-sm font-medium`}
 								>
 									Jobs
 								</TabsTrigger>
 								<TabsTrigger
 									value="History"
-									className={`px-4 py-2 font-medium text-sm`}
+									className={`px-4 py-2 text-sm font-medium`}
 								>
 									History
 								</TabsTrigger>
@@ -874,7 +875,7 @@ export function JobsPage() {
 								size="sm"
 								disabled={expandAllDisabled}
 								onClick={handleToggleAll}
-								className="h-7 px-2 text-muted-foreground text-xs"
+								className="text-muted-foreground h-7 px-2 text-xs"
 							>
 								{allExpanded ? (
 									<>

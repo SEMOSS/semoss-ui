@@ -46,7 +46,10 @@ export interface ServedModelFailure {
 export interface ServedModelLastAction {
 	action: string;
 	userName: string | null;
+	/** The id of the user who took it */
 	user: string | null;
+	/** The login type of the user who took it, beside `user` */
+	userType: string | null;
 	at: string | null;
 }
 
@@ -583,6 +586,7 @@ const parseLastAction = (value: unknown): ServedModelLastAction | null => {
 		action: value.action,
 		userName: readString(value.userName),
 		user: readString(value.user),
+		userType: readString(value.userType),
 		at: readString(value.at),
 	};
 };

@@ -109,7 +109,10 @@ export function useTwinPeopleSource(
 			remove: async (members) => {
 				const isRemoved = await removeProjectUserPermissions(
 					twinId,
-					members.map((member) => member.id),
+					members.map((member) => ({
+						id: member.id,
+						type: member.type || null,
+					})),
 					false,
 				);
 				if (!isRemoved) throw new Error("Could not remove access.");

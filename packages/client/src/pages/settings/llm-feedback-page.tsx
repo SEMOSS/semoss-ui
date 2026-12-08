@@ -44,6 +44,8 @@ interface LLMFeedback {
 	PROJECT_ID: string;
 	WORKSPACE_ID: string;
 	USER_ID: string;
+	/** The login type of USER_ID, such as NATIVE */
+	USER_TYPE: string;
 	USER_NAME: string;
 	ENGINE_ID: string;
 	DATE_CREATED: string;
@@ -76,6 +78,7 @@ export const LLMFeedbackPage = () => {
 	const [engineId, setEngineId] = useState<string>("");
 	const [projectId, setProjectId] = useState<string>("");
 	const [userId, setUserId] = useState<string>("");
+	const [userType, setUserType] = useState<string>("");
 	const [startDate, setStartDate] = useState<Date | undefined>(
 		thirtyDaysFilter,
 	);
@@ -91,6 +94,7 @@ export const LLMFeedbackPage = () => {
 			"PROJECT_ID",
 			"WORKSPACE_ID",
 			"USER_NAME",
+			"USER_TYPE",
 			"DATE_CREATED",
 			"RATING",
 			"MESSAGE_ID",
@@ -117,6 +121,7 @@ export const LLMFeedbackPage = () => {
 		PROJECT_ID: 140,
 		WORKSPACE_ID: 140,
 		USER_NAME: 140,
+		USER_TYPE: 110,
 		DATE_CREATED: 170,
 		RATING: 110,
 		MESSAGE_ID: 140,
@@ -180,14 +185,14 @@ export const LLMFeedbackPage = () => {
 		shouldFetchData
 			? `AdminGetLlmFeedback(
             limit=[${limit}], 
-            offset=[${offset}]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
+            offset=[${offset}]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
 			: "",
 		{ data: [] },
 	);
 
 	const getCount = usePixel<{ TOTAL_FEEDBACK: string }[]>(
 		shouldFetchData
-			? `AdminGetLlmFeedbackCount(${engineId ? `engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
+			? `AdminGetLlmFeedbackCount(${engineId ? `engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`
 			: "",
 		{ data: [{ TOTAL_FEEDBACK: "0" }] },
 	);
@@ -220,7 +225,7 @@ export const LLMFeedbackPage = () => {
 		try {
 			const exportPixel = `AdminGetLlmFeedback(
                 limit=[${count}],
-                offset=[0]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`;
+                offset=[0]${engineId ? `, engine=["${engineId}"]` : ""}${projectId ? `, project=["${projectId}"]` : ""}${debouncedUserId ? `, userId=["${debouncedUserId}"]` : ""}${debouncedUserId && userType ? `, userType=["${userType}"]` : ""}, startDate=["${startDate.toISOString().split("T")[0]}"], endDate=["${endDate.toISOString().split("T")[0]}"]);`;
 
 			const response = await runPixel(exportPixel);
 			const firstResult = response?.pixelReturn?.[0];
@@ -276,6 +281,14 @@ export const LLMFeedbackPage = () => {
 	const uniqueEngineIds = useMemo(
 		() =>
 			Array.from(new Set(feedback.map((item) => item.AGENT_ID)))
+				.filter(Boolean)
+				.sort(),
+		[feedback],
+	);
+
+	const uniqueUserTypes = useMemo(
+		() =>
+			Array.from(new Set(feedback.map((item) => item.USER_TYPE)))
 				.filter(Boolean)
 				.sort(),
 		[feedback],
@@ -366,6 +379,18 @@ export const LLMFeedbackPage = () => {
 							</InputGroupAddon>
 						) : null}
 					</InputGroup>
+					<Select value={userType} onValueChange={setUserType}>
+						<SelectTrigger className="w-[140px]">
+							<SelectValue placeholder="User Type" />
+						</SelectTrigger>
+						<SelectContent>
+							{uniqueUserTypes.map((type) => (
+								<SelectItem key={type} value={type}>
+									{type}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
 					<Popover>
 						<PopoverTrigger asChild>
 							<Button

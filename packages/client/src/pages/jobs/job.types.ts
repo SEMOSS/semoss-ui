@@ -16,7 +16,10 @@ export interface PixelReturnJob {
 	PREV_FIRE_TIME: string;
 	NEXT_FIRE_TIME: string;
 	recipe: string;
+	/** The user id of the login that owns the job */
 	USER_ID: string;
+	/** The login type of that login, such as NATIVE, or null when not known */
+	USER_TYPE?: string | null;
 	jobGroup: string;
 	recipeParameters: string;
 	jobTags: string;
@@ -32,7 +35,10 @@ export interface Job {
 	tags: string[];
 	lastRun: string;
 	nextRun: string;
+	/** The user id of the login that owns the job */
 	ownerId: string;
+	/** The login type of that login, such as NATIVE, or empty when not known */
+	ownerType: string;
 	isActive: boolean;
 	group: string;
 	pixel: string;
