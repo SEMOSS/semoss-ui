@@ -14,7 +14,10 @@ import { toast } from "@semoss/ui/next";
 export interface TwinFolderSelection {
 	/** The folder's name as the mailbox shows it. */
 	folderName: string;
-	/** The conversations a go-ahead takes: the folder's, without the ones already held. */
+	/**
+	 * The conversations a go-ahead takes: the folder's, without the ones already held. In a folder of
+	 * the Online Archive each is one email, since mail there is not put together into conversations.
+	 */
 	threads: MailListedThread[];
 	/** How many of the folder's conversations were left out for being held already. */
 	held: number;
@@ -61,9 +64,9 @@ export const folderAddWords = (isNew: boolean) =>
 const conversations = (count: number): string =>
 	`${count.toLocaleString()} ${count === 1 ? "conversation" : "conversations"}`;
 
-/** What a conversation's saved file is known by, as its mail viewer knows it. */
+/** What a conversation's saved file is known by, as its mail viewer knows it; an email that belongs to none is known by itself. */
 const keyOf = (thread: MailListedThread): string =>
-	microsoftItemKey({ kind: "email", conversationId: thread.conversationId });
+	microsoftItemKey({ kind: "email", ...thread });
 
 interface TwinFolderAddOptions {
 	/** Whether the persona is still being created, so a conversation is chosen for it and not copied yet. */

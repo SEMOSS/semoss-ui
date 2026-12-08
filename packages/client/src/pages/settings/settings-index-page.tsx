@@ -14,6 +14,7 @@ import {
 	Palette,
 	ScrollText,
 	SearchIcon,
+	Server,
 	Settings,
 	ShieldUser,
 	Users2,
@@ -65,6 +66,10 @@ const CardMapper: Record<string, CardConfig> = {
 	"Enterprise Ontology": {
 		icon: <Network className={ICON_CLASS} aria-hidden="true" />,
 		className: "bg-chart-2/10 text-chart-2",
+	},
+	"Model Serving": {
+		icon: <Server className={ICON_CLASS} />,
+		className: "bg-chart-1/10 text-chart-1",
 	},
 	"Member Settings": {
 		icon: <Users2 className={ICON_CLASS} />,
