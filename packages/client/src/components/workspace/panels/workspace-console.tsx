@@ -338,7 +338,7 @@ export const WorkspaceConsole = ({ appId }: WorkspaceConsoleProps) => {
 						{error
 							? "Application logs are unavailable."
 							: isLive
-								? "Waiting for your activity on this app..."
+								? "Waiting for activity from this session..."
 								: "Connecting..."}
 					</span>
 				) : (
