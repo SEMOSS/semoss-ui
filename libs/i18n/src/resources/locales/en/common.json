@@ -113,6 +113,7 @@
 			"renameFailed": "Failed to rename",
 			"unzipFailed": "Failed to unzip file",
 			"saveSuccess": "Successfully saved file",
+			"saveWarnings": "Saved with warnings",
 			"saveFailed": "Error saving file",
 			"downloadFileSuccess": "Successfully downloaded file",
 			"downloadFileFailed": "Error downloading file",
@@ -209,7 +210,11 @@
 		"itemCount_other": "{{count}} items",
 		"emptyFolder": "Empty folder",
 		"noResults": "No results found",
-		"uploadDropHint": "Release to upload files to {{path}}"
+		"uploadDropHint": "Release to upload files to {{path}}",
+		"smssJson": {
+			"edit": "Edit Catalog Settings",
+			"editorTab": "Catalog Settings - {{name}}"
+		}
 	},
 	"cellOutput": {
 		"panels": {

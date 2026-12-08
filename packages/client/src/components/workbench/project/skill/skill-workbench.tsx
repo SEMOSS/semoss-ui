@@ -18,6 +18,7 @@ import { ASSISTANT_PANEL } from "@/components/assistant/assistant-view";
 import { AssistantStoreProvider } from "@/contexts/assistant.context";
 import { ASSISTANT_TOOL_PANEL } from "@/features/assistant-tools/assistant-tool-panel";
 import { ASSISTANT_TOOL_PANEL_TYPE } from "@/features/assistant-tools/assistant-tool-ui";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useAssistantStore } from "@/hooks/use-assistant-store";
 import { useProject } from "@/hooks/use-project";
 import {
@@ -151,7 +152,9 @@ export const SKILL_WORKBENCH_COMPONENTS: Record<
  * insight explorer, a Pixel terminal, and the shared assistant panel.
  */
 export const SkillWorkbench: React.FC = () => {
-	const { project, permission } = useProject();
+	const { project, permission, refresh } = useProject();
+	// saving the project's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "APP", app: project.project_id }, refresh);
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	const workbenchLayout = useMemo(

@@ -12,8 +12,9 @@ import {
 	restoreInDraft,
 	type SavedManualLink,
 	setDraftLinkDescription,
+	setDraftLinkName,
 	toDraftPayload,
-	validateDependencyDraft,
+	validateDependencyNames,
 } from "./catalog-dependency-draft";
 
 /** What {@link useDependencyDraft} reads. */
@@ -54,8 +55,8 @@ export interface UseDependencyDraftResult {
 	/** Drops every change and keeps editing, from the links as saved */
 	readonly reset: () => void;
 	/**
-	 * Adds the targets picked, in the order picked, each link named after its
-	 * target and with what it is for
+	 * Adds the targets picked, in the order picked, each link with the name
+	 * picked (or named after its target) and with what it is for
 	 */
 	readonly add: (picks: readonly DependencyPick[]) => void;
 	/** Removes a target; a saved one can be brought back until the save */
@@ -64,6 +65,8 @@ export interface UseDependencyDraftResult {
 	readonly restore: (id: string) => void;
 	/** Changes what a link is for */
 	readonly setDescription: (id: string, description: string) => void;
+	/** Renames a link: the alias a Code app reads its target's id by */
+	readonly setName: (id: string, name: string) => void;
 	/**
 	 * Saves the draft in one call and stops editing. A refused save keeps the
 	 * draft and the reason. Resolves with whether it saved.
@@ -104,7 +107,7 @@ export const useDependencyDraft = ({
 	// kept while the draft is unchanged, so the canvas, which marks the links
 	// with a problem, rebuilds its edges only when the draft changes
 	const problems = useMemo(
-		() => (draft ? validateDependencyDraft(draft) : NO_PROBLEMS),
+		() => (draft ? validateDependencyNames(draft.links) : NO_PROBLEMS),
 		[draft],
 	);
 
@@ -135,6 +138,11 @@ export const useDependencyDraft = ({
 			change((current) =>
 				setDraftLinkDescription(current, id, description),
 			),
+		[change],
+	);
+	const setName = useCallback(
+		(id: string, name: string) =>
+			change((current) => setDraftLinkName(current, id, name)),
 		[change],
 	);
 
@@ -184,6 +192,7 @@ export const useDependencyDraft = ({
 		remove,
 		restore,
 		setDescription,
+		setName,
 		save,
 	};
 };

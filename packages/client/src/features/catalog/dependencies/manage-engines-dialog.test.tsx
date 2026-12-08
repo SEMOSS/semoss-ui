@@ -37,6 +37,14 @@ vi.mock("@semoss/sdk/react", () => ({
 	}),
 }));
 
+// text reads as its key, with the values put in it
+vi.mock("@semoss/i18n", () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options ? `${key} ${JSON.stringify(options)}` : key,
+	}),
+}));
+
 vi.mock("@semoss/shared", () => ({
 	AppCatalogAvatar: () => <span data-testid="project-avatar" />,
 	EngineSubtypeIcon: () => <span data-testid="engine-icon" />,
@@ -118,6 +126,83 @@ describe("ManageEnginesDialog", () => {
 				description: "Writes answers",
 			},
 			{ id: "gpt-2", type: "MODEL", name: "GPT 2" },
+		]);
+	});
+
+	it("saves the name typed for a picked engine, and waits while another link has it", async () => {
+		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
+		mocks.options = [
+			{ engine_id: "gpt-2", engine_name: "GPT", engine_type: "MODEL" },
+		];
+		const onClose = vi.fn();
+		render(
+			<ManageEnginesDialog
+				category="MODEL"
+				catalogId="app-1"
+				dependencies={[
+					row("db-1", {
+						catalog_type: "DATABASE",
+						dependency_name: "Sales",
+					}),
+				]}
+				onClose={onClose}
+			/>,
+		);
+		const dialog = screen.getByRole("dialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: /GPT/ }));
+		const name = within(dialog).getByLabelText(
+			'name.labelFor {"target":"GPT"}',
+		);
+		// empty until typed; left so, it is named after the engine
+		expect(name).toHaveValue("");
+
+		// another category's link has it, ignoring case
+		fireEvent.change(name, { target: { value: " sales " } });
+		expect(within(dialog).getByText("name.taken")).toBeInTheDocument();
+		expect(name).toHaveAttribute("aria-invalid", "true");
+		const save = within(dialog).getByRole("button", { name: "Save" });
+		expect(save).toBeDisabled();
+
+		fireEvent.change(name, { target: { value: " Writer " } });
+		expect(within(dialog).queryByText("name.taken")).toBeNull();
+		fireEvent.click(save);
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(sentPayload()).toEqual([
+			{ id: "db-1", type: "DATABASE", name: "Sales" },
+			{ id: "gpt-2", type: "MODEL", name: "Writer" },
+		]);
+	});
+
+	it("names an engine whose name was cleared after itself, and keeps an unnamed saved link unnamed", async () => {
+		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
+		mocks.options = [
+			{ engine_id: "gpt-2", engine_name: "GPT", engine_type: "MODEL" },
+		];
+		const onClose = vi.fn();
+		render(
+			<ManageEnginesDialog
+				category="MODEL"
+				catalogId="app-1"
+				dependencies={[row("legacy-1", { catalog_name: "Legacy" })]}
+				onClose={onClose}
+			/>,
+		);
+		const dialog = screen.getByRole("dialog");
+		expect(
+			within(dialog).getByLabelText('name.labelFor {"target":"Legacy"}'),
+		).toHaveValue("");
+		fireEvent.click(within(dialog).getByRole("button", { name: /GPT/ }));
+		fireEvent.change(
+			within(dialog).getByLabelText('name.labelFor {"target":"GPT"}'),
+			{ target: { value: "" } },
+		);
+		fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(sentPayload()).toEqual([
+			{ id: "legacy-1", type: "MODEL" },
+			{ id: "gpt-2", type: "MODEL", name: "GPT" },
 		]);
 	});
 

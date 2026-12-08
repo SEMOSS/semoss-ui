@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	Alert,
 	AlertDescription,
@@ -139,6 +140,7 @@ export const CatalogDependenciesView = ({
 	editHint,
 	onDependenciesChanged,
 }: CatalogDependenciesViewProps) => {
+	const { t } = useTranslation("catalogDependencies");
 	const [isSyncing, setIsSyncing] = useState(false);
 	const isMobile = useIsMobile();
 	// the view is keyed by its owner, so another owner starts over
@@ -598,10 +600,11 @@ export const CatalogDependenciesView = ({
 											<Alert variant="destructive">
 												<AlertDescription>
 													{draft.problems.size > 0
-														? draft.problems
-																.size === 1
-															? "1 dependency has a name that can't be saved. Remove it before you can save."
-															: `${draft.problems.size} dependencies share names. Remove the extra ones before you can save.`
+														? t("problems", {
+																count: draft
+																	.problems
+																	.size,
+															})
 														: draft.saveError}
 												</AlertDescription>
 											</Alert>
@@ -793,11 +796,16 @@ export const CatalogDependenciesView = ({
 								.map((link) => link.catalog_id),
 						)
 					}
+					draftLinks={[...draftLinks.values()]}
 					onSubmit={(picks) => {
 						const [edited] = picks;
 						if (linkDialog.linkId === null) {
 							draft.add(picks);
 						} else if (edited) {
+							// an emptied name keeps the one the link has
+							if (edited.name?.trim()) {
+								draft.setName(linkDialog.linkId, edited.name);
+							}
 							draft.setDescription(
 								linkDialog.linkId,
 								edited.description,

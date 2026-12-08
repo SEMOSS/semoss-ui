@@ -1,0 +1,19 @@
+{
+	"name": {
+		"label": "Nombre",
+		"labelFor": "Nombre de {{target}}",
+		"description": "El alias con el que una aplicación Code lee el ID de esta dependencia. Déjelo vacío para nombrarla como la dependencia.",
+		"taken": "Otra dependencia ya tiene este nombre",
+		"tooLong": "Use {{limit}} caracteres o menos"
+	},
+	"linkDialog": {
+		"addDescription": "Elija de qué depende, luego asigne un nombre a cada una y, si lo desea, indique para qué sirve. Guarde en la barra de herramientas para conservarlas.",
+		"editDescription": "Cambie su nombre o para qué sirve. Guarde en la barra de herramientas para conservar el cambio."
+	},
+	"manageEngines": {
+		"namesTitle": "Nombres",
+		"namesDescription": "El alias con el que una aplicación Code lee el ID de cada motor. Deje uno vacío para nombrarlo como el motor."
+	},
+	"problems_one": "1 dependencia tiene un nombre que no se puede guardar. Cámbiele el nombre o quítela antes de guardar.",
+	"problems_other": "{{count}} dependencias tienen nombres que no se pueden guardar. Cámbieles el nombre o quítelas antes de guardar."
+}

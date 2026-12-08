@@ -19,6 +19,7 @@ import { ASSISTANT_PANEL } from "@/components/assistant/assistant-view";
 import { AssistantStoreProvider } from "@/contexts/assistant.context";
 import { ASSISTANT_TOOL_PANEL } from "@/features/assistant-tools/assistant-tool-panel";
 import { ASSISTANT_TOOL_PANEL_TYPE } from "@/features/assistant-tools/assistant-tool-ui";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useAssistantStore } from "@/hooks/use-assistant-store";
 import { useEngine } from "@/hooks/useEngine";
 import {
@@ -125,7 +126,9 @@ export const STORAGE_WORKBENCH_COMPONENTS: Record<
  * page so its file operations share a single insight.
  */
 export const StorageWorkbench: React.FC = () => {
-	const { engine, permission } = useEngine();
+	const { engine, permission, refresh } = useEngine();
+	// saving the engine's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "ENGINE", engine: engine.engine_id }, refresh);
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	const workbenchLayout = useMemo(

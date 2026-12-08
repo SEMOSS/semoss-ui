@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { Badge, Button, FormTextarea } from "@semoss/ui/next";
+import { useTranslation } from "@semoss/i18n";
+import { Badge, Button, FormInput, FormTextarea } from "@semoss/ui/next";
 import { GrantResource } from "@/features/grants/grant-resource";
 import { getDependencyTypeConfig } from "./catalog-dependency";
 import type { DependencyOption } from "./catalog-dependency-draft";
@@ -8,6 +9,8 @@ import type { DependencyOption } from "./catalog-dependency-draft";
 export interface DependencyPickFieldProps {
 	/** The target the link goes to */
 	target: DependencyOption;
+	/** The form path of the link's name, such as `picks.0.name` */
+	nameName: string;
 	/** The form path of the link's description, such as `picks.0.description` */
 	descriptionName: string;
 	/** Unpicks the target; left out where it stays, as when a link is edited */
@@ -17,15 +20,18 @@ export interface DependencyPickFieldProps {
 /**
  * One target in the dependency link dialog, as a row of Add Access's list: its
  * image or logo, name and id, its type as a badge, and Remove while it can be
- * unpicked, with the optional description of its link under it. The link is
- * named after the target, so there is no name to type. The description's
- * label names the target for screen readers, as the dialog can list several.
+ * unpicked, with its link's name and optional description under it. The name
+ * is the alias a Code app reads the target's id by; it starts as the target's
+ * name, made unique, and left empty it is named that way again. Both fields'
+ * labels name the target for screen readers, as the dialog can list several.
  */
 export const DependencyPickField = ({
 	target,
+	nameName,
 	descriptionName,
 	onRemove,
 }: DependencyPickFieldProps) => {
+	const { t } = useTranslation("catalogDependencies");
 	const config = getDependencyTypeConfig(target.catalog_type);
 	const isProject = config.kind === "PROJECT";
 	const name = target.catalog_name || target.catalog_id;
@@ -59,6 +65,13 @@ export const DependencyPickField = ({
 					</Button>
 				) : null}
 			</div>
+			<FormInput
+				name={nameName}
+				label={t("name.label")}
+				aria-label={t("name.labelFor", { target: name })}
+				description={t("name.description")}
+				autoComplete="off"
+			/>
 			<FormTextarea
 				name={descriptionName}
 				label={

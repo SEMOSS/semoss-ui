@@ -111,6 +111,7 @@
 			"renameFailed": "Error al renombrar",
 			"unzipFailed": "Error al descomprimir el archivo",
 			"saveSuccess": "Archivo guardado correctamente",
+			"saveWarnings": "Guardado con advertencias",
 			"saveFailed": "Error al guardar el archivo",
 			"downloadFileSuccess": "Archivo descargado correctamente",
 			"downloadFileFailed": "Error al descargar el archivo"
@@ -192,6 +193,10 @@
 				"directoryCreated": "Directorio creado correctamente",
 				"anError": "Ocurrió un error"
 			}
+		},
+		"smssJson": {
+			"edit": "Editar la configuración del catálogo",
+			"editorTab": "Configuración del catálogo - {{name}}"
 		}
 	},
 	"cellOutput": {

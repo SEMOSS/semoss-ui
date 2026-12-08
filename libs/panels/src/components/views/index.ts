@@ -4,3 +4,4 @@ export { FileImageView } from "./file-image-view";
 export { FileMarkdownView } from "./file-markdown-view";
 export { FileNotebookView } from "./file-notebook-view";
 export { FilePdfView } from "./file-pdf-view";
+export { FileSmssJsonView } from "./file-smss-json-view";
