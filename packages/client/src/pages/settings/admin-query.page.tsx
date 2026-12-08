@@ -100,6 +100,7 @@ export const AdminQueryPage = () => {
 								engine_type: "DATABASE",
 							},
 							permission: "OWNER",
+							dependencies: [],
 							refresh: () => null,
 							update: () => null,
 						}}
@@ -115,7 +116,7 @@ export const AdminQueryPage = () => {
 					</EngineContext.Provider>
 				</div>
 			) : (
-				<div className="flex h-60 w-full items-center justify-center rounded-2xl border border-border/50 border-dashed bg-card/50 text-muted-foreground text-sm">
+				<div className="border-border/50 bg-card/50 text-muted-foreground flex h-60 w-full items-center justify-center rounded-2xl border border-dashed text-sm">
 					Select a database to begin querying.
 				</div>
 			)}

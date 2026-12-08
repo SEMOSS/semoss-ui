@@ -29,7 +29,7 @@ const SYNCED_TYPES: ReadonlySet<string> = new Set([
  * dependencies are rebuilt from their own settings and so stay read-only here.
  */
 export const ProjectCatalogDependenciesPage = () => {
-	const { project, permission, refreshDependencies } = useProject();
+	const { project, permission, refresh } = useProject();
 
 	const isEditor = permission === "OWNER" || permission === "EDIT";
 	const readOnlyHint = READ_ONLY_HINTS[project.project_type];
@@ -46,9 +46,9 @@ export const ProjectCatalogDependenciesPage = () => {
 			// but their editors can still record the automatic ones again
 			canSync={isEditor && SYNCED_TYPES.has(project.project_type)}
 			editHint={isEditor ? readOnlyHint : undefined}
-			// a save or an access request changes only the dependencies; reading
-			// the whole project again would swap the page for its loading spinner
-			onDependenciesChanged={refreshDependencies}
+			// a save, a sync or an access request reads the project again; the
+			// page stays mounted under the loading overlay
+			onDependenciesChanged={refresh}
 		/>
 	);
 };

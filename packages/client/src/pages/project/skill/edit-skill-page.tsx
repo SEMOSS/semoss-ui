@@ -6,7 +6,6 @@ import {
 	SkillWorkbench,
 } from "@/components/workbench";
 import { WorkbenchProvider } from "@/contexts";
-import { CatalogDependencyWarning } from "@/features/catalog/dependencies/catalog-dependency-warning";
 import { usePage, useProject } from "@/hooks";
 
 /**
@@ -31,7 +30,6 @@ export const EditSkillPage = () => {
 		<InsightProvider options={{ app: project.project_id }}>
 			<WorkbenchProvider components={SKILL_WORKBENCH_COMPONENTS}>
 				<ProjectNavbar actions={<ProjectShareButton />} />
-				<CatalogDependencyWarning catalogId={project.project_id} />
 				<SkillWorkbench />
 			</WorkbenchProvider>
 		</InsightProvider>
