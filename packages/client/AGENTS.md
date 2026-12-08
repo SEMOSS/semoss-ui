@@ -67,7 +67,9 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   answer. `toLinkAccess` reads both. The client never works a link out from its two ends.
 - **The open-app warning asks the backend.** `/auth/catalogDependency/getCatalogDependencyAccess`
   lists what the user is missing, all the way down, and what delegated access covers; the client
-  never works that out from a graph.
+  never works that out from a graph. The layouts run it (`CatalogDependencyWarning`); pages add none.
+- **A layout refresh keeps the page.** The context's one `refresh` (`useCatalogItem`) keeps the page
+  mounted under the `LoadingScreen` overlay; only the first read shows a spinner.
 - **Permission reads are REST calls.** What a user can use is a permission, so it is read from
   `/auth` endpoints (`getCatalogDependencyAccess` in `api/catalog-dependencies.ts`,
   `getUserCatalogAccess` in `api/dependency-map.ts`), never from a pixel. The dependency links
