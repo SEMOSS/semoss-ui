@@ -101,7 +101,6 @@ export const AppTestChangesPanel = ({
 		<details className="min-w-0 border-b pb-4">
 			<summary className="cursor-pointer py-2 font-medium text-sm focus-visible:outline focus-visible:outline-ring">
 				App changes
-				{data?.change.status ? ` · ${data.change.status}` : ""}
 			</summary>
 			<div className="mt-3 flex min-w-0 flex-col gap-3">
 				<P className="text-muted-foreground text-xs">
