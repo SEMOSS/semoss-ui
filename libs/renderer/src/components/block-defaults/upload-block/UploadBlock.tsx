@@ -1,7 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { debounced } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner, useDebouncedCallback } from "@semoss/ui/next";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -42,7 +41,7 @@ export const UploadBlock: BlockComponent = observer(({ id }) => {
 		}
 	}, []);
 
-	const debouncedCallback = debounced(() => {
+	const debouncedCallback = useDebouncedCallback(() => {
 		listeners.onChange();
 	}, 200);
 
@@ -83,16 +82,16 @@ export const UploadBlock: BlockComponent = observer(({ id }) => {
 	return (
 		<div {...attrs} style={data.style} className="flex flex-col gap-1.5">
 			{data.label && (
-				<label htmlFor={`upload-${id}`} className="font-medium text-sm">
+				<label htmlFor={`upload-${id}`} className="text-sm font-medium">
 					{data.label}
 					{data.required && (
-						<span className="ml-0.5 text-destructive">*</span>
+						<span className="text-destructive ml-0.5">*</span>
 					)}
 				</label>
 			)}
 			<div className="relative flex items-center">
 				{data.loading && (
-					<Spinner className="-translate-y-1/2 absolute top-1/2 left-3 z-10 size-4" />
+					<Spinner className="absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2" />
 				)}
 				<input
 					id={`upload-${id}`}
@@ -101,7 +100,7 @@ export const UploadBlock: BlockComponent = observer(({ id }) => {
 					disabled={data.disabled || data.loading}
 					accept={data.extensions?.join(",")}
 					multiple={data.multiple}
-					className={`flex h-9 w-full rounded-md border border-input bg-background text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:font-medium file:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50${data.loading ? "pl-9" : "px-3"} py-1`}
+					className={`border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50${data.loading ? "pl-9" : "px-3"} py-1`}
 					onChange={(e) => {
 						const files = (e.target as HTMLInputElement).files;
 						upload(Array.from(files ?? []));
@@ -109,7 +108,7 @@ export const UploadBlock: BlockComponent = observer(({ id }) => {
 				/>
 			</div>
 			{data.loading && (
-				<div className="h-1 w-full animate-pulse rounded-full bg-primary/40" />
+				<div className="bg-primary/40 h-1 w-full animate-pulse rounded-full" />
 			)}
 			{data?.hint && !data.loading && (
 				<span className="text-muted-foreground text-xs">
