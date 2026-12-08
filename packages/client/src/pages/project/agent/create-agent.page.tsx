@@ -12,7 +12,6 @@ import {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
-	getWorkspaceSaveWarning,
 } from "@semoss/shared";
 import {
 	Breadcrumb,
@@ -83,20 +82,12 @@ export const CreateAgentPage = () => {
 			// AddWorkspace only takes the basics; save everything else once the
 			// agent exists
 			if (agentNeedsFollowUpEdit(formValues)) {
-				const {
-					errors: settingsErrors,
-					pixelReturn: settingsPixelReturn,
-				} = await runPixel<[unknown]>(
+				const { errors: settingsErrors } = await runPixel<[unknown]>(
 					buildEditWorkspacePixel(agentId, formValues),
 				);
 				if (settingsErrors.length > 0) {
 					console.error(settingsErrors.join(","));
 					toast.error(t("form.createSettingsFailed"));
-				} else {
-					const warning = getWorkspaceSaveWarning(
-						settingsPixelReturn[0]?.output,
-					);
-					if (warning) toast.warning(warning);
 				}
 			}
 
