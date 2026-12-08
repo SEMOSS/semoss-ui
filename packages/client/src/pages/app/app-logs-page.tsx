@@ -1,5 +1,5 @@
-import { Search } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
 	Button,
 	cn,
@@ -23,6 +23,7 @@ const PAGE_SIZE = 50;
 interface SearchCriteria {
 	query: string;
 	levels: string[];
+	user: string;
 }
 
 /**
@@ -37,10 +38,13 @@ export const AppLogsPage = () => {
 
 	const [query, setQuery] = useState("");
 	const [levels, setLevels] = useState<string[]>([]);
+	const [user, setUser] = useState("");
 	const [appliedCriteria, setAppliedCriteria] = useState<SearchCriteria>({
 		query: "",
 		levels: [],
+		user: "",
 	});
+	const [expanded, setExpanded] = useState<Set<number>>(new Set());
 	const [offset, setOffset] = useState(0);
 	const [lines, setLines] = useState<ParsedAppLogLine[]>([]);
 	const [hasMore, setHasMore] = useState(false);
@@ -59,6 +63,7 @@ export const AppLogsPage = () => {
 					projectId: appId,
 					query: criteria.query.trim() || undefined,
 					levels: criteria.levels,
+					user: criteria.user.trim() || undefined,
 					offset: searchOffset,
 					limit: PAGE_SIZE,
 				});
@@ -66,6 +71,7 @@ export const AppLogsPage = () => {
 					return;
 				}
 				setLines(data.lines.map(parseAppLogLine));
+				setExpanded(new Set());
 				setHasMore(data.hasMore);
 				setOffset(searchOffset);
 			} catch {
@@ -85,13 +91,25 @@ export const AppLogsPage = () => {
 	);
 
 	useEffect(() => {
-		void runSearch(0, { query: "", levels: [] });
+		void runSearch(0, { query: "", levels: [], user: "" });
 	}, [runSearch]);
 
 	const rangeEnd = offset + lines.length;
 	const hasAppliedFilters =
 		appliedCriteria.query.trim().length > 0 ||
-		appliedCriteria.levels.length > 0;
+		appliedCriteria.levels.length > 0 ||
+		appliedCriteria.user.trim().length > 0;
+
+	const toggleExpanded = (index: number) =>
+		setExpanded((prev) => {
+			const next = new Set(prev);
+			if (next.has(index)) {
+				next.delete(index);
+			} else {
+				next.add(index);
+			}
+			return next;
+		});
 
 	return (
 		<div
@@ -117,7 +135,7 @@ export const AppLogsPage = () => {
 						onChange={(e) => setQuery(e.target.value)}
 						onKeyDown={(e) => {
 							if (e.key === "Enter") {
-								void runSearch(0, { query, levels });
+								void runSearch(0, { query, levels, user });
 							}
 						}}
 						aria-label="Search application log text"
@@ -126,6 +144,19 @@ export const AppLogsPage = () => {
 						data-testid="app-logs-page-search"
 					/>
 				</div>
+				<Input
+					value={user}
+					onChange={(e) => setUser(e.target.value)}
+					onKeyDown={(e) => {
+						if (e.key === "Enter") {
+							void runSearch(0, { query, levels, user });
+						}
+					}}
+					aria-label="Filter by user"
+					placeholder="User (id or email)"
+					className="w-52"
+					data-testid="app-logs-page-user"
+				/>
 				<ToggleGroup
 					type="multiple"
 					size="sm"
@@ -183,7 +214,7 @@ export const AppLogsPage = () => {
 				</ToggleGroup>
 				<Button
 					size="sm"
-					onClick={() => void runSearch(0, { query, levels })}
+					onClick={() => void runSearch(0, { query, levels, user })}
 					disabled={loading}
 					data-testid="app-logs-page-search-button"
 				>
@@ -211,11 +242,17 @@ export const AppLogsPage = () => {
 				<table className="w-full min-w-max text-sm">
 					<thead className="sticky top-0 bg-muted/60">
 						<tr>
+							<th className="w-8 px-2 py-2">
+								<span className="sr-only">Details</span>
+							</th>
 							<th className="px-3 py-2 text-left font-medium text-muted-foreground text-xs">
 								Time
 							</th>
 							<th className="px-3 py-2 text-left font-medium text-muted-foreground text-xs">
 								Level
+							</th>
+							<th className="px-3 py-2 text-left font-medium text-muted-foreground text-xs">
+								User
 							</th>
 							<th className="px-3 py-2 text-left font-medium text-muted-foreground text-xs">
 								Source
@@ -229,7 +266,7 @@ export const AppLogsPage = () => {
 						{lines.length === 0 ? (
 							<tr>
 								<td
-									colSpan={4}
+									colSpan={6}
 									className="px-3 py-8 text-center text-muted-foreground text-sm"
 								>
 									{loading
@@ -240,34 +277,97 @@ export const AppLogsPage = () => {
 								</td>
 							</tr>
 						) : (
-							lines.map((line, index) => (
-								<tr
-									key={`${offset + index}-${line.raw}`}
-									className="border-border border-t hover:bg-muted/30"
-								>
-									<td className="whitespace-nowrap px-3 py-2 font-mono text-muted-foreground text-xs">
-										{line.timestamp ?? "—"}
-									</td>
-									<td className="whitespace-nowrap px-3 py-2">
-										<span
-											className={cn(
-												"inline-block rounded px-1.5 py-0.5 font-mono font-semibold text-xs",
-												APP_LOG_LEVEL_BADGE_CLASSES[
-													line.level
-												],
-											)}
-										>
-											{line.level}
-										</span>
-									</td>
-									<td className="whitespace-nowrap px-3 py-2 font-mono text-muted-foreground text-xs">
-										{line.source ?? "—"}
-									</td>
-									<td className="px-3 py-2 font-mono text-xs">
-										{line.message ?? line.raw}
-									</td>
-								</tr>
-							))
+							lines.map((line, index) => {
+								const isOpen = expanded.has(index);
+								const hasDetail = Boolean(line.detail);
+								return (
+									<Fragment
+										key={`${offset + index}-${line.raw}`}
+									>
+										<tr className="border-border border-t align-top hover:bg-muted/30">
+											<td className="px-2 py-2">
+												{hasDetail ? (
+													<button
+														type="button"
+														onClick={() =>
+															toggleExpanded(
+																index,
+															)
+														}
+														aria-expanded={isOpen}
+														aria-label={
+															isOpen
+																? "Hide event details"
+																: "Show event details"
+														}
+														className="rounded p-0.5 text-muted-foreground hover:bg-muted"
+													>
+														{isOpen ? (
+															<ChevronDown
+																aria-hidden="true"
+																className="size-3.5"
+															/>
+														) : (
+															<ChevronRight
+																aria-hidden="true"
+																className="size-3.5"
+															/>
+														)}
+													</button>
+												) : null}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2 font-mono text-muted-foreground text-xs">
+												{line.timestamp ?? "—"}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2">
+												<span
+													className={cn(
+														"inline-block rounded px-1.5 py-0.5 font-mono font-semibold text-xs",
+														APP_LOG_LEVEL_BADGE_CLASSES[
+															line.level
+														],
+													)}
+												>
+													{line.level}
+												</span>
+											</td>
+											<td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+												{line.user || "—"}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2 font-mono text-muted-foreground text-xs">
+												{line.source ?? "—"}
+											</td>
+											<td className="px-3 py-2 font-mono text-xs">
+												{line.message ?? line.raw}
+												{hasDetail && !isOpen ? (
+													<span className="ms-2 text-muted-foreground">
+														(+
+														{
+															line.detail?.split(
+																"\n",
+															).length
+														}{" "}
+														lines)
+													</span>
+												) : null}
+											</td>
+										</tr>
+										{hasDetail && isOpen ? (
+											<tr className="bg-muted/30">
+												<td />
+												<td
+													colSpan={5}
+													className="px-3 pb-3"
+												>
+													<pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all font-mono text-muted-foreground text-xs">
+														{line.detail}
+													</pre>
+												</td>
+											</tr>
+										) : null}
+									</Fragment>
+								);
+							})
 						)}
 					</tbody>
 				</table>

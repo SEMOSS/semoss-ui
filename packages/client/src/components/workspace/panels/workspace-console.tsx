@@ -21,6 +21,7 @@ import {
 import {
 	APP_LOG_LEVEL_CHIP_CLASSES,
 	APP_LOG_LEVEL_TEXT_CLASSES,
+	isAppLogHeader,
 	type ParsedAppLogLine,
 	parseAppLogLine,
 } from "@/utility/parse-app-log-line";
@@ -73,6 +74,19 @@ export const WorkspaceConsole = ({ appId }: WorkspaceConsoleProps) => {
 	const terminalRef = useRef<HTMLDivElement>(null);
 
 	const appendLine = useCallback((raw: string) => {
+		if (!isAppLogHeader(raw)) {
+			// a stack-trace line that arrived after its event: attach it to the previous entry
+			setLines((prev) => {
+				const last = prev[prev.length - 1];
+				if (!last) return prev;
+				const detail = last.detail ? `${last.detail}\n${raw}` : raw;
+				return [
+					...prev.slice(0, -1),
+					{ ...last, raw: `${last.raw}\n${raw}`, detail },
+				];
+			});
+			return;
+		}
 		lineIdRef.current += 1;
 		const parsed = { ...parseAppLogLine(raw), id: lineIdRef.current };
 		setLines((prev) => {
@@ -199,7 +213,7 @@ export const WorkspaceConsole = ({ appId }: WorkspaceConsoleProps) => {
 								: "Connecting..."}
 					</output>
 					<span className="text-muted-foreground text-xs">
-						{visibleLines.length} lines
+						{visibleLines.length} events
 					</span>
 				</div>
 				<div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
@@ -324,7 +338,7 @@ export const WorkspaceConsole = ({ appId }: WorkspaceConsoleProps) => {
 						{error
 							? "Application logs are unavailable."
 							: isLive
-								? "Waiting for activity on this app..."
+								? "Waiting for your activity on this app..."
 								: "Connecting..."}
 					</span>
 				) : (
@@ -354,7 +368,9 @@ export const WorkspaceConsole = ({ appId }: WorkspaceConsoleProps) => {
 							</span>
 						);
 
-						const isLong = line.raw.length > LONG_LINE_THRESHOLD;
+						const isLong =
+							Boolean(line.detail) ||
+							line.raw.length > LONG_LINE_THRESHOLD;
 						if (!isLong) {
 							return (
 								<div
@@ -392,7 +408,17 @@ export const WorkspaceConsole = ({ appId }: WorkspaceConsoleProps) => {
 									/>
 								)}
 								<span className={isExpanded ? "" : "truncate"}>
-									{content}
+									{isExpanded && line.detail ? (
+										<>
+											{content}
+											{"\n"}
+											<span className="text-muted-foreground">
+												{line.detail}
+											</span>
+										</>
+									) : (
+										content
+									)}
 								</span>
 							</button>
 						);

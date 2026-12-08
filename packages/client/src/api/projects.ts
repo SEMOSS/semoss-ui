@@ -16,6 +16,8 @@ interface SearchAppLogsParams {
 	projectId: string;
 	query?: string;
 	levels?: string[];
+	/** Only events logged by users whose id contains this text. */
+	user?: string;
 	offset: number;
 	limit: number;
 	insightId?: string;
@@ -41,6 +43,7 @@ export const searchAppLogs = async ({
 	projectId,
 	query,
 	levels,
+	user,
 	offset,
 	limit,
 	insightId,
@@ -55,6 +58,9 @@ export const searchAppLogs = async ({
 	}
 	if (levels?.length) {
 		params.levels = levels.join(",");
+	}
+	if (user) {
+		params.user = user;
 	}
 
 	const { errors, pixelReturn } = await runPixel<[unknown]>(

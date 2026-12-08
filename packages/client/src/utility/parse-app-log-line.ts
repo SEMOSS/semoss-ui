@@ -7,18 +7,25 @@ export type AppLogLevel =
 	| "OTHER";
 
 export interface ParsedAppLogLine {
+	/** The whole event: the header line plus any stack-trace lines, joined with newlines. */
 	raw: string;
 	level: AppLogLevel;
 	/** Present when `raw` matched the AppLogManager pattern; absent otherwise (render raw as a fallback). */
 	timestamp?: string;
 	source?: string;
+	/** The user the event was logged for (login id). */
+	user?: string;
 	message?: string;
+	/** Lines after the header (stack trace, wrapped output); absent for single-line events. */
+	detail?: string;
 }
 
 // Matches AppLogManager's per-project pattern:
 // "[%-5level] %d{yyyy-MM-dd HH:mm:ss} %c{1.}:%L [user=%X{userId}] %maskMsg%n"
 const LINE_REGEX =
 	/^\[(\w+)\s*\]\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\s+(\S+)\s+\[user=([^\]]*)\]\s*(.*)$/;
+
+const HEADER_REGEX = /^\[[A-Za-z]+\s*\]/;
 
 const VALID_LEVELS: ReadonlySet<string> = new Set([
 	"INFO",
@@ -33,18 +40,28 @@ function normalizeLevel(raw: string): AppLogLevel {
 	return VALID_LEVELS.has(upper) ? (upper as AppLogLevel) : "OTHER";
 }
 
+/** Whether a line starts a new event; anything else continues the previous one (e.g. a stack frame). */
+export function isAppLogHeader(line: string): boolean {
+	return HEADER_REGEX.test(line);
+}
+
 export function parseAppLogLine(raw: string): ParsedAppLogLine {
-	const match = raw.match(LINE_REGEX);
+	const newline = raw.indexOf("\n");
+	const header = newline < 0 ? raw : raw.slice(0, newline);
+	const detail = newline < 0 ? undefined : raw.slice(newline + 1);
+	const match = header.match(LINE_REGEX);
 	if (!match) {
 		return { raw, level: "OTHER" };
 	}
-	const [, level, timestamp, source, , message] = match;
+	const [, level, timestamp, source, user, message] = match;
 	return {
 		raw,
 		level: normalizeLevel(level),
 		timestamp,
 		source: source.replace(/:$/, ""),
+		user,
 		message,
+		...(detail ? { detail } : {}),
 	};
 }
 

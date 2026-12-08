@@ -44,6 +44,34 @@ describe("AppLogsPage", () => {
 		expect(await screen.findByText("recent activity")).toBeInTheDocument();
 	});
 
+	it("groups an event's stack trace into one expandable row and filters by user", async () => {
+		mocks.searchAppLogs.mockResolvedValue({
+			lines: [
+				"[ERROR] 2026-09-23 12:08:43 p.r.X:9 [user=amy@x.com] boom\njava.lang.IllegalStateException: x\n\tat a.B.run(B.java:2)",
+			],
+			hasMore: false,
+		});
+
+		render(<AppLogsPage />);
+		expect(await screen.findByText("amy@x.com")).toBeInTheDocument();
+		expect(screen.queryByText(/IllegalStateException/)).toBeNull();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "Show event details" }),
+		);
+		expect(screen.getByText(/IllegalStateException/)).toBeInTheDocument();
+
+		fireEvent.change(screen.getByLabelText("Filter by user"), {
+			target: { value: "amy" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Search" }));
+		await waitFor(() => {
+			expect(mocks.searchAppLogs).toHaveBeenLastCalledWith(
+				expect.objectContaining({ user: "amy", offset: 0 }),
+			);
+		});
+	});
+
 	it("pages with the last submitted filters", async () => {
 		mocks.searchAppLogs
 			.mockResolvedValueOnce({
