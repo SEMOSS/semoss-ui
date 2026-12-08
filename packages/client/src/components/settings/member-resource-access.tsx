@@ -46,25 +46,29 @@ const PAGE_SIZE = 25;
 const HAS_ACCESS = new Set<string>(["OWNER", "EDIT", "READ_ONLY"]);
 
 interface MemberResourceAccessProps {
-	/** The user whose access is being managed */
+	/** The user id of the login whose access is being managed */
 	userId: string;
+	/** The login type of that login, such as NATIVE */
+	userType: string;
 	/** Which kind of resource this section manages */
 	kind: AccessKind;
-	/** Selected project — required (and only used) when kind is INSIGHT */
+	/** Selected project; required (and only used) when kind is INSIGHT */
 	projectId?: string;
 }
 
 /**
- * A self-contained section that lists and edits a single user's access to one
- * kind of resource (projects, engines, or a project's insights).
+ * A self-contained section that lists and edits the access of one login of a
+ * user (id and login type) to one kind of resource (projects, engines, or a
+ * project's insights).
  *
  * Projects and engines are paginated + infinite-scrolled (server-side search and
- * type filter) via useIteratorApi — the catalogs are large enough that
+ * type filter) via useIteratorApi; the catalogs are large enough that
  * unbounded fetches were crashing the backend. Insights are project-scoped and
  * bounded, so they stay on the simpler useAPI path.
  */
 export const MemberResourceAccess = ({
 	userId,
+	userType,
 	kind,
 	projectId,
 }: MemberResourceAccessProps) => {
@@ -92,14 +96,21 @@ export const MemberResourceAccess = ({
 	const [tableType, setTableType] = useState<string>("ALL");
 	const [grantType, setGrantType] = useState<string>("ALL");
 
-	// Insights are bounded and project-scoped — keep them on useAPI. Only the
-	// active INSIGHT section fires a request (empty tuple ⇒ idle).
+	// Insights are bounded and project-scoped, so they stay on useAPI. Only the
+	// active INSIGHT section fires a request (an empty tuple stays idle).
 	const insightsApi = useAPI(
 		(isInsight && projectId
-			? ["getAllProjectInsightUsers", adminMode, projectId, userId]
+			? [
+					"getAllProjectInsightUsers",
+					adminMode,
+					projectId,
+					userId,
+					userType,
+				]
 			: []) as unknown as [
 			"getAllProjectInsightUsers",
 			boolean,
+			string,
 			string,
 			string,
 		],
@@ -114,11 +125,11 @@ export const MemberResourceAccess = ({
 				offset,
 			};
 			return isEngine
-				? getAllUserEngines(adminMode, userId, options)
-				: getAllUserProjects(adminMode, userId, options);
+				? getAllUserEngines(adminMode, userId, userType, options)
+				: getAllUserProjects(adminMode, userId, userType, options);
 		},
 		{ enabled: !isInsight, limit: PAGE_SIZE },
-		[kind, adminMode, userId, tableType],
+		[kind, adminMode, userId, userType, tableType],
 	);
 
 	// Grant catalog (projects/engines the user lacks): paginated, searchable.
@@ -131,11 +142,21 @@ export const MemberResourceAccess = ({
 				offset,
 			};
 			return isEngine
-				? getUserEnginesNoCredentials(adminMode, userId, options)
-				: getUserProjectsNoCredentials(adminMode, userId, options);
+				? getUserEnginesNoCredentials(
+						adminMode,
+						userId,
+						userType,
+						options,
+					)
+				: getUserProjectsNoCredentials(
+						adminMode,
+						userId,
+						userType,
+						options,
+					);
 		},
 		{ enabled: grantOpen && !isInsight, limit: PAGE_SIZE },
-		[kind, adminMode, userId, grantType, debouncedGrantSearch],
+		[kind, adminMode, userId, userType, grantType, debouncedGrantSearch],
 	);
 
 	// Stable onNext refs so useInfiniteScroll doesn't tear down its listener each
@@ -248,7 +269,7 @@ export const MemberResourceAccess = ({
 		}
 	};
 
-	// Patch a single loaded row in place after a confirmed mutation — no refetch,
+	// Patch a single loaded row in place after a confirmed mutation: no refetch,
 	// so the list does not jump back to the top. Insights live in useAPI; projects
 	// and engines live in the paginated iterator.
 	const patchRow = (
@@ -284,7 +305,7 @@ export const MemberResourceAccess = ({
 				editUserAccess(
 					kind,
 					adminMode,
-					{ resourceId: row.id, userId, projectId },
+					{ resourceId: row.id, userId, userType, projectId },
 					permission,
 				),
 			"Permission updated",
@@ -298,6 +319,7 @@ export const MemberResourceAccess = ({
 				revokeUserAccess(kind, adminMode, {
 					resourceId: row.id,
 					userId,
+					userType,
 					projectId,
 				}),
 			"Access removed",
@@ -316,7 +338,12 @@ export const MemberResourceAccess = ({
 					grantUserAccess(
 						kind,
 						adminMode,
-						{ resourceId: candidate.id, userId, projectId },
+						{
+							resourceId: candidate.id,
+							userId,
+							userType,
+							projectId,
+						},
 						permission,
 					).catch(() => false),
 				),
