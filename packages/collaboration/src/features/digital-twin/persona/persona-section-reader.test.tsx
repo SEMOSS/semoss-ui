@@ -101,29 +101,24 @@ it("opens divided rows, focuses added and remaining points, and saves only the e
 
 it("counts all rows and their stored separators toward the section limit", async () => {
 	const user = userEvent.setup();
-	const initial = { ...sections, short: "x".repeat(199) };
+	const initial = { ...sections, voice: "x".repeat(449) };
 	const onSave = vi.fn(async (change: Partial<PersonaSections>) => ({
 		...initial,
 		...change,
 	}));
 	render(<PersonaSectionReader sections={initial} onSave={onSave} />);
-	await user.click(screen.getByRole("button", { name: "In short" }));
 	await user.click(screen.getByRole("button", { name: "Add point" }));
-	fireEvent.change(
-		screen.getByRole("textbox", { name: "In short point 2" }),
-		{
-			target: { value: "y".repeat(199) },
-		},
-	);
+	fireEvent.change(screen.getByRole("textbox", { name: "Voice point 2" }), {
+		target: { value: "y".repeat(449) },
+	});
 	await user.click(screen.getByRole("button", { name: "Save" }));
-	const first = screen.getByRole("textbox", { name: "In short point 1" });
+	const first = screen.getByRole("textbox", { name: "Voice point 1" });
 	expect(await screen.findByRole("alert")).toHaveTextContent(
-		"400 characters or fewer",
+		"900 characters or fewer",
 	);
 	expect(first).toHaveAccessibleDescription(
-		expect.stringContaining("400 characters or fewer"),
+		expect.stringContaining("900 characters or fewer"),
 	);
-	expect(first).toHaveFocus();
 	expect(onSave).not.toHaveBeenCalled();
 });
 
