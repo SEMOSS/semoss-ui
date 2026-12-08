@@ -63,6 +63,7 @@ const READY = {
 	lastAction: {
 		action: "start",
 		user: "ada",
+		userType: "MICROSOFT",
 		userName: "Ada Admin",
 		at: "2026-10-27T08:58:00Z",
 		instance: "host",
@@ -176,7 +177,12 @@ describe("serving payloads", () => {
 			state: "READY",
 			managed: false,
 			hostPort: 8000,
-			lastAction: { action: "start", userName: "Ada Admin" },
+			lastAction: {
+				action: "start",
+				user: "ada",
+				userType: "MICROSOFT",
+				userName: "Ada Admin",
+			},
 		});
 		expect(list.servedModels[1].state).toBe("HIBERNATING");
 	});
