@@ -25,6 +25,7 @@ import {
 	attachIframeRecorder,
 	isStableSelector,
 } from "./iframe-recorder";
+import { useTinyBrowserWorker } from "./use-tinybrowser-worker";
 
 interface AppTestingState {
 	steps: AppTestStep[];
@@ -43,7 +44,8 @@ interface AppTestingState {
 	recordings: AppTestRecordingSummary[];
 	invalidFiles: AppTestInvalidFile[];
 	/** Configured replay provider; absent when older backends omit it. */
-	browserEngine?: "CHROMIUM" | "TINYBROWSER";
+	browserEngine?: "CHROMIUM" | "TINYBROWSER" | "TINYBROWSER_WASM";
+	browserStatus: string;
 	deleteInvalidFile: (fileName: string) => Promise<void>;
 	isLoading: boolean;
 	refreshRecordings: () => void;
@@ -131,6 +133,20 @@ export const useAppTesting = (
 	const recorder = useRef<IframeRecorder | null>(null);
 	const lifetime = useRef<AbortController | null>(null);
 	const runStartedAt = useRef(0);
+	const browserWorker = useTinyBrowserWorker(
+		appId,
+		discovery.browserEngine === "TINYBROWSER_WASM",
+	);
+	useEffect(() => {
+		if (!browserWorker.runId) return;
+		runStartedAt.current = Date.now();
+		setRun({
+			runId: browserWorker.runId,
+			target: appId,
+			status: "RUNNING",
+			browserEngine: "TINYBROWSER_WASM",
+		});
+	}, [appId, browserWorker.runId]);
 	const weakSteps = steps.filter(
 		(step) =>
 			(step.selector && !isStableSelector(step.selector)) ||
@@ -473,6 +489,7 @@ export const useAppTesting = (
 		recordings: discovery.recordings,
 		invalidFiles: discovery.invalid,
 		browserEngine: discovery.browserEngine,
+		browserStatus: browserWorker.status,
 		deleteInvalidFile: async (fileName: string): Promise<void> => {
 			await deleteInvalidAppTestFile(appId, fileName);
 			refreshAfterMutation();

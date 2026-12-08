@@ -82,6 +82,8 @@ export interface AppTestBrowserOptions {
 }
 
 export interface AppTestRun {
+	browserEngine?: string;
+	browserWarning?: string;
 	headless?: boolean;
 	keepOpen?: boolean;
 	browserOpen?: boolean;

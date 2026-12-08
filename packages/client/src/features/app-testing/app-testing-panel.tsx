@@ -307,6 +307,11 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 				)}
 				{state.run && (
 					<div className="flex flex-col gap-2">
+						{state.run.browserWarning && (
+							<P className="text-muted-foreground text-xs">
+								{state.run.browserWarning}
+							</P>
+						)}
 						{state.run.coverageWarning && (
 							<P className="text-muted-foreground text-sm">
 								{state.run.coverageWarning}
@@ -424,6 +429,12 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 					Test Configuration
 				</summary>
 				<div className="mt-3 flex min-w-0 flex-col gap-4">
+					{state.browserEngine === "TINYBROWSER_WASM" && (
+						<output className="text-muted-foreground text-xs">
+							{state.browserStatus ||
+								"Starting TinyBrowser WASM…"}
+						</output>
+					)}
 					{state.browserEngine === "TINYBROWSER" && (
 						<P className="text-muted-foreground text-xs">
 							Using TinyBrowser (headless)

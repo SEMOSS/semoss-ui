@@ -114,6 +114,8 @@ export const parseAppTestRecordings = (
 };
 
 const runSchema = z.object({
+	browserEngine: z.string().optional(),
+	browserWarning: z.string().optional(),
 	headless: z.boolean().optional(),
 	keepOpen: z.boolean().optional(),
 	browserOpen: z.boolean().optional(),
@@ -258,7 +260,7 @@ export const parseAppTestRunHistory = (
 };
 
 /** Read a Pixel result, preserving backend failures for retry. */
-const callAppTestPixel = async (pixel: string): Promise<unknown> => {
+export const callAppTestPixel = async (pixel: string): Promise<unknown> => {
 	const response = await Session.insight.run<[unknown]>(`META | ${pixel}`);
 	if (response.errors.length) {
 		throw new Error(response.errors.join("\n"));
@@ -448,14 +450,14 @@ export const parseAppTestDiscovery = (
 	recordings: AppTestRecordingSummary[];
 	invalid: AppTestInvalidFile[];
 	testDatabaseEnabled: boolean;
-	browserEngine?: "CHROMIUM" | "TINYBROWSER";
+	browserEngine?: "CHROMIUM" | "TINYBROWSER" | "TINYBROWSER_WASM";
 } => {
 	const recordings = parseAppTestRecordings(appId, value);
 	const result = z
 		.object({
 			testDatabaseEnabled: z.boolean().default(false),
 			browserEngine: z
-				.enum(["CHROMIUM", "TINYBROWSER"])
+				.enum(["CHROMIUM", "TINYBROWSER", "TINYBROWSER_WASM"])
 				.optional()
 				.catch(undefined),
 			invalid: z

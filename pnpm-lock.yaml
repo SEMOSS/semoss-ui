@@ -1157,6 +1157,9 @@ importers:
       '@semoss/workbench':
         specifier: workspace:*
         version: link:../../libs/workbench
+      '@tinybrowser/wasm':
+        specifier: 0.0.19
+        version: 0.0.19
       '@xyflow/react':
         specifier: ^12.0.4
         version: 12.9.3(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -3779,6 +3782,10 @@ packages:
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
+
+  '@tinybrowser/wasm@0.0.19':
+    resolution: {integrity: sha512-963CmQdCgDZW0QPHQJEyDGYKHiHtv+wuhLsLXSgZPvxWtPxU1TyxP591oOe8huL/p18dz9yYr1VFCebLMBKdWA==}
+    engines: {node: '>=22'}
 
   '@tootallnate/once@2.0.0':
     resolution: {integrity: sha512-XCuKFP5PS55gnMVu3dty8KPatLqUoy/ZYzDzAGCQ8JNFCkLXzmI7vNHCR+XpbZaMWQK/vQubr7PkYq8g470J/A==}
@@ -10298,6 +10305,8 @@ snapshots:
   '@testing-library/user-event@14.6.1(@testing-library/dom@10.4.1)':
     dependencies:
       '@testing-library/dom': 10.4.1
+
+  '@tinybrowser/wasm@0.0.19': {}
 
   '@tootallnate/once@2.0.0': {}
 
