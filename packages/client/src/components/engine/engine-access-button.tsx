@@ -26,10 +26,7 @@ export interface EngineAccessButtonProps {
 
 /**
  * Requests access to the current engine, or a change to the viewer's access,
- * in the same dialog as the missing-dependency warning, so the engine's
- * missing dependencies can be asked for at once. With a request waiting, it
- * changes that request: the dialog starts from the level and reason the user
- * gave, and asking again replaces it.
+ * along with any dependencies they're missing. A waiting request is changed.
  */
 export const EngineAccessButton = ({
 	fromApp,

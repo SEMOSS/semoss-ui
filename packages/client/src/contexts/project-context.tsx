@@ -22,11 +22,7 @@ export type ProjectContextType = {
 	 * target and role (see `useCatalogItem`)
 	 */
 	dependencies: CatalogDependencyRow[];
-	/**
-	 * Reads the project, its permission and its dependencies again. The page
-	 * stays mounted under the app's loading overlay until all three arrive, so
-	 * call it after anything that changes them, dependencies included.
-	 */
+	/** Reads everything again under the loading overlay; the page stays mounted */
 	refresh: () => void;
 
 	/** Merges fields into the loaded project without reloading it */

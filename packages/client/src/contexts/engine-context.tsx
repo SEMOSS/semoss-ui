@@ -23,17 +23,10 @@ export type EngineContextType = {
 	/** Current Permission */
 	permission: Role;
 
-	/**
-	 * The engine's direct dependencies, automatic and manual, one row per
-	 * target and role (see `useCatalogItem`)
-	 */
+	/** The engine's direct dependencies, one row per target and role */
 	dependencies: CatalogDependencyRow[];
 
-	/**
-	 * Reads the engine, its permission and its dependencies again. The page
-	 * stays mounted under the app's loading overlay until all three arrive, so
-	 * call it after anything that changes them, dependencies included.
-	 */
+	/** Reads everything again under the loading overlay; the page stays mounted */
 	refresh: () => void;
 
 	/** Merges fields into the loaded engine without reloading it */

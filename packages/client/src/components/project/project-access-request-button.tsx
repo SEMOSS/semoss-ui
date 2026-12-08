@@ -26,11 +26,8 @@ export interface ProjectAccessRequestButtonProps {
 }
 
 /**
- * Asks for access to the project, or for a change to the user's access, in
- * the same dialog as the missing-dependency warning, so the project's missing
- * dependencies can be asked for at once. With a request waiting, it changes
- * that request: the dialog starts from the level and reason the user gave,
- * and asking again replaces it.
+ * Asks for access to the project, or a change to the user's access, along
+ * with any dependencies they're missing. A waiting request is changed.
  */
 export const ProjectAccessRequestButton = ({
 	project,

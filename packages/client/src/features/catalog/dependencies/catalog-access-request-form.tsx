@@ -44,20 +44,15 @@ import {
 	PRIVATE_DEPENDENCY_NAME,
 } from "./catalog-dependency";
 
-/** One row the user can ask for. */
 interface RequestTarget {
 	id: string;
 	kind: "ENGINE" | "PROJECT";
 	type: string;
 	name: string;
-	/** Under the name: its type, or the user's access to the owner */
 	description: string;
-	/** Private dependencies cannot be requested; the backend refuses them */
+	/** The backend refuses requests for private items */
 	isPrivate: boolean;
-	/**
-	 * Its page, to see what it is before asking; none for the owner, which is
-	 * already open, or for a private dependency, whose page cannot be opened
-	 */
+	/** Its page; none for the owner, already open, or a private item */
 	path: string | null;
 }
 
@@ -75,10 +70,7 @@ const LEVELS = [
 		description:
 			"Manage it and who has access, and everything Editor allows.",
 	},
-] as const satisfies readonly {
-	value: DependencyAccessLevel;
-	description: string;
-}[];
+] as const;
 
 const schema = z.object({
 	ids: z.array(z.string()).min(1, "Pick at least one to request"),
@@ -88,7 +80,7 @@ const schema = z.object({
 
 type RequestValues = z.infer<typeof schema>;
 
-/** The level one above the user's own, so a change starts on a real change. */
+/** One above the user's own, so a change starts on a real change. */
 const NEXT_LEVEL: Record<Role, DependencyAccessLevel> = {
 	DISCOVERABLE: "READ_ONLY",
 	READ_ONLY: "EDIT",
@@ -96,24 +88,10 @@ const NEXT_LEVEL: Record<Role, DependencyAccessLevel> = {
 	OWNER: "OWNER",
 };
 
-/** Props for {@link CatalogAccessRequestForm}. */
-interface CatalogAccessRequestFormProps {
-	/** The engine or project */
-	owner: CatalogAccessRequestOwner;
-	/** The user's access to the owner, when it is asked for too */
-	ownerAccess?: CatalogAccessRequestOwnerAccess;
-	/** Called when the form is done, with whether every request was sent */
-	onClose: (didRequest: boolean) => void;
-	/** What the user is missing, once per id */
-	missing: CatalogDependencyAccess["missing"];
-	/** Tells the dialog when a request is being sent, to block closing */
-	onSubmittingChange: (isSubmitting: boolean) => void;
-}
-
 /**
- * The form of `CatalogAccessRequestDialog`, made once the missing
- * dependencies are known so they start picked: the owner (when asked for) and
- * each missing dependency, one level and an optional reason.
+ * The body of `CatalogAccessRequestDialog`, mounted once the missing
+ * dependencies are known so they start picked. Refused requests stay picked
+ * with their reason, so trying again sends only those.
  */
 export const CatalogAccessRequestForm = ({
 	owner,
@@ -121,7 +99,14 @@ export const CatalogAccessRequestForm = ({
 	missing,
 	onSubmittingChange,
 	onClose,
-}: CatalogAccessRequestFormProps) => {
+}: {
+	owner: CatalogAccessRequestOwner;
+	ownerAccess?: CatalogAccessRequestOwnerAccess;
+	missing: CatalogDependencyAccess["missing"];
+	/** Lets the dialog block closing while sending */
+	onSubmittingChange: (isSubmitting: boolean) => void;
+	onClose: (didRequest: boolean) => void;
+}) => {
 	const { insightId } = useSessionInsight();
 	const idPrefix = useId();
 
@@ -162,10 +147,8 @@ export const CatalogAccessRequestForm = ({
 	];
 	const requestable = targets.filter((target) => !target.isPrivate);
 
-	// what happened to each request sent so far, by id
-	const [results, setResults] = useState<
-		ReadonlyMap<string, { sent: true } | { sent: false; message: string }>
-	>(new Map());
+	// each request sent so far by id: null once sent, else why it was refused
+	const [results, setResults] = useState<Record<string, string | null>>({});
 
 	const form = useForm<RequestValues>({
 		resolver: zodResolver(schema),
@@ -185,7 +168,6 @@ export const CatalogAccessRequestForm = ({
 		level,
 		reason,
 	}: RequestValues): Promise<void> => {
-		const picked = requestable.filter((target) => ids.includes(target.id));
 		if (
 			ownerAccess &&
 			ids.includes(owner.id) &&
@@ -198,6 +180,7 @@ export const CatalogAccessRequestForm = ({
 			});
 			return;
 		}
+		const picked = requestable.filter((target) => ids.includes(target.id));
 		onSubmittingChange(true);
 		const settled = await Promise.allSettled(
 			picked.map((target) =>
@@ -212,30 +195,21 @@ export const CatalogAccessRequestForm = ({
 		);
 		onSubmittingChange(false);
 
-		const next = new Map(results);
-		const failedIds: string[] = [];
-		settled.forEach((outcome, index) => {
-			const target = picked[index];
-			if (!target) {
-				return;
-			}
-			if (outcome.status === "fulfilled") {
-				next.set(target.id, { sent: true });
-			} else {
-				failedIds.push(target.id);
-				next.set(target.id, {
-					sent: false,
-					message: getErrorMessage(
-						outcome.reason,
-						"Couldn't send the request",
-					),
-				});
-			}
+		const next = { ...results };
+		picked.forEach(({ id }, index) => {
+			const outcome = settled[index];
+			next[id] =
+				outcome?.status === "rejected"
+					? getErrorMessage(
+							outcome.reason,
+							"Couldn't send the request",
+						)
+					: null;
 		});
 		setResults(next);
 
+		const failedIds = picked.flatMap(({ id }) => (next[id] ? [id] : []));
 		if (failedIds.length > 0) {
-			// keep only the refused ones picked, so trying again sends just those
 			form.setValue("ids", failedIds);
 			form.setError("root.server", {
 				type: "server",
@@ -278,16 +252,14 @@ export const CatalogAccessRequestForm = ({
 									const Icon = getDependencyTypeConfig(
 										target.type,
 									).icon;
-									const result = results.get(target.id);
-									const isSent = result?.sent === true;
+									const refusal = results[target.id];
+									const isSent = refusal === null;
 									return (
 										<li key={target.id}>
 											<Field
 												orientation="horizontal"
 												className="items-start"
-												data-invalid={
-													result?.sent === false
-												}
+												data-invalid={!!refusal}
 											>
 												<Checkbox
 													id={checkboxId}
@@ -331,7 +303,7 @@ export const CatalogAccessRequestForm = ({
 															aria-hidden="true"
 														/>
 														{target.path ? (
-															// opens in a new tab, so the request stays open
+															// a new tab keeps the request open
 															<Link
 																to={target.path}
 																target="_blank"
@@ -373,9 +345,9 @@ export const CatalogAccessRequestForm = ({
 															target.description
 														)}
 													</FieldDescription>
-													{result?.sent === false ? (
+													{refusal ? (
 														<FieldError>
-															{result.message}
+															{refusal}
 														</FieldError>
 													) : null}
 												</FieldContent>

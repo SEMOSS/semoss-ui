@@ -23,11 +23,8 @@ const CATALOG: Record<Project["project_type"], ProjectContextType["catalog"]> =
 	} as const;
 
 /**
- * Wrap the project routes: read the project, the user's permission on it and
- * its dependencies, and provide them through the `ProjectContext`. Only the
- * first read replaces the page with a spinner; a refresh keeps the page
- * mounted under the app's loading overlay. Every page below warns when the
- * user is missing any of the project's dependencies.
+ * Wrap the project routes: provide the project through `ProjectContext`, and
+ * warn about missing dependencies on every page below.
  */
 export const ProjectLayout = () => {
 	const { appId } = useParams();
@@ -98,6 +95,7 @@ export const ProjectLayout = () => {
 		>
 			{isRefreshing ? <LoadingScreen.Trigger /> : null}
 			<CatalogDependencyWarning
+				key={item.project_id}
 				owner={{
 					id: item.project_id,
 					kind: "PROJECT",

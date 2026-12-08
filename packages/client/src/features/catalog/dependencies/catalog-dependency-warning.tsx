@@ -8,32 +8,24 @@ import {
 } from "./catalog-access-request-dialog";
 import { getDependencyKey } from "./catalog-dependency";
 
-interface CatalogDependencyWarningProps {
-	/** The engine or project */
-	owner: CatalogAccessRequestOwner;
-	/** The owner's direct dependencies; a change checks access again */
-	dependencies: CatalogDependencyRow[];
-}
-
 /**
- * Warns when the user lacks access to any of an engine's or a project's
- * dependencies, all the way down (`getCatalogDependencyAccess`), with a
- * warning toast that counts them and links to the request dialog. The project
- * and engine layouts render it, so every page that opens or edits an item
- * warns. Each missing dependency is counted once per owner: the check runs
- * again when the dependencies change, and a refresh never repeats the toast.
- * The warning is advice, so a check that cannot be read stays silent.
+ * Toasts how many of an item's dependencies, all the way down, the user can't
+ * use, with a link to request them. Each is counted once: the check reruns
+ * when the dependencies change, never on a plain refresh. A failed check stays
+ * silent. Key it by the owner's id.
  */
 export const CatalogDependencyWarning = ({
 	owner,
 	dependencies,
-}: CatalogDependencyWarningProps) => {
+}: {
+	owner: CatalogAccessRequestOwner;
+	dependencies: CatalogDependencyRow[];
+}) => {
 	const [isRequesting, setIsRequesting] = useState(false);
-	// the missing ids already counted for this owner
-	const warnedRef = useRef<{ ownerId: string; ids: Set<string> }>(undefined);
+	const warnedRef = useRef(new Set<string>());
 	const dependencyKey = dependencies.map(getDependencyKey).join(",");
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies(dependencyKey): a change of the owner's dependencies is what asks for a new check
+	// biome-ignore lint/correctness/useExhaustiveDependencies(dependencyKey): new dependencies need a new check
 	useEffect(() => {
 		let isStale = false;
 		getCatalogDependencyAccess(owner.id)
@@ -41,11 +33,8 @@ export const CatalogDependencyWarning = ({
 				if (isStale) {
 					return;
 				}
-				if (warnedRef.current?.ownerId !== owner.id) {
-					warnedRef.current = { ownerId: owner.id, ids: new Set() };
-				}
-				const warned = warnedRef.current.ids;
-				// the check lists a dependency once per path that reaches it
+				const warned = warnedRef.current;
+				// listed once per path that reaches it
 				const fresh = new Set(
 					missing.map(({ id }) => id).filter((id) => !warned.has(id)),
 				);
@@ -71,7 +60,6 @@ export const CatalogDependencyWarning = ({
 							Request access
 						</Button>
 					</span>,
-					// long enough to reach the link
 					{ duration: 10_000 },
 				);
 			})

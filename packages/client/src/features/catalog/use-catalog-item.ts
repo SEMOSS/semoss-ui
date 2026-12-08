@@ -8,27 +8,16 @@ import {
 } from "@/api/catalog-dependencies";
 import { useAPI } from "@/hooks/use-api";
 
-/** The permission read each kind of catalog item takes. */
-type PermissionApi = "getUserProjectPermission" | "getUserEnginePermission";
-
-const PERMISSION_API = {
-	PROJECT: "getUserProjectPermission",
-	ENGINE: "getUserEnginePermission",
-} as const satisfies Record<"PROJECT" | "ENGINE", PermissionApi>;
-
-const EMPTY_CATALOG_DEPENDENCIES: CatalogDependenciesResponse = {
+const NO_DEPENDENCIES: CatalogDependenciesResponse = {
 	dependencies: [],
 	dependencyIds: [],
 	links: [],
 };
 
 /**
- * Joins the owner's own links with their targets' nodes, one row per target
- * and role. The backend returns the whole graph, so only the owner's own links
- * become rows; saving them then never turns a dependency's dependency into a
- * direct one. A backend that sends no links has only manual dependencies, so
- * each direct node becomes one manual row. A link whose node is missing is
- * dropped.
+ * Joins the owner's own links with their targets, one row per target and role.
+ * The response holds the whole graph; only the owner's links become rows, so a
+ * save never makes a dependency's dependency direct. No links means all manual.
  */
 const toDependencyRows = (
 	ownerId: string | undefined,
@@ -57,171 +46,110 @@ const toDependencyRows = (
 	});
 };
 
-/** What {@link useCatalogItem} reads. */
-export interface UseCatalogItemInput {
-	/** Whether the item is a project or an engine; picks the permission read */
-	kind: "PROJECT" | "ENGINE";
-	/** The item's id; without one there is nothing to read */
-	catalogId: string | undefined;
-	/**
-	 * The metadata pixel for the item, built by the caller since each kind
-	 * asks for its own meta keys; empty reads nothing
-	 */
-	metadataPixel: string;
-}
-
-/** An engine or project as its layout shows it, and the state of reading it. */
-export interface UseCatalogItemResult<T> {
-	/**
-	 * `LOADING` until this id's first read has all three answers, `READY` from
-	 * then on (refreshes included), and `ERROR` when there is no id or any read
-	 * fails, the last one meaning the user cannot open the item. A refused
-	 * dependency read is not an error for a user who can only discover the item:
-	 * it has no dependencies for them.
-	 */
-	status: "LOADING" | "ERROR" | "READY";
-	/**
-	 * Whether a refresh is waiting on the backend. The values already read stay
-	 * in place meanwhile, so whatever shows them stays mounted.
-	 */
-	isRefreshing: boolean;
-	/** The item's metadata; set once `READY` */
-	item: T | undefined;
-	/** The signed-in user's role on the item; set once `READY` */
-	permission: Role | undefined;
-	/**
-	 * The item's direct dependencies, automatic and manual, one row per target
-	 * and role; empty until read
-	 */
-	dependencies: CatalogDependencyRow[];
-	/** Reads the metadata, the permission and the dependencies again */
-	refresh: () => void;
-	/** Merges fields into the item without reading it again */
-	update: (values: Partial<T>) => void;
-}
-
-/** The last time all three reads answered one id. */
-interface Snapshot<T> {
-	id: string;
-	item: T;
-	permission: Role;
-	response: CatalogDependenciesResponse;
-}
-
 /**
- * Reads what a project's or an engine's layout provides: its metadata, the
- * signed-in user's permission on it, and its dependencies. A refresh keeps
- * the answers of the last complete read of the same id until all three new
- * ones arrive, so the layout never unmounts its page to reload; a new id
- * never shows the item read before it.
- *
- * @param input - The item's kind, id and metadata pixel.
- * @returns The item, its state and a single refresh.
+ * Reads what a project or engine layout provides: its metadata, the user's
+ * permission and its dependencies. `LOADING` is only the first read of an id;
+ * a refresh keeps the last answers (`isRefreshing`) so the page stays mounted.
+ * `ERROR` means the user cannot open the item.
  */
 export const useCatalogItem = <T>({
 	kind,
 	catalogId,
 	metadataPixel,
-}: UseCatalogItemInput): UseCatalogItemResult<T> => {
+}: {
+	kind: "PROJECT" | "ENGINE";
+	catalogId: string | undefined;
+	metadataPixel: string;
+}) => {
 	const metadata = usePixel<T | undefined>(metadataPixel);
-
-	const permissionRequest: [PermissionApi, string] | null = catalogId
-		? [PERMISSION_API[kind], catalogId]
-		: null;
-	const permission = useAPI<PermissionApi>(permissionRequest, {
-		data: undefined,
-	});
-
+	const permission = useAPI<
+		"getUserProjectPermission" | "getUserEnginePermission"
+	>(
+		catalogId
+			? [
+					kind === "PROJECT"
+						? "getUserProjectPermission"
+						: "getUserEnginePermission",
+					catalogId,
+				]
+			: null,
+		{ data: undefined },
+	);
 	const dependencies = usePixel<CatalogDependenciesResponse>(
 		catalogId ? getCatalogDependenciesPixel(catalogId) : "",
-		{ data: EMPTY_CATALOG_DEPENDENCIES },
+		{ data: NO_DEPENDENCIES },
 	);
 
-	// the backend refuses the dependency read to someone who can only discover
-	// the item, yet they can still open it to ask for access, so it reads as none
-	const isDependencyReadRefused =
-		dependencies.status === "ERROR" &&
-		permission.status === "SUCCESS" &&
-		permission.data === "DISCOVERABLE";
-	const dependencyResponse = isDependencyReadRefused
-		? EMPTY_CATALOG_DEPENDENCIES
-		: dependencies.data;
+	// someone who can only discover the item is refused its dependencies, but
+	// can still open it to ask for access
+	const isRefused =
+		dependencies.status === "ERROR" && permission.data === "DISCOVERABLE";
 
-	const [snapshot, setSnapshot] = useState<Snapshot<T>>();
-
-	const isComplete =
+	const fresh =
 		metadata.status === "SUCCESS" &&
-		metadata.data !== undefined &&
-		metadata.data !== null &&
+		metadata.data != null &&
 		permission.status === "SUCCESS" &&
-		permission.data !== undefined &&
-		(dependencies.status === "SUCCESS" || isDependencyReadRefused);
+		permission.data &&
+		(dependencies.status === "SUCCESS" || isRefused)
+			? {
+					id: catalogId,
+					item: metadata.data,
+					permission: permission.data as Role,
+					response: isRefused ? NO_DEPENDENCIES : dependencies.data,
+				}
+			: undefined;
 
-	// remember the latest complete read while rendering, so a refresh can show
-	// it until all three reads answer again
+	// keep the last complete read, shown while a refresh waits
+	const [kept, setKept] = useState(fresh);
 	if (
-		catalogId &&
-		isComplete &&
-		(snapshot?.id !== catalogId ||
-			snapshot.item !== metadata.data ||
-			snapshot.permission !== permission.data ||
-			snapshot.response !== dependencyResponse)
+		fresh &&
+		(fresh.id !== kept?.id ||
+			fresh.item !== kept.item ||
+			fresh.permission !== kept.permission ||
+			fresh.response !== kept.response)
 	) {
-		setSnapshot({
-			id: catalogId,
-			item: metadata.data as T,
-			permission: permission.data as Role,
-			response: dependencyResponse,
-		});
+		setKept(fresh);
 	}
+	const current = fresh ?? (kept?.id === catalogId ? kept : undefined);
 
-	const kept = snapshot && snapshot.id === catalogId ? snapshot : undefined;
-	const current: Omit<Snapshot<T>, "id"> | undefined = isComplete
-		? {
-				item: metadata.data as T,
-				permission: permission.data as Role,
-				response: dependencyResponse,
-			}
-		: kept;
-
-	const hasError =
+	const status: "LOADING" | "ERROR" | "READY" =
 		!catalogId ||
 		metadata.status === "ERROR" ||
 		permission.status === "ERROR" ||
-		(dependencies.status === "ERROR" && !isDependencyReadRefused);
+		(dependencies.status === "ERROR" &&
+			permission.status === "SUCCESS" &&
+			!isRefused)
+			? "ERROR"
+			: current
+				? "READY"
+				: "LOADING";
 
-	const status = hasError ? "ERROR" : current ? "READY" : "LOADING";
-
-	const refreshMetadata = metadata.refresh;
-	const refreshPermission = permission.refresh;
-	const refreshDependencies = dependencies.refresh;
 	const refresh = useCallback(() => {
-		refreshMetadata();
-		refreshPermission();
-		refreshDependencies();
-	}, [refreshMetadata, refreshPermission, refreshDependencies]);
+		metadata.refresh();
+		permission.refresh();
+		dependencies.refresh();
+	}, [metadata.refresh, permission.refresh, dependencies.refresh]);
 
-	const shownItem = current?.item;
-	const updateMetadata = metadata.update;
+	const item = current?.item;
 	const update = useCallback(
 		(values: Partial<T>) => {
-			if (shownItem !== undefined) {
-				updateMetadata({ ...shownItem, ...values });
+			if (item !== undefined) {
+				metadata.update({ ...item, ...values });
 			}
 		},
-		[shownItem, updateMetadata],
+		[item, metadata.update],
 	);
 
-	const shownResponse = current?.response;
+	const response = current?.response;
 	const rows = useMemo(
-		() => (shownResponse ? toDependencyRows(catalogId, shownResponse) : []),
-		[catalogId, shownResponse],
+		() => (response ? toDependencyRows(catalogId, response) : []),
+		[catalogId, response],
 	);
 
 	return {
 		status,
-		isRefreshing: status === "READY" && !isComplete,
-		item: current?.item,
+		isRefreshing: status === "READY" && !fresh,
+		item,
 		permission: current?.permission,
 		dependencies: rows,
 		refresh,

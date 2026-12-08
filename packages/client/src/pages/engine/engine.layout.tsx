@@ -31,11 +31,8 @@ const getEngineOverviewMetaKeys = (
 ];
 
 /**
- * Wrap the engine routes: read the engine's metadata, the user's permission on
- * it and its dependencies, and provide them through the `EngineContext`. Only
- * the first read replaces the page with a spinner; a refresh keeps the page
- * mounted under the app's loading overlay. Every page below warns when the
- * user is missing any of the engine's dependencies.
+ * Wrap the engine routes: provide the engine through `EngineContext`, and warn
+ * about missing dependencies on every page below.
  */
 export const EngineLayout: React.FC<EngineLayoutProps> = ({ catalog }) => {
 	const { engineId } = useParams();
@@ -90,6 +87,7 @@ export const EngineLayout: React.FC<EngineLayoutProps> = ({ catalog }) => {
 		>
 			{isRefreshing ? <LoadingScreen.Trigger /> : null}
 			<CatalogDependencyWarning
+				key={item.engine_id}
 				owner={{
 					id: item.engine_id,
 					kind: "ENGINE",
