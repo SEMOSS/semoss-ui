@@ -16,11 +16,16 @@ vi.mock("@/features/daily-chat/landing-chat-composer", () => ({
 	LandingChatComposer: ({
 		isAgentLocked,
 		starterPrompts,
+		sharedFiles,
 	}: {
 		isAgentLocked?: boolean;
 		starterPrompts?: readonly ComposerPrompt[];
+		sharedFiles?: readonly { name: string; agentPath: string }[];
 	}) => (
 		<>
+			{sharedFiles?.map((file) => (
+				<span key={file.agentPath}>{`file ${file.agentPath}`}</span>
+			))}
 			<p>{isAgentLocked ? "The ask box" : "An ask box for any agent"}</p>
 			{starterPrompts?.map((prompt) => (
 				<span key={prompt.id}>{prompt.title}</span>
@@ -48,9 +53,15 @@ const row = (owner: string | null) => [
 	},
 ];
 /** Answers the twin's own read with `workspace` and every read of the list with `rows`. */
-const serve = (workspace: unknown, rows: unknown) =>
+const serve = (workspace: unknown, rows: unknown, assets: unknown = []) =>
 	insight.actions.run.mockImplementation(async (pixel: string) =>
-		answer(pixel.startsWith("GetWorkspace(") ? workspace : rows),
+		answer(
+			pixel.startsWith("GetWorkspace(")
+				? workspace
+				: pixel.startsWith("SearchAppAssets(")
+					? assets
+					: rows,
+		),
 	);
 
 beforeEach(() => {
@@ -94,6 +105,9 @@ it("shows who the twin is and whose, its greeting as written, and the ask box", 
 		],
 		[
 			'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["twin-2"], limit=[1]);',
+		],
+		[
+			'SearchAppAssets(project=["twin-2"], filePath=["/public"], search=["."], options=["regex"]);',
 		],
 	]);
 	// a twin's name is its owner's to choose, so the page says whose it is
@@ -209,4 +223,45 @@ it("asks the server nothing for a link that names no twin", async () => {
 	);
 	expect(insight.actions.run).not.toHaveBeenCalled();
 	expect(screen.queryByText("The ask box")).toBeNull();
+});
+
+it("offers a shared twin's documents, and none of its bookkeeping, to ask about", async () => {
+	serve(twin({}), row("Dana Ortiz"), [
+		{ path: "public/files/Travel plan.pdf", type: "file" },
+		{ path: "public/files", type: "directory" },
+		{ path: "public/files/placeholder.txt", type: "file" },
+		{ path: "public/agent-files-index.json", type: "file" },
+		{ path: "public/files/.hidden.md", type: "file" },
+		{ path: "public/emails/Re: scan.eml", type: "file" },
+	]);
+	renderStart("twin-2");
+	expect(
+		await screen.findByText("file agent:/emails/Re: scan.eml"),
+	).toBeVisible();
+	expect(screen.getByText("file agent:/files/Travel plan.pdf")).toBeVisible();
+	expect(
+		screen.queryByText(/placeholder|agent-files-index|hidden/),
+	).toBeNull();
+});
+
+it("does not list files for the twin's owner", async () => {
+	serve(
+		{
+			...twin({}),
+			permission: "OWNER",
+			digital_twin_file_access: "manage",
+		},
+		row("Robin Hale"),
+		[{ path: "public/files/Plan.pdf", type: "file" }],
+	);
+	renderStart("twin-2");
+	await screen.findByRole("heading", {
+		name: "Choose What This Persona Shares",
+	});
+	expect(screen.queryByText(/^file agent:/)).toBeNull();
+	expect(
+		insight.actions.run.mock.calls.some(([pixel]) =>
+			String(pixel).startsWith("SearchAppAssets("),
+		),
+	).toBe(false);
 });

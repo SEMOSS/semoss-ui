@@ -24,9 +24,10 @@ import { useCollaborationSession } from "@/features/collaboration/state/collabor
 import { LandingChatComposer } from "@/features/daily-chat/landing-chat-composer";
 import { useTwinShares } from "@/features/dashboard/dashboard.context";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
+import type { ComposerSharedFile } from "@/features/rooms/components/room-composer.types";
 import type { InsightActions } from "@/lib/pixel";
 import { twinContentsPath } from "@/lib/workspace-paths";
-import { getTwinChatWelcome } from "./api/digital-twin";
+import { getTwinChatWelcome, listSharedTwinFiles } from "./api/digital-twin";
 import { markTwinOpened } from "./opened-twins";
 import { TwinPageCover } from "./twin-page-cover";
 import { useTwinRead } from "./use-twin-read";
@@ -36,6 +37,7 @@ interface TwinChatStartProps {
 	agentId: string;
 }
 
+const NO_FILES: readonly ComposerSharedFile[] = [];
 const KNOWLEDGE_PROMPTS = [
 	{
 		id: "topics",
@@ -94,6 +96,16 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 		// one fewer waits: the menu counts the personas shared with the person that they have not opened
 		refreshShares();
 	}, [isOpened, person, agentId, refreshShares]);
+	// Someone the twin is shared with picks a file from + to ask about it; the owner manages them elsewhere.
+	// Nothing is read until the twin is open and known to be someone else's.
+	const readsFiles = isOpened && !canAdd;
+	const readFiles = useCallback(
+		async (actions: InsightActions) =>
+			readsFiles ? listSharedTwinFiles(actions, agentId) : [],
+		[readsFiles, agentId],
+	);
+	const sharedFiles = useTwinRead(readFiles);
+	const sharedFileChoices = sharedFiles.data ?? NO_FILES;
 	const portrait = agentImageUrl(agentId);
 	const greeting = twin?.config_json?.greeting_enabled
 		? twin.config_json.greeting?.trim()
@@ -162,6 +174,7 @@ export function TwinChatStart({ agentId }: TwinChatStartProps) {
 								starterPrompts={
 									canAdd ? OWNER_PROMPTS : SHARED_PROMPTS
 								}
+								sharedFiles={sharedFileChoices}
 							/>
 						</section>
 						{canAdd ? (

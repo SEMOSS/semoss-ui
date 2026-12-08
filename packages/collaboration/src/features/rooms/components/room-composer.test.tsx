@@ -282,6 +282,56 @@ describe("RoomComposer", () => {
 		);
 	});
 
+	it("fills the editor from shared files picked under +, without sending", async () => {
+		const onSend = vi.fn();
+		renderComposer({
+			onSend,
+			sharedFiles: [
+				{
+					name: "Travel plan.pdf",
+					agentPath: "agent:/files/Travel plan.pdf",
+				},
+			],
+		});
+		const user = userEvent.setup();
+		await user.click(
+			screen.getByRole("button", { name: "Open composer actions" }),
+		);
+		// the keyboard opens a submenu; a pointer in jsdom leaves it before the click lands
+		const entry = await screen.findByRole("menuitem", {
+			name: "Shared file",
+		});
+		entry.focus();
+		await user.keyboard("{ArrowRight}");
+		await user.click(
+			await screen.findByRole("option", { name: /Travel plan\.pdf/ }),
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Ask about file" }),
+		);
+		expect(
+			await screen.findByRole("textbox", {
+				name: "Message Research agent",
+			}),
+		).toHaveTextContent(
+			'Tell me what the shared file "Travel plan.pdf" (agent:/files/Travel plan.pdf) covers',
+		);
+		expect(onSend).not.toHaveBeenCalled();
+	});
+
+	it("offers no shared file entry when the agent holds none", async () => {
+		renderComposer({});
+		await userEvent.click(
+			screen.getByRole("button", { name: "Open composer actions" }),
+		);
+		expect(
+			await screen.findByRole("menuitem", { name: "Attach files" }),
+		).toBeVisible();
+		expect(
+			screen.queryByRole("menuitem", { name: "Shared file" }),
+		).toBeNull();
+	});
+
 	it("keeps starting points out of the way of an existing draft", async () => {
 		renderComposer({
 			starterPrompts: [
