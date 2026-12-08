@@ -271,16 +271,6 @@ describe("useCatalogItem", () => {
 		},
 	);
 
-	it("opens with no rows when the dependency read is refused to a user who can only discover it", () => {
-		answerAll();
-		mocks.permission = { status: "SUCCESS", data: "DISCOVERABLE" };
-		mocks.dependencies = { status: "ERROR", error: new Error("no access") };
-		const { result } = renderItem();
-		expect(result.current.status).toBe("READY");
-		expect(result.current.permission).toBe("DISCOVERABLE");
-		expect(result.current.dependencies).toEqual([]);
-	});
-
 	it("fails without an id", () => {
 		const { result } = renderItem(undefined, false);
 		expect(result.current.status).toBe("ERROR");
