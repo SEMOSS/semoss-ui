@@ -59,6 +59,7 @@
 		}
 	},
 	"card": {
+		"updateExisting": "Dit werkt het bestaande document in de kamerbestanden bij. Sla niet-opgeslagen wijzigingen op voordat je dit toestaat.",
 		"comments": "Opmerkingen",
 		"status": {
 			"waiting": "Goedkeuring nodig",

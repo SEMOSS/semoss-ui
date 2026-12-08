@@ -59,6 +59,7 @@
 		}
 	},
 	"card": {
+		"updateExisting": "Esto actualiza el documento existente en Archivos de la sala. Guarda los cambios pendientes antes de permitirlo.",
 		"comments": "Comentarios",
 		"status": {
 			"waiting": "Requiere aprobación",

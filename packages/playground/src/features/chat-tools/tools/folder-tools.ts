@@ -62,6 +62,12 @@ export interface FolderToolOutcome {
 	changes: FolderChange[];
 }
 
+/** Host coordination needed when an Office tool replaces a file that may be open for editing. */
+export interface FolderToolExecutionContext {
+	/** Lock matching clean viewers; release and reload them after a write attempt. */
+	beginOfficeUpdate?: (path: string) => (refresh: boolean) => void;
+}
+
 const ALL_FOLDER_TOOLS: readonly string[] = Object.values(FOLDER_TOOL_NAMES);
 
 const READ_TOOLS: ReadonlySet<FolderToolName> = new Set([
@@ -520,6 +526,7 @@ export const executeFolderTool = async (
 	name: FolderToolName,
 	args: Record<string, unknown>,
 	folderName: string,
+	context?: FolderToolExecutionContext,
 ): Promise<FolderToolOutcome> => {
 	try {
 		switch (name) {
@@ -528,7 +535,7 @@ export const executeFolderTool = async (
 				const { executeOfficeTool } = await import(
 					"../office/office-tools"
 				);
-				return await executeOfficeTool(provider, name, args);
+				return await executeOfficeTool(provider, name, args, context);
 			}
 			case FOLDER_TOOL_NAMES.LIST:
 				return await listFolder(provider, args, folderName);

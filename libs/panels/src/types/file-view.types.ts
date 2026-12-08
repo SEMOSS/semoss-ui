@@ -21,6 +21,10 @@ export interface FileViewMode {
  * the panel's scratch value, and other panels reach for `refresh` on that.
  */
 export interface FileViewControls extends FilePanelValue {
+	/** Whether this loaded view can accept an external update when clean and idle. */
+	canUpdateExternally?: boolean;
+	/** Lock a clean viewer while another tool writes it; release with a refresh after a write attempt. */
+	beginExternalUpdate?: () => (refresh: boolean) => void;
 	/** Whether the host may offer a save. */
 	canSave: boolean;
 	/** Whether resource access permits downloading the saved server copy. */
@@ -66,6 +70,8 @@ export interface PptxShapeSelectedPayload {
 
 /** The props every file view takes. */
 export interface FileViewProps {
+	/** Temporarily suspend native editing while the host replaces the saved document. */
+	externalReadOnly?: boolean;
 	/** The scope and file to show. */
 	config: FilePanelParams;
 	/**

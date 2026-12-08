@@ -23,6 +23,7 @@ import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
+import { updatesOfficeSource } from "../office/office-definitions";
 import {
 	getConnectorToolService,
 	isFolderToolCall,
@@ -193,8 +194,13 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 						/>
 						<ToolValueRow
 							label={t("card.to")}
-							value={toDisplayText(args.outputPath)}
+							value={toDisplayText(args.outputPath ?? args.path)}
 						/>
+						{updatesOfficeSource(args) && (
+							<Small className="text-warning">
+								{t("card.updateExisting")}
+							</Small>
+						)}
 						<ToolTextBlock label={t("card.comments")}>
 							{toDisplayText(args.comments)}
 						</ToolTextBlock>

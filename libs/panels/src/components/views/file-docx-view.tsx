@@ -17,9 +17,14 @@ import { OfficeViewerError } from "./office/office-viewer-error";
 import { OfficeViewerFrame } from "./office/office-viewer-frame";
 
 /** Preview and edit a Word document from a project, engine, or user resource. */
-export const FileDocxView = ({ config, onControls }: FileViewProps) => {
+export const FileDocxView = ({
+	config,
+	onControls,
+	externalReadOnly = false,
+}: FileViewProps) => {
 	const { resolvedTheme } = useTheme();
 	const panel = useFilePanel(config, { base64: true });
+	const readOnly = panel.readOnly || externalReadOnly;
 	const [handle, setHandle] = useState<EditorHandle | null>(null);
 	const element = handle?.element ?? null;
 	useOfficeViewerStyles(element);
@@ -34,7 +39,7 @@ export const FileDocxView = ({ config, onControls }: FileViewProps) => {
 		readRevision: panel.read.revision,
 		readStatus: panel.read.status,
 		resourceScope: getFilePanelScope(config.mode),
-		readOnly: panel.readOnly,
+		readOnly,
 		changeEvent: "document-change",
 		onSave: panel.save,
 		saveErrorMessage: "Failed to save Word document",
@@ -43,12 +48,12 @@ export const FileDocxView = ({ config, onControls }: FileViewProps) => {
 	useEffect(() => {
 		if (!element) return;
 		const enforcePermission = () => {
-			if (panel.readOnly) element.readOnly = true;
+			if (readOnly) element.readOnly = true;
 		};
 		const enforcePolicy = () => {
 			element.hiddenActions = DOCX_HIDDEN_ACTIONS;
 		};
-		element.readOnly = panel.readOnly;
+		element.readOnly = readOnly;
 		enforcePolicy();
 		element.addEventListener("readonly-change", enforcePermission);
 		element.addEventListener("ribbon-customize", enforcePolicy);
@@ -56,14 +61,19 @@ export const FileDocxView = ({ config, onControls }: FileViewProps) => {
 			element.removeEventListener("readonly-change", enforcePermission);
 			element.removeEventListener("ribbon-customize", enforcePolicy);
 		};
-	}, [element, panel.readOnly]);
+	}, [element, readOnly]);
 
 	useOfficeFileCommands(element, editor.save);
 	useFileViewControls(onControls, {
+		canUpdateExternally:
+			!panel.readOnly &&
+			panel.read.status === "SUCCESS" &&
+			element !== null &&
+			!editor.error,
 		canDownload: panel.access.status === "ready",
 		download: panel.download,
 		canSave:
-			!panel.readOnly &&
+			!readOnly &&
 			editor.isDirty &&
 			!editor.isLoading &&
 			!editor.error &&
@@ -109,7 +119,7 @@ export const FileDocxView = ({ config, onControls }: FileViewProps) => {
 			<WordEditor
 				ref={setHandle}
 				className="size-full"
-				readOnly={panel.readOnly}
+				readOnly={readOnly}
 				showToolbar
 				hiddenActions={DOCX_HIDDEN_ACTIONS}
 				customization={DOCX_VIEWER_CUSTOMIZATION}

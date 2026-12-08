@@ -59,6 +59,7 @@
 		}
 	},
 	"card": {
+		"updateExisting": "Cette action met à jour le document existant dans les fichiers de la salle. Enregistrez vos modifications avant de l’autoriser.",
 		"comments": "Commentaires",
 		"status": {
 			"waiting": "Approbation requise",

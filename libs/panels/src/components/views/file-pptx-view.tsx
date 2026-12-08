@@ -92,11 +92,16 @@ export const FilePptxView = ({
 	config,
 	onControls,
 	onShapeSelected,
+	externalReadOnly = false,
 }: FileViewProps & { config: FilePptxPanelParams }) => {
 	const selectOnly = config.selectOnly === true;
 	const { i18n } = useTranslation();
 	const panel = useFilePanel(config, { base64: true });
 	const panelRef = useRef(panel);
+	const externalReadOnlyRef = useRef(externalReadOnly);
+	useLayoutEffect(() => {
+		externalReadOnlyRef.current = externalReadOnly;
+	}, [externalReadOnly]);
 	useLayoutEffect(() => {
 		panelRef.current = panel;
 	}, [panel]);
@@ -179,6 +184,7 @@ export const FilePptxView = ({
 			!handle ||
 			!session ||
 			currentPanel.readOnly ||
+			externalReadOnlyRef.current ||
 			currentPanel.read.status !== "SUCCESS" ||
 			serializingRef.current
 		)
@@ -194,6 +200,7 @@ export const FilePptxView = ({
 			if (
 				sessionRef.current !== session ||
 				latestPanel.readOnly ||
+				externalReadOnlyRef.current ||
 				latestPanel.read.status !== "SUCCESS" ||
 				latestPanel.read.revision !== sourceRevision ||
 				latestPanel.read.data !== sourceData
@@ -233,10 +240,17 @@ export const FilePptxView = ({
 	const requestSave = useCallback(() => void save(), [save]);
 	useOfficeFileCommands(commandTarget, requestSave);
 	useFileViewControls(onControls, {
+		canUpdateExternally:
+			!panel.readOnly &&
+			!selectOnly &&
+			panel.read.status === "SUCCESS" &&
+			viewerRef.current !== null &&
+			!editorError,
 		canDownload: panel.access.status === "ready",
 		download: panel.download,
 		canSave:
 			!panel.readOnly &&
+			!externalReadOnly &&
 			isDirty &&
 			panel.read.status === "SUCCESS" &&
 			viewerRef.current !== null,
@@ -288,7 +302,7 @@ export const FilePptxView = ({
 					}
 					// Stays on when select-only: `canEdit={false}` stopped
 					// shapes being clickable.
-					canEdit={!panel.readOnly}
+					canEdit={!panel.readOnly && !externalReadOnly}
 					showToolbar={!selectOnly}
 					autosave={false}
 					onSelectionChange={handleSelectionChange}

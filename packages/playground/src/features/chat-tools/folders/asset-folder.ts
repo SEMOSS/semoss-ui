@@ -161,6 +161,18 @@ export class AssetFolderProvider implements WorkFolderProvider {
 		return relative;
 	}
 
+	/** Replace the existing saved copy through the same asset transport used by native Save. */
+	async replaceBinary(path: string, bytes: Uint8Array): Promise<string> {
+		await this.run(
+			this.space.assets.save(
+				this.toAssetPath(path, false),
+				encodeBytesToBase64(bytes),
+				true,
+			),
+		);
+		return path;
+	}
+
 	async move(from: string, to: string): Promise<void> {
 		const source = await this.stat(from);
 		if (!source) {

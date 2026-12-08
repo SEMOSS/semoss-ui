@@ -59,6 +59,7 @@
 		}
 	},
 	"card": {
+		"updateExisting": "This updates the existing document in Room Files. Save any unsaved edits before allowing it.",
 		"comments": "Comments",
 		"status": {
 			"waiting": "Needs Approval",

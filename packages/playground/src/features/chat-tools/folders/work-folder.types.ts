@@ -29,6 +29,8 @@ export interface WorkFolderProvider {
 	writeText(path: string, content: string): Promise<void>;
 	/** Create binary content without replacing any file; returns the actual path, including a collision suffix. */
 	createBinary?(path: string, bytes: Uint8Array): Promise<string>;
+	/** Replace a saved binary file; the caller owns version checks and open-editor coordination. */
+	replaceBinary?(path: string, bytes: Uint8Array): Promise<string>;
 	/** Create a directory and any missing parents. */
 	createDirectory(path: string): Promise<void>;
 	/** Move or rename an entry. The destination must not exist. */
