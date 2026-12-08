@@ -72,12 +72,12 @@ export const NewWorkspacePage = observer(() => {
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			const { workspaceId, warning, settingsFailed } =
-				await chat.createAgent({ ...formValues, name });
+			const { workspaceId, settingsFailed } = await chat.createAgent({
+				...formValues,
+				name,
+			});
 			if (settingsFailed) {
 				toast.error(t("agent:form.createSettingsFailed"));
-			} else if (warning) {
-				toast.warning(warning);
 			}
 			navigate(`/agent/${workspaceId}`);
 		} catch (err) {
