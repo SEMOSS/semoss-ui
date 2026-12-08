@@ -16,7 +16,7 @@ const callBrowser = (
 	payload?: unknown,
 ): Promise<unknown> =>
 	callAppTestPixel(
-		`META | ManageAppTestBrowser(project=${JSON.stringify([appId])}, clientId=${JSON.stringify([clientId])}, action=${JSON.stringify([action])}${job ? `, jobId=${JSON.stringify([job.jobId])}, lease=${JSON.stringify([job.lease])}` : ""}${payload ? `, payload=${JSON.stringify([payload])}` : ""});`,
+		`ManageAppTestBrowser(project=${JSON.stringify([appId])}, clientId=${JSON.stringify([clientId])}, action=${JSON.stringify([action])}${job ? `, jobId=${JSON.stringify([job.jobId])}, lease=${JSON.stringify([job.lease])}` : ""}${payload ? `, payload=${JSON.stringify([payload])}` : ""});`,
 	);
 
 /** Claim only the signed-in user's queued test for this app. */
