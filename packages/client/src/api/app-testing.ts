@@ -3,6 +3,7 @@ import { Session } from "@semoss/sdk";
 import type {
 	AppTestBrowserOptions,
 	AppTestDraft,
+	AppTestInvalidFile,
 	AppTestRecording,
 	AppTestRecordingSummary,
 	AppTestRun,
@@ -440,11 +441,23 @@ export const deleteAppTestRecording = async (
 };
 
 /** Keep errors beside valid summaries while preserving the legacy summaries-only parser. */
-export const parseAppTestDiscovery = (appId: string, value: unknown) => {
+export const parseAppTestDiscovery = (
+	appId: string,
+	value: unknown,
+): {
+	recordings: AppTestRecordingSummary[];
+	invalid: AppTestInvalidFile[];
+	testDatabaseEnabled: boolean;
+	browserEngine?: "CHROMIUM" | "TINYBROWSER";
+} => {
 	const recordings = parseAppTestRecordings(appId, value);
 	const result = z
 		.object({
 			testDatabaseEnabled: z.boolean().default(false),
+			browserEngine: z
+				.enum(["CHROMIUM", "TINYBROWSER"])
+				.optional()
+				.catch(undefined),
 			invalid: z
 				.array(
 					z.object({
@@ -468,6 +481,7 @@ export const parseAppTestDiscovery = (appId: string, value: unknown) => {
 		recordings,
 		invalid: result.invalid,
 		testDatabaseEnabled: result.testDatabaseEnabled,
+		browserEngine: result.browserEngine,
 	};
 };
 

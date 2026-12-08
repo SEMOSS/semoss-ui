@@ -424,6 +424,11 @@ export const AppTestingPanel = ({ appId }: AppTestingPanelProps) => {
 					Test Configuration
 				</summary>
 				<div className="mt-3 flex min-w-0 flex-col gap-4">
+					{state.browserEngine === "TINYBROWSER" && (
+						<P className="text-muted-foreground text-xs">
+							Using TinyBrowser (headless)
+						</P>
+					)}
 					<AppTestDatabasePanel
 						key={appId}
 						appId={appId}

@@ -42,6 +42,8 @@ interface AppTestingState {
 	error: string;
 	recordings: AppTestRecordingSummary[];
 	invalidFiles: AppTestInvalidFile[];
+	/** Configured replay provider; absent when older backends omit it. */
+	browserEngine?: "CHROMIUM" | "TINYBROWSER";
 	deleteInvalidFile: (fileName: string) => Promise<void>;
 	isLoading: boolean;
 	refreshRecordings: () => void;
@@ -77,6 +79,7 @@ export const useAppTesting = (
 				recordings: [],
 				invalid: [],
 				testDatabaseEnabled: false,
+				browserEngine: undefined,
 				error: "",
 			};
 		try {
@@ -89,6 +92,7 @@ export const useAppTesting = (
 				recordings: [],
 				invalid: [],
 				testDatabaseEnabled: false,
+				browserEngine: undefined,
 				error: "The saved tests could not be read.",
 			};
 		}
@@ -468,6 +472,7 @@ export const useAppTesting = (
 		error: error || discovery.error || query.error?.message || "",
 		recordings: discovery.recordings,
 		invalidFiles: discovery.invalid,
+		browserEngine: discovery.browserEngine,
 		deleteInvalidFile: async (fileName: string): Promise<void> => {
 			await deleteInvalidAppTestFile(appId, fileName);
 			refreshAfterMutation();
