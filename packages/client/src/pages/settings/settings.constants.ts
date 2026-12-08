@@ -245,7 +245,7 @@ export const SETTINGS_ROUTES: {
 		title: "Model Serving",
 		path: "model-serving",
 		description:
-			"Start, stop, and watch the models SEMOSS serves on KServe, and serve new ones from the approved catalog.",
+			"Start, stop, and watch served models on NVIDIA Run:ai or KServe, manage templates and catalogs, and link SEMOSS engines.",
 		history: ["settings/"],
 		group: "PLATFORM",
 		admin: true,

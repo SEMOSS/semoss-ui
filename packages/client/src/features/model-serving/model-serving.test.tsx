@@ -297,7 +297,9 @@ afterEach(() => {
 
 function renderPage() {
 	return render(
-		<MemoryRouter>
+		<MemoryRouter
+			initialEntries={["/settings/model-serving?platform=kserve"]}
+		>
 			<ModelServingPage />
 		</MemoryRouter>,
 	);
@@ -520,6 +522,35 @@ describe("Model Serving", () => {
 		).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
 
+		await waitFor(() => expect(sent("ListServedModels")).toHaveLength(2));
+	});
+
+	it("shows a calm setup card without GPU warnings when KServe is not enabled", async () => {
+		const disabled =
+			"Model serving is not configured: set KSERVE_ENABLED=true in RDF_Map.prop or the environment";
+		reactors.ListServedModels = () => answer(disabled, ["ERROR"]);
+		reactors.GetServingCapacity = () => answer(disabled, ["ERROR"]);
+		reactors.GetServingGpuStatus = () => answer(disabled, ["ERROR"]);
+		renderPage();
+
+		expect(
+			await screen.findByRole("heading", {
+				name: "KServe is not enabled",
+			}),
+		).toBeInTheDocument();
+		expect(screen.getByText("Not enabled")).toBeInTheDocument();
+		expect(screen.getByText(/KSERVE_ENABLED=true/)).toBeInTheDocument();
+		expect(
+			screen.queryByText(/The served models could not be read/),
+		).toBeNull();
+		expect(
+			screen.queryByText(/The GPU status could not be read/),
+		).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: "Define Model" }),
+		).toBeNull();
+
+		fireEvent.click(screen.getByRole("button", { name: "Check Again" }));
 		await waitFor(() => expect(sent("ListServedModels")).toHaveLength(2));
 	});
 
