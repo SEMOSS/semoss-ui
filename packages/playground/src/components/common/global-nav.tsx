@@ -108,6 +108,7 @@ export const GlobalNav = observer(() => {
 
 	const [downloadRoomId, setDownloadRoomId] = useState<string | null>(null);
 	const { root } = useRoot();
+	const logoLink = root.theme.logoLink?.trim();
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const { view, isCustomized, setView } = useRoomListView();
 	const [storedCollapsed, setStoredCollapsed] = useCacheState<unknown>(
@@ -347,7 +348,7 @@ export const GlobalNav = observer(() => {
 							workspaceId={heading.workspaceId}
 							workspaceName={heading.workspaceName}
 						/>
-						<span className="truncate text-foreground leading-none">
+						<span className="text-foreground truncate leading-none">
 							{heading.workspaceName || t("groups.unnamedAgent")}
 						</span>
 					</>
@@ -355,7 +356,7 @@ export const GlobalNav = observer(() => {
 			case "noAgent":
 				// no icon and no indent: a quiet, placeholder-like label
 				return (
-					<span className="truncate font-normal text-muted-foreground/70 leading-none">
+					<span className="text-muted-foreground/70 truncate leading-none font-normal">
 						{t("groups.noAgent")}
 					</span>
 				);
@@ -389,13 +390,23 @@ export const GlobalNav = observer(() => {
 								className="h-8 min-w-0 flex-1 group-data-[collapsible=icon]:hidden"
 								asChild
 							>
-								<Link
-									to={"/"}
-									aria-label={"Go Home"}
-									className="flex h-12 w-full flex-1 items-center"
-								>
-									<AppLogo full={open} />
-								</Link>
+								{logoLink ? (
+									<a
+										href={logoLink}
+										aria-label={"Go Home"}
+										className="flex h-12 w-full flex-1 items-center"
+									>
+										<AppLogo full={open} />
+									</a>
+								) : (
+									<Link
+										to={"/"}
+										aria-label={"Go Home"}
+										className="flex h-12 w-full flex-1 items-center"
+									>
+										<AppLogo full={open} />
+									</Link>
+								)}
 							</SidebarMenuButton>
 							<NavigationToggle />
 							<MobileNavigationClose />
@@ -449,20 +460,18 @@ export const GlobalNav = observer(() => {
 									</SidebarMenuItem>
 								)}
 
-								{root.theme.sidebar.headerItems.map(
-									(item, index) => (
-										<GlobalNavItem
-											key={`header-${item.name}-${index}`}
-											name={item.name}
-											icon={item.icon}
-											iconDark={item.iconDark}
-											path={item.path}
-											url={item.url}
-											embed={item.embed}
-											tooltip={item.tooltip}
-										/>
-									),
-								)}
+								{root.theme.sidebar.headerItems.map((item) => (
+									<GlobalNavItem
+										key={item.path}
+										name={item.name}
+										icon={item.icon}
+										iconDark={item.iconDark}
+										path={item.path}
+										url={item.url}
+										embed={item.embed}
+										tooltip={item.tooltip}
+									/>
+								))}
 							</>
 						)}
 					</SidebarMenu>
@@ -473,7 +482,7 @@ export const GlobalNav = observer(() => {
 						data-tour="tour-chat-history"
 					>
 						<div className="flex items-center justify-between gap-2 ps-6 pe-1 group-data-[collapsible=icon]:hidden">
-							<h2 className="font-medium text-sidebar-foreground/70 text-xs">
+							<h2 className="text-sidebar-foreground/70 text-xs font-medium">
 								{t("chats")}
 							</h2>
 							<div className="flex items-center gap-0.5">
@@ -500,7 +509,7 @@ export const GlobalNav = observer(() => {
 									</TooltipTrigger>
 									<TooltipContent side="bottom">
 										{t("searchChats.label")}
-										<span className="ms-2 text-muted-foreground">
+										<span className="text-muted-foreground ms-2">
 											{isApplePlatform ? "⌘K" : "Ctrl K"}
 										</span>
 									</TooltipContent>
@@ -513,7 +522,7 @@ export const GlobalNav = observer(() => {
 							</div>
 						</div>
 						<ScrollArea
-							className="[&_[data-slot=scroll-area-viewport]>div]:block! min-h-0 flex-1"
+							className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!"
 							viewportRef={(ele) => {
 								// Store reference for scroll position management
 								if (ele) {
@@ -580,15 +589,15 @@ export const GlobalNav = observer(() => {
 											aria-busy={isViewLoading}
 										>
 											{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
-											<div className="sticky top-0 z-10 bg-sidebar">
+											<div className="bg-sidebar sticky top-0 z-10">
 												<SidebarGroupLabel asChild>
-													<CollapsibleTrigger className="w-full gap-2 truncate font-medium text-muted-foreground text-xs leading-none hover:text-sidebar-foreground">
+													<CollapsibleTrigger className="text-muted-foreground hover:text-sidebar-foreground w-full gap-2 truncate text-xs leading-none font-medium">
 														{renderHeading(
 															section.heading,
 														)}
 														<ChevronRightIcon
 															aria-hidden="true"
-															className="ms-auto size-3 shrink-0 text-muted-foreground/60 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=open]/section:rotate-90 group-data-[state=closed]/section:opacity-100"
+															className="text-muted-foreground/60 ms-auto size-3 shrink-0 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=closed]/section:opacity-100 group-data-[state=open]/section:rotate-90"
 														/>
 													</CollapsibleTrigger>
 												</SidebarGroupLabel>
@@ -623,7 +632,7 @@ export const GlobalNav = observer(() => {
 															},
 														)}
 														// beside the heading, not in it: the heading is the collapse button
-														className="absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-hidden ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 group-hover/section:opacity-100 max-md:opacity-100"
+														className="text-muted-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md opacity-0 outline-hidden group-hover/section:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 max-md:opacity-100"
 													>
 														<ExternalLinkIcon
 															aria-hidden="true"
@@ -704,7 +713,7 @@ export const GlobalNav = observer(() => {
 																	className={
 																		isEditing
 																			? "h-8 max-w-none flex-1"
-																			: "min-w-0 flex-1 font-medium text-sm leading-tight"
+																			: "min-w-0 flex-1 text-sm leading-tight font-medium"
 																	}
 																/>
 															);
@@ -766,7 +775,7 @@ export const GlobalNav = observer(() => {
 																					<span className="flex w-full min-w-0 items-center gap-1.5">
 																						{showFavoriteMark ? (
 																							<StarIcon
-																								className="size-3 shrink-0 fill-current text-muted-foreground"
+																								className="text-muted-foreground size-3 shrink-0 fill-current"
 																								aria-hidden="true"
 																							/>
 																						) : null}
@@ -811,7 +820,7 @@ export const GlobalNav = observer(() => {
 																							"actions.roomActions",
 																						)}
 																						// shown on hover, keyboard focus, or while open; always on touch screens
-																						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover/room:opacity-100 md:group-focus-within/room:opacity-100"
+																						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-focus-within/room:opacity-100 md:group-hover/room:opacity-100"
 																						onClick={(
 																							e,
 																						) => {
@@ -989,7 +998,7 @@ export const GlobalNav = observer(() => {
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 								{helpOpen && (
-									<div className="absolute start-0 bottom-full z-50 w-full rounded-md border bg-popover p-1 shadow-md">
+									<div className="bg-popover absolute start-0 bottom-full z-50 w-full rounded-md border p-1 shadow-md">
 										<SidebarMenu>
 											{root.theme.sidebar.footerItems.map(
 												(item) => (
