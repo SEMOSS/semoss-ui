@@ -67,7 +67,6 @@ vi.mock("@semoss/sdk/react", () => ({
 		refresh: mocks.refreshGraph,
 	}),
 	useSessionInsight: () => ({ insightId: "insight-1" }),
-	useDebouncedValue: (value: string) => value,
 	useIteratorPixel: (
 		_pixel: unknown,
 		_next: unknown,
@@ -84,6 +83,7 @@ vi.mock("@semoss/sdk/react", () => ({
 vi.mock("@semoss/ui/next", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/ui/next")>()),
 	useIsMobile: () => false,
+	useDebouncedValue: (value: string) => value,
 }));
 
 vi.mock("@semoss/shared", () => ({
