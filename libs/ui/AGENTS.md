@@ -7,7 +7,7 @@
 The single source of truth for design: shadcn/ui components styled with Tailwind CSS v4
 (CSS-first; there is no `tailwind.config.*`) in the Liquid glass compact language
 ([DESIGN.md](../../DESIGN.md)). They are moving from Radix to shadcn's Base UI set (`base-vega`;
-[TASKS.md](TASKS.md)). Tokens live in [src/styles/globals.css](src/styles/globals.css);
+[TASKS.md](../../TASKS.md)). Tokens live in [src/styles/globals.css](src/styles/globals.css);
 components live in [src/next/](src/next/), and `src/next/index.ts` is the inventory. To add or change a component, use
 [build-component](../../skills/build-component.skill.md).
 
