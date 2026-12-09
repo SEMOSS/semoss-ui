@@ -5,6 +5,7 @@ import { AutomationWorkbenchPage } from "@/components/workbench/automation/autom
 import { AppActivityPage } from "../app/app-activity-page";
 import { AppGithubPage } from "../app/app-github.page";
 import { AppGithubSelectRepoPage } from "../app/app-github-select-repo-page";
+import { AppLogsPage } from "../app/app-logs-page";
 import { AppMcpUsagePage } from "../app/app-mcp-usage.page";
 import { AppSmssPage } from "../app/app-smss-page";
 import { NewPromptBuilderAppPage } from "../app/NewPromptBuilderAppPage";
@@ -148,6 +149,11 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 										restrict: ["OWNER", "EDIT"],
 									},
 									{
+										name: "Logs",
+										path: "logs",
+										restrict: ["OWNER"],
+									},
+									{
 										name: "SMSS",
 										path: "smss",
 										restrict: ["OWNER"],
@@ -196,6 +202,10 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 							{
 								path: "access-control",
 								element: <ProjectAccessControl />,
+							},
+							{
+								path: "logs",
+								element: <AppLogsPage />,
 							},
 							{
 								path: "audit",

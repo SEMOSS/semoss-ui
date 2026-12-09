@@ -9,6 +9,7 @@ import { useProject } from "@/hooks/use-project";
 import { AppActivityPage } from "@/pages/app/app-activity-page";
 import { AppGithubPage } from "@/pages/app/app-github.page";
 import { AppMcpUsagePage } from "@/pages/app/app-mcp-usage.page";
+import { AppLogsPage } from "@/pages/app/app-logs-page";
 import { AppSmssPage } from "@/pages/app/app-smss-page";
 import { AgentActivityPage } from "@/pages/project/agent/agent-activity-page";
 import { ProjectCatalogDependenciesPage } from "@/pages/project/project-dependencies.page";
@@ -26,6 +27,7 @@ interface ProjectDetailTabsProps {
 			| "activity"
 			| "agent-activity"
 			| "github"
+			| "logs"
 			| "settings"
 			| "access-control"
 			| "audit"
@@ -109,6 +111,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 					<AgentActivityPage />
 				)}
 				{activeTab?.component === "github" && <AppGithubPage />}
+				{activeTab?.component === "logs" && <AppLogsPage />}
 				{activeTab?.component === "settings" && (
 					<ProjectSettingsPanel />
 				)}
