@@ -559,10 +559,12 @@ export const MailboxView = (props: MailboxViewProps) => {
 							const title =
 								normalizeMailSubject(latest.subject) ||
 								t("common.noSubject");
-							const request = conversationRequest(
-								conversation,
-								title,
-							);
+							const request = {
+								...conversationRequest(conversation, title),
+								...(provider === "microsoft" && {
+									mailMessageId: latest.id,
+								}),
+							};
 							const isBusy = saver.isBusy(request.key);
 							const Icon = conversation.hasAttachments
 								? PaperclipIcon
