@@ -43,7 +43,7 @@ export function BriefPanel({
 					)}
 				</div>
 				{detail !== undefined && detail !== null && (
-					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm">
+					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm @max-xl/drawer:max-w-full @max-xl/drawer:shrink @max-xl/drawer:flex-wrap">
 						{detail}
 					</span>
 				)}
