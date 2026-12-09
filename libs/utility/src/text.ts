@@ -14,6 +14,16 @@ export const hashString = (value: string): number => {
 export const readNonBlankString = (value: unknown): string | undefined =>
 	typeof value === "string" && value.trim() !== "" ? value : undefined;
 
+/**
+ * Whether text is a whole number written as digits alone, with no sign,
+ * decimal point, exponent or spaces. Callers trim the text first when
+ * surrounding spaces are allowed.
+ * @param value - The text, such as what a user typed into a number field
+ * @returns True for one or more digits and nothing else
+ */
+export const isWholeNumberText = (value: string): boolean =>
+	/^\d+$/.test(value);
+
 /** Uppercase the first character and lowercase the remaining characters. */
 export const capitalize = (value: string): string =>
 	value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
