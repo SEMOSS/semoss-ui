@@ -156,7 +156,7 @@ describe("CollaborationNavigation", () => {
 		state.memories = [];
 		renderNavigation("/", state);
 
-		const home = screen.getByRole("link", { name: "D.Work" });
+		const home = screen.getByRole("link", { name: "Collaboration" });
 		expect(home).toHaveTextContent(/^D\.Work$/);
 		expect(within(home).getByText(".")).toBeVisible();
 		expect(home).toHaveAttribute("href", "/");
@@ -222,7 +222,7 @@ describe("CollaborationNavigation", () => {
 	});
 
 	it.each([
-		["/", "D.Work"],
+		["/", "Collaboration"],
 		["/work", "Work"],
 		["/work/review", "Work"],
 		["/work/topics", "Topics"],
@@ -238,7 +238,7 @@ describe("CollaborationNavigation", () => {
 	])("marks only its own destination current on %s", (path, current) => {
 		renderNavigation(path);
 		for (const name of [
-			"D.Work",
+			"Collaboration",
 			"Work",
 			"Topics",
 			"Routines",
@@ -261,7 +261,7 @@ describe("CollaborationNavigation", () => {
 		expect(onNavigate).toHaveBeenCalledOnce();
 		expect(routines).toHaveAttribute("aria-current", "page");
 		expect(
-			screen.getByRole("link", { name: "D.Work" }),
+			screen.getByRole("link", { name: "Collaboration" }),
 		).not.toHaveAttribute("aria-current");
 	});
 
@@ -478,7 +478,7 @@ describe("CollaborationNavigation", () => {
 		await user.click(
 			screen.getByRole("button", { name: "Toggle navigation fixture" }),
 		);
-		const home = screen.getByRole("link", { name: "D.Work" });
+		const home = screen.getByRole("link", { name: "Collaboration" });
 		expect(home).toHaveTextContent(/^$/);
 		const controls = [
 			home,
