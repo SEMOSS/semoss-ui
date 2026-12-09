@@ -38,10 +38,304 @@ interface ShellTokensResult {
 	error: string | null;
 }
 
+const SAFE_UNQUOTED_SHELL_ARG = /^[A-Za-z0-9_./:@%+=,-]+$/;
+const SIMPLE_SHELL_BINARIES = new Set(["bash", "/bin/bash", "sh", "/bin/sh"]);
+const SHELL_BUILTINS = new Set([
+	".",
+	"alias",
+	"bg",
+	"builtin",
+	"cd",
+	"command",
+	"declare",
+	"eval",
+	"exit",
+	"export",
+	"fg",
+	"hash",
+	"jobs",
+	"local",
+	"read",
+	"readonly",
+	"return",
+	"set",
+	"shift",
+	"source",
+	"trap",
+	"type",
+	"typeset",
+	"ulimit",
+	"umask",
+	"unset",
+	"wait",
+]);
+const SHELL_META_CHARS = new Set([
+	";",
+	"&",
+	"|",
+	"<",
+	">",
+	"(",
+	")",
+	"`",
+	"$",
+	"\n",
+	"\r",
+	"*",
+	"?",
+	"[",
+	"]",
+	"{",
+	"}",
+]);
+
+/**
+ * POSIX-like shell tokenizer for a single command string (no `--` splitting).
+ */
+function tokenizeShellTokens(rawInput: string): {
+	tokens: string[];
+	error: string | null;
+} {
+	const input = rawInput.trim();
+	if (!input) {
+		return { tokens: [], error: null };
+	}
+
+	const tokens: string[] = [];
+	let current = "";
+	let inToken = false;
+	let quote: "'" | '"' | null = null;
+	let i = 0;
+
+	while (i < input.length) {
+		const ch = input[i];
+
+		if (quote === "'") {
+			if (ch === "'") {
+				quote = null;
+			} else {
+				current += ch;
+			}
+			i += 1;
+			continue;
+		}
+
+		if (quote === '"') {
+			if (ch === "\\") {
+				const next = input[i + 1];
+				if (
+					next === '"' ||
+					next === "\\" ||
+					next === "$" ||
+					next === "`"
+				) {
+					current += next;
+					i += 2;
+					continue;
+				}
+			}
+			if (ch === '"') {
+				quote = null;
+			} else {
+				current += ch;
+			}
+			i += 1;
+			continue;
+		}
+
+		if (/\s/.test(ch)) {
+			if (inToken) {
+				tokens.push(current);
+				current = "";
+				inToken = false;
+			}
+			i += 1;
+			continue;
+		}
+
+		if (ch === "'" || ch === '"') {
+			quote = ch;
+			inToken = true;
+			i += 1;
+			continue;
+		}
+
+		if (ch === "\\" && i + 1 < input.length) {
+			current += input[i + 1];
+			inToken = true;
+			i += 2;
+			continue;
+		}
+
+		current += ch;
+		inToken = true;
+		i += 1;
+	}
+
+	if (quote !== null) {
+		return {
+			tokens: [],
+			error: `Unclosed ${quote === '"' ? "double" : "single"} quote in CLI command.`,
+		};
+	}
+
+	if (inToken) {
+		tokens.push(current);
+	}
+
+	return { tokens, error: null };
+}
+
+/**
+ * Formats a single container argument for Run:ai's string `spec.args` field,
+ * preferring single quotes around JSON or space-containing values so double
+ * quotes don't require nested backslash escaping.
+ */
+function formatShellArg(token: string): string {
+	if (token.length === 0) return "''";
+	if (SAFE_UNQUOTED_SHELL_ARG.test(token)) return token;
+	if (!token.includes("'")) {
+		return `'${token}'`;
+	}
+	return `"${token.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+function formatShellArgs(tokens: string[]): string {
+	return tokens.map(formatShellArg).join(" ");
+}
+
+/**
+ * Tokenizes a simple single-command shell snippet (such as `exec vllm serve ...`).
+ * Returns `null` if the snippet uses shell operators, expansions, globs,
+ * leading env assignments, or shell builtins that must stay inside `bash -c`.
+ */
+function tokenizeSimpleShellCommand(script: string): string[] | null {
+	const input = script.trim();
+	if (!input) return null;
+
+	const tokens: string[] = [];
+	let current = "";
+	let inToken = false;
+	let quote: "'" | '"' | null = null;
+	let i = 0;
+
+	while (i < input.length) {
+		const ch = input[i];
+
+		if (quote === "'") {
+			if (ch === "'") {
+				quote = null;
+			} else {
+				current += ch;
+			}
+			i += 1;
+			continue;
+		}
+
+		if (quote === '"') {
+			if (ch === "\\") {
+				const next = input[i + 1];
+				if (
+					next === '"' ||
+					next === "\\" ||
+					next === "$" ||
+					next === "`"
+				) {
+					current += next;
+					i += 2;
+					continue;
+				}
+			}
+			if (ch === "$" || ch === "`") {
+				return null;
+			}
+			if (ch === '"') {
+				quote = null;
+			} else {
+				current += ch;
+			}
+			i += 1;
+			continue;
+		}
+
+		if (/\s/.test(ch)) {
+			if (ch === "\n" || ch === "\r") return null;
+			if (inToken) {
+				tokens.push(current);
+				current = "";
+				inToken = false;
+			}
+			i += 1;
+			continue;
+		}
+
+		if (SHELL_META_CHARS.has(ch)) {
+			return null;
+		}
+
+		if (!inToken && (ch === "#" || ch === "~")) {
+			return null;
+		}
+
+		if (ch === "'" || ch === '"') {
+			quote = ch;
+			inToken = true;
+			i += 1;
+			continue;
+		}
+
+		if (ch === "\\" && i + 1 < input.length) {
+			current += input[i + 1];
+			inToken = true;
+			i += 2;
+			continue;
+		}
+
+		current += ch;
+		inToken = true;
+		i += 1;
+	}
+
+	if (quote !== null) return null;
+	if (inToken) tokens.push(current);
+	if (tokens.length === 0) return null;
+
+	let cmdTokens = tokens;
+	if (cmdTokens[0] === "exec") {
+		cmdTokens = cmdTokens.slice(1);
+		if (cmdTokens.length === 0 || cmdTokens[0].startsWith("-")) {
+			return null;
+		}
+	}
+
+	const exe = cmdTokens[0];
+	if (
+		!exe ||
+		SHELL_BUILTINS.has(exe) ||
+		/^[A-Za-z_][A-Za-z0-9_]*=/.test(exe)
+	) {
+		return null;
+	}
+
+	return cmdTokens;
+}
+
+/**
+ * If tokens represent a simple wrapper like `["bash", "-c", "exec vllm serve ..."]`
+ * with no real shell operators/expansions, unwrap it to `["vllm", "serve", ...]`
+ * so Run:ai receives a clean single-binary `spec.command` and unnested `spec.args`.
+ */
+function tryUnwrapSimpleShellExec(tokens: string[]): string[] | null {
+	if (tokens.length !== 3) return null;
+	if (!SIMPLE_SHELL_BINARIES.has(tokens[0])) return null;
+	if (tokens[1] !== "-c") return null;
+	return tokenizeSimpleShellCommand(tokens[2]);
+}
+
 /**
  * Shell-aware tokenizer that preserves quotes inside tokens, strips `\\\n`
  * line continuations, and extracts the raw command tail after a standalone `--`
- * so complex `bash -c "exec vllm serve ... '{...}'"` strings survive verbatim.
+ * so the command/args phase can tokenize and split it cleanly.
  */
 function tokenizeCliBeforeDoubleDash(rawInput: string): ShellTokensResult {
 	// Collapse POSIX line continuations (`\` followed by newline)
@@ -631,16 +925,45 @@ export function parseRunaiCliCommand(rawCommand: string): ParseRunaiCliResult {
 		idx += 1;
 	}
 
-	// Resolve command vs args from `--command`, `--args`, and `-- <tail>`
+	// Resolve command vs args from `--command`, `--args`, and `-- <tail>`.
+	// Run:ai's REST API expects `spec.command` to be the entrypoint executable
+	// and `spec.args` to carry its arguments, so shell-tokenize `-- <tail>`
+	// just like the user's local shell would before handing argv to `runai`.
 	let finalCommand = explicitCommand;
 	let finalArgs = explicitArgs;
 	if (afterDoubleDash) {
+		const tailParsed = tokenizeShellTokens(afterDoubleDash);
+		if (tailParsed.error) {
+			return { ok: false, value: null, error: tailParsed.error };
+		}
+		const tailTokens = tailParsed.tokens;
 		if (hasCommandFlag && !finalCommand) {
-			finalCommand = afterDoubleDash;
-		} else if (!finalArgs) {
-			finalArgs = afterDoubleDash;
+			if (tailTokens.length > 0) {
+				const resolved =
+					tryUnwrapSimpleShellExec(tailTokens) ?? tailTokens;
+				finalCommand = resolved[0];
+				const formattedTailArgs = formatShellArgs(resolved.slice(1));
+				if (formattedTailArgs) {
+					finalArgs = finalArgs
+						? `${finalArgs} ${formattedTailArgs}`
+						: formattedTailArgs;
+				}
+			}
 		} else {
-			finalArgs = `${finalArgs} ${afterDoubleDash}`;
+			const formattedTailArgs = formatShellArgs(tailTokens);
+			if (formattedTailArgs) {
+				finalArgs = finalArgs
+					? `${finalArgs} ${formattedTailArgs}`
+					: formattedTailArgs;
+			}
+		}
+	} else if (finalCommand && !finalArgs && /\s/.test(finalCommand)) {
+		const cmdParsed = tokenizeShellTokens(finalCommand);
+		if (!cmdParsed.error && cmdParsed.tokens.length > 1) {
+			const resolved =
+				tryUnwrapSimpleShellExec(cmdParsed.tokens) ?? cmdParsed.tokens;
+			finalCommand = resolved[0];
+			finalArgs = formatShellArgs(resolved.slice(1));
 		}
 	}
 

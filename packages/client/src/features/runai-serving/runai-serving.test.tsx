@@ -774,8 +774,11 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		);
 		expect(
 			within(dialog).getByLabelText("Command override (optional)"),
+		).toHaveValue("vllm");
+		expect(
+			within(dialog).getByLabelText("Container arguments (optional)"),
 		).toHaveValue(
-			'bash -c "exec vllm serve /models/Ergo --served-model-name Amazon-FMR/Ergo --tensor-parallel-size 4"',
+			"serve /models/Ergo --served-model-name Amazon-FMR/Ergo --tensor-parallel-size 4",
 		);
 		expect(within(dialog).getByLabelText("GPUs")).toHaveValue("4");
 		expect(within(dialog).getByLabelText("CPU cores")).toHaveValue("32");
@@ -806,6 +809,10 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 			expect(pixel).toContain('projectId=["4500019"]');
 			expect(pixel).toContain(
 				'"image":"vllm/vllm-openai:amazon-fmr-ergo"',
+			);
+			expect(pixel).toContain('"command":"vllm"');
+			expect(pixel).toContain(
+				'"args":"serve /models/Ergo --served-model-name Amazon-FMR/Ergo --tensor-parallel-size 4"',
 			);
 			expect(pixel).toContain('"largeShmRequest":true');
 			expect(pixel).toContain('"initializationTimeoutSeconds":3600');
