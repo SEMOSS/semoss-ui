@@ -154,7 +154,7 @@ export const EditYAxisStackChart = observer(
 			setData(path, option as PathValue<D["data"], typeof path>);
 		};
 
-		const Reset = () => {
+		const handleReset = () => {
 			const option = JSON.parse(value);
 			setShowYaxis(option.reset.axis.yaxis.show);
 			setShowYaxisTitle(true);
@@ -262,7 +262,7 @@ export const EditYAxisStackChart = observer(
 					<span className="pl-2.5 text-sm">Show Axis Line Ticks</span>
 				</div>
 				<div className="flex justify-end p-2">
-					<Button onClick={Reset}>Reset</Button>
+					<Button onClick={handleReset}>Reset</Button>
 				</div>
 			</div>
 		);

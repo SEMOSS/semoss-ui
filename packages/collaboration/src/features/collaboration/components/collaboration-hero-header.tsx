@@ -22,17 +22,17 @@ export function CollaborationHeroHeader({
 	return (
 		<header className="flex flex-col items-start gap-1 pt-4 pb-6 lg:px-6 lg:pt-14">
 			{/* on desktop the line is kept even when empty, so the title sits at one height on every page */}
-			<div className="flex items-center text-muted-foreground text-sm lg:min-h-5">
+			<div className="text-primary flex items-center text-sm lg:min-h-5">
 				{eyebrow}
 			</div>
 			<H1 className="text-3xl leading-tight tracking-tight sm:text-5xl">
 				{title}
 			</H1>
 			{description ? (
-				<P className="text-lg text-muted-foreground">{description}</P>
+				<P className="text-muted-foreground text-lg">{description}</P>
 			) : null}
 			{children ? (
-				<div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 					{children}
 				</div>
 			) : null}

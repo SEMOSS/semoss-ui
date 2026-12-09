@@ -1,15 +1,17 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { Ref } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
 	Button,
 	cn,
-	Small,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import semossLogo from "@/assets/img/semoss-logo.svg";
+import semossMark from "@/assets/img/semoss-mark-green.svg";
+import { lexicon } from "@/lib/lexicon";
+
+const [nameStart, dot, ...nameEnd] = lexicon.app.split(/(\.)/);
 
 /** The desktop shell's collapse button; mobile navigation has none. */
 export interface NavigationToggle {
@@ -20,19 +22,20 @@ export interface NavigationToggle {
 }
 
 interface CollaborationNavigationHeaderProps {
-	/** Shows only the workspace logo in compact navigation. */
+	/** Shows the SEMOSS mark alone in compact navigation. */
 	isCollapsed: boolean;
-	/** Closes mobile navigation after returning to For you. */
+	/** Closes mobile navigation after returning home. */
 	onNavigate?: () => void;
 	toggle?: NavigationToggle;
 }
 
-/** Workspace identity with the sidebar's collapse button beside it. */
+/** The SEMOSS mark and app name link home beside the sidebar toggle. */
 export function CollaborationNavigationHeader({
 	isCollapsed,
 	onNavigate,
 	toggle,
 }: CollaborationNavigationHeaderProps) {
+	const { pathname } = useLocation();
 	const toggleLabel = isCollapsed
 		? "Expand navigation"
 		: "Collapse navigation";
@@ -40,32 +43,45 @@ export function CollaborationNavigationHeader({
 	return (
 		<div
 			className={cn(
-				"flex min-h-8 items-center gap-2 pl-2",
-				isCollapsed && "flex-col justify-center gap-1 pl-0",
+				"flex min-h-8 items-center gap-2",
+				isCollapsed && "flex-col justify-center gap-1",
 			)}
 		>
-			<Link
-				to="/"
-				onClick={onNavigate}
-				aria-label="Collaboration"
-				className={cn(
-					"flex min-h-8 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
-					isCollapsed && "justify-center",
+			{/* a fresh tooltip per rail state, as the navigation's links have */}
+			<Tooltip key={String(isCollapsed)} disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Link
+						to="/"
+						onClick={onNavigate}
+						aria-label={lexicon.app}
+						aria-current={pathname === "/" ? "page" : undefined}
+						className={cn(
+							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
+							isCollapsed && "justify-center self-stretch px-0",
+						)}
+					>
+						<img
+							src={semossMark}
+							alt=""
+							width={24}
+							height={28}
+							className="h-6 w-auto shrink-0"
+						/>
+						{!isCollapsed && (
+							<span className="text-xl leading-none font-bold tracking-tight">
+								{nameStart}
+								<span className="text-dwork-green text-3xl leading-0 font-black">
+									{dot}
+								</span>
+								{nameEnd.join("")}
+							</span>
+						)}
+					</Link>
+				</TooltipTrigger>
+				{isCollapsed && (
+					<TooltipContent side="right">{lexicon.app}</TooltipContent>
 				)}
-			>
-				<img
-					src={semossLogo}
-					alt=""
-					width={24}
-					height={28}
-					className="h-7 w-6 shrink-0 dark:invert"
-				/>
-				{!isCollapsed && (
-					<Small className="truncate font-medium text-sm">
-						Collaboration
-					</Small>
-				)}
-			</Link>
+			</Tooltip>
 			{toggle && (
 				<Tooltip disableHoverableContent={false}>
 					<TooltipTrigger asChild>
@@ -74,7 +90,7 @@ export function CollaborationNavigationHeader({
 							type="button"
 							variant="ghost"
 							size="icon-sm"
-							className="pointer-coarse:size-11 shrink-0 text-muted-foreground"
+							className="text-muted-foreground shrink-0 pointer-coarse:size-11"
 							aria-label={toggleLabel}
 							aria-expanded={!isCollapsed}
 							aria-controls={toggle.controls}

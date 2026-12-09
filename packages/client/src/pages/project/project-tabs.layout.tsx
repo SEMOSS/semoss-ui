@@ -163,6 +163,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 								{permission !== "OWNER" && (
 									<ProjectAccessRequestButton
 										project={project}
+										catalogName={catalog.name}
 										permission={permission}
 										request={accessRequest.request}
 										isRequestLoading={
@@ -222,7 +223,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 					/>
 				) : null}
 
-				<div className="flex flex-col rounded-lg bg-muted">
+				<div className="bg-muted flex flex-col rounded-lg">
 					{visibleTabs.length > 0 && (
 						<Tabs
 							value={activeTab?.path ?? ""}
@@ -250,7 +251,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 							</div>
 						</Tabs>
 					)}
-					<div className="w-full bg-card p-3 md:p-4">
+					<div className="bg-card w-full p-3 md:p-4">
 						<Outlet />
 					</div>
 				</div>

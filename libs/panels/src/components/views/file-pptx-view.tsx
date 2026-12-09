@@ -1,6 +1,7 @@
 import {
 	PowerPointViewer,
 	type PowerPointViewerHandle,
+	type ViewerTheme,
 } from "pptx-react-viewer";
 import { translationsEn } from "pptx-react-viewer/i18n";
 import {
@@ -22,14 +23,45 @@ import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeFileCommands } from "../../hooks/use-office-file-commands";
 import { getFilePanelScope } from "../../types/file-panel.types";
-import type { FileViewProps } from "../../types/file-view.types";
+import type {
+	FilePptxPanelParams,
+	FileViewProps,
+	PptxShapeSelectedPayload,
+} from "../../types/file-view.types";
 import { OfficeViewerError } from "./office/office-viewer-error";
 import { OfficeViewerFrame } from "./office/office-viewer-frame";
 import {
+	PPTX_SELECT_ONLY_CUSTOMIZATION,
 	PPTX_VIEWER_CUSTOMIZATION,
-	PPTX_VIEWER_THEME,
 } from "./office/pptx-viewer-policy";
 import "pptx-react-viewer/styles";
+
+/** Use the frame's Office palette without feeding PPTX's token aliases back into themselves. */
+const viewerTheme = {
+	colors: {
+		background: "var(--semoss-office-background)",
+		foreground: "var(--semoss-office-foreground)",
+		card: "var(--semoss-office-surface)",
+		cardForeground: "var(--semoss-office-foreground)",
+		popover: "var(--semoss-office-popover)",
+		popoverForeground: "var(--semoss-office-popover-foreground)",
+		primary: "var(--semoss-office-accent)",
+		primaryForeground: "var(--semoss-office-accent-foreground)",
+		secondary: "var(--semoss-office-surface)",
+		secondaryForeground: "var(--semoss-office-foreground)",
+		muted: "var(--semoss-office-surface)",
+		mutedForeground: "var(--semoss-office-muted-foreground)",
+		accent: "var(--semoss-office-selected)",
+		accentForeground: "var(--semoss-office-foreground)",
+		destructive: "var(--semoss-office-danger)",
+		destructiveForeground: "var(--semoss-office-danger-foreground)",
+		border: "var(--semoss-office-border)",
+		input: "var(--semoss-office-control-border)",
+		ring: "var(--semoss-office-ring)",
+	},
+	radius: "var(--semoss-office-radius)",
+	cssVars: { "--pptx-font": "var(--semoss-office-font)" },
+} satisfies ViewerTheme;
 
 let registered = false;
 const registerViewerCopy = (i18n: ReturnType<typeof getI18n>) => {
@@ -50,8 +82,17 @@ interface PresentationSession {
 	data: string;
 }
 
-/** Preview and edit a PowerPoint file from a project, engine, or user resource. */
-export const FilePptxView = ({ config, onControls }: FileViewProps) => {
+/**
+ * Preview and edit a PowerPoint file from a project, engine, or user resource.
+ * Opened with `selectOnly`, it only lets the user pick shapes: see
+ * `FilePptxPanelParams`.
+ */
+export const FilePptxView = ({
+	config,
+	onControls,
+	onShapeSelected,
+}: FileViewProps & { config: FilePptxPanelParams }) => {
+	const selectOnly = config.selectOnly === true;
 	const { i18n } = useTranslation();
 	const panel = useFilePanel(config, { base64: true });
 	const panelRef = useRef(panel);
@@ -95,17 +136,44 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 		}
 	}, [panel.read.revision, panel.read.status]);
 
-	const handleDirtyChange = useCallback((dirty: boolean) => {
-		// Vendor "clean" means its original load, not the last host save. An
-		// undo to that load can still differ from what SEMOSS has persisted.
-		if (dirty) setIsDirty(true);
+	const onShapeSelectedRef = useRef(onShapeSelected);
+	useLayoutEffect(() => {
+		onShapeSelectedRef.current = onShapeSelected;
+	}, [onShapeSelected]);
+
+	const handleSelectionChange = useCallback((ids: string[]) => {
+		const cb = onShapeSelectedRef.current;
+		if (!cb || ids.length === 0) return;
+		const handle = viewerRef.current;
+		if (!handle) return;
+		const el = handle.getElementById(ids[0]) as
+			| { name?: string; type?: string }
+			| undefined;
+		if (!el) return;
+		const payload: PptxShapeSelectedPayload = {
+			shapeName: el.name ?? ids[0],
+			shapeType: el.type ?? "unknown",
+		};
+		cb(payload);
 	}, []);
+
+	const handleDirtyChange = useCallback(
+		(dirty: boolean) => {
+			// A select-only viewer ignores edits: the vendor still lets a drag
+			// move a shape on screen, and that must never become savable.
+			setIsDirty(dirty && !selectOnly);
+		},
+		[selectOnly],
+	);
 
 	const save = useCallback(async () => {
 		const handle = viewerRef.current;
 		const session = sessionRef.current;
 		const currentPanel = panelRef.current;
+		// The save button is off for a select-only deck, but Ctrl+S and the
+		// vendor's own save command land here too.
 		if (
+			selectOnly ||
 			!handle ||
 			!session ||
 			currentPanel.readOnly ||
@@ -118,7 +186,8 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 		serializingRef.current = true;
 		setIsSerializing(true);
 		try {
-			const bytes = await handle.getContent();
+			const snapshot = await handle.getSaveSnapshot();
+			const bytes = snapshot.content;
 			const latestPanel = panelRef.current;
 			if (
 				sessionRef.current !== session ||
@@ -131,10 +200,17 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 			if (bytes.byteLength === 0) {
 				throw new Error("Presentation content is not ready to save");
 			}
-			await latestPanel.save(encodeBytesToBase64(bytes));
-			// The public viewer has no markClean or per-edit revision callback.
-			// Keep its dirty state after persistence so later edits stay saveable
-			// without reloading the document and discarding its undo history.
+			const persisted = await latestPanel.save(
+				encodeBytesToBase64(bytes),
+			);
+			if (
+				persisted &&
+				sessionRef.current === session &&
+				!panelRef.current.readOnly
+			) {
+				const outcome = handle.acknowledgeSave(snapshot.revision);
+				if (outcome.status === "clean") setIsDirty(false);
+			}
 		} catch (error) {
 			if (sessionRef.current !== session) return;
 			const normalized =
@@ -150,7 +226,7 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 			serializingRef.current = false;
 			setIsSerializing(false);
 		}
-	}, []);
+	}, [selectOnly]);
 
 	const requestSave = useCallback(() => void save(), [save]);
 	useOfficeFileCommands(commandTarget, requestSave);
@@ -202,10 +278,18 @@ export const FilePptxView = ({ config, onControls }: FileViewProps) => {
 					ref={viewerRef}
 					content={content}
 					fileName={config.name}
-					theme={PPTX_VIEWER_THEME}
-					customization={PPTX_VIEWER_CUSTOMIZATION}
+					theme={viewerTheme}
+					customization={
+						selectOnly
+							? PPTX_SELECT_ONLY_CUSTOMIZATION
+							: PPTX_VIEWER_CUSTOMIZATION
+					}
+					// Stays on when select-only: `canEdit={false}` stopped
+					// shapes being clickable.
 					canEdit={!panel.readOnly}
+					showToolbar={!selectOnly}
 					autosave={false}
+					onSelectionChange={handleSelectionChange}
 					onDirtyChange={handleDirtyChange}
 					onError={(message) => setEditorError(new Error(message))}
 				/>

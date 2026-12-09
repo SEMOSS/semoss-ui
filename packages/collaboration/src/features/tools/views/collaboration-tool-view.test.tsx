@@ -426,9 +426,7 @@ it("names the skill and twin file tools, and their fields, in the app's words", 
 		assistantAvailable: true,
 	});
 	const routine = render(<ToolContent toolId="tool" />);
-	expect(
-		await screen.findByText("Collaboration model ready"),
-	).toBeInTheDocument();
+	expect(await screen.findByText("Teamwork model ready")).toBeInTheDocument();
 	routine.unmount();
 
 	// in the chat a twin's owner has with it
@@ -437,6 +435,8 @@ it("names the skill and twin file tools, and their fields, in the app's words", 
 	});
 	render(<ToolContent toolId="tool" />);
 	expect(
-		await screen.findByRole("heading", { name: "Add a File to This Twin" }),
+		await screen.findByRole("heading", {
+			name: "Add a File to This Persona",
+		}),
 	).toBeInTheDocument();
 });

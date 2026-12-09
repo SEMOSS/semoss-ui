@@ -25,6 +25,8 @@ and package specifics in each package's `AGENTS.md`.
    `use-<feature>-<what>.ts`, …). ([file naming](./docs/standards/general.md#naming))
 5. **Backend calls go through `@semoss/sdk`** in `api/` modules, never raw `fetch`; validate and
    map responses there; surface every failure. ([call-backend](./skills/call-backend.skill.md))
+   Write each pixel value with `JSON.stringify(value)`, never inside `<encode>` tags.
+   ([requests](./docs/standards/general.md#requests))
 6. **New shared state is a `StoreState` store** read with `useStoreSelector`. No new MobX,
    Zustand, or listener sets; legacy stores keep their contracts.
    ([state](./docs/standards/react.md#state))

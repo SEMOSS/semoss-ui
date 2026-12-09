@@ -20,6 +20,11 @@ export const SYSTEM_ROUTINES = [
 		name: "Expense review agent",
 		pixel: "WorkGetExpenseRoutine();",
 	},
+	{
+		id: "wiki-maintenance",
+		name: "Notes maintenance agent",
+		pixel: "WorkGetWikiRoutine();",
+	},
 ] as const;
 
 export type SystemRoutineId = (typeof SYSTEM_ROUTINES)[number]["id"];

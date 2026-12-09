@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { runPixel, useInsight, usePixel } from "@semoss/sdk/react";
+import { runPixel, useInsight } from "@semoss/sdk/react";
 import { Spinner, toast } from "@semoss/ui/next";
 import { WorkspaceContext } from "@/contexts";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -15,7 +15,7 @@ import { WorkspaceStore } from "@/stores";
 
 const WorkspaceLoadingState = () => {
 	return (
-		<div className="absolute inset-0 z-1501 flex items-center justify-center bg-background/50">
+		<div className="bg-background/50 absolute inset-0 z-1501 flex items-center justify-center">
 			<Spinner />
 		</div>
 	);
@@ -51,33 +51,6 @@ export const Workspace: React.FC = () => {
 				navigate("/");
 			});
 	}, [project.project_id, insight.isReady, insight.insightId, navigate]);
-
-	// check the dependencies
-	usePixel(
-		insight.isReady && project.project_id
-			? `ValidateUserProjectDependencies(project="${project.project_id}");`
-			: "",
-		{
-			onSuccess: (data: Record<string, boolean>) => {
-				const needsAccess: string[] = [];
-				Object.entries(data).forEach((kv) => {
-					const hasAccess = kv[1];
-
-					if (!hasAccess) {
-						needsAccess.push(kv[0]);
-					}
-				});
-				if (needsAccess.length) {
-					toast.warning(
-						`You do not have access to the following dependencies: ${needsAccess.join(
-							", ",
-						)}.`,
-					);
-				}
-			},
-		},
-		insight.insightId,
-	);
 
 	if (!insight.isReady || !workspace) {
 		return <WorkspaceLoadingState />;

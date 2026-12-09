@@ -1,6 +1,9 @@
 import { FolderClockIcon } from "lucide-react";
 import { useMemo } from "react";
-import { useAutomationWorkbenchContext } from "@semoss/automation";
+import {
+	getVisibleRun,
+	useAutomationWorkbenchContext,
+} from "@semoss/automation";
 import { FileExplorerPane, getFilePanelType } from "@semoss/panels";
 import { InsightProvider } from "@semoss/sdk/react";
 import { type FileMode, useFileExplorer } from "@semoss/shared";
@@ -44,7 +47,7 @@ const RunFilesExplorer = ({
 };
 
 const EmptyRunFiles = ({ children }: { children: React.ReactNode }) => (
-	<div className="flex size-full items-center justify-center bg-background p-6 text-center text-muted-foreground text-sm">
+	<div className="bg-background text-muted-foreground flex size-full items-center justify-center p-6 text-center text-sm">
 		{children}
 	</div>
 );
@@ -55,14 +58,7 @@ const EmptyRunFiles = ({ children }: { children: React.ReactNode }) => (
  */
 const AutomationRunFilesPanel: WorkbenchComponent = ({ id }) => {
 	const { selectedRun, traceSnapshot } = useAutomationWorkbenchContext();
-	const activeRun = traceSnapshot?.activeRun ?? null;
-	// A newly started run must own this panel even if a historical selection has
-	// not finished clearing from the shared workbench store. Otherwise the panel
-	// keeps showing the old run's closed-workspace message while files are being
-	// downloaded into the active run Insight.
-	const run = traceSnapshot?.running
-		? activeRun
-		: (selectedRun ?? (activeRun?.executionInsightId ? activeRun : null));
+	const run = getVisibleRun(traceSnapshot, selectedRun);
 	const insightId = run?.executionInsightId;
 
 	if (insightId) {

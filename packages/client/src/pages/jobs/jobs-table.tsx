@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
+import { PersonIdentity } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
@@ -257,8 +258,8 @@ export const JobsTable = (props: {
 															}
 															className={`inline-block size-2.5 shrink-0 rounded-full ${
 																job.isActive
-																	? "bg-success ring-2 ring-success/25"
-																	: "border border-muted-foreground/50"
+																	? "bg-success ring-success/25 ring-2"
+																	: "border-muted-foreground/50 border"
 															}`}
 														/>
 														<div className="flex min-w-0 flex-col">
@@ -286,10 +287,10 @@ export const JobsTable = (props: {
 																					job.name,
 																				);
 																			}}
-																			className="shrink-0 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+																			className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
 																			aria-label="Copy name"
 																		>
-																			<Copy className="size-3 text-muted-foreground" />
+																			<Copy className="text-muted-foreground size-3" />
 																		</Button>
 																	</TooltipTrigger>
 																	<TooltipContent
@@ -306,7 +307,7 @@ export const JobsTable = (props: {
 															</div>
 															<div className="group flex min-w-0 items-center gap-1">
 																<span
-																	className="truncate text-muted-foreground text-xs"
+																	className="text-muted-foreground truncate text-xs"
 																	title={
 																		job.id
 																	}
@@ -334,10 +335,10 @@ export const JobsTable = (props: {
 																					job.id,
 																				);
 																			}}
-																			className="shrink-0 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+																			className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
 																			aria-label="Copy job ID"
 																		>
-																			<Copy className="size-3 text-muted-foreground" />
+																			<Copy className="text-muted-foreground size-3" />
 																		</Button>
 																	</TooltipTrigger>
 																	<TooltipContent
@@ -399,9 +400,12 @@ export const JobsTable = (props: {
 												</TableCell>
 
 												<TableCell className="hidden xl:table-cell">
-													<div className="flex items-center gap-2">
-														{job.ownerId}
-													</div>
+													<PersonIdentity
+														name={job.ownerId}
+														type={job.ownerType}
+														id={job.ownerId}
+														isCompact
+													/>
 												</TableCell>
 
 												<TableCell>
@@ -574,7 +578,7 @@ export const JobsTable = (props: {
 														colSpan={8}
 														className="bg-muted/20 p-0"
 													>
-														<div className="flex w-full min-w-0 max-w-full flex-col gap-2 p-4">
+														<div className="flex w-full max-w-full min-w-0 flex-col gap-2 p-4">
 															<div className="flex items-center justify-between">
 																<span className="text-muted-foreground text-xs">
 																	Pixel recipe
@@ -592,7 +596,7 @@ export const JobsTable = (props: {
 																				type="button"
 																				variant="ghost"
 																				size="sm"
-																				className="h-7 px-2 text-muted-foreground text-xs"
+																				className="text-muted-foreground h-7 px-2 text-xs"
 																				onClick={() =>
 																					setViewPixelJob(
 																						job,
@@ -618,7 +622,7 @@ export const JobsTable = (props: {
 																		type="button"
 																		variant="ghost"
 																		size="sm"
-																		className="h-7 px-2 text-muted-foreground text-xs"
+																		className="text-muted-foreground h-7 px-2 text-xs"
 																		onClick={() =>
 																			copyTextToClipboard(
 																				job.pixel ??
@@ -631,7 +635,7 @@ export const JobsTable = (props: {
 																	</Button>
 																</div>
 															</div>
-															<pre className="max-h-[300px] w-full min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap break-all rounded bg-muted/30 px-2 py-1 font-mono text-xs">
+															<pre className="bg-muted/30 max-h-[300px] w-full max-w-full min-w-0 overflow-y-auto rounded px-2 py-1 font-mono text-xs break-all whitespace-pre-wrap">
 																{job.pixel ??
 																	""}
 															</pre>
@@ -657,12 +661,12 @@ export const JobsTable = (props: {
 					className="flex h-[85vh] w-[90vw] max-w-[90vw] flex-col gap-3 p-6 sm:max-w-[90vw]"
 				>
 					<DialogHeader className="shrink-0">
-						<DialogTitle className="flex items-center gap-2 pr-8 font-medium text-base leading-6">
+						<DialogTitle className="flex items-center gap-2 pr-8 text-base leading-6 font-medium">
 							<span className="truncate">
 								{viewPixelJob?.name}
 							</span>
 							<span
-								className="truncate font-normal text-muted-foreground text-xs"
+								className="text-muted-foreground truncate text-xs font-normal"
 								title={viewPixelJob?.id}
 							>
 								jobId: {viewPixelJob?.id}
@@ -677,7 +681,7 @@ export const JobsTable = (props: {
 							type="button"
 							variant="ghost"
 							size="sm"
-							className="h-7 px-2 text-muted-foreground text-xs"
+							className="text-muted-foreground h-7 px-2 text-xs"
 							onClick={() =>
 								viewPixelJob &&
 								copyTextToClipboard(viewPixelJob.pixel ?? "")
@@ -686,7 +690,7 @@ export const JobsTable = (props: {
 							<Copy className="size-3" /> Copy
 						</Button>
 					</div>
-					<pre className="min-h-0 w-full max-w-full flex-1 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/30 p-3 font-mono text-xs">
+					<pre className="bg-muted/30 min-h-0 w-full max-w-full flex-1 overflow-auto rounded p-3 font-mono text-xs break-all whitespace-pre-wrap">
 						{viewPixelJob?.pixel ?? ""}
 					</pre>
 				</DialogContent>

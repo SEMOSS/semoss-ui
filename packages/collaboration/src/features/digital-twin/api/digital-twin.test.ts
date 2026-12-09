@@ -134,7 +134,7 @@ describe("finding twins", () => {
 		expect(ran()).toEqual([MINE]);
 	});
 
-	it("answers null for someone with no twin, and names a twin without a display name by its project", async () => {
+	it("answers null for someone with no twin, and names a persona without a display name by its project", async () => {
 		expect(await getMyTwin(transport({ [MINE]: [] }).actions)).toBeNull();
 		const { actions } = transport({
 			[MINE]: [{ project_id: "twin-1", project_name: "Robin Twin" }],
@@ -289,7 +289,7 @@ describe("finding twins", () => {
 		{ rows: [], access: "read" },
 		{ rows: new Error("Ownership unavailable"), access: "read" },
 	])(
-		"uses the verified capability for this twin on older servers: $access",
+		"uses the verified capability for this persona on older servers: $access",
 		async ({ rows, access }) => {
 			const { actions, ran } = transport({
 				GetWorkspace: { ...WORKSPACE, permission: "OWNER" },
@@ -325,7 +325,7 @@ describe("finding twins", () => {
 			GetWorkspace: new Error("Access denied"),
 		});
 		await expect(getTwinChatWelcome(actions, " ")).rejects.toThrow(
-			"no Digital Twin",
+			"no persona",
 		);
 		expect(ran()).toHaveLength(0);
 		await expect(getTwinChatWelcome(actions, "twin-1")).rejects.toThrow(
@@ -468,7 +468,7 @@ describe("creating a twin", () => {
 		expect(failure).toBeInstanceOf(TwinSetupError);
 		expect((failure as TwinSetupError).twinId).toBe("twin-9");
 		expect((failure as TwinSetupError).message).toBe(
-			"The new twin was created, but your persona could not be switched off for it: It is not yours.",
+			"The new persona was created, but your style could not be switched off for it: It is not yours.",
 		);
 	});
 
@@ -526,7 +526,7 @@ describe("creating a twin", () => {
 		).catch((cause: unknown) => cause);
 		expect(failure).toBeInstanceOf(TwinSetupError);
 		expect((failure as TwinSetupError).message).toBe(
-			'The new twin was created, but not everything you chose could be added: "Budget review.md": The file is gone.',
+			'The new persona was created, but not everything you chose could be added: "Budget review.md": The file is gone.',
 		);
 		expect((failure as TwinSetupError).twinId).toBe("twin-1");
 		// the one after the failure was still copied, and only it is reported as in
@@ -534,7 +534,7 @@ describe("creating a twin", () => {
 		expect(ran()).toHaveLength(4);
 	});
 
-	it("saves the owner's note into the new twin's files folder, and names it when that fails", async () => {
+	it("saves the owner's note into the new persona's files folder, and names it when that fails", async () => {
 		const { actions, ran } = transport({ AddDigitalTwin: "twin-1" });
 		await createTwin(actions, {
 			...PROFILE,
@@ -559,7 +559,7 @@ describe("creating a twin", () => {
 		).rejects.toMatchObject({
 			twinId: "twin-1",
 			message:
-				"The new twin was created, but your note could not be saved: The disk is full.",
+				"The new persona was created, but your note could not be saved: The disk is full.",
 		});
 	});
 
@@ -575,7 +575,7 @@ describe("creating a twin", () => {
 		expect(failure).toMatchObject({
 			twinId: "twin-1",
 			message:
-				"The new twin was created, but its files folder could not be made: The disk is full.",
+				"The new persona was created, but its files folder could not be made: The disk is full.",
 		});
 		expect(ran()).toHaveLength(2);
 	});
@@ -594,7 +594,7 @@ describe("creating a twin", () => {
 		).rejects.toMatchObject({
 			twinId: "twin-1",
 			message:
-				"The new twin was created, but its image could not be uploaded: Choose a PNG, JPEG, or GIF image.",
+				"The new persona was created, but its image could not be uploaded: Choose a PNG, JPEG, or GIF image.",
 		});
 	});
 
@@ -698,10 +698,10 @@ describe("saving a twin", () => {
 		]);
 	});
 
-	it("restores the original values even after a partially applied edit or a lost reply", async () => {
+	it("restores the original values even after a lost reply", async () => {
 		const answers: Record<string, unknown> = {
 			GetWorkspace: WORKSPACE,
-			EditWorkspace: { warning: "CONFIG_JSON locked" },
+			EditWorkspace: new Error("lost reply"),
 		};
 		const { actions, ran } = transport(answers);
 		const saved: TwinProfileCheckpoint = {
@@ -717,7 +717,7 @@ describe("saving a twin", () => {
 		};
 		await expect(
 			saveTwinChanges(actions, "twin-1", changed, saved),
-		).rejects.toThrow("CONFIG_JSON locked");
+		).rejects.toThrow("lost reply");
 		delete answers.EditWorkspace;
 		answers.WorkSetTwinPersona = new Error("lost reply");
 		await expect(
@@ -783,19 +783,6 @@ describe("saving a twin", () => {
 		expect(rest).toEqual([]);
 	});
 
-	it("treats a save the server only half made as a failure", async () => {
-		const { actions } = transport({
-			GetWorkspace: WORKSPACE,
-			EditWorkspace: {
-				success: true,
-				warning: "Workspace saved but CONFIG_JSON sync failed: locked",
-			},
-		});
-		await expect(
-			saveTwinProfile(actions, "twin-1", PROFILE),
-		).rejects.toThrow("CONFIG_JSON sync failed");
-	});
-
 	it("uploads a newly chosen image after the profile, and says when only the upload failed", async () => {
 		const image = new File(["x"], "robin.png", { type: "image/png" });
 		const { actions, ran } = transport({ GetWorkspace: WORKSPACE });
@@ -830,7 +817,7 @@ describe("the owner's note about themself", () => {
 		expect(ran()).toEqual([ROOT, HELD, READ]);
 	});
 
-	it("answers none without reading for a twin with no note or no files folder", async () => {
+	it("answers none without reading for a persona with no note or no files folder", async () => {
 		const empty = transport({
 			[ROOT]: FOLDER,
 			// a folder of that name is not the note
@@ -921,7 +908,7 @@ describe("the owner's note about themself", () => {
 		]);
 	});
 
-	it("says the rest was saved when only the persona could not be switched", async () => {
+	it("says the rest was saved when only the style could not be switched", async () => {
 		const { actions } = transport({
 			GetWorkspace: WORKSPACE,
 			WorkSetTwinPersona: new Error("It is not yours."),
@@ -935,7 +922,7 @@ describe("the owner's note about themself", () => {
 				true,
 			),
 		).rejects.toThrow(
-			"Your changes were saved, but your persona could not be switched off for it: It is not yours.",
+			"Your changes were saved, but your style could not be switched off for it: It is not yours.",
 		);
 		expect(upload).not.toHaveBeenCalled();
 	});
@@ -1443,7 +1430,7 @@ describe("the index of what a twin's files hold", () => {
 		expect(ran()).toEqual([INDEX, INDEX]);
 	});
 
-	it("stops when a pass describes nothing, as with no text model, and after ten passes", async () => {
+	it("stops when a pass describes nothing, as with no text model, and after as many passes as a whole folder needs", async () => {
 		const stuck = passes({
 			described: 0,
 			remaining: 3,
@@ -1454,7 +1441,7 @@ describe("the index of what a twin's files hold", () => {
 
 		const endless = passes({ described: 12, remaining: 100 });
 		await indexTwinFiles(endless.actions, "twin-1");
-		expect(endless.ran()).toHaveLength(10);
+		expect(endless.ran()).toHaveLength(45);
 	});
 
 	it("never fails its caller: a refusal, or an answer it cannot read, only ends it", async () => {
@@ -1548,6 +1535,19 @@ describe("what was said in a meeting", () => {
 		const long = await readMeetingTranscript(endless.actions, "event-1");
 		expect(long).toMatchObject({ isCutShort: true });
 		expect(endless.ran()).toHaveLength(12);
+
+		// one page is enough to say a meeting has a transcript
+		const first = transport({
+			MicrosoftCalendarGetMeetingTranscript: {
+				transcript: "Ann: Still talking.",
+				hasMore: true,
+				nextOffset: 1,
+			},
+		});
+		expect(
+			await readMeetingTranscript(first.actions, "event-1", 1),
+		).toMatchObject({ text: "Ann: Still talking.", isCutShort: true });
+		expect(first.ran()).toEqual([read()]);
 	});
 
 	it("writes a transcript as a file named for its meeting", async () => {

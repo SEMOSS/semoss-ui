@@ -12,6 +12,12 @@ const mocks = vi.hoisted(() => ({
 	hasMore: false,
 	// what the view last asked its pages for
 	pageOptions: undefined as unknown,
+	// the whole-listing read behind Select All
+	readThreads: vi.fn(),
+	// where the read of the mailbox's folders stands, why it failed, and its own way to read again
+	foldersStatus: "ready",
+	foldersError: null as { kind: string; message: string } | null,
+	reloadFolders: vi.fn(),
 }));
 vi.mock("@semoss/sdk/react", () => ({
 	useInsight: () => ({ insightId: "origin" }),
@@ -24,14 +30,19 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("../core/use-connector-query", () => ({
 	useConnectorQuery: () => ({
-		data: [],
-		status: "ready",
-		error: null,
+		// the folder listing's first batch, the only thing these tests read through it
+		data:
+			mocks.foldersStatus === "ready"
+				? { folders: [], rawCount: 0, hasMore: false }
+				: null,
+		status: mocks.foldersStatus,
+		error: mocks.foldersError,
 		isRefreshing: false,
-		reload: mocks.reload,
+		reload: mocks.reloadFolders,
 	}),
 }));
 vi.mock("./use-mail-pages", () => ({
+	readMailThreads: (...args: unknown[]) => mocks.readThreads(...args),
 	useMailPages: (options: unknown) => {
 		mocks.pageOptions = options;
 		return {
@@ -76,6 +87,8 @@ beforeEach(() => {
 	}).messages;
 	mocks.pageError = null;
 	mocks.hasMore = false;
+	mocks.foldersStatus = "ready";
+	mocks.foldersError = null;
 	container = document.createElement("div");
 	document.body.append(container);
 	root = createRoot(container);
@@ -138,6 +151,54 @@ it("leads each row with its sender and narrows the list where the host gives it 
 	// asked for in Outlook's own search syntax
 	expect(mocks.pageOptions).toMatchObject({ search: "hasattachment:true" });
 	expect(attachmentsToggle()?.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("shows on the folder picker that the mailbox's folders are still being read", async () => {
+	const spinner = () =>
+		container.querySelector(
+			'button[aria-label="mail.folderPicker"] [aria-label="Loading"]',
+		);
+	await render();
+	expect(spinner()).toBeNull();
+	// before the read starts and while it runs, the inbox is the only folder known
+	for (const status of ["idle", "loading"]) {
+		mocks.foldersStatus = status;
+		await render();
+		expect(spinner()).not.toBeNull();
+	}
+	// a listing that could not be read is not on its way
+	mocks.foldersStatus = "error";
+	await render();
+	expect(spinner()).toBeNull();
+});
+
+it("says in the folder picker why the mailbox's folders could not be read, and reads them again from there", async () => {
+	const retry = () =>
+		[...document.body.querySelectorAll("button")].find(
+			(button) => button.textContent === "common.retry",
+		);
+	mocks.foldersStatus = "error";
+	mocks.foldersError = { kind: "other", message: "Graph is down" };
+	await render();
+	await act(async () =>
+		container
+			.querySelector<HTMLButtonElement>(
+				'button[aria-label="mail.folderPicker"]',
+			)
+			?.click(),
+	);
+	expect(document.body.textContent).toContain("mail.foldersLoadError");
+	await act(async () => retry()?.click());
+	// the folders are read again, not the mail under them
+	expect(mocks.reloadFolders).toHaveBeenCalledOnce();
+	expect(mocks.reload).not.toHaveBeenCalled();
+
+	// signed out, the mailbox's own prompt says what to do
+	mocks.foldersStatus = "signedOut";
+	mocks.foldersError = { kind: "signIn", message: "Sign in" };
+	await render();
+	expect(document.body.textContent).not.toContain("mail.foldersLoadError");
+	expect(retry()).toBeUndefined();
 });
 
 it("keeps the browser mounted while handing a provider-bound selection to the host", async () => {
@@ -298,4 +359,46 @@ it("keeps Playground's inline refresh and toggle toolbar when optional controls 
 	expect(container.textContent).toContain("mail.unreadOnly");
 	expect(container.textContent).toContain("mail.conversations");
 	expect(container.textContent).not.toContain("mail.filters");
+});
+
+it("offers Select All only to a host that takes it, on a page of its own, and hands over the listing as it is narrowed", async () => {
+	const selectAll = () =>
+		[...container.querySelectorAll("button")].find(
+			(button) => button.textContent === "mail.selectAll",
+		);
+	await render({ presentation: "page" });
+	expect(selectAll()).toBeUndefined();
+	const onSelectAll = vi.fn();
+	await render({ presentation: "default", onSelectAll });
+	expect(selectAll()).toBeUndefined();
+
+	const threads = [{ conversationId: "c1", subject: "Budget" }];
+	mocks.readThreads.mockResolvedValue({ threads, isCapped: true });
+	await render({ presentation: "page", onSelectAll });
+	await act(async () => selectAll()?.click());
+	// read with what the list itself is read with, whatever its grouping
+	const { isGrouped: _isGrouped, ...listing } = mocks.pageOptions as Record<
+		string,
+		unknown
+	>;
+	expect(mocks.readThreads).toHaveBeenCalledExactlyOnceWith(
+		"origin",
+		listing,
+	);
+	expect(onSelectAll).toHaveBeenCalledExactlyOnceWith({
+		threads,
+		isCapped: true,
+		folderName: "mail.inbox",
+	});
+
+	// a listing that could not be read hands nothing over, and the button comes back
+	mocks.readThreads.mockRejectedValue(new Error("Graph is busy"));
+	await act(async () => selectAll()?.click());
+	expect(onSelectAll).toHaveBeenCalledOnce();
+	expect(selectAll()?.disabled).toBe(false);
+
+	// nothing listed, nothing to take
+	mocks.messages = [];
+	await render({ presentation: "page", onSelectAll });
+	expect(selectAll()?.disabled).toBe(true);
 });

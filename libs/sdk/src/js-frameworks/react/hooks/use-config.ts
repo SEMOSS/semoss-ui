@@ -5,7 +5,12 @@ import { pickActions } from "../utility/pick-actions";
 import { useSessionStore } from "./use-session";
 
 /** The config's actions, handed to selectors beside its state. */
-const CONFIG_ACTIONS = ["load", "reset", "isAdminOnly"] as const;
+const CONFIG_ACTIONS = [
+	"load",
+	"reset",
+	"isAdminOnly",
+	"isExternalMcpAdminOnly",
+] as const;
 
 /** The config's state, with its actions. */
 type ConfigState = ReturnType<ConfigStore["getSnapshot"]> &

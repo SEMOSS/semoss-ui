@@ -10,7 +10,7 @@ interface OfficeViewerFrameProps {
 	className?: string;
 }
 
-/** Scopes Office chrome to the host theme without restyling document content. */
+/** Contains native Office chrome and exposes the host color scheme. */
 export const OfficeViewerFrame = ({
 	children,
 	label,
@@ -23,7 +23,7 @@ export const OfficeViewerFrame = ({
 			aria-label={label}
 			data-office-theme={resolvedTheme}
 			className={cn(
-				"office-viewer-scope relative size-full min-h-0 min-w-0 bg-background font-sans text-foreground",
+				"office-viewer-scope bg-background text-foreground relative size-full min-h-0 min-w-0 font-sans",
 				className,
 			)}
 		>

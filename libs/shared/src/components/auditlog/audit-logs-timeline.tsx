@@ -725,7 +725,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 
 	const header = (
 		<div className="flex flex-wrap items-center justify-between gap-2 p-4">
-			<span className="font-semibold text-[18px] text-foreground">
+			<span className="text-foreground text-[18px] font-semibold">
 				{t("timeline.title")}
 			</span>
 			<div className="flex flex-wrap items-center gap-2">
@@ -764,7 +764,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 					</SelectContent>
 				</Select>
 				<fieldset
-					className="inline-flex gap-1 rounded-md border border-border bg-background shadow-sm"
+					className="border-border bg-background inline-flex gap-1 rounded-md border shadow-sm"
 					style={{ boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
 				>
 					<Tooltip disableHoverableContent={false}>
@@ -896,10 +896,10 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 
 	if (rows.length === 0) {
 		return (
-			<div className="rounded-[8px] border border-border bg-card p-0 pb-2 shadow-sm">
+			<div className="border-border bg-card rounded-[8px] border p-0 pb-2 shadow-sm">
 				{header}
 				<div className="p-4 text-center">
-					<span className="font-normal text-[14px] text-muted-foreground">
+					<span className="text-muted-foreground text-[14px] font-normal">
 						{t("common.noLogs")}
 					</span>
 				</div>
@@ -909,11 +909,11 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 
 	return (
 		<>
-			<div className="rounded-[8px] border border-border bg-card p-0 pb-2 shadow-sm">
+			<div className="border-border bg-card rounded-[8px] border p-0 pb-2 shadow-sm">
 				{header}
 				<div className="w-full px-2 pb-2">
 					<div
-						className="w-full rounded-md bg-background"
+						className="bg-background w-full rounded-md"
 						style={{ height: `${chartHeight}px` }}
 						ref={chartRef}
 					/>

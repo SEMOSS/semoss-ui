@@ -142,7 +142,7 @@ export const RoomOptionsForm = observer(
 								variant="outline"
 								disabled={disabled || !agentEditable}
 								title={agentName}
-								className="w-full min-w-0 justify-start overflow-hidden border-input bg-transparent px-3 py-2"
+								className="border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2"
 								onClick={() =>
 									setOverlay({ type: "AGENT", isOpen: true })
 								}
@@ -158,7 +158,7 @@ export const RoomOptionsForm = observer(
 									{agentEditable && (
 										<ChevronDown
 											aria-hidden="true"
-											className="inline-block! ms-auto size-4 shrink-0 opacity-70"
+											className="ms-auto inline-block! size-4 shrink-0 opacity-70"
 										/>
 									)}
 								</div>
@@ -173,10 +173,10 @@ export const RoomOptionsForm = observer(
 							<EngineSelect
 								name={
 									model?.engine_display_name ||
-									model?.app_name ||
+									model?.engine_name ||
 									""
 								}
-								value={model?.app_id || ""}
+								value={model?.engine_id || ""}
 								engineTypes={["MODEL"]}
 								metaFilters={[{ tag: "text-generation" }]}
 								onChange={onModelChange}

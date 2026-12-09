@@ -1,6 +1,5 @@
 import { Copy, Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useDebouncedValue } from "@semoss/sdk/react";
 import { PersonIdentity } from "@semoss/shared";
 import {
 	Avatar,
@@ -36,6 +35,7 @@ import {
 	TableHeader,
 	TableRow,
 	toast,
+	useDebouncedValue,
 } from "@semoss/ui/next";
 import { downloadBlob } from "@semoss/utility/browser";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -196,7 +196,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 			return (
 				<Avatar
 					key={`${getUserKey(user)}-${index}`}
-					className="size-7 border border-background"
+					className="border-background size-7 border"
 				>
 					<AvatarFallback>{label}</AvatarFallback>
 				</Avatar>
@@ -327,7 +327,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 	};
 
 	return (
-		<Card className="border border-border/60">
+		<Card className="border-border/60 border">
 			<CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex flex-wrap items-center gap-3">
 					<CardTitle>Service Accounts</CardTitle>
@@ -339,7 +339,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					{avatarUsers.length > 0 ? (
-						<div className="-space-x-2 flex">{avatarUsers}</div>
+						<div className="flex -space-x-2">{avatarUsers}</div>
 					) : null}
 					<div className="min-w-[240px]">
 						<InputGroup>
@@ -694,7 +694,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 			>
 				<DialogContent className="max-w-2xl">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Create Service Account
 						</DialogTitle>
 						<DialogDescription>
@@ -703,7 +703,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 					</DialogHeader>
 					<div className="space-y-3">
 						<div className="space-y-1.5">
-							<p className="font-medium text-sm">
+							<p className="text-sm font-medium">
 								Service Account Name
 							</p>
 							<Input
@@ -716,7 +716,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 								maxLength={255}
 							/>
 						</div>
-						<div className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+						<div className="border-warning/30 bg-warning/10 text-warning rounded-md border px-3 py-2 text-sm">
 							One-time credentials are shown only once after
 							creation. Copy and store them now.
 						</div>
@@ -770,7 +770,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{deleteMode === "bulk"
 								? "Delete service accounts"
 								: "Delete service account"}
@@ -781,7 +781,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 							) : (
 								<>
 									Are you sure you want to delete{" "}
-									<span className="font-medium text-foreground">
+									<span className="text-foreground font-medium">
 										{serviceAccountToDelete?.id ||
 											"this service account"}
 									</span>

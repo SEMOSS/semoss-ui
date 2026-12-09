@@ -155,7 +155,7 @@ export const EditXAxisScatterPlot = observer(
 			setData(path, option as PathValue<D["data"], typeof path>);
 		};
 
-		const Reset = () => {
+		const handleReset = () => {
 			const option = JSON.parse(value);
 			setShowXaxis(option.reset.axis.xaxis.show);
 			setShowXaxisTitle(true);
@@ -265,7 +265,7 @@ export const EditXAxisScatterPlot = observer(
 					<span className="text-sm">Show Axis Line Ticks</span>
 				</div>
 				<div className="flex justify-end px-4 py-2">
-					<Button onClick={Reset}>Reset</Button>
+					<Button onClick={handleReset}>Reset</Button>
 				</div>
 			</div>
 		);
