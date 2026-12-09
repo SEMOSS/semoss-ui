@@ -316,7 +316,7 @@ export const setProjectDisplayName = async (
 	name: string,
 ): Promise<void> => {
 	const response = await runPixel<[boolean]>(
-		`SetProjectDisplayName(project=[${JSON.stringify(projectId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		`SetProjectDisplayName(project=[${JSON.stringify(projectId)}], name=[${JSON.stringify(name)}]);`,
 		insightId,
 	);
 	if (response.errors.length > 0) {

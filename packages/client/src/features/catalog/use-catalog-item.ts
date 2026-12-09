@@ -80,22 +80,17 @@ export const useCatalogItem = <T>({
 		{ data: NO_DEPENDENCIES },
 	);
 
-	// someone who can only discover the item is refused its dependencies, but
-	// can still open it to ask for access
-	const isRefused =
-		dependencies.status === "ERROR" && permission.data === "DISCOVERABLE";
-
 	const fresh =
 		metadata.status === "SUCCESS" &&
 		metadata.data != null &&
 		permission.status === "SUCCESS" &&
 		permission.data &&
-		(dependencies.status === "SUCCESS" || isRefused)
+		dependencies.status === "SUCCESS"
 			? {
 					id: catalogId,
 					item: metadata.data,
 					permission: permission.data as Role,
-					response: isRefused ? NO_DEPENDENCIES : dependencies.data,
+					response: dependencies.data,
 				}
 			: undefined;
 
@@ -116,9 +111,7 @@ export const useCatalogItem = <T>({
 		!catalogId ||
 		metadata.status === "ERROR" ||
 		permission.status === "ERROR" ||
-		(dependencies.status === "ERROR" &&
-			permission.status === "SUCCESS" &&
-			!isRefused)
+		dependencies.status === "ERROR"
 			? "ERROR"
 			: current
 				? "READY"

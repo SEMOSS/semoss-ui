@@ -22,7 +22,6 @@ export {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
-	getWorkspaceSaveWarning,
 } from "./pixel";
 export {
 	AGENT_FORM_DEFAULT_VALUES,

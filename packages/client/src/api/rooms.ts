@@ -331,14 +331,10 @@ export const createRoom = async (
 ): Promise<string> => {
 	const args: string[] = [];
 	if (options.name) {
-		args.push(
-			`name=[${JSON.stringify(`<encode>${options.name}</encode>`)}]`,
-		);
+		args.push(`name=[${JSON.stringify(options.name)}]`);
 	}
 	if (options.context) {
-		args.push(
-			`context=[${JSON.stringify(`<encode>${options.context}</encode>`)}]`,
-		);
+		args.push(`context=[${JSON.stringify(options.context)}]`);
 	}
 
 	const response = await runPixel<[{ roomId: string }]>(
@@ -479,9 +475,7 @@ export const getUserConversationRooms = async (
 		`sort=[${JSON.stringify(query.sort ?? "DESC")}]`,
 	];
 	if (query.nameSearch) {
-		args.push(
-			`search=[${JSON.stringify(`<encode>${query.nameSearch}</encode>`)}]`,
-		);
+		args.push(`search=[${JSON.stringify(query.nameSearch)}]`);
 	}
 	// The backend only applies paging when both are present.
 	if (query.limit !== undefined && query.offset !== undefined) {
@@ -541,7 +535,7 @@ export const renameRoom = async (
 	name: string,
 ): Promise<void> => {
 	const response = await runPixel<[boolean]>(
-		`META | RenameRoom(roomId=[${JSON.stringify(roomId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		`META | RenameRoom(roomId=[${JSON.stringify(roomId)}], name=[${JSON.stringify(name)}]);`,
 		insightId,
 	);
 	assertPixelSuccess(response.errors);
@@ -729,7 +723,7 @@ const buildAskRoomParams = (request: AskRoomRequest): string => {
 	const params = [
 		`engine=[${JSON.stringify(request.engineId)}]`,
 		`roomId=[${JSON.stringify(request.roomId)}]`,
-		`command=[${JSON.stringify(`<encode>${request.command}</encode>`)}]`,
+		`command=[${JSON.stringify(request.command)}]`,
 	];
 
 	// AskRoom and AskPlayground read uploaded file paths from `media`.
@@ -889,7 +883,7 @@ export const commitCancelledTurn = async (
 	const response = await runPixel<[AskRoomResult]>(
 		`AskRoom(${buildAskRoomParams(request)}, responseParts=${JSON.stringify(
 			responseParts,
-		)}, hiddenMessage=[${JSON.stringify(`<encode>${note}</encode>`)}]);`,
+		)}, hiddenMessage=[${JSON.stringify(note)}]);`,
 		insightId,
 	);
 	assertPixelSuccess(response.errors);
