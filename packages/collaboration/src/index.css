@@ -18,28 +18,8 @@
 :root {
 	--radius: 0.5rem;
 	--font-display: var(--font-sans);
-}
-
-:root:not(.dark) {
-	--background: #f8f9f7;
-	--primary: #436713;
-	--accent: #edf3e5;
-	--accent-foreground: #324d10;
-	--muted-foreground: #545950;
-	--border: #dcdfd9;
-	--input: #c6cbc2;
-	--ring: #24340f;
-	--ring-offset: var(--background);
-}
-
-.dark {
-	--primary: var(--color-dwork-green);
-	--primary-foreground: #11160c;
-	--accent: #293322;
-	--accent-foreground: #daefbd;
-	--ring: #a4d54f;
-	--sidebar: #101210;
-	--sidebar-border: #333731;
+	/* the accent color of the app's name and mark; a theme can set its own (lib/brand.ts) */
+	--brand: var(--primary);
 }
 
 /* Settings > Appearance keeps the typeface independent of the palette. */
@@ -51,7 +31,7 @@
 }
 
 @theme inline {
-	--color-dwork-green: #86bc25;
+	--color-brand: var(--brand);
 	--font-display: var(--font-display);
 }
 

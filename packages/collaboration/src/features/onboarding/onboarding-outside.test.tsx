@@ -14,7 +14,7 @@ const people = [
 	{
 		id: "ana-1",
 		name: "Ana Lima",
-		email: "ana@deloitte.com",
+		email: "ana@example.com",
 		relationship: "colleague",
 	},
 	{
@@ -91,7 +91,7 @@ describe("onboarding outside", () => {
 		await screen.findByText("No outside organisations found.");
 		const input = screen.getByLabelText("Outside email to keep");
 
-		await user.type(input, "ana@deloitte.com{Enter}");
+		await user.type(input, "ana@example.com{Enter}");
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"is in your organization",
 		);

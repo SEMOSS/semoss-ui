@@ -6,6 +6,7 @@ import {
 	Button,
 	cn,
 } from "@semoss/ui/next";
+import { useBrand } from "@/lib/brand";
 import type { RoutineStatus } from "./routine-schema";
 
 interface RoutineAvailabilityProps {
@@ -23,6 +24,7 @@ export function RoutineAvailability({
 	isAvailable,
 	className,
 }: RoutineAvailabilityProps) {
+	const { name: appName } = useBrand();
 	return (
 		<>
 			{!isAvailable && (
@@ -34,7 +36,7 @@ export function RoutineAvailability({
 								/\bBrain\b/g,
 								"Settings",
 							) ||
-								"Your inbox connection, scheduler, or Teamwork model is unavailable. Check your connection or contact your administrator."}
+								`Your inbox connection, scheduler, or ${appName} model is unavailable. Check your connection or contact your administrator.`}
 							{!routine.mailboxAvailable && (
 								<Button
 									asChild

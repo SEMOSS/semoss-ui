@@ -17,7 +17,7 @@ const PLACES: { source: InterviewSource; label: string; hint: string }[] = [
 	{
 		source: "memory",
 		label: "What Your Digital Twin Has Learned About You",
-		hint: "How you like things done, as Teamwork saved it from your chats.",
+		hint: "How you like things done, as it was saved from your chats.",
 	},
 ];
 
