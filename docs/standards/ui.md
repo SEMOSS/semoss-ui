@@ -23,8 +23,19 @@ Class and token usage in components.
 - Write the base layout for the narrowest viewport, then add responsive utilities only where the
   content needs them. Do not hide essential actions, reorder content away from DOM order, or
   create horizontal page overflow. See [ui.md: Responsive](#responsive-and-touch).
-- Establish hierarchy with borders, spacing, and typography. No gradients, decorative blobs,
-  excessive shadows, nested cards, or animation added just to look polished.
+- Establish hierarchy with material, spacing, and typography
+  ([DESIGN.md: Glass Grammar](../../DESIGN.md#glass-grammar)). No gradients or blobs beyond the
+  shared backdrop, shadows outside the elevation roles, nested cards, or animation added just to
+  look polished.
+- Apps add no palette, radius, or theme overrides of their own (`@theme` blocks, `:root`
+  variables, runtime theme writes). Change `libs/ui` once instead; existing overrides are
+  listed in [TASKS.md](../../TASKS.md) for removal.
+- Glass comes only from `@semoss/ui/next` components. Never hand-roll `backdrop-blur-*` or
+  `backdrop-saturate-*`, or copy the glass recipe into a feature.
+- New code never uses `secondary-background`; use `glass`.
+- Dim the page behind an overlay with `bg-scrim`, never `bg-black/50` or similar.
+- No type sizes off the scale and no `font-bold` (700); the weights are normal, medium, and
+  semibold ([DESIGN.md: Typography](../../DESIGN.md#typography)).
 - Give fixed-format controls, tables, grids, editors, and media stable dimensions so loading, long
   labels, focus, and state changes do not shift layout.
 - Prefer classes over inline styles. Inline styles are only for genuinely data-driven values the
@@ -70,6 +81,9 @@ Nothing else is exempt.
    variables. A literal an external API requires gets a comment naming the constraint.
 5. **Host extension UI:** VS Code webviews use `--vscode-*` variables. Chrome extension CSS cannot
    use the UI package; new literals must match a `globals.css` token and say which in a comment.
+6. **Backdrop scene:** the scene SVGs in `libs/shared/src/assets/img/backdrops/` and the rule that
+   paints them in `libs/shared/src/styles/globals.css` may hold literal colours. `@semoss/shared`
+   owns them; no other file paints a backdrop.
 
 Package-specific styling debt is listed in each package's `AGENTS.md`.
 

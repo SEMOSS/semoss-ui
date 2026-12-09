@@ -1,97 +1,196 @@
-import React, { forwardRef, type JSX } from "react";
+import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-// Reusable helper to create components with consistent structure
-const createComponent = <T extends HTMLElement>(
-	tag: keyof JSX.IntrinsicElements,
-	defaultClassName: string,
-	displayName: string,
-) => {
-	const Component = forwardRef<T, React.HTMLAttributes<T>>((props, ref) => {
-		return React.createElement(
-			tag,
-			{ ...props, ref, className: cn(defaultClassName, props.className) },
-			props.children,
-		);
-	});
-	Component.displayName = displayName;
-	return Component;
-};
+/** Display heading for branded surfaces only; pages start at `H2`. */
+export const H1 = forwardRef<
+	HTMLHeadingElement,
+	HTMLAttributes<HTMLHeadingElement>
+>(({ className, ...props }, ref) => (
+	<h1
+		ref={ref}
+		className={cn("text-6xl font-semibold tracking-tight", className)}
+		{...props}
+	/>
+));
+H1.displayName = "H1";
 
-export const H1 = createComponent<HTMLHeadingElement>(
-	"h1",
-	"font-bold text-4xl leading-normal",
-	"H1",
-);
+/** Page title: one per page. */
+export const H2 = forwardRef<
+	HTMLHeadingElement,
+	HTMLAttributes<HTMLHeadingElement>
+>(({ className, ...props }, ref) => (
+	<h2
+		ref={ref}
+		className={cn("text-4xl font-semibold tracking-tight", className)}
+		{...props}
+	/>
+));
+H2.displayName = "H2";
 
-export const H2 = createComponent<HTMLHeadingElement>(
-	"h2",
-	"font-bold text-3xl leading-normal",
-	"H2",
-);
+/** Section heading within a page. */
+export const H3 = forwardRef<
+	HTMLHeadingElement,
+	HTMLAttributes<HTMLHeadingElement>
+>(({ className, ...props }, ref) => (
+	<h3
+		ref={ref}
+		className={cn("text-xl font-semibold tracking-tight", className)}
+		{...props}
+	/>
+));
+H3.displayName = "H3";
 
-export const H3 = createComponent<HTMLHeadingElement>(
-	"h3",
-	"font-semibold text-2xl leading-normal",
-	"H3",
-);
+/** Card or panel title. */
+export const H4 = forwardRef<
+	HTMLHeadingElement,
+	HTMLAttributes<HTMLHeadingElement>
+>(({ className, ...props }, ref) => (
+	<h4
+		ref={ref}
+		className={cn("text-base font-semibold", className)}
+		{...props}
+	/>
+));
+H4.displayName = "H4";
 
-export const H4 = createComponent<HTMLHeadingElement>(
-	"h4",
-	"font-semibold text-xl leading-normal",
-	"H4",
-);
+/** Page description under the `H2`. */
+export const Lead = forwardRef<
+	HTMLParagraphElement,
+	HTMLAttributes<HTMLParagraphElement>
+>(({ className, ...props }, ref) => (
+	<p
+		ref={ref}
+		className={cn("text-muted-foreground text-base font-normal", className)}
+		{...props}
+	/>
+));
+Lead.displayName = "Lead";
 
-export const Lead = createComponent<HTMLParagraphElement>(
-	"p",
-	"font-normal text-muted-foreground text-xl leading-normal",
-	"Lead",
-);
+/** Body copy. */
+export const P = forwardRef<
+	HTMLParagraphElement,
+	HTMLAttributes<HTMLParagraphElement>
+>(({ className, ...props }, ref) => (
+	<p ref={ref} className={cn("text-sm font-normal", className)} {...props} />
+));
+P.displayName = "P";
 
-export const P = createComponent<HTMLParagraphElement>(
-	"p",
-	"font-normal text-base leading-normal",
-	"P",
+/** Emphasised standalone text, such as a figure or a short callout. */
+export const Large = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+	({ className, ...props }, ref) => (
+		<div
+			ref={ref}
+			className={cn("text-lg font-semibold", className)}
+			{...props}
+		/>
+	),
 );
+Large.displayName = "Large";
 
-export const Large = createComponent<HTMLDivElement>(
-	"div",
-	"font-semibold text-lg leading-normal",
-	"Large",
-);
+/** Labels and control text. */
+export const Small = forwardRef<
+	HTMLParagraphElement,
+	HTMLAttributes<HTMLParagraphElement>
+>(({ className, ...props }, ref) => (
+	<p
+		ref={ref}
+		className={cn("text-sm font-semibold", className)}
+		{...props}
+	/>
+));
+Small.displayName = "Small";
 
-export const Small = createComponent<HTMLParagraphElement>(
-	"p",
-	"font-medium text-sm leading-sm",
-	"Small",
-);
+/**
+ * Captions and metadata. Use on `card` or `popover`, never straight on the backdrop scene,
+ * where 12px muted text loses contrast.
+ */
+export const Muted = forwardRef<
+	HTMLSpanElement,
+	HTMLAttributes<HTMLSpanElement>
+>(({ className, ...props }, ref) => (
+	<span
+		ref={ref}
+		className={cn("text-muted-foreground text-xs font-normal", className)}
+		{...props}
+	/>
+));
+Muted.displayName = "Muted";
 
-export const Muted = createComponent<HTMLSpanElement>(
-	"span",
-	"font-medium text-muted-foreground text-sm leading-normal",
-	"Muted",
-);
+/** Group label above a list or section of controls. */
+export const Overline = forwardRef<
+	HTMLSpanElement,
+	HTMLAttributes<HTMLSpanElement>
+>(({ className, ...props }, ref) => (
+	<span
+		ref={ref}
+		className={cn(
+			"text-muted-foreground text-xs font-semibold tracking-wider uppercase",
+			className,
+		)}
+		{...props}
+	/>
+));
+Overline.displayName = "Overline";
 
-export const InlineCode = createComponent<HTMLSpanElement>(
-	"code",
-	"inline-flex items-center justify-center rounded-sm bg-muted px-[4.8px] py-[3.2px] font-mono font-normal text-foreground text-sm leading-5",
-	"InlineCode",
+/** Code inside running text. */
+export const InlineCode = forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(
+	({ className, ...props }, ref) => (
+		<code
+			ref={ref}
+			className={cn(
+				"bg-muted text-foreground inline-flex items-center justify-center rounded-sm px-1 py-0.5 font-mono text-xs font-normal",
+				className,
+			)}
+			{...props}
+		/>
+	),
 );
+InlineCode.displayName = "InlineCode";
 
-export const MultilineCode = createComponent<HTMLPreElement>(
-	"pre",
-	"flex flex-col items-center justify-center rounded-lg border-border bg-zinc-900 p-4 font-mono font-normal text-base text-white leading-6",
-	"MultilineCode",
-);
+/** A block of code on the same `muted` material as `InlineCode`, in both themes. */
+export const MultilineCode = forwardRef<
+	HTMLPreElement,
+	HTMLAttributes<HTMLPreElement>
+>(({ className, ...props }, ref) => (
+	<pre
+		ref={ref}
+		className={cn(
+			"bg-muted text-foreground flex flex-col items-start justify-center overflow-x-auto rounded-lg p-4 font-mono text-xs font-normal",
+			className,
+		)}
+		{...props}
+	/>
+));
+MultilineCode.displayName = "MultilineCode";
 
-export const List = createComponent<HTMLUListElement>(
-	"ul",
-	"inline-flex list-disc flex-col items-start gap-2 my-6 ms-6 font-normal font-sans text-base text-foreground",
-	"List",
-);
+/** Bulleted list in body size. */
+export const List = forwardRef<
+	HTMLUListElement,
+	HTMLAttributes<HTMLUListElement>
+>(({ className, ...props }, ref) => (
+	<ul
+		ref={ref}
+		className={cn(
+			"text-foreground my-6 ms-6 inline-flex list-disc flex-col items-start gap-2 font-sans text-sm font-normal",
+			className,
+		)}
+		{...props}
+	/>
+));
+List.displayName = "List";
 
-export const Quote = createComponent<HTMLQuoteElement>(
-	"blockquote",
-	"flex items-center gap-2 self-stretch border-border border-s-2 ms-6 text-base text-foreground italic leading-normal",
-	"Quote",
-);
+/** Quoted passage in body size. */
+export const Quote = forwardRef<
+	HTMLQuoteElement,
+	HTMLAttributes<HTMLQuoteElement>
+>(({ className, ...props }, ref) => (
+	<blockquote
+		ref={ref}
+		className={cn(
+			"border-border text-foreground ms-6 flex items-center gap-2 self-stretch border-s-2 text-sm italic",
+			className,
+		)}
+		{...props}
+	/>
+));
+Quote.displayName = "Quote";

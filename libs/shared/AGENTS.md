@@ -12,7 +12,10 @@ the activity log. **Check here first** before building a domain component in an 
 
 - Generic helpers belong in [@semoss/utility](../utility/AGENTS.md); backend transport uses the
   SDK.
-- Composes `@semoss/ui/next`; not a second component library or token source. Promote a composite
+- Composes `@semoss/ui/next`; not a second component library or token source. The one
+  exception is the backdrop scene (`src/assets/img/backdrops/`, painted by
+  `src/styles/globals.css`), which this package owns
+  ([carve-out 6](../../docs/standards/ui.md#carve-outs)). Promote a composite
   here only when more than one app needs the same domain contract.
 - No state library. Shared state uses `StoreState` ([state standard](../../docs/standards/react.md#state));
   migrate the listener set in `hooks/use-catalog-image.ts` when touched.

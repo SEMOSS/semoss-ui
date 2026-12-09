@@ -34,172 +34,170 @@
 :root {
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  /* Ensure Tailwind typography tokens exist as real CSS variables at runtime. */
-  --text-xs: 0.75rem;
-  --text-xs--line-height: calc(1 / 0.75);
-  --text-sm: 0.875rem;
-  --text-sm--line-height: calc(1.25 / 0.875);
-  --text-base: 1rem;
-  --text-base--line-height: calc(1.5 / 1);
-  --text-lg: 1.125rem;
-  --text-lg--line-height: calc(1.75 / 1.125);
-  --text-xl: 1.25rem;
-  --text-xl--line-height: calc(1.75 / 1.25);
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: calc(2 / 1.5);
-  --text-3xl: 1.875rem;
-  --text-3xl--line-height: calc(2.25 / 1.875);
-  --text-4xl: 2.25rem;
-  --text-4xl--line-height: calc(2.5 / 2.25);
-  --text-5xl: 3rem;
-  --text-5xl--line-height: 1;
-  --text-6xl: 3.75rem;
-  --text-6xl--line-height: 1;
-  --text-7xl: 4.5rem;
-  --text-7xl--line-height: 1;
-  --text-8xl: 6rem;
-  --text-8xl--line-height: 1;
-  --text-9xl: 8rem;
-  --text-9xl--line-height: 1;
-  --font-weight-thin: 100;
-  --font-weight-extralight: 200;
-  --font-weight-light: 300;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
-  --font-weight-black: 900;
-  --tracking-tighter: -0.05em;
-  --tracking-tight: -0.025em;
-  --tracking-normal: 0em;
-  --tracking-wide: 0.025em;
-  --tracking-wider: 0.05em;
-  --tracking-widest: 0.1em;
-  --leading-tight: 1.25;
-  --leading-snug: 1.375;
-  --leading-normal: 1.5;
-  --leading-relaxed: 1.625;
-  --leading-loose: 2;
-  --radius: 0.625rem;
-  --background: rgba(255, 255, 255, 1);
-  --secondary-background: rgba(255, 255, 255, 1);
-  --foreground: rgba(10, 10, 10, 1);
-  --card: rgba(255, 255, 255, 1);
-  --card-foreground: rgba(10, 10, 10, 1);
-  --popover: rgba(255, 255, 255, 1);
-  --popover-foreground: rgba(10, 10, 10, 1);
-  --primary: rgba(5, 112, 240, 1);
-  --primary-foreground: rgba(250, 250, 250, 1);
+  --radius: 0.875rem;
+  /* Liquid glass compact, light. Names follow the shadcn (Base UI) contract so
+     upstream components read them unedited; values come from the design's
+     Token map. Surfaces are translucent on purpose: they sit over the backdrop
+     scene that `@semoss/shared/globals.css` paints behind the page. */
+  --background: #eef0f4;
+  --foreground: #1c1c1e;
+  --card: rgb(255 255 255 / 0.74);
+  --card-foreground: #1c1c1e;
+  --popover: rgb(255 255 255 / 0.88);
+  --popover-foreground: #1c1c1e;
+  --primary: #1c1c1e;
+  --primary-foreground: #ffffff;
   --assistant: rgba(109, 40, 217, 1);
   --assistant-foreground: rgba(255, 255, 255, 1);
-  --secondary: rgba(245, 245, 245, 1);
-  --secondary-foreground: rgba(23, 23, 23, 1);
-  --muted: rgba(245, 245, 245, 1);
-  --muted-foreground: rgba(115, 115, 115, 1);
-  --accent: #F0F6FF;
-  --accent-foreground: rgba(23, 23, 23, 1);
-  --destructive: rgba(219, 38, 38, 1);
-  --destructive-foreground: rgba(255, 242, 242, 1);
-  --success: rgba(22, 163, 74, 1);
-  --success-foreground: rgba(240, 253, 244, 1);
-  --warning: rgba(245, 158, 11, 1);
-  --warning-foreground: rgba(69, 26, 3, 1);
-  --border: rgba(230, 230, 230, 1);
-  --input: rgba(230, 230, 230, 1);
-  --ring: rgba(163, 163, 163, 1);
-  --ring-offset: rgba(255, 255, 255, 1);
-  --chart-1: rgba(235, 89, 13, 1);
-  --chart-2: rgba(13, 148, 135, 1);
-  --chart-3: rgba(23, 79, 99, 1);
-  --chart-4: rgba(250, 191, 36, 1);
-  --chart-5: rgba(245, 158, 10, 1);
-  /* chart-6 to chart-13 keep one hue in both themes: indigo, purple, cyan,
-     lime, orange, pink, slate, sky */
-  --chart-6: rgba(79, 70, 229, 1);
-  --chart-7: rgba(147, 51, 234, 1);
-  --chart-8: rgba(8, 145, 178, 1);
-  --chart-9: rgba(101, 163, 13, 1);
-  --chart-10: rgba(234, 88, 12, 1);
-  --chart-11: rgba(219, 39, 119, 1);
-  --chart-12: rgba(71, 85, 105, 1);
-  --chart-13: rgba(2, 132, 199, 1);
-  --sidebar: rgba(250, 250, 250, 1);
-  --sidebar-foreground: rgba(10, 10, 10, 1);
-  --sidebar-primary-foreground: rgba(250, 250, 250, 1);
-  --sidebar-primary: rgba(23, 23, 23, 1);
-  --sidebar-accent: #F0F6FF;
-  --sidebar-accent-foreground: rgba(23, 23, 23, 1);
-  --sidebar-border: rgba(230, 230, 230, 1);
-  --sidebar-ring: rgba(163, 163, 163, 1);
-  --login-background: var(--background);
-  --login-input: var(--background);
-  --login-input-border: var(--input);
-  --login-input-placeholder: var(--muted-foreground);
+  --secondary: rgb(255 255 255 / 0.55);
+  --secondary-foreground: #1c1c1e;
+  --muted: rgb(118 118 128 / 0.12);
+  --muted-foreground: #5c5c63;
+  --accent: rgb(255 255 255 / 0.88);
+  --accent-foreground: #1c1c1e;
+  --destructive: #d70040;
+  --destructive-foreground: #ffffff;
+  --success: #248a3d;
+  --warning: #a35200;
+  /* Fourth status. Also the text colour where `ring` blue is too light for
+     small type (running and editor badges). */
+  --info: #0a5cc2;
+  --border: rgb(60 60 67 / 0.16);
+  --input: rgb(60 60 67 / 0.14);
+  --ring: #0a84ff;
+  /* Glass materials with no shadcn equivalent: `glass` is the thin material
+     for fields, chips and in-page panels (more see-through than `card`);
+     `glass-edge` is its light border and top highlight. */
+  --glass: rgb(255 255 255 / 0.6);
+  --glass-edge: rgb(255 255 255 / 0.85);
+  /* Overlay behind dialogs and sheets, in place of a raw `bg-black/50`. */
+  --scrim: rgb(40 50 90 / 0.14);
+  /* SEMOSS glass hues: one hue per slot in both themes, each clearing 3:1 on
+     glass; slots 1-8 are the series order. Blue, orange, teal, gold, indigo,
+     green, purple, pink, sky, mint, brown, coral, gray. */
+  --chart-1: #4888fe;
+  --chart-2: #d47304;
+  --chart-3: #0a9c9a;
+  --chart-4: #b48409;
+  --chart-5: #877df4;
+  --chart-6: #09a063;
+  --chart-7: #b06cec;
+  --chart-8: #fb486f;
+  --chart-9: #2295cc;
+  --chart-10: #669b02;
+  --chart-11: #a18962;
+  --chart-12: #e26748;
+  --chart-13: #7a8da7;
+  --sidebar: rgb(255 255 255 / 0.74);
+  --sidebar-foreground: #1c1c1e;
+  --sidebar-accent: rgb(255 255 255 / 0.88);
+  --sidebar-accent-foreground: #1c1c1e;
+  --sidebar-border: rgb(60 60 67 / 0.16);
+  --sidebar-ring: #0a84ff;
+  /* Glass elevation, mapped onto Tailwind's shadow scale in `@theme inline`
+     so shadcn and xyflow parts get it without new class names. Each has an
+     inset top highlight; xs is a glass hairline, sm a selected pill, md a
+     card or flow node, lg a raised panel or dialog. */
+  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(28 28 30 / 0.05);
+  --shadow-sm: 0 2px 10px rgb(31 41 80 / 0.12);
+  --shadow-md:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(28 28 30 / 0.06),
+    0 10px 24px -16px rgb(28 28 30 / 0.24);
+  --shadow-lg: inset 0 1px 0 #ffffff, 0 12px 32px -18px rgb(28 28 30 / 0.16);
+  /* @deprecated use `glass`. Bridge for the few files still on it; removed
+     before the glass pivot merges (TASKS.md). */
+  --secondary-background: var(--glass);
 }
 
+/* Liquid glass compact, dark: the same names over the night scene. Primary
+   inverts to a light pill. */
 .dark {
-  --background: rgba(10, 10, 10, 1);
-  --secondary-background: rgba(38, 38, 38, 1);
-  --foreground: rgba(250, 250, 250, 1);
-  --card: rgba(23, 23, 23, 1);
-  --card-foreground: rgba(250, 250, 250, 1);
-  --popover: rgba(38, 38, 38, 1);
-  --popover-foreground: rgba(250, 250, 250, 1);
-  --primary: rgba(5, 112, 240, 1);
-  --primary-foreground: rgba(250, 250, 250, 1);
+  --background: #0e0f13;
+  --foreground: #f5f5f7;
+  --card: rgb(50 50 58 / 0.72);
+  --card-foreground: #f5f5f7;
+  --popover: rgb(44 44 50 / 0.9);
+  --popover-foreground: #f5f5f7;
+  --primary: #f5f5f7;
+  --primary-foreground: #1c1c1e;
   --assistant: rgba(196, 181, 253, 1);
   --assistant-foreground: rgba(46, 16, 101, 1);
-  --secondary: rgba(38, 38, 38, 1);
-  --secondary-foreground: rgba(250, 250, 250, 1);
-  --muted: rgba(38, 38, 38, 1);
-  --muted-foreground: rgba(163, 163, 163, 1);
-  --accent: #243247;
-  --accent-foreground: rgba(250, 250, 250, 1);
-  --destructive: rgba(247, 112, 112, 1);
-  --destructive-foreground: rgba(255, 242, 242, 1);
-  --success: rgba(74, 222, 128, 1);
-  --success-foreground: rgba(20, 83, 45, 1);
-  --warning: rgba(251, 191, 36, 1);
-  --warning-foreground: rgba(69, 26, 3, 1);
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.15);
-  --ring: rgba(115, 115, 115, 1);
-  --ring-offset: rgba(10, 10, 10, 1);
-  --chart-1: rgba(28, 79, 217, 1);
-  --chart-2: rgba(15, 186, 130, 1);
-  --chart-3: rgba(245, 158, 10, 1);
-  --chart-4: rgba(168, 84, 247, 1);
-  --chart-5: rgba(245, 64, 94, 1);
-  --chart-6: rgba(129, 140, 248, 1);
-  --chart-7: rgba(192, 132, 252, 1);
-  --chart-8: rgba(34, 211, 238, 1);
-  --chart-9: rgba(163, 230, 53, 1);
-  --chart-10: rgba(251, 146, 60, 1);
-  --chart-11: rgba(244, 114, 182, 1);
-  --chart-12: rgba(148, 163, 184, 1);
-  --chart-13: rgba(56, 189, 248, 1);
-  --sidebar: rgba(23, 23, 23, 1);
-  --sidebar-foreground: rgba(250, 250, 250, 1);
-  --sidebar-primary-foreground: rgba(23, 23, 23, 1);
-  --sidebar-primary: rgba(250, 250, 250, 1);
-  --sidebar-accent: #243247;
-  --sidebar-accent-foreground: rgba(250, 250, 250, 1);
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: rgba(82, 82, 82, 1);
-  --login-background:
-    linear-gradient(
-      48deg,
-      rgba(32, 39, 54, 0.5) 7.37%,
-      rgba(30, 41, 75, 0.49) 39.18%,
-      rgba(120, 133, 213, 0) 84.89%
-    );
-  --login-input: #171d2b;
-  --login-input-border: #3b4254;
-  --login-input-placeholder: #a0a7b7;
+  --secondary: rgb(255 255 255 / 0.08);
+  --secondary-foreground: #f5f5f7;
+  --muted: rgb(118 118 128 / 0.24);
+  --muted-foreground: #a1a1a8;
+  --accent: rgb(255 255 255 / 0.14);
+  --accent-foreground: #f5f5f7;
+  --destructive: #ff6961;
+  --destructive-foreground: #1c1c1e;
+  --success: #30d158;
+  --warning: #ffb340;
+  --info: #64b5ff;
+  --border: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #0a84ff;
+  --glass: rgb(44 44 50 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --scrim: rgb(0 0 0 / 0.45);
+  --chart-1: #5e9cfe;
+  --chart-2: #df8417;
+  --chart-3: #22b3af;
+  --chart-4: #c29609;
+  --chart-5: #938bfe;
+  --chart-6: #08bb71;
+  --chart-7: #be74ff;
+  --chart-8: #fe5b7e;
+  --chart-9: #43aad5;
+  --chart-10: #79b124;
+  --chart-11: #b29972;
+  --chart-12: #ef7354;
+  --chart-13: #8f9dba;
+  --sidebar: rgb(50 50 58 / 0.72);
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-accent: rgb(255 255 255 / 0.14);
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: rgb(255 255 255 / 0.12);
+  --sidebar-ring: #0a84ff;
+  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 2px 10px rgb(0 0 0 / 0.3);
+  --shadow-md:
+    inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3),
+    0 12px 28px -16px rgb(0 0 0 / 0.7);
+  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 16px 40px -18px rgb(0 0 0 / 0.6);
 }
 
-/* Custom */
+/* Translucent surfaces need a blur to stay legible. Where the user asks for
+   less transparency, or the browser cannot blur, glass falls back to opaque
+   values of the same tone. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --card: #f7f8fa;
+    --popover: #ffffff;
+    --sidebar: #f7f8fa;
+    --glass: #f4f5f8;
+  }
+  .dark {
+    --card: #2a2a31;
+    --popover: #2c2c32;
+    --sidebar: #2a2a31;
+    --glass: #24242a;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --card: #f7f8fa;
+    --popover: #ffffff;
+    --sidebar: #f7f8fa;
+    --glass: #f4f5f8;
+  }
+  .dark {
+    --card: #2a2a31;
+    --popover: #2c2c32;
+    --sidebar: #2a2a31;
+    --glass: #24242a;
+  }
+}
 
 /* Theme variables */
 @theme inline {
@@ -212,8 +210,6 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-13: var(--chart-13);
@@ -230,14 +226,15 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
-  --color-ring-offset: var(--ring-offset);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-glass: var(--glass);
+  --color-glass-edge: var(--glass-edge);
+  --color-scrim: var(--scrim);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -252,10 +249,19 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  /* shadcn's step names with the design's values (8/12/14/18/22 at a 14px
+     base); 3xl and 4xl keep shadcn's multipliers for upstream components. */
+  --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 @layer base {
@@ -273,30 +279,6 @@
     cursor: pointer;
   }
 
-  .semoss-login-page {
-    background: var(--login-background);
-  }
-
-  .dark .semoss-login-form input {
-    background-color: var(--login-input);
-    border-color: var(--login-input-border);
-    color: var(--foreground);
-    box-shadow: none;
-  }
-
-  .dark .semoss-login-form input::placeholder {
-    color: var(--login-input-placeholder);
-  }
-
-  .dark .semoss-login-form input:-webkit-autofill,
-  .dark .semoss-login-form input:-webkit-autofill:hover,
-  .dark .semoss-login-form input:-webkit-autofill:focus {
-    border-color: var(--login-input-border);
-    -webkit-text-fill-color: var(--foreground);
-    caret-color: var(--foreground);
-    box-shadow: 0 0 0 1000px var(--login-input) inset;
-  }
-
   .shiki,
   .shiki span {
     background-color: var(--shiki-light-bg, transparent);
@@ -307,91 +289,5 @@
   .dark .shiki span {
     background-color: var(--shiki-dark-bg, transparent);
     color: var(--shiki-dark);
-  }
-  
-  .heading-xl {
-    font-family: var(--font-sans);
-    font-size: 3rem;
-    line-height: 1;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .heading-lg {
-    font-family: var(--font-sans);
-    font-size: 2.25rem;
-    line-height: 1.111;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .heading-md {
-    font-family: var(--font-sans);
-    font-size: 1.875rem;
-    line-height: 1.2;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .heading-sm {
-    font-family: var(--font-sans);
-    font-size: 1.5rem;
-    line-height: 1.333;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .container-padding-x {
-    padding-inline: 1.5rem;
-  }
-  .section-padding-y {
-    padding-block: 6rem;
-  }
-  .section-title-gap-xl {
-    gap: 1.5rem;
-  }
-  .section-title-gap-lg {
-    gap: 1.25rem;
-  }
-  .section-title-gap-md {
-    gap: 1.25rem;
-  }
-  .section-title-gap-sm {
-    gap: 1rem;
-  }
-}
-
-/*  ---break  ---*/
-
-@media (max-width: 64rem) {
-  .heading-xl {
-    font-size: 1.875rem;
-    line-height: 1.2;
-  }
-  .heading-lg {
-    font-size: 1.875rem;
-    line-height: 1.2;
-  }
-  .heading-md {
-    font-size: 1.5rem;
-    line-height: 1.2;
-  }
-  .heading-sm {
-    font-size: 1.5rem;
-    line-height: 1.333;
-  }
-  .container-padding-x {
-    padding-inline: 1.5rem;
-  }
-  .section-padding-y {
-    padding-block: 4rem;
-  }
-  .section-title-gap-xl {
-    gap: 1rem;
-  }
-  .section-title-gap-lg {
-    gap: 1rem;
-  }
-  .section-title-gap-md {
-    gap: 1rem;
-  }
-  .section-title-gap-sm {
-    gap: 1rem;
   }
 }

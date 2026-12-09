@@ -66,7 +66,7 @@ domain workbench: [add-workbench-panel](../../skills/add-workbench-panel.skill.m
 - **`WorkbenchSide` is physical**, so a host wanting the rail on the other side in RTL moves the
   panel to the other border. Everything except the side-specific classes is logical.
 - **`bg-black/50`** in the stage backdrop and busy scrim breaks the raw-color rule: known debt,
-  not an exemption. It matches the `Dialog` overlay; the likely fix is a shared scrim token.
+  not an exemption. Move both to `bg-scrim`, the overlay token `Dialog` moves to as well.
 
 ## Validation
 

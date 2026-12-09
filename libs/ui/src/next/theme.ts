@@ -1,9 +1,11 @@
+/** One palette colour with its lighter and darker steps. */
 export type ThemePaletteColor = {
 	dark: string;
 	light: string;
 	main: string;
 };
 
+/** Palette data an app theme block stores; not a token source for UI styling. */
 export type ThemePreset = {
 	palette: {
 		primary: ThemePaletteColor;
@@ -26,45 +28,55 @@ export type ThemePreset = {
 	spacing: number;
 };
 
+/**
+ * Light preset for app theme blocks. Each `main` is the Liquid glass light value of the
+ * matching `globals.css` token (`primary`, `muted-foreground`, `destructive`, `warning`,
+ * `info`, `success`); `light` and `dark` are 20% steps toward white and black. Keep it in
+ * step with `globals.css`: theme blocks store these literals because they need resolved colours.
+ */
 export const lightTheme: ThemePreset = {
 	palette: {
-		primary: { main: "#1976d2", light: "#42a5f5", dark: "#1565c0" },
-		secondary: { main: "#9c27b0", light: "#ba68c8", dark: "#7b1fa2" },
-		error: { main: "#d32f2f", light: "#ef5350", dark: "#c62828" },
-		warning: { main: "#ed6c02", light: "#ff9800", dark: "#e65100" },
-		info: { main: "#0288d1", light: "#03a9f4", dark: "#01579b" },
-		success: { main: "#2e7d32", light: "#4caf50", dark: "#1b5e20" },
+		primary: { main: "#1c1c1e", light: "#49494b", dark: "#161618" },
+		secondary: { main: "#5c5c63", light: "#7d7d82", dark: "#4a4a4f" },
+		error: { main: "#d70040", light: "#df3366", dark: "#ac0033" },
+		warning: { main: "#a35200", light: "#b57533", dark: "#824200" },
+		info: { main: "#0a5cc2", light: "#3b7dce", dark: "#084a9b" },
+		success: { main: "#248a3d", light: "#50a164", dark: "#1d6e31" },
 		text: {
-			primary: "#1f2937",
-			secondary: "#6b7280",
-			disabled: "#9ca3af",
-			main: "#111827",
+			primary: "#1c1c1e",
+			secondary: "#5c5c63",
+			disabled: "#8e8e93",
+			main: "#1c1c1e",
 		},
 		background: {
 			paper: "#ffffff",
-			default: "#f8fafc",
+			default: "#eef0f4",
 		},
 	},
 	spacing: 8,
 };
 
+/**
+ * Dark preset for app theme blocks, from the Liquid glass dark values. `paper` is the opaque
+ * `popover` fallback, since a stored theme cannot rely on the backdrop blur.
+ */
 export const darkTheme: ThemePreset = {
 	palette: {
-		primary: { main: "#90caf9", light: "#bbdefb", dark: "#42a5f5" },
-		secondary: { main: "#ce93d8", light: "#e1bee7", dark: "#ab47bc" },
-		error: { main: "#ef9a9a", light: "#ffcdd2", dark: "#e57373" },
-		warning: { main: "#ffb74d", light: "#ffe0b2", dark: "#f57c00" },
-		info: { main: "#81d4fa", light: "#b3e5fc", dark: "#29b6f6" },
-		success: { main: "#a5d6a7", light: "#c8e6c9", dark: "#66bb6a" },
+		primary: { main: "#f5f5f7", light: "#f7f7f9", dark: "#c4c4c6" },
+		secondary: { main: "#a1a1a8", light: "#b4b4b9", dark: "#818186" },
+		error: { main: "#ff6961", light: "#ff8781", dark: "#cc544e" },
+		warning: { main: "#ffb340", light: "#ffc266", dark: "#cc8f33" },
+		info: { main: "#64b5ff", light: "#83c4ff", dark: "#5091cc" },
+		success: { main: "#30d158", light: "#59da79", dark: "#26a746" },
 		text: {
-			primary: "#f3f4f6",
-			secondary: "#d1d5db",
-			disabled: "#9ca3af",
-			main: "#ffffff",
+			primary: "#f5f5f7",
+			secondary: "#a1a1a8",
+			disabled: "#636366",
+			main: "#f5f5f7",
 		},
 		background: {
-			paper: "#1f2937",
-			default: "#111827",
+			paper: "#2c2c32",
+			default: "#0e0f13",
 		},
 	},
 	spacing: 8,

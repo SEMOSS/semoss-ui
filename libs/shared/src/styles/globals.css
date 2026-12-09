@@ -1,1 +1,24 @@
 @source "../**/*.{ts,tsx}";
+
+/* The liquid glass backdrop: a dusk scene in light mode and a night scene in
+ * dark, painted once behind the whole page so the translucent `card`,
+ * `popover`, `sidebar` and `glass` surfaces from `@semoss/ui/globals.css`
+ * have something to blur. It lives here, not in `libs/ui`, because the scene
+ * is a shared asset and `libs/ui` must not depend on this package. A fixed
+ * pseudo-element (rather than `background-attachment: fixed`) keeps it still
+ * while the page scrolls, including on iOS. Over the scene, `bg-background`
+ * stays the solid colour shown while the image loads. */
+@layer base {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url("../assets/img/backdrops/dusk.svg") center / cover no-repeat;
+  }
+
+  .dark body::before {
+    background-image: url("../assets/img/backdrops/night.svg");
+  }
+}

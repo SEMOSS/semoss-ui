@@ -15,7 +15,10 @@ export function readChartTokens(element: HTMLElement): ChartTokens {
 	const token = (name: string): string =>
 		style.getPropertyValue(`--${name}`).trim();
 	return {
-		colors: [1, 2, 3, 4, 5].map((index) => token(`chart-${index}`)),
+		// The design fixes chart-1 to chart-8 as the series order.
+		colors: [1, 2, 3, 4, 5, 6, 7, 8].map((index) =>
+			token(`chart-${index}`),
+		),
 		foreground: token("foreground"),
 		muted: token("muted-foreground"),
 		border: token("border"),
