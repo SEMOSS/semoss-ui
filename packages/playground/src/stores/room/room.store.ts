@@ -77,6 +77,15 @@ const getStoredMcp = (mcp: MCPConfig[] = []): MCPConfig[] =>
 const getStoredOptionsKey = (options: { mcp?: MCPConfig[] }): string =>
 	stringifyJsonWithSortedKeys({ ...options, mcp: getStoredMcp(options.mcp) });
 
+/** An agent run the room is watching, as the room's Stop needs it. */
+export interface ActiveAgentRun {
+	/** Run being watched */
+	runId: string;
+
+	/** Cancel the run on the backend; the run's turn stays in the conversation */
+	stop: () => Promise<void>;
+}
+
 interface RoomStoreInterface {
 	/**
 	 * ID of the room
@@ -336,12 +345,13 @@ export class RoomStore {
 
 		// make it observable -- the dock is a zustand store with its own
 		// subscription model, and deep-observing it would be nonsense
-		makeAutoObservable(this, {
+		makeAutoObservable<RoomStore, "activeAgentRun">(this, {
 			workbench: false,
 			chatTools: false,
 			connectors: false,
 			contextItems: false,
 			sidebarSnapshot: observable.ref,
+			activeAgentRun: observable.ref,
 		});
 
 		this._watchSidebar();
@@ -449,21 +459,48 @@ export class RoomStore {
 	private cancellingTools = false;
 
 	/**
-	 * Whether there's something the user can still stop: a cancellable streaming
-	 * call (e.g. AskPlayground / the post-tool response), or a turn parked on
-	 * unfinished tool calls — and a stop isn't already underway.
+	 * The agent run the room is watching; null while none is. The agent harness
+	 * sets it for the length of each watch, so Stop reaches the run without the
+	 * room knowing how runs are driven. Held by reference: the stop function
+	 * must stay the harness's own.
+	 */
+	private activeAgentRun: ActiveAgentRun | null = null;
+
+	/** An agent run stop is waiting on the backend. */
+	private cancellingAgentRun = false;
+
+	/**
+	 * The latest reply parked on tool calls the room runs itself. An agent run
+	 * runs its own tools, so its replies never count.
+	 */
+	private get replyWithUnfinishedTools(): ResponseMessageStore | null {
+		const message = this.latestResponseMessage;
+		return message && !message.agentRun && message.hasUnfinishedTools
+			? message
+			: null;
+	}
+
+	/**
+	 * Whether there's something the user can still stop, and a stop isn't
+	 * already underway: a cancellable streaming call (e.g. AskPlayground or the
+	 * post-tool response), a watched agent run, or a turn parked on unfinished
+	 * tool calls.
 	 */
 	get canCancel() {
 		return (
 			this.streamJob.canCancel ||
-			(!this.cancellingTools &&
-				Boolean(this.latestResponseMessage?.hasUnfinishedTools))
+			(this.activeAgentRun !== null && !this.cancellingAgentRun) ||
+			(!this.cancellingTools && this.replyWithUnfinishedTools !== null)
 		);
 	}
 
 	/** A stop has been issued and it's still unwinding. */
 	get isCancelling() {
-		return this.streamJob.isCancelling || this.cancellingTools;
+		return (
+			this.streamJob.isCancelling ||
+			this.cancellingTools ||
+			this.cancellingAgentRun
+		);
 	}
 
 	/**
@@ -1382,6 +1419,25 @@ export class RoomStore {
 	};
 
 	/**
+	 * Set the agent run the room is watching, so Stop cancels it.
+	 * @param agentRun - the run and how to stop it
+	 */
+	setActiveAgentRun = (agentRun: ActiveAgentRun): void => {
+		this.activeAgentRun = agentRun;
+	};
+
+	/**
+	 * Clear the agent run the room is watching once its watch ends. Leaves a
+	 * run that has since replaced it, such as a reconnect's, in place.
+	 * @param runId - the run whose watch ended
+	 */
+	clearActiveAgentRun = (runId: string): void => {
+		if (this.activeAgentRun?.runId === runId) {
+			this.activeAgentRun = null;
+		}
+	};
+
+	/**
 	 * Whether a file goes to the model with the message. The theme may limit
 	 * this to some extensions; other files stay in the room for tools.
 	 *
@@ -1776,10 +1832,11 @@ export class RoomStore {
 
 	/**
 	 * Stop whatever the current turn is doing. A live cancellable stream (e.g.
-	 * AskPlayground / the post-tool response) takes priority; otherwise, if the
-	 * turn is parked on unfinished tool calls, hard-stop the tool phase. No-op
-	 * when nothing is cancellable, so it's safe to wire to an always-visible
-	 * button.
+	 * AskPlayground or the post-tool response) takes priority; then a watched
+	 * agent run, which the backend cancels while keeping its turn; otherwise,
+	 * if the turn is parked on unfinished tool calls, hard-stop the tool phase.
+	 * No-op when nothing is cancellable, so it's safe to wire to an
+	 * always-visible button.
 	 */
 	cancelActiveJob = async (): Promise<void> => {
 		if (this.streamJob.canCancel) {
@@ -1787,8 +1844,28 @@ export class RoomStore {
 			return;
 		}
 
-		const message = this.latestResponseMessage;
-		if (message?.hasUnfinishedTools && !this.cancellingTools) {
+		const agentRun = this.activeAgentRun;
+		if (agentRun) {
+			// A second click while the first stop waits on the backend does nothing
+			if (this.cancellingAgentRun) {
+				return;
+			}
+			// Shows the composer's spinner while StopAgentRun waits for the save
+			runInAction(() => {
+				this.cancellingAgentRun = true;
+			});
+			try {
+				await agentRun.stop();
+			} finally {
+				runInAction(() => {
+					this.cancellingAgentRun = false;
+				});
+			}
+			return;
+		}
+
+		const message = this.replyWithUnfinishedTools;
+		if (message && !this.cancellingTools) {
 			runInAction(() => {
 				this.cancellingTools = true;
 			});

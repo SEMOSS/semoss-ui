@@ -25,21 +25,6 @@ const buildHooksPayload = (hooks: AgentFormValues["hooks"]) =>
 				: { kind: h.kind },
 		);
 
-/** Returns a partial-save warning emitted by EditWorkspace, when present. */
-export const getWorkspaceSaveWarning = (
-	output: unknown,
-): string | undefined => {
-	if (
-		typeof output !== "object" ||
-		output === null ||
-		!("warning" in output)
-	) {
-		return undefined;
-	}
-	const warning = output.warning;
-	return typeof warning === "string" ? warning : undefined;
-};
-
 /**
  * Builds the EditWorkspace pixel call that mirrors the full agent form state.
  * Shared by the edit page's save and the create page's post-create follow-up

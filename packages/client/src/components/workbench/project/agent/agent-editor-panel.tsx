@@ -6,11 +6,11 @@ import {
 	type AgentFormValues,
 	type AgentWorkspace,
 	buildEditWorkspacePixel,
-	getWorkspaceSaveWarning,
 	toAgentFormValues,
 	toAgentPromptTitles,
 } from "@semoss/shared";
 import { Spinner, toast } from "@semoss/ui/next";
+import { getErrorMessage } from "@semoss/utility/error";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -37,7 +37,7 @@ export interface AgentEditorSaveValue {
 const AgentEditorPanel: WorkbenchComponent = ({ id }) => {
 	const { setValue } = useWorkbenchPanel(id);
 
-	const { project, permission } = useProject();
+	const { project, permission, refresh } = useProject();
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	// The insight's id resolves asynchronously after mount - fetching before
@@ -64,22 +64,24 @@ const AgentEditorPanel: WorkbenchComponent = ({ id }) => {
 		if (readOnly || !formValues) return;
 		try {
 			setIsLoading(true);
-			const { pixelReturn } = await insight.actions.run<[unknown]>(
+			await insight.actions.run<[unknown]>(
 				buildEditWorkspacePixel(project.project_id, formValues),
 			);
-			const warning = getWorkspaceSaveWarning(pixelReturn[0]?.output);
-			if (warning) {
-				toast.warning(warning);
-			} else {
-				toast.success("Agent saved");
-			}
+			// the backend records the agent's model, subagents, skills,
+			// toolboxes and knowledge as dependencies on save; read the project
+			// again so its dependencies and the access warning follow the save
+			refresh();
+			toast.success("Agent saved");
 		} catch (e) {
 			console.error(e);
-			toast.error((e as Error).message || "Failed to save agent");
+			toast.error(
+				getErrorMessage(e, "Failed to save agent") ||
+					"Failed to save agent",
+			);
 		} finally {
 			setIsLoading(false);
 		}
-	}, [readOnly, formValues, insight, project.project_id]);
+	}, [readOnly, formValues, insight, project.project_id, refresh]);
 
 	useWorkbenchControl(id, AgentEditorSaveControl);
 

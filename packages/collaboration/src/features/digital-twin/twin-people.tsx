@@ -68,17 +68,17 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 
 	return (
 		<>
-			<div className="flex min-w-0 @3xl/twins:flex-row flex-col items-start justify-between gap-3">
+			<div className="flex min-w-0 flex-col items-start justify-between gap-3 @3xl/twins:flex-row">
 				<div className="min-w-0 space-y-1">
-					<H2 className="font-semibold text-xl tracking-tight">
+					<H2 className="text-xl font-semibold tracking-tight">
 						People with access
 					</H2>
-					<P className="max-w-prose text-muted-foreground text-sm">
-						These people can chat with this twin and read its shared
-						files and instructions. Only you see this list.
+					<P className="text-muted-foreground max-w-prose text-sm">
+						These people can chat with this persona and read its
+						shared files and instructions. Only you see this list.
 					</P>
 				</div>
-				<Collapsible className="@3xl/twins:w-auto w-full @3xl/twins:max-w-72">
+				<Collapsible className="w-full @3xl/twins:w-auto @3xl/twins:max-w-72">
 					<CollapsibleTrigger asChild>
 						<Button
 							type="button"
@@ -127,8 +127,8 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 				</Collapsible>
 			</div>
 			{added && (
-				<div className="flex flex-col items-start gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-					<output className="wrap-anywhere min-w-0 text-sm">
+				<div className="bg-card flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+					<output className="min-w-0 text-sm wrap-anywhere">
 						{names.length > 2
 							? `${names[0]} and ${names.length - 1} others`
 							: names.join(" and ")}{" "}
@@ -143,7 +143,7 @@ export function TwinPeople({ twin }: TwinPeopleProps) {
 						type="button"
 						variant="outline"
 						size="sm"
-						className="pointer-coarse:min-h-11 shrink-0"
+						className="shrink-0 pointer-coarse:min-h-11"
 						onClick={() => setIsInviteOpen(true)}
 					>
 						{added.isTold ? "Send again" : "Tell them"}

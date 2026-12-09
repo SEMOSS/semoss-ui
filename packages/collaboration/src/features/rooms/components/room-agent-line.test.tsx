@@ -51,9 +51,9 @@ it("says whose twin a shared one is, and that it sees nothing of the reader's ow
 
 it("says a twin the person shares answers from the copies they gave it", () => {
 	expect(read("Renewals Twin", { kind: "ownTwin" })).toEqual({
-		line: "Renewals Twin · A twin you share",
+		line: "Renewals Twin · A persona you share",
 		details: [
-			"Renewals Twin · A twin you share",
+			"Renewals Twin · A persona you share",
 			"It answers only from the copies you gave it.",
 		],
 	});

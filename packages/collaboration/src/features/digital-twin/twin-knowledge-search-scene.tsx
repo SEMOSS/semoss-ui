@@ -32,7 +32,7 @@ const STEPS: readonly {
 	{ text: "Searching your Teams chats", ms: 2500, place: "teams" },
 	{ text: "Searching your OneDrive", ms: 2500, place: "onedrive" },
 	{ text: "Reading what turned up", ms: 4000 },
-	{ text: "Picking what fits this twin" },
+	{ text: "Picking what fits this persona" },
 ];
 
 const RIPPLE_DELAYS = ["0s", "-1.2s", "-2.4s"];
@@ -96,7 +96,7 @@ export function TwinKnowledgeSearchScene({
 			>
 				<div
 					className={cn(
-						"absolute inset-0 m-auto size-28 rounded-full bg-conic from-primary via-chart-2 to-primary blur-xl transition-opacity duration-700",
+						"from-primary via-chart-2 to-primary absolute inset-0 m-auto size-28 rounded-full bg-conic blur-xl transition-opacity duration-700",
 						// the light turns only while there is something to wait for
 						isSearching
 							? "room-loading-aura opacity-40 dark:opacity-50"
@@ -108,16 +108,16 @@ export function TwinKnowledgeSearchScene({
 						RIPPLE_DELAYS.map((delay) => (
 							<span
 								key={delay}
-								className="room-loading-ripple absolute inset-0 m-auto size-34 rounded-full border-2 border-primary/40"
+								className="room-loading-ripple border-primary/40 absolute inset-0 m-auto size-34 rounded-full border-2"
 								style={
 									{ "--ripple-delay": delay } as CSSProperties
 								}
 							/>
 						))}
-					<span className="absolute inset-0 m-auto size-34 rounded-full border border-primary/25" />
+					<span className="border-primary/25 absolute inset-0 m-auto size-34 rounded-full border" />
 					<span
 						className={cn(
-							"absolute inset-0 m-auto size-44 rounded-full border border-primary/20 border-dashed",
+							"border-primary/20 absolute inset-0 m-auto size-44 rounded-full border border-dashed",
 							isSearching && "room-loading-drift",
 						)}
 					/>
@@ -126,13 +126,13 @@ export function TwinKnowledgeSearchScene({
 						<div
 							key={step}
 							className={cn(
-								"relative grid size-full place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-primary-foreground/20 ring-inset",
+								"bg-primary text-primary-foreground shadow-primary/30 ring-primary-foreground/20 relative grid size-full place-items-center rounded-full shadow-lg ring-1 ring-inset",
 								isSearching &&
 									step > 0 &&
 									"room-loading-absorb",
 							)}
 						>
-							<span className="absolute inset-0 rounded-full bg-radial-[at_30%_20%] from-primary-foreground/45 to-65% to-transparent" />
+							<span className="from-primary-foreground/45 absolute inset-0 rounded-full bg-radial-[at_30%_20%] to-transparent to-65%" />
 							<Sparkles
 								className="relative size-6"
 								strokeWidth={1.75}
@@ -161,7 +161,7 @@ export function TwinKnowledgeSearchScene({
 													current?.place === id ||
 													undefined
 												}
-												className="grid size-9 place-items-center rounded-full bg-card shadow-md ring-1 ring-border transition-[scale,box-shadow] duration-500 ease-out data-active:scale-125 data-active:shadow-lg data-active:ring-2 data-active:ring-primary"
+												className="bg-card ring-border data-active:ring-primary grid size-9 place-items-center rounded-full shadow-md ring-1 transition-[scale,box-shadow] duration-500 ease-out data-active:scale-125 data-active:shadow-lg data-active:ring-2"
 											>
 												<Icon className="size-4.5" />
 											</span>
@@ -177,7 +177,7 @@ export function TwinKnowledgeSearchScene({
 					{/* keyed per line, so each one arrives rather than swaps */}
 					<P
 						key={step}
-						className="fade-in-0 wrap-anywhere animate-in font-medium text-base duration-500 motion-reduce:animate-none"
+						className="fade-in-0 animate-in text-base font-medium wrap-anywhere duration-500 motion-reduce:animate-none"
 					>
 						{current?.text}…
 					</P>
@@ -186,7 +186,7 @@ export function TwinKnowledgeSearchScene({
 					</P>
 				</div>
 			) : (
-				<P className="max-w-prose text-center text-muted-foreground text-sm sm:text-start">
+				<P className="text-muted-foreground max-w-prose text-center text-sm sm:text-start">
 					The emails, Teams chats and files that fit are listed here,
 					each with the reason it was picked.
 				</P>

@@ -8,10 +8,21 @@ import {
 import { useLocation, useNavigate } from "react-router";
 import { Env, useInsight } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/next";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
-import { listCalendarEvents } from "@/features/connectors/api/microsoft";
+import { getConnection } from "@/features/connectors/api/connection";
+import {
+	connectMicrosoft,
+	listCalendarEvents,
+} from "@/features/connectors/api/microsoft";
+import { listTwins } from "@/features/digital-twin/api/digital-twin";
 import { listTwinUpdates } from "@/features/digital-twin/api/twin-updates";
-import { roomPath } from "@/lib/workspace-paths";
+import {
+	markTwinsAnnounced,
+	readAnnouncedTwins,
+	readOpenedTwins,
+} from "@/features/digital-twin/opened-twins";
+import { roomPath, twinChatPath } from "@/lib/workspace-paths";
 import { DashboardContext, type SourceSelection } from "./dashboard.context";
 import { dashboardStorageKey } from "./dashboard-layout";
 import { RoomSourceAssociationsProvider } from "./room-source-associations-provider";
@@ -23,6 +34,7 @@ import { useVisibleResource } from "./use-visible-resource";
 export function DashboardProvider({ children }: { children: ReactNode }) {
 	const { actions, insightId } = useInsight();
 	const { state } = useCollaborationSession();
+	const brainEnabled = isBrainEnabled(state.settings);
 	const location = useLocation();
 	const navigate = useNavigate();
 	const account = state.profile.email || state.profile.id;
@@ -63,13 +75,29 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 		location.pathname === "/" ||
 		location.pathname.startsWith("/thread/") ||
 		isSearchOpen;
+	const loadConnection = useCallback(() => getConnection(actions), [actions]);
+	const connection = useVisibleResource(
+		loadConnection,
+		!brainEnabled && isActive,
+	);
+	const microsoftSignedIn = brainEnabled
+		? undefined
+		: connection.data
+			? connection.data.microsoft.signedIn === true
+			: connection.error
+				? false
+				: undefined;
+	const [isConnectingMicrosoft, setIsConnectingMicrosoft] = useState(false);
 	const loadCalendar = useCallback(
 		async () => (await listCalendarEvents(actions)).events,
 		[actions],
 	);
 	const calendar = useVisibleResource(
 		loadCalendar,
-		isActive && state.settings.sourcesJson.calendar === true,
+		isActive &&
+			(brainEnabled
+				? state.settings.sourcesJson.calendar === true
+				: microsoftSignedIn === true),
 	);
 	// What waits in the owner's Digital Twins, read once for the whole shell. Reading it starts a check on the
 	// server when one is due, and while a check runs it is read every few seconds, so what it finds shows as
@@ -85,10 +113,65 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 		true,
 		isTwinCheckRunning ? 3_000 : 5 * 60_000,
 	);
+	// The personas shared with the person that they have not opened here. A share is a row in a list and
+	// arrives with no event, so it is found by reading the list again, as often as what waits in their own.
+	const loadTwinShares = useCallback(async () => {
+		const opened = readOpenedTwins(account);
+		return (await listTwins(actions)).shared.filter(
+			(twin) => !opened.has(twin.id),
+		);
+	}, [actions, account]);
+	const twinShares = useVisibleResource(loadTwinShares, true, 5 * 60_000);
+	const newShares = twinShares.data;
+	useEffect(() => {
+		if (!newShares?.length) return;
+		const announced = readAnnouncedTwins(account);
+		const fresh = newShares.filter((twin) => !announced.has(twin.id));
+		if (fresh.length === 0) return;
+		// remembered before it is said, so a second read of the same list says nothing
+		markTwinsAnnounced(
+			account,
+			fresh.map((twin) => twin.id),
+		);
+		const [first] = fresh;
+		if (fresh.length === 1)
+			toast(
+				`${first.ownerName ?? "Someone"} shared a persona with you: ${first.name}`,
+				{
+					action: {
+						label: "Open",
+						onClick: () => void navigate(twinChatPath(first.id)),
+					},
+				},
+			);
+		else
+			toast(`${fresh.length} personas were shared with you`, {
+				action: {
+					label: "Open Personas",
+					onClick: () => void navigate("/twins"),
+				},
+			});
+	}, [newShares, account, navigate]);
 	function refreshSources(): void {
+		if (!brainEnabled) connection.refresh();
 		calendar.refresh();
 		setRefreshRevision((value) => value + 1);
 	}
+	const connectMicrosoft365 = useCallback(async (): Promise<void> => {
+		setIsConnectingMicrosoft(true);
+		try {
+			await connectMicrosoft();
+			connection.refresh();
+			calendar.refresh();
+			setRefreshRevision((value) => value + 1);
+		} catch (cause) {
+			toast.error("Could not sign in to Microsoft 365.", {
+				description: cause instanceof Error ? cause.message : undefined,
+			});
+		} finally {
+			setIsConnectingMicrosoft(false);
+		}
+	}, [calendar, connection]);
 	const openRoom = async (roomId: string): Promise<void> => {
 		history.setRoomClosed(roomId, false);
 		const token = ++opening.current;
@@ -114,8 +197,12 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 				history,
 				calendar,
 				twinUpdates,
+				twinShares,
 				refreshSources,
 				refreshRevision,
+				microsoftSignedIn,
+				connectMicrosoft365,
+				isConnectingMicrosoft,
 				isSearchOpen,
 				setIsSearchOpen,
 				searchReturnFocus,

@@ -99,6 +99,7 @@ export const AuditLogsDashboard = ({
 		engineTypes: [],
 		accessReasons: [],
 		filterUserId: "",
+		filterUserType: "",
 		roomId: "",
 		searchTerm: "",
 	});
@@ -425,7 +426,7 @@ export const AuditLogsDashboard = ({
 			<div className="flex flex-col gap-4">
 				{contextEntity ? (
 					<div className="flex w-full flex-col gap-4 py-2">
-						<h6 className="font-semibold text-xl">
+						<h6 className="text-xl font-semibold">
 							{catalogName} Insight Dashboard
 						</h6>
 						<EntityHeader
@@ -460,7 +461,7 @@ export const AuditLogsDashboard = ({
 					</div>
 				) : (
 					<div className="flex w-full flex-col gap-4 py-2">
-						<h6 className="font-semibold text-xl">
+						<h6 className="text-xl font-semibold">
 							{catalogName} Insight Dashboard
 						</h6>
 						{filterBar}

@@ -218,7 +218,7 @@ export function TopicConversationsPanel({
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<P className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+				<P className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 					Conversations
 					{total ? ` (${total})` : ""}
 				</P>
@@ -229,7 +229,7 @@ export function TopicConversationsPanel({
 				)}
 			</div>
 			{pickedRows.length > 0 && (
-				<div className="flex flex-wrap items-center gap-2 rounded-md bg-primary/5 px-3 py-2 text-sm">
+				<div className="bg-primary/5 flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-sm">
 					<span className="font-medium">
 						{pickedRows.length} selected
 					</span>
@@ -263,7 +263,7 @@ export function TopicConversationsPanel({
 			{error && <Failure error={error} />}
 			{notice && <Failure error={notice} />}
 			{isLoading && items.length === 0 ? (
-				<P className="flex items-center gap-2 text-muted-foreground text-sm">
+				<P className="text-muted-foreground flex items-center gap-2 text-sm">
 					<Spinner className="size-4" /> Loading conversations...
 				</P>
 			) : items.length === 0 ? (
@@ -310,7 +310,7 @@ export function TopicConversationsPanel({
 									>
 										{item.subject}
 									</span>
-									<span className="block truncate text-muted-foreground text-xs">
+									<span className="text-muted-foreground block truncate text-xs">
 										{[
 											off
 												? target
@@ -369,7 +369,7 @@ export function TopicConversationsPanel({
 											type="button"
 											variant="ghost"
 											size="sm"
-											className="h-7 shrink-0 text-muted-foreground"
+											className="text-muted-foreground h-7 shrink-0"
 											disabled={busy || !!target}
 											onClick={() =>
 												void send("confirm", [item])
@@ -398,7 +398,7 @@ export function TopicConversationsPanel({
 												type="button"
 												variant="ghost"
 												size="icon"
-												className="size-7 shrink-0 text-muted-foreground"
+												className="text-muted-foreground size-7 shrink-0"
 												disabled={busy}
 												aria-label={`Take "${item.subject}" off this topic`}
 												onClick={() =>
@@ -454,7 +454,7 @@ function MoveMenu({
 					type="button"
 					variant="ghost"
 					size="sm"
-					className="h-7 shrink-0 text-muted-foreground"
+					className="text-muted-foreground h-7 shrink-0"
 					disabled={disabled}
 					aria-label={label}
 				>

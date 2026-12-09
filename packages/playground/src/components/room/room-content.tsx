@@ -393,15 +393,17 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		return false;
 	})();
 
-	// Agent-run turns can't actually be interrupted server-side yet, so show a
-	// plain spinner instead of a Stop button that would look actionable but do
-	// nothing.
+	// An agent run can be stopped once it has started; until then (the short
+	// wait for RunAgent to answer) a plain spinner stands in for a Stop button
+	// that would have nothing to stop.
 	const sendState: SendButtonState = room.isCancelling
 		? "loading"
-		: room.mode === "agent" && showLoadingState
-			? "loading"
-			: room.canCancel || showLoadingState
-				? "stop"
+		: room.canCancel
+			? "stop"
+			: showLoadingState
+				? room.mode === "agent"
+					? "loading"
+					: "stop"
 				: "send";
 
 	// A response that's actively generating with nothing to show yet — no

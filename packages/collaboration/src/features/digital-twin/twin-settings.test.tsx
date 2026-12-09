@@ -99,13 +99,13 @@ it("is the steps that create a twin for someone who has none, starting from thei
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
-			name: "Create a Twin to Share",
+			name: "Create a Persona",
 		}),
 	).toBeVisible();
 	expect(
 		screen.getByRole("heading", {
 			level: 2,
-			name: "Who is the new twin?",
+			name: "Who is the new persona?",
 		}),
 	).toBeVisible();
 	expect(screen.getByLabelText("Instructions")).toHaveDisplayValue(
@@ -121,15 +121,13 @@ it("opens creation even when the owner already has a twin", async () => {
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
-			name: "Create a Twin to Share",
+			name: "Create a Persona",
 		}),
 	).toBeVisible();
 	expect(
 		ran().some((statement) => statement.startsWith("GetWorkspace")),
 	).toBe(false);
-	expect(
-		screen.queryByRole("button", { name: "Delete Digital Twin" }),
-	).toBeNull();
+	expect(screen.queryByRole("button", { name: "Delete Persona" })).toBeNull();
 });
 
 it("keeps the chosen twin through tab changes and deletes only that twin", async () => {
@@ -149,9 +147,7 @@ it("keeps the chosen twin through tab changes and deletes only that twin", async
 	await user.click(screen.getByRole("tab", { name: "Profile" }));
 	expect(router.state.location.search).toBe("?twinId=twin-1");
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello again");
-	await user.click(
-		screen.getByRole("button", { name: "Delete Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Delete Persona" }));
 	await user.click(
 		within(screen.getByRole("dialog")).getByRole("button", {
 			name: "Delete",
@@ -175,9 +171,7 @@ it("flushes pending edits to their own twin and opens the next twin with its own
 		}),
 	);
 	await user.type(await screen.findByLabelText("Greeting"), " unsaved");
-	await user.click(
-		screen.getByRole("button", { name: "Delete Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Delete Persona" }));
 	answers.GetWorkspace = {
 		...TWIN,
 		workspace_id: "twin-2",
@@ -230,7 +224,7 @@ it("offers to keep failed edits or leave the page without sending another write"
 		}),
 	);
 	await user.type(screen.getByLabelText("Greeting"), " there");
-	const back = screen.getByRole("link", { name: "Digital Twins" });
+	const back = screen.getByRole("link", { name: "Personas" });
 	await user.click(back);
 	const prompt = await screen.findByRole("dialog", {
 		name: "Leave with unsaved changes?",
@@ -275,7 +269,7 @@ it("creates another twin and opens that new twin's people after setup", async ()
 		await user.click(
 			screen.getByRole("button", { name: `Next: ${label}` }),
 		);
-	await user.click(screen.getByRole("button", { name: "Create Twin" }));
+	await user.click(screen.getByRole("button", { name: "Create Persona" }));
 	expect(
 		await screen.findByRole("heading", {
 			level: 1,
@@ -375,7 +369,7 @@ it("shows the owner's twin with its profile, its people and the ways on from it"
 it("deletes the twin only after the owner confirms, then goes back to the hub", async () => {
 	const { router, user } = renderSettings();
 	await user.click(
-		await screen.findByRole("button", { name: "Delete Digital Twin" }),
+		await screen.findByRole("button", { name: "Delete Persona" }),
 	);
 	const dialog = screen.getByRole("dialog", { name: "Delete Robin Twin?" });
 	expect(ran().some((statement) => statement.startsWith("Delete"))).toBe(
@@ -387,9 +381,7 @@ it("deletes the twin only after the owner confirms, then goes back to the hub", 
 		false,
 	);
 
-	await user.click(
-		screen.getByRole("button", { name: "Delete Digital Twin" }),
-	);
+	await user.click(screen.getByRole("button", { name: "Delete Persona" }));
 	await user.click(
 		within(screen.getByRole("dialog")).getByRole("button", {
 			name: "Delete",
@@ -404,7 +396,7 @@ it("keeps the twin and says why when the server refuses to delete it", async () 
 	answers.DeleteWorkspace = new Error("Only admins can delete agents");
 	const { router, user } = renderSettings();
 	await user.click(
-		await screen.findByRole("button", { name: "Delete Digital Twin" }),
+		await screen.findByRole("button", { name: "Delete Persona" }),
 	);
 	const dialog = screen.getByRole("dialog");
 	await user.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -480,15 +472,15 @@ it("shows whether the twin uses its owner's persona, read with the twin", async 
 	answers.WorkGetTwinPersona = PERSONA;
 	renderSettings("?twinId=twin-1");
 	expect(
-		await screen.findByRole("switch", { name: "Use my persona" }),
+		await screen.findByRole("switch", { name: "Use My Style" }),
 	).toBeChecked();
 	cleanup();
 
-	// switched off for this twin, and on for the rest
+	// switched off for this persona, and on for the rest
 	answers.WorkGetTwinPersona = { ...PERSONA, offTwins: ["twin-1"] };
 	renderSettings("?twinId=twin-1");
 	expect(
-		await screen.findByRole("switch", { name: "Use my persona" }),
+		await screen.findByRole("switch", { name: "Use My Style" }),
 	).not.toBeChecked();
 });
 
@@ -496,13 +488,13 @@ it("opens the twin without the switch when the persona cannot be read, and for s
 	answers.WorkGetTwinPersona = new Error("The server is restarting.");
 	renderSettings("?twinId=twin-1");
 	await screen.findByRole("heading", { name: "Robin Twin", level: 1 });
-	expect(screen.queryByRole("switch", { name: "Use my persona" })).toBeNull();
+	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
 	cleanup();
 
 	answers.WorkGetTwinPersona = { ...PERSONA, exists: false };
 	renderSettings("?twinId=twin-1");
 	await screen.findByRole("heading", { name: "Robin Twin", level: 1 });
-	expect(screen.queryByRole("switch", { name: "Use my persona" })).toBeNull();
+	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
 });
 
 it("starts a new twin without instructions for someone whose persona says how it sounds", async () => {
@@ -513,8 +505,6 @@ it("starts a new twin without instructions for someone whose persona says how it
 		"Second Twin",
 	);
 	await user.click(screen.getByRole("button", { name: "Next: Voice" }));
-	expect(
-		screen.getByRole("switch", { name: "Use my persona" }),
-	).toBeChecked();
+	expect(screen.getByRole("switch", { name: "Use My Style" })).toBeChecked();
 	expect(screen.getByLabelText("Instructions")).toHaveValue("");
 });

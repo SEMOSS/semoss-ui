@@ -1,11 +1,12 @@
 import {
+	ListChecksIcon,
 	MailIcon,
 	MailsIcon,
 	PaperclipIcon,
 	RefreshCwIcon,
 	UserIcon,
 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import type { ConnectorBrand } from "@semoss/shared";
@@ -22,7 +23,9 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+	Spinner,
 	Toggle,
+	toast,
 } from "@semoss/ui/next";
 import { ConnectorIconButton } from "../components/connector-icon-button";
 import { ConnectorItemAvatar } from "../components/connector-item-avatar";
@@ -39,7 +42,11 @@ import type {
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 } from "../core/connector.types";
-import { runConnectorPixel } from "../core/connector-pixel";
+import {
+	classifyConnectorError,
+	getConnectorErrorKey,
+	runConnectorPixel,
+} from "../core/connector-pixel";
 import { useConnectorControls } from "../core/use-connector-controls";
 import { useConnectorFocus } from "../core/use-connector-focus";
 import {
@@ -69,7 +76,11 @@ import {
 	threadSaveRequest,
 } from "./mail-thread-view";
 import { useMailFolders } from "./use-mail-folders";
-import { useMailPages } from "./use-mail-pages";
+import {
+	type MailThreadListing,
+	readMailThreads,
+	useMailPages,
+} from "./use-mail-pages";
 
 /**
  * Whether a thread can be read as a whole: only when the backend reports
@@ -97,6 +108,12 @@ const RECEIVED_OPTIONS = [
 const PAGE_TOGGLE_CLASS =
 	"border border-input bg-background data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground";
 
+/** A whole listing handed to a host by Select All: its threads, and the folder they are in. */
+export interface MailSelectAll extends MailThreadListing {
+	/** The folder's name as the mailbox shows it. */
+	folderName: string;
+}
+
 /** Props for {@link MailboxView}. */
 export interface MailboxViewProps
 	extends ConnectorViewerProps,
@@ -118,6 +135,15 @@ export interface MailboxViewProps
 	onOpenItem?: (selection: MailSelection) => void;
 	/** Restore focus to the originating row after host navigation. */
 	focusItem?: ConnectorFocusRequest;
+	/**
+	 * Lets the host take the whole listing at once, in the `page`
+	 * presentation. Given, a Select All button sits beside the filters.
+	 * Pressed, it reads every thread the list would show as it is searched
+	 * and narrowed at that moment, not only the pages read so far, and hands
+	 * them over; what happens to them is the host's. Left out, the mailbox
+	 * offers no such thing.
+	 */
+	onSelectAll?: (selection: MailSelectAll) => void;
 }
 
 /**
@@ -141,6 +167,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 		onOpenItem,
 		focusItem,
 		getPersonPhotoUrl,
+		onSelectAll,
 	} = props;
 	const browserRef = useRef<HTMLDivElement>(null);
 	const Row = presentation === "compact" ? MailCompactRow : ConnectorItemRow;
@@ -172,7 +199,8 @@ export const MailboxView = (props: MailboxViewProps) => {
 		? getMailFolderLabel(selectedFolder)
 		: t("mail.inbox");
 
-	const query = useMailPages({
+	// what the list shows; a read of the whole listing is of the same
+	const listing = {
 		provider,
 		folder,
 		// mail with attachments is asked for in the mailbox's own search syntax
@@ -182,9 +210,20 @@ export const MailboxView = (props: MailboxViewProps) => {
 		from: sender.searched,
 		sinceDays: sinceDays || undefined,
 		unreadOnly: isUnreadOnly,
-		isGrouped,
-	});
+	};
+	const query = useMailPages({ ...listing, isGrouped });
 	const emails = query.data ?? [];
+	const [isSelectingAll, setIsSelectingAll] = useState(false);
+	const listingKey = JSON.stringify(listing);
+	// The listing on screen, to tell a whole-listing read that came back for another one, or for a mailbox
+	// that is gone: nothing is on screen once it unmounts.
+	const shownListing = useRef("");
+	useEffect(() => {
+		shownListing.current = listingKey;
+		return () => {
+			shownListing.current = "";
+		};
+	}, [listingKey]);
 	useConnectorFocus(
 		listRef,
 		focusItem,
@@ -274,6 +313,26 @@ export const MailboxView = (props: MailboxViewProps) => {
 		};
 	};
 
+	/** Read every thread of the listing on screen and hand them to the host. */
+	const handleSelectAll = async (): Promise<void> => {
+		if (!insightId || !onSelectAll) return;
+		setIsSelectingAll(true);
+		try {
+			const found = await readMailThreads(insightId, listing);
+			// read for a list that has moved on since: not what the person asked to take
+			if (shownListing.current === listingKey) {
+				onSelectAll({ ...found, folderName });
+			}
+		} catch (error) {
+			const info = classifyConnectorError(error);
+			toast.error(
+				t(getConnectorErrorKey(info), { message: info.message }),
+			);
+		} finally {
+			setIsSelectingAll(false);
+		}
+	};
+
 	// in the header, or at the end of the toolbar when the host leaves
 	// the header out
 	const refreshButton = onControlsChange ? null : (
@@ -290,7 +349,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 			ref={browserRef}
 			tabIndex={-1}
 			aria-label={serviceName}
-			className="focus-visible:-outline-offset-2 flex h-full min-h-0 min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-ring"
+			className="focus-visible:outline-ring flex h-full min-h-0 min-w-0 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
 		>
 			<div
 				className={cn(
@@ -309,7 +368,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 					</ConnectorViewerHeader>
 				) : null}
 
-				<div className="flex flex-col gap-1.5 border-border border-b bg-muted/10 px-3 py-2">
+				<div className="border-border bg-muted/10 flex flex-col gap-1.5 border-b px-3 py-2">
 					{/* the toggles move under the folder when the panel is narrow */}
 					<div className="flex flex-wrap items-center gap-2">
 						<MailFolderPicker
@@ -317,6 +376,18 @@ export const MailboxView = (props: MailboxViewProps) => {
 							value={folder}
 							label={folderName}
 							onValueChange={setFolder}
+							more={foldersQuery.more}
+							isLoading={
+								foldersQuery.status === "idle" ||
+								foldersQuery.status === "loading"
+							}
+							// signed out is the mailbox's own prompt to answer, and a sign in reads the folders again
+							error={
+								foldersQuery.status === "error"
+									? foldersQuery.error
+									: null
+							}
+							onRetry={foldersQuery.reload}
 						/>
 						{presentation === "compact" ? (
 							<DropdownMenu>
@@ -424,6 +495,27 @@ export const MailboxView = (props: MailboxViewProps) => {
 								<PaperclipIcon aria-hidden />
 								{t("mail.hasAttachments")}
 							</Toggle>
+							{onSelectAll ? (
+								<Button
+									variant="outline"
+									size="sm"
+									className="ms-auto h-8 text-xs shadow-none"
+									aria-busy={isSelectingAll}
+									disabled={
+										isSelectingAll ||
+										query.status !== "ready" ||
+										emails.length === 0
+									}
+									onClick={() => void handleSelectAll()}
+								>
+									{isSelectingAll ? (
+										<Spinner aria-hidden />
+									) : (
+										<ListChecksIcon aria-hidden />
+									)}
+									{t("mail.selectAll")}
+								</Button>
+							) : null}
 						</div>
 					) : null}
 				</div>
@@ -612,7 +704,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 					</Button>
 				) : null}
 				{query.pageError?.kind === "signIn" ? (
-					<div className="max-h-full shrink-0 overflow-y-auto border-border border-t">
+					<div className="border-border max-h-full shrink-0 overflow-y-auto border-t">
 						<ConnectorViewerStatus
 							query={{
 								status: "signedOut",
@@ -627,7 +719,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 				) : query.pageError ? (
 					<div
 						role="alert"
-						className="flex shrink-0 flex-col items-start gap-2 border-border border-t p-3"
+						className="border-border flex shrink-0 flex-col items-start gap-2 border-t p-3"
 					>
 						<Muted>{t("mail.pageError")}</Muted>
 						<Button

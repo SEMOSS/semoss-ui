@@ -320,7 +320,8 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			agentChipWorkspace?.name ||
 			agentChipWorkspace?.workspace_id ||
 			(isDefaultAgent ? t("modes.defaultAgent") : "");
-		const modelName = model?.engine_display_name || model?.app_name || "";
+		const modelName =
+			model?.engine_display_name || model?.engine_name || "";
 		const history = room.history;
 		const historyEntries = useMemo(
 			() => getPromptHistory(history),
@@ -682,9 +683,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											setInput={setInputFromOptimizer}
 											disabled={isBusy}
 											modelId={
-												model?.engine_id ||
-												model?.app_id ||
-												undefined
+												model?.engine_id || undefined
 											}
 											room={room}
 										/>
@@ -1081,7 +1080,8 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-[11px] shadow-none"
 														name={modelName}
 														value={
-															model?.app_id || ""
+															model?.engine_id ||
+															""
 														}
 														engineTypes={["MODEL"]}
 														metaFilters={[

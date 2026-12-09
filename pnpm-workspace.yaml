@@ -4,6 +4,9 @@ packages:
 
 # pnpm 11+ reads every setting below only from this file, not from package.json's "pnpm" field
 
+overrides:
+    'fflate': '0.8.4'
+
 # Install scripts of dependencies; pnpm 11+ fails the install on any not listed
 allowBuilds:
     # checks its platform binary and speeds up its CLI
@@ -19,7 +22,5 @@ allowBuilds:
     # only manages npm's global yarn shims
     'yarn': false
 
-patchedDependencies:
-    'ooxml-ui@1.21.0': 'patches/ooxml-ui@1.21.0.patch'
-    'pptx-react-viewer@4.45.0': 'patches/pptx-react-viewer@4.45.0.patch'
-    'ooxml-core@1.22.0': 'patches/ooxml-core@1.22.0.patch'
+minimumReleaseAgeExclude:
+    - fflate@0.8.4

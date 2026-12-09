@@ -83,7 +83,7 @@ interface TwinDocumentLibraryProps {
 	files: FileItem[];
 	/** Opens a file in this dock's native viewer once its explorer is ready. */
 	onOpen?: (file: FileItem) => void;
-	/** Switches to an existing knowledge source or finder in this twin. */
+	/** Switches to an existing knowledge source or finder in this persona. */
 	onPlaceChange: (place: string) => void;
 	/** Only needed for an older twin without its documents folder. */
 	onAddFolder?: () => void;
@@ -154,19 +154,19 @@ export function TwinDocumentLibrary({
 						variant="ghost"
 						disabled={!onOpen}
 						onClick={() => onOpen?.(item)}
-						className="focus-visible:-outline-offset-2 h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none @lg/twins:px-5 px-3 py-3 text-start focus-visible:outline-2 focus-visible:outline-ring"
+						className="focus-visible:outline-ring h-auto min-h-14 w-full justify-start gap-3 rounded-none px-3 py-3 text-start whitespace-normal focus-visible:outline-2 focus-visible:-outline-offset-2 @lg/twins:px-5"
 					>
 						<span
 							aria-hidden="true"
-							className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+							className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-lg"
 						>
 							<Icon className="size-5" />
 						</span>
 						<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-							<span className="wrap-anywhere text-start font-medium text-sm">
+							<span className="text-start text-sm font-medium wrap-anywhere">
 								{item.name}
 							</span>
-							<span className="wrap-anywhere text-start font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground text-start text-xs font-normal wrap-anywhere">
 								{location}
 								{modified && (
 									<span className="@lg/twins:hidden">
@@ -177,38 +177,38 @@ export function TwinDocumentLibrary({
 							</span>
 						</span>
 						{modified && (
-							<span className="@lg/twins:inline hidden shrink-0 font-normal text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground hidden shrink-0 text-xs font-normal tabular-nums @lg/twins:inline">
 								Modified {modified}
 							</span>
 						)}
 						<ChevronRight
 							aria-hidden="true"
-							className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+							className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
 						/>
 					</Button>
 				</li>
 			);
 		});
 	return (
-		<div className="@container/twins h-full min-h-0 min-w-0 overflow-y-auto bg-background">
-			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 @4xl/twins:p-8 @lg/twins:p-6 p-3">
+		<div className="bg-background @container/twins h-full min-h-0 min-w-0 overflow-y-auto">
+			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-3 @lg/twins:p-6 @4xl/twins:p-8">
 				<TwinPageCover
 					twinId={twin.id}
 					name={twin.name}
 					portrait={agentImageUrl(twin.id)}
 					sectionTitle="Knowledge library"
 				>
-					<P className="col-span-full @lg/twins:text-base text-sm">
+					<P className="col-span-full text-sm @lg/twins:text-base">
 						{files.length
-							? `${files.length.toLocaleString()} ${files.length === 1 ? "document" : "documents"} this twin can answer from.`
-							: "Give this twin its first document, email, or conversation."}
+							? `${files.length.toLocaleString()} ${files.length === 1 ? "document" : "documents"} this persona can answer from.`
+							: "Give this persona its first document, email, or conversation."}
 					</P>
 					<div className="col-span-full flex flex-wrap gap-2">
 						<Button
 							type="button"
 							variant="outline"
 							size="sm"
-							className="pointer-coarse:min-h-11 bg-card text-card-foreground"
+							className="bg-card text-card-foreground pointer-coarse:min-h-11"
 							onClick={() => onPlaceChange(TWIN_FINDER.id)}
 						>
 							<TWIN_FINDER.icon aria-hidden="true" /> Find with AI
@@ -253,11 +253,11 @@ export function TwinDocumentLibrary({
 						aria-label="Library documents"
 						className="flex min-w-0 flex-col gap-3"
 					>
-						<div className="flex @md/twins:flex-row flex-col @md/twins:items-center @md/twins:justify-between gap-3">
-							<H3 className="font-semibold text-lg tracking-normal">
+						<div className="flex flex-col gap-3 @md/twins:flex-row @md/twins:items-center @md/twins:justify-between">
+							<H3 className="text-lg font-semibold tracking-normal">
 								Documents
 							</H3>
-							<InputGroup className="pointer-coarse:min-h-11 @md/twins:w-60 w-full bg-card">
+							<InputGroup className="bg-card w-full @md/twins:w-60 pointer-coarse:min-h-11">
 								<InputGroupAddon>
 									<Search aria-hidden="true" />
 								</InputGroupAddon>
@@ -290,7 +290,7 @@ export function TwinDocumentLibrary({
 													? "secondary"
 													: "ghost"
 											}
-											className="min-h-8 pointer-coarse:min-h-11 gap-1.5 px-3"
+											className="min-h-8 gap-1.5 px-3 pointer-coarse:min-h-11"
 											onClick={() => {
 												setSelected(folder);
 												setLimit(PAGE_SIZE);
@@ -311,11 +311,11 @@ export function TwinDocumentLibrary({
 							</fieldset>
 						)}
 						{matches.length ? (
-							<ul className="divide-y overflow-hidden rounded-xl border bg-card text-card-foreground">
+							<ul className="bg-card text-card-foreground divide-y overflow-hidden rounded-xl border">
 								{rows}
 							</ul>
 						) : (
-							<div className="rounded-xl border bg-card p-5">
+							<div className="bg-card rounded-xl border p-5">
 								<P>No documents match your search.</P>
 								<Button
 									type="button"
@@ -346,7 +346,7 @@ export function TwinDocumentLibrary({
 						aria-label="Browse sources"
 						className="flex flex-col gap-3"
 					>
-						<H3 className="font-semibold text-lg tracking-normal">
+						<H3 className="text-lg font-semibold tracking-normal">
 							{files.length
 								? "Add another source"
 								: "Browse a source"}
@@ -358,7 +358,7 @@ export function TwinDocumentLibrary({
 										key={key}
 										type="button"
 										variant="outline"
-										className="pointer-coarse:min-h-11 bg-card"
+										className="bg-card pointer-coarse:min-h-11"
 										onClick={() => onPlaceChange(key)}
 									>
 										<Icon aria-hidden="true" />

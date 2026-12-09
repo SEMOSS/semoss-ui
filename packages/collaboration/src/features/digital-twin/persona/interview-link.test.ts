@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { personaInterviewPath } from "@/lib/workspace-paths";
 import { interviewLink } from "./interview-link";
 
-it("names the way into the interview for where the interview is, behind Digital Twins unless another door is given", () => {
+it("names the way into the interview for where the interview is, behind Personas unless another door is given", () => {
 	for (const [interview, label, search] of [
 		[undefined, "Start the interview", ""],
 		[null, "Start the interview", ""],
@@ -22,7 +22,7 @@ it("names the way into the interview for where the interview is, behind Digital 
 			"",
 		],
 	] as const) {
-		// the hub's card and a twin's Profile give no door, and stay under Digital Twins
+		// the hub's card and a twin's Profile give no door, and stay under Personas
 		expect(interviewLink({ interview })).toEqual({
 			label,
 			to: `/twins/persona/interview${search}`,

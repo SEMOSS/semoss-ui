@@ -172,6 +172,15 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
+		title: "Enterprise Ontology",
+		path: "ontology",
+		description:
+			"See how every engine and project depends on the others, explore what an item uses and what uses it, check a user's access, and sync automatic dependencies.",
+		history: ["settings/"],
+		group: "ACCESS",
+		admin: true,
+	},
+	{
 		title: "Enterprise Usage & Activity",
 		path: "enterprise-usage",
 		description:
@@ -228,6 +237,15 @@ export const SETTINGS_ROUTES: {
 		path: "github-app",
 		description:
 			"Create and manage the GitHub App used for project linking and webhooks.",
+		history: ["settings/"],
+		group: "PLATFORM",
+		admin: true,
+	},
+	{
+		title: "Model Serving",
+		path: "model-serving",
+		description:
+			"Start, stop, and watch served models on NVIDIA Run:ai or KServe, manage templates and catalogs, and link SEMOSS engines.",
 		history: ["settings/"],
 		group: "PLATFORM",
 		admin: true,

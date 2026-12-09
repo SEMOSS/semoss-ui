@@ -1,11 +1,9 @@
 import { createContext } from "react";
 import type { Role } from "@semoss/sdk";
-import type { Engine } from "@semoss/shared";
+import type { CatalogDependencyRow, Engine } from "@semoss/shared";
 import type { ENGINE_TYPES } from "@/types";
 
-/**
- * Value
- */
+/** The engine an engine route shows, as `EngineLayout` reads it. */
 export type EngineContextType = {
 	/** Type of the engine */
 	type: ENGINE_TYPES;
@@ -25,16 +23,17 @@ export type EngineContextType = {
 	/** Current Permission */
 	permission: Role;
 
-	/** refreshes metadata for the active engine */
+	/** The engine's direct dependencies, one row per target and role */
+	dependencies: CatalogDependencyRow[];
+
+	/** Reads everything again under the loading overlay; the page stays mounted */
 	refresh: () => void;
 
 	/** Merges fields into the loaded engine without reloading it */
 	update: (values: Partial<Engine>) => void;
 };
 
-/**
- * Context
- */
+/** Provides the engine to the routes below `EngineLayout`. */
 export const EngineContext = createContext<EngineContextType | undefined>(
 	undefined,
 );

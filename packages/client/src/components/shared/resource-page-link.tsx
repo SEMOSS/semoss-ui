@@ -30,7 +30,7 @@ export const ResourcePageLink = ({
 	const path = getResourcePagePath(kind, type, id);
 	if (!path) {
 		return (
-			<span className="wrap-break-word whitespace-normal font-medium">
+			<span className="font-medium wrap-break-word whitespace-normal">
 				{name}
 			</span>
 		);
@@ -41,11 +41,11 @@ export const ResourcePageLink = ({
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={`${name} (opens in a new tab)`}
-			className="flex max-w-full items-center gap-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+			className="focus-visible:outline-ring flex max-w-full items-center gap-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 		>
 			<span className="wrap-break-word whitespace-normal">{name}</span>
 			<ExternalLink
-				className="size-3.5 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-3.5 shrink-0"
 				aria-hidden="true"
 			/>
 		</Link>

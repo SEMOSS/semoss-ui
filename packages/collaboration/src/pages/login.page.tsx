@@ -2,7 +2,8 @@ import { Navigate, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import { LoginForm } from "@semoss/shared";
 import { H1, Spinner } from "@semoss/ui/next";
-import semossLogo from "@/assets/img/semoss-logo.svg";
+import { AppLogo } from "@/components/common/app-logo";
+import { lexicon } from "@/lib/lexicon";
 
 function getReturnTarget(state: unknown): string {
 	if (
@@ -42,15 +43,10 @@ export const LoginPage = () => {
 	return (
 		<main className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-xs space-y-6">
-				<div className="flex items-center justify-center gap-3">
-					<img
-						src={semossLogo}
-						alt=""
-						width={24}
-						height={28}
-						className="h-7 w-6 shrink-0 dark:invert"
-					/>
-					<H1 className="font-medium text-xl">Collaboration</H1>
+				<div className="flex justify-center">
+					<AppLogo className="h-9" />
+					{/* the logo spells the name; the heading says it to a screen reader */}
+					<H1 className="sr-only">{lexicon.app}</H1>
 				</div>
 				<LoginForm />
 			</div>

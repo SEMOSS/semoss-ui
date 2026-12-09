@@ -183,10 +183,10 @@ export const RoomOptionsForm = observer(
 							<EngineSelect
 								name={
 									model?.engine_display_name ||
-									model?.app_name ||
+									model?.engine_name ||
 									""
 								}
-								value={model?.app_id || ""}
+								value={model?.engine_id || ""}
 								engineTypes={["MODEL"]}
 								metaFilters={[{ tag: "text-generation" }]}
 								onChange={onModelChange}

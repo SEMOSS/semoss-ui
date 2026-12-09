@@ -81,7 +81,7 @@ export function ThreadAgentSelect(
 	const twins = useTwinRead(readTwins).data;
 	const twinLines = new Map<string, string>([
 		...(twins?.mine ?? []).map(
-			(mine) => [mine.id, "A twin you share"] as const,
+			(mine) => [mine.id, "A persona you share"] as const,
 		),
 		...(twins?.shared ?? []).map(
 			(shared) =>
@@ -154,7 +154,7 @@ export function ThreadAgentSelect(
 						<span className="flex min-w-0 flex-1 flex-col">
 							<span className="break-words">{agent.name}</span>
 							{twinLines.has(agent.id) && (
-								<span className="break-words text-muted-foreground text-xs">
+								<span className="text-muted-foreground text-xs break-words">
 									{twinLines.get(agent.id)}
 								</span>
 							)}
@@ -241,7 +241,7 @@ export function ThreadAgentSelect(
 					disabled={disabled}
 					onBlur={onBlur}
 					className={cn(
-						"pointer-coarse:min-h-11 w-full min-w-0 justify-start",
+						"w-full min-w-0 justify-start pointer-coarse:min-h-11",
 						compact && "h-9 text-xs",
 					)}
 				>

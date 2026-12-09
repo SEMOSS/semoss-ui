@@ -4,6 +4,12 @@
 bindings. Import core APIs from `@semoss/sdk`; import React hooks and providers
 from `@semoss/sdk/react`.
 
+The React entry no longer exports `debounced`, `useDebouncedCallback`, or
+`useDebouncedValue`. Import `useDebouncedCallback` (also the replacement for
+`debounced`) or `useDebouncedValue` from `@semoss/ui/next`. The UI value hook
+returns the initial value immediately rather than `undefined`; subsequent changes
+use a 300 ms delay by default instead of 500 ms. Pass a delay to override it.
+
 ## Getting Started:
 
 Install the SDK using a package manager:
@@ -75,7 +81,8 @@ Where a pixel runs:
 
 Ask whether the user may act on a resource with `useSessionPermissions(type, id)`
 (`permission`, `canEdit`, `isOwner`, `refresh`, `sync`), and whether the config keeps
-an operation for admins with `Session.canPerform(resource, operation)`.
+an operation for admins with `Session.canPerform(resource, operation)`. Whether only
+admins may point a project at an external MCP server is `Config.isExternalMcpAdminOnly()`.
 
 ### Insights
 
@@ -118,6 +125,29 @@ lifecycle ends. `InsightProvider` does this by default; use
 `destroyOnUnmount={false}` when a room, terminal, or other caller owns the backend
 workspace. There is no separate local disposal or automatic session-following
 lifecycle.
+
+#### App dependencies
+
+An app's manual dependencies can each have a name, set in the app's Dependencies
+tab. When `initialize()` loads the page's app (`Env.APP`), the SDK fills
+`Env.DEPENDENCIES` with each name mapped to that engine or project's id. The app
+reads the id rather than hardcoding it, so pointing the app at another model
+means editing the dependency, not the code:
+
+```ts
+await insight.initialize();
+
+const modelId = Env.DEPENDENCIES.summaryModel;
+if (!modelId) {
+    throw new Error('Add a dependency named "summaryModel" to this app');
+}
+await insight.actions.run(`LLM(engine="${modelId}", command="...")`);
+```
+
+`Env.DEPENDENCIES` is `{}` until the insight is initialized, and has no entry for
+a dependency without a name. An insight initialized for a different `app` leaves it
+alone. In tests or a dev server with no backend, set it yourself with
+`Env.update({ DEPENDENCIES: { summaryModel: "<engine id>" } })`.
 
 Core stores do not require React, but this does not guarantee Node/SSR support for
 all browser-dependent SDK APIs.
@@ -545,3 +575,21 @@ must provide these routes and the caller must have edit permission.
 and GIF files up to 10 MiB are accepted. The backend also verifies image bytes and
 limits decoded images to 25 million pixels. Upload failures reject the promise;
 retain the created ID and retry the upload without creating another resource.
+
+## Resource names
+
+A new resource's name is part of its folder on the server, so the backend checks it
+when it makes the resource. Check a name before sending it:
+
+```ts
+import { getResourceNameError, toResourceName } from "@semoss/sdk";
+
+getResourceNameError("Sales.v2"); // "Start with a letter, then use only ..."
+getResourceNameError("Sales v2"); // null
+toResourceName("2024/Sales.v2"); // "Sales v2", for a default name
+```
+
+The rule is the same for every resource the backend makes: apps, agents, notebooks,
+automations, skills, engines of every type, and clones. `RESOURCE_NAME_PATTERN` and
+`RESOURCE_NAME_PATTERN_MESSAGE` give it to a form field that takes a pattern rule. A
+display name set after the resource exists is free text.

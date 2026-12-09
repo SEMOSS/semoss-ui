@@ -23,7 +23,7 @@ export const APP_SETTINGS_TYPES: Project["project_type"][] = [
 	"CODE",
 	"BLOCKS",
 	"AUTOMATION",
-	"INSIGHT",
+	"INSIGHTS",
 ];
 
 /** One section of a project's Settings tab. */
