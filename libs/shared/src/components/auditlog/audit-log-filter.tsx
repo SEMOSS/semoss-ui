@@ -39,8 +39,15 @@ import {
 const userOptionKey = (user: AuditLogUserOption) =>
 	`${user.userId}::${user.userType}`;
 
-//initial state of engine details
-const initialAcc = {
+//an engine or project the scope picker offers
+interface ScopeOption {
+	value: string;
+	label: string;
+}
+
+//initial state of engine details: the scope picker's options by engine type,
+//keyed by text since MyEngines and the selected scope name the type as text
+const initialAcc: Record<string, ScopeOption[]> = {
 	APP: [],
 	MODEL: [],
 	DATABASE: [],

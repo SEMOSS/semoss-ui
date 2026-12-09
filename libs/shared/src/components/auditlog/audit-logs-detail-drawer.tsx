@@ -26,7 +26,7 @@ import {
 	isAccessVia,
 	readAccessDetails,
 } from "./access-reason";
-import { TimeDateFormatter } from "./common";
+import { type EventData, TimeDateFormatter } from "./common";
 
 interface JSONTreeViewProps {
 	data: unknown;
@@ -185,6 +185,14 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 	</div>
 );
 
+/** Props for {@link AuditLogsDetailDrawer}. */
+interface AuditLogsDetailDrawerProps {
+	/** The row to show, or null when none is picked */
+	logDetails: EventData | null;
+	/** Passed by the tables; the sheet that holds the drawer closes it */
+	handleDrawerClose?: () => void;
+}
+
 /**
  * A drawer component for displaying audit log details.
  *
@@ -192,7 +200,7 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
  * @param {logDetails} The audit log details object.
  * @returns {JSX.Element} A JSX element which is a side drwawer.
  */
-export const AuditLogsDetailDrawer = (props) => {
+export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 	const { logDetails } = props;
 	const { t } = useTranslation("auditlog");
 
@@ -231,7 +239,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	const startX = useRef(0);
 	const startWidth = useRef(0);
 
-	const handleMouseMove = useCallback((e) => {
+	const handleMouseMove = useCallback((e: MouseEvent) => {
 		if (!isDragging.current) return;
 		const delta = startX.current - e.clientX;
 		const newWidth = Math.max(500, startWidth.current + delta);
@@ -285,11 +293,12 @@ export const AuditLogsDetailDrawer = (props) => {
 	/**
 	 * Attempts to parse the request of an audit log into a JSON object.
 	 *
+	 * @param details - The audit log.
 	 * @returns {unknown|null} The parsed request JSON object, or null if the request is not JSON.
 	 */
-	const getPromptData = () => {
+	const getPromptData = (details: EventData) => {
 		try {
-			return JSON.parse(logDetails.request);
+			return JSON.parse(details.request);
 		} catch {
 			return null;
 		}
@@ -298,18 +307,19 @@ export const AuditLogsDetailDrawer = (props) => {
 	/**
 	 * Attempts to parse the response of an audit log into a JSON object.
 	 *
+	 * @param details - The audit log.
 	 * @returns {unknown|null} The parsed response JSON object, or null if the response is not JSON.
 	 */
-	const getResponseData = () => {
+	const getResponseData = (details: EventData) => {
 		try {
-			return JSON.parse(logDetails.response);
+			return JSON.parse(details.response);
 		} catch {
 			return null;
 		}
 	};
 
-	const promptData = logDetails ? getPromptData() : null; // request data in json or null
-	const responseData = logDetails ? getResponseData() : null; // response data in json or null
+	const promptData = logDetails ? getPromptData(logDetails) : null; // request data in json or null
+	const responseData = logDetails ? getResponseData(logDetails) : null; // response data in json or null
 	const showPromptExpandButton =
 		promptData && hasExpandableContent(promptData); //show request prompt expand button
 	const showResponseExpandButton =
