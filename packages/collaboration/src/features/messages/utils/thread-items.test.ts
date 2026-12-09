@@ -18,9 +18,62 @@ describe("optimisticUserMessage", () => {
 			{ type: "media", fileName: "brief.txt", mimeType: "text/plain" },
 		]);
 	});
+
+	it("carries an image file itself, so it shows before it is saved", () => {
+		const logo = new File(["png"], "logo.png", { type: "image/png" });
+		expect(optimisticUserMessage("Look", [logo]).parts[1]).toEqual({
+			type: "media",
+			fileName: "logo.png",
+			mimeType: "image/png",
+			image: logo,
+		});
+	});
 });
 
 describe("threadFromMessages", () => {
+	it("keeps a saved image's bytes as an address, and no other file's", () => {
+		const [message] = threadFromMessages([
+			roomMessageSchema.parse({
+				messageId: "user-1",
+				io: "INPUT",
+				parts: [
+					{
+						type: "MEDIA",
+						mediaInfo: {
+							fileName: "logo.png",
+							fileLocation: "logo.png",
+							mimeType: "image/png",
+							base64Data: "AAAA",
+						},
+					},
+					{
+						type: "MEDIA",
+						mediaInfo: {
+							fileName: "brief.pdf",
+							mimeType: "application/pdf",
+							base64Data: "BBBB",
+						},
+					},
+				],
+			}),
+		]);
+		expect(message.parts).toEqual([
+			{
+				type: "media",
+				fileName: "logo.png",
+				fileLocation: "logo.png",
+				mimeType: "image/png",
+				image: "data:image/png;base64,AAAA",
+			},
+			{
+				type: "media",
+				fileName: "brief.pdf",
+				fileLocation: undefined,
+				mimeType: "application/pdf",
+			},
+		]);
+	});
+
 	it("preserves parents and joins persisted tool results", () => {
 		const messages = [
 			roomMessageSchema.parse({

@@ -3,6 +3,7 @@
 // a "persona" is an agent they share (the code's `twin`), and "Your Style" is how they write and decide
 // (the code's `persona`).
 export const lexicon = {
+	// The browser tab's name is the <title> in index.html, which cannot read this: change both.
 	app: "D.Work",
 	twin: "Digital Twin",
 	personas: "Personas",
