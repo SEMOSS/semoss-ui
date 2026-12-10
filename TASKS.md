@@ -266,8 +266,8 @@ each in DESIGN.md.
       before client 3B-5 starts.
   - Home has a top nav and a 60px branded hero, capped at 1240px.
   - Landing has the drawer button and an `H2` hero on `glass`.
-- [x] **Page-level off-token values.** Map each to a token or step, or record it as an exception
-      in DESIGN.md:
+- [x] **Page-level off-token values.** Settled: no exceptions. Sidebars align on libs/ui `Sidebar`; no
+      special page styles (see DESIGN.md Page-level exceptions). Original list:
   - The collaboration sidebar's drop shadow is `0 10px 30px -18px rgb(28 28 30 / .35)`.
   - Collab chat rows and icon tiles use 10px, which is still between `lg` (8) and `xl` (12).
   - The "D. Work" wordmark is 18px bold.
@@ -867,7 +867,7 @@ changes the lockfile). `chart` stays out: charts are deferred (1F).
 
 - [ ] **`carousel`**: not installed; no consumer yet.
 - [ ] **`input-otp`**: not installed; needs a dependency.
-- [ ] **`message-scroller`**: not installed; candidate for playground and collaboration chat
+- [ ] **`message-scroller`**: to be added (decided) in 3C/3D; candidate for playground and collaboration chat
       columns.
 - [ ] **`questionnaire`**: not installed; compare with Agent User Input Card before adding.
 

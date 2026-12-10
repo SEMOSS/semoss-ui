@@ -301,15 +301,10 @@ wrap every group in a card.
 
 ### Page-level exceptions
 
-The board draws a few values with no token. Each maps to the nearest token or step; none is a new
-token.
-
-- Collaboration sidebar drop shadow: `shadow-md`.
-- Collab chat rows and icon tiles (10px): `rounded-xl` (12).
-- "D. Work" wordmark (18px bold): `text-lg font-semibold`.
-- Collab user avatar ring: `ring-background`.
-- CatalogMenu open-navigation button fill (`white/45`): `bg-glass`.
-- Home's `max-w-[1240px]` is retired: the client `/` is Landing, which uses the page container.
+There are none. The board's one-off values do not become page styles: every sidebar (client,
+collaboration, playground) uses the libs/ui `Sidebar` and its `sidebar` material so they look
+alike, and tiles, wordmarks, rings, and fills use the component's own radius, weight, and
+tokens. Add nothing special at the page level; fix the component in `libs/ui` instead.
 
 ### Actions and Controls
 
