@@ -2,7 +2,8 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { Env, runPixel } from "@semoss/sdk/react";
-import { Spinner, Toaster } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { Toaster } from "@semoss/ui/toast";
 import { DefaultBlocks } from "./components/block-defaults";
 import { Blocks, RendererEngine } from "./components/blocks";
 import { DefaultCells } from "./components/cell-defaults";
@@ -52,6 +53,7 @@ export const Renderer = observer((props: RendererProps) => {
 		params[key] = value;
 	});
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: URLroute is not read in the effect; a location change must reload the app state
 	useEffect(() => {
 		// start the loading
 		setIsLoading(true);

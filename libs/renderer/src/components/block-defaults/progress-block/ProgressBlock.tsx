@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
-import { Progress, Spinner } from "@semoss/ui/next";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -62,7 +63,7 @@ export const ProgressBlock: BlockComponent = observer(({ id }) => {
 					<Progress value={data.value ?? 0} />
 				</div>
 				{data.includeLabel && (
-					<span className="min-w-[35px] text-muted-foreground text-sm">
+					<span className="text-muted-foreground min-w-[35px] text-sm">
 						{`${Math.round(data.value)}%`}
 					</span>
 				)}

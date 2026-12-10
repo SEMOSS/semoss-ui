@@ -6,7 +6,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlocks } from "../../../../hooks";
 import { ActionMessages } from "../../../../store";
 
@@ -32,7 +32,7 @@ export const TransformationMultiCellInput: TransformationCellInputComponent = (
 	if (!isExpanded) {
 		return (
 			<div className="w-full py-0.5">
-				<span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-primary-foreground text-xs">
+				<span className="bg-primary text-primary-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs">
 					<Icon />
 					{display}
 				</span>
@@ -44,6 +44,10 @@ export const TransformationMultiCellInput: TransformationCellInputComponent = (
 		<div className="flex w-full flex-col gap-2 py-0.5">
 			<div className="flex flex-row gap-2">
 				<Select
+					items={frame.options.map((c) => ({
+						value: c.id,
+						label: c.parameters.frameVariableName,
+					}))}
 					value={frame.cell.parameters.fromTargetCell.id}
 					onValueChange={(val) => {
 						const target = frame.options.find((f) => f.id === val);
@@ -81,6 +85,10 @@ export const TransformationMultiCellInput: TransformationCellInputComponent = (
 					</SelectContent>
 				</Select>
 				<Select
+					items={frame.options.map((c) => ({
+						value: c.id,
+						label: c.parameters.frameVariableName,
+					}))}
 					value={frame.cell.parameters.toTargetCell.id}
 					onValueChange={(val) => {
 						const target = frame.options.find((f) => f.id === val);
@@ -118,7 +126,7 @@ export const TransformationMultiCellInput: TransformationCellInputComponent = (
 					</SelectContent>
 				</Select>
 			</div>
-			<p className="font-bold text-sm leading-6">{display}</p>
+			<p className="text-sm leading-6 font-bold">{display}</p>
 			{children}
 		</div>
 	);

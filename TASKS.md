@@ -1207,26 +1207,26 @@ definition shapes are a runtime contract: change no JSON shape. The
 
 #### 2E Moving off `/next`
 
-- [ ] **Codemod** (70 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/renderer`, then
+- [x] **Codemod** (70 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/renderer`, then
       `pnpm exec biome check --write libs/renderer`.
-- [ ] **Test mocks** (2): `vitest.setup.ts` (`vi.mock(import("@semoss/ui/next"), …)`) and
+- [x] **Test mocks** (2): `vitest.setup.ts` (`vi.mock(import("@semoss/ui/next"), …)`) and
       `src/testing/block-defaults/VisualizationFilterBlock.spec.tsx`. The `@semoss/ui/next`
       alias in `vitest.config.ts` and its `external` entry go in Phase 4.
-- [ ] **`asChild` → `render`** (9 files): `components/block-defaults` (5),
+- [x] **`asChild` → `render`** (9 files): `components/block-defaults` (5),
       `components/cell-defaults` (3), `components/shared` (1).
-- [ ] **`data-[state=*]`** (1): `block-defaults/accordion-block/AccordionBlock.tsx`.
-- [ ] **`--radix-*` variables** (4): `cell-defaults/shared/transformation/column-transformation-field.tsx`,
+- [x] **`data-[state=*]`** (1): `block-defaults/accordion-block/AccordionBlock.tsx`.
+- [x] **`--radix-*` variables** (4): `cell-defaults/shared/transformation/column-transformation-field.tsx`,
       `cell-defaults/shared/transformation/multi-cell-column-transformation-field.tsx`,
       `shared/data-import-form-modal.tsx`, `block-defaults/select-block/SelectBlock.tsx`.
-- [ ] **`type="single"` → array `value`** (4): `text-to-sql-cell.tsx`,
+- [x] **`type="single"` → array `value`** (4): `text-to-sql-cell.tsx`,
       `date-difference-transformation-cell.tsx`, `AccordionBlock.tsx`, `ToggleButtonBlock.tsx`.
       The block JSON keeps its current shape; convert in the component.
-- [ ] **`SelectValue` labels → `items`** (16), mostly in `cell-defaults/*` (data import,
+- [x] **`SelectValue` labels → `items`** (16), mostly in `cell-defaults/*` (data import,
       notebook import, filter data, column type, join, the transformation inputs, text to SQL).
-- [ ] **Monaco**: `code-cell.tsx`, `data-import-cell.tsx`, and `notebook-import-cell.tsx` import
+- [x] **Monaco**: `code-cell.tsx`, `data-import-cell.tsx`, and `notebook-import-cell.tsx` import
       `MonacoEditor` / `MonacoDiffEditor` from `@semoss/shared`; move them to
       `@semoss/ui/code-editor` / `code-diff-editor` so Phase 4 can delete the shared duplicate.
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 Deferred while the renderer is legacy (no boxes; recorded so they are not lost):
 `ModalBlock.tsx` and `PopoverBlock.tsx` `bg-black/N` → `bg-scrim`; `font-bold` in
@@ -1234,7 +1234,7 @@ Deferred while the renderer is legacy (no boxes; recorded so they are not lost):
 `llm-cell.tsx` and `RatingsBlock.tsx`; hex in chrome (19 files, mostly `testing/**` fixtures and
 icon art, which stay); `-primary` review (9 files).
 
-- [ ] **Code theme** (3): `code-cell.tsx`, `data-import-cell.tsx`, and
+- [x] **Code theme** (3): `code-cell.tsx`, `data-import-cell.tsx`, and
       `notebook-import-cell.tsx` drop their `vs-dark` / `defineTheme` once they render ui
       `CodeEditor` / `CodeDiffEditor`, which apply the SEMOSS code theme (an API fix, not board
       work: the shared editor they import today goes away).

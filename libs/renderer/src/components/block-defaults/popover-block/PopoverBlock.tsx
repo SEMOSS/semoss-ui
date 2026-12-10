@@ -38,10 +38,10 @@ const PopoverContentInner: React.FC<{
 }> = observer(({ data, slots, isStatic }) => (
 	<div
 		style={data.style}
-		className="relative z-[2] max-h-[90vh] overflow-auto rounded-md bg-background p-4 shadow-2xl outline-none"
+		className="bg-background relative z-[2] max-h-[90vh] overflow-auto rounded-md p-4 shadow-2xl outline-none"
 	>
 		<div
-			className={`min-h-[100px] rounded-md relative${isStatic ? '[&:empty::after]:-translate-x-1/2 [&:empty::after]:-translate-y-1/2 [&:empty::after]:pointer-events-none [&:empty::after]:absolute [&:empty::after]:top-1/2 [&:empty::after]:left-1/2 [&:empty::after]:text-muted-foreground [&:empty::after]:content-["Drop_components_here"]' : ""}`}
+			className={`min-h-[100px] rounded-md relative${isStatic ? '[&:empty::after]:text-muted-foreground [&:empty::after]:pointer-events-none [&:empty::after]:absolute [&:empty::after]:top-1/2 [&:empty::after]:left-1/2 [&:empty::after]:-translate-x-1/2 [&:empty::after]:-translate-y-1/2 [&:empty::after]:content-["Drop_components_here"]' : ""}`}
 		>
 			<Slot slot={slots.content} />
 		</div>

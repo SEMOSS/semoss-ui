@@ -6,6 +6,20 @@ import { useCallback, useEffect } from "react";
 import { useBlock, useFrame } from "../../../../../hooks";
 import type { EchartVisualizationBlockDef } from "../../VisualizationBlock";
 
+/** Fallback palette used when the result data carries no colors. */
+const sampleColors: string[] = [
+	"#5470c6",
+	"#91cc75",
+	"#fac858",
+	"#ee6666",
+	"#73c0de",
+	"#3ba272",
+	"#fc8452",
+	"#9a60b4",
+	"#ea7ccc",
+	"#45b7d1",
+];
+
 //Word Cloud component properties
 interface CloudProps {
 	id: string;
@@ -14,18 +28,6 @@ interface CloudProps {
 
 export const Cloud = observer(({ id, updateJson }: CloudProps) => {
 	const { data } = useBlock<EchartVisualizationBlockDef>(id);
-	const sampleColors: string[] = [
-		"#5470c6",
-		"#91cc75",
-		"#fac858",
-		"#ee6666",
-		"#73c0de",
-		"#3ba272",
-		"#fc8452",
-		"#9a60b4",
-		"#ea7ccc",
-		"#45b7d1",
-	];
 
 	/**
 	 * Builds a dynamic query string based on the provided input data.
@@ -311,7 +313,7 @@ export const Cloud = observer(({ id, updateJson }: CloudProps) => {
 			);
 		} catch {
 			return (
-				<div className="flex h-[inherit] max-h-[30vh] w-[inherit] max-w-[80vh] flex-wrap content-start text-destructive">
+				<div className="text-destructive flex h-[inherit] max-h-[30vh] w-[inherit] max-w-[80vh] flex-wrap content-start">
 					There was an issue parsing your JSON.
 				</div>
 			);

@@ -19,8 +19,8 @@ vi.mock("../../hooks/useBlocksPixel", () => ({
 
 // Mock @semoss/shared to avoid pulling transitive @semoss/i18n imports
 // that are unrelated to this cell behavior test.
+vi.mock("@semoss/ui/code-editor", () => ({ CodeEditor: () => null }));
 vi.mock("@semoss/shared", () => ({
-	MonacoEditor: () => null,
 	EngineSubtypeIcon: ({ alt }: { alt?: string }) => (
 		<span data-testid="engine-icon">{alt ?? ""}</span>
 	),

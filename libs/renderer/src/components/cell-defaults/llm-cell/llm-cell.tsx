@@ -4,18 +4,16 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
 import { EngineSubtypeIcon, EntityHeader } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogClose,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { toast } from "@semoss/ui/toast";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -224,7 +222,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 		if (isRaw) {
 			return rawText ? (
 				<pre
-					className={`${maxHeightClass} overflow-auto whitespace-pre break-words font-mono text-xs`}
+					className={`${maxHeightClass} overflow-auto font-mono text-xs break-words whitespace-pre`}
 				>
 					{rawText}
 				</pre>
@@ -246,7 +244,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 								<pre
 									// biome-ignore lint/suspicious/noArrayIndexKey: parts have no stable id
 									key={pIdx}
-									className="whitespace-pre-wrap break-words font-mono text-xs"
+									className="font-mono text-xs break-words whitespace-pre-wrap"
 								>
 									{part.text ?? ""}
 								</pre>
@@ -259,12 +257,12 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 							<div
 								// biome-ignore lint/suspicious/noArrayIndexKey: parts have no stable id
 								key={pIdx}
-								className="rounded-md border border-primary/30 bg-primary/5 p-2"
+								className="border-primary/30 bg-primary/5 rounded-md border p-2"
 							>
-								<div className="mb-1 inline-flex items-center rounded bg-primary/15 px-1.5 py-0.5 font-medium text-[10px] text-primary uppercase tracking-wider">
+								<div className="bg-primary/15 text-primary mb-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium tracking-wider uppercase">
 									{label}
 								</div>
-								<pre className="whitespace-pre-wrap break-words font-mono text-[11px]">
+								<pre className="font-mono text-[11px] break-words whitespace-pre-wrap">
 									{JSON.stringify(
 										part.data ?? part.text,
 										null,
@@ -284,7 +282,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 			: extractResponse(raw);
 		return prettyText ? (
 			<pre
-				className={`${maxHeightClass} overflow-auto whitespace-pre-wrap break-words font-mono text-xs`}
+				className={`${maxHeightClass} overflow-auto font-mono text-xs break-words whitespace-pre-wrap`}
 			>
 				{prettyText}
 			</pre>
@@ -303,7 +301,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 			<div className="flex flex-col gap-1">
 				<span className="text-muted-foreground text-xs">Prompt</span>
 				<textarea
-					className="min-h-[96px] w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+					className="border-input placeholder:text-muted-foreground focus-visible:ring-ring min-h-[96px] w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 					value={command}
 					placeholder="Enter the prompt to send to each selected model..."
 					rows={4}
@@ -319,21 +317,23 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 						Models{models.length > 0 ? ` (${models.length})` : ""}
 					</span>
 					<Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-						<PopoverTrigger asChild>
-							<Button
-								variant="outline"
-								size="sm"
-								className="h-8"
-								disabled={pickerOptions.length === 0}
-							>
-								<Plus className="mr-1 size-3.5" />
-								Add model
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									variant="outline"
+									size="sm"
+									className="h-8"
+									disabled={pickerOptions.length === 0}
+								/>
+							}
+						>
+							<Plus className="mr-1 size-3.5" />
+							Add model
 						</PopoverTrigger>
 						<PopoverContent align="end" className="w-[320px] p-0">
 							<div className="max-h-[300px] overflow-y-auto py-1">
 								{pickerOptions.length === 0 ? (
-									<div className="px-3 py-2 text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-3 py-2 text-sm">
 										No models available
 									</div>
 								) : (
@@ -341,7 +341,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 										<button
 											key={m.id}
 											type="button"
-											className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/60"
+											className="hover:bg-muted/60 flex w-full items-center gap-2 px-3 py-2 text-left text-sm"
 											onClick={() => addModel(m)}
 										>
 											<EngineSubtypeIcon
@@ -354,7 +354,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 												<span className="truncate text-sm">
 													{m.name}
 												</span>
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													{m.id}
 												</span>
 											</div>
@@ -367,7 +367,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 				</div>
 
 				{models.length === 0 ? (
-					<div className="rounded-md border border-dashed bg-muted/30 px-3 py-4 text-center text-muted-foreground text-sm">
+					<div className="bg-muted/30 text-muted-foreground rounded-md border border-dashed px-3 py-4 text-center text-sm">
 						No models selected. Click "Add model" to choose one or
 						more.
 					</div>
@@ -375,8 +375,9 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 					<div className="flex flex-col gap-2">
 						{models.map((model, idx) => (
 							<div
+								// biome-ignore lint/suspicious/noArrayIndexKey: the same model can be selected twice and results are positional (cell.operation[idx])
 								key={`${model.id}-${idx}`}
-								className="flex flex-col gap-2 rounded-md border bg-muted/20 p-3"
+								className="bg-muted/20 flex flex-col gap-2 rounded-md border p-3"
 							>
 								<div className="flex items-center justify-between gap-2">
 									<div className="flex min-w-0 items-center gap-2">
@@ -387,10 +388,10 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 											className="size-5 shrink-0 object-contain"
 										/>
 										<div className="flex min-w-0 flex-col">
-											<span className="truncate font-medium text-sm">
+											<span className="truncate text-sm font-medium">
 												{model.name}
 											</span>
-											<span className="truncate text-muted-foreground text-xs">
+											<span className="text-muted-foreground truncate text-xs">
 												{model.id}
 											</span>
 										</div>
@@ -444,13 +445,13 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 													Params (JSON)
 												</span>
 												{paramsState === "valid" && (
-													<span className="text-green-600 text-xs">
+													<span className="text-xs text-green-600">
 														✓ valid
 													</span>
 												)}
 												{isError && (
 													<span
-														className="truncate text-destructive text-xs"
+														className="text-destructive truncate text-xs"
 														title={paramsError}
 													>
 														{paramsError}
@@ -458,7 +459,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 												)}
 											</div>
 											<textarea
-												className={`min-h-[60px] w-full resize-y rounded-md border bg-background px-2 py-1.5 font-mono text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 ${
+												className={`bg-background placeholder:text-muted-foreground min-h-[60px] w-full resize-y rounded-md border px-2 py-1.5 font-mono text-xs shadow-sm focus-visible:ring-1 focus-visible:outline-none ${
 													isError
 														? "border-destructive focus-visible:ring-destructive"
 														: "border-input focus-visible:ring-ring"
@@ -505,6 +506,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 							const isRaw = !!rawCards[idx];
 							return (
 								<div
+									// biome-ignore lint/suspicious/noArrayIndexKey: the same model can be selected twice and results are positional (cell.operation[idx])
 									key={`${model.id}-${idx}`}
 									className={`flex flex-col gap-2 rounded-md border p-3 ${
 										isError
@@ -523,10 +525,10 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 												className="size-5 shrink-0 object-contain"
 											/>
 											<div className="flex min-w-0 flex-col">
-												<span className="truncate font-medium text-sm">
+												<span className="truncate text-sm font-medium">
 													{model.name}
 												</span>
-												<span className="truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground truncate text-xs">
 													{model.id}
 												</span>
 											</div>
@@ -553,7 +555,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 												title="Expand"
 												variant="ghost"
 												size="sm"
-												className="h-7 px-2 text-muted-foreground"
+												className="text-muted-foreground h-7 px-2"
 												onClick={() =>
 													setExpandedCard(idx)
 												}
@@ -565,12 +567,12 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 									{!isRaw &&
 										(tokens.prompt !== undefined ||
 											tokens.response !== undefined) && (
-											<div className="flex items-center gap-3 text-muted-foreground text-xs">
+											<div className="text-muted-foreground flex items-center gap-3 text-xs">
 												{tokens.prompt !==
 													undefined && (
 													<span>
 														Prompt:{" "}
-														<span className="font-mono text-foreground">
+														<span className="text-foreground font-mono">
 															{tokens.prompt}
 														</span>
 													</span>
@@ -579,7 +581,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 													undefined && (
 													<span>
 														Response:{" "}
-														<span className="font-mono text-foreground">
+														<span className="text-foreground font-mono">
 															{tokens.response}
 														</span>
 													</span>
@@ -589,7 +591,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 														undefined && (
 														<span>
 															Total:{" "}
-															<span className="font-mono text-foreground">
+															<span className="text-foreground font-mono">
 																{tokens.prompt +
 																	tokens.response}
 															</span>
@@ -683,7 +685,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 													title="Copy raw JSON"
 													variant="ghost"
 													size="sm"
-													className="h-7 px-2 text-muted-foreground"
+													className="text-muted-foreground h-7 px-2"
 													onClick={async () => {
 														const textToCopy =
 															typeof raw ===
@@ -698,27 +700,31 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 															await navigator.clipboard.writeText(
 																textToCopy,
 															);
-															toast.success(
-																"Raw JSON copied",
-															);
+															toast.add({
+																title: "Raw JSON copied",
+																type: "success",
+															});
 														} catch {
-															toast.error(
-																"Failed to copy",
-															);
+															toast.add({
+																title: "Failed to copy",
+																type: "error",
+															});
 														}
 													}}
 												>
 													<Copy className="size-3" />
 												</Button>
-												<DialogClose asChild>
-													<Button
-														title="Close"
-														variant="ghost"
-														size="sm"
-														className="h-7 px-2 text-muted-foreground"
-													>
-														<X className="size-3" />
-													</Button>
+												<DialogClose
+													render={
+														<Button
+															title="Close"
+															variant="ghost"
+															size="sm"
+															className="text-muted-foreground h-7 px-2"
+														/>
+													}
+												>
+													<X className="size-3" />
 												</DialogClose>
 											</>
 										}
@@ -727,11 +733,11 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 								{!isRaw &&
 									(tokens.prompt !== undefined ||
 										tokens.response !== undefined) && (
-										<div className="flex items-center gap-4 text-muted-foreground text-xs">
+										<div className="text-muted-foreground flex items-center gap-4 text-xs">
 											{tokens.prompt !== undefined && (
 												<span>
 													Prompt:{" "}
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{tokens.prompt}
 													</span>
 												</span>
@@ -739,7 +745,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 											{tokens.response !== undefined && (
 												<span>
 													Response:{" "}
-													<span className="font-mono text-foreground">
+													<span className="text-foreground font-mono">
 														{tokens.response}
 													</span>
 												</span>
@@ -749,7 +755,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 													undefined && (
 													<span>
 														Total:{" "}
-														<span className="font-mono text-foreground">
+														<span className="text-foreground font-mono">
 															{tokens.prompt +
 																tokens.response}
 														</span>

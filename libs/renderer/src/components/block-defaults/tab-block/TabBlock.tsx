@@ -1,12 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useState } from "react";
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	useDebouncedCallback,
-} from "@semoss/ui/next";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 import { Slot } from "../../blocks";
@@ -81,6 +76,7 @@ export const TabBlock: BlockComponent = observer(({ id }) => {
 				<TabsList className={isVertical ? "flex h-auto flex-col" : ""}>
 					{data.tabLabels.map((label, index) => (
 						<TabsTrigger
+							// biome-ignore lint/suspicious/noArrayIndexKey: tabs are positional slots whose identity is their 1-based index; labels may repeat
 							key={`tab-trigger-${index + 1}`}
 							value={String(index + 1)}
 						>
@@ -94,6 +90,7 @@ export const TabBlock: BlockComponent = observer(({ id }) => {
 					const slot = slots[slotKey];
 					return (
 						<TabsContent
+							// biome-ignore lint/suspicious/noArrayIndexKey: tabs are positional slots whose identity is their 1-based index; labels may repeat
 							key={`tab-content-${index + 1}`}
 							value={String(index + 1)}
 						>

@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@semoss/ui/next";
+import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
 import type { BlockConfig } from "../../../store";
 import { BLOCK_TYPE_DISPLAY } from "../block-defaults.constants";
 import { ChipBlock, type ChipBlockDef } from "./ChipBlock";

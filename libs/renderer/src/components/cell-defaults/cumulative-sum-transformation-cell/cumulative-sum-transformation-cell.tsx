@@ -1,7 +1,7 @@
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -68,7 +68,7 @@ export const CumulativeSumTransformationCell: CellComponent<CumulativeSumTransfo
 				(c) =>
 					c.widget === "query-import" || c.widget === "data-import",
 			);
-		}, []);
+		}, [cell.query.cells]);
 
 		const helpText = cell.parameters.targetCell.id
 			? `Run Cell ${cell.parameters.targetCell.id} to define the target frame variable before applying a transformation.`

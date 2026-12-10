@@ -2,12 +2,8 @@ import { Eye } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type React from "react";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useBlock, useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -203,9 +199,9 @@ export const FormBlock: BlockComponent = observer(({ id }) => {
 		>
 			{hasRequiredError && (
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Eye className="size-4 text-destructive" />
-					</TooltipTrigger>
+					<TooltipTrigger
+						render={<Eye className="text-destructive size-4" />}
+					></TooltipTrigger>
 					<TooltipContent>
 						Please fill all the required fields
 					</TooltipContent>

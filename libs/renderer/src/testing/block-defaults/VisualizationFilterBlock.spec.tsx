@@ -19,12 +19,10 @@ const mockState = {
 	}),
 };
 
-vi.mock("@semoss/ui/next", async () => ({
-	...(await vi.importActual("@semoss/ui/next")),
+vi.mock("@semoss/ui/toast", async () => ({
+	...(await vi.importActual("@semoss/ui/toast")),
 	toast: {
-		error: vi.fn(),
-		warning: vi.fn(),
-		success: vi.fn(),
+		add: vi.fn(),
 	},
 }));
 

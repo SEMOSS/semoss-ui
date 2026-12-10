@@ -1,10 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-	useDebouncedCallback,
-} from "@semoss/ui/next";
+import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -51,7 +48,7 @@ export const ToggleButtonBlock: BlockComponent = observer(({ id }) => {
 		return (
 			<div {...attrs} className="w-fit p-1">
 				<ToggleGroup
-					type="multiple"
+					multiple
 					disabled={data.disabled}
 					value={Array.isArray(data.value) ? data.value : []}
 					onValueChange={(newValue: string[]) => {
@@ -77,10 +74,15 @@ export const ToggleButtonBlock: BlockComponent = observer(({ id }) => {
 	return (
 		<div {...attrs} className="w-fit p-1">
 			<ToggleGroup
-				type="single"
 				disabled={data.disabled}
-				value={typeof data.value === "string" ? data.value : ""}
-				onValueChange={(newValue: string) => {
+				value={
+					typeof data.value === "string" && data.value
+						? [data.value]
+						: []
+				}
+				onValueChange={(groupValue: string[]) => {
+					// Single mode: the block JSON stores one string, so unwrap the array.
+					const newValue = groupValue[0] ?? "";
 					if (data.mandatory && !newValue) return;
 					setData("value", newValue);
 					debouncedCallback();

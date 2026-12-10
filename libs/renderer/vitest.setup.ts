@@ -15,13 +15,6 @@ vi.mock("monaco-editor", () => ({
 	},
 }));
 
-vi.mock(import("@semoss/ui/next"), async (importOriginal) => {
-	const actual = await importOriginal();
-	return {
-		...actual,
-	};
-});
-
 // Mock vega packages to avoid ESM issues in tests
 vi.mock("vega-embed", () => ({
 	default: vi.fn(() => Promise.resolve({ view: {} })),

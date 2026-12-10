@@ -315,7 +315,7 @@ export const Line = observer(({ id, updateJson }: LineProps) => {
 			);
 		} catch (_e) {
 			return (
-				<div className="h-[30vh] w-[80vh] text-destructive">
+				<div className="text-destructive h-[30vh] w-[80vh]">
 					There was an issue parsing your JSON.
 				</div>
 			);

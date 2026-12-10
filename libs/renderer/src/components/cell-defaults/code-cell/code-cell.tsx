@@ -2,17 +2,21 @@ import { Code } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
-import { MonacoDiffEditor, MonacoEditor } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { CodeDiffEditor } from "@semoss/ui/code-diff-editor";
 import {
-	Button,
-	Markdown,
+	CodeEditor,
+	type CodeEditorMenuItem,
+	DEFAULT_CODE_EDITOR_MENU_ITEMS,
+} from "@semoss/ui/code-editor";
+import { Markdown } from "@semoss/ui/markdown";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -51,7 +55,6 @@ const StyledContent = ({ children }: { children: React.ReactNode }) => (
 	<div className="relative w-full">{children}</div>
 );
 
-let completionItemProviders = {};
 const EditorLanguages = { py: "python", pixel: "pixel", r: "r" };
 const EditorLineHeight = 19;
 
@@ -64,10 +67,9 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 
 	const { cell, isExpanded, agentModelEngine } = props;
 	const { state } = useBlocks();
-	const { resolvedTheme } = useTheme();
-	const editorTheme = resolvedTheme === "dark" ? "vs-dark" : "vs";
 
 	const [editorHeight, setEditorHeight] = useState<number>(null);
+	const [diffHeight, setDiffHeight] = useState<number>(null);
 	const [LLMLoading, setLLMLoading] = useState(false);
 	const [diffEditMode, setDiffEditMode] = useState(false);
 	const wordWrapRef = useRef(true);
@@ -116,41 +118,64 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 		}
 	};
 
-	const handleDiffEditorMount = (editor, monaco) => {
-		diffEditorRef.current = editor;
+	/**
+	 * Gives the editor's Monaco namespace to the cell (the ui `CodeEditor` hands it out only through
+	 * menu keybindings) and registers Pixel, a SEMOSS-only language Monaco does not know yet.
+	 */
+	const bindMonaco = (monaco) => {
+		monacoRef.current = monaco;
+		monaco.languages.register({ id: "pixel" });
+		const model = editorRef.current?.getModel();
+		const language = EDITOR_TYPE[cell.parameters.type].language;
+		if (
+			model &&
+			language === "pixel" &&
+			model.getLanguageId() !== language
+		) {
+			monaco.editor.setModelLanguage(model, language);
+		}
+	};
 
-		editor.addAction({
-			contextMenuGroupId: "1_modification",
-			contextMenuOrder: 2,
-			id: "toggle-word-wrap",
-			label: "Toggle Word Wrap",
-			keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ],
-			run: async (editor) => {
-				wordWrapRef.current = !wordWrapRef.current;
-				editor.updateOptions({
-					wordWrap: wordWrapRef.current ? "on" : "off",
-				});
-			},
-		});
+	const toggleWordWrapItem = (bind: boolean): CodeEditorMenuItem => ({
+		id: "toggle-word-wrap",
+		label: "Toggle Word Wrap",
+		keybindings: (monaco) => {
+			if (bind) bindMonaco(monaco);
+			return [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ];
+		},
+		onSelect: (editor) => {
+			wordWrapRef.current = !wordWrapRef.current;
+			editor.updateOptions({
+				wordWrap: wordWrapRef.current ? "on" : "off",
+			});
+		},
+	});
+
+	const resizeDiffEditor = () => {
+		const diffEditor = diffEditorRef.current;
+		if (!diffEditor) return;
+		setDiffHeight(
+			Math.min(
+				Math.max(
+					diffEditor.getModifiedEditor().getContentHeight(),
+					diffEditor.getOriginalEditor().getContentHeight(),
+				),
+				EDITOR_MAX_HEIGHT,
+			) + EDITOR_LINE_HEIGHT,
+		);
+	};
+
+	const handleDiffEditorRef = (diffEditor) => {
+		if (!diffEditor) return;
+		diffEditorRef.current = diffEditor;
+		diffEditor
+			.getModifiedEditor()
+			.onDidContentSizeChange(() => resizeDiffEditor());
 		resizeDiffEditor();
 	};
 
-	const resizeDiffEditor = () => {
-		let height = Math.min(
-			Math.max(
-				diffEditorRef.current.getModifiedEditor().getContentHeight(),
-				diffEditorRef.current.getOriginalEditor().getContentHeight(),
-			),
-			EDITOR_MAX_HEIGHT,
-		);
-		height += EDITOR_LINE_HEIGHT;
-		diffEditorRef.current.layout({
-			width: diffEditorRef.current.getContainerDomNode().clientWidth,
-			height,
-		});
-	};
-
-	const handleMount = (editor, monaco) => {
+	const handleEditorRef = (editor) => {
+		if (!editor) return;
 		if (isLLMRejected) {
 			editor.getModel().setValue(oldContentDiffEdit);
 			state.dispatch({
@@ -166,29 +191,138 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 		}
 
 		editorRef.current = editor;
-		monacoRef.current = monaco;
-		const contentHeight = editor.getContentHeight();
-		setEditorHeight(contentHeight);
 
-		editor.addAction({
-			contextMenuGroupId: "1_modification",
-			contextMenuOrder: 2,
-			id: "toggle-word-wrap",
-			label: "Toggle Word Wrap",
-			keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ],
-			run: async (editor) => {
-				wordWrapRef.current = !wordWrapRef.current;
-				editor.updateOptions({
-					wordWrap: wordWrapRef.current ? "on" : "off",
-				});
-			},
+		const updateHeight = () =>
+			setEditorHeight(
+				Math.min(
+					Math.max(editor.getContentHeight(), EditorLineHeight),
+					EDITOR_MAX_HEIGHT,
+				),
+			);
+		updateHeight();
+		editor.onDidContentSizeChange(updateHeight);
+	};
+
+	const _exposedQueryParameterDescription = (
+		exposedParameter: string,
+		queryId: string,
+	): string => {
+		switch (exposedParameter) {
+			case "id":
+			case "mode":
+				return `Returns the ${exposedParameter} of query ${queryId}`;
+			case "isExecuted":
+				return `Returns whether query ${queryId} has executed`;
+			case "isLoading":
+				return `Returns the loading state for query ${queryId}`;
+			case "isError":
+				return `Returns whether query ${queryId} has an error`;
+			case "error":
+				return `Returns the error for query ${queryId} if it exists`;
+			case "list":
+				return `Returns an ordered list of cell IDs for query ${queryId}`;
+			default:
+				return `Reference the ${exposedParameter} parameter of query ${queryId}`;
+		}
+	};
+
+	const generateSuggestions = (range) => {
+		const monaco = monacoRef.current;
+		const suggestions = [];
+		Object.entries(state.variables).forEach((keyValue) => {
+			const id = keyValue[0];
+			const variable = keyValue[1] as Variable;
+			suggestions.push({
+				label: {
+					label: `{{${id}}}`,
+					description: `${state.getVariable(variable.to, variable.type)}`,
+				},
+				kind: monaco.languages.CompletionItemKind.Variable,
+				documentation: `This returns the value of ${id}, which is a ${variable.type}.  Feel free to change reference value in the variables panel on the left.`,
+				insertText: `{{${id}}}`,
+				range,
+			});
 		});
+		return suggestions;
+	};
 
-		editor.addAction({
+	const buildCompletionProvider = (language: string) => ({
+		provideCompletionItems: async (model, position) => {
+			const monaco = monacoRef.current;
+			const isPixel = language === "pixel";
+			const word = model.getWordUntilPosition(position);
+			const languageFunctions =
+				allFunctions.find(
+					(f) =>
+						f.key.toLowerCase() ===
+						(isPixel ? "general" : language.toLowerCase()),
+				)?.value || [];
+
+			if (word.word !== "") {
+				const suggestions = languageFunctions.map((fn) => ({
+					label: {
+						label: fn,
+						description: isPixel ? "Reactor" : "Function",
+					},
+					kind: monaco.languages.CompletionItemKind.Function,
+					insertText: isPixel ? `${fn}();` : `${fn}()`,
+					range: {
+						startLineNumber: position.lineNumber,
+						endLineNumber: position.lineNumber,
+						startColumn: word.startColumn,
+						endColumn: word.endColumn,
+					},
+				}));
+				return { suggestions };
+			}
+
+			const preceedingTwoCharacters = model.getValueInRange({
+				startLineNumber: position.lineNumber,
+				endLineNumber: position.lineNumber,
+				startColumn: word.startColumn - 2,
+				endColumn: word.startColumn,
+			});
+			const replaceRangeStartBuffer =
+				preceedingTwoCharacters === "{{" ? 2 : 1;
+
+			const followingTwoCharacters = model.getValueInRange({
+				startLineNumber: position.lineNumber,
+				endLineNumber: position.lineNumber,
+				startColumn: word.endColumn,
+				endColumn: word.endColumn + 2,
+			});
+			const replaceRangeEndBuffer =
+				followingTwoCharacters === "}}"
+					? 2
+					: followingTwoCharacters === "} " ||
+							followingTwoCharacters === "}"
+						? 1
+						: 0;
+
+			return {
+				suggestions: generateSuggestions({
+					startLineNumber: position.lineNumber,
+					endLineNumber: position.lineNumber,
+					startColumn: word.startColumn - replaceRangeStartBuffer,
+					endColumn: word.endColumn + replaceRangeEndBuffer,
+				}),
+			};
+		},
+		triggerCharacters:
+			language === "pixel"
+				? ["{"]
+				: ["{", ..."abcdefghijklmnopqrstuvwxyz".split("")],
+	});
+
+	const editorMenuItems: CodeEditorMenuItem[] = [
+		toggleWordWrapItem(true),
+		{
 			id: "run",
 			label: "Run",
-			keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
-			run: (editor) => {
+			keybindings: (monaco) => [
+				monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter,
+			],
+			onSelect: (editor) => {
 				const newValue = editor.getValue();
 				state.dispatch({
 					message: ActionMessages.UPDATE_CELL,
@@ -204,24 +338,22 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 					payload: { queryId: cell.query.id, cellId: cell.id },
 				});
 			},
-		});
-
-		editor.addAction({
-			contextMenuGroupId: "1_modification",
-			contextMenuOrder: 1,
+		},
+		{
 			id: "prompt-LLM",
 			label: "Generate Code",
-			keybindings: [
+			keybindings: (monaco) => [
 				monaco.KeyMod.CtrlCmd |
 					monaco.KeyMod.Shift |
 					monaco.KeyCode.KeyG,
 			],
-			run: async (editor) => {
+			onSelect: async (editor) => {
 				if (!modelId) {
 					console.error("No Agent Model Engine");
-					toast.error(
-						"No Agent Model Engine selected. Please select a model.",
-					);
+					toast.add({
+						title: "No Agent Model Engine selected. Please select a model.",
+						type: "error",
+					});
 					return;
 				}
 				const selection = editor.getSelection();
@@ -253,12 +385,12 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 						forceMoveMarkers: true,
 					},
 					{
-						range: new monaco.Range(
-							selection.endLineNumber + 2,
-							1,
-							selection.endLineNumber + 2,
-							1,
-						),
+						range: {
+							startLineNumber: selection.endLineNumber + 2,
+							startColumn: 1,
+							endLineNumber: selection.endLineNumber + 2,
+							endColumn: 1,
+						},
 						text: `\n\n${LLMReturnText}\n`,
 						forceMoveMarkers: true,
 					},
@@ -266,254 +398,9 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 				setNewContentDiffEdit(editor.getModel().getValue());
 				setDiffEditMode(true);
 			},
-		});
-
-		const _exposedQueryParameterDescription = (
-			exposedParameter: string,
-			queryId: string,
-		): string => {
-			switch (exposedParameter) {
-				case "id":
-				case "mode":
-					return `Returns the ${exposedParameter} of query ${queryId}`;
-				case "isExecuted":
-					return `Returns whether query ${queryId} has executed`;
-				case "isLoading":
-					return `Returns the loading state for query ${queryId}`;
-				case "isError":
-					return `Returns whether query ${queryId} has an error`;
-				case "error":
-					return `Returns the error for query ${queryId} if it exists`;
-				case "list":
-					return `Returns an ordered list of cell IDs for query ${queryId}`;
-				default:
-					return `Reference the ${exposedParameter} parameter of query ${queryId}`;
-			}
-		};
-
-		const generateSuggestions = (range) => {
-			const suggestions = [];
-			Object.entries(state.variables).forEach((keyValue) => {
-				const id = keyValue[0];
-				const variable = keyValue[1] as Variable;
-				suggestions.push({
-					label: {
-						label: `{{${id}}}`,
-						description: `${state.getVariable(variable.to, variable.type)}`,
-					},
-					kind: monaco.languages.CompletionItemKind.Variable,
-					documentation: `This returns the value of ${id}, which is a ${variable.type}.  Feel free to change reference value in the variables panel on the left.`,
-					insertText: `{{${id}}}`,
-					range,
-				});
-			});
-			return suggestions;
-		};
-
-		monaco.languages.register({ id: "pixel" });
-
-		Object.values(EditorLanguages).forEach((language) => {
-			if (completionItemProviders[language]) {
-				completionItemProviders[language].dispose();
-			}
-
-			if (language === "pixel") {
-				completionItemProviders = {
-					...completionItemProviders,
-					pixel: monaco.languages.registerCompletionItemProvider(
-						language,
-						{
-							provideCompletionItems: async (model, position) => {
-								const word =
-									model.getWordUntilPosition(position);
-								const languageFunctions =
-									allFunctions.find(
-										(f) =>
-											f.key.toLowerCase() ===
-											"General".toLowerCase(),
-									)?.value || [];
-
-								if (word.word !== "") {
-									const suggestions = languageFunctions.map(
-										(reactor) => ({
-											label: {
-												label: reactor,
-												description: "Reactor",
-											},
-											kind: monaco.languages
-												.CompletionItemKind.Function,
-											insertText: `${reactor}();`,
-											range: {
-												startLineNumber:
-													position.lineNumber,
-												endLineNumber:
-													position.lineNumber,
-												startColumn: word.startColumn,
-												endColumn: word.endColumn,
-											},
-										}),
-									);
-									return { suggestions };
-								}
-
-								const specialCharacterStartRange = {
-									startLineNumber: position.lineNumber,
-									endLineNumber: position.lineNumber,
-									startColumn: word.startColumn - 2,
-									endColumn: word.startColumn,
-								};
-								const preceedingTwoCharacters =
-									model.getValueInRange(
-										specialCharacterStartRange,
-									);
-								const replaceRangeStartBuffer =
-									preceedingTwoCharacters === "{{" ? 2 : 1;
-
-								const specialCharacterEndRange = {
-									startLineNumber: position.lineNumber,
-									endLineNumber: position.lineNumber,
-									startColumn: word.endColumn,
-									endColumn: word.endColumn + 2,
-								};
-								const followingTwoCharacters =
-									model.getValueInRange(
-										specialCharacterEndRange,
-									);
-								const replaceRangeEndBuffer =
-									followingTwoCharacters === "}}"
-										? 2
-										: followingTwoCharacters === "} " ||
-												followingTwoCharacters === "}"
-											? 1
-											: 0;
-
-								const replaceRange = {
-									startLineNumber: position.lineNumber,
-									endLineNumber: position.lineNumber,
-									startColumn:
-										word.startColumn -
-										replaceRangeStartBuffer,
-									endColumn:
-										word.endColumn + replaceRangeEndBuffer,
-								};
-								return {
-									suggestions:
-										generateSuggestions(replaceRange),
-								};
-							},
-							triggerCharacters: ["{"],
-						},
-					),
-				};
-			} else {
-				completionItemProviders = {
-					...completionItemProviders,
-					[language]: monaco.languages.registerCompletionItemProvider(
-						language,
-						{
-							provideCompletionItems: async (model, position) => {
-								const word =
-									model.getWordUntilPosition(position);
-								const languageFunctions =
-									allFunctions.find(
-										(f) =>
-											f.key.toLowerCase() ===
-											language.toLowerCase(),
-									)?.value || [];
-
-								if (word.word !== "") {
-									const suggestions = languageFunctions.map(
-										(fn) => ({
-											label: {
-												label: fn,
-												description: "Function",
-											},
-											kind: monaco.languages
-												.CompletionItemKind.Function,
-											insertText: `${fn}()`,
-											range: {
-												startLineNumber:
-													position.lineNumber,
-												endLineNumber:
-													position.lineNumber,
-												startColumn: word.startColumn,
-												endColumn: word.endColumn,
-											},
-										}),
-									);
-									return { suggestions };
-								}
-
-								const specialCharacterStartRange = {
-									startLineNumber: position.lineNumber,
-									endLineNumber: position.lineNumber,
-									startColumn: word.startColumn - 2,
-									endColumn: word.startColumn,
-								};
-								const preceedingTwoCharacters =
-									model.getValueInRange(
-										specialCharacterStartRange,
-									);
-								const replaceRangeStartBuffer =
-									preceedingTwoCharacters === "{{" ? 2 : 1;
-
-								const specialCharacterEndRange = {
-									startLineNumber: position.lineNumber,
-									endLineNumber: position.lineNumber,
-									startColumn: word.endColumn,
-									endColumn: word.endColumn + 2,
-								};
-								const followingTwoCharacters =
-									model.getValueInRange(
-										specialCharacterEndRange,
-									);
-								const replaceRangeEndBuffer =
-									followingTwoCharacters === "}}"
-										? 2
-										: followingTwoCharacters === "} " ||
-												followingTwoCharacters === "}"
-											? 1
-											: 0;
-
-								const replaceRange = {
-									startLineNumber: position.lineNumber,
-									endLineNumber: position.lineNumber,
-									startColumn:
-										word.startColumn -
-										replaceRangeStartBuffer,
-									endColumn:
-										word.endColumn + replaceRangeEndBuffer,
-								};
-
-								const variableSuggestions =
-									generateSuggestions(replaceRange);
-								return { suggestions: variableSuggestions };
-							},
-							triggerCharacters: [
-								"{",
-								..."abcdefghijklmnopqrstuvwxyz".split(""),
-							],
-						},
-					),
-				};
-			}
-		});
-
-		const newHeight = Math.min(
-			Math.max(editor.getContentHeight(), EditorLineHeight),
-			EDITOR_MAX_HEIGHT,
-		);
-		setEditorHeight(newHeight);
-
-		editor.onDidContentSizeChange(() => {
-			setEditorHeight(
-				Math.min(
-					Math.max(editor.getContentHeight(), EditorLineHeight),
-					EDITOR_MAX_HEIGHT,
-				),
-			);
-		});
-	};
+		},
+		...DEFAULT_CODE_EDITOR_MENU_ITEMS,
+	];
 
 	const handleChange = (newValue: string) => {
 		const maxHeight = 25 * EditorLineHeight;
@@ -563,61 +450,77 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 									"Markdown" && cell.isExecuted ? (
 									<Markdown>{codeValue}</Markdown>
 								) : (
-									<MonacoEditor
-										theme={editorTheme}
-										width="100%"
-										height={getHeight()}
-										language={
-											EDITOR_TYPE[cell.parameters.type]
-												.language
-										}
-										value={codeValue}
-										options={{
-											scrollbar: {
-												alwaysConsumeMouseWheel: false,
-												horizontal: "hidden",
-											},
-											lineNumbers: "on",
-											readOnly: false,
-											minimap: { enabled: false },
-											automaticLayout: true,
-											scrollBeyondLastLine: false,
-											lineHeight: EDITOR_LINE_HEIGHT,
-											overviewRulerBorder: false,
-											wordWrap: "on",
-											glyphMargin: false,
-											folding: false,
-											lineNumbersMinChars: 2,
+									<div
+										style={{
+											height:
+												getHeight() ??
+												EditorLineHeight * 3,
 										}}
-										onChange={handleChange}
-										onMount={handleMount}
-									/>
+									>
+										<CodeEditor
+											ref={handleEditorRef}
+											code={codeValue}
+											language={
+												EDITOR_TYPE[
+													cell.parameters.type
+												].language
+											}
+											completion={buildCompletionProvider(
+												EDITOR_TYPE[
+													cell.parameters.type
+												].language,
+											)}
+											menuItems={editorMenuItems}
+											options={{
+												minimap: { enabled: false },
+												scrollbar: {
+													alwaysConsumeMouseWheel: false,
+													horizontal: "hidden",
+												},
+												lineNumbers: "on",
+												lineHeight: EDITOR_LINE_HEIGHT,
+												overviewRulerBorder: false,
+												wordWrap: "on",
+												glyphMargin: false,
+												folding: false,
+												lineNumbersMinChars: 2,
+											}}
+											onChange={handleChange}
+										/>
+									</div>
 								)}
 							</Suspense>
 						) : diffEditMode ? (
 							<>
 								<Suspense fallback={<>...</>}>
-									<MonacoDiffEditor
-										theme={editorTheme}
-										width="100%"
-										height={getHeight()}
-										original={oldContentDiffEdit}
-										modified={newContentDiffEdit}
-										language={
-											EDITOR_TYPE[cell.parameters.type]
-												.value
-										}
-										options={{
-											readOnly: true,
-											minimap: { enabled: false },
-											automaticLayout: true,
-											scrollBeyondLastLine: false,
-											lineHeight: EDITOR_LINE_HEIGHT,
-											overviewRulerBorder: false,
-											wordWrap: "on",
+									<div
+										style={{
+											height:
+												diffHeight ??
+												EditorLineHeight * 3,
 										}}
-										onMount={handleDiffEditorMount}
-									/>
+									>
+										<CodeDiffEditor
+											ref={handleDiffEditorRef}
+											original={oldContentDiffEdit}
+											modified={newContentDiffEdit}
+											language={
+												EDITOR_TYPE[
+													cell.parameters.type
+												].value
+											}
+											menuItems={[
+												toggleWordWrapItem(false),
+											]}
+											options={{
+												readOnly: true,
+												minimap: { enabled: false },
+												lineHeight: EDITOR_LINE_HEIGHT,
+												overviewRulerBorder: false,
+												wordWrap: "on",
+											}}
+										/>
+									</div>
 								</Suspense>
 								<div className="m-2 flex flex-row items-center justify-center gap-2">
 									<Button
@@ -643,36 +546,45 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 									"Markdown" && cell.isExecuted ? (
 									<Markdown>{codeValue}</Markdown>
 								) : (
-									<MonacoEditor
-										key={count}
-										theme={editorTheme}
-										width="100%"
-										height={getHeight()}
-										language={
-											EDITOR_TYPE[cell.parameters.type]
-												.language
-										}
-										value={codeValue}
-										options={{
-											scrollbar: {
-												alwaysConsumeMouseWheel: false,
-												horizontal: "hidden",
-											},
-											lineNumbers: "on",
-											readOnly: false,
-											minimap: { enabled: false },
-											automaticLayout: true,
-											scrollBeyondLastLine: false,
-											lineHeight: EDITOR_LINE_HEIGHT,
-											overviewRulerBorder: false,
-											wordWrap: "on",
-											glyphMargin: false,
-											folding: false,
-											lineNumbersMinChars: 2,
+									<div
+										style={{
+											height:
+												getHeight() ??
+												EditorLineHeight * 3,
 										}}
-										onChange={handleChange}
-										onMount={handleMount}
-									/>
+									>
+										<CodeEditor
+											key={count}
+											ref={handleEditorRef}
+											code={codeValue}
+											language={
+												EDITOR_TYPE[
+													cell.parameters.type
+												].language
+											}
+											completion={buildCompletionProvider(
+												EDITOR_TYPE[
+													cell.parameters.type
+												].language,
+											)}
+											menuItems={editorMenuItems}
+											options={{
+												minimap: { enabled: false },
+												scrollbar: {
+													alwaysConsumeMouseWheel: false,
+													horizontal: "hidden",
+												},
+												lineNumbers: "on",
+												lineHeight: EDITOR_LINE_HEIGHT,
+												overviewRulerBorder: false,
+												wordWrap: "on",
+												glyphMargin: false,
+												folding: false,
+												lineNumbersMinChars: 2,
+											}}
+											onChange={handleChange}
+										/>
+									</div>
 								)}
 							</Suspense>
 						)}
@@ -715,7 +627,7 @@ export const CodeCell: CellComponent<CodeCellDef> = observer((props) => {
 								Object.values(EDITOR_TYPE),
 								(language, i) => (
 									<SelectItem
-										key={`${i}-${cell.id}-${language.name}`}
+										key={`${cell.id}-${language.name}`}
 										value={language.value}
 										title={language.name}
 									>

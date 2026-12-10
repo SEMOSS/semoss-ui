@@ -1,7 +1,7 @@
 import mermaid from "mermaid";
 import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef } from "../../../store";
 

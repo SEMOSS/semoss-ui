@@ -152,7 +152,7 @@ export const VisualizationBlock: BlockComponent = observer(
 			return (
 				<div
 					{...attrs}
-					className="max-h-[80%] min-h-[50%] min-w-[50%] max-w-[80%]"
+					className="max-h-[80%] min-h-[50%] max-w-[80%] min-w-[50%]"
 				>
 					Add JSON to render your visualization
 				</div>
@@ -166,7 +166,7 @@ export const VisualizationBlock: BlockComponent = observer(
 						{...attrs}
 						style={{ ...updatedDataStyle }}
 						ref={elementRef}
-						className="max-h-[80%] min-h-[50%] min-w-[50%] max-w-[80%]"
+						className="max-h-[80%] min-h-[50%] max-w-[80%] min-w-[50%]"
 					>
 						{renderVariant()}
 					</div>
@@ -175,7 +175,7 @@ export const VisualizationBlock: BlockComponent = observer(
 				return (
 					<div
 						{...attrs}
-						className="max-h-[80%] min-h-[50%] min-w-[50%] max-w-[80%] text-destructive"
+						className="text-destructive max-h-[80%] min-h-[50%] max-w-[80%] min-w-[50%]"
 					>
 						There was an issue parsing your JSON.
 					</div>

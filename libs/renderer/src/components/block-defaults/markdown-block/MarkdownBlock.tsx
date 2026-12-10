@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { Markdown, Skeleton } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
+import { Skeleton } from "@semoss/ui/skeleton";
 import { useBlock, useTypeWriter } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
