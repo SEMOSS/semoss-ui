@@ -5,6 +5,7 @@ import { StreamingMarkdownContext } from "../streaming-markdown.context";
 import { messageMarkdownUrlTransform } from "../utils/room-file-link";
 import { findStreamingCodeFence } from "../utils/streaming-code";
 import { MessageMarkdownCode } from "./message-markdown-code";
+import { MessageMarkdownImage } from "./message-markdown-image";
 import { MessageMarkdownLink } from "./message-markdown-link";
 import { MESSAGE_PROSE_CLASS_NAME } from "./message-prose.styles";
 
@@ -13,6 +14,7 @@ const MARKDOWN_COMPONENTS: NonNullable<
 > = {
 	pre: MessageMarkdownCode,
 	a: MessageMarkdownLink,
+	img: MessageMarkdownImage,
 };
 
 /** Reveal incoming text while preserving the same Markdown tree for code. */
