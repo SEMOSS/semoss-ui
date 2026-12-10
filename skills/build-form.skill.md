@@ -50,7 +50,7 @@ description: "Use when creating or changing a React form or dialog form: fields,
 ## Checklist
 
 - [ ] Form imports come from `@semoss/ui/form` (`Alert` from `@semoss/ui/alert`, `toast` from
-      `@semoss/ui/toast`); no direct RHF, Zod or resolver imports, and no `@semoss/ui/next`.
+      `@semoss/ui/toast`); no direct RHF, Zod or resolver imports.
 - [ ] No parallel `useState` per field or for submission state.
 - [ ] Existing public callbacks preserved; new completion forms use `onSubmit(id?: string)`.
 - [ ] Wrapper `name` values match schema paths.

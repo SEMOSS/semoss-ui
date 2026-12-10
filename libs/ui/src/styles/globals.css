@@ -111,7 +111,6 @@
     0 4px 6px -4px rgb(28 28 30 / 0.1);
   /* @deprecated use `glass`. Bridge for the few files still on it; removed
      before the glass pivot merges (TASKS.md). */
-  --secondary-background: var(--glass);
 }
 
 /* Liquid glass compact, dark: the same names over the night scene. Primary
@@ -209,7 +208,6 @@
 /* Theme variables */
 @theme inline {
   --color-background: var(--background);
-  --color-secondary-background: var(--secondary-background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);

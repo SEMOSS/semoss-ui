@@ -266,7 +266,9 @@ export const MCPParameterCard = ({
 					<Select
 						items={TYPE_OPTIONS}
 						value={displayedType}
-						onValueChange={(value) => onTypeChange(propKey, value)}
+						onValueChange={(value) => {
+							if (value !== null) onTypeChange(propKey, value);
+						}}
 						disabled={readOnly}
 					>
 						<SelectTrigger size="sm" className="h-8 w-[120px]">
@@ -358,13 +360,14 @@ export const MCPParameterCard = ({
 									<Select
 										items={enumSelectItems}
 										value={enumSelectValue}
-										onValueChange={(value) =>
+										onValueChange={(value) => {
+											if (value === null) return;
 											handleSelectDefaultChange(
 												value,
 												(raw) =>
 													enumOptions[Number(raw)],
-											)
-										}
+											);
+										}}
 										disabled={readOnly}
 									>
 										<SelectTrigger
@@ -408,12 +411,13 @@ export const MCPParameterCard = ({
 								<Select
 									items={BOOLEAN_SELECT_ITEMS}
 									value={booleanSelectValue}
-									onValueChange={(value) =>
+									onValueChange={(value) => {
+										if (value === null) return;
 										handleSelectDefaultChange(
 											value,
 											(raw) => raw === "true",
-										)
-									}
+										);
+									}}
 									disabled={readOnly}
 								>
 									<SelectTrigger

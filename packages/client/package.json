@@ -28,7 +28,7 @@
         "@semoss/ui": "workspace:*",
         "@semoss/utility": "workspace:*",
         "@semoss/workbench": "workspace:*",
-        "@xyflow/react": "^12.0.4",
+        "@xyflow/react": "^12.9.3",
         "dayjs": "1.11.8",
         "diff": "5.2.2",
         "echarts": "^5.6.0",

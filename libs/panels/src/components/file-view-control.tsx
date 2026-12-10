@@ -48,7 +48,9 @@ export const FileViewControl: FC<WorkbenchPanelProps> = ({ id }) => {
 				<Select
 					items={value.viewModes}
 					value={value.viewMode}
-					onValueChange={value.setViewMode}
+					onValueChange={(mode) => {
+						if (mode !== null) value.setViewMode?.(mode);
+					}}
 				>
 					<SelectTrigger
 						className={WORKBENCH_STYLES.chromeSelect}

@@ -72,7 +72,7 @@ Package-specific migration detail lives in each package's `AGENTS.md` (for examp
 ## Library API Notes
 
 - Prefer package barrels and documented subpaths over imports from `src/`.
-- Import UI per path (`@semoss/ui/button`); `@semoss/ui/next` is legacy and has no new usage
+- Import UI per path (`@semoss/ui/button`); there is no root entry and no `@semoss/ui/next`
   ([libs/ui/AGENTS.md: Imports](../../libs/ui/AGENTS.md#imports)).
 - SDK low-level methods remain useful for advanced cases, but common async Pixel
   and room-stream flows currently require consumer-side orchestration.

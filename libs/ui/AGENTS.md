@@ -9,8 +9,7 @@ The design system: shadcn/ui components on Base UI (`base-vega`), styled with Ta
 "SEMOSS Client: Design Inventory v2" ([DESIGN.md: Source of Truth](../../DESIGN.md#source-of-truth)).
 Components are flat files in [src/components/](src/components/); tokens and utilities are in
 [src/styles/globals.css](src/styles/globals.css); shared class recipes are in
-[src/lib/recipes.ts](src/lib/recipes.ts). The old Radix set in [src/next/](src/next/) is frozen
-and is deleted once consumers move off it ([TASKS.md](../../TASKS.md)); never edit it. To add or
+[src/lib/recipes.ts](src/lib/recipes.ts). To add or
 change a component, use [build-component](../../skills/build-component.skill.md).
 
 ## Imports
@@ -27,8 +26,8 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
 
 - Adding `src/components/<name>.tsx` publishes `@semoss/ui/<name>`: `vite.config.ts` builds an
   entry per file and `package.json` maps `./*` onto them. There is no export list to update.
-- `@semoss/ui/next` is banned for new code. A file still on it moves whole:
-  `node libs/ui/scripts/rewrite-ui-imports.ts` rewrites the import paths; API changes
+- The old Radix set (`@semoss/ui/next`) is deleted. `node libs/ui/scripts/rewrite-ui-imports.ts`
+  remains for out-of-tree code still on it: it rewrites the import paths; API changes
   (`asChild` → `render`, Radix props → Base UI props) stay manual.
 - The `@/*` alias (`@/lib/utils`, `@/lib/recipes`) is internal to this package. Consumers never
   use it; `recipes.ts` is not exported (consumers use components, or `surfaceVariants` from
@@ -52,9 +51,9 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
 - **Tokens follow the board.** Values come from its Token map and Tokens artboards;
   [DESIGN.md: Tokens](../../DESIGN.md#tokens) gives each role. Keep shadcn's names so upstream
   components read them unedited; never rename one. `sidebar-primary`,
-  `sidebar-primary-foreground`, `ring-offset`, and `assistant` are removed: map an upstream part
-  that uses them to `primary` and `background`. `secondary-background` is deprecated (an alias of
-  `glass`) and goes once nothing reads it.
+  `sidebar-primary-foreground`, `ring-offset`, `assistant`, and `secondary-background` are removed:
+  map an upstream part that uses the first three to `primary` and `background`, and use `glass`
+  for the last.
 - **A new token** must be on the board, show it has no shadcn or Tailwind equivalent, and get light
   (`:root`) and dark (`.dark`) values plus an `@theme inline` mapping. It changes every app.
   Remove a token once nothing reads it. Exceptions follow the
@@ -77,7 +76,7 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   parts. `menuItem` targets Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
   `data-[selected=true]`/`data-[disabled=true]` themselves.
 - **One owner per piece of logic.** Shared code lives once in `src/lib/` and components import
-  it from `@/lib/<file>` (never the `@/lib` / `@/hooks` barrels, which serve only `/next`):
+  it from `@/lib/<file>` (there are no `@/lib` / `@/hooks` barrels):
   `code-theme.ts` (the one code theme for Shiki and Monaco), `code-editor-menu.ts`,
   `css-tokens.ts` (`tokenReader`, `parseCssColor`), `chart-tone-classes.ts`, `menu-recipes.ts`,
   `overlay-recipes.ts`, `recipes.ts`. lib files keep heavy libraries (Monaco, Shiki, xyflow) to

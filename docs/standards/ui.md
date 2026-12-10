@@ -17,7 +17,7 @@ Class and token usage in components.
   as `text-[13px]`, `p-[17px]`, `z-[999]`, or one-off pixel dimensions unless DESIGN.md requires
   them.
 - Import each component from its own path (`@semoss/ui/button`, `@semoss/ui/dialog`); never
-  from bare `@semoss/ui` or `@semoss/ui/next`.
+  from bare `@semoss/ui`, which has no root entry.
 - Compose classes with `cn()` from `@semoss/ui/utils`, with `className` last so callers can
   override. Never concatenate class strings.
 - Extract a repeated class group into a named component or local constant; keep a single-use
@@ -33,8 +33,7 @@ Class and token usage in components.
   ([DESIGN.md: Tokens](../../DESIGN.md#tokens)); components own both, so features rarely set
   either.
 - Apps add no palette, radius, or theme overrides of their own (`@theme` blocks, `:root`
-  variables, runtime theme writes). Change `libs/ui` once instead; existing overrides are
-  listed in [TASKS.md](../../TASKS.md) for removal.
+  variables, runtime theme writes). Change `libs/ui` once instead.
 - Glass comes only from `@semoss/ui` components, or `surfaceVariants` from `@semoss/ui/surface`
   for a custom surface. Never hand-roll `backdrop-blur-*` or `backdrop-saturate-*`, or copy the
   glass recipe into a feature.
@@ -78,7 +77,7 @@ Class and token usage in components.
 | Styling UI with `lightTheme` / `darkTheme` | `color: lightTheme.palette…` | Token classes; those presets are app theme-block data, not tokens |
 | MUI / Emotion | `@mui/*`, `@emotion/*` | Removed; never reintroduce |
 | Copied lib class strings | `textarea.tsx` classes on `<textarea>` | `<Textarea />` |
-| The retired Radix set | `from "@semoss/ui/next"` | Per-path imports (`from "@semoss/ui/button"`): run `libs/ui/scripts/rewrite-ui-imports.ts`, then move the file's call sites to the Base UI API (`asChild` → `render`) |
+| The removed Radix set | `from "@semoss/ui/next"` | Per-path imports (`from "@semoss/ui/button"`); out-of-tree code runs `libs/ui/scripts/rewrite-ui-imports.ts`, then moves call sites to the Base UI API (`asChild` → `render`) |
 | The bare root | `from "@semoss/ui"` | `from "@semoss/ui/<file>"`; there is no root entry |
 | Custom icon strokes | `<Trash2 strokeWidth={1.5} />` | `<Trash2 />` at lucide's default stroke |
 | Hex in chart options | `color: ["#4888FE", …]`, `axisLine: { color: "#ccc" }` | The `@semoss/ui/chart-theme` echarts theme |
@@ -103,8 +102,10 @@ Nothing else is exempt.
 6. **Backdrop scene:** the scene SVGs in `libs/shared/src/assets/img/backdrops/` and the rule that
    paints them in `libs/shared/src/styles/globals.css` may hold literal colours. `@semoss/shared`
    owns them; no other file paints a backdrop.
+7. **Brand marks and user data:** brand marks, user-chosen colours, and the transparent-image
+   backing listed in [DESIGN.md: Literal-colour carve-outs](../../DESIGN.md#literal-colour-carve-outs).
 
-Package-specific styling debt is listed in each package's `AGENTS.md`.
+Known styling follow-ups for a package are listed in its `AGENTS.md`.
 
 ## Accessibility
 

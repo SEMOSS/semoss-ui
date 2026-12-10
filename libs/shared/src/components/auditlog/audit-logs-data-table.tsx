@@ -513,8 +513,8 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 							label: opt,
 						}))}
 						value={rowsPerPage.toString()}
-						onValueChange={(value: string) => {
-							handleChangeRowsPerPage(value);
+						onValueChange={(value) => {
+							if (value !== null) handleChangeRowsPerPage(value);
 						}}
 					>
 						<SelectTrigger

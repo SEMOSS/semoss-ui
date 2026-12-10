@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const runPixel = vi.fn();
-vi.mock("@semoss/sdk", () => ({
-	runPixel: (...args: unknown[]) => runPixel(...args),
-}));
-
-const {
+import {
 	ConnectorSignInError,
 	classifyConnectorError,
 	getConnectorErrorKey,
 	runConnectorPixel,
 	toConnectorError,
-} = await import("./connector-pixel");
+} from "./connector-pixel";
+
+// hoisted above the static imports, so the module sees the mocked SDK
+const runPixel = vi.hoisted(() => vi.fn());
+vi.mock("@semoss/sdk", () => ({
+	runPixel: (...args: unknown[]) => runPixel(...args),
+}));
 
 beforeEach(() => {
 	runPixel.mockReset();
@@ -44,7 +44,9 @@ describe("runConnectorPixel", () => {
 		});
 		const error = await runConnectorPixel("X();", "i1").catch((e) => e);
 		expect(error).toBeInstanceOf(ConnectorSignInError);
-		expect(error.provider).toBe("MICROSOFT");
+		expect(
+			(error as InstanceType<typeof ConnectorSignInError>).provider,
+		).toBe("MICROSOFT");
 	});
 
 	it("raises the backend's message for other errors", async () => {

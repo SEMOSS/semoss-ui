@@ -241,7 +241,9 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 						label: type,
 					}))}
 					value={typeVal || typesList[0]}
-					onValueChange={(value) => setTypeVal(value)}
+					onValueChange={(value) => {
+						if (value !== null) setTypeVal(value);
+					}}
 					disabled={readOnly}
 				>
 					<SelectTrigger

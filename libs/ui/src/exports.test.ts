@@ -10,13 +10,13 @@ const componentFiles = readdirSync(componentsDir).filter(
 );
 const read = (file: string) => readFileSync(join(componentsDir, file), "utf8");
 
-/** Every file under `dir`, recursively, as paths relative to `src/`; `src/next` is frozen and skipped. */
+/** Every file under `dir`, recursively, as paths relative to `src/`. */
 function sourceFiles(dir: string): string[] {
 	const srcDir = join(pkgRoot, "src");
 	return readdirSync(dir).flatMap((name) => {
 		const full = join(dir, name);
 		if (statSync(full).isDirectory()) {
-			return full === join(srcDir, "next") ? [] : sourceFiles(full);
+			return sourceFiles(full);
 		}
 		return [relative(srcDir, full)];
 	});
@@ -43,8 +43,8 @@ describe("package exports", () => {
 	});
 
 	it("imports lib and hooks by file, never through the @/lib or @/hooks barrels", () => {
-		// The barrels exist only for the frozen `src/next` entry; importing one from a component
-		// would pull every lib module (Monaco's loader included) into that component's chunk.
+		// There are no barrels; importing one would pull every lib module (Monaco's loader
+		// included) into that component's chunk.
 		const offenders = ["components", "lib", "hooks"]
 			.flatMap((dir) => sourceFiles(join(pkgRoot, "src", dir)))
 			.filter((file) => /\.tsx?$/.test(file))

@@ -25,7 +25,7 @@
     "@semoss/shared": "workspace:*",
     "@semoss/ui": "workspace:*",
     "@semoss/utility": "workspace:*",
-    "@xyflow/react": "^12.3.6",
+    "@xyflow/react": "^12.9.3",
     "lucide-react": "^0.545.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

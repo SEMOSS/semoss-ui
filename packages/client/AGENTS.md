@@ -107,12 +107,12 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
 Follow [DESIGN.md](../../DESIGN.md) and [styling standard](../../docs/standards/ui.md#styling).
 Client-specific targets:
 
-- Highest violation density (fold to tokens when touched):
-  `src/components/blocks-workspace/blocks/settings/**`, especially `custom/e-charts/**` and
-  `shared/ColorPalatteSettings.tsx`.
-- Ad-hoc status color maps to replace with `Badge` variants and status tokens:
-  `components/engine/engine-metadata-display.tsx` (`BADGE_TONES`),
-  `pages/app/app-detail-tabs/commits-tab.tsx`, `features/agent-activity/agent-run-graph.tsx`.
+- `src/components/blocks-workspace/blocks/settings/**` (colour pickers, `custom/e-charts/**`,
+  `shared/ColorPalatteSettings.tsx`) keeps literal hex because it edits user-chosen colour data
+  ([DESIGN.md: Literal-colour carve-outs](../../DESIGN.md#literal-colour-carve-outs)); the rest of
+  the file follows the tokens.
+- Known follow-up: `components/engine/engine-metadata-display.tsx` keeps a local `BADGE_TONES`
+  map; prefer `Badge` variants and status tokens when you touch it.
 
 ## Validation
 

@@ -30,15 +30,11 @@ also runs standalone through Vite for development.
 - **Buckets have no read or save reactor**, so the editor's scope picker selects only INSIGHT,
   USER, or APP.
 
-## Styling Debt
+## Styling
 
 Follow [DESIGN.md](../../DESIGN.md) and the [styling standard](../../docs/standards/ui.md#styling).
-Migrate these when you touch them:
-
-- `src/components/tooltip.tsx` is a deprecated fork. Never extend it; use `Tooltip` from
-  `@semoss/ui/tooltip`.
-- `save-modal.tsx` and `upload-modal.tsx` hand-roll `fixed inset-0` overlays and copy `Button`
-  class strings. Use `Dialog` and `Button`.
+Known follow-up: `src/components/terminal/user-menu.tsx` hand-rolls a `fixed inset-0 z-[1501]`
+logout overlay; use an overlay component when you touch it.
 
 ## Validation
 

@@ -178,7 +178,9 @@ export const ModelUsageRuleRow = ({
 						label: getMetricLabel(metric),
 					}))}
 					value={draft.metric}
-					onValueChange={handleMetricChange}
+					onValueChange={(value) => {
+						if (value !== null) handleMetricChange(value);
+					}}
 				>
 					<SelectTrigger
 						size="sm"
@@ -262,7 +264,9 @@ export const ModelUsageRuleRow = ({
 								: t(`usageLimit.windows.${window}`),
 						}))}
 						value={draft.window}
-						onValueChange={handleWindowChange}
+						onValueChange={(value) => {
+							if (value !== null) handleWindowChange(value);
+						}}
 					>
 						<SelectTrigger
 							size="sm"
@@ -287,7 +291,9 @@ export const ModelUsageRuleRow = ({
 							label: getCountsLabel(counts),
 						}))}
 						value={draft.counts}
-						onValueChange={handleCountsChange}
+						onValueChange={(value) => {
+							if (value !== null) handleCountsChange(value);
+						}}
 					>
 						<SelectTrigger
 							size="sm"

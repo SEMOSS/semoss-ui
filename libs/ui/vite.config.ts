@@ -19,7 +19,6 @@ function sourceFiles(dir: string): string[] {
  * only pay for what they use. `package.json` maps `./*` and `./hooks/*` onto these outputs.
  */
 const entry: Record<string, string> = {
-	next: "src/next/index.ts",
 	utils: "src/lib/utils.ts",
 	"monaco-loader": "src/lib/monaco-loader.ts",
 };

@@ -21,10 +21,9 @@ in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui
   behind every page by [libs/shared/src/styles/globals.css](./libs/shared/src/styles/globals.css).
   An app that does not import it shows the flat `background`.
 - **Components come from `@semoss/ui`, one path per file**: `@semoss/ui/button`,
-  `@semoss/ui/form`, `@semoss/ui/flow`. The frozen Radix set at `@semoss/ui/next` is banned for
-  new code. Tokens make a screen theme-compatible, not consistent; composition comes from the
-  grammar below.
-- Pending consumer migration to this language is tracked in [TASKS.md](./TASKS.md).
+  `@semoss/ui/form`, `@semoss/ui/flow`. There is no root entry and no `@semoss/ui/next`
+  (the Radix set is removed). Tokens make a screen theme-compatible, not consistent;
+  composition comes from the grammar below.
 
 ## Tokens
 
@@ -58,8 +57,7 @@ SEMOSS removed the unused `sidebar-primary` pair and `ring-offset`, and adds `su
 `*-foreground` is the text on its pair. Among the action and status colours only `primary` and
 `destructive` have one, because only they fill a button; `success`, `warning`, and `info` are
 text, icon, or tint colours, never a solid fill. There is no `assistant` token or Button
-variant: AI actions use the ordinary variants. `secondary-background` is a deprecated alias of
-`glass`, kept until the consumers that read it are migrated; new code never uses it.
+variant: AI actions use the ordinary variants. There is no `secondary-background`: use `glass`.
 
 ### Radius
 
@@ -305,6 +303,21 @@ There are none. The board's one-off values do not become page styles: every side
 collaboration, playground) uses the libs/ui `Sidebar` and its `sidebar` material so they look
 alike, and tiles, wordmarks, rings, and fills use the component's own radius, weight, and
 tokens. Add nothing special at the page level; fix the component in `libs/ui` instead.
+
+### Literal-colour carve-outs
+
+These are data or brand, not styling, so they keep literal colours. Each site says why in a
+comment; nothing else is exempt ([ui.md: Carve-Outs](./docs/standards/ui.md#carve-outs)).
+
+- **Brand marks**: `libs/shared/src/components/connector-brand-icon.tsx` and the images under
+  `assets/img/`. A third party owns those colours.
+- **User data**: colours a user picks and stores, such as topic colours
+  (`topic-tone.ts` in collaboration), the colour pickers and ECharts series, label, and
+  visual-map settings in the client's `blocks-workspace/blocks/settings/**`, and block styles in
+  the renderer. They render the stored value; they are never defaults for the app's own chrome.
+- **Transparent previews**: `bg-white` behind the inline image in
+  `libs/shared/src/components/cell-output/inline-image.tsx`, so transparent PNGs stay legible
+  in dark mode.
 
 ### Actions and Controls
 

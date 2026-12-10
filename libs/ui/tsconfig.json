@@ -36,7 +36,6 @@
 		"src/components/**/*",
 		"src/hooks/**/*",
 		"src/lib/**/*",
-		"src/next/**/*",
 		"src/styles/**/*"
 	],
 	"exclude": ["dist", "node_modules", "**/*.spec.ts", "**/*.spec.tsx"]

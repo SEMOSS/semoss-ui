@@ -356,7 +356,10 @@ export const MCPToolDetail = ({
 								<Select
 									items={TYPE_OPTIONS}
 									value={newParamType}
-									onValueChange={setNewParamType}
+									onValueChange={(value) => {
+										if (value !== null)
+											setNewParamType(value);
+									}}
 								>
 									<SelectTrigger
 										size="sm"

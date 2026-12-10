@@ -227,9 +227,10 @@ export const MCPMetadataEditor = ({
 							<Select
 								items={EXECUTION_OPTIONS}
 								value={execution}
-								onValueChange={(value) =>
-									setTopKey(META_EXECUTION_KEY, value)
-								}
+								onValueChange={(value) => {
+									if (value !== null)
+										setTopKey(META_EXECUTION_KEY, value);
+								}}
 								disabled={disabled}
 							>
 								<SelectTrigger
@@ -290,9 +291,10 @@ export const MCPMetadataEditor = ({
 							<Select
 								items={DISPLAY_LOCATION_OPTIONS}
 								value={displayLocation}
-								onValueChange={(value) =>
-									setUiKey("displayLocation", value)
-								}
+								onValueChange={(value) => {
+									if (value !== null)
+										setUiKey("displayLocation", value);
+								}}
 								disabled={disabled}
 							>
 								<SelectTrigger

@@ -37,7 +37,9 @@ const userOptionKey = (user: AuditLogUserOption) =>
 	`${user.userId}::${user.userType}`;
 
 //initial state of engine details
-const initialAcc = {
+type EngineOption = { value: string; label: string };
+
+const initialAcc: Record<string, EngineOption[]> = {
 	APP: [],
 	MODEL: [],
 	DATABASE: [],
@@ -753,12 +755,12 @@ export const AuditLogFilter = (props: AuditLogFilterProps) => {
 							<DropdownMenuContent>
 								<DropdownMenuRadioGroup>
 									{engineSelectionDetails.engineType &&
+										(engineDetails[
+											engineSelectionDetails.engineType
+										]?.length ?? 0) > 0 &&
 										engineDetails[
 											engineSelectionDetails.engineType
-										].length > 0 &&
-										engineDetails[
-											engineSelectionDetails.engineType
-										].map((engine) => (
+										]?.map((engine) => (
 											<DropdownMenuCheckboxItem
 												key={`engine-${engine.value}`}
 												checked={

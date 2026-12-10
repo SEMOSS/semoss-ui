@@ -356,7 +356,7 @@ the layout and states are in [DESIGN.md: Forms](../../DESIGN.md#forms).
   `z`, `Form`, and the `Form*` wrappers from `@semoss/ui/form`; other components from their own
   paths (`Alert` from `@semoss/ui/alert`, `toast` from `@semoss/ui/toast`, `Dialog` parts from
   `@semoss/ui/dialog`, `Field` parts from `@semoss/ui/field`). Never import directly from RHF,
-  Zod, resolver packages, bare `@semoss/ui`, `@semoss/ui/next`, or internal paths.
+  Zod, resolver packages, bare `@semoss/ui`, or internal paths.
   [form.tsx](../../libs/ui/src/components/form.tsx) is the component API authority.
 
   ```tsx

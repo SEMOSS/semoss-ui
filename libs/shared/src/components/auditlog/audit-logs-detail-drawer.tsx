@@ -23,6 +23,7 @@ import {
 	isAccessVia,
 	readAccessDetails,
 } from "./access-reason";
+import type { EventData } from "./common";
 import { TimeDateFormatter } from "./common";
 
 interface JSONTreeViewProps {
@@ -183,6 +184,14 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 	</div>
 );
 
+/** Props of {@link AuditLogsDetailDrawer}. */
+interface AuditLogsDetailDrawerProps {
+	/** The selected audit event; the drawer shows an empty state without one. */
+	logDetails: EventData | null;
+	/** Kept for callers that close the surrounding sheet themselves. */
+	handleDrawerClose?: () => void;
+}
+
 /**
  * A drawer component for displaying audit log details.
  *
@@ -190,7 +199,7 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
  * @param {logDetails} The audit log details object.
  * @returns {JSX.Element} A JSX element which is a side drwawer.
  */
-export const AuditLogsDetailDrawer = (props) => {
+export const AuditLogsDetailDrawer = (props: AuditLogsDetailDrawerProps) => {
 	const { logDetails } = props;
 	const { t } = useTranslation("auditlog");
 
@@ -229,7 +238,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	const startX = useRef(0);
 	const startWidth = useRef(0);
 
-	const handleMouseMove = useCallback((e) => {
+	const handleMouseMove = useCallback((e: MouseEvent) => {
 		if (!isDragging.current) return;
 		const delta = startX.current - e.clientX;
 		const newWidth = Math.max(500, startWidth.current + delta);
@@ -289,6 +298,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	 * @returns {unknown|null} The parsed request JSON object, or null if the request is not JSON.
 	 */
 	const getPromptData = () => {
+		if (!logDetails) return null;
 		try {
 			return JSON.parse(logDetails.request);
 		} catch {
@@ -302,6 +312,7 @@ export const AuditLogsDetailDrawer = (props) => {
 	 * @returns {unknown|null} The parsed response JSON object, or null if the response is not JSON.
 	 */
 	const getResponseData = () => {
+		if (!logDetails) return null;
 		try {
 			return JSON.parse(logDetails.response);
 		} catch {

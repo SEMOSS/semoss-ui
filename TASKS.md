@@ -2143,16 +2143,16 @@ pnpm --filter @semoss/client type-check
 it and everything that only it needed. Gate: every lane's grep block reads zero (see
 [Global counts](#global-counts)).
 
-- [ ] **4.1 Delete `@semoss/ui/next`.** In one change:
-  - [ ] Delete `libs/ui/src/next/` and its tests.
-  - [ ] Remove the `./next` entry from `libs/ui/package.json` `exports`, the `next` entry from
+- [x] **4.1 Delete `@semoss/ui/next`.** In one change:
+  - [x] Delete `libs/ui/src/next/` and its tests.
+  - [x] Remove the `./next` entry from `libs/ui/package.json` `exports`, the `next` entry from
         `libs/ui/vite.config.ts`, and `src/next/**/*` from `libs/ui/tsconfig.json`.
-  - [ ] Remove the renderer's `@semoss/ui/next` alias and `external` entry in
+  - [x] Remove the renderer's `@semoss/ui/next` alias and `external` entry in
         `libs/renderer/vitest.config.ts`, and its `vi.mock` in `libs/renderer/vitest.setup.ts`.
-  - [ ] Remove `@semoss/ui/next` from the `external` list in `packages/client/vite.config.ts`.
-  - [ ] Rewrite the libs/sdk mentions (`README.md`, `use-iterator-api.ts` TSDoc) to the
+  - [x] Remove `@semoss/ui/next` from the `external` list in `packages/client/vite.config.ts`.
+  - [x] Rewrite the libs/sdk mentions (`README.md`, `use-iterator-api.ts` TSDoc) to the
         per-path hook.
-  - [ ] Verify: `pnpm --filter @semoss/ui build`, then `tsc --noEmit` in every shared lib and
+  - [x] Verify: `pnpm --filter @semoss/ui build`, then `tsc --noEmit` in every shared lib and
         host, all green.
 - [ ] **4.2 Dependencies.** A maintainer runs the installs, since they change `pnpm-lock.yaml`
       (root AGENTS.md rule 14).

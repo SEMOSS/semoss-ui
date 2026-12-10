@@ -419,7 +419,7 @@ export const CatalogDependenciesView = ({
 	};
 
 	// Expanded, the dialog's own Escape runs first, wherever focus is, and
-	// routes it here (see `onEscapeKeyDown`). React bubbles keys out of
+	// routes it here (see the dialog's Escape handling). React bubbles keys out of
 	// portals, so a menu open over the graph closes on its own Escape instead
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
 		const isFromGraph =
