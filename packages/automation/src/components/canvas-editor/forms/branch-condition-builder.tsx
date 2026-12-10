@@ -164,7 +164,7 @@ function BranchClauseEditor({
 			<div className="flex items-start justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<span
-						className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+						className="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
 						aria-hidden="true"
 					>
 						{index + 1}
@@ -288,8 +288,8 @@ function BranchClauseEditor({
 						upstreamVars={upstreamVars}
 						readOnly={readOnly}
 					/>
-					<Small className="bg-primary/5 rounded-md px-2.5 py-2 text-xs">
-						<span className="text-primary font-medium">
+					<Small className="bg-muted rounded-md px-2.5 py-2 text-xs">
+						<span className="text-foreground font-medium">
 							When matched:
 						</span>{" "}
 						continue from <strong>{label}</strong> on the canvas.

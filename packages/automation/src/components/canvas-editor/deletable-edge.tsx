@@ -1,13 +1,9 @@
-import {
-	BaseEdge,
-	type Edge,
-	EdgeLabelRenderer,
-	type EdgeProps,
-	getSmoothStepPath,
-} from "@xyflow/react";
+import type { Edge, EdgeProps } from "@xyflow/react";
 import { X } from "lucide-react";
+import { FlowButton, FlowEdge, type FlowEdgeData } from "@semoss/ui/flow";
+import { cn } from "@semoss/ui/utils";
 
-export interface DeletableEdgeData extends Record<string, unknown> {
+export interface DeletableEdgeData extends FlowEdgeData {
 	onDelete?: (edgeId: string) => void;
 	readOnly?: boolean;
 	hovered?: boolean;
@@ -17,18 +13,17 @@ export interface DeletableEdgeData extends Record<string, unknown> {
 	laneCount?: number;
 }
 
-/** Custom React Flow edge rendering a delete button at its midpoint. */
+/**
+ * The kit's `FlowEdge` as a smooth-step route, stroked by its `status` and `onPath` data, with
+ * a remove button at its midpoint while the edge is hovered or selected.
+ */
 export function DeletableEdge({
 	id,
 	sourceX,
-	sourceY,
-	sourcePosition,
 	targetX,
-	targetY,
-	targetPosition,
-	style,
-	markerEnd,
 	data,
+	selected,
+	...props
 }: EdgeProps<Edge<DeletableEdgeData>>) {
 	const laneCount = data?.laneCount ?? 1;
 	const laneIndex = data?.laneIndex ?? 0;
@@ -39,35 +34,31 @@ export function DeletableEdge({
 		centerX =
 			sourceX + gap / 2 + (laneIndex - (laneCount - 1) / 2) * spread;
 	}
-	const [edgePath, labelX, labelY] = getSmoothStepPath({
-		sourceX,
-		sourceY,
-		sourcePosition,
-		targetX,
-		targetY,
-		targetPosition,
-		...(centerX !== undefined ? { centerX } : {}),
-	});
 
 	return (
-		<>
-			<BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />
+		<FlowEdge
+			{...props}
+			id={id}
+			sourceX={sourceX}
+			targetX={targetX}
+			data={data}
+			selected={selected}
+			pathType="smoothstep"
+			pathOptions={centerX !== undefined ? { centerX } : undefined}
+		>
 			{!data?.readOnly && (
-				<EdgeLabelRenderer>
-					<button
-						type="button"
-						className="nodrag nopan bg-background text-muted-foreground hover:border-destructive/50 hover:text-destructive pointer-events-auto absolute flex size-5 items-center justify-center rounded-full border shadow-sm transition-opacity"
-						style={{
-							transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-							opacity: data?.hovered ? 1 : 0,
-						}}
-						onClick={() => data?.onDelete?.(id)}
-						aria-label="Remove connection"
-					>
-						<X className="size-3" aria-hidden />
-					</button>
-				</EdgeLabelRenderer>
+				<FlowButton
+					size="xs"
+					aria-label="Remove connection"
+					className={cn(
+						"hover:border-destructive/50 hover:text-destructive transition-opacity focus-visible:opacity-100",
+						data?.hovered || selected ? "opacity-100" : "opacity-0",
+					)}
+					onClick={() => data?.onDelete?.(id)}
+				>
+					<X aria-hidden />
+				</FlowButton>
 			)}
-		</>
+		</FlowEdge>
 	);
 }

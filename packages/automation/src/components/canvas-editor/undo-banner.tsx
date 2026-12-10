@@ -1,31 +1,36 @@
+import { X } from "lucide-react";
+import { Alert, AlertAction, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+
 interface UndoBannerProps {
 	onUndo: () => void;
 	onDismiss: () => void;
 }
 
+/** A warning Alert above the canvas that offers to undo the assistant's last change. */
 export function UndoBanner({ onUndo, onDismiss }: UndoBannerProps) {
 	return (
-		<div className="flex items-center justify-between rounded-lg border border-amber-300/50 bg-amber-50 px-3 py-2 text-xs dark:bg-amber-900/20">
-			<span className="text-amber-700 dark:text-amber-400">
-				AI updated your automation.
-			</span>
-			<div className="flex items-center gap-3">
-				<button
+		<Alert variant="warning">
+			<AlertDescription>AI updated your automation.</AlertDescription>
+			<AlertAction className="flex items-center gap-1">
+				<Button
 					type="button"
+					variant="ghost"
+					size="xs"
 					onClick={onUndo}
-					className="font-medium text-amber-700 underline hover:text-amber-900 dark:text-amber-400"
 				>
 					Undo
-				</button>
-				<button
+				</Button>
+				<Button
 					type="button"
+					variant="ghost"
+					size="icon-xs"
 					onClick={onDismiss}
-					className="text-amber-600 hover:text-amber-900 dark:text-amber-400"
 					aria-label="Dismiss"
 				>
-					✕
-				</button>
-			</div>
-		</div>
+					<X aria-hidden />
+				</Button>
+			</AlertAction>
+		</Alert>
 	);
 }

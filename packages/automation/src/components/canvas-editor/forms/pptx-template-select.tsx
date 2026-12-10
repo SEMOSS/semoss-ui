@@ -186,7 +186,7 @@ export function PptxTemplateSelect({
 											{value === file.path && (
 												<CheckIcon
 													strokeWidth={3}
-													className="text-primary ms-2 size-4 shrink-0"
+													className="text-ring ms-2 size-4 shrink-0"
 												/>
 											)}
 										</CommandItem>

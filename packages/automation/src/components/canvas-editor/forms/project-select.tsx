@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronDown, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIteratorPixel, usePixel } from "@semoss/sdk/react";
+import { getNameTint } from "@semoss/shared";
 import {
 	Command,
 	CommandEmpty,
@@ -13,7 +14,7 @@ import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { Spinner } from "@semoss/ui/spinner";
-import { buildInitials, hashString as hashName } from "@semoss/utility/text";
+import { buildInitials } from "@semoss/utility/text";
 
 interface ProjectRow {
 	project_id: string;
@@ -21,47 +22,11 @@ interface ProjectRow {
 	project_display_name?: string;
 }
 
-const AVATAR_PALETTES = [
-	{
-		bg: "bg-blue-100 dark:bg-blue-900/40",
-		text: "text-blue-700 dark:text-blue-300",
-	},
-	{
-		bg: "bg-violet-100 dark:bg-violet-900/40",
-		text: "text-violet-700 dark:text-violet-300",
-	},
-	{
-		bg: "bg-emerald-100 dark:bg-emerald-900/40",
-		text: "text-emerald-700 dark:text-emerald-300",
-	},
-	{
-		bg: "bg-amber-100 dark:bg-amber-900/40",
-		text: "text-amber-700 dark:text-amber-300",
-	},
-	{
-		bg: "bg-rose-100 dark:bg-rose-900/40",
-		text: "text-rose-700 dark:text-rose-300",
-	},
-	{
-		bg: "bg-cyan-100 dark:bg-cyan-900/40",
-		text: "text-cyan-700 dark:text-cyan-300",
-	},
-	{
-		bg: "bg-fuchsia-100 dark:bg-fuchsia-900/40",
-		text: "text-fuchsia-700 dark:text-fuchsia-300",
-	},
-	{
-		bg: "bg-orange-100 dark:bg-orange-900/40",
-		text: "text-orange-700 dark:text-orange-300",
-	},
-];
-
 function ProjectInitials({ name }: { name: string }) {
 	const letters = buildInitials(name, 2);
-	const palette = AVATAR_PALETTES[hashName(name) % AVATAR_PALETTES.length];
 	return (
 		<div
-			className={`me-2 flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] font-semibold ${palette.bg} ${palette.text}`}
+			className={`me-2 flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] font-semibold ${getNameTint(name)}`}
 		>
 			{letters || "?"}
 		</div>
@@ -222,7 +187,7 @@ export function AutomationProjectSelect({
 										}}
 										className={
 											value === project.project_id
-												? "bg-primary/10 data-[selected=true]:bg-primary/15"
+												? "bg-ring/10 data-[selected=true]:bg-ring/15"
 												: undefined
 										}
 									>
@@ -235,7 +200,7 @@ export function AutomationProjectSelect({
 										{value === project.project_id && (
 											<CheckIcon
 												strokeWidth={3}
-												className="text-primary ms-2 size-4 shrink-0"
+												className="text-ring ms-2 size-4 shrink-0"
 											/>
 										)}
 									</CommandItem>

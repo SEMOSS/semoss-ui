@@ -277,7 +277,7 @@ export function DatabaseEngineForm({
 													: table.table
 											}
 										>
-											<Database className="text-primary h-3 w-3 shrink-0" />
+											<Database className="text-chart-2 h-3 w-3 shrink-0" />
 											<span className="font-medium">
 												{table.table}
 											</span>

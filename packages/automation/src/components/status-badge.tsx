@@ -1,29 +1,31 @@
-import { getStatusClasses } from "../domain/automation-display";
-import { StatusIcon } from "./status-icon";
+import { type FlowRunStatus, FlowStatusBadge } from "@semoss/ui/flow";
 
 interface StatusBadgeProps {
 	/** Run/node status to render (e.g. RUNNING, SUCCESS, FAILED) */
 	status: string;
 }
 
-const STATUS_LABELS: Record<string, string> = {
-	PENDING: "Waiting",
-	RUNNING: "Running",
-	WAITING_FOR_INPUT: "Needs input",
-	SUCCESS: "Done",
-	FAILED: "Failed",
-	SKIPPED: "Skipped",
-	INTERRUPTED: "Interrupted",
-	CANCELLED: "Cancelled",
+/** The kit badge kind for each backend run status. */
+const STATUS_KIND: Record<string, FlowRunStatus> = {
+	PENDING: "waiting",
+	RUNNING: "running",
+	WAITING_FOR_INPUT: "needs-input",
+	SUCCESS: "done",
+	FAILED: "failed",
+	SKIPPED: "skipped",
+	INTERRUPTED: "needs-input",
+	CANCELLED: "cancelled",
 };
 
+/** A backend run or node status as the kit's status Badge. */
 export function StatusBadge({ status }: StatusBadgeProps) {
 	return (
-		<span
-			className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${getStatusClasses(status)}`}
-		>
-			<StatusIcon status={status} className="h-3 w-3" />
-			{STATUS_LABELS[status] ?? status}
-		</span>
+		<FlowStatusBadge status={STATUS_KIND[status] ?? "waiting"}>
+			{status === "INTERRUPTED"
+				? "Interrupted"
+				: status in STATUS_KIND
+					? undefined
+					: status}
+		</FlowStatusBadge>
 	);
 }

@@ -137,7 +137,7 @@ export function AutomationScopeExplorer({
 												className="items-start gap-2"
 											>
 												{onSelect ? (
-													<Check className="text-primary mt-0.5 size-3.5" />
+													<Check className="text-ring mt-0.5 size-3.5" />
 												) : (
 													<Braces className="text-muted-foreground mt-0.5 size-3.5" />
 												)}

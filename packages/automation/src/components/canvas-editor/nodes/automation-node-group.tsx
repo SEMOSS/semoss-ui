@@ -1,6 +1,5 @@
-import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { Button } from "@semoss/ui/button";
+import { type NodeProps, Position } from "@xyflow/react";
+import { FlowGroup, FlowHandle } from "@semoss/ui/flow";
 import type { AutomationNode } from "../../../domain/automation.types";
 import type { AutomationNodeGroup } from "../../../domain/automation-workflow.types";
 import { getWorkflowNodeDisplay } from "../../../domain/automation-workflow-display";
@@ -31,13 +30,40 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 		onSelect,
 	} = data as AutomationNodeGroupData;
 	return (
-		<div
+		<FlowGroup
 			data-group-id={group.id}
-			className={`pointer-events-none relative h-full w-full rounded-xl border-2 ${collapsed ? "border-border bg-muted/30 border-dashed" : "border-primary/40 bg-primary/5"}`}
+			collapsed={collapsed}
+			count={`${memberCount} ${memberCount === 1 ? "node" : "nodes"}`}
+			className="pointer-events-none [&_[data-slot=flow-group-title]]:pointer-events-auto"
+			title={
+				<>
+					<button
+						type="button"
+						className="max-w-48 truncate text-left"
+						onClick={(event) => {
+							event.stopPropagation();
+							onSelect(group.id);
+						}}
+					>
+						{group.name}
+					</button>
+					<button
+						type="button"
+						className="text-muted-foreground hover:text-foreground"
+						onClick={(event) => {
+							event.stopPropagation();
+							onToggle(group.id);
+						}}
+						aria-expanded={!collapsed}
+					>
+						{collapsed ? "Expand" : "Collapse"}
+					</button>
+				</>
+			}
 		>
 			{collapsed &&
 				ports.map((port) => (
-					<Handle
+					<FlowHandle
 						key={port.id}
 						id={port.id}
 						type={port.type}
@@ -48,39 +74,9 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 						}
 						isConnectable={false}
 						style={{ top: `${port.position}%` }}
-						className="border-background! bg-muted-foreground/60! pointer-events-auto size-2! border-2!"
+						className="pointer-events-auto"
 					/>
 				))}
-			<header className="bg-background pointer-events-auto absolute -top-4 left-4 flex w-max max-w-[calc(100vw-2rem)] items-center gap-1 rounded-md border px-2 py-1 shadow-sm">
-				<button
-					type="button"
-					className="max-w-48 shrink-0 truncate px-1 text-left text-sm font-semibold"
-					onClick={(event) => {
-						event.stopPropagation();
-						onSelect(group.id);
-					}}
-				>
-					{group.name}
-				</button>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					className="h-7 px-2 text-xs"
-					onClick={(event) => {
-						event.stopPropagation();
-						onToggle(group.id);
-					}}
-					aria-expanded={!collapsed}
-				>
-					{collapsed ? (
-						<ChevronRight className="mr-1 size-3.5" aria-hidden />
-					) : (
-						<ChevronDown className="mr-1 size-3.5" aria-hidden />
-					)}
-					{collapsed ? "Expand" : "Collapse"}
-				</Button>
-			</header>
 			{collapsed && (
 				<div className="pointer-events-none absolute inset-x-2 top-7 space-y-1 p-1">
 					{members.map((member, index) => {
@@ -91,9 +87,9 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 						return (
 							<div
 								key={member.id}
-								className="bg-background flex min-h-8 items-center gap-2 rounded-md border px-2 py-1"
+								className="bg-card flex min-h-8 items-center gap-2 rounded-lg border px-2 py-1"
 							>
-								<span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded">
+								<span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
 									{Icon && (
 										<Icon
 											className={`size-3.5 ${display?.color ?? ""}`}
@@ -122,6 +118,6 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 					{group.description}
 				</p>
 			)}
-		</div>
+		</FlowGroup>
 	);
 }

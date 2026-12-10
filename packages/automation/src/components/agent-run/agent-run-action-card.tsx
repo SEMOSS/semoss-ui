@@ -113,7 +113,7 @@ export function AgentRunActionCard({
 					<p
 						className={
 							resolving
-								? "text-primary text-xs"
+								? "text-ring text-xs"
 								: "text-success text-xs"
 						}
 					>
@@ -150,7 +150,7 @@ export function AgentRunActionCard({
 					</p>
 				</div>
 				{resolving ? (
-					<span className="border-primary/50 bg-primary/10 text-primary rounded-md border px-2 py-0.5 text-xs">
+					<span className="border-info/40 bg-info/10 text-info rounded-md border px-2 py-0.5 text-xs">
 						Resolving
 					</span>
 				) : resolved ? (

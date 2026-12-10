@@ -1,12 +1,11 @@
-import { Background, ReactFlow } from "@xyflow/react";
 import { useMemo, useRef } from "react";
+import { FlowCanvas } from "@semoss/ui/flow";
 import { P } from "@semoss/ui/typography";
 import { DeletableEdge } from "../../components/canvas-editor/deletable-edge";
 import type { AutomationFlow } from "./automation-flow.types";
 import { AutomationFlowControls } from "./automation-flow-controls";
 import { buildAutomationFlowGraph } from "./automation-flow-graph";
 import { AutomationFlowNode } from "./automation-flow-node";
-import "@xyflow/react/dist/style.css";
 
 export type { AutomationFlow } from "./automation-flow.types";
 
@@ -39,10 +38,10 @@ export function AutomationFlowPreview({
 		<div className="space-y-3">
 			<section
 				ref={containerRef}
-				className="border-border h-80 w-full min-w-0 overflow-hidden rounded-lg border sm:h-96"
+				className="h-80 w-full min-w-0 sm:h-96"
 				aria-label="Routine workflow graph"
 			>
-				<ReactFlow
+				<FlowCanvas
 					nodes={nodes}
 					edges={edges}
 					nodeTypes={nodeTypes}
@@ -77,13 +76,8 @@ export function AutomationFlowPreview({
 					zoomOnDoubleClick={false}
 					proOptions={{ hideAttribution: true }}
 				>
-					<Background
-						gap={16}
-						className="bg-muted/20!"
-						color="var(--border)"
-					/>
 					<AutomationFlowControls />
-				</ReactFlow>
+				</FlowCanvas>
 			</section>
 			<details className="text-sm">
 				<summary className="text-muted-foreground focus-visible:outline-ring w-fit cursor-pointer rounded-sm py-1 focus-visible:outline-2">

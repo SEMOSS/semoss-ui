@@ -1,5 +1,7 @@
-import { ControlButton, Controls, useReactFlow } from "@xyflow/react";
+import { useReactFlow } from "@xyflow/react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
+import { Button } from "@semoss/ui/button";
+import { FlowControls } from "@semoss/ui/flow";
 
 /** View controls include a keyboard and single-pointer alternative to dragging. */
 export function AutomationFlowControls() {
@@ -13,43 +15,43 @@ export function AutomationFlowControls() {
 		});
 	};
 	return (
-		<Controls
-			showInteractive={false}
-			orientation="horizontal"
-			position="bottom-left"
-			// design-lint-disable-next-line arbitrary-size -- bounds the absolute React Flow toolbar inside its canvas, including its margin.
-			className="border-border! bg-card! text-foreground! [&_button]:border-border! [&_button]:bg-card! [&_button]:fill-foreground! [&_button]:text-foreground! [&_button]:hover:bg-muted! [&_button]:focus-visible:outline-ring! m-2! max-w-[calc(100%-1rem)]! flex-wrap! justify-center! shadow-sm! [&_button]:size-9! [&_button]:focus-visible:outline-2!"
-		>
-			<div className="flex">
-				<ControlButton
-					onClick={() => pan(160, 0)}
-					aria-label="Pan left"
-					title="Pan left"
-				>
-					<ArrowLeft aria-hidden />
-				</ControlButton>
-				<ControlButton
-					onClick={() => pan(-160, 0)}
-					aria-label="Pan right"
-					title="Pan right"
-				>
-					<ArrowRight aria-hidden />
-				</ControlButton>
-				<ControlButton
-					onClick={() => pan(0, 160)}
-					aria-label="Pan up"
-					title="Pan up"
-				>
-					<ArrowUp aria-hidden />
-				</ControlButton>
-				<ControlButton
-					onClick={() => pan(0, -160)}
-					aria-label="Pan down"
-					title="Pan down"
-				>
-					<ArrowDown aria-hidden />
-				</ControlButton>
-			</div>
-		</Controls>
+		<FlowControls position="bottom-left">
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				onClick={() => pan(160, 0)}
+				aria-label="Pan left"
+				title="Pan left"
+			>
+				<ArrowLeft aria-hidden />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				onClick={() => pan(-160, 0)}
+				aria-label="Pan right"
+				title="Pan right"
+			>
+				<ArrowRight aria-hidden />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				onClick={() => pan(0, 160)}
+				aria-label="Pan up"
+				title="Pan up"
+			>
+				<ArrowUp aria-hidden />
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				onClick={() => pan(0, -160)}
+				aria-label="Pan down"
+				title="Pan down"
+			>
+				<ArrowDown aria-hidden />
+			</Button>
+		</FlowControls>
 	);
 }

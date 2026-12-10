@@ -528,6 +528,17 @@ function EngineForm({
 	);
 }
 
+/** A one-field autosave form: `lockWhileSubmitting={false}` keeps its field editable mid-save. */
+function Autosave({ onSubmit }: { onSubmit: () => Promise<void> }) {
+	const form = useForm<{ name: string }>({ defaultValues: { name: "A" } });
+	return (
+		<Form form={form} onSubmit={onSubmit} lockWhileSubmitting={false}>
+			<FormInput name="name" label="Name" />
+			<button type="submit">Go</button>
+		</Form>
+	);
+}
+
 describe("form states", () => {
 	it("idle: labels, descriptions, a switch row, and Cancel and Save", () => {
 		const { container } = render(<EngineForm onSubmit={vi.fn()} />);
@@ -617,5 +628,25 @@ describe("form states", () => {
 		});
 		await screen.findByRole("button", { name: "Save" });
 		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
+
+	it("lockWhileSubmitting={false} keeps fields editable during a save", async () => {
+		let finish: () => void = () => {};
+		const onSubmit = vi.fn(
+			() =>
+				new Promise<void>((resolve) => {
+					finish = resolve;
+				}),
+		);
+		render(<Autosave onSubmit={onSubmit} />);
+		fireEvent.click(screen.getByRole("button", { name: "Go" }));
+		await act(async () => {});
+		expect(
+			(screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement)
+				.disabled,
+		).toBe(false);
+		await act(async () => {
+			finish();
+		});
 	});
 });

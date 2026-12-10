@@ -144,9 +144,9 @@ export function AddNodeMenu({
 											key={node.type}
 											type="button"
 											onClick={() => onSelect(node.type)}
-											className="hover:border-primary hover:bg-muted/40 flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors"
+											className="hover:border-ring hover:bg-muted/40 flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors"
 										>
-											<span className="bg-muted text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
+											<span className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
 												<NodeIcon
 													className="size-4"
 													aria-hidden

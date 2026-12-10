@@ -250,7 +250,7 @@ export function AppEngineForm({
 											disabled={
 												sigLoading !== null || readOnly
 											}
-											className={`flex w-full items-center justify-between px-3 py-1.5 text-left font-mono text-xs transition-colors disabled:opacity-50 ${reactorName === name ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}
+											className={`flex w-full items-center justify-between px-3 py-1.5 text-left font-mono text-xs transition-colors disabled:opacity-50 ${reactorName === name ? "bg-ring/10 text-ring" : "hover:bg-muted"}`}
 											onClick={() =>
 												handleReactorClick(name)
 											}

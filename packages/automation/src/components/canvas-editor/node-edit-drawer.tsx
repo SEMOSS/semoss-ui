@@ -42,11 +42,9 @@ const RUN_STATUS_LABELS: Record<StepRunStatus, string> = {
 
 const RUN_STATUS_CLASSES: Record<StepRunStatus, string> = {
 	idle: "border-border text-muted-foreground",
-	running: "border-primary/30 bg-primary/5 text-primary",
-	waiting:
-		"border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-400",
-	success:
-		"border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+	running: "border-ring/30 bg-ring/5 text-ring",
+	waiting: "border-warning/30 bg-warning/5 text-warning",
+	success: "border-success/40 bg-success/10 text-success",
 	error: "border-destructive/30 bg-destructive/5 text-destructive",
 };
 interface NodeEditDrawerProps {
@@ -452,7 +450,7 @@ export function NodeEditDrawer({
 								<div>
 									<div className="flex items-center justify-between">
 										<FieldLabel className="flex items-center gap-1.5 text-xs">
-											<Code2 className="text-primary h-3.5 w-3.5" />
+											<Code2 className="text-info h-3.5 w-3.5" />
 											Python source
 											<Tooltip>
 												<TooltipTrigger

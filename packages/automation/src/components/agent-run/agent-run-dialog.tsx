@@ -153,7 +153,7 @@ const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 						key={call.id}
 						className={cn(
 							"rounded-lg border p-2",
-							isActive && "border-primary/60 bg-primary/5",
+							isActive && "border-ring/60 bg-ring/5",
 						)}
 					>
 						<div className="flex items-center justify-between gap-2 text-xs">
@@ -161,7 +161,7 @@ const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 								Call {index + 1}
 							</span>
 							{isActive ? (
-								<span className="text-primary flex items-center gap-1">
+								<span className="text-ring flex items-center gap-1">
 									<Loader2
 										className="size-3.5 animate-spin"
 										aria-hidden

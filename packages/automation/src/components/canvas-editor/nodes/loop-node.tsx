@@ -1,18 +1,9 @@
 import {
-	Handle,
 	type NodeProps,
 	Position,
 	useUpdateNodeInternals,
 } from "@xyflow/react";
-import {
-	ChevronDown,
-	ChevronUp,
-	Layers3,
-	Pencil,
-	Plus,
-	Repeat2,
-	Trash2,
-} from "lucide-react";
+import { Layers3, Pencil, Plus, Repeat2, Trash2 } from "lucide-react";
 import { Button } from "@semoss/ui/button";
 import {
 	ContextMenu,
@@ -21,11 +12,12 @@ import {
 	ContextMenuSeparator,
 	ContextMenuTrigger,
 } from "@semoss/ui/context-menu";
+import { FlowGroup, FlowHandle } from "@semoss/ui/flow";
+import { cn } from "@semoss/ui/utils";
 import type { LoopConfig } from "../../../domain/automation.types";
 import { getWorkflowNodeDisplay } from "../../../domain/automation-workflow-display";
 import { useAutomationNode } from "../../../hooks/use-automation";
 import { StatusIcon } from "../../status-icon";
-import { getFlowBorderClass } from "../flow-colors";
 import type { AutomationNodeData } from "./automation-node";
 
 /** Summarizes the collection a loop will consume without exposing raw JSON on the canvas. */
@@ -69,6 +61,15 @@ function getLoopBodyLabel(config: LoopConfig): string {
 		: "Repeat for each item";
 }
 
+/** The ring a loop draws for its run status, in the kit's status tokens. */
+const RUN_RING: Record<NonNullable<AutomationNodeData["runStatus"]>, string> = {
+	idle: "",
+	running: "ring-ring ring-2",
+	waiting: "ring-warning/70 ring-2",
+	success: "ring-success/70 ring-2",
+	error: "ring-destructive/75 ring-2",
+};
+
 /** Canvas card for a loop container and the sequence it repeats. */
 export function LoopNode({ data }: NodeProps) {
 	const d = data as AutomationNodeData;
@@ -78,31 +79,55 @@ export function LoopNode({ data }: NodeProps) {
 	const config = d.step.config as LoopConfig;
 	const bodyNodes = d.step.body?.nodes ?? [];
 	const hasOutgoingControlEdge = Boolean(d.hasOutgoingControlEdge);
-	const borderClass = getFlowBorderClass(
-		d.runStatus,
-		Boolean(d.pathHighlighted),
-		d.isIncomplete ? "border-warning" : "border-primary/40",
-	);
+	const ringClass = d.groupSelectionActive
+		? "ring-ring ring-2"
+		: d.pathHighlighted
+			? "ring-primary ring-2"
+			: d.runStatus
+				? RUN_RING[d.runStatus]
+				: d.isIncomplete
+					? "ring-warning/70 ring-2"
+					: undefined;
+	const toggleExpanded = () => {
+		d.onExpandedChange?.(!isExpanded);
+		if (!isExpanded) d.onFocusExpanded?.();
+		else d.onFocusCollapsed?.();
+		window.requestAnimationFrame(() => {
+			window.requestAnimationFrame(() => updateNodeInternals(d.step.id));
+		});
+	};
 
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger
 				render={
-					<section
+					<FlowGroup
 						aria-label={`${d.step.label} loop`}
-						className={`group relative h-full ${isExpanded ? "pointer-events-none w-full bg-transparent" : "bg-card w-70 shadow-sm"} rounded-2xl border-2 ${borderClass} ${d.highlighted ? "ring-primary ring-offset-background ring-2 ring-offset-2" : ""} ${d.groupSelectionActive ? "ring-chart-2 ring-offset-background ring-2 ring-offset-2" : ""} ${d.locked ? "opacity-75" : ""}`}
+						title={d.step.label || "Loop over items"}
+						collapsed={!isExpanded}
+						onCollapsedChange={toggleExpanded}
+						className={cn(
+							"h-full",
+							isExpanded
+								? "pointer-events-none bg-transparent [&_[data-slot=flow-group-title]]:pointer-events-auto"
+								: "bg-card border-solid shadow-xs",
+							ringClass,
+							d.highlighted &&
+								"ring-info ring-2 motion-safe:animate-pulse",
+							d.locked && "opacity-75",
+						)}
 					/>
 				}
 			>
-				<header className="bg-primary/5 pointer-events-auto flex items-start gap-3 border-b px-4 py-3">
-					<span className="bg-primary/10 text-primary relative flex size-9 shrink-0 items-center justify-center rounded-xl">
+				<header className="pointer-events-auto flex items-start gap-3 px-4 pt-5 pb-2">
+					<span className="bg-chart-13/15 text-chart-13 relative flex size-9 shrink-0 items-center justify-center rounded-xl">
 						<Repeat2 className="size-4" aria-hidden />
 						<span className="bg-background text-muted-foreground absolute -top-1.5 -left-1.5 flex size-4 items-center justify-center rounded-full border text-xs font-medium">
 							{d.index + 1}
 						</span>
 					</span>
 					<div className="min-w-0 flex-1">
-						<p className="truncate text-sm font-semibold">
+						<p className="truncate text-sm font-medium">
 							{d.step.label || "Loop over items"}
 						</p>
 						<p className="text-muted-foreground truncate text-xs">
@@ -115,31 +140,6 @@ export function LoopNode({ data }: NodeProps) {
 							className="mt-1 size-4 shrink-0"
 						/>
 					)}
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="nodrag shrink-0"
-						onClick={(event) => {
-							event.stopPropagation();
-							d.onExpandedChange?.(!isExpanded);
-							if (!isExpanded) d.onFocusExpanded?.();
-							else d.onFocusCollapsed?.();
-							window.requestAnimationFrame(() => {
-								window.requestAnimationFrame(() =>
-									updateNodeInternals(d.step.id),
-								);
-							});
-						}}
-						aria-expanded={isExpanded}
-					>
-						{isExpanded ? (
-							<ChevronUp className="size-4" aria-hidden />
-						) : (
-							<ChevronDown className="size-4" aria-hidden />
-						)}
-						{isExpanded ? "Collapse" : "Expand"}
-					</Button>
 				</header>
 
 				<div
@@ -148,7 +148,7 @@ export function LoopNode({ data }: NodeProps) {
 					<div className="flex items-center justify-between gap-2 px-1">
 						<span className="flex items-center gap-1.5 text-xs font-medium">
 							<Layers3
-								className="text-primary size-3.5"
+								className="text-chart-13 size-3.5"
 								aria-hidden
 							/>
 							{getLoopBodyLabel(config)}
@@ -172,7 +172,7 @@ export function LoopNode({ data }: NodeProps) {
 							)}
 						</section>
 					) : (
-						<div className="border-primary/30 bg-muted/30 rounded-xl border border-dashed p-2">
+						<div className="bg-background/50 rounded-xl border p-2">
 							{bodyNodes.length === 0 ? (
 								<p className="text-muted-foreground px-2 py-3 text-center text-xs">
 									Add the steps this loop should repeat.
@@ -254,34 +254,34 @@ export function LoopNode({ data }: NodeProps) {
 					</div>
 				</div>
 
-				<Handle
+				<FlowHandle
 					id={`in-${d.step.id}`}
 					type="target"
 					position={Position.Left}
 					isConnectable={!d.locked}
-					className="border-background! bg-muted-foreground/50! pointer-events-auto size-2! border-2!"
+					className="pointer-events-auto"
 				/>
-				<Handle
-					id={`out-${d.step.id}`}
-					type="source"
-					position={Position.Right}
-					isConnectable={!d.locked && !hasOutgoingControlEdge}
-					onClick={(event) => {
-						if (d.locked || hasOutgoingControlEdge) return;
-						event.stopPropagation();
-						automationNode.addAfter();
-					}}
-					aria-label={
-						hasOutgoingControlEdge
-							? "Loop output connected"
-							: "Add a step after the loop or drag to connect"
-					}
-					className={`${hasOutgoingControlEdge ? "bg-muted-foreground/50! size-2!" : "border-border! bg-background! hover:border-primary! size-7! border! shadow-sm transition-colors"} border-background! pointer-events-auto border-2!`}
-				/>
-				{!d.locked && !hasOutgoingControlEdge && (
-					<span className="text-muted-foreground pointer-events-none absolute top-1/2 right-0 flex size-7 translate-x-1/2 -translate-y-1/2 items-center justify-center">
-						<Plus className="size-4" aria-hidden />
-					</span>
+				{d.locked || hasOutgoingControlEdge ? (
+					<FlowHandle
+						id={`out-${d.step.id}`}
+						type="source"
+						position={Position.Right}
+						isConnectable={false}
+						className="pointer-events-auto"
+					/>
+				) : (
+					<FlowHandle
+						id={`out-${d.step.id}`}
+						type="source"
+						position={Position.Right}
+						variant="add"
+						onClick={(event) => {
+							event.stopPropagation();
+							automationNode.addAfter();
+						}}
+						aria-label="Add a step after the loop or drag to connect"
+						className="pointer-events-auto"
+					/>
 				)}
 			</ContextMenuTrigger>
 			{!d.locked && (
@@ -295,14 +295,14 @@ export function LoopNode({ data }: NodeProps) {
 					<ContextMenuSeparator />
 					<ContextMenuItem
 						className="text-destructive focus:text-destructive"
-						onSelect={() => automationNode.delete()}
+						onClick={() => automationNode.delete()}
 					>
 						<Trash2 className="size-4" aria-hidden />
 						Delete and detach
 					</ContextMenuItem>
 					<ContextMenuItem
 						className="text-destructive focus:text-destructive"
-						onSelect={() => automationNode.deleteDownstream()}
+						onClick={() => automationNode.deleteDownstream()}
 					>
 						Delete and remove all after
 					</ContextMenuItem>

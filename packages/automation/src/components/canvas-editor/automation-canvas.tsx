@@ -1,19 +1,12 @@
 import {
-	Background,
-	BackgroundVariant,
 	type Connection,
 	type Edge,
-	MarkerType,
 	type Node,
-	ReactFlow,
 	type ReactFlowInstance,
 	SelectionMode,
 	useEdgesState,
 	useNodesState,
 } from "@xyflow/react";
-import { encodeTextToBase64 } from "@semoss/utility/encoding";
-
-import "@xyflow/react/dist/style.css";
 import {
 	CheckCircle,
 	Code2,
@@ -23,10 +16,7 @@ import {
 	Play,
 	RefreshCw,
 	Save,
-	Scan,
 	Workflow,
-	ZoomIn,
-	ZoomOut,
 } from "lucide-react";
 import {
 	forwardRef,
@@ -52,10 +42,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
+import { FlowCanvas, FlowControls, type FlowStatus } from "@semoss/ui/flow";
 import { Input } from "@semoss/ui/input";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
+import { encodeTextToBase64 } from "@semoss/utility/encoding";
 import { getAutomationRun, listAutomationRuns } from "../../api";
 import { AutomationContext } from "../../contexts/automation.context";
 import type {
@@ -101,7 +94,7 @@ import { AddNodeMenu } from "./add-node-menu";
 import { AutomationDockLayout } from "./automation-dock-layout";
 import { AutomationVersionHistory } from "./automation-version-history";
 import { DeletableEdge } from "./deletable-edge";
-import { getFlowStrokeColor, LOOP_PATH_HIGHLIGHT_COLOR } from "./flow-colors";
+import { toFlowStatus } from "./flow-colors";
 import {
 	getOrderedFlowNodes,
 	layoutFlowNodes,
@@ -254,8 +247,8 @@ const edgeTypes = {
 } as const;
 
 // ---- Layout constants ----
-const NODE_WIDTH = 280;
-const TRIGGER_NODE_WIDTH = 120;
+const NODE_WIDTH = 248;
+const TRIGGER_NODE_WIDTH = 64;
 const LOOP_EXPANDED_WIDTH = 640;
 const LOOP_BODY_OFFSET_X = 24;
 const LOOP_BODY_OFFSET_Y = 148;
@@ -265,7 +258,8 @@ const FIRST_BRANCH_ROUTE_OFFSET = 24;
 
 function canvasNodeHeight(node: AutomationNode): number {
 	if (node.type !== "branch") return DEFAULT_NODE_HEIGHT;
-	return 88 + ((node.config as RoutingConfig).clauses.length - 1) * 48;
+	// A header, then one 24px exit row per route plus the else exit.
+	return 60 + ((node.config as RoutingConfig).clauses.length + 1) * 28;
 }
 
 function canvasNodeDimensions(
@@ -629,11 +623,6 @@ export const AutomationCanvasContent = forwardRef<
 	},
 	ref,
 ) {
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
-	const edgeColor = isDark ? "#475569" : "#94a3b8";
-	const dotColor = isDark ? "#334155" : "#94a3b8";
-
 	const [saving, setSaving] = useState(false);
 	const [confirmReload, setConfirmReload] = useState(false);
 	const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
@@ -1770,14 +1759,6 @@ export const AutomationCanvasContent = forwardRef<
 		},
 		[appId, readOnly, viewingHistory],
 	);
-
-	const fitWorkflow = useCallback(() => {
-		reactFlowInstanceRef.current?.fitView({
-			padding: 0.2,
-			duration: 250,
-			maxZoom: 1,
-		});
-	}, []);
 
 	const addStep = useCallback(
 		(type: AutomationWorkflowNodeType) => {
@@ -3234,23 +3215,10 @@ export const AutomationCanvasContent = forwardRef<
 			stepId === triggerStepId ||
 			(displayStatuses[stepId] !== undefined &&
 				displayStatuses[stepId] !== "idle");
-		const getEdgeStrokeColor = (edge: AutomationEdge): string =>
-			getFlowStrokeColor(
-				hasStarted(edge.source)
-					? displayStatuses[edge.target]
-					: undefined,
-				highlightedPathEdgeIds.has(edge.id),
-				edgeColor,
-			);
-		const getLoopBodyEdgeStrokeColor = (edge: AutomationEdge): string =>
-			getFlowStrokeColor(
-				hasStarted(edge.source)
-					? displayStatuses[edge.target]
-					: undefined,
-				selectedLoopBodyPath.edgeIds.has(edge.id),
-				edgeColor,
-				LOOP_PATH_HIGHLIGHT_COLOR,
-			);
+		const getEdgeStatus = (edge: AutomationEdge): FlowStatus =>
+			hasStarted(edge.source)
+				? toFlowStatus(displayStatuses[edge.target])
+				: "idle";
 		const selectedRootNodeIds = new Set(
 			displaySteps
 				.filter((step) => groupSelectionIds.has(step.id))
@@ -3484,25 +3452,6 @@ export const AutomationCanvasContent = forwardRef<
 					style: { width: TRIGGER_NODE_WIDTH },
 				});
 			} else if (step.type === "branch") {
-				const branchConfig = step.config as RoutingConfig;
-				const handleColors: Record<string, string> = {};
-				for (const clause of branchConfig.clauses) {
-					const handleId = `case-${step.id}-${clause.id}`;
-					const edge = outgoingEdges.find(
-						(item) => item.sourceHandle === handleId,
-					);
-					handleColors[handleId] = edge
-						? getEdgeStrokeColor(edge)
-						: edgeColor;
-				}
-				const elseHandleId = `else-${step.id}`;
-				const elseEdge = outgoingEdges.find(
-					(item) => item.sourceHandle === elseHandleId,
-				);
-				handleColors[elseHandleId] = elseEdge
-					? getEdgeStrokeColor(elseEdge)
-					: edgeColor;
-
 				newNodes.push({
 					id: step.id,
 					type: "branch",
@@ -3526,7 +3475,6 @@ export const AutomationCanvasContent = forwardRef<
 							changeHighlight,
 							step.id,
 						),
-						handleColors,
 						pathHighlighted: highlightedPathNodeIds.has(step.id),
 						groupSelectionActive: isGroupSelection(step.id),
 					},
@@ -3621,27 +3569,6 @@ export const AutomationCanvasContent = forwardRef<
 						const bodyOutgoingEdges = body.edges.filter(
 							(edge) => edge.source === bodyNode.id,
 						);
-						const handleColors: Record<string, string> = {};
-						if (isBranch) {
-							const branchConfig =
-								bodyNode.config as RoutingConfig;
-							for (const clause of branchConfig.clauses) {
-								const handleId = `case-${bodyNode.id}-${clause.id}`;
-								const edge = bodyOutgoingEdges.find(
-									(item) => item.sourceHandle === handleId,
-								);
-								handleColors[handleId] = edge
-									? getLoopBodyEdgeStrokeColor(edge)
-									: edgeColor;
-							}
-							const elseHandleId = `else-${bodyNode.id}`;
-							const elseEdge = bodyOutgoingEdges.find(
-								(item) => item.sourceHandle === elseHandleId,
-							);
-							handleColors[elseHandleId] = elseEdge
-								? getLoopBodyEdgeStrokeColor(elseEdge)
-								: edgeColor;
-						}
 						newNodes.push({
 							id: bodyNode.id,
 							type: isBranch ? "branch" : "automation",
@@ -3681,7 +3608,6 @@ export const AutomationCanvasContent = forwardRef<
 									changeHighlight,
 									bodyNode.id,
 								),
-								handleColors,
 								pathHighlighted:
 									selectedLoopBodyPath.nodeIds.has(
 										bodyNode.id,
@@ -3703,8 +3629,9 @@ export const AutomationCanvasContent = forwardRef<
 							style: { width: NODE_WIDTH },
 						});
 						bodyOutgoingEdges.forEach((edge, laneIndex) => {
-							const strokeColor =
-								getLoopBodyEdgeStrokeColor(edge);
+							const status = hasStarted(edge.source)
+								? toFlowStatus(displayStatuses[edge.target])
+								: "idle";
 							newEdges.push({
 								...edge,
 								id: `loop-${step.id}-${edge.id}`,
@@ -3713,17 +3640,11 @@ export const AutomationCanvasContent = forwardRef<
 								targetHandle:
 									edge.targetHandle ?? `in-${edge.target}`,
 								type: "deletable",
-								markerEnd: {
-									type: MarkerType.ArrowClosed,
-									width: 12,
-									height: 12,
-									color: strokeColor,
-								},
-								style: {
-									stroke: strokeColor,
-									strokeWidth: 1.5,
-								},
 								data: {
+									status,
+									onPath: selectedLoopBodyPath.edgeIds.has(
+										edge.id,
+									),
 									onDelete:
 										readOnly || viewingHistory
 											? undefined
@@ -3783,7 +3704,7 @@ export const AutomationCanvasContent = forwardRef<
 					sourceGroup || targetGroup
 						? `group-edge-${edge.id}`
 						: edge.id;
-				const strokeColor = getEdgeStrokeColor(edge);
+				const status = getEdgeStatus(edge);
 				const isPathHighlighted = highlightedPathEdgeIds.has(edge.id);
 				newEdges.push({
 					...edge,
@@ -3801,17 +3722,9 @@ export const AutomationCanvasContent = forwardRef<
 						? `group-target-${edge.id}`
 						: edge.targetHandle,
 					type: "deletable",
-					markerEnd: {
-						type: MarkerType.ArrowClosed,
-						width: 12,
-						height: 12,
-						color: strokeColor,
-					},
-					style: {
-						stroke: strokeColor,
-						strokeWidth: isPathHighlighted ? 2.5 : 1.5,
-					},
 					data: {
+						status,
+						onPath: isPathHighlighted,
 						onDelete: viewingHistory
 							? undefined
 							: () => deleteEdge(edge.id),
@@ -3868,7 +3781,6 @@ export const AutomationCanvasContent = forwardRef<
 		changeHighlight,
 		deleteEdge,
 		deleteLoopBodyEdge,
-		edgeColor,
 		hoveredEdgeId,
 		highlightedPathEdgeIds,
 		highlightedPathNodeIds,
@@ -4284,8 +4196,8 @@ export const AutomationCanvasContent = forwardRef<
 	if (mcpDone) {
 		return (
 			<div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-				<span className="bg-primary/10 flex h-14 w-14 items-center justify-center rounded-full">
-					<CheckCircle className="text-primary h-7 w-7" />
+				<span className="bg-success/10 flex h-14 w-14 items-center justify-center rounded-full">
+					<CheckCircle className="text-success h-7 w-7" />
 				</span>
 				<div>
 					<p className="text-base font-semibold">Automation saved</p>
@@ -4358,9 +4270,7 @@ export const AutomationCanvasContent = forwardRef<
 									)}
 
 									{/* React Flow canvas */}
-									{/* Suppress RF selection ring */}
-									<style>{`.react-flow__node.selected{box-shadow:none!important;outline:none!important}`}</style>
-									<ReactFlow
+									<FlowCanvas
 										nodes={rfNodes}
 										edges={rfEdges}
 										nodeTypes={nodeTypes as never}
@@ -4390,7 +4300,7 @@ export const AutomationCanvasContent = forwardRef<
 										proOptions={{
 											hideAttribution: true,
 										}}
-										className="h-full"
+										className="h-full rounded-none border-0 shadow-none"
 										onInit={(instance) => {
 											reactFlowInstanceRef.current =
 												instance;
@@ -4503,13 +4413,13 @@ export const AutomationCanvasContent = forwardRef<
 											setHoveredEdgeId(null)
 										}
 									>
-										<Background
-											variant={BackgroundVariant.Dots}
-											gap={20}
-											size={1}
-											color={dotColor}
-										/>
-									</ReactFlow>
+										{!readOnly && (
+											<FlowControls
+												position="bottom-right"
+												fitViewLabel="Zoom to fit workflow"
+											/>
+										)}
+									</FlowCanvas>
 
 									{readOnly &&
 										mcpMode !== "trigger" &&
@@ -4538,7 +4448,17 @@ export const AutomationCanvasContent = forwardRef<
 										)}
 
 									<div
-										className={`absolute top-4 right-4 left-4 z-30 flex-wrap items-center justify-end gap-2 ${(readOnly && mcpMode !== "trigger") || viewingHistory ? "hidden" : "flex"}`}
+										className={cn(
+											surfaceVariants({
+												material: "glass",
+											}),
+											"absolute top-3 right-3 z-30 items-center gap-1 rounded-full p-1",
+											(readOnly &&
+												mcpMode !== "trigger") ||
+												viewingHistory
+												? "hidden"
+												: "flex",
+										)}
 									>
 										{!readOnly && mcpMode !== "trigger" && (
 											<AutomationVersionHistory
@@ -4602,7 +4522,6 @@ export const AutomationCanvasContent = forwardRef<
 														<Button
 															size="sm"
 															variant="outline"
-															className="bg-background shadow-sm"
 															onClick={
 																reloadFromServer
 															}
@@ -4639,7 +4558,6 @@ export const AutomationCanvasContent = forwardRef<
 													<Button
 														size="sm"
 														variant="outline"
-														className="bg-background shadow-sm"
 														disabled={
 															selectedCanvasNodeIds.length <
 															2
@@ -4676,7 +4594,6 @@ export const AutomationCanvasContent = forwardRef<
 												<Button
 													size="sm"
 													variant="outline"
-													className="bg-background shadow-sm"
 													onClick={() =>
 														void (mcpMode &&
 														mcpContext
@@ -4725,112 +4642,49 @@ export const AutomationCanvasContent = forwardRef<
 									</div>
 
 									{!readOnly && (
-										<div className="bg-background absolute right-4 bottom-4 z-10 flex items-center overflow-hidden rounded-lg border shadow-sm">
+										<div
+											className={cn(
+												surfaceVariants({
+													material: "glass",
+												}),
+												"absolute bottom-3 left-3 z-10 flex items-center gap-1 rounded-full p-1",
+											)}
+										>
 											<Tooltip>
 												<TooltipTrigger
 													render={
-														<button
+														<Button
 															type="button"
-															aria-label="Zoom out"
-															onClick={() => {
-																void reactFlowInstanceRef.current?.zoomOut(
-																	{
-																		duration: 150,
-																	},
-																);
-															}}
-															className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center border-r transition-colors"
-														/>
-													}
-												>
-													<ZoomOut
-														className="size-4"
-														aria-hidden
-													/>
-												</TooltipTrigger>
-												<TooltipContent side="top">
-													Zoom out
-												</TooltipContent>
-											</Tooltip>
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<button
-															type="button"
-															aria-label="Zoom in"
-															onClick={() => {
-																void reactFlowInstanceRef.current?.zoomIn(
-																	{
-																		duration: 150,
-																	},
-																);
-															}}
-															className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center border-r transition-colors"
-														/>
-													}
-												>
-													<ZoomIn
-														className="size-4"
-														aria-hidden
-													/>
-												</TooltipTrigger>
-												<TooltipContent side="top">
-													Zoom in
-												</TooltipContent>
-											</Tooltip>
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<button
-															type="button"
-															aria-label="Zoom to fit workflow"
-															onClick={
-																fitWorkflow
-															}
-															className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center transition-colors"
-														/>
-													}
-												>
-													<Scan
-														className="size-4"
-														aria-hidden
-													/>
-												</TooltipTrigger>
-												<TooltipContent side="top">
-													Zoom to fit workflow
-												</TooltipContent>
-											</Tooltip>
-										</div>
-									)}
-
-									{!readOnly && (
-										<div className="bg-background absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-lg border p-1 shadow-sm">
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<button
-															type="button"
+															variant="ghost"
+															size="icon-sm"
+															className="rounded-full"
 															aria-label="Clean up node layout"
 															onClick={
 																cleanUpLayout
 															}
-															className="text-muted-foreground hover:bg-muted flex items-center justify-center rounded p-1.5 transition-colors"
 														/>
 													}
 												>
-													<RefreshCw className="h-4 w-4" />
+													<RefreshCw aria-hidden />
 												</TooltipTrigger>
 												<TooltipContent side="top">
 													Clean up layout
 												</TooltipContent>
 											</Tooltip>
 
-											<div className="bg-muted/60 flex items-center gap-0.5 rounded-md p-0.5">
+											<div className="bg-muted flex items-center gap-0.5 rounded-full p-0.5">
 												<Tooltip>
 													<TooltipTrigger
 														render={
-															<button
+															<Button
 																type="button"
+																variant={
+																	devMode
+																		? "ghost"
+																		: "secondary"
+																}
+																size="icon-sm"
+																className="rounded-full"
 																aria-pressed={
 																	!devMode
 																}
@@ -4840,11 +4694,10 @@ export const AutomationCanvasContent = forwardRef<
 																		false,
 																	)
 																}
-																className={`flex items-center justify-center rounded p-1.5 transition-colors ${!devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
 															/>
 														}
 													>
-														<Workflow className="h-4 w-4" />
+														<Workflow aria-hidden />
 													</TooltipTrigger>
 													<TooltipContent side="top">
 														Design mode
@@ -4853,8 +4706,15 @@ export const AutomationCanvasContent = forwardRef<
 												<Tooltip>
 													<TooltipTrigger
 														render={
-															<button
+															<Button
 																type="button"
+																variant={
+																	devMode
+																		? "secondary"
+																		: "ghost"
+																}
+																size="icon-sm"
+																className="rounded-full"
 																aria-pressed={
 																	devMode
 																}
@@ -4864,11 +4724,10 @@ export const AutomationCanvasContent = forwardRef<
 																		true,
 																	)
 																}
-																className={`flex items-center justify-center rounded p-1.5 transition-colors ${devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
 															/>
 														}
 													>
-														<Code2 className="h-4 w-4" />
+														<Code2 aria-hidden />
 													</TooltipTrigger>
 													<TooltipContent side="top">
 														Dev mode — Python source

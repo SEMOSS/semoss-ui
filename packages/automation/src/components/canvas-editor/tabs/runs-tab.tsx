@@ -350,7 +350,7 @@ export function RunsTab({
 					<div className="flex items-center gap-2">
 						<p className="text-sm font-semibold">Run History</p>
 						{activeRuns.length > 0 && (
-							<span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+							<span className="bg-info/10 text-info rounded-full px-2 py-0.5 text-xs font-medium">
 								{activeRuns.length} active
 							</span>
 						)}
@@ -422,7 +422,7 @@ export function RunsTab({
 							>
 								<StatusBadge status={run.STATUS} />
 								{run.RUN_ID === followedRunId && (
-									<span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+									<span className="bg-info/10 text-info rounded-full px-2 py-0.5 text-xs font-medium">
 										Following
 									</span>
 								)}
@@ -1163,7 +1163,7 @@ function ResultsPanel({
 					displayResult.STATUS === "RUNNING" &&
 					!displayResult.OUTPUT_PREVIEW?.trim() ? (
 						<div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-xs">
-							<Loader2 className="text-primary size-5 animate-spin" />
+							<Loader2 className="text-ring size-5 animate-spin" />
 							<span>
 								Executing step{" "}
 								{displayResult.NODE_LABEL || "..."}...

@@ -51,8 +51,16 @@ type FormProps<
 	form: UseFormReturn<TFieldValues, TContext, TTransformedValues>;
 	onSubmit: SubmitHandler<TTransformedValues>;
 	onError?: SubmitErrorHandler<TFieldValues>;
+	/**
+	 * Disables every field while a submit runs (default `true`). Set `false` for autosave forms,
+	 * where the user keeps typing while a save is in flight.
+	 */
+	lockWhileSubmitting?: boolean;
 	children: React.ReactNode;
 };
+
+/** Whether the fields below lock during a submit; `Form` provides it from `lockWhileSubmitting`. */
+const FormLockContext = React.createContext(true);
 
 /**
  * A `<form>` wired to react-hook-form: provides the form context to the field wrappers below and
@@ -71,6 +79,7 @@ const Form = <
 	children,
 	onSubmit,
 	onError,
+	lockWhileSubmitting = true,
 	className,
 	...otherProps
 }: FormProps<TFieldValues, TContext, TTransformedValues>) => {
@@ -99,7 +108,9 @@ const Form = <
 				className={cn("flex flex-col gap-3.5", className)}
 				{...otherProps}
 			>
-				{children}
+				<FormLockContext.Provider value={lockWhileSubmitting}>
+					{children}
+				</FormLockContext.Provider>
 			</form>
 		</FormProvider>
 	);
@@ -137,7 +148,9 @@ type FormFieldBaseProps = {
  */
 function useFormFieldWrapper(idProp?: string) {
 	const { control } = useFormContext();
-	const { isSubmitting } = useFormState({ control });
+	const { isSubmitting: submitting } = useFormState({ control });
+	const lock = React.useContext(FormLockContext);
+	const isSubmitting = submitting && lock;
 	const generatedId = React.useId();
 	return { control, isSubmitting, id: idProp ?? generatedId };
 }

@@ -92,7 +92,7 @@ export function OnboardingTour({ appId }: { appId: string }) {
 			position: htmlEl.style.position,
 			zIndex: htmlEl.style.zIndex,
 		};
-		htmlEl.style.outline = "2px solid var(--primary)";
+		htmlEl.style.outline = "2px solid var(--ring)";
 		htmlEl.style.outlineOffset = "3px";
 		htmlEl.style.borderRadius = "16px";
 		htmlEl.style.position = "relative";
