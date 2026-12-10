@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap');
 
 
 @import "tailwindcss";
@@ -30,11 +30,14 @@
 @source "../**/*.{ts,tsx}";
 
 @custom-variant dark (&:is(.dark *));
+/* Base UI marks orientation with `data-orientation`; shadcn's base-vega classes spell it
+   `data-horizontal:` / `data-vertical:`. */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
 
 :root {
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --radius: 0.875rem;
   /* Liquid glass compact, light. Names follow the shadcn (Base UI) contract so
      upstream components read them unedited; values come from the design's
      Token map. Surfaces are translucent on purpose: they sit over the backdrop
@@ -47,8 +50,6 @@
   --popover-foreground: #1c1c1e;
   --primary: #1c1c1e;
   --primary-foreground: #ffffff;
-  --assistant: rgba(109, 40, 217, 1);
-  --assistant-foreground: rgba(255, 255, 255, 1);
   --secondary: rgb(255 255 255 / 0.55);
   --secondary-foreground: #1c1c1e;
   --muted: rgb(118 118 128 / 0.12);
@@ -94,16 +95,20 @@
   --sidebar-accent-foreground: #1c1c1e;
   --sidebar-border: rgb(60 60 67 / 0.16);
   --sidebar-ring: #0a84ff;
-  /* Glass elevation, mapped onto Tailwind's shadow scale in `@theme inline`
-     so shadcn and xyflow parts get it without new class names. Each has an
-     inset top highlight; xs is a glass hairline, sm a selected pill, md a
-     card or flow node, lg a raised panel or dialog. */
-  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(28 28 30 / 0.05);
-  --shadow-sm: 0 2px 10px rgb(31 41 80 / 0.12);
+  /* Lift: Tailwind's default shadow at each step plus an inset top light, kept on
+     Tailwind's `shadow-*` names so shadcn and xyflow parts pick it up unedited.
+     xs: outline, field, card. sm: active tab, thumb. md: menu, popover, toast.
+     lg: sheet, dialog. */
+  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px 0 rgb(28 28 30 / 0.05);
+  --shadow-sm:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 3px 0 rgb(28 28 30 / 0.1),
+    0 1px 2px -1px rgb(28 28 30 / 0.1);
   --shadow-md:
-    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(28 28 30 / 0.06),
-    0 10px 24px -16px rgb(28 28 30 / 0.24);
-  --shadow-lg: inset 0 1px 0 #ffffff, 0 12px 32px -18px rgb(28 28 30 / 0.16);
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 6px -1px rgb(28 28 30 / 0.1),
+    0 2px 4px -2px rgb(28 28 30 / 0.1);
+  --shadow-lg:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 10px 15px -3px rgb(28 28 30 / 0.1),
+    0 4px 6px -4px rgb(28 28 30 / 0.1);
   /* @deprecated use `glass`. Bridge for the few files still on it; removed
      before the glass pivot merges (TASKS.md). */
   --secondary-background: var(--glass);
@@ -120,8 +125,6 @@
   --popover-foreground: #f5f5f7;
   --primary: #f5f5f7;
   --primary-foreground: #1c1c1e;
-  --assistant: rgba(196, 181, 253, 1);
-  --assistant-foreground: rgba(46, 16, 101, 1);
   --secondary: rgb(255 255 255 / 0.08);
   --secondary-foreground: #f5f5f7;
   --muted: rgb(118 118 128 / 0.24);
@@ -158,44 +161,48 @@
   --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: rgb(255 255 255 / 0.12);
   --sidebar-ring: #0a84ff;
-  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-sm: 0 2px 10px rgb(0 0 0 / 0.3);
+  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-sm:
+    inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 3px 0 rgb(0 0 0 / 0.4),
+    0 1px 2px -1px rgb(0 0 0 / 0.4);
   --shadow-md:
-    inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3),
-    0 12px 28px -16px rgb(0 0 0 / 0.7);
-  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 16px 40px -18px rgb(0 0 0 / 0.6);
+    inset 0 1px 0 rgb(255 255 255 / 0.1), 0 4px 6px -1px rgb(0 0 0 / 0.4),
+    0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --shadow-lg:
+    inset 0 1px 0 rgb(255 255 255 / 0.1), 0 10px 15px -3px rgb(0 0 0 / 0.5),
+    0 4px 6px -4px rgb(0 0 0 / 0.5);
 }
 
 /* Translucent surfaces need a blur to stay legible. Where the user asks for
    less transparency, or the browser cannot blur, glass falls back to opaque
-   values of the same tone. */
+   values of the same tone (the board's glass levels; `sidebar` follows `card`). */
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --card: #f7f8fa;
+    --card: #fafafb;
     --popover: #ffffff;
-    --sidebar: #f7f8fa;
-    --glass: #f4f5f8;
+    --sidebar: #fafafb;
+    --glass: #f7f8fa;
   }
   .dark {
-    --card: #2a2a31;
-    --popover: #2c2c32;
-    --sidebar: #2a2a31;
-    --glass: #24242a;
+    --card: #2b2c33;
+    --popover: #2f3036;
+    --sidebar: #2b2c33;
+    --glass: #24252b;
   }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
-    --card: #f7f8fa;
+    --card: #fafafb;
     --popover: #ffffff;
-    --sidebar: #f7f8fa;
-    --glass: #f4f5f8;
+    --sidebar: #fafafb;
+    --glass: #f7f8fa;
   }
   .dark {
-    --card: #2a2a31;
-    --popover: #2c2c32;
-    --sidebar: #2a2a31;
-    --glass: #24242a;
+    --card: #2b2c33;
+    --popover: #2f3036;
+    --sidebar: #2b2c33;
+    --glass: #24252b;
   }
 }
 
@@ -243,8 +250,6 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  --color-assistant: var(--assistant);
-  --color-assistant-foreground: var(--assistant-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -253,15 +258,80 @@
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
-  /* shadcn's step names with the design's values (8/12/14/18/22 at a 14px
-     base); 3xl and 4xl keep shadcn's multipliers for upstream components. */
-  --radius-sm: calc(var(--radius) - 6px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* No `--radius-*` here: the board uses Tailwind's default radius scale
+     (sm 4, md 6, lg 8, xl 12, 2xl 16, 3xl 24, 4xl 32). */
+}
+
+/* Scroll and loading utilities named on the board's Tokens artboard. */
+@utility scroll-fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+@utility scroll-fade-y {
+  mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  &::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: var(--border);
+  }
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Running text and skeletons: a light band sweeps across the content. Text
+   clips the band to its glyphs; a skeleton sweeps `muted` to `accent`. */
+@utility shimmer {
+  background-image: linear-gradient(
+    90deg,
+    currentColor 0%,
+    currentColor 40%,
+    color-mix(in oklab, currentColor 35%, transparent) 50%,
+    currentColor 60%,
+    currentColor 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite;
+  &:empty {
+    background-image: linear-gradient(90deg, var(--muted) 0%, var(--accent) 50%, var(--muted) 100%);
+    background-clip: border-box;
+    -webkit-background-clip: border-box;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+    color: inherit;
+  }
+}
+@utility shimmer-none {
+  animation: none;
+  background-image: none;
+  color: inherit;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 
 @layer base {
@@ -277,17 +347,5 @@
   }
   button {
     cursor: pointer;
-  }
-
-  .shiki,
-  .shiki span {
-    background-color: var(--shiki-light-bg, transparent);
-    color: var(--shiki-light);
-  }
-
-  .dark .shiki,
-  .dark .shiki span {
-    background-color: var(--shiki-dark-bg, transparent);
-    color: var(--shiki-dark);
   }
 }

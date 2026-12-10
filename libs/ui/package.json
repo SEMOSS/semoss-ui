@@ -4,18 +4,27 @@
   "version": "1.0.0-beta.3",
   "description": "",
   "type": "module",
-  "main": "./dist/index.mjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/types/index.d.ts",
   "exports": {
     "./globals.css": "./src/styles/globals.css",
-    ".": {
-      "types": "./dist/types/index.d.ts",
-      "default": "./dist/index.mjs"
-    },
     "./next": {
       "types": "./dist/types/next/index.d.ts",
       "default": "./dist/next.mjs"
+    },
+    "./utils": {
+      "types": "./dist/types/lib/utils.d.ts",
+      "default": "./dist/utils.mjs"
+    },
+    "./monaco-loader": {
+      "types": "./dist/types/lib/monaco-loader.d.ts",
+      "default": "./dist/monaco-loader.mjs"
+    },
+    "./hooks/*": {
+      "types": "./dist/types/hooks/*.d.ts",
+      "default": "./dist/hooks/*.mjs"
+    },
+    "./*": {
+      "types": "./dist/types/components/*.d.ts",
+      "default": "./dist/components/*.mjs"
     }
   },
   "scripts": {
@@ -81,6 +90,7 @@
     "@types/js-yaml": "^4.0.9",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@xyflow/react": "^12.9.3",
     "jsdom": "~31.0.1",
     "micromark-util-types": "^2.0.2",
     "react": "^19.0.0",
@@ -94,9 +104,15 @@
   },
   "peerDependencies": {
     "@hookform/resolvers": "^7.0.8",
+    "@xyflow/react": "^12.3.6",
     "react": "^18.3.1 || ^19.0.0",
     "react-dom": "^18.3.1 || ^19.0.0",
     "react-hook-form": "^7.92.0",
     "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "@xyflow/react": {
+      "optional": true
+    }
   }
 }

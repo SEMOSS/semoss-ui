@@ -2,8 +2,8 @@
 
 Builds on [general.md](./general.md). How UI code uses classes and tokens, meets accessibility,
 works on small screens and touch, and cases its text. [DESIGN.md](../../DESIGN.md) owns
-composition, surface archetypes, tokens, and carve-outs; `@semoss/ui/next` is the component
-authority ([libs/ui/AGENTS.md](../../libs/ui/AGENTS.md)).
+composition, surface archetypes, and tokens; `@semoss/ui` is the component authority, imported
+one path per file ([libs/ui/AGENTS.md: Imports](../../libs/ui/AGENTS.md#imports)).
 
 ## Styling
 
@@ -16,7 +16,9 @@ Class and token usage in components.
 - Use the existing type scale, spacing scale, radii, and control sizes. No arbitrary values such
   as `text-[13px]`, `p-[17px]`, `z-[999]`, or one-off pixel dimensions unless DESIGN.md requires
   them.
-- Compose classes with `cn()` from `@semoss/ui/next`, with `className` last so callers can
+- Import each component from its own path (`@semoss/ui/button`, `@semoss/ui/dialog`); never
+  from bare `@semoss/ui` or `@semoss/ui/next`.
+- Compose classes with `cn()` from `@semoss/ui/utils`, with `className` last so callers can
   override. Never concatenate class strings.
 - Extract a repeated class group into a named component or local constant; keep a single-use
   conditional group inline.
@@ -25,14 +27,19 @@ Class and token usage in components.
   create horizontal page overflow. See [ui.md: Responsive](#responsive-and-touch).
 - Establish hierarchy with material, spacing, and typography
   ([DESIGN.md: Glass Grammar](../../DESIGN.md#glass-grammar)). No gradients or blobs beyond the
-  shared backdrop, shadows outside the elevation roles, nested cards, or animation added just to
-  look polished.
+  shared backdrop, shadows outside the [lift roles](../../DESIGN.md#lift), nested cards, or
+  animation added just to look polished.
+- Radius is Tailwind's default scale and lift is `shadow-xs` to `shadow-lg`
+  ([DESIGN.md: Tokens](../../DESIGN.md#tokens)); components own both, so features rarely set
+  either.
 - Apps add no palette, radius, or theme overrides of their own (`@theme` blocks, `:root`
   variables, runtime theme writes). Change `libs/ui` once instead; existing overrides are
   listed in [TASKS.md](../../TASKS.md) for removal.
-- Glass comes only from `@semoss/ui/next` components. Never hand-roll `backdrop-blur-*` or
-  `backdrop-saturate-*`, or copy the glass recipe into a feature.
-- New code never uses `secondary-background`; use `glass`.
+- Glass comes only from `@semoss/ui` components, or `surfaceVariants` from `@semoss/ui/surface`
+  for a custom surface. Never hand-roll `backdrop-blur-*` or `backdrop-saturate-*`, or copy the
+  glass recipe into a feature.
+- New code never uses `secondary-background` (deprecated; use `glass`) or `assistant` (removed;
+  use the ordinary Button variants).
 - Dim the page behind an overlay with `bg-scrim`, never `bg-black/50` or similar.
 - No type sizes off the scale and no `font-bold` (700); the weights are normal, medium, and
   semibold ([DESIGN.md: Typography](../../DESIGN.md#typography)).
@@ -40,9 +47,17 @@ Class and token usage in components.
   labels, focus, and state changes do not shift layout.
 - Prefer classes over inline styles. Inline styles are only for genuinely data-driven values the
   token or utility system cannot express.
-- Tint with the token + slash-opacity idiom: `bg-primary/10`, `ring-ring/50`, `bg-destructive/20`,
+- Tint with the token + slash-opacity idiom: `bg-primary/10`, `ring-ring/25`, `bg-destructive/20`,
   `hover:bg-accent`. `disabled:opacity-50` on a whole element is fine.
-- Size icons with `size-4`/`size-5`. The smallest text size is `text-xs`.
+- Icons are lucide-react at their default stroke, sized with `size-4`/`size-5`. Never set
+  `strokeWidth` or `absoluteStrokeWidth`. The smallest text size is `text-xs`.
+- Use the board's utilities from `globals.css` instead of hand-written CSS: `scroll-fade-x` and
+  `scroll-fade-y` fade an edge that scrolls, `scrollbar-thin` for in-panel scrollbars,
+  `scrollbar-none` (or `no-scrollbar`) for strips that scroll without a bar, `shimmer` for running
+  text (and, on an empty element, a skeleton sweep), `shimmer-none` to turn it off.
+- Charts: every echarts instance uses the theme from `@semoss/ui/chart-theme`
+  (`useChartTheme`, `CHART_THEME_NAME`). No hex or `rgb()` in series, axes, or tooltips; colours
+  come from the theme. The legacy `@semoss/renderer` keeps its own echarts and vega code.
 - Use overlay components (`Dialog`, `Sheet`, `Drawer`, `Popover`, `DropdownMenu`, …); never
   hand-roll `fixed inset-0` + backdrop + `z-[N]`. They own stacking, focus traps, and a11y.
 - Arbitrary values are allowed only to match an external constraint (a third-party widget, a fixed
@@ -63,8 +78,11 @@ Class and token usage in components.
 | Styling UI with `lightTheme` / `darkTheme` | `color: lightTheme.palette…` | Token classes; those presets are app theme-block data, not tokens |
 | MUI / Emotion | `@mui/*`, `@emotion/*` | Removed; never reintroduce |
 | Copied lib class strings | `textarea.tsx` classes on `<textarea>` | `<Textarea />` |
-| Bare `@semoss/ui` imports | `from "@semoss/ui"` | `from "@semoss/ui/next"` |
-| Local forks of lib components | local tooltip/modal/button | Import from `@semoss/ui/next` |
+| The retired Radix set | `from "@semoss/ui/next"` | Per-path imports (`from "@semoss/ui/button"`): run `libs/ui/scripts/rewrite-ui-imports.ts`, then move the file's call sites to the Base UI API (`asChild` → `render`) |
+| The bare root | `from "@semoss/ui"` | `from "@semoss/ui/<file>"`; there is no root entry |
+| Custom icon strokes | `<Trash2 strokeWidth={1.5} />` | `<Trash2 />` at lucide's default stroke |
+| Hex in chart options | `color: ["#4888FE", …]`, `axisLine: { color: "#ccc" }` | The `@semoss/ui/chart-theme` echarts theme |
+| Local forks of lib components | local tooltip/modal/button | Import from `@semoss/ui/<file>` |
 | Per-file status color maps | `BADGE_TONES = { blue: "bg-blue-500/10" }` | `Badge` variants + status/`chart-*` tokens |
 
 ### Carve-Outs
@@ -75,8 +93,9 @@ Nothing else is exempt.
 2. **User-configured canvas data:** renderer `block-defaults/**/*Block.tsx` and Blocks workspace
    previews may use runtime inline styles, each with a comment saying it is user-configured. The
    renderer's own chrome follows all rules.
-3. **ECharts:** option objects may need resolved color strings. Read `chart-1`…`chart-5` through
-   one shared adapter; never a literal map in a feature file.
+3. **ECharts:** option objects may need resolved color strings. Get them from the
+   `@semoss/ui/chart-theme` theme (built from `chart-1`…`chart-8` by `chart-tokens.ts`); never a
+   literal map in a feature file. The legacy renderer is exempt until it is replaced.
 4. **Third-party style bridges:** adapter CSS may map a library's custom properties to SEMOSS
    variables. A literal an external API requires gets a comment naming the constraint.
 5. **Host extension UI:** VS Code webviews use `--vscode-*` variables. Chrome extension CSS cannot
@@ -94,7 +113,7 @@ below are working checks, not a full conformance assessment. Backend-only work n
 
 ### Scope of a Fix
 
-- Reuse `@semoss/ui/next` components and native semantics. Inspect rendered behavior; do not
+- Reuse `@semoss/ui` components and native semantics. Inspect rendered behavior; do not
   assume a shared wrapper implements every accessibility requirement.
 - Fix in-scope issues without changing public APIs or unrelated navigation. Report shared
   primitive limitations that cannot be fixed within the authorized scope.
@@ -130,7 +149,7 @@ below are working checks, not a full conformance assessment. Backend-only work n
   follow the [form dismissal policy](./react.md#modal-and-dialog-forms).
 - Hover and focus content must be dismissible, hoverable, and persistent under 1.4.13, subject
   to its stated exceptions. Keep essential information available on touch and keyboard. Check
-  [Tooltip](../../libs/ui/src/next/tooltip.tsx) for how to make content hoverable, and verify
+  [Tooltip](../../libs/ui/src/components/tooltip.tsx) for how to make content hoverable, and verify
   pointer travel into it. Tooltips must not contain interactive controls; do not claim automatic
   compliance from the primitive alone.
 
@@ -221,22 +240,18 @@ procedure is [make-responsive](../../skills/make-responsive.skill.md).
   The AA baseline is 24 by 24 CSS px; prefer 44 by 44 CSS px for primary touch actions. There
   is no universal 8px-gap rule. Measure the actual target and spacing, not its icon.
 - Reuse `Button` sizes and token-scale padding and minimums; no `Button` size is 44px today
-  ([button.tsx](../../libs/ui/src/next/button.tsx)). A `min-h-11 min-w-11` constraint can supply
+  ([button.tsx](../../libs/ui/src/components/button.tsx)). A `min-h-11 min-w-11` constraint can supply
   the preferred touch area; verify computed dimensions and avoid overlapping hit areas.
 - Do not hide essential content or actions behind hover. Provide accessible names and
-  keyboard and touch access independently of tooltips. For hoverable tooltips, use the
-  supported root override and verify hover, focus, and Escape behavior.
+  keyboard and touch access independently of tooltips. Base UI tooltips are hoverable by
+  default (`disableHoverablePopup` is off); verify hover, focus, and Escape behavior.
 
 Standalone example; `onRemove` invokes the feature's existing removal or confirmation flow:
 
 ```tsx
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { Trash2 } from "lucide-react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
 
 interface RemoveItemButtonProps {
 	/** Requests the feature's removal or confirmation flow. */
@@ -245,18 +260,20 @@ interface RemoveItemButtonProps {
 
 /** Provides a named removal action with a larger touch target. */
 export const RemoveItemButton = ({ onRemove }: RemoveItemButtonProps) => (
-	<Tooltip disableHoverableContent={false}>
-		<TooltipTrigger asChild>
-			<Button
-				type="button"
-				size="icon-lg"
-				variant="ghost"
-				className="min-h-11 min-w-11"
-				aria-label="Remove item"
-				onClick={onRemove}
-			>
-				<Trash2 aria-hidden="true" />
-			</Button>
+	<Tooltip>
+		<TooltipTrigger
+			render={
+				<Button
+					type="button"
+					size="icon-lg"
+					variant="ghost"
+					className="min-h-11 min-w-11"
+					aria-label="Remove item"
+					onClick={onRemove}
+				/>
+			}
+		>
+			<Trash2 aria-hidden="true" />
 		</TooltipTrigger>
 		<TooltipContent>Remove item</TooltipContent>
 	</Tooltip>

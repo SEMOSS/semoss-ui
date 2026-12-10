@@ -4,49 +4,104 @@
 
 ## Purpose
 
-The single source of truth for design: shadcn/ui components styled with Tailwind CSS v4
-(CSS-first; there is no `tailwind.config.*`) in the Liquid glass compact language
-([DESIGN.md](../../DESIGN.md)). They are moving from Radix to shadcn's Base UI set (`base-vega`;
-[TASKS.md](../../TASKS.md)). Tokens live in [src/styles/globals.css](src/styles/globals.css);
-components live in [src/next/](src/next/), and `src/next/index.ts` is the inventory. To add or change a component, use
-[build-component](../../skills/build-component.skill.md).
+The design system: shadcn/ui components on Base UI (`base-vega`), styled with Tailwind CSS v4
+(CSS-first; there is no `tailwind.config.*`) in the Liquid glass compact language of the board
+"SEMOSS Client: Design Inventory v2" ([DESIGN.md: Source of Truth](../../DESIGN.md#source-of-truth)).
+Components are flat files in [src/components/](src/components/); tokens and utilities are in
+[src/styles/globals.css](src/styles/globals.css); shared class recipes are in
+[src/lib/recipes.ts](src/lib/recipes.ts). The old Radix set in [src/next/](src/next/) is frozen
+and is deleted once consumers move off it ([TASKS.md](../../TASKS.md)); never edit it. To add or
+change a component, use [build-component](../../skills/build-component.skill.md).
+
+## Imports
+
+Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
+
+| Import | From |
+|---|---|
+| A component file | `@semoss/ui/<file>`, e.g. `@semoss/ui/button`, `@semoss/ui/form`, `@semoss/ui/flow` |
+| `cn` | `@semoss/ui/utils` |
+| A hook | `@semoss/ui/hooks/<file>`, e.g. `@semoss/ui/hooks/use-mobile` |
+| The Monaco loader | `@semoss/ui/monaco-loader` |
+| Tokens and utilities | `@import "@semoss/ui/globals.css";` once, at the top of each app's `index.css` |
+
+- Adding `src/components/<name>.tsx` publishes `@semoss/ui/<name>`: `vite.config.ts` builds an
+  entry per file and `package.json` maps `./*` onto them. There is no export list to update.
+- `@semoss/ui/next` is banned for new code. A file still on it moves whole:
+  `node libs/ui/scripts/rewrite-ui-imports.ts` rewrites the import paths; API changes
+  (`asChild` → `render`, Radix props → Base UI props) stay manual.
+- The `@/*` alias (`@/lib/utils`, `@/lib/recipes`) is internal to this package. Consumers never
+  use it; `recipes.ts` is not exported (consumers use components, or `surfaceVariants` from
+  `@semoss/ui/surface` for a custom surface).
 
 ## Boundaries
 
-- **Never import `@semoss/utility`**, and own no store: components keep state in React
-  (`useState`, context, controlled props).
-- Consumers import only from `@semoss/ui/next`, and add `@import "@semoss/ui/globals.css";` once
-  at the top of each app's `index.css`. Every app's look comes from here: when an app needs a
-  different look, change this package rather than overriding it in the app.
-- The `@/*` alias (`@/lib/utils`) is internal to this package. Consumers never use it.
-- Exception to the root rule: related components share a file (`Card`, `CardHeader`, `CardContent`).
+- **Generic.** No imports of other `@semoss/*` packages (`i18n`, `sdk`, `utility`, `shared`) and
+  no SEMOSS domain names. Every user-facing string is a prop or children, with an English default
+  where one helps. [src/exports.test.ts](src/exports.test.ts) enforces the import rule.
+- **No store.** Components keep state in React (`useState`, context, controlled props).
+- **One look.** Every app's look comes from here: when an app needs a different look, change this
+  package rather than overriding it in the app.
+- Exception to the root rule: related parts share a file (`Card`, `CardHeader`, `CardContent`).
+- Charts are deferred: no chart library and no chart components. `chart-theme.ts` builds an echarts
+  theme object from the chart tokens without importing echarts.
+- `flow.tsx` is the only file that imports `@xyflow/react`, an optional peer.
 
 ## Invariants
 
-- **Tokens follow the design board.** Values come from its Token map, and
-  [DESIGN.md: Tokens](../../DESIGN.md#tokens) lists the set and each role. Keep shadcn's names so
-  upstream components read them unedited; never rename one. `sidebar-primary`,
-  `sidebar-primary-foreground`, and `ring-offset` are removed: map an upstream part that uses them
-  to `primary` and `background`.
+- **Tokens follow the board.** Values come from its Token map and Tokens artboards;
+  [DESIGN.md: Tokens](../../DESIGN.md#tokens) gives each role. Keep shadcn's names so upstream
+  components read them unedited; never rename one. `sidebar-primary`,
+  `sidebar-primary-foreground`, `ring-offset`, and `assistant` are removed: map an upstream part
+  that uses them to `primary` and `background`. `secondary-background` is deprecated (an alias of
+  `glass`) and goes once nothing reads it.
 - **A new token** must be on the board, show it has no shadcn or Tailwind equivalent, and get light
   (`:root`) and dark (`.dark`) values plus an `@theme inline` mapping. It changes every app.
   Remove a token once nothing reads it. Exceptions follow the
   [carve-outs](../../docs/standards/ui.md#carve-outs).
+- **Radius is Tailwind's default scale** (no `--radius`); **lift is `shadow-xs` to `shadow-lg`**,
+  redefined in `globals.css` as Tailwind's shadow plus an inset top light. Pick the class whose
+  px value matches the board ([DESIGN.md: Radius](../../DESIGN.md#radius),
+  [Lift](../../DESIGN.md#lift)).
+- **Utilities from the board** are `@utility` rules in `globals.css`: `scroll-fade-x`,
+  `scroll-fade-y`, `scrollbar-thin`, `scrollbar-none`, `no-scrollbar`, `shimmer` (also the skeleton
+  sweep), and `shimmer-none`. A component that uses one needs its definition; `exports.test.ts`
+  checks it.
 - **Translucent surfaces keep their fallback.** `card`, `popover`, `sidebar`, and `glass` get an
   opaque value under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported. A
   new translucent token joins both blocks.
-- **Glass lives in components.** Blur and the glass recipe are applied in `src/next/`, never left
-  to consumers.
-- **Reuse existing `cva` variant names**; never add synonyms. Every part carries `data-slot`, and
-  `className` goes last in `cn()`.
-- Peer dependency versions stay in sync with consuming packages. Never edit `dist/`. Be careful
-  with `src/next/index.ts`, `src/index.ts`, `vite.config.ts`, and `components.json`: they affect
-  every consumer.
+- **Glass lives in components.** Blur, focus and invalid rings, field shells, popup surfaces, menu
+  items, and status tints come from `recipes.ts` and `surfaceVariants`
+  ([DESIGN.md: Glass Levels](../../DESIGN.md#glass-levels)); never copy their classes into a
+  component. `statusTint` is static (badges, alerts); add `statusTintHover` only on interactive
+  parts. `menuItem` targets Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
+  `data-[selected=true]`/`data-[disabled=true]` themselves.
+- **One owner per piece of logic.** Shared code lives once in `src/lib/` and components import
+  it from `@/lib/<file>` (never the `@/lib` / `@/hooks` barrels, which serve only `/next`):
+  `code-theme.ts` (the one code theme for Shiki and Monaco), `code-editor-menu.ts`,
+  `css-tokens.ts` (`tokenReader`, `parseCssColor`), `chart-tone-classes.ts`, `menu-recipes.ts`,
+  `overlay-recipes.ts`, `recipes.ts`. lib files keep heavy libraries (Monaco, Shiki, xyflow) to
+  `import type`, so a shared chunk never pulls them into another entry.
+- **Restyle, don't restructure.** Matching the board changes classes, sizes and variants. Keep each
+  component's parts, root element, state ownership and defaults unless the board cannot be met
+  otherwise; prefer an additive opt-in prop (e.g. `PopoverContent` `anchor`,
+  `CollapsibleTrigger` `showIndicator`) over new context or wrappers.
+- **Keep open/close indicators.** Accordion, Collapsible (`CollapsibleIndicator`), Select and
+  Combobox triggers keep a chevron that rotates with the open state. Accordion rows divide with
+  `not-last:border-b` (no border under the last row).
+- **Icons** are lucide-react at the default stroke; never pass `strokeWidth`.
+- **Reuse existing `cva` variant names**; never add synonyms. Every part carries `data-slot`,
+  `className` goes last in `cn()`, and polymorphic parts take `render`, never `asChild`.
+- **Dependencies stay external.** `vite.config.ts` externalizes every `dependencies` and
+  `peerDependencies` package so Monaco and xyflow load only through the entry that imports them.
+  Peer versions stay in sync with consumers. Never edit `dist/`. Be careful with `vite.config.ts`,
+  `package.json` `exports`, and `components.json`: they affect every consumer.
 
 ## Validation
 
 ```bash
 pnpm exec biome check libs/ui
+pnpm --filter @semoss/ui test     # includes exports.test.ts
 pnpm --filter @semoss/ui build
 ```
 
@@ -54,6 +109,7 @@ Then check the change in a consumer (`pnpm --filter @semoss/playground dev`).
 
 ## Reference
 
-- [DESIGN.md](../../DESIGN.md) for composition, and the
+- [DESIGN.md](../../DESIGN.md) for composition and the board's values, and the
   [styling standard](../../docs/standards/ui.md#styling) for class usage
 - [build-component](../../skills/build-component.skill.md) for the authoring pattern
+- [react.md: Forms](../../docs/standards/react.md#forms) for the `@semoss/ui/form` contract

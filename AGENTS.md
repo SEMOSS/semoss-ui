@@ -39,8 +39,10 @@ and package specifics in each package's `AGENTS.md`.
    saying what it is for and any non-obvious why; no comments on barrels; internal functions only
    when not obvious. Knowledge lives on the symbol that owns it, not in AGENTS.md: when you touch a
    file, add or update the comments on the symbols you change. ([comments](./docs/standards/general.md#comments))
-10. **UI** comes from `@semoss/ui/next` with semantic tokens; no raw palette, hex, or arbitrary
-   values. ([styling](./docs/standards/ui.md#styling), [DESIGN.md](./DESIGN.md))
+10. **UI** comes from `@semoss/ui`, one path per component (`@semoss/ui/button`; never bare
+   `@semoss/ui` or the retired `@semoss/ui/next`), with semantic tokens; no raw palette, hex,
+   or arbitrary values.
+   ([styling](./docs/standards/ui.md#styling), [DESIGN.md](./DESIGN.md))
 11. **Text:** every user-facing string goes through i18n; names in Title Case, sentences in
     sentence case. ([ui text](./docs/standards/ui.md#ui-text))
 12. **Generic helpers** go in `libs/utility`, after searching for an existing one.

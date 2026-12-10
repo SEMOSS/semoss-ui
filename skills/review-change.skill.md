@@ -54,7 +54,7 @@ review-only mode, report findings and make no edits.
 - [ ] New shared state uses `StoreState` ([react.md: State](../docs/standards/react.md#state))
 
 **UI**: [ui.md: Styling](../docs/standards/ui.md#styling), [ui.md: Accessibility](../docs/standards/ui.md#what-counts-as-verified), [ui.md: UI Text](../docs/standards/ui.md#ui-text)
-- [ ] Uses `@semoss/ui/next` and semantic tokens only, with no arbitrary values
+- [ ] Imports UI per path (`@semoss/ui/<file>`, never `@semoss/ui/next` or bare `@semoss/ui`) and uses semantic tokens only, with no arbitrary values
 - [ ] Every control has an accessible name and works by keyboard, with visible focus and
       managed focus in overlays
 - [ ] Status messages are announced, without redundant ARIA

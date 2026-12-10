@@ -12,7 +12,8 @@ the activity log. **Check here first** before building a domain component in an 
 
 - Generic helpers belong in [@semoss/utility](../utility/AGENTS.md); backend transport uses the
   SDK.
-- Composes `@semoss/ui/next`; not a second component library or token source. The one
+- Composes `@semoss/ui` per-path imports (files still on `@semoss/ui/next` migrate when
+  touched); not a second component library or token source. The one
   exception is the backdrop scene (`src/assets/img/backdrops/`, painted by
   `src/styles/globals.css`), which this package owns
   ([carve-out 6](../../docs/standards/ui.md#carve-outs)). Promote a composite

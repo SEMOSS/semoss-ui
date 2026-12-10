@@ -1,34 +1,64 @@
-# TASKS - Liquid glass on shadcn Base UI
+# TASKS - Glass design on Design Inventory v2
 
-`feat/glass-design` moves every SEMOSS surface to the Liquid glass compact board, on shadcn's Base
-UI components (`base-vega`, `@base-ui/react` 1.9). This is the one task list for the whole migration.
-The work runs in four phases, each split into lanes. Each lane has its own section here and
-ticks boxes only in that section.
+`feat/glass-design` moves every SEMOSS surface to the glass board, on shadcn's Base UI components
+(`base-vega`, `@base-ui/react` 1.9). This is the one task list for the whole migration. The work
+runs in four phases, each split into lanes. Each lane has its own section here and ticks boxes
+only in that section.
 
-**The board is the source of truth.** It is the claude.ai artifact "SEMOSS Client: Design
-Inventory" (slug `47ec8ca3-2e86-4b0a-855c-c91227b16650`). Re-read the artboard a task names before
-you start it. Where the board and [DESIGN.md](./DESIGN.md) disagree, the board wins and DESIGN.md
-is fixed in Phase 4.
+**The board is the source of truth.** It is the claude.ai artifact **"SEMOSS Client: Design
+Inventory v2"** (slug `13488c22-f53e-403c-be05-fdb89bd3e064`, version `1796876790-066f`,
+<https://claude.ai/artifact/3P7LigDBcQwNHZ7ALm5phy>). It replaces v1 (`47ec8ca3-…`), which the
+first pass of Phase 1 was built against. Re-read the artboard a task names before you start it.
+Where the board and [DESIGN.md](./DESIGN.md) disagree, the board wins and lane 1H fixes DESIGN.md.
+
+**Per-path imports, no root entry.** Every file in `libs/ui/src/components/` is published as its
+own path: `@semoss/ui/<file>` (for example `@semoss/ui/button`, `@semoss/ui/form`,
+`@semoss/ui/flow`), plus `@semoss/ui/utils`, `@semoss/ui/hooks/<name>`,
+`@semoss/ui/monaco-loader`, and `@semoss/ui/globals.css`. There is no bare `@semoss/ui` import and
+no barrel. libs/ui is generic: no `@semoss/i18n`, `@semoss/sdk`, or `@semoss/utility` imports and
+no SEMOSS domain names; every string is a prop or children.
+
+**`@semoss/ui/next` is frozen.** The old Radix set in `libs/ui/src/next/` stays at HEAD so every
+consumer keeps compiling while it moves; Phase 4 deletes it.
+
+**Every Phase 2 and 3 lane starts with the codemod.** `node libs/ui/scripts/rewrite-ui-imports.ts
+<package dir>` rewrites `@semoss/ui/next` imports into per-path imports. It changes paths only;
+`--dry-run` prints the rewrites without writing. Then the lane does the Base UI API work by hand,
+then matches the board.
 
 ## Phases
 
 | Phase | Scope | Lanes | Section |
 |---|---|---|---|
-| 1 | libs/ui components on Base UI and glass, with a bridge so consumers keep compiling | Gate 1.0, then 1A–1F, then Gate 1.9 | [Phase 1](#phase-1---libsui-on-shadcn-base-ui-and-glass) |
-| 2 | Shared libraries, including the new shared flow kit | 2A–2F | [Phase 2](#phase-2---shared-libraries) |
-| 3 | Host apps | 3A–3F (client and collaboration in sub-lanes) | [Phase 3](#phase-3---host-apps) |
-| 4 | Remove the bridge, then clean up and realign | 4.1–4.5 | [Phase 4](#phase-4---remove-the-bridge-clean-up-and-realign) |
+| 1 | libs/ui on board v2 (per-path exports, tokens, every component, chart theme, flow kit) and the docs | Gate 1.0, then 1A–1H, then Gate 1.9 | [Phase 1](#phase-1---libsui-and-docs) |
+| 2 | Shared libraries move from `@semoss/ui/next` to per-path imports and match the board | 2A–2E | [Phase 2](#phase-2---shared-libraries) |
+| 3 | Host apps move from `@semoss/ui/next` to per-path imports and match the board | 3A–3F (client and collaboration in sub-lanes) | [Phase 3](#phase-3---host-apps) |
+| 4 | Delete `@semoss/ui/next`, Radix, and dead code; realign | 4.1–4.6 | [Phase 4](#phase-4---cleanup-and-dead-code) |
+
+### Phase 1 lanes
+
+| Lane | Scope | Artboards |
+|---|---|---|
+| Gate 1.0 | Tokens, recipes, surfaces, per-path exports, codemod | Tokens, TokenMap |
+| 1A | Actions and feedback | VariantsActions, VariantsFeedback |
+| 1B | Inputs, choice, and form | VariantsInputs, VariantsChoice |
+| 1C | Overlays and menus | VariantsOverlays, ComponentsOverlays |
+| 1D | Data, navigation, and typography | VariantsData, Typography |
+| 1E | Conversation and code | VariantsChat, code parts of VariantsFeedback |
+| 1F | Chart theme | Charts |
+| 1G | Flow kit | FlowKit |
+| 1H | Docs | all of the above |
+| Gate 1.9 | Phase 1 exit | |
 
 ### Phase 2 lanes
 
 | Lane | Package | Section |
 |---|---|---|
-| 2A | libs/shared (core) | [2A](#lane-2a---shared-core) |
-| 2B | libs/shared (flow kit) | [2B](#lane-2b---flow-kit) |
-| 2C | libs/workbench | [2C](#lane-2c---semossworkbench) |
-| 2D | libs/panels | [2D](#lane-2d---semosspanels) |
-| 2E | libs/renderer | [2E](#lane-2e---semossrenderer) |
-| 2F | libs/connectors | [2F](#lane-2f---semossconnectors) |
+| 2A | libs/shared | [2A](#lane-2a---semossshared) |
+| 2B | libs/workbench | [2B](#lane-2b---semossworkbench) |
+| 2C | libs/panels | [2C](#lane-2c---semosspanels) |
+| 2D | libs/connectors | [2D](#lane-2d---semossconnectors) |
+| 2E | libs/renderer (legacy) | [2E](#lane-2e---semossrenderer-legacy) |
 
 ### Phase 3 lanes
 
@@ -43,10 +73,10 @@ is fixed in Phase 4.
 
 ### Page map
 
-Every page artboard on the board (version `1796851834-52bf`), the route it draws, and the lane
+Every page artboard on the board (version `1796876790-066f`), the route it draws, and the lane
 whose **Pages** section lays it out. Each one has a light twin in `project/compact/` and a dark
 twin in `project/compact-dark/`. Home and Landing both draw `/`; one is picked under
-[Board decisions](#board-decisions-to-settle-first).
+[Board decisions](#board-decisions).
 
 | Artboard | Route | Lane |
 |---|---|---|
@@ -62,38 +92,58 @@ twin in `project/compact-dark/`. Home and Landing both draw `/`; one is picked u
 | PlaygroundNew, Playground, PlaygroundWorkspace | `/new`, `/room/:roomId` | [3D](#3d-pages) |
 | CollabToday, CollabWork, CollabChat, CollabRoutines | `/`, `/work`, `/thread/:threadId`, `/routines` | [3C](#3c-pages) |
 
-Components, ComponentsOverlays, FlowKit, TokenMap, Tokens, Typography, and Charts are component
-and token artboards, covered by [Phase 1](#board) and lane 2B.
+Components, ComponentsOverlays, the seven Variants artboards (Actions, Feedback, Inputs, Choice,
+Overlays, Data, Chat), Typography, Tokens, and TokenMap are covered by Phase 1 lanes 1A–1E.
+Charts is lane 1F and FlowKit is lane 1G.
 
 Out of scope: `libs/chat`, `packages/auditlog`, `cli`, `factory`, `playground-desktop`, and
-`vscode-extension` have no `package.json` here or do not use `@semoss/ui`.
+`vscode-extension` have no `package.json` here or do not use `@semoss/ui`. libs/sdk mentions
+`@semoss/ui/next` only in a README line and one TSDoc comment (`use-iterator-api.ts`); Phase 4
+rewrites them.
 
 ## Running lanes in parallel
 
-- **One lane, one session, one worktree, one branch.** A lane edits only the folders it names,
-  and in this file only the boxes in its own section; a finished box is its only edit here, so
-  lanes merge cleanly. Merge lanes into `feat/glass-design` in gate order.
-- **Gates**: 1.0 → 1A–1F in parallel → 1.9 → 2A–2F in parallel → 3A–3F (and their sub-lanes) in
-  parallel → 4.
-- **Early starts are allowed** where the dependency is met:
-  - A Phase 2 lane may start once the libs/ui components it uses have landed. The bridge keeps
-    it compiling.
-  - 2B (flow kit) needs only Gate 1.0 and Badge (1A).
-  - 3A (automation) and 3B-4 (client flows) need 2B.
+- **Phase 1 is committed first.** Phases 2 and 3 run one lane per session, worktree, and branch,
+  and worktrees branch from HEAD. The Phase 1 glass set is staged in this checkout, not committed,
+  so a worktree would not see it. No worktree lane starts until Gate 1.9 is ticked and Phase 1 is
+  committed.
+- **One lane, one owner.** A lane edits only the folders it names, and in this file only the
+  boxes in its own section; a finished box is its only edit here, so lanes merge cleanly. Merge
+  lanes into `feat/glass-design` in gate order.
+- **Gates**: 1.0 → 1A–1H in parallel (one checkout, disjoint files) → 1.9 → commit → 2A–2E in
+  parallel → 3A–3F (and their sub-lanes) in parallel → 4.
+- **Early starts**:
+  - **2B workbench** and **3E browser-automation** start right after Gate 1.9: neither depends on
+    libs/shared.
+  - Other Phase 3 lanes start once Phase 2 has landed for the libs they consume (each lane names
+    them).
+  - Within a file, move every `@semoss/ui/next` import at once: mixing the two sets in one tree
+    mixes Radix and Base UI popups, portals, and focus handling. Both sets ship side by side, so a
+    package can move one file at a time and stay green.
   - Flow-preview checks in client and collaboration need 3A, which owns
     `@semoss/automation/flow-preview`.
-- **Peak parallelism**: 6 sessions in Phase 1, 6 in Phase 2, 13 in Phase 3 (automation,
-  client ×5, collaboration ×4, playground, browser-automation, terminal).
+- **Peak parallelism**: 8 subagents in Phase 1 (1A–1H), 5 sessions in Phase 2, and in Phase 3 6
+  lanes plus sub-lanes: 13 sessions (automation, client ×5, collaboration ×4, playground,
+  browser-automation, terminal).
 - **Package dependency order**, used for visual re-checks after a dependency lands: ui →
   workbench, shared → panels, renderer, connectors → automation → client, collaboration,
   playground, terminal, browser-automation.
 
 ## Lane template (Phases 2 and 3)
 
-Every Phase 2 and 3 lane has the same four parts, filled in with that package's files
-and counts.
+Every Phase 2 and 3 lane has the same parts, filled in with that package's files and counts.
 
-1. **API: off the bridge.** Move call sites to the Base UI API so Phase 4 can delete the bridge:
+0. **Codemod.** `node libs/ui/scripts/rewrite-ui-imports.ts <package dir> --dry-run` to review,
+   then without `--dry-run`, then `pnpm exec biome check --write <package dir>` to sort imports.
+   It rewrites paths only. Then:
+   - **Test mocks**: the codemod does not touch `vi.mock("@semoss/ui/next", …)`,
+     `importOriginal<typeof import("@semoss/ui/next")>()`, `vi.importActual`, or a dynamic
+     `await import("@semoss/ui/next")`. Re-point each to the per-path module it mocks.
+   - `PopoverAnchor` has no per-path home, and the codemod leaves it on `/next`. Popover keeps
+     its plain Base UI root: drop `<PopoverAnchor>` and pass the anchor element (a ref or a
+     virtual element) as `anchor` on `PopoverContent`. `DateRange` lives in `@semoss/ui/calendar`.
+1. **API: move to Base UI.** Move each call site to the Base UI API, so Phase 4 can delete
+   `src/next/`:
    - `asChild` → `render`, with `nativeButton={false}` when the rendered element is not a
      `<button>`
    - `onOpenAutoFocus` / `onCloseAutoFocus` → `initialFocus` / `finalFocus`
@@ -101,509 +151,802 @@ and counts.
      details)`, using `details.reason` and `details.cancel()`
    - `forceMount` → `keepMounted`
    - `data-[state=*]` classes → Base UI attributes (`data-open`, `data-closed`,
-     `data-checked`, `data-pressed`, the Tabs active attribute)
+     `data-checked`, `data-pressed`, the Tabs `data-active` attribute)
    - `--radix-*` variables → `--anchor-width`, `--anchor-height`, `--available-width`,
      `--available-height`, `--transform-origin`
    - `type="single" | "multiple"` → `multiple` and an array `value`
    - `SelectValue` label lookups → `items` on the Select root
+   - `delayDuration` → `delay`; `vaul` → Base UI Drawer; `sonner` `toast()` → the Toast manager
+   - Each component's own note is under **Moving off `/next`** in its Phase 1 lane.
 2. **UI: match the board.**
    - Page shell: pages start at `H2`, under a transparent 52px (`h-13`) top bar, with no opaque
      full-page `bg-background`.
    - Hand-rolled `backdrop-blur` → the libs/ui component; `bg-black/N` overlays → `bg-scrim`.
    - Review each `-primary` use: graphite for the main action, `ring` for selection and focus,
      `info` for informational blue.
-   - `font-bold` → `font-semibold`; raw palette classes and hex → tokens;
-     `secondary-background` → `glass`; fix `hsl(var(--…))`.
+   - `font-bold` → `font-semibold` (headings) or `font-medium` (controls); raw palette classes and
+     hex → tokens; `secondary-background` → `glass`; fix `hsl(var(--…))`.
+   - **Remove `assistant`**: `variant="assistant"`, `bg-assistant`, `text-assistant`,
+     `border-assistant`, `fill-assistant`. The token is gone; use `default` / `secondary` buttons
+     and `chart-N` tints.
+   - **Remove lucide `strokeWidth` overrides**: icons use lucide's default stroke.
+   - echarts instances take the theme from `@semoss/ui/chart-theme`; no hex in series or axes.
    - Each item names the artboard it matches.
 3. **Package specifics.**
-4. **Verify**: `pnpm exec biome check <package>`, the package's `tsc --noEmit` and tests, then a
+4. **Verify**: the lane's grep block (run it with `bash`: zsh does not word-split `$X`), then
+   `pnpm exec biome check <package>`, the package's `tsc --noEmit` and tests, then a
    side-by-side check against its artboards in light, dark, and reduced transparency.
 
-## Phase 1 - libs/ui on shadcn Base UI and glass
+**Reading v1 measurements on v2.** Page entries below were measured on v1. Before ticking one,
+re-read its pixels on the v2 artboard:
 
-Each component in [src/next/](./libs/ui/src/next) is
-replaced with its shadcn Base UI version (`base-vega`, `@base-ui/react` 1.9) and, in the same
-change, styled to match the Liquid glass compact board. A bridge keeps every consumer compiling
-on the old Radix-shaped props; consumers move off it in Phases 2 and 3, and Phase 4 deletes it.
+- **Radius**: v1 classes meant sm 8, md 12, lg 14, xl 18, 2xl 22. v2 uses Tailwind's default
+  scale: sm 4, md 6, lg 8, xl 12, 2xl 16, 3xl 24, 4xl 32. Pick the class whose new px value
+  matches the board.
+- **Shadows** are the lift steps: card `shadow-xs`, selected pill `shadow-sm`, popover
+  `shadow-md`, overlay `shadow-lg`.
+- **Controls are one step smaller**: xs 24, sm 28, default 32, lg 36. A v1 `h-9` button or
+  search pill is usually `h-8` now.
+- **Weights**: 500 on buttons, labels, tabs, and titles; 600 on H1–H3 only.
+
+## Phase 1 - libs/ui and docs
+
+Phase 1 runs in this checkout, because the glass set is staged and not committed: Gate 1.0
+serially, then lanes 1A–1H in parallel, each owning disjoint files, then Gate 1.9. Lane rules:
+
+- Own only the files listed. Never edit `src/next/`, `globals.css`, `recipes.ts`, `surface.ts`,
+  `package.json`, `vite.config.ts`, or another lane's files.
+- Start from the upstream `base-vega` item (`pnpm dlx shadcn@latest view <name>`, or
+  `https://ui.shadcn.com/r/styles/base-vega/<name>.json`). Never run `shadcn add --overwrite`
+  onto `src/components/` or `src/next/`. Keep SEMOSS-only exports and props, then layer the glass
+  styling and the v2 sizes, variants, and states. Use `render` / `useRender` / `mergeProps`; never
+  `asChild` or `Slot`. Keep `data-slot` on every part and `className` last in `cn()`.
+- Re-map every `rounded-*` class to the new scale (see above).
+- Recipes from `@/lib/recipes`; tokens only. Font weights 400/500/600; nothing smaller than
+  `text-xs`. Icons at lucide's default stroke.
+- Generic: no `@semoss/*` imports and no SEMOSS domain names. Strings are props or children with
+  an English default where one exists today.
+- Keep existing export and prop names unless the task says to remove one. Button's variants
+  (`default`, `secondary`, `outline`, `ghost`, `destructive`, `link`) and sizes (`xs`, `sm`,
+  `default`, `lg`, `icon-xs`, `icon-sm`, `icon`, `icon-lg`) are the stable API.
+- Every export gets TSDoc. Tests for each new variant, part, and state go in the lane's test
+  file. Run only your files:
+  `cd libs/ui && pnpm exec vitest run --configLoader runner --environment jsdom <files>` and
+  `pnpm exec biome check <files>`.
 
 Every component task has two parts:
 
-- **API**: what changes between the current Radix component and the upstream `base-vega` one, and
-  what the wrapper keeps (through the bridge) so consumers do not break.
-- **UI**: the glass spec from the board, in tokens and Tailwind steps. A component is not done
-  until it matches the board in light and dark.
+- **Moving off `/next`**: what a consumer changes when its import moves from `@semoss/ui/next`
+  to `@semoss/ui/<file>`. Phases 2 and 3 apply these per call site.
+- **UI (v2)**: the glass spec from the v2 board, in tokens and Tailwind steps. A component is
+  done only when it matches the board in light and dark.
 
-### Order and parallel lanes
+**Only what the board shows is exposed.** A component has the variants, sizes, and props the
+board draws, plus upstream's structural parts. Removed so far:
 
-1. **Gate 1.0** runs first, in one session: the bridge, shared recipes, and board decisions.
-2. **Lanes 1A–1F** then run in parallel, one session and worktree each. Every component is its
-   own file and no lane changes `src/next/index.ts` exports, so lanes never touch the same file.
-   Cross-lane waits are named on the task (Command, Sidebar).
-3. **Gate 1.9** closes the phase. A Phase 2 lane may start early once the components it uses
-   have landed.
+- Button `assistant` (v2; the `--assistant` token is gone)
+- Badge `ghost` and `link`
+- Bubble: everything except `outline` (the default), `tinted`, and `ghost`
+- Item `muted`
+- Sidebar menu button `outline`
+- AvatarFallback `name` (the tint comes from string children)
+- Table `wrapperClassName`
 
-| Lane | Scope | Order inside the lane |
-|---|---|---|
-| 1A | Actions and feedback | Button before Button Group; Toggle before Toggle Group. |
-| 1B | Inputs | Input before Input Group; Form last. |
-| 1C | Overlays | Dialog before Sheet and Drawer; Dropdown Menu before Context Menu; Command last, after 1B Input Group. |
-| 1D | Data display | Card first; the rest in any order. |
-| 1E | Navigation and layout | Accordion before Collapsible; Sidebar last. |
-| 1F | In flight | Already uncommitted on this branch; finish and land. |
+Toggle `outline`, dropped on v1, is back on the v2 board. A consumer that relies on a removed
+variant restyles at the call site with tokens.
 
-### How to do one component
+### Board decisions
 
-1. Pull the upstream item: `pnpm dlx shadcn@latest view <name>` (or
-   `https://ui.shadcn.com/r/styles/base-vega/<name>.json`). Never `shadcn add --overwrite` onto
-   `src/next/`: it drops SEMOSS additions and writes registry placeholders.
-2. Port upstream's structure and Base UI parts into the local file. Keep `data-slot` on every part,
-   the existing `cva` variant and size names, `className` last in `cn()`, and every export in
-   [src/next/index.ts](./libs/ui/src/next/index.ts).
-3. Keep the Radix contract listed under **API**, through the Gate 1.0 bridge.
-4. Apply the **UI** spec. Re-read the board first: it is the source of truth and it changes.
-5. Run the checks in [Verify](#phase-1-verify), then tick the box.
+These conflict with DESIGN.md or the v1 list, or have no token. The board wins: lane 1H records
+each in DESIGN.md.
 
-### Board
+- [x] **Tracks are `muted`, not `glass`.** Tabs list and segmented Toggle Group sit on `muted`
+      with a 2px inset (`p-0.5`). Still true on v2.
+- [x] **Tooltip stays inverted.** `foreground` fill, `background` text, an arrow. Still true on
+      v2.
+- [x] **Backdrop and focus.** Overlays sit on `bg-scrim`. Focus is `ring-3 ring-ring/25`;
+      invalid is `ring-3 ring-destructive/20` (dark `/40`).
+- [x] **28px buttons** (settled by v2): `sm` is now 28. The scale is xs 24, sm 28, default 32,
+      lg 36.
+- [x] **Radii with no step** (settled by v2): the scale is Tailwind's default, so 4, 6, 8, 12, 16,
+      and 24 are all steps. Menu, Select, and Command items are `rounded-xl` (12); the tooltip
+      `rounded-lg` (8); Checkbox `rounded-sm` (4); Kbd and inline code `rounded-md` (6).
+- [x] **Shadows** (changed by v2): the lift steps replace v1's choice. Card `shadow-xs`, selected
+      pill `shadow-sm`, popover and menus `shadow-md`, Dialog / Sheet / Command `shadow-lg`.
+- [x] **Weight on controls** (changed by v2): buttons, badges, tabs, and labels are
+      `font-medium` (500). 600 is for H1–H3 only.
+- [x] **Off-token values** (v1, still valid): the selected pill is `popover` + `shadow-sm` (the
+      `selectedPill` recipe); the Avatar ring is 2px `ring-background`; top-bar icon buttons use
+      Button `secondary`.
+- [x] **`assistant` is removed** (v2): no token, no Button variant, no Bubble accent.
+- [x] **Charts are deferred** (v2): libs/ui ships an echarts theme only (1F); no chart library
+      and no chart components.
+- [x] **Bubble tail** (settled by v2): the 6px tail corner is `rounded-md`.
+- [ ] **Home or Landing at `/`.** The client has two directions for the same route. Pick one
+      before client 3B-5 starts.
+  - Home has a top nav and a 60px branded hero, capped at 1240px.
+  - Landing has the drawer button and an `H2` hero on `glass`.
+- [ ] **Page-level off-token values.** Map each to a token or step, or record it as an exception
+      in DESIGN.md:
+  - The collaboration sidebar's drop shadow is `0 10px 30px -18px rgb(28 28 30 / .35)`.
+  - Collab chat rows and icon tiles use 10px, which is still between `lg` (8) and `xl` (12).
+  - The "D. Work" wordmark is 18px bold.
+  - The Collab user avatar ring is `#F7F8FA`.
+  - The CatalogMenu open-navigation button fill is `white/45`.
+  - Home caps content at `max-w-[1240px]`.
 
-The board is the claude.ai artifact "SEMOSS Client: Design Inventory" (slug
-`47ec8ca3-2e86-4b0a-855c-c91227b16650`). Component specs come from these artboards, light and dark:
+### Gate 1.0 - Foundation (serial, done this session)
 
-- `project/compact/Components.dc.html`: **Actions and inputs** (Button, Toast, Spinner, Alert,
-  Field, Input, Input Group, Textarea, Select, choice controls, Badge, Avatar, Progress, Kbd,
-  Skeleton)
-- `project/compact/ComponentsOverlays.dc.html`: **Overlays, data and navigation** (Dialog,
-  Command, Menu, Tooltip, Tabs, Card, Table, Pagination, Breadcrumb, Accordion, Sheet)
-- `project/compact/AppEditor.dc.html` and `Settings.dc.html`: side panel, top bar, and link cards
-- `project/compact/FlowKit.dc.html`: flow parts; built in libs/shared (Phase 2, lane 2B) on
-  this phase's `surfaceVariants`
-- `project/compact/TokenMap.dc.html`: token values and the radius scale
-- `project/compact/Typography.dc.html`: type roles; a page title is `H2` (36px semibold)
-- Page artboards (Home, Landing, CatalogMenu, ModelCatalog, Model, ModelActions, AppEditor,
-  Settings, Governance, Ontology, Automation, Playground ×3, and CollabToday, CollabWork,
-  CollabChat, CollabRoutines): host layouts, laid out under each host lane's **Pages**. They also show the floating Sidebar variant (below).
+- [x] **v1 foundation (kept)**: `@base-ui/react@^1.9.0` in `libs/ui/package.json`; the fresh
+      install of all `base-vega` items into `src/components/`; `components.json` aliases `ui`
+      and `components` to `@/components`; `globals.css` defines the `data-horizontal` and
+      `data-vertical` custom variants.
+- [x] **`src/styles/globals.css` on v2**:
+  - The custom `--radius` scale and its `--radius-*` mappings are gone, so Tailwind's default
+    radius applies.
+  - `--shadow-xs/sm/md/lg` are the board's lift steps (Tailwind's default shadows plus an inset
+    top light, `.9` light / `.1` dark).
+  - New reduced-transparency fallbacks: glass `#F7F8FA` / `#24252B`, card `#FAFAFB` / `#2B2C33`,
+    popover dark `#2F3036`; sidebar follows card.
+  - `--assistant` / `--assistant-foreground` and their `@theme` mappings are removed.
+  - Geist Mono imports weight 400 only.
+  - `@utility` rules: `scroll-fade-x`, `scroll-fade-y` (16px mask), `scrollbar-thin` (4px thumb
+    in `border`), `scrollbar-none`, `no-scrollbar`, `shimmer` (also sweeps muted → accent on
+    `:empty` skeletons), and `shimmer-none`, with a `prefers-reduced-motion` guard.
+  - `--secondary-background` stays until Phase 4.
+- [x] **`src/lib/recipes.ts` on v2**: `glassBlur` (xl), `popupBlur` (2xl), `focusRing`,
+      `invalidRing`, `fieldShell` (glass·xl·xs), `popupSurface` (popover·2xl·md),
+      `overlaySurface` (popover·2xl·lg), `popupMotion`, `menuItem` (h-7 `rounded-xl` px-2,
+      highlight `muted`), `groupLabel`, `selectedPill` (popover + `shadow-sm`), `mutedTrack`,
+      and `statusTint.{destructive,success,warning,info}` (light /10 /20 /30, dark /20 /30 /30).
+      The stale header comment is fixed.
+- [x] **`src/components/surface.ts` levels**: `surfaceVariants` material `glass` | `card` |
+      `popover` | `overlay` | `sidebar`, each with its blur, `glass-edge` border, and lift.
+- [x] **Per-path exports**:
+  - `vite.config.ts` builds the entry map from `src/components/*.{ts,tsx}` (skipping tests) into
+    `components/<name>`, plus `hooks/<name>`, `utils`, `monaco-loader`, and `next`. Every
+    `dependencies` and `peerDependencies` package is externalized, so monaco and xyflow never
+    land in a shared chunk.
+  - `package.json` `exports`: `./globals.css`, `./next` (until Phase 4), `./utils`,
+    `./monaco-loader`, `./hooks/*`, and `./*` → `dist/components/*.mjs` with types in
+    `dist/types/components/*.d.ts`.
+- [x] **Root entry and barrels removed**: no `.` export, no `src/index.ts`, no
+      `src/components/index.ts`.
+- [x] **`@xyflow/react`** is an optional peer and dev dependency of libs/ui (the one approved
+      `pnpm-lock.yaml` change).
+- [x] **`src/exports.test.ts`**: every component file maps to a resolvable `exports` path; no
+      component imports `@semoss/i18n`, `@semoss/utility`, or `@semoss/sdk`; every symbol the
+      build-form skill and `react.md#forms` name is exported by `form.tsx`.
+- [x] **Codemod** `libs/ui/scripts/rewrite-ui-imports.ts`, run with `node` (Node 26 strips types):
+      `node libs/ui/scripts/rewrite-ui-imports.ts <dir>… [--dry-run] [--verbose]`, then
+      `pnpm exec biome check --write`. It builds a symbol → file map from `src/components`
+      exports and rewrites paths only. A dry run across all 11 consumers rewrites 1,590 import
+      statements in 1,590 files cleanly (libs/workbench alone: 25 files). `PopoverAnchor` (2
+      uses) has no home by design: consumers pass `anchor` to `PopoverContent`. 79 test lines
+      (`vi.mock`, `importOriginal`, `vi.importActual`, dynamic `import()`) stay manual, per lane.
 
-Radius steps (`--radius` 14px): `rounded-sm` 8, `rounded-md` 12, `rounded-lg` 14, `rounded-xl` 18,
-`rounded-2xl` 22, `rounded-full` pills.
-
-#### Board decisions to settle first
-
-These conflict with DESIGN.md or the old root list, or have no token. The board wins; update
-DESIGN.md (or the board) before the affected component lands.
-
-- [ ] **Tracks are `muted`, not `glass`.** The board's Tabs list and segmented Toggle Group sit on
-      `muted` with a 2px inset. DESIGN.md's Component Materials puts them on `glass`; fix
-      DESIGN.md.
-- [ ] **Tooltip stays inverted.** The board's tooltip is a `foreground` fill with `background` text
-      and an arrow, not `popover` as the old root list said.
-- [ ] **Dialog and Sheet use `shadow-md`**, not DESIGN.md's `shadow-lg`. The board keeps
-      `shadow-lg` for the large side panel (AppEditor) and the Home preview card.
-- [ ] **Two radii have no step.** Menu, Select, and Command items and the tooltip are 10px;
-      Checkbox, Kbd, and icon tiles are 6px. Pick `rounded-md`/`rounded-sm`, or add steps on the
-      board.
-- [ ] **Off-token values.** Top-bar icon buttons use `rgb(255 255 255 / .45)` with a
-      `rgb(60 60 67 / .08)` border; Avatar uses a 2px `#F7F8FA` border; the selected pill shadow is
-      `0 1px 3px rgb(0 0 0 / .12)`, not `shadow-sm`. Map each to a token or add one on the board.
-- [ ] **Weight is 600 on controls.** Buttons, badges, tabs, and labels are `font-semibold`;
-      upstream uses `font-medium`.
-- [ ] **Home or Landing at `/`.** The client has two directions for the same route. Home has a
-      top nav and a 60px branded hero, capped at 1240px. Landing has the drawer button and an
-      `H2` hero on `glass`. Pick one before client 3B-5 starts.
-- [ ] **Page-level off-token values.** The collaboration sidebar's drop shadow is
-      `0 10px 30px -18px rgb(28 28 30 / .35)`. Message bubbles have a 6px tail corner (`14 14 6 14`
-      in Playground, `22 22 6 22` in Collab). Collab chat rows and icon tiles use 10px. The "D.
-      Work" wordmark is 18px bold. Map each to a token or step, or note it as an exception.
-
-### Gate 1.0 - Foundation (serial, one session)
-
-- [x] **Add `@base-ui/react@^1.9.0`** to `libs/ui/package.json` (installed by a maintainer, since
-      it changes `pnpm-lock.yaml`; root AGENTS.md rule 14).
-- [x] `components.json` in libs/ui, client, and playground use `base-vega`.
-- [ ] **The bridge**: compat helpers in `src/lib/`, internal (not exported from
-      `src/lib/index.ts`), each `@deprecated` and unit tested in `*.test.tsx`. Phase 4 deletes all
-      of it.
-  - `asChild` → `render`. Consumers outside libs/ui have 862 `asChild` uses in 432 files. Pass
-    `nativeButton={false}` when the child is not a `<button>`, on parts that take it (Button,
-    triggers and closes of Dialog, Popover, Menu, Select, Collapsible, Accordion, and Drawer, Tabs
-    Tab, Toggle, Checkbox, Switch, Radio, menu items). Tooltip and Preview Card triggers do not
-    take it.
-  - Root ↔ Content dismiss bridge: Radix `onEscapeKeyDown` (33 files), `onInteractOutside` and
-    `onPointerDownOutside` (33 files) become `onOpenChange(open, details)` with `details.reason`
-    and `details.cancel()`.
-  - Focus props: `onOpenAutoFocus` (14) → `initialFocus`, `onCloseAutoFocus` (38) → `finalFocus`.
-  - `forceMount` (16) → `keepMounted`.
-  - `--radix-*` CSS variables (31 files) aliased to `--anchor-width`, `--anchor-height`,
-    `--available-width`, `--available-height`, `--transform-origin` on each popup.
-  - `data-[state=*]` classes in consumers (44 files): wrappers also set `data-state`.
-- [ ] **Shared field recipe**: one class constant for the board's field shell (glass, `input`
-      border, ring focus, destructive invalid), reused by Input, Input Group, Textarea, and the
-      Select trigger.
-- [ ] **Material export for the flow kit**: `surfaceVariants` (`card` | `popover` | `glass` |
-      `sidebar`, each with its blur, `glass-edge` border, and shadow role) exported from
-      `src/next/`, so the libs/shared flow kit (lane 2B) gets glass without copying the recipe.
-      Blur stays in libs/ui.
-- [ ] **Removed tokens**: `ring-offset-*` is still read by `dialog.tsx`, `sheet.tsx`, and
-      `resizable.tsx`.
-- [ ] **Board decisions** below are settled, or each is noted on the component it affects.
+No v2 change: `direction.tsx`, `theme.ts`, `theme-provider.tsx`.
 
 ### Lane 1A - Actions and feedback
 
-Files: `button.tsx`, `button-group.tsx`, `toggle.tsx`, `toggle-group.tsx`, `sonner.tsx`, `spinner.tsx`, `alert.tsx`, `progress.tsx`, `skeleton.tsx`, `badge.tsx`, `avatar.tsx`, `kbd.tsx`. Order: Button before Button Group; Toggle before Toggle Group.
+Files: `button.tsx`, `toggle.tsx`, `toggle-group.tsx`, `button-group.tsx`, `badge.tsx`,
+`spinner.tsx`, `alert.tsx`, `toast.tsx`, `skeleton.tsx`, `progress.tsx`, `avatar.tsx`,
+`empty.tsx`, `tooltip.tsx`, `kbd.tsx`, `loading-screen.tsx`, and `actions.test.tsx`. Artboards:
+VariantsActions, VariantsFeedback. Order: Button before Button Group; Toggle before Toggle Group.
 
-- [ ] **Button** (`button.tsx`, 829 imports)
-  - **API**: Radix `Slot` → Base UI `Button`. Keep `forwardRef`, `asChild`, and the
-    `data-variant` / `data-size` attributes. Pass `nativeButton={false}` under `asChild` with a
-    non-button child.
-  - **UI**: `rounded-full`, `text-sm font-semibold`, `gap-1.5`. Sizes `sm` h-8 px-3, `default`
-    h-9 px-4, `lg` h-10 px-5, `xs` h-6; icon sizes square at the same heights. `default`:
-    `bg-primary text-primary-foreground`. `secondary`: `bg-secondary` + `border-glass-edge` +
-    blur. `outline`: transparent + `border`. `ghost`: transparent. `link`: `px-1`.
-    `destructive`: `bg-destructive/12 text-destructive border-destructive/24` (a tint, not a
-    fill). `assistant`: solid `bg-assistant text-assistant-foreground`. Disabled `opacity-50`;
-    loading shows Spinner inside and keeps the width.
-- [ ] **Button Group** (`button-group.tsx`)
-  - **API**: `Slot` → `useRender` + `mergeProps` (upstream). Keep `orientation` and the separator.
-  - **UI**: not on the board. Joined pills: outer ends `rounded-full`, inner joins square; follows
-    Button's variants.
-- [ ] **Toggle** (`toggle.tsx`)
-  - **API**: Radix Toggle → Base UI `Toggle`; `data-[state=on]` → `data-pressed`. Keep
-    `pressed` / `onPressedChange`.
-  - **UI**: as a Toggle Group item: h-7 px-3 `rounded-full text-xs font-semibold`; pressed is
-    `bg-accent` + `border-glass-edge` + the selected-pill shadow.
-- [ ] **Toggle Group** (`toggle-group.tsx`)
-  - **API**: Radix → Base UI `ToggleGroup`. Base UI's `value` is always an array, with `multiple`;
-    convert `type="single"` string values both ways. Keep the SEMOSS `spacing` context.
-  - **UI**: segmented track `bg-muted rounded-full p-0.5`; items h-7 px-3 `text-xs
-    font-semibold`; active item `bg-accent` + glass-edge + selected-pill shadow. Not `glass`
-    (see Board decisions).
-- [ ] **Toaster** (`sonner.tsx`)
-  - **API**: stays on `sonner`. Upstream reads `next-themes`; keep SEMOSS's `theme-provider`.
-  - **UI**: `bg-popover` + blur, `border-glass-edge`, `rounded-xl` (18), `shadow-md`, `px-3.5
-    py-3`, `gap-2.5`. Status icon in its status colour; title `text-sm font-semibold`,
-    description `text-xs text-muted-foreground`; action is a `sm` `secondary` Button. Stacked
-    toasts peek behind at 60% opacity.
-- [ ] **Spinner** (`spinner.tsx`)
-  - **API**: none (no primitive).
-  - **UI**: 16px ring with a 25% track in `currentColor`; `foreground` by default, `ring` when
-    it marks a running state. Paired label `text-sm text-muted-foreground`.
-- [ ] **Alert** (`alert.tsx`)
-  - **API**: none. Add the `info`, `success`, and `warning` variants beside `destructive`.
-  - **UI**: `rounded-xl` (18), `px-3.5 py-3`, `gap-2.5`. Default: `bg-card` +
-    `border-glass-edge`, icon in the status colour. Destructive: `bg-destructive/8` +
-    `border-destructive/24`, title `text-destructive`, description `text-foreground`. Title
-    `text-sm font-semibold`, description `text-xs text-muted-foreground`.
-- [ ] **Progress** (`progress.tsx`)
-  - **API**: Radix → Base UI `Progress` (`Track`, `Indicator`). Keep `value`. Run
-    `progress.spec.tsx`.
-  - **UI**: track h-2 `rounded-full bg-muted`, indicator `bg-primary`. Label row `text-xs` with
-    the value `font-semibold tabular-nums`.
-- [ ] **Skeleton** (`skeleton.tsx`)
-  - **API**: none.
-  - **UI**: `bg-muted`; lines h-3 `rounded-full`, avatars `rounded-full`, blocks `rounded-lg`.
-- [ ] **Badge** (`badge.tsx`, 161 imports with Avatar, Progress, Kbd, Skeleton)
-  - **API**: `Slot` → `useRender` + `mergeProps` (upstream); keep `asChild`.
-  - **UI**: h-6 px-2.5 `rounded-full text-xs font-semibold`. `default` `bg-primary`;
-    `secondary` `bg-secondary` + `border-glass-edge`; `outline` `border`. Status tints with
-    status text: `destructive` /14, `success` /16, `warning` /18, `info` /14. Add `success`,
-    `warning`, `info`. Running and Editor badges use `info`.
-- [ ] **Avatar** (`avatar.tsx`)
-  - **API**: Radix → Base UI `Avatar`.
-  - **UI**: size-8 `rounded-full text-xs font-semibold`; fallback is a 16% `chart-N` tint with
-    `chart-N` text, picked by the name; 2px ring in the page colour (see Board decisions);
-    groups overlap with a `+N` on `muted`. Table rows use size-6.
-- [ ] **Kbd** (`kbd.tsx`)
-  - **API**: none.
-  - **UI**: h-5 px-1.5, radius 6, `bg-muted`, `border`, `text-xs text-muted-foreground`.
+- [x] **Button**
+  - **Moving off `/next`**:
+    - `asChild` → `render={<a … />}`, with `nativeButton={false}` when the rendered element is
+      not a `<button>`.
+    - `variant="assistant"` is gone → `default` or `secondary`.
+    - Sizes are one step smaller: a call site that relied on `sm` being 32px now gets 28px.
+  - **UI (v2)**:
+    - Variants: `default` (primary, hover `primary/90`); `secondary` (secondary fill,
+      `glass-edge` border, `shadow-xs`, 24px blur); `outline` (`border`); `ghost`
+      (transparent); `destructive` (`/10` fill, `/30` border, hover `/20`); `link` (`px-1`).
+    - Sizes (height / padding, with an icon / gap / text): `xs` 24 / 8 (6) / 4 / 12; `sm` 28 /
+      10 (8) / 4 / 12; `default` 32 / 12 (10) / 6 / 14; `lg` 36 / 16 (12) / 6 / 14. `icon-xs`
+      24, `icon-sm` 28, `icon` 32, `icon-lg` 36, square.
+    - States: rest, hover, focus (`focusRing`), pressed, disabled (`opacity-50`), loading (Spinner
+      in the icon slot, `aria-busy`), invalid. Icons inline-start or inline-end. Renders as a link
+      via `render`. `font-medium`.
+- [x] **Toggle**
+  - **Moving off `/next`**: style `data-[state=on]` → `data-pressed`. The `outline` variant is
+    back.
+  - **UI (v2)**: variants `default` / `outline`; sizes `sm` h-7, `default` h-8, `lg` h-9. Pressed
+    is a `popover` fill with an inset `glass-edge` line.
+- [x] **Toggle Group**
+  - **Moving off `/next`**: `type="single"` with a string `value` → an array `value`;
+    `type="multiple"` → `multiple`. `onValueChange` receives an array.
+  - **UI (v2)**: sizes `sm` (items h-6) and `default` (items h-7); `outline`, `multiple`, and
+    disabled. The track is `mutedTrack` (`muted`, `p-0.5`); the active item is `selectedPill`.
+- [x] **Button Group**
+  - **Moving off `/next`**: `asChild` on `ButtonGroupText` → `render`.
+  - **UI (v2)**: horizontal, vertical, and split; `glass` with `border` dividers.
+- [x] **Badge**
+  - **Moving off `/next`**: `asChild` → `render`. `ghost` and `link` are gone; use `outline` or a
+    plain link.
+  - **UI (v2)**: h-5 px-2 `text-xs font-medium`; variants `default`, `secondary`, `outline`,
+    `destructive`, `success`, `warning`, `info`; status tints from `statusTint` (/10). As a link
+    via `render`.
+- [x] **Spinner**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: sizes `size-3` / `4` / `6` / `8`; in a button (`aria-busy`), in an input, and
+    inline.
+- [x] **Alert**
+  - **Moving off `/next`**: none. `info`, `success`, and `warning` sit beside `destructive`; the
+    new `AlertAction` part replaces hand-placed buttons.
+  - **UI (v2)**: variants `default`, `destructive`, `info`, `success`, `warning`; parts
+    `AlertTitle`, `AlertDescription`, `AlertAction`; `card` material, `rounded-2xl`, `px-3 py-2.5`.
+- [x] **Toast** (replaces Toaster / `sonner`)
+  - **Moving off `/next`**: `sonner`'s `toast()` → Base UI Toast
+    (`Toast.useToastManager().add({ title, description, type })`). Mount `Toaster` once per host.
+    Phase 4 removes `sonner`.
+  - **UI (v2)**: success, error, warning, info, loading, and stacked; `popover` glass
+    `rounded-2xl shadow-md px-3 py-2.5`, 356px wide; actions h-7 `secondary`; stacked toasts
+    peek behind at h-10, 60% opacity.
+- [x] **Skeleton**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: text, avatar, lines, and card (`rounded-2xl`, h-18) shapes, with the `shimmer`
+    utility.
+- [x] **Progress**
+  - **Moving off `/next`**: `value` is unchanged. The parts are `Track` and `Indicator`.
+  - **UI (v2)**: empty, with label and value, complete, and indeterminate; h-1.5 `muted` track,
+    `primary` bar; the value is `tabular-nums`.
+- [x] **Avatar**
+  - **Moving off `/next`**: `AvatarFallback` takes no `name`; its string children pick the
+    `chart-N` tint.
+  - **UI (v2)**: sizes `sm` 24, `default` 32, `lg` 40; `AvatarImage`, `AvatarBadge` (10px
+    `success` dot), `AvatarGroup` with `+N`; the fallback is a `chart-N/15` tint with a 2px
+    `ring-background`.
+- [x] **Empty** (replaces hand-rolled empty states)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: `default` and `border` (dashed); a filtered empty with a "Clear filters" action
+    (label as a prop); `EmptyMedia` 40px `rounded-xl` on `muted`; the container `rounded-3xl`.
+- [x] **Tooltip**
+  - **Moving off `/next`**: `delayDuration` → `delay`. The trigger takes no `nativeButton`.
+  - **UI (v2)**: sides top, bottom, right, left; with a shortcut (Kbd); `foreground` fill,
+    `background` text, `rounded-lg`, `px-2 py-1`, `text-xs`, 8px arrow.
+- [x] **Kbd**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: h-5 `rounded-md` on `muted`; `KbdGroup`.
+- [x] **Loading Screen** (SEMOSS only)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: a `glass` `rounded-2xl` panel with a centred Spinner (v1 was a bare `bg-scrim`
+    at `z-100`).
+- [x] **`assistant` removed** from `button.tsx`; `actions.test.tsx` covers every new variant,
+      size, and state.
 
-### Lane 1B - Inputs
+### Lane 1B - Inputs, choice, and form
 
-Files: `label.tsx`, `field.tsx`, `input.tsx`, `input-group.tsx`, `textarea.tsx`, `select.tsx`, `checkbox.tsx`, `radio-group.tsx`, `switch.tsx`, `slider.tsx`, `file-dropzone.tsx`, `form.tsx`. Order: Input before Input Group; Form last.
+Files: `label.tsx`, `field.tsx`, `input.tsx`, `input-group.tsx`, `textarea.tsx`, `select.tsx`,
+`native-select.tsx`, `combobox.tsx`, `checkbox.tsx`, `radio-group.tsx`, `switch.tsx`,
+`slider.tsx`, `calendar.tsx`, `file-dropzone.tsx`, `tree-view.tsx`, `stepper.tsx`, `form.tsx`,
+the new `color-picker.tsx`, and `inputs.test.tsx`, `tree-view.test.tsx`. Artboards:
+VariantsInputs, VariantsChoice. Order: Input before Input Group; Form last.
 
-- [ ] **Label** (`label.tsx`)
-  - **API**: drop `@radix-ui/react-label` for upstream's plain `<label>`.
-  - **UI**: `text-sm font-semibold`.
-- [ ] **Field** (`field.tsx`, 220 imports with Input, Input Group, Textarea)
-  - **API**: upstream builds on Label and Separator; optionally wire Base UI `Field` /
-    `Fieldset`. Keep every current sub-part.
-  - **UI**: label → control `gap-1.5`; description `text-xs text-muted-foreground`; error
-    `text-xs text-destructive`. Grid of fields `gap-x-4 gap-y-3.5`.
-- [ ] **Input** (`input.tsx`)
-  - **API**: plain `<input>` → Base UI `Input` (Field-aware). Keep all native props.
-  - **UI**: h-9 px-3.5 `rounded-full text-sm`; `bg-glass` + blur + `border-input`.
-    Focus: `border-ring` + 3px `ring/25`. Invalid: `border-destructive` + 3px `destructive/18`.
-    Placeholder `muted-foreground`.
-- [ ] **Input Group** (`input-group.tsx`)
-  - **API**: none beyond upstream's structure. Run `input-group.test.tsx`.
-  - **UI**: one field shell as Input; inner Input and Textarea go transparent with no border so
-    glass is not doubled. Icon addon `muted-foreground`; shortcut addon is a Kbd.
-- [ ] **Textarea** (`textarea.tsx`)
-  - **API**: none.
-  - **UI**: field shell with `rounded-lg` (14), `px-3.5 py-2.5`, `min-h-16`.
-- [ ] **Select** (`select.tsx`, 189 imports)
-  - **API**: Radix → Base UI `Select`. Base UI's `Select.Value` shows the raw value unless the
-    root gets `items`; `SelectValue` (188 consumer files) must keep showing the item's label
-    without consumers passing `items`. Keep `value`, `onValueChange(value)`, `placeholder`, and
-    `--radix-select-trigger-width`. Positioner props move off Content.
-  - **UI**: trigger is the Input shell (h-9, pill, glass, `input` border, ring focus) with a
-    `muted-foreground` chevron. Popup `bg-popover` + blur, `border-glass-edge`, `rounded-lg` (14),
-    `shadow-md`, `p-1`. Group label `text-xs font-semibold text-muted-foreground px-2.5 pt-1.5
-    pb-0.5`. Items h-8 px-2.5 `text-sm`, radius 10 (see Board decisions); selected item
-    `bg-accent` + inset `glass-edge` with a check. Separators `border`.
-- [ ] **Checkbox** (`checkbox.tsx`, 80 imports with the other choice controls)
-  - **API**: Radix → Base UI `Checkbox` + `Indicator`. Map `checked="indeterminate"` to the
-    `indeterminate` prop; `data-[state=checked]` → `data-checked`.
-  - **UI**: size-5, radius 6 (see Board decisions). Unchecked `bg-glass` + `border-input`;
-    checked `bg-primary text-primary-foreground` with a 12px check; indeterminate shows a bar.
-    Table rows use a size-4 variant.
-- [ ] **Radio Group** (`radio-group.tsx`)
-  - **API**: Radix → Base UI `RadioGroup` + `Radio`.
-  - **UI**: size-5 `rounded-full bg-glass border-input`; checked `border-primary` with a size-2
-    `bg-primary` dot.
-- [ ] **Switch** (`switch.tsx`)
-  - **API**: Radix → Base UI `Switch` + `Thumb`; `data-[state=checked]` → `data-checked`.
-  - **UI**: track 40×24 `rounded-full`, `bg-muted` off and `bg-primary` on, inset 1px `border`;
-    thumb size-5 white with a small drop shadow.
-- [ ] **Slider** (`slider.tsx`)
-  - **API**: Radix → Base UI `Slider` (`Control`, `Track`, `Indicator`, `Thumb`). Keep
-    `value: number[]` in and out.
-  - **UI**: track h-1 `rounded-full bg-muted`, range `bg-primary`; thumb size-5 white with a drop
-    shadow and inset `border`. Value label `text-xs font-semibold tabular-nums`.
-- [ ] **File Dropzone** (`file-dropzone.tsx`, SEMOSS only)
-  - **API**: none.
-  - **UI**: not on the board. `bg-glass`, `rounded-xl`, dashed `border-input`; drag-over
-    `border-ring` + `ring/25`, not `primary/5`. File rows `rounded-lg` on `muted`.
-- [ ] **Form** (`form.tsx`, SEMOSS only)
-  - **API**: none; re-verify every field type it renders once the inputs above land.
-  - **UI**: inherits Field and the controls.
+- [x] **Label**
+  - **Moving off `/next`**: none. It is a plain `<label>`.
+  - **UI (v2)**: `text-sm font-medium`.
+- [x] **Field**
+  - **Moving off `/next`**: the sub-part names are unchanged. It is wired to Base UI `Field` /
+    `Fieldset`.
+  - **UI (v2)**: layouts vertical, horizontal, and responsive; `FieldError`, `FieldSet` +
+    `FieldLegend`, `FieldLabel` as a choice card + `FieldTitle` (`rounded-xl`, `ring`-coloured
+    border, `ring/5` fill when checked), `FieldSeparator`. Gaps: FieldGroup `gap-3.5`, FieldSet
+    `gap-3`, Field `gap-1.5`, FieldContent `gap-1`.
+- [x] **Input**
+  - **Moving off `/next`**: none. It is Base UI `Input` and keeps the native props.
+  - **UI (v2)**: `fieldShell`, h-8 px-3 pill, 288px default width; types text, number, password,
+    color, date, email, search, time, url, file; states placeholder, focus, `aria-invalid`
+    (`invalidRing`), disabled, password revealed.
+- [x] **Input Group**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: one field shell with transparent inner controls; addons inline-start,
+    inline-end (Kbd), `InputGroupText`, `InputGroupButton` (`icon-xs` 24, `xs` h-6 px-1.5,
+    `icon-sm` 28, `sm` 28); block-start + block-end (a prompt field with a "0 / 2,000" counter,
+    `rounded-2xl`).
+- [x] **Textarea**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: field shell, `rounded-2xl`, `min-h-16`; default, placeholder, `aria-invalid`,
+    disabled.
+- [x] **Select**
+  - **Moving off `/next`**: pass `items` to `Select` (without it `SelectValue` shows the raw
+    value); positioner props move off Content; `--radix-select-trigger-width` →
+    `--anchor-width`; `onValueChange` is unchanged.
+  - **UI (v2)**: trigger h-8 (`sm` h-7), placeholder, open, focus, `aria-invalid`, disabled;
+    `SelectContent` `popupSurface` `rounded-2xl p-1`, 176px; `SelectItem` `rounded-xl px-2 py-1`
+    with the check at the end and a `muted` highlight; `SelectLabel`, `SelectSeparator`.
+- [x] **Native Select** (replaces plain `<select>`)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: field shell; `default` and `sm`.
+- [x] **Combobox** (replaces Popover + Command pickers)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: `ComboboxChips` h-5 `secondary` with a `chart-N` dot; `ComboboxInput`,
+    `ComboboxClear`; the multi container `min-h-9`; the popup as Select.
+- [x] **Checkbox**
+  - **Moving off `/next`**: `checked="indeterminate"` → the `indeterminate` prop; style
+    `data-[state=checked]` → `data-checked`.
+  - **UI (v2)**: size-4 `rounded-sm`; unchecked, checked, indeterminate, focus, `aria-invalid`,
+    disabled.
+- [x] **Radio Group**
+  - **Moving off `/next`**: `RadioGroupItem` is Base UI `Radio`.
+  - **UI (v2)**: selected is a `primary` border with an 8px `primary` dot.
+- [x] **Switch**
+  - **Moving off `/next`**: style `data-[state=checked]` → `data-checked`.
+  - **UI (v2)**: `default` 36×20 and `sm` 28×16; thumbs 16 / 12, white, `shadow-sm`; off, on,
+    disabled, focus.
+- [x] **Slider**
+  - **Moving off `/next`**: `value: number[]` is unchanged.
+  - **UI (v2)**: single, range, hover (`ring-3`), disabled; track h-1 `muted`; thumb 16.
+- [x] **Calendar**
+  - **Moving off `/next`**: none; it stays on `react-day-picker` 9. **Export `DateRange`** (one
+    consumer imports it today).
+  - **UI (v2)**: single and range in a `card` `rounded-2xl p-3`; day buttons 28×28; selected
+    `primary`, range `muted`, today a `ring`. A date picker is Popover + Calendar; a time field is
+    `input type="time"` + Select.
+- [x] **File Dropzone** (SEMOSS only)
+  - **Moving off `/next`**: none. Replaces `paired-file-upload` in libs/shared (2A).
+  - **UI (v2)**: idle, dragging, files chosen, disabled; `rounded-2xl px-4 py-3` with a dashed
+    `input` border; dragging is a `ring/10` fill with a dashed `ring` border; chosen files list as
+    Attachment `sm`.
+- [x] **Tree View** (SEMOSS only)
+  - **Moving off `/next`**: `asChild` → `render`. Run `tree-view.test.tsx`.
+  - **UI (v2)**: rows `rounded-xl px-2 py-1.5`, 16px indent per level; selected `muted`; hover
+    `muted/5`; folders `chart-3`.
+- [x] **Stepper** (SEMOSS only)
+  - **Moving off `/next`**: none.
+  - **Fix the `index=0` bug** carried from `/next`. No package outside libs/ui renders Stepper
+    (client's `hooks/useStepper.ts` is its own hook), so fix it here.
+  - **UI (v2)**: horizontal and vertical; 32px indicators: complete `success/10`, active
+    `primary`, pending `muted`, error `destructive/10`; the connector is `border`.
+- [x] **Color Picker** (new, `color-picker.tsx`)
+  - **API**: the value is a hex string; controlled and uncontrolled; the invalid message ("not a
+    hex color") is a prop.
+  - **UI (v2)**: default, `aria-invalid`, disabled, open. The trigger is an input-like field with
+    a swatch. The open panel is 256px (`w-64`) with presets (`chart-1`…`chart-13` swatches,
+    `rounded-md`; the selected one has a 2px `background` ring plus a `ring`), a hex field, and a
+    custom colour input.
+- [x] **Form** (SEMOSS only; `skills/build-form.skill.md` must stay valid)
+  - **Moving off `/next`**: `@semoss/ui/form` replaces `@semoss/ui/next` with the same symbols:
+    `Form`, `FormField`, `FormInput`, `FormTextarea`, `FormSelect`, `FormSelectItem`,
+    `FormSwitch`, `FormCheckbox`, `FormRadioGroup`, `FormSlider`, `FormFileDropzone`,
+    `FormActions`, and the re-exports `useForm`, `useFormContext`, `useFieldArray`, `Controller`,
+    `FormProvider`, `zodResolver`, `z`. The codemod maps them all. Any `FormSelect` that should
+    show labels needs `items`.
+  - **UI (v2)**, the VariantsInputs Form section:
+    - Layout: FieldGroup `gap-3.5`, Field `gap-1.5`; labels `text-sm font-medium`; descriptions
+      `text-xs text-muted-foreground`; errors `text-xs text-destructive` in the description's
+      slot, with `aria-invalid` and `invalidRing` on the control.
+    - `FormSwitch` / `FormCheckbox`: a row, label and description left, control right
+      (`justify-between`); the switch at 36×20.
+    - `FormActions`: `flex justify-end gap-2 pt-1`, h-8 buttons (Cancel `secondary`, Save
+      `default`); labels stay props.
+  - **States**, each with a test in `inputs.test.tsx`:
+    - [ ] idle
+    - [ ] submitted invalid: errors shown, first invalid field focused
+    - [ ] submitting: Spinner in the submit button's icon slot, `aria-busy`, controls disabled,
+      repeat submit blocked
 
-### Lane 1C - Overlays
+### Lane 1C - Overlays and menus
 
-Files: `dialog.tsx`, `sheet.tsx`, `drawer.tsx`, `popover.tsx`, `hover-card.tsx`, `tooltip.tsx`, `dropdown-menu.tsx`, `context-menu.tsx`, `command.tsx`. Order: Dialog before Sheet and Drawer; Dropdown Menu before Context Menu; Command last, after 1B Input Group.
+Files: `dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `drawer.tsx`, `popover.tsx`,
+`hover-card.tsx`, `dropdown-menu.tsx`, `context-menu.tsx`, `menubar.tsx`,
+`navigation-menu.tsx`, `command.tsx`, and `overlays.test.tsx`. Artboards: VariantsOverlays,
+ComponentsOverlays. Order: Dialog before Sheet and Drawer; Dropdown Menu before Context Menu;
+Command last, after 1B Input Group.
 
-- [ ] **Dialog** (`dialog.tsx`, 179 imports)
-  - **API**: Radix → Base UI `Dialog` (`Backdrop`, `Popup`). Keep `showCloseButton`, the
-    focus and dismiss props (Gate 1.0 bridge), and SEMOSS's flex-column layout with
-    `max-h-[calc(100dvh-2rem)]` scrolling and a stable scrollbar gutter.
-  - **UI**: backdrop `bg-scrim` (already uncommitted). Popup `bg-popover` + blur,
-    `border-glass-edge`, `rounded-2xl` (22), `shadow-md`, `p-5`, `gap-3.5`, width 440 default.
-    Title `text-lg font-semibold`, description `text-sm text-muted-foreground`; close is a
-    `ghost` icon Button. Footer: `secondary` Cancel, then the primary action last.
-- [ ] **Sheet** (`sheet.tsx`)
-  - **API**: upstream is Base UI `Dialog` with a `side` prop. Keep `side` values and
-    `aria-describedby={undefined}`.
-  - **UI**: `bg-popover` + blur, `border-glass-edge`, `rounded-2xl`, `shadow-md`, `p-3.5`,
-    `gap-2.5`, inset from the viewport edge; title `text-base font-semibold`; over `bg-scrim`.
-- [ ] **Drawer** (`drawer.tsx`)
-  - **API**: `vaul` → Base UI `Drawer` (upstream). Replace the `data-[vaul-drawer-direction=*]`
-    classes with Base UI's side attributes; keep the export names.
-  - **UI**: not on the board; as Sheet, with a `muted` grab handle on the bottom drawer.
-- [ ] **Popover** (`popover.tsx`)
-  - **API**: Radix → Base UI `Popover` (`Positioner`, `Popup`). Alias
-    `--radix-popover-trigger-width` (21 consumer uses).
-  - **UI**: the board's shared popup glass: `bg-popover` + blur, `border-glass-edge`,
-    `rounded-lg` (14), `shadow-md`.
-- [ ] **Hover Card** (`hover-card.tsx`)
-  - **API**: Radix HoverCard → Base UI `PreviewCard`.
-  - **UI**: shared popup glass, as Popover.
-- [ ] **Tooltip** (`tooltip.tsx`, 225 imports with menus)
-  - **API**: Radix → Base UI `Tooltip`. Keep SEMOSS's built-in provider with delay 0; map
-    `delayDuration` (4 files) to `delay`.
-  - **UI**: inverted: `bg-foreground text-background`, `text-xs font-semibold`, `px-2.5 py-1.5`,
-    radius 10, with an 8px arrow in `foreground`.
-- [ ] **Dropdown Menu** (`dropdown-menu.tsx`)
-  - **API**: Radix → Base UI `Menu` (sub-menus, checkbox and radio items, groups). Positioner
-    props move off Content; keep SEMOSS's extra exports.
-  - **UI**: popup glass, `rounded-lg`, `p-1`, about 200px wide. Items h-8 px-2.5 `text-sm`,
-    radius 10; icons `muted-foreground`; shortcut is a Kbd; highlighted item `bg-accent` + inset
-    `glass-edge`; destructive item `text-destructive`; separators `border`.
-- [ ] **Context Menu** (`context-menu.tsx`)
-  - **API**: `radix-ui` umbrella → Base UI `ContextMenu`.
-  - **UI**: identical to Dropdown Menu.
-- [ ] **Command** (`command.tsx`, 31 imports)
-  - **API**: stays on `cmdk`; upstream builds the input on Input Group, so land it after 1B Input Group. `CommandDialog` inherits Dialog.
-  - **UI**: `bg-popover` + blur, `border-glass-edge`, `rounded-xl` (18), `shadow-md`. Search row
-    h-11 px-3.5 with a `muted-foreground` icon and an `esc` Kbd. Group labels and items as Select;
-    a footer row `text-xs text-muted-foreground` with ↑ ↓ ↵ Kbd hints.
+The **Moving off `/next`** note for every overlay:
 
-### Lane 1D - Data display
+- `asChild` on triggers and closes → `render`.
+- `onOpenAutoFocus` → `initialFocus`, and `onCloseAutoFocus` → `finalFocus`.
+- `onEscapeKeyDown`, `onInteractOutside`, and `onPointerDownOutside` → `onOpenChange(open,
+  details)`, using `details.reason` and `details.cancel()`.
+- `forceMount` → `keepMounted`.
+- `--radix-*` CSS variables → `--anchor-*` / `--available-*` / `--transform-origin`.
+- `data-[state=open]` → `data-open`.
 
-Files: `card.tsx`, `item.tsx`, `table.tsx`, `tree-view.tsx`, `code.tsx`, `code-editor.tsx`, `code-diff-editor.tsx`, `diff-code-editor.tsx`, `markdown.tsx`, `markdown-math.tsx`, `agent-user-input-card.tsx`, `calendar.tsx`, `stepper.tsx`. Order: Card first; the rest in any order.
+- [x] **Dialog**
+  - **Moving off `/next`**: the overlay rules above. `showCloseButton` is unchanged.
+  - **UI (v2)**: `overlaySurface` over `bg-scrim`, 448px, `rounded-3xl p-6`; `showCloseButton`
+    default and `false`; `DialogHeader`, `DialogFooter`, `DialogDescription`; the footer has
+    `secondary` Cancel, then the main action last.
+- [x] **Alert Dialog** (replaces confirm dialogs built from Dialog)
+  - **Moving off `/next`**: the overlay rules above.
+  - **UI (v2)**: as Dialog; sizes `default` and `sm`; a destructive confirm with a 40px icon tile.
+- [x] **Sheet**
+  - **Moving off `/next`**: the overlay rules above. The `side` values are unchanged.
+  - **UI (v2)**: sides right (default), left, top; 384px; floating `popover` `rounded-2xl p-2`;
+    `SheetHeader`, `SheetTitle`; the ComponentsOverlays panel is `rounded-3xl p-4 shadow-lg`.
+- [x] **Drawer**
+  - **Moving off `/next`**: `vaul` → Base UI `Drawer`; the `data-[vaul-drawer-direction=*]`
+    classes → side attributes.
+  - **UI (v2)**: bottom; a 28×4 handle in `border` colour.
+- [x] **Popover**
+  - **Moving off `/next`**: the overlay rules above. **No `PopoverAnchor`**: the root stays the
+    plain Base UI root (no added state); `PopoverContent` takes an `anchor` prop passed to the
+    positioner. Consumers move to it (`libs/shared/.../auditlog/audit-log-filter.tsx`,
+    `packages/collaboration/.../rooms/components/room-composer-slash-menu.tsx`,
+    `packages/client/src/components/catalog/catalog-tag-input.tsx`).
+  - **UI (v2)**: `popupSurface`, 288px, `rounded-2xl p-3`; align start, center, end; with a
+    form.
+- [x] **Hover Card**
+  - **Moving off `/next`**: the overlay rules above. It is Base UI `PreviewCard`; its trigger
+    takes no `nativeButton`.
+  - **UI (v2)**: `popupSurface`, 256px, `rounded-2xl p-3`.
+- [x] **Dropdown Menu**
+  - **Moving off `/next`**: the overlay rules above. Positioner props (`side`, `align`,
+    `sideOffset`) stay on Content, which forwards them.
+  - **UI (v2)**: content `popupSurface` `rounded-2xl p-1`, 192px; `menuItem` rows (h-7
+    `rounded-xl px-2 py-1`, `muted` highlight); Item, destructive, disabled, CheckboxItem,
+    RadioItem, SubTrigger / Sub, Label, Separator, Group, Shortcut (Kbd).
+- [x] **Context Menu**
+  - **Moving off `/next`**: as Dropdown Menu.
+  - **UI (v2)**: as Dropdown Menu, 192px; Label, Group, RadioGroup, Item, disabled, destructive,
+    Sub, Shortcut.
+- [x] **Menubar** (replaces hand-rolled app menus)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: the bar is a `card` track pill, `p-1`; triggers h-7 px-3; the open trigger is
+    `popover`; content as Dropdown Menu.
+- [x] **Navigation Menu**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: the bar as Menubar; content `popupSurface` `rounded-2xl`. Drop the hand-written
+    blur classes for recipes.
+- [x] **Command**
+  - **Moving off `/next`**: stays on `cmdk`. `CommandDialog` inherits Dialog.
+  - **UI (v2)**: `overlaySurface` `rounded-3xl`, 448px; `CommandInput` h-12 in the dialog, h-10
+    inline; Empty, loading, inline in a Popover, selected, disabled; List, Group, Separator,
+    Shortcut. **Drop the `!` overrides** on Input Group for a ghost field shell.
 
-- [ ] **Card** (`card.tsx`, 71 imports with Tabs)
-  - **API**: none (no primitive). Keep `CardAction` and the SEMOSS sub-parts.
-  - **UI**: `bg-card` + blur, `border-glass-edge`, `rounded-2xl` (22), `shadow-md`, `px-5 py-4`,
-    `gap-3`. Title `text-base font-semibold`, description `text-sm text-muted-foreground`. Icon
-    tile size-10 `rounded-md` in a 14% `chart-N` tint. Metric values `text-xl font-semibold`
-    with `text-xs text-muted-foreground` labels.
-- [ ] **Item** (`item.tsx`)
-  - **API**: `Slot` → `useRender` + `mergeProps` (upstream).
-  - **UI**: Settings link cards: `bg-glass` + blur, `border-glass-edge`, `shadow-xs`,
-    `rounded-lg` (14). Title `font-semibold`, description `text-xs text-muted-foreground`, media
-    tile size-7 radius 6 in a 16% status or chart tint.
-- [ ] **Table** (`table.tsx`, 53 imports)
-  - **API**: none.
-  - **UI**: frame `rounded-xl` (18), `border`, `bg-card`. Header cells `text-xs font-semibold
-    text-muted-foreground`, `px-3 py-2.5`; body cells `text-sm px-3 py-2.5`; names
-    `font-semibold`, dates `text-muted-foreground`; selected row `bg-accent`. Footer `text-xs
-    text-muted-foreground px-3 py-2`. Figures `tabular-nums`.
-- [ ] **Tree View** (`tree-view.tsx`, SEMOSS only)
-  - **API**: `Slot` → the Gate 1.0 bridge helper. Run `tree-view.spec.tsx`.
-  - **UI**: not on the board. Rows h-8 radius 10, hover and selected `bg-accent` + inset
-    `glass-edge`, icons `muted-foreground`.
-- [ ] **Code** (`code.tsx`, SEMOSS only)
-  - **API**: none.
-  - **UI**: not on the board. `card` frame `rounded-xl`, `bg-muted` body, `text-xs` mono; check
-    both Shiki themes on translucent `card`.
-- [ ] **Code Editor**, **Code Diff Editor**, **Diff Code Editor** (`code-editor.tsx`,
-      `code-diff-editor.tsx`, `diff-code-editor.tsx`, SEMOSS only)
-  - **API**: none; `diff-code-editor.tsx` is only a re-export (keep or fold).
-  - **UI**: Monaco on an opaque frame inside a `card`, `rounded-xl`.
-- [ ] **Markdown**, **Markdown Math** (`markdown.tsx`, `markdown-math.tsx`, SEMOSS only)
-  - **API**: none. Run `markdown.spec.tsx`.
-  - **UI**: code blocks through Code and tables through Table; no ad-hoc colours.
-- [ ] **Agent User Input Card** (`agent-user-input-card.tsx`, SEMOSS only)
-  - **API**: none.
-  - **UI**: `card` surface; inner blocks on `border` and `muted`, never a third translucent
-    layer; agent accents `assistant`.
-- [ ] **Calendar** (`calendar.tsx`)
-  - **API**: upstream wants the latest `react-day-picker` plus `date-fns`; stay on v9 unless a
-    maintainer adds them.
-  - **UI**: not on the board. `card` surface `rounded-2xl`; days size-8 `rounded-full`, selected
-    `bg-primary`, today `bg-accent`.
-- [ ] **Stepper** (`stepper.tsx`, SEMOSS only)
-  - **API**: none.
-  - **UI**: not on the board. Step dots size-8 `rounded-full`; current `primary`, done
-    `success` tint, upcoming `muted`; connector `border`.
+### Lane 1D - Data, navigation, and typography
 
-### Lane 1E - Navigation and layout
+Files: `table.tsx`, `pagination.tsx`, `tabs.tsx`, `card.tsx`, `separator.tsx`,
+`breadcrumb.tsx`, `collapsible.tsx`, `accordion.tsx`, `scroll-area.tsx`, `sidebar.tsx`,
+`item.tsx`, `resizable.tsx`, `aspect-ratio.tsx`, `typography.tsx`, and `data-display.test.tsx`,
+`navigation.test.tsx`. Artboards: VariantsData, Typography. Order: Card first; Accordion before
+Collapsible; Sidebar last.
 
-Files: `tabs.tsx`, `breadcrumb.tsx`, `accordion.tsx`, `collapsible.tsx`, `pagination.tsx`, `separator.tsx`, `scroll-area.tsx`, `resizable.tsx`, `direction.tsx`, `loading-screen.tsx`, `sidebar.tsx`. Order: Accordion before Collapsible; Sidebar last.
+- [x] **Card**
+  - **Moving off `/next`**: none. `CardAction` is unchanged.
+  - **UI (v2)**: `card` material (`shadow-xs`), `rounded-3xl px-5 py-4`; Header, Title,
+    Description, Action, Content, Footer; header-only and content-only.
+- [x] **Table**
+  - **Moving off `/next`**: `wrapperClassName` is gone. Put the frame on a wrapping element.
+  - **UI (v2)**: inside a `card` `rounded-2xl`; cells `px-2.5 py-2`; sorted header, selected row
+    (`accent`), hover row; TableHead, Row, Caption, Footer; figures `tabular-nums` right-aligned.
+- [x] **Pagination**
+  - **Moving off `/next`**: links are plain `<a>` styled with `buttonVariants`; the default size
+    is `icon-sm`.
+  - **UI (v2)**: the active page on `glass`, h-8; a page-size control ("Rows per page" as a
+    prop).
+- [x] **Tabs**
+  - **Moving off `/next`**: `TabsTrigger` / `TabsContent` names are unchanged; style
+    `data-[state=active]` → `data-active`.
+  - **UI (v2)**: the default list is `mutedTrack` (`p-0.5`), triggers h-7 px-2.5, active
+    `selectedPill`; variant `line` (h-8, 2px `primary` underline); `orientation="vertical"`;
+    disabled; with icons; `sm` triggers h-6.
+- [x] **Separator**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: horizontal, vertical, and with a label.
+- [x] **Breadcrumb**
+  - **Moving off `/next`**: `asChild` on `BreadcrumbLink` → `render`.
+  - **UI (v2)**: default, ellipsis, two levels; Link, Page, Separator.
+- [x] **Accordion**, **Collapsible**
+  - **Moving off `/next`**: `type="single" | "multiple"` and `collapsible` → an array `value`
+    plus `multiple`; `--radix-accordion-content-height` → `--accordion-panel-height`;
+    `--radix-collapsible-content-height` → `--collapsible-panel-height`.
+  - **UI (v2)**: Accordion single and multiple; Collapsible open and closed.
+- [x] **Scroll Area**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: vertical and horizontal; a 6px thumb in `border` colour.
+- [x] **Sidebar**
+  - **Moving off `/next`**: `asChild` on every part → `render`; the menu button `outline`
+    variant is gone; each host sets its width with `--sidebar-width`.
+  - **UI (v2)**: variants `sidebar`, `floating`, `inset`; collapsible `offcanvas`, `icon`, `none`;
+    `SidebarMenuButton` default h-8 `rounded-xl px-2`, `sm` h-7, `lg` h-12; active
+    `sidebar-accent`; `SidebarSeparator`. The `floating` variant is the nav for client's drawer
+    (3B-5), collaboration's sidebar (3C-1), and playground's nav (3D).
+- [x] **Item**
+  - **Moving off `/next`**: `asChild` → `render`; the `muted` variant is gone.
+  - **UI (v2)**: `default` (media icon), `outline` (`glass` + `glass-edge`, media image); sizes
+    `sm`, `xs`; `ItemGroup`, `ItemSeparator`; `rounded-2xl px-3 py-2.5`; media tile
+    `rounded-lg`.
+- [x] **Resizable**
+  - **Moving off `/next`**: none. It stays on `react-resizable-panels` v3 (upstream targets v4,
+    so only its classes are taken).
+  - **UI (v2)**: horizontal with a handle, and vertical; the grip is 12×20 on `card` fill.
+- [x] **Aspect Ratio**
+  - **Moving off `/next`**: none. No v2 change; confirm it still builds as its own path.
+- [x] **Typography** (SEMOSS only)
+  - **Moving off `/next`**: none. The role names are exported by name.
+  - **UI (v2)**: Geist 400 body, 500 buttons / labels / tabs / titles, 600 H1–H3 only; Geist
+    Mono 400 for code and ids. Roles: H1 `text-6xl` 600 `-0.025em`; H2 `text-4xl` 600
+    `-0.025em`; H3 `text-xl` 600 `-0.025em`; H4 `text-base` 500; Large `text-lg` 500; Lead
+    `text-base` 400 muted; P `text-sm` 400; Small `text-sm` 500; Muted `text-xs` 400 muted;
+    Overline `text-xs` 500 `0.05em` uppercase muted; InlineCode `text-xs` mono on `muted`
+    `rounded-md px-1.5 py-0.5`; MultilineCode `text-xs` mono 12/20 on `muted`. `tabular-nums` for
+    counts, durations, and table numbers.
 
-- [ ] **Tabs** (`tabs.tsx`)
-  - **API**: Radix → Base UI `Tabs` (`List`, `Tab`, `Panel`, optional `Indicator`). Keep
-    `TabsTrigger` and `TabsContent` names over `Tab` and `Panel`; `data-[state=active]` → Base
-    UI's active attribute.
-  - **UI**: list `bg-muted rounded-full p-0.5`; tabs h-8 px-3.5 `rounded-full text-sm
-    font-semibold`, inactive `text-muted-foreground`, active `bg-accent` + inset `glass-edge` +
-    selected-pill shadow. Toolbar tabs (AppEditor) are h-7 px-2.5 `text-xs`. The `line` variant
-    keeps its underline.
-- [ ] **Breadcrumb** (`breadcrumb.tsx`, 58 imports with Accordion, Sheet)
-  - **API**: `Slot` → `useRender` on `BreadcrumbLink`; keep `asChild`.
-  - **UI**: `text-sm text-muted-foreground`, `gap-1.5`; current page `text-foreground
-    font-semibold`; separators `muted-foreground`.
-- [ ] **Accordion** (`accordion.tsx`)
-  - **API**: Radix → Base UI `Accordion`. Base UI's `value` is an array with `multiple`; convert
-    `type="single" | "multiple"` and `collapsible`. Alias `--radix-accordion-content-height`.
-  - **UI**: rows `py-2.5 px-0.5` divided by `border`; trigger `text-sm font-semibold` with a
-    `muted-foreground` chevron; content `text-sm text-muted-foreground`. No surface of its own.
-- [ ] **Collapsible** (`collapsible.tsx`)
-  - **API**: Radix → Base UI `Collapsible`; keep the `CollapsibleContent` name over `Panel`.
-    Alias `--radix-collapsible-content-height`.
-  - **UI**: as Accordion.
-- [ ] **Pagination** (`pagination.tsx`)
-  - **API**: none beyond upstream's structure.
-  - **UI**: Previous and Next are `sm` `ghost` Buttons; pages size-8 `rounded-full text-sm
-    font-semibold`, current page `bg-accent` + inset `glass-edge`; `gap-0.5`.
-- [ ] **Separator** (`separator.tsx`)
-  - **API**: Radix → Base UI `Separator`.
-  - **UI**: 1px `bg-border`.
-- [ ] **Scroll Area** (`scroll-area.tsx`)
-  - **API**: Radix → Base UI `ScrollArea`.
-  - **UI**: not on the board. Thumb `muted-foreground` at low opacity, `rounded-full`, no track.
-- [ ] **Resizable** (`resizable.tsx`)
-  - **API**: stays on `react-resizable-panels` v3; upstream targets v4, so take only its classes.
-  - **UI**: not on the board. Handle is a 1px `border` line; focus `ring` in place of
-    `ring-offset`.
-- [ ] **Direction** (`direction.tsx`)
-  - **API**: `radix-ui` → Base UI `DirectionProvider`; keep the export name.
-  - **UI**: none.
-- [ ] **Loading Screen** (`loading-screen.tsx`, SEMOSS only)
-  - **API**: none.
-  - **UI**: `bg-background/50` → `bg-scrim`; drop the arbitrary `z-[1501]`; Spinner centred.
-- [ ] **Sidebar** (`sidebar.tsx`)
-  - **API**: the 17 `Slot` parts → upstream's `useRender`; keep every export and `asChild`. Land
-    last: after 1C Sheet and Tooltip, 1B Input, 1A Skeleton, and Separator.
-  - **UI**: the AppEditor side panel: `bg-sidebar` + blur, `border-glass-edge`, `shadow-lg`,
-    `rounded-lg` (14), nav `gap-1.5 py-2.5`. Make the inset `SidebarProvider` wrapper
-    transparent so the scene shows; map `bg-sidebar-primary` to `primary`. Active item
-    `bg-sidebar-accent` + inset `glass-edge`.
-  - **UI, floating nav variant**: the page artboards' app nav. It is flush left, full height,
-    square on the left and `rounded-r-2xl` (0 22 22 0), `card` + blur, `border-glass-edge`, `p-3
-    gap-1` (Collab: `px-3 py-4`). Items are `h-9 px-2.5 gap-2.5 rounded-md text-sm`, active
-    `popover` + inset `glass-edge` + `font-semibold`. Group labels are 12px semibold muted. Widths
-    differ per host: client drawer 288px over the page with no scrim, Playground 300px, Collab
-    264px. Expose it as a `variant` on `Sidebar`, so the three hosts drop their local navs.
+### Lane 1E - Conversation and code
 
-### Lane 1F - In flight
+Files: `markdown.tsx`, `markdown-math.tsx`, `agent-user-input-card.tsx`, `message.tsx`,
+`bubble.tsx`, `attachment.tsx`, `trace.tsx`, `marker.tsx`, `code.tsx`, `code-block.tsx`,
+`code-editor.tsx`, `code-diff-editor.tsx`, `diff-code-editor.tsx`, and `markdown.test.tsx`.
+Artboards: VariantsChat, the code parts of VariantsFeedback.
 
-Files: `typography.tsx`, `theme.ts`, `theme-provider.tsx`, `chart-tokens.ts`. Order: Already uncommitted on this branch; finish and land.
+- [x] **Markdown**, **Markdown Math** (SEMOSS only)
+  - **Moving off `/next`**: none. `markdown-math` is its own path (`@semoss/ui/markdown-math`).
+    Run `markdown.test.tsx`.
+  - **UI (v2)**: variants `default` (chat) and `document` (engine usage, skills); KaTeX loads
+    lazily (inline `$…$`, display `$$…$$` in a focusable scroll region, invalid LaTeX in
+    `destructive`); inline code `rounded-md` `muted`; code blocks through CodeBlock (`card`
+    `rounded-2xl`, header h-8); tables on `border`.
+- [x] **Agent User Input Card** (SEMOSS only)
+  - **Moving off `/next`**: every label (Skip, Submit, Cancel, Save, …) becomes a prop with an
+    English default; hosts pass i18n labels (see 2A).
+  - **UI (v2)**: pending (radio, checkbox, and text questions), skipped answer, submit error;
+    `card` `rounded-2xl p-3.5`; option lists `rounded-xl` on `border`; Skip (`ghost` h-7) and
+    Submit (`default` h-7). Drop the `assistant` accents.
+- [x] **Message** (replaces hand-rolled chat rows)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: `MessageGroup`, Avatar (32, `muted`), Header, Content, Footer; align end = a
+    tinted bubble; align start = ghost with a header; outline with header and footer.
+- [x] **Bubble**
+  - **Moving off `/next`**: only `outline` (default), `tinted`, and `ghost`; the `assistant`
+    accent is gone.
+  - **UI (v2)**: `BubbleContent`, `BubbleReactions`; `outline` (`popover` fill, `border`),
+    `tinted` (`foreground/10`, hover `/20`), `ghost`; as a button or a link; reactions bottom |
+    top × start | end, an h-6 pill with `shadow-sm`; `rounded-2xl` with the tail corner
+    `rounded-md` toward the sender; `max-w-[80%]`, ghost full width; no blur.
+- [x] **Attachment**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: Media, Title, Description, Actions, Trigger; states uploading, processing,
+    error, done; sizes `default` (40 tile), `sm` (32), `xs` (24); vertical (128px wide, 80px
+    media) or horizontal; as a button (`accent` hover); focus-within ring; `card` `rounded-2xl`,
+    padding 8 / 12 / 8 / 8; error has a `/30` border.
+- [x] **Trace**
+  - **Moving off `/next`**: none. Replaces hand-rolled run-trace rows (2A `chat/`).
+  - **UI (v2)**: Line, Icon, Title, Description, Collapsible; `data-status` done, running
+    (`shimmer`), error, pending (opacity .5); `TraceCollapsible` closed, open, has error; nested
+    content has a start border.
+- [x] **Marker**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: `default`, `separator`, `border`, as a link; 12px `muted-foreground`.
+- [x] **Code** (InlineCode)
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: `rounded-md px-1.5 py-0.5` on `muted`.
+- [x] **Code Block**
+  - **Moving off `/next`**: none.
+  - **UI (v2)**: line kinds default, added, removed, highlighted; a `destructive` variant;
+    `card` frame `rounded-2xl`; the body on `muted` with Shiki; a 24px copy button. Check both
+    Shiki themes.
+- [x] **Code Editor** (SEMOSS only, Monaco)
+  - **Moving off `/next`**: none. Replaces the libs/shared `monaco/` duplicate (2A) and the
+    panels JSON editor (2C). Menu labels are props.
+  - **UI (v2)**: lazy, with a Suspense loading state; default with the suggest widget,
+    disabled / readOnly; `menuItems` builds a ContextMenu, with
+    `DEFAULT_CODE_EDITOR_MENU_ITEMS` (Find, Replace, Undo, Redo, Cut, Copy, Paste); the syntax
+    theme comes from `readChartTokens()` (`chart-1` keywords, `chart-5` functions, `chart-3`
+    strings, muted comments, `accent` selection); frame `background` `rounded-xl`; the suggest
+    widget is `popover`, 232px.
+- [x] **Code Diff Editor**, **Diff Code Editor**
+  - **Moving off `/next`**: none. `diff-code-editor.tsx` is a re-export.
+  - **UI (v2)**: side by side (default) and inline (`renderSideBySide={false}`); lines h-5;
+    added `success/10`, removed `destructive/10`, changed text `/20`; gaps hatched.
+- [x] **`assistant` removed** from `bubble.tsx` and `agent-user-input-card.tsx`.
 
-- [ ] **Typography** (`typography.tsx`, SEMOSS only)
-  - **API**: none.
-  - **UI**: in progress (uncommitted); roles and `Overline` follow the Typography artboard. The board's section titles are `text-base font-semibold`, captions `text-xs
-    text-muted-foreground`.
-- [ ] **Theme**, **Theme Provider**, **Chart Tokens** (`theme.ts`, `theme-provider.tsx`,
-      `chart-tokens.ts`)
-  - **API**: none.
-  - **UI**: in progress (uncommitted); values come from the Tokens and Charts artboards.
+### Lane 1F - Chart theme
+
+Files: the new `chart-theme.ts` and `chart-theme.test.ts`; `chart-tokens.ts` stays. Artboard:
+Charts. Charts are deferred: no chart components, no chart library, and no upstream `chart`
+item. libs/ui stays dependency-free, so the theme never imports echarts.
+
+- [x] **`chart-theme.ts`** (`@semoss/ui/chart-theme`): builds a plain echarts theme object from
+      `readChartTokens()`.
+- [x] **Palette**: `chart-1`…`chart-8` in series order, never cycled; a ninth series folds into
+      "Other" in `muted-foreground`.
+- [x] **Axes and grid**: gridlines `border` 1px; baseline and crosshair `foreground/30`; axis
+      text 12px `muted-foreground` `tabular-nums`; one y-axis.
+- [x] **Series**: 2px lines; 4px rounded bar ends; 2px segment gaps; hover dots r4.5 with a 2px
+      `background` stroke.
+- [x] **Legend**: 10×10 swatch, radius 4; shown from two series up.
+- [x] **Tooltip**: 176px, `popover` glass `rounded-2xl px-3 py-2.5 gap-1.5 shadow-md`, 40px blur;
+      title 12/500; values 12/500 `tabular-nums` in `foreground`, never the series colour; red
+      stays `destructive`.
+- [x] **Light and dark**: the theme re-reads the tokens when the theme class changes.
+- [x] **`chart-theme.test.ts`** covers the palette, the tooltip, and the theme switch.
+
+The SEMOSS chart-type colour map is domain-specific, so it lives in libs/shared (2A). Consumers:
+`libs/shared/.../audit-logs-timeline.tsx` (2A) and `packages/client/.../usage-trend.tsx` (3B-3).
+The renderer keeps its own echarts and vega code.
+
+### Lane 1G - Flow kit
+
+Files: the new `flow.tsx` and `flow.test.tsx`, on `@xyflow/react` (optional peer). Published as
+`@semoss/ui/flow`, so apps without a canvas never pull in xyflow. Artboard: FlowKit (light and
+dark). Built on `surfaceVariants` and Badge; generic, with no SEMOSS node types: colour comes in
+through a `tone` (`chart-N`) prop. It replaces the libs/shared flow-kit lane planned on v1;
+consumers are 3A (automation canvas, flow preview, agent run) and 3B-4 (metamodel, dependency
+map, catalog dependencies, agent activity).
+
+- [x] **FlowCanvas**: the workbench **card surface** (card fill, 24px blur with saturate 150,
+      `glass-edge` border, `shadow-xs`), **no dot grid**. Controls (Zoom out, Zoom in, Zoom to
+      fit) in a `glass` pill `p-0.5` with 28px buttons and `shadow-sm`; minimap `card`
+      `rounded-xl`, node marks `muted-foreground/40`, viewport a 1.5px `ring`. Labels are props.
+- [x] **FlowNode**: props `icon`, `tone`, `title`, `description`, `status`, `selected`, `dimmed`,
+      `actions`. Shell h-14 `rounded-2xl px-3`, `card` + `glass-edge` + `shadow-xs`, 24px blur;
+      icon tile 36 `rounded-xl` in `tone/15`; title 14/500; description 12. States:
+  - idle; hover shows the actions pill at top −14 (`popover`, 24px buttons)
+  - selected: 2px `ring` + 3px `ring/20`; on the selected path: 2px `primary`
+  - running: `shadow-lg` + 2px `ring` + a conic `ring` sweep (respects reduced motion)
+  - done `success/70` border; failed `destructive/75`; waiting `warning/70`; dimmed 25% opacity
+- [x] **Start node**: `shape="diamond"`, 44px rotated, 2px `success/50` border.
+- [x] **Multi-output node**: `outputs[]`, rows h-6, one 8px handle per output (including Else).
+- [x] **FlowTableNode**: `title`, `rows[{ name, type, key, ref }]`, a handle per row;
+      `rounded-2xl`; header h-12 on `muted` with a 32px icon tile; rows h-9 (h-12 with a ref
+      line), grid `28px / 1fr / auto`, mono 12; a matching row gets `ring/10`.
+- [x] **FlowGroup**: `title`, `count`, `collapsed`. Collapsed: 2px dashed `border` on `muted`.
+      Expanded: 2px `primary/20` on `primary/5`. The title is an h-6 `popover` pill at top −12.
+- [x] **FlowEdge** (arrowhead 8×9): default `muted-foreground` ~55%, 1.5px; selected path
+      `primary` 2.5px; running `ring` 2px; done `success` 2px; failed `destructive` 2px; waiting
+      `warning` 2px; `dashed` ("6 4"). v1's `manual`, `access-gap`, and `delegated` kinds are
+      compositions of `status` + `dashed` + a marker, built in 3B-4.
+- [x] **FlowHandle**: an 8px dot in `muted-foreground/60` with a 2px `background` ring.
+- [x] **FlowNodeActions** and buttons: add node 28 `popover` (open uses `ring`); locked 24
+      `popover`; with an icon 24 in the tone colour; delete 20 `popover`.
+- [x] **Status on Badge**: Waiting, Running, Needs input, Done, Failed, Skipped, Cancelled; h-6
+      px-2.5, tints 14–16%; Waiting, Skipped, and Cancelled use `secondary`. Labels are props.
+- [ ] **`flow.test.tsx`**, plus one fixture canvas that renders every part and state for the
+      side-by-side board check in light, dark, and reduced transparency.
+
+### Conventions pass (done)
+
+One owner per piece of logic; components import it, nothing is copied. Shared modules in
+`libs/ui/src/lib/` (internal, not package exports; no heavy runtime imports, so a shared chunk
+never pulls Monaco, Shiki or xyflow into another entry):
+
+- [x] **`code-theme.ts`**: the SEMOSS code theme. One role → token table feeds Shiki
+      (`Code`, `CodeBlock`, Markdown fences) and Monaco (`CodeEditor`, `CodeDiffEditor`), so
+      every code surface colours the same tokens the same way.
+- [x] **`code-editor-menu.ts`**: editor wiring both Monaco editors shared (command palette,
+      completion providers, menu keybindings).
+- [x] **`css-tokens.ts`**: `tokenReader` and `parseCssColor`, used by chart tokens, the code
+      theme, and ColorPicker.
+- [x] **`chart-tone-classes.ts`**: `chart-1`…`chart-13` tone classes (fill, tile, text) for
+      Avatar, Combobox chips, ColorPicker, and the flow kit.
+- [x] **`menu-recipes.ts`**, **`overlay-recipes.ts`**: the menu and dialog class strings that
+      Dropdown Menu, Context Menu, Menubar, Command, Select, Combobox, Dialog, Alert Dialog, and
+      Sheet each copied. Menubar composes the Dropdown Menu items, as upstream does.
+- [x] **Conventions**: components import `@/lib/<file>` (the `@/lib` / `@/hooks` barrels serve
+      only the frozen `/next` entry); tests are `*.test.ts(x)`; TSDoc on every export; missing
+      `data-slot`s added; hard-coded strings lifted to props where no restructure was needed.
+      `exports.test.ts` guards the barrel and spec rules.
+- [ ] **Left for later** (needs a structure change, so not done in the pass): Stepper's
+      `index` is always 0; Markdown's code-block "Copy"/"Copied"/"Code sample" and
+      markdown-math's "Equation" are literals; CodeEditor toast titles are literals; the
+      editors' context-menu JSX is still duplicated; Marker, Trace, and Bubble use physical
+      (`ml`/`mr`/`text-left`) instead of logical sides; ColorPicker keeps its own hex
+      parsing (stricter than `parseCssColor`); `tsconfig.lib.json` still names `node` and
+      `@nx/react` type libraries (Phase 4).
+
+### Lane 1H - Docs
+
+Full rewrites where the file is board-owned (DESIGN.md, libs/ui/AGENTS.md), targeted edits
+elsewhere.
+
+- [x] **`DESIGN.md`**: Source of Truth → the v2 slug; tokens including lift; Radius and Shape on
+      Tailwind's defaults; control sizes 24 / 28 / 32 / 36; the Typography roles table; glass
+      levels; new **Charts** and **Flow kit** sections; no `assistant`; the Board decisions
+      above, including the page-level exceptions.
+- [x] **`libs/ui/AGENTS.md`**: the per-path import rule (`@semoss/ui/<file>`,
+      `@semoss/ui/utils`, `@semoss/ui/hooks/<name>`); the "libs/ui is generic" boundary (no i18n,
+      sdk, or utility, no SEMOSS domain names); utilities, lift, radius, and the dependency
+      externals; no barrel rules.
+- [x] **`docs/standards/ui.md`**: import paths, with `@semoss/ui/next` and the bare root both
+      banned; the Tooltip example on `render`; the Charts rule (echarts takes the theme from
+      `@semoss/ui/chart-theme`; no hex in series or axes); icons at lucide's default stroke, no
+      `strokeWidth`; the utilities.
+- [x] **Stale `@semoss/ui/next` wording**: root `AGENTS.md` (rule 10),
+      `docs/architecture/packages.md` (lines 14 and 75), `docs/standards/general.md`,
+      `libs/shared/AGENTS.md:15`, `packages/terminal/AGENTS.md:39`.
+- [x] **Forms docs**: `skills/build-form.skill.md` (steps 3 and 7 and the checklist import from
+      `@semoss/ui/form`, `Alert` from `@semoss/ui/alert`, `toast` from `@semoss/ui/toast`; the
+      "no direct RHF, Zod, or resolver imports" rule stays), `docs/standards/react.md#forms`
+      (paths, the wrapper table, FormActions and the dialog footer), and
+      `skills/build-feature.skill.md:34`. The reference forms react.md points to stay valid.
+- [x] **`skills/build-component.skill.md`**: one file per path; the export comes from the file,
+      so there is no barrel step.
+- [x] **Memory**: `glass-board-is-source-of-truth` → the v2 slug and artboards.
+
+### Not installed yet
+
+Upstream `base-vega` also has `carousel`, `input-otp`, `message-scroller`, and `questionnaire`.
+Add one only when a consumer needs it, from its upstream item, styled like its nearest board
+sibling. `input-otp` needs a dependency that is not installed (a maintainer adds it, since that
+changes the lockfile). `chart` stays out: charts are deferred (1F).
+
+- [ ] **`carousel`**: not installed; no consumer yet.
+- [ ] **`input-otp`**: not installed; needs a dependency.
+- [ ] **`message-scroller`**: not installed; candidate for playground and collaboration chat
+      columns.
+- [ ] **`questionnaire`**: not installed; compare with Agent User Input Card before adding.
+
+The utilities upstream components use (`scroll-fade-*`, `scrollbar-*`, `no-scrollbar`,
+`shimmer`, `shimmer-none`) are defined in `globals.css` (Gate 1.0).
 
 ### Gate 1.9 - Phase 1 exit
 
-- [ ] Every component task above is checked.
-- [ ] `pnpm --filter @semoss/ui build` and `pnpm --filter @semoss/ui test` pass.
-- [ ] Every shared lib and host passes `tsc --noEmit` through the bridge, with no consumer edits.
-- [ ] Playground shows each component next to its board section, matching in light, dark, and
-      reduced transparency.
-
-### Available upstream, not in the inventory
-
-`base-vega` also has Alert Dialog, Combobox, and Empty; DESIGN.md also lists Input OTP, Native
-Select, Menubar, and Navigation Menu. Add one only when a consumer needs it, from its upstream item,
-styled like its nearest board sibling.
-
-### Phase 1 verify
+- [ ] Every component task in 1A–1G and every docs task in 1H is checked.
+- [ ] `pnpm exec biome check libs/ui DESIGN.md` is clean and `pnpm check` passes; libs/ui
+      `tsc --noEmit` shows 0 errors.
+- [ ] `pnpm --filter @semoss/ui test` passes: the existing suites, the new variant tests,
+      `exports.test.ts`, `chart-theme.test.ts`, and `flow.test.tsx`.
+- [ ] `pnpm --filter @semoss/ui build` passes, with per-path dist files:
+      `dist/components/button.mjs`, `dist/components/flow.mjs`, and
+      `dist/components/chart-theme.mjs` and their `.d.ts` files exist, and no shared chunk
+      contains monaco or xyflow code.
+- [ ] Codemod dry run on `libs/workbench` prints 25 files of rewrites and writes nothing
+      (`git diff --stat -- libs/workbench` stays empty).
+- [ ] Grep gates (block below) all read zero.
+- [ ] Every shared lib and host passes `tsc --noEmit` with no new errors against its baseline.
+      `src/next` is unchanged, so no consumer edits are needed.
+- [ ] The open [Board decisions](#board-decisions) are settled.
+- [ ] Visual: a playground scratch page is not possible until playground is off `/next`, so this
+      is recorded as not verified in the browser. Board-match checks happen per page in Phase 3.
+- [ ] **Phase 1 is committed** before any worktree lane starts.
 
 ```bash
-pnpm exec biome check libs/ui
+pnpm exec biome check libs/ui DESIGN.md
+pnpm check
 pnpm --filter @semoss/ui test
 pnpm --filter @semoss/ui build
-pnpm --filter @semoss/client exec tsc --noEmit   # catches broken Radix props in a consumer
-pnpm --filter @semoss/playground dev
+ls libs/ui/dist/components/{button,flow,chart-theme}.mjs
+node libs/ui/scripts/rewrite-ui-imports.ts libs/workbench --dry-run
 ```
-
-In playground, put the component next to its board section and compare in light and dark, with
-reduced transparency emulated, by keyboard only, and against DESIGN.md's Definition of Done.
 
 ```bash
-# Radix imports left in libs/ui: should reach zero
-grep -rlE "from ['\"](./libs/ui/@radix-ui|radix-ui|vaul)" libs/ui/src | wc -l
-# Components with glass applied: should grow
-grep -rlE "backdrop-blur|bg-glass" libs/ui/src/next | wc -l
+U=libs/ui/src
+# assistant is gone from libs/ui
+grep -rlE "assistant" $U/components $U/styles $U/lib | wc -l   # → 0
+# Tailwind's default radius: no custom --radius mappings
+grep -cE "^\s*--radius" $U/styles/globals.css   # → 0
+# libs/ui is generic
+grep -rlE "from ['\"]@semoss/(i18n|utility|sdk)" $U/components | wc -l   # → 0
+# No Radix, vaul, asChild, or Slot in the glass set
+grep -rlE "from ['\"](@radix-ui|radix-ui|vaul)|\basChild\b|\bSlot\b" $U/components | wc -l   # → 0
+# No barrel or root entry
+ls $U/index.ts $U/components/index.ts 2>/dev/null | wc -l   # → 0
+# No lucide stroke overrides
+grep -rlE "strokeWidth" $U/components | wc -l   # → 0
+# src/next stays identical to HEAD until Phase 4
+git diff --stat HEAD -- $U/next | wc -l   # → 0
+# Docs mention @semoss/ui/next only as banned or legacy (review each hit)
+grep -rn "@semoss/ui/next" skills docs AGENTS.md libs/*/AGENTS.md packages/*/AGENTS.md
 ```
+
+Every `scroll-fade`, `scrollbar-`, and `shimmer` class used in `src/components` has an
+`@utility` definition in `globals.css`; every symbol the build-form skill and `react.md#forms`
+name is exported by `form.tsx` (both asserted in `exports.test.ts`).
 
 ## Phase 2 - Shared libraries
 
-Six lanes in parallel, each owning one library's `src/` (libs/shared splits into 2A and 2B). Paths
-in a lane are relative to that library unless they start at the repo root.
+Five lanes in parallel after Gate 1.9 and the Phase 1 commit, each owning one library's `src/`.
+Paths in a lane are relative to that library unless they start at the repo root. Each lane
+follows the [lane template](#lane-template-phases-2-and-3): codemod, Base UI API work, then the
+board. The v1 flow-kit lane is gone: the kit ships in Phase 1G as `@semoss/ui/flow`.
 
-### Lanes 2A and 2B - @semoss/shared
+### Lane 2A - @semoss/shared
 
-Two lanes. They own separate folders, so they run
-in parallel:
+Owns `libs/shared/src/`. Starts after Gate 1.9.
 
-- **2A shared core** owns everything in `src/` except `src/features/flow/`.
-- **2B flow kit** owns `src/features/flow/` and the `./flow` export.
+#### 2A Moving off `/next`
 
-The board is the source of truth (artifact `47ec8ca3-2e86-4b0a-855c-c91227b16650`). Re-read the
-artboard a task names before starting it. Sections follow the
-[lane template](#lane-template-phases-2-and-3).
-
-#### Lane 2A - Shared core
-
-Starts once the libs/ui components it uses have landed (Phase 1). It needs Button, Select, Dialog,
-Dropdown Menu, Context Menu, Toggle Group, Tabs, Table, and Badge most.
-
-##### 2A API: off the bridge
-
+- [ ] **Codemod** (82 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/shared`, then
+      `pnpm exec biome check --write libs/shared`.
+- [ ] **Test mocks** (5): re-point `vi.mock` / `importActual` / dynamic imports in
+      `components/form/login-form.test.tsx`, `components/login-page.test.tsx`,
+      `components/entity-header.test.tsx`, `components/members/members-list.test.tsx`,
+      `components/members/add-members.test.tsx`.
 - [ ] **`asChild` → `render`** (34 files). Largest folders: `components/file` (6),
       `components/agent` (6), `components/notebook` (5), `components/mcp` (3),
       `components/auditlog` (3).
@@ -613,45 +956,88 @@ Dropdown Menu, Context Menu, Toggle Group, Tabs, Table, and Badge most.
 - [ ] **`--radix-*` variables** (3): `components/project/project-select.tsx`,
       `components/engine/engine-select.tsx`, `components/auditlog/audit-log-filter.tsx` →
       `--anchor-width` / `--available-height`.
+- [ ] **`PopoverAnchor`** (1): `components/auditlog/audit-log-filter.tsx` drops it and passes
+      the anchor element as `anchor` on `PopoverContent`.
 - [ ] **`type="single"` → array `value`** (5): `components/file/file-explorer-header.tsx`,
       `components/agent/form/agent-hooks-field.tsx`, `components/members/user-source-toggle.tsx`,
       `components/model-usage-limit/usage-limit-guide.tsx`,
       `components/model-usage-limit/model-usage-limit-editor.tsx`.
 - [ ] **`SelectValue` labels → `items`** (5): `import-edit-metamodel.tsx`, `members-table.tsx`,
       `model-usage-rule-row.tsx`, `audit-logs-timeline.tsx`, `audit-logs-data-table.tsx`.
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
-```bash
-X="--exclude-dir=node_modules --include=*.tsx --include=*.ts"
-grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X libs/shared/src | grep -v "/features/flow/" | wc -l   # → 0
-```
+#### 2A UI: match the board
 
-##### 2A UI: match the board
-
-- [ ] **Login** (`components/login-page.tsx`, `components/form/login-form.tsx`): the
-      `login-*` tokens and `.semoss-login-*` rules are gone; rebuild on Card, Field, Input, and
-      Button over the scene. Drop `font-bold` in `login-form.tsx`. Matches the Landing
-      artboard.
-- [ ] **Audit log** (`components/auditlog/*`): the timeline's `#94a3b8` / `#475569` strokes →
-      `muted-foreground` at 55%; raw palette in `audit-logs-data-table.tsx` and
-      `audit-logs-detail-drawer.tsx` → status tints; table on the board's Table spec. Matches the
-      Governance artboard.
-- [ ] **MCP card** (`components/mcp/mcp-card.tsx`): raw palette → `chart-N` tints; Card spec.
-      Matches ModelCatalog.
+- [ ] **Login** (`components/login-page.tsx`, `components/form/login-form.tsx`): the `login-*`
+      tokens and `.semoss-login-*` rules are gone; rebuild on Card, Field, Input, and Button over
+      the scene. Drop `font-bold` in `login-form.tsx`. Matches the Landing artboard.
+- [ ] **Chat** (`components/chat/`: `chat-generating-indicator.tsx`, `chat-reasoning.tsx`,
+      `chat-tool-call-row.tsx`, `typewriter-text.tsx`) → ui `trace`, `message`, and `bubble`.
+      Callers: playground (`room-content.tsx`, `response-message.tsx`,
+      `response-message-tool.tsx`, `mcp/tools-view.tsx`), collaboration
+      (`message-rich-text.tsx`), client (`model-chat-message.tsx`). Keep thin exports until those
+      lanes move, then delete the folder (Phase 4).
+- [ ] **Paired file upload** (`components/paired-file-upload/`,
+      `features/paired-file-upload/`) → ui `file-dropzone`. Caller: client
+      `components/import/database/database-form.tsx` (3B-2).
+- [ ] **Monaco duplicate** (`components/monaco/`: `monaco-editor.tsx`, `monaco.constants.ts`,
+      `sparql-language.ts`) → ui `code-editor` / `code-diff-editor`. Keep the SPARQL language
+      registration as a shared helper. Callers: `components/notebook/notebook-cell-input-code.tsx`
+      here, and renderer's code, data-import, and notebook-import cells (`MonacoEditor`,
+      `MonacoDiffEditor` from `@semoss/shared`, see 2E). Phase 4 deletes the folder.
+- [ ] **Code theme** (3): one SEMOSS code theme everywhere, owned by
+      `libs/ui/src/lib/code-theme.ts` (Monaco and Shiki build from the same role → token table).
+      `components/notebook/notebook-cell-input-code.tsx` drops `NOTEBOOK_THEME_LIGHT/DARK`,
+      `components/monaco/sparql-language.ts` drops `SPARQL_THEME_LIGHT/DARK` (keep only the
+      language registration), and `monaco.constants.ts` drops its hard-coded theme (`0000FF`
+      keywords…). Render through ui `CodeEditor`, or call `useCodeEditorTheme` from
+      `@semoss/ui/code-editor` where a raw Monaco instance stays. No `vs` / `vs-dark` literals.
+- [ ] **Audit log timeline** (`components/auditlog/audit-logs-timeline.tsx`): adopt the echarts
+      theme from `@semoss/ui/chart-theme` and drop its hex values (24 matches today, including
+      the `#94a3b8` / `#475569` strokes). Matches the Charts and Governance artboards.
+- [ ] **Audit log tables** (`audit-logs-data-table.tsx`, `audit-logs-detail-drawer.tsx`): raw
+      palette → status tints; the table on the board's Table spec. Matches Governance.
+- [ ] **SEMOSS chart-type colour map** (new, named per the feature naming rule): the domain map
+      the generic chart theme and flow kit leave out. Insights `chart-1`, Databases `chart-2`,
+      Vector `chart-3`, Functions `chart-4`, Guardrails `chart-5`, Code Apps `chart-6`, Agents
+      `chart-7`, Skills `chart-8`, Storage `chart-9`, Models `chart-10`, Blocks `chart-11`,
+      Notebooks `chart-12`, Automations `chart-13`. Used by 3A (step colours), 3B-3 (usage
+      trend), 3B-4 (Ontology legend and nodes), and the MCP and catalog cards. Replaces
+      `packages/automation/.../flow-colors.ts` and the colours in `domain/automation-display.ts`.
+- [ ] **Agent user input card labels**: libs/ui takes labels as props (1E). Decide whether
+      libs/shared wraps it once with i18n labels for all four hosts, or each host passes them.
+      Call sites: automation `agent-run/agent-run-action-card.tsx`, client
+      `assistant/assistant-user-input-card.tsx`, collaboration `tools/components/tool-user-input.tsx`,
+      playground `mcp/tools-view.tsx`.
+- [ ] **MCP card** (`components/mcp/mcp-card.tsx`): raw palette → `chart-N` tints from the type
+      map; Card spec. Matches ModelCatalog.
 - [ ] **Members** (`components/members/*`): `PersonIdentity` avatars follow the board's Avatar
-      (16% `chart-N` fallback); the table follows Table. Matches Settings.
+      (`chart-N/15` fallback); the table follows Table. Matches Settings.
 - [ ] **`-primary` review** (23 files): keep it for the main action; selection → `ring`,
       informational → `info`.
 - [ ] **Hex** (25 files): move to tokens, except the intentional exceptions (brand marks in
-      `connector-brand-icon.tsx` and `assets/img/*`, Monaco language themes in
-      `components/monaco/*`). List each exception in DESIGN.md's carve-outs.
+      `connector-brand-icon.tsx` and `assets/img/*`). List each exception in DESIGN.md's
+      carve-outs.
 - [ ] **Backdrop**: compare `src/assets/img/backdrops/dusk.svg` and `night.svg` with the board's
       scene in light and dark.
 
 ```bash
-grep -rlE "font-bold|\b(bg|text|border|fill|stroke|ring)-(slate|gray|zinc|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}|#94a3b8|#475569" $X libs/shared/src | wc -l   # → 0
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=libs/shared/src
+# Old entry point, including tests (vi.mock, importActual, dynamic import), and the bare root
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+# Radix API
+grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X $P | wc -l   # → 0
+# assistant and lucide stroke overrides
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+# UI
+grep -rlE "font-bold|\b(bg|text|border|fill|stroke|ring)-(slate|gray|zinc|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}|#94a3b8|#475569" $X $P | wc -l   # → 0
+grep -oE "#[0-9a-fA-F]{3,8}\b" $P/components/auditlog/audit-logs-timeline.tsx | wc -l   # → 0
+grep -rnE "defineTheme|[\"']vs(-dark)?[\"']" $X $P | wc -l   # → 0 (Monaco uses the SEMOSS code theme)
 ```
 
-##### 2A Verify
+#### 2A Verify
 
 ```bash
 pnpm exec biome check libs/shared
@@ -659,135 +1045,51 @@ pnpm --filter @semoss/shared test
 pnpm --filter @semoss/client type-check
 ```
 
-#### Lane 2B - Flow kit
+### Lane 2B - @semoss/workbench
 
-A new folder, `src/features/flow/`, exported as `@semoss/shared/flow` so apps without a canvas do
-not pull in xyflow. It is one kit for Automation (3A) and the client's metamodel, dependency map,
-catalog graph, and agent activity (3B-4), built from the FlowKit artboard
-(`project/compact/FlowKit.dc.html`, light and dark).
+Owns `libs/workbench/src/`. **Starts right after Gate 1.9**: it does not depend on libs/shared.
+libs/panels (2C) builds on it, so re-check panels visually once this lane lands.
 
-Starts after Gate 1.0 (it needs `surfaceVariants`) and 1A Badge. Blur stays in libs/ui: every
-surface below comes from `surfaceVariants` or a libs/ui component, never from copied glass
-classes. Files are named `flow-<what>.tsx`; each export gets TSDoc.
+#### 2B Moving off `/next`
 
-##### Setup
-
-- [ ] **Add `@xyflow/react`** as a peer dependency of libs/shared, and add the `./flow` entry to
-      `exports`. Hosts pin `^12.0.4` (automation) and `^12.3.6` (client); pick one range. A
-      maintainer runs the install, since it changes `pnpm-lock.yaml`.
-- [ ] **`flow-tokens.ts`**: the category → `chart-N` family map shared by Automation steps and
-      Ontology types (the Ontology families), plus status → token (`ring`, `success`,
-      `destructive`, `warning`, `muted`). This replaces `packages/automation/.../flow-colors.ts`
-      and `domain/automation-display.ts` colours in 3A.
-
-##### Parts
-
-- [ ] **FlowNode** (`flow-node.tsx`)
-  - **API**: a presentational node body for xyflow `NodeProps`; props `icon`, `category`,
-    `title`, `state` (`idle` | `selected` | `on-path` | `running` | `done` | `failed` |
-    `waiting` | `dimmed`), and an `actions` slot for the hover toolbar.
-  - **UI**: h-14, `px-3`, `gap-2.5`, `rounded-xl` (18), card surface with `shadow-md`; icon tile
-    size-8 `rounded-md` in a 14% category tint; title `text-sm font-semibold`. Hover shows a
-    popover pill toolbar of size-6 icon buttons. Selected: 2px `ring` + 6px `ring/18`. On
-    selected path: 2px `primary`. Running: 2px `ring`, a `ring` glow, and a conic `ring` sweep
-    behind; status icon in `ring`. Done, failed, waiting: 2px `success/70`, `destructive/75`,
-    `warning/70` with the matching icon. Dimmed: 25% opacity.
-- [ ] **MetamodelTableNode** (`flow-table-node.tsx`)
-  - **API**: table name, icon, and columns (`name`, `type`, `key`: `pk` | `fk` | none, `ref`);
-    props for a selected state and a highlighted (search match) column.
-  - **UI**: card surface `rounded-xl`; header h-12 on `muted` with a category tile and an
-    overflow icon button; rows h-9 (h-12 when an FK shows its `→ table.column` reference)
-    `text-xs`, key marker `font-semibold` (`ring` for PK, `muted-foreground` for FK), type
-    `muted-foreground`; a matching row gets `ring/12`. Selected adds the `ring` focus ring.
-- [ ] **FlowEdge** (`flow-edge.tsx`)
-  - **API**: an xyflow custom edge with `kind`: `default` | `selected-path` | `running` |
-    `done` | `failed` | `waiting` | `manual` | `access-gap` | `delegated`.
-  - **UI**: default `muted-foreground` at 55%; selected path `primary`; running `ring`; done
-    `success`; failed and access gap `destructive`; waiting `warning`; manual dashed `6 4`;
-    delegated `success` with a key marker.
-- [ ] **FlowHandle** (`flow-handle.tsx`)
-  - **API**: wraps xyflow `Handle`; `variant`: `input` | `add` | `automatic` | `delegated`, plus
-    an `open` state for `add`.
-  - **UI**: input is a size-2 `muted-foreground` dot with a 2px page-colour ring. Add is a size-7
-    popover circle with a `muted-foreground` plus; open adds `border-ring` + 4px `ring` halo.
-    Automatic is size-6 popover; delegated is size-6 popover with a `success` icon.
-- [ ] **FlowTrigger and FlowBranch** (`flow-trigger.tsx`, `flow-branch.tsx`)
-  - **API**: trigger node and a condition list with one handle per branch plus an Else.
-  - **UI**: trigger is a size-11 card tile `rounded-md` with a 2px `success/50` border and a
-    `success` icon. Branch is a card `rounded-xl px-3 py-2.5`; rows h-6 `text-xs` with the
-    condition in `foreground`, the index `font-semibold muted-foreground`, and a size-2 handle
-    dot; Else in `muted-foreground`.
-- [ ] **FlowGroup** (`flow-group.tsx`)
-  - **API**: `collapsed` boolean, a label chip, and a step count.
-  - **UI**: h-18 `rounded-xl`. Collapsed: 2px dashed `border` on `muted`. Expanded: 2px `primary`
-    at 22% over a 3% `primary` wash. Label is an h-6 popover pill `text-xs font-semibold` with
-    the count in `muted-foreground`.
-- [ ] **FlowControls** (`flow-controls.tsx`)
-  - **API**: zoom in, zoom out, fit; replaces xyflow `Controls` / `ControlButton`.
-  - **UI**: a `glass` pill `p-0.5` with size-7 ghost icon buttons.
-- [ ] **FlowBackground** (`flow-background.tsx`)
-  - **API**: wraps xyflow `Background`.
-  - **UI**: dot grid in `border` over the scene; no opaque canvas fill.
-- [ ] **FlowMinimap** (`flow-minimap.tsx`)
-  - **API**: wraps xyflow `MiniMap`.
-  - **UI**: card surface, radius 10 (see the libs/ui Board decisions); node marks
-    `muted-foreground` at 40%; viewport `ring` 1.5px.
-- [ ] **FlowDeleteButton** (`flow-delete-button.tsx`)
-  - **API**: edge or node delete affordance.
-  - **UI**: size-5 popover circle, `muted-foreground` icon.
-- [ ] **FlowStatusBadge** (`flow-status-badge.tsx`)
-  - **API**: `status`: `waiting` | `running` | `needs-input` | `done` | `failed` | `skipped` |
-    `interrupted` | `cancelled`, plus the access badges. Built on libs/ui `Badge`.
-  - **UI**: libs/ui Badge (h-6 pill `text-xs font-semibold`). Waiting, skipped, and cancelled are
-    `muted` with `muted-foreground`; running is a 14% tint with `info` text; needs input and
-    interrupted are `warning` at 16%; done `success` at 16%; failed `destructive` at 14%.
-- [ ] **Story or fixture**: one canvas that renders every part and state, for the side-by-side
-      board check in light, dark, and reduced transparency.
-
-##### 2B Verify
-
-```bash
-pnpm exec biome check libs/shared/src/features/flow
-pnpm --filter @semoss/shared test
-pnpm --filter @semoss/automation type-check
-pnpm --filter @semoss/client type-check
-```
-
-### Lane 2C - @semoss/workbench
-
-It owns `libs/workbench/src/` and runs
-in parallel with the other Phase 2 lanes. libs/panels (2D) builds on this package, so re-check
-panels visually once this lane lands. Sections follow the
-[lane template](#lane-template-phases-2-and-3); the board is the source of truth.
-
-Starts once Dropdown Menu, Context Menu, Command, Sheet, Tooltip, Resizable, and Tabs have landed
-in libs/ui.
-
-#### 2C API: off the bridge
-
+- [ ] **Codemod** (25 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/workbench`, then
+      `pnpm exec biome check --write libs/workbench`.
+- [ ] **Test mocks** (1): `components/shell/workbench-mobile-toolbar.test.tsx`.
 - [ ] **`asChild` → `render`** (10 files): `components/dock` (3), `components/menu` (2),
       `components/command` (2), `components/chrome` (2), `components/mobile` (1).
 - [ ] **Focus and dismiss props** (3): `components/menu/workbench-context-menu-content.tsx`,
       `components/menu/workbench-menus.tsx`, `components/command/workbench-command-palette.tsx`.
 - [ ] **`data-[state=*]` and `--radix-*`** (1): `components/menu/workbench-menus.tsx` → Base UI
       attributes and `--anchor-width` / `--available-height`.
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
-```bash
-X="--exclude-dir=node_modules --include=*.tsx --include=*.ts"
-grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-" $X libs/workbench/src | wc -l   # → 0
-```
+#### 2B UI: match the board
 
-#### 2C UI: match the board
-
+- [ ] **Resizer → ui `resizable`**: the dock's hand-rolled resize handles
+      (`components/dock/workbench-border.tsx`, `workbench-tab-strip.tsx`, `workbench-tab.tsx`,
+      `components/panel/workbench-panel-body.tsx`) use `@semoss/ui/resizable` (grip 12×20 on
+      `card`). The layout tree in `stores/slices/workbench-layout.*` keeps its contract.
 - [ ] **Stage and busy scrim** (`components/dock/workbench-stage.tsx`): `bg-black/50` →
       `bg-scrim` (the known debt in [AGENTS.md](./libs/workbench/AGENTS.md#styling)).
+- [ ] **Raw buttons** → ui Button / Toggle: `components/mobile/workbench-mobile-drawer.tsx`,
+      `components/dock/workbench-tab.tsx`, `workbench-tab-strip.tsx`, `workbench-stage.tsx`.
 - [ ] **Chrome and dock**: the workbench is the AppEditor artboard. Side panels use the libs/ui
-      Sidebar surface (`sidebar` + blur, `border-glass-edge`, `shadow-lg`, `rounded-lg`); toolbar
-      tabs are h-7 `text-xs` pills; the stage stays a single translucent layer, never a third.
+      Sidebar surface; toolbar tabs are Tabs `sm`; the stage stays a single translucent layer,
+      never a third.
 - [ ] **Menus and command palette**: the libs/ui Menu and Command specs, with no local overrides.
 - [ ] **`-primary` review** (1 file).
 
-#### 2C Verify
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=libs/workbench/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+grep -rlE "bg-black/[0-9]+" $X $P | wc -l   # → 0
+```
+
+#### 2B Verify
 
 ```bash
 pnpm exec biome check libs/workbench
@@ -799,29 +1101,30 @@ pnpm --filter @semoss/playground type-check
 Compare the workbench in client and playground against the AppEditor artboard in light, dark,
 and reduced transparency.
 
-### Lane 2D - @semoss/panels
+### Lane 2C - @semoss/panels
 
-It owns `libs/panels/src/` and runs in
-parallel with the other Phase 2 lanes. It builds on libs/workbench (2C) and libs/shared (2A); its
-files are separate, so start together and re-check visually after they land. Sections follow the
-[lane template](#lane-template-phases-2-and-3); the board is the source of truth.
+Owns `libs/panels/src/`. Builds on libs/workbench (2B) and libs/shared (2A); its files are
+separate, so start together and re-check visually after they land.
 
-Starts once Select, Tabs, Card, and Field have landed in libs/ui.
+#### 2C Moving off `/next`
 
-#### 2D API: off the bridge
-
+- [ ] **Codemod** (29 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/panels`, then
+      `pnpm exec biome check --write libs/panels`.
+- [ ] **Test mocks** (1): `components/views/file-pptx-view.test.tsx`.
 - [ ] **`asChild` → `render`** (5 files): `components/mcp` (4), `components/views` (1).
 - [ ] **`SelectValue` labels → `items`** (4): `components/file-view-control.tsx`,
       `components/mcp/mcp-tool-detail.tsx`, `components/mcp/mcp-parameter-card.tsx`,
       `components/mcp/mcp-metadata-editor.tsx`.
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
-```bash
-X="--exclude-dir=node_modules --include=*.tsx --include=*.ts"
-grep -rlE "asChild|data-\[state=|--radix-" $X libs/panels/src | wc -l   # → 0
-```
+#### 2C UI: match the board
 
-#### 2D UI: match the board
-
+- [ ] **Confirm dialog** (`components/mcp/confirm-dialog.tsx`) → ui `alert-dialog`; delete the
+      local file.
+- [ ] **JSON editor** (`components/mcp/mcp-json-editor.tsx`, `mcp-raw-json-editor.tsx`,
+      `file-mcp-editor-panel.tsx`) → ui `code-editor`.
+- [ ] **lucide**: align `lucide-react` `^1.24.0` in `libs/panels/package.json` to the repo's
+      `^0.545.0` (a maintainer runs the install; it changes `pnpm-lock.yaml`).
 - [ ] **File panels and views**: panels sit inside the workbench's single translucent layer, so
       they use `border` and spacing, never another card (two layers deep at most). Matches the
       AppEditor artboard.
@@ -829,7 +1132,17 @@ grep -rlE "asChild|data-\[state=|--radix-" $X libs/panels/src | wc -l   # → 0
       Field specs; tool status uses Badge status tints.
 - [ ] **`-primary` review** (3 files).
 
-#### 2D Verify
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=libs/panels/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|data-\[state=|--radix-" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+ls $P/components/mcp/confirm-dialog.tsx 2>/dev/null | wc -l   # → 0
+```
+
+#### 2C Verify
 
 ```bash
 pnpm exec biome check libs/panels
@@ -838,21 +1151,67 @@ pnpm --filter @semoss/client type-check
 pnpm --filter @semoss/collaboration type-check
 ```
 
-### Lane 2E - @semoss/renderer
+### Lane 2D - @semoss/connectors
 
-It owns `libs/renderer/src/` and runs in
-parallel with the other Phase 2 lanes. Sections follow the
-[lane template](#lane-template-phases-2-and-3); the board is the source of truth.
+Owns `libs/connectors/src/`.
 
-The [styling carve-out](./libs/renderer/AGENTS.md#invariants) still holds: `block-defaults/**/*Block.tsx` may
-render user-configured colours, fonts, and sizes. Only the defaults and the renderer's own chrome
-(toolbars, menus, editors, settings panels, cells) move to the board. Block and cell definition
-shapes are a runtime contract: change no JSON shape.
+#### 2D Moving off `/next`
 
-Starts once Select, Accordion, Toggle Group, Dialog, Popover, and Field have landed in libs/ui.
+- [ ] **Codemod** (58 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/connectors`, then
+      `pnpm exec biome check --write libs/connectors`.
+- [ ] **Test mocks** (1): `core/use-connector-saver.spec.tsx`.
+- [ ] **`asChild` → `render`** (11 files), spread across `mail/*`, `microsoft/teams/*`, and
+      `components/*` (`tool-outcome-panel.tsx`, `connector-item-menu.tsx`,
+      `connector-icon-button.tsx`).
+- [ ] **Focus and dismiss props** (1): `microsoft/teams/teams-channel-picker.tsx`.
+- [ ] **`data-[state=*]`** (2): `mail/mailbox-view.tsx`, `components/connector-tabs-trigger.tsx`.
+- [ ] **`--radix-*` variables** (2): `mail/mail-folder-picker.tsx`,
+      `microsoft/teams/teams-channel-picker.tsx`.
+- [ ] **`SelectValue` labels → `items`** (2): `mail/mailbox-view.tsx`,
+      `components/connector-calendar.tsx`.
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
-#### 2E API: off the bridge
+#### 2D UI: match the board
 
+- [ ] **Pickers and menus**: folder and channel pickers use the board's Select / Menu popup
+      (`popupSurface`, h-7 `menuItem` rows, `muted` highlight).
+- [ ] **Connector rows and tabs**: rows follow Item; tabs follow the board's Tabs (`muted` track,
+      `selectedPill`).
+- [ ] **Mail and calendar views**: lists use Table and `border` dividers inside one surface.
+- [ ] **`-primary` review** (12 files).
+
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=libs/connectors/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|forceMount|data-\[state=|--radix-" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+```
+
+#### 2D Verify
+
+```bash
+pnpm exec biome check libs/connectors
+pnpm --filter @semoss/connectors test
+pnpm --filter @semoss/collaboration type-check
+pnpm --filter @semoss/playground type-check
+```
+
+### Lane 2E - @semoss/renderer (legacy)
+
+Owns `libs/renderer/src/`. **Legacy**: this lane does only the codemod and the API fixes needed
+to drop `/next`. No board work; the renderer keeps its own echarts and vega code. Block and cell
+definition shapes are a runtime contract: change no JSON shape. The
+[styling carve-out](./libs/renderer/AGENTS.md#invariants) still holds.
+
+#### 2E Moving off `/next`
+
+- [ ] **Codemod** (70 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/renderer`, then
+      `pnpm exec biome check --write libs/renderer`.
+- [ ] **Test mocks** (2): `vitest.setup.ts` (`vi.mock(import("@semoss/ui/next"), …)`) and
+      `src/testing/block-defaults/VisualizationFilterBlock.spec.tsx`. The `@semoss/ui/next`
+      alias in `vitest.config.ts` and its `external` entry go in Phase 4.
 - [ ] **`asChild` → `render`** (9 files): `components/block-defaults` (5),
       `components/cell-defaults` (3), `components/shared` (1).
 - [ ] **`data-[state=*]`** (1): `block-defaults/accordion-block/AccordionBlock.tsx`.
@@ -864,25 +1223,32 @@ Starts once Select, Accordion, Toggle Group, Dialog, Popover, and Field have lan
       The block JSON keeps its current shape; convert in the component.
 - [ ] **`SelectValue` labels → `items`** (16), mostly in `cell-defaults/*` (data import,
       notebook import, filter data, column type, join, the transformation inputs, text to SQL).
+- [ ] **Monaco**: `code-cell.tsx`, `data-import-cell.tsx`, and `notebook-import-cell.tsx` import
+      `MonacoEditor` / `MonacoDiffEditor` from `@semoss/shared`; move them to
+      `@semoss/ui/code-editor` / `code-diff-editor` so Phase 4 can delete the shared duplicate.
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+
+Deferred while the renderer is legacy (no boxes; recorded so they are not lost):
+`ModalBlock.tsx` and `PopoverBlock.tsx` `bg-black/N` → `bg-scrim`; `font-bold` in
+`transformation-cell-input.tsx` and `transformation-multi-cell-input.tsx`; raw palette in
+`llm-cell.tsx` and `RatingsBlock.tsx`; hex in chrome (19 files, mostly `testing/**` fixtures and
+icon art, which stay); `-primary` review (9 files).
+
+- [ ] **Code theme** (3): `code-cell.tsx`, `data-import-cell.tsx`, and
+      `notebook-import-cell.tsx` drop their `vs-dark` / `defineTheme` once they render ui
+      `CodeEditor` / `CodeDiffEditor`, which apply the SEMOSS code theme (an API fix, not board
+      work: the shared editor they import today goes away).
 
 ```bash
-X="--exclude-dir=node_modules --include=*.tsx --include=*.ts"
-grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X libs/renderer/src | wc -l   # → 0
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=libs/renderer/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+grep -rlE "Monaco(Diff)?Editor.*@semoss/shared|from ['\"]@semoss/shared['\"].*Monaco" $X $P | wc -l   # → 0
+grep -rnE "defineTheme|[\"']vs(-dark)?[\"']" $X $P | wc -l   # → 0 (Monaco uses the SEMOSS code theme)
 ```
-
-#### 2E UI: match the board
-
-- [ ] **Overlay blocks**: `block-defaults/modal-block/ModalBlock.tsx` and
-      `popover-block/PopoverBlock.tsx` use `bg-black/N` → `bg-scrim`, on the libs/ui Dialog and
-      Popover surfaces.
-- [ ] **Cells**: transformation inputs drop `font-bold` (`transformation-cell-input.tsx`,
-      `transformation-multi-cell-input.tsx`); `llm-cell.tsx` raw palette → tokens.
-- [ ] **Block defaults**: the default look of each block (with no user style set) matches the
-      matching libs/ui component on the board. `RatingsBlock.tsx` raw palette → tokens unless it
-      is a user value.
-- [ ] **Hex** (19 files): mostly `testing/**/*.spec.tsx` fixtures and icon art (for example
-      `code-cell/icons/MarkdownIcon.tsx`), which stay. Move any hex in chrome to tokens.
-- [ ] **`-primary` review** (9 files).
 
 #### 2E Verify
 
@@ -892,103 +1258,61 @@ pnpm --filter @semoss/renderer test
 pnpm --filter @semoss/client type-check
 ```
 
-Open a saved app with each block type in client and compare against the board's components.
-
-### Lane 2F - @semoss/connectors
-
-It owns `libs/connectors/src/` and runs
-in parallel with the other Phase 2 lanes. Sections follow the
-[lane template](#lane-template-phases-2-and-3); the board is the source of truth.
-
-Starts once Popover, Select, Tabs, Dropdown Menu, and Item have landed in libs/ui.
-
-#### 2F API: off the bridge
-
-- [ ] **`asChild` → `render`** (11 files), spread across `mail/*`, `microsoft/teams/*`, and
-      `components/*` (`tool-outcome-panel.tsx`, `connector-item-menu.tsx`,
-      `connector-icon-button.tsx`).
-- [ ] **Focus and dismiss props** (1): `microsoft/teams/teams-channel-picker.tsx`.
-- [ ] **`data-[state=*]`** (2): `mail/mailbox-view.tsx`, `components/connector-tabs-trigger.tsx`.
-- [ ] **`--radix-*` variables** (2): `mail/mail-folder-picker.tsx`,
-      `microsoft/teams/teams-channel-picker.tsx`.
-- [ ] **`SelectValue` labels → `items`** (2): `mail/mailbox-view.tsx`,
-      `components/connector-calendar.tsx`.
-
-```bash
-X="--exclude-dir=node_modules --include=*.tsx --include=*.ts"
-grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|forceMount|data-\[state=|--radix-" $X libs/connectors/src | wc -l   # → 0
-```
-
-#### 2F UI: match the board
-
-- [ ] **Pickers and menus**: folder and channel pickers use the board's Select / Menu popup
-      (popover glass, h-8 items, `accent` highlight).
-- [ ] **Connector rows and tabs**: rows follow Item (glass link-card); tabs follow the board's
-      Tabs (`muted` track, `accent` active pill).
-- [ ] **Mail and calendar views**: lists use Table and `border` dividers inside one surface.
-- [ ] **`-primary` review** (12 files).
-
-#### 2F Verify
-
-```bash
-pnpm exec biome check libs/connectors
-pnpm --filter @semoss/connectors test
-pnpm --filter @semoss/collaboration type-check
-pnpm --filter @semoss/playground type-check
-```
+Open a saved app with each block type in client and confirm nothing regressed.
 
 ## Phase 3 - Host apps
 
 One lane per host, in parallel; client and collaboration split into sub-lanes that own disjoint
-folders. Paths in a lane are relative to that package unless they start at the repo root.
+folders. Paths in a lane are relative to that package unless they start at the repo root. Each
+lane follows the [lane template](#lane-template-phases-2-and-3).
 
 ### Lane 3A - @semoss/automation
 
-It owns `packages/automation/src/` and
-runs in parallel with the other host lanes. It follows the
-[lane template](#lane-template-phases-2-and-3). The board is the source of truth:
-the Automation and FlowKit artboards, light and dark.
+Owns `packages/automation/src/`. Artboards: Automation and FlowKit, light and dark. Starts once
+2A (shared core) has landed; the flow kit is already in libs/ui (1G). Client and collaboration
+embed `@semoss/automation/flow-preview`, so they check their previews after this lane.
 
-Starts once the libs/shared flow kit (2B) and shared core (2A) have landed. Client and
-collaboration embed `@semoss/automation/flow-preview`, so they check their previews after this
-lane.
+#### 3A Moving off `/next`
 
-#### 3A API: off the bridge
-
+- [ ] **Codemod** (46 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/automation`,
+      then `pnpm exec biome check --write packages/automation`.
+- [ ] **Test mocks** (1): `components/canvas-editor/forms/template-pptx-form.test.tsx`.
 - [ ] **`asChild` → `render`** (16 files).
 - [ ] **Dismiss props** (1), **`type="single"`** (1), **`SelectValue` → `items`** (8).
 - [ ] **`--radix-*` variables** (4), including `canvas-editor/forms/jev-route-editor.tsx`,
       `forms/project-select.tsx`, `forms/pptx-template-select.tsx`, and
       `canvas-editor/automation-scope-explorer.tsx`.
+- [ ] **Agent user input card**: `agent-run/agent-run-action-card.tsx` passes i18n labels (or
+      uses the 2A wrapper).
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
-```bash
-X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
-grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X packages/automation/src | wc -l   # → 0
-```
+#### 3A UI: the flow kit
 
-#### UI: the flow kit
-
-Replace local flow styling with the libs/shared flow kit (2B). Matches the FlowKit and Automation
+Replace local flow styling with `@semoss/ui/flow` (1G). Matches the FlowKit and Automation
 artboards.
 
 - [ ] **Nodes** (`canvas-editor/nodes/*`): `automation-node.tsx` → `FlowNode` (all states);
-      `trigger-node.tsx` → `FlowTrigger`; `branch-node.tsx` → `FlowBranch`; `loop-node.tsx` and
-      `automation-node-group.tsx` → `FlowGroup`.
-- [ ] **Edges and handles**: `deletable-edge.tsx` → `FlowEdge` + `FlowDeleteButton`; add-step and
-      input handles → `FlowHandle`.
+      `trigger-node.tsx` → the start node (`shape="diamond"`); `branch-node.tsx` → the
+      multi-output node; `loop-node.tsx` and `automation-node-group.tsx` → `FlowGroup`.
+- [ ] **Running state**: drop the `.automation-node-running` CSS in `src/index.css` (lines
+      28–61) and its use in `automation-node.tsx` and `branch-node.tsx`; `FlowNode`'s running
+      sweep replaces it.
+- [ ] **Edges and handles**: `deletable-edge.tsx` → `FlowEdge` + the delete button; add-step and
+      input handles → `FlowHandle` and the add-node button.
 - [ ] **Canvas** (`canvas-editor/automation-canvas.tsx`): the `#94a3b8` / `#475569` strokes →
-      `FlowEdge` default (`muted-foreground` at 55%); dot grid, minimap, and zoom → the kit's
-      background, minimap, and controls.
-- [ ] **Colours**: `canvas-editor/flow-colors.ts` and `domain/automation-display.ts` → the kit's
-      category and status map. Running `blue-500` → `ring`; done `emerald-500` → `success`;
-      skipped `slate-*` → `muted`; interrupted `amber-*` → `warning`; legacy step colours
-      (`blue-600`, `purple-600`, …) → `chart-N` by family, the same palette as Ontology.
+      `FlowEdge` default; dot grid, minimap, and zoom → `FlowCanvas` (card surface, no dot grid).
+- [ ] **Colours**: `canvas-editor/flow-colors.ts` and `domain/automation-display.ts` → the 2A
+      chart-type map (step `tone`) and `FlowNode` status. Running `blue-500` → `ring`; done
+      `emerald-500` → `success`; skipped `slate-*` → `muted`; interrupted `amber-*` →
+      `warning`; legacy step colours (`blue-600`, `purple-600`, …) → `chart-N` by type, the same
+      palette as Ontology.
 - [ ] **Flow preview** (`features/flow-preview/*`): `automation-flow-node.tsx` and
       `automation-flow-controls.tsx` → kit parts. This is the exported preview that client and
       collaboration embed.
-- [ ] **Agent run** (`components/agent-run/agent-run-graph.tsx`): kit nodes and `FlowStatusBadge`.
+- [ ] **Agent run** (`components/agent-run/agent-run-graph.tsx`): kit nodes and the status
+      Badge.
 
-#### UI: the rest
+#### 3A UI: the rest
 
 - [ ] **Scene**: `src/index.css` imports only `@semoss/ui/globals.css`; add
       `@semoss/shared/globals.css` so the backdrop paints.
@@ -996,8 +1320,21 @@ artboards.
       does nothing on hex or rgb tokens; use the token.
 - [ ] **Raw palette** in `canvas-editor/undo-banner.tsx`, `forms/project-select.tsx`, and
       `node-edit-drawer.tsx` → Alert and Badge tints.
-- [ ] **Node edit drawer**: Sheet spec.
 - [ ] **`-primary` review** (25 files): on a canvas, selected is `ring` and on-path is `primary`.
+
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=packages/automation/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+grep -rl "automation-node-running" --exclude-dir=node_modules --exclude-dir=dist $P | wc -l   # → 0
+```
+
+- [ ] **Code theme** (2): `canvas-editor/automation-python-editor.tsx` (drop the
+      `theme?: "vs" | "vs-dark"` prop) and `canvas-editor/node-edit-drawer.tsx` move to ui
+      `CodeEditor`, which applies the SEMOSS code theme. No `vs` / `vs-dark` literals.
 
 #### 3A Pages
 
@@ -1005,27 +1342,26 @@ artboards.
 
 The artboard is `project/compact/Automation.dc.html`, with its dark twin in `compact-dark/`. The
 client hosts this editor: its top bar (`Breadcrumb` Automation Catalog › Weekly energy report ›
-Edit, plus Share) comes from client 3B-5's shell. Everything below the bar is this lane.
+Edit, plus Share) comes from client 3B-5's shell. Everything below the bar is this lane. Read
+radii and heights on v2 (see the lane template).
 
 - **Files**: `canvas-editor/automation-dock-layout.tsx`, `automation-canvas.tsx`,
   `add-node-menu.tsx`, `run-banner.tsx`, `node-edit-drawer.tsx`, `automation-version-history.tsx`.
 - [ ] **Canvas**: full bleed, `flex-1 relative`, with no frame padding. Panels float over it.
 - [ ] **Toolbar**: a floating `glass` + blur pill (`rounded-full p-1 gap-1`) with the Design / Dev
-      toggle group on a `muted` track. Zoom is a 44px `card` + blur button (`rounded-md`, 12).
-- [ ] **Nodes**: FlowKit `FlowNode`, 220–248px wide, `card` + blur, `rounded-xl px-3.5 py-3 gap-2`.
-      A step number, a title with type caption, and a status line (time, rows, failed, waiting).
-- [ ] **Add step**: a `popover` + blur panel, 296×336, `rounded-2xl p-3 gap-2`, holding a search
-      pill and node groups. Use 1C Popover, not a local panel.
-- [ ] **Run panel**: `card` + blur, 640×336, `rounded-2xl px-4 pt-3 pb-4 gap-2`, anchored to the
-      bottom:
+      toggle group on a `muted` track. Zoom is a 44px `card` + blur button.
+- [ ] **Nodes**: `FlowNode`, 220–248px wide. A step number, a title with type caption, and a
+      status line (time, rows, failed, waiting).
+- [ ] **Add step**: a `popover` panel, 296×336, `p-3 gap-2`, holding a search pill and node
+      groups. Use 1C Popover, not a local panel.
+- [ ] **Run panel**: `card` + blur, 640×336, `px-4 pt-3 pb-4 gap-2`, anchored to the bottom:
       - A status header: Failed · Run 18 · time · duration, then the error line.
       - Run details / Run History / Terminal on a `muted` toggle-group track.
       - Step rows `grid-cols-[20px_24px_minmax(0,1fr)_auto_56px] h-8 gap-2.5`: number, icon,
         name, status Badge, time.
-- [ ] **Inspector**: an aside, 320px wide and full height, `card` + blur `rounded-2xl
-      overflow-hidden`. Inspector / Assistant on a `muted` track, a body `p-4 gap-4` with step
-      fields, and Delete step (destructive tint) / Done in the footer. Replaces the node edit
-      drawer's Sheet look.
+- [ ] **Inspector**: an aside, 320px wide and full height, `card` + blur `overflow-hidden`.
+      Inspector / Assistant on a `muted` track, a body `p-4 gap-4` with step fields, and Delete
+      step (destructive tint) / Done in the footer. Replaces the node edit drawer's Sheet look.
 - [ ] **Run banner**: the failure banner reads as Alert `destructive`, above the canvas.
 
 #### 3A Verify
@@ -1038,40 +1374,46 @@ pnpm --filter @semoss/client type-check
 ```
 
 Run the canvas editor and the flow preview against the FlowKit artboard: every node state, edge
-kind, and handle, in light, dark, and reduced transparency.
+status, and handle, in light, dark, and reduced transparency.
 
 ### Lane 3B - @semoss/client
 
-Client is the largest host, so it splits
-into five sub-lanes that own disjoint folders and run in parallel. Each follows the
-[lane template](#lane-template-phases-2-and-3). The board is the source of truth;
-each sub-lane names its artboards.
-
-Starts once Phase 2 has landed for the libs client consumes (shared, panels, renderer, workbench).
-3B-4 also needs the 2B flow kit; checks of the embedded automation flow-preview need 3A.
+Client is the largest host (709 files on `/next`), so it splits into five sub-lanes that own
+disjoint folders and run in parallel. Starts once Phase 2 has landed for the libs client
+consumes (shared, panels, renderer, workbench); checks of the embedded automation flow-preview
+need 3A.
 
 | Sub-lane | Owns | Artboards |
 |---|---|---|
 | 3B-1 App builder | `src/components/blocks-workspace`, `src/components/designer`, `src/components/notebook` | AppEditor |
 | 3B-2 Components | the rest of `src/components/*`, except `metamodel` and the shell files | ModelCatalog, Model, AppEditor |
-| 3B-3 Features | `src/features/*`, except the flow folders | ModelActions, Governance, Settings |
+| 3B-3 Features | `src/features/*`, except the flow folders | ModelActions, Governance, Settings, Charts |
 | 3B-4 Flows | `src/components/metamodel`, `src/features/dependency-map`, `src/features/catalog/dependencies`, `src/features/agent-activity` | FlowKit, Ontology |
-| 3B-5 Pages and shell | `src/pages`, the shell files (`src/components/shared/{page,navbar,app-sidebar}.tsx`), `src/stores`, `src/utility`, `src/hooks`, `src/contexts`, `src/app*.tsx`, `src/main.tsx`, `src/index.css` | Home, Landing, CatalogMenu, Model, Settings, Governance, Ontology |
+| 3B-5 Pages and shell | `src/pages`, the shell files (`src/components/shared/{page,navbar,app-sidebar}.tsx`), `src/stores`, `src/utility`, `src/hooks`, `src/contexts`, `src/app*.tsx`, `src/main.tsx`, `src/index.css`, `vite.config.ts` | Home, Landing, CatalogMenu, Model, Settings, Governance, Ontology |
 
-Each page in [Pages](#3b-pages) belongs to the sub-lane that owns its page file. The parts inside it
-belong to the sub-lanes that own their folders.
+Each page in [Pages](#3b-pages) belongs to the sub-lane that owns its page file. The parts inside
+it belong to the sub-lanes that own their folders. Each sub-lane runs the codemod on its own
+folders only (`node libs/ui/scripts/rewrite-ui-imports.ts packages/client/src/<folder> …`).
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
 API="asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\""
-grep -rlE "$API" $X packages/client/src/<sub-lane folders> | wc -l   # → 0 per sub-lane
+DROP="variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\."
+F="packages/client/src/<sub-lane folders>"
+grep -rl "@semoss/ui/next" $X $F | wc -l   # → 0 per sub-lane, tests included
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $F | wc -l   # → 0 per sub-lane
+grep -rlE "$API" $X $F | wc -l   # → 0 per sub-lane
+grep -rlE "$DROP" $X $F | wc -l   # → 0 per sub-lane
 ```
 
 #### 3B-1 - App builder
 
-Counts across the three folders: 82 files touch the bridge or styling in `blocks-workspace`, 11 in
+Counts across the three folders: 82 files touch the old API or styling in `blocks-workspace`, 11 in
 `designer`, 9 in `notebook`.
 
+- [ ] **Codemod** (151 files): `blocks-workspace`, `designer`, `notebook`.
+- [ ] **`DateRange`**: `blocks-workspace/panels/variables-panel.tsx` imports it from
+      `@semoss/ui/calendar` once 1B lands.
 - [ ] **API**: `asChild` → `render`, `SelectValue` → `items`, `type="single"` → array
       `value` (block settings use many toggle groups and selects), and `data-[state=*]` /
       `--radix-*` in the grid settings (`blocks/settings/custom/grid-two/operations/*`,
@@ -1081,16 +1423,30 @@ Counts across the three folders: 82 files touch the bridge or styling in `blocks
       palette and canvas chrome follow AppEditor.
 - [ ] **`FormMenu.tsx`** (`designer`): `hsl(var(--primary))` does nothing on hex or rgb tokens;
       use the token class or `var(--primary)`.
-- [ ] **`font-bold`** → `font-semibold`; `-primary` review.
+- [ ] **`font-bold`** → `font-semibold` / `font-medium`; `-primary` review.
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3B-2 - Components
 
 Largest folders: `import` (29), `workbench` (18), `engine` (18), `settings` (14), `prompt` (9),
 `assistant` (8), `shared` (7), `project` (6), `catalog` (4).
 
+- [ ] **Codemod** (238 files).
+- [ ] **Test mocks** (5): `settings/settings-tiles.test.tsx`,
+      `workbench/project/agent/agent-files-panel.test.tsx`,
+      `workbench/automation/use-pick-pptx-shapes.test.ts`,
+      `workbench/engine/database/database-upload-file.test.tsx`,
+      `workbench/git/git-commit-row.test.tsx`.
 - [ ] **API**: `asChild` → `render`, `SelectValue` → `items`, focus and dismiss props,
       `--radix-*` (`catalog/catalog-tag-input.tsx`, `settings/member-access-panel.tsx`,
-      `engine/guardrail-direct-parameters-field.tsx`).
+      `engine/guardrail-direct-parameters-field.tsx`); `PopoverAnchor` in
+      `catalog/catalog-tag-input.tsx` → `anchor` on `PopoverContent`.
+- [ ] **Stroke override** (1): `common/no-details-empty-state.tsx` drops `strokeWidth`; consider
+      Empty.
+- [ ] **Agent user input card**: `assistant/assistant-user-input-card.tsx` passes i18n labels.
+- [ ] **Paired file upload**: `import/database/database-form.tsx` → ui `file-dropzone` (with 2A).
+- [ ] **Chat rows**: `workbench/engine/model/model-chat-message.tsx` → ui Message / Bubble (with
+      2A).
 - [ ] **Hand-rolled glass**: `templates/template-card.tsx`,
       `import/database/jdbc-table-selector.tsx`, and `import/database/portal.tsx` use their own
       `backdrop-blur`; move to Card or Dialog. `portal.tsx` also has an opaque full-page
@@ -1101,44 +1457,64 @@ Largest folders: `import` (29), `workbench` (18), `engine` (18), `settings` (14)
 - [ ] **Undefined CSS variables**: `prompt/library/prompt-card.tsx` reads
       `--color-background-secondary`, `--color-text-*`, `--color-border-tertiary`, and
       `--base-border`, which do not exist; use tokens.
-- [ ] **Hex** (28 files) and raw palette (6) → tokens, except brand and model logos.
-- [ ] **`font-bold`** (18 files) → `font-semibold`; `-primary` review (77 files).
+- [ ] **Hex hot spots** (28 files) and raw palette (6) → tokens, except brand and model logos.
+- [ ] **`font-bold`** (18 files) → `font-semibold` / `font-medium`; `-primary` review (77 files).
+
+- [ ] **Code theme** (3): `common/MarkdownEditor/markdown-editor.tsx`,
+      `settings/update-smss.tsx`, and `workbench/engine/database/database-query-panel.tsx` move
+      from the shared `MonacoEditor` with `vs` / `vs-dark` to ui `CodeEditor` (SEMOSS code theme).
 
 #### 3B-3 - Features
 
+- [ ] **Codemod** (167 files).
+- [ ] **Test mocks** (2): `smss-variables/smss-variables-table.test.tsx`,
+      `engine-clone/clone-engine-dialog.test.tsx`.
 - [ ] **API**: `asChild` → `render` (39 files), dismiss props (14), focus props (4),
       `SelectValue` → `items` (19), `type="single"` → array `value` (7).
+- [ ] **Usage trend** (`enterprise-usage/usage-trend.tsx`): adopt the echarts theme from
+      `@semoss/ui/chart-theme`; series colours from the 2A chart-type map; no hex in series or
+      axes. Keep `usage-ui.test.tsx` and `usage-session.test.tsx` green. Matches Charts.
 - [ ] **Lists and tables** (catalog lists, enterprise-usage, model-serving, runai-serving,
       bulk-access-management): page header, filters, and Table per the board; status on Badge
       tints.
-- [ ] **Audit trail**: `features/audit-trail/audit-field-value.tsx` overrides `MultilineCode` with
+- [ ] **Audit trail**: `audit-trail/audit-field-value.tsx` overrides `MultilineCode` with
       `bg-muted text-foreground`, which restates the default; drop it. Matches Governance.
 - [ ] **`-primary` review** (14 files); `font-bold` (2).
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3B-4 - Flows
 
-Builds on the libs/shared flow kit (2B). Replaces local node, edge, and canvas styling with kit
-parts.
+Builds on `@semoss/ui/flow` (1G) and the 2A chart-type map. Replaces local node, edge, and canvas
+styling with kit parts.
 
-- [ ] **Metamodel** (`components/metamodel/*`): `meta-model-node.tsx` → `MetamodelTableNode`;
-      `floating-edge.tsx` → `FlowEdge`; `meta-model.tsx` drops its own `backdrop-blur` for the
-      kit's controls, minimap, and background. Matches Ontology.
-- [ ] **Dependency map** (`features/dependency-map/*`): `dependency-node.tsx` → `FlowNode`,
-      `dependency-edge.tsx` → `FlowEdge` (manual dashed, access gap, delegated), canvas chrome
-      from the kit.
+- [ ] **Codemod** (67 files).
+- [ ] **Test mocks** (5): `dependency-map/dependency-map.test.tsx`,
+      `catalog/dependencies/catalog-dependencies-view.test.tsx`,
+      `catalog/dependencies/catalog-access-request-dialog.test.tsx`,
+      `catalog/dependencies/use-ontology-traversals.test.ts`,
+      `catalog/dependencies/catalog-dependency-warning.test.tsx`.
+- [ ] **Meta-model** (`components/metamodel/*`): `meta-model-node.tsx` → `FlowTableNode`;
+      `floating-edge.tsx` → `FlowEdge`; `meta-model.tsx` drops its own `backdrop-blur` for
+      `FlowCanvas` (controls, minimap; no dot grid). Matches Ontology.
+- [ ] **Dependency map** (`features/dependency-map/*`): `dependency-node.tsx` → `FlowNode`;
+      `dependency-edge.tsx` → `FlowEdge`, composing v1's kinds: manual = `dashed`, access gap =
+      `failed`, delegated = `done` with a key marker; canvas chrome from `FlowCanvas`.
 - [ ] **Catalog dependencies** (`features/catalog/dependencies/*`): same parts as the dependency
       map.
-- [ ] **Agent activity** (`features/agent-activity/agent-run-graph.tsx`): its `backdrop-blur` and
-      raw `blue` / `emerald` / `slate` / `amber` / `purple` classes → `FlowNode` states and
-      `FlowStatusBadge`.
-- [ ] **Categories**: every node colour comes from the kit's category → `chart-N` map, shared
-      with Automation.
+- [ ] **Agent run graph** (`features/agent-activity/agent-run-graph.tsx`): its `backdrop-blur`
+      and raw `blue` / `emerald` / `slate` / `amber` / `purple` classes → `FlowNode` states and
+      the status Badge.
+- [ ] **Categories**: every node colour comes from the 2A chart-type map (`tone`), shared with
+      Automation.
 - [ ] **API**: `asChild` → `render` (22 files), dismiss props (6), `SelectValue` (5).
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 - [ ] Keep `dependency-map.test.tsx`, `catalog-dependencies-view.test.tsx`, and
       `meta-model-canvas.test.ts` green.
 
 #### 3B-5 - Pages and shell
 
+- [ ] **Codemod** (83 files).
+- [ ] **Test mocks** (1): `pages/settings/admin-theme-page.test.tsx`.
 - [ ] **Shell**: the top bar, nav drawer, and page frame in [Pages: Shell](#shell---catalogmenu).
       Main pages start at `H2` with an optional `Lead`.
 - [ ] **Login** (`pages/login.page.tsx`): drop the dead `semoss-login-page` class, remove its
@@ -1152,14 +1528,20 @@ parts.
 - [ ] **API**: `asChild` → `render` (36 files), `SelectValue` (9).
 - [ ] **Raw palette** (8 files) and `font-bold` (4) → tokens and `font-semibold`; `-primary`
       review (12).
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+
+- [ ] **Code theme** (2): `pages/settings/admin-theme-page.tsx` (`vs` / `vs-dark`) and
+      `pages/settings/rdf-map-page.tsx` (its own `rdfmapTheme` via `defineTheme`) move to ui
+      `CodeEditor` (SEMOSS code theme).
 
 #### 3B Pages
 
 One entry per page artboard: `project/compact/<Name>.dc.html`, with its dark twin in
-`compact-dark/`. Board pixels map to Tailwind steps (52px = `h-13`, 28px = `py-7`, 36px = `px-9`);
-radii use the scale (14 `rounded-lg`, 18 `rounded-xl`, 22 `rounded-2xl`). Values with no token or
-scale step are listed under [Board decisions](#board-decisions-to-settle-first).
-Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboard records it.
+`compact-dark/`. Board pixels map to Tailwind steps (52px = `h-13`, 28px = `py-7`, 36px = `px-9`).
+These entries were measured on v1: read radii, heights, shadows, and weights on v2 (see
+[the lane template](#lane-template-phases-2-and-3)). Values with no token or scale step are
+listed under [Board decisions](#board-decisions). Every page title is `H2` (`text-4xl
+font-semibold`, 36px).
 
 ##### Shell - CatalogMenu
 
@@ -1168,20 +1550,20 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
       32px round open-navigation button (the board's `white/45` fill is off-token) and the
       SEMOSS wordmark (`text-base font-semibold`). Actions sit on the right. Detail pages put a
       `Breadcrumb` here (Model, AppEditor, Governance, Ontology).
-- [ ] **Nav drawer**: 288px wide and full height, over the page with no scrim. `card` + blur,
-      `border-glass-edge`, square on the left and `rounded-r-2xl` (0 22 22 0), `p-3 gap-1`. Build it
-      on the libs/ui Sidebar floating variant (1E) rather than a local panel.
+- [ ] **Nav drawer**: 288px wide and full height, over the page with no scrim. Built on the
+      libs/ui Sidebar `floating` variant (1D), flush left with only the right corners rounded,
+      `p-3 gap-1`.
 - [ ] **Page frame**: `main` is `flex-1 px-9 py-7 gap-5` (36 / 28 / 20). There is no opaque
       `bg-background`, so the scene shows through.
 
 ##### Landing - `/`
 
 - **Files**: `pages/landing.page.tsx` (3B-5).
-- [ ] **Hero**: a `glass` + blur section, `rounded-2xl px-10 py-9`, `overflow-hidden`, holding the
-      board's glass light shapes. The title is `H2` (36px), not the 60px Home hero.
+- [ ] **Hero**: a `glass` + blur section, `px-10 py-9`, `overflow-hidden`, holding the board's
+      glass light shapes. The title is `H2` (36px), not the 60px Home hero.
 - [ ] **Get started**: an `H3` row, then `grid-cols-4 gap-3` of `secondary` tiles
-      (`grid-cols-[34px_1fr] h-27 p-3 gap-2.5 rounded-lg`).
-- [ ] Decide Landing against Home first ([board decision](#board-decisions-to-settle-first)).
+      (`grid-cols-[34px_1fr] h-27 p-3 gap-2.5`).
+- [ ] Decide Landing against Home first ([board decision](#board-decisions)).
 
 ##### Home - `/` (alternative)
 
@@ -1189,22 +1571,23 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
 - [ ] **Top bar**: inline nav (Home, Catalog, Build, Playground, Settings, `gap-5`) and a New App
       button in place of the drawer button.
 - [ ] **Hero**: two wrapping columns (`flex-[1_1_440px]` copy and `flex-[1_1_480px]` preview
-      card, `card` + blur `rounded-2xl`). The 60px title is a branded exception to `H2`.
+      card, `card` + blur). The 60px title is a branded exception to `H2`.
 - [ ] **Start building**: an intro column (`flex-[1_1_300px]`, `H3`) beside a
       `grid-cols-2` step grid (`flex-[1.6_1_520px]`). Content is capped at `max-w-[1240px]`
-      (off-scale; record it).
+      (off-scale; recorded under Board decisions).
 
 ##### ModelCatalog - `/app` (and the skill, notebook, and automation catalogs)
 
 - **Files**: `components/project/project-catalog.tsx` (3B-2). One component draws all four
   catalogs, so one change covers them.
-- [ ] **Header**: `H2` "App Catalog" + `Lead`; a search pill (`glass` + blur, `h-9
-      rounded-full px-3 gap-2`) and a primary "Add App" on the same row.
+- [ ] **Header**: `H2` "App Catalog" + `Lead`; a search pill (`glass` + blur, `rounded-full px-3
+      gap-2`) and a primary "Add App" on the same row.
 - [ ] **Body**: `grid-cols-[320px_minmax(0,1fr)] gap-5`.
-- [ ] **Filters**: an aside, `glass` + blur `rounded-lg px-4 py-3.5`, with an `h-8` search pill and
-      checkbox groups (Access, Created by, …).
+- [ ] **Filters**: an aside, `glass` + blur `px-4 py-3.5`, with a search pill and checkbox
+      groups (Access, Created by, …).
 - [ ] **List**: a section `gap-2.5`: `Tabs` (My App, Discoverable Apps, System Apps), then rows
-      (name, `ID:` in `InlineCode`, owner Badge, relative time).
+      (name, `ID:` in `InlineCode`, owner Badge, relative time); type tiles from the 2A
+      chart-type map.
 
 ##### Model - `/app/:appId`
 
@@ -1220,9 +1603,8 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
 ##### ModelActions - the app Actions menu
 
 - **Files**: `features/project-actions/project-actions-menu.tsx` (3B-3).
-- [ ] A `DropdownMenu`, 200px wide, `p-1.5 gap-0.5 rounded-lg`, with Clone and Export. Its
-      material comes from the 1C Dropdown Menu spec. The board draws it on `glass` + blur, which
-      matches that spec's popover.
+- [ ] A `DropdownMenu`, about 200px wide, with Clone and Export. Its material and rows come from
+      the 1C Dropdown Menu spec.
 
 ##### AppEditor - `/app/:appId/edit`
 
@@ -1231,13 +1613,12 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
 - [ ] **Top bar**: `Breadcrumb` (App Catalog › Car › Edit) and Open.
 - [ ] **Body**: `grid-cols-[48px_360px_minmax(0,1fr)_380px_48px] flex-1`. Left to right:
       - Icon rail (Files, Version Control, Insight), `py-2.5 gap-1.5`.
-      - Files panel, `card` + blur `rounded-lg overflow-hidden`; rows
-        `grid-cols-[1fr_120px] px-3 py-1.5`.
-      - Centre: a tab strip (App, Terminal), then the preview on `glass` + blur `rounded-lg p-5
-        gap-3.5` inside `p-3`.
-      - Assistant panel, `card` + blur `rounded-lg`, with New conversation and a composer.
+      - Files panel, `card` + blur `overflow-hidden`; rows `grid-cols-[1fr_120px] px-3 py-1.5`.
+      - Centre: a tab strip (App, Terminal), then the preview on `glass` + blur `p-5 gap-3.5`
+        inside `p-3`.
+      - Assistant panel, `card` + blur, with New conversation and a composer.
       - Right icon rail (Assistant, Engines).
-- [ ] The panels are the libs/ui Sidebar side-panel spec (1E). Keep them flat: no card inside a
+- [ ] The panels are the libs/ui Sidebar side-panel spec (1D). Keep them flat: no card inside a
       card.
 
 ##### Settings - `/settings`
@@ -1245,8 +1626,8 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
 - **Files**: `pages/settings/settings-index-page.tsx` (3B-5).
 - [ ] **Header**: `H2` + `Lead`, an Admin `Switch`, and a search pill.
 - [ ] **Sections**: three (Your Account, Resources & Access, Monitoring). Each has an `Overline`
-      title (12px semibold caps), then `grid-cols-5 gap-3` of link tiles: `glass` + blur(24px),
-      `border-glass-edge`, `shadow-md`.
+      title, then `grid-cols-5 gap-3` of link tiles (Item `outline`: `glass` + blur,
+      `border-glass-edge`).
 
 ##### Governance - `/settings/resources/:type/:id`
 
@@ -1255,11 +1636,11 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
 - [ ] **Top bar**: `Breadcrumb` (Settings › Resource Governance).
 - [ ] **Header**: `H2` + `Lead` and the Admin `Switch`.
 - [ ] **Body**: `grid-cols-[380px_minmax(0,1fr)] gap-4 flex-1`:
-      - Resource list: an aside, `glass` + blur `rounded-lg overflow-hidden`, with a type
-        `Select`, Select all, a search pill, and rows.
+      - Resource list: an aside, `glass` + blur `overflow-hidden`, with a type `Select`, Select
+        all, a search pill, and rows.
       - Detail: a section on the same material. Name and id, then `Tabs` (Access, Apps and
-        Agents Can Use, Effective Permissions…), then Bulk Access Management (`H3` 18px; the
-        people search pill; Everyone / Changes Only on a `muted` toggle-group track).
+        Agents Can Use, Effective Permissions…), then Bulk Access Management (`H3`; the people
+        search pill; Everyone / Changes Only on a `muted` toggle-group track).
 
 ##### Ontology - `/settings/ontology`
 
@@ -1269,12 +1650,11 @@ Every page title is `H2` (`text-4xl font-semibold`, 36px); the Typography artboa
 - [ ] **Frame**: this page uses `px-6 pt-5 pb-6 gap-4` (24 / 20 / 24), tighter than the default
       frame, so the canvas gets the room.
 - [ ] **Header**: `H2` + `Lead`, with All / Explore / User Access on a `muted` toggle-group track.
-- [ ] **Canvas**: a `flex-1` section, blurred, `rounded-2xl overflow-hidden`. Nodes are FlowKit
-      `MetamodelTableNode` / `FlowNode` (240×64, `card` + blur, `rounded-xl px-3 gap-3`) with
+- [ ] **Canvas**: a `flex-1` `FlowCanvas`. Nodes are `FlowTableNode` / `FlowNode` (240×64) with
       access badges.
 - [ ] **Overlays**: the exploring trail is a `popover` + blur pill (`h-10 rounded-full pl-3.5
-      pr-1 gap-2`). The legend is `popover` + blur, 304px, `rounded-xl px-4 py-3.5 gap-2.5`, with
-      `grid-cols-3` categories coloured `chart-1`…`chart-5`.
+      pr-1 gap-2`). The legend is `popover` + blur, 304px, `px-4 py-3.5 gap-2.5`, with
+      `grid-cols-3` categories coloured from the 2A chart-type map.
 
 #### 3B Verify
 
@@ -1290,15 +1670,11 @@ and 1440px, by keyboard only.
 
 ### Lane 3C - @semoss/collaboration
 
-Split into four sub-lanes that own
-disjoint folders and run in parallel. Each follows the
-[lane template](#lane-template-phases-2-and-3). The board is the source of truth:
-the Collaboration artboards (CollabToday, CollabWork, CollabChat, CollabRoutines, light and dark),
-laid out in [Pages](#3c-pages). Surfaces with no page artboard match the component artboards
-(Components, ComponentsOverlays).
-
-Starts once Phase 2 has landed for shared, panels, connectors, and workbench. The routine flow
-section also needs 3A, which owns `@semoss/automation/flow-preview`.
+Collaboration (463 files on `/next`) splits into four sub-lanes that own disjoint folders and run
+in parallel. Artboards: CollabToday, CollabWork, CollabChat, CollabRoutines (light and dark), laid
+out in [Pages](#3c-pages); surfaces with no page artboard match the component artboards. Starts
+once Phase 2 has landed for shared, panels, connectors, and workbench. The routine flow section
+also needs 3A, which owns `@semoss/automation/flow-preview`.
 
 | Sub-lane | Owns | Artboards |
 |---|---|---|
@@ -1308,36 +1684,59 @@ section also needs 3A, which owns `@semoss/automation/flow-preview`.
 | 3C-4 Rooms and shell | every other `src/features/*` folder, plus `src/components`, `src/pages`, `src/lib`, `src/app.tsx`, `src/main.tsx`, `src/index.css` | CollabChat, CollabWork |
 
 Each page in [Pages](#3c-pages) names the sub-lane for each part; a page's frame belongs to the
-sub-lane that owns its page file.
+sub-lane that owns its page file. Each sub-lane runs the codemod on its own folders only.
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
 API="asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\""
-grep -rlE "$API" $X packages/collaboration/src/<sub-lane folders> | wc -l   # → 0 per sub-lane
+DROP="variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\."
+F="packages/collaboration/src/<sub-lane folders>"
+grep -rl "@semoss/ui/next" $X $F | wc -l   # → 0 per sub-lane, tests included
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $F | wc -l   # → 0 per sub-lane
+grep -rlE "$API" $X $F | wc -l   # → 0 per sub-lane
+grep -rlE "$DROP" $X $F | wc -l   # → 0 per sub-lane
 ```
 
 #### 3C-1 - Collaboration
 
+- [ ] **Codemod** (86 files).
+- [ ] **Test mocks** (4): `collaboration/components/work-items-list.test.tsx`,
+      `collaboration/components/task-context.test.tsx`, `collaboration/live/sync-recovery.test.ts`,
+      `collaboration/live/topic-undo.test.ts`.
 - [ ] **API**: `asChild` → `render` (29 files), focus props (7), dismiss props (5),
       `data-[state=*]` (4), `--radix-*` (2: `components/thread-menu.tsx`,
       `components/people-picker-panel.tsx`), `SelectValue` (14).
+- [ ] **`assistant`** (1): `collaboration/components/collaboration-navigation.tsx`
+      (`fill-assistant/15 text-assistant`) → a `chart-N` tint.
 - [ ] **UI**: thread and people panels on the board's Menu, Select, and Avatar specs; threads
       follow DESIGN.md's Conversational Workbenches.
-- [ ] **`-primary` review** (20 files); `font-bold` (3) → `font-semibold`; hex (2) → tokens.
+- [ ] **`-primary` review** (20 files); `font-bold` (3); hex (2) → tokens.
 
 #### 3C-2 - Digital twin
 
+- [ ] **Codemod** (62 files).
 - [ ] **API**: `asChild` → `render` (14 files), dismiss props (7), focus props (4),
       `data-[state=*]` (7), `type="single"` (3), `SelectValue` (2).
+- [ ] **`assistant`** (5): `twin-profile-persona.tsx`, `twin-chat-start.tsx`,
+      `persona/persona-page.tsx`, `persona/persona-card.tsx`, `persona/persona-section-reader.tsx`
+      (`bg-assistant/*`, `text-assistant`, `border-assistant/*`) → `chart-5` (Digital Twin's
+      section colour) tints.
+- [ ] **Stroke overrides** (2): `twin-knowledge-search-scene.tsx`, `persona/persona-thinking.tsx`.
 - [ ] **UI**: cards and tables on the board's Card and Table specs; status on Badge tints.
 - [ ] **`-primary` review** (19 files).
 
 #### 3C-3 - Work
 
+- [ ] **Codemod** (162 files).
+- [ ] **Test mocks** (3): `dashboard/dashboard-provider.test.tsx`,
+      `routines/routine-run-menu.test.tsx`, `routines/routine-recent-runs.test.tsx`.
 - [ ] **API**: `asChild` → `render` (26 files), `data-[state=*]` (10), dismiss props (5),
       focus props (4), `type="single"` (5), `--radix-*` (2:
       `tools/components/tool-failure-tooltip.tsx`, `work-thread/thread-agent-select.tsx`),
       `SelectValue` (3).
+- [ ] **`assistant`** (2): `routines/routine-chat-button.tsx` (`variant="assistant"` →
+      `secondary`), `onboarding/live-onboarding.tsx` (`text-assistant` → a `chart-5` icon).
+- [ ] **Agent user input card**: `tools/components/tool-user-input.tsx` passes i18n labels.
 - [ ] **Routine documents dock** (`routines/routine-documents-dock.tsx`): `bg-black/N` →
       `bg-scrim`, `secondary-background` → `glass`.
 - [ ] **Routine flow** (`routines/routine-flow-section.tsx`): check the embedded automation
@@ -1348,37 +1747,51 @@ grep -rlE "$API" $X packages/collaboration/src/<sub-lane folders> | wc -l   # �
 
 #### 3C-4 - Rooms and shell
 
-- [ ] **App overrides** (`src/index.css`): remove the green `primary` palette
-      (`--primary: #436713`, `--color-dwork-green`; the Collab artboards use the graphite
-      `primary` and keep green only for `success`), `--radius: 0.5rem`, the
-      `--sidebar-accent-foreground` override, and the `--ring-offset` line (the token is removed).
-      The app takes its look from libs/ui ([libs/ui AGENTS.md](./libs/ui/AGENTS.md#boundaries)).
+- [ ] **Codemod** (153 files).
+- [ ] **Test mocks** (4): `connectors/components/email-draft-dialog.test.tsx`,
+      `rooms/components/room-view.test.tsx`, `rooms/components/room-run-status.test.tsx`,
+      `room-connectors/use-room-connector-host.test.tsx`.
+- [ ] **App overrides** (`src/index.css`): delete the palette, radius, and font overrides: the
+      green `primary` (`--primary: #436713`, `--primary: var(--color-dwork-green)`,
+      `--primary-foreground`), **`--color-dwork-green`**, `--radius: 0.5rem`, the
+      `--sidebar-accent-foreground` override, the `--ring-offset` line, and the Hanken Grotesk /
+      Petrona font import and `--font-sans` / `--font-display` overrides. The Collab artboards
+      use the graphite `primary` (green only for `success`) and Geist. The app takes its look
+      from libs/ui ([libs/ui AGENTS.md](./libs/ui/AGENTS.md#boundaries)).
+- [ ] **Stroke override** (1): `rooms/components/room-loading.tsx`.
+- [ ] **`PopoverAnchor`**: `rooms/components/room-composer-slash-menu.tsx` drops it and passes
+      the anchor element as `anchor` on `PopoverContent`.
 - [ ] **Notes** (`features/notes/wiki-source-viewer.tsx`): `secondary-background` → `glass`.
 - [ ] **Shell and pages**: the frame in [Pages: Shell](#3c-shell); pages start at `H2`. Move
       `H1` / raw `<h1>` to `H2` (unless branded) in this sub-lane's files:
       `pages/work-item.page.tsx`, `pages/login.page.tsx`, `features/settings/settings-panel.tsx`,
       `features/topic-contents/topic-contents.tsx`. The same applies in 3C-1
       (`collaboration-hero-header.tsx`), 3C-2 (`twin-contents.tsx`), and 3C-3 (`onboarding/*`).
+- [ ] **Chat rows**: `messages/components/message-rich-text.tsx` → ui Message / Bubble (with 2A).
 - [ ] **API**: `asChild` → `render` (24 files), focus props (8), dismiss props (4),
       `--radix-*` (2: `daily-chat/draft-chat-options.tsx`, `rooms/components/room-composer.tsx`),
       `SelectValue` (5).
 - [ ] **`-primary` review** (13 files); `font-bold` (2); hex (3) → tokens.
 
+```bash
+# 3C-4 extra: no app palette, radius, or font overrides left
+grep -cE "dwork|--radius|--primary|--font-(sans|display)|Hanken|Petrona" packages/collaboration/src/index.css   # → 0
+```
+
 #### 3C Pages
 
 One entry per page artboard: `project/compact/<Name>.dc.html`, with its dark twin in
-`compact-dark/`. These four artboards are new in board version `1796851834-52bf`.
+`compact-dark/`. These entries were measured on v1: read radii, heights, shadows, and weights on
+v2 (see [the lane template](#lane-template-phases-2-and-3)).
 
 Conventions on all four:
-- Radii use the scale (12 `rounded-md`, 14 `rounded-lg`, 18 `rounded-xl`, 22 `rounded-2xl`).
-- Every content card is `card` + blur, `border-glass-edge`, `shadow-md`, `rounded-2xl px-5 py-4
-  gap-3`, titled `text-base font-semibold` with a `muted` count pill.
+- Every content card is `card` + blur, `border-glass-edge`, `px-5 py-4 gap-3`, titled
+  `text-base` with a `muted` count pill.
 - Section and item colours are chart tokens: Digital Twin `chart-5`, Work `chart-2`, Topics
   `chart-1`, Sites `chart-3`, Board `chart-4`. Status colours are `success` / `warning` /
   `destructive` / `info`.
-- Tints are 10–18% of the status token.
-- Values with no token or scale step are listed under
-  [Board decisions](#board-decisions-to-settle-first).
+- Tints are `statusTint` steps of the status token.
+- Values with no token or scale step are listed under [Board decisions](#board-decisions).
 
 ##### 3C Shell
 
@@ -1387,22 +1800,20 @@ Conventions on all four:
   `collaboration-search.tsx` (3C-1).
 - [ ] **Frame**: a flex row, sidebar plus `main` (`flex-1 min-w-0 flex-col`). There is no top
       bar.
-- [ ] **Sidebar**: 264px. `card` + blur, `border-glass-edge`, flush left and `rounded-r-2xl`
-      (0 22 22 0), `px-3 py-4 gap-1`. It has a soft drop shadow `0 10px 30px -18px` (off-token;
-      record it). Build it on the libs/ui Sidebar floating variant (1E). Top to bottom:
+- [ ] **Sidebar**: 264px, built on the libs/ui Sidebar `floating` variant (1D), flush left,
+      `px-3 py-4 gap-1`. It has a soft drop shadow `0 10px 30px -18px` (off-token; Board
+      decisions). Top to bottom:
       - **Brand**: a 24px logo tile (10px radius, off-scale) and the "D. Work" wordmark (18px
-        bold, a branded exception to `font-semibold`).
-      - **Nav items**: Digital Twin, Personas, Productivity, Work, Topics, Routines, each `h-9
-        px-2.5 gap-2.5 rounded-md text-sm` with a coloured icon and a muted 12px count. The
-        active item is `popover` + inset `glass-edge`, `font-semibold`. A running routine shows
+        bold, a branded exception).
+      - **Nav items**: Digital Twin, Personas, Productivity, Work, Topics, Routines, each
+        `SidebarMenuButton` with a coloured icon and a muted 12px count. A running routine shows
         as an `h-8` 12px muted sub-item with a `ring` icon.
-      - A `Separator`, then **Chats**: a `text-sm font-semibold` header, date groups (Today,
-        Yesterday, This month) as 12px semibold muted labels `px-2.5 pt-2.5 pb-1`, chat rows `h-8
-        px-2.5` (10px radius) with the active row `popover` + inset `glass-edge`, then an All
-        chats link.
+      - A `Separator`, then **Chats**: a header, date groups (Today, Yesterday, This month) as
+        12px muted labels `px-2.5 pt-2.5 pb-1`, chat rows `h-8 px-2.5` with the active row
+        `selectedPill`, then an All chats link.
       - **Footer**: Settings, and a user row `h-10` with a 28px `Avatar` (the `#F7F8FA` ring is
         off-token).
-- [ ] **Search**: a row right-aligned in `px-7 pt-4`. The button is 360px, `h-9 rounded-full`,
+- [ ] **Search**: a row right-aligned in `px-7 pt-4`. The button is 360px, `rounded-full`,
       `glass` + blur, `border-input`, with the placeholder in muted and a `Kbd` ⌘K.
 - [ ] **Content frame**: `flex-1 px-10 pt-2 pb-8 gap-5` (Routines uses `pb-7 gap-4`). Each page
       header is `H2` + `Lead`, with actions aligned to the bottom on the right.
@@ -1414,41 +1825,37 @@ Conventions on all four:
   `brief-activity.tsx`, `today-suggestions.tsx` (3C-3); `features/daily-chat/landing-chat-composer.tsx`
   (3C-4).
 - [ ] **Header**: an `Overline` ("Welcome to Teamwork"), the `H2` greeting, and a `Lead`. On the
-      right, a muted "Updated 9:41 AM" and a secondary `h-8` refresh button.
-- [ ] **Composer**: a `card` + blur `rounded-2xl shadow-md`, `px-4 pt-4 pb-3 gap-3.5`. The
-      placeholder is 16px muted. Ghost 36px icon buttons, a ghost `h-8` model picker, and a
-      primary 36px round send button.
-- [ ] **Suggestions**: `h-9 px-3.5 rounded-full` chips, `glass` + blur, `shadow-md`, `gap-2`.
+      right, a muted "Updated 9:41 AM" and a secondary refresh button.
+- [ ] **Composer**: a `card` + blur, `px-4 pt-4 pb-3 gap-3.5`. The placeholder is 16px muted.
+      Ghost icon buttons, a ghost model picker, and a primary round send button.
+- [ ] **Suggestions**: `rounded-full` chips on `glass` + blur, `gap-2`.
 - [ ] **Cards**: `grid-cols-[1.15fr_1fr_1fr] gap-4`:
-      - **Your work**: a count pill and an "All work items →" link. An info banner (`bg-info/10
-        text-info rounded-lg px-3 py-2`, 12px semibold). Rows `py-2.5 gap-2.5`: a `chart-2`
-        icon, a title and next step, and the due date (`destructive` when due today).
+      - **Your work**: a count pill and an "All work items →" link. An info banner (Alert
+        `info`). Rows `py-2.5 gap-2.5`: a `chart-2` icon, a title and next step, and the due date
+        (`destructive` when due today).
       - **Your day**: a meetings count. Rows `p-2.5 gap-3` with a 64px time column; the current
         meeting is `bg-info/10` with a 3px inset `ring` bar on the left.
-      - **Recent activity**: rows with 28px icon tiles (10px radius, 14% `chart-N` tints), a title,
-        a context line, and a time.
+      - **Recent activity**: rows with 28px icon tiles (10px radius, `chart-N/15` tints), a
+        title, a context line, and a time.
 
 ##### CollabWork - `/work`
 
 - **Files**: `pages/work.page.tsx` (3C-4); `features/collaboration/components/work-items-list.tsx`,
   `work-topics.tsx` (3C-1).
 - [ ] **Header**: `H2` + `Lead`. On the right: Updated, a vertical `Separator`, a secondary
-      button, primary "New work item", and ghost "Topics" (all `h-9 px-4`).
+      button, primary "New work item", and ghost "Topics".
 - [ ] **Body**: `grid-cols-[minmax(0,1fr)_340px] gap-4`.
-- [ ] **Your priorities**: a card with a count pill, then underline `Tabs` (All work, Next steps,
-      Waiting). Each tab has a `muted` count pill; the active tab gets a 2px inset `foreground`
-      bar underneath. An "In your order" sort sits on the right.
-      - Groups ("Needs you (4)", "Also asked of you") are 12px semibold muted, with a muted
-        caption.
-      - Rows: `px-3 py-2.5 gap-2.5 rounded-lg`, the selected one `popover` + inset `glass-edge`.
-        Each row has a drag handle, a status icon, a title, a topic chip (`h-6 muted
-        rounded-full` with an 8px `chart-N` dot), a state chip ("Reply received" primary,
-        "Looks answered" secondary), the next step, and the due date.
-      - The row menu is a `ContextMenu` / `DropdownMenu`, 210px, per the 1C spec: Open room, New
-        chat, Chats, Merge chats…, a separator, Move up, Move down.
+- [ ] **Your priorities**: a card with a count pill, then `Tabs` `line` (All work, Next steps,
+      Waiting), each with a `muted` count pill. An "In your order" sort sits on the right.
+      - Groups ("Needs you (4)", "Also asked of you") are 12px muted, with a muted caption.
+      - Rows: `px-3 py-2.5 gap-2.5`, the selected one `selectedPill`. Each row has a drag
+        handle, a status icon, a title, a topic chip (Badge `secondary` with a `chart-N` dot),
+        a state chip ("Reply received" primary, "Looks answered" secondary), the next step, and
+        the due date.
+      - The row menu is a `ContextMenu` / `DropdownMenu` per the 1C spec: Open room, New chat,
+        Chats, Merge chats…, a separator, Move up, Move down.
 - [ ] **What needs me?**: a card with a secondary Scan again button and a Scan window `Select`
-      (`h-9`, 150px). Rows carry High / Medium / Low badges (`destructive` 14%, `warning` 18%,
-      `muted`).
+      (150px). Rows carry High / Medium / Low badges (`destructive`, `warning`, `secondary`).
 - [ ] **Done work**: a card with a count pill and a Show toggle. Rows have a `success` check and
       a ghost Reopen.
 
@@ -1460,59 +1867,58 @@ Conventions on all four:
   `email-tool-fields.tsx`, `email-send-actions.tsx` (3C-3).
 - [ ] **Frame**: `main` is a row: the conversation column (`flex-1 min-w-0 px-7 py-5 gap-3.5`)
       and the tool workbench.
-- [ ] **Header**: the chat title (`text-lg font-semibold`), a caption with a 24px twin avatar
-      (`popover`, inset `chart-5` ring at 35%), and a ghost icon button.
-- [ ] **User message**: `bg-foreground/8`, `border-glass-edge`, `px-3.5 py-2.5`, radius `22 22 6 22`
-      (the 6px tail is off-scale).
-- [ ] **Twin reply**: the avatar, "Jordan's Digital Twin", and a time; then a muted "Thinking ·
-      …" line, then the answer text.
-- [ ] **Tool call cards**: `card` + blur(24) `rounded-xl shadow-md px-3 py-2.5 gap-2.5`. A 32px
-      icon tile (14% `chart-N`), the tool name, a status line (`success` completed, `warning`
-      ready to send), a ghost Details, and a secondary icon button.
-- [ ] **Approval**: `bg-warning/12 border-warning/30 rounded-xl px-3 py-2.5`, titled "Tools
-      awaiting your approval" (12px semibold `warning`). Ghost Review and primary Approve.
-- [ ] **Composer**: a `card` + blur `rounded-2xl shadow-md`, `pl-4 pr-3 pt-3 pb-2.5 gap-2.5`.
-      Ghost 32px icon buttons, a ghost "Choose a starting point", a ghost model picker, and a
-      primary 32px send button.
-- [ ] **Tool workbench**: an aside, 468px, `card` + blur `rounded-2xl shadow-md overflow-hidden`:
-      - Header `px-4 py-3.5`: "Tool workbench" (`text-base font-semibold`) and two ghost icon
-        buttons.
+- [ ] **Header**: the chat title (`text-lg`), a caption with a 24px twin avatar (`popover`,
+      inset `chart-5` ring at 35%), and a ghost icon button.
+- [ ] **User message**: Bubble `tinted` (`foreground/10`) with the tail corner `rounded-md`
+      toward the sender.
+- [ ] **Twin reply**: Message with the avatar, "Jordan's Digital Twin", and a time; then a Trace
+      "Thinking · …" line (`shimmer` while running), then the answer text.
+- [ ] **Tool call cards**: `card` + blur, `px-3 py-2.5 gap-2.5`. A 32px icon tile
+      (`chart-N/15`), the tool name, a status line (`success` completed, `warning` ready to
+      send), a ghost Details, and a secondary icon button.
+- [ ] **Approval**: Alert `warning` titled "Tools awaiting your approval", with ghost Review and
+      primary Approve in `AlertAction`.
+- [ ] **Composer**: InputGroup block-start / block-end on `card` + blur, `pl-4 pr-3 pt-3 pb-2.5
+      gap-2.5`. Ghost icon buttons, a ghost "Choose a starting point", a ghost model picker, and
+      a primary send button.
+- [ ] **Tool workbench**: an aside, 468px, `card` + blur `overflow-hidden`:
+      - Header `px-4 py-3.5`: "Tool workbench" (`text-base`) and two ghost icon buttons.
       - Body `p-4 gap-3.5`: a 36px tool tile, "Send email", a `warning` status, and a "Ready to
         send" `warning` Badge. Then Email / Tool UI / Inputs on a `muted` track with an Edit
         JSON link.
       - Fields `py-2 gap-2.5`, each with a 64px muted label (To, Cc, Subject). The message body
-        is on `glass` + blur, `border-input`, `rounded-xl p-3.5`, followed by the attachment.
-      - Footer `px-4 py-3 gap-2`: secondary Reject and primary "Send email" (`h-9 px-4`).
+        is on `glass` + blur, `border-input`, `p-3.5`, followed by the Attachment.
+      - Footer `px-4 py-3 gap-2`: secondary Reject and primary "Send email".
 
 ##### CollabRoutines - `/routines`
 
 - **Files**: `pages/routines.page.tsx` (3C-4); `features/routines/routines-workspace.tsx`,
   `inbox-routine-form.tsx`, `routine-recent-runs.tsx`, the routine forms (3C-3).
 - [ ] **Header**: `H2` "Routines" + `Lead`. System routines / My routines / New routine on a
-      `muted` track (`h-8 px-3.5 text-sm`).
+      `muted` track.
 - [ ] **Body**: `grid-cols-[268px_minmax(0,1fr)_330px] gap-4`.
-- [ ] **Routine list**: a card `p-2 gap-0.5`. Rows `px-2.5 py-2 gap-2.5 rounded-xl`, the selected
-      one `popover` + inset `glass-edge`. Each row has a 40px icon tile (`rounded-md`, 16%
-      `chart-N`), a name, and an 8px status dot with text ("On · Running"; `destructive` text
-      for "Last run failed"; a `muted-foreground` dot for Off).
+- [ ] **Routine list**: a card `p-2 gap-0.5`. Rows `px-2.5 py-2 gap-2.5`, the selected one
+      `selectedPill`. Each row has a 40px icon tile (`chart-N/15`), a name, and an 8px status
+      dot with text ("On · Running"; `destructive` text for "Last run failed"; a
+      `muted-foreground` dot for Off).
 - [ ] **Detail**: a card `p-5 gap-3.5`:
-      - Header: a 44px tile (`rounded-lg`), the name (`text-lg`), a `success` "Scheduled"
-        Badge, and a muted description. Actions: secondary, plus `assistant` "Ask Your Digital
-        Twin".
-      - A schedule summary on `muted rounded-lg px-3 py-2.5`.
-      - Underline `Tabs` (Settings, History, `gap-5`).
-      - The form:
-        - an Enable `Switch` row;
-        - "Run on" day chips (`ToggleGroup` `multiple`, 36×32 round, selected `primary`, others
+      - Header: a 44px tile, the name (`text-lg`), a `success` "Scheduled" Badge, and a muted
+        description. Actions: secondary, plus "Ask Your Digital Twin" (was `assistant` on v1;
+        now `secondary` with a `chart-5` icon).
+      - A schedule summary on `muted`, `px-3 py-2.5`.
+      - `Tabs` `line` (Settings, History, `gap-5`).
+      - The form (on `@semoss/ui/form`):
+        - an Enable `FormSwitch` row;
+        - "Run on" day chips (`ToggleGroup` `multiple`, round, selected `primary`, others
           `muted`);
-        - `grid-cols-3 gap-3` of `h-9` Selects (Run time, Time zone, Email lookback);
-        - a "Write reply drafts" `Switch`;
+        - `grid-cols-3 gap-3` of Selects (Run time, Time zone, Email lookback);
+        - a "Write reply drafts" `FormSwitch`;
         - `grid-cols-2 gap-2.5` checkboxes;
         - a `success` "Saved" caption.
-- [ ] **Latest brief**: a card with 12px semibold muted groups (Suggested priorities, Needs your
-      reply, Today's meetings), lists, and a secondary button.
+- [ ] **Latest brief**: a card with 12px muted groups (Suggested priorities, Needs your reply,
+      Today's meetings), lists, and a secondary button.
 - [ ] **History**: a card with rows of time, trigger · duration, and a status Badge (Running
-      `info` 14%, Completed `success` 16%, Failed `destructive` 14%).
+      `info`, Completed `success`, Failed `destructive`).
 
 #### 3C Verify
 
@@ -1527,33 +1933,37 @@ artboards, in light, dark, and reduced transparency.
 
 ### Lane 3D - @semoss/playground
 
-It owns `packages/playground/src/` and
-runs in parallel with the other host lanes. It follows the
-[lane template](#lane-template-phases-2-and-3). The board is the source of truth:
-the Playground, PlaygroundNew, and PlaygroundWorkspace artboards, light and dark.
+Owns `packages/playground/src/`. Artboards: Playground, PlaygroundNew, PlaygroundWorkspace, light
+and dark. Starts once Phase 2 has landed for shared, panels, connectors, and workbench.
 
-Starts once Phase 2 has landed for shared, panels, connectors, and workbench.
+#### 3D Moving off `/next`
 
-#### 3D API: off the bridge
-
+- [ ] **Codemod** (132 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/playground`,
+      then `pnpm exec biome check --write packages/playground`.
+- [ ] **Test mocks** (6): `components/message/response-message-text/html-preview-block.test.tsx`,
+      `components/room/room-content.test.tsx`, `pages/new-room-page.test.tsx`,
+      `features/tool-inspector/tool-inspector.test.tsx`,
+      `components/message/response-message-tool.test.tsx`, `pages/workspace-page.test.tsx`.
 - [ ] **`asChild` → `render`** (39 files).
 - [ ] **Focus props** (7), **dismiss props** (5), **`data-[state=*]`** (6).
 - [ ] **`--radix-*` variables** (2), including `components/common/nav-user.tsx` and
       `components/message/response-message-text/save-code-notebook-dialog.tsx`.
 - [ ] **`type="single"`** (4), **`SelectValue` → `items`** (6).
-
-```bash
-X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
-grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X packages/playground/src | wc -l   # → 0
-```
+- [ ] **Stroke overrides** (2): `components/room/room-context-usage-indicator.tsx`,
+      `components/message/response-message.tsx`.
+- [ ] **Agent user input card**: `components/mcp/tools-view.tsx` passes i18n labels.
+- [ ] **`assistant`**: none today; the grep keeps it at zero.
 
 #### 3D UI: match the board
 
-- [ ] **Admin theme overrides** (`src/stores/root/playground-theme.ts`): the runtime
-      `--background`, `--primary`, and `--secondary` overrides fight the board. Remove them; any
-      look the admin theme needs goes into libs/ui once.
+- [ ] **Runtime theme override** (`src/stores/root/playground-theme.ts`): remove the runtime
+      `root.style.setProperty("--background" | "--primary" | "--secondary", …)` overrides
+      (around lines 259–267). They fight the board; any look the admin theme needs goes into
+      libs/ui once.
 - [ ] **Room layout** (`features/conversation/room-layout.tsx`): hand-rolled `backdrop-blur` →
       libs/ui surfaces. Readable column with an anchored composer, per Playground.
+- [ ] **Chat rows** (`components/room/room-content.tsx`, `components/message/*`): the shared
+      `chat/` parts → ui Message, Bubble, and Trace (with 2A).
 - [ ] **Inline tool** (`components/room/room-inline-tool.tsx`): `bg-black/N` → `bg-scrim`;
       `secondary-background` → `glass`.
 - [ ] **Undefined CSS variables** (`components/workspace/workspace-card.tsx`):
@@ -1567,40 +1977,49 @@ grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOu
       mapping in `create-markdown-components.tsx` stays, but on the Typography roles.
 - [ ] **`-primary` review** (15 files); `font-bold` (1); raw palette (2) and hex (1) → tokens.
 
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=packages/playground/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount|data-\[state=|--radix-|type=\"(single|multiple)\"" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+grep -cE "setProperty\(\"--(background|primary|secondary)\"" $P/stores/root/playground-theme.ts   # → 0
+```
+
 #### 3D Pages
 
 One entry per page artboard: `project/compact/<Name>.dc.html`, with its dark twin in
-`compact-dark/`. Radii use the scale (14 `rounded-lg`, 22 `rounded-2xl`). Values with no token or
-scale step are listed under [Board decisions](#board-decisions-to-settle-first).
+`compact-dark/`. These entries were measured on v1: read radii, heights, shadows, and weights on
+v2 (see [the lane template](#lane-template-phases-2-and-3)).
 
 ##### 3D Shell
 
 - **Files**: `pages/main-layout.tsx`, `features/room-list`, `features/navigation`.
 - [ ] **Frame**: `grid-cols-[300px_minmax(0,1fr)] flex-1`.
-- [ ] **Nav**: `card` + blur, `border-glass-edge`, flush left and `rounded-r-2xl` (0 22 22 0),
-      `p-3 gap-1`, `overflow-hidden`. It holds New, Agents, and Chats grouped by date with
-      `Overline` group labels. Build it on the libs/ui Sidebar floating variant (1E), the same
-      one client's nav drawer and collaboration's sidebar use.
+- [ ] **Nav**: the libs/ui Sidebar `floating` variant (1D), the same one client's nav drawer and
+      collaboration's sidebar use; flush left, `p-3 gap-1`, `overflow-hidden`. It holds New,
+      Agents, and Chats grouped by date with `Overline` group labels.
 
 ##### PlaygroundNew - `/new`
 
 - **Files**: `pages/new-room-page.tsx`, `features/new-chat-preferences`, `features/suggestions`.
 - [ ] **Main**: `px-24 pt-8 pb-16 gap-5` (96 / 32 / 64), `relative`.
 - [ ] **Content**: the `H2` greeting ("Welcome, Neel S"), then a `card` + blur composer
-      (`rounded-2xl`) with an auto-growing `Textarea` and a ghost model picker.
+      (InputGroup block-end) with an auto-growing `Textarea` and a ghost model picker.
 
 ##### Playground - `/room/:roomId`
 
 - **Files**: `pages/room-page.tsx`, `features/room-header`, `features/conversation`
   (`room-layout.tsx`), `components/room`.
-- [ ] **Room header**: `h-12 px-6 gap-2.5`. The title is a toolbar title (`text-base
-      font-semibold`, truncating), not a page `H2`.
+- [ ] **Room header**: `h-12 px-6 gap-2.5`. The title is a toolbar title (`text-base`,
+      truncating), not a page `H2`.
 - [ ] **Conversation**: `flex-1 px-8 pt-2.5 overflow-hidden`, a readable column with the composer
       anchored at the bottom.
-- [ ] **User bubbles**: `popover`, `max-w-[80%] px-3.5 py-2.5`, radius `14 14 6 14` (the 6px tail
-      is off-scale).
-- [ ] **Tool card**: `glass` + blur `rounded-lg overflow-hidden`, underline `Tabs` (Info, Input,
-      Output, `gap-4`), and an input `Textarea` when the tool needs the user.
+- [ ] **User bubbles**: Bubble (`popover` fill = `outline`), `max-w-[80%]`, tail corner
+      `rounded-md`.
+- [ ] **Tool card**: `glass` + blur `overflow-hidden`, `Tabs` `line` (Info, Input, Output,
+      `gap-4`), and an input `Textarea` when the tool needs the user.
 
 ##### PlaygroundWorkspace - `/room/:roomId` with the workbench open
 
@@ -1611,9 +2030,9 @@ scale step are listed under [Board decisions](#board-decisions-to-settle-first).
 - [ ] **Conversation**: 520px. The header pads `px-3` and the body `px-5`; the rest is as in
       Playground.
 - [ ] **Rail**: 52px of icon buttons, `py-2.5 gap-1.5`.
-- [ ] **Workbench**: an aside, `card` + blur `rounded-lg overflow-hidden`, with `Tabs` (Files,
-      Settings) and a file table (rows `grid-cols-[1fr_200px] px-3.5 py-2`). One translucent
-      layer: panels inside use `border`, never another card.
+- [ ] **Workbench**: an aside, `card` + blur `overflow-hidden`, with `Tabs` (Files, Settings) and
+      a file table (rows `grid-cols-[1fr_200px] px-3.5 py-2`). One translucent layer: panels
+      inside use `border`, never another card.
 
 #### 3D Verify
 
@@ -1626,33 +2045,41 @@ pnpm --filter @semoss/playground dev
 
 ### Lane 3E - @semoss/browser-automation
 
-It owns `packages/browser-automation/src/`
-and runs in parallel with the other host lanes. It follows the
-[lane template](#lane-template-phases-2-and-3). The board is the source of truth. It
-has no browser-automation artboard, so surfaces match the component artboards.
+Owns `packages/browser-automation/src/`. It has no artboard, so surfaces match the component
+artboards. **Starts right after Gate 1.9**: it does not depend on libs/shared.
 
-Starts once the libs/ui components it uses have landed. It does not depend on libs/shared.
+#### 3E Moving off `/next`
 
-#### 3E API: off the bridge
-
+- [ ] **Codemod** (15 files): `node libs/ui/scripts/rewrite-ui-imports.ts
+      packages/browser-automation`, then `pnpm exec biome check --write
+      packages/browser-automation`.
+- [ ] **Test mocks**: none today.
 - [ ] **`asChild` → `render`** (4 files), **`type="single"`** (1), **`SelectValue` → `items`** (3).
-
-```bash
-X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
-grep -rlE "asChild|data-\[state=|--radix-|type=\"(single|multiple)\"" $X packages/browser-automation/src | wc -l   # → 0
-```
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3E UI: match the board
 
-- [ ] **Remove the local palette** (`src/index.css`): the deprecated dark-only `@theme` block and
-      the hard-coded `background: #0b1118` on `html, body, #root`.
+- [ ] **Delete the `@theme` block** (`src/index.css`): the deprecated dark-only palette
+      (`--color-canvas`, `--color-surface`, `--color-surface-raised`, `--color-surface-hover`,
+      `--color-line`, `--color-danger`, …) and the hard-coded `background: #0b1118` on
+      `html, body, #root`.
 - [ ] **Migrate the local classes** (12 files): `bg-surface-raised`, `bg-surface`, `border-line`,
       and `text-danger` → `bg-card`, `border-border`, `text-destructive`, and so on (the Styling
       Debt in [AGENTS.md](./packages/browser-automation/AGENTS.md#styling-debt)).
 - [ ] **Scene**: import `@semoss/shared/globals.css` to get the backdrop, or record in DESIGN.md
-      why this app stays on the flat `background`. That import adds a dependency on
-      libs/shared; decide before starting.
-- [ ] **Raw palette** (2 files) → tokens; **`-primary` review** (1).
+      why this app stays on the flat `background`. That import adds a dependency on libs/shared
+      (and would end this lane's early start); decide before starting.
+- [ ] **Raw palette** (2 files) and hard-coded colours → tokens; **`-primary` review** (1).
+
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=packages/browser-automation/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|data-\[state=|--radix-|type=\"(single|multiple)\"" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+grep -rlE "@theme|#[0-9a-fA-F]{6}\b|surface-raised|border-line|text-danger" --exclude-dir=node_modules $P | wc -l   # → 0
+```
 
 #### 3E Verify
 
@@ -1664,33 +2091,42 @@ pnpm --filter @semoss/browser-automation test
 
 ### Lane 3F - @semoss/terminal
 
-It owns `packages/terminal/src/` and runs
-in parallel with the other host lanes. It follows the
-[lane template](#lane-template-phases-2-and-3). The board is the source of truth. It
-has no terminal artboard, so surfaces match the component artboards.
-
+Owns `packages/terminal/src/`. It has no artboard, so surfaces match the component artboards.
 Starts once Phase 2 has landed for shared, panels, and workbench. Client embeds terminal, so
 re-check it inside client after this lane lands.
 
-#### 3F API: off the bridge
+#### 3F Moving off `/next`
 
+- [ ] **Codemod** (6 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/terminal`,
+      then `pnpm exec biome check --write packages/terminal`.
+- [ ] **Test mocks** (1): `src/app.test.tsx`.
 - [ ] **`asChild` → `render`** (1 file).
-
-```bash
-X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
-grep -rlE "asChild|data-\[state=|--radix-" $X packages/terminal/src | wc -l   # → 0
-```
+- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3F UI: match the board
 
-- [ ] **Tooltip fork** (`src/components/tooltip.tsx`): delete it and use `Tooltip` from
-      `@semoss/ui/next` (the inverted board tooltip).
+- [ ] **Tooltip fork** (`src/components/tooltip.tsx`): delete it and use `@semoss/ui/tooltip`
+      (the inverted board tooltip).
 - [ ] **Hand-rolled modals** (`components/terminal/save-modal.tsx`,
       `components/terminal/upload-modal.tsx`): their `fixed inset-0` `bg-black/N` overlays and
-      copied `Button` class strings → `Dialog` and `Button`.
+      copied `Button` class strings → `@semoss/ui/dialog` and `@semoss/ui/button`.
 - [ ] **Terminal file** (`components/terminal-file/terminal-file.tsx`): hand-rolled
       `backdrop-blur` → a libs/ui surface.
 - [ ] **Raw palette** (2 files) → tokens; **`-primary` review** (7).
+
+```bash
+X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
+P=packages/terminal/src
+grep -rl "@semoss/ui/next" $X $P | wc -l   # → 0
+grep -rlE "from ['\"]@semoss/ui['\"]" $X $P | wc -l   # → 0
+grep -rlE "asChild|data-\[state=|--radix-" $X $P | wc -l   # → 0
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|strokeWidth=\{?[\"']?1\." $X $P | wc -l   # → 0
+ls $P/components/tooltip.tsx 2>/dev/null | wc -l   # → 0
+grep -rlE "bg-black/[0-9]+" $X $P | wc -l   # → 0
+```
+
+- [ ] **Code theme** (1): `components/terminal-console/terminal-console.tsx` drops the
+      `vs` / `vs-dark` switch and renders ui `CodeEditor` (SEMOSS code theme).
 
 #### 3F Verify
 
@@ -1701,61 +2137,87 @@ pnpm --filter @semoss/terminal test
 pnpm --filter @semoss/client type-check
 ```
 
-## Phase 4 - Remove the bridge, clean up, and realign
+## Phase 4 - Cleanup and dead code
 
-The bridge exists only for Phases 1–3. Phase 4 starts by deleting all of it.
+`@semoss/ui/next` exists only so consumers keep compiling during Phases 2 and 3. Phase 4 deletes
+it and everything that only it needed. Gate: every lane's grep block reads zero (see
+[Global counts](#global-counts)).
 
-- [ ] **4.1 Remove the bridge.** Gate: every lane's API greps read zero across `libs/` and
-      `packages/` (see [Global counts](#global-counts)). Then, in one change:
-  - [ ] Delete the compat helpers in `libs/ui/src/lib/` and their tests: `asChild` → `render`,
-        the dismiss bridge, the focus props, `forceMount`, the `--radix-*` aliases, and
-        `data-state` mirroring.
-  - [ ] Delete each wrapper's Radix-shaped props:
-    - `asChild` from every component type
-    - the `type="single"` string conversion in Accordion and Toggle Group
-    - `checked="indeterminate"` in Checkbox
-    - `delayDuration` in Tooltip
-    - the `SelectValue` label shim
-  - [ ] Delete the bridge tokens in `libs/ui/src/styles/globals.css`: the `secondary-background`
-        alias and anything else marked `@deprecated`.
-  - [ ] Verify: `pnpm --filter @semoss/ui build`, then `tsc --noEmit` in every shared lib and host,
-        all green with no bridge left.
-- [ ] **4.2 Dependencies.** Remove `@radix-ui/*`, `radix-ui`, and `vaul` from libs/ui, and align
-      `@xyflow/react` to one version across libs/shared, automation, and client. A maintainer runs
-      the installs, since they change `pnpm-lock.yaml` (root AGENTS.md rule 14).
-- [ ] **4.3 Realign the docs** (can run in parallel with 4.1–4.2):
-  - [ ] [DESIGN.md](./DESIGN.md): Component Materials and the board decisions from
-        [Board decisions](#board-decisions-to-settle-first); add the flow kit
-        to Flow Canvases.
+- [ ] **4.1 Delete `@semoss/ui/next`.** In one change:
+  - [ ] Delete `libs/ui/src/next/` and its tests.
+  - [ ] Remove the `./next` entry from `libs/ui/package.json` `exports`, the `next` entry from
+        `libs/ui/vite.config.ts`, and `src/next/**/*` from `libs/ui/tsconfig.json`.
+  - [ ] Remove the renderer's `@semoss/ui/next` alias and `external` entry in
+        `libs/renderer/vitest.config.ts`, and its `vi.mock` in `libs/renderer/vitest.setup.ts`.
+  - [ ] Remove `@semoss/ui/next` from the `external` list in `packages/client/vite.config.ts`.
+  - [ ] Rewrite the libs/sdk mentions (`README.md`, `use-iterator-api.ts` TSDoc) to the
+        per-path hook.
+  - [ ] Verify: `pnpm --filter @semoss/ui build`, then `tsc --noEmit` in every shared lib and
+        host, all green.
+- [ ] **4.2 Dependencies.** A maintainer runs the installs, since they change `pnpm-lock.yaml`
+      (root AGENTS.md rule 14).
+  - [ ] Remove `radix-ui`, `@radix-ui/*`, `vaul`, and `sonner` from libs/ui.
+  - [ ] Align `@xyflow/react`: client `^12.0.4`, automation `^12.3.6`, and libs/ui (`^12.9.3`
+        dev, `^12.3.6` optional peer) → one range.
+  - [ ] Add the packages an uninstalled upstream component needs (see
+        [Not installed yet](#not-installed-yet)) only once a consumer needs one.
+- [ ] **4.3 Tokens.** Remove `--secondary-background` (and its `@theme` alias) from
+      `globals.css`, plus anything else marked `@deprecated` that only `src/next/` read.
+- [ ] **4.4 Dead code and stale files.**
+  - [ ] Remove the libs/shared monaco duplicate (`components/monaco/`) once 2A and 2E have moved
+        its callers to `@semoss/ui/code-editor`; drop `@monaco-editor/react` and
+        `monaco-editor` from libs/shared if nothing else uses them.
+  - [ ] Remove the libs/shared `chat/` and `paired-file-upload/` folders once their callers have
+        moved (2A, 3B-2, 3C-4, 3D).
+  - [ ] Delete the stale `libs/ui/tsconfig.lib.json` and `libs/ui/tsconfig.spec.json` (Jest
+        references) and the Nx boilerplate `libs/ui/README.md`.
+  - [ ] Delete the `.DS_Store` files (`libs/`, `packages/`, `libs/ui/`, `libs/ui/src/`,
+        `libs/sdk/`, `packages/playground/` and its `src/`, `src/assets/`, `packages/cli/`).
+  - [ ] Delete the stale `libs/ui/.turbo` logs (`turbo-build.log`, `turbo-test.log`).
+  - [ ] Run Knip (`pnpm clean`) and remove the unused exports and files it reports (it deletes
+        nothing itself).
+- [ ] **4.5 Realign the docs** (can run in parallel with 4.1–4.4):
+  - [ ] [DESIGN.md](./DESIGN.md): carve-outs from the lanes (brand marks, page exceptions).
   - [ ] [docs/standards/ui.md](./docs/standards/ui.md): drop anything that still teaches Radix
         props.
-  - [ ] [skills/build-component.skill.md](./skills/build-component.skill.md): start from the
-        `base-vega` item, use `render` / `useRender`, and match the board.
-  - [ ] Each package's AGENTS.md: drop Styling Debt entries that are now done; drop the
-        libs/ui AGENTS.md link to this file.
-  - [ ] Delete this file once every box is ticked.
-- [ ] **4.4 Board re-sync.** Re-read the board's Token map and Tokens artboards, diff them against
-      `globals.css`, and close any drift.
-- [ ] **4.5 Final sweep**, one session per host in parallel: DESIGN.md's Definition of Done on
+  - [ ] Each package's AGENTS.md: drop Styling Debt entries that are now done; drop the libs/ui
+        AGENTS.md link to this file.
+  - [ ] Board re-sync: re-read the v2 Tokens and TokenMap artboards (light and dark), diff them
+        against `globals.css`, and close any drift.
+- [ ] **4.6 Final sweep**, one session per host in parallel: DESIGN.md's Definition of Done on
       every surface (360px, 1440px, light, dark, reduced transparency, keyboard only, 200%
-      zoom), and every global count at zero or noted as an exception in DESIGN.md.
+      zoom); refresh [Global counts](#global-counts) with every count at zero or noted as an
+      exception in DESIGN.md; then delete this file.
 
 ## Global counts
 
-Run from the repo root. Each counts files still to move, excluding `dist`. Each lane carries the
-same greps, scoped to its own folders.
+Run from the repo root with `bash` (zsh does not word-split `$X`). Each counts files still to
+move, excluding `dist`. Each lane carries the same greps, scoped to its own folders. Counts at the start of Phase 2 (December 2026) are in the
+comments; refresh them in 4.6.
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
-# API: must be zero before 4.1
-grep -rlE "asChild" $X libs packages | grep -v "^libs/ui/" | wc -l
-grep -rlE "onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount" $X libs packages | grep -v "^libs/ui/" | wc -l
-grep -rlE "data-\[state=|--radix-" $X libs packages | grep -v "^libs/ui/" | wc -l
-# Radix and vaul left in libs/ui: zero before 4.2
-grep -rlE "from ['\"](./@radix-ui|radix-ui|vaul)" libs/ui/src | wc -l
+# Imports left on the old set, tests and comments included: 1,630 files today (shared 82,
+# workbench 25, panels 29, connectors 58, renderer 70, automation 46, client 709,
+# collaboration 463, playground 132, browser-automation 15, terminal 6) → 0 before 4.1
+grep -rl "@semoss/ui/next" $X libs packages | grep -vE "^libs/(ui|sdk)/" | wc -l   # → 0
+# Bare root imports: there is no root entry
+grep -rlE "from ['\"]@semoss/ui['\"]" $X libs packages | wc -l   # → 0
+# Test mocks of the old set: 42 files today
+grep -rlE "vi\.mock\(.*@semoss/ui/next|typeof import\(\"@semoss/ui/next\"\)|import\(\"@semoss/ui/next\"\)" $X libs packages | grep -v "^libs/ui/" | wc -l   # → 0
+# API
+grep -rlE "asChild" $X libs packages | grep -v "^libs/ui/" | wc -l   # → 0
+grep -rlE "onOpenAutoFocus|onCloseAutoFocus|onEscapeKeyDown|onInteractOutside|onPointerDownOutside|forceMount" $X libs packages | grep -v "^libs/ui/" | wc -l   # → 0
+grep -rlE "data-\[state=|--radix-" $X libs packages | grep -v "^libs/ui/" | wc -l   # → 0
+# assistant: 10 files today (8 in collaboration, libs/ui agent-user-input-card for 1E, and
+# src/next/button.tsx until 4.1); lucide stroke overrides: 6 files today
+grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant" $X libs packages | wc -l   # → 0
+grep -rlE "strokeWidth=\{?[\"']?1\." $X libs packages | wc -l   # → 0
+# Radix, vaul, and sonner left in libs/ui: zero before 4.2
+grep -rlE "from ['\"](@radix-ui|radix-ui|vaul|sonner)" libs/ui/src | wc -l   # → 0
 # UI
-grep -rlE "backdrop-blur|backdrop-filter|bg-black/[0-9]+" $X libs packages | grep -v "^libs/ui/" | wc -l
-grep -rlE "secondary-background|hsl\(var\(--" $X libs packages | wc -l
-grep -rl "font-bold" $X libs packages | wc -l
+grep -rlE "backdrop-blur|backdrop-filter|bg-black/[0-9]+" $X libs packages | grep -vE "^libs/(ui|renderer)/" | wc -l   # → 0
+grep -rlE "secondary-background|hsl\(var\(--" $X libs packages | wc -l   # → 0 (7 today)
+grep -rl "font-bold" $X libs packages | grep -v "^libs/renderer/" | wc -l   # → 0
 grep -rlE "(text|bg|border|ring|fill|stroke)-primary\b" $X libs packages | grep -v "^libs/ui/" | wc -l   # reviewed, not zero
 ```

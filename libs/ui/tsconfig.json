@@ -32,7 +32,8 @@
 		}
 	},
 	"include": [
-		"src/index.ts",
+		"src/*.ts",
+		"src/components/**/*",
 		"src/hooks/**/*",
 		"src/lib/**/*",
 		"src/next/**/*",

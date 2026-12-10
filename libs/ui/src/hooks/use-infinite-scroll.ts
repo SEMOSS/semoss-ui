@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
+/** Options for `useInfiniteScroll`. */
 export interface UseInfiniteScrollOptions {
-	/** disable the scroll */
+	/** Stops calling `onNext`, e.g. while a page loads or when there are no more. */
 	disabled?: boolean;
 
 	/** Trigger on mount if content is already short */
@@ -11,6 +12,7 @@ export interface UseInfiniteScrollOptions {
 	onNext: () => void;
 }
 
+/** What `useInfiniteScroll` returns. */
 export interface UseInfiniteScrollReturn {
 	/** Ref setter to attach to the scrollable container */
 	setScroll: (ele: HTMLDivElement | null) => void;
@@ -20,14 +22,11 @@ export interface UseInfiniteScrollReturn {
 }
 
 /**
- * Hook that triggers a callback when user scrolls near the bottom of a container
- *
- * @param options - Configuration options
- * @returns Object containing setScroll ref setter and reset function to scroll to top
+ * Calls `onNext` when the container scrolls within 100px of its bottom.
  *
  * @example
  * ```tsx
- * const { setScroll, reset } = useInfiniteScroll({
+ * const { setScroll, resetScroll } = useInfiniteScroll({
  *   onNext: loadMore
  * });
  *
@@ -42,18 +41,12 @@ export function useInfiniteScroll({
 	const threshold = 100; // pixels from bottom to trigger load more
 	const [scrollEle, setScroll] = useState<HTMLDivElement | null>(null);
 
-	/**
-	 * Reset the scroll
-	 */
 	const resetScroll = useCallback(() => {
 		if (scrollEle) {
 			scrollEle.scrollTop = 0;
 		}
 	}, [scrollEle]);
 
-	/**
-	 * Add the scroll listener
-	 */
 	useEffect(() => {
 		if (!scrollEle) {
 			return;
@@ -74,7 +67,6 @@ export function useInfiniteScroll({
 			}
 		};
 
-		// Add scroll listener
 		scrollEle.addEventListener("scroll", handleScroll);
 
 		// Check on mount in case content is already short

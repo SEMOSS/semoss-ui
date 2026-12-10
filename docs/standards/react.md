@@ -6,7 +6,7 @@ supported React versions take precedence over generic React guidance.
 
 ## Components
 
-- One component per file (`@semoss/ui` may colocate related primitives). A file per component
+- One component per file (`@semoss/ui` may colocate related parts). A file per component
   does not mean a component per JSX block; see [Fold Single-Use Pieces](#fold-single-use-pieces).
 - Favor readable composition, slots, and discriminated unions over conflicting boolean variants.
   Share state or context when justified, not to remove every prop. There is no mandatory line
@@ -347,15 +347,24 @@ This is a rewrite of the store, not a port.
 ## Forms
 
 The canonical form pattern: schema, field wrappers, submission, errors, edit resets, and dialog
-forms, using the public `@semoss/ui/next` APIs. The procedure is
-[build-form](../../skills/build-form.skill.md).
+forms, using `@semoss/ui/form`. The procedure is [build-form](../../skills/build-form.skill.md);
+the layout and states are in [DESIGN.md: Forms](../../DESIGN.md#forms).
 
 ### Contracts
 
-- **Public imports only.** Import `useForm`, `zodResolver`, `z`, and UI and form components from
-  `@semoss/ui/next`, never directly from RHF, Zod, resolver packages, bare `@semoss/ui`, or
-  internal paths. The [shared implementation](../../libs/ui/src/next/form.tsx) is the component
-  API authority.
+- **Public imports only.** Import `useForm`, `useFormContext`, `useFieldArray`, `zodResolver`,
+  `z`, `Form`, and the `Form*` wrappers from `@semoss/ui/form`; other components from their own
+  paths (`Alert` from `@semoss/ui/alert`, `toast` from `@semoss/ui/toast`, `Dialog` parts from
+  `@semoss/ui/dialog`, `Field` parts from `@semoss/ui/field`). Never import directly from RHF,
+  Zod, resolver packages, bare `@semoss/ui`, `@semoss/ui/next`, or internal paths.
+  [form.tsx](../../libs/ui/src/components/form.tsx) is the component API authority.
+
+  ```tsx
+  import { Alert, AlertDescription } from "@semoss/ui/alert";
+  import { Form, FormActions, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+  import { toast } from "@semoss/ui/toast";
+  ```
+
 - **Schema first, types derived.** Define a Zod schema. For equal input and output shapes use
   `useForm<FormValues>` with `FormValues = z.infer<typeof schema>`. For coercions or
   transforms, distinguish `z.input` from `z.output` and use the installed resolver's compatible
@@ -378,8 +387,9 @@ forms, using the public `@semoss/ui/next` APIs. The procedure is
   `handleSubmit`. Preserve a different existing public contract, and existing callbacks and
   record identity, unless their migration is in scope.
 - **Pending state.** Await the write so RHF tracks `formState.isSubmitting`. Disable mutating
-  controls and repeat submission while pending. Standalone forms use `FormActions`; dialogs use
-  the [modal composition](#modal-and-dialog-forms).
+  controls and repeat submission while pending. Standalone forms use `FormActions` (Cancel
+  `secondary`, then submit `default`, right-aligned; the submit button shows the spinner and
+  `aria-busy` while pending); dialogs use the [modal composition](#modal-and-dialog-forms).
 
 ### Canonical Pattern
 
@@ -401,8 +411,9 @@ with `FormActions`). Read one before writing a form; copy its shape, not its fie
 - Show persistent failures inline. `Alert` and `FieldError` already have `role="alert"`; do not
   announce the same failure again through a toast or live region. Use `toast.success` with the
   host's existing `Toaster` for transient success feedback.
-- `FormActions` owns its buttons' pending state, not fields, mutation cancellation, dialog
-  dismissal, or every accessibility association. Verify actual pending announcements before
+- `FormActions` owns its buttons' pending state (spinner, `aria-busy`, repeat submit blocked),
+  not fields, mutation cancellation, dialog dismissal, or every accessibility association. Its
+  button labels are props; pass translated strings. Verify actual pending announcements before
   adding more.
 - Decide how empty, invalid, zero, and optional numbers map to the schema and API. Do not
   silently coerce an empty optional input to zero.
@@ -444,9 +455,10 @@ Choose a deliberate initialization policy:
 
 ### Modal and Dialog Forms
 
-Use `Dialog`/`DialogContent`, `DialogHeader`/`DialogTitle`, and an appropriate description. Keep
-`DialogFooter` and its submit button inside `Form`. Use `type="button"` for cancel. Keep the
-canonical error display and field state; import components from `@semoss/ui/next`.
+Use `Dialog`/`DialogContent`, `DialogHeader`/`DialogTitle`, and an appropriate description from
+`@semoss/ui/dialog`. Keep `DialogFooter` and its submit button inside `Form`. Use
+`type="button"` and `variant="secondary"` for cancel, before the `default` submit button, as
+`FormActions` does. Keep the canonical error display and field state.
 
 Choose an explicit pending-dismissal policy. For a non-cancellable write, block dismissal only
 while submitting and keep close and cancel available otherwise. If the workflow
@@ -457,11 +469,11 @@ programmatically opened dialogs without a `DialogTrigger`.
 
 ### Field Composition and Accessibility
 
-Each wrapper's value type is on its definition in [form.tsx](../../libs/ui/src/next/form.tsx).
+Each wrapper's value type is on its definition in [form.tsx](../../libs/ui/src/components/form.tsx).
 Use `FieldGroup` for layout and `FieldSet`/`FieldLegend` for semantic groups. For a bespoke
 control without a wrapper, use `FormField control={form.control}` and its typed
-`field`/`fieldState`. Forward value, change, blur, name and ref to the actual control using its
-supported API, including focus support. Generate IDs with `useId` at the top level of the owning
+`field`/`fieldState`, with `Field` parts from `@semoss/ui/field`. Forward value, change, blur,
+name and ref to the actual control using its supported API, including focus support. Generate IDs with `useId` at the top level of the owning
 component or custom hook, never inside `FormField.render`. Compose `Field`, `FieldLabel`,
 `FieldDescription`, and `FieldError`, linking label, description, and error IDs to the
 focusable control and setting invalid and required state as appropriate.

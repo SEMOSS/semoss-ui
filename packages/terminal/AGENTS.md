@@ -36,7 +36,7 @@ Follow [DESIGN.md](../../DESIGN.md) and the [styling standard](../../docs/standa
 Migrate these when you touch them:
 
 - `src/components/tooltip.tsx` is a deprecated fork. Never extend it; use `Tooltip` from
-  `@semoss/ui/next`.
+  `@semoss/ui/tooltip`.
 - `save-modal.tsx` and `upload-modal.tsx` hand-roll `fixed inset-0` overlays and copy `Button`
   class strings. Use `Dialog` and `Button`.
 

@@ -11,7 +11,7 @@ source of truth for its dependencies and `exports`, and its `index.ts` for its A
 |---|---|---|---|
 | `@semoss/utility` | Generic helpers; `StoreState` | `@semoss/utility/<category>` | Public |
 | `@semoss/sdk` | HTTP, pixel, session, insights, rooms, agents | `@semoss/sdk`, `@semoss/sdk/react` | Public |
-| `@semoss/ui` | Design-system components and tokens | `@semoss/ui/next`, `@semoss/ui/globals.css` | Public; bare `@semoss/ui` is legacy |
+| `@semoss/ui` | Design-system components and tokens | `@semoss/ui/<file>`, `/utils`, `/hooks/<file>`, `/globals.css` | Public; no root entry; `/next` is legacy |
 | `@semoss/i18n` | Translations, namespaces, lazy locales | `@semoss/i18n` | Public |
 | `@semoss/shared` | Shared product components | `@semoss/shared`, `@semoss/shared/globals.css` | Public |
 | `@semoss/connectors` | Microsoft 365 and Google Workspace viewers | `@semoss/connectors`, `@semoss/connectors/globals.css` | Public |
@@ -72,7 +72,8 @@ Package-specific migration detail lives in each package's `AGENTS.md` (for examp
 ## Library API Notes
 
 - Prefer package barrels and documented subpaths over imports from `src/`.
-- Use `@semoss/ui/next` for new UI rather than the legacy `@semoss/ui` surface.
+- Import UI per path (`@semoss/ui/button`); `@semoss/ui/next` is legacy and has no new usage
+  ([libs/ui/AGENTS.md: Imports](../../libs/ui/AGENTS.md#imports)).
 - SDK low-level methods remain useful for advanced cases, but common async Pixel
   and room-stream flows currently require consumer-side orchestration.
 - `@semoss/shared` is reusable, but its broad component collection means new

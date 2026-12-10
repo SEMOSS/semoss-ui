@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 const MOBILE_BREAKPOINT = 768;
 
+/** Whether the viewport is narrower than 768px (Tailwind's `md`); false until mounted. */
 export function useIsMobile() {
 	const [isMobile, setIsMobile] = useState<boolean | undefined>(undefined);
 

@@ -24,7 +24,7 @@ pixel reactors. Frontend-only changes are the norm (README states "no backend ch
 ## 2. Stack and workspace dependencies
 
 React 19, react-router 8 (data router, lazy routes), Lexical (rich email/composer editors),
-DOMPurify, lucide-react, Tailwind via `@semoss/ui/next`.
+DOMPurify, lucide-react, Tailwind via `@semoss/ui` (per-path imports such as `@semoss/ui/button`).
 Internal deps: `automation, connectors, i18n, panels, sdk, shared, ui, utility, workbench`.
 Path alias `@/` → `src/`. Generic helpers belong in `@semoss/utility` (search before adding).
 

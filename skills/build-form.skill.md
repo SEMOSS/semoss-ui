@@ -13,7 +13,9 @@ description: "Use when creating or changing a React form or dialog form: fields,
 ## Read First
 
 - [docs/standards/react.md#forms](../docs/standards/react.md#forms): contracts, canonical pattern, edit
-  resets, dialog composition, wrapper table and accessibility limits.
+  resets, dialog composition, and accessibility limits.
+- [DESIGN.md: Forms](../DESIGN.md#forms) for field layout, actions, and the submitting and
+  invalid states.
 - [ui.md: Forms and Status Messages](../docs/standards/ui.md#forms-and-status-messages)
 - [ui.md: Responsive and Touch](../docs/standards/ui.md#responsive-and-touch) when layout or touch
   behavior changes.
@@ -26,18 +28,20 @@ description: "Use when creating or changing a React form or dialog form: fields,
    record identity you must preserve; do not rename consumers as an incidental migration.
 2. Write or extend the Zod schema and derive the value types (`z.infer`, or `z.input` and
    `z.output` when the schema transforms values).
-3. Create the form with `useForm` and `zodResolver` from `@semoss/ui/next`, with a complete,
-   non-undefined default for every field.
+3. Create the form with `useForm`, `zodResolver`, and `z` from `@semoss/ui/form`, with a
+   complete, non-undefined default for every field.
 4. Pick the initialization policy for edit flows (create, edit, same-record refresh, record
    switch, success or cancel) before wiring any backend data. Read data with `usePixel` and
    map it to the form shape.
-5. Render `<Form form={form} onSubmit={handleSubmit}>` and add one `Form*` wrapper per field.
+5. Render `<Form form={form} onSubmit={handleSubmit}>` and add one `Form*` wrapper per field,
+   all from `@semoss/ui/form`.
    Use `FormField` only for a control without a wrapper, with `useId` at the component top level.
 6. Write `handleSubmit`: await the write, call `form.setError` for a known field or
    `root.server` on failure and return, then run completion (`toast.success`, `onSubmit(id)`)
    outside the catch block.
-7. Render the `root.server` error inline with `Alert`. Use `FormActions` for a standalone form,
-   or the dialog footer composition inside `Form` for a dialog.
+7. Render the `root.server` error inline with `Alert` from `@semoss/ui/alert`. Use
+   `FormActions` for a standalone form, or the dialog footer composition inside `Form` for a
+   dialog; transient success uses `toast` from `@semoss/ui/toast`.
 8. For a dialog, choose the pending-dismissal policy and block Escape, outside clicks and the
    close button while a non-cancellable write is pending.
 9. Decide number conversions (empty, invalid, zero, optional) and collection size limits.
@@ -45,11 +49,14 @@ description: "Use when creating or changing a React form or dialog form: fields,
 
 ## Checklist
 
-- [ ] All imports come from `@semoss/ui/next`; no direct RHF, Zod or resolver imports.
+- [ ] Form imports come from `@semoss/ui/form` (`Alert` from `@semoss/ui/alert`, `toast` from
+      `@semoss/ui/toast`); no direct RHF, Zod or resolver imports, and no `@semoss/ui/next`.
 - [ ] No parallel `useState` per field or for submission state.
 - [ ] Existing public callbacks preserved; new completion forms use `onSubmit(id?: string)`.
 - [ ] Wrapper `name` values match schema paths.
-- [ ] Mutating controls disabled and repeat submission blocked while pending.
+- [ ] Mutating controls disabled and repeat submission blocked while pending; the submit button
+      shows the spinner.
+- [ ] An invalid submit shows each error in its field and focuses the first invalid field.
 - [ ] A rejected write keeps the values, shows an inline error, and allows retry.
 - [ ] Reset happens only at the completion boundary, never in `finally` or after a failure.
 - [ ] Delayed record arrival, dirty refresh, and record switch or reopen behave as decided.
