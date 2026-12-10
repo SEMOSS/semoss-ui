@@ -9,16 +9,10 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	Markdown,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import { Markdown } from "@semoss/ui/markdown";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { countInlineImages, hasInlineImage } from "@semoss/utility/image";
 import { isTabularArray, parseStructuredOutput } from "@semoss/utility/json";
 import {
@@ -583,7 +577,7 @@ const ACCENT_STYLES = {
 	blue: {
 		wrapper:
 			"mt-2 ms-3 me-3 overflow-hidden rounded-md border border-s-4 border-border border-s-primary bg-background",
-		header: "border-border bg-primary/10 text-primary",
+		header: "border-border bg-info/10 text-info",
 	},
 	red: {
 		wrapper:
@@ -679,20 +673,22 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
 		return () => clearTimeout(timer);
 	}, [copied]);
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 select-none"
-					onClick={copy}
-					aria-label={label}
-				>
-					{copied ? (
-						<CheckIcon className="h-3.5 w-3.5" />
-					) : (
-						<CopyIcon className="h-3.5 w-3.5" />
-					)}
-				</button>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<button
+						type="button"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 select-none"
+						onClick={copy}
+						aria-label={label}
+					/>
+				}
+			>
+				{copied ? (
+					<CheckIcon className="h-3.5 w-3.5" />
+				) : (
+					<CopyIcon className="h-3.5 w-3.5" />
+				)}
 			</TooltipTrigger>
 			<TooltipContent>
 				{copied ? t("cellOutput.copy.copied") : label}
@@ -704,16 +700,18 @@ const CopyButton = ({ value, label }: { value: string; label: string }) => {
 const PopoutButton = ({ onClick }: { onClick: () => void }) => {
 	const { t } = useTranslation("common");
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<button
-					type="button"
-					className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5"
-					onClick={onClick}
-					aria-label={t("cellOutput.popout")}
-				>
-					<PopoutIcon className="h-3.5 w-3.5" />
-				</button>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<button
+						type="button"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5"
+						onClick={onClick}
+						aria-label={t("cellOutput.popout")}
+					/>
+				}
+			>
+				<PopoutIcon className="h-3.5 w-3.5" />
 			</TooltipTrigger>
 			<TooltipContent>{t("cellOutput.popout")}</TooltipContent>
 		</Tooltip>
@@ -772,29 +770,33 @@ const ExpandAllToggle = ({
 	const { t } = useTranslation("common");
 	return (
 		<div className="inline-flex overflow-hidden rounded border border-current/30">
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<button
-						type="button"
-						className="flex items-center px-1 py-0.5 hover:bg-current/10"
-						onClick={onExpand}
-						aria-label={t("cellOutput.expandAll")}
-					>
-						<PlusIcon className="h-3 w-3" />
-					</button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<button
+							type="button"
+							className="flex items-center px-1 py-0.5 hover:bg-current/10"
+							onClick={onExpand}
+							aria-label={t("cellOutput.expandAll")}
+						/>
+					}
+				>
+					<PlusIcon className="h-3 w-3" />
 				</TooltipTrigger>
 				<TooltipContent>{t("cellOutput.expandAll")}</TooltipContent>
 			</Tooltip>
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<button
-						type="button"
-						className="flex items-center border-l border-current/30 px-1 py-0.5 hover:bg-current/10"
-						onClick={onCollapse}
-						aria-label={t("cellOutput.collapseAll")}
-					>
-						<MinusIcon className="h-3 w-3" />
-					</button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<button
+							type="button"
+							className="flex items-center border-l border-current/30 px-1 py-0.5 hover:bg-current/10"
+							onClick={onCollapse}
+							aria-label={t("cellOutput.collapseAll")}
+						/>
+					}
+				>
+					<MinusIcon className="h-3 w-3" />
 				</TooltipTrigger>
 				<TooltipContent>{t("cellOutput.collapseAll")}</TooltipContent>
 			</Tooltip>
@@ -840,17 +842,11 @@ export const PopoutModal = ({
 		>
 			<DialogContent
 				ref={contentRef}
-				onOpenAutoFocus={(event) => {
-					event.preventDefault();
-					contentRef.current?.focus();
-				}}
+				initialFocus={contentRef}
 				showCloseButton={false}
 				aria-describedby={undefined}
 				className="h-4/5 gap-0 overflow-hidden p-0 sm:max-w-6xl"
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					returnFocusRef.current?.focus();
-				}}
+				finalFocus={returnFocusRef}
 			>
 				<div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
 					<DialogTitle className="text-base leading-6 font-medium">
@@ -863,17 +859,19 @@ export const PopoutModal = ({
 					)}
 					<div className="flex-1" />
 					{actions}
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								onClick={onClose}
-								aria-label={t("cellOutput.close")}
-							>
-								<XIcon aria-hidden className="size-4" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									onClick={onClose}
+									aria-label={t("cellOutput.close")}
+								/>
+							}
+						>
+							<XIcon aria-hidden className="size-4" />
 						</TooltipTrigger>
 						<TooltipContent>{t("cellOutput.close")}</TooltipContent>
 					</Tooltip>

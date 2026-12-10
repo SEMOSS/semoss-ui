@@ -1,5 +1,5 @@
 import type { ModelUsageLimit } from "@semoss/sdk";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import {
 	describeModelUsageRule,
 	getRuleSlotKey,
@@ -46,9 +46,10 @@ export const ModelUsageLimitRules = ({
 	return (
 		<span className={cn("flex flex-col gap-0.5 text-start", className)}>
 			{limit.rules.map((rule, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: rules can share a slot key, so position is the only identity
 				<span key={`${getRuleSlotKey(rule)}:${index}`}>
 					{index > 0 ? (
-						<span className="me-1 font-medium text-muted-foreground text-xs uppercase">
+						<span className="text-muted-foreground me-1 text-xs font-medium uppercase">
 							and
 						</span>
 					) : null}

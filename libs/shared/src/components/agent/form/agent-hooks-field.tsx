@@ -1,23 +1,18 @@
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	type Control,
-	Controller,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	FieldDescription,
-	FieldLabel,
-	Muted,
-	Small,
-	Textarea,
-	ToggleGroup,
-	ToggleGroupItem,
-	useFieldArray,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { type Control, Controller, useFieldArray } from "@semoss/ui/form";
+import { Textarea } from "@semoss/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Muted, Small } from "@semoss/ui/typography";
 import { PIXEL_HOOK_EVENTS, PIXEL_HOOK_KIND } from "../agent.types";
 import {
 	AgentHookHeader,
@@ -68,7 +63,7 @@ export const AgentHooksField = ({
 						return (
 							<li
 								key={hookField.id}
-								className="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
+								className="border-border bg-card flex flex-col gap-3 rounded-md border p-4"
 							>
 								<AgentHookHeader
 									kind={hookField.kind}
@@ -103,7 +98,7 @@ export const AgentHooksField = ({
 														{t("hooks.runsOn")}
 													</Small>
 													<ToggleGroup
-														type="multiple"
+														multiple
 														variant="outline"
 														size="sm"
 														spacing={2}
@@ -148,17 +143,19 @@ export const AgentHooksField = ({
 				</ul>
 			)}
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						className="w-fit"
-						disabled={disabled || addableKinds.length === 0}
-					>
-						<Plus aria-hidden="true" />
-						{t("form.hooks.add")}
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							className="w-fit"
+							disabled={disabled || addableKinds.length === 0}
+						/>
+					}
+				>
+					<Plus aria-hidden="true" />
+					{t("form.hooks.add")}
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start" className="w-72">
 					{addableKinds.map((kind) => {
@@ -169,7 +166,7 @@ export const AgentHooksField = ({
 								disabled={disabled}
 								key={kind}
 								className="items-start"
-								onSelect={() =>
+								onClick={() =>
 									appendHook(
 										kind === PIXEL_HOOK_KIND
 											? { kind, pixel: "", events: [] }

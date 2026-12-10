@@ -8,15 +8,9 @@ import {
 	Webhook,
 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	InlineCode,
-	Muted,
-	Small,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { InlineCode, Muted, Small } from "@semoss/ui/typography";
 
 const HOOK_KIND_ICONS: Record<string, LucideIcon> = {
 	pixel: Code,
@@ -61,7 +55,7 @@ export const AgentHookHeader = ({ kind, onRemove }: AgentHookHeaderProps) => {
 
 	return (
 		<div className="flex items-start gap-3">
-			<div className="flex size-8 shrink-0 items-center justify-center rounded-sm border border-border bg-muted">
+			<div className="border-border bg-muted flex size-8 shrink-0 items-center justify-center rounded-sm border">
 				<Icon aria-hidden="true" className="size-4" />
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -72,21 +66,23 @@ export const AgentHookHeader = ({ kind, onRemove }: AgentHookHeaderProps) => {
 					)}
 				</div>
 				{description && (
-					<Muted className="font-normal text-xs">{description}</Muted>
+					<Muted className="text-xs font-normal">{description}</Muted>
 				)}
 			</div>
 			{onRemove && (
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={t("hooks.remove", { label })}
-							onClick={onRemove}
-						>
-							<Trash2 aria-hidden="true" />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("hooks.remove", { label })}
+								onClick={onRemove}
+							/>
+						}
+					>
+						<Trash2 aria-hidden="true" />
 					</TooltipTrigger>
 					<TooltipContent>{t("hooks.removeTooltip")}</TooltipContent>
 				</Tooltip>

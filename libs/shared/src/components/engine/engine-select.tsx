@@ -2,22 +2,20 @@ import { CheckIcon, ChevronDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIteratorPixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	cn,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import type { Engine } from "../../types";
 import { EngineOption } from "./engine-option";
 
@@ -286,35 +284,35 @@ export const EngineSelect = ({
 
 	return (
 		<Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
-			<PopoverTrigger asChild>
-				<Button
-					ref={ref}
-					id={id}
-					type="button"
-					variant="outline"
-					role="combobox"
-					aria-expanded={open && !disabled}
-					aria-describedby={ariaDescribedBy}
-					aria-invalid={ariaInvalid}
-					disabled={disabled}
-					className={cn(
-						"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
-						className,
-					)}
-				>
-					<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
-						{triggerIcon}
-						<span className="min-w-0 truncate">
-							{name || "Select"}
-						</span>
-						<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
-					</div>
-				</Button>
+			<PopoverTrigger
+				render={
+					<Button
+						ref={ref}
+						id={id}
+						type="button"
+						variant="outline"
+						role="combobox"
+						aria-expanded={open && !disabled}
+						aria-describedby={ariaDescribedBy}
+						aria-invalid={ariaInvalid}
+						disabled={disabled}
+						className={cn(
+							"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
+							className,
+						)}
+					/>
+				}
+			>
+				<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
+					{triggerIcon}
+					<span className="min-w-0 truncate">{name || "Select"}</span>
+					<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
+				</div>
 			</PopoverTrigger>
 			<PopoverContent
 				{...popoverContentProps}
 				className={cn(
-					"w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-trigger-width)] min-w-64 p-0",
+					"w-[var(--anchor-width)] max-w-[var(--anchor-width)] min-w-64 p-0",
 					popoverContentProps?.className,
 				)}
 			>
@@ -346,7 +344,7 @@ export const EngineSelect = ({
 									}}
 									className={cn(
 										!value &&
-											"bg-primary/10 data-[selected=true]:bg-primary/15",
+											"bg-ring/10 data-[selected=true]:bg-ring/15",
 									)}
 								>
 									<span className="flex-1 truncate">
@@ -355,8 +353,7 @@ export const EngineSelect = ({
 									{!value && (
 										<CheckIcon
 											aria-hidden
-											strokeWidth={3}
-											className="text-primary ms-2 size-4 shrink-0"
+											className="text-foreground ms-2 size-4 shrink-0"
 										/>
 									)}
 								</CommandItem>
@@ -407,7 +404,7 @@ export const EngineSelect = ({
 										}}
 										className={cn(
 											isPicked &&
-												"bg-primary/10 data-[selected=true]:bg-primary/15",
+												"bg-ring/10 data-[selected=true]:bg-ring/15",
 										)}
 									>
 										<EngineOption

@@ -1,7 +1,7 @@
 import { type LucideIcon, SquareArrowOutUpRight, XIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Item,
 	ItemActions,
 	ItemContent,
@@ -9,11 +9,9 @@ import {
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-	Muted,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/item";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
 import { AppCatalogAvatar } from "../app-catalog-avatar";
 
 /** One row of an `AgentResourceList`. */
@@ -71,73 +69,73 @@ export const AgentResourceList = ({
 						variant="outline"
 						size="sm"
 						className="min-w-0 flex-nowrap items-start px-3"
-						asChild
+						render={<li />}
 					>
-						<li>
-							{Icon ? (
-								<ItemMedia variant="icon">
-									<Icon aria-hidden="true" />
-								</ItemMedia>
-							) : (
-								<ItemMedia>
-									<AppCatalogAvatar
-										projectId={item.projectId}
-										name={item.title}
-										aria-hidden="true"
-										className="size-8 rounded-sm text-xs"
-									/>
-								</ItemMedia>
+						{Icon ? (
+							<ItemMedia variant="icon">
+								<Icon aria-hidden="true" />
+							</ItemMedia>
+						) : (
+							<ItemMedia>
+								<AppCatalogAvatar
+									projectId={item.projectId}
+									name={item.title}
+									aria-hidden="true"
+									className="size-8 rounded-sm text-xs"
+								/>
+							</ItemMedia>
+						)}
+						<ItemContent className="min-w-0 gap-0.5">
+							<ItemTitle className="w-full min-w-0">
+								<span className="truncate" title={item.title}>
+									{item.title}
+								</span>
+							</ItemTitle>
+							{item.description && (
+								<ItemDescription
+									className="line-clamp-2 text-xs"
+									title={item.description}
+								>
+									{item.description}
+								</ItemDescription>
 							)}
-							<ItemContent className="min-w-0 gap-0.5">
-								<ItemTitle className="w-full min-w-0">
-									<span
-										className="truncate"
-										title={item.title}
-									>
-										{item.title}
-									</span>
-								</ItemTitle>
-								{item.description && (
-									<ItemDescription
-										className="line-clamp-2 text-xs"
-										title={item.description}
-									>
-										{item.description}
-									</ItemDescription>
-								)}
-							</ItemContent>
-							<ItemActions className="-me-1.5 -mt-1.5 gap-0">
-								{item.href && (
-									<Tooltip>
-										<TooltipTrigger asChild>
+						</ItemContent>
+						<ItemActions className="-me-1.5 -mt-1.5 gap-0">
+							{item.href && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
 											<Button
 												variant="ghost"
 												size="icon-sm"
-												asChild
-											>
-												<a
-													href={item.href}
-													target="_blank"
-													rel="noopener noreferrer"
-													aria-label={t(
-														"resource.open",
-														{
-															name: item.title,
-														},
-													)}
-												>
-													<SquareArrowOutUpRight aria-hidden="true" />
-												</a>
-											</Button>
-										</TooltipTrigger>
-										<TooltipContent>
-											{t("resource.openTooltip")}
-										</TooltipContent>
-									</Tooltip>
-								)}
-								{onRemove && (
-									<Tooltip>
-										<TooltipTrigger asChild>
+												render={
+													<a
+														href={item.href}
+														target="_blank"
+														rel="noopener noreferrer"
+														aria-label={t(
+															"resource.open",
+															{
+																name: item.title,
+															},
+														)}
+													/>
+												}
+												nativeButton={false}
+											/>
+										}
+									>
+										<SquareArrowOutUpRight aria-hidden="true" />
+									</TooltipTrigger>
+									<TooltipContent>
+										{t("resource.openTooltip")}
+									</TooltipContent>
+								</Tooltip>
+							)}
+							{onRemove && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
 											<Button
 												type="button"
 												variant="ghost"
@@ -151,17 +149,17 @@ export const AgentResourceList = ({
 												onClick={() =>
 													onRemove(item.id)
 												}
-											>
-												<XIcon aria-hidden="true" />
-											</Button>
-										</TooltipTrigger>
-										<TooltipContent>
-											{t("resource.removeTooltip")}
-										</TooltipContent>
-									</Tooltip>
-								)}
-							</ItemActions>
-						</li>
+											/>
+										}
+									>
+										<XIcon aria-hidden="true" />
+									</TooltipTrigger>
+									<TooltipContent>
+										{t("resource.removeTooltip")}
+									</TooltipContent>
+								</Tooltip>
+							)}
+						</ItemActions>
 					</Item>
 				);
 			})}

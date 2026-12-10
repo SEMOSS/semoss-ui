@@ -941,30 +941,30 @@ Owns `libs/shared/src/`. Starts after Gate 1.9.
 
 #### 2A Moving off `/next`
 
-- [ ] **Codemod** (82 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/shared`, then
+- [x] **Codemod** (82 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/shared`, then
       `pnpm exec biome check --write libs/shared`.
-- [ ] **Test mocks** (5): re-point `vi.mock` / `importActual` / dynamic imports in
+- [x] **Test mocks** (5): re-point `vi.mock` / `importActual` / dynamic imports in
       `components/form/login-form.test.tsx`, `components/login-page.test.tsx`,
       `components/entity-header.test.tsx`, `components/members/members-list.test.tsx`,
       `components/members/add-members.test.tsx`.
-- [ ] **`asChild` → `render`** (34 files). Largest folders: `components/file` (6),
+- [x] **`asChild` → `render`** (34 files). Largest folders: `components/file` (6),
       `components/agent` (6), `components/notebook` (5), `components/mcp` (3),
       `components/auditlog` (3).
-- [ ] **Focus and dismiss props** (2): `components/file/file-explorer-context-menu.tsx`,
+- [x] **Focus and dismiss props** (2): `components/file/file-explorer-context-menu.tsx`,
       `components/cell-output/cell-output-block.tsx`.
-- [ ] **`data-[state=*]` classes** (1): `components/prompts/prompt-selector.tsx`.
-- [ ] **`--radix-*` variables** (3): `components/project/project-select.tsx`,
+- [x] **`data-[state=*]` classes** (1): `components/prompts/prompt-selector.tsx`.
+- [x] **`--radix-*` variables** (3): `components/project/project-select.tsx`,
       `components/engine/engine-select.tsx`, `components/auditlog/audit-log-filter.tsx` →
       `--anchor-width` / `--available-height`.
-- [ ] **`PopoverAnchor`** (1): `components/auditlog/audit-log-filter.tsx` drops it and passes
+- [x] **`PopoverAnchor`** (1): `components/auditlog/audit-log-filter.tsx` drops it and passes
       the anchor element as `anchor` on `PopoverContent`.
-- [ ] **`type="single"` → array `value`** (5): `components/file/file-explorer-header.tsx`,
+- [x] **`type="single"` → array `value`** (5): `components/file/file-explorer-header.tsx`,
       `components/agent/form/agent-hooks-field.tsx`, `components/members/user-source-toggle.tsx`,
       `components/model-usage-limit/usage-limit-guide.tsx`,
       `components/model-usage-limit/model-usage-limit-editor.tsx`.
-- [ ] **`SelectValue` labels → `items`** (5): `import-edit-metamodel.tsx`, `members-table.tsx`,
+- [x] **`SelectValue` labels → `items`** (5): `import-edit-metamodel.tsx`, `members-table.tsx`,
       `model-usage-rule-row.tsx`, `audit-logs-timeline.tsx`, `audit-logs-data-table.tsx`.
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 2A UI: match the board
 

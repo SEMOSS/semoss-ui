@@ -105,11 +105,11 @@ export function PairedFileUpload({
 				{columns.map((col) => (
 					<span
 						key={col.key}
-						className="px-1 font-medium text-foreground text-xs"
+						className="text-foreground px-1 text-xs font-medium"
 					>
 						{col.label}
 						{col.required && (
-							<span className="ms-0.5 text-destructive">*</span>
+							<span className="text-destructive ms-0.5">*</span>
 						)}
 					</span>
 				))}
@@ -134,7 +134,7 @@ export function PairedFileUpload({
 							// biome-ignore lint/a11y/useKeyWithClickEvents: clicking delegates to a focusable file input which handles keyboard activation natively
 							<div
 								key={col.key}
-								className={`flex h-9 min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border-2 px-3 text-sm transition-colors ${file ? "border-border bg-muted/40" : "border-input border-dashed bg-secondary hover:border-primary hover:bg-accent"}`}
+								className={`flex h-9 min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border-2 px-3 text-sm transition-colors ${file ? "border-border bg-muted/40" : "border-input bg-secondary hover:border-ring hover:bg-accent border-dashed"}`}
 								onClick={() =>
 									inputRefs.current[refKey]?.click()
 								}
@@ -156,12 +156,12 @@ export function PairedFileUpload({
 								/>
 								{file ? (
 									<>
-										<span className="min-w-0 flex-1 truncate text-foreground text-sm">
+										<span className="text-foreground min-w-0 flex-1 truncate text-sm">
 											{file.name}
 										</span>
 										<button
 											type="button"
-											className="shrink-0 text-muted-foreground hover:text-destructive"
+											className="text-muted-foreground hover:text-destructive shrink-0"
 											onClick={(e) => {
 												e.stopPropagation();
 												setFile(rowIdx, col.key, null);
@@ -171,7 +171,7 @@ export function PairedFileUpload({
 										</button>
 									</>
 								) : (
-									<span className="flex shrink-0 items-center gap-1.5 text-muted-foreground text-sm">
+									<span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm">
 										<Upload className="h-3 w-3 shrink-0" />
 										{col.extensions
 											? `Supports ${col.extensions.join(", ")}`
@@ -185,7 +185,7 @@ export function PairedFileUpload({
 					{/* Remove button — invisible on the trailing empty row */}
 					<button
 						type="button"
-						className={`flex h-7 w-7 items-center justify-center rounded text-muted-foreground transition-colors hover:text-destructive ${rowIdx === trailingIdx ? "invisible" : ""}`}
+						className={`text-muted-foreground hover:text-destructive flex h-7 w-7 items-center justify-center rounded transition-colors ${rowIdx === trailingIdx ? "invisible" : ""}`}
 						onClick={() => removeRow(rowIdx)}
 					>
 						<X className="h-4 w-4" />

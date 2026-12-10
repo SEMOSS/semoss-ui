@@ -1,4 +1,4 @@
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { getLoginTypeName } from "../constants/login-type-names.constants";
 import { LoginTypeIcon } from "./login-type-icon";
 

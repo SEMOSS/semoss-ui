@@ -1,21 +1,17 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { type getSystemConfig, useConfig, useSession } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
 	Field,
 	FieldGroup,
 	FieldLabel,
 	FieldSeparator,
-	Input,
-	Spinner,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { LoginProviderIcon } from "../login-provider-icon";
 
 /**
@@ -186,8 +182,8 @@ export function LoginForm() {
 		>
 			<FieldGroup>
 				<div className="flex flex-col items-center gap-1 text-center">
-					<h1 className="font-bold text-2xl">Sign In</h1>
-					<p className="text-balance text-muted-foreground text-sm">
+					<h1 className="text-2xl font-semibold">Sign In</h1>
+					<p className="text-muted-foreground text-sm text-balance">
 						Log in to unlock your access
 					</p>
 				</div>
@@ -319,9 +315,10 @@ export function LoginForm() {
 
 												// false: the backend kept no session to sign in to
 												if (isLoggedIn) {
-													toast.success(
-														`Successfully logged in`,
-													);
+													toast.add({
+														type: "success",
+														title: `Successfully logged in`,
+													});
 												}
 											})
 											.catch((e) => {
@@ -329,7 +326,10 @@ export function LoginForm() {
 
 												setError(e.message);
 
-												toast.error(e.message);
+												toast.add({
+													type: "error",
+													title: e.message,
+												});
 											});
 									}}
 									className="w-full gap-2"

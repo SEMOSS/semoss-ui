@@ -50,7 +50,7 @@ export const EngineOption = ({
 			{showEngineId ? (
 				<span
 					title={engineId}
-					className="truncate text-muted-foreground text-xs"
+					className="text-muted-foreground truncate text-xs"
 				>
 					id: {engineId}
 				</span>
@@ -58,7 +58,7 @@ export const EngineOption = ({
 				description && (
 					<span
 						title={description}
-						className="truncate text-muted-foreground text-xs"
+						className="text-muted-foreground truncate text-xs"
 					>
 						{description}
 					</span>
@@ -67,10 +67,7 @@ export const EngineOption = ({
 		</div>
 		{/* Right-aligned check marks the selected engine without shifting the row's left content */}
 		{isSelected && (
-			<CheckIcon
-				strokeWidth={3}
-				className="ms-2 size-4 shrink-0 text-primary"
-			/>
+			<CheckIcon className="text-foreground ms-2 size-4 shrink-0" />
 		)}
 	</>
 );

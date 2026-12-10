@@ -1,8 +1,8 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -10,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 
 /** Strips a shared selector's own card chrome so it fills the dialog body. */
 export const EMBEDDED_SELECTOR_CLASS_NAME =
@@ -55,16 +55,18 @@ export const AgentResourcePickerDialog = <T,>({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					className="w-fit"
-				>
-					<Plus aria-hidden="true" />
-					{triggerLabel}
-				</Button>
+			<DialogTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="w-fit"
+					/>
+				}
+			>
+				<Plus aria-hidden="true" />
+				{triggerLabel}
 			</DialogTrigger>
 			<DialogContent className="h-[min(48rem,calc(100dvh-2rem))] gap-0 overflow-hidden p-0 sm:max-w-4xl">
 				<DialogHeader className="border-border border-b p-6 pe-12">

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { H4, Muted } from "@semoss/ui/next";
+import { H4, Muted } from "@semoss/ui/typography";
 
 export interface AgentSectionProps {
 	/** Section heading. */
@@ -18,7 +18,7 @@ export const AgentSection = ({
 }: AgentSectionProps) => (
 	<div className="flex flex-col gap-3">
 		<div className="flex flex-col gap-1">
-			<H4 className="font-semibold text-lg tracking-tight">{title}</H4>
+			<H4 className="text-lg font-semibold tracking-tight">{title}</H4>
 			<Muted className="text-muted-foreground text-sm leading-6">
 				{description}
 			</Muted>

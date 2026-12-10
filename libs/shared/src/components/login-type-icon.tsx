@@ -1,5 +1,5 @@
 import { KeyRound, type LucideIcon, UserRound } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { LoginProviderIcon } from "./login-provider-icon";
 
 /** Logins with no provider, and so no logo, by their label */
@@ -27,7 +27,7 @@ export const LoginTypeIcon = ({ type, className }: LoginTypeIconProps) => {
 		return (
 			<Icon
 				className={cn(
-					"size-4 shrink-0 text-muted-foreground",
+					"text-muted-foreground size-4 shrink-0",
 					className,
 				)}
 				aria-hidden

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 
 /** Props for {@link InsightReadyGate}. */
 interface InsightReadyGateProps {

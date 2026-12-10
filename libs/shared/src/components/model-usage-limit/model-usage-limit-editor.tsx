@@ -10,7 +10,9 @@ import {
 } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { ModelUsageLimit } from "@semoss/sdk";
-import { Button, cn, ToggleGroup, ToggleGroupItem } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { cn } from "@semoss/ui/utils";
 import { checkModelUsageLimitRules } from "./model-usage-limit-checks";
 import {
 	isAcrossAllModels,
@@ -176,7 +178,7 @@ export const ModelUsageLimitEditor = ({
 		onChange?.(toModelUsageLimit(nextMode, next));
 	};
 
-	const handleModeChange = (next: string) => {
+	const handleModeChange = (next: string | undefined) => {
 		if (
 			next !== "NOT_DEFINED" &&
 			next !== "UNLIMITED" &&
@@ -195,13 +197,13 @@ export const ModelUsageLimitEditor = ({
 	if (readOnlyReason) {
 		return (
 			<div className={cn("flex flex-col gap-2", className)}>
-				<span className="font-medium text-sm">{title}</span>
+				<span className="text-sm font-medium">{title}</span>
 				<ModelUsageLimitRules
 					limit={value}
 					source={source}
 					className="text-sm"
 				/>
-				<p className="flex items-start gap-1.5 text-muted-foreground text-xs">
+				<p className="text-muted-foreground flex items-start gap-1.5 text-xs">
 					<Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
 					{readOnlyReason}
 				</p>
@@ -215,15 +217,14 @@ export const ModelUsageLimitEditor = ({
 			disabled={disabled}
 			className={cn("min-w-0", className)}
 		>
-			<legend className="mb-3 font-medium text-sm leading-none">
+			<legend className="mb-3 text-sm leading-none font-medium">
 				{title}
 			</legend>
 			<div className="flex flex-col gap-3">
 				<ToggleGroup
-					type="single"
 					variant="outline"
-					value={mode}
-					onValueChange={handleModeChange}
+					value={[mode]}
+					onValueChange={([next]) => handleModeChange(next)}
 					disabled={disabled}
 					aria-label={t("usageLimit.modes.label")}
 					className="w-full flex-wrap"
@@ -270,11 +271,11 @@ export const ModelUsageLimitEditor = ({
 											// the sentence above says every rule applies, so the joiner is only seen
 											<li
 												aria-hidden
-												className="flex items-center gap-2 font-medium text-muted-foreground text-xs uppercase"
+												className="text-muted-foreground flex items-center gap-2 text-xs font-medium uppercase"
 											>
-												<span className="h-px flex-1 bg-border" />
+												<span className="bg-border h-px flex-1" />
 												{t("usageLimit.ruleJoiner")}
-												<span className="h-px flex-1 bg-border" />
+												<span className="bg-border h-px flex-1" />
 											</li>
 										) : null}
 										<ModelUsageRuleRow

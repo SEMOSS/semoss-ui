@@ -1,17 +1,15 @@
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { usePixel } from "@semoss/sdk/react";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
-	cn,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 
 interface NewEngineInputProps {
 	/** Native field attributes for label, hint, error and focus associations. */
@@ -77,18 +75,22 @@ export const NewEngineInput = ({
 				{checkEngineName.status === "SUCCESS" &&
 					debouncedEngineName.length > 0 &&
 					checkEngineName.data.exists && (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<CircleAlertIcon className="text-destructive" />
-							</TooltipTrigger>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<CircleAlertIcon className="text-destructive" />
+								}
+							/>
 							<TooltipContent>Name already exists</TooltipContent>
 						</Tooltip>
 					)}
 				{checkEngineName.status === "ERROR" && (
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<CircleAlertIcon className="text-destructive" />
-						</TooltipTrigger>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<CircleAlertIcon className="text-destructive" />
+							}
+						/>
 						<TooltipContent>
 							{checkEngineName.error?.message}
 						</TooltipContent>

@@ -106,8 +106,14 @@ const SPARQL_FUNCTIONS = [
 ];
 
 export const SPARQL_LANGUAGE_ID = "sparql";
-export const SPARQL_THEME_DARK = "sparql-theme-dark";
-export const SPARQL_THEME_LIGHT = "sparql-theme-light";
+/**
+ * @deprecated SPARQL no longer has its own Monaco theme: every editor uses the one SEMOSS code
+ * theme owned by `@semoss/ui/code-editor`. Both names resolve to it so callers still compile;
+ * pass `theme` and `beforeMount` from `useCodeEditorTheme` and drop these.
+ */
+export const SPARQL_THEME_DARK = "semoss";
+/** @deprecated See `SPARQL_THEME_DARK`. */
+export const SPARQL_THEME_LIGHT = "semoss";
 
 // biome-ignore lint/suspicious/noExplicitAny: monaco-editor types vary across consumers
 export function registerSparqlLanguage(monaco: any): void {
@@ -182,36 +188,4 @@ export function registerSparqlLanguage(monaco: any): void {
 			},
 		});
 	}
-
-	monaco.editor.defineTheme(SPARQL_THEME_DARK, {
-		base: "vs-dark",
-		inherit: true,
-		rules: [
-			{ token: "keyword", foreground: "569cd6", fontStyle: "bold" },
-			{ token: "predefined", foreground: "dcdcaa" },
-			{ token: "type.identifier", foreground: "4ec9b0" },
-			{ token: "type", foreground: "4ec9b0" },
-			{ token: "variable", foreground: "9cdcfe" },
-			{ token: "comment", foreground: "6a9955", fontStyle: "italic" },
-			{ token: "string", foreground: "ce9178" },
-			{ token: "number", foreground: "b5cea8" },
-		],
-		colors: {},
-	});
-
-	monaco.editor.defineTheme(SPARQL_THEME_LIGHT, {
-		base: "vs",
-		inherit: true,
-		rules: [
-			{ token: "keyword", foreground: "0451a5", fontStyle: "bold" },
-			{ token: "predefined", foreground: "795e26" },
-			{ token: "type.identifier", foreground: "267f99" },
-			{ token: "type", foreground: "267f99" },
-			{ token: "variable", foreground: "0070c1" },
-			{ token: "comment", foreground: "008000", fontStyle: "italic" },
-			{ token: "string", foreground: "a31515" },
-			{ token: "number", foreground: "098658" },
-		],
-		colors: { "editor.background": "#FAFAFA" },
-	});
 }

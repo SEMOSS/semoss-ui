@@ -2,25 +2,22 @@ import { Bot, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel, usePixel } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	ScrollArea,
-	ScrollBar,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useDebouncedValue,
-	useInfiniteScroll,
-	useIsMobile,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type {
 	App,
 	CatalogDependency,
@@ -28,6 +25,7 @@ import type {
 	MCP,
 	MCPConfig,
 } from "../../types";
+import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 import { MCPCard } from "./mcp-card";
 import { MCPListItem } from "./mcp-list-item";
 import {
@@ -226,6 +224,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 			if (getProjects.hasMore) getProjects.next();
 		},
 	});
+	const scrollRef = useScrollAreaViewport(setScroll);
 
 	// Inaccessible deps: configured on this workspace but not in the user's
 	// accessible pool (MyEngines/MyProjects). Only computed once the first
@@ -366,7 +365,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 						</AlertDescription>
 					</Alert>
 				)}
-				<ScrollArea className="min-h-0 flex-1" viewportRef={setScroll}>
+				<ScrollArea className="min-h-0 flex-1" ref={scrollRef}>
 					{selectedItems.length > 0 && (
 						<fieldset aria-label={t("selector.added")}>
 							<Muted className="block px-3 py-2 text-xs">
@@ -405,13 +404,14 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 	return (
 		<div
 			className={cn(
-				"border-border bg-card text-card-foreground flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border shadow-sm",
+				surfaceVariants({ material: "card" }),
+				"flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl",
 				className,
 			)}
 		>
 			<div className="border-border bg-muted flex w-full shrink-0 flex-row gap-2 border-b p-4">
 				<div className="flex-1">
-					<InputGroup className="bg-background">
+					<InputGroup>
 						<InputGroupInput
 							autoFocus={autoFocus}
 							aria-label={t("selector.search")}
@@ -426,27 +426,27 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 					</InputGroup>
 				</div>
 				{type === "KNOWLEDGE" && onRequestCreateKnowledge && (
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={disabled ? 0 : undefined}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={disabled ? 0 : undefined}
+								/>
+							}
+						>
+							<Button
+								aria-label={t("selector.createKnowledgeSource")}
+								variant="outline"
+								onClick={(event) => {
+									event.preventDefault();
+									event.stopPropagation();
+									onRequestCreateKnowledge();
+								}}
+								disabled={disabled}
 							>
-								<Button
-									aria-label={t(
-										"selector.createKnowledgeSource",
-									)}
-									variant="outline"
-									onClick={(event) => {
-										event.preventDefault();
-										event.stopPropagation();
-										onRequestCreateKnowledge();
-									}}
-									disabled={disabled}
-								>
-									<PlusIcon />
-								</Button>
-							</span>
+								<PlusIcon />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{disabled
@@ -457,10 +457,7 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 				)}
 			</div>
 
-			<ScrollArea
-				className="min-h-0 w-full flex-1"
-				viewportRef={setScroll}
-			>
+			<ScrollArea className="min-h-0 w-full flex-1" ref={scrollRef}>
 				{isLoading && combinedData.length === 0 && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Spinner />
@@ -570,15 +567,17 @@ export const MCPSelector: React.FC<MCPSelectorProps> = ({
 					};
 
 					const workspaceSummary = workspaceCount > 0 && (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<div
-									key="__workspace_summary"
-									className="border-primary/60 bg-card text-primary inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
-								>
-									<Bot className="size-4 shrink-0" />
-									<span>{workspaceCount} from agent</span>
-								</div>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<div
+										key="__workspace_summary"
+										className="border-ring/60 bg-card text-foreground inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
+									/>
+								}
+							>
+								<Bot className="size-4 shrink-0" />
+								<span>{workspaceCount} from agent</span>
 							</TooltipTrigger>
 							<TooltipContent
 								side="top"

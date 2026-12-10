@@ -2,17 +2,10 @@ import { XIcon } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { usePixel } from "@semoss/sdk/react";
-import {
-	Button,
-	type Control,
-	Controller,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { type Control, Controller } from "@semoss/ui/form";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { Engine } from "../../../types";
 import { EngineSelect } from "../../engine/engine-select";
 import { EngineSubtypeIcon } from "../../engine-subtype-icon";
@@ -81,7 +74,7 @@ export const AgentModelField = ({
 							<EngineSelect
 								id={modelId}
 								disabled={disabled}
-								className="h-9 flex-1 border border-input px-3 shadow-xs"
+								className="border-input h-9 flex-1 border px-3 shadow-xs"
 								name={selectedName || t("form.useRoomModel")}
 								value={field.value}
 								engineTypes={["MODEL"]}
@@ -96,17 +89,23 @@ export const AgentModelField = ({
 							/>
 							{field.value && (
 								<Tooltip>
-									<TooltipTrigger asChild>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon"
-											disabled={disabled}
-											aria-label={t("form.useRoomModel")}
-											onClick={() => field.onChange("")}
-										>
-											<XIcon aria-hidden="true" />
-										</Button>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon"
+												disabled={disabled}
+												aria-label={t(
+													"form.useRoomModel",
+												)}
+												onClick={() =>
+													field.onChange("")
+												}
+											/>
+										}
+									>
+										<XIcon aria-hidden="true" />
 									</TooltipTrigger>
 									<TooltipContent>
 										{t("form.useRoomModel")}

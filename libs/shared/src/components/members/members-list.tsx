@@ -11,28 +11,32 @@ import {
 	removeEngineUserPermissions,
 	removeProjectUserPermissions,
 } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuRadioGroup,
 	DropdownMenuTrigger,
-	Muted,
+} from "@semoss/ui/dropdown-menu";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { LoginTypeLabel } from "../login-type-label";
@@ -325,7 +329,10 @@ export const MembersList = ({
 			? editProjectUserPermissions(id, [payload], adminMode)
 			: editEngineUserPermissions(id, [payload], adminMode)
 		).catch((error: Error) => {
-			toast.error(error?.message || "Error updating user permission.");
+			toast.add({
+				type: "error",
+				title: error?.message || "Error updating user permission.",
+			});
 			return false;
 		});
 		if (success) {
@@ -334,7 +341,10 @@ export const MembersList = ({
 					memberKey(u) === memberKey(user) ? { ...u, permission } : u,
 				),
 			);
-			toast.success("User permission updated successfully.");
+			toast.add({
+				type: "success",
+				title: "User permission updated successfully.",
+			});
 		}
 	};
 
@@ -357,15 +367,18 @@ export const MembersList = ({
 				: removeEngineUserPermissions(id ?? "", people, adminMode)
 		)
 			.then(() => {
-				toast.success(
-					`Selected ${memberLabel.toLowerCase()}s have been deleted successfully.`,
-				);
+				toast.add({
+					type: "success",
+					title: `Selected ${memberLabel.toLowerCase()}s have been deleted successfully.`,
+				});
 			})
 			.catch((error: Error) => {
-				toast.error(
-					error?.message ||
+				toast.add({
+					type: "error",
+					title:
+						error?.message ||
 						`There was an error deleting the selected ${memberLabel.toLowerCase()}s.`,
-				);
+				});
 			})
 			.finally(() => {
 				setIsDeleting(false);
@@ -459,18 +472,15 @@ export const MembersList = ({
 					</div>
 				)}
 				<div className="max-h-[400px] w-full overflow-y-auto">
-					<Table wrapperClassName="overflow-x-auto">
+					<Table>
 						<TableHeader className="bg-background sticky top-0 z-10">
 							<TableRow>
 								{showSelectionAndActions && (
 									<TableHead className="w-10">
 										<Checkbox
-											checked={
-												allSelected
-													? true
-													: someSelected
-														? "indeterminate"
-														: false
+											checked={allSelected}
+											indeterminate={
+												someSelected && !allSelected
 											}
 											onCheckedChange={toggleSelectAll}
 											aria-label="Select all"
@@ -571,33 +581,33 @@ export const MembersList = ({
 												) : (
 													<DropdownMenu>
 														<DropdownMenuTrigger
-															asChild
 															disabled={
 																!canEditMembers ||
 																(user.permission ===
 																	"OWNER" &&
 																	!canActOnOwners)
 															}
+															render={
+																<Button
+																	type="button"
+																	variant="outline"
+																	size="default"
+																	className="w-32"
+																	disabled={
+																		!canEditMembers ||
+																		(user.permission ===
+																			"OWNER" &&
+																			!canActOnOwners)
+																	}
+																/>
+															}
 														>
-															<Button
-																type="button"
-																variant="outline"
-																size="default"
-																className="w-32"
-																disabled={
-																	!canEditMembers ||
-																	(user.permission ===
-																		"OWNER" &&
-																		!canActOnOwners)
-																}
-															>
-																<span>
-																	{getAccessLevelLabel(
-																		user.permission,
-																	)}
-																</span>
-																<ChevronDown className="ms-auto h-4 w-4" />
-															</Button>
+															<span>
+																{getAccessLevelLabel(
+																	user.permission,
+																)}
+															</span>
+															<ChevronDown className="ms-auto h-4 w-4" />
 														</DropdownMenuTrigger>
 														<DropdownMenuContent>
 															<DropdownMenuRadioGroup>

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TreeView } from "@semoss/ui/next";
+import { TreeView } from "@semoss/ui/tree-view";
 import type { FileItem } from "./file.types";
 import type { FileExplorerApi } from "./file-explorer.types";
 import { FileExplorerItem } from "./file-explorer-item";
@@ -125,7 +125,7 @@ describe("FileExplorerItem", () => {
 		// the row's first child holds its leading icon and its label together
 		expect(
 			screen.getByRole("treeitem").firstElementChild?.classList,
-		).toContain("bg-primary/10");
+		).toContain("bg-ring/10");
 	});
 
 	it("shows the host's note under an open folder's children, and none when the host has nothing to say", () => {

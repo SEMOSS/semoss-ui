@@ -1,20 +1,20 @@
 import { ChevronRight, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Badge } from "@semoss/ui/badge";
 import {
-	Badge,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	FieldDescription,
-	InlineCode,
+} from "@semoss/ui/collapsible";
+import { FieldDescription } from "@semoss/ui/field";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	Small,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { InlineCode, Muted, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { AgentDefaultTool } from "./agent.types";
 
 /** Show the tool search once the catalog is long enough to need it. */
@@ -68,7 +68,7 @@ export const AgentBuiltinToolsView = ({
 			</div>
 
 			<Collapsible open={isOpen} onOpenChange={setIsOpen}>
-				<CollapsibleTrigger className="flex w-fit items-center gap-2 rounded-sm text-left font-medium text-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
+				<CollapsibleTrigger className="focus-visible:ring-ring/50 flex w-fit items-center gap-2 rounded-sm text-left text-sm font-medium outline-none hover:underline focus-visible:ring-[3px]">
 					<ChevronRight
 						aria-hidden="true"
 						className={cn(
@@ -121,10 +121,10 @@ export const AgentBuiltinToolsView = ({
 									!enabled || disabledNames.has(tool.name);
 								return (
 									<li key={tool.name} className="min-w-0">
-										<div className="flex h-full min-w-0 flex-col gap-1 rounded-md border border-border px-3 py-3">
+										<div className="border-border flex h-full min-w-0 flex-col gap-1 rounded-md border px-3 py-3">
 											<div className="flex min-w-0 items-center gap-2">
 												<span
-													className="truncate font-medium text-sm leading-snug"
+													className="truncate text-sm leading-snug font-medium"
 													title={title}
 												>
 													{title}

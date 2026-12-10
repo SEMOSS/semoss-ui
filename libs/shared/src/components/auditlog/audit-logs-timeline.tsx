@@ -8,21 +8,19 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { chartSeriesColor, useChartTheme } from "@semoss/ui/chart-theme";
+import { readChartTokens } from "@semoss/ui/chart-tokens";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Sheet,
-	SheetContent,
-	SheetTitle,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
 	ACCESS_REASONS,
 	type AccessReason,
@@ -34,18 +32,17 @@ import { TimeDateFormatter } from "./common";
 
 //Status colors mirror the data table: success is green, failure is red. Unlike
 //the request/response split (which we removed), status is a real good/bad signal.
-const STATUS_OK_COLOR = "#16a34a";
-const STATUS_FAIL_COLOR = "#dc2626";
-//Cycled per consecutive part within a span (by-span mode) so each segment of the
-//execution is visually distinct and its duration is readable. Avoids green/red so
-//the part colors aren't confused with status.
-const SPAN_PART_COLORS = [
-	"#3b82f6",
-	"#8b5cf6",
-	"#06b6d4",
-	"#f59e0b",
-	"#ec4899",
-];
+//They are read from the `success` and `destructive` tokens when the chart is built.
+//Parts within a span (by-span mode) cycle through `chart-1..5` so each segment of the
+//execution is visually distinct and its duration is readable; `chart-6` (green) and
+//`chart-8` (red) are skipped so the part colors aren't confused with status.
+const SPAN_PART_SERIES = [0, 1, 2, 3, 4];
+
+/** Resolves a design token (`success`, `destructive`, `ring`) to a color echarts can paint. */
+const readToken = (name: string): string =>
+	getComputedStyle(document.documentElement)
+		.getPropertyValue(`--${name}`)
+		.trim();
 
 const isSuccess = (status: EventData["status"]) =>
 	Boolean(status) && status !== "false";
@@ -136,8 +133,8 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 	logs,
 }) => {
 	const { t } = useTranslation("auditlog");
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
+	//A new object whenever light/dark flips, so the chart is rebuilt on the new tokens.
+	const chartTheme = useChartTheme();
 	//Resolved chart copy. Memoized per-language and fed into the chart effect's
 	//dependency array so the echarts tooltip (built as an HTML string) re-renders
 	//in the new language when the user switches it.
@@ -267,19 +264,24 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 	//Per-event mode: color encodes status (green ok / red failed). Grouped modes:
 	//cycle colors across the parts of each group so each part is distinct and its
 	//duration is readable (status is still shown in the tooltip).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: chartTheme marks a light/dark switch
 	const barColors = useMemo(() => {
+		//`chartTheme` is the dependency that says the tokens changed.
+		const tokens = readChartTokens(document.documentElement);
+		const ok = readToken("success");
+		const failed = readToken("destructive");
 		if (!grouped) {
 			return rows.map((row) =>
-				isSuccess(row.event.status)
-					? STATUS_OK_COLOR
-					: STATUS_FAIL_COLOR,
+				isSuccess(row.event.status) ? ok : failed,
 			);
 		}
-		return rows.map(
-			(_, index) =>
-				SPAN_PART_COLORS[subIndexOf[index] % SPAN_PART_COLORS.length],
+		return rows.map((_, index) =>
+			chartSeriesColor(
+				tokens,
+				SPAN_PART_SERIES[subIndexOf[index] % SPAN_PART_SERIES.length],
+			),
 		);
-	}, [rows, grouped, subIndexOf]);
+	}, [rows, grouped, subIndexOf, chartTheme]);
 
 	//Bounded chart height: the time axis stays pinned at the top and a vertical
 	//scrollbar (echarts dataZoom) pages through rows, instead of an ever-growing
@@ -293,7 +295,11 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 	useEffect(() => {
 		if (!chartRef.current || rows.length === 0) return;
 
-		const chart = echarts.init(chartRef.current);
+		const chart = echarts.init(chartRef.current, chartTheme);
+		const tokens = readChartTokens(document.documentElement);
+		const statusOk = readToken("success");
+		const statusFailed = readToken("destructive");
+		const ringColor = readToken("ring");
 		chartInstanceRef.current = chart;
 
 		const minStart = Math.min(...rows.map((r) => r.startMs));
@@ -304,16 +310,9 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 			value: [row.startMs, laneOf[index], row.endMs],
 		}));
 
-		const tooltipBackground = isDark
-			? "rgba(15, 23, 42, 0.96)"
-			: "rgba(255, 255, 255, 0.98)";
-		const tooltipBorder = isDark ? "#334155" : "#e0e0e0";
-		const tooltipText = isDark ? "#e2e8f0" : "#333";
-		const tooltipMuted = isDark ? "#94a3b8" : "#888";
-		const tooltipDivider = isDark ? "#334155" : "#f0f0f0";
-		const axisLineColor = isDark ? "#334155" : "#e0e0e0";
-		const axisLabelColor = isDark ? "#94a3b8" : "#666";
-		const splitLineColor = isDark ? "#1e293b" : "#f0f0f0";
+		const tooltipText = tokens.foreground;
+		const tooltipMuted = tokens.muted;
+		const tooltipDivider = tokens.border;
 		const option = {
 			backgroundColor: "transparent",
 			animation: false,
@@ -322,13 +321,8 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 				//Render to <body> so the chart's overflow:auto scroll wrapper can't clip the tooltip.
 				appendToBody: true,
 				confine: false,
-				backgroundColor: tooltipBackground,
-				borderColor: tooltipBorder,
-				borderRadius: 8,
-				padding: [10, 14],
-				textStyle: { color: tooltipText, fontSize: 13 },
-				extraCssText:
-					"box-shadow: 0 8px 24px rgba(0,0,0,0.12); max-width: 320px; white-space: normal;",
+				//The glass popover look comes from the chart theme; only the width is set here.
+				extraCssText: `${chartTheme.tooltip.extraCssText}; max-width: 320px; white-space: normal;`,
 				formatter: (params: unknown): string => {
 					const dataIndex = (params as { dataIndex: number })
 						.dataIndex;
@@ -347,10 +341,10 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 					const start = TimeDateFormatter(e.startTime);
 					const end = TimeDateFormatter(e.endTime);
 					return `
-						<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.45;">
+						<div style="line-height:1.45;">
 							<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid ${tooltipDivider};">
 								<span style="font-weight:600;">${e.methodName || e.engineName || chartText.event}</span>
-								<span style="font-weight:600;color:${ok ? STATUS_OK_COLOR : STATUS_FAIL_COLOR};">${ok ? chartText.success : chartText.failed}</span>
+								<span style="font-weight:600;color:${ok ? statusOk : statusFailed};">${ok ? chartText.success : chartText.failed}</span>
 							</div>
 							${line(chartText.engine, `${e.engineName ?? ""}${e.engineType ? ` (${e.engineType})` : ""}`)}
 							${line(chartText.user, e.userName || e.userId || "")}
@@ -411,15 +405,12 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 				min: minStart - pad,
 				max: maxEnd + pad,
 				position: "top",
-				axisLine: { lineStyle: { color: axisLineColor } },
 				axisLabel: {
-					color: axisLabelColor,
-					fontSize: 11,
 					hideOverlap: true,
 					formatter: (value: number) =>
 						formatAxisValue(value, axisMode),
 				},
-				splitLine: { show: true, lineStyle: { color: splitLineColor } },
+				splitLine: { show: true },
 			},
 			yAxis: {
 				type: "category",
@@ -430,8 +421,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 				axisTick: { show: false },
 				axisLine: { show: false },
 				axisLabel: {
-					color: isDark ? "#cbd5e1" : "#555",
-					fontSize: 11,
+					color: tokens.foreground,
 					width: grouped ? 180 : 110,
 					overflow: "truncate",
 					formatter: (value: string) =>
@@ -478,9 +468,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 								r: 2,
 							},
 							style: {
-								fill:
-									barColors[params.dataIndex] ??
-									STATUS_OK_COLOR,
+								fill: barColors[params.dataIndex] ?? statusOk,
 							},
 						};
 					},
@@ -533,8 +521,9 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 					height: 0,
 				},
 				style: {
-					fill: "rgba(59,130,246,0.15)",
-					stroke: "#3b82f6",
+					fill: ringColor,
+					fillOpacity: 0.15,
+					stroke: ringColor,
 					lineWidth: 1,
 				},
 				z: 100,
@@ -652,7 +641,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 			chart.dispose();
 			chartInstanceRef.current = null;
 		};
-	}, [rows, lanes, barColors, chartHeight, axisMode, chartText, isDark]);
+	}, [rows, lanes, barColors, chartHeight, axisMode, chartText, chartTheme]);
 
 	//Zoom the time (x) axis around the center of the CURRENT window, so the buttons
 	//compose with whatever is already zoomed (slider/rectangle).
@@ -725,11 +714,17 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 
 	const header = (
 		<div className="flex flex-wrap items-center justify-between gap-2 p-4">
-			<span className="text-foreground text-[18px] font-semibold">
+			<span className="text-foreground text-lg font-medium">
 				{t("timeline.title")}
 			</span>
 			<div className="flex flex-wrap items-center gap-2">
 				<Select
+					items={(Object.keys(ROW_MODE_LABEL_KEYS) as RowMode[]).map(
+						(mode) => ({
+							value: mode,
+							label: t(ROW_MODE_LABEL_KEYS[mode]),
+						}),
+					)}
 					value={rowMode}
 					onValueChange={(value) => setRowMode(value as RowMode)}
 				>
@@ -747,6 +742,12 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 					</SelectContent>
 				</Select>
 				<Select
+					items={(
+						Object.keys(AXIS_MODE_LABEL_KEYS) as AxisMode[]
+					).map((mode) => ({
+						value: mode,
+						label: t(AXIS_MODE_LABEL_KEYS[mode]),
+					}))}
 					value={axisMode}
 					onValueChange={(value) => setAxisMode(value as AxisMode)}
 				>
@@ -763,23 +764,22 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 						)}
 					</SelectContent>
 				</Select>
-				<fieldset
-					className="border-border bg-background inline-flex gap-1 rounded-md border shadow-sm"
-					style={{ boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
-				>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								aria-label={t("timeline.highlightZoom")}
-								variant={
-									zoomSelectActive ? "secondary" : "ghost"
-								}
-								className="rounded-[4px_0_0_4px] px-[4px] py-[4px]"
-								onClick={toggleHighlightZoom}
-								aria-pressed={zoomSelectActive}
-							>
-								<CropIcon className="text-muted-foreground" />
-							</Button>
+				<fieldset className="m-0 inline-flex min-w-0 items-center gap-1 border-0 p-0">
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									aria-label={t("timeline.highlightZoom")}
+									variant={
+										zoomSelectActive ? "secondary" : "ghost"
+									}
+									className="rounded-[4px_0_0_4px] px-[4px] py-[4px]"
+									onClick={toggleHighlightZoom}
+									aria-pressed={zoomSelectActive}
+								/>
+							}
+						>
+							<CropIcon className="text-muted-foreground" />
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -788,24 +788,28 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 							{t("timeline.highlightZoom")}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={
-									xZoom.end - xZoom.start <= 5 ? 0 : undefined
-								}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={
+										xZoom.end - xZoom.start <= 5
+											? 0
+											: undefined
+									}
+								/>
+							}
+						>
+							<Button
+								aria-label={t("timeline.zoomIn")}
+								variant="ghost"
+								size="icon-sm"
+								onClick={handleZoomIn}
+								disabled={xZoom.end - xZoom.start <= 5}
 							>
-								<Button
-									aria-label={t("timeline.zoomIn")}
-									variant="ghost"
-									className="rounded-none px-[4px] py-[4px]"
-									onClick={handleZoomIn}
-									disabled={xZoom.end - xZoom.start <= 5}
-								>
-									<ZoomInIcon className="text-muted-foreground" />
-								</Button>
-							</span>
+								<ZoomInIcon className="text-muted-foreground" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -816,28 +820,30 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 								: t("timeline.zoomIn")}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={
+										xZoom.start === 0 && xZoom.end === 100
+											? 0
+											: undefined
+									}
+								/>
+							}
+						>
+							<Button
+								aria-label={t("timeline.zoomOut")}
+								variant="ghost"
+								size="icon-sm"
+								onClick={handleZoomOut}
+								disabled={
 									xZoom.start === 0 && xZoom.end === 100
-										? 0
-										: undefined
 								}
 							>
-								<Button
-									aria-label={t("timeline.zoomOut")}
-									variant="ghost"
-									className="rounded-none px-[4px] py-[4px]"
-									onClick={handleZoomOut}
-									disabled={
-										xZoom.start === 0 && xZoom.end === 100
-									}
-								>
-									<ZoomOutIcon className="text-muted-foreground" />
-								</Button>
-							</span>
+								<ZoomOutIcon className="text-muted-foreground" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -848,34 +854,36 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 								: t("timeline.zoomOut")}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={
-									xZoom.start === 0 &&
-									xZoom.end === 100 &&
-									yZoom.start === 0 &&
-									yZoom.end === 100
-										? 0
-										: undefined
-								}
-							>
-								<Button
-									aria-label={t("timeline.resetZoom")}
-									variant="ghost"
-									className="rounded-[0_4px_4px_0] px-[4px] py-[4px]"
-									onClick={resetZoom}
-									disabled={
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={
 										xZoom.start === 0 &&
 										xZoom.end === 100 &&
 										yZoom.start === 0 &&
 										yZoom.end === 100
+											? 0
+											: undefined
 									}
-								>
-									<ResetIcon className="text-muted-foreground" />
-								</Button>
-							</span>
+								/>
+							}
+						>
+							<Button
+								aria-label={t("timeline.resetZoom")}
+								variant="ghost"
+								size="icon-sm"
+								onClick={resetZoom}
+								disabled={
+									xZoom.start === 0 &&
+									xZoom.end === 100 &&
+									yZoom.start === 0 &&
+									yZoom.end === 100
+								}
+							>
+								<ResetIcon className="text-muted-foreground" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -896,29 +904,29 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 
 	if (rows.length === 0) {
 		return (
-			<div className="border-border bg-card rounded-[8px] border p-0 pb-2 shadow-sm">
+			<Card className="gap-0 py-0 pb-2">
 				{header}
 				<div className="p-4 text-center">
-					<span className="text-muted-foreground text-[14px] font-normal">
+					<span className="text-muted-foreground text-sm font-normal">
 						{t("common.noLogs")}
 					</span>
 				</div>
-			</div>
+			</Card>
 		);
 	}
 
 	return (
 		<>
-			<div className="border-border bg-card rounded-[8px] border p-0 pb-2 shadow-sm">
+			<Card className="gap-0 py-0 pb-2">
 				{header}
 				<div className="w-full px-2 pb-2">
 					<div
-						className="bg-background w-full rounded-md"
+						className="bg-glass w-full rounded-xl"
 						style={{ height: `${chartHeight}px` }}
 						ref={chartRef}
 					/>
 				</div>
-			</div>
+			</Card>
 			<Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
 				<SheetContent
 					aria-describedby={undefined}

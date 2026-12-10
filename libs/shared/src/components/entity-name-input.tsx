@@ -3,9 +3,9 @@ import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 
 interface EntityNameInputProps {
@@ -51,9 +51,14 @@ export const EntityNameInput = ({
 			setIsSaving(true);
 			try {
 				await onRename(nextName);
-				toast.success(`Renamed to "${nextName}"`);
+				toast.add({
+					type: "success",
+					title: `Renamed to "${nextName}"`,
+				});
 			} catch (error) {
-				toast.error(`Couldn't rename to "${nextName}"`, {
+				toast.add({
+					type: "error",
+					title: `Couldn't rename to "${nextName}"`,
 					description: getErrorMessage(
 						error,
 						"Something went wrong. Try again.",

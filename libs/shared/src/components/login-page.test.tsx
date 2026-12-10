@@ -16,8 +16,8 @@ vi.mock("@semoss/sdk/react", () => ({
 		selector({ status: mocks.status }),
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/theme-provider", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/theme-provider")>()),
 	useTheme: () => ({ theme: "light" }),
 }));
 

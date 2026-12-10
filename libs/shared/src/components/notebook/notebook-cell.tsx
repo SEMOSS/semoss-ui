@@ -13,8 +13,8 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
@@ -25,7 +25,8 @@ import {
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
-	cn,
+} from "@semoss/ui/context-menu";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
@@ -36,10 +37,10 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type { JupyterCell, JupyterCellType } from "./notebook.types";
 
 /** A type-specific cell action rendered in both the ellipsis and context menus. */
@@ -239,7 +240,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 						<DropdownMenuItem
 							key={action.id}
 							disabled={action.disabled}
-							onSelect={action.onSelect}
+							onClick={action.onSelect}
 						>
 							{action.icon}
 							{action.label}
@@ -250,7 +251,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 						<DropdownMenuItem
 							key={action.id}
 							disabled={action.disabled}
-							onSelect={action.onSelect}
+							onClick={action.onSelect}
 						>
 							{action.icon}
 							{action.label}
@@ -289,7 +290,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 				<DropdownMenuItem
 					key={action.id}
 					disabled={action.disabled}
-					onSelect={action.onSelect}
+					onClick={action.onSelect}
 				>
 					{action.icon}
 					{action.label}
@@ -306,7 +307,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 						<ContextMenuItem
 							key={action.id}
 							disabled={action.disabled}
-							onSelect={action.onSelect}
+							onClick={action.onSelect}
 						>
 							{action.icon}
 							{action.label}
@@ -317,7 +318,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 						<ContextMenuItem
 							key={action.id}
 							disabled={action.disabled}
-							onSelect={action.onSelect}
+							onClick={action.onSelect}
 						>
 							{action.icon}
 							{action.label}
@@ -356,7 +357,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 				<ContextMenuItem
 					key={action.id}
 					disabled={action.disabled}
-					onSelect={action.onSelect}
+					onClick={action.onSelect}
 				>
 					{action.icon}
 					{action.label}
@@ -367,229 +368,232 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild>
-				<div className="group relative flex gap-1.5">
-					{/* Gutter — drag handle + collapse toggle, shown on hover. */}
-					<div
-						className={cn(
-							"flex shrink-0 flex-row items-start gap-0.5 pt-1.5 transition-opacity",
-							isActive
-								? "opacity-100"
-								: "opacity-0 focus-within:opacity-100 group-hover:opacity-100",
-						)}
+			<ContextMenuTrigger
+				render={<div className="group relative flex gap-1.5" />}
+			>
+				{/* Gutter — drag handle + collapse toggle, shown on hover. */}
+				<div
+					className={cn(
+						"flex shrink-0 flex-row items-start gap-0.5 pt-1.5 transition-opacity",
+						isActive
+							? "opacity-100"
+							: "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
+					)}
+				>
+					{gutterAction || <div className="size-6">&nbsp;</div>}
+					<button
+						type="button"
+						className="text-muted-foreground/60 hover:text-foreground flex size-6 cursor-pointer items-center justify-center rounded transition-colors"
+						onClick={(e) => {
+							e.stopPropagation();
+							setInputCollapsed((prev) => !prev);
+						}}
+						aria-label={
+							inputCollapsed ? "Expand cell" : "Collapse cell"
+						}
 					>
-						{gutterAction || <div className="size-6">&nbsp;</div>}
-						<button
-							type="button"
-							className="flex size-6 cursor-pointer items-center justify-center rounded text-muted-foreground/60 transition-colors hover:text-foreground"
-							onClick={(e) => {
-								e.stopPropagation();
-								setInputCollapsed((prev) => !prev);
-							}}
-							aria-label={
-								inputCollapsed ? "Expand cell" : "Collapse cell"
-							}
-						>
-							{inputCollapsed ? (
-								<ChevronRightIcon className="size-3.5" />
-							) : (
-								<ChevronDownIcon className="size-3.5" />
-							)}
-						</button>
-					</div>
-
-					{/* Cell content column. */}
-					<div className="relative min-w-0 flex-1">
-						{/* Status indicator — floats above top-right */}
-						{executionStatus && (
-							<div className="-right-6 absolute top-2.5 z-20 rounded-full bg-background">
-								{executionStatus === "success" && (
-									<CircleCheckIcon
-										className="size-3.5 text-success"
-										aria-label="Cell succeeded"
-									/>
-								)}
-								{executionStatus === "error" && (
-									<CircleXIcon
-										className="size-3.5 text-destructive"
-										aria-label="Cell errored"
-									/>
-								)}
-							</div>
+						{inputCollapsed ? (
+							<ChevronRightIcon className="size-3.5" />
+						) : (
+							<ChevronDownIcon className="size-3.5" />
 						)}
+					</button>
+				</div>
 
-						{/* Toolbar — floats above top-right; revealed on hover, pinned when active. */}
-						{showToolbar && (
+				{/* Cell content column. */}
+				<div className="relative min-w-0 flex-1">
+					{/* Status indicator — floats above top-right */}
+					{executionStatus && (
+						<div className="bg-background absolute top-2.5 -right-6 z-20 rounded-full">
+							{executionStatus === "success" && (
+								<CircleCheckIcon
+									className="text-success size-3.5"
+									aria-label="Cell succeeded"
+								/>
+							)}
+							{executionStatus === "error" && (
+								<CircleXIcon
+									className="text-destructive size-3.5"
+									aria-label="Cell errored"
+								/>
+							)}
+						</div>
+					)}
+
+					{/* Toolbar — floats above top-right; revealed on hover, pinned when active. */}
+					{showToolbar && (
+						<div
+							className={cn(
+								surfaceVariants({ material: "glass" }),
+								"absolute -top-3 right-0 z-20 flex items-center gap-0.5 rounded-lg p-0.5 transition-opacity",
+								isActive
+									? "opacity-100"
+									: "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
+							)}
+						>
 							<div
-								className={cn(
-									"-top-3 absolute right-0 z-20 flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5 shadow-sm transition-opacity",
-									isActive
-										? "opacity-100"
-										: "opacity-0 focus-within:opacity-100 group-hover:opacity-100",
-								)}
+								title="Drag to reorder"
+								className="text-muted-foreground/60 hover:text-foreground flex size-5 cursor-grab items-center justify-center"
+								{...dragHandleProps}
 							>
-								<div
-									title="Drag to reorder"
-									className="flex size-5 cursor-grab items-center justify-center text-muted-foreground/60 hover:text-foreground"
-									{...dragHandleProps}
-								>
-									<GripVerticalIcon className="size-4" />
-								</div>
-								{primaryAction}
-								{!readOnly && (
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
+								<GripVerticalIcon className="size-4" />
+							</div>
+							{primaryAction}
+							{!readOnly && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
 											<span
 												className="inline-flex"
 												tabIndex={
 													disabled ? 0 : undefined
 												}
-											>
-												<Button
-													variant="ghost"
-													size="icon-sm"
-													className="size-7 text-muted-foreground hover:text-destructive"
-													disabled={disabled}
-													onClick={(e) => {
-														e.stopPropagation();
-														onDelete(index);
-													}}
-													aria-label="Delete cell"
-												>
-													<Trash2Icon className="size-3.5" />
-												</Button>
-											</span>
+											/>
+										}
+									>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											className="text-muted-foreground hover:text-destructive size-7"
+											disabled={disabled}
+											onClick={(e) => {
+												e.stopPropagation();
+												onDelete(index);
+											}}
+											aria-label="Delete cell"
+										>
+											<Trash2Icon className="size-3.5" />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent>
+										{disabled
+											? "Wait for the notebook to finish its current operation"
+											: "Delete cell"}
+									</TooltipContent>
+								</Tooltip>
+							)}
+							{showEllipsis && (
+								<DropdownMenu>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<DropdownMenuTrigger
+													render={
+														<Button
+															variant="ghost"
+															size="icon-sm"
+															className="text-muted-foreground hover:text-foreground size-7"
+															onClick={(e) =>
+																e.stopPropagation()
+															}
+															aria-label={
+																"Cell actions"
+															}
+														/>
+													}
+												/>
+											}
+										>
+											<MoreHorizontalIcon className="size-3.5" />
 										</TooltipTrigger>
-										<TooltipContent>
-											{disabled
-												? "Wait for the notebook to finish its current operation"
-												: "Delete cell"}
+										<TooltipContent
+											sideOffset={4}
+											className="max-w-xs break-words"
+										>
+											{"Cell actions"}
 										</TooltipContent>
 									</Tooltip>
-								)}
-								{showEllipsis && (
-									<DropdownMenu>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<DropdownMenuTrigger asChild>
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														className="size-7 text-muted-foreground hover:text-foreground"
-														onClick={(e) =>
-															e.stopPropagation()
-														}
-														aria-label={
-															"Cell actions"
-														}
-													>
-														<MoreHorizontalIcon className="size-3.5" />
-													</Button>
-												</DropdownMenuTrigger>
-											</TooltipTrigger>
-											<TooltipContent
-												sideOffset={4}
-												className="max-w-xs break-words"
-											>
-												{"Cell actions"}
-											</TooltipContent>
-										</Tooltip>
-										<DropdownMenuContent
-											align="end"
-											className="w-52"
-										>
-											{dropdownItems}
-										</DropdownMenuContent>
-									</DropdownMenu>
-								)}
-							</div>
-						)}
-						{/* biome-ignore lint/a11y/noStaticElementInteractions: click anywhere on the cell activates it */}
-						{/* biome-ignore lint/a11y/useKeyWithClickEvents: click anywhere on the cell activates it */}
-						<div
-							className={cn(
-								"min-w-0 flex-1 overflow-hidden rounded-md border border-border/60 transition-colors hover:border-border",
-								isActive && "ring-2 ring-primary/40",
-							)}
-							onClick={() => onActivate(index)}
-						>
-							{/* Name header — always visible; double-click to rename. */}
-							<div className="-top-2 absolute left-2 z-20 flex h-4 items-center rounded-md border border-border/60 bg-background hover:border-border">
-								{isEditingName ? (
-									<input
-										// biome-ignore lint/a11y/noAutofocus: this is okay
-										autoFocus
-										defaultValue={cellName}
-										placeholder={cellTypeLabel}
-										className="h-4 min-w-0 rounded-sm border-0 bg-transparent p-0 px-1 text-[10px] text-muted-foreground leading-4 outline-none [field-sizing:content] focus-visible:ring-2 focus-visible:ring-ring/50"
-										onClick={(e) => e.stopPropagation()}
-										onFocus={(e) =>
-											e.currentTarget.select()
-										}
-										onBlur={(e) =>
-											commitName(e.currentTarget.value)
-										}
-										onKeyDown={(e) => {
-											if (e.key === "Enter") {
-												e.currentTarget.blur();
-											} else if (e.key === "Escape") {
-												setIsEditingName(false);
-											}
-										}}
-									/>
-								) : (
-									// biome-ignore lint/a11y/noStaticElementInteractions: double-click enters edit mode
-									// biome-ignore lint/a11y/useKeyWithClickEvents: double-click enters edit mode
-									<span
-										className="h-4 cursor-text truncate px-1 text-[10px] text-muted-foreground leading-4"
-										title="Double-click to rename"
-										onClick={(e) => e.stopPropagation()}
-										onDoubleClick={(e) => {
-											e.stopPropagation();
-											if (!disabled && !readOnly) {
-												setIsEditingName(true);
-											}
-										}}
+									<DropdownMenuContent
+										align="end"
+										className="w-52"
 									>
-										{cellName || cellTypeLabel}
-									</span>
-								)}
-							</div>
-							{inputCollapsed && (
-								<div className="flex items-center gap-2 px-3 py-2 text-muted-foreground text-xs italic">
-									{cell.cell_type === "code" && (
-										<span className="font-mono not-italic">
-											In [{cell.execution_count ?? " "}]
-										</span>
-									)}
-									<span>&nbsp;</span>
-								</div>
+										{dropdownItems}
+									</DropdownMenuContent>
+								</DropdownMenu>
 							)}
-							<div
-								aria-hidden={inputCollapsed}
-								className={cn(
-									"overflow-hidden",
-									inputCollapsed && "invisible h-0",
-								)}
-							>
-								{children}
-							</div>
 						</div>
-
-						{!inputCollapsed && executionStatus && (
-							<div className="-bottom-3 absolute right-1 z-20 flex h-6 items-center gap-1 rounded-full bg-background px-1.5 font-mono text-muted-foreground text-xs">
-								{executionDurationMs !== undefined && (
-									<span>
-										{formatExecutionDuration(
-											executionDurationMs,
-										)}
+					)}
+					{/* biome-ignore lint/a11y/noStaticElementInteractions: click anywhere on the cell activates it */}
+					{/* biome-ignore lint/a11y/useKeyWithClickEvents: click anywhere on the cell activates it */}
+					<div
+						className={cn(
+							"border-border/60 hover:border-border min-w-0 flex-1 overflow-hidden rounded-md border transition-colors",
+							isActive && "ring-ring/40 ring-2",
+						)}
+						onClick={() => onActivate(index)}
+					>
+						{/* Name header — always visible; double-click to rename. */}
+						<div className="border-border/60 bg-background hover:border-border absolute -top-2 left-2 z-20 flex h-4 items-center rounded-md border">
+							{isEditingName ? (
+								<input
+									// biome-ignore lint/a11y/noAutofocus: this is okay
+									autoFocus
+									defaultValue={cellName}
+									placeholder={cellTypeLabel}
+									className="text-muted-foreground focus-visible:ring-ring/50 [field-sizing:content] h-4 min-w-0 rounded-sm border-0 bg-transparent p-0 px-1 text-[10px] leading-4 outline-none focus-visible:ring-2"
+									onClick={(e) => e.stopPropagation()}
+									onFocus={(e) => e.currentTarget.select()}
+									onBlur={(e) =>
+										commitName(e.currentTarget.value)
+									}
+									onKeyDown={(e) => {
+										if (e.key === "Enter") {
+											e.currentTarget.blur();
+										} else if (e.key === "Escape") {
+											setIsEditingName(false);
+										}
+									}}
+								/>
+							) : (
+								// biome-ignore lint/a11y/noStaticElementInteractions: double-click enters edit mode
+								// biome-ignore lint/a11y/useKeyWithClickEvents: double-click enters edit mode
+								<span
+									className="text-muted-foreground h-4 cursor-text truncate px-1 text-[10px] leading-4"
+									title="Double-click to rename"
+									onClick={(e) => e.stopPropagation()}
+									onDoubleClick={(e) => {
+										e.stopPropagation();
+										if (!disabled && !readOnly) {
+											setIsEditingName(true);
+										}
+									}}
+								>
+									{cellName || cellTypeLabel}
+								</span>
+							)}
+						</div>
+						{inputCollapsed && (
+							<div className="text-muted-foreground flex items-center gap-2 px-3 py-2 text-xs italic">
+								{cell.cell_type === "code" && (
+									<span className="font-mono not-italic">
+										In [{cell.execution_count ?? " "}]
 									</span>
 								)}
+								<span>&nbsp;</span>
 							</div>
 						)}
+						<div
+							aria-hidden={inputCollapsed}
+							className={cn(
+								"overflow-hidden",
+								inputCollapsed && "invisible h-0",
+							)}
+						>
+							{children}
+						</div>
 					</div>
+
+					{!inputCollapsed && executionStatus && (
+						<div className="bg-background text-muted-foreground absolute right-1 -bottom-3 z-20 flex h-6 items-center gap-1 rounded-full px-1.5 font-mono text-xs">
+							{executionDurationMs !== undefined && (
+								<span>
+									{formatExecutionDuration(
+										executionDurationMs,
+									)}
+								</span>
+							)}
+						</div>
+					)}
 				</div>
 			</ContextMenuTrigger>
 			{(!readOnly || typeActions.length > 0) && (

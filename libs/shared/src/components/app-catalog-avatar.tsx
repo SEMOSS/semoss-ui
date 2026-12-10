@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from "react";
-import { Avatar, AvatarFallback, AvatarImage, cn } from "@semoss/ui/next";
+import { Avatar, AvatarFallback, AvatarImage } from "@semoss/ui/avatar";
+import { cn } from "@semoss/ui/utils";
 import { buildInitials } from "@semoss/utility/text";
 import { useCatalogImageUrl } from "../hooks/use-catalog-image";
 import { getAppCatalogAvatarStyle } from "./icon-utils";
@@ -40,20 +41,16 @@ export const AppCatalogAvatar = ({
 	return (
 		<Avatar
 			key={src || "initials"}
-			asChild
 			className={cn("rounded-none font-semibold", className)}
+			render={<div aria-hidden="true" {...rest} />}
 		>
-			<div aria-hidden="true" {...rest}>
-				{src && (
-					<AvatarImage src={src} alt="" className="object-cover" />
-				)}
-				<AvatarFallback
-					className="rounded-none"
-					style={getAppCatalogAvatarStyle(label)}
-				>
-					{buildInitials(label, MAX_INITIALS)}
-				</AvatarFallback>
-			</div>
+			{src && <AvatarImage src={src} alt="" className="object-cover" />}
+			<AvatarFallback
+				className="rounded-none"
+				style={getAppCatalogAvatarStyle(label)}
+			>
+				{buildInitials(label, MAX_INITIALS)}
+			</AvatarFallback>
 		</Avatar>
 	);
 };

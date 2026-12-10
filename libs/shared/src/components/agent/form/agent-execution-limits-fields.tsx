@@ -7,12 +7,14 @@ import {
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
+} from "@semoss/ui/field";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
 	InputGroupText,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Switch } from "@semoss/ui/switch";
 import {
 	AGENT_DELEGATION_LIMITS,
 	AGENT_LIMIT_TILE_CLASS_NAME,

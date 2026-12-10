@@ -1,7 +1,11 @@
 import { SquareArrowOutUpRightIcon } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge, Button, Checkbox, Label, Muted } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Label } from "@semoss/ui/label";
+import { Muted } from "@semoss/ui/typography";
 import type { MCP, MCPConfig } from "../../types";
 import { getMcpTypeIcon } from "./mcp-utils";
 
@@ -58,16 +62,16 @@ export function MCPListItem({
 		permission === "DISCOVERABLE" ||
 		permission === "FULLY_PRIVATE";
 	return (
-		<div className="flex items-center gap-3 rounded-lg p-3 hover:bg-accent">
+		<div className="hover:bg-accent flex items-center gap-3 rounded-lg p-3">
 			<Icon
 				aria-hidden="true"
-				className="size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-4 shrink-0"
 			/>
 			<Label
 				htmlFor={id}
 				className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-1"
 			>
-				<span className="break-words font-medium">{item.name}</span>
+				<span className="font-medium break-words">{item.name}</span>
 				{item.description && (
 					<Muted className="line-clamp-2 text-xs">
 						{item.description}
@@ -100,17 +104,22 @@ export function MCPListItem({
 				)}
 			</Label>
 			{platformUrl && (
-				<Button asChild variant="ghost" size="icon-sm">
-					<a
-						href={platformUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label={t("permission.tooltipOpen", {
-							type: item.name,
-						})}
-					>
-						<SquareArrowOutUpRightIcon aria-hidden="true" />
-					</a>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					render={
+						<a
+							href={platformUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label={t("permission.tooltipOpen", {
+								type: item.name,
+							})}
+						/>
+					}
+					nativeButton={false}
+				>
+					<SquareArrowOutUpRightIcon aria-hidden="true" />
 				</Button>
 			)}
 			<Checkbox

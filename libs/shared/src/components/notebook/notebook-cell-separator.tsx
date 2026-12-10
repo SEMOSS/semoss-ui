@@ -1,5 +1,5 @@
 import { PlusIcon } from "lucide-react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import type { JupyterCellType } from "./notebook.types";
 
 interface NotebookCellSeparatorProps {
@@ -25,14 +25,14 @@ export const NotebookCellSeparator: React.FC<NotebookCellSeparatorProps> = ({
 		<div className="group/gap relative flex h-6 items-center justify-center">
 			{!readOnly && (
 				<>
-					<div className="mx-auto h-px w-[60%] bg-transparent transition-colors group-hover/gap:bg-border" />
+					<div className="group-hover/gap:bg-border mx-auto h-px w-[60%] bg-transparent transition-colors" />
 					<div className="pointer-events-none absolute z-10 flex items-center gap-1 opacity-0 transition-opacity group-hover/gap:pointer-events-auto group-hover/gap:opacity-100">
 						<Button
 							type="button"
 							variant="outline"
 							size="sm"
 							disabled={disabled}
-							className="h-5 gap-1 bg-background px-1 text-xs"
+							className="bg-background h-5 gap-1 px-1 text-xs"
 							onClick={() => onInsert("code")}
 						>
 							<PlusIcon className="size-3" />
@@ -43,7 +43,7 @@ export const NotebookCellSeparator: React.FC<NotebookCellSeparatorProps> = ({
 							variant="outline"
 							size="sm"
 							disabled={disabled}
-							className="h-5 gap-1 bg-background px-1 text-xs"
+							className="bg-background h-5 gap-1 px-1 text-xs"
 							onClick={() => onInsert("markdown")}
 						>
 							<PlusIcon className="size-3" />

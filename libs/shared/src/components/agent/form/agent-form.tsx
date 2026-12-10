@@ -2,16 +2,16 @@ import { useEffect, useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "@semoss/i18n";
 import {
-	cn,
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	Input,
-	Separator,
-	Switch,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Separator } from "@semoss/ui/separator";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { cn } from "@semoss/ui/utils";
 import type { AgentDefaultTool, AgentLinks } from "../agent.types";
 import { AgentSection } from "../agent-section";
 import { AgentDefaultToolsField } from "./agent-default-tools-field";

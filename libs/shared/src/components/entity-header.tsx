@@ -1,13 +1,9 @@
 import { Copy, PencilIcon } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { EntityNameInput } from "./entity-name-input";
 
 /** Rename input text per size, matched to the name it replaces. */
@@ -101,10 +97,10 @@ export const EntityHeader = ({
 		if (!id) return;
 		try {
 			navigator.clipboard.writeText(id);
-			toast.success("ID copied to clipboard");
+			toast.add({ type: "success", title: "ID copied to clipboard" });
 		} catch (e) {
 			console.error(e);
-			toast.error("Failed to copy ID");
+			toast.add({ type: "error", title: "Failed to copy ID" });
 		}
 	};
 
@@ -177,28 +173,31 @@ export const EntityHeader = ({
 		) : onRename ? (
 			<div className="group/name flex min-w-0 items-center gap-1">
 				{nameElement}
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							ref={(element) => {
-								if (element && shouldFocusRenameRef.current) {
-									shouldFocusRenameRef.current = false;
-									element.focus();
-								}
-							}}
-							variant="ghost"
-							size="icon-sm"
-							aria-label={renameLabel}
-							onClick={() => setIsRenaming(true)}
-							className={cn(
-								RENAME_BUTTON_CLASS,
-								isSm && "size-6",
-							)}
-						>
-							<PencilIcon
-								className={isSm ? "size-3" : "size-4"}
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								ref={(element) => {
+									if (
+										element &&
+										shouldFocusRenameRef.current
+									) {
+										shouldFocusRenameRef.current = false;
+										element.focus();
+									}
+								}}
+								variant="ghost"
+								size="icon-sm"
+								aria-label={renameLabel}
+								onClick={() => setIsRenaming(true)}
+								className={cn(
+									RENAME_BUTTON_CLASS,
+									isSm && "size-6",
+								)}
 							/>
-						</Button>
+						}
+					>
+						<PencilIcon className={isSm ? "size-3" : "size-4"} />
 					</TooltipTrigger>
 					<TooltipContent>{renameLabel}</TooltipContent>
 				</Tooltip>
@@ -238,22 +237,24 @@ export const EntityHeader = ({
 							{id}
 						</span>
 						{copyable && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size={isSm ? "icon-sm" : "icon-sm"}
-										aria-label={copyLabel}
-										onClick={handleCopy}
-										data-testid={copyTestId}
-										className={isSm ? "size-5" : undefined}
-									>
-										<Copy
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size={isSm ? "icon-sm" : "icon-sm"}
+											aria-label={copyLabel}
+											onClick={handleCopy}
+											data-testid={copyTestId}
 											className={
-												isSm ? "size-3" : "size-4"
+												isSm ? "size-5" : undefined
 											}
 										/>
-									</Button>
+									}
+								>
+									<Copy
+										className={isSm ? "size-3" : "size-4"}
+									/>
 								</TooltipTrigger>
 								<TooltipContent>{copyLabel}</TooltipContent>
 							</Tooltip>

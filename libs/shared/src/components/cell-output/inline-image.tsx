@@ -39,6 +39,7 @@ export const InlineImageSegments = ({
 						<img
 							// Segment order is stable for a given string, and the
 							// data itself is too long to key on.
+							// biome-ignore lint/suspicious/noArrayIndexKey: segments have no id; their order is fixed for a given string
 							key={`img-${i}-${segment.data.length}`}
 							src={`data:${segment.mime};base64,${segment.data}`}
 							alt={t("cellOutput.image.alt", {
@@ -47,7 +48,7 @@ export const InlineImageSegments = ({
 							// bg-white keeps a transparent PNG legible in dark mode;
 							// matplotlib already saves on white so it is a no-op for
 							// the common case.
-							className={`w-auto max-w-full self-start rounded border border-border bg-white object-contain ${imageClassName}`}
+							className={`border-border w-auto max-w-full self-start rounded border bg-white object-contain ${imageClassName}`}
 						/>
 					);
 				}
@@ -55,6 +56,7 @@ export const InlineImageSegments = ({
 				if (!segment.value.trim()) return null;
 				return (
 					<div
+						// biome-ignore lint/suspicious/noArrayIndexKey: segments have no id; their order is fixed for a given string
 						key={`txt-${i}-${segment.value.length}`}
 						className={textClassName}
 					>

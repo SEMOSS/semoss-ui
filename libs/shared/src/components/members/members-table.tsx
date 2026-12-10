@@ -10,25 +10,29 @@ import {
 	type Role,
 } from "@semoss/sdk";
 import { useSession } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	toast,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
 import { useCostLimitsAvailable } from "../../hooks/use-cost-limits-available";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { findModelUsageLimitProblem } from "../model-usage-limit/model-usage-limit-checks";
@@ -208,13 +212,16 @@ export const MembersTable = ({
 			? editProjectUserPermissions(id, [payload], adminMode)
 			: editEngineUserPermissions(id, [payload], adminMode)
 		).catch((error: Error) => {
-			toast.error(error?.message || "Error updating user.");
+			toast.add({
+				type: "error",
+				title: error?.message || "Error updating user.",
+			});
 			return false;
 		});
 		setIsSavingEdit(false);
 
 		if (success) {
-			toast.success("User updated successfully.");
+			toast.add({ type: "success", title: "User updated successfully." });
 			// Editing your own permission can change what you're allowed to see/do
 			// here (and in ancestors gating on it), so let them resync, unlike
 			// adding a member, which never changes your own permission.
@@ -330,6 +337,10 @@ export const MembersTable = ({
 							<div className="flex flex-col gap-1.5">
 								<Label>Permission</Label>
 								<Select
+									items={ACCESS_LEVELS.map((level) => ({
+										value: level,
+										label: getAccessLevelLabel(level),
+									}))}
 									value={editPermission}
 									onValueChange={(value) => {
 										const level = ACCESS_LEVELS.find(
@@ -341,11 +352,7 @@ export const MembersTable = ({
 									}}
 								>
 									<SelectTrigger className="w-full">
-										<SelectValue>
-											{getAccessLevelLabel(
-												editPermission,
-											)}
-										</SelectValue>
+										<SelectValue />
 									</SelectTrigger>
 									<SelectContent className="w-full">
 										<SelectItem value="READ_ONLY">

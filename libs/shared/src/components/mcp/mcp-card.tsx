@@ -5,17 +5,12 @@ import {
 	TriangleAlert,
 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Badge,
-	Button,
-	Card,
-	CardContent,
-	Checkbox,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card, CardContent } from "@semoss/ui/card";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type { MCP } from "../../types";
 import { AppCatalogAvatar } from "../app-catalog-avatar";
 import { EngineSubtypeIcon } from "../engine-subtype-icon";
@@ -114,9 +109,9 @@ export const MCPCard = ({
 			className={cn(
 				"p-0 transition-colors",
 				accessMissing && "border-destructive/50 border-dashed",
-				effectiveOnClick && "cursor-pointer hover:bg-muted/30",
+				effectiveOnClick && "hover:bg-muted/30 cursor-pointer",
 				fromWorkspace && "cursor-not-allowed",
-				selected && "border-primary",
+				selected && "border-ring",
 			)}
 			onClick={(event) => {
 				// Radix's hidden form input emits clicks on controlled updates
@@ -131,19 +126,21 @@ export const MCPCard = ({
 				<div className="flex items-center gap-2">
 					<div className="flex min-w-0 flex-1 items-center gap-1.5">
 						{platformUrl ? (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<a
-										target="_blank"
-										rel="noopener noreferrer"
-										href={platformUrl}
-										onClick={(event) =>
-											event.stopPropagation()
-										}
-										className="text-muted-foreground hover:text-foreground"
-									>
-										<SquareArrowOutUpRightIcon className="size-4" />
-									</a>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<a
+											target="_blank"
+											rel="noopener noreferrer"
+											href={platformUrl}
+											onClick={(event) =>
+												event.stopPropagation()
+											}
+											className="text-muted-foreground hover:text-foreground"
+										/>
+									}
+								>
+									<SquareArrowOutUpRightIcon className="size-4" />
 								</TooltipTrigger>
 								<TooltipContent>
 									{t("permission.tooltipOpen", {
@@ -154,10 +151,12 @@ export const MCPCard = ({
 						) : null}
 
 						{effectivePermission === "FULLY_PRIVATE" ? (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<AlertCircle className="size-4 cursor-help text-destructive" />
-								</TooltipTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<AlertCircle className="text-destructive size-4 cursor-help" />
+									}
+								/>
 								<TooltipContent>
 									{t("permission.tooltipNoAccess", {
 										type: tooltipType,
@@ -168,17 +167,19 @@ export const MCPCard = ({
 
 						{(missingSubDependencies || accessMissing) &&
 						effectivePermission !== "FULLY_PRIVATE" ? (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<TriangleAlert
-										className={cn(
-											"size-4 cursor-help",
-											accessMissing
-												? "text-destructive"
-												: "text-amber-500",
-										)}
-									/>
-								</TooltipTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<TriangleAlert
+											className={cn(
+												"size-4 cursor-help",
+												accessMissing
+													? "text-destructive"
+													: "text-warning",
+											)}
+										/>
+									}
+								/>
 								<TooltipContent>
 									{accessMissing
 										? t("permission.tooltipNoAccess", {
@@ -200,7 +201,7 @@ export const MCPCard = ({
 							// text glyphs sit below their box's geometric
 							// center (baseline metrics), so a small offset
 							// is needed to match visual centerlines.
-							<span className="-translate-y-px text-[10px] text-muted-foreground capitalize">
+							<span className="text-muted-foreground -translate-y-px text-[10px] capitalize">
 								{permissionLabel}
 							</span>
 						) : null}
@@ -215,7 +216,7 @@ export const MCPCard = ({
 						{fromWorkspace ? (
 							<Badge
 								variant="outline"
-								className="h-5 border-primary px-1.5 text-[10px] text-primary"
+								className="border-info text-info h-5 px-1.5 text-[10px]"
 							>
 								{t("common:badges.fromAgent")}
 							</Badge>
@@ -236,8 +237,8 @@ export const MCPCard = ({
 				    association is strongest; type tucks under as metadata. */}
 				<div className="flex items-start gap-2">
 					{effectivePermission === "FULLY_PRIVATE" ? (
-						<div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border border-dashed bg-muted/50">
-							<ImageIcon className="size-4 text-muted-foreground" />
+						<div className="border-border bg-muted/50 flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed">
+							<ImageIcon className="text-muted-foreground size-4" />
 						</div>
 					) : m.type === "PROJECT" ? (
 						<AppCatalogAvatar
@@ -257,10 +258,10 @@ export const MCPCard = ({
 					)}
 
 					<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-						<div className="wrap-break-word line-clamp-2 font-medium text-sm leading-tight">
+						<div className="line-clamp-2 text-sm leading-tight font-medium wrap-break-word">
 							{m.name}
 						</div>
-						<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+						<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
 							<TypeIcon className="size-3.5 shrink-0" />
 							<span>{typeLabel ?? toSentenceCase(m.type)}</span>
 						</div>
@@ -283,7 +284,7 @@ export const MCPCard = ({
 				{/* Row 3: description, full card width. When absent, a small
 				    spacer keeps the card from looking cramped at the bottom. */}
 				{m.description ? (
-					<div className="wrap-break-words line-clamp-4 text-muted-foreground text-xs">
+					<div className="wrap-break-words text-muted-foreground line-clamp-4 text-xs">
 						{m.description}
 					</div>
 				) : (

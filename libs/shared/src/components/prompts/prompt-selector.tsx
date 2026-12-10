@@ -2,30 +2,31 @@ import { SearchIcon, SquareArrowOutUpRightIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldLabel,
 	FieldTitle,
+} from "@semoss/ui/field";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	ScrollArea,
-	ScrollBar,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { Prompt } from "../../types";
+import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 
 interface PromptSelectorProps {
 	/** Selected prompt IDs */
@@ -100,6 +101,7 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 			getPrompts.next();
 		},
 	});
+	const scrollRef = useScrollAreaViewport(setScroll);
 
 	/**
 	 * Build a lookup of id -> title from loaded data for badge display
@@ -143,12 +145,13 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 	return (
 		<div
 			className={cn(
-				"flex w-full flex-col overflow-hidden rounded-xl border-border bg-card shadow-sm",
+				surfaceVariants({ material: "card" }),
+				"flex w-full flex-col overflow-hidden rounded-2xl",
 				isEmpty ? "h-auto" : cn("h-full min-h-0", className),
 			)}
 		>
-			<div className="flex w-full shrink-0 flex-row gap-2 border-border bg-muted p-4">
-				<InputGroup className="bg-background">
+			<div className="border-border bg-muted flex w-full shrink-0 flex-row gap-2 p-4">
+				<InputGroup>
 					<InputGroupInput
 						placeholder={t("selector.searchPlaceholder")}
 						value={search}
@@ -161,10 +164,7 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 				</InputGroup>
 			</div>
 
-			<ScrollArea
-				className="min-h-0 w-full flex-1"
-				viewportRef={(e) => setScroll(e)}
-			>
+			<ScrollArea className="min-h-0 w-full flex-1" ref={scrollRef}>
 				{getPrompts.isLoading && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Spinner />
@@ -207,7 +207,6 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 										</FieldContent>
 
 										<Checkbox
-											className="data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white"
 											disabled={disabled}
 											checked={isSelected}
 											onCheckedChange={() => {
@@ -217,18 +216,19 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 									</Field>
 									{getPlatformUrl && (
 										<div className="flex w-full flex-row justify-end px-4 pb-4">
-											<Tooltip
-												disableHoverableContent={false}
-											>
-												<TooltipTrigger asChild>
-													<a
-														target="_blank"
-														href={getPlatformUrl(
-															prompt,
-														)}
-													>
-														<SquareArrowOutUpRightIcon className="size-4" />
-													</a>
+											<Tooltip>
+												<TooltipTrigger
+													render={
+														<a
+															target="_blank"
+															href={getPlatformUrl(
+																prompt,
+															)}
+															rel="noopener"
+														/>
+													}
+												>
+													<SquareArrowOutUpRightIcon className="size-4" />
 												</TooltipTrigger>
 												<TooltipContent>
 													{t("selector.viewDetails")}

@@ -38,14 +38,26 @@ vi.mock("@semoss/sdk/react", () => ({
 		}),
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/ui/next")>();
+vi.mock("@semoss/ui/toast", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/ui/toast")>();
 	return {
 		...actual,
+		// the code under test calls `toast.add({ type, title, description })`
 		toast: {
 			...actual.toast,
-			error: mocks.toastError,
-			success: mocks.toastSuccess,
+			add: ({
+				type,
+				title,
+				description,
+			}: {
+				type: "error" | "success";
+				title: string;
+				description?: string;
+			}) =>
+				(type === "error" ? mocks.toastError : mocks.toastSuccess)(
+					title,
+					...(description === undefined ? [] : [{ description }]),
+				),
 		},
 	};
 });

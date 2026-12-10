@@ -1,21 +1,17 @@
 import { ChevronRightIcon } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	H1,
-	H2,
-	H3,
-	H4,
-	Markdown,
-	P,
-	Separator,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Markdown } from "@semoss/ui/markdown";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { H1, H2, H3, H4, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 type MarkdownComponents = NonNullable<
 	ComponentProps<typeof Markdown>["components"]
@@ -23,28 +19,28 @@ type MarkdownComponents = NonNullable<
 
 const THINKING_MARKDOWN_COMPONENTS: MarkdownComponents = {
 	h1: ({ children, ...props }) => (
-		<H1 className="text-inherit text-sm" {...props}>
+		<H1 className="text-sm text-inherit" {...props}>
 			{children}
 		</H1>
 	),
 	h2: ({ children, ...props }) => (
-		<H2 className="mt-2 text-inherit text-sm" {...props}>
+		<H2 className="mt-2 text-sm text-inherit" {...props}>
 			{children}
 		</H2>
 	),
 	h3: ({ children, ...props }) => (
-		<H3 className="mt-2 text-inherit text-sm" {...props}>
+		<H3 className="mt-2 text-sm text-inherit" {...props}>
 			{children}
 		</H3>
 	),
 	h4: ({ children, ...props }) => (
-		<H4 className="mt-2 text-inherit text-sm" {...props}>
+		<H4 className="mt-2 text-sm text-inherit" {...props}>
 			{children}
 		</H4>
 	),
 	h5: ({ children, ...props }) => (
 		<h5
-			className="mt-1 scroll-m-20 font-medium text-inherit text-sm tracking-tight"
+			className="mt-1 scroll-m-20 text-sm font-medium tracking-tight text-inherit"
 			{...props}
 		>
 			{children}
@@ -52,21 +48,21 @@ const THINKING_MARKDOWN_COMPONENTS: MarkdownComponents = {
 	),
 	h6: ({ children, ...props }) => (
 		<h6
-			className="mt-1 scroll-m-20 font-medium text-inherit text-sm tracking-tight"
+			className="mt-1 scroll-m-20 text-sm font-medium tracking-tight text-inherit"
 			{...props}
 		>
 			{children}
 		</h6>
 	),
 	p: ({ children, ...props }) => (
-		<P className="mt-1 text-inherit text-sm" {...props}>
+		<P className="mt-1 text-sm text-inherit" {...props}>
 			{children}
 		</P>
 	),
 	a: ({ children, href, ...props }) => (
 		<a
 			href={href}
-			className="font-medium text-primary text-sm underline underline-offset-1"
+			className="text-foreground text-sm font-medium underline underline-offset-1"
 			target="_blank"
 			rel="noopener noreferrer"
 			{...props}
@@ -76,7 +72,7 @@ const THINKING_MARKDOWN_COMPONENTS: MarkdownComponents = {
 	),
 	ul: ({ children, ...props }) => (
 		<ul
-			className="my-1 ms-4 list-disc text-inherit text-sm [&>li]:mt-1"
+			className="my-1 ms-4 list-disc text-sm text-inherit [&>li]:mt-1"
 			{...props}
 		>
 			{children}
@@ -84,20 +80,20 @@ const THINKING_MARKDOWN_COMPONENTS: MarkdownComponents = {
 	),
 	ol: ({ children, ...props }) => (
 		<ol
-			className="my-1 ms-4 list-decimal text-inherit text-sm [&>li]:mt-1"
+			className="my-1 ms-4 list-decimal text-sm text-inherit [&>li]:mt-1"
 			{...props}
 		>
 			{children}
 		</ol>
 	),
 	li: ({ children, ...props }) => (
-		<li className="text-inherit text-sm" {...props}>
+		<li className="text-sm text-inherit" {...props}>
 			{children}
 		</li>
 	),
 	blockquote: ({ children, ...props }) => (
 		<blockquote
-			className="mt-1 border-border border-s-2 ps-3 text-inherit text-sm italic"
+			className="border-border mt-1 border-s-2 ps-3 text-sm text-inherit italic"
 			{...props}
 		>
 			{children}
@@ -122,21 +118,23 @@ export const ChatReasoning = ({
 	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<Collapsible open={isOpen} onOpenChange={setIsOpen}>
-			<CollapsibleTrigger asChild>
-				<Button
-					variant="ghost"
-					size="sm"
-					className="gap-2 text-muted-foreground"
-				>
-					<ChevronRightIcon
-						aria-hidden="true"
-						className={cn("size-4", isOpen && "rotate-90")}
+			<CollapsibleTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="sm"
+						className="text-muted-foreground gap-2"
 					/>
-					{t("reasoning")}
-					{isStreaming && <Spinner />}
-				</Button>
+				}
+			>
+				<ChevronRightIcon
+					aria-hidden="true"
+					className={cn("size-4", isOpen && "rotate-90")}
+				/>
+				{t("reasoning")}
+				{isStreaming && <Spinner />}
 			</CollapsibleTrigger>
-			<CollapsibleContent className="max-h-64 overflow-auto border-s-2 ps-4 text-muted-foreground">
+			<CollapsibleContent className="text-muted-foreground max-h-64 overflow-auto border-s-2 ps-4">
 				<Markdown dir="auto" components={THINKING_MARKDOWN_COMPONENTS}>
 					{thinking}
 				</Markdown>

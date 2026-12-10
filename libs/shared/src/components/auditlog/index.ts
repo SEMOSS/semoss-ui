@@ -26,24 +26,7 @@ import {
 	resolveDateParams,
 } from "./pixel";
 
-export {
-	AuditLogsDataTable,
-	AuditLogsSummary,
-	AuditLogsTimeline,
-	AuditLogFilter,
-	dateFormat,
-	TimeDateFormatter,
-	buildAuditLogReportPixel,
-	buildExportAuditLogReportPixel,
-	buildFilterOptionListPixel,
-	filterValueToReportParams,
-	hasScope,
-	parseSimpleFilterOptions,
-	parseUserFilterOptions,
-	resolveDateParams,
-};
 export type {
-	EventData,
 	AuditLogDateParams,
 	AuditLogDateRangeType,
 	AuditLogFilterName,
@@ -53,4 +36,21 @@ export type {
 	AuditLogScope,
 	AuditLogSearch,
 	AuditLogUserOption,
+	EventData,
+};
+export {
+	AuditLogFilter,
+	AuditLogsDataTable,
+	AuditLogsSummary,
+	AuditLogsTimeline,
+	buildAuditLogReportPixel,
+	buildExportAuditLogReportPixel,
+	buildFilterOptionListPixel,
+	dateFormat,
+	filterValueToReportParams,
+	hasScope,
+	parseSimpleFilterOptions,
+	parseUserFilterOptions,
+	resolveDateParams,
+	TimeDateFormatter,
 };

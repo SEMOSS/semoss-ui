@@ -1,22 +1,22 @@
 import type { ReactNode } from "react";
 import { useSession } from "@semoss/sdk/react";
-import { Spinner, useTheme } from "@semoss/ui/next";
+import { Card, CardContent, CardHeader } from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
 import { LoginForm } from "./form/login-form";
 
 interface LoginPageProps {
 	/**
-	 * Branding to show above the form on the left column (logo, app name).
+	 * Branding to show at the top of the sign-in card (logo, app name).
 	 * Optional — omit if you don't want the top branding row at all.
 	 */
 	branding?: ReactNode;
 
 	/**
-	 * Right-column hero image (shown only on `lg+` viewports). When neither
-	 * `imageSrc` nor `imageSrcDark` is provided, the right column is dropped
-	 * entirely and the form fills the screen.
+	 * @deprecated The backdrop scene that `@semoss/shared/globals.css` paints now sits behind
+	 * the form, so the hero image is no longer drawn. Kept so existing callers keep compiling.
 	 */
 	imageSrc?: string;
-	/** Dark-mode variant of `imageSrc`. Falls back to `imageSrc` when unset. */
+	/** @deprecated See `imageSrc`. */
 	imageSrcDark?: string;
 
 	/**
@@ -29,7 +29,7 @@ interface LoginPageProps {
 
 /**
  * Drop-in auth gate. Wrap your app's root with this and the user will see the
- * shared login form until the SDK's session is `AUTHENTICATED`, at which point
+ * shared login card, centred over the backdrop scene, until the SDK's session is `AUTHENTICATED`, at which point
  * the wrapped children render. It reads `useSession((state) => state.status)`:
  * a spinner while `INITIALIZING`, the form when `UNAUTHENTICATED` or `ERROR`.
  *
@@ -52,14 +52,8 @@ interface LoginPageProps {
  *       </LoginPage>
  *     </ThemeProvider>
  */
-export const LoginPage = ({
-	branding,
-	imageSrc,
-	imageSrcDark,
-	children,
-}: LoginPageProps) => {
+export const LoginPage = ({ branding, children }: LoginPageProps) => {
 	const status = useSession((state) => state.status);
-	const { theme: colorMode } = useTheme();
 
 	// While the session is still being read show a centered spinner so the
 	// page doesn't flash login + then app.
@@ -75,58 +69,20 @@ export const LoginPage = ({
 		return <>{children}</>;
 	}
 
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			typeof window !== "undefined" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
-	const resolvedImage = isDark ? imageSrcDark || imageSrc : imageSrc;
-	const hasImage = Boolean(resolvedImage);
-
 	return (
-		<div
-			className={
-				hasImage
-					? "grid min-h-svh lg:grid-cols-2"
-					: "flex min-h-svh items-center justify-center"
-			}
-		>
-			<div
-				className={
-					hasImage
-						? "flex flex-col gap-4 p-6 md:p-10"
-						: "flex w-full max-w-xs flex-col gap-4 p-6"
-				}
-			>
+		<div className="flex min-h-svh items-center justify-center p-6">
+			<Card className="w-full max-w-sm">
 				{branding && (
-					<div className="flex justify-center gap-2 md:justify-start">
-						<div className="flex items-center gap-2 font-medium">
+					<CardHeader>
+						<div className="flex items-center justify-center gap-2 font-medium">
 							{branding}
 						</div>
-					</div>
+					</CardHeader>
 				)}
-				<div
-					className={
-						hasImage
-							? "flex flex-1 items-center justify-center"
-							: "flex flex-1 items-center justify-center pt-4"
-					}
-				>
-					<div className="w-full max-w-xs">
-						<LoginForm />
-					</div>
-				</div>
-			</div>
-			{hasImage && (
-				<div className="relative hidden bg-muted lg:block">
-					<img
-						src={resolvedImage}
-						alt=""
-						aria-hidden="true"
-						className="absolute inset-0 h-full w-full select-none object-cover"
-					/>
-				</div>
-			)}
+				<CardContent>
+					<LoginForm />
+				</CardContent>
+			</Card>
 		</div>
 	);
 };

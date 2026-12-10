@@ -72,7 +72,6 @@ export const MONACO_CONFIG: Record<
 	{
 		monarchTokensProvider?: Monaco.languages.IMonarchLanguage;
 		completionItemProvider?: Monaco.languages.CompletionItemProvider;
-		theme?: Monaco.editor.IStandaloneThemeData;
 	}
 > = {
 	java: {
@@ -284,20 +283,6 @@ export const MONACO_CONFIG: Record<
 				};
 			},
 		},
-		theme: {
-			base: "vs",
-			inherit: true,
-			rules: [
-				{ token: "keyword", foreground: "0000FF", fontStyle: "bold" },
-				{ token: "type.identifier", foreground: "2B91AF" },
-				{ token: "function", foreground: "B58B00" },
-				{ token: "comment", foreground: "008000", fontStyle: "italic" },
-				{ token: "string", foreground: "A31515" },
-				{ token: "number", foreground: "098658" },
-				{ token: "operator", foreground: "000000" },
-			],
-			colors: {},
-		},
 	},
 	python: {
 		completionItemProvider: {
@@ -380,42 +365,8 @@ export const MONACO_CONFIG: Record<
 				};
 			},
 		},
-		theme: {
-			base: "vs",
-			inherit: true,
-			rules: [
-				{ token: "identifier", foreground: "B58B00" },
-				{ token: "keyword", foreground: "0000FF", fontStyle: "bold" },
-				{ token: "comment", foreground: "008000", fontStyle: "italic" },
-				{ token: "string", foreground: "A31515" },
-				{ token: "number", foreground: "098658" },
-				{ token: "operator", foreground: "000000" },
-			],
-			colors: {},
-		},
 	},
 	react: {
-		theme: {
-			base: "vs",
-			inherit: true,
-			rules: [
-				{ token: "keyword", foreground: "AF00DB", fontStyle: "bold" },
-				{ token: "identifier", foreground: "001080" },
-				{ token: "type.identifier", foreground: "267F99" },
-				{ token: "function", foreground: "795E26" },
-				{ token: "comment", foreground: "008000", fontStyle: "italic" },
-				{ token: "string", foreground: "A31515" },
-				{ token: "number", foreground: "098658" },
-				{ token: "operator", foreground: "000000" },
-				{ token: "tag", foreground: "800000" },
-				{ token: "attribute.name", foreground: "FF0000" },
-				{ token: "attribute.value", foreground: "0000FF" },
-				{ token: "delimiter.html", foreground: "800000" },
-				{ token: "metatag.html", foreground: "800000" },
-				{ token: "metatag.content.html", foreground: "FF0000" },
-			],
-			colors: {},
-		},
 		completionItemProvider: {
 			triggerCharacters: [".", "<", "("],
 			provideCompletionItems: (model, position) => {

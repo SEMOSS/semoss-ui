@@ -2,22 +2,23 @@ import { SearchIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
 import {
-	Button,
-	cn,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	ScrollArea,
-	ScrollBar,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { App, SkillConfig } from "../../types";
 import { MCPCard } from "../mcp/mcp-card";
 import { engineProjectToMCP } from "../mcp/mcp-utils";
+import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 
 interface SkillSelectorProps {
 	/** Selected skills */
@@ -92,6 +93,7 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 			getSkills.next();
 		},
 	});
+	const scrollRef = useScrollAreaViewport(setScroll);
 
 	/**
 	 * Toggle a skill selection
@@ -112,12 +114,13 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 	return (
 		<div
 			className={cn(
-				"flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm",
+				surfaceVariants({ material: "card" }),
+				"flex w-full flex-col overflow-hidden rounded-2xl",
 				isEmpty ? "h-auto" : cn("h-full min-h-0", className),
 			)}
 		>
-			<div className="flex w-full shrink-0 flex-row gap-2 border-border border-b bg-muted p-4">
-				<InputGroup className="bg-background">
+			<div className="border-border bg-muted flex w-full shrink-0 flex-row gap-2 border-b p-4">
+				<InputGroup>
 					<InputGroupInput
 						placeholder={t("selector.search")}
 						value={search}
@@ -130,10 +133,7 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 				</InputGroup>
 			</div>
 
-			<ScrollArea
-				className="min-h-0 w-full flex-1"
-				viewportRef={(e) => setScroll(e)}
-			>
+			<ScrollArea className="min-h-0 w-full flex-1" ref={scrollRef}>
 				{getSkills.isLoading && (
 					<div className="flex h-64 w-full items-center justify-center">
 						<Spinner />
@@ -171,7 +171,7 @@ export const SkillSelector: React.FC<SkillSelectorProps> = ({
 						{values.map((skill) => (
 							<div
 								key={skill.id}
-								className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-card-foreground text-xs"
+								className="border-border bg-card text-card-foreground inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs"
 								title={skill.name}
 							>
 								<span className="max-w-40 truncate">

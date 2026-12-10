@@ -2,15 +2,11 @@ import { MessageSquareText } from "lucide-react";
 import { Fragment, useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { usePixel } from "@semoss/sdk/react";
-import {
-	Badge,
-	cn,
-	FieldDescription,
-	FieldLegend,
-	FieldSet,
-	Muted,
-	Separator,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { FieldDescription, FieldLegend, FieldSet } from "@semoss/ui/field";
+import { Separator } from "@semoss/ui/separator";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { Engine, Project } from "../../types";
 import { EngineSubtypeIcon } from "../engine-subtype-icon";
 import { getMcpTypeIcon } from "../mcp/mcp-utils";
@@ -90,7 +86,7 @@ export const AgentDefinition = ({
 				label={t(`limits.${limit.name}.label`)}
 				description={t(`limits.${limit.name}.description`)}
 			>
-				<span className="font-semibold text-base">
+				<span className="text-base font-semibold">
 					{formatValue(limitValues[limit.name], limit)}
 				</span>
 			</AgentReadOnlyValue>
@@ -147,7 +143,7 @@ export const AgentDefinition = ({
 									: modelId}
 						</span>
 						<Muted
-							className="truncate font-normal text-xs"
+							className="truncate text-xs font-normal"
 							title={modelId}
 						>
 							{modelId}
@@ -310,16 +306,16 @@ export const AgentDefinition = ({
 							// Hooks have no id; order is stable for a read-only view
 							// biome-ignore lint/suspicious/noArrayIndexKey: see above
 							key={index}
-							className="flex flex-col gap-3 rounded-md border border-border bg-card p-4"
+							className="border-border bg-card flex flex-col gap-3 rounded-md border p-4"
 						>
 							<AgentHookHeader kind={hook.kind} />
 							{hook.kind === PIXEL_HOOK_KIND && (
 								<>
-									<pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted px-3 py-2 font-mono text-xs">
+									<pre className="bg-muted max-h-40 overflow-auto rounded-md px-3 py-2 font-mono text-xs break-all whitespace-pre-wrap">
 										{hook.pixel || t("hooks.noPixel")}
 									</pre>
 									<div className="flex flex-wrap items-center gap-1.5">
-										<Muted className="font-normal text-xs">
+										<Muted className="text-xs font-normal">
 											{t("hooks.runsOn")}
 										</Muted>
 										{hook.events?.length ? (

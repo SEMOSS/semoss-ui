@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { cn, FieldDescription, Muted, Small } from "@semoss/ui/next";
+import { FieldDescription } from "@semoss/ui/field";
+import { Muted, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 export interface AgentReadOnlyValueProps {
 	/** Field label shown above the value. */
@@ -38,9 +40,9 @@ export const AgentReadOnlyValue = ({
 			) : (
 				<div
 					className={cn(
-						"wrap-break-word text-foreground text-sm leading-relaxed",
+						"text-foreground text-sm leading-relaxed wrap-break-word",
 						multiline &&
-							"max-h-96 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3",
+							"border-border bg-muted/40 max-h-96 overflow-y-auto rounded-md border p-3 whitespace-pre-wrap",
 					)}
 				>
 					{children}

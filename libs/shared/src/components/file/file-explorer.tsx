@@ -2,19 +2,14 @@ import { CircleHelpIcon } from "lucide-react";
 import type React from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	cn,
-	Muted,
-	ScrollArea,
-	ScrollBar,
-	Separator,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	TreeView,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { TreeView } from "@semoss/ui/tree-view";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { FileItem } from "./file.types";
 import { canCreateItems } from "./file-explorer.adapters";
 import type {
@@ -122,7 +117,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 		<div
 			data-testid="file-explorer"
 			data-file-explorer={explorer.instanceId}
-			className="relative flex h-full w-full flex-col overflow-hidden bg-background py-1"
+			className="bg-background relative flex h-full w-full flex-col overflow-hidden py-1"
 			// the resizable column's width is a runtime px value, so it is
 			// published once as a custom property here and read back as
 			// `w-[var(--date-col-width)]` by the header and every row — the one
@@ -154,27 +149,29 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 					// a row-level dragover zeroes `moveDropCount`, so this and a
 					// ringed drop-target row are never lit at the same time
 					dnd.moveDropCount > 0 &&
-						"rounded-md ring-2 ring-primary ring-inset",
+						"ring-ring rounded-md ring-2 ring-inset",
 				)}
 			>
-				<div className="flex select-none items-center border-b px-2 text-[11px] text-muted-foreground">
+				<div className="text-muted-foreground flex items-center border-b px-2 text-[11px] select-none">
 					<div className="flex min-w-[80px] flex-1 items-center gap-1 overflow-hidden">
-						<span className="overflow-hidden truncate font-medium">
+						<span className="truncate overflow-hidden font-medium">
 							{t("fileExplorer.name")}
 						</span>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									data-testid="file-explorer-bulk-shortcuts-button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t(
-										"fileExplorer.bulkShortcutsAria",
-									)}
-									className="shrink-0"
-								>
-									<CircleHelpIcon className="size-3" />
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										data-testid="file-explorer-bulk-shortcuts-button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t(
+											"fileExplorer.bulkShortcutsAria",
+										)}
+										className="shrink-0"
+									/>
+								}
+							>
+								<CircleHelpIcon className="size-3" />
 							</TooltipTrigger>
 							<TooltipContent>
 								{t("fileExplorer.bulkShortcutsTooltip")}
@@ -218,18 +215,18 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 							}
 						}}
 					>
-						<div className="h-full w-px bg-border transition-colors group-hover:bg-primary/70" />
+						<div className="bg-border group-hover:bg-ring/70 h-full w-px transition-colors" />
 					</div>
 					{/* reads the same custom property the rows do, so the
 					    header and the column can never drift */}
-					<span className="w-[var(--date-col-width,100px)] overflow-hidden truncate px-2 text-end font-medium">
+					<span className="w-[var(--date-col-width,100px)] truncate overflow-hidden px-2 text-end font-medium">
 						{t("fileExplorer.dateModified")}
 					</span>
 					{/* the width of each row's More actions button */}
 					<span aria-hidden className="w-7 shrink-0" />
 				</div>
 
-				<ScrollArea className="[&>div>div]:block! h-full min-h-0 w-full flex-1">
+				<ScrollArea className="h-full min-h-0 w-full flex-1 [&>div>div]:block!">
 					{showFullSpinner && (
 						<div className="flex items-center justify-center py-16">
 							<Spinner />
@@ -311,7 +308,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 			{dnd.isDraggingExternal && (
 				<div
 					data-testid="file-explorer-upload-drop-zone"
-					className="absolute inset-0 flex items-center justify-center bg-accent/50 p-4 text-accent-foreground"
+					className="bg-accent/50 text-accent-foreground absolute inset-0 flex items-center justify-center p-4"
 				>
 					<Muted>
 						{t("fileExplorer.uploadDropHint", { path: path })}

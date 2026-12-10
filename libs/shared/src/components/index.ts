@@ -1,6 +1,7 @@
 export * from "./agent";
 export * from "./app-catalog-avatar";
 export * from "./auditlog";
+export * from "./catalog-type-colors";
 export * from "./cell-output";
 export {
 	ChatGeneratingIndicator,

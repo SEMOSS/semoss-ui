@@ -2,21 +2,18 @@ import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { usePixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	type Control,
-	Controller,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { type Control, Controller } from "@semoss/ui/form";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
 import type { Project } from "../../../types";
 import { AppCatalogAvatar } from "../../app-catalog-avatar";
 import type { AgentLinks } from "../agent.types";
@@ -104,18 +101,20 @@ export const AgentSubagentsField = ({
 							open={open && !disabled}
 							onOpenChange={setOpen}
 						>
-							<PopoverTrigger asChild>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="w-fit"
-									disabled={disabled}
-									aria-expanded={open && !disabled}
-								>
-									<Plus aria-hidden="true" />
-									{t("form.subagents.add")}
-								</Button>
+							<PopoverTrigger
+								render={
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="w-fit"
+										disabled={disabled}
+										aria-expanded={open && !disabled}
+									/>
+								}
+							>
+								<Plus aria-hidden="true" />
+								{t("form.subagents.add")}
 							</PopoverTrigger>
 							<PopoverContent align="start" className="w-80 p-0">
 								<Command>
@@ -192,7 +191,7 @@ export const AgentSubagentsField = ({
 																		{name}
 																	</span>
 																	{agent.description && (
-																		<span className="truncate text-muted-foreground text-xs">
+																		<span className="text-muted-foreground truncate text-xs">
 																			{
 																				agent.description
 																			}

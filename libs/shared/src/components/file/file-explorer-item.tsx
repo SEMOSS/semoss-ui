@@ -3,16 +3,11 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import {
-	Button,
-	cn,
-	Muted,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	TreeViewItem,
-	useTreeView,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { TreeViewItem, useTreeView } from "@semoss/ui/tree-view";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { startOfLocalDay } from "@semoss/utility/date";
 import type { FileItem } from "./file.types";
 import type {
@@ -294,14 +289,13 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 			// keeps it under the pointer
 			rowClassName={cn(
 				"group rounded-md",
-				resolvedActions?.isMarked &&
-					"bg-primary/10 hover:bg-primary/15",
+				resolvedActions?.isMarked && "bg-ring/10 hover:bg-ring/15",
 				isContextActive &&
-					"bg-accent text-accent-foreground ring-1 ring-primary/30 ring-inset hover:bg-accent",
+					"bg-accent text-accent-foreground ring-ring/30 hover:bg-accent ring-1 ring-inset",
 				isBulkSelected &&
-					"bg-primary/10 text-accent-foreground ring-1 ring-primary/40 ring-inset hover:bg-primary/10",
+					"bg-ring/10 text-accent-foreground ring-ring/40 hover:bg-ring/10 ring-1 ring-inset",
 				isActiveDropTarget &&
-					"bg-primary/15 ring-1 ring-primary ring-inset hover:bg-primary/15",
+					"bg-ring/15 ring-ring hover:bg-ring/15 ring-1 ring-inset",
 				// matches a dragged workbench tab; no ring, so the drop
 				// target stays the only ringed row on screen
 				isDraggingSource && "opacity-40",
@@ -428,7 +422,7 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 							<input
 								data-testid={`${itemTestId}-rename-input`}
 								ref={inputRef}
-								className="w-full rounded border border-primary bg-background px-1 text-sm outline-none"
+								className="border-ring bg-background w-full rounded border px-1 text-sm outline-none"
 								value={renameValue}
 								onChange={(e) => setRenameValue(e.target.value)}
 								onFocus={(e) => {
@@ -475,7 +469,7 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 					<div
 						data-testid={`${itemTestId}-date`}
 						className={cn(
-							"w-(--date-col-width,170px) shrink-0 overflow-hidden truncate px-2 text-end text-[11px]",
+							"w-(--date-col-width,170px) shrink-0 truncate overflow-hidden px-2 text-end text-[11px]",
 							// muted grey drops below 4.5:1 on a marked row's fill
 							resolvedActions?.isMarked
 								? "text-foreground/75"
@@ -489,23 +483,22 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 					{actions.length > 0 && (
 						<div className="flex w-9 shrink-0 items-center justify-end">
 							{actions.map((action) => (
-								<Tooltip
-									disableHoverableContent={false}
-									key={action.name}
-								>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={action.name}
-											data-testid={`${itemTestId}-action-${getFileExplorerTestIdSegment(action.name)}`}
-											variant="ghost"
-											size="icon-sm"
-											onClick={(e) => {
-												e.stopPropagation();
-												action.action(item);
-											}}
-										>
-											{action.icon}
-										</Button>
+								<Tooltip key={action.name}>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={action.name}
+												data-testid={`${itemTestId}-action-${getFileExplorerTestIdSegment(action.name)}`}
+												variant="ghost"
+												size="icon-sm"
+												onClick={(e) => {
+													e.stopPropagation();
+													action.action(item);
+												}}
+											/>
+										}
+									>
+										{action.icon}
 									</TooltipTrigger>
 									<TooltipContent>
 										{action.tooltip}
@@ -518,34 +511,37 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 					{/* Column 4: the row's menu */}
 					<div className="flex w-7 shrink-0 items-center justify-end">
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									aria-label={t(
-										"fileExplorer.moreActionsFor",
-										{
-											name: item.name,
-										},
-									)}
-									aria-haspopup="menu"
-									data-testid={`${itemTestId}-more-actions`}
-									variant="ghost"
-									size="icon-sm"
-									className={cn(
-										"opacity-0 pointer-coarse:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100",
-										(isContextActive || isBulkSelected) &&
-											"opacity-100",
-									)}
-									onClick={(e) =>
-										tree.openContextMenu(
-											e,
-											item,
-											getItemTargetDirectory(item),
-											secondaryActions,
-										)
-									}
-								>
-									<MoreHorizontalIcon aria-hidden />
-								</Button>
+							<TooltipTrigger
+								render={
+									<Button
+										aria-label={t(
+											"fileExplorer.moreActionsFor",
+											{
+												name: item.name,
+											},
+										)}
+										aria-haspopup="menu"
+										data-testid={`${itemTestId}-more-actions`}
+										variant="ghost"
+										size="icon-sm"
+										className={cn(
+											"opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
+											(isContextActive ||
+												isBulkSelected) &&
+												"opacity-100",
+										)}
+										onClick={(e) =>
+											tree.openContextMenu(
+												e,
+												item,
+												getItemTargetDirectory(item),
+												secondaryActions,
+											)
+										}
+									/>
+								}
+							>
+								<MoreHorizontalIcon aria-hidden />
 							</TooltipTrigger>
 							<TooltipContent>
 								{t("fileExplorer.moreActions")}

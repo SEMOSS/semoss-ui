@@ -2,24 +2,23 @@ import { ChevronRight, SearchIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { type Control, Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "@semoss/i18n";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Badge,
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	InlineCode,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Switch } from "@semoss/ui/switch";
+import { InlineCode, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { AgentFormValues } from "./types";
 
 /** Show the tool search once the catalog is long enough to need it. */
@@ -117,7 +116,7 @@ export const AgentDefaultToolsField = ({
 
 					return (
 						<Collapsible open={isOpen} onOpenChange={setIsOpen}>
-							<CollapsibleTrigger className="flex w-fit items-center gap-2 rounded-sm text-left font-medium text-sm outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
+							<CollapsibleTrigger className="focus-visible:ring-ring/50 flex w-fit items-center gap-2 rounded-sm text-left text-sm font-medium outline-none hover:underline focus-visible:ring-[3px]">
 								<ChevronRight
 									aria-hidden="true"
 									className={cn(
@@ -221,9 +220,9 @@ export const AgentDefaultToolsField = ({
 													<label
 														htmlFor={inputId}
 														className={cn(
-															"flex h-full items-start gap-3 rounded-md border border-border px-3 py-3",
+															"border-border flex h-full items-start gap-3 rounded-md border px-3 py-3",
 															!togglesDisabled &&
-																"cursor-pointer hover:bg-muted/50",
+																"hover:bg-muted/50 cursor-pointer",
 														)}
 													>
 														<Checkbox
@@ -249,7 +248,7 @@ export const AgentDefaultToolsField = ({
 														/>
 														<div className="flex min-w-0 flex-1 flex-col gap-1">
 															<span
-																className="truncate font-medium text-sm leading-snug"
+																className="truncate text-sm leading-snug font-medium"
 																title={title}
 															>
 																{title}
