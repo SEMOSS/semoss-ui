@@ -6,7 +6,8 @@ import {
 } from "@semoss/i18n";
 import { Env, InsightProvider } from "@semoss/sdk/react";
 import { LoginPage } from "@semoss/shared";
-import { ThemeProvider, Toaster } from "@semoss/ui/next";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
+import { Toaster } from "@semoss/ui/toast";
 import { EmbedTerminal } from "./components/embed-terminal/embed-terminal";
 
 // The server writes MODULE into index.html (semoss-env tag, read when the SDK
@@ -25,7 +26,7 @@ export const i18nReady = i18nBuilder.ready;
 
 const Branding = () => {
 	const { t } = useTranslation("chrome");
-	return <div className="font-semibold text-lg">{t("branding")}</div>;
+	return <div className="text-lg font-semibold">{t("branding")}</div>;
 };
 
 /**
@@ -44,7 +45,7 @@ export const App = () => {
 						<EmbedTerminal />
 					</InsightProvider>
 				</LoginPage>
-				<Toaster position="top-center" closeButton />
+				<Toaster />
 			</ThemeProvider>
 		</I18nextProvider>
 	);

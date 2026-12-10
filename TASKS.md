@@ -2050,26 +2050,26 @@ artboards. **Starts right after Gate 1.9**: it does not depend on libs/shared.
 
 #### 3E Moving off `/next`
 
-- [ ] **Codemod** (15 files): `node libs/ui/scripts/rewrite-ui-imports.ts
+- [x] **Codemod** (15 files): `node libs/ui/scripts/rewrite-ui-imports.ts
       packages/browser-automation`, then `pnpm exec biome check --write
       packages/browser-automation`.
-- [ ] **Test mocks**: none today.
-- [ ] **`asChild` → `render`** (4 files), **`type="single"`** (1), **`SelectValue` → `items`** (3).
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **Test mocks**: none today.
+- [x] **`asChild` → `render`** (4 files), **`type="single"`** (1), **`SelectValue` → `items`** (3).
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3E UI: match the board
 
-- [ ] **Delete the `@theme` block** (`src/index.css`): the deprecated dark-only palette
+- [x] **Delete the `@theme` block** (`src/index.css`): the deprecated dark-only palette
       (`--color-canvas`, `--color-surface`, `--color-surface-raised`, `--color-surface-hover`,
       `--color-line`, `--color-danger`, …) and the hard-coded `background: #0b1118` on
       `html, body, #root`.
-- [ ] **Migrate the local classes** (12 files): `bg-surface-raised`, `bg-surface`, `border-line`,
+- [x] **Migrate the local classes** (12 files): `bg-surface-raised`, `bg-surface`, `border-line`,
       and `text-danger` → `bg-card`, `border-border`, `text-destructive`, and so on (the Styling
       Debt in [AGENTS.md](./packages/browser-automation/AGENTS.md#styling-debt)).
-- [ ] **Scene**: import `@semoss/shared/globals.css` to get the backdrop, or record in DESIGN.md
+- [x] **Scene**: import `@semoss/shared/globals.css` to get the backdrop, or record in DESIGN.md
       why this app stays on the flat `background`. That import adds a dependency on libs/shared
       (and would end this lane's early start); decide before starting.
-- [ ] **Raw palette** (2 files) and hard-coded colours → tokens; **`-primary` review** (1).
+- [x] **Raw palette** (2 files) and hard-coded colours → tokens; **`-primary` review** (1).
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -2097,22 +2097,22 @@ re-check it inside client after this lane lands.
 
 #### 3F Moving off `/next`
 
-- [ ] **Codemod** (6 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/terminal`,
+- [x] **Codemod** (6 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/terminal`,
       then `pnpm exec biome check --write packages/terminal`.
-- [ ] **Test mocks** (1): `src/app.test.tsx`.
-- [ ] **`asChild` → `render`** (1 file).
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **Test mocks** (1): `src/app.test.tsx`.
+- [x] **`asChild` → `render`** (1 file).
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3F UI: match the board
 
-- [ ] **Tooltip fork** (`src/components/tooltip.tsx`): delete it and use `@semoss/ui/tooltip`
+- [x] **Tooltip fork** (`src/components/tooltip.tsx`): delete it and use `@semoss/ui/tooltip`
       (the inverted board tooltip).
-- [ ] **Hand-rolled modals** (`components/terminal/save-modal.tsx`,
+- [x] **Hand-rolled modals** (`components/terminal/save-modal.tsx`,
       `components/terminal/upload-modal.tsx`): their `fixed inset-0` `bg-black/N` overlays and
       copied `Button` class strings → `@semoss/ui/dialog` and `@semoss/ui/button`.
-- [ ] **Terminal file** (`components/terminal-file/terminal-file.tsx`): hand-rolled
+- [x] **Terminal file** (`components/terminal-file/terminal-file.tsx`): hand-rolled
       `backdrop-blur` → a libs/ui surface.
-- [ ] **Raw palette** (2 files) → tokens; **`-primary` review** (7).
+- [x] **Raw palette** (2 files) → tokens; **`-primary` review** (7).
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -2125,7 +2125,7 @@ ls $P/components/tooltip.tsx 2>/dev/null | wc -l   # → 0
 grep -rlE "bg-black/[0-9]+" $X $P | wc -l   # → 0
 ```
 
-- [ ] **Code theme** (1): `components/terminal-console/terminal-console.tsx` drops the
+- [x] **Code theme** (1): `components/terminal-console/terminal-console.tsx` drops the
       `vs` / `vs-dark` switch and renders ui `CodeEditor` (SEMOSS code theme).
 
 #### 3F Verify

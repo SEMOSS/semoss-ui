@@ -1,19 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { uploadInsight } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@semoss/ui/dialog";
+import { FileDropzone } from "@semoss/ui/file-dropzone";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import { runPixel } from "../../utility/pixel";
 import { useTerminal } from "./terminal-context";
 
+/** The upload dialog: picks files, then uploads and commits them to the browsed folder. */
 export const UploadModal = () => {
 	const terminal = useTerminal();
 	const { actions, insightId } = useInsight();
 	const { t } = useTranslation("dialog");
-	const inputRef = useRef<HTMLInputElement | null>(null);
-	const [dragging, setDragging] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 
 	// Seed the locale-aware default comment when the dialog first opens.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: seeds the default only when the dialog opens; re-running on every edit would refill a cleared field
 	useEffect(() => {
 		if (terminal.upload.open && !terminal.upload.comment) {
 			terminal.setUpload({
@@ -23,22 +34,6 @@ export const UploadModal = () => {
 			});
 		}
 	}, [terminal.upload.open]);
-
-	if (!terminal.upload.open) return null;
-
-	const onFiles = (list: FileList | null) => {
-		if (!list) return;
-		const files = Array.from(list);
-		terminal.setUpload({
-			files: [...terminal.upload.files, ...files],
-		});
-	};
-
-	const removeFile = (idx: number) => {
-		const files = terminal.upload.files.slice();
-		files.splice(idx, 1);
-		terminal.setUpload({ files });
-	};
 
 	const submit = async () => {
 		if (terminal.upload.files.length === 0) {
@@ -81,107 +76,58 @@ export const UploadModal = () => {
 	};
 
 	return (
-		<div
-			className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30"
-			role="dialog"
+		<Dialog
+			open={terminal.upload.open}
+			onOpenChange={(open) => {
+				if (!open && !submitting) terminal.closeUpload();
+			}}
 		>
-			<div className="w-full min-w-[420px] max-w-[600px] rounded-md bg-background text-foreground shadow-2xl">
-				<div className="border-border border-b px-5 py-4 font-semibold text-lg">
-					{t("upload.title")}
-				</div>
-				<div className="flex flex-col gap-3 px-5 py-4">
-					<section
-						aria-label={t("upload.fields.selectFile")}
-						className={`flex flex-col gap-2 rounded border-2 border-dashed p-4 ${
-							dragging ? "border-primary" : "border-border"
-						}`}
-						onDragOver={(e) => {
-							e.preventDefault();
-							setDragging(true);
-						}}
-						onDragLeave={() => setDragging(false)}
-						onDrop={(e) => {
-							e.preventDefault();
-							setDragging(false);
-							onFiles(e.dataTransfer.files);
-						}}
-					>
+			<DialogContent showCloseButton={false} className="sm:max-w-xl">
+				<DialogHeader>
+					<DialogTitle>{t("upload.title")}</DialogTitle>
+				</DialogHeader>
+				<div className="flex flex-col gap-3">
+					<div className="flex flex-col gap-2">
 						<span className="text-sm">
 							{t("upload.fields.selectFile")}
 						</span>
-						{terminal.upload.files.length === 0 ? (
-							<div className="flex flex-col items-center gap-2 text-muted-foreground">
-								<div>{t("upload.dropzone.drag")}</div>
-								<button
-									type="button"
-									className="rounded border border-primary px-3 py-1 text-primary text-sm hover:bg-primary/10"
-									onClick={() => inputRef.current?.click()}
-								>
-									{t("upload.dropzone.or")}
-								</button>
-								<input
-									ref={inputRef}
-									type="file"
-									className="hidden"
-									multiple
-									onChange={(e) => onFiles(e.target.files)}
-								/>
-							</div>
-						) : (
-							terminal.upload.files.map((file, idx) => (
-								<div
-									key={`${file.name}-${idx}`}
-									className="flex items-center justify-between gap-2 rounded bg-muted px-2 py-1.5"
-								>
-									<span
-										className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
-										title={file.name}
-									>
-										{file.name}
-									</span>
-									<button
-										type="button"
-										className="rounded border border-primary px-2 py-0.5 text-primary text-xs hover:bg-primary/10"
-										onClick={() => removeFile(idx)}
-									>
-										{t("upload.buttons.remove")}
-									</button>
-								</div>
-							))
-						)}
-					</section>
-
-					<label className="flex flex-col gap-1 text-sm">
+						<FileDropzone
+							multiple
+							disabled={submitting}
+							value={terminal.upload.files}
+							onChange={(value) =>
+								terminal.setUpload({
+									files: Array.isArray(value) ? value : [],
+								})
+							}
+							description={t("upload.dropzone.drag")}
+							removeLabel={() => t("upload.buttons.remove")}
+						/>
+					</div>
+					<Label className="flex-col items-start gap-1">
 						<span>{t("upload.fields.comment")}</span>
-						<input
+						<Input
 							type="text"
 							value={terminal.upload.comment}
 							onChange={(e) =>
 								terminal.setUpload({ comment: e.target.value })
 							}
-							className="rounded border border-border bg-background px-2 py-1.5 text-foreground text-sm"
 						/>
-					</label>
+					</Label>
 				</div>
-				<div className="flex justify-end gap-2 border-border border-t px-5 py-3">
-					<button
-						type="button"
-						className="rounded px-3 py-1 text-primary hover:bg-primary/10 disabled:opacity-40"
+				<DialogFooter>
+					<Button
+						variant="outline"
 						onClick={terminal.closeUpload}
 						disabled={submitting}
 					>
 						{t("upload.buttons.cancel")}
-					</button>
-					<button
-						type="button"
-						className="rounded bg-primary px-3 py-1 text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
-						onClick={submit}
-						disabled={submitting}
-					>
+					</Button>
+					<Button onClick={submit} disabled={submitting}>
 						{t("upload.buttons.upload")}
-					</button>
-				</div>
-			</div>
-		</div>
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 };

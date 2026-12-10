@@ -1,14 +1,10 @@
 import { Check, Pencil, RotateCcw } from "lucide-react";
-import {
-	Badge,
-	Button,
-	Input,
-	Label,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { PlaybackController } from "../../hooks/usePlaybackController";
 import type { LoadedRecordingStep } from "../../types/browserEvents";
 
@@ -39,16 +35,16 @@ export function RecordingStepRow({
 	const needsValue = isType && playback.valueRequiredStepId === stepId;
 	return (
 		<div
-			className={`border-line border-b ${needsValue ? "border-warning bg-warning/10" : ""}`}
+			className={`border-border border-b ${needsValue ? "border-warning bg-warning/10" : ""}`}
 		>
 			<div className="flex items-start gap-2 p-2">
 				<button
 					type="button"
 					disabled={disabled}
 					onClick={() => void playback.runStep(tabId, step)}
-					className={`min-w-0 flex-1 rounded p-1 text-left hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-60 ${isRunning ? "bg-primary/10" : ""}`}
+					className={`hover:bg-muted min-w-0 flex-1 rounded p-1 text-left disabled:cursor-not-allowed disabled:opacity-60 ${isRunning ? "bg-info/10" : ""}`}
 				>
-					<div className="flex flex-wrap items-center gap-2 font-semibold text-sm">
+					<div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
 						#{stepId ?? index + 1} {step.type || "STEP"}
 						{isRunning && <Spinner />}
 						{isDone && <Badge className="bg-success">done</Badge>}
@@ -64,7 +60,7 @@ export function RecordingStepRow({
 							</Badge>
 						)}
 					</div>
-					<div className="mt-1 break-words text-muted-foreground text-xs">
+					<div className="text-muted-foreground mt-1 text-xs break-words">
 						{tabId}
 						{typeof step.label === "string" && step.label
 							? ` · ${step.label}`
@@ -76,21 +72,23 @@ export function RecordingStepRow({
 				</button>
 				{isType && (
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								size="icon-sm"
-								variant="ghost"
-								disabled={playback.isRunning}
-								onClick={() =>
-									playback.setEditingStepId(
-										playback.editingStepId === stepId
-											? null
-											: stepId,
-									)
-								}
-							>
-								<Pencil />
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									size="icon-sm"
+									variant="ghost"
+									disabled={playback.isRunning}
+									onClick={() =>
+										playback.setEditingStepId(
+											playback.editingStepId === stepId
+												? null
+												: stepId,
+										)
+									}
+								/>
+							}
+						>
+							<Pencil />
 						</TooltipTrigger>
 						<TooltipContent>Edit typed value</TooltipContent>
 					</Tooltip>

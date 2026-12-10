@@ -9,10 +9,9 @@ import {
 import { useState } from "react";
 import { LANGUAGES, useTranslation } from "@semoss/i18n";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
+import { Button } from "@semoss/ui/button";
 import {
-	Avatar,
-	AvatarFallback,
-	Button,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
@@ -23,9 +22,9 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-	Spinner,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
+import { useTheme } from "@semoss/ui/theme-provider";
 
 /**
  * Account dropdown — mirrors the playground's NavUser (theme submenu +
@@ -33,7 +32,7 @@ import {
  *
  * - User info: the SDK's session (`useSession`), which describes the user by
  *   their primary login.
- * - Theme: `useTheme()` from @semoss/ui/next; sub-menu with Light / Dark /
+ * - Theme: `useTheme()` from @semoss/ui/theme-provider; sub-menu with Light / Dark /
  *   System options identical to the playground.
  * - Version + build datetime: the SDK's config (`useConfig`).
  */
@@ -71,23 +70,25 @@ export const UserMenu = () => {
 	return (
 		<>
 			{loggingOut && (
-				<div className="fixed inset-0 z-[1501] flex flex-col items-center justify-center bg-background/50">
+				<div className="bg-background/50 fixed inset-0 z-[1501] flex flex-col items-center justify-center">
 					<Spinner className="size-8" />
-					<p className="mt-2 text-foreground text-sm">
+					<p className="text-foreground mt-2 text-sm">
 						{t("userMenu.loggingOut")}
 					</p>
 				</div>
 			)}
 
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={t("userMenu.accountAria")}
-					>
-						<CircleUserRound className="size-4" />
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label={t("userMenu.accountAria")}
+						/>
+					}
+				>
+					<CircleUserRound className="size-4" />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
 					align="end"
@@ -95,18 +96,18 @@ export const UserMenu = () => {
 					className="w-60 p-0"
 				>
 					{/* User identity header (read-only) */}
-					<div className="flex items-center gap-3 border-border border-b px-3 py-3">
+					<div className="border-border flex items-center gap-3 border-b px-3 py-3">
 						<Avatar>
 							<AvatarFallback>{initial}</AvatarFallback>
 						</Avatar>
 						<div className="flex min-w-0 flex-col">
-							<span className="truncate font-medium text-foreground text-sm">
+							<span className="text-foreground truncate text-sm font-medium">
 								{user.name ||
 									user.id ||
 									t("userMenu.defaultUser")}
 							</span>
 							{user.email && (
-								<span className="truncate text-muted-foreground text-xs">
+								<span className="text-muted-foreground truncate text-xs">
 									{user.email}
 								</span>
 							)}
@@ -201,14 +202,14 @@ export const UserMenu = () => {
 					</div>
 
 					{(version.version || version.datetime) && (
-						<div className="flex flex-col items-center gap-0.5 border-border border-t px-4 py-3">
+						<div className="border-border flex flex-col items-center gap-0.5 border-t px-4 py-3">
 							{version.version && (
-								<span className="truncate text-muted-foreground text-xs">
+								<span className="text-muted-foreground truncate text-xs">
 									{version.version}
 								</span>
 							)}
 							{version.datetime && (
-								<span className="truncate text-muted-foreground text-xs">
+								<span className="text-muted-foreground truncate text-xs">
 									{version.datetime}
 								</span>
 							)}

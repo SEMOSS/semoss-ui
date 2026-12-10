@@ -8,14 +8,10 @@ import {
 	Send,
 } from "lucide-react";
 import React, { useState } from "react";
-import {
-	Button,
-	Input,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { ConnectionState } from "../types/browserEvents";
 
 interface BrowserToolbarProps {
@@ -44,7 +40,7 @@ function ToolbarTip({
 }) {
 	return (
 		<Tooltip>
-			<TooltipTrigger asChild>{children as never}</TooltipTrigger>
+			<TooltipTrigger render={children} />
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
 	);
@@ -83,7 +79,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 
 	return (
 		<div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 xl:w-auto xl:flex-1 xl:flex-nowrap">
-			<div className="flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface-raised/70 p-0.5">
+			<div className="border-border bg-muted/70 flex shrink-0 items-center gap-0.5 rounded-md border p-0.5">
 				<ToolbarTip label="Back">
 					<Button
 						size="icon-sm"
@@ -116,7 +112,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				</ToolbarTip>
 			</div>
 
-			<div className="flex h-9 min-w-40 flex-[1_1_16rem] items-center gap-1 rounded-md border border-line bg-canvas px-1 shadow-black/20 shadow-inner focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/15">
+			<div className="border-border bg-background focus-within:border-ring focus-within:ring-ring/25 flex h-9 min-w-40 flex-[1_1_16rem] items-center gap-1 rounded-md border px-1 shadow-inner focus-within:ring-2">
 				<Input
 					value={urlInput}
 					onChange={(event) => setUrlInput(event.target.value)}
@@ -142,7 +138,7 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 				</ToolbarTip>
 			</div>
 
-			<div className="flex shrink-0 items-center gap-1.5 border-line border-l pl-2">
+			<div className="border-border flex shrink-0 items-center gap-1.5 border-l pl-2">
 				<ToolbarTip
 					label={
 						isRecording
@@ -155,15 +151,13 @@ export const BrowserToolbar: React.FC<BrowserToolbarProps> = ({
 						variant={isRecording ? "destructive" : "outline"}
 						disabled={connectionState !== "connected"}
 						onClick={onToggleRecording}
-						className={
-							isRecording
-								? "shadow-[0_0_18px_rgba(240,82,103,0.34)]"
-								: ""
-						}
+						className={isRecording ? "shadow-md" : ""}
 					>
 						<Circle
 							className={
-								isRecording ? "fill-current" : "text-danger"
+								isRecording
+									? "fill-current"
+									: "text-destructive"
 							}
 						/>
 						<span className="hidden sm:inline">

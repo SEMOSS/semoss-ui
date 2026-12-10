@@ -20,9 +20,13 @@ vi.mock("@semoss/i18n", async (importOriginal) => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/theme-provider", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/theme-provider")>()),
 	ThemeProvider: ({ children }: { children: ReactNode }) => children,
+}));
+
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	Toaster: () => null,
 }));
 

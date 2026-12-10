@@ -173,7 +173,7 @@ export const TerminalConsolePanel = ({
 	// Single-terminal mode: skip the tab bar entirely.
 	if (!allowMultipleTerminals) {
 		return (
-			<div className="flex h-full flex-col overflow-hidden bg-background">
+			<div className="bg-background flex h-full flex-col overflow-hidden">
 				<Session
 					appId={appId}
 					tabId={tabs[0].id}
@@ -184,9 +184,9 @@ export const TerminalConsolePanel = ({
 	}
 
 	return (
-		<div className="flex h-full flex-col overflow-hidden bg-background">
+		<div className="bg-background flex h-full flex-col overflow-hidden">
 			{/* Tab bar */}
-			<div className="flex shrink-0 items-stretch overflow-x-auto border-border border-b bg-muted/60">
+			<div className="border-border bg-muted/60 flex shrink-0 items-stretch overflow-x-auto border-b">
 				{tabs.map((tab) => (
 					<div
 						key={tab.id}
@@ -197,7 +197,7 @@ export const TerminalConsolePanel = ({
 						onKeyDown={(e) =>
 							e.key === "Enter" && switchTab(tab.id)
 						}
-						className={`group relative flex cursor-pointer select-none items-center gap-1.5 border-border border-r px-3 text-xs transition-colors ${
+						className={`group border-border relative flex cursor-pointer items-center gap-1.5 border-r px-3 text-xs transition-colors select-none ${
 							tab.id === activeId
 								? "bg-background text-foreground"
 								: "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
@@ -207,7 +207,7 @@ export const TerminalConsolePanel = ({
 						{tab.id === activeId && (
 							<span
 								aria-hidden="true"
-								className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+								className="bg-primary absolute right-0 bottom-0 left-0 h-0.5"
 							/>
 						)}
 						<span className="truncate">
@@ -222,7 +222,7 @@ export const TerminalConsolePanel = ({
 									e.stopPropagation();
 									closeTab(tab.id);
 								}}
-								className="ml-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity hover:bg-muted-foreground/20 group-hover:opacity-100"
+								className="hover:bg-muted-foreground/20 ml-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100"
 							>
 								×
 							</button>
@@ -235,7 +235,7 @@ export const TerminalConsolePanel = ({
 					onClick={addTab}
 					title={t("tabs.newTerminal")}
 					aria-label={t("tabs.newTerminal")}
-					className="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+					className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-7 w-7 shrink-0 items-center justify-center self-center rounded transition-colors"
 				>
 					+
 				</button>

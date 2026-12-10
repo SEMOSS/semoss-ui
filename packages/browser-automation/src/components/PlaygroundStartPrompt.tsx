@@ -1,10 +1,7 @@
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Input,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
 
 interface PlaygroundStartPromptProps {
 	value: string;
