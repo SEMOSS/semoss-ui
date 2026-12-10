@@ -9,6 +9,18 @@ import {
 import { useId, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Button } from "@semoss/ui/button";
+import {
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarHeader,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+	SidebarMenuSub,
+	SidebarMenuSubItem,
+	SidebarSeparator,
+} from "@semoss/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
@@ -27,10 +39,6 @@ import {
 } from "./collaboration-navigation-header";
 import { CollaborationProfileMenu } from "./collaboration-profile-menu";
 import { CollaborationSettingsLink } from "./collaboration-settings-link";
-
-// a row of the navigation: a link, or the button that opens the Productivity group
-const ROW_CLASS =
-	"hover:bg-sidebar-accent focus-visible:outline-ring aria-[current]:text-sidebar-accent-foreground flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-xs font-normal focus-visible:outline-2 pointer-coarse:min-h-11";
 
 interface CollaborationNavigationProps {
 	/** Renders a compact icon rail on desktop. */
@@ -157,46 +165,33 @@ export function CollaborationNavigation({
 		count,
 		isActive,
 	}: (typeof productivity)[number]) => (
-		// a fresh tooltip per rail state: hovered while expanded (no label drawn) it never closes, so collapsing would
-		// show every label hovered before
-		<Tooltip key={`${to}:${isCollapsed}`}>
-			<TooltipTrigger
-				render={
-					<Link
-						to={to}
-						aria-current={isActive ? "page" : undefined}
-						onClick={onNavigate}
-						aria-label={label}
-						className={cn(
-							ROW_CLASS,
-							"aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium",
-							isCollapsed && "justify-center px-0",
-						)}
-					>
-						<Icon
-							className={cn("size-4 shrink-0", iconClassName)}
-							aria-hidden="true"
-						/>
-						{!isCollapsed && (
-							<>
-								<span className="truncate">{label}</span>
-								{count > 0 && (
-									<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
-										{count}
-									</span>
-								)}
-							</>
-						)}
-					</Link>
-				}
-			/>
-			{isCollapsed && (
-				<TooltipContent side="right">
-					{label}
-					{count > 0 ? ` · ${count}` : ""}
-				</TooltipContent>
-			)}
-		</Tooltip>
+		<SidebarMenuButton
+			isActive={isActive}
+			tooltip={count > 0 ? `${label} · ${count}` : label}
+			render={
+				<Link
+					to={to}
+					aria-current={isActive ? "page" : undefined}
+					onClick={onNavigate}
+					aria-label={label}
+				>
+					<Icon
+						className={cn("shrink-0", iconClassName)}
+						aria-hidden="true"
+					/>
+					{!isCollapsed && (
+						<>
+							<span className="truncate">{label}</span>
+							{count > 0 && (
+								<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
+									{count}
+								</span>
+							)}
+						</>
+					)}
+				</Link>
+			}
+		/>
 	);
 	// at the end of the Routines row, which itself still opens the Routines page
 	const runsToggle = (
@@ -228,77 +223,83 @@ export function CollaborationNavigation({
 		</Tooltip>
 	);
 	return (
-		<div className="flex h-full min-h-0 flex-col">
-			<div className="shrink-0 p-2 pr-3 pb-0">
+		<div
+			// the collapsed rail is read by the sidebar parts through this group
+			className="group flex h-full min-h-0 flex-col"
+			data-collapsible={isCollapsed ? "icon" : ""}
+		>
+			<SidebarHeader className="shrink-0 pb-0">
 				<CollaborationNavigationHeader
 					isCollapsed={isCollapsed}
 					onNavigate={onNavigate}
 					toggle={toggle}
 				/>
-			</div>
-			<nav
-				aria-label="Main"
-				className="flex shrink-0 flex-col gap-0.5 px-2 pt-2 pr-3 pb-0.5"
-			>
-				{links.map(renderLink)}
-				{isCollapsed ? (
-					// the rail has no room for a group: one icon per destination
-					productivity.map(renderLink)
-				) : (
-					<>
-						<button
-							type="button"
-							aria-expanded={isOpen}
-							aria-controls={`${productivityId}-links ${productivityId}-lists`}
-							// closed over the page that is open: the group is where the person is
-							aria-current={
-								!isOpen && isInProductivity ? "true" : undefined
-							}
-							className={cn(
-								ROW_CLASS,
-								"aria-[current=true]:bg-sidebar-accent aria-[current=true]:font-medium",
-							)}
-							onClick={() =>
-								(onProductivityOpenChange ?? setIsLocalOpen)(
-									!isOpen,
-								)
-							}
-						>
-							<ChevronRight
-								aria-hidden="true"
-								className={cn(
-									"text-muted-foreground size-4 shrink-0",
-									isOpen && "rotate-90",
-								)}
-							/>
-							Productivity
-						</button>
-						{/* in from the left as far as the group's name, as the runs and chats below are */}
-						<div
-							id={`${productivityId}-links`}
-							hidden={!isOpen}
-							className="flex flex-col gap-0.5 ps-6"
-						>
-							{productivity.map((link) =>
-								link.to === "/routines" ? (
-									<div key={link.to} className="relative">
-										{renderLink(link)}
-										{runsToggle}
-									</div>
-								) : (
-									renderLink(link)
-								),
-							)}
-						</div>
-					</>
-				)}
+			</SidebarHeader>
+			<nav aria-label="Main" className="shrink-0">
+				<SidebarGroup className="gap-1 pt-2 pb-0.5">
+					<SidebarMenu className="group-data-[collapsible=icon]:items-center">
+						{links.map((link) => (
+							<SidebarMenuItem key={link.to}>
+								{renderLink(link)}
+							</SidebarMenuItem>
+						))}
+						{isCollapsed ? (
+							// the rail has no room for a group: one icon per destination
+							productivity.map((link) => (
+								<SidebarMenuItem key={link.to}>
+									{renderLink(link)}
+								</SidebarMenuItem>
+							))
+						) : (
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									aria-expanded={isOpen}
+									aria-controls={`${productivityId}-links ${productivityId}-lists`}
+									// closed over the page that is open: the group is where the person is
+									isActive={!isOpen && isInProductivity}
+									aria-current={
+										!isOpen && isInProductivity
+											? "true"
+											: undefined
+									}
+									onClick={() =>
+										(
+											onProductivityOpenChange ??
+											setIsLocalOpen
+										)(!isOpen)
+									}
+								>
+									<ChevronRight
+										aria-hidden="true"
+										className={cn(isOpen && "rotate-90")}
+									/>
+									Productivity
+								</SidebarMenuButton>
+								<SidebarMenuSub
+									id={`${productivityId}-links`}
+									hidden={!isOpen}
+									className="mx-0 mt-0.5 translate-x-0 border-s-0 ps-6 pe-0"
+								>
+									{productivity.map((link) => (
+										<SidebarMenuSubItem key={link.to}>
+											{renderLink(link)}
+											{link.to === "/routines" &&
+												runsToggle}
+										</SidebarMenuSubItem>
+									))}
+								</SidebarMenuSub>
+							</SidebarMenuItem>
+						)}
+					</SidebarMenu>
+				</SidebarGroup>
 			</nav>
-			<div className="flex min-h-0 flex-1 flex-col ps-6 pr-1">
+			<SidebarSeparator />
+			<SidebarContent className="ps-6 pr-1">
 				{/* kept mounted while it is folded away, so a chat list read once is not read again */}
 				<div
 					id={`${productivityId}-lists`}
 					className={cn(
-						"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-1.5",
+						"flex min-h-0 flex-1 flex-col gap-2 pt-1.5",
 						(isCollapsed || !isOpen) && "hidden",
 					)}
 				>
@@ -317,8 +318,8 @@ export function CollaborationNavigation({
 						onNavigate={onNavigate}
 					/>
 				</div>
-			</div>
-			<div className="border-sidebar-border flex shrink-0 flex-col items-start gap-1 border-t p-2 pr-3">
+			</SidebarContent>
+			<SidebarFooter className="border-sidebar-border shrink-0 border-t group-data-[collapsible=icon]:items-center">
 				<CollaborationSettingsLink
 					isCollapsed={isCollapsed}
 					onNavigate={onNavigate}
@@ -327,7 +328,7 @@ export function CollaborationNavigation({
 					isCollapsed={isCollapsed}
 					onNavigate={onNavigate}
 				/>
-			</div>
+			</SidebarFooter>
 		</div>
 	);
 }

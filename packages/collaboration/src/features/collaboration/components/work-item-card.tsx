@@ -77,7 +77,7 @@ export function WorkItemCard({
 					open={isDetailsOpen}
 					onOpenChange={setIsDetailsOpen}
 					render={
-						<article className="group/item border-border focus-within:bg-accent/60 hover:bg-accent/60 border-b px-4 py-3 transition-colors md:px-5" />
+						<article className="group/item focus-within:bg-accent/60 hover:bg-accent/60 rounded-xl px-3 py-2.5 transition-colors" />
 					}
 				>
 					<div className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -171,20 +171,10 @@ export function WorkItemCard({
 							</span>
 						</span>
 						{item.suggested ? (
-							<Badge
-								variant="outline"
-								className="border-info/30 bg-info/10 text-info px-2"
-							>
-								Suggestion
-							</Badge>
+							<Badge variant="info">Suggestion</Badge>
 						) : (
 							item.priority === "P0" && (
-								<Badge
-									variant="outline"
-									className="bg-destructive/10 text-destructive border-transparent px-2"
-								>
-									Urgent
-								</Badge>
+								<Badge variant="destructive">Urgent</Badge>
 							)
 						)}
 						{item.due && (

@@ -16,13 +16,13 @@ export function MailCheckStatus() {
 		updates?.isSyncing || check?.status === "running",
 	);
 	return (
-		// the button leads, pulled left so its icon sits on the text edge whether or not a time follows
-		<div className="-ms-1.5 flex items-center gap-1">
+		// the status text leads and the secondary refresh button ends the row, on the right of the heading
+		<div className="flex flex-row-reverse items-center gap-2">
 			<Tooltip>
 				<TooltipTrigger
 					render={
 						<Button
-							variant="ghost"
+							variant="secondary"
 							size="icon-sm"
 							aria-label="Check for new mail"
 							disabled={!updates || isChecking}

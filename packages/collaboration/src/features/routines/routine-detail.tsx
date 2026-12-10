@@ -23,7 +23,7 @@ export function RoutineDetail({
 }: RoutineDetailProps) {
 	return (
 		<Tabs defaultValue="settings" className="min-w-0 gap-4">
-			<TabsList className="w-fit">
+			<TabsList variant="line" className="gap-5">
 				<TabsTrigger value="settings">Settings</TabsTrigger>
 				<TabsTrigger value="history">History</TabsTrigger>
 			</TabsList>

@@ -8,7 +8,12 @@ import { useCollaborationSession } from "@/features/collaboration/state/collabor
 import { givenFirst } from "@/lib/person-name";
 import { BriefPanel } from "./brief-panel";
 import { useDashboard } from "./dashboard.context";
-import { dashboardTimeZone, eventStart, isAllDay } from "./dashboard-calendar";
+import {
+	dashboardTimeZone,
+	eventEnd,
+	eventStart,
+	isAllDay,
+} from "./dashboard-calendar";
 import { DashboardResourceStatus } from "./dashboard-resource-status";
 import { dayKey } from "./dashboard-selectors";
 
@@ -54,6 +59,11 @@ export function BriefDay() {
 	const nextIndex = events.findIndex(
 		({ start, allDay }) => !allDay && start >= now,
 	);
+	// the meeting under way: begun and not yet ended
+	const currentIndex = events.findIndex(({ event, start, allDay }) => {
+		const end = eventEnd(event);
+		return !allDay && start <= now && end !== null && end > now;
+	});
 	const markerIndex = nextIndex === -1 ? events.length : nextIndex;
 	const isCheckingConnection =
 		!brainEnabled && microsoftSignedIn === undefined;
@@ -99,7 +109,7 @@ export function BriefDay() {
 								{index === markerIndex && (
 									<div className="text-primary flex items-center gap-4 py-3">
 										<time
-											className="w-12 shrink-0 text-sm tabular-nums"
+											className="w-16 shrink-0 text-sm tabular-nums"
 											dateTime={now.toISOString()}
 										>
 											{time.format(now)}
@@ -112,10 +122,14 @@ export function BriefDay() {
 								{entry && (
 									<div
 										className={cn(
-											"flex gap-4 py-3",
+											"relative flex gap-3 rounded-lg p-2.5",
 											index > 0 &&
 												index !== markerIndex &&
-												"border-t",
+												index !== currentIndex &&
+												"rounded-none border-t",
+											// the meeting under way: tinted, with a bar down its left edge
+											index === currentIndex &&
+												"bg-info/10 before:bg-ring before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full",
 											!entry.allDay &&
 												entry.start < now &&
 												"text-muted-foreground",
@@ -127,7 +141,7 @@ export function BriefDay() {
 													? entry.event.start
 													: entry.start.toISOString()
 											}
-											className="w-12 shrink-0 text-sm leading-6 font-medium tabular-nums"
+											className="w-16 shrink-0 text-sm leading-6 font-medium tabular-nums"
 										>
 											{entry.allDay
 												? "All day"

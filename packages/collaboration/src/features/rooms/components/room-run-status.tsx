@@ -1,6 +1,11 @@
 import { ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert } from "@semoss/ui/alert";
+import {
+	Alert,
+	AlertAction,
+	AlertDescription,
+	AlertTitle,
+} from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { P } from "@semoss/ui/typography";
@@ -124,7 +129,7 @@ export function RoomRunStatus({
 			)}
 			{pendingApprovals.length > 0 && (
 				<section
-					className="bg-warning/5 max-h-40 shrink-0 divide-y overflow-y-auto border-t"
+					className="flex max-h-48 shrink-0 flex-col gap-2 overflow-y-auto px-5 py-2"
 					aria-label="Tools awaiting your approval"
 				>
 					{pendingApprovals.map((approval) => {
@@ -139,80 +144,79 @@ export function RoomRunStatus({
 							!editorSendId;
 						const isDisabled = !tool || approval.isDeciding;
 						return (
-							<div
+							<Alert
 								key={approval.actionId ?? approval.toolId}
-								className="flex items-center gap-2 px-5 py-2"
+								variant="warning"
+								// one alert per tool; the section names them together
+								role="group"
+								className="has-data-[slot=alert-action]:pe-3 sm:has-data-[slot=alert-action]:pe-56"
 							>
-								<ShieldCheck
-									aria-hidden="true"
-									className="text-warning size-4 shrink-0"
-								/>
-								<P
-									className="min-w-0 flex-1 truncate text-sm"
+								<ShieldCheck aria-hidden="true" />
+								<AlertTitle
+									className="truncate"
 									title={approval.task}
 								>
-									<span className="font-medium">
-										{approval.requiresResponse
-											? `${approval.ownerName ?? agent.name} needs your input`
-											: approval.ownerName
-												? `${approval.ownerName}: ${title}`
-												: title}
-									</span>
-									{approval.task && (
-										<span className="text-muted-foreground">
-											{" \u00b7 "}
-											{approval.task}
-										</span>
-									)}
-								</P>
-								<Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									disabled={isDisabled}
-									onClick={() =>
-										isMobile &&
-										!reviewInWorkbench &&
-										!editorSendId
-											? openInline(approval.toolId)
-											: openWorkbench(approval.toolId)
-									}
-								>
 									{approval.requiresResponse
-										? "Answer"
-										: "Review"}
-								</Button>
-								{canDecideHere && (
-									<>
-										<Button
-											type="button"
-											size="sm"
-											variant="outline"
-											disabled={isDisabled}
-											onClick={() =>
-												void onRejectTool(approval)
-											}
-										>
-											Deny
-										</Button>
-										<Button
-											type="button"
-											size="sm"
-											disabled={isDisabled}
-											onClick={() =>
-												void onApproveTool(
-													approval,
-													approval.arguments,
-												)
-											}
-										>
-											{approval.isDeciding
-												? "Saving\u2026"
-												: "Approve"}
-										</Button>
-									</>
+										? `${approval.ownerName ?? agent.name} needs your input`
+										: approval.ownerName
+											? `${approval.ownerName}: ${title}`
+											: title}
+								</AlertTitle>
+								{approval.task && (
+									<AlertDescription className="truncate">
+										{approval.task}
+									</AlertDescription>
 								)}
-							</div>
+								<AlertAction className="static col-span-2 mt-1 flex items-center gap-2 sm:absolute sm:top-2.5 sm:right-3 sm:col-auto sm:mt-0">
+									<Button
+										type="button"
+										size="sm"
+										variant="ghost"
+										disabled={isDisabled}
+										onClick={() =>
+											isMobile &&
+											!reviewInWorkbench &&
+											!editorSendId
+												? openInline(approval.toolId)
+												: openWorkbench(approval.toolId)
+										}
+									>
+										{approval.requiresResponse
+											? "Answer"
+											: "Review"}
+									</Button>
+									{canDecideHere && (
+										<>
+											<Button
+												type="button"
+												size="sm"
+												variant="secondary"
+												disabled={isDisabled}
+												onClick={() =>
+													void onRejectTool(approval)
+												}
+											>
+												Deny
+											</Button>
+											<Button
+												type="button"
+												size="sm"
+												disabled={isDisabled}
+												onClick={() =>
+													void onApproveTool(
+														approval,
+														approval.arguments,
+													)
+												}
+											>
+												{approval.isDeciding
+													? "Saving\u2026"
+													: "Approve"}
+											</Button>
+										</>
+									)}
+								</AlertAction>
+							</Alert>
 						);
 					})}
 				</section>

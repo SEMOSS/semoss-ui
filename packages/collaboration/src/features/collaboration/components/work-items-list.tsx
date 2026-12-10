@@ -5,7 +5,10 @@ import {
 	ChevronDown,
 	ChevronsDownUp,
 	ChevronsUpDown,
+	CircleAlert,
+	CircleCheck,
 	CircleDashed,
+	CircleDot,
 	CornerDownRight,
 	Ellipsis,
 	GripVertical,
@@ -54,6 +57,7 @@ import {
 } from "@semoss/ui/select";
 import { Separator } from "@semoss/ui/separator";
 import { Skeleton } from "@semoss/ui/skeleton";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
 import { H3, P } from "@semoss/ui/typography";
@@ -428,6 +432,25 @@ export function waitingOn(item: Item, isMine: (step: Step) => boolean) {
 	return item.openSteps.find((s) => !isMine(s));
 }
 
+/** Where an item stands, as a `chart-2` mark: moving, waiting on someone, or stuck. */
+function StatusIcon({ status }: { status: string }) {
+	const Icon =
+		status === "waiting"
+			? Hourglass
+			: status === "blocked"
+				? CircleAlert
+				: CircleDot;
+	return (
+		<Icon
+			aria-hidden="true"
+			className={cn(
+				"mt-1.5 size-4 shrink-0",
+				status === "blocked" ? "text-destructive" : "text-chart-2",
+			)}
+		/>
+	);
+}
+
 /** One row: the item, the owner's next step or what it waits on, and how many steps others owe; the owner's rows drag, and their menu moves them. */
 function ItemRow({
 	item,
@@ -477,7 +500,7 @@ function ItemRow({
 			onDrop={(event) => event.preventDefault()}
 			// the dragged row hears the end even when the drop misses every row
 			onDragEnd={onDragEnd}
-			className="group flex min-w-0 gap-3 py-4"
+			className="group hover:bg-accent/50 flex min-w-0 gap-2.5 rounded-xl px-3 py-2.5 transition-colors motion-reduce:transition-none"
 		>
 			{draggable ? (
 				<GripVertical
@@ -485,12 +508,13 @@ function ItemRow({
 					className="text-muted-foreground/60 group-hover:text-muted-foreground mt-1.5 size-4 shrink-0 cursor-grab"
 				/>
 			) : null}
-			<div className="min-w-0 flex-1 space-y-1.5">
+			<StatusIcon status={item.status} />
+			<div className="min-w-0 flex-1 space-y-1">
 				<div className="flex items-start gap-2">
 					<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
 						<Link
 							to={itemPath(item)}
-							className="focus-visible:outline-ring min-w-0 rounded-sm text-lg leading-snug font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+							className="focus-visible:outline-ring min-w-0 rounded-sm text-base leading-snug font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 						>
 							{item.title}
 						</Link>
@@ -1437,64 +1461,74 @@ function DoneWork() {
 		}
 	};
 	return (
-		<section aria-label="Done work" className="mt-6 border-t">
-			<button
-				type="button"
-				aria-expanded={isOpen}
-				onClick={() => setIsOpen((v) => !v)}
-				className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
-			>
-				<ChevronDown
-					aria-hidden="true"
-					className={cn(
-						"size-4 transition-transform motion-reduce:transition-none",
-						isOpen && "rotate-180",
-					)}
-				/>
-				Done
-			</button>
-			{isOpen ? (
-				error ? (
-					<P role="alert" className="text-destructive text-sm">
-						{error}
-					</P>
-				) : done === null ? (
-					<P className="text-muted-foreground text-sm">Loading...</P>
-				) : done.length ? (
-					<ul
-						aria-label="Done work items"
-						className="divide-border divide-y border-t"
+		<div className="mt-4">
+			<BriefPanel
+				title="Done work"
+				count={done?.length}
+				detail={
+					<Button
+						type="button"
+						size="sm"
+						variant="ghost"
+						aria-expanded={isOpen}
+						aria-label={
+							isOpen ? "Hide done work" : "Show done work"
+						}
+						onClick={() => setIsOpen((v) => !v)}
 					>
-						{done.map((item) => (
-							<li
-								key={item.id}
-								className="flex items-center gap-3 py-3"
-							>
-								<Link
-									to={itemPath(item)}
-									className="focus-visible:outline-ring min-w-0 flex-1 rounded-sm wrap-anywhere hover:underline focus-visible:outline-2"
+						{isOpen ? "Hide" : "Show"}
+					</Button>
+				}
+			>
+				{isOpen ? (
+					error ? (
+						<P role="alert" className="text-destructive text-sm">
+							{error}
+						</P>
+					) : done === null ? (
+						<P className="text-muted-foreground text-sm">
+							Loading...
+						</P>
+					) : done.length ? (
+						<ul
+							aria-label="Done work items"
+							className="flex flex-col gap-0.5"
+						>
+							{done.map((item) => (
+								<li
+									key={item.id}
+									className="flex items-center gap-2.5 rounded-xl px-3 py-2.5"
 								>
-									{item.title}
-								</Link>
-								<Button
-									size="sm"
-									variant="outline"
-									disabled={busyId === item.id}
-									aria-label={`Reopen ${item.title}`}
-									onClick={() => void reopen(item)}
-								>
-									Reopen
-								</Button>
-							</li>
-						))}
-					</ul>
-				) : (
-					<P className="text-muted-foreground text-sm">
-						Nothing finished yet.
-					</P>
-				)
-			) : null}
-		</section>
+									<CircleCheck
+										aria-hidden="true"
+										className="text-success size-4 shrink-0"
+									/>
+									<Link
+										to={itemPath(item)}
+										className="focus-visible:outline-ring min-w-0 flex-1 rounded-sm wrap-anywhere hover:underline focus-visible:outline-2"
+									>
+										{item.title}
+									</Link>
+									<Button
+										size="sm"
+										variant="ghost"
+										disabled={busyId === item.id}
+										aria-label={`Reopen ${item.title}`}
+										onClick={() => void reopen(item)}
+									>
+										Reopen
+									</Button>
+								</li>
+							))}
+						</ul>
+					) : (
+						<P className="text-muted-foreground text-sm">
+							Nothing finished yet.
+						</P>
+					)
+				) : null}
+			</BriefPanel>
+		</div>
 	);
 }
 
@@ -1683,15 +1717,15 @@ export function WorkItems({
 
 	/** A group's heading with its count, and a line saying what it is when it needs one. */
 	const groupHeading = (title: string, count: number, note?: string) => (
-		<div className="pt-4">
-			<div className="flex items-center gap-3">
-				<H3 className="text-base leading-tight">{title}</H3>
-				<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-sm font-medium tabular-nums">
-					{count}
+		<div className="px-3 pt-4 pb-1">
+			<div className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
+				<H3 className="text-xs font-medium">{title}</H3>
+				<span className="tabular-nums">
+					(<span>{count}</span>)
 				</span>
 			</div>
 			{note ? (
-				<P className="text-muted-foreground mt-1 text-sm">{note}</P>
+				<P className="text-muted-foreground mt-0.5 text-xs">{note}</P>
 			) : null}
 		</div>
 	);
@@ -1720,7 +1754,7 @@ export function WorkItems({
 	};
 	/** One group's rows, which drag and move inside the group. */
 	const rows = (groupRows: Item[], label: string) => (
-		<ul aria-label={label} className="divide-border divide-y">
+		<ul aria-label={label} className="flex flex-col gap-0.5">
 			{groupRows.map((item, index) => {
 				const before = groupRows[index - 1];
 				const after = groupRows[index + 1];
@@ -1816,7 +1850,10 @@ export function WorkItems({
 	const singleSteps = looseSteps.length ? (
 		<section
 			aria-label="Single steps"
-			className="bg-card mt-6 space-y-2 rounded-xl border px-5 py-4"
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"mt-6 space-y-2 rounded-3xl px-5 py-4",
+			)}
 		>
 			<H3 className="text-base leading-tight">
 				<button
@@ -1900,7 +1937,12 @@ export function WorkItems({
 				<div className="mb-6 space-y-4">
 					<WhatNeedsMeCard />
 					{visibleReplySuggestions.length > 0 && (
-						<div className="bg-card space-y-2 rounded-xl border p-4">
+						<div
+							className={cn(
+								surfaceVariants({ material: "card" }),
+								"space-y-2 rounded-3xl p-4",
+							)}
+						>
 							<P className="text-sm font-medium">
 								Recent reply activity on tracked items
 							</P>
@@ -2015,11 +2057,11 @@ export function WorkItems({
 			) : null}
 			<div
 				className={cn(
-					"grid grid-cols-1 gap-6",
-					!topicId && "@5xl:grid-cols-12",
+					"grid grid-cols-1 gap-4",
+					!topicId && "@5xl:grid-cols-[minmax(0,1fr)_340px]",
 				)}
 			>
-				<div className={cn("min-w-0", !topicId && "@5xl:col-span-8")}>
+				<div className="min-w-0">
 					{/* its own block: the panel fills its parent, and the column also holds the lists below it */}
 					<div>
 						<BriefPanel
@@ -2052,7 +2094,10 @@ export function WorkItems({
 								>
 									{(!topicId || mine.length > 1) && (
 										<div className="flex items-end justify-between gap-4 border-b">
-											<TabsList className="h-auto justify-start gap-6 rounded-none bg-transparent p-0">
+											<TabsList
+												variant="line"
+												className="gap-5"
+											>
 												{(
 													[
 														[
@@ -2082,14 +2127,15 @@ export function WorkItems({
 																	? waitingTab
 																	: undefined
 															}
-															// an underlined tab instead of the pill: the line sits on the rule under the row
-															className="text-muted-foreground data-active:border-primary data-active:text-primary dark:data-active:border-primary dark:data-active:text-foreground -mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 border-transparent px-0 pt-1 pb-3 font-normal data-active:bg-transparent data-active:font-medium data-active:shadow-none dark:data-active:bg-transparent pointer-coarse:min-h-11"
 														>
 															{/* the space is for the tab's spoken name; the gap spaces them on screen */}
 															{label}{" "}
-															<span className="text-xs tabular-nums">
+															<Badge
+																variant="secondary"
+																className="bg-muted text-muted-foreground border-transparent tabular-nums"
+															>
 																{rows.length}
-															</span>
+															</Badge>
 														</TabsTrigger>
 													),
 												)}
@@ -2281,7 +2327,10 @@ export function WorkItems({
 					{topicId && waits.length ? (
 						<section
 							aria-label="Waiting on"
-							className="bg-card mt-4 space-y-3 rounded-xl border px-5 py-4"
+							className={cn(
+								surfaceVariants({ material: "card" }),
+								"mt-4 space-y-3 rounded-3xl px-5 py-4",
+							)}
 						>
 							<H3 className="text-base leading-tight">
 								<button
@@ -2324,7 +2373,7 @@ export function WorkItems({
 					)}
 				</div>
 				{topicId ? null : (
-					<div className="min-w-0 @5xl:col-span-4">
+					<div className="min-w-0">
 						<WorkWaitingOn waits={waits} onViewAll={showWaiting} />
 					</div>
 				)}

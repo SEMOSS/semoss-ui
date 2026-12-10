@@ -1,9 +1,10 @@
 import { type ReactNode, useId } from "react";
+import { Badge } from "@semoss/ui/badge";
 import { Card } from "@semoss/ui/card";
-import { H2 } from "@semoss/ui/typography";
+import { H3 } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 
-/** One card of a hero page: its title, a count and a detail on the first line, the content below. */
+/** One card of a hero page: a `card` with its `text-base` title, a `muted` count pill and a detail on the first line, the content below. */
 export function BriefPanel({
 	title,
 	count,
@@ -35,13 +36,16 @@ export function BriefPanel({
 				)}
 			>
 				<div className="flex items-center gap-3">
-					<H2 id={titleId} className="text-xl leading-tight">
+					<H3 id={titleId} className="text-base font-medium">
 						{title}
-					</H2>
+					</H3>
 					{count !== undefined && (
-						<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-sm font-medium tabular-nums">
+						<Badge
+							variant="secondary"
+							className="bg-muted text-muted-foreground border-transparent tabular-nums"
+						>
 							{count}
-						</span>
+						</Badge>
 					)}
 				</div>
 				{detail !== undefined && detail !== null && (
@@ -61,12 +65,7 @@ export function BriefPanel({
 					{body}
 				</div>
 			) : (
-				<Card
-					className={cn(
-						"h-full min-w-0 overflow-hidden shadow-xs",
-						dense ? "gap-3 p-5" : "gap-4 p-6",
-					)}
-				>
+				<Card className={cn("h-full min-w-0", dense && "gap-2")}>
 					{body}
 				</Card>
 			)}

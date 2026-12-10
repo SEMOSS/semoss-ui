@@ -29,7 +29,14 @@ const FILES_INTERVAL = 5 * 60_000;
 
 /** Stretched over its row, so the whole row opens it. */
 const ROW_LINK =
-	"min-w-0 flex-1 truncate font-medium after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
+	"block max-w-full truncate font-medium after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
+
+/** Each channel's tile tint; a full class name so the tint is found at build time. */
+const CHANNEL_TONE: Partial<Record<string, string>> = {
+	email: "bg-chart-2/15 text-chart-2",
+	teams: "bg-chart-1/15 text-chart-1",
+	calendar: "bg-chart-4/15 text-chart-4",
+};
 
 interface ActivityRow {
 	id: string;
@@ -39,6 +46,8 @@ interface ActivityRow {
 	/** When it last changed. */
 	at: string;
 	icon: ReactNode;
+	/** The icon tile's tint, a chart token at 15% by what the row is. */
+	tone: string;
 	/** A conversation opens on its own page. */
 	to?: string;
 	/** A file opens in a room of its own, which takes a moment to get ready. */
@@ -86,7 +95,8 @@ export function BriefActivity() {
 			kind: "File",
 			title: file.name,
 			at: file.lastModifiedDateTime,
-			icon: <FileIcon className="size-5 shrink-0" />,
+			icon: <FileIcon aria-hidden="true" className="size-4 shrink-0" />,
+			tone: "bg-chart-3/15",
 			onOpen: () => open(file),
 			isOpening: openingId === file.id,
 		};
@@ -110,7 +120,8 @@ export function BriefActivity() {
 						kind: label,
 						title: thread.subject || "No subject",
 						at: thread.lastAt,
-						icon: <Icon aria-hidden="true" className="size-5" />,
+						icon: <Icon aria-hidden="true" className="size-4" />,
+						tone: CHANNEL_TONE[thread.channel] ?? "bg-chart-1/15",
 						to: threadPath(thread.id),
 					};
 				})
@@ -143,35 +154,52 @@ export function BriefActivity() {
 								key={row.id}
 								className="group relative flex items-center gap-3"
 							>
-								{row.icon}
-								{/* the rule starts at the text, not under the logo */}
-								<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-3 group-last:border-b-0">
-									{row.to ? (
-										<Link
-											to={row.to}
-											data-testid={`brief-activity-row-${row.id}`}
-											title={row.title}
-											className={ROW_LINK}
-										>
-											{name}
-										</Link>
-									) : (
-										<button
-											type="button"
-											data-testid={`brief-activity-row-${row.id}`}
-											title={row.title}
-											// one room at a time: a second file waits until the first has opened
-											disabled={Boolean(openingId)}
-											aria-busy={row.isOpening}
-											className={cn(
-												ROW_LINK,
-												"cursor-pointer text-left disabled:cursor-default",
-											)}
-											onClick={row.onOpen}
-										>
-											{name}
-										</button>
+								{/* a 28px tile in the row's chart tint */}
+								<span
+									className={cn(
+										"grid size-7 shrink-0 place-items-center rounded-lg",
+										row.tone,
 									)}
+								>
+									{row.icon}
+								</span>
+								{/* the rule starts at the text, not under the logo */}
+								<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2.5 group-last:border-b-0">
+									<div className="min-w-0 flex-1">
+										{row.to ? (
+											<Link
+												to={row.to}
+												data-testid={`brief-activity-row-${row.id}`}
+												title={row.title}
+												className={ROW_LINK}
+											>
+												{name}
+											</Link>
+										) : (
+											<button
+												type="button"
+												data-testid={`brief-activity-row-${row.id}`}
+												title={row.title}
+												// one room at a time: a second file waits until the first has opened
+												disabled={Boolean(openingId)}
+												aria-busy={row.isOpening}
+												className={cn(
+													ROW_LINK,
+													"cursor-pointer text-left disabled:cursor-default",
+												)}
+												onClick={row.onOpen}
+											>
+												{name}
+											</button>
+										)}
+										{/* the context line; a screen reader has the kind ahead of the name already */}
+										<P
+											aria-hidden="true"
+											className="text-muted-foreground truncate text-xs"
+										>
+											{row.kind}
+										</P>
+									</div>
 									{row.isOpening ? (
 										<Spinner
 											aria-label="Opening"

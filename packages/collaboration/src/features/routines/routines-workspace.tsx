@@ -4,8 +4,8 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useInsight, usePixel } from "@semoss/sdk/react";
 import { z } from "@semoss/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H2, Lead } from "@semoss/ui/typography";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
-import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import { runAgendaRoutineNow, saveAgendaRoutine } from "./agenda-routine-api";
 import { AgendaRoutineForm } from "./agenda-routine-form";
 import { agendaRoutineSchema } from "./agenda-routine-schema";
@@ -310,10 +310,10 @@ export function RoutinesWorkspace() {
 
 	return (
 		<CollaborationPage>
-			<div className="flex min-w-0 flex-col gap-6">
+			<div className="flex min-w-0 flex-col gap-4">
 				<Tabs
 					value={tab}
-					className="gap-6"
+					className="gap-4"
 					onValueChange={(value) => {
 						setTab(value);
 						if (value === "mine") setHasOpenedMine(true);
@@ -321,11 +321,13 @@ export function RoutinesWorkspace() {
 					}}
 				>
 					<div className="flex flex-col gap-6">
-						<CollaborationPageHeader
-							title="Routines"
-							description="Your Digital Twin runs these agents for you. Your briefs appear here."
-							className="mb-0"
-						/>
+						<header className="flex flex-col gap-1">
+							<H2>Routines</H2>
+							<Lead>
+								Your Digital Twin runs these agents for you.
+								Your briefs appear here.
+							</Lead>
+						</header>
 						<TabsList className="w-full sm:w-fit">
 							<TabsTrigger value="system">
 								System routines
@@ -348,7 +350,7 @@ export function RoutinesWorkspace() {
 								onReport={report}
 							/>
 						))}
-						<div className="grid min-w-0 gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+						<div className="grid min-w-0 gap-4 md:grid-cols-[268px_minmax(0,1fr)]">
 							<RoutineNav
 								label="System routines"
 								entries={SYSTEM_ROUTINES.map((routine) => ({

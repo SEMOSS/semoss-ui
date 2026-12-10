@@ -34,7 +34,7 @@ export function EmailSendActions({
 			</Muted>
 			<Button
 				type="button"
-				variant="outline"
+				variant="secondary"
 				className="min-h-9 pointer-coarse:min-h-11"
 				disabled={isBusy}
 				onClick={async () => {

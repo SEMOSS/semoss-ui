@@ -53,7 +53,7 @@ export function CollaborationNavigationHeader({
 							aria-label={lexicon.app}
 							aria-current={pathname === "/" ? "page" : undefined}
 							className={cn(
-								"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
+								"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
 								isCollapsed &&
 									"justify-center self-stretch px-0",
 							)}
@@ -63,14 +63,12 @@ export function CollaborationNavigationHeader({
 								alt=""
 								width={24}
 								height={28}
-								className="h-6 w-auto shrink-0"
+								className="size-6 shrink-0 object-contain"
 							/>
 							{!isCollapsed && (
-								<span className="text-xl leading-none font-semibold tracking-tight">
+								<span className="text-base leading-none font-medium tracking-tight">
 									{nameStart}
-									<span className="text-success text-3xl leading-0 font-semibold">
-										{dot}
-									</span>
+									<span className="text-success">{dot}</span>
 									{nameEnd.join("")}
 								</span>
 							)}

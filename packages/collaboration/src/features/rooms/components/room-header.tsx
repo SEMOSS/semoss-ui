@@ -62,7 +62,7 @@ export function RoomHeader({
 				</span>
 				{/* the heading is the conversation's title alone, not the whole name of the button it holds */}
 				<H2
-					className="min-w-0 flex-1 text-sm font-medium"
+					className="min-w-0 flex-1 text-lg font-medium"
 					aria-labelledby={titleId}
 				>
 					<PopoverTrigger
@@ -83,11 +83,13 @@ export function RoomHeader({
 						<AgentAvatar
 							agent={{ name: agent.name, avatar: agentImage }}
 							size="xs"
+							// the twin's mark: a popover disc inside a chart-5 ring at 35%
+							className="bg-popover border-chart-5/35"
 						/>
 						<span className="flex min-w-0 flex-col">
 							<span
 								id={titleId}
-								className="truncate text-sm leading-tight font-medium"
+								className="truncate text-lg leading-tight font-medium"
 							>
 								{conversationTitle}
 							</span>
@@ -151,7 +153,7 @@ export function RoomHeader({
 	if (headerControls) return createPortal(controls, headerControls);
 	if (headerControls === null) return null;
 	return (
-		<header className="flex h-14 shrink-0 items-center gap-2 px-3 @sm/conversation:px-4">
+		<header className="flex h-13 shrink-0 items-center gap-2 px-3 @sm/conversation:px-4">
 			{controls}
 		</header>
 	);

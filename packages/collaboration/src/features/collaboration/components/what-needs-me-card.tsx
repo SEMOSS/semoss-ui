@@ -26,11 +26,11 @@ import { useWorkChanged } from "../state/collaboration-session.context";
 
 const URGENCY_BADGE: Record<
 	WhatNeedsMeAsk["urgency"],
-	{ label: string; variant: "destructive" | "secondary" | "outline" }
+	{ label: string; variant: "destructive" | "warning" | "secondary" }
 > = {
 	high: { label: "High", variant: "destructive" },
-	medium: { label: "Medium", variant: "secondary" },
-	low: { label: "Low", variant: "outline" },
+	medium: { label: "Medium", variant: "warning" },
+	low: { label: "Low", variant: "secondary" },
 };
 
 const askKey = (ask: WhatNeedsMeAsk) =>
@@ -148,7 +148,7 @@ export function WhatNeedsMeCard({
 						<SelectTrigger
 							aria-label="Scan window"
 							size="sm"
-							className="w-auto min-w-32"
+							className="w-37.5"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -162,7 +162,7 @@ export function WhatNeedsMeCard({
 					<Button
 						type="button"
 						size="sm"
-						variant={result ? "outline" : "default"}
+						variant={result ? "secondary" : "default"}
 						disabled={isScanning}
 						onClick={() => void scan()}
 					>

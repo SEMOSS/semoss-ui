@@ -449,7 +449,7 @@ describe("CollaborationFrame", () => {
 			);
 			expect(screen.getByRole("main")).not.toHaveClass("lg:pl-14");
 			await user.click(expand);
-			expect(navigation).toHaveClass("w-64");
+			expect(navigation).toHaveClass("w-66");
 			expect(
 				screen.getByRole("button", {
 					name: "Collapse navigation",
@@ -493,19 +493,19 @@ describe("CollaborationFrame", () => {
 			name: "Navigation",
 		});
 		const writes = vi.spyOn(Storage.prototype, "setItem");
-		expect(navigation).toHaveClass("w-64");
+		expect(navigation).toHaveClass("w-66");
 		await act(() => router.navigate("/thread/session%3Aone"));
 		expect(navigation).toHaveClass("w-16");
 		await user.click(
 			screen.getByRole("button", { name: "Expand navigation" }),
 		);
-		expect(navigation).toHaveClass("w-64");
+		expect(navigation).toHaveClass("w-66");
 		await act(() => router.navigate("/thread/room%3Atwo"));
 		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/thread/session%3Aone"));
 		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/brain"));
-		expect(navigation).toHaveClass("w-64");
+		expect(navigation).toHaveClass("w-66");
 		expect(
 			writes.mock.calls.some(([key]) =>
 				String(key).endsWith(":isCollapsed"),
@@ -518,16 +518,16 @@ describe("CollaborationFrame", () => {
 		const navigation = screen.getByRole("complementary", {
 			name: "Navigation",
 		});
-		expect(navigation).toHaveClass("w-64");
+		expect(navigation).toHaveClass("w-66");
 		await act(() => router.navigate("/twins/persona/interview?go=more"));
 		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/twins/persona"));
-		expect(navigation).toHaveClass("w-64");
+		expect(navigation).toHaveClass("w-66");
 		// the same behind the door the sidebar opens
 		await act(() => router.navigate("/persona/interview?go=more"));
 		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/persona"));
-		expect(navigation).toHaveClass("w-64");
+		expect(navigation).toHaveClass("w-66");
 	});
 
 	it("moves focus out of the sidebar when a room opens and its session links collapse", async () => {

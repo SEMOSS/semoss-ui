@@ -80,11 +80,7 @@ export function BriefHeader() {
 				: `${due} things are due today.`;
 	return (
 		<CollaborationHeroHeader
-			eyebrow={
-				<span className="text-xs font-medium tracking-widest uppercase">
-					Welcome to Teamwork
-				</span>
-			}
+			eyebrow="Welcome to Teamwork"
 			title={`${greeting}${name ? `, ${name}` : ""}.`}
 			description={`${dueLine}${at ? ` Your next meeting is at ${at}.` : ""}`}
 		>

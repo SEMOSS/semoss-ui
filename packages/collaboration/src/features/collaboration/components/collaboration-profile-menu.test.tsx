@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SidebarProvider } from "@semoss/ui/sidebar";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";
 import { CollaborationProfileMenu } from "./collaboration-profile-menu";
@@ -27,7 +28,11 @@ function renderMenu() {
 	const router = createMemoryRouter([
 		{
 			path: "*",
-			element: <CollaborationProfileMenu onNavigate={onNavigate} />,
+			element: (
+				<SidebarProvider>
+					<CollaborationProfileMenu onNavigate={onNavigate} />
+				</SidebarProvider>
+			),
 		},
 		{ path: "/login", element: <p>Signed out</p> },
 	]);

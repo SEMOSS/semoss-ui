@@ -130,10 +130,10 @@ export function WorkBuildMenu({ onDone }: { onDone?: () => void }) {
 				<DropdownMenuTrigger
 					render={
 						<Button
-							variant="ghost"
+							variant="secondary"
 							size="sm"
 							disabled={busy}
-							className="text-foreground pointer-coarse:min-h-11"
+							className="pointer-coarse:min-h-11"
 						>
 							{busy ? (
 								<RefreshCw

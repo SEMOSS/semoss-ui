@@ -12,6 +12,7 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "@semoss/ui/button";
+import { SidebarProvider } from "@semoss/ui/sidebar";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";
 import { CollaborationNavigation } from "./collaboration-navigation";
@@ -85,7 +86,7 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 function NavigationFixture({ onNavigate }: { onNavigate?: () => void }) {
 	const [isCollapsed, setIsCollapsed] = useState(false);
 	return (
-		<>
+		<SidebarProvider open={!isCollapsed}>
 			<Button
 				type="button"
 				onClick={() => setIsCollapsed((current) => !current)}
@@ -96,7 +97,7 @@ function NavigationFixture({ onNavigate }: { onNavigate?: () => void }) {
 				isCollapsed={isCollapsed}
 				onNavigate={onNavigate}
 			/>
-		</>
+		</SidebarProvider>
 	);
 }
 

@@ -27,7 +27,7 @@ export function CollaborationHeader({
 	return (
 		<header
 			className={cn(
-				"@container/workspace-header h-14 shrink-0",
+				"@container/workspace-header h-13 shrink-0",
 				conversationWidth !== undefined &&
 					"md:absolute md:inset-s-0 md:top-0 md:z-10 md:w-(--conversation-width)",
 				isOverPage &&
@@ -41,13 +41,17 @@ export function CollaborationHeader({
 						} as CSSProperties)
 			}
 		>
-			<div className="flex h-full min-w-0 items-center gap-1 px-2 @2xl/workspace-header:gap-2 @2xl/workspace-header:px-4">
+			<div className="flex h-full min-w-0 items-center gap-1 px-2 @2xl/workspace-header:gap-2 @2xl/workspace-header:px-7">
 				{children}
+				<div
+					ref={roomControlsRef}
+					className="flex min-w-0 flex-1 items-center gap-1 empty:hidden @2xl/workspace-header:gap-2"
+				/>
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					aria-label="Search"
-					className="text-muted-foreground size-11 shrink-0 gap-2 px-0 font-normal shadow-none @2xl/workspace-header:h-9 @2xl/workspace-header:w-48 @2xl/workspace-header:justify-start @2xl/workspace-header:px-4 @4xl/workspace-header:w-md pointer-coarse:@2xl/workspace-header:min-h-11"
+					className="text-muted-foreground ms-auto size-11 shrink-0 gap-2 rounded-full px-0 font-normal @2xl/workspace-header:h-9 @2xl/workspace-header:w-48 @2xl/workspace-header:justify-start @2xl/workspace-header:px-4 @4xl/workspace-header:w-90 pointer-coarse:@2xl/workspace-header:min-h-11"
 					onClick={(event) => {
 						searchReturnFocus.current = event.currentTarget;
 						setIsSearchOpen(true);
@@ -68,10 +72,6 @@ export function CollaborationHeader({
 							: "Ctrl K"}
 					</Kbd>
 				</Button>
-				<div
-					ref={roomControlsRef}
-					className="flex min-w-0 flex-1 items-center gap-1 empty:hidden @2xl/workspace-header:gap-2"
-				/>
 			</div>
 		</header>
 	);

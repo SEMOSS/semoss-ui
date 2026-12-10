@@ -101,7 +101,7 @@ function StopRunButton({ routineId }: { routineId: string }) {
 	return (
 		<Button
 			type="button"
-			variant="outline"
+			variant="secondary"
 			size="sm"
 			disabled={isStopping}
 			onClick={() => void stop()}
@@ -144,7 +144,7 @@ function RunAgainButton({
 	return (
 		<Button
 			type="button"
-			variant="outline"
+			variant="secondary"
 			size="sm"
 			disabled={isStarting}
 			onClick={() => void start()}
@@ -191,7 +191,7 @@ export function RoutineResult({
 							</H3>
 						)}
 						{run?.status === "completed" && (
-							<Badge variant="secondary">Completed</Badge>
+							<Badge variant="success">Completed</Badge>
 						)}
 					</div>
 					{run?.finishedAt && (

@@ -1,5 +1,12 @@
 import { Menu, X } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { Outlet, useLocation } from "react-router";
 import { Env } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
@@ -11,7 +18,7 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from "@semoss/ui/sheet";
-import { SidebarProvider } from "@semoss/ui/sidebar";
+import { Sidebar, SidebarProvider } from "@semoss/ui/sidebar";
 import { cn } from "@semoss/ui/utils";
 import { useDashboard } from "@/features/dashboard/dashboard.context";
 import { DashboardSourceDialog } from "@/features/dashboard/dashboard-source-dialog";
@@ -160,7 +167,9 @@ export function CollaborationFrame() {
 		<SidebarProvider
 			open={!isCollapsed}
 			onOpenChange={handleNavigationOpenChange}
-			className="collaboration-frame bg-muted/20 text-foreground relative -m-4 h-dvh min-h-0 w-auto overflow-hidden"
+			// the board's sidebar is 264px
+			style={{ "--sidebar-width": "16.5rem" } as CSSProperties}
+			className="collaboration-frame text-foreground relative -m-4 h-dvh min-h-0 w-auto overflow-hidden"
 		>
 			<a
 				href={`#${mainId}`}
@@ -178,11 +187,17 @@ export function CollaborationFrame() {
 				data-side="left"
 				data-state={isCollapsed ? "collapsed" : "expanded"}
 				className={cn(
-					"border-sidebar-border bg-sidebar text-sidebar-foreground relative hidden shrink-0 flex-col border-r lg:flex",
-					isCollapsed ? "w-16" : "w-64",
+					"relative hidden shrink-0 flex-col py-2 pe-2 lg:flex",
+					isCollapsed ? "w-16" : "w-66",
 				)}
 			>
-				<div id={navigationId} className="h-full min-h-0">
+				{/* docked in the aside, which keeps the focus and responsive handling below; the floating surface is the sidebar's own */}
+				<Sidebar
+					collapsible="none"
+					variant="floating"
+					className="w-full"
+					id={navigationId}
+				>
 					<CollaborationNavigation
 						isCollapsed={isCollapsed}
 						isProductivityOpen={isProductivityOpen}
@@ -198,7 +213,7 @@ export function CollaborationFrame() {
 								handleNavigationOpenChange(isCollapsed),
 						}}
 					/>
-				</div>
+				</Sidebar>
 			</aside>
 			<div
 				ref={contentRef}

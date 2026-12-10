@@ -13,6 +13,7 @@ import {
 	Outlet,
 	RouterProvider,
 } from "react-router";
+import { SidebarProvider } from "@semoss/ui/sidebar";
 import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { CollaborationSettingsLink } from "@/features/collaboration/components/collaboration-settings-link";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -51,10 +52,10 @@ const mediaListeners = new Set<(event: { matches: boolean }) => void>();
 
 function SettingsTestShell() {
 	return (
-		<>
+		<SidebarProvider>
 			<CollaborationSettingsLink isCollapsed={false} />
 			<Outlet />
-		</>
+		</SidebarProvider>
 	);
 }
 

@@ -182,8 +182,8 @@ describe("RoomComposer", () => {
 		expect(
 			screen
 				.getByRole("textbox", { name: "Message Research agent" })
-				.closest("fieldset"),
-		).toHaveClass("rounded-2xl", "border-border");
+				.closest('[data-slot="input-group"]'),
+		).toHaveClass("rounded-3xl", "border-glass-edge");
 		expect(
 			screen.getByRole("button", { name: "Open composer actions" }),
 		).toBeInTheDocument();

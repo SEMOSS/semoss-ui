@@ -658,7 +658,9 @@ it("loads finished work only when opened, leaves out dismissed items, and reopen
 	];
 	await renderWork();
 	expect(ran().some((s) => s.includes('status=["done"]'))).toBe(false);
-	await userEvent.click(screen.getByRole("button", { name: "Done" }));
+	await userEvent.click(
+		screen.getByRole("button", { name: "Show done work" }),
+	);
 	const done = within(
 		await screen.findByRole("list", { name: "Done work items" }),
 	);

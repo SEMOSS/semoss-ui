@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
 import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
@@ -17,6 +18,22 @@ import { MessageTaskOutcome } from "./message-task-outcome";
 import { MessageTimestamp } from "./message-timestamp";
 import { MessageToolActivity } from "./message-tool-activity";
 
+/** The tinted bubble around the person's own message; any other message is left as it is. */
+function Bubbled({
+	isTinted,
+	children,
+}: {
+	isTinted: boolean;
+	children: ReactNode;
+}) {
+	if (!isTinted) return children;
+	return (
+		<Bubble variant="tinted" align="end" className="max-w-full">
+			<BubbleContent>{children}</BubbleContent>
+		</Bubble>
+	);
+}
+
 /** One response shell, with original ownership retained for every part. */
 export function MessageTimelineEntry({
 	message,
@@ -24,7 +41,6 @@ export function MessageTimelineEntry({
 	agentImage,
 	parts = ownedMessageParts(message),
 	createdAt = message.createdAt,
-	userMessageTone = "accent",
 	layout = "chat",
 	leadingVisual,
 }: {
@@ -35,8 +51,6 @@ export function MessageTimelineEntry({
 	/** Presentation parts may span several consecutive assistant messages. */
 	parts?: OwnedMessagePart[];
 	createdAt?: string;
-	/** Tone for user bubbles in the direct-room layout. */
-	userMessageTone?: "accent" | "muted";
 	/** Work can distinguish assistant turns from source cards with opposing bubbles. */
 	layout?: "chat" | "flat" | "bubbles";
 	/** Optional decorative Work identity; direct chat keeps its own avatar. */
@@ -46,6 +60,8 @@ export function MessageTimelineEntry({
 	const isFlat = layout === "flat";
 	const isBubble = layout === "bubbles";
 	const isWork = isFlat || isBubble;
+	// the person's own words sit in a tinted bubble, its tail toward them
+	const isTinted = isUser && !isFlat;
 	const reply = message.delegationReply;
 	const request = message.delegationRequest;
 	const isDelegation = !!(reply || request);
@@ -110,63 +126,61 @@ export function MessageTimelineEntry({
 						)}
 					</div>
 				)}
-				<div
-					className={cn(
-						"flex max-w-full min-w-0 flex-col gap-2",
-						!isWork &&
-							isUser &&
-							"text-foreground rounded-2xl px-4 py-3",
-						!isWork &&
-							isUser &&
-							(userMessageTone === "muted"
-								? "bg-muted"
-								: "bg-foreground/5"),
-						isBubble && "overflow-hidden rounded-2xl px-4 py-3",
-						isBubble &&
-							(isUser
-								? "bg-foreground/10 text-foreground rounded-br-md"
-								: "border-border bg-card text-card-foreground rounded-bl-md border"),
-					)}
-				>
-					{isDelegation && (
-						<div className="min-w-0">
-							{reply && <DelegationReplyCard reply={reply} />}
-							{request && (
-								<DelegationRequestCard request={request} />
-							)}
-						</div>
-					)}
-					{!isDelegation &&
-						messagePartBlocks(parts).map((block) =>
-							block.type === "tools" ? (
-								<MessageToolActivity
-									key={block.key}
-									items={block.items}
-									agentName={agent.name}
-								/>
-							) : (
-								<div
-									key={block.key}
-									data-scroll-anchor={block.key}
-									className={cn(
-										"max-w-full min-w-0",
-										isBubble &&
-											isUser &&
-											block.item.part.type === "media" &&
-											"bg-background text-foreground rounded-xl p-1",
-									)}
-								>
-									<MessagePart
-										part={block.item.part}
-										role={block.item.message.role}
-										phase={block.item.message.live?.phase}
-										createdAt={block.item.message.createdAt}
+				<Bubbled isTinted={isTinted}>
+					<div
+						className={cn(
+							"flex max-w-full min-w-0 flex-col gap-2",
+							isTinted && "w-full",
+							isBubble &&
+								!isUser &&
+								"border-border bg-card text-card-foreground overflow-hidden rounded-2xl rounded-bl-md border px-4 py-3",
+						)}
+					>
+						{isDelegation && (
+							<div className="min-w-0">
+								{reply && <DelegationReplyCard reply={reply} />}
+								{request && (
+									<DelegationRequestCard request={request} />
+								)}
+							</div>
+						)}
+						{!isDelegation &&
+							messagePartBlocks(parts).map((block) =>
+								block.type === "tools" ? (
+									<MessageToolActivity
+										key={block.key}
+										items={block.items}
 										agentName={agent.name}
 									/>
-								</div>
-							),
-						)}
-				</div>
+								) : (
+									<div
+										key={block.key}
+										data-scroll-anchor={block.key}
+										className={cn(
+											"max-w-full min-w-0",
+											isBubble &&
+												isUser &&
+												block.item.part.type ===
+													"media" &&
+												"bg-background text-foreground rounded-xl p-1",
+										)}
+									>
+										<MessagePart
+											part={block.item.part}
+											role={block.item.message.role}
+											phase={
+												block.item.message.live?.phase
+											}
+											createdAt={
+												block.item.message.createdAt
+											}
+											agentName={agent.name}
+										/>
+									</div>
+								),
+							)}
+					</div>
+				</Bubbled>
 				{!isUser &&
 					[...outcomes].map(([id, outcome]) => (
 						<MessageTaskOutcome key={id} outcome={outcome} />

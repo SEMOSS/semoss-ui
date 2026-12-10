@@ -38,7 +38,7 @@ export function RoutineRunNowButton({
 			<div className="flex flex-wrap items-center gap-2.5">
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					size="sm"
 					className="w-fit"
 					disabled={

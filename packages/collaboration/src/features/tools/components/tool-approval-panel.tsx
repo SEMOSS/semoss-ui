@@ -151,7 +151,7 @@ export function ToolApprovalPanel({ tool, action }: ToolApprovalPanelProps) {
 				}
 				className="min-h-0 flex-1 gap-0"
 			>
-				<div className="border-b px-3 py-2">
+				<div className="border-b px-4 py-3">
 					<TabsList>
 						{isEmail && (
 							<TabsTrigger value="email" className="text-xs">
@@ -303,10 +303,10 @@ export function ToolApprovalPanel({ tool, action }: ToolApprovalPanelProps) {
 				</Alert>
 			)}
 
-			<footer className="flex flex-wrap justify-end gap-2 border-t p-3">
+			<footer className="flex flex-wrap justify-end gap-2 border-t px-4 py-3">
 				<Button
 					type="button"
-					variant="outline"
+					variant="secondary"
 					size="sm"
 					disabled={isUpdating}
 					onClick={handleReject}

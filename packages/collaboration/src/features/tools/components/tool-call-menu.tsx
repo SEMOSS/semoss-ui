@@ -33,7 +33,7 @@ export function ToolCallMenu({
 				render={
 					<Button
 						type="button"
-						variant="ghost"
+						variant="secondary"
 						size="icon-sm"
 						className="shrink-0"
 						aria-label="Tool display options"

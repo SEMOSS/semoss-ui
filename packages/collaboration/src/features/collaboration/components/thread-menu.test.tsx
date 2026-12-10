@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { SidebarProvider } from "@semoss/ui/sidebar";
 import { toast } from "@semoss/ui/toast";
 import { TooltipProvider } from "@semoss/ui/tooltip";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
@@ -96,10 +97,14 @@ function setup(
 				path: "*",
 				element: (
 					<CollaborationSessionProvider initialState={state}>
-						<CollaborationSidebarProvider>
-							{options.navigation && <CollaborationNavigation />}
-							<MenuFixture {...options} />
-						</CollaborationSidebarProvider>
+						<SidebarProvider>
+							<CollaborationSidebarProvider>
+								{options.navigation && (
+									<CollaborationNavigation />
+								)}
+								<MenuFixture {...options} />
+							</CollaborationSidebarProvider>
+						</SidebarProvider>
 					</CollaborationSessionProvider>
 				),
 			},

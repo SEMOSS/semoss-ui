@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { H1, P } from "@semoss/ui/typography";
+import { H2, Lead, Overline } from "@semoss/ui/typography";
 
 interface CollaborationHeroHeaderProps {
 	/** A small label or a link back, on the line above the title. */
@@ -8,11 +8,11 @@ interface CollaborationHeroHeaderProps {
 	title: ReactNode;
 	/** What the page is for, in a sentence. */
 	description?: ReactNode;
-	/** Status and page actions, on one quiet line under the description. */
+	/** Status and page actions, aligned to the bottom of the heading on the right. */
 	children?: ReactNode;
 }
 
-/** The heading a hero page opens with, over the photo. */
+/** The heading a hero page opens with, over the photo: an `Overline`, the page's `H2` and its `Lead`. */
 export function CollaborationHeroHeader({
 	eyebrow,
 	title,
@@ -20,17 +20,15 @@ export function CollaborationHeroHeader({
 	children,
 }: CollaborationHeroHeaderProps) {
 	return (
-		<header className="flex flex-col items-start gap-1 pt-4 pb-6 lg:px-6 lg:pt-14">
-			{/* on desktop the line is kept even when empty, so the title sits at one height on every page */}
-			<div className="text-primary flex items-center text-sm lg:min-h-5">
-				{eyebrow}
+		<header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+			<div className="flex min-w-0 flex-col items-start gap-1">
+				{/* on desktop the line is kept even when empty, so the title sits at one height on every page */}
+				<div className="flex items-center lg:min-h-5">
+					{eyebrow ? <Overline>{eyebrow}</Overline> : null}
+				</div>
+				<H2>{title}</H2>
+				{description ? <Lead>{description}</Lead> : null}
 			</div>
-			<H1 className="text-3xl leading-tight tracking-tight sm:text-5xl">
-				{title}
-			</H1>
-			{description ? (
-				<P className="text-muted-foreground text-lg">{description}</P>
-			) : null}
 			{children ? (
 				<div className="text-muted-foreground flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 					{children}

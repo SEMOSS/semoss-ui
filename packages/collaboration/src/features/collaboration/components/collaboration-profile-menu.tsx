@@ -2,7 +2,6 @@ import { LogOut, Settings } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -12,10 +11,10 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@semoss/ui/dropdown-menu";
+import { SidebarMenuButton } from "@semoss/ui/sidebar";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { P, Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
 import { givenFirst } from "@/lib/person-name";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { PersonAvatar } from "./person-avatar";
@@ -69,15 +68,10 @@ export function CollaborationProfileMenu({
 					render={
 						<DropdownMenuTrigger
 							render={
-								<Button
+								<SidebarMenuButton
 									type="button"
-									variant="ghost"
-									size={isCollapsed ? "icon" : "sm"}
-									className={cn(
-										"min-h-9 w-full justify-start gap-2 rounded-lg px-2 text-xs font-normal pointer-coarse:min-h-11",
-										isCollapsed &&
-											"size-11 justify-center rounded-full px-0",
-									)}
+									size="lg"
+									className="h-10"
 									aria-label={`Account menu for ${name}`}
 								>
 									<PersonAvatar
@@ -91,7 +85,7 @@ export function CollaborationProfileMenu({
 											{givenFirst(name)}
 										</span>
 									)}
-								</Button>
+								</SidebarMenuButton>
 							}
 						/>
 					}

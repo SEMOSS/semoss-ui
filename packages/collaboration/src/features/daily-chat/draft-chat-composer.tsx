@@ -111,7 +111,6 @@ export function DraftChatComposer({
 						: undefined
 				}
 				starterPrompts={starterPrompts}
-				surfaceClassName={isHero ? "shadow-lg" : undefined}
 				// the hero's longer placeholder wraps on a phone, so it keeps the full height there
 				inputClassName={
 					isHero ? "sm:min-h-14" : isCompact ? "min-h-10" : undefined

@@ -303,6 +303,8 @@ it("creates a skill during setup and carries its selection and name through revi
 			String(statement).startsWith("AddDigitalTwin"),
 		)?.[0],
 	).toContain('skills=["skill-new"]');
+	// the rest of the setup finishes inside this test, not in the one that follows it
+	await screen.findByRole("heading", { level: 1, name: /^Meet / });
 });
 
 it("starts on who the twin is, one step of five, with nothing sent or read", () => {
@@ -599,8 +601,9 @@ it("makes the twin step by step once the review is confirmed, copies in what was
 		"Upload its image",
 		"Add what you chose (0 of 1)",
 	]);
+	// the persona is made a moment after the scene opens, so the step it is on is waited for
 	expect(
-		screen.getByText("Step 2 of 5: Make room for what it knows"),
+		await screen.findByText("Step 2 of 5: Make room for what it knows"),
 	).toBeInTheDocument();
 	// the steps are out of the way while it is made
 	expect(screen.queryByRole("heading", { level: 2 })).toBeNull();

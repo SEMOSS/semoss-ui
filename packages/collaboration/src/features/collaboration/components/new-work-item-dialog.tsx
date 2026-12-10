@@ -74,11 +74,7 @@ export function NewWorkItemDialog({ onCreated }: { onCreated?: () => void }) {
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			<DialogTrigger
 				render={
-					<Button
-						variant="ghost"
-						size="sm"
-						className="text-foreground pointer-coarse:min-h-11"
-					>
+					<Button size="sm" className="pointer-coarse:min-h-11">
 						<Plus aria-hidden="true" />
 						New work item
 					</Button>

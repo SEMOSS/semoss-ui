@@ -45,7 +45,7 @@ export function Section({
 			<Container
 				className={
 					isCard
-						? "min-w-0 gap-0 overflow-hidden p-0 shadow-none"
+						? "min-w-0 gap-0 overflow-hidden px-0 py-0"
 						: "space-y-4"
 				}
 			>
@@ -59,7 +59,7 @@ export function Section({
 						className={cn(
 							"flex items-center gap-2",
 							isCard
-								? "font-display text-base font-semibold"
+								? "text-base font-medium"
 								: level === 3
 									? "text-sm font-medium"
 									: "text-base font-medium",

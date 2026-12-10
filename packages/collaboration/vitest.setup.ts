@@ -72,3 +72,21 @@ Object.defineProperty(Element.prototype, "scrollIntoView", {
 if (typeof Element !== "undefined" && !Element.prototype.getAnimations) {
 	Element.prototype.getAnimations = () => [];
 }
+
+// The Sidebar reads a media query for its mobile state; jsdom has none, so tests that do not stub one see a desktop.
+if (typeof window !== "undefined" && !window.matchMedia) {
+	Object.defineProperty(window, "matchMedia", {
+		configurable: true,
+		writable: true,
+		value: (query: string) => ({
+			matches: false,
+			media: query,
+			onchange: null,
+			addEventListener: () => undefined,
+			removeEventListener: () => undefined,
+			addListener: () => undefined,
+			removeListener: () => undefined,
+			dispatchEvent: () => false,
+		}),
+	});
+}

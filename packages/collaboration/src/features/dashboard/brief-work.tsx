@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
+import { Alert, AlertAction, AlertDescription } from "@semoss/ui/alert";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
@@ -120,16 +121,16 @@ export function BriefWork({
 							return (
 								<li
 									key={item.id}
-									className="group relative flex gap-3"
+									className="group relative flex gap-2.5"
 									onPointerEnter={glideTo}
 									onFocus={glideTo}
 								>
 									<MoveIcon
 										aria-hidden="true"
-										className="text-muted-foreground mt-4 size-4 shrink-0"
+										className="text-chart-2 mt-4 size-4 shrink-0"
 									/>
 									{/* the rule starts at the text, not under the icon */}
-									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-3 group-last:border-b-0">
+									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2.5 group-last:border-b-0">
 										<div className="min-w-0 flex-1">
 											{/* stretched over the row, so the whole row opens it */}
 											<Link
@@ -190,6 +191,7 @@ export function BriefWork({
 	return (
 		<BriefPanel
 			title="Your work"
+			count={items === null ? undefined : mine.length}
 			detail={
 				<Link
 					to="/work"
@@ -202,27 +204,26 @@ export function BriefWork({
 		>
 			{brainEnabled && review.length ? (
 				// items Brain found that nobody has looked at yet
-				<Link
-					to="/work/review"
-					className="group bg-primary/10 focus-visible:outline-ring flex items-center gap-3 rounded-lg py-2 pr-2 pl-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-				>
-					<Inbox aria-hidden="true" className="size-4 shrink-0" />
-					<span className="min-w-0 flex-1">
-						<span className="font-semibold">
-							{review.length} new work item
-							{review.length === 1 ? "" : "s"}
-						</span>{" "}
-						from your mail and chats
-					</span>
-					{/* the blue is too dim to read on the dark card */}
-					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-1 rounded-md px-3 py-1.5 font-medium">
+				<Alert variant="info" className="items-center">
+					<Inbox aria-hidden="true" />
+					<AlertDescription className="text-foreground">
+						<Link
+							to="/work/review"
+							className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2"
+						>
+							<span className="font-semibold">
+								{review.length} new work item
+								{review.length === 1 ? "" : "s"}
+							</span>{" "}
+							from your mail and chats
+						</Link>
+					</AlertDescription>
+					{/* the link above is stretched over the banner; this is what it reads as */}
+					<AlertAction className="text-info flex items-center gap-1 font-medium">
 						Review
-						<ArrowRight
-							aria-hidden="true"
-							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-						/>
-					</span>
-				</Link>
+						<ArrowRight aria-hidden="true" className="size-4" />
+					</AlertAction>
+				</Alert>
 			) : null}
 			{content}
 		</BriefPanel>

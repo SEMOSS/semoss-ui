@@ -77,10 +77,10 @@ export function RoomConversation({
 			hidden={isHidden}
 			aria-label="Communication thread"
 			className={cn(
-				"@container/conversation size-full min-h-0 min-w-0 flex-col",
+				"@container/conversation size-full min-h-0 min-w-0 flex-col gap-3.5",
 				isHidden ? "hidden" : "flex",
 				isLanding && "overflow-y-auto",
-				hasFullHeightWorkbench && "md:pt-14",
+				hasFullHeightWorkbench && "md:pt-13",
 			)}
 		>
 			{!isLanding && (
@@ -123,7 +123,7 @@ export function RoomConversation({
 					"shrink-0",
 					isLanding
 						? "my-auto w-full px-1 py-6"
-						: "px-4 pt-2 pb-4 sm:px-5 lg:px-7",
+						: "px-4 pt-2 pb-5 sm:px-5 lg:px-7",
 				)}
 			>
 				<div className="mx-auto w-full max-w-4xl">{composer}</div>

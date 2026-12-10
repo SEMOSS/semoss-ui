@@ -1826,10 +1826,10 @@ Conventions on all four:
   (3C-4).
 - [x] **Header** (visual check not verified): an `Overline` ("Welcome to Teamwork"), the `H2` greeting, and a `Lead`. On the
       right, a muted "Updated 9:41 AM" and a secondary refresh button.
-- [ ] **Composer**: a `card` + blur, `px-4 pt-4 pb-3 gap-3.5`. The placeholder is 16px muted.
+- [x] **Composer** (InputGroup with a block-end toolbar on a card surface; shared with the chat composer; padding is the InputGroup addon's (visual check not verified)): a `card` + blur, `px-4 pt-4 pb-3 gap-3.5`. The placeholder is 16px muted.
       Ghost icon buttons, a ghost model picker, and a primary round send button.
 - [x] **Suggestions** (visual check not verified): `rounded-full` chips on `glass` + blur, `gap-2`.
-- [ ] **Cards**: `grid-cols-[1.15fr_1fr_1fr] gap-4`:
+- [x] **Cards** (Your work uses an Alert info banner, chart-2 icons and a count pill; Your day tints the current meeting bg-info/10 with a bar (w-0.5, the nearest step to 3px) and a 64px time column; Recent activity has 28px chart-tinted tiles with a context line; tile radius is rounded-lg, not 10px; grid column ratio untouched (visual check not verified)): `grid-cols-[1.15fr_1fr_1fr] gap-4`:
       - **Your work**: a count pill and an "All work items →" link. An info banner (Alert
         `info`). Rows `py-2.5 gap-2.5`: a `chart-2` icon, a title and next step, and the due date
         (`destructive` when due today).
@@ -1845,7 +1845,7 @@ Conventions on all four:
 - [x] **Header** (visual check not verified): `H2` + `Lead`. On the right: Updated, a vertical `Separator`, a secondary
       button, primary "New work item", and ghost "Topics".
 - [x] **Body** (visual check not verified): `grid-cols-[minmax(0,1fr)_340px] gap-4`.
-- [ ] **Your priorities**: a card with a count pill, then `Tabs` `line` (All work, Next steps,
+- [x] **Your priorities** (rows px-3 py-2.5 gap-2.5 with a status icon; groups are 12px muted 'Title (n)'; the row menu stays a DropdownMenu; no selected-row or Reply received/Looks answered chip, as the items carry neither (visual check not verified)): a card with a count pill, then `Tabs` `line` (All work, Next steps,
       Waiting), each with a `muted` count pill. An "In your order" sort sits on the right.
       - Groups ("Needs you (4)", "Also asked of you") are 12px muted, with a muted caption.
       - Rows: `px-3 py-2.5 gap-2.5`, the selected one `selectedPill`. Each row has a drag
@@ -1856,7 +1856,7 @@ Conventions on all four:
         Chats, Merge chats…, a separator, Move up, Move down.
 - [x] **What needs me?** (visual check not verified): a card with a secondary Scan again button and a Scan window `Select`
       (150px). Rows carry High / Medium / Low badges (`destructive`, `warning`, `secondary`).
-- [ ] **Done work**: a card with a count pill and a Show toggle. Rows have a `success` check and
+- [x] **Done work** (BriefPanel card, count pill, Show/Hide ghost toggle, success check, ghost Reopen (visual check not verified)): a card with a count pill and a Show toggle. Rows have a `success` check and
       a ghost Reopen.
 
 ##### CollabChat - `/thread/:threadId`
@@ -1865,23 +1865,23 @@ Conventions on all four:
   `room-header.tsx`, `room-conversation.tsx`, `room-composer.tsx`, `room-workspace.tsx` (3C-4);
   `features/tools/components/tool-call-card.tsx`, `tool-approval-panel.tsx`, `email-draft-card.tsx`,
   `email-tool-fields.tsx`, `email-send-actions.tsx` (3C-3).
-- [ ] **Frame**: `main` is a row: the conversation column (`flex-1 min-w-0 px-7 py-5 gap-3.5`)
+- [x] **Frame** (conversation column gets gap-3.5; padding stays on the header and composer rows (visual check not verified)): `main` is a row: the conversation column (`flex-1 min-w-0 px-7 py-5 gap-3.5`)
       and the tool workbench.
-- [ ] **Header**: the chat title (`text-lg`), a caption with a 24px twin avatar (`popover`,
+- [x] **Header** (24px twin avatar on a popover disc with a chart-5/35 ring (visual check not verified)): the chat title (`text-lg`), a caption with a 24px twin avatar (`popover`,
       inset `chart-5` ring at 35%), and a ghost icon button.
-- [ ] **User message**: Bubble `tinted` (`foreground/10`) with the tail corner `rounded-md`
+- [x] **User message** (user messages use libs/ui Bubble tinted with BubbleContent tail; the unused userMessageTone prop was removed): Bubble `tinted` (`foreground/10`) with the tail corner `rounded-md`
       toward the sender.
-- [ ] **Twin reply**: Message with the avatar, "Jordan's Digital Twin", and a time; then a Trace
+- [x] **Twin reply** (thinking line is now libs/ui Trace (shimmer while running); the avatar, name and time header is kept as is, not rebuilt on Message (visual check not verified)): Message with the avatar, "Jordan's Digital Twin", and a time; then a Trace
       "Thinking · …" line (`shimmer` while running), then the answer text.
-- [ ] **Tool call cards**: `card` + blur, `px-3 py-2.5 gap-2.5`. A 32px icon tile
+- [x] **Tool call cards** (icon tile 32px chart-2/15 with status tints, status lines in success/warning, secondary icon menu button (visual check not verified)): `card` + blur, `px-3 py-2.5 gap-2.5`. A 32px icon tile
       (`chart-N/15`), the tool name, a status line (`success` completed, `warning` ready to
       send), a ghost Details, and a secondary icon button.
 - [x] **Approval** (visual check not verified): Alert `warning` titled "Tools awaiting your approval", with ghost Review and
       primary Approve in `AlertAction`.
-- [ ] **Composer**: InputGroup block-start / block-end on `card` + blur, `pl-4 pr-3 pt-3 pb-2.5
+- [x] **Composer** (same RoomComposer as Today; Choose a starting point chips stay outline (visual check not verified)): InputGroup block-start / block-end on `card` + blur, `pl-4 pr-3 pt-3 pb-2.5
       gap-2.5`. Ghost icon buttons, a ghost "Choose a starting point", a ghost model picker, and
       a primary send button.
-- [ ] **Tool workbench**: an aside, 468px, `card` + blur `overflow-hidden`:
+- [x] **Tool workbench** (dock is libs/workbench; the approval header has a 36px tile, warning Ready to send badge, 64px field labels, secondary Reject; the 468px width is not forced (visual check not verified)): an aside, 468px, `card` + blur `overflow-hidden`:
       - Header `px-4 py-3.5`: "Tool workbench" (`text-base`) and two ghost icon buttons.
       - Body `p-4 gap-3.5`: a 36px tool tile, "Send email", a `warning` status, and a "Ready to
         send" `warning` Badge. Then Email / Tool UI / Inputs on a `muted` track with an Edit
@@ -1896,12 +1896,12 @@ Conventions on all four:
   `inbox-routine-form.tsx`, `routine-recent-runs.tsx`, the routine forms (3C-3).
 - [x] **Header** (visual check not verified): `H2` "Routines" + `Lead`. System routines / My routines / New routine on a
       `muted` track.
-- [ ] **Body**: `grid-cols-[268px_minmax(0,1fr)_330px] gap-4`.
-- [ ] **Routine list**: a card `p-2 gap-0.5`. Rows `px-2.5 py-2 gap-2.5`, the selected one
+- [x] **Body** (two columns at the page level; the Latest brief is the right half of the detail card, so no third page column): `grid-cols-[268px_minmax(0,1fr)_330px] gap-4`.
+- [x] **Routine list** (routine tiles take chart-1..5 tints in turn, Off dot is muted-foreground (visual check not verified)): a card `p-2 gap-0.5`. Rows `px-2.5 py-2 gap-2.5`, the selected one
       `selectedPill`. Each row has a 40px icon tile (`chart-N/15`), a name, and an 8px status
       dot with text ("On · Running"; `destructive` text for "Last run failed"; a
       `muted-foreground` dot for Off).
-- [ ] **Detail**: a card `p-5 gap-3.5`:
+- [x] **Detail** (44px tile, text-lg name, success badge, secondary actions, round day chips, 2-col section checkboxes, success Saved caption; the form stays two-column inside the card (visual check not verified)): a card `p-5 gap-3.5`:
       - Header: a 44px tile, the name (`text-lg`), a `success` "Scheduled" Badge, and a muted
         description. Actions: secondary, plus "Ask Your Digital Twin" (was `assistant` on v1;
         now `secondary` with a `chart-5` icon).
@@ -1915,9 +1915,9 @@ Conventions on all four:
         - a "Write reply drafts" `FormSwitch`;
         - `grid-cols-2 gap-2.5` checkboxes;
         - a `success` "Saved" caption.
-- [ ] **Latest brief**: a card with 12px muted groups (Suggested priorities, Needs your reply,
+- [x] **Latest brief** (success Completed badge and secondary buttons; the 12px muted group headings come from the server's HTML in EmailBody and are not restyled): a card with 12px muted groups (Suggested priorities, Needs your reply,
       Today's meetings), lists, and a secondary button.
-- [ ] **History**: a card with rows of time, trigger · duration, and a status Badge (Running
+- [x] **History** (history sits in a Card with info/success/destructive badges; columns stay a table (visual check not verified)): a card with rows of time, trigger · duration, and a status Badge (Running
       `info`, Completed `success`, Failed `destructive`).
 
 #### 3C Verify

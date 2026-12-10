@@ -49,26 +49,28 @@ export function RoutineCardHeader({
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					{Icon ? (
-						<Icon
-							className="text-muted-foreground size-5 shrink-0"
-							aria-hidden="true"
-						/>
+						// a 44px tile in a chart tint
+						<span className="bg-chart-5/15 text-chart-5 grid size-11 shrink-0 place-items-center rounded-xl">
+							<Icon className="size-5" aria-hidden="true" />
+						</span>
 					) : (
-						<div className="size-10 shrink-0">{avatar}</div>
+						<div className="size-11 shrink-0">{avatar}</div>
 					)}
 					<CardTitle>
-						<H2 className="text-xl font-medium">{title}</H2>
+						<H2 className="text-lg font-medium">{title}</H2>
 					</CardTitle>
 				</div>
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<Badge variant={routine.enabled ? "outline" : "secondary"}>
+					<Badge variant={routine.enabled ? "success" : "secondary"}>
 						{routine.enabled && <Check aria-hidden="true" />}
 						{status}
 					</Badge>
 					{saveStatus}
 				</div>
 			</div>
-			<CardDescription>{description}</CardDescription>
+			<CardDescription className="text-muted-foreground">
+				{description}
+			</CardDescription>
 		</CardHeader>
 	);
 }

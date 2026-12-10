@@ -253,7 +253,7 @@ export function InboxRoutineForm({
 										</FieldLabel>
 										<ToggleGroup
 											multiple
-											variant="outline"
+											variant="default"
 											spacing={1}
 											className="flex-wrap"
 											value={field.value}
@@ -283,7 +283,7 @@ export function InboxRoutineForm({
 															? field.ref
 															: undefined
 													}
-													className="min-h-11 min-w-11"
+													className="bg-muted data-pressed:bg-primary data-pressed:text-primary-foreground min-h-11 min-w-11 rounded-full"
 												>
 													{ROUTINE_DAY_NAMES[
 														day
@@ -334,13 +334,17 @@ export function InboxRoutineForm({
 								<legend className="mb-3 text-sm font-medium">
 									Sections
 								</legend>
-								{INBOX_SECTIONS.map((section) => (
-									<FormCheckbox
-										key={section}
-										name={`shown.${section}`}
-										label={INBOX_SECTION_LABELS[section]}
-									/>
-								))}
+								<div className="grid grid-cols-2 gap-2.5">
+									{INBOX_SECTIONS.map((section) => (
+										<FormCheckbox
+											key={section}
+											name={`shown.${section}`}
+											label={
+												INBOX_SECTION_LABELS[section]
+											}
+										/>
+									))}
+								</div>
 								<FieldDescription>
 									To add a section of your own, create a
 									routine under New routine and choose "Add to
