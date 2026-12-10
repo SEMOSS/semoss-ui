@@ -46,9 +46,9 @@ import {
 	type RunaiAuthType,
 	type RunaiAutoscalingMetric,
 	type RunaiImagePullPolicy,
-	type RunaiLaunchMode,
 	type RunaiServingProtocol,
 	type RunaiSpecFormState,
+	switchRunaiLaunchMode,
 } from "./runai-inference-spec";
 
 export interface RunaiInferenceSpecEditorProps {
@@ -119,17 +119,7 @@ export function RunaiInferenceSpecEditor({
 
 	const handleLaunchModeChange = (nextMode: string): void => {
 		if (nextMode !== "vllm" && nextMode !== "custom") return;
-		const mode: RunaiLaunchMode = nextMode;
-		if (mode === value.launchMode) return;
-		if (mode === "custom") {
-			const carriedArgs =
-				!value.args.trim() && !value.command.trim()
-					? buildVllmArgs(value)
-					: value.args;
-			patch({ launchMode: "custom", args: carriedArgs });
-		} else {
-			patch({ launchMode: "vllm" });
-		}
+		onChange(switchRunaiLaunchMode(value, nextMode));
 	};
 
 	const enterRawJsonMode = (): void => {

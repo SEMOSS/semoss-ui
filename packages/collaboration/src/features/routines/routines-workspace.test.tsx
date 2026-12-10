@@ -10,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@semoss/ui/next";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { SKILL_CATALOG_PIXEL } from "./custom-routine-api";
 import { InboxRoutineForm } from "./inbox-routine-form";
@@ -25,6 +26,10 @@ const service = vi.hoisted(() => ({
 	actions: { run: vi.fn() },
 	save: vi.fn<(settings: InboxRoutineSettings) => Promise<InboxRoutine>>(),
 	saveCustom: vi.fn(),
+	addShared: vi.fn(),
+	// the routines other people shared with the person, as the shell holds them
+	shared: [] as unknown[],
+	refreshShared: vi.fn(),
 	usePixel: vi.fn(),
 	result: {
 		status: "SUCCESS",
@@ -46,6 +51,22 @@ vi.mock("./inbox-routine-api", () => ({
 vi.mock("./custom-routine-api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./custom-routine-api")>()),
 	saveCustomRoutine: service.saveCustom,
+}));
+vi.mock("./api/routine-shares", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./api/routine-shares")>()),
+	addSharedRoutine: service.addShared,
+}));
+vi.mock("@/features/dashboard/dashboard.context", async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import("@/features/dashboard/dashboard.context")
+	>()),
+	useRoutineShares: () => ({
+		data: service.shared,
+		error: "",
+		isLoading: false,
+		checkedAt: null,
+		refresh: service.refreshShared,
+	}),
 }));
 
 const routine: InboxRoutine = {
@@ -156,6 +177,7 @@ async function autosave(milliseconds = 800): Promise<void> {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	service.shared = [];
 	service.result.status = "SUCCESS";
 	service.result.data = routine;
 	service.result.error = null;
@@ -840,6 +862,189 @@ describe("RoutinesWorkspace", () => {
 		expect(
 			within(mine).getByRole("button", { name: "Monday priorities" }),
 		).toHaveAttribute("aria-current", "true");
+	});
+
+	it("counts on its tab the routines shared with the person that they have not added, and opens one they add on My routines", async () => {
+		const shared = {
+			shareId: "share-1",
+			sharedBy: "Bo Chen",
+			name: "Client asks digest",
+			prompt: "Summarize what my clients asked for.",
+			days: ["MON"],
+			time: "08:00",
+			delivery: "email",
+			documents: true,
+			leftOut: 1,
+			sharedAt: "2026-12-08 14:00:00",
+			addedAt: null,
+		};
+		const added = {
+			enabled: false,
+			prompt: shared.prompt,
+			time: "08:00",
+			days: ["MON"],
+			timezone: "America/New_York",
+			delivery: "email",
+			skills: [],
+			tools: [],
+			agentId: "",
+			configured: true,
+			nextRunAt: null,
+			schedulerAvailable: true,
+			assistantAvailable: true,
+			mailboxAvailable: true,
+			availabilityMessage: null,
+			lastRun: null,
+			id: "custom-4",
+			name: "Client asks digest",
+		};
+		service.shared = [
+			shared,
+			// already added: listed, not counted
+			{
+				...shared,
+				shareId: "share-2",
+				name: "Pipeline check",
+				addedAt: "2026-12-08 15:00:00",
+			},
+		];
+		service.addShared.mockResolvedValue({
+			routine: added,
+			leftOut: 1,
+			documents: ["Rate card.pdf", "Tone guide.docx"],
+			documentsError: false,
+		});
+		// the server's list after the add
+		service.usePixel.mockImplementation((statement: string) =>
+			statement === "WorkListCustomRoutines();"
+				? { ...service.result, data: { routines: [added] } }
+				: statement === SKILL_CATALOG_PIXEL
+					? { ...service.result, data: [] }
+					: service.result,
+		);
+		const success = vi.spyOn(toast, "success").mockReturnValue(1);
+		const user = userEvent.setup();
+		render(
+			<MemoryRouter initialEntries={["/routines"]}>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+
+		// the page's own tabs lead; a routine's form has tabs of its own further down
+		const [pageTabs] = screen.getAllByRole("tablist");
+		if (!pageTabs) throw new Error("The page must have its tabs");
+		expect(
+			within(pageTabs)
+				.getAllByRole("tab")
+				.map((tab) => tab.textContent),
+		).toEqual([
+			"System routines",
+			"My routines",
+			"Shared with me (1)",
+			"New routine",
+		]);
+		await user.click(
+			screen.getByRole("tab", { name: "Shared with me (1)" }),
+		);
+		await user.click(
+			within(
+				screen.getByRole("group", { name: "Client asks digest" }),
+			).getByRole("button", { name: "Add to my routines" }),
+		);
+
+		expect(service.addShared).toHaveBeenCalledExactlyOnceWith(
+			service.actions,
+			"share-1",
+		);
+		// the add resolves first, then the address names the new routine
+		await waitFor(() =>
+			expect(
+				screen.getByRole("tab", { name: "My routines" }),
+			).toHaveAttribute("aria-selected", "true"),
+		);
+		const mine = await screen.findByRole("navigation", {
+			name: "My routines",
+		});
+		expect(
+			within(mine).getByRole("button", { name: "Client asks digest" }),
+		).toHaveAttribute("aria-current", "true");
+		expect(success).toHaveBeenCalledExactlyOnceWith(
+			"Client asks digest is in My routines",
+			{
+				description:
+					"It is turned off until you turn it on. 2 reference documents came with it. 1 skill, tool or agent was left out.",
+			},
+		);
+		// the menu's count drops with the same list
+		expect(service.refreshShared).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		[
+			{ leftOut: 0, documents: [], documentsError: false },
+			"It is turned off until you turn it on.",
+		],
+		[
+			{ leftOut: 3, documents: ["Rate card.pdf"], documentsError: false },
+			"It is turned off until you turn it on. 1 reference document came with it. 3 skills, tools or agents were left out.",
+		],
+		[
+			{ leftOut: 0, documents: [], documentsError: true },
+			"It is turned off until you turn it on. Its reference documents could not be copied.",
+		],
+	])(
+		"says after an add what came along and what did not: %j",
+		async (outcome, description) => {
+			service.shared = [
+				{
+					shareId: "share-1",
+					sharedBy: "Bo Chen",
+					name: "Client asks digest",
+					prompt: "Summarize what my clients asked for.",
+					days: ["MON"],
+					time: "08:00",
+					delivery: "none",
+					documents: true,
+					leftOut: outcome.leftOut,
+					sharedAt: null,
+					addedAt: null,
+				},
+			];
+			service.addShared.mockResolvedValue({
+				routine: { id: "custom-4", name: "Client asks digest" },
+				...outcome,
+			});
+			const success = vi.spyOn(toast, "success").mockReturnValue(1);
+			const user = userEvent.setup();
+			render(
+				<MemoryRouter initialEntries={["/routines"]}>
+					<RoutinesWorkspace />
+				</MemoryRouter>,
+			);
+			await user.click(
+				screen.getByRole("tab", { name: "Shared with me (1)" }),
+			);
+			await user.click(
+				screen.getByRole("button", { name: "Add to my routines" }),
+			);
+			await waitFor(() =>
+				expect(success).toHaveBeenCalledExactlyOnceWith(
+					"Client asks digest is in My routines",
+					{ description },
+				),
+			);
+		},
+	);
+
+	it("names its tab plainly once nothing shared with the person waits", () => {
+		render(
+			<MemoryRouter initialEntries={["/routines"]}>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+		expect(
+			screen.getByRole("tab", { name: "Shared with me" }),
+		).toHaveAttribute("aria-selected", "false");
 	});
 
 	it("points an empty My routines to the New routine tab", async () => {
