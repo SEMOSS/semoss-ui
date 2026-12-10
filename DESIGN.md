@@ -17,9 +17,10 @@ in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui
   the board disagree, the board wins and this file is the bug.
 - **`@semoss/ui` owns the tokens**, light and dark, in `globals.css`. This file gives each
   token's role, never its value.
-- **`@semoss/shared` owns the backdrop**: a dusk scene in light and a night scene in dark, painted
-  behind every page by [libs/shared/src/styles/globals.css](./libs/shared/src/styles/globals.css).
-  An app that does not import it shows the flat `background`.
+- **Each app owns its backdrop**: a dusk scene in light and a night scene in dark, painted behind
+  every page by a rule in the app's own `src/index.css` from its own `src/assets/backdrops/`, so
+  an app can change its scene without touching another. An app without one shows the flat
+  `background`.
 - **Components come from `@semoss/ui`, one path per file**: `@semoss/ui/button`,
   `@semoss/ui/form`, `@semoss/ui/flow`. There is no root entry and no `@semoss/ui/next`
   (the Radix set is removed). Tokens make a screen theme-compatible, not consistent;

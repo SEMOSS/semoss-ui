@@ -12,7 +12,7 @@ interface LoginPageProps {
 	branding?: ReactNode;
 
 	/**
-	 * @deprecated The backdrop scene that `@semoss/shared/globals.css` paints now sits behind
+	 * @deprecated The host app's backdrop scene now sits behind
 	 * the form, so the hero image is no longer drawn. Kept so existing callers keep compiling.
 	 */
 	imageSrc?: string;

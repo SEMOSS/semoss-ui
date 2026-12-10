@@ -1,0 +1,15 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='xMidYMid slice'>
+<defs>
+<linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#d9e3f2'/><stop offset='.45' stop-color='#ece6ee'/><stop offset='1' stop-color='#f4ece4'/></linearGradient>
+<radialGradient id='sun' cx='.72' cy='.3' r='.38'><stop offset='0' stop-color='#fff6e2'/><stop offset='1' stop-color='#fff6e2' stop-opacity='0'/></radialGradient>
+<filter id='soft'><feGaussianBlur stdDeviation='6'/></filter>
+</defs>
+<rect width='1440' height='1000' fill='url(#sky)'/>
+<rect width='1440' height='1000' fill='url(#sun)'/>
+<g filter='url(#soft)'>
+<path d='M0 560 L180 440 L330 520 L520 380 L700 500 L880 400 L1060 470 L1240 360 L1440 450 V1000 H0Z' fill='#c9d4e6' opacity='.75'/>
+<path d='M0 650 C200 590 360 640 560 600 S920 560 1100 610 S1340 590 1440 620 V1000 H0Z' fill='#bfcfd9' opacity='.7'/>
+<path d='M0 760 C260 700 480 760 720 720 S1180 690 1440 740 V1000 H0Z' fill='#d6c9d6' opacity='.7'/>
+<path d='M0 860 C300 820 620 870 900 840 S1300 830 1440 850 V1000 H0Z' fill='#e6d8cf' opacity='.8'/>
+</g>
+</svg>

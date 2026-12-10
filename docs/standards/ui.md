@@ -27,7 +27,7 @@ Class and token usage in components.
   create horizontal page overflow. See [ui.md: Responsive](#responsive-and-touch).
 - Establish hierarchy with material, spacing, and typography
   ([DESIGN.md: Glass Grammar](../../DESIGN.md#glass-grammar)). No gradients or blobs beyond the
-  shared backdrop, shadows outside the [lift roles](../../DESIGN.md#lift), nested cards, or
+  app's backdrop, shadows outside the [lift roles](../../DESIGN.md#lift), nested cards, or
   animation added just to look polished.
 - Radius is Tailwind's default scale and lift is `shadow-xs` to `shadow-lg`
   ([DESIGN.md: Tokens](../../DESIGN.md#tokens)); components own both, so features rarely set
@@ -99,9 +99,9 @@ Nothing else is exempt.
    variables. A literal an external API requires gets a comment naming the constraint.
 5. **Host extension UI:** VS Code webviews use `--vscode-*` variables. Chrome extension CSS cannot
    use the UI package; new literals must match a `globals.css` token and say which in a comment.
-6. **Backdrop scene:** the scene SVGs in `libs/shared/src/assets/img/backdrops/` and the rule that
-   paints them in `libs/shared/src/styles/globals.css` may hold literal colours. `@semoss/shared`
-   owns them; no other file paints a backdrop.
+6. **Backdrop scene:** each app's scene SVGs in `packages/<app>/src/assets/backdrops/` and the
+   rule that paints them in `packages/<app>/src/index.css` may hold literal colours. Each app
+   owns its own; nothing in `libs/` paints a backdrop.
 7. **Brand marks and user data:** brand marks, user-chosen colours, and the transparent-image
    backing listed in [DESIGN.md: Literal-colour carve-outs](../../DESIGN.md#literal-colour-carve-outs).
 

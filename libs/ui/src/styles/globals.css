@@ -41,7 +41,7 @@
   /* Liquid glass compact, light. Names follow the shadcn (Base UI) contract so
      upstream components read them unedited; values come from the design's
      Token map. Surfaces are translucent on purpose: they sit over the backdrop
-     scene that `@semoss/shared/globals.css` paints behind the page. */
+     scene each app's `index.css` paints behind the page. */
   --background: #eef0f4;
   --foreground: #1c1c1e;
   --card: rgb(255 255 255 / 0.74);
