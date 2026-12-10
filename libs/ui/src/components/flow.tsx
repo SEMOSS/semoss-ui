@@ -1060,23 +1060,14 @@ const RUN_STATUS_BADGE: Record<
 	FlowRunStatus,
 	{
 		variant: "secondary" | "info" | "warning" | "success" | "destructive";
-		className?: string;
 		label: string;
 	}
 > = {
 	waiting: { variant: "secondary", label: "Waiting" },
-	running: { variant: "info", className: "bg-info/15", label: "Running" },
-	"needs-input": {
-		variant: "warning",
-		className: "bg-warning/15",
-		label: "Needs input",
-	},
-	done: { variant: "success", className: "bg-success/15", label: "Done" },
-	failed: {
-		variant: "destructive",
-		className: "bg-destructive/15",
-		label: "Failed",
-	},
+	running: { variant: "info", label: "Running" },
+	"needs-input": { variant: "warning", label: "Needs input" },
+	done: { variant: "success", label: "Done" },
+	failed: { variant: "destructive", label: "Failed" },
 	skipped: { variant: "secondary", label: "Skipped" },
 	cancelled: { variant: "secondary", label: "Cancelled" },
 };
@@ -1088,7 +1079,8 @@ type FlowStatusBadgeProps = Omit<ComponentProps<typeof Badge>, "variant"> & {
 };
 
 /**
- * A run state on `Badge`, 24px tall: status kinds tint at 15% with text in the token, and
+ * A run state on `Badge`, 24px tall: status kinds take Badge's status tint (10% light, 15%
+ * dark) with text in the token, and
  * waiting, skipped, and cancelled use `secondary`. `children` is the label (pass translated
  * text); the English state name is the fallback.
  */
@@ -1103,7 +1095,7 @@ function FlowStatusBadge({
 		<Badge
 			data-status={status}
 			variant={kind.variant}
-			className={cn("h-6 px-2.5 font-medium", kind.className, className)}
+			className={cn("h-6 px-2.5 font-medium", className)}
 			{...props}
 		>
 			{children ?? kind.label}

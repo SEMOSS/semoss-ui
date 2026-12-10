@@ -38,10 +38,10 @@ export const lightTheme: ThemePreset = {
 	palette: {
 		primary: { main: "#1c1c1e", light: "#49494b", dark: "#161618" },
 		secondary: { main: "#5c5c63", light: "#7d7d82", dark: "#4a4a4f" },
-		error: { main: "#d70040", light: "#df3366", dark: "#ac0033" },
-		warning: { main: "#a35200", light: "#b57533", dark: "#824200" },
+		error: { main: "#b80037", light: "#c6335f", dark: "#93002c" },
+		warning: { main: "#954b00", light: "#aa6f33", dark: "#773c00" },
 		info: { main: "#0a5cc2", light: "#3b7dce", dark: "#084a9b" },
-		success: { main: "#248a3d", light: "#50a164", dark: "#1d6e31" },
+		success: { main: "#1a6e31", light: "#488b5a", dark: "#155827" },
 		text: {
 			primary: "#1c1c1e",
 			secondary: "#5c5c63",
@@ -64,9 +64,9 @@ export const darkTheme: ThemePreset = {
 	palette: {
 		primary: { main: "#f5f5f7", light: "#f7f7f9", dark: "#c4c4c6" },
 		secondary: { main: "#a1a1a8", light: "#b4b4b9", dark: "#818186" },
-		error: { main: "#ff6961", light: "#ff8781", dark: "#cc544e" },
+		error: { main: "#ff9a94", light: "#ffaea9", dark: "#cc7b76" },
 		warning: { main: "#ffb340", light: "#ffc266", dark: "#cc8f33" },
-		info: { main: "#64b5ff", light: "#83c4ff", dark: "#5091cc" },
+		info: { main: "#7dc2ff", light: "#97ceff", dark: "#649bcc" },
 		success: { main: "#30d158", light: "#59da79", dark: "#26a746" },
 		text: {
 			primary: "#f5f5f7",

@@ -414,10 +414,10 @@ describe("FlowEdge", () => {
 describe("FlowStatusBadge", () => {
 	it.each([
 		["waiting", "Waiting", "bg-secondary"],
-		["running", "Running", "bg-info/15"],
-		["needs-input", "Needs input", "bg-warning/15"],
-		["done", "Done", "bg-success/15"],
-		["failed", "Failed", "bg-destructive/15"],
+		["running", "Running", "bg-info/10"],
+		["needs-input", "Needs input", "bg-warning/10"],
+		["done", "Done", "bg-success/10"],
+		["failed", "Failed", "bg-destructive/10"],
 		["skipped", "Skipped", "bg-secondary"],
 		["cancelled", "Cancelled", "bg-secondary"],
 	] as const)("renders %s on Badge", (status, label, fill) => {

@@ -10,7 +10,7 @@ in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui
 - **The design board is the reference:** "SEMOSS Client: Design Inventory v2", claude.ai artifact
   `13488c22-f53e-403c-be05-fdb89bd3e064`
   ([open](https://claude.ai/artifact/3P7LigDBcQwNHZ7ALm5phy)), read at version
-  `1796876790-066f`. Its Token map, Tokens, and Typography artboards set the values; the
+  `1796879450-3f15`. Its Token map, Tokens, and Typography artboards set the values; the
   Variants artboards (Actions, Feedback, Inputs, Choice, Overlays, Data, Chat), Components,
   Components Overlays, Charts, and Flow kit set each component. Values flow one way:
   **board → [globals.css](./libs/ui/src/styles/globals.css) → this file.** Where this file and
@@ -150,7 +150,8 @@ The material each component uses. Follow it when swapping or adding a component.
 | Status tints | Badge, Alert, Field error, Toast types, destructive Button |
 | `border` | Separator, Table, Resizable, scrollbar thumbs |
 
-**Status tints** fill at 10% (hover 20%) with a 30% border in light; dark fills at 20% (hover 30%).
+**Status tints** fill at 10% (hover 20%) in light and 15% (hover 25%) in dark, with a 30% border in
+both. Status icon tiles (flow nodes, run badges) use the same fill.
 Category tints use `chart-N` at 15%.
 
 ## Controls
@@ -215,9 +216,8 @@ stroke width. Icons are `size-4` in controls and rows and `size-5` in empty stat
 - **Categories** use `chart-N`; `chart-1` to `chart-8` are the series order. Each slot keeps one hue
   in both themes and clears 3:1 on glass, so any slot works as an icon colour, line, or tint. Chart
   colours are not text colours: label series in `foreground`.
-- **Light `success` is about 4.2:1 on glass**, under the 4.5:1 body text needs. Use it for icons,
-  dots, edges, and tints; a success word beside it stays `foreground` until the board settles a
-  darker value.
+- **Every status colour is text-safe on glass** (light 6.1–6.5:1, dark 6.8–7.8:1), so a status word
+  can take its colour; still pair it with an icon or label, never colour alone.
 
 ## Charts
 

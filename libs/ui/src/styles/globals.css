@@ -56,10 +56,10 @@
   --muted-foreground: #5c5c63;
   --accent: rgb(255 255 255 / 0.88);
   --accent-foreground: #1c1c1e;
-  --destructive: #d70040;
+  --destructive: #b80037;
   --destructive-foreground: #ffffff;
-  --success: #248a3d;
-  --warning: #a35200;
+  --success: #1a6e31;
+  --warning: #954b00;
   /* Fourth status. Also the text colour where `ring` blue is too light for
      small type (running and editor badges). */
   --info: #0a5cc2;
@@ -131,11 +131,11 @@
   --muted-foreground: #a1a1a8;
   --accent: rgb(255 255 255 / 0.14);
   --accent-foreground: #f5f5f7;
-  --destructive: #ff6961;
+  --destructive: #ff9a94;
   --destructive-foreground: #1c1c1e;
   --success: #30d158;
   --warning: #ffb340;
-  --info: #64b5ff;
+  --info: #7dc2ff;
   --border: rgb(255 255 255 / 0.12);
   --input: rgb(255 255 255 / 0.14);
   --ring: #0a84ff;

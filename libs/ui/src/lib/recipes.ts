@@ -59,22 +59,22 @@ export const mutedTrack =
 	"inline-flex items-center rounded-full bg-muted p-0.5";
 
 /**
- * Status tints: fill, text, and border for a status colour. Light fills at 10%, dark at 20%;
+ * Status tints: fill, text, and border for a status colour. Light fills at 10%, dark at 15%;
  * borders at 30% in both. No hover, so a static badge or alert stays put; interactive parts add
  * `statusTintHover`.
  */
 export const statusTint = {
 	destructive:
-		"bg-destructive/10 text-destructive border-destructive/30 dark:bg-destructive/20",
-	success: "bg-success/10 text-success border-success/30 dark:bg-success/20",
-	warning: "bg-warning/10 text-warning border-warning/30 dark:bg-warning/20",
-	info: "bg-info/10 text-info border-info/30 dark:bg-info/20",
+		"bg-destructive/10 text-destructive border-destructive/30 dark:bg-destructive/15",
+	success: "bg-success/10 text-success border-success/30 dark:bg-success/15",
+	warning: "bg-warning/10 text-warning border-warning/30 dark:bg-warning/15",
+	info: "bg-info/10 text-info border-info/30 dark:bg-info/15",
 } as const;
 
-/** Hover for an interactive status tint: 20% in light, 30% in dark. */
+/** Hover for an interactive status tint: 20% in light, 25% in dark. */
 export const statusTintHover = {
-	destructive: "hover:bg-destructive/20 dark:hover:bg-destructive/30",
-	success: "hover:bg-success/20 dark:hover:bg-success/30",
-	warning: "hover:bg-warning/20 dark:hover:bg-warning/30",
-	info: "hover:bg-info/20 dark:hover:bg-info/30",
+	destructive: "hover:bg-destructive/20 dark:hover:bg-destructive/25",
+	success: "hover:bg-success/20 dark:hover:bg-success/25",
+	warning: "hover:bg-warning/20 dark:hover:bg-warning/25",
+	info: "hover:bg-info/20 dark:hover:bg-info/25",
 } as const;

@@ -6,7 +6,7 @@ runs in four phases, each split into lanes. Each lane has its own section here a
 only in that section.
 
 **The board is the source of truth.** It is the claude.ai artifact **"SEMOSS Client: Design
-Inventory v2"** (slug `13488c22-f53e-403c-be05-fdb89bd3e064`, version `1796876790-066f`,
+Inventory v2"** (slug `13488c22-f53e-403c-be05-fdb89bd3e064`, version `1796879450-3f15`,
 <https://claude.ai/artifact/3P7LigDBcQwNHZ7ALm5phy>). It replaces v1 (`47ec8ca3-…`), which the
 first pass of Phase 1 was built against. Re-read the artboard a task names before you start it.
 Where the board and [DESIGN.md](./DESIGN.md) disagree, the board wins and lane 1H fixes DESIGN.md.
@@ -73,7 +73,7 @@ then matches the board.
 
 ### Page map
 
-Every page artboard on the board (version `1796876790-066f`), the route it draws, and the lane
+Every page artboard on the board (version `1796879450-3f15`), the route it draws, and the lane
 whose **Pages** section lays it out. Each one has a light twin in `project/compact/` and a dark
 twin in `project/compact-dark/`. Home and Landing both draw `/`; one is picked under
 [Board decisions](#board-decisions).
@@ -298,7 +298,7 @@ each in DESIGN.md.
       `invalidRing`, `fieldShell` (glass·xl·xs), `popupSurface` (popover·2xl·md),
       `overlaySurface` (popover·2xl·lg), `popupMotion`, `menuItem` (h-7 `rounded-xl` px-2,
       highlight `muted`), `groupLabel`, `selectedPill` (popover + `shadow-sm`), `mutedTrack`,
-      and `statusTint.{destructive,success,warning,info}` (light /10 /20 /30, dark /20 /30 /30).
+      and `statusTint.{destructive,success,warning,info}` (light /10 /20 /30, dark /15 /25 /30).
       The stale header comment is fixed.
 - [x] **`src/components/surface.ts` levels**: `surfaceVariants` material `glass` | `card` |
       `popover` | `overlay` | `sidebar`, each with its blur, `glass-edge` border, and lift.
