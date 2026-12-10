@@ -309,6 +309,17 @@
 			"zoomOut": "縮小",
 			"zoomIn": "拡大",
 			"zoomToFit": "全体を表示"
+		},
+		"runBanner": {
+			"running": "実行中",
+			"success": "成功",
+			"failed": "失敗",
+			"waiting": "入力待ち",
+			"stopped": "停止",
+			"dismiss": "実行状況を閉じる"
+		},
+		"nodeRows": {
+			"rows_other": "{{count}} 行"
 		}
 	}
 }

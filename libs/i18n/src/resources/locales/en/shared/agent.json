@@ -314,6 +314,18 @@
 			"zoomOut": "Zoom out",
 			"zoomIn": "Zoom in",
 			"zoomToFit": "Zoom to fit"
+		},
+		"runBanner": {
+			"running": "Running",
+			"success": "Succeeded",
+			"failed": "Failed",
+			"waiting": "Waiting for input",
+			"stopped": "Stopped",
+			"dismiss": "Dismiss run status"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} row",
+			"rows_other": "{{count}} rows"
 		}
 	}
 }

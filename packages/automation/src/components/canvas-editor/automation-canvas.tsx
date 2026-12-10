@@ -73,6 +73,8 @@ import {
 	inferNestedAutomationScopeEntries,
 } from "../../domain/automation-inspector";
 import { getAutomationNodeDefinition } from "../../domain/automation-node-catalog";
+import { getFinishedRunElapsedMs } from "../../domain/automation-run-elapsed";
+import { getNodeRowCounts } from "../../domain/automation-run-rows";
 import { normalizeAutomationErrorMessage } from "../../domain/automation-utils";
 import type {
 	AutomationGlobalVariable,
@@ -91,6 +93,7 @@ import {
 	validateCanvasWorkflowConnections,
 	validateCanvasWorkflowNode,
 } from "../../domain/automation-workflow-adapter";
+import { useRunElapsed } from "../../hooks/use-run-elapsed";
 import { OnboardingTour } from "../form-editor/onboarding-tour";
 import { AddNodeMenu } from "./add-node-menu";
 import { AutomationDockLayout } from "./automation-dock-layout";
@@ -116,6 +119,7 @@ import { BranchNode } from "./nodes/branch-node";
 import { LoopNode } from "./nodes/loop-node";
 import { TriggerNode } from "./nodes/trigger-node";
 import { RunInputDialog } from "./run-input-dialog";
+import { RunStatusBanner } from "./run-status-banner";
 import type { AutomationTraceSnapshot } from "./tabs/runs-tab";
 import { UndoBanner } from "./undo-banner";
 
@@ -755,6 +759,22 @@ export const AutomationCanvasContent = forwardRef<
 		[historicalRun],
 	);
 	const viewingHistory = historicalDoc !== null;
+	const runElapsedMs = useRunElapsed(running);
+	// Only runs this session watched start: a run loaded on open is history, not news.
+	const [runWatched, setRunWatched] = useState(false);
+	const [bannerDismissedFor, setBannerDismissedFor] =
+		useState<RunStatus | null>(null);
+	const bannerStatus: RunStatus | null = running
+		? "RUNNING"
+		: runWatched
+			? latestRunStatus
+			: null;
+	useEffect(() => {
+		if (running) setRunWatched(true);
+	}, [running]);
+	useEffect(() => {
+		if (bannerStatus !== bannerDismissedFor) setBannerDismissedFor(null);
+	}, [bannerStatus, bannerDismissedFor]);
 	const displaySteps = useMemo(
 		() => (historicalDoc ? ensureTriggerNode(historicalDoc.steps) : steps),
 		[historicalDoc, steps],
@@ -811,6 +831,10 @@ export const AutomationCanvasContent = forwardRef<
 			latestRunResults.length,
 			scopeSampleResults,
 		],
+	);
+	const displayRowCounts = useMemo(
+		() => getNodeRowCounts((historicalRun ?? activeRun)?.savedResults),
+		[historicalRun, activeRun],
 	);
 	const { displayStatuses, displayErrors, displayDurations } = useMemo(() => {
 		if (!historicalRun) {
@@ -3700,6 +3724,7 @@ export const AutomationCanvasContent = forwardRef<
 						runStatus: displayStatuses[step.id],
 						runError: displayErrors[step.id],
 						runDuration: displayDurations[step.id],
+						runRows: displayRowCounts[step.id],
 						runOutput: stepOutputPreviews[step.id] ?? null,
 						runTrace,
 						hasOutgoingControlEdge: outgoingEdges.some(
@@ -3792,6 +3817,7 @@ export const AutomationCanvasContent = forwardRef<
 		displayStatuses,
 		displayErrors,
 		displayDurations,
+		displayRowCounts,
 		displayResults,
 		selectedLoopBodyPath,
 		viewingHistory,
@@ -4289,18 +4315,45 @@ export const AutomationCanvasContent = forwardRef<
 											</Button>
 										</div>
 									)}
-									{/* Undo banner above the canvas */}
-									{undoSnapshot && (
-										<div className="absolute inset-x-0 top-0 z-20 px-4 pt-3">
-											<UndoBanner
-												onUndo={() => {
-													setSteps(undoSnapshot);
-													setUndoSnapshot(null);
-												}}
-												onDismiss={() =>
-													setUndoSnapshot(null)
-												}
-											/>
+									{/* Run state and undo banners stack above the canvas */}
+									{((bannerStatus &&
+										bannerDismissedFor !== bannerStatus &&
+										!viewingHistory) ||
+										undoSnapshot) && (
+										<div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-4 pt-3 *:pointer-events-auto">
+											{bannerStatus &&
+												bannerDismissedFor !==
+													bannerStatus &&
+												!viewingHistory && (
+													<RunStatusBanner
+														status={bannerStatus}
+														elapsedMs={
+															bannerStatus ===
+															"RUNNING"
+																? runElapsedMs
+																: getFinishedRunElapsedMs(
+																		activeRun,
+																		runElapsedMs,
+																	)
+														}
+														onDismiss={() =>
+															setBannerDismissedFor(
+																bannerStatus,
+															)
+														}
+													/>
+												)}
+											{undoSnapshot && (
+												<UndoBanner
+													onUndo={() => {
+														setSteps(undoSnapshot);
+														setUndoSnapshot(null);
+													}}
+													onDismiss={() =>
+														setUndoSnapshot(null)
+													}
+												/>
+											)}
 										</div>
 									)}
 

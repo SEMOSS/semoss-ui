@@ -314,6 +314,18 @@
 			"zoomOut": "Uitzoomen",
 			"zoomIn": "Inzoomen",
 			"zoomToFit": "Passend maken"
+		},
+		"runBanner": {
+			"running": "Wordt uitgevoerd",
+			"success": "Geslaagd",
+			"failed": "Mislukt",
+			"waiting": "Wacht op invoer",
+			"stopped": "Gestopt",
+			"dismiss": "Uitvoeringsstatus sluiten"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} rij",
+			"rows_other": "{{count}} rijen"
 		}
 	}
 }

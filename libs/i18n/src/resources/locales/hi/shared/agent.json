@@ -314,6 +314,18 @@
 			"zoomOut": "ज़ूम आउट",
 			"zoomIn": "ज़ूम इन",
 			"zoomToFit": "दृश्य में फ़िट करें"
+		},
+		"runBanner": {
+			"running": "चल रहा है",
+			"success": "सफल",
+			"failed": "विफल",
+			"waiting": "इनपुट की प्रतीक्षा में",
+			"stopped": "रोका गया",
+			"dismiss": "रन की स्थिति बंद करें"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} पंक्ति",
+			"rows_other": "{{count}} पंक्तियाँ"
 		}
 	}
 }

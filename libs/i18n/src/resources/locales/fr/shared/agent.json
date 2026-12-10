@@ -314,6 +314,18 @@
 			"zoomOut": "Zoom arrière",
 			"zoomIn": "Zoom avant",
 			"zoomToFit": "Ajuster à la vue"
+		},
+		"runBanner": {
+			"running": "En cours",
+			"success": "Réussie",
+			"failed": "Échec",
+			"waiting": "En attente de saisie",
+			"stopped": "Arrêtée",
+			"dismiss": "Fermer l'état de l'exécution"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} ligne",
+			"rows_other": "{{count}} lignes"
 		}
 	}
 }

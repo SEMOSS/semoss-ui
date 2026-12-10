@@ -314,6 +314,18 @@
 			"zoomOut": "Alejar",
 			"zoomIn": "Acercar",
 			"zoomToFit": "Ajustar a la vista"
+		},
+		"runBanner": {
+			"running": "En ejecución",
+			"success": "Completada",
+			"failed": "Fallida",
+			"waiting": "Esperando entrada",
+			"stopped": "Detenida",
+			"dismiss": "Descartar estado de ejecución"
+		},
+		"nodeRows": {
+			"rows_one": "{{count}} fila",
+			"rows_other": "{{count}} filas"
 		}
 	}
 }

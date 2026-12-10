@@ -347,11 +347,9 @@ materials.
   rail is the dock's 48px side rail, shared with the AppEditor, and the Files tree is the shared
   explorer (nested, renamable, with a context menu), not a flat two-column table.
 - **Automation editor** (`packages/automation`): the Run panel is a dock panel owned by the host
-  workbench, so its size follows the dock's layout rather than a fixed 640x336 frame, and its
-  failure banner stays in the Run tab (the run state it reads lives there) instead of above the
-  canvas. The canvas zoom control is the kit's 28px `FlowControls` pill, not a 44px `card`
-  button. Step nodes show the run duration and a failed or waiting state on their status line;
-  the board's row count has no source in the run data, so it is not drawn.
+  workbench, so its size follows the dock's layout rather than a fixed 640x336 frame. Step nodes
+  show a row count after the run duration only when the run retained that step's table; a step
+  without one shows no count rather than a zero.
 
 ### Actions and Controls
 

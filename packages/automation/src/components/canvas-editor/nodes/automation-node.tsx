@@ -7,6 +7,7 @@ import {
 	Trash2,
 	TriangleAlert,
 } from "lucide-react";
+import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
 import {
 	ContextMenu,
@@ -39,6 +40,8 @@ export type AutomationNodeData = {
 	runStatus?: StepRunStatus;
 	runError?: string;
 	runDuration?: number;
+	/** Rows the step output, when the run retained its table; absent otherwise. */
+	runRows?: number;
 	runOutput?: string | null;
 	runTrace?: AutomationNodeTrace;
 	isIncomplete?: boolean;
@@ -76,10 +79,12 @@ function runStatusLabel(status: StepRunStatus): string | undefined {
 export function AutomationNode({ data, selected }: NodeProps) {
 	const d = data as AutomationNodeData;
 	const automationNode = useAutomationNode(d.step.id);
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const {
 		step,
 		runStatus,
 		runDuration,
+		runRows,
 		isIncomplete,
 		locked,
 		highlighted,
@@ -214,6 +219,8 @@ export function AutomationNode({ data, selected }: NodeProps) {
 							<span className="text-muted-foreground text-xs">
 								{runStatus === "error" ? `failed · ` : ""}
 								{formatDurationMs(runDuration)}
+								{runRows != null &&
+									` · ${t("nodeRows.rows", { count: runRows })}`}
 							</span>
 						)}
 						{hasActiveAgentRun && (

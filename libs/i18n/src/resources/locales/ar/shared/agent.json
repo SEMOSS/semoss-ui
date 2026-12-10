@@ -334,6 +334,22 @@
 			"zoomOut": "تصغير",
 			"zoomIn": "تكبير",
 			"zoomToFit": "ملاءمة العرض"
+		},
+		"runBanner": {
+			"running": "قيد التشغيل",
+			"success": "نجح",
+			"failed": "فشل",
+			"waiting": "في انتظار الإدخال",
+			"stopped": "متوقف",
+			"dismiss": "إغلاق حالة التشغيل"
+		},
+		"nodeRows": {
+			"rows_zero": "{{count}} صف",
+			"rows_one": "صف واحد",
+			"rows_two": "صفان",
+			"rows_few": "{{count}} صفوف",
+			"rows_many": "{{count}} صفًا",
+			"rows_other": "{{count}} صف"
 		}
 	}
 }
