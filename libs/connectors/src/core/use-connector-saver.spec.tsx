@@ -23,8 +23,11 @@ vi.mock("@semoss/sdk/react", () => ({
 vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@semoss/ui/next", () => ({
-	toast: { error: mocks.error, success: mocks.success },
+vi.mock("@semoss/ui/toast", () => ({
+	toast: {
+		add: (options: { type: string }) =>
+			(options.type === "error" ? mocks.error : mocks.success)(options),
+	},
 }));
 vi.mock("./connector-files", () => ({ saveToInsight: vi.fn() }));
 const save = vi.mocked(saveToInsight);

@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { type ConnectorBrand, ConnectorBrandIcon } from "@semoss/shared";
-import { Small } from "@semoss/ui/next";
+import { Small } from "@semoss/ui/typography";
 
 /** Props for {@link ConnectorViewerHeader}. */
 interface ConnectorViewerHeaderProps {
@@ -29,22 +29,22 @@ export const ConnectorViewerHeader = ({
 	children,
 }: ConnectorViewerHeaderProps) => (
 	// Keep the toolbar compact; context shares the title line when space allows.
-	<div className="@container/header flex min-h-10 min-w-0 shrink-0 items-center gap-2 border-border border-b bg-muted/30 px-3 py-1">
+	<div className="border-border bg-muted/30 @container/header flex min-h-10 min-w-0 shrink-0 items-center gap-2 border-b px-3 py-1">
 		{brand ? (
 			<ConnectorBrandIcon brand={brand} className="size-5 shrink-0" />
 		) : (
 			<Icon
 				aria-hidden
-				className="size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-4 shrink-0"
 			/>
 		)}
-		<div className="flex min-w-0 flex-1 @sm/header:flex-row flex-col @sm/header:items-center @sm/header:gap-2">
-			<span className="truncate font-medium text-sm" title={title}>
+		<div className="flex min-w-0 flex-1 flex-col @sm/header:flex-row @sm/header:items-center @sm/header:gap-2">
+			<span className="truncate text-sm font-medium" title={title}>
 				{title}
 			</span>
 			{description ? (
 				<Small
-					className="truncate text-muted-foreground text-xs"
+					className="text-muted-foreground truncate text-xs"
 					title={description}
 				>
 					{description}

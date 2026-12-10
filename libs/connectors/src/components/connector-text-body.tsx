@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Markdown, Muted } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
+import { Muted } from "@semoss/ui/typography";
 import { toMarkdownText } from "../core/connector-rich-text";
 
 /** Props for {@link ConnectorTextBody}. */
@@ -31,7 +32,7 @@ export const ConnectorTextBody = ({
 			{markdown ? (
 				// wrap-anywhere breaks long links and addresses, which
 				// break-words cannot shrink to the panel's width
-				<Markdown variant="document" className="wrap-anywhere text-sm">
+				<Markdown variant="document" className="text-sm wrap-anywhere">
 					{markdown}
 				</Markdown>
 			) : (

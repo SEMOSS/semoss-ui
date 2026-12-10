@@ -1,6 +1,7 @@
 import { LoaderCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import type { ConnectorItemActions } from "./connector-item-actions";
 import { ConnectorItemMenu } from "./connector-item-menu";
 import { ConnectorItemQuickAction } from "./connector-item-quick-action";
@@ -68,7 +69,7 @@ export const ConnectorItemRow = ({
 	// the trailing action share a centerline in both one- and two-line rows.
 	const content = (
 		<>
-			<span className="flex min-h-4 min-w-4 shrink-0 items-center justify-center text-muted-foreground">
+			<span className="text-muted-foreground flex min-h-4 min-w-4 shrink-0 items-center justify-center">
 				{icon}
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -78,12 +79,12 @@ export const ConnectorItemRow = ({
 						// weight say it on screen
 						<span
 							aria-hidden
-							className="size-2 shrink-0 rounded-full bg-primary"
+							className="bg-info size-2 shrink-0 rounded-full"
 						/>
 					) : null}
 					<span
 						className={cn(
-							"min-w-0 flex-1 truncate text-foreground text-sm",
+							"text-foreground min-w-0 flex-1 truncate text-sm",
 							isEmphasized && "font-medium",
 						)}
 						title={title}
@@ -117,11 +118,10 @@ export const ConnectorItemRow = ({
 		<ConnectorItemMenu actions={actions}>
 			<li
 				className={cn(
-					"flex min-w-0 items-center gap-1 border-border/60 border-b pe-2 last:border-b-0 focus-within:bg-accent/40 hover:bg-accent/60",
+					"border-border/60 focus-within:bg-accent/40 hover:bg-accent/60 flex min-w-0 items-center gap-1 border-b pe-2 last:border-b-0",
 					isEmphasized && "bg-accent/20",
 					// stronger than the hover and unread tints, and kept under the pointer
-					isHeld &&
-						"bg-primary/10 focus-within:bg-primary/10 hover:bg-primary/15",
+					isHeld && "bg-muted focus-within:bg-muted hover:bg-muted",
 				)}
 				aria-busy={isBusy || undefined}
 			>
@@ -144,7 +144,7 @@ export const ConnectorItemRow = ({
 					<span className="flex size-8 shrink-0 items-center justify-center">
 						<LoaderCircleIcon
 							aria-hidden
-							className="size-4 text-muted-foreground motion-safe:animate-spin"
+							className="text-muted-foreground size-4 motion-safe:animate-spin"
 						/>
 					</span>
 				) : null}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorActionBar } from "../../components/connector-action-bar";
 import { ConnectorDetailView } from "../../components/connector-detail-view";
 import { ConnectorViewerStatus } from "../../components/connector-viewer-status";

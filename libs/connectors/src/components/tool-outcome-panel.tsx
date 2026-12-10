@@ -1,12 +1,9 @@
 import { CircleCheckIcon, ExternalLinkIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Muted,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 
 /** Props for {@link ToolOutcomePanel}. */
@@ -45,7 +42,7 @@ export const ToolOutcomePanel = ({
 			<output className="flex items-start gap-2 text-sm">
 				<CircleCheckIcon
 					aria-hidden
-					className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+					className="text-muted-foreground mt-0.5 size-4 shrink-0"
 				/>
 				<span className="wrap-anywhere">{message}</span>
 			</output>
@@ -59,15 +56,20 @@ export const ToolOutcomePanel = ({
 			) : null}
 			<div className="flex flex-wrap justify-end gap-2">
 				{href ? (
-					<Button variant="ghost" size="sm" asChild>
-						<a
-							href={href}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<ExternalLinkIcon aria-hidden />
-							{t("actions.openIn", { service: appName })}
-						</a>
+					<Button
+						variant="ghost"
+						size="sm"
+						nativeButton={false}
+						render={
+							<a
+								href={href}
+								target="_blank"
+								rel="noopener noreferrer"
+							/>
+						}
+					>
+						<ExternalLinkIcon aria-hidden />
+						{t("actions.openIn", { service: appName })}
 					</Button>
 				) : null}
 				<Button size="sm" disabled={isReturning} onClick={onReturn}>

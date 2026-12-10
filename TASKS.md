@@ -1157,19 +1157,19 @@ Owns `libs/connectors/src/`.
 
 #### 2D Moving off `/next`
 
-- [ ] **Codemod** (58 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/connectors`, then
+- [x] **Codemod** (58 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/connectors`, then
       `pnpm exec biome check --write libs/connectors`.
-- [ ] **Test mocks** (1): `core/use-connector-saver.spec.tsx`.
-- [ ] **`asChild` → `render`** (11 files), spread across `mail/*`, `microsoft/teams/*`, and
+- [x] **Test mocks** (1): `core/use-connector-saver.spec.tsx`.
+- [x] **`asChild` → `render`** (11 files), spread across `mail/*`, `microsoft/teams/*`, and
       `components/*` (`tool-outcome-panel.tsx`, `connector-item-menu.tsx`,
       `connector-icon-button.tsx`).
-- [ ] **Focus and dismiss props** (1): `microsoft/teams/teams-channel-picker.tsx`.
-- [ ] **`data-[state=*]`** (2): `mail/mailbox-view.tsx`, `components/connector-tabs-trigger.tsx`.
-- [ ] **`--radix-*` variables** (2): `mail/mail-folder-picker.tsx`,
+- [x] **Focus and dismiss props** (1): `microsoft/teams/teams-channel-picker.tsx`.
+- [x] **`data-[state=*]`** (2): `mail/mailbox-view.tsx`, `components/connector-tabs-trigger.tsx`.
+- [x] **`--radix-*` variables** (2): `mail/mail-folder-picker.tsx`,
       `microsoft/teams/teams-channel-picker.tsx`.
-- [ ] **`SelectValue` labels → `items`** (2): `mail/mailbox-view.tsx`,
+- [x] **`SelectValue` labels → `items`** (2): `mail/mailbox-view.tsx`,
       `components/connector-calendar.tsx`.
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 2D UI: match the board
 

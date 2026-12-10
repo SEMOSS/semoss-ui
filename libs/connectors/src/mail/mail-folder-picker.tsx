@@ -1,18 +1,12 @@
 import { ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	cn,
-	Muted,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Small,
-	Spinner,
-	TreeView,
-	TreeViewItem,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { TreeView, TreeViewItem } from "@semoss/ui/tree-view";
+import { Muted, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	type ConnectorErrorInfo,
 	getConnectorErrorKey,
@@ -116,7 +110,7 @@ export const MailFolderPicker = ({
 								{folder.name}
 							</span>
 							{unread > 0 ? (
-								<span className="text-primary shrink-0 text-xs font-medium">
+								<span className="text-info shrink-0 text-xs font-medium">
 									<span aria-hidden>{unread}</span>
 									<span className="sr-only">
 										{t("mail.unreadCount", {
@@ -135,30 +129,32 @@ export const MailFolderPicker = ({
 
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					variant="outline"
-					size="sm"
-					className="bg-background h-8 max-w-full min-w-24 flex-1 justify-between gap-2 px-3 font-normal shadow-none"
-					aria-label={t("mail.folderPicker", { folder: label })}
-					aria-busy={isLoading}
-				>
-					<span className="truncate">{label}</span>
-					{/* in the chevron's place, so a narrow picker keeps its room for the folder's name */}
-					{isLoading ? (
-						<Spinner aria-hidden className="shrink-0" />
-					) : (
-						<ChevronDownIcon
-							aria-hidden
-							className="text-muted-foreground size-4 shrink-0"
-						/>
-					)}
-				</Button>
+			<PopoverTrigger
+				render={
+					<Button
+						variant="outline"
+						size="sm"
+						className="bg-background h-8 max-w-full min-w-24 flex-1 justify-between gap-2 px-3 font-normal shadow-none"
+						aria-label={t("mail.folderPicker", { folder: label })}
+						aria-busy={isLoading}
+					/>
+				}
+			>
+				<span className="truncate">{label}</span>
+				{/* in the chevron's place, so a narrow picker keeps its room for the folder's name */}
+				{isLoading ? (
+					<Spinner aria-hidden className="shrink-0" />
+				) : (
+					<ChevronDownIcon
+						aria-hidden
+						className="text-muted-foreground size-4 shrink-0"
+					/>
+				)}
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
-				// design-lint-disable-next-line arbitrary-size -- the tree is as wide as its trigger, which only Radix measures, through this variable
-				className="flex max-h-96 w-[var(--radix-popover-trigger-width)] min-w-56 flex-col p-0"
+				// design-lint-disable-next-line arbitrary-size -- the tree is as wide as its trigger, which only Base UI measures, through this variable
+				className="flex max-h-96 w-(--anchor-width) min-w-56 flex-col p-0"
 			>
 				<div className="min-h-0 flex-1 overflow-y-auto p-1">
 					<TreeView

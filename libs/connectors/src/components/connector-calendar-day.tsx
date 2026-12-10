@@ -1,6 +1,6 @@
 import { type ComponentProps, useContext } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { CalendarDayButton } from "@semoss/ui/next";
+import { CalendarDayButton } from "@semoss/ui/calendar";
 import { formatLocalDateKey } from "@semoss/utility/date";
 import { ConnectorCalendarContext } from "./connector-calendar.context";
 
@@ -22,13 +22,13 @@ export const ConnectorCalendarDay = (
 					? `${label}, ${t("calendar.eventCount", { count: events.length })}`
 					: label
 			}
-			className="@lg/calendar:h-24 h-16 min-w-0 items-stretch justify-start gap-0.5 overflow-hidden rounded-none px-1 py-1 text-start text-xs data-[selected-single=true]:bg-accent data-[selected-single=true]:text-accent-foreground [&>span]:opacity-100"
+			className="data-[selected-single=true]:bg-accent data-[selected-single=true]:text-accent-foreground h-16 min-w-0 items-stretch justify-start gap-0.5 overflow-hidden rounded-none px-1 py-1 text-start text-xs @lg/calendar:h-24 [&>span]:opacity-100"
 		>
 			<span className="flex items-center justify-between gap-1">
 				<span
 					className={
 						props.modifiers.today
-							? "flex size-6 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground"
+							? "bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-full font-medium"
 							: "flex size-6 items-center justify-center"
 					}
 				>
@@ -39,7 +39,7 @@ export const ConnectorCalendarDay = (
 				{events.length > 0 ? (
 					<span
 						aria-hidden
-						className="@lg/calendar:hidden size-1.5 shrink-0 rounded-full bg-primary"
+						className="bg-info size-1.5 shrink-0 rounded-full @lg/calendar:hidden"
 					/>
 				) : null}
 			</span>
@@ -48,7 +48,7 @@ export const ConnectorCalendarDay = (
 					// biome-ignore lint/suspicious/noArrayIndexKey: noninteractive previews can repeat; date owns button identity
 					key={index}
 					aria-hidden
-					className="@lg/calendar:block hidden truncate rounded-sm border-primary/50 border-s-2 bg-accent px-1 text-accent-foreground"
+					className="border-info/50 bg-accent text-accent-foreground hidden truncate rounded-sm border-s-2 px-1 @lg/calendar:block"
 				>
 					{title}
 				</span>
@@ -56,7 +56,7 @@ export const ConnectorCalendarDay = (
 			{events.length > 2 ? (
 				<span
 					aria-hidden
-					className="@lg/calendar:block hidden truncate text-muted-foreground"
+					className="text-muted-foreground hidden truncate @lg/calendar:block"
 				>
 					{t("calendar.moreEvents", { count: events.length - 2 })}
 				</span>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { FileItem } from "@semoss/shared";
-import { Tabs, TabsContent } from "@semoss/ui/next";
+import { Tabs, TabsContent } from "@semoss/ui/tabs";
 import { ConnectorFileExplorer } from "../../components/connector-file-explorer";
 import { ConnectorTabsList } from "../../components/connector-tabs-list";
 import { ConnectorTabsTrigger } from "../../components/connector-tabs-trigger";
@@ -96,7 +96,7 @@ export const OneDriveViewer = (props: OneDriveViewerProps) => {
 			}}
 			className="h-full min-h-0 gap-0"
 		>
-			<div className="shrink-0 border-border border-b bg-muted/20 px-2">
+			<div className="shrink-0 px-2 py-1">
 				<ConnectorTabsList aria-label={t("onedrive.viewLabel")}>
 					<ConnectorTabsTrigger value="mine">
 						{t("onedrive.mine")}

@@ -1,6 +1,6 @@
 import { useTranslation } from "@semoss/i18n";
 import { getFileIconComponent } from "@semoss/shared";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorItemRow } from "../components/connector-item-row";
 import { formatConnectorSize } from "../core/connector.format";
 import type {

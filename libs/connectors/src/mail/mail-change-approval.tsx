@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { ToolViewCall } from "@semoss/shared";
-import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/next";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ToolApprovalActions } from "../components/tool-approval-actions";
 import { ToolViewCard } from "../components/tool-view-card";

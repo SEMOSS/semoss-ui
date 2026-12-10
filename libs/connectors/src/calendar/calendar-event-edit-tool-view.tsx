@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { ToolViewProps } from "@semoss/shared";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ToolCallNotice } from "../components/tool-call-notice";
 import { readToolAccount, readToolResult } from "../core/tool-view-call";
 import { toViewerHost } from "../core/tool-view-host";
@@ -72,7 +72,7 @@ export const CalendarEventEditToolView = ({
 	}
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<output className="block shrink-0 border-border border-b px-3 py-2 text-sm">
+			<output className="border-border block shrink-0 border-b px-3 py-2 text-sm">
 				{t(
 					intent === "update"
 						? "toolViews.calendar.updated"

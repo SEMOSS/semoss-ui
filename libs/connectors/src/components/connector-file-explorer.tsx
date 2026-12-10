@@ -14,7 +14,7 @@ import {
 	NewFileOverlay,
 	useFileExplorer,
 } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import type { ConnectorAccount } from "../core/connector.types";
 import {

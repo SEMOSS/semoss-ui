@@ -2,7 +2,7 @@ import { MessageCircleIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorIconButton } from "../../components/connector-icon-button";
 import { ConnectorItemAvatar } from "../../components/connector-item-avatar";
 import { ConnectorItemRow } from "../../components/connector-item-row";
@@ -146,12 +146,12 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 						{refreshButton}
 					</ConnectorViewerHeader>
 				) : (
-					<div className="flex shrink-0 items-center justify-between gap-2 border-border border-b bg-muted/10 px-3 py-1">
+					<div className="border-border bg-muted/10 flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1">
 						<TeamsViewLabel label={t("teams.chatsLabel")} />
 						{refreshButton}
 					</div>
 				)}
-				<div className="shrink-0 border-border border-b px-3 py-2">
+				<div className="border-border shrink-0 border-b px-3 py-2">
 					<ConnectorSearchField
 						value={search}
 						placeholder={t("teams.searchMessages")}

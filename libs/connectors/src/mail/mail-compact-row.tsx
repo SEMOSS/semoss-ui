@@ -1,6 +1,7 @@
 import { LoaderCircleIcon, MessageSquarePlusIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorIconButton } from "../components/connector-icon-button";
 import { ConnectorItemMenu } from "../components/connector-item-menu";
 import type { ConnectorItemRowProps } from "../components/connector-item-row";
@@ -22,7 +23,7 @@ export const MailCompactRow = ({
 		<ConnectorItemMenu actions={actions}>
 			<li
 				className={cn(
-					"flex min-w-0 items-center gap-1 border-border/60 border-b pe-2 last:border-b-0 focus-within:bg-accent/40 hover:bg-accent/60",
+					"border-border/60 focus-within:bg-accent/40 hover:bg-accent/60 flex min-w-0 items-center gap-1 border-b pe-2 last:border-b-0",
 					isEmphasized && "bg-accent/20",
 				)}
 				aria-busy={isBusy || undefined}
@@ -30,16 +31,16 @@ export const MailCompactRow = ({
 				<Button
 					type="button"
 					variant="ghost"
-					className="h-auto min-w-0 flex-1 flex-col items-stretch gap-1 whitespace-normal rounded-none px-3 py-2 text-start font-normal hover:bg-transparent dark:hover:bg-transparent"
+					className="h-auto min-w-0 flex-1 flex-col items-stretch gap-1 rounded-none px-3 py-2 text-start font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
 					aria-label={openLabel}
 					data-item-key={itemKey}
 					onClick={onOpen}
 				>
-					<span className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
+					<span className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
 						{isEmphasized ? (
 							<span
 								aria-hidden
-								className="size-2 shrink-0 rounded-full bg-primary"
+								className="bg-info size-2 shrink-0 rounded-full"
 							/>
 						) : null}
 						<span
@@ -52,7 +53,7 @@ export const MailCompactRow = ({
 					</span>
 					<span
 						className={cn(
-							"wrap-anywhere line-clamp-2 min-w-0 text-foreground text-sm",
+							"text-foreground line-clamp-2 min-w-0 text-sm wrap-anywhere",
 							isEmphasized && "font-medium",
 						)}
 						title={title}

@@ -13,17 +13,16 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
+import { ScrollArea } from "@semoss/ui/scroll-area";
 import {
-	Button,
-	H4,
-	Muted,
-	ScrollArea,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { H4, Muted } from "@semoss/ui/typography";
 import {
 	addLocalDays,
 	formatLocalDateKey,
@@ -198,11 +197,14 @@ export const ConnectorCalendar = <T,>({
 					{presentation !== "agenda" ? (
 						<Select
 							value={calendar.view}
+							items={VIEWS.map((view) => ({
+								value: view,
+								label: t(`calendar.${view}`),
+							}))}
 							onValueChange={(value) => {
-								if (isCalendarView(value))
+								if (value !== null && isCalendarView(value))
 									calendar.setView(value);
 							}}
-							dir={i18n.dir()}
 						>
 							<SelectTrigger
 								size="sm"

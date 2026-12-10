@@ -1,17 +1,15 @@
 import { ImageIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
 	parseMailPicturePreference,
 	useMailPicturePreference,
@@ -29,17 +27,21 @@ export const MailPicturesMenu = () => {
 	return (
 		<DropdownMenu>
 			<Tooltip>
-				<TooltipTrigger asChild>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon"
-							className="size-7 shrink-0 text-muted-foreground"
-							aria-label={t("mail.pictureSettings")}
-						>
-							<ImageIcon aria-hidden className="size-4" />
-						</Button>
-					</DropdownMenuTrigger>
+				<TooltipTrigger
+					render={
+						<DropdownMenuTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon"
+									className="text-muted-foreground size-7 shrink-0"
+									aria-label={t("mail.pictureSettings")}
+								/>
+							}
+						/>
+					}
+				>
+					<ImageIcon aria-hidden className="size-4" />
 				</TooltipTrigger>
 				<TooltipContent>{t("mail.pictureSettings")}</TooltipContent>
 			</Tooltip>

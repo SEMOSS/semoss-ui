@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type ConnectorBrand, ConnectorBrandIcon } from "@semoss/shared";
-import { H4, Muted } from "@semoss/ui/next";
+import { H4, Muted } from "@semoss/ui/typography";
 
 /** Props for {@link ToolViewCard}. */
 interface ToolViewCardProps {
@@ -28,7 +28,7 @@ export const ToolViewCard = ({
 		<div className="flex min-w-0 flex-col gap-0.5">
 			<div className="flex min-w-0 items-center gap-2">
 				<ConnectorBrandIcon brand={brand} className="size-5 shrink-0" />
-				<H4 className="truncate font-medium text-sm" title={title}>
+				<H4 className="truncate text-sm font-medium" title={title}>
 					{title}
 				</H4>
 			</div>

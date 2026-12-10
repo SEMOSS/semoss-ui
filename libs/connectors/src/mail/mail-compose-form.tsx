@@ -2,17 +2,17 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import type { ToolCallOutcome, ToolViewCall } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Form,
 	FormCheckbox,
 	FormInput,
 	FormTextarea,
-	Muted,
-	Spinner,
 	useForm,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ToolApprovalActions } from "../components/tool-approval-actions";
 import { ToolOutcomePanel } from "../components/tool-outcome-panel";
@@ -305,7 +305,7 @@ export const MailComposeForm = ({
 					disabled={isBusy}
 				/>
 				{attachments.length > 0 ? (
-					<Muted className="wrap-anywhere text-xs">
+					<Muted className="text-xs wrap-anywhere">
 						{t("toolViews.mail.attaching", {
 							names: attachments.join(", "),
 						})}

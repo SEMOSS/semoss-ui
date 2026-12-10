@@ -6,12 +6,12 @@ import {
 	FormCheckbox,
 	FormRadioGroup,
 	FormTextarea,
-	Label,
-	RadioGroupItem,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Label } from "@semoss/ui/label";
+import { RadioGroupItem } from "@semoss/ui/radio-group";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ToolApprovalActions } from "../components/tool-approval-actions";
 import { ToolViewCard } from "../components/tool-view-card";

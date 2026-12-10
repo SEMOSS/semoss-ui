@@ -1,7 +1,7 @@
 import { VideoIcon } from "lucide-react";
 import { type ReactNode, useCallback } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { ConnectorActionBar } from "../components/connector-action-bar";
 import { ConnectorDetailView } from "../components/connector-detail-view";
@@ -167,15 +167,20 @@ export const CalendarEventView = ({
 						onSave={() => saver.save(request(event))}
 					>
 						{joinUrl ? (
-							<Button variant="ghost" size="sm" asChild>
-								<a
-									href={joinUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									<VideoIcon aria-hidden />
-									{t("calendar.join")}
-								</a>
+							<Button
+								variant="ghost"
+								size="sm"
+								nativeButton={false}
+								render={
+									<a
+										href={joinUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+									/>
+								}
+							>
+								<VideoIcon aria-hidden />
+								{t("calendar.join")}
 							</Button>
 						) : null}
 					</ConnectorActionBar>

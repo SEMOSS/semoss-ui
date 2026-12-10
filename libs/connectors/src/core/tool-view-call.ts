@@ -1,5 +1,5 @@
 import type { ToolCallOutcome, ToolViewCall } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
 import type { ConnectorAccount } from "./connector.types";

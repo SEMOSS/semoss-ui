@@ -1,7 +1,8 @@
 import { MessageCircleIcon, SearchIcon, UsersIcon } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorItemAvatar } from "../../components/connector-item-avatar";
 import { ConnectorItemRow } from "../../components/connector-item-row";
 import { ConnectorList } from "../../components/connector-list";
@@ -169,7 +170,7 @@ export const TeamsMessageSearchList = ({
 				}
 			</ConnectorList>
 			{pageError?.kind === "signIn" ? (
-				<div className="max-h-full shrink-0 overflow-y-auto border-border border-t">
+				<div className="border-border max-h-full shrink-0 overflow-y-auto border-t">
 					<ConnectorViewerStatus
 						query={{
 							status: "signedOut",
@@ -184,7 +185,7 @@ export const TeamsMessageSearchList = ({
 			) : pageError ? (
 				<div
 					role="alert"
-					className="flex shrink-0 flex-col items-start gap-2 border-border border-t p-3"
+					className="border-border flex shrink-0 flex-col items-start gap-2 border-t p-3"
 				>
 					<Muted>{t("teams.pageError")}</Muted>
 					<Button

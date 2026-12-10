@@ -63,19 +63,19 @@ export const MailMessageSummary = ({
 	].filter((field) => field.value.trim() !== "");
 
 	return (
-		<div className="flex flex-col gap-2 rounded-md border border-border bg-muted/20 p-2">
+		<div className="border-border bg-muted/20 flex flex-col gap-2 rounded-md border p-2">
 			<dl className="flex flex-col gap-1 text-sm">
 				{fields.map((field) => (
 					<div key={field.label} className="flex min-w-0 gap-2">
-						<dt className="shrink-0 text-muted-foreground">
+						<dt className="text-muted-foreground shrink-0">
 							{field.label}
 						</dt>
-						<dd className="wrap-anywhere min-w-0">{field.value}</dd>
+						<dd className="min-w-0 wrap-anywhere">{field.value}</dd>
 					</div>
 				))}
 			</dl>
 			{message.body ? (
-				<p className="wrap-anywhere line-clamp-4 whitespace-pre-line text-muted-foreground text-sm">
+				<p className="text-muted-foreground line-clamp-4 text-sm wrap-anywhere whitespace-pre-line">
 					{message.body}
 				</p>
 			) : null}
