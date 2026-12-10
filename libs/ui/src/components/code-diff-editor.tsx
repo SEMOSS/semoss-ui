@@ -2,6 +2,7 @@ import * as React from "react";
 import {
 	CODE_EDITOR_FRAME_CLASS,
 	CODE_EDITOR_TYPE_OPTIONS,
+	type CodeEditorMonaco,
 	useCodeEditorTheme,
 } from "@/components/code-editor";
 import {
@@ -65,6 +66,19 @@ export interface CodeDiffEditorProps {
 		| monaco.languages.CompletionItemProvider[];
 	/** Additional Monaco diff-editor options merged on top of the defaults. */
 	options?: monaco.editor.IDiffEditorConstructionOptions;
+	/**
+	 * Called once after the diff editor mounts, after the kit's own setup. Use it to reach the
+	 * editor instance and the Monaco namespace.
+	 */
+	onMount?: (
+		editor: monaco.editor.IStandaloneDiffEditor,
+		monaco: CodeEditorMonaco,
+	) => void;
+	/**
+	 * Called before the editor is created, after the kit defines its theme, so hosts can register
+	 * custom languages on the Monaco namespace.
+	 */
+	beforeMount?: (monaco: CodeEditorMonaco) => void;
 }
 
 const DEFAULT_CODE_DIFF_EDITOR_OPTIONS: monaco.editor.IDiffEditorConstructionOptions =
@@ -99,11 +113,13 @@ export const CodeDiffEditor = React.forwardRef<
 			menuItems,
 			completion,
 			options,
+			onMount: hostOnMount,
+			beforeMount: hostBeforeMount,
 		},
 		ref,
 	) => {
 		const { frameRef, beforeMount, theme, readMonoFont } =
-			useCodeEditorTheme();
+			useCodeEditorTheme(hostBeforeMount);
 		const modifiedEditorRef =
 			React.useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 		const menuItemsRef = React.useRef(menuItems);
@@ -162,6 +178,8 @@ export const CodeDiffEditor = React.forwardRef<
 					disposable.dispose();
 				}
 			});
+
+			hostOnMount?.(editor, monacoInstance);
 		};
 
 		// Opaque frame: Monaco never sits on a translucent surface.

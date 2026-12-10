@@ -57,6 +57,24 @@ export interface CodeEditorProps {
 		| monaco.languages.CompletionItemProvider[];
 	/** Additional Monaco editor options merged on top of the defaults. */
 	options?: monaco.editor.IStandaloneEditorConstructionOptions;
+	/**
+	 * Called once after the editor mounts, after the kit's own setup (font, menu keybindings,
+	 * completion). Use it to reach the editor instance and the Monaco namespace.
+	 */
+	onMount?: (
+		editor: monaco.editor.IStandaloneCodeEditor,
+		monaco: CodeEditorMonaco,
+	) => void;
+	/**
+	 * Called before the editor is created, after the kit defines its theme, so hosts can register
+	 * custom languages, tokenizers, or extra themes on the Monaco namespace.
+	 */
+	beforeMount?: (monaco: CodeEditorMonaco) => void;
+	/**
+	 * Called with Monaco's validation markers (errors and warnings) whenever they change for the
+	 * model.
+	 */
+	onValidate?: (markers: monaco.editor.IMarker[]) => void;
 }
 
 /** What Cut/Copy act on: the selection, or the whole line (newline included)
@@ -175,6 +193,9 @@ export const DEFAULT_CODE_EDITOR_MENU_ITEMS: CodeEditorMenuItem[] = [
 /** The Monaco namespace handed to `beforeMount`. */
 type MonacoApi = Parameters<BeforeMount>[0];
 
+/** The Monaco namespace passed to `beforeMount` and `onMount`, for typing host callbacks. */
+export type CodeEditorMonaco = MonacoApi;
+
 /**
  * Defines (or redefines) the shared Monaco theme from the tokens at `element` and makes it
  * current. Monaco keeps one theme for the page, so every editor follows the latest call.
@@ -202,9 +223,10 @@ const CODE_EDITOR_TYPE_OPTIONS = {
  * Theme wiring shared by `CodeEditor` and `CodeDiffEditor`: a ref for the frame the tokens are
  * read at, the `beforeMount` that defines the SEMOSS theme before the first paint, the theme
  * name to pass to Monaco, and the kit's mono face (`--font-mono`) for `fontFamily`. The theme is
- * redefined whenever the app switches between light and dark.
+ * redefined whenever the app switches between light and dark. `hostBeforeMount` runs after the
+ * theme is defined, so hosts can register languages on the same Monaco instance.
  */
-function useCodeEditorTheme() {
+function useCodeEditorTheme(hostBeforeMount?: (monaco: MonacoApi) => void) {
 	const { resolvedTheme } = useTheme();
 	const dark = resolvedTheme === "dark";
 	const frameRef = React.useRef<HTMLDivElement>(null);
@@ -226,6 +248,7 @@ function useCodeEditorTheme() {
 	const beforeMount: BeforeMount = (monacoInstance) => {
 		monacoRef.current = monacoInstance;
 		applyCodeEditorTheme(monacoInstance, frameRef.current, dark);
+		hostBeforeMount?.(monacoInstance);
 	};
 
 	const readMonoFont = () =>
@@ -264,11 +287,14 @@ export const CodeEditor = React.forwardRef<
 			menuItems,
 			completion,
 			options,
+			onMount: hostOnMount,
+			beforeMount: hostBeforeMount,
+			onValidate,
 		},
 		ref,
 	) => {
 		const { frameRef, beforeMount, theme, readMonoFont } =
-			useCodeEditorTheme();
+			useCodeEditorTheme(hostBeforeMount);
 		const editorRef =
 			React.useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 		const editorOptions = {
@@ -320,6 +346,8 @@ export const CodeEditor = React.forwardRef<
 					disposable.dispose();
 				}
 			});
+
+			hostOnMount?.(editor, monacoInstance);
 		};
 
 		return (
@@ -352,6 +380,7 @@ export const CodeEditor = React.forwardRef<
 							beforeMount={beforeMount}
 							onChange={onChange}
 							onMount={onMount}
+							onValidate={onValidate}
 						/>
 					</ContextMenuTrigger>
 					<ContextMenuContent className="min-w-48">

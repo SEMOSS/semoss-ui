@@ -1,6 +1,7 @@
 "use client";
 
 import { GripVerticalIcon } from "lucide-react";
+import type * as React from "react";
 import * as ResizablePrimitive from "react-resizable-panels";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +26,17 @@ function ResizablePanelGroup({
 	);
 }
 
-/** One panel in a `ResizablePanelGroup`, on v3's `Panel`. */
-function ResizablePanel({ ...props }: ResizablePrimitive.PanelProps) {
+/** The imperative handle of a `ResizablePanel` (`resize`, `collapse`, `expand`), passed through `ref`. */
+type ResizablePanelHandle = ResizablePrimitive.ImperativePanelHandle;
+
+/**
+ * One panel in a `ResizablePanelGroup`, on v3's `Panel`. Pass a `ref` typed
+ * `ResizablePanelHandle` to resize or collapse it from code.
+ */
+function ResizablePanel({
+	...props
+}: ResizablePrimitive.PanelProps &
+	React.RefAttributes<ResizablePrimitive.ImperativePanelHandle>) {
 	return <ResizablePrimitive.Panel data-slot="resizable-panel" {...props} />;
 }
 
@@ -62,4 +72,9 @@ function ResizableHandle({
 	);
 }
 
-export { ResizableHandle, ResizablePanel, ResizablePanelGroup };
+export {
+	ResizableHandle,
+	ResizablePanel,
+	ResizablePanelGroup,
+	type ResizablePanelHandle,
+};
