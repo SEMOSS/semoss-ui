@@ -9,12 +9,8 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import {
-	Input,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface ColorPickerSettingProps<D extends BlockDef = BlockDef> {
@@ -143,17 +139,19 @@ export const ColorPickerSettingsNew = observer<ColorPickerSettingProps>(
 					}}
 				/>
 				<Popover open={showPopover} onOpenChange={setShowPopover}>
-					<PopoverTrigger asChild>
-						<button
-							type="button"
-							aria-label="select colour"
-							className="-translate-y-1/2 absolute top-1/2 right-2 cursor-pointer border-none bg-transparent p-0"
-						>
-							<span
-								className="mr-3 block h-[23px] w-[23px] rounded-[20%] border border-border"
-								style={{ backgroundColor: value ?? "#000000" }}
+					<PopoverTrigger
+						render={
+							<button
+								type="button"
+								aria-label="select colour"
+								className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer border-none bg-transparent p-0"
 							/>
-						</button>
+						}
+					>
+						<span
+							className="border-border mr-3 block h-[23px] w-[23px] rounded-[20%] border"
+							style={{ backgroundColor: value ?? "#000000" }}
+						/>
 					</PopoverTrigger>
 					<PopoverContent className="w-auto p-2">
 						<Input

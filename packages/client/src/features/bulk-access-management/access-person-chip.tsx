@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
 import type { AccessPerson } from "@semoss/sdk";
 import { useIsCurrentLogin } from "@semoss/shared";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { IdentityIcon } from "@/features/team-type/identity-icon";
 
+/** Props for {@link AccessPersonChip}. */
 export interface AccessPersonChipProps {
 	/** The person picked */
 	person: AccessPerson;

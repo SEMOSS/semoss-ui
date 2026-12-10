@@ -1,19 +1,11 @@
 import { Settings2Icon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	FieldGroup,
-	Form,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { FieldGroup } from "@semoss/ui/field";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { DatabaseRawOption } from "./database-raw-option";
 import { DatabaseRowLimitOption } from "./database-row-limit-option";
 import {
@@ -81,27 +73,31 @@ export const DatabaseRunOptionsControl = ({
 	return (
 		<Popover open={isOpen} onOpenChange={handleOpenChange} modal>
 			<Tooltip>
-				<TooltipTrigger asChild>
-					<PopoverTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							disabled={disabled}
-							aria-label={label}
-							className="relative"
-							data-testid="query-run-options-btn"
-						>
-							<Settings2Icon aria-hidden />
-							{isChanged && (
-								<span
-									aria-hidden
-									className="bg-primary absolute top-1 right-1 size-2 rounded-full"
-									data-testid="query-run-options-changed"
+				<TooltipTrigger
+					render={
+						<PopoverTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									disabled={disabled}
+									aria-label={label}
+									className="relative"
+									data-testid="query-run-options-btn"
 								/>
-							)}
-						</Button>
-					</PopoverTrigger>
+							}
+						/>
+					}
+				>
+					<Settings2Icon aria-hidden />
+					{isChanged && (
+						<span
+							aria-hidden
+							className="bg-primary absolute top-1 right-1 size-2 rounded-full"
+							data-testid="query-run-options-changed"
+						/>
+					)}
 				</TooltipTrigger>
 				<TooltipContent>{label}</TooltipContent>
 			</Tooltip>

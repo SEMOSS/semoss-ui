@@ -28,10 +28,10 @@ export {
 	useMetamodel,
 	useModelChat,
 	usePage,
+	useProject,
 	useServerPagination,
 	useSettings,
 	useStepper,
 	useThemeLogo,
 	useWorkspace,
-	useProject,
 };

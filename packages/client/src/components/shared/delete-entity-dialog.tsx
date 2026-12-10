@@ -1,13 +1,13 @@
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
 
 interface DeleteEntityDialogProps {
 	/** Controls whether the dialog is visible. */
@@ -47,7 +47,7 @@ export const DeleteEntityDialog = (props: DeleteEntityDialogProps) => {
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Delete {entityLabel}
 					</DialogTitle>
 					<DialogDescription>
@@ -57,14 +57,14 @@ export const DeleteEntityDialog = (props: DeleteEntityDialogProps) => {
 					</DialogDescription>
 				</DialogHeader>
 				<div
-					className={`grid grid-cols-[max-content_1fr] gap-2 text-foreground text-sm`}
+					className={`text-foreground grid grid-cols-[max-content_1fr] gap-2 text-sm`}
 				>
 					<span>Name:</span>
-					<span className="break-all font-semibold">
+					<span className="font-semibold break-all">
 						{entityName || "N/A"}
 					</span>
 					<span>ID:</span>
-					<span className="break-all font-semibold">
+					<span className="font-semibold break-all">
 						{entityId || "N/A"}
 					</span>
 				</div>

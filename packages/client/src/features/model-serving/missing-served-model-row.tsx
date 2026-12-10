@@ -1,9 +1,13 @@
 import { CircleDashed, RotateCcw } from "lucide-react";
 import type { ReactElement } from "react";
-import { Badge, Button, Muted, TableCell, TableRow } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { TableCell, TableRow } from "@semoss/ui/table";
+import { Muted } from "@semoss/ui/typography";
 import { ServedModelEnginesCell } from "./served-model-engines-cell";
 import type { MissingServedModel } from "./use-served-model-engines";
 
+/** Props for {@link MissingServedModelRow}. */
 export interface MissingServedModelRowProps {
 	missing: MissingServedModel;
 	/** Opens the definition form under the model's name */

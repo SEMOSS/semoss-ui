@@ -1,11 +1,7 @@
 import { Copy } from "lucide-react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 interface ResourceIdProps {
@@ -18,25 +14,34 @@ interface ResourceIdProps {
 /** A project's or engine's id, with a button that copies it, as the catalog cards have. */
 export const ResourceId = ({ id, name }: ResourceIdProps) => (
 	<div className="flex min-w-0 items-center gap-1">
-		<p className="truncate text-muted-foreground text-xs">id: {id}</p>
+		<p className="text-muted-foreground truncate text-xs">id: {id}</p>
 		<Tooltip>
-			<TooltipTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					className="size-5 shrink-0 text-muted-foreground"
-					aria-label={`Copy the id of ${name}`}
-					onClick={() =>
-						void copyTextToClipboard(id, {
-							onSuccess: () =>
-								toast.success("Copied to clipboard"),
-							onError: () => toast.error("Failed to copy"),
-						})
-					}
-				>
-					<Copy className="size-3" aria-hidden="true" />
-				</Button>
+			<TooltipTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className="text-muted-foreground size-5 shrink-0"
+						aria-label={`Copy the id of ${name}`}
+						onClick={() =>
+							void copyTextToClipboard(id, {
+								onSuccess: () =>
+									toast.add({
+										type: "success",
+										title: "Copied to clipboard",
+									}),
+								onError: () =>
+									toast.add({
+										type: "error",
+										title: "Failed to copy",
+									}),
+							})
+						}
+					/>
+				}
+			>
+				<Copy className="size-3" aria-hidden="true" />
 			</TooltipTrigger>
 			<TooltipContent>Copy ID</TooltipContent>
 		</Tooltip>

@@ -8,25 +8,24 @@ import {
 	getLoginProviderKey,
 	loadLoginProviderLogos,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Separator } from "@semoss/ui/separator";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H2 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import { setupResetPassword } from "@/api/auth";
 import loginDarkHero from "@/assets/img/login-dark-hero.gif";
@@ -392,13 +391,16 @@ export const LoginPage = () => {
 			.then((isAuthenticated) => {
 				setIsLoading(false);
 				if (isAuthenticated) {
-					toast.success("Successfully logged in");
+					toast.add({
+						title: "Successfully logged in",
+						type: "success",
+					});
 				}
 			})
 			.catch((err) => {
 				setIsLoading(false);
 				setError(err.message);
-				toast.error(err.message);
+				toast.add({ title: err.message, type: "error" });
 			});
 	};
 
@@ -452,7 +454,7 @@ export const LoginPage = () => {
 				"If an account with that email exists, a password reset link has been sent to it.";
 
 			setResetPasswordSuccess(message);
-			toast.success(message);
+			toast.add({ title: message, type: "success" });
 		} catch (submissionError) {
 			const message = getErrorMessage(
 				submissionError,
@@ -460,7 +462,7 @@ export const LoginPage = () => {
 			);
 
 			setResetPasswordError(message);
-			toast.error(message);
+			toast.add({ title: message, type: "error" });
 		} finally {
 			setIsResetPasswordSubmitting(false);
 		}
@@ -474,41 +476,10 @@ export const LoginPage = () => {
 
 	return (
 		<>
-			<style>{`
-				@media (min-width: 1024px) {
-					.login-grid {
-						grid-template-columns: 1fr clamp(512px, calc(100vw - 512px), 60vw);
-					}
-				}
-
-				.dark .login-grid {
-					background: linear-gradient(48deg, rgba(32, 39, 54, 0.50) 7.37%, rgba(30, 41, 75, 0.49) 39.18%, rgba(120, 133, 213, 0.00) 84.89%);
-				}
-
-				@keyframes loginFeaturePillFadeUp {
-					from {
-						opacity: 0;
-						transform: translateY(10px);
-					}
-					to {
-						opacity: 1;
-						transform: translateY(0);
-					}
-				}
-
-				@keyframes loginCardShimmer {
-					from {
-						transform: translateX(-180%);
-					}
-					to {
-						transform: translateX(260%);
-					}
-				}
-			`}</style>
-			<div className="semoss-login-page login-grid relative grid min-h-screen w-full bg-background">
+			<div className="relative grid min-h-screen w-full lg:grid-cols-2">
 				<div className="relative flex min-h-screen w-full flex-col overflow-hidden">
 					<div className="relative z-10 flex w-full flex-1 items-center justify-center overflow-y-auto px-6 pt-4 pb-4 md:px-10 md:pt-8 md:pb-6">
-						<div className="relative w-full max-w-[520px] overflow-hidden rounded-2xl p-6 md:p-8 dark:bg-background/95 dark:shadow-sm">
+						<Card className="relative w-full max-w-lg p-6 md:p-8">
 							<div className="mb-6">
 								<div className="mb-2 flex flex-row items-center gap-2">
 									{themeLogo ? (
@@ -518,17 +489,17 @@ export const LoginPage = () => {
 										/>
 									) : null}
 									{includeNameWithLogo ? (
-										<span className="font-bold text-xl">
+										<span className="text-xl font-semibold">
 											{theme.name}
 										</span>
 									) : null}
 								</div>
-								<h4 className="mb-2 min-h-[2.2rem] scroll-m-20 font-semibold text-2xl tracking-tight md:min-h-[2.6rem] md:text-3xl">
+								<H2 className="mb-2">
 									{register
 										? "Create your account"
 										: "Welcome back"}
-								</h4>
-								<p className="min-h-[1.25rem] text-muted-foreground text-sm md:text-base">
+								</H2>
+								<p className="text-muted-foreground text-sm">
 									{register
 										? "Register to access your workspace."
 										: "Sign in to continue to your workspace."}
@@ -542,13 +513,15 @@ export const LoginPage = () => {
 							)}
 
 							{success && (
-								<div className="rounded-lg border border-green-500 bg-green-50 px-4 py-3 text-green-700 text-sm dark:bg-green-950/30 dark:text-green-400">
-									{success}
-								</div>
+								<Alert variant="success">
+									<AlertDescription>
+										{success}
+									</AlertDescription>
+								</Alert>
 							)}
 
 							<form>
-								<div className="flex flex-col gap-4 [&_input]:border-input [&_input]:bg-background [&_input]:text-foreground [&_input]:shadow-none [&_input]:focus-visible:border-primary [&_input]:focus-visible:ring-primary/30 [&_label]:font-medium [&_label]:text-foreground">
+								<div className="flex flex-col gap-4">
 									{!register && hasOAuth && (
 										<>
 											{availableProviders.map((p) => {
@@ -589,7 +562,7 @@ export const LoginPage = () => {
 																decoding="async"
 															/>
 														) : (
-															<span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border/70 bg-muted/60 font-semibold text-[9px] text-muted-foreground">
+															<span className="border-border/70 bg-muted/60 text-muted-foreground inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[9px] font-semibold">
 																{
 																	providerInitials
 																}
@@ -602,7 +575,7 @@ export const LoginPage = () => {
 											{hasUsernamePassword && (
 												<div className="flex items-center gap-4 py-1">
 													<Separator className="flex-1" />
-													<span className="font-medium text-muted-foreground text-sm">
+													<span className="text-muted-foreground text-sm font-medium">
 														or
 													</span>
 													<Separator className="flex-1" />
@@ -615,7 +588,7 @@ export const LoginPage = () => {
 										<>
 											{!register &&
 												hasMoreThanOneUserNamePassword && (
-													<div className="flex overflow-hidden rounded-md border border-input">
+													<div className="border-input flex overflow-hidden rounded-md border">
 														{isNative && (
 															<button
 																type="button"
@@ -631,7 +604,7 @@ export const LoginPage = () => {
 																	);
 																}}
 																className={cn(
-																	"flex-1 px-4 py-2 font-medium text-sm transition-colors",
+																	"flex-1 px-4 py-2 text-sm font-medium transition-colors",
 																	loginType ===
 																		"native"
 																		? "bg-primary text-primary-foreground"
@@ -659,7 +632,7 @@ export const LoginPage = () => {
 																	);
 																}}
 																className={cn(
-																	"flex-1 px-4 py-2 font-medium text-sm transition-colors",
+																	"flex-1 px-4 py-2 text-sm font-medium transition-colors",
 																	loginType ===
 																		"ldap"
 																		? "bg-primary text-primary-foreground"
@@ -687,7 +660,7 @@ export const LoginPage = () => {
 																	);
 																}}
 																className={cn(
-																	"flex-1 px-4 py-2 font-medium text-sm transition-colors",
+																	"flex-1 px-4 py-2 text-sm font-medium transition-colors",
 																	loginType ===
 																		"linotp"
 																		? "bg-primary text-primary-foreground"
@@ -1084,36 +1057,32 @@ export const LoginPage = () => {
 																>
 																	Password *
 																</Label>
-																<Tooltip
-																	disableHoverableContent={
-																		false
-																	}
-																>
+																<Tooltip>
 																	<TooltipTrigger
-																		asChild
-																	>
-																		<Input
-																			id={`${uid}-reg-password`}
-																			type="password"
-																			value={
-																				field.value ||
-																				""
-																			}
-																			onChange={(
-																				e,
-																			) =>
-																				field.onChange(
-																					e
-																						.target
-																						.value,
-																				)
-																			}
-																			data-testid="loginPage-textField-passwordRegister"
-																			aria-invalid={
-																				!!errors.PASSWORD
-																			}
-																		/>
-																	</TooltipTrigger>
+																		render={
+																			<Input
+																				id={`${uid}-reg-password`}
+																				type="password"
+																				value={
+																					field.value ||
+																					""
+																				}
+																				onChange={(
+																					e,
+																				) =>
+																					field.onChange(
+																						e
+																							.target
+																							.value,
+																					)
+																				}
+																				data-testid="loginPage-textField-passwordRegister"
+																				aria-invalid={
+																					!!errors.PASSWORD
+																				}
+																			/>
+																		}
+																	/>
 																	<TooltipContent
 																		side="right"
 																		className="flex flex-col gap-0.5"
@@ -1347,7 +1316,7 @@ export const LoginPage = () => {
 																		type="button"
 																		variant="ghost"
 																		size="icon-sm"
-																		className="-translate-y-1/2 absolute top-1/2 right-1 h-8 w-8 text-muted-foreground hover:text-foreground"
+																		className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2"
 																		onClick={() =>
 																			setShowPassword(
 																				(
@@ -1475,22 +1444,7 @@ export const LoginPage = () => {
 									)}
 								</div>
 							</form>
-							{isLoading && (
-								<div
-									aria-hidden
-									className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
-								>
-									<div className="absolute inset-0 bg-white/35 dark:bg-background/25" />
-									<div
-										className="-left-1/3 -skew-x-12 absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/80 to-transparent"
-										style={{
-											animation:
-												"loginCardShimmer 1200ms ease-out infinite",
-										}}
-									/>
-								</div>
-							)}
-						</div>
+						</Card>
 					</div>
 				</div>
 				<aside className="relative hidden overflow-hidden lg:block">
@@ -1500,10 +1454,6 @@ export const LoginPage = () => {
 						className="absolute inset-0 h-full w-full object-cover"
 						loading="lazy"
 						decoding="async"
-					/>
-					<div
-						aria-hidden
-						className="pointer-events-none absolute inset-y-0 left-0 z-10 w-96 bg-gradient-to-r from-white to-transparent dark:from-background"
 					/>
 				</aside>
 			</div>
@@ -1521,7 +1471,7 @@ export const LoginPage = () => {
 			>
 				<DialogContent aria-describedby={undefined}>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Forgot your password?
 						</DialogTitle>
 					</DialogHeader>
@@ -1553,7 +1503,7 @@ export const LoginPage = () => {
 							</Alert>
 						) : null}
 						{resetPasswordSuccess ? (
-							<div className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+							<div className="border-success/30 bg-success/10 text-success rounded-md border px-3 py-2 text-sm">
 								{resetPasswordSuccess}
 							</div>
 						) : null}

@@ -9,21 +9,23 @@ import { type EChartsCoreOption, init, use } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { Button } from "@semoss/ui/button";
+import { chartSeriesColor, useChartTheme } from "@semoss/ui/chart-theme";
+import { readChartTokens } from "@semoss/ui/chart-tokens";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	H4,
-	Muted,
-	readChartTokens,
+} from "@semoss/ui/collapsible";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { H4, Muted } from "@semoss/ui/typography";
 import type { UsageDateRange, UsageRow } from "./usage.types";
 import { formatMetric, numeric } from "./usage-metrics";
 
@@ -117,6 +119,7 @@ export function UsageTrend({
 }: UsageTrendProps) {
 	const titleId = useId();
 	const chartElement = useRef<HTMLDivElement>(null);
+	const chartTheme = useChartTheme();
 	const valueLabel = (
 		row: UsageRow | undefined,
 		item: TrendSeries,
@@ -130,7 +133,7 @@ export function UsageTrend({
 	useEffect(() => {
 		const element = chartElement.current;
 		if (!element) return;
-		const instance = init(element, undefined, { renderer: "svg" });
+		const instance = init(element, chartTheme, { renderer: "svg" });
 		const days = Math.max(rows.length, comparisonRows?.length ?? 0);
 		const unequal = comparisonRows && comparisonRows.length !== rows.length;
 		const draw = () => {
@@ -138,10 +141,6 @@ export function UsageTrend({
 			const options: EChartsCoreOption = {
 				animation: false,
 				toolbox: { show: false },
-				textStyle: {
-					color: tokens.foreground,
-					fontFamily: tokens.fontFamily,
-				},
 				grid: {
 					left: 8,
 					right: 12,
@@ -155,20 +154,17 @@ export function UsageTrend({
 					data: Array.from({ length: days }, (_, index) =>
 						unequal ? `Day ${index + 1}` : String(rows[index].DAY),
 					),
-					axisLabel: { color: tokens.muted, hideOverlap: true },
-					axisLine: { lineStyle: { color: tokens.border } },
+					axisLabel: { hideOverlap: true },
 				},
 				yAxis: {
 					type: "value",
 					min: 0,
 					axisLabel: {
-						color: tokens.muted,
 						formatter: (value: number) =>
 							Intl.NumberFormat(undefined, {
 								notation: "compact",
 							}).format(value),
 					},
-					splitLine: { lineStyle: { color: tokens.border } },
 				},
 				aria: {
 					enabled: true,
@@ -179,9 +175,6 @@ export function UsageTrend({
 					renderMode: "richText",
 					confine: true,
 					enterable: true,
-					backgroundColor: tokens.background,
-					borderColor: tokens.border,
-					textStyle: { color: tokens.foreground },
 					axisPointer: { type: "line", snap: true },
 					formatter: (params: unknown) => {
 						const point: unknown = Array.isArray(params)
@@ -247,12 +240,18 @@ export function UsageTrend({
 								symbol: benchmark ? "emptyCircle" : "circle",
 								symbolSize: 4,
 								lineStyle: {
-									color: tokens.colors[item.color - 1],
+									color: chartSeriesColor(
+										tokens,
+										item.color - 1,
+									),
 									type: benchmark ? "dashed" : "solid",
 									width: 2,
 								},
 								itemStyle: {
-									color: tokens.colors[item.color - 1],
+									color: chartSeriesColor(
+										tokens,
+										item.color - 1,
+									),
 								},
 								data: Array.from(
 									{ length: days },
@@ -303,7 +302,7 @@ export function UsageTrend({
 			sizeObserver.disconnect();
 			instance.dispose();
 		};
-	}, [rows, comparisonRows, series, title, onRange]);
+	}, [rows, comparisonRows, series, title, onRange, chartTheme]);
 
 	return (
 		<section
@@ -355,22 +354,19 @@ export function UsageTrend({
 				)}
 			</div>
 			<Collapsible>
-				<CollapsibleTrigger asChild>
-					<Button variant="ghost" size="sm">
-						Daily Data
-					</Button>
+				<CollapsibleTrigger
+					render={<Button variant="ghost" size="sm" />}
+				>
+					Daily Data
 				</CollapsibleTrigger>
 				<CollapsibleContent>
 					<section
 						aria-label={`${title} Daily Data`}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
 						tabIndex={0}
-						className="max-h-64 overflow-auto focus-visible:outline-2 focus-visible:outline-ring"
+						className="focus-visible:outline-ring max-h-64 overflow-auto focus-visible:outline-2"
 					>
-						<Table
-							wrapperClassName="overflow-visible"
-							className="text-xs [&_td]:py-1 [&_th]:h-8"
-						>
+						<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
 							<TableHeader>
 								<TableRow>
 									<TableHead scope="col">Date</TableHead>

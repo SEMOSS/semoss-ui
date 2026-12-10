@@ -13,7 +13,11 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 import { PersonIdentity } from "@semoss/shared";
-import { Button, ButtonGroup, Muted, Spinner, Toggle } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { ButtonGroup } from "@semoss/ui/button-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { Toggle } from "@semoss/ui/toggle";
+import { Muted } from "@semoss/ui/typography";
 import { getAllUsers } from "@/api/auth";
 import type {
 	DependencyDirection,
@@ -21,7 +25,6 @@ import type {
 } from "@/api/dependency-map";
 import type { SETTINGS_MEMBER } from "@/components/settings/settings.types";
 import { AgentRunFilterSelect } from "@/features/agent-runs/agent-run-filter-select";
-import { PRESSED_TOGGLE_CLASS } from "./active-toggle";
 import type {
 	DependencyExploration,
 	ExplorationFrontier,
@@ -436,7 +439,6 @@ export const DependencyMapViewBar = ({
 							size="sm"
 							variant="outline"
 							aria-label="Show only what they can use"
-							className={PRESSED_TOGGLE_CLASS}
 							pressed={view.showSubsetOnly}
 							disabled={!view.userId && !view.showSubsetOnly}
 							onPressedChange={(showSubsetOnly) =>

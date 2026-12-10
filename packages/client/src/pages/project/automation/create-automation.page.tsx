@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Link, Navigate } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { H4, Muted } from "@semoss/ui/next";
+import { H4, Muted } from "@semoss/ui/typography";
 import { NewAppModal } from "@/components/app/new-app-modal";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
@@ -25,7 +25,7 @@ export const CreateAutomationPage = () => {
 				<NavbarHeader logo={null} />
 				<div className="flex items-center gap-2 text-sm">
 					<Link to="/automation">Automation Catalog</Link>
-					<ChevronRight className="size-4 text-muted-foreground" />
+					<ChevronRight className="text-muted-foreground size-4" />
 					<span>New</span>
 				</div>
 			</NavbarLeft>

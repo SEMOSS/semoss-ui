@@ -12,19 +12,13 @@ import {
 	BreadcrumbLink,
 	BreadcrumbList,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H4,
-	Input,
-	P,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -90,7 +84,7 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
 					<P className="text-foreground">Loading...</P>
 				</div>
 			</div>
@@ -103,7 +97,10 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 			const uploadedFiles = await upload([data]);
 
 			if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setFiledata(null);
 				return;
 			}
@@ -115,17 +112,23 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 				const response = await runPixel(pixelString);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.error(output as string);
+					toast.add({ type: "error", title: output as string });
 					setFiledata(null);
 					return;
 				}
-				toast.success("Successfully Created Database");
+				toast.add({
+					type: "success",
+					title: "Successfully Created Database",
+				});
 				navigate(
 					`/database/${(output as { database_id?: string }).database_id}`,
 				);
 			}
 		} catch {
-			toast.error("Upload failed or returned invalid response.");
+			toast.add({
+				type: "error",
+				title: "Upload failed or returned invalid response.",
+			});
 			setFiledata(null);
 		} finally {
 			setLoading(false);
@@ -183,8 +186,8 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 							data-testid="breadcrumb-page"
 							className={
 								selectedEngine
-									? "cursor-pointer text-muted-foreground hover:text-foreground"
-									: "cursor-default text-foreground"
+									? "text-muted-foreground hover:text-foreground cursor-pointer"
+									: "text-foreground cursor-default"
 							}
 						>
 							Connect To Database
@@ -249,7 +252,7 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 							Zip File
 						</DialogTitle>
 						<div
-							className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+							className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 							onClick={() => fileInputRef.current?.click()}
 							onDragOver={handleDragOver}
 							onDrop={handleDrop}
@@ -264,7 +267,7 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 							/>
 							{filedata ? (
 								<div className="text-center">
-									<P className="font-medium text-foreground">
+									<P className="text-foreground font-medium">
 										{filedata.name}
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -273,8 +276,8 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 								</div>
 							) : (
 								<div className="text-center">
-									<Upload className="mb-2 h-12 w-12 text-muted-foreground" />
-									<P className="font-medium text-foreground">
+									<Upload className="text-muted-foreground mb-2 h-12 w-12" />
+									<P className="text-foreground font-medium">
 										Drop your file here or click to browse
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -326,13 +329,13 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 				>
 					<div className="flex flex-col gap-3">
 						<H4
-							className="font-semibold text-foreground tracking-tight"
+							className="text-foreground font-semibold tracking-tight"
 							data-testid="page-title"
 						>
 							{pageTitle}
 						</H4>
 						<P
-							className="max-w-5xl text-base text-muted-foreground leading-relaxed"
+							className="text-muted-foreground max-w-5xl text-base leading-relaxed"
 							data-testid="page-description"
 						>
 							{pageDescription}
@@ -342,7 +345,7 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 					<div className="flex w-full flex-col items-start gap-6">
 						<div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center">
 							<div className="relative flex-1">
-								<Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-muted-foreground" />
+								<Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
 								<Input
 									type="text"
 									placeholder="Search"

@@ -1,15 +1,15 @@
 import { useId, useMemo, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
 import { StyledStepPaper } from "../../prompt.styled";
 import type { Builder } from "../../prompt.types";
 import { PromptBuilderContextTestDialogButton } from "./prompt-builder-context-test-dialog-button";
@@ -94,6 +94,10 @@ export const PromptBuilderContextStep = (props: {
 							Large Language Model
 						</Label>
 						<Select
+							items={cfgLibraryModels.ids.map((id) => ({
+								value: id,
+								label: cfgLibraryModels.display[id] ?? id,
+							}))}
 							value={(props.builder.model.value as string) ?? ""}
 							onValueChange={(newModelId) =>
 								props.setBuilderValue("model", newModelId)
@@ -110,14 +114,7 @@ export const PromptBuilderContextStep = (props: {
 											? "Loading..."
 											: "Select LLM"
 									}
-								>
-									{(props.builder.model.value as string)
-										? (cfgLibraryModels.display[
-												props.builder.model
-													.value as string
-											] ?? props.builder.model.value)
-										: undefined}
-								</SelectValue>
+								/>
 							</SelectTrigger>
 							<SelectContent>
 								{cfgLibraryModels.ids.map((id) => (

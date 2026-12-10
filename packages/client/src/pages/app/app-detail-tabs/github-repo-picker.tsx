@@ -1,15 +1,12 @@
 import { ExternalLink, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Input,
-	RadioGroup,
-	RadioGroupItem,
-	ScrollArea,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import {
 	type GithubRepo,
 	getInstallRepos,
@@ -90,9 +87,10 @@ export const GithubRepoPicker = ({
 					) {
 						return;
 					}
-					toast.error(
-						error.message || t("project.toasts.reposFailed"),
-					);
+					toast.add({
+						title: error.message || t("project.toasts.reposFailed"),
+						type: "error",
+					});
 					setRepos([]);
 				}
 			})
@@ -165,7 +163,7 @@ export const GithubRepoPicker = ({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="relative">
-				<Search className="-translate-y-1/2 absolute top-1/2 left-2.5 size-4 text-muted-foreground" />
+				<Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
 				<Input
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
@@ -175,14 +173,14 @@ export const GithubRepoPicker = ({
 			</div>
 
 			{isLoading ? (
-				<div className="flex items-center gap-2 py-6 text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
 					<Spinner className="size-4" />
 					<span>{t("project.picker.loading")}</span>
 				</div>
 			) : (
 				<ScrollArea className="h-40 rounded-md border sm:h-52">
 					{filteredRepos.length === 0 ? (
-						<div className="p-4 text-center text-muted-foreground text-sm">
+						<div className="text-muted-foreground p-4 text-center text-sm">
 							{t("project.picker.noRepos")}
 						</div>
 					) : (
@@ -197,7 +195,7 @@ export const GithubRepoPicker = ({
 									<label
 										key={id}
 										htmlFor={`repo-${id}`}
-										className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
+										className="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm"
 									>
 										<RadioGroupItem
 											id={`repo-${id}`}
@@ -217,7 +215,7 @@ export const GithubRepoPicker = ({
 			{selectedRepo ? (
 				<>
 					<div className="flex flex-col gap-1.5">
-						<span className="font-medium text-sm">
+						<span className="text-sm font-medium">
 							{t("project.picker.branchLabel")}
 						</span>
 						<GithubBranchSelect
@@ -233,9 +231,9 @@ export const GithubRepoPicker = ({
 						</span>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<span className="font-medium text-sm">
+						<span className="text-sm font-medium">
 							{t("project.subdir.label")}{" "}
-							<span className="font-normal text-muted-foreground">
+							<span className="text-muted-foreground font-normal">
 								{t("project.subdir.optional")}
 							</span>
 						</span>
@@ -260,24 +258,21 @@ export const GithubRepoPicker = ({
 
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 				<Button
-					asChild
 					variant="link"
-					// `shrink min-w-0` overrides the Button base's `shrink-0` so
-					// the link can shrink in the row and its (long, nowrap) text
-					// truncates instead of pushing the confirm button past the
-					// dialog's right edge.
-					className="h-auto min-w-0 max-w-full shrink justify-start px-0"
+					className="h-auto max-w-full min-w-0 shrink justify-start px-0"
+					render={
+						<a
+							href={manageOnGithubUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+						/>
+					}
+					nativeButton={false}
 				>
-					<a
-						href={manageOnGithubUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<ExternalLink className="mr-2 size-4 shrink-0" />
-						<span className="truncate">
-							{t("project.picker.manageOnGithub")}
-						</span>
-					</a>
+					<ExternalLink className="mr-2 size-4 shrink-0" />
+					<span className="truncate">
+						{t("project.picker.manageOnGithub")}
+					</span>
 				</Button>
 				<Button
 					type="button"

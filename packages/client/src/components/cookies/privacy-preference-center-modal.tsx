@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
 
 interface PrivacyPreferenceCenterProps {
@@ -90,9 +88,8 @@ export const PrivacyPreferenceCenterModal = (
 						</TabsList>
 					</Tabs>
 
-					{/* biome-ignore lint/correctness/useUniqueElementIds: IDs are scoped to component instances */}
 					<div
-						className="pt-6 [&_a:hover]:opacity-80 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4"
+						className="[&_a]:text-primary pt-6 [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:opacity-80"
 						id="modal-content"
 						// biome-ignore lint/security/noDangerouslySetInnerHtml: third-party cookie script content
 						dangerouslySetInnerHTML={{
@@ -103,9 +100,8 @@ export const PrivacyPreferenceCenterModal = (
 			);
 		}
 		return (
-			// biome-ignore lint/correctness/useUniqueElementIds: IDs are scoped to component instances
 			<div
-				className="p-4 pt-0 [&_a:hover]:opacity-80 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4"
+				className="[&_a]:text-primary p-4 pt-0 [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:opacity-80"
 				id="cookie-modal-body"
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: third-party cookie script content
 				dangerouslySetInnerHTML={{
@@ -122,12 +118,12 @@ export const PrivacyPreferenceCenterModal = (
 				className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{cookiePolicyModalHeader}
 					</DialogTitle>
 				</DialogHeader>
 
-				<div className="w-full border-border border-y pb-4">
+				<div className="border-border w-full border-y pb-4">
 					{renderPoliciesContent()}
 				</div>
 

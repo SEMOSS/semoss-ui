@@ -18,36 +18,33 @@ import {
 	type SmssChange,
 } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
-import { MonacoEditor, type monaco, type OnMount } from "@semoss/shared";
+import type { monaco } from "@semoss/shared";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor } from "@semoss/ui/code-editor";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
 	ContextMenuSeparator,
 	ContextMenuShortcut,
 	ContextMenuTrigger,
+} from "@semoss/ui/context-menu";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Label,
-	Muted,
-	Spinner,
-	Toggle,
-	ToggleGroup,
-	ToggleGroupItem,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Toggle } from "@semoss/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
 import {
 	updateDatabaseSmssProperties,
 	updateProjectSmssProperties,
@@ -101,7 +98,6 @@ interface UpdateSMSSFormProps {
 
 export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	const { adminMode } = useSettings();
-	const { resolvedTheme } = useTheme();
 
 	const [value, setValue] = useState("");
 	const [readOnly, setReadOnly] = useState(true);
@@ -176,16 +172,19 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	// several visual lines, so the container has to follow what Monaco laid out
 	// or the wrapped text hides behind a vertical scrollbar. Monaco's content
 	// height already accounts for the horizontal scrollbar when there is one.
-	const handleEditorMount = useCallback<OnMount>((editor) => {
-		editorRef.current = editor;
+	const handleEditorMount = useCallback(
+		(editor: monaco.editor.IStandaloneCodeEditor) => {
+			editorRef.current = editor;
 
-		const syncContentHeight = () => {
-			setContentHeight(editor.getContentHeight());
-		};
+			const syncContentHeight = () => {
+				setContentHeight(editor.getContentHeight());
+			};
 
-		syncContentHeight();
-		editor.onDidContentSizeChange(syncContentHeight);
-	}, []);
+			syncContentHeight();
+			editor.onDidContentSizeChange(syncContentHeight);
+		},
+		[],
+	);
 
 	/**
 	 * Radix hands focus back to the trigger as the menu closes, so the editor
@@ -250,7 +249,10 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 			try {
 				await navigator.clipboard.writeText(text);
 			} catch {
-				toast.error("The browser blocked clipboard access");
+				toast.add({
+					type: "error",
+					title: "The browser blocked clipboard access",
+				});
 				return;
 			}
 
@@ -267,9 +269,10 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 				text = await navigator.clipboard.readText();
 			} catch {
 				// firefox does not expose clipboard reads to the page at all
-				toast.error(
-					`The browser blocked clipboard access - use ${MODIFIER_KEY}+V to paste`,
-				);
+				toast.add({
+					type: "error",
+					title: `The browser blocked clipboard access - use ${MODIFIER_KEY}+V to paste`,
+				});
 				return;
 			}
 
@@ -323,9 +326,15 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 				// refresh it
 				getSMSS.refresh();
 
-				toast.success("Successfully updated SMSS Properties");
+				toast.add({
+					type: "success",
+					title: "Successfully updated SMSS Properties",
+				});
 			} else {
-				toast.error("Unable to update SMSS Properties");
+				toast.add({
+					type: "error",
+					title: "Unable to update SMSS Properties",
+				});
 			}
 		} catch (error) {
 			if (isSmssChangedError(error)) {
@@ -333,7 +342,10 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 				return;
 			}
 
-			toast.error(`${error}: Unable to update SMSS Properties`);
+			toast.add({
+				type: "error",
+				title: `${error}: Unable to update SMSS Properties`,
+			});
 		}
 	};
 
@@ -364,52 +376,55 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	return (
 		<div className="border-input dark:bg-input/30 w-full overflow-hidden rounded-md border bg-transparent">
 			<div className="border-input bg-muted text-muted-foreground flex w-full flex-row items-center gap-1 border-b px-4 py-2">
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							aria-label={"Refresh"}
-							variant="ghost"
-							size="icon-sm"
-							onClick={handleLoadLatest}
-						>
-							<RefreshCwIcon className="size-3" />
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								aria-label={"Refresh"}
+								variant="ghost"
+								size="icon-sm"
+								onClick={handleLoadLatest}
+							/>
+						}
+					>
+						<RefreshCwIcon className="size-3" />
 					</TooltipTrigger>
 					<TooltipContent>Refresh</TooltipContent>
 				</Tooltip>
 				<Label className="flex-1 truncate">SMSS Editor</Label>
 				{isEngine && (
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={hasUnsavedChanges ? 0 : undefined}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={hasUnsavedChanges ? 0 : undefined}
+								/>
+							}
+						>
+							<ToggleGroup
+								variant="outline"
+								size="sm"
+								value={[view]}
+								disabled={hasUnsavedChanges}
+								onValueChange={([next]) => {
+									if (
+										next === "TEXT" ||
+										next === "VARIABLES"
+									) {
+										setView(next);
+									}
+								}}
+								aria-label="Show the SMSS as"
+								data-test-id="updateSMSS-view-toggle"
 							>
-								<ToggleGroup
-									type="single"
-									variant="outline"
-									size="sm"
-									value={view}
-									disabled={hasUnsavedChanges}
-									onValueChange={(next) => {
-										if (
-											next === "TEXT" ||
-											next === "VARIABLES"
-										) {
-											setView(next);
-										}
-									}}
-									aria-label="Show the SMSS as"
-									data-test-id="updateSMSS-view-toggle"
-								>
-									<ToggleGroupItem value="TEXT">
-										Text
-									</ToggleGroupItem>
-									<ToggleGroupItem value="VARIABLES">
-										Variables
-									</ToggleGroupItem>
-								</ToggleGroup>
-							</span>
+								<ToggleGroupItem value="TEXT">
+									Text
+								</ToggleGroupItem>
+								<ToggleGroupItem value="VARIABLES">
+									Variables
+								</ToggleGroupItem>
+							</ToggleGroup>
 						</TooltipTrigger>
 						<TooltipContent>
 							{hasUnsavedChanges
@@ -420,75 +435,81 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 				)}
 				{view === "TEXT" && (
 					<>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Toggle
-									aria-label={
-										wordWrap
-											? "Disable Word Wrap"
-											: "Enable Word Wrap"
-									}
-									size="sm"
-									pressed={wordWrap}
-									onPressedChange={setWordWrap}
-									data-test-id="updateSMSS-wordWrap-btn"
-								>
-									<WrapTextIcon />
-								</Toggle>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Toggle
+										aria-label={
+											wordWrap
+												? "Disable Word Wrap"
+												: "Enable Word Wrap"
+										}
+										size="sm"
+										pressed={wordWrap}
+										onPressedChange={setWordWrap}
+										data-test-id="updateSMSS-wordWrap-btn"
+									/>
+								}
+							>
+								<WrapTextIcon />
 							</TooltipTrigger>
 							<TooltipContent>Word Wrap</TooltipContent>
 						</Tooltip>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									aria-label={
-										readOnly
-											? "Unlock Editor"
-											: "Lock Editor"
-									}
-									variant="ghost"
-									size="icon-sm"
-									onClick={() => {
-										const updated = !readOnly;
-										if (
-											updated &&
-											savedSmss !== undefined
-										) {
-											setValue(savedSmss);
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										aria-label={
+											readOnly
+												? "Unlock Editor"
+												: "Lock Editor"
 										}
-										setReadOnly(!readOnly);
-									}}
-									data-test-id="updateSMSS-updateSNSS-btn"
-								>
-									{readOnly ? <LockIcon /> : <UnlockIcon />}
-								</Button>
+										variant="ghost"
+										size="icon-sm"
+										onClick={() => {
+											const updated = !readOnly;
+											if (
+												updated &&
+												savedSmss !== undefined
+											) {
+												setValue(savedSmss);
+											}
+											setReadOnly(!readOnly);
+										}}
+										data-test-id="updateSMSS-updateSNSS-btn"
+									/>
+								}
+							>
+								{readOnly ? <LockIcon /> : <UnlockIcon />}
 							</TooltipTrigger>
 							<TooltipContent>
 								{readOnly ? "Unlock" : "Lock"}
 							</TooltipContent>
 						</Tooltip>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span
-									className="inline-flex"
-									tabIndex={
-										readOnly || !hasUnsavedEdits
-											? 0
-											: undefined
-									}
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<span
+										className="inline-flex"
+										tabIndex={
+											readOnly || !hasUnsavedEdits
+												? 0
+												: undefined
+										}
+									/>
+								}
+							>
+								<Button
+									aria-label={"Update SMSS Properties"}
+									disabled={readOnly || !hasUnsavedEdits}
+									size="sm"
+									onClick={() => {
+										updateSMSSProperties();
+									}}
+									data-test-id="updateSMSS-editSNSS-btn"
 								>
-									<Button
-										aria-label={"Update SMSS Properties"}
-										disabled={readOnly || !hasUnsavedEdits}
-										size="sm"
-										onClick={() => {
-											updateSMSSProperties();
-										}}
-										data-test-id="updateSMSS-editSNSS-btn"
-									>
-										Save
-									</Button>
-								</span>
+									Save
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>
 								{readOnly || !hasUnsavedEdits
@@ -574,46 +595,38 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 					)}
 				{getSMSS.status === "SUCCESS" && view === "TEXT" && (
 					<ContextMenu>
-						<ContextMenuTrigger asChild>
-							<div className="w-full">
-								<MonacoEditor
-									width={"100%"}
-									height={editorHeight}
-									theme={
-										resolvedTheme === "dark"
-											? "vs-dark"
-											: "vs"
-									}
-									options={{
-										lineHeight: EDITOR_LINE_HEIGHT,
-										minimap: {
-											enabled: false,
-										},
-										scrollBeyondLastLine: false,
-										readOnly: readOnly,
-										// off so the right-click reaches the menu
-										// below instead. Monaco still moves the
-										// cursor to the click, and it leaves the
-										// event alone for the trigger to pick up
-										contextmenu: false,
-										wordWrap: wordWrap ? "on" : "off",
-										// the wrap column follows the editor
-										// width, so the lines have to be re-laid
-										// out when the panel resizes
-										automaticLayout: true,
-										scrollbar: {
-											alwaysConsumeMouseWheel: false,
-										},
-									}}
-									value={value}
-									language={"plaintext"}
-									onMount={handleEditorMount}
-									onChange={(newValue) => {
-										setValue(newValue || "");
-									}}
-									data-test-id="SMSS-editor"
+						<ContextMenuTrigger
+							render={
+								<div
+									className="w-full"
+									style={{ height: editorHeight }}
 								/>
-							</div>
+							}
+						>
+							<CodeEditor
+								code={value}
+								language="plaintext"
+								disabled={readOnly}
+								options={{
+									lineHeight: EDITOR_LINE_HEIGHT,
+									minimap: {
+										enabled: false,
+									},
+									// off so the right-click reaches the menu
+									// below instead. Monaco still moves the
+									// cursor to the click, and it leaves the
+									// event alone for the trigger to pick up
+									contextmenu: false,
+									wordWrap: wordWrap ? "on" : "off",
+									scrollbar: {
+										alwaysConsumeMouseWheel: false,
+									},
+								}}
+								onMount={handleEditorMount}
+								onChange={(newValue) => {
+									setValue(newValue || "");
+								}}
+							/>
 						</ContextMenuTrigger>
 						<ContextMenuContent
 							className="w-52"
@@ -631,7 +644,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 							 */}
 							<ContextMenuItem
 								disabled={readOnly}
-								onSelect={() => copySelection(true)}
+								onClick={() => copySelection(true)}
 							>
 								{readOnly && <LockIcon />}
 								Cut
@@ -641,7 +654,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 							</ContextMenuItem>
 							<ContextMenuItem
 								inset={readOnly || undefined}
-								onSelect={() => copySelection(false)}
+								onClick={() => copySelection(false)}
 							>
 								Copy
 								<ContextMenuShortcut>
@@ -650,7 +663,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 							</ContextMenuItem>
 							<ContextMenuItem
 								disabled={readOnly}
-								onSelect={pasteFromClipboard}
+								onClick={pasteFromClipboard}
 							>
 								{readOnly && <LockIcon />}
 								Paste
@@ -661,7 +674,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 							<ContextMenuSeparator />
 							<ContextMenuItem
 								inset={readOnly || undefined}
-								onSelect={() => runEditorAction("actions.find")}
+								onClick={() => runEditorAction("actions.find")}
 							>
 								Find
 								<ContextMenuShortcut>
@@ -670,7 +683,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 							</ContextMenuItem>
 							<ContextMenuItem
 								disabled={readOnly}
-								onSelect={() =>
+								onClick={() =>
 									runEditorAction(
 										"editor.action.startFindReplaceAction",
 									)

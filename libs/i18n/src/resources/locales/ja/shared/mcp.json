@@ -26,5 +26,24 @@
 		"tooltipOpen": "Open this {{type}} in the platform",
 		"typeToolbox": "toolbox",
 		"typeKnowledge": "knowledge store"
+	},
+	"userInput": {
+		"title": "アシスタントはあなたの入力を必要としています",
+		"description": "回答はアシスタントに返され、処理が続行されます。",
+		"skip": "スキップ",
+		"answerInstead": "代わりに回答する",
+		"skippedNotice": "スキップしました。この質問に回答しないことをアシスタントに伝えます。",
+		"skippedAnswer": "ユーザーはこの質問をスキップし、回答しませんでした。",
+		"submit": "回答を送信",
+		"other": "その他",
+		"otherPlaceholder": "別の回答を入力",
+		"recommended": "おすすめ",
+		"yes": "はい",
+		"no": "いいえ",
+		"confirmPlaceholder": "「はい」か「いいえ」を選択",
+		"selectPlaceholder": "オプションを選択",
+		"unanswered": "回答またはスキップしてください: {{questions}}",
+		"submitError": "これらの回答を送信できませんでした。",
+		"invalidRequest": "アシスタントから無効な入力リクエストが送信されたため、表示できません。"
 	}
 }

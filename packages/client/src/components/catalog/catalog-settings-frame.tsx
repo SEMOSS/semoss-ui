@@ -19,14 +19,14 @@ export const CatalogSettingsFrame = ({
 	children,
 }: CatalogSettingsFrameProps) => (
 	<div className="@container w-full">
-		<div className="flex @3xl:flex-row flex-col @3xl:gap-0 gap-6">
+		<div className="flex flex-col gap-6 @3xl:flex-row @3xl:gap-0">
 			<nav
 				aria-label={ariaLabel}
-				className="flex @3xl:w-60 w-full shrink-0 flex-row @3xl:flex-col gap-1 overflow-x-auto @3xl:pr-6"
+				className="flex w-full shrink-0 flex-row gap-1 overflow-x-auto @3xl:w-60 @3xl:flex-col @3xl:pr-6"
 			>
 				{nav}
 			</nav>
-			<div className="min-w-0 flex-1 @3xl:border-border @3xl:border-l @3xl:pl-8">
+			<div className="@3xl:border-border min-w-0 flex-1 @3xl:border-l @3xl:pl-8">
 				{children}
 			</div>
 		</div>

@@ -1,4 +1,6 @@
-import { Badge, Field, FieldLabel, Markdown } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Markdown } from "@semoss/ui/markdown";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { metadataKeyToLabel } from "@semoss/utility/text";
 import { NoDetailsEmptyState } from "@/components/common";

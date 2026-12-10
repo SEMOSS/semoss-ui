@@ -1,11 +1,7 @@
 import { Lock } from "lucide-react";
 import { useState } from "react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { AgentRunRoomClosure } from "@/api/agent-runs";
 import { CloseAgentRoomDialog } from "./close-agent-room-dialog";
 
@@ -47,28 +43,30 @@ export const CloseAgentRoomAction = ({
 
 	return (
 		<>
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button
-						type="button"
-						variant="destructive"
-						size="sm"
-						aria-disabled={isClosed}
-						className={
-							isClosed
-								? "cursor-not-allowed opacity-50"
-								: undefined
-						}
-						onClick={() => {
-							if (!isClosed) {
-								setIsDialogOpen(true);
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							type="button"
+							variant="destructive"
+							size="sm"
+							aria-disabled={isClosed}
+							className={
+								isClosed
+									? "cursor-not-allowed opacity-50"
+									: undefined
 							}
-						}}
-						data-testid="closeAgentRoomAction-close-btn"
-					>
-						<Lock className="size-4" aria-hidden="true" />
-						Close Room
-					</Button>
+							onClick={() => {
+								if (!isClosed) {
+									setIsDialogOpen(true);
+								}
+							}}
+							data-testid="closeAgentRoomAction-close-btn"
+						/>
+					}
+				>
+					<Lock className="size-4" aria-hidden="true" />
+					Close Room
 				</TooltipTrigger>
 				<TooltipContent sideOffset={4} className="max-w-xs break-words">
 					{isClosed

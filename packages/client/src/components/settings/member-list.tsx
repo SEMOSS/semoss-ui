@@ -1,21 +1,23 @@
 import { Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PersonIdentity } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Badge,
-	Button,
-	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
 import type { SETTINGS_MEMBER } from "./settings.types";
 import { useMembers } from "./use-members";
 import { UserAddOverlay } from "./user-add-overlay";

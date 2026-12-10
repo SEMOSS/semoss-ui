@@ -1,6 +1,6 @@
 import { UserRound } from "lucide-react";
 import type { PermissionSource } from "@semoss/sdk";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
@@ -36,7 +36,7 @@ export const AccessSourceChip = ({
 			className={cn(
 				"inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-xs",
 				isEffective
-					? "border-primary/30 bg-primary/10 text-foreground"
+					? "border-info/30 bg-info/10 text-foreground"
 					: "border-border bg-muted/40 text-muted-foreground",
 			)}
 		>
@@ -60,10 +60,10 @@ export const AccessSourceChip = ({
 					"Direct"
 				)}
 			</span>
-			<span className="h-3 w-px shrink-0 bg-border" aria-hidden />
+			<span className="bg-border h-3 w-px shrink-0" aria-hidden />
 			<span className="shrink-0">{getLevelLabel(source.level)}</span>
 			{endDate ? (
-				<span className="shrink-0 text-muted-foreground">
+				<span className="text-muted-foreground shrink-0">
 					until {endDate}
 				</span>
 			) : null}

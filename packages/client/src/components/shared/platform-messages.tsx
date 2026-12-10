@@ -1,14 +1,14 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useSession } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
@@ -85,7 +85,7 @@ export const PlatformMessages: React.FC = () => {
 				<Dialog open={true}>
 					<DialogContent aria-describedby={undefined}>
 						<DialogHeader>
-							<DialogTitle className="font-medium text-base leading-6">
+							<DialogTitle className="text-base leading-6 font-medium">
 								<RawHtml html={terms.header} />
 							</DialogTitle>
 						</DialogHeader>

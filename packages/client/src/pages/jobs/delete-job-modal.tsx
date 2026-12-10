@@ -1,11 +1,11 @@
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import type { Job } from "./job.types";
 
 export const DeleteJobModal = (props: {
@@ -20,14 +20,14 @@ export const DeleteJobModal = (props: {
 		<Dialog open={isOpen} onOpenChange={close}>
 			<DialogContent aria-describedby={undefined} className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Delete Job
 					</DialogTitle>
 				</DialogHeader>
 
 				<div className="text-muted-foreground text-sm">
 					Are you sure you want to delete{" "}
-					<span className="font-medium text-foreground">
+					<span className="text-foreground font-medium">
 						{job.length > 1 ? "all selected jobs" : job[0]?.name}
 					</span>
 					? This action is permanent.

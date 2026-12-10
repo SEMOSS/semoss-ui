@@ -1,7 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { Button, Card, cn, useDebouncedValue } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { cn } from "@semoss/ui/utils";
 import { GovernanceResourceDetails } from "./governance-resource-details";
 import { GovernanceResourceList } from "./governance-resource-list";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -155,7 +158,7 @@ export const GovernanceTypeView = ({
 						</div>
 					</>
 				) : (
-					<Card className="flex flex-1 items-center justify-center border border-border/60 p-3 text-center text-muted-foreground text-sm">
+					<Card className="border-border/60 text-muted-foreground flex flex-1 items-center justify-center border p-3 text-center text-sm">
 						Select one of the {GOVERNANCE_NOUNS[entry.kind].plural}{" "}
 						to see everything about it
 					</Card>

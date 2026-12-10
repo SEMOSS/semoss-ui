@@ -4,30 +4,27 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Label,
-	Muted,
-	P,
-	RadioGroup,
-	RadioGroupItem,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { encodeTextToBase64 } from "@semoss/utility/encoding";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -135,11 +132,17 @@ export const StorageForm = ({
 				operationType = response.pixelReturn[0].operationType;
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(pixelOutput as unknown as string);
+				toast.add({
+					type: "error",
+					title: pixelOutput as unknown as string,
+				});
 				setLoading(false);
 				return;
 			}
-			toast.success(`Successfully added new storage to catalog`);
+			toast.add({
+				type: "success",
+				title: `Successfully added new storage to catalog`,
+			});
 			navigate(
 				`/storage/${pixelOutput.engine_id || pixelOutput.database_id}`,
 			);
@@ -197,7 +200,7 @@ export const StorageForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return;
 		}
 
@@ -238,7 +241,7 @@ export const StorageForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return false;
 		}
 
@@ -434,6 +437,13 @@ export const StorageForm = ({
 									)}
 								</FieldLabel>
 								<Select
+									items={(Array.isArray(val?.options)
+										? val.options
+										: []
+									).map((opt) => ({
+										value: opt.value,
+										label: opt.display,
+									}))}
 									value={field.value}
 									onValueChange={(value) => {
 										field.onChange(value);
@@ -534,7 +544,7 @@ export const StorageForm = ({
 										</span>
 									)}
 								</P>
-								<div className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent">
+								<div className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors">
 									<input
 										type="file"
 										accept={
@@ -554,7 +564,7 @@ export const StorageForm = ({
 										data-testid={`storage-form-input-${val.key}`}
 									/>
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -674,7 +684,7 @@ export const StorageForm = ({
 													return (
 														<span
 															key={`${tag}-${nextCount}`}
-															className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+															className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 														>
 															{tag}
 															<button
@@ -736,7 +746,7 @@ export const StorageForm = ({
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-primary size-8 animate-spin rounded-full border-4 border-t-transparent" />
 					<P>Loading...</P>
 				</div>
 			</div>
@@ -762,7 +772,7 @@ export const StorageForm = ({
 					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 						<div className="flex flex-1 flex-col gap-1">
 							<H4
-								className="font-semibold text-base tracking-tight"
+								className="text-base font-semibold tracking-tight"
 								data-testid="storage-importForm-category-title"
 							>
 								{category}
@@ -795,18 +805,20 @@ export const StorageForm = ({
 							<H4 data-testid="storage-form-advanced-header">
 								Advanced Settings
 							</H4>
-							<CollapsibleTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon"
-									data-testid="storage-form-advanced-toggle"
-								>
-									{openAdvanced ? (
-										<ChevronUp className="size-4" />
-									) : (
-										<ChevronDown className="size-4" />
-									)}
-								</Button>
+							<CollapsibleTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon"
+										data-testid="storage-form-advanced-toggle"
+									/>
+								}
+							>
+								{openAdvanced ? (
+									<ChevronUp className="size-4" />
+								) : (
+									<ChevronDown className="size-4" />
+								)}
 							</CollapsibleTrigger>
 						</div>
 						<CollapsibleContent>

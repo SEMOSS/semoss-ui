@@ -23,7 +23,7 @@ interface TopFolderRead {
 const mocks = vi.hoisted(() => ({
 	run: vi.fn(),
 	refresh: vi.fn(),
-	toastError: vi.fn(),
+	toastAdd: vi.fn(),
 	pixel: vi.fn(),
 	topFolder: null as unknown as TopFolderRead,
 	access: { status: "ready", readOnly: false, refresh: vi.fn() },
@@ -46,9 +46,9 @@ vi.mock("@semoss/panels", () => ({
 	},
 	useAccess: () => mocks.access,
 }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
-	toast: { error: mocks.toastError },
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+	toast: { add: mocks.toastAdd },
 }));
 
 const PANEL_ID = "agent-files";
@@ -150,9 +150,10 @@ describe("the Agent Files panel", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Add Files" }));
 
 		await waitFor(() =>
-			expect(mocks.toastError).toHaveBeenCalledWith(
-				"Unable to create directory",
-			),
+			expect(mocks.toastAdd).toHaveBeenCalledWith({
+				type: "error",
+				title: "Unable to create directory",
+			}),
 		);
 		expect(mocks.refresh).not.toHaveBeenCalled();
 		expect(screen.getByRole("button", { name: "Add Files" })).toBeEnabled();

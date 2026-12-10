@@ -1,22 +1,24 @@
 import { Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Role } from "@semoss/sdk";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import type { UserResourceAccess } from "@/api";
 
 /**
@@ -80,10 +82,10 @@ export const UserAccessTable = ({
 			// bare flex-1 would never establish a scroll port and useInfiniteScroll
 			// would cascade-load the entire catalog — the max-h keeps it a bounded
 			// scroll container there.
-			className="max-h-[360px] min-h-0 flex-1 overflow-y-auto rounded-md border border-border/60 lg:max-h-none"
+			className="border-border/60 max-h-[360px] min-h-0 flex-1 overflow-y-auto rounded-md border lg:max-h-none"
 		>
 			<Table className="[&_td]:py-1.5 [&_th]:h-9">
-				<TableHeader className="sticky top-0 z-10 bg-background">
+				<TableHeader className="bg-background sticky top-0 z-10">
 					<TableRow>
 						<TableHead>Name</TableHead>
 						{showType ? <TableHead>Type</TableHead> : null}
@@ -106,7 +108,7 @@ export const UserAccessTable = ({
 						<TableRow>
 							<TableCell
 								colSpan={columnCount}
-								className="h-24 text-center text-muted-foreground text-sm"
+								className="text-muted-foreground h-24 text-center text-sm"
 							>
 								{emptyMessage}
 							</TableCell>
@@ -147,6 +149,7 @@ export const UserAccessTable = ({
 								) : null}
 								<TableCell>
 									<Select
+										items={ACCESS_PERMISSIONS}
 										value={row.permission}
 										disabled={busy}
 										onValueChange={(value) =>

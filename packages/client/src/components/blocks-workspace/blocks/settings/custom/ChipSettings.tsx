@@ -11,15 +11,15 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
+import { Badge } from "@semoss/ui/badge";
+import { Input } from "@semoss/ui/input";
 import {
-	Badge,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 import { IconSelectSettings, inputOptions } from "./IconSelectSettings";
@@ -120,6 +120,10 @@ export const ChipSettings = observer(
 				<BaseSettingSection label={label}>
 					<div className="flex w-full flex-col">
 						<Select
+							items={(options ?? []).map((o) => ({
+								value: o.value,
+								label: o.value,
+							}))}
 							value={value}
 							onValueChange={(newValue) => {
 								onChange(newValue);

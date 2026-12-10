@@ -1,5 +1,6 @@
 import { Navigate, useNavigate, useParams } from "react-router";
-import { Card, cn } from "@semoss/ui/next";
+import { Card } from "@semoss/ui/card";
+import { cn } from "@semoss/ui/utils";
 import { GovernanceTypeSelect } from "./governance-type-select";
 import {
 	GOVERNANCE_COLUMNS_CLASS,
@@ -47,20 +48,20 @@ export const ResourceGovernance = () => {
 		<div className={GOVERNANCE_COLUMNS_CLASS}>
 			<Card
 				className={cn(
-					"flex min-h-0 flex-col gap-0 overflow-hidden border border-border/60 py-0",
+					"border-border/60 flex min-h-0 flex-col gap-0 overflow-hidden border py-0",
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>
 				<div className="border-border/60 border-b p-3">
 					{typeSelect}
 				</div>
-				<p className="flex h-40 items-center justify-center p-3 text-center text-muted-foreground text-sm">
+				<p className="text-muted-foreground flex h-40 items-center justify-center p-3 text-center text-sm">
 					That type is not one this page lists. Choose another.
 				</p>
 			</Card>
 			<Card
 				className={cn(
-					"hidden items-center justify-center border border-border/60 p-3 text-center text-muted-foreground text-sm lg:flex",
+					"border-border/60 text-muted-foreground hidden items-center justify-center border p-3 text-center text-sm lg:flex",
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>

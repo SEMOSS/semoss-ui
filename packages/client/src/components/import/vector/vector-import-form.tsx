@@ -6,31 +6,28 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Label,
-	Muted,
-	P,
-	RadioGroup,
-	RadioGroupItem,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
 import { EngineFormHeader } from "../shared/engine-form-header";
@@ -133,20 +130,24 @@ export const VectorForm = ({
 				operationType = response.pixelReturn[0].operationType;
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(pixelOutput));
+				toast.add({ type: "error", title: String(pixelOutput) });
 				setLoading(false);
 				return;
 			}
-			toast.success("Successfully added vector database to catalog");
+			toast.add({
+				type: "success",
+				title: "Successfully added vector database to catalog",
+			});
 
 			if (EMBEDDINGS !== "") {
 				try {
 					const uploadedFiles = await upload([EMBEDDINGS]);
 
 					if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-						toast.error(
-							"Upload failed or returned invalid response.",
-						);
+						toast.add({
+							type: "error",
+							title: "Upload failed or returned invalid response.",
+						});
 						setLoading(false);
 						return;
 					}
@@ -154,11 +155,14 @@ export const VectorForm = ({
 					const response = await runPixel(pixelExpressions);
 					const { output, operationType } = response.pixelReturn[0];
 					if (operationType.includes("ERROR")) {
-						toast.error(String(output));
+						toast.add({ type: "error", title: String(output) });
 						setLoading(false);
 					}
 				} catch {
-					toast.error("Upload failed or returned invalid response.");
+					toast.add({
+						type: "error",
+						title: "Upload failed or returned invalid response.",
+					});
 					setLoading(false);
 					return;
 				}
@@ -220,7 +224,7 @@ export const VectorForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(String(output));
+			toast.add({ type: "error", title: String(output) });
 			return;
 		}
 
@@ -263,7 +267,7 @@ export const VectorForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(String(output));
+			toast.add({ type: "error", title: String(output) });
 			return false;
 		}
 
@@ -457,6 +461,13 @@ export const VectorForm = ({
 									)}
 								</FieldLabel>
 								<Select
+									items={(Array.isArray(val?.options)
+										? val.options
+										: []
+									).map((opt) => ({
+										value: opt.value,
+										label: opt.display,
+									}))}
 									value={field.value || ""}
 									onValueChange={(value) => {
 										field.onChange(value);
@@ -613,7 +624,7 @@ export const VectorForm = ({
 										</span>
 									)}
 								</FieldLabel>
-								<div className="relative flex min-h-24 flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-4 transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring hover:border-primary hover:bg-accent">
+								<div className="border-input bg-secondary focus-within:border-ring focus-within:ring-ring hover:border-primary hover:bg-accent relative flex min-h-24 flex-col items-center justify-center rounded-lg border-2 border-dashed p-4 transition-colors focus-within:ring-2">
 									<Input
 										id={val.key}
 										name={field.name}
@@ -642,12 +653,12 @@ export const VectorForm = ({
 										data-testid={`vector-form-input-${val.key}`}
 									/>
 									{field.value ? (
-										<P className="text-center text-foreground">
+										<P className="text-foreground text-center">
 											{(field.value as File).name ||
 												"File selected"}
 										</P>
 									) : (
-										<P className="text-center text-muted-foreground">
+										<P className="text-muted-foreground text-center">
 											Click to browse
 										</P>
 									)}
@@ -762,7 +773,7 @@ export const VectorForm = ({
 													return (
 														<span
 															key={`${tag}-${nextCount}`}
-															className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-sm"
+															className="bg-secondary inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm"
 														>
 															{tag}
 															<button
@@ -840,7 +851,7 @@ export const VectorForm = ({
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 								<div className="flex flex-1 flex-col gap-1">
 									<H4
-										className="font-semibold text-base tracking-tight"
+										className="text-base font-semibold tracking-tight"
 										data-testid="vector-importForm-category-title"
 									>
 										{category}
@@ -872,18 +883,20 @@ export const VectorForm = ({
 									<H4 data-testid="vector-form-advanced-header">
 										ADVANCED SETTINGS
 									</H4>
-									<CollapsibleTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon"
-											data-testid="vector-form-advanced-toggle"
-										>
-											{openAdvanced ? (
-												<ChevronUp className="size-4" />
-											) : (
-												<ChevronDown className="size-4" />
-											)}
-										</Button>
+									<CollapsibleTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon"
+												data-testid="vector-form-advanced-toggle"
+											/>
+										}
+									>
+										{openAdvanced ? (
+											<ChevronUp className="size-4" />
+										) : (
+											<ChevronDown className="size-4" />
+										)}
 									</CollapsibleTrigger>
 								</div>
 								<CollapsibleContent>

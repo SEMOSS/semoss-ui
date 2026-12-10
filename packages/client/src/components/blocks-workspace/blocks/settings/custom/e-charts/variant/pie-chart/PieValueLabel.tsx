@@ -8,17 +8,17 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Slider,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Slider } from "@semoss/ui/slider";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettings } from "../../../../shared/ColorPickerSettings";
 import { FontFamily, Pie_Alignment } from "../../Visualization.constants";
@@ -145,6 +145,10 @@ export const PieValueLabel = observer(
 							Choose a position for Value Label
 						</span>
 						<Select
+							items={Pie_Alignment.map((label, index) => ({
+								value: label,
+								label: label,
+							}))}
 							value={valueLabel?.position}
 							onValueChange={(val) =>
 								handleInputChange("labelPosition", val)
@@ -223,6 +227,10 @@ export const PieValueLabel = observer(
 							Select Font Family
 						</span>
 						<Select
+							items={FontFamily.map((label, index) => ({
+								value: label,
+								label: label,
+							}))}
 							value={valueLabel?.family}
 							onValueChange={(val) =>
 								handleInputChange("labelFamily", val)

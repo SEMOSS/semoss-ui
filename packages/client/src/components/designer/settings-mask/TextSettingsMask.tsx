@@ -1,14 +1,14 @@
 import { observer } from "mobx-react-lite";
 import { useLayoutEffect, useState } from "react";
 import { ActionMessages, useBlocks } from "@semoss/renderer";
+import { Input } from "@semoss/ui/input";
 import {
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useDesigner } from "@/hooks";
 
 const FontStyleOptions = [
@@ -81,13 +81,17 @@ export const TextSettingsMask = observer(() => {
 
 	return (
 		<div
-			className="flex items-center gap-2 rounded border border-border bg-popover p-2 text-popover-foreground"
+			className="border-border bg-popover text-popover-foreground flex items-center gap-2 rounded border p-2"
 			style={{
 				boxShadow:
 					"0px 5px 22px 0px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
 			}}
 		>
 			<Select
+				items={FontStyleOptions.map((opt) => ({
+					value: opt.value,
+					label: opt.display,
+				}))}
 				value={value.fontFamily || undefined}
 				onValueChange={(newValue) =>
 					onChange("fontFamily", newValue, true)

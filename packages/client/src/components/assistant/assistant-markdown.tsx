@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Markdown } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
 
 /**
  * Assistant-scale element overrides for the shared Markdown component. The
@@ -16,32 +16,32 @@ const ASSISTANT_COMPONENTS: ComponentProps<typeof Markdown>["components"] = {
 		</p>
 	),
 	h1: ({ children, ...props }) => (
-		<h2 className="mt-4 mb-1 font-semibold text-base first:mt-0" {...props}>
+		<h2 className="mt-4 mb-1 text-base font-semibold first:mt-0" {...props}>
 			{children}
 		</h2>
 	),
 	h2: ({ children, ...props }) => (
-		<h3 className="mt-4 mb-1 font-semibold text-base first:mt-0" {...props}>
+		<h3 className="mt-4 mb-1 text-base font-semibold first:mt-0" {...props}>
 			{children}
 		</h3>
 	),
 	h3: ({ children, ...props }) => (
-		<h4 className="mt-3 mb-1 font-semibold text-sm first:mt-0" {...props}>
+		<h4 className="mt-3 mb-1 text-sm font-semibold first:mt-0" {...props}>
 			{children}
 		</h4>
 	),
 	h4: ({ children, ...props }) => (
-		<h5 className="mt-3 mb-1 font-semibold text-sm first:mt-0" {...props}>
+		<h5 className="mt-3 mb-1 text-sm font-semibold first:mt-0" {...props}>
 			{children}
 		</h5>
 	),
 	h5: ({ children, ...props }) => (
-		<h6 className="mt-3 mb-1 font-semibold text-sm first:mt-0" {...props}>
+		<h6 className="mt-3 mb-1 text-sm font-semibold first:mt-0" {...props}>
 			{children}
 		</h6>
 	),
 	h6: ({ children, ...props }) => (
-		<h6 className="mt-3 mb-1 font-semibold text-sm first:mt-0" {...props}>
+		<h6 className="mt-3 mb-1 text-sm font-semibold first:mt-0" {...props}>
 			{children}
 		</h6>
 	),
@@ -63,13 +63,13 @@ const ASSISTANT_COMPONENTS: ComponentProps<typeof Markdown>["components"] = {
 	),
 	blockquote: ({ children, ...props }) => (
 		<blockquote
-			className="mt-2 border-border border-s-2 ps-3 text-muted-foreground"
+			className="border-border text-muted-foreground mt-2 border-s-2 ps-3"
 			{...props}
 		>
 			{children}
 		</blockquote>
 	),
-	hr: ({ ...props }) => <hr className="my-3 border-border" {...props} />,
+	hr: ({ ...props }) => <hr className="border-border my-3" {...props} />,
 };
 
 /**

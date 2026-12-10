@@ -5,9 +5,8 @@ import {
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	SidebarMenuButton,
-	SidebarMenuItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { SidebarMenuButton, SidebarMenuItem } from "@semoss/ui/sidebar";
 import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
@@ -35,16 +34,18 @@ export const Help = (props: HelpProps): JSX.Element | null => {
 	return (
 		<SidebarMenuItem>
 			<DropdownMenu onOpenChange={onOpenChange}>
-				<DropdownMenuTrigger asChild>
-					<SidebarMenuButton
-						className={className}
-						data-testid={formatToDataTestId("sidebar-help-btn")}
-					>
-						<span className="flex w-7 min-w-0 shrink-0 items-center">
-							<CircleHelp className="size-4" />
-						</span>
-						<span className="flex-1 truncate text-left">Help</span>
-					</SidebarMenuButton>
+				<DropdownMenuTrigger
+					render={
+						<SidebarMenuButton
+							className={className}
+							data-testid={formatToDataTestId("sidebar-help-btn")}
+						/>
+					}
+				>
+					<span className="flex w-7 min-w-0 shrink-0 items-center">
+						<CircleHelp className="size-4" />
+					</span>
+					<span className="flex-1 truncate text-left">Help</span>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="right" align="end" sideOffset={8}>
 					{helpBannerOrder
@@ -57,22 +58,23 @@ export const Help = (props: HelpProps): JSX.Element | null => {
 									<DropdownMenuItem
 										key={key}
 										disabled={Boolean(link.disabled)}
-										asChild
+										render={
+											<a
+												href={
+													typeof link.src === "string"
+														? link.src
+														: undefined
+												}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="text-foreground no-underline"
+											/>
+										}
+										nativeButton={false}
 									>
-										<a
-											href={
-												typeof link.src === "string"
-													? link.src
-													: undefined
-											}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="text-foreground no-underline"
-										>
-											{typeof link.label === "string"
-												? link.label
-												: key}
-										</a>
+										{typeof link.label === "string"
+											? link.label
+											: key}
 									</DropdownMenuItem>
 								);
 							}

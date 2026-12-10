@@ -6,15 +6,15 @@ import { CatalogDependencyWarning } from "./catalog-dependency-warning";
 
 const mocks = vi.hoisted(() => ({
 	getCatalogDependencyAccess: vi.fn(),
-	warning: vi.fn(),
+	toastAdd: vi.fn(),
 }));
 
 vi.mock("@/api/catalog-dependencies", () => ({
 	getCatalogDependencyAccess: mocks.getCatalogDependencyAccess,
 }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
 	...(await importOriginal<object>()),
-	toast: { warning: mocks.warning, dismiss: vi.fn() },
+	toast: { add: mocks.toastAdd, close: vi.fn() },
 }));
 
 const OWNER = {
@@ -39,7 +39,7 @@ const answer = (ids: string[]) =>
 
 /** The text of the last toast. */
 const lastToastText = () => {
-	const content = mocks.warning.mock.lastCall?.[0] as ReactElement<{
+	const content = mocks.toastAdd.mock.lastCall?.[0]?.title as ReactElement<{
 		children: unknown[];
 	}>;
 	return isValidElement(content) ? String(content.props.children[0]) : "";
@@ -55,7 +55,7 @@ describe("CatalogDependencyWarning", () => {
 		// model-1 is reached on two paths
 		answer(["model-1", "model-1", "db-1"]);
 		render(<CatalogDependencyWarning owner={OWNER} dependencies={[]} />);
-		await waitFor(() => expect(mocks.warning).toHaveBeenCalledOnce());
+		await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalledOnce());
 		expect(lastToastText()).toBe(
 			"You don't have access to 2 dependencies. ",
 		);
@@ -67,7 +67,7 @@ describe("CatalogDependencyWarning", () => {
 		await waitFor(() =>
 			expect(mocks.getCatalogDependencyAccess).toHaveBeenCalledOnce(),
 		);
-		expect(mocks.warning).not.toHaveBeenCalled();
+		expect(mocks.toastAdd).not.toHaveBeenCalled();
 	});
 
 	it("checks again when the dependencies change, counting only new ones", async () => {
@@ -78,7 +78,7 @@ describe("CatalogDependencyWarning", () => {
 				dependencies={[row("model-1")]}
 			/>,
 		);
-		await waitFor(() => expect(mocks.warning).toHaveBeenCalledOnce());
+		await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalledOnce());
 
 		answer(["model-1", "db-1"]);
 		rerender(
@@ -87,7 +87,7 @@ describe("CatalogDependencyWarning", () => {
 				dependencies={[row("model-1"), row("db-1")]}
 			/>,
 		);
-		await waitFor(() => expect(mocks.warning).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalledTimes(2));
 		expect(lastToastText()).toBe("You don't have access to 1 dependency. ");
 	});
 
@@ -99,7 +99,7 @@ describe("CatalogDependencyWarning", () => {
 				dependencies={[row("model-1")]}
 			/>,
 		);
-		await waitFor(() => expect(mocks.warning).toHaveBeenCalledOnce());
+		await waitFor(() => expect(mocks.toastAdd).toHaveBeenCalledOnce());
 		rerender(
 			<CatalogDependencyWarning
 				owner={OWNER}
@@ -115,6 +115,6 @@ describe("CatalogDependencyWarning", () => {
 		await waitFor(() =>
 			expect(mocks.getCatalogDependencyAccess).toHaveBeenCalledOnce(),
 		);
-		expect(mocks.warning).not.toHaveBeenCalled();
+		expect(mocks.toastAdd).not.toHaveBeenCalled();
 	});
 });

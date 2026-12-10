@@ -2,30 +2,25 @@ import { ChevronDown, Copy, Lock } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIteratorApi } from "@semoss/sdk/react";
 import { AppCatalogAvatar } from "@semoss/shared";
+import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Avatar,
-	AvatarFallback,
-	Badge,
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	cn,
-	Label,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Label } from "@semoss/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { getProjects, setUserLocked } from "@/api";
 import { useSettings } from "@/hooks";
 import { MemberProfileForm } from "./member-profile-form";
@@ -117,7 +112,7 @@ export const MemberAccessPanel = ({
 
 	const handleCopy = (value: string) => {
 		navigator.clipboard.writeText(value);
-		toast.success("Copied to clipboard");
+		toast.add({ type: "success", title: "Copied to clipboard" });
 	};
 
 	// A muted "label: value" line with a ghost copy button (mirrors user-popover).
@@ -147,14 +142,14 @@ export const MemberAccessPanel = ({
 				false,
 			);
 			if (response?.data?.success) {
-				toast.success("User unlocked");
+				toast.add({ type: "success", title: "User unlocked" });
 				setMember({ ...member, locked: false });
 				onUserChanged();
 			} else {
-				toast.error("Failed to unlock user");
+				toast.add({ type: "error", title: "Failed to unlock user" });
 			}
 		} catch (error) {
-			toast.error(String(error));
+			toast.add({ type: "error", title: String(error) });
 		} finally {
 			setUnlocking(false);
 		}
@@ -179,9 +174,9 @@ export const MemberAccessPanel = ({
 			</div>
 
 			{member.locked ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
+				<div className="border-warning/40 bg-warning/10 flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
 					<div className="flex items-center gap-2">
-						<Lock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+						<Lock className="text-warning size-4 shrink-0" />
 						<div className="flex flex-col">
 							<span className="text-sm font-medium">
 								This user is locked
@@ -256,42 +251,44 @@ export const MemberAccessPanel = ({
 									isOpen ? openAppPicker() : closeAppPicker()
 								}
 							>
-								<PopoverTrigger asChild>
-									<Button
-										variant="outline"
-										role="combobox"
-										aria-expanded={appOpen}
-										className="h-auto w-full max-w-sm justify-start py-2 text-left"
-									>
-										{selectedApp ? (
-											<div className="flex w-full min-w-0 items-center gap-2">
-												<AppCatalogAvatar
-													projectId={selectedApp.id}
-													name={selectedApp.name}
-													className="size-8 shrink-0 rounded-md text-xs"
-												/>
-												<div className="flex min-w-0 flex-col text-left">
-													<span className="truncate font-medium">
-														{selectedApp.name}
-													</span>
-													<span className="text-muted-foreground truncate text-xs">
-														id: {selectedApp.id}
-													</span>
-												</div>
-												<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
+								<PopoverTrigger
+									render={
+										<Button
+											variant="outline"
+											role="combobox"
+											aria-expanded={appOpen}
+											className="h-auto w-full max-w-sm justify-start py-2 text-left"
+										/>
+									}
+								>
+									{selectedApp ? (
+										<div className="flex w-full min-w-0 items-center gap-2">
+											<AppCatalogAvatar
+												projectId={selectedApp.id}
+												name={selectedApp.name}
+												className="size-8 shrink-0 rounded-md text-xs"
+											/>
+											<div className="flex min-w-0 flex-col text-left">
+												<span className="truncate font-medium">
+													{selectedApp.name}
+												</span>
+												<span className="text-muted-foreground truncate text-xs">
+													id: {selectedApp.id}
+												</span>
 											</div>
-										) : (
-											<span className="text-muted-foreground flex w-full items-center">
-												Select a project to manage its
-												insights
-												<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
-											</span>
-										)}
-									</Button>
+											<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
+										</div>
+									) : (
+										<span className="text-muted-foreground flex w-full items-center">
+											Select a project to manage its
+											insights
+											<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
+										</span>
+									)}
 								</PopoverTrigger>
 								<PopoverContent
 									align="start"
-									className="w-(--radix-popover-trigger-width) min-w-72 p-0"
+									className="w-(--anchor-width) min-w-72 p-0"
 								>
 									<Command shouldFilter={false}>
 										<CommandInput

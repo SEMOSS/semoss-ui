@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { cn, Popover, PopoverAnchor, PopoverContent } from "@semoss/ui/next";
+import { Popover, PopoverContent } from "@semoss/ui/popover";
+import { cn } from "@semoss/ui/utils";
 import { normalizeTagArray } from "@/utility";
 
 interface CatalogTagInputProps {
@@ -102,76 +103,79 @@ export const CatalogTagInput = ({
 	return (
 		<Popover
 			open={isListOpen}
-			onOpenChange={(open) => {
-				if (!open) {
-					closeList();
+			onOpenChange={(open, details) => {
+				if (open) {
+					return;
 				}
+				// a press inside the field is typing, not a dismissal
+				if (
+					details.reason === "outside-press" &&
+					anchorRef.current?.contains(details.event.target as Node)
+				) {
+					details.cancel();
+					return;
+				}
+				closeList();
 			}}
 		>
-			<PopoverAnchor asChild>
-				<div
-					ref={anchorRef}
-					className="flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2 py-1.5 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30"
-				>
-					{selectedTags.map((tag) => (
-						<span
-							key={tag}
-							className="inline-flex h-6 items-center gap-1 rounded-md bg-muted pr-1 pl-2 text-foreground text-sm"
+			<div
+				ref={anchorRef}
+				className="border-input focus-within:border-ring focus-within:ring-ring/50 dark:bg-input/30 flex min-h-9 w-full flex-wrap items-center gap-1.5 rounded-md border bg-transparent px-2 py-1.5 shadow-xs transition-[color,box-shadow] focus-within:ring-[3px]"
+			>
+				{selectedTags.map((tag) => (
+					<span
+						key={tag}
+						className="bg-muted text-foreground inline-flex h-6 items-center gap-1 rounded-md pr-1 pl-2 text-sm"
+					>
+						{tag}
+						<button
+							type="button"
+							aria-label={`Remove ${tag}`}
+							onClick={(event) => {
+								event.preventDefault();
+								removeTag(tag);
+							}}
+							className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-ring/50 rounded-sm p-0.5 focus-visible:ring-2 focus-visible:outline-none"
 						>
-							{tag}
-							<button
-								type="button"
-								aria-label={`Remove ${tag}`}
-								onClick={(event) => {
-									event.preventDefault();
-									removeTag(tag);
-								}}
-								className="rounded-sm p-0.5 text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-							>
-								<X className="size-3" aria-hidden />
-							</button>
-						</span>
-					))}
-					<input
-						id={id}
-						type="text"
-						role="combobox"
-						aria-autocomplete="list"
-						aria-expanded={isListOpen}
-						aria-controls={isListOpen ? listId : undefined}
-						aria-activedescendant={activeOptionId}
-						value={inputValue}
-						onChange={(event) => {
-							setInputValue(event.target.value);
-							setIsOpen(true);
-							setActiveIndex(-1);
-						}}
-						onClick={() => setIsOpen(true)}
-						onKeyDown={handleKeyDown}
-						onBlur={() => {
-							addTag(inputValue);
-							closeList();
-						}}
-						placeholder={placeholder}
-						className="h-6 min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-						data-testid={testId}
-					/>
-				</div>
-			</PopoverAnchor>
+							<X className="size-3" aria-hidden />
+						</button>
+					</span>
+				))}
+				<input
+					id={id}
+					type="text"
+					role="combobox"
+					aria-autocomplete="list"
+					aria-expanded={isListOpen}
+					aria-controls={isListOpen ? listId : undefined}
+					aria-activedescendant={activeOptionId}
+					value={inputValue}
+					onChange={(event) => {
+						setInputValue(event.target.value);
+						setIsOpen(true);
+						setActiveIndex(-1);
+					}}
+					onClick={() => setIsOpen(true)}
+					onKeyDown={handleKeyDown}
+					onBlur={() => {
+						addTag(inputValue);
+						closeList();
+					}}
+					placeholder={placeholder}
+					className="placeholder:text-muted-foreground h-6 min-w-24 flex-1 bg-transparent text-sm outline-none"
+					data-testid={testId}
+				/>
+			</div>
 			<PopoverContent
 				align="start"
 				sideOffset={4}
-				className="w-(--radix-popover-trigger-width) p-1"
+				anchor={anchorRef}
+				className="w-(--anchor-width) p-1"
 				// focus stays in the field while the list is open, even through a
 				// press on an option or the list's scrollbar
-				onOpenAutoFocus={(event) => event.preventDefault()}
-				onCloseAutoFocus={(event) => event.preventDefault()}
+				initialFocus={false}
+				finalFocus={false}
 				onMouseDown={(event) => event.preventDefault()}
-				onInteractOutside={(event) => {
-					if (anchorRef.current?.contains(event.target as Node)) {
-						event.preventDefault();
-					}
-				}}
 			>
 				<div
 					id={listId}

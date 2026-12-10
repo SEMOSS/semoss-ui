@@ -61,5 +61,24 @@
 		"tooltipOpen": "Open deze {{type}} in het platform",
 		"typeToolbox": "toolbox",
 		"typeKnowledge": "kennisopslag"
+	},
+	"userInput": {
+		"title": "De assistent heeft je invoer nodig",
+		"description": "Je antwoorden worden teruggestuurd naar de assistent zodat die kan doorgaan.",
+		"skip": "Overslaan",
+		"answerInstead": "Toch beantwoorden",
+		"skippedNotice": "Overgeslagen. De assistent krijgt te horen dat je deze vraag niet wilde beantwoorden.",
+		"skippedAnswer": "De gebruiker heeft deze vraag overgeslagen en geen antwoord gegeven.",
+		"submit": "Antwoorden verzenden",
+		"other": "Anders",
+		"otherPlaceholder": "Voer een ander antwoord in",
+		"recommended": "Aanbevolen",
+		"yes": "Ja",
+		"no": "Nee",
+		"confirmPlaceholder": "Kies ja of nee",
+		"selectPlaceholder": "Kies een optie",
+		"unanswered": "Beantwoord of sla over: {{questions}}",
+		"submitError": "Deze antwoorden konden niet worden verzonden.",
+		"invalidRequest": "De assistent heeft een ongeldig invoerverzoek verzonden dat niet kan worden weergegeven."
 	}
 }

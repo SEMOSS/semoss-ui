@@ -6,15 +6,15 @@ import {
 	type EchartVisualizationBlockDef,
 	getValueByPath,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 export const CustomizeDendrogramSymbol = observer(
@@ -112,6 +112,10 @@ export const CustomizeDendrogramSymbol = observer(
 						Symbol Shape
 					</span>
 					<Select
+						items={symbolData.map((item, index) => ({
+							value: item.value,
+							label: item.label,
+						}))}
 						value={customizeSymbol.symbolShape}
 						onValueChange={(val) =>
 							updateFields("symbolShape", val)

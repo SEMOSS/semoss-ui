@@ -1,10 +1,8 @@
 import { TriangleAlert } from "lucide-react";
 import type { ReactElement } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
-	InlineCode,
-	Muted,
 	Table,
 	TableBody,
 	TableCaption,
@@ -12,7 +10,8 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { InlineCode, Muted } from "@semoss/ui/typography";
 import type { ServedModel } from "@/api/model-serving";
 import { MissingServedModelRow } from "./missing-served-model-row";
 import {
@@ -34,6 +33,7 @@ import type {
 	ServedModelEngineGroup,
 } from "./use-served-model-engines";
 
+/** Props for {@link ServedModelsTable}. */
 export interface ServedModelsTableProps {
 	models: ServedModel[];
 	/** The change under way for each model, by name */

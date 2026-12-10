@@ -1,13 +1,9 @@
 import { CircleHelp as HelpOutlineIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import {
-	Button,
-	Label,
-	Small,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Small } from "@semoss/ui/typography";
 
 /**
  * Standardized styling for all setting sections
@@ -27,30 +23,32 @@ export const BaseSettingSection = (props: {
 				{props.htmlFor ? (
 					<Label
 						htmlFor={props.htmlFor}
-						className="min-w-0 flex-1 font-medium text-foreground text-xs leading-4"
+						className="text-foreground min-w-0 flex-1 text-xs leading-4 font-medium"
 					>
 						{props.label}
 					</Label>
 				) : (
-					<Small className="min-w-0 flex-1 font-medium text-foreground text-xs leading-4">
+					<Small className="text-foreground min-w-0 flex-1 text-xs leading-4 font-medium">
 						{props.label}
 					</Small>
 				)}
 				{!!props.description?.length && (
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="size-6 text-muted-foreground"
-								aria-label={`${props.label} help`}
-							>
-								<HelpOutlineIcon
-									className="size-4"
-									aria-hidden="true"
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="text-muted-foreground size-6"
+									aria-label={`${props.label} help`}
 								/>
-							</Button>
+							}
+						>
+							<HelpOutlineIcon
+								className="size-4"
+								aria-hidden="true"
+							/>
 						</TooltipTrigger>
 						<TooltipContent>{props.description}</TooltipContent>
 					</Tooltip>

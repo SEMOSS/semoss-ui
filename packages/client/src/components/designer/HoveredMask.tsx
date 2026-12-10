@@ -76,7 +76,7 @@ export const HoveredMask = observer((props: HoveredMaskProps) => {
 				pointerEvents: "none",
 				outlineWidth: "3px",
 				outlineStyle: "dotted",
-				outlineColor: "var(--primary)",
+				outlineColor: "var(--ring)",
 			}}
 		>
 			<div
@@ -90,7 +90,7 @@ export const HoveredMask = observer((props: HoveredMaskProps) => {
 					paddingLeft: "8px",
 					paddingRight: "8px",
 					borderRadius: "4px",
-					backgroundColor: "var(--primary)",
+					backgroundColor: "var(--ring)",
 					color: "white",
 					whiteSpace: "nowrap",
 				}}

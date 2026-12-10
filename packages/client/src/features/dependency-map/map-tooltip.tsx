@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import type { ReactElement, ReactNode } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 /** Props for {@link MapTooltip}. */
 interface MapTooltipProps {
 	/** What the tooltip says: the control's name, or a short hint */
 	label: ReactNode;
-	/** The one control it describes, which takes the trigger's props */
-	children: ReactNode;
+	/** The one control it describes, which becomes the tooltip's trigger */
+	children: ReactElement;
 }
 
 /**
@@ -16,7 +16,7 @@ interface MapTooltipProps {
  */
 export const MapTooltip = ({ label, children }: MapTooltipProps) => (
 	<Tooltip>
-		<TooltipTrigger asChild>{children}</TooltipTrigger>
+		<TooltipTrigger render={children} />
 		<TooltipContent>{label}</TooltipContent>
 	</Tooltip>
 );

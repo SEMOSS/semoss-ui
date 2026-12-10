@@ -24,19 +24,17 @@ import {
 	TransformationCells,
 	useBlocks,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Input,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 interface AddCellOption {
 	display: string;
@@ -264,7 +262,7 @@ export const NotebookAddCell = observer(
 					<div
 						className={`absolute inset-0 flex items-center justify-center transition-opacity ${selectedAddCell || alwaysVisible ? "opacity-100" : "group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"}`}
 					>
-						<div className="flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-0.5 shadow-sm">
+						<div className="border-border/60 bg-background flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 shadow-sm">
 							{AddCellOptions &&
 								Object.entries(AddCellOptions).map(
 									(add, _i) => {
@@ -275,43 +273,42 @@ export const NotebookAddCell = observer(
 											return (
 												<Tooltip
 													key={`${query.id}-${previousCellId}-${value.display}`}
-													disableHoverableContent={
-														false
-													}
 												>
-													<TooltipTrigger asChild>
-														<span
-															className="inline-flex"
-															tabIndex={
-																query.isLoading ||
-																value.disabled
-																	? 0
-																	: undefined
-															}
-														>
-															<Button
-																aria-label={
-																	value.display
-																}
-																variant="ghost"
-																size="sm"
-																disabled={
+													<TooltipTrigger
+														render={
+															<span
+																className="inline-flex"
+																tabIndex={
 																	query.isLoading ||
 																	value.disabled
+																		? 0
+																		: undefined
 																}
-																className="h-7 w-7 p-0 text-muted-foreground"
-																onClick={() => {
-																	appendCell(
-																		value.defaultCellType,
-																	);
-																	setSelectedAddCell(
-																		key,
-																	);
-																}}
-															>
-																{value.icon}
-															</Button>
-														</span>
+															/>
+														}
+													>
+														<Button
+															aria-label={
+																value.display
+															}
+															variant="ghost"
+															size="sm"
+															disabled={
+																query.isLoading ||
+																value.disabled
+															}
+															className="text-muted-foreground h-7 w-7 p-0"
+															onClick={() => {
+																appendCell(
+																	value.defaultCellType,
+																);
+																setSelectedAddCell(
+																	key,
+																);
+															}}
+														>
+															{value.icon}
+														</Button>
 													</TooltipTrigger>
 													<TooltipContent
 														sideOffset={4}
@@ -338,24 +335,22 @@ export const NotebookAddCell = observer(
 													);
 												}}
 											>
-												<Tooltip
-													disableHoverableContent={
-														false
-													}
-												>
-													<TooltipTrigger asChild>
-														<span
-															className="inline-flex"
-															tabIndex={
-																query.isLoading ||
-																value.disabled
-																	? 0
-																	: undefined
-															}
-														>
-															<DropdownMenuTrigger
-																asChild
-															>
+												<Tooltip>
+													<TooltipTrigger
+														render={
+															<span
+																className="inline-flex"
+																tabIndex={
+																	query.isLoading ||
+																	value.disabled
+																		? 0
+																		: undefined
+																}
+															/>
+														}
+													>
+														<DropdownMenuTrigger
+															render={
 																<Button
 																	aria-label={
 																		value.display
@@ -366,18 +361,18 @@ export const NotebookAddCell = observer(
 																		query.isLoading ||
 																		value.disabled
 																	}
-																	className="h-7 w-7 p-0 text-muted-foreground"
-																>
-																	{value.icon}
-																	{selectedAddCell ===
-																	key ? (
-																		<ChevronUp className="-ml-1 size-2.5" />
-																	) : (
-																		<ChevronDown className="-ml-1 size-2.5" />
-																	)}
-																</Button>
-															</DropdownMenuTrigger>
-														</span>
+																	className="text-muted-foreground h-7 w-7 p-0"
+																/>
+															}
+														>
+															{value.icon}
+															{selectedAddCell ===
+															key ? (
+																<ChevronUp className="-ml-1 size-2.5" />
+															) : (
+																<ChevronDown className="-ml-1 size-2.5" />
+															)}
+														</DropdownMenuTrigger>
 													</TooltipTrigger>
 													<TooltipContent
 														sideOffset={4}
@@ -397,7 +392,7 @@ export const NotebookAddCell = observer(
 														<>
 															<div className="p-2">
 																<div className="relative">
-																	<Search className="-translate-y-1/2 absolute top-1/2 left-2 size-3.5 text-muted-foreground" />
+																	<Search className="text-muted-foreground absolute top-1/2 left-2 size-3.5 -translate-y-1/2" />
 																	<Input
 																		placeholder="Search"
 																		className="h-7 pl-7 text-xs"
@@ -417,7 +412,7 @@ export const NotebookAddCell = observer(
 																	{searchQuery && (
 																		<button
 																			type="button"
-																			className="-translate-y-1/2 absolute top-1/2 right-2 text-muted-foreground hover:text-foreground"
+																			className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2"
 																			onClick={() =>
 																				setSearchQuery(
 																					"",
@@ -438,7 +433,7 @@ export const NotebookAddCell = observer(
 																		<div
 																			key={`${query.id}-${previousCellId}-${category}`}
 																		>
-																			<DropdownMenuLabel className="font-semibold text-muted-foreground text-xs uppercase tracking-widest">
+																			<DropdownMenuLabel className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
 																				{
 																					category
 																				}

@@ -1,6 +1,6 @@
 import { RefreshCw } from "lucide-react";
 import type { FC } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { WorkbenchChromeButton } from "@semoss/workbench";
 import { useDatabaseWorkbench } from "@/hooks";

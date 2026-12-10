@@ -19,37 +19,35 @@ import {
 	useSessionInsight,
 } from "@semoss/sdk/react";
 import { ColumnMetadataModal, type LogicalDataType } from "@semoss/shared";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
-	Card,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	H4,
-	Input,
-	Muted,
-	P,
+} from "@semoss/ui/collapsible";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { SyncExternalDatabaseOverlay } from "@/components/database/sync-external-database-overlay";
 import {
@@ -911,13 +909,14 @@ export const EngineMetadataPage = observer(() => {
 			setHasSchemaChanges(true);
 			setShowSaveReminder(true);
 		} catch (e) {
-			toast.error(
-				`
+			toast.add({
+				title: `
 Failed to sync with database changes. Please try again. 
 				
 Error ${getErrorMessage(e, "Unknown error")}				
 				`,
-			);
+				type: "error",
+			});
 		} finally {
 			setLoadingKind(null);
 			setLoadingMessage("Loading...");
@@ -945,13 +944,14 @@ Error ${getErrorMessage(e, "Unknown error")}
 			// download the file
 			download(output);
 		} catch (e) {
-			toast.error(
-				`
+			toast.add({
+				title: `
 Error downloading PDF. Please try again.
 				
 Error ${e.message || "Unknown error"}				
 				`,
-			);
+				type: "error",
+			});
 		}
 	};
 
@@ -1032,19 +1032,21 @@ Error ${e.message || "Unknown error"}
 			setShowSaveReminder(false);
 
 			// throw a success
-			toast.success(
-				saveSchemaChanges
+			toast.add({
+				title: saveSchemaChanges
 					? "Successfully saved changes."
 					: "Successfully saved table positions.",
-			);
+				type: "success",
+			});
 		} catch (e) {
-			toast.error(
-				`
+			toast.add({
+				title: `
 Failed to sync with database changes. Please try again. 
 				
 Error ${getErrorMessage(e, "Unknown error")}				
 				`,
-			);
+				type: "error",
+			});
 		} finally {
 			setLoadingKind(null);
 			setLoadingMessage("Loading...");
@@ -1141,15 +1143,15 @@ Error ${getErrorMessage(e, "Unknown error")}
 								<div
 									className={
 										isPositionOnlyChange
-											? "rounded-md border border-primary/40 bg-primary/10 px-2 py-1"
-											: "rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1"
+											? "border-primary/40 bg-primary/10 rounded-md border px-2 py-1"
+											: "border-destructive/40 bg-destructive/10 rounded-md border px-2 py-1"
 									}
 								>
 									<P
 										className={
 											isPositionOnlyChange
-												? "whitespace-nowrap font-medium text-[11px] text-foreground"
-												: "whitespace-nowrap font-medium text-[11px] text-foreground"
+												? "text-foreground text-xs font-medium whitespace-nowrap"
+												: "text-foreground text-xs font-medium whitespace-nowrap"
 										}
 									>
 										{saveReminderText}
@@ -1157,20 +1159,22 @@ Error ${getErrorMessage(e, "Unknown error")}
 								</div>
 							)}
 							{isModified && (
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={
-												"Reset to last saved state"
-											}
-											size="sm"
-											variant="outline"
-											onClick={handleReset}
-											disabled={isLoading}
-											data-testid="engineMetadata-reset-btn"
-										>
-											<RefreshCwIcon />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={
+													"Reset to last saved state"
+												}
+												size="sm"
+												variant="outline"
+												onClick={handleReset}
+												disabled={isLoading}
+												data-testid="engineMetadata-reset-btn"
+											/>
+										}
+									>
+										<RefreshCwIcon />
 									</TooltipTrigger>
 									<TooltipContent>
 										Reset to last saved state
@@ -1179,22 +1183,24 @@ Error ${getErrorMessage(e, "Unknown error")}
 							)}
 
 							{isRdbms && (
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={
-												"Sync the metamodel with the database"
-											}
-											size="sm"
-											variant="outline"
-											onClick={() =>
-												setShowSyncDatabase(true)
-											}
-											disabled={isLoading}
-											data-testid="engineMetadata-sync-btn"
-										>
-											<RefreshCwIcon />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={
+													"Sync the metamodel with the database"
+												}
+												size="sm"
+												variant="outline"
+												onClick={() =>
+													setShowSyncDatabase(true)
+												}
+												disabled={isLoading}
+												data-testid="engineMetadata-sync-btn"
+											/>
+										}
+									>
+										<RefreshCwIcon />
 									</TooltipTrigger>
 									<TooltipContent>
 										Sync the metamodel with the database
@@ -1202,61 +1208,65 @@ Error ${getErrorMessage(e, "Unknown error")}
 								</Tooltip>
 							)}
 
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<Button
-										aria-label={"Download the metadata"}
-										size="sm"
-										variant="outline"
-										onClick={() =>
-											downloadDatabaseMetadata()
-										}
-										data-testid="engineMetadata-print-btn"
-									>
-										<DownloadIcon />
-									</Button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											aria-label={"Download the metadata"}
+											size="sm"
+											variant="outline"
+											onClick={() =>
+												downloadDatabaseMetadata()
+											}
+											data-testid="engineMetadata-print-btn"
+										/>
+									}
+								>
+									<DownloadIcon />
 								</TooltipTrigger>
 								<TooltipContent>
 									Download the metadata
 								</TooltipContent>
 							</Tooltip>
 
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<span
-										className="inline-flex"
-										tabIndex={
-											!isModified || isLoading
-												? 0
-												: undefined
-										}
-									>
-										<Button
-											aria-label={
-												showSaveReminder
-													? saveTooltipText
-													: "Save changes to the metamodel"
-											}
-											size="sm"
-											disabled={!isModified || isLoading}
-											variant="outline"
-											className={
-												showSaveReminder
-													? saveButtonHighlightClass
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<span
+											className="inline-flex"
+											tabIndex={
+												!isModified || isLoading
+													? 0
 													: undefined
 											}
-											onClick={() => saveDatabase()}
-											data-testid="engineMetadata-save-btn"
-										>
-											<SaveIcon
-												className={
-													showSaveReminder
-														? "animate-pulse"
-														: undefined
-												}
-											/>
-										</Button>
-									</span>
+										/>
+									}
+								>
+									<Button
+										aria-label={
+											showSaveReminder
+												? saveTooltipText
+												: "Save changes to the metamodel"
+										}
+										size="sm"
+										disabled={!isModified || isLoading}
+										variant="outline"
+										className={
+											showSaveReminder
+												? saveButtonHighlightClass
+												: undefined
+										}
+										onClick={() => saveDatabase()}
+										data-testid="engineMetadata-save-btn"
+									>
+										<SaveIcon
+											className={
+												showSaveReminder
+													? "animate-pulse"
+													: undefined
+											}
+										/>
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>
 									{isLoading
@@ -1274,7 +1284,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 					Metamodel
 				</Section.Header>
 				<div className="relative flex flex-col">
-					<section className="relative h-[55vh] w-full overflow-hidden rounded-lg border border-border">
+					<section className="border-border relative h-[55vh] w-full overflow-hidden rounded-lg border">
 						<Metamodel
 							nodes={nodes}
 							edges={edges}
@@ -1313,17 +1323,17 @@ Error ${getErrorMessage(e, "Unknown error")}
 						/>
 					</section>
 					{loadingKind && (
-						<div className="absolute inset-0 z-50 flex items-center justify-center rounded-lg bg-background/70 backdrop-blur-sm">
+						<div className="bg-scrim absolute inset-0 z-50 flex items-center justify-center rounded-lg">
 							<div className="w-full max-w-2xl px-4">
-								<div className="flex flex-col items-center gap-5 rounded-md border border-border bg-card p-6 shadow-md">
+								<Card className="flex flex-col items-center gap-5 p-6">
 									<Spinner
-										className="size-8 text-primary"
+										className="size-8"
 										aria-label={
 											LOADING_COPY[loadingKind].title
 										}
 									/>
 									<div className="flex flex-col items-center gap-1">
-										<H4 className="text-center font-semibold text-lg tracking-tight">
+										<H4 className="text-center text-lg font-semibold tracking-tight">
 											{LOADING_COPY[loadingKind].title}
 										</H4>
 										<Muted className="text-center text-sm leading-6">
@@ -1334,7 +1344,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 										</Muted>
 									</div>
 									<div className="flex w-full max-w-xl flex-col items-center gap-1">
-										<Muted className="text-xs uppercase tracking-wide">
+										<Muted className="text-xs tracking-wide uppercase">
 											Latest Status
 										</Muted>
 										<P className="text-center text-base leading-6">
@@ -1347,35 +1357,38 @@ Error ${getErrorMessage(e, "Unknown error")}
 										onOpenChange={setOpenLoadingLog}
 									>
 										<div className="flex w-full justify-center">
-											<CollapsibleTrigger asChild>
-												<Button
-													variant="outline"
-													size="sm"
-													className="gap-2 font-medium"
-												>
-													{openLoadingLog ? (
-														<ChevronUp className="size-4" />
-													) : (
-														<ChevronDown className="size-4" />
-													)}
-													{openLoadingLog
-														? "Hide"
-														: "Show"}{" "}
-													Execution Log (
-													{loadingLogMessages.length})
-												</Button>
+											<CollapsibleTrigger
+												render={
+													<Button
+														variant="outline"
+														size="sm"
+														className="gap-2 font-medium"
+													/>
+												}
+											>
+												{openLoadingLog ? (
+													<ChevronUp className="size-4" />
+												) : (
+													<ChevronDown className="size-4" />
+												)}
+												{openLoadingLog
+													? "Hide"
+													: "Show"}{" "}
+												Execution Log (
+												{loadingLogMessages.length})
 											</CollapsibleTrigger>
 										</div>
 										<CollapsibleContent>
-											<div className="mt-3 max-h-64 overflow-auto rounded-md border border-border bg-background p-3">
+											<div className="border-border bg-background mt-3 max-h-64 overflow-auto rounded-md border p-3">
 												{loadingLogMessages.length >
 												0 ? (
 													<div className="space-y-1.5">
 														{loadingLogMessages.map(
 															(entry, index) => (
 																<P
+																	// biome-ignore lint/suspicious/noArrayIndexKey: log lines are append-only and may repeat
 																	key={`${index}-${entry}`}
-																	className="wrap-break-word text-muted-foreground text-sm leading-6"
+																	className="text-muted-foreground text-sm leading-6 wrap-break-word"
 																>
 																	{entry}
 																</P>
@@ -1383,7 +1396,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 														)}
 													</div>
 												) : (
-													<P className="text-center text-muted-foreground text-sm">
+													<P className="text-muted-foreground text-center text-sm">
 														No console messages
 														received yet.
 													</P>
@@ -1391,7 +1404,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 											</div>
 										</CollapsibleContent>
 									</Collapsible>
-								</div>
+								</Card>
 							</div>
 						</div>
 					)}
@@ -1402,13 +1415,13 @@ Error ${getErrorMessage(e, "Unknown error")}
 				<Section>
 					<Section.Header>Table Details</Section.Header>
 					<div className="grid gap-3 xl:grid-cols-12">
-						<Card className="flex h-fit flex-col gap-0 self-start overflow-hidden rounded-xl border border-border/70 bg-card py-0 shadow-sm xl:col-span-6">
-							<div className="space-y-4 border-border/60 border-b p-4">
+						<Card className="border-border/70 bg-card flex h-fit flex-col gap-0 self-start overflow-hidden rounded-xl border py-0 shadow-sm xl:col-span-6">
+							<div className="border-border/60 space-y-4 border-b p-4">
 								<div className="space-y-2">
-									<P className="font-medium text-foreground text-sm">
+									<P className="text-foreground text-sm font-medium">
 										Logical Names
 									</P>
-									<div className="flex min-h-11 flex-wrap content-start gap-2 rounded-lg border border-border/50 bg-muted/20 p-2.5">
+									<div className="border-border/50 bg-muted/20 flex min-h-11 flex-wrap content-start gap-2 rounded-lg border p-2.5">
 										{logical.length > 0 ? (
 											logical.map((name) => (
 												<Badge
@@ -1428,10 +1441,10 @@ Error ${getErrorMessage(e, "Unknown error")}
 									</div>
 								</div>
 								<div className="space-y-2">
-									<P className="font-medium text-foreground text-sm">
+									<P className="text-foreground text-sm font-medium">
 										Description
 									</P>
-									<div className="min-h-11 rounded-lg border border-border/50 bg-muted/20 p-2.5">
+									<div className="border-border/50 bg-muted/20 min-h-11 rounded-lg border p-2.5">
 										<P className="text-muted-foreground text-sm">
 											{description ||
 												"No description provided."}
@@ -1440,9 +1453,9 @@ Error ${getErrorMessage(e, "Unknown error")}
 								</div>
 							</div>
 
-							<div className="flex items-center justify-between border-border/60 border-t px-4 py-2">
+							<div className="border-border/60 flex items-center justify-between border-t px-4 py-2">
 								<div className="space-y-1">
-									<P className="font-semibold text-base text-foreground">
+									<P className="text-foreground text-base font-semibold">
 										Columns
 									</P>
 									<P className="text-muted-foreground text-xs">
@@ -1455,7 +1468,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 							</div>
 							<div className="border-border/50 border-t px-4 py-1.5">
 								<div className="relative max-w-xs">
-									<Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 text-muted-foreground" />
+									<Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" />
 									<Input
 										value={columnSearch}
 										onChange={(event) => {
@@ -1470,19 +1483,19 @@ Error ${getErrorMessage(e, "Unknown error")}
 							</div>
 							<div className="overflow-hidden px-4 pb-1.5">
 								<div
-									className={`min-h-[120px] overflow-auto rounded-lg border border-border/60 bg-background ${columnTableViewportClass}`}
+									className={`border-border/60 bg-background min-h-[120px] overflow-auto rounded-lg border ${columnTableViewportClass}`}
 								>
 									<Table className="text-sm">
-										<TableHeader className="sticky top-0 z-10 bg-muted/80 backdrop-blur supports-backdrop-filter:bg-muted/60">
+										<TableHeader className="bg-card sticky top-0 z-10">
 											<TableRow>
 												<TableHead className="h-10 w-12 px-2" />
-												<TableHead className="h-10 min-w-[220px] px-3 font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
+												<TableHead className="text-muted-foreground h-10 min-w-[220px] px-3 text-xs font-semibold tracking-wide uppercase">
 													Name
 												</TableHead>
-												<TableHead className="h-10 min-w-[220px] px-3 font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
+												<TableHead className="text-muted-foreground h-10 min-w-[220px] px-3 text-xs font-semibold tracking-wide uppercase">
 													Logical Names
 												</TableHead>
-												<TableHead className="h-10 min-w-[260px] px-3 font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
+												<TableHead className="text-muted-foreground h-10 min-w-[260px] px-3 text-xs font-semibold tracking-wide uppercase">
 													Description
 												</TableHead>
 											</TableRow>
@@ -1492,7 +1505,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 												<TableRow>
 													<TableCell
 														colSpan={4}
-														className="py-8 text-center text-muted-foreground text-sm"
+														className="text-muted-foreground py-8 text-center text-sm"
 													>
 														No columns found.
 													</TableCell>
@@ -1547,7 +1560,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 														key={property.id}
 														className={
 															isActiveMatch
-																? "border-border/60 bg-primary/15 ring-1 ring-primary/30"
+																? "border-border/60 bg-primary/15 ring-primary/30 ring-1"
 																: isMetadataMatch ||
 																		isColumnSearchMatch
 																	? "border-border/50 bg-primary/10"
@@ -1606,8 +1619,8 @@ Error ${getErrorMessage(e, "Unknown error")}
 																	className={
 																		isMetadataMatch ||
 																		isColumnSearchMatch
-																			? "rounded bg-primary/20 px-1 py-0.5 font-medium text-[13px] text-foreground leading-5"
-																			: "font-medium text-[13px] text-foreground leading-5"
+																			? "bg-primary/20 text-foreground rounded px-1 py-0.5 text-sm leading-5 font-medium"
+																			: "text-foreground text-sm leading-5 font-medium"
 																	}
 																>
 																	{
@@ -1616,7 +1629,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 																</span>
 																<Badge
 																	variant="outline"
-																	className="h-5 rounded-sm px-1.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide"
+																	className="text-muted-foreground h-5 rounded-sm px-1.5 text-xs font-medium tracking-wide uppercase"
 																>
 																	{columnType}
 																</Badge>
@@ -1635,7 +1648,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 																					ln
 																				}
 																				variant="secondary"
-																				className="h-5 rounded-sm px-1.5 font-medium text-[10px]"
+																				className="h-5 rounded-sm px-1.5 text-xs font-medium"
 																			>
 																				{
 																					ln
@@ -1651,7 +1664,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 															</div>
 														</TableCell>
 														<TableCell className="min-w-[260px] px-3 py-2.5 align-top">
-															<P className="wrap-break-word max-w-[420px] text-muted-foreground text-xs leading-5">
+															<P className="text-muted-foreground max-w-[420px] text-xs leading-5 wrap-break-word">
 																{desc || "-"}
 															</P>
 														</TableCell>
@@ -1662,7 +1675,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 									</Table>
 								</div>
 							</div>
-							<div className="flex flex-wrap items-center justify-between gap-3 border-border/60 border-t px-4 py-1.5">
+							<div className="border-border/60 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-1.5">
 								<div className="flex items-center gap-2">
 									<P className="text-muted-foreground text-sm">
 										Rows per page:
@@ -1731,9 +1744,9 @@ Error ${getErrorMessage(e, "Unknown error")}
 							</div>
 						</Card>
 
-						<Card className="flex h-[600px] max-h-[72vh] min-h-[520px] flex-col gap-0 overflow-hidden rounded-xl border border-border/70 bg-card py-0 shadow-sm xl:col-span-6 xl:h-[680px]">
-							<div className="space-y-1 border-border/60 border-b px-4 py-3">
-								<P className="font-medium text-foreground text-sm">
+						<Card className="border-border/70 bg-card flex h-[600px] max-h-[72vh] min-h-[520px] flex-col gap-0 overflow-hidden rounded-xl border py-0 shadow-sm xl:col-span-6 xl:h-[680px]">
+							<div className="border-border/60 space-y-1 border-b px-4 py-3">
+								<P className="text-foreground text-sm font-medium">
 									Data
 								</P>
 								<P className="text-muted-foreground text-xs">
@@ -1745,54 +1758,58 @@ Error ${getErrorMessage(e, "Unknown error")}
 								{getData.status === "SUCCESS" &&
 								metadataPreviewData ? (
 									<div className="h-full w-full overflow-hidden px-4 py-1.5">
-										<Table wrapperClassName="h-full w-full rounded-md border border-border overflow-auto">
-											<TableHeader className="sticky top-0 z-10 bg-secondary">
-												<TableRow>
-													{metadataPreviewData.output.data.headers.map(
-														(header) => (
-															<TableHead
-																key={header}
+										<div className="border-border h-full w-full overflow-auto rounded-md border">
+											<Table>
+												<TableHeader className="bg-secondary sticky top-0 z-10">
+													<TableRow>
+														{metadataPreviewData.output.data.headers.map(
+															(header) => (
+																<TableHead
+																	key={header}
+																>
+																	{header}
+																</TableHead>
+															),
+														)}
+													</TableRow>
+												</TableHeader>
+												<TableBody>
+													{metadataPreviewData.output.data.values.map(
+														(row, rowIdx) => (
+															<TableRow
+																// biome-ignore lint/suspicious/noArrayIndexKey: table rows have no natural unique key
+																key={rowIdx}
 															>
-																{header}
-															</TableHead>
+																{(
+																	row as unknown[]
+																).map(
+																	(
+																		cell,
+																		cellIdx,
+																	) => (
+																		<TableCell
+																			key={
+																				metadataPreviewData
+																					.output
+																					.data
+																					.headers[
+																					cellIdx
+																				]
+																			}
+																		>
+																			{String(
+																				cell ??
+																					"",
+																			)}
+																		</TableCell>
+																	),
+																)}
+															</TableRow>
 														),
 													)}
-												</TableRow>
-											</TableHeader>
-											<TableBody>
-												{metadataPreviewData.output.data.values.map(
-													(row, rowIdx) => (
-														// biome-ignore lint/suspicious/noArrayIndexKey: table rows have no natural unique key
-														<TableRow key={rowIdx}>
-															{(
-																row as unknown[]
-															).map(
-																(
-																	cell,
-																	cellIdx,
-																) => (
-																	<TableCell
-																		key={
-																			metadataPreviewData
-																				.output
-																				.data
-																				.headers[
-																				cellIdx
-																			]
-																		}
-																	>
-																		{String(
-																			cell ??
-																				"",
-																		)}
-																	</TableCell>
-																),
-															)}
-														</TableRow>
-													),
-												)}
-											</TableBody>
-										</Table>
+												</TableBody>
+											</Table>
+										</div>
 									</div>
 								) : getData.status === "LOADING" ? (
 									<div className="flex h-full items-center justify-center p-8">

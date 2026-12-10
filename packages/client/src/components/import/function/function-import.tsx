@@ -13,22 +13,18 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H4,
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -97,7 +93,10 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 			const uploadedFiles = await upload([data]);
 
 			if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setFiledata(null);
 				return;
 			}
@@ -109,17 +108,23 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 				const response = await runPixel(pixelString);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.error(output as string);
+					toast.add({ type: "error", title: output as string });
 					setFiledata(null);
 					return;
 				}
-				toast.success("Successfully Created Function Database");
+				toast.add({
+					type: "success",
+					title: "Successfully Created Function Database",
+				});
 				navigate(
 					`/function/${(output as { database_id?: string }).database_id}`,
 				);
 			}
 		} catch {
-			toast.error("Upload failed or returned invalid response.");
+			toast.add({
+				type: "error",
+				title: "Upload failed or returned invalid response.",
+			});
 			setFiledata(null);
 		} finally {
 			setLoading(false);
@@ -243,7 +248,7 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 							Zip File
 						</DialogTitle>
 						<div
-							className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+							className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 							onClick={() => fileInputRef.current?.click()}
 							onDragOver={handleDragOver}
 							onDrop={handleDrop}
@@ -258,7 +263,7 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 							/>
 							{filedata ? (
 								<div className="text-center">
-									<P className="font-medium text-foreground">
+									<P className="text-foreground font-medium">
 										{filedata.name}
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -267,8 +272,8 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 								</div>
 							) : (
 								<div className="text-center">
-									<UploadIcon className="mb-2 h-12 w-12 text-muted-foreground" />
-									<P className="font-medium text-foreground">
+									<UploadIcon className="text-muted-foreground mb-2 h-12 w-12" />
+									<P className="text-foreground font-medium">
 										Drop your file here or click to browse
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -323,7 +328,7 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 							{pageTitle}
 						</H4>
 						<p
-							className="text-[16px] text-muted-foreground"
+							className="text-muted-foreground text-base"
 							data-testid="page-description"
 						>
 							{pageDescription}
@@ -334,7 +339,7 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 						<div className="mt-3 mb-4 flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-start">
 							<InputGroup className="flex-1 border-b-2 border-none">
 								<InputGroupAddon>
-									<SearchIcon className="size-4 text-muted-foreground" />
+									<SearchIcon className="text-muted-foreground size-4" />
 								</InputGroupAddon>
 								<InputGroupInput
 									placeholder="Search"

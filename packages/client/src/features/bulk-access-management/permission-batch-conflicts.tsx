@@ -1,14 +1,14 @@
 import { TriangleAlert } from "lucide-react";
 import type { PermissionGrant } from "@semoss/sdk";
 import { describeModelUsageLimit } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { AccessIdentity } from "./access-identity";
 import { type BatchConflict, getLevelLabel } from "./permission-batch";
@@ -63,7 +63,7 @@ export const PermissionBatchConflicts = ({
 			<div className="flex flex-col gap-1.5">
 				<CardTitle className="flex items-center gap-2">
 					<TriangleAlert
-						className="size-4 text-warning"
+						className="text-warning size-4"
 						aria-hidden
 					/>
 					Choose What to Keep ({conflicts.length})
@@ -93,7 +93,7 @@ export const PermissionBatchConflicts = ({
 			</div>
 		</CardHeader>
 		<CardContent>
-			<ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+			<ul className="divide-border border-border flex flex-col divide-y rounded-md border">
 				{conflicts.map((conflict) => {
 					const label =
 						conflict.person.name ||

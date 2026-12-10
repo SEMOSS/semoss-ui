@@ -33,25 +33,25 @@ import {
 	useBlocks,
 } from "@semoss/renderer";
 import { runPixel } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { ButtonGroup } from "@semoss/ui/button-group";
 import {
-	Button,
-	ButtonGroup,
 	Dialog,
 	DialogClose,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Separator,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { formatDurationMs } from "@semoss/utility/date";
 import { hasInlineImage } from "@semoss/utility/image";
 import { isOutputJSON } from "@semoss/utility/json";
@@ -230,7 +230,10 @@ export const NotebookCell = observer(
 					},
 				});
 				await dispatchDeleteCell();
-				toast.success("Successfully replaced cells");
+				toast.add({
+					title: "Successfully replaced cells",
+					type: "success",
+				});
 				workspace.setLoading(false);
 			} catch (e) {
 				console.error(e);
@@ -394,7 +397,7 @@ export const NotebookCell = observer(
 
 				// Handle pixel call errors
 				if (errors?.length) {
-					toast.error(errors[0]);
+					toast.add({ title: errors[0], type: "error" });
 					return;
 				}
 
@@ -462,7 +465,10 @@ export const NotebookCell = observer(
 				console.error("Error in makeCellMCP:", error);
 				workspace.setLoading(false);
 
-				toast.error(error.message || "Failed to create MCP cell");
+				toast.add({
+					title: error.message || "Failed to create MCP cell",
+					type: "error",
+				});
 			}
 		};
 
@@ -523,35 +529,37 @@ export const NotebookCell = observer(
 		const renderOutputHeader = (onExpand?: () => void) => (
 			<div className="flex w-full flex-row items-center justify-between gap-2 px-1">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
-					<Braces className="size-3.5 text-muted-foreground" />
-					<span className="font-medium text-foreground text-xs">
+					<Braces className="text-muted-foreground size-3.5" />
+					<span className="text-foreground text-xs font-medium">
 						Output
 					</span>
 					{outputIsJson && (
-						<span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+						<span className="bg-muted text-muted-foreground inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wider uppercase">
 							JSON
 						</span>
 					)}
 					{outputHasImage && (
-						<span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+						<span className="bg-muted text-muted-foreground inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wider uppercase">
 							Image
 						</span>
 					)}
 				</div>
 				<div className="flex items-center gap-1">
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								aria-label={
-									showRaw ? "Show formatted" : "Show raw"
-								}
-								variant={showRaw ? "secondary" : "ghost"}
-								size="sm"
-								className="h-7 px-2 text-xs"
-								onClick={() => setShowRaw((v) => !v)}
-							>
-								{showRaw ? "Formatted" : "Raw"}
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									aria-label={
+										showRaw ? "Show formatted" : "Show raw"
+									}
+									variant={showRaw ? "secondary" : "ghost"}
+									size="sm"
+									className="h-7 px-2 text-xs"
+									onClick={() => setShowRaw((v) => !v)}
+								/>
+							}
+						>
+							{showRaw ? "Formatted" : "Raw"}
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -560,17 +568,21 @@ export const NotebookCell = observer(
 							{showRaw ? "Show formatted" : "Show raw"}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								aria-label={"Copy output"}
-								variant="ghost"
-								size="sm"
-								className="h-7 px-2 text-muted-foreground"
-								onClick={() => copyTextToClipboard(rawOutput)}
-							>
-								<Copy className="size-3" />
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									aria-label={"Copy output"}
+									variant="ghost"
+									size="sm"
+									className="text-muted-foreground h-7 px-2"
+									onClick={() =>
+										copyTextToClipboard(rawOutput)
+									}
+								/>
+							}
+						>
+							<Copy className="size-3" />
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -580,17 +592,19 @@ export const NotebookCell = observer(
 						</TooltipContent>
 					</Tooltip>
 					{onExpand && (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									aria-label={"Expand"}
-									variant="ghost"
-									size="sm"
-									className="h-7 px-2 text-muted-foreground"
-									onClick={onExpand}
-								>
-									<Maximize2 className="size-3" />
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										aria-label={"Expand"}
+										variant="ghost"
+										size="sm"
+										className="text-muted-foreground h-7 px-2"
+										onClick={onExpand}
+									/>
+								}
+							>
+								<Maximize2 className="size-3" />
 							</TooltipTrigger>
 							<TooltipContent
 								sideOffset={4}
@@ -605,7 +619,7 @@ export const NotebookCell = observer(
 		);
 
 		const renderOutputFooter = () => (
-			<div className="flex w-full flex-row items-center justify-between gap-2 px-1 pt-1 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex w-full flex-row items-center justify-between gap-2 px-1 pt-1 text-xs">
 				<span className="font-mono">
 					{outputStats.lines}{" "}
 					{outputStats.lines === 1 ? "line" : "lines"}
@@ -620,7 +634,7 @@ export const NotebookCell = observer(
 								? "Collapse all JSON nodes"
 								: "Expand all JSON nodes"
 						}
-						className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+						className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5"
 						onClick={() => setExpandAllOutput((v) => !v)}
 					>
 						{expandAllOutput ? (
@@ -645,7 +659,7 @@ export const NotebookCell = observer(
 						<Button
 							variant="ghost"
 							size="sm"
-							className="!px-0 h-7 text-muted-foreground text-xs hover:bg-transparent"
+							className="text-muted-foreground h-7 !px-0 text-xs hover:bg-transparent"
 							onClick={() => setShowConsole((v) => !v)}
 						>
 							<ChevronRight
@@ -655,29 +669,29 @@ export const NotebookCell = observer(
 						</Button>
 						{showConsole && (
 							<div className="flex items-center gap-1">
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={
-												showRawLogging
-													? "Show formatted"
-													: "Show raw"
-											}
-											variant={
-												showRawLogging
-													? "secondary"
-													: "ghost"
-											}
-											size="sm"
-											className="h-7 px-2 text-xs"
-											onClick={() =>
-												setShowRawLogging((v) => !v)
-											}
-										>
-											{showRawLogging
-												? "Formatted"
-												: "Raw"}
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={
+													showRawLogging
+														? "Show formatted"
+														: "Show raw"
+												}
+												variant={
+													showRawLogging
+														? "secondary"
+														: "ghost"
+												}
+												size="sm"
+												className="h-7 px-2 text-xs"
+												onClick={() =>
+													setShowRawLogging((v) => !v)
+												}
+											/>
+										}
+									>
+										{showRawLogging ? "Formatted" : "Raw"}
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -688,21 +702,25 @@ export const NotebookCell = observer(
 											: "Show raw"}
 									</TooltipContent>
 								</Tooltip>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={"Copy logs"}
-											variant="ghost"
-											size="sm"
-											className="h-7 px-2 text-muted-foreground"
-											onClick={() =>
-												copyTextToClipboard(
-													cell.messages.join("\n"),
-												)
-											}
-										>
-											<Copy className="size-3" />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={"Copy logs"}
+												variant="ghost"
+												size="sm"
+												className="text-muted-foreground h-7 px-2"
+												onClick={() =>
+													copyTextToClipboard(
+														cell.messages.join(
+															"\n",
+														),
+													)
+												}
+											/>
+										}
+									>
+										<Copy className="size-3" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -711,19 +729,21 @@ export const NotebookCell = observer(
 										{"Copy logs"}
 									</TooltipContent>
 								</Tooltip>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											aria-label={"Expand"}
-											variant="ghost"
-											size="sm"
-											className="h-7 px-2 text-muted-foreground"
-											onClick={() =>
-												setShowLoggingModal(true)
-											}
-										>
-											<Maximize2 className="size-3" />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												aria-label={"Expand"}
+												variant="ghost"
+												size="sm"
+												className="text-muted-foreground h-7 px-2"
+												onClick={() =>
+													setShowLoggingModal(true)
+												}
+											/>
+										}
+									>
+										<Maximize2 className="size-3" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -736,9 +756,9 @@ export const NotebookCell = observer(
 						)}
 					</div>
 					{showConsole && (
-						<div className="max-h-[200px] overflow-y-auto rounded bg-muted/30 px-2 py-1">
+						<div className="bg-muted/30 max-h-[200px] overflow-y-auto rounded px-2 py-1">
 							{showRawLogging ? (
-								<pre className="whitespace-pre-wrap break-all font-mono text-xs">
+								<pre className="font-mono text-xs break-all whitespace-pre-wrap">
 									{cell.messages.join("\n")}
 								</pre>
 							) : (
@@ -753,15 +773,15 @@ export const NotebookCell = observer(
 			<div
 				id={`notebook-cell-${queryId}-${cellId}-card-actions`}
 				ref={cardActionsRef}
-				className="flex flex-col gap-1 bg-background p-2"
+				className="bg-background flex flex-col gap-1 p-2"
 			>
 				{consoleSection}
 				{outputHeader}
 				{cell.isExecuted ? (
 					<>
-						<div className="max-h-[300px] overflow-y-auto rounded bg-muted/30 px-2 py-1">
+						<div className="bg-muted/30 max-h-[300px] overflow-y-auto rounded px-2 py-1">
 							{showRaw ? (
-								<pre className="whitespace-pre-wrap break-all font-mono text-xs">
+								<pre className="font-mono text-xs break-all whitespace-pre-wrap">
 									{rawOutput}
 								</pre>
 							) : (
@@ -786,7 +806,7 @@ export const NotebookCell = observer(
 			<div
 				id={`notebook-cell-${queryId}-${cellId}-card-actions`}
 				ref={cardActionsRef}
-				className="flex flex-col gap-1 bg-background p-2"
+				className="bg-background flex flex-col gap-1 p-2"
 			>
 				{consoleSection}
 				{outputHeader}
@@ -801,9 +821,9 @@ export const NotebookCell = observer(
 							);
 							return (
 								<div className="flex flex-col gap-2">
-									<div className="rounded bg-muted/30 px-2 py-1">
+									<div className="bg-muted/30 rounded px-2 py-1">
 										{showRaw ? (
-											<pre className="max-h-[300px] overflow-auto whitespace-pre-wrap break-all font-mono text-xs">
+											<pre className="max-h-[300px] overflow-auto font-mono text-xs break-all whitespace-pre-wrap">
 												{rawOutput}
 											</pre>
 										) : (
@@ -824,7 +844,7 @@ export const NotebookCell = observer(
 										)}
 									</div>
 									{frameOps.length > 0 ? (
-										<div className="rounded bg-muted/30 px-2 py-1">
+										<div className="bg-muted/30 rounded px-2 py-1">
 											{frameOps.map((o) => (
 												<Operation
 													key={`cell-operation--${cell.id}--${o}`}
@@ -877,64 +897,67 @@ export const NotebookCell = observer(
 						<div
 							{...dragHandleProps}
 							title="Drag to reorder"
-							className="cursor-grab text-muted-foreground/40 hover:text-muted-foreground"
+							className="text-muted-foreground/40 hover:text-muted-foreground cursor-grab"
 						>
 							<GripVertical className="size-4" />
 						</div>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<span
-									className="inline-flex"
-									tabIndex={cell.isLoading ? 0 : undefined}
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<span
+										className="inline-flex"
+										tabIndex={
+											cell.isLoading ? 0 : undefined
+										}
+									/>
+								}
+							>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={"Run cell"}
+									type="button"
+									disabled={cell.isLoading}
+									className="group/run h-auto w-auto flex-col items-center gap-1 p-0 hover:bg-transparent disabled:opacity-70"
+									onClick={() => {
+										notebook.selectCell(
+											cell.query.id,
+											cell.id,
+										);
+										state.dispatch({
+											message: ActionMessages.RUN_CELL,
+											payload: {
+												queryId: cell.query.id,
+												cellId: cell.id,
+											},
+										});
+									}}
 								>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={"Run cell"}
-										type="button"
-										disabled={cell.isLoading}
-										className="group/run h-auto w-auto flex-col items-center gap-1 p-0 hover:bg-transparent disabled:opacity-70"
-										onClick={() => {
-											notebook.selectCell(
-												cell.query.id,
-												cell.id,
-											);
-											state.dispatch({
-												message:
-													ActionMessages.RUN_CELL,
-												payload: {
-													queryId: cell.query.id,
-													cellId: cell.id,
-												},
-											});
-										}}
+									<span
+										className={`inline-flex size-7 items-center justify-center rounded-full border transition-colors ${
+											cell.isLoading
+												? "border-muted-foreground/40 text-muted-foreground"
+												: cell.isSuccessful
+													? "border-success/50 text-success group-hover/run:border-success group-hover/run:text-success"
+													: cell.isError
+														? "border-destructive/50 text-destructive group-hover/run:border-destructive group-hover/run:text-destructive/80"
+														: "border-muted-foreground/40 text-muted-foreground group-hover/run:border-primary group-hover/run:text-primary"
+										}`}
 									>
-										<span
-											className={`inline-flex size-7 items-center justify-center rounded-full border transition-colors ${
-												cell.isLoading
-													? "border-muted-foreground/40 text-muted-foreground"
-													: cell.isSuccessful
-														? "border-success/50 text-success group-hover/run:border-success group-hover/run:text-success"
-														: cell.isError
-															? "border-destructive/50 text-destructive group-hover/run:border-destructive group-hover/run:text-destructive/80"
-															: "border-muted-foreground/40 text-muted-foreground group-hover/run:border-primary group-hover/run:text-primary"
-											}`}
-										>
-											{cell.isLoading ? (
-												<Spinner className="size-3.5" />
-											) : (
-												<Play className="size-3.5" />
-											)}
-										</span>
-										<span className="font-mono text-muted-foreground text-xs leading-none">
-											{cell.isLoading
-												? "[*]"
-												: localCellPlayNumber
-													? `[${localCellPlayNumber}]`
-													: "[ ]"}
-										</span>
-									</Button>
-								</span>
+										{cell.isLoading ? (
+											<Spinner className="size-3.5" />
+										) : (
+											<Play className="size-3.5" />
+										)}
+									</span>
+									<span className="text-muted-foreground font-mono text-xs leading-none">
+										{cell.isLoading
+											? "[*]"
+											: localCellPlayNumber
+												? `[${localCellPlayNumber}]`
+												: "[ ]"}
+									</span>
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent
 								sideOffset={4}
@@ -953,80 +976,78 @@ export const NotebookCell = observer(
 					<div
 						className={`@container min-w-0 flex-grow cursor-pointer overflow-visible rounded-sm border-l-[3px] transition-colors ${
 							isCellSelected
-								? "border border-primary border-l-primary bg-background ring-1 ring-primary/30"
-								: "border border-border/40 border-l-transparent bg-background hover:bg-muted/30"
+								? "border-ring border-l-ring bg-background ring-ring/30 border ring-1"
+								: "border-border/40 bg-background hover:bg-muted/30 border border-l-transparent"
 						}`}
 						onClick={() =>
 							notebook.selectCell(cell.query.id, cell.id)
 						}
 					>
 						{/* Header row */}
-						<div className="flex items-center justify-between gap-2 border-border/40 border-b px-3 py-1.5">
+						<div className="border-border/40 flex items-center justify-between gap-2 border-b px-3 py-1.5">
 							<div className="flex min-w-0 flex-1 items-center gap-2">
 								{variableName ? (
 									<div className="inline-flex min-w-0 flex-1 items-center gap-1">
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<Button
-													variant="ghost"
-													size="sm"
-													aria-label={`Copy {{${variableName}}}`}
-													type="button"
-													className="h-7 w-auto min-w-0 flex-1 justify-start gap-1 px-1 py-0 font-normal text-foreground text-sm hover:text-primary"
-													onClick={(e) => {
-														e.stopPropagation();
-														copyTextToClipboard(
-															`{{${variableName}}}`,
-														);
-													}}
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<Button
+														variant="ghost"
+														size="sm"
+														aria-label={`Copy {{${variableName}}}`}
+														type="button"
+														className="text-foreground hover:text-primary h-7 w-auto min-w-0 flex-1 justify-start gap-1 px-1 py-0 text-sm font-normal"
+														onClick={(e) => {
+															e.stopPropagation();
+															copyTextToClipboard(
+																`{{${variableName}}}`,
+															);
+														}}
+													/>
+												}
+											>
+												<span
+													className="block min-w-0 truncate font-mono"
+													style={noLigatureStyle}
 												>
-													<span
-														className="block min-w-0 truncate font-mono"
-														style={noLigatureStyle}
-													>
-														{variableName}
-													</span>
-													<Copy className="@md:inline-block hidden size-3 shrink-0" />
-												</Button>
+													{variableName}
+												</span>
+												<Copy className="hidden size-3 shrink-0 @md:inline-block" />
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
 												className="max-w-xs break-words"
 											>{`Copy {{${variableName}}}`}</TooltipContent>
 										</Tooltip>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<span
-													className="inline-flex"
-													tabIndex={
-														cell.isLoading
-															? 0
-															: undefined
-													}
-												>
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														aria-label={
-															"Rename variable"
-														}
-														type="button"
-														className="@md:inline-flex hidden cursor-pointer items-center rounded-sm border-none bg-transparent p-0.5 text-muted-foreground outline-none transition-colors hover:text-primary focus:outline-none focus-visible:outline-none"
-														disabled={
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<span
+														className="inline-flex"
+														tabIndex={
 															cell.isLoading
+																? 0
+																: undefined
 														}
-														onClick={(e) => {
-															e.stopPropagation();
-															setRenameOpen(true);
-														}}
-													>
-														<Pencil className="size-3" />
-													</Button>
-												</span>
+													/>
+												}
+											>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label={
+														"Rename variable"
+													}
+													type="button"
+													className="text-muted-foreground hover:text-primary hidden cursor-pointer items-center rounded-sm border-none bg-transparent p-0.5 transition-colors outline-none focus:outline-none focus-visible:outline-none @md:inline-flex"
+													disabled={cell.isLoading}
+													onClick={(e) => {
+														e.stopPropagation();
+														setRenameOpen(true);
+													}}
+												>
+													<Pencil className="size-3" />
+												</Button>
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -1039,30 +1060,32 @@ export const NotebookCell = observer(
 										</Tooltip>
 									</div>
 								) : (
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span
-												className="inline-flex"
-												tabIndex={
-													cell.isLoading
-														? 0
-														: undefined
-												}
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span
+													className="inline-flex"
+													tabIndex={
+														cell.isLoading
+															? 0
+															: undefined
+													}
+												/>
+											}
+										>
+											<Button
+												variant="ghost"
+												size="sm"
+												className="text-muted-foreground h-7 gap-1 px-2 text-xs"
+												disabled={cell.isLoading}
+												onClick={(e) => {
+													e.stopPropagation();
+													setVariableModal(true);
+												}}
 											>
-												<Button
-													variant="ghost"
-													size="sm"
-													className="h-7 gap-1 px-2 text-muted-foreground text-xs"
-													disabled={cell.isLoading}
-													onClick={(e) => {
-														e.stopPropagation();
-														setVariableModal(true);
-													}}
-												>
-													<BookPlus className="size-3" />
-													Name
-												</Button>
-											</span>
+												<BookPlus className="size-3" />
+												Name
+											</Button>
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1074,19 +1097,21 @@ export const NotebookCell = observer(
 										</TooltipContent>
 									</Tooltip>
 								)}
-								<span className="@lg:inline-flex hidden @lg:items-center whitespace-nowrap rounded bg-muted px-1.5 py-0.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<span className="bg-muted text-muted-foreground hidden rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wider whitespace-nowrap uppercase @lg:inline-flex @lg:items-center">
 									{cellTypeLabel}
 								</span>
 							</div>
 							<div className="flex shrink-0 items-center gap-2">
 								{(cell.isSuccessful || cell.isError) && (
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span className="font-mono text-muted-foreground text-xs">
-												{getCompactExecutionTime(
-													cell.executionDurationMilliseconds,
-												)}
-											</span>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span className="text-muted-foreground font-mono text-xs" />
+											}
+										>
+											{getCompactExecutionTime(
+												cell.executionDurationMilliseconds,
+											)}
 										</TooltipTrigger>
 										<TooltipContent>
 											{getExecutionTimeString(
@@ -1096,33 +1121,35 @@ export const NotebookCell = observer(
 									</Tooltip>
 								)}
 								<ButtonGroup>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span
-												className="inline-flex"
-												tabIndex={
-													cell.isLoading
-														? 0
-														: undefined
-												}
-											>
-												<Button
-													aria-label={
-														"Run the cells above and this cell"
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span
+													className="inline-flex"
+													tabIndex={
+														cell.isLoading
+															? 0
+															: undefined
 													}
-													variant="ghost"
-													size="sm"
-													className="relative h-7 px-2"
-													disabled={cell.isLoading}
-													onClick={(e) => {
-														e.stopPropagation();
-														runCellsAboveHandler();
-													}}
-												>
-													<Play className="size-4" />
-													<ArrowUp className="absolute right-0.5 bottom-0.5 size-2.5" />
-												</Button>
-											</span>
+												/>
+											}
+										>
+											<Button
+												aria-label={
+													"Run the cells above and this cell"
+												}
+												variant="ghost"
+												size="sm"
+												className="relative h-7 px-2"
+												disabled={cell.isLoading}
+												onClick={(e) => {
+													e.stopPropagation();
+													runCellsAboveHandler();
+												}}
+											>
+												<Play className="size-4" />
+												<ArrowUp className="absolute right-0.5 bottom-0.5 size-2.5" />
+											</Button>
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1133,33 +1160,35 @@ export const NotebookCell = observer(
 												: "Run the cells above and this cell"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span
-												className="inline-flex"
-												tabIndex={
-													cell.isLoading
-														? 0
-														: undefined
-												}
-											>
-												<Button
-													aria-label={
-														"Run this cell and below"
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span
+													className="inline-flex"
+													tabIndex={
+														cell.isLoading
+															? 0
+															: undefined
 													}
-													variant="ghost"
-													size="sm"
-													className="relative h-7 px-2"
-													disabled={cell.isLoading}
-													onClick={(e) => {
-														e.stopPropagation();
-														runCellAndBelowHandler();
-													}}
-												>
-													<Play className="size-4" />
-													<ArrowDown className="absolute right-0.5 bottom-0.5 size-2.5" />
-												</Button>
-											</span>
+												/>
+											}
+										>
+											<Button
+												aria-label={
+													"Run this cell and below"
+												}
+												variant="ghost"
+												size="sm"
+												className="relative h-7 px-2"
+												disabled={cell.isLoading}
+												onClick={(e) => {
+													e.stopPropagation();
+													runCellAndBelowHandler();
+												}}
+											>
+												<Play className="size-4" />
+												<ArrowDown className="absolute right-0.5 bottom-0.5 size-2.5" />
+											</Button>
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1172,59 +1201,57 @@ export const NotebookCell = observer(
 									</Tooltip>
 									{/* Inline secondary actions — visible when there's room */}
 									{cell.query.id === MCP_NOTEBOOK_NAME && (
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<span
-													className="@2xl:inline-flex hidden"
-													tabIndex={
-														cell.isLoading ||
-														(cell.widget !==
-															"mcp-tool" &&
-															!workspace.agentModelEngine)
-															? 0
-															: undefined
-													}
-												>
-													<Button
-														aria-label={
-															cell.widget ===
-															"mcp-tool"
-																? "Revert to Code"
-																: "Make Available through MCP"
-														}
-														variant="ghost"
-														size="sm"
-														className="@2xl:inline-flex hidden h-7 px-2"
-														disabled={
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<span
+														className="hidden @2xl:inline-flex"
+														tabIndex={
 															cell.isLoading ||
 															(cell.widget !==
 																"mcp-tool" &&
 																!workspace.agentModelEngine)
+																? 0
+																: undefined
 														}
-														onClick={(e) => {
-															e.stopPropagation();
-															if (
-																cell.widget !==
-																"mcp-tool"
-															) {
-																makeCellMCP();
-															} else {
-																revertMCPToCell();
-															}
-														}}
-													>
-														{cell.widget ===
-														"mcp-tool" ? (
-															<ArrowLeftRight className="size-4" />
-														) : (
-															<HammerIcon
-																size={14}
-															/>
-														)}
-													</Button>
-												</span>
+													/>
+												}
+											>
+												<Button
+													aria-label={
+														cell.widget ===
+														"mcp-tool"
+															? "Revert to Code"
+															: "Make Available through MCP"
+													}
+													variant="ghost"
+													size="sm"
+													className="hidden h-7 px-2 @2xl:inline-flex"
+													disabled={
+														cell.isLoading ||
+														(cell.widget !==
+															"mcp-tool" &&
+															!workspace.agentModelEngine)
+													}
+													onClick={(e) => {
+														e.stopPropagation();
+														if (
+															cell.widget !==
+															"mcp-tool"
+														) {
+															makeCellMCP();
+														} else {
+															revertMCPToCell();
+														}
+													}}
+												>
+													{cell.widget ===
+													"mcp-tool" ? (
+														<ArrowLeftRight className="size-4" />
+													) : (
+														<HammerIcon size={14} />
+													)}
+												</Button>
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -1242,32 +1269,32 @@ export const NotebookCell = observer(
 											</TooltipContent>
 										</Tooltip>
 									)}
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span
-												className="@2xl:inline-flex hidden"
-												tabIndex={
-													cell.isLoading
-														? 0
-														: undefined
-												}
-											>
-												<Button
-													aria-label={
-														"Duplicate cell"
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span
+													className="hidden @2xl:inline-flex"
+													tabIndex={
+														cell.isLoading
+															? 0
+															: undefined
 													}
-													variant="ghost"
-													size="sm"
-													className="@2xl:inline-flex hidden h-7 px-2"
-													disabled={cell.isLoading}
-													onClick={(e) => {
-														e.stopPropagation();
-														duplicateCell();
-													}}
-												>
-													<CopyPlus className="size-4" />
-												</Button>
-											</span>
+												/>
+											}
+										>
+											<Button
+												aria-label={"Duplicate cell"}
+												variant="ghost"
+												size="sm"
+												className="hidden h-7 px-2 @2xl:inline-flex"
+												disabled={cell.isLoading}
+												onClick={(e) => {
+													e.stopPropagation();
+													duplicateCell();
+												}}
+											>
+												<CopyPlus className="size-4" />
+											</Button>
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1278,30 +1305,32 @@ export const NotebookCell = observer(
 												: "Duplicate cell"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span
-												className="@2xl:inline-flex hidden"
-												tabIndex={
-													cell.isLoading
-														? 0
-														: undefined
-												}
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span
+													className="hidden @2xl:inline-flex"
+													tabIndex={
+														cell.isLoading
+															? 0
+															: undefined
+													}
+												/>
+											}
+										>
+											<Button
+												aria-label={"Delete cell"}
+												variant="ghost"
+												size="sm"
+												className="hidden h-7 px-2 @2xl:inline-flex"
+												disabled={cell.isLoading}
+												onClick={(e) => {
+													e.stopPropagation();
+													deleteCell();
+												}}
 											>
-												<Button
-													aria-label={"Delete cell"}
-													variant="ghost"
-													size="sm"
-													className="@2xl:inline-flex hidden h-7 px-2"
-													disabled={cell.isLoading}
-													onClick={(e) => {
-														e.stopPropagation();
-														deleteCell();
-													}}
-												>
-													<Trash2 className="size-4" />
-												</Button>
-											</span>
+												<Trash2 className="size-4" />
+											</Button>
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1315,35 +1344,39 @@ export const NotebookCell = observer(
 								</ButtonGroup>
 								{/* Kebab fallback — only when too narrow for inline actions */}
 								<DropdownMenu>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<span
-												className="inline-flex @2xl:hidden"
-												tabIndex={
-													cell.isLoading
-														? 0
-														: undefined
-												}
-											>
-												<DropdownMenuTrigger asChild>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<span
+													className="inline-flex @2xl:hidden"
+													tabIndex={
+														cell.isLoading
+															? 0
+															: undefined
+													}
+												/>
+											}
+										>
+											<DropdownMenuTrigger
+												render={
 													<Button
 														aria-label={
 															"Cell actions"
 														}
 														variant="ghost"
 														size="sm"
-														className="@2xl:hidden h-7 px-1.5"
+														className="h-7 px-1.5 @2xl:hidden"
 														disabled={
 															cell.isLoading
 														}
 														onClick={(e) =>
 															e.stopPropagation()
 														}
-													>
-														<MoreVertical className="size-4" />
-													</Button>
-												</DropdownMenuTrigger>
-											</span>
+													/>
+												}
+											>
+												<MoreVertical className="size-4" />
+											</DropdownMenuTrigger>
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1504,34 +1537,38 @@ export const NotebookCell = observer(
 							</DialogTitle>
 							<div className="flex items-center justify-between gap-2">
 								<div className="flex min-w-0 items-center gap-2">
-									<span className="font-medium text-foreground text-sm">
+									<span className="text-foreground text-sm font-medium">
 										Logging ({cell.messages.length})
 									</span>
 								</div>
 								<div className="flex items-center gap-1">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={
-													showRawLogging
-														? "Show formatted"
-														: "Show raw"
-												}
-												variant={
-													showRawLogging
-														? "secondary"
-														: "ghost"
-												}
-												size="sm"
-												className="h-7 px-2 text-xs"
-												onClick={() =>
-													setShowRawLogging((v) => !v)
-												}
-											>
-												{showRawLogging
-													? "Formatted"
-													: "Raw"}
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													aria-label={
+														showRawLogging
+															? "Show formatted"
+															: "Show raw"
+													}
+													variant={
+														showRawLogging
+															? "secondary"
+															: "ghost"
+													}
+													size="sm"
+													className="h-7 px-2 text-xs"
+													onClick={() =>
+														setShowRawLogging(
+															(v) => !v,
+														)
+													}
+												/>
+											}
+										>
+											{showRawLogging
+												? "Formatted"
+												: "Raw"}
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1542,23 +1579,25 @@ export const NotebookCell = observer(
 												: "Show raw"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={"Copy logs"}
-												variant="ghost"
-												size="sm"
-												className="h-7 px-2 text-muted-foreground"
-												onClick={() =>
-													copyTextToClipboard(
-														cell.messages.join(
-															"\n",
-														),
-													)
-												}
-											>
-												<Copy className="size-3" />
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													aria-label={"Copy logs"}
+													variant="ghost"
+													size="sm"
+													className="text-muted-foreground h-7 px-2"
+													onClick={() =>
+														copyTextToClipboard(
+															cell.messages.join(
+																"\n",
+															),
+														)
+													}
+												/>
+											}
+										>
+											<Copy className="size-3" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1567,18 +1606,22 @@ export const NotebookCell = observer(
 											{"Copy logs"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<DialogClose asChild>
-												<Button
-													aria-label={"Close"}
-													variant="ghost"
-													size="sm"
-													className="h-7 px-2 text-muted-foreground"
-												>
-													<X className="size-3" />
-												</Button>
-											</DialogClose>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<DialogClose
+													render={
+														<Button
+															aria-label={"Close"}
+															variant="ghost"
+															size="sm"
+															className="text-muted-foreground h-7 px-2"
+														/>
+													}
+												/>
+											}
+										>
+											<X className="size-3" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1590,10 +1633,10 @@ export const NotebookCell = observer(
 								</div>
 							</div>
 						</DialogHeader>
-						<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded bg-muted/30">
+						<div className="bg-muted/30 flex min-h-0 flex-1 flex-col overflow-hidden rounded">
 							<div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
 								{showRawLogging ? (
-									<pre className="whitespace-pre-wrap break-all font-mono text-xs">
+									<pre className="font-mono text-xs break-all whitespace-pre-wrap">
 										{cell.messages.join("\n")}
 									</pre>
 								) : (
@@ -1609,7 +1652,7 @@ export const NotebookCell = observer(
 								)}
 							</div>
 						</div>
-						<div className="flex w-full flex-row items-center justify-between gap-2 px-1 pt-1 text-muted-foreground text-xs">
+						<div className="text-muted-foreground flex w-full flex-row items-center justify-between gap-2 px-1 pt-1 text-xs">
 							<span className="font-mono">
 								{loggingStats.lines}{" "}
 								{loggingStats.lines === 1 ? "line" : "lines"}
@@ -1624,7 +1667,7 @@ export const NotebookCell = observer(
 											? "Collapse all JSON nodes"
 											: "Expand all JSON nodes"
 									}
-									className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+									className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5"
 									onClick={() =>
 										setExpandAllLogging((v) => !v)
 									}
@@ -1658,38 +1701,40 @@ export const NotebookCell = observer(
 							</DialogTitle>
 							<div className="flex items-center justify-between gap-2">
 								<div className="flex min-w-0 items-center gap-2">
-									<Braces className="size-4 text-muted-foreground" />
-									<span className="font-medium text-foreground text-sm">
+									<Braces className="text-muted-foreground size-4" />
+									<span className="text-foreground text-sm font-medium">
 										Output
 									</span>
 									{outputIsJson && (
-										<span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+										<span className="bg-muted text-muted-foreground inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium tracking-wider uppercase">
 											JSON
 										</span>
 									)}
 								</div>
 								<div className="flex items-center gap-1">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={
-													showRaw
-														? "Show formatted"
-														: "Show raw"
-												}
-												variant={
-													showRaw
-														? "secondary"
-														: "ghost"
-												}
-												size="sm"
-												className="h-7 px-2 text-xs"
-												onClick={() =>
-													setShowRaw((v) => !v)
-												}
-											>
-												{showRaw ? "Formatted" : "Raw"}
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													aria-label={
+														showRaw
+															? "Show formatted"
+															: "Show raw"
+													}
+													variant={
+														showRaw
+															? "secondary"
+															: "ghost"
+													}
+													size="sm"
+													className="h-7 px-2 text-xs"
+													onClick={() =>
+														setShowRaw((v) => !v)
+													}
+												/>
+											}
+										>
+											{showRaw ? "Formatted" : "Raw"}
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1700,21 +1745,23 @@ export const NotebookCell = observer(
 												: "Show raw"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												aria-label={"Copy output"}
-												variant="ghost"
-												size="sm"
-												className="h-7 px-2 text-muted-foreground"
-												onClick={() =>
-													copyTextToClipboard(
-														rawOutput,
-													)
-												}
-											>
-												<Copy className="size-3" />
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													aria-label={"Copy output"}
+													variant="ghost"
+													size="sm"
+													className="text-muted-foreground h-7 px-2"
+													onClick={() =>
+														copyTextToClipboard(
+															rawOutput,
+														)
+													}
+												/>
+											}
+										>
+											<Copy className="size-3" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1723,18 +1770,22 @@ export const NotebookCell = observer(
 											{"Copy output"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<DialogClose asChild>
-												<Button
-													aria-label={"Close"}
-													variant="ghost"
-													size="sm"
-													className="h-7 px-2 text-muted-foreground"
-												>
-													<X className="size-3" />
-												</Button>
-											</DialogClose>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<DialogClose
+													render={
+														<Button
+															aria-label={"Close"}
+															variant="ghost"
+															size="sm"
+															className="text-muted-foreground h-7 px-2"
+														/>
+													}
+												/>
+											}
+										>
+											<X className="size-3" />
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -1758,9 +1809,9 @@ export const NotebookCell = observer(
 								);
 								return (
 									<>
-										<div className="rounded bg-muted/30 px-3 py-2">
+										<div className="bg-muted/30 rounded px-3 py-2">
 											{showRaw ? (
-												<pre className="whitespace-pre-wrap break-all font-mono text-xs">
+												<pre className="font-mono text-xs break-all whitespace-pre-wrap">
 													{rawOutput}
 												</pre>
 											) : (
@@ -1787,7 +1838,7 @@ export const NotebookCell = observer(
 											)}
 										</div>
 										{frameOps.length > 0 ? (
-											<div className="rounded bg-muted/30 px-3 py-2">
+											<div className="bg-muted/30 rounded px-3 py-2">
 												{frameOps.map((o) => (
 													<Operation
 														key={`cell-operation-modal-frame--${cell.id}--${o}`}

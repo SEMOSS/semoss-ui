@@ -10,23 +10,25 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H4,
+} from "@semoss/ui/dialog";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
@@ -34,11 +36,10 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	editGroupResourceAccess,
@@ -323,7 +324,10 @@ export const TeamsTable = ({
 			admin,
 		);
 		setLimitEditing(null);
-		toast.success(`The usage limit for ${team.id} was saved`);
+		toast.add({
+			type: "success",
+			title: `The usage limit for ${team.id} was saved`,
+		});
 		teamLimits.refresh();
 	};
 
@@ -338,14 +342,18 @@ export const TeamsTable = ({
 		try {
 			await editGroupResourceAccess(type, id, team, level.value);
 		} catch (e) {
-			toast.error(
-				getErrorMessage(e, "Could not change the team's access"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Could not change the team's access"),
+			});
 			setIsChanging(false);
 			return;
 		}
 		setIsChanging(false);
-		toast.success(`${team.id} now has ${level.label} access`);
+		toast.add({
+			type: "success",
+			title: `${team.id} now has ${level.label} access`,
+		});
 		// the team keeps its limit; its grant is read again for the next change
 		reloadTeams();
 	};
@@ -358,14 +366,18 @@ export const TeamsTable = ({
 		try {
 			await removeGroupResourceAccess(type, id, removeTarget);
 		} catch (e) {
-			toast.error(
-				getErrorMessage(e, "Could not remove the team's access"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e, "Could not remove the team's access"),
+			});
 			setIsChanging(false);
 			return;
 		}
 		setIsChanging(false);
-		toast.success(`${removeTarget.id} no longer has access`);
+		toast.add({
+			type: "success",
+			title: `${removeTarget.id} no longer has access`,
+		});
 		setRemoveTarget(null);
 		reloadTeams();
 	};
@@ -406,8 +418,8 @@ export const TeamsTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="rounded-xl border border-border">
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-border border-b bg-background px-6 py-3">
+			<div className="border-border rounded-xl border">
+				<div className="border-border bg-background flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b px-6 py-3">
 					<div className="flex flex-wrap items-center gap-2">
 						<H4>Teams</H4>
 						{hasLimits ? (
@@ -435,7 +447,7 @@ export const TeamsTable = ({
 					) : null}
 				</div>
 				<div className="overflow-x-auto">
-					<Table className="rounded-b-xl bg-background">
+					<Table className="bg-background rounded-b-xl">
 						<TableHeader>
 							<TableRow>
 								<TableHead className="p-0">
@@ -460,7 +472,7 @@ export const TeamsTable = ({
 									Permission Date
 								</TableHead>
 								{hasActions ? (
-									<TableHead className="w-px whitespace-nowrap px-4 text-center">
+									<TableHead className="w-px px-4 text-center whitespace-nowrap">
 										Actions
 									</TableHead>
 								) : null}
@@ -479,6 +491,7 @@ export const TeamsTable = ({
 										<TableCell className="px-4">
 											{canManage && team.permission ? (
 												<Select
+													items={GROUP_ACCESS_LEVELS}
 													value={team.permission}
 													disabled={isChanging}
 													onValueChange={(value) =>
@@ -552,23 +565,23 @@ export const TeamsTable = ({
 														CUSTOM_TEAM_TYPE ? (
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`View people in ${team.id}`}
-																	onClick={() =>
-																		setPeopleTeam(
-																			team,
-																		)
-																	}
-																>
-																	<Users
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		aria-label={`View people in ${team.id}`}
+																		onClick={() =>
+																			setPeopleTeam(
+																				team,
+																			)
+																		}
 																	/>
-																</Button>
+																}
+															>
+																<Users
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																View People
@@ -578,18 +591,18 @@ export const TeamsTable = ({
 														// a login provider's group has no member list here
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`Why the people in ${team.id} cannot be listed`}
-																>
-																	<Info
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		aria-label={`Why the people in ${team.id} cannot be listed`}
 																	/>
-																</Button>
+																}
+															>
+																<Info
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent className="max-w-xs">
 																This team's
@@ -605,26 +618,26 @@ export const TeamsTable = ({
 													{canManage ? (
 														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	disabled={
-																		isChanging
-																	}
-																	aria-label={`Remove access for ${team.id}`}
-																	onClick={() =>
-																		setRemoveTarget(
-																			team,
-																		)
-																	}
-																>
-																	<Trash2
-																		className="size-4"
-																		aria-hidden
+																render={
+																	<Button
+																		variant="ghost"
+																		size="icon-sm"
+																		disabled={
+																			isChanging
+																		}
+																		aria-label={`Remove access for ${team.id}`}
+																		onClick={() =>
+																			setRemoveTarget(
+																				team,
+																			)
+																		}
 																	/>
-																</Button>
+																}
+															>
+																<Trash2
+																	className="size-4"
+																	aria-hidden
+																/>
 															</TooltipTrigger>
 															<TooltipContent>
 																Remove Access
@@ -644,7 +657,7 @@ export const TeamsTable = ({
 									>
 										{/* after a failed read, the error above says why there are none */}
 										{isLoading ? (
-											<span className="flex items-center justify-center gap-2 text-muted-foreground">
+											<span className="text-muted-foreground flex items-center justify-center gap-2">
 												<Spinner />
 												Loading teams...
 											</span>
@@ -736,12 +749,12 @@ export const TeamsTable = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Remove Team Access
 						</DialogTitle>
 						<DialogDescription>
 							Everyone in{" "}
-							<span className="font-medium text-foreground">
+							<span className="text-foreground font-medium">
 								{removeTarget?.id}
 							</span>{" "}
 							loses the access this team gave them to this {noun}.

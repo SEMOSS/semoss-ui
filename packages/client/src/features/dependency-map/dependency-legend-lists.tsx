@@ -1,5 +1,6 @@
 import { KeyRound, type LucideIcon } from "lucide-react";
-import { cn, Separator } from "@semoss/ui/next";
+import { Separator } from "@semoss/ui/separator";
+import { cn } from "@semoss/ui/utils";
 import { DEPENDENCY_FAMILIES, type DependencyFamily } from "./dependency-graph";
 
 /** A legend section: its small heading above its list. */

@@ -80,9 +80,11 @@ vi.mock("@semoss/sdk/react", () => ({
 }));
 
 // the drawer sits beside the canvas on a wide screen
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/hooks/use-mobile", () => ({
 	useIsMobile: () => false,
+}));
+
+vi.mock("@semoss/ui/hooks/use-debounced-value", () => ({
 	useDebouncedValue: (value: string) => value,
 }));
 
@@ -103,7 +105,7 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
 vi.mock("./catalog-dependency-canvas", async () => {
 	const { useState } = await import("react");
 	const { ContextMenu, ContextMenuContent, ContextMenuTrigger } =
-		await import("@semoss/ui/next");
+		await import("@semoss/ui/context-menu");
 	return {
 		CatalogDependencyCanvas: (props: {
 			view: DependencyGraphView;
@@ -118,59 +120,60 @@ vi.mock("./catalog-dependency-canvas", async () => {
 			const items = props.renderMenu(target);
 			return (
 				<ContextMenu>
-					<ContextMenuTrigger asChild disabled={!items}>
-						<div>
-							<ul aria-label="Dependency graph">
-								{props.view.nodes.map((node) => (
-									<li
-										key={node.id}
-										data-testid={`node-${node.id}`}
+					<ContextMenuTrigger
+						onContextMenu={(event) => {
+							if (!items) event.preventBaseUIHandler();
+						}}
+						render={<div />}
+					>
+						<ul aria-label="Dependency graph">
+							{props.view.nodes.map((node) => (
+								<li
+									key={node.id}
+									data-testid={`node-${node.id}`}
+								>
+									<button
+										type="button"
+										onClick={() => props.onSelect(node.id)}
+										onContextMenu={() =>
+											setTarget({
+												kind: "node",
+												id: node.id,
+											})
+										}
 									>
-										<button
-											type="button"
-											onClick={() =>
-												props.onSelect(node.id)
-											}
-											onContextMenu={() =>
-												setTarget({
-													kind: "node",
-													id: node.id,
-												})
-											}
-										>
-											{node.name}
-										</button>
-										{props.edit?.links.has(node.id) ? (
-											props.edit.links.get(node.id)
-												?.isRemoved ? (
-												<button
-													type="button"
-													onClick={() =>
-														props.edit?.onRestore(
-															node.id,
-														)
-													}
-												>
-													{`Undo ${node.name}`}
-												</button>
-											) : (
-												<button
-													type="button"
-													onClick={() =>
-														props.edit?.onRemove(
-															node.id,
-														)
-													}
-												>
-													{`Remove ${node.name}`}
-												</button>
-											)
-										) : null}
-									</li>
-								))}
-							</ul>
-							{props.children}
-						</div>
+										{node.name}
+									</button>
+									{props.edit?.links.has(node.id) ? (
+										props.edit.links.get(node.id)
+											?.isRemoved ? (
+											<button
+												type="button"
+												onClick={() =>
+													props.edit?.onRestore(
+														node.id,
+													)
+												}
+											>
+												{`Undo ${node.name}`}
+											</button>
+										) : (
+											<button
+												type="button"
+												onClick={() =>
+													props.edit?.onRemove(
+														node.id,
+													)
+												}
+											>
+												{`Remove ${node.name}`}
+											</button>
+										)
+									) : null}
+								</li>
+							))}
+						</ul>
+						{props.children}
 					</ContextMenuTrigger>
 					{items ? (
 						<ContextMenuContent className="w-56">
@@ -647,7 +650,11 @@ describe("CatalogDependenciesView", () => {
 			nodes: [...NODES, JUDGE],
 			links: [
 				...LINKS,
-				link("model-1", "judge-1", { role: "ROUTE_MODEL" }),
+				// the backend says the user's calls reach this link with nothing to cover it
+				link("model-1", "judge-1", {
+					role: "ROUTE_MODEL",
+					access: "GAP",
+				}),
 			],
 		});
 		const sheet = openNode("GPT");
@@ -1011,9 +1018,9 @@ describe("CatalogDependenciesView", () => {
 			level: 4,
 			name: "Ontology",
 		});
-		expect(title.className).toContain("text-xl");
+		// the shared H4 sets the size and weight, so the tab adds none of its own
+		expect(title).toHaveAttribute("data-slot", "typography-h4");
 		expect(title.className).toContain("font-medium");
-		expect(title.className).not.toContain("text-base");
 	});
 
 	it("says what the tab shows in one short line", () => {

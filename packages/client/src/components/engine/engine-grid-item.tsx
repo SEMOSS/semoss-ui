@@ -7,12 +7,8 @@ import {
 	Trash2,
 } from "lucide-react";
 import { type Engine, EngineSubtypeIcon } from "@semoss/shared";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { CatalogGridItem } from "@/components/catalog/catalog-grid-item";
 import { normalizeTagArray } from "@/utility/tags";
 
@@ -76,57 +72,61 @@ export const EngineGridItem: React.FC<EngineGridItemProps> = ({
 	const actions = (
 		<>
 			{showInfo && onInfo && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							aria-label={"Open Details in a New Tab"}
-							variant="ghost"
-							size="icon-sm"
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								onInfo(engine);
-							}}
-						>
-							<Info className="size-4" />
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>Open Details in a New Tab</TooltipContent>
-				</Tooltip>
-			)}
-			{typeof engine.engine_global === "boolean" && showGlobal && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<span
-							className="inline-flex"
-							tabIndex={
-								engine.engine_user_permission !== 1
-									? 0
-									: undefined
-							}
-						>
+				<Tooltip>
+					<TooltipTrigger
+						render={
 							<Button
-								aria-label={
-									engine.engine_global ? "Global" : "Private"
-								}
+								aria-label={"Open Details in a New Tab"}
 								variant="ghost"
 								size="icon-sm"
 								onClick={(e) => {
 									e.preventDefault();
 									e.stopPropagation();
-									if (engine.engine_user_permission === 1) {
-										onGlobalToggle(engine);
-									}
+									onInfo(engine);
 								}}
-								disabled={engine.engine_user_permission !== 1}
-							>
-								{engine.engine_global ? (
-									<LockKeyholeOpen className="size-4 text-muted-foreground" />
-								) : (
-									<LockKeyhole className="size-4 text-muted-foreground" />
-								)}
-							</Button>
-						</span>
+							/>
+						}
+					>
+						<Info className="size-4" />
+					</TooltipTrigger>
+					<TooltipContent>Open Details in a New Tab</TooltipContent>
+				</Tooltip>
+			)}
+			{typeof engine.engine_global === "boolean" && showGlobal && (
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<span
+								className="inline-flex"
+								tabIndex={
+									engine.engine_user_permission !== 1
+										? 0
+										: undefined
+								}
+							/>
+						}
+					>
+						<Button
+							aria-label={
+								engine.engine_global ? "Global" : "Private"
+							}
+							variant="ghost"
+							size="icon-sm"
+							onClick={(e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								if (engine.engine_user_permission === 1) {
+									onGlobalToggle(engine);
+								}
+							}}
+							disabled={engine.engine_user_permission !== 1}
+						>
+							{engine.engine_global ? (
+								<LockKeyholeOpen className="text-muted-foreground size-4" />
+							) : (
+								<LockKeyhole className="text-muted-foreground size-4" />
+							)}
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent>
 						{engine.engine_user_permission !== 1
@@ -138,28 +138,30 @@ export const EngineGridItem: React.FC<EngineGridItemProps> = ({
 				</Tooltip>
 			)}
 			{showFavorite && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							aria-label={
-								isFavorited
-									? `Unbookmark ${engineName}`
-									: `Bookmark ${engineName}`
-							}
-							variant="ghost"
-							size="icon-sm"
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								onFavorite(engine);
-							}}
-						>
-							{isFavorited ? (
-								<BookmarkCheck className="size-4 text-primary" />
-							) : (
-								<Bookmark className="size-4" />
-							)}
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								aria-label={
+									isFavorited
+										? `Unbookmark ${engineName}`
+										: `Bookmark ${engineName}`
+								}
+								variant="ghost"
+								size="icon-sm"
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									onFavorite(engine);
+								}}
+							/>
+						}
+					>
+						{isFavorited ? (
+							<BookmarkCheck className="text-primary size-4" />
+						) : (
+							<Bookmark className="size-4" />
+						)}
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}

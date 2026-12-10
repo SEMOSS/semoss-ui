@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { Button, H4, Muted, ScrollArea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { H4, Muted } from "@semoss/ui/typography";
 import { MapTooltip } from "./map-tooltip";
 
 /**

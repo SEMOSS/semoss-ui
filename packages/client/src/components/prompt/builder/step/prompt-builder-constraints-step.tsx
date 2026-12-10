@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Switch } from "@semoss/ui/next";
+import { Switch } from "@semoss/ui/switch";
 import { StyledStepPaper } from "../../prompt.styled";
 import type { Builder, ConstraintSettings } from "../../prompt.types";
 
@@ -64,7 +64,7 @@ const PromptBuilderConstraint = (props: {
 	) => void;
 }) => {
 	return (
-		<div className="not-last:mb-4 flex items-center gap-3">
+		<div className="flex items-center gap-3 not-last:mb-4">
 			<Switch
 				checked={
 					props.constraintSettings[props.constraint.key] ?? false
@@ -76,7 +76,7 @@ const PromptBuilderConstraint = (props: {
 				}}
 			/>
 			<div className="flex flex-col">
-				<p className="font-medium text-sm">{props.constraint.title}</p>
+				<p className="text-sm font-medium">{props.constraint.title}</p>
 				<p className="text-muted-foreground text-xs">
 					{props.constraint.description}
 				</p>
@@ -115,14 +115,14 @@ export function PromptBuilderConstraintsStep(props: {
 	return (
 		<StyledStepPaper>
 			<div>
-				<h2 className="font-semibold text-lg">Set Constraints</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<h2 className="text-lg font-semibold">Set Constraints</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
 					Add constraints or rules to your prompt to help the LLM
 					tailor a response based on specific requirements
 				</p>
 			</div>
 			<div className="flex flex-col gap-4 py-6">
-				<h3 className="font-semibold text-base">Input Constraints</h3>
+				<h3 className="text-base font-semibold">Input Constraints</h3>
 				{inputConstraints.map((constraint) => (
 					<PromptBuilderConstraint
 						key={constraint.key}
@@ -131,7 +131,7 @@ export function PromptBuilderConstraintsStep(props: {
 						setBuilderValue={props.setBuilderValue}
 					/>
 				))}
-				<h3 className="font-semibold text-base">Output Constraints</h3>
+				<h3 className="text-base font-semibold">Output Constraints</h3>
 				{outputConstraints.map((constraint) => (
 					<PromptBuilderConstraint
 						key={constraint.key}

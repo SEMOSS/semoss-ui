@@ -26,5 +26,24 @@
 		"tooltipOpen": "Open this {{type}} in the platform",
 		"typeToolbox": "toolbox",
 		"typeKnowledge": "knowledge store"
+	},
+	"userInput": {
+		"title": "El asistente necesita tu respuesta",
+		"description": "Tus respuestas se enviarán al asistente para que pueda continuar.",
+		"skip": "Omitir",
+		"answerInstead": "Responder en su lugar",
+		"skippedNotice": "Omitida. Se le indicará al asistente que decidiste no responder esta pregunta.",
+		"skippedAnswer": "El usuario omitió esta pregunta y no proporcionó una respuesta.",
+		"submit": "Enviar respuestas",
+		"other": "Otra",
+		"otherPlaceholder": "Escribe otra respuesta",
+		"recommended": "Recomendada",
+		"yes": "Sí",
+		"no": "No",
+		"confirmPlaceholder": "Elige sí o no",
+		"selectPlaceholder": "Elige una opción",
+		"unanswered": "Responde u omite: {{questions}}",
+		"submitError": "No se pudieron enviar estas respuestas.",
+		"invalidRequest": "El asistente envió una solicitud de entrada no válida y no se puede mostrar."
 	}
 }

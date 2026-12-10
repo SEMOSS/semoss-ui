@@ -1,15 +1,15 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSession } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Card,
 	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
 import type { ALL_TYPES } from "@/types/types";
 import { useDeleteResource } from "./use-delete-resource";

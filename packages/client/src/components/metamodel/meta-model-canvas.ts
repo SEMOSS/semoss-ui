@@ -36,27 +36,32 @@ const SMALLEST_CANVAS = { width: 480, height: 320 };
  */
 const FULL_DETAIL_ROWS = 1_500;
 
-// The numbers below are the card's Tailwind classes in canvas units, so a
-// size worked out here is the size the card is drawn at.
+// The numbers below are the dimensions of the kit's FlowTableNode (flow.tsx)
+// in canvas units, so a size worked out here is the size the card is drawn at.
 
 /** The card's border, on each side. */
 const CARD_BORDER = 1;
-/** The header's height: `h-12`. */
+/** The header's height: `h-12`, its bottom rule included. */
 const HEADER_HEIGHT = 48;
 /** A column row's height: `h-9`. */
 const ROW_HEIGHT = 36;
-/** A column row that also names the column it references: `h-13`. */
-const TWO_LINE_ROW_HEIGHT = 52;
+/** A column row that also names the column it references: `h-12`. */
+const TWO_LINE_ROW_HEIGHT = 48;
 /** The narrowest card. */
 const MIN_CARD_WIDTH = 280;
 /** The widest card; a longer name is cut short and shown whole on hover. */
 const MAX_CARD_WIDTH = 520;
-/** The header around its name: `px-3`, the icon tile (`size-8`) and `gap-2`. */
-const HEADER_CHROME = 12 + 32 + 8 + 12;
-/** A row around its name: `px-2`, the key column (`w-6`), two `gap-2` and the type column (`w-8`). */
-const ROW_CHROME = 8 + 24 + 8 + 8 + 32 + 8;
-/** A button beside a name: `gap-2` and its `size-7` or `w-7` column. */
-const BUTTON_WIDTH = 8 + 28;
+/** The header around its name: `pl-3`, the icon tile (`size-8`), `gap-2.5` and `pr-2`. */
+const HEADER_CHROME = 12 + 32 + 10 + 8;
+/**
+ * A row around its name: `px-3`, the key column (`w-7`), two `gap-1.5`, and
+ * the type cell (the type icon's `w-6`).
+ */
+const ROW_CHROME = 24 + 28 + 6 + 6 + 24;
+/** An icon button in a row's type cell: `size-6`. */
+const ROW_BUTTON_WIDTH = 24;
+/** The edit button in the header: `size-7` and the header's `gap-2.5`. */
+const HEADER_BUTTON_WIDTH = 28 + 10;
 /** Room for the browser rounding a measured name up when it draws it. */
 const LABEL_SLACK = 2;
 
@@ -74,7 +79,11 @@ export const SUMMARY_MAX_NAME_LINES = 3;
 
 /** A name's width when no canvas can measure it, per character. */
 const ESTIMATED_CHARACTER_WIDTH = 8;
-/** The font a card's names are drawn in: `text-sm`, measured at `font-medium` for a highlighted match. */
+/**
+ * The font a card's names are measured in: the table's title, `text-sm` at
+ * `font-medium`. Column names are drawn in mono `text-xs`, which is narrower,
+ * so measuring them here only leaves a little spare room.
+ */
 const LABEL_FONT_SIZE = "14px";
 const LABEL_FONT_WEIGHT = "500";
 
@@ -184,13 +193,13 @@ export const getTableCardSize = (
 ): TableCardSize => {
 	const rowChrome =
 		ROW_CHROME +
-		(controls.columnDetails ? BUTTON_WIDTH : 0) +
-		(controls.editable ? BUTTON_WIDTH : 0);
+		(controls.columnDetails ? ROW_BUTTON_WIDTH : 0) +
+		(controls.editable ? ROW_BUTTON_WIDTH : 0);
 
 	let widest =
 		HEADER_CHROME +
 		measureLabel(name) +
-		(controls.editable ? BUTTON_WIDTH : 0);
+		(controls.editable ? HEADER_BUTTON_WIDTH : 0);
 	let height = HEADER_HEIGHT;
 	for (const column of columns) {
 		widest = Math.max(widest, rowChrome + measureLabel(column.name));

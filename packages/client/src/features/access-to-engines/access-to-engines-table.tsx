@@ -1,19 +1,17 @@
 import { useId } from "react";
 import { UsageLimitGuideButton } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";

@@ -1,7 +1,9 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import type { AccessPerson } from "@semoss/sdk";
-import { Button, cn, H4, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H4, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AccessPersonPicker } from "./access-person-picker";
 import { AccessPersonPicks } from "./access-person-picks";
 import {
@@ -9,6 +11,7 @@ import {
 	BringInAccessMenu,
 } from "./bring-in-access-menu";
 
+/** Props for {@link AddPeopleBar}. */
 export interface AddPeopleBarProps {
 	/** What adding people does here, under the title */
 	description: string;

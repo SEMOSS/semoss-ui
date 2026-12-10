@@ -5,7 +5,7 @@ import {
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
 
 interface DependencyMapSearchProps {
 	/** The search */

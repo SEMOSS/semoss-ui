@@ -1,4 +1,4 @@
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 
 interface colorPickerProps {
 	value: string;
@@ -15,7 +15,7 @@ export function ColorPickerWithSwatch({ value, onChange }: colorPickerProps) {
 				onChange={(e) => onChange(e.target.value)}
 				className="w-full pr-10"
 			/>
-			<div className="-translate-y-1/2 absolute top-1/2 right-2 flex items-center">
+			<div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center">
 				<div className="relative h-6 w-6">
 					<input
 						type="color"
@@ -24,7 +24,7 @@ export function ColorPickerWithSwatch({ value, onChange }: colorPickerProps) {
 						className="absolute inset-0 h-6 w-6 cursor-pointer opacity-0"
 					/>
 					<div
-						className="h-6 w-6 rounded border border-input"
+						className="border-input h-6 w-6 rounded border"
 						style={{ backgroundColor: value }}
 					/>
 				</div>

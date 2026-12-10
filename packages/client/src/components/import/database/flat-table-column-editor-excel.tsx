@@ -12,30 +12,32 @@ import {
 import { useEffect, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { DataTypeIcon } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	Field,
-	FieldLabel,
-	Input,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
+} from "@semoss/ui/table";
+import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { ColumnEditModal } from "./column-edit-modal";
 
 interface ParsedResult {
@@ -457,8 +459,8 @@ export const ExcelDataSelection = ({
 	return (
 		<TooltipProvider>
 			<div>
-				<P className="mt-4 font-semibold text-xl">Configure Columns</P>
-				<P className="mt-2 mb-4 font-normal text-muted-foreground">
+				<P className="mt-4 text-xl font-semibold">Configure Columns</P>
+				<P className="text-muted-foreground mt-2 mb-4 font-normal">
 					Review and adjust column names and data types before
 					importing your spreadsheet data.
 				</P>
@@ -467,8 +469,8 @@ export const ExcelDataSelection = ({
 						{/* Header Section */}
 						<div className="mb-2 flex w-full items-center justify-between">
 							<div className="flex flex-row items-center gap-2">
-								<FileSpreadsheet className="size-6 text-primary" />
-								<P className="pl-1 text-foreground">
+								<FileSpreadsheet className="text-primary size-6" />
+								<P className="text-foreground pl-1">
 									{fileName[fileIndex]}
 								</P>
 							</div>
@@ -531,15 +533,15 @@ export const ExcelDataSelection = ({
 							return (
 								<div
 									key={sheetKey}
-									className="mt-0 mb-4 overflow-hidden rounded-md border border-border bg-card"
+									className="border-border bg-card mt-0 mb-4 overflow-hidden rounded-md border"
 								>
 									{/* Summary Header */}
 									<div
-										className="flex cursor-pointer flex-row items-center justify-between rounded-t-md bg-secondary p-4"
+										className="bg-secondary flex cursor-pointer flex-row items-center justify-between rounded-t-md p-4"
 										onClick={() => toggleCollapse(sheetKey)}
 										data-testid={`sheet-header-${sheetKey}`}
 									>
-										<P className="font-medium text-base text-foreground">
+										<P className="text-foreground text-base font-medium">
 											Sheet Name: {sheetName}
 										</P>
 										{state.collapseAll ? (
@@ -561,7 +563,7 @@ export const ExcelDataSelection = ({
 												{/* Table Name Section */}
 												<div className="flex items-center justify-between p-4">
 													<div className="flex flex-row items-center gap-2">
-														<P className="whitespace-nowrap font-medium text-base text-foreground">
+														<P className="text-foreground text-base font-medium whitespace-nowrap">
 															Table Name:
 														</P>
 														<Input
@@ -610,6 +612,20 @@ export const ExcelDataSelection = ({
 																Select Range
 															</FieldLabel>
 															<Select
+																items={[
+																	{
+																		value: "actual",
+																		label:
+																			editedRanges[
+																				sheetKey
+																			] ||
+																			range,
+																	},
+																	{
+																		value: "custom",
+																		label: "Custom Range",
+																	},
+																]}
 																value={
 																	optionValue
 																}
@@ -703,7 +719,7 @@ export const ExcelDataSelection = ({
 														{optionValue ===
 															"custom" && (
 															<div className="mt-2 flex flex-col gap-2">
-																<P className="font-medium text-base text-foreground">
+																<P className="text-foreground text-base font-medium">
 																	Custom Range
 																</P>
 																<div className="flex flex-row items-center gap-2">
@@ -739,23 +755,19 @@ export const ExcelDataSelection = ({
 																	/>
 
 																	{!enablePreview ? (
-																		<Tooltip
-																			disableHoverableContent={
-																				false
-																			}
-																		>
+																		<Tooltip>
 																			<TooltipTrigger
-																				asChild
+																				render={
+																					<span />
+																				}
 																			>
-																				<span>
-																					<Button
-																						variant="outline"
-																						disabled
-																						data-testid={`preview-button-disabled-${sheetKey}`}
-																					>
-																						Preview
-																					</Button>
-																				</span>
+																				<Button
+																					variant="outline"
+																					disabled
+																					data-testid={`preview-button-disabled-${sheetKey}`}
+																				>
+																					Preview
+																				</Button>
 																			</TooltipTrigger>
 																			<TooltipContent>
 																				<P className="text-sm">
@@ -803,12 +815,12 @@ export const ExcelDataSelection = ({
 														<TableHeader>
 															<TableRow>
 																<TableHead className="w-[66%]">
-																	<P className="font-semibold text-foreground text-sm">
+																	<P className="text-foreground text-sm font-semibold">
 																		Name
 																	</P>
 																</TableHead>
 																<TableHead className="w-[20%]">
-																	<P className="font-semibold text-foreground text-sm">
+																	<P className="text-foreground text-sm font-semibold">
 																		Data
 																		Type
 																	</P>
@@ -873,37 +885,33 @@ export const ExcelDataSelection = ({
 																		{/* Data Type */}
 																		<TableCell className="py-2 pr-6 pl-4 text-center">
 																			<TooltipProvider>
-																				<Tooltip
-																					disableHoverableContent={
-																						false
-																					}
-																				>
+																				<Tooltip>
 																					<TooltipTrigger
-																						asChild
-																					>
-																						<span
-																							className={
-																								!state
-																									.rowEditableState[
-																									index
-																								]
-																									? "opacity-50"
-																									: ""
-																							}
-																							data-testid={`column-datatype-${column}-${index}`}
-																						>
-																							<DataTypeIcon
-																								type={
-																									state
-																										.columnMetadata[
-																										column
+																						render={
+																							<span
+																								className={
+																									!state
+																										.rowEditableState[
+																										index
 																									]
-																										?.dataType ||
-																									"STRING"
+																										? "opacity-50"
+																										: ""
 																								}
-																								className="size-3.5"
+																								data-testid={`column-datatype-${column}-${index}`}
 																							/>
-																						</span>
+																						}
+																					>
+																						<DataTypeIcon
+																							type={
+																								state
+																									.columnMetadata[
+																									column
+																								]
+																									?.dataType ||
+																								"STRING"
+																							}
+																							className="size-3.5"
+																						/>
 																					</TooltipTrigger>
 																					<TooltipContent>
 																						{state
@@ -957,9 +965,9 @@ export const ExcelDataSelection = ({
 																					.rowEditableState[
 																					index
 																				] ? (
-																					<X className="size-4 text-destructive" />
+																					<X className="text-destructive size-4" />
 																				) : (
-																					<Plus className="size-4 text-primary" />
+																					<Plus className="text-primary size-4" />
 																				)}
 																			</Button>
 																		</TableCell>

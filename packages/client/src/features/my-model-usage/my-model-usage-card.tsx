@@ -1,17 +1,16 @@
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { UsageLimitGuideButton } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Spinner,
 	Table,
 	TableBody,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { UsageLimitPathSheet } from "@/features/usage-limit-path/usage-limit-path-sheet";
 import { summarizeMyModelUsage } from "./my-model-usage";
 import { MyModelUsageRow } from "./my-model-usage-row";
@@ -51,10 +50,10 @@ export const MyModelUsageCard = () => {
 	).length;
 
 	return (
-		<div className="rounded-lg border bg-card px-6 py-5">
+		<div className="bg-card rounded-lg border px-6 py-5">
 			<div className="mb-4 flex flex-wrap items-start justify-between gap-2">
 				<div className="flex flex-col gap-1">
-					<h2 className="font-semibold text-base">Model Usage</h2>
+					<h2 className="text-base font-semibold">Model Usage</h2>
 					<p className="text-muted-foreground text-sm">
 						How much of your limit you have used on each model. Open
 						a model to see every limit that applies and when each
@@ -82,7 +81,7 @@ export const MyModelUsageCard = () => {
 			) : null}
 			{models === null ? (
 				isLoading ? (
-					<output className="flex items-center gap-2 text-muted-foreground text-sm">
+					<output className="text-muted-foreground flex items-center gap-2 text-sm">
 						{/* the output announces the text, so the spinner is not a second status */}
 						<Spinner className="size-4" aria-hidden />
 						Reading your model usage...
@@ -110,7 +109,7 @@ export const MyModelUsageCard = () => {
 						</p>
 					) : null}
 					{shown.length > 0 ? (
-						<div className="overflow-x-auto rounded-md border border-border">
+						<div className="border-border overflow-x-auto rounded-md border">
 							<Table>
 								<TableHeader>
 									<TableRow>

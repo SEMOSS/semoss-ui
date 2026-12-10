@@ -9,15 +9,16 @@ import {
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
-	Input,
-	RadioGroup,
-	RadioGroupItem,
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import type { DatabaseUploadSheet } from "@/api/database-upload";
 import { CUSTOM_RANGE, describeTableColumns } from "./database-upload-source";
 

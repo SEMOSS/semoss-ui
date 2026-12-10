@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { H3, P } from "@semoss/ui/next";
+import { H3, P } from "@semoss/ui/typography";
 
 interface PanelEmptyStateProps {
 	/** A glyph for the kind of thing that is missing. */
@@ -28,10 +28,10 @@ export const PanelEmptyState = ({
 }: PanelEmptyStateProps) => (
 	<div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
 		{Icon ? (
-			<Icon aria-hidden className="size-5 text-muted-foreground" />
+			<Icon aria-hidden className="text-muted-foreground size-5" />
 		) : null}
 		{title ? (
-			<H3 className="font-bold text-foreground text-sm">{title}</H3>
+			<H3 className="text-foreground text-sm font-semibold">{title}</H3>
 		) : null}
 		<P className="text-muted-foreground text-xs leading-5">{message}</P>
 	</div>

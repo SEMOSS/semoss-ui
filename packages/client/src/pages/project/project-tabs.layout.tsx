@@ -15,11 +15,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { setProjectDisplayName } from "@/api/projects";
 import { ProjectAccessRequestButton } from "@/components/project/project-access-request-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
@@ -108,10 +106,8 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to={catalog.path}>
-									{catalog.name} Catalog
-								</Link>
+							<BreadcrumbLink render={<Link to={catalog.path} />}>
+								{catalog.name} Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -183,30 +179,34 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 										(permission === "OWNER" ||
 											permission === "EDIT") && (
 											<Button
-												asChild
 												variant="default"
 												className="gap-2"
 												data-testid="appDetail-edit-btn"
+												render={
+													<Link
+														to={`${catalog.path}/${project.project_id}/edit`}
+													/>
+												}
+												nativeButton={false}
 											>
-												<Link
-													to={`${catalog.path}/${project.project_id}/edit`}
-												>
-													<PencilIcon className="size-4" />
-													Edit
-												</Link>
+												<PencilIcon className="size-4" />
+												Edit
 											</Button>
 										)
 									: permission !== "DISCOVERABLE" && (
 											<Button
-												asChild
 												variant="default"
 												className="gap-2"
 												data-testid="appDetail-open-btn"
+												render={
+													<Link
+														to={openProjectPath}
+													/>
+												}
+												nativeButton={false}
 											>
-												<Link to={openProjectPath}>
-													<SquareArrowOutUpRight className="size-4" />
-													Open {catalog.name}
-												</Link>
+												<SquareArrowOutUpRight className="size-4" />
+												Open {catalog.name}
 											</Button>
 										)}
 							</>

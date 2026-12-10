@@ -4,23 +4,19 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
@@ -282,24 +278,28 @@ export const GrantedAppsTable = ({
 										{canChangeEngines ? (
 											<TableCell className="px-4 text-center">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon-sm"
-															disabled={isBusy}
-															aria-label={`Remove access for ${name}`}
-															onClick={() =>
-																changes.openRemove(
-																	row,
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																disabled={
+																	isBusy
+																}
+																aria-label={`Remove access for ${name}`}
+																onClick={() =>
+																	changes.openRemove(
+																		row,
+																	)
+																}
 															/>
-														</Button>
+														}
+													>
+														<Trash2
+															className="size-4"
+															aria-hidden
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														Remove Access
@@ -391,12 +391,12 @@ export const GrantedAppsTable = ({
 					isRemoving={changes.isChanging}
 					onConfirm={changes.remove}
 					onCancel={changes.closeRemove}
-					onCloseAutoFocus={(event) => {
+					finalFocus={() => {
 						if (didRemoveRef.current) {
 							didRemoveRef.current = false;
-							event.preventDefault();
-							addButtonRef.current?.focus();
+							return addButtonRef.current;
 						}
+						return true;
 					}}
 				/>
 			) : null}

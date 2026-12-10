@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
 
 interface PromptDeleteModalProps {
 	/** Whether the modal is open */
@@ -47,13 +47,13 @@ export const PromptDeleteModal = (props: PromptDeleteModalProps) => {
 			const output = response.pixelReturn[0].output;
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.success("Successfully deleted");
+				toast.add({ type: "success", title: "Successfully deleted" });
 				onDelete?.();
 			} else {
-				toast.error(String(output));
+				toast.add({ type: "error", title: String(output) });
 			}
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 		} finally {
 			setLoading(false);
 			onClose();
@@ -69,7 +69,7 @@ export const PromptDeleteModal = (props: PromptDeleteModalProps) => {
 		>
 			<DialogContent className="sm:max-w-[425px]" showCloseButton={false}>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Are you sure?
 					</DialogTitle>
 					<DialogDescription>

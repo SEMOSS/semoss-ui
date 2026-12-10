@@ -9,7 +9,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { ContainerLayoutSettings } from "../../settings";
 import { BaseSettingSection } from "../../settings/BaseSettingSection";
 import { SelectInputSettings } from "../../settings/shared/SelectInputSettings";
@@ -106,6 +106,13 @@ const FormLayoutSettings = observer(({ id }: { id: string }) => {
 				<>
 					<BaseSettingSection label="Select Database">
 						<Select
+							items={[
+								{ value: "__none__", label: "None" },
+								...databases.map((db) => ({
+									value: db.id,
+									label: db.name,
+								})),
+							]}
 							value={selectedDatabase || "__none__"}
 							onValueChange={(val) => {
 								const next = val === "__none__" ? "" : val;
@@ -138,7 +145,7 @@ const FormLayoutSettings = observer(({ id }: { id: string }) => {
 									<SelectItem key={db.id} value={db.id}>
 										<span className="flex flex-col text-left">
 											<span>{db.name}</span>
-											<span className="text-[11px] text-muted-foreground">
+											<span className="text-muted-foreground text-[11px]">
 												id: {db.id}
 											</span>
 										</span>

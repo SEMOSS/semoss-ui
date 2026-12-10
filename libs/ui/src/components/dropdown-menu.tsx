@@ -45,7 +45,13 @@ function DropdownMenuContent({
 	Pick<
 		MenuPrimitive.Positioner.Props,
 		"align" | "alignOffset" | "side" | "sideOffset"
-	>) {
+	> & {
+		/** Where focus lands on open; Base UI's menu popup reads it but omits it from its types. */
+		initialFocus?:
+			| boolean
+			| React.RefObject<HTMLElement | null>
+			| ((openType: string) => boolean | HTMLElement | null | void);
+	}) {
 	return (
 		<MenuPrimitive.Portal>
 			<MenuPrimitive.Positioner

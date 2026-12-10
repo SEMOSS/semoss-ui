@@ -65,7 +65,7 @@ export class ErrorBoundary extends Component<
 					className="absolute inset-0 h-auto w-auto"
 				>
 					{this.state.error ? (
-						<div className="mt-2 flex items-center gap-2 rounded-md bg-destructive px-4 py-3 text-destructive-foreground text-sm">
+						<div className="bg-destructive text-destructive-foreground mt-2 flex items-center gap-2 rounded-md px-4 py-3 text-sm">
 							{this.state.error.message}
 						</div>
 					) : null}

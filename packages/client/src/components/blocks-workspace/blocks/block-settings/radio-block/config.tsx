@@ -7,15 +7,15 @@ import type {
 	PathValue,
 	RadioBlockDef,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { InputSettings } from "../../settings";
 import { BaseSettingSection } from "../../settings/BaseSettingSection";
@@ -91,6 +91,10 @@ const SettingAutocomplete = <D extends BlockDef>({
 
 	return (
 		<Select
+			items={options.map((opt) => ({
+				value: opt.value,
+				label: opt.label,
+			}))}
 			value={selectedValue ?? ""}
 			onValueChange={(val) => setBlockData(val)}
 		>
@@ -353,6 +357,16 @@ export const config: BlockSettingsConfig = {
 								{/* Current Value Selection */}
 								<BaseSettingSection label="Selected Value">
 									<Select
+										items={configOptions
+											.filter(
+												(opt) =>
+													opt.label.trim() &&
+													opt.value.trim(),
+											)
+											.map((opt) => ({
+												value: opt.value,
+												label: opt.label,
+											}))}
 										value={
 											configOptions.find(
 												(opt) =>

@@ -26,5 +26,24 @@
 		"tooltipOpen": "Open this {{type}} in the platform",
 		"typeToolbox": "toolbox",
 		"typeKnowledge": "knowledge store"
+	},
+	"userInput": {
+		"title": "L'assistant a besoin de votre réponse",
+		"description": "Vos réponses seront renvoyées à l'assistant pour qu'il puisse continuer.",
+		"skip": "Ignorer",
+		"answerInstead": "Répondre quand même",
+		"skippedNotice": "Ignorée. L'assistant sera informé que vous avez choisi de ne pas répondre à cette question.",
+		"skippedAnswer": "L'utilisateur a ignoré cette question et n'a pas fourni de réponse.",
+		"submit": "Envoyer les réponses",
+		"other": "Autre",
+		"otherPlaceholder": "Saisissez une autre réponse",
+		"recommended": "Recommandée",
+		"yes": "Oui",
+		"no": "Non",
+		"confirmPlaceholder": "Choisissez oui ou non",
+		"selectPlaceholder": "Choisissez une option",
+		"unanswered": "Veuillez répondre ou ignorer : {{questions}}",
+		"submitError": "Impossible d'envoyer ces réponses.",
+		"invalidRequest": "L'assistant a envoyé une demande de saisie non valide qui ne peut pas être affichée."
 	}
 }

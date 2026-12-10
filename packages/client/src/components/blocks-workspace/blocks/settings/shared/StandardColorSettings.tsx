@@ -10,7 +10,7 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface StandardColorSettingProps<D extends BlockDef = BlockDef> {
@@ -74,7 +74,7 @@ export const StandardColorSettings = observer(
 							data-testid={`colorSettings-${label}-txt`}
 						/>
 						<div
-							className="h-full w-full rounded border border-input shadow-xs"
+							className="border-input h-full w-full rounded border shadow-xs"
 							style={{ backgroundColor: color }}
 						/>
 					</div>

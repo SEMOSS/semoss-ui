@@ -12,13 +12,11 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { NavbarHeader, NavbarLeft, NavbarRight } from "@/components/shared";
 import { SkillPublicFiles } from "@/components/skill";
 import { usePage, useProject } from "@/hooks";
@@ -43,7 +41,7 @@ export const ViewSkillPage = observer(() => {
 				setInsightId(response.insightId);
 			})
 			.catch((e) => {
-				toast.error(e.message);
+				toast.add({ title: e.message, type: "error" });
 				navigate("/");
 			});
 	}, [project.project_id]);
@@ -63,10 +61,8 @@ export const ViewSkillPage = observer(() => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to={catalog.path}>
-									{catalog.name} Catalog
-								</Link>
+							<BreadcrumbLink render={<Link to={catalog.path} />}>
+								{catalog.name} Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -87,19 +83,20 @@ export const ViewSkillPage = observer(() => {
 				</Breadcrumb>
 			</NavbarLeft>
 			<NavbarRight>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							aria-label={"Settings"}
-							variant="ghost"
-							size="icon"
-							data-testid={"settings"}
-							asChild
-						>
-							<Link to={`..`}>
-								<InfoIcon className="size-4" />
-							</Link>
-						</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								aria-label={"Settings"}
+								variant="ghost"
+								size="icon"
+								data-testid={"settings"}
+								render={<Link to={`..`} />}
+								nativeButton={false}
+							/>
+						}
+					>
+						<InfoIcon className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent>Settings</TooltipContent>
 				</Tooltip>
@@ -108,12 +105,11 @@ export const ViewSkillPage = observer(() => {
 						variant="default"
 						size="sm"
 						data-testid={"viewSkillPage-edit-btn"}
-						asChild
+						render={<Link to={`../edit`} />}
+						nativeButton={false}
 					>
-						<Link to={`../edit`}>
-							<PencilIcon className="mr-1 size-4" />
-							Edit
-						</Link>
+						<PencilIcon className="mr-1 size-4" />
+						Edit
 					</Button>
 				)}
 			</NavbarRight>

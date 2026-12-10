@@ -1,25 +1,25 @@
 import { ArrowDownUp, Search, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Card,
-	Checkbox,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
+} from "@semoss/ui/dropdown-menu";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { DeleteGovernanceResourcesDialog } from "./delete-governance-resources-dialog";
 import { GovernanceResourceIcon } from "./governance-resource-icon";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -143,8 +143,8 @@ export const GovernanceResourceList = ({
 	};
 
 	return (
-		<Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border border-border/60 py-0">
-			<div className="flex flex-col gap-2 border-border/60 border-b p-3">
+		<Card className="border-border/60 flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0">
+			<div className="border-border/60 flex flex-col gap-2 border-b p-3">
 				{typeSelect}
 				<div className="flex items-center gap-2">
 					<InputGroup className="flex-1">
@@ -162,19 +162,20 @@ export const GovernanceResourceList = ({
 					</InputGroup>
 					<DropdownMenu>
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<DropdownMenuTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label="Sort"
-									>
-										<ArrowDownUp
-											className="size-4"
-											aria-hidden
-										/>
-									</Button>
-								</DropdownMenuTrigger>
+							<TooltipTrigger
+								render={
+									<DropdownMenuTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												aria-label="Sort"
+											/>
+										}
+									/>
+								}
+							>
+								<ArrowDownUp className="size-4" aria-hidden />
 							</TooltipTrigger>
 							<TooltipContent>Sort</TooltipContent>
 						</Tooltip>
@@ -200,7 +201,7 @@ export const GovernanceResourceList = ({
 			</div>
 
 			{resources.length > 0 ? (
-				<div className="flex h-11 shrink-0 items-center gap-2.5 border-border/60 border-b px-3">
+				<div className="border-border/60 flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
 					<Checkbox
 						id={selectAllId}
 						checked={isAllChecked}
@@ -208,7 +209,7 @@ export const GovernanceResourceList = ({
 					/>
 					<Label
 						htmlFor={selectAllId}
-						className="flex-1 font-normal text-muted-foreground text-xs"
+						className="text-muted-foreground flex-1 text-xs font-normal"
 					>
 						Select all shown
 					</Label>
@@ -228,7 +229,7 @@ export const GovernanceResourceList = ({
 
 			<div ref={setScroll} className="min-h-0 flex-1 overflow-y-auto">
 				{resources.length === 0 ? (
-					<div className="flex h-40 items-center justify-center p-3 text-center text-muted-foreground text-sm">
+					<div className="text-muted-foreground flex h-40 items-center justify-center p-3 text-center text-sm">
 						{isLoading ? (
 							<Spinner className="size-5" />
 						) : appliedSearch ? (
@@ -245,7 +246,7 @@ export const GovernanceResourceList = ({
 								<li
 									key={resource.id}
 									className={cn(
-										"flex items-center gap-2.5 border-border/40 border-b pl-3 hover:bg-accent has-[button:focus-visible]:bg-accent",
+										"border-border/40 hover:bg-accent has-[button:focus-visible]:bg-accent flex items-center gap-2.5 border-b pl-3",
 										isSelected && "bg-accent",
 									)}
 								>
@@ -268,10 +269,10 @@ export const GovernanceResourceList = ({
 											className="size-8"
 										/>
 										<span className="flex min-w-0 flex-1 flex-col">
-											<span className="truncate font-medium text-sm">
+											<span className="truncate text-sm font-medium">
 												{resource.name}
 											</span>
-											<span className="truncate text-muted-foreground text-xs">
+											<span className="text-muted-foreground truncate text-xs">
 												id: {resource.id}
 											</span>
 										</span>

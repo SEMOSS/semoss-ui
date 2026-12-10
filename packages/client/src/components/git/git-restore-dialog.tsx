@@ -1,15 +1,15 @@
 import { useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { GitCommit } from "./git.types";
 
@@ -44,16 +44,21 @@ export const GitRestoreDialog = ({
 		setIsRestoring(true);
 		try {
 			await onRestore();
-			toast.success(
-				`Reverted to commit ${shortCommitId}. A new commit has been created.`,
-			);
+			toast.add({
+				type: "success",
+				title: `Reverted to commit ${shortCommitId}. A new commit has been created.`,
+			});
 			onOpenChange(false);
 			onRestored?.();
 		} catch (error) {
 			console.error(error);
-			toast.error(
-				getErrorMessage(error, "Failed to revert to this commit"),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
+					error,
+					"Failed to revert to this commit",
+				),
+			});
 		} finally {
 			setIsRestoring(false);
 		}
@@ -66,7 +71,7 @@ export const GitRestoreDialog = ({
 		>
 			<DialogContent aria-describedby={undefined}>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Restore to this commit?
 					</DialogTitle>
 				</DialogHeader>
@@ -78,9 +83,9 @@ export const GitRestoreDialog = ({
 						</Badge>
 						.
 					</p>
-					<div className="rounded-md border border-border bg-muted/30 p-3">
+					<div className="border-border bg-muted/30 rounded-md border p-3">
 						<p className="font-medium">{subject}</p>
-						<p className="mt-1 text-muted-foreground text-xs">
+						<p className="text-muted-foreground mt-1 text-xs">
 							{commit.author.userId}
 						</p>
 					</div>

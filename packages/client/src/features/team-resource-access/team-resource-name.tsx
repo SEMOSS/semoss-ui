@@ -25,11 +25,11 @@ export const TeamResourceName = ({ kind, resource }: TeamResourceNameProps) => {
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={`${resource.name} (opens in a new tab)`}
-			className="flex max-w-full items-center gap-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+			className="focus-visible:outline-ring flex max-w-full items-center gap-1 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 		>
 			<span className="truncate">{resource.name}</span>
 			<ExternalLink
-				className="size-3.5 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-3.5 shrink-0"
 				aria-hidden="true"
 			/>
 		</Link>

@@ -2,7 +2,8 @@ import { ListChecks } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
 import { MembersTable } from "@semoss/shared";
-import { Button, H2 } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H2 } from "@semoss/ui/typography";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
 import { TeamsTable } from "@/components/settings/teams-table";
@@ -84,16 +85,19 @@ export const ProjectAccessControl = ({
 							Member Permissions
 						</H2>
 						{view === "MEMBERS" && canOpenViews ? (
-							<Button asChild variant="outline" size="sm">
-								<Link
-									to={`${accessControlPath}/effective-permissions`}
-								>
-									<ListChecks
-										className="size-4"
-										aria-hidden
+							<Button
+								render={
+									<Link
+										to={`${accessControlPath}/effective-permissions`}
 									/>
-									Effective Permissions
-								</Link>
+								}
+								nativeButton={false}
+								role="link"
+								variant="outline"
+								size="sm"
+							>
+								<ListChecks className="size-4" aria-hidden />
+								Effective Permissions
 							</Button>
 						) : null}
 					</div>

@@ -11,24 +11,17 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router";
 import { runPixel, useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldContent } from "@semoss/ui/field";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Field,
-	FieldContent,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useNavigate } from "@/hooks/useNavigate";
 import { useSettings } from "@/hooks/useSettings";
 import { DeleteJobModal } from "./delete-job-modal";
@@ -51,12 +44,6 @@ type OutputType = {
 	failed?: string[];
 	success?: string[];
 };
-
-const subTabsListClass =
-	"h-auto w-fit flex-nowrap justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-
-const subTabTriggerClass =
-	"!flex-none whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 py-1 text-muted-foreground text-sm shadow-none transition-colors hover:text-foreground data-[state=active]:border-border data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none";
 
 const formatPercent = (rate: number | undefined | null): string => {
 	if (rate == null || !Number.isFinite(rate)) return "—";
@@ -630,27 +617,29 @@ export function JobsPage() {
 							<TabsTrigger value="30d">30d</TabsTrigger>
 						</TabsList>
 					</Tabs>
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<span
-								className="inline-flex"
-								tabIndex={statsLoading ? 0 : undefined}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className="inline-flex"
+									tabIndex={statsLoading ? 0 : undefined}
+								/>
+							}
+						>
+							<Button
+								aria-label={"Refresh stats"}
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								onClick={() => getStats(statsWindow)}
+								disabled={statsLoading}
 							>
-								<Button
-									aria-label={"Refresh stats"}
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									onClick={() => getStats(statsWindow)}
-									disabled={statsLoading}
-								>
-									<RefreshCw
-										className={`size-3.5 ${
-											statsLoading ? "animate-spin" : ""
-										}`}
-									/>
-								</Button>
-							</span>
+								<RefreshCw
+									className={`size-3.5 ${
+										statsLoading ? "animate-spin" : ""
+									}`}
+								/>
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -801,23 +790,12 @@ export function JobsPage() {
 								value={selectedJobTab}
 								onValueChange={setSelectedJobTab}
 							>
-								<TabsList className={subTabsListClass}>
-									<TabsTrigger
-										value="All"
-										className={subTabTriggerClass}
-									>
-										All
-									</TabsTrigger>
-									<TabsTrigger
-										value="Active"
-										className={subTabTriggerClass}
-									>
+								<TabsList>
+									<TabsTrigger value="All">All</TabsTrigger>
+									<TabsTrigger value="Active">
 										Active
 									</TabsTrigger>
-									<TabsTrigger
-										value="Inactive"
-										className={subTabTriggerClass}
-									>
+									<TabsTrigger value="Inactive">
 										Inactive
 									</TabsTrigger>
 								</TabsList>
@@ -829,23 +807,12 @@ export function JobsPage() {
 								value={selectedHistoryTab}
 								onValueChange={setSelectedHistoryTab}
 							>
-								<TabsList className={subTabsListClass}>
-									<TabsTrigger
-										value="All"
-										className={subTabTriggerClass}
-									>
-										All
-									</TabsTrigger>
-									<TabsTrigger
-										value="Success"
-										className={subTabTriggerClass}
-									>
+								<TabsList>
+									<TabsTrigger value="All">All</TabsTrigger>
+									<TabsTrigger value="Success">
 										Success
 									</TabsTrigger>
-									<TabsTrigger
-										value="Failed"
-										className={subTabTriggerClass}
-									>
+									<TabsTrigger value="Failed">
 										Failed
 									</TabsTrigger>
 								</TabsList>
@@ -889,31 +856,35 @@ export function JobsPage() {
 									</>
 								)}
 							</Button>
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<span
-										className="inline-flex"
-										tabIndex={
-											tableRefreshLoading ? 0 : undefined
-										}
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<span
+											className="inline-flex"
+											tabIndex={
+												tableRefreshLoading
+													? 0
+													: undefined
+											}
+										/>
+									}
+								>
+									<Button
+										aria-label={"Refresh"}
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										onClick={handleRefreshTable}
+										disabled={tableRefreshLoading}
 									>
-										<Button
-											aria-label={"Refresh"}
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											onClick={handleRefreshTable}
-											disabled={tableRefreshLoading}
-										>
-											<RefreshCw
-												className={`size-3.5 ${
-													tableRefreshLoading
-														? "animate-spin"
-														: ""
-												}`}
-											/>
-										</Button>
-									</span>
+										<RefreshCw
+											className={`size-3.5 ${
+												tableRefreshLoading
+													? "animate-spin"
+													: ""
+											}`}
+										/>
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}

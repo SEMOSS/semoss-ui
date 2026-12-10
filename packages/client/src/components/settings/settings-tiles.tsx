@@ -8,17 +8,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePixel, useSession } from "@semoss/sdk/react";
-import {
-	Button,
-	Card,
-	P,
-	Spinner,
-	Switch,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Spinner } from "@semoss/ui/spinner";
+import { Switch } from "@semoss/ui/switch";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { capitalize, formatToDataTestId } from "@semoss/utility/text";
 import { setEngineGlobal, setEngineVisiblity } from "@/api/engines";
 import {
@@ -225,20 +221,22 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 
 			if (response.data.success || response.data) {
 				setDiscoverable(!discoverable);
-				toast.success(
-					`Successfully made ${name} ${
+				toast.add({
+					type: "success",
+					title: `Successfully made ${name} ${
 						discoverable ? "undiscoverable" : "discoverable"
 					}`,
-				);
+				});
 			} else {
-				toast.error(
-					`Error making ${name} ${
+				toast.add({
+					type: "error",
+					title: `Error making ${name} ${
 						discoverable ? "undiscoverable" : "discoverable"
 					}`,
-				);
+				});
 			}
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 		} finally {
 			// stop the loading screen
 			setLoading(false);
@@ -283,18 +281,20 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 			if (response.data.success) {
 				setGlobal(!global);
 
-				toast.success(
-					`Successfully made ${name} ${
+				toast.add({
+					type: "success",
+					title: `Successfully made ${name} ${
 						global ? "private" : "public"
 					}`,
-				);
+				});
 			} else {
-				toast.error(
-					`Error making ${name} ${global ? "private" : "public"}`,
-				);
+				toast.add({
+					type: "error",
+					title: `Error making ${name} ${global ? "private" : "public"}`,
+				});
 			}
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 		} finally {
 			// stop the loading screen
 			setLoading(false);
@@ -314,16 +314,20 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 			);
 			if (response.data.success) {
 				setIsTemplate(!isTemplate);
-				toast.success(
-					isTemplate
+				toast.add({
+					type: "success",
+					title: isTemplate
 						? `Successfully removed ${name} as a template`
 						: `Successfully enabled ${name} as a template`,
-				);
+				});
 			} else {
-				toast.error(`Error updating template status for ${name}`);
+				toast.add({
+					type: "error",
+					title: `Error updating template status for ${name}`,
+				});
 			}
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 		} finally {
 			setLoading(false);
 		}
@@ -381,18 +385,20 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 			);
 			if (response.data.success) {
 				setHasCustomLogin(!hasCustomLogin);
-				toast.success(
-					hasCustomLogin
+				toast.add({
+					type: "success",
+					title: hasCustomLogin
 						? `${name} is now shown only to signed in users who can view it`
 						: `${name} now shows its own login page to signed out visitors`,
-				);
+				});
 			} else {
-				toast.error(
-					`Error updating the login page setting for ${name}`,
-				);
+				toast.add({
+					type: "error",
+					title: `Error updating the login page setting for ${name}`,
+				});
 			}
 		} catch (e) {
-			toast.error(String(e));
+			toast.add({ type: "error", title: String(e) });
 		} finally {
 			setLoading(false);
 		}
@@ -484,42 +490,40 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 						}
 					/>
 					{global ? (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<div>
-									<AlertTile
-										setBounds={direction === "column"}
-										icon={
-											<DiscoveryIcon data-testid="non-discoverable-icon" />
-										}
-										title={discoveryTitle}
-										description={discoveryDescription}
-										action={
-											<Switch
-												title={
-													discoverable
-														? `Make ${name} non-discoverable`
-														: `Make ${name} discoverable`
-												}
-												disabled={
-													global ||
-													!canPerform(
-														type,
-														"discoverable",
-													)
-												}
-												data-testid={formatToDataTestId(
-													`settingsTiles-${name}-makeDiscoverable-switch`,
-												)}
-												aria-label={`${name} is non-discoverable`}
-												checked={!discoverable}
-												onCheckedChange={() => {
-													changeDiscoverable();
-												}}
-											/>
-										}
-									/>
-								</div>
+						<Tooltip>
+							<TooltipTrigger render={<div />}>
+								<AlertTile
+									setBounds={direction === "column"}
+									icon={
+										<DiscoveryIcon data-testid="non-discoverable-icon" />
+									}
+									title={discoveryTitle}
+									description={discoveryDescription}
+									action={
+										<Switch
+											title={
+												discoverable
+													? `Make ${name} non-discoverable`
+													: `Make ${name} discoverable`
+											}
+											disabled={
+												global ||
+												!canPerform(
+													type,
+													"discoverable",
+												)
+											}
+											data-testid={formatToDataTestId(
+												`settingsTiles-${name}-makeDiscoverable-switch`,
+											)}
+											aria-label={`${name} is non-discoverable`}
+											checked={!discoverable}
+											onCheckedChange={() => {
+												changeDiscoverable();
+											}}
+										/>
+									}
+								/>
 							</TooltipTrigger>
 							<TooltipContent>
 								An {name} does not need to be discoverable and
@@ -603,7 +607,7 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 				<div
 					className={`grid gap-6 ${
 						direction === "row"
-							? "@6xl:grid-cols-4 @xl:grid-cols-2 grid-cols-1"
+							? "grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4"
 							: "grid-cols-1"
 					}`}
 				>
@@ -633,43 +637,41 @@ export const SettingsTiles = (props: SettingsTilesProps) => {
 						}
 					/>
 					{global ? (
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<div>
-									<AlertTile
-										setBounds={direction === "column"}
-										icon={
-											<DiscoveryIcon data-testid="non-discoverable-icon" />
-										}
-										title={discoveryTitle}
-										description={discoveryDescription}
-										testId="discoverable-text"
-										action={
-											<Switch
-												disabled={
-													global ||
-													!canPerform(
-														type,
-														"discoverable",
-													)
-												}
-												title={
-													discoverable
-														? `Make ${name} non-discoverable`
-														: `Make ${name} discoverable`
-												}
-												aria-label={`${name} is non-discoverable`}
-												checked={!discoverable}
-												data-testid={formatToDataTestId(
-													`settingsTiles-${name}-makeDiscoverable-switch`,
-												)}
-												onCheckedChange={() => {
-													changeDiscoverable();
-												}}
-											/>
-										}
-									/>
-								</div>
+						<Tooltip>
+							<TooltipTrigger render={<div />}>
+								<AlertTile
+									setBounds={direction === "column"}
+									icon={
+										<DiscoveryIcon data-testid="non-discoverable-icon" />
+									}
+									title={discoveryTitle}
+									description={discoveryDescription}
+									testId="discoverable-text"
+									action={
+										<Switch
+											disabled={
+												global ||
+												!canPerform(
+													type,
+													"discoverable",
+												)
+											}
+											title={
+												discoverable
+													? `Make ${name} non-discoverable`
+													: `Make ${name} discoverable`
+											}
+											aria-label={`${name} is non-discoverable`}
+											checked={!discoverable}
+											data-testid={formatToDataTestId(
+												`settingsTiles-${name}-makeDiscoverable-switch`,
+											)}
+											onCheckedChange={() => {
+												changeDiscoverable();
+											}}
+										/>
+									}
+								/>
 							</TooltipTrigger>
 							<TooltipContent>
 								An {name} does not need to be discoverable and

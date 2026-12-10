@@ -1,24 +1,26 @@
 import type { LucideIcon } from "lucide-react";
 import { Database, LayoutList, Table2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Checkbox,
+} from "@semoss/ui/card";
+import { Checkbox } from "@semoss/ui/checkbox";
+import {
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Muted,
-	Separator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Separator } from "@semoss/ui/separator";
+import { Muted } from "@semoss/ui/typography";
 
 interface TableViewSelectorProps {
 	tables?: string[];
@@ -159,13 +161,13 @@ export const TableViewSelector = ({
 		emptyMessage: string;
 	}) => {
 		return (
-			<Card className="flex h-full min-h-0 flex-col border-border/70">
+			<Card className="border-border/70 flex h-full min-h-0 flex-col">
 				<CardHeader
 					className={hasData ? "space-y-3 pb-3" : "space-y-1 pb-4"}
 				>
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex items-center gap-2">
-							<Icon className="size-4 text-primary" />
+							<Icon className="text-primary size-4" />
 							<CardTitle className="text-base">{title}</CardTitle>
 						</div>
 						<div className="flex items-center gap-2">
@@ -192,8 +194,8 @@ export const TableViewSelector = ({
 
 				{hasData ? (
 					<CardContent className="min-h-0 flex-1 pt-0">
-						<div className="h-full min-h-0 overflow-y-auto rounded-md border border-border/70">
-							<div className="sticky top-0 z-10 flex items-center gap-2 border-border/60 border-b bg-muted/90 px-3 py-2 backdrop-blur-sm">
+						<div className="border-border/70 h-full min-h-0 overflow-y-auto rounded-md border">
+							<div className="border-border/60 bg-muted sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2">
 								<Checkbox
 									id={selectAllId}
 									checked={areAllFilteredSelected}
@@ -207,7 +209,7 @@ export const TableViewSelector = ({
 								/>
 								<Label
 									htmlFor={selectAllId}
-									className="cursor-pointer font-normal text-sm"
+									className="cursor-pointer text-sm font-normal"
 								>
 									Select all visible {title.toLowerCase()}
 								</Label>
@@ -216,7 +218,7 @@ export const TableViewSelector = ({
 							{filteredItems.map((item, index) => (
 								<div
 									key={item}
-									className="flex items-start gap-2 border-border/40 border-b px-3 py-2.5 last:border-b-0 hover:bg-muted/20"
+									className="border-border/40 hover:bg-muted/20 flex items-start gap-2 border-b px-3 py-2.5 last:border-b-0"
 								>
 									<Checkbox
 										id={getOptionId(type, item, index)}
@@ -262,14 +264,14 @@ export const TableViewSelector = ({
 		return (
 			<div className="space-y-4 p-2 md:p-4">
 				<DialogHeader className="text-left">
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						External Database Connection
 					</DialogTitle>
 				</DialogHeader>
 
 				<Card className="border-border/70">
 					<CardContent className="p-6 text-center">
-						<Database className="mx-auto mb-3 size-8 text-primary" />
+						<Database className="text-primary mx-auto mb-3 size-8" />
 						<CardTitle className="text-base">
 							Connection was successful
 						</CardTitle>
@@ -340,7 +342,7 @@ export const TableViewSelector = ({
 		<div className="flex h-full min-h-0 flex-col gap-4 p-2 md:p-4">
 			<DialogHeader className="text-left">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Select Tables and Views
 					</DialogTitle>
 					<Badge variant="secondary">

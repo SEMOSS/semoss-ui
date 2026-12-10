@@ -124,6 +124,15 @@ const added = (id: string, type: string, to: unknown) => ({
 	to,
 });
 
+/** Base UI picks a Select option on the full press, not on a bare click. */
+const pickOption = (option: HTMLElement): void => {
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
+
 describe("AddEngineEngineDialog", () => {
 	beforeEach(() => {
 		pickedEngine = VECTORS;
@@ -224,7 +233,7 @@ describe("AddEngineEngineDialog", () => {
 		pick(VECTORS);
 		pick(GUARD);
 		fireEvent.click(screen.getByRole("combobox", { name: "Permission" }));
-		fireEvent.click(await screen.findByRole("option", { name: "Editor" }));
+		pickOption(await screen.findByRole("option", { name: "Editor" }));
 		fireEvent.click(getAuthorize());
 
 		await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -292,9 +301,7 @@ describe("AddEngineEngineDialog", () => {
 		);
 
 		fireEvent.click(screen.getByRole("combobox", { name: "Engine Type" }));
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Guardrail" }),
-		);
+		pickOption(await screen.findByRole("option", { name: "Guardrail" }));
 
 		expect(getPicker()).toHaveAttribute("data-engine-types", "GUARDRAIL");
 		expect(getPicker()).toHaveAttribute("data-admin", "false");
@@ -304,7 +311,7 @@ describe("AddEngineEngineDialog", () => {
 		renderDialog();
 
 		expect(
-			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 
 		fireEvent.click(screen.getByRole("combobox", { name: "Permission" }));
@@ -329,7 +336,7 @@ describe("AddEngineEngineDialog", () => {
 		pick(VECTORS);
 		pick(GUARD);
 		fireEvent.click(
-			screen.getByRole("radio", { name: "usageLimit.modes.rules" }),
+			screen.getByRole("button", { name: "usageLimit.modes.rules" }),
 		);
 
 		const amount = screen.getByRole("textbox", {
@@ -389,7 +396,7 @@ describe("AddEngineEngineDialog", () => {
 		});
 
 		expect(
-			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
+			screen.queryByRole("button", { name: "usageLimit.modes.rules" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.getByText(/Only owners can set usage limits/),

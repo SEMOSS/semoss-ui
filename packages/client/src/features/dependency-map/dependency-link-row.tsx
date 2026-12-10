@@ -5,7 +5,7 @@ import {
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/item";
 import { DependencyKindBadge } from "@/features/catalog/dependencies/dependency-kind-badge";
 import { DependencyItemImage } from "./dependency-item-image";
 import { MapTooltip } from "./map-tooltip";
@@ -52,30 +52,28 @@ export const DependencyLinkRow = ({
 }: DependencyLinkRowProps) => {
 	const row = (
 		<Item
-			asChild
 			size="sm"
 			className="min-w-0 flex-1 flex-nowrap px-2 py-1.5 text-left"
+			render={<button type="button" onClick={onOpenItem} />}
 		>
-			<button type="button" onClick={onOpenItem}>
-				<ItemMedia>
-					<DependencyItemImage
-						node={node}
-						isPrivate={isPrivate}
-						className="size-6"
-					/>
-				</ItemMedia>
-				<ItemContent className="min-w-0 gap-0">
-					<ItemTitle
-						className="w-full truncate font-normal"
-						title={node.name}
-					>
-						{node.name}
-					</ItemTitle>
-					<ItemDescription className="truncate text-xs">
-						{description}
-					</ItemDescription>
-				</ItemContent>
-			</button>
+			<ItemMedia>
+				<DependencyItemImage
+					node={node}
+					isPrivate={isPrivate}
+					className="size-6"
+				/>
+			</ItemMedia>
+			<ItemContent className="min-w-0 gap-0">
+				<ItemTitle
+					className="w-full truncate font-normal"
+					title={node.name}
+				>
+					{node.name}
+				</ItemTitle>
+				<ItemDescription className="truncate text-xs">
+					{description}
+				</ItemDescription>
+			</ItemContent>
 		</Item>
 	);
 

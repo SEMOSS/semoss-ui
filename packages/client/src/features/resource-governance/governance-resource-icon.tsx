@@ -1,5 +1,5 @@
 import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { GovernanceType } from "./governance-types";
 import type { GovernanceResource } from "./use-governance-resources";
 

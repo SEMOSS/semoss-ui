@@ -1,4 +1,4 @@
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { CatalogSettingsSection } from "./catalog-settings-layout";
 
 /**
@@ -31,8 +31,8 @@ export const CatalogSettingsNavItemContent = ({
 	<>
 		<section.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
 		<span className="flex min-w-0 flex-col">
-			<span className="truncate font-medium text-sm">{section.name}</span>
-			<span className="@3xl:block hidden truncate text-muted-foreground text-xs">
+			<span className="truncate text-sm font-medium">{section.name}</span>
+			<span className="text-muted-foreground hidden truncate text-xs @3xl:block">
 				{section.description}
 			</span>
 		</span>

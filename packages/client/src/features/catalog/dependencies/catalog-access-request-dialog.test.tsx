@@ -22,7 +22,7 @@ globalThis.ResizeObserver ??= class {
 const mocks = vi.hoisted(() => ({
 	requestCatalogAccess: vi.fn(),
 	getCatalogDependencyAccess: vi.fn(),
-	success: vi.fn(),
+	toastAdd: vi.fn(),
 }));
 
 vi.mock("@semoss/sdk/react", () => ({
@@ -34,9 +34,9 @@ vi.mock("@/api/user-access", () => ({
 vi.mock("@/api/catalog-dependencies", () => ({
 	getCatalogDependencyAccess: mocks.getCatalogDependencyAccess,
 }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
 	...(await importOriginal<object>()),
-	toast: { success: mocks.success, error: vi.fn(), warning: vi.fn() },
+	toast: { add: mocks.toastAdd, close: vi.fn() },
 }));
 
 const OWNER = {
@@ -109,7 +109,7 @@ describe("CatalogAccessRequestDialog", () => {
 		const privateBox = screen.getByRole("checkbox", {
 			name: /Private Resource/,
 		});
-		expect(privateBox).toBeDisabled();
+		expect(privateBox).toHaveAttribute("aria-disabled", "true");
 		expect(privateBox).not.toBeChecked();
 		expect(
 			screen.queryByRole("checkbox", { name: /Sales App/ }),
@@ -178,9 +178,10 @@ describe("CatalogAccessRequestDialog", () => {
 			["ENGINE", "model-1"],
 			["ENGINE", "db-1"],
 		]);
-		expect(mocks.success).toHaveBeenCalledWith(
-			"3 access requests sent. Their owners will be notified.",
-		);
+		expect(mocks.toastAdd).toHaveBeenCalledWith({
+			type: "success",
+			title: "3 access requests sent. Their owners will be notified.",
+		});
 	});
 
 	it("starts a change from the user's waiting request", async () => {
@@ -248,7 +249,10 @@ describe("CatalogAccessRequestDialog", () => {
 			),
 		).toBeInTheDocument();
 		expect(onClose).not.toHaveBeenCalled();
-		expect(screen.getByRole("checkbox", { name: /GPT/ })).toBeDisabled();
+		expect(screen.getByRole("checkbox", { name: /GPT/ })).toHaveAttribute(
+			"aria-disabled",
+			"true",
+		);
 
 		mocks.requestCatalogAccess.mockResolvedValue("Requested");
 		mocks.requestCatalogAccess.mockClear();

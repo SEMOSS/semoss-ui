@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
-import { useCacheData } from "@semoss/ui/next";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,

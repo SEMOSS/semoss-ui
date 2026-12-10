@@ -1,4 +1,5 @@
-import { Badge, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { cn } from "@semoss/ui/utils";
 import { CUSTOM_TEAM_TYPE } from "./team-type";
 import { TeamTypeIcon } from "./team-type-icon";
 import { useTeamTypeName } from "./use-team-type-name";
@@ -20,9 +21,9 @@ export const TeamTypeBadge = ({ type, className }: TeamTypeBadgeProps) => {
 		<Badge
 			variant="outline"
 			className={cn(
-				"gap-1.5 bg-background font-normal",
+				"bg-background gap-1.5 font-normal",
 				type === CUSTOM_TEAM_TYPE &&
-					"border-primary/30 bg-primary/10 text-primary",
+					"border-info/30 bg-info/10 text-info",
 				className,
 			)}
 		>

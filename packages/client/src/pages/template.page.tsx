@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useConfig, useIteratorPixel } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import {
-	Muted,
-	P,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted, P } from "@semoss/ui/typography";
 import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
 import { CatalogGrid } from "@/components/catalog/catalog-grid";
 import { CatalogLayout } from "@/components/catalog/catalog-layout";

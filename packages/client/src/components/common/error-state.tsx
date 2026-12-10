@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { cn, Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import ErrorSvg from "@/assets/img/Error.svg";
 
 interface ErrorStateProps {
@@ -34,7 +35,7 @@ export const ErrorState = ({
 			)}
 		>
 			<img src={ErrorSvg} className="h-[25%] max-h-[200px]" alt="" />
-			{title ? <h2 className="font-semibold text-xl">{title}</h2> : null}
+			{title ? <h2 className="text-xl font-semibold">{title}</h2> : null}
 			{description ? <Muted>{description}</Muted> : null}
 			{children}
 		</div>

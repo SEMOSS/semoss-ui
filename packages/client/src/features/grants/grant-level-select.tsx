@@ -1,4 +1,4 @@
-import { FormSelect, FormSelectItem } from "@semoss/ui/next";
+import { FormSelect, FormSelectItem } from "@semoss/ui/form";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { GRANT_LEVELS } from "./grant-levels";
 

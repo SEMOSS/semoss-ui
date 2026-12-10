@@ -5,40 +5,43 @@
 import { ChevronDown, ChevronUp, Info, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormField,
 	FormFileDropzone,
-	H4,
-	Input,
-	Label,
-	Muted,
-	RadioGroup,
-	RadioGroupItem,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Spinner,
-	Textarea,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted } from "@semoss/ui/typography";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
 import { EngineFormHeader } from "../shared/engine-form-header";
@@ -291,7 +294,10 @@ export const FunctionForm = ({
 				const uploadedFiles = await upload([FILE]);
 
 				if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-					toast.error("Upload failed or returned invalid response.");
+					toast.add({
+						type: "error",
+						title: "Upload failed or returned invalid response.",
+					});
 					return;
 				}
 				pixel = pixel.replace(
@@ -299,7 +305,10 @@ export const FunctionForm = ({
 					`,filePaths=["${uploadedFiles[0].fileLocation}"]);`,
 				);
 			} catch {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				return;
 			}
 		}
@@ -309,10 +318,13 @@ export const FunctionForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.indexOf("ERROR") > -1) {
-			toast.error(pixelOutput as string);
+			toast.add({ type: "error", title: pixelOutput as string });
 			return;
 		}
-		toast.success("Successfully added function database to catalog");
+		toast.add({
+			type: "success",
+			title: "Successfully added function database to catalog",
+		});
 
 		// engine_id is the current key; database_id is the legacy fallback
 		const o = pixelOutput as {
@@ -372,7 +384,7 @@ export const FunctionForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return;
 		}
 
@@ -410,7 +422,7 @@ export const FunctionForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.error(output as string);
+			toast.add({ type: "error", title: output as string });
 			return false;
 		}
 
@@ -626,6 +638,13 @@ export const FunctionForm = ({
 										)}
 									</FieldLabel>
 									<Select
+										items={(Array.isArray(val?.options)
+											? val.options
+											: []
+										).map((opt) => ({
+											value: opt.value,
+											label: opt.display,
+										}))}
 										value={field.value || ""}
 										onValueChange={(value) => {
 											field.onChange(value);
@@ -849,7 +868,7 @@ export const FunctionForm = ({
 											<div
 												// biome-ignore lint/suspicious/noArrayIndexKey: row order is stable
 												key={idx}
-												className="flex flex-col gap-2 rounded-md border border-input p-2 sm:flex-row sm:items-start"
+												className="border-input flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-start"
 											>
 												<Input
 													className="flex-1"
@@ -867,6 +886,17 @@ export const FunctionForm = ({
 													data-testid={`function-form-input-${val.key}-name-${idx}`}
 												/>
 												<Select
+													items={[
+														"string",
+														"number",
+														"integer",
+														"boolean",
+														"object",
+														"array",
+													].map((t) => ({
+														value: t,
+														label: t,
+													}))}
 													value={
 														row.parameterType ||
 														"string"
@@ -1115,7 +1145,7 @@ export const FunctionForm = ({
 							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 								<div className="flex flex-1 flex-col gap-1">
 									<H4
-										className="font-semibold text-base tracking-tight"
+										className="text-base font-semibold tracking-tight"
 										data-testid="function-importForm-category-title"
 									>
 										{category}
@@ -1147,18 +1177,20 @@ export const FunctionForm = ({
 									<H4 data-testid="function-form-advanced-header">
 										ADVANCED SETTINGS
 									</H4>
-									<CollapsibleTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon"
-											data-testid="function-form-advanced-toggle"
-										>
-											{openAdvanced ? (
-												<ChevronUp className="size-4" />
-											) : (
-												<ChevronDown className="size-4" />
-											)}
-										</Button>
+									<CollapsibleTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon"
+												data-testid="function-form-advanced-toggle"
+											/>
+										}
+									>
+										{openAdvanced ? (
+											<ChevronUp className="size-4" />
+										) : (
+											<ChevronDown className="size-4" />
+										)}
 									</CollapsibleTrigger>
 								</div>
 								<CollapsibleContent>

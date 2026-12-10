@@ -7,7 +7,7 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/tooltip";
 import type { Storage } from "./storage-import.constants";
 
 interface StorageTileCardProps {
@@ -33,15 +33,15 @@ export const StorageTitleCard: React.FC<StorageTileCardProps> = ({
 	const cardContent = (
 		<div
 			data-testid={`storage-card-${storage.id}`}
-			className={`flex min-h-[200px] w-full flex-col items-start gap-3 rounded-lg border border-border bg-card p-4 transition-all sm:w-[215px] ${
+			className={`border-border bg-card flex min-h-[200px] w-full flex-col items-start gap-3 rounded-lg border p-4 transition-all sm:w-[215px] ${
 				storage.disable
 					? "cursor-auto opacity-60"
-					: "cursor-pointer hover:border-primary hover:shadow-sm"
+					: "hover:border-primary cursor-pointer hover:shadow-sm"
 			}`}
 			onClick={!storage.disable ? () => onSelect?.(storage) : undefined}
 		>
 			<div className="flex w-full items-start justify-between">
-				<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-primary/10 to-primary/5">
+				<div className="from-primary/10 to-primary/5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br">
 					<img
 						src={storage.icon}
 						alt={storage.name}
@@ -49,7 +49,7 @@ export const StorageTitleCard: React.FC<StorageTileCardProps> = ({
 					/>
 				</div>
 				{storage.disable && (
-					<span className="whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground text-xs">
+					<span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap">
 						Coming Soon
 					</span>
 				)}
@@ -57,18 +57,18 @@ export const StorageTitleCard: React.FC<StorageTileCardProps> = ({
 
 			<div className="flex w-full flex-col gap-1">
 				<TooltipProvider>
-					<Tooltip
-						disableHoverableContent={false}
-						delayDuration={300}
-					>
-						<TooltipTrigger asChild>
-							<p
-								ref={textRef}
-								data-testid={`storage-name-${storage.id}`}
-								className="overflow-hidden text-ellipsis whitespace-nowrap font-medium text-foreground text-sm"
-							>
-								{storage.name}
-							</p>
+					<Tooltip>
+						<TooltipTrigger
+							delay={300}
+							render={
+								<p
+									ref={textRef}
+									data-testid={`storage-name-${storage.id}`}
+									className="text-foreground overflow-hidden text-sm font-medium text-ellipsis whitespace-nowrap"
+								/>
+							}
+						>
+							{storage.name}
 						</TooltipTrigger>
 						{isTruncated && (
 							<TooltipContent side="top" className="max-w-xs">
@@ -77,7 +77,7 @@ export const StorageTitleCard: React.FC<StorageTileCardProps> = ({
 						)}
 					</Tooltip>
 				</TooltipProvider>
-				<p className="line-clamp-2 text-muted-foreground text-xs">
+				<p className="text-muted-foreground line-clamp-2 text-xs">
 					{storage.description || "Connect to storage service"}
 				</p>
 			</div>
@@ -85,7 +85,7 @@ export const StorageTitleCard: React.FC<StorageTileCardProps> = ({
 			{!storage.disable ? (
 				<button
 					type="button"
-					className="w-full px-0 py-0 text-left text-primary text-xs hover:text-primary/80"
+					className="text-primary hover:text-primary/80 w-full px-0 py-0 text-left text-xs"
 					onClick={(e) => {
 						e.stopPropagation();
 						// Add docs navigation logic here if needed

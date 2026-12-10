@@ -36,7 +36,7 @@ const CodeAppRendererPanelContent: WorkbenchComponent = ({ id }) => {
 	});
 
 	return (
-		<div className="h-full w-full overflow-hidden bg-background text-foreground">
+		<div className="bg-background text-foreground h-full w-full overflow-hidden">
 			<CodeRenderer
 				appId={project.project_id}
 				key={`project.project_id--${value ?? 0}`}

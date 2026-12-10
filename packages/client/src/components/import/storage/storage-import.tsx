@@ -12,19 +12,13 @@ import {
 	BreadcrumbLink,
 	BreadcrumbList,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H4,
-	Input,
-	P,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -76,7 +70,7 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 		return (
 			<div className="flex h-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
-					<div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
 					<P className="text-foreground">Loading...</P>
 				</div>
 			</div>
@@ -89,7 +83,10 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 			const uploadedFiles = await upload([data]);
 
 			if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setFiledata(null);
 				return;
 			}
@@ -103,17 +100,23 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 				const response = await runPixel(pixelString);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.error(output as string);
+					toast.add({ type: "error", title: output as string });
 					setFiledata(null);
 					return;
 				}
-				toast.success("Successfully Created Storage Database");
+				toast.add({
+					type: "success",
+					title: "Successfully Created Storage Database",
+				});
 				navigate(
 					`/storage/${(output as { database_id?: string }).database_id}`,
 				);
 			}
 		} catch {
-			toast.error("Upload failed or returned invalid response.");
+			toast.add({
+				type: "error",
+				title: "Upload failed or returned invalid response.",
+			});
 			setFiledata(null);
 		} finally {
 			setLoading(false);
@@ -155,7 +158,7 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 									: navigate("/")
 							}
 							data-testid="breadcrumb-catalog"
-							className="cursor-pointer text-muted-foreground hover:text-foreground"
+							className="text-muted-foreground hover:text-foreground cursor-pointer"
 						>
 							{name} Catalog
 						</BreadcrumbLink>
@@ -171,8 +174,8 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 							data-testid="breadcrumb-page"
 							className={
 								selectedEngine
-									? "cursor-pointer text-muted-foreground hover:text-foreground"
-									: "cursor-default text-foreground"
+									? "text-muted-foreground hover:text-foreground cursor-pointer"
+									: "text-foreground cursor-default"
 							}
 						>
 							Connect to Storage Database
@@ -233,13 +236,13 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 				>
 					<div className="flex h-full w-full flex-col gap-4">
 						<DialogTitle
-							className="font-medium text-base"
+							className="text-base font-medium"
 							data-testid="storage-zip-upload-title"
 						>
 							Zip File
 						</DialogTitle>
 						<div
-							className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+							className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 							onClick={() => fileInputRef.current?.click()}
 							onDragOver={handleDragOver}
 							onDrop={handleDrop}
@@ -254,7 +257,7 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 							/>
 							{filedata ? (
 								<div className="text-center">
-									<P className="font-medium text-foreground">
+									<P className="text-foreground font-medium">
 										{filedata.name}
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -263,8 +266,8 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 								</div>
 							) : (
 								<div className="text-center">
-									<Upload className="mb-2 h-12 w-12 text-muted-foreground" />
-									<P className="font-medium text-foreground">
+									<Upload className="text-muted-foreground mb-2 h-12 w-12" />
+									<P className="text-foreground font-medium">
 										Drop your file here or click to browse
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -314,13 +317,13 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 					{/* Header Section */}
 					<div className="flex flex-col gap-3">
 						<H4
-							className="font-semibold text-foreground text-xl tracking-tight"
+							className="text-foreground text-xl font-semibold tracking-tight"
 							data-testid="page-title"
 						>
 							{pageTitle}
 						</H4>
 						<P
-							className="max-w-5xl text-base text-muted-foreground leading-relaxed"
+							className="text-muted-foreground max-w-5xl text-base leading-relaxed"
 							data-testid="page-description"
 						>
 							{pageDescription}
@@ -330,7 +333,7 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 					{/* Search Bar and Upload Button */}
 					<div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center">
 						<div className="relative flex-1">
-							<Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-muted-foreground" />
+							<Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
 							<Input
 								type="text"
 								placeholder="Search"
@@ -359,12 +362,12 @@ export const StorageImport: React.FC<StorageImportProps> = ({ name }) => {
 								onValueChange={setSelectedTab}
 								data-testid="tabs"
 							>
-								<TabsList className="inline-flex w-full items-center justify-start overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground sm:w-auto sm:justify-center">
+								<TabsList className="bg-muted text-muted-foreground inline-flex w-full items-center justify-start overflow-x-auto rounded-lg p-1 sm:w-auto sm:justify-center">
 									{tabLabels.map((label, index) => (
 										<TabsTrigger
 											key={label}
 											value={index.toString()}
-											className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 font-medium text-sm ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow"
+											className="ring-offset-background focus-visible:ring-ring data-active:bg-background data-active:text-foreground inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-2.5 py-1 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-active:shadow"
 											data-testid={`tab-${label.toLowerCase()}`}
 										>
 											{label}

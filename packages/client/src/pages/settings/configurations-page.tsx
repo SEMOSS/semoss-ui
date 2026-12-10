@@ -2,18 +2,14 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import type React from "react";
-import { Suspense, useEffect, useReducer, useRef, useState } from "react";
-import { MonacoEditor } from "@semoss/shared";
-import {
-	Button,
-	Input,
-	Label,
-	Spinner,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { modifyLoginProperties } from "@/api";
 import dropbox from "@/assets/img/DROPBOX.png";
@@ -81,6 +77,7 @@ export const ConfigurationsPage = () => {
 		Object.keys(socialProps),
 	);
 	const [tabValue, setTabValue] = useState("settings");
+	const [fileContents, setFileContents] = useState("");
 	const [authSearch, setAuthSearch] = useState("");
 	const authSearchBarRef = useRef(null);
 
@@ -166,14 +163,14 @@ export const ConfigurationsPage = () => {
 					<div className="rounded-md border">
 						<button
 							type="button"
-							className="flex w-full items-center justify-between px-4 py-3 font-medium text-sm"
+							className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium"
 						>
 							<span>Authentication</span>
 							<ChevronDown className="size-4" />
 						</button>
 						<div className="border-t px-3 pt-2 pb-3">
 							<div className="relative">
-								<Search className="-translate-y-1/2 absolute top-1/2 left-2 size-4 text-muted-foreground" />
+								<Search className="text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2" />
 								<Input
 									ref={authSearchBarRef}
 									className="h-8 pl-8 text-sm"
@@ -232,35 +229,30 @@ export const ConfigurationsPage = () => {
 	};
 
 	const fileContentsPage = () => {
-		const defaultTyping = ``;
 		return (
-			<div className="mb-4 flex flex-col rounded-[15px] border border-border bg-card p-6 text-card-foreground shadow-sm">
+			<div className="border-border bg-card text-card-foreground mb-4 flex flex-col rounded-[15px] border p-6 shadow-sm">
 				<div className="mb-2 flex justify-between">
-					<h2 className="font-semibold text-xl">social.properties</h2>
+					<h2 className="text-xl font-semibold">social.properties</h2>
 					<div className="flex justify-center gap-2">
 						<Button
 							variant="outline"
-							className="font-bold"
 							data-testid="configurationPage-social-prop-reset-btn"
 						>
 							Reset
 						</Button>
-						<Button
-							className="font-bold"
-							data-testid="configurationPage-social-prop-save-btn"
-						>
+						<Button data-testid="configurationPage-social-prop-save-btn">
 							Save
 						</Button>
 					</div>
 				</div>
 				<hr className="mb-2" />
-				<Suspense fallback={<>...</>}>
-					<MonacoEditor
-						height="60vh"
-						defaultLanguage="javascript"
-						defaultValue={defaultTyping}
+				<div className="h-[60vh]">
+					<CodeEditor
+						code={fileContents}
+						language="javascript"
+						onChange={(value) => setFileContents(value ?? "")}
 					/>
-				</Suspense>
+				</div>
 			</div>
 		);
 	};
@@ -334,21 +326,23 @@ const SocialProperty = (props) => {
 	const onSubmit = () => {
 		const values = mapDefaultValues(fields);
 		modifyLoginProperties(fieldName, values).then(() => {
-			toast.success(`Successfully modified ${fieldName} properties`);
+			toast.add({
+				title: `Successfully modified ${fieldName} properties`,
+				type: "success",
+			});
 		});
 	};
 
 	return (
 		<form className="ml-8 w-full">
 			<div className="mb-2 flex justify-between">
-				<h2 className="font-semibold text-xl">
+				<h2 className="text-xl font-semibold">
 					{fieldName.charAt(0).toUpperCase() + fieldName.slice(1)}
 				</h2>
 				<div className="flex justify-center gap-2">
 					<Button
 						type="button"
 						variant="outline"
-						className="font-bold"
 						onClick={() => resetLoginProperties(fieldName)}
 						data-testid="configurationPage-reset-btn"
 					>
@@ -356,7 +350,6 @@ const SocialProperty = (props) => {
 					</Button>
 					<Button
 						type="button"
-						className="font-bold"
 						onClick={() => onSubmit()}
 						data-testid="configurationPage-save-btn"
 					>
@@ -367,7 +360,7 @@ const SocialProperty = (props) => {
 			{fields.map((f, i) => (
 				<div
 					key={`${fieldName}-${f.label}`}
-					className="mb-4 flex flex-col rounded-[15px] border border-border bg-card p-6 text-card-foreground shadow-sm"
+					className="border-border bg-card text-card-foreground mb-4 flex flex-col rounded-[15px] border p-6 shadow-sm"
 				>
 					<div className="flex gap-3">
 						<div className="flex flex-1 flex-col gap-1">

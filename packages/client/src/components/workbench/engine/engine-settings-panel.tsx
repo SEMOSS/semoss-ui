@@ -1,7 +1,7 @@
 import { SettingsIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Role } from "@semoss/sdk";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/next";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { ResourceAuditTrail } from "@/features/audit-trail/resource-audit-trail";
 import { useEngine } from "@/hooks/useEngine";
@@ -96,7 +96,7 @@ const EngineSettingsPanel: React.FC<EngineSettingsPanelProps> = ({ tabs }) => {
 					</div>
 				</Tabs>
 			)}
-			<div className="w-full flex-1 overflow-auto bg-card p-2">
+			<div className="bg-card w-full flex-1 overflow-auto p-2">
 				{activeTab?.component === "overview" && <EngineOverviewPage />}
 				{activeTab?.component === "usage" && <EngineUsagePage />}
 				{activeTab?.component === "dependencies" && (

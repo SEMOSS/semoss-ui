@@ -9,7 +9,12 @@ import {
 	toExplicitUsageLimit,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
-import { Button, cn, Input, Label, Switch, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Switch } from "@semoss/ui/switch";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { editMemberInfo } from "@/api";
 import { useSettings } from "@/hooks";
@@ -140,7 +145,7 @@ export const MemberProfileForm = ({
 
 			const response = await editMemberInfo(adminMode, payload);
 			if (response?.data) {
-				toast.success("Profile saved");
+				toast.add({ type: "success", title: "Profile saved" });
 				const updated: SETTINGS_MEMBER = {
 					...user,
 					name: form.name,
@@ -159,10 +164,10 @@ export const MemberProfileForm = ({
 				setShouldShowLimitProblems(false);
 				onSaved(updated);
 			} else {
-				toast.error("Error saving profile");
+				toast.add({ type: "error", title: "Error saving profile" });
 			}
 		} catch (error) {
-			toast.error(String(error));
+			toast.add({ type: "error", title: String(error) });
 		} finally {
 			setSaving(false);
 		}

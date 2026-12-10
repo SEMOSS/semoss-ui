@@ -1,6 +1,11 @@
 import { useMemo } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { parseUserInputRequest } from "@semoss/sdk";
-import { AgentUserInputCard } from "@semoss/ui/next";
+import {
+	AgentUserInputCard,
+	type AgentUserInputCardLabels,
+	DEFAULT_AGENT_USER_INPUT_CARD_LABELS,
+} from "@semoss/ui/agent-user-input-card";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { BuildPendingAction, BuildRun } from "@/stores/assistant";
 
@@ -26,14 +31,32 @@ export const AssistantUserInputCard = ({
 	run,
 	action,
 }: AssistantUserInputCardProps) => {
+	const { t } = useTranslation("mcp");
+	// the card's own English strings are the fallbacks until a locale has the keys
+	const labels = Object.fromEntries(
+		Object.entries(DEFAULT_AGENT_USER_INPUT_CARD_LABELS).map(
+			([key, fallback]) => [
+				key,
+				typeof fallback === "string"
+					? t(`userInput.${key}`, { defaultValue: fallback })
+					: (questions: string[]) =>
+							t(`userInput.${key}`, {
+								questions: questions.join(", "),
+								defaultValue: fallback(questions),
+							}),
+			],
+		),
+	) as unknown as AgentUserInputCardLabels;
 	const respondUserInput = useAssistant((state) => state.respondUserInput);
 	const request = useMemo(() => parseUserInputRequest(action), [action]);
 
 	if (!request) {
 		return (
-			<div className="rounded-lg border border-border bg-card p-3 text-destructive text-xs">
-				The assistant sent an invalid input request and it cannot be
-				displayed.
+			<div className="border-border bg-card text-destructive rounded-lg border p-3 text-xs">
+				{t("userInput.invalidRequest", {
+					defaultValue:
+						"The assistant sent an invalid input request and it cannot be displayed.",
+				})}
 			</div>
 		);
 	}
@@ -41,6 +64,7 @@ export const AssistantUserInputCard = ({
 	return (
 		<AgentUserInputCard
 			request={request}
+			labels={labels}
 			disabled={!action.actionId}
 			onSubmit={(answers) => {
 				if (!action.actionId) {

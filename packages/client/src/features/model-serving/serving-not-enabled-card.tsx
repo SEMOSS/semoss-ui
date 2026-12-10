@@ -1,6 +1,10 @@
 import { ArrowRight, Check, Copy, RefreshCw } from "lucide-react";
 import { type ReactElement, type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, H3, Muted, P, Spinner, toast } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H3, Muted, P } from "@semoss/ui/typography";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 /** True when the backend reports KServe is turned off (`KSERVE_ENABLED` not true). */
@@ -27,6 +31,7 @@ export function isRunaiIncompleteConfigError(error: string | null): boolean {
 	);
 }
 
+/** Props for {@link ServingNotEnabledCard}. */
 export interface ServingNotEnabledCardProps {
 	icon: ReactNode;
 	title: string;
@@ -72,7 +77,7 @@ export function ServingNotEnabledCard({
 	const handleCopy = (): void => {
 		void copyTextToClipboard(configSnippet, {
 			onSuccess: () => setCopied(true),
-			onError: (message) => toast.error(message),
+			onError: (message) => toast.add({ type: "error", title: message }),
 		});
 	};
 

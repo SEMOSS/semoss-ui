@@ -3,33 +3,35 @@ import { useId, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
 import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Checkbox,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
-	ScrollArea,
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	addTeamResourceAccess,
@@ -162,11 +164,12 @@ export const AddTeamResourceAccessDialog = ({
 		const addedCount = selected.length - failed.length;
 		if (addedCount > 0) {
 			setHasAdded(true);
-			toast.success(
-				`${group.id} now has ${levelOption.label} access to ${addedCount} ${
+			toast.add({
+				type: "success",
+				title: `${group.id} now has ${levelOption.label} access to ${addedCount} ${
 					addedCount === 1 ? nouns.singular : nouns.plural
 				}`,
-			);
+			});
 		}
 		if (failed.length > 0) {
 			setSelected(failed);
@@ -189,7 +192,7 @@ export const AddTeamResourceAccessDialog = ({
 		>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Add {nouns.title}
 					</DialogTitle>
 					<DialogDescription>
@@ -218,9 +221,9 @@ export const AddTeamResourceAccessDialog = ({
 					</Alert>
 				) : null}
 
-				<ScrollArea
-					viewportRef={setScroll}
-					className="h-64 shrink-0 rounded-md border bg-background"
+				<div
+					ref={setScroll}
+					className="bg-background h-64 shrink-0 scrollbar-thin overflow-y-auto rounded-md border"
 				>
 					<div
 						className="flex flex-col gap-1 p-2"
@@ -251,7 +254,7 @@ export const AddTeamResourceAccessDialog = ({
 											<label
 												htmlFor={checkboxId}
 												className={cn(
-													"flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 hover:bg-accent",
+													"hover:bg-accent flex cursor-pointer items-center gap-3 rounded-md px-3 py-2",
 													isSelected && "bg-accent",
 												)}
 											>
@@ -283,10 +286,10 @@ export const AddTeamResourceAccessDialog = ({
 													/>
 												)}
 												<span className="flex min-w-0 flex-1 flex-col">
-													<span className="truncate font-medium text-sm">
+													<span className="truncate text-sm font-medium">
 														{resource.name}
 													</span>
-													<span className="truncate text-muted-foreground text-xs">
+													<span className="text-muted-foreground truncate text-xs">
 														id: {resource.id}
 													</span>
 												</span>
@@ -303,12 +306,13 @@ export const AddTeamResourceAccessDialog = ({
 							</ul>
 						)}
 					</div>
-				</ScrollArea>
+				</div>
 
 				<div className="flex flex-col gap-1.5">
 					<Label htmlFor={levelId}>Access Level</Label>
 					<Select
 						value={level}
+						items={GROUP_ACCESS_LEVELS}
 						disabled={isSubmitting}
 						onValueChange={(value) => {
 							const option = GROUP_ACCESS_LEVELS.find(
@@ -334,7 +338,7 @@ export const AddTeamResourceAccessDialog = ({
 						</SelectContent>
 					</Select>
 					{level === "OWNER" ? (
-						<p className="flex items-start gap-2 text-sm text-warning">
+						<p className="text-warning flex items-start gap-2 text-sm">
 							<TriangleAlert
 								className="mt-0.5 size-4 shrink-0"
 								aria-hidden

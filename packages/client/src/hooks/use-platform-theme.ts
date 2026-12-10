@@ -101,7 +101,7 @@ const withThemeDefaults = (
 /**
  * Read the platform's theme from the system config, with the client's
  * defaults until the config is read and for anything the theme leaves out.
- * Distinct from `useTheme` in `@semoss/ui/next`, which is light or dark mode.
+ * Distinct from `useTheme` in `@semoss/ui/theme-provider`, which is light or dark mode.
  *
  * @returns The theme.
  */

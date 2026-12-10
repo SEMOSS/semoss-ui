@@ -7,14 +7,14 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useConfig, usePixel } from "@semoss/sdk/react";
 import type { Engine, Project } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Input,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Input } from "@semoss/ui/input";
 import {
 	formatToDataTestId,
 	formatUnderscoreLabel,
@@ -365,13 +365,13 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 			{access ? (
 				<div className="px-3 pt-1">
 					<div className="flex h-8 items-center gap-2 px-2">
-						<span className="font-medium text-[13px] text-foreground">
+						<span className="text-foreground text-sm font-medium">
 							Access
 						</span>
 						{access.length > 0 && (
 							<Badge
 								variant="secondary"
-								className="h-5 min-w-5 rounded-full px-1.5 font-medium text-[10px] leading-none [font-variant-numeric:tabular-nums]"
+								className="h-5 min-w-5 rounded-full px-1.5 text-xs leading-none font-medium [font-variant-numeric:tabular-nums]"
 							>
 								{access.length}
 							</Badge>
@@ -388,8 +388,8 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 									aria-pressed={isSelected}
 									className={
 										isSelected
-											? "inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary text-xs transition-all duration-200 hover:bg-primary/20 active:scale-95"
-											: "inline-flex items-center gap-1.5 rounded-full border border-border bg-transparent px-2.5 py-1 text-foreground text-xs transition-all duration-200 hover:border-foreground/30 hover:bg-accent active:scale-95"
+											? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-200 active:scale-95"
+											: "border-border text-foreground hover:border-foreground/30 hover:bg-accent inline-flex items-center gap-1.5 rounded-full border bg-transparent px-2.5 py-1 text-xs transition-all duration-200 active:scale-95"
 									}
 									data-testid={formatToDataTestId(
 										`filterbox-access-${value}-filterBtn`,
@@ -401,7 +401,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 						})}
 					</div>
 					{Object.entries(filterOptions).length > 0 && (
-						<div className="mx-1 mt-2 h-px bg-border/50" />
+						<div className="bg-border/50 mx-1 mt-2 h-px" />
 					)}
 				</div>
 			) : null}
@@ -410,12 +410,12 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 			{Object.entries(filterOptions).length ? (
 				<div className="mx-3 mt-1">
 					<div className="relative">
-						<SearchIcon className="-translate-y-1/2 absolute top-1/2 left-3 size-3.5 text-muted-foreground" />
+						<SearchIcon className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
 						<Input
 							placeholder="Search filters..."
 							value={filterSearch}
 							onChange={(e) => setFilterSearch(e.target.value)}
-							className="h-8 w-full rounded-lg border-none bg-muted/50 pr-3 pl-9 text-xs placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-ring"
+							className="bg-muted/50 placeholder:text-muted-foreground/70 focus-visible:ring-ring h-8 w-full rounded-lg border-none pr-3 pl-9 text-xs focus-visible:ring-1"
 							data-testid="filterbox-search"
 						/>
 					</div>
@@ -467,33 +467,35 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 								}))
 							}
 						>
-							<CollapsibleTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									className="flex h-8 w-full items-center justify-between rounded-md px-2 py-1 hover:bg-accent/50 has-[>svg]:px-2"
-								>
-									<span className="flex items-center gap-2">
-										<span className="font-medium text-[13px] text-foreground">
-											{toTitleCase(
-												formatUnderscoreLabel(key),
-											)}
-										</span>
-										{activeCount > 0 && (
-											<Badge
-												variant="secondary"
-												className="h-5 min-w-5 rounded-full px-1.5 font-medium text-[10px] leading-none [font-variant-numeric:tabular-nums]"
-											>
-												{activeCount}
-											</Badge>
+							<CollapsibleTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										className="hover:bg-accent/50 flex h-8 w-full items-center justify-between rounded-md px-2 py-1 has-[>svg]:px-2"
+									/>
+								}
+							>
+								<span className="flex items-center gap-2">
+									<span className="text-foreground text-sm font-medium">
+										{toTitleCase(
+											formatUnderscoreLabel(key),
 										)}
 									</span>
-									{showCollapsible[key] ? (
-										<ChevronUp className="size-3.5 text-muted-foreground" />
-									) : (
-										<ChevronDown className="size-3.5 text-muted-foreground" />
+									{activeCount > 0 && (
+										<Badge
+											variant="secondary"
+											className="h-5 min-w-5 rounded-full px-1.5 text-xs leading-none font-medium [font-variant-numeric:tabular-nums]"
+										>
+											{activeCount}
+										</Badge>
 									)}
-								</Button>
+								</span>
+								{showCollapsible[key] ? (
+									<ChevronUp className="text-muted-foreground size-3.5" />
+								) : (
+									<ChevronDown className="text-muted-foreground size-3.5" />
+								)}
 							</CollapsibleTrigger>
 
 							<CollapsibleContent>
@@ -508,7 +510,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 											}
 											aria-pressed={true}
 											aria-label={`Remove ${opt.value} filter`}
-											className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 font-medium text-primary text-xs transition-all duration-200 hover:bg-primary/20 active:scale-95"
+											className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-200 active:scale-95"
 											style={getValuePillStyle(
 												opt.value,
 												true,
@@ -519,7 +521,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 										>
 											<span>{opt.value}</span>
 											{opt.count != null && (
-												<span className="text-[10px] text-primary/60">
+												<span className="text-primary/60 text-xs">
 													{opt.count}
 												</span>
 											)}
@@ -536,7 +538,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 											}
 											aria-pressed={false}
 											aria-label={`Filter by ${opt.value}`}
-											className="inline-flex items-center gap-1.5 rounded-full border border-border bg-transparent px-2.5 py-1 text-foreground text-xs transition-all duration-200 hover:border-foreground/30 hover:bg-accent active:scale-95"
+											className="border-border text-foreground hover:border-foreground/30 hover:bg-accent inline-flex items-center gap-1.5 rounded-full border bg-transparent px-2.5 py-1 text-xs transition-all duration-200 active:scale-95"
 											style={getValuePillStyle(
 												opt.value,
 												false,
@@ -547,7 +549,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 										>
 											<span>{opt.value}</span>
 											{opt.count != null && (
-												<span className="text-[10px] opacity-70">
+												<span className="text-xs opacity-70">
 													{opt.count}
 												</span>
 											)}
@@ -560,7 +562,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 									<Button
 										type="button"
 										variant="ghost"
-										className="mt-0.5 h-auto px-2 py-1 font-normal text-primary text-xs hover:bg-transparent hover:text-primary/80"
+										className="text-primary hover:text-primary/80 mt-0.5 h-auto px-2 py-1 text-xs font-normal hover:bg-transparent"
 										onClick={() => {
 											setExpandedSections((prev) => ({
 												...prev,
@@ -577,7 +579,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 						</Collapsible>
 
 						{i + 1 !== totalSections && (
-							<div className="mx-1 mt-2 h-px bg-border/50" />
+							<div className="bg-border/50 mx-1 mt-2 h-px" />
 						)}
 					</div>
 				);
@@ -586,7 +588,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 	);
 
 	return (
-		<div className="flex w-full flex-col overflow-y-auto overflow-x-hidden rounded-xl border bg-card shadow-sm md:max-h-[calc(100vh-220px)] md:w-[352px]">
+		<div className="bg-card flex w-full flex-col overflow-x-hidden overflow-y-auto rounded-xl border shadow-sm md:max-h-[calc(100vh-220px)] md:w-[352px]">
 			<div className="w-full">
 				<Collapsible
 					open={isDesktopFilterLayout ? true : headerOpen}
@@ -602,14 +604,14 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 						}`}
 					>
 						<div className="flex items-center gap-2">
-							<SlidersHorizontal className="size-4 text-muted-foreground" />
-							<h6 className="font-semibold text-foreground text-sm">
+							<SlidersHorizontal className="text-muted-foreground size-4" />
+							<h6 className="text-foreground text-sm font-semibold">
 								Filters
 							</h6>
 							{totalActiveFilters > 0 && (
 								<Badge
 									variant="default"
-									className="h-5 min-w-5 rounded-full px-1.5 text-[10px] leading-none [font-variant-numeric:tabular-nums]"
+									className="h-5 min-w-5 rounded-full px-1.5 text-xs leading-none [font-variant-numeric:tabular-nums]"
 								>
 									{totalActiveFilters}
 								</Badge>
@@ -618,7 +620,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 								<Button
 									type="button"
 									variant="ghost"
-									className="h-auto px-2 py-1 font-medium text-primary text-xs hover:text-primary/80"
+									className="text-primary hover:text-primary/80 h-auto px-2 py-1 text-xs font-medium"
 									onClick={clearAllFilters}
 									data-testid="filterbox-clear-all"
 								>
@@ -627,23 +629,25 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 							)}
 						</div>
 						{!isDesktopFilterLayout ? (
-							<CollapsibleTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									className="size-7 rounded-md"
-									aria-label={
-										headerOpen
-											? "Collapse filters"
-											: "Expand filters"
-									}
-								>
-									{headerOpen ? (
-										<ChevronUp className="size-3.5" />
-									) : (
-										<ChevronDown className="size-3.5" />
-									)}
-								</Button>
+							<CollapsibleTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										className="size-7 rounded-md"
+										aria-label={
+											headerOpen
+												? "Collapse filters"
+												: "Expand filters"
+										}
+									/>
+								}
+							>
+								{headerOpen ? (
+									<ChevronUp className="size-3.5" />
+								) : (
+									<ChevronDown className="size-3.5" />
+								)}
 							</CollapsibleTrigger>
 						) : null}
 					</div>

@@ -15,13 +15,15 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	cn,
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { cn } from "@semoss/ui/utils";
 import type { DependencyDirection } from "@/api/dependency-map";
 import {
 	describeTrailStep,
@@ -200,16 +202,18 @@ export const DependencyMapTrail = ({
 								<BreadcrumbItem>
 									<DropdownMenu>
 										<MapTooltip label={foldLabel}>
-											<DropdownMenuTrigger asChild>
-												<Button
-													type="button"
-													size="icon-sm"
-													variant="ghost"
-													className="size-6"
-													aria-label={foldLabel}
-												>
-													<MoreHorizontal aria-hidden="true" />
-												</Button>
+											<DropdownMenuTrigger
+												render={
+													<Button
+														type="button"
+														size="icon-sm"
+														variant="ghost"
+														className="size-6"
+														aria-label={foldLabel}
+													/>
+												}
+											>
+												<MoreHorizontal aria-hidden="true" />
 											</DropdownMenuTrigger>
 										</MapTooltip>
 										<DropdownMenuContent
@@ -225,7 +229,7 @@ export const DependencyMapTrail = ({
 													<DropdownMenuItem
 														key={number}
 														aria-label={`Go back to step ${number}: ${sentence}`}
-														onSelect={() =>
+														onClick={() =>
 															onGoToStep(number)
 														}
 													>

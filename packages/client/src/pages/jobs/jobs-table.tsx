@@ -13,29 +13,26 @@ import {
 import React, { useEffect, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
 import { PersonIdentity } from "@semoss/shared";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	Field,
-	FieldContent,
-	Spinner,
+} from "@semoss/ui/dialog";
+import { Field, FieldContent } from "@semoss/ui/field";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useNavigate } from "@/hooks/useNavigate";
 import { copyTextToClipboard, getTagBadgeStyle } from "@/utility";
 import type { Job } from "./job.types";
@@ -189,35 +186,31 @@ export const JobsTable = (props: {
 											<TableRow>
 												<TableCell>
 													<div className="-mx-1 flex items-center">
-														<Tooltip
-															disableHoverableContent={
-																false
-															}
-														>
+														<Tooltip>
 															<TooltipTrigger
-																asChild
+																render={
+																	<Button
+																		aria-label={
+																			isExpanded
+																				? "Collapse"
+																				: "Expand pixel"
+																		}
+																		type="button"
+																		size="icon-sm"
+																		variant="ghost"
+																		onClick={() =>
+																			onToggleExpanded(
+																				job.id,
+																			)
+																		}
+																	/>
+																}
 															>
-																<Button
-																	aria-label={
-																		isExpanded
-																			? "Collapse"
-																			: "Expand pixel"
-																	}
-																	type="button"
-																	size="icon-sm"
-																	variant="ghost"
-																	onClick={() =>
-																		onToggleExpanded(
-																			job.id,
-																		)
-																	}
-																>
-																	{isExpanded ? (
-																		<ChevronUp className="size-3.5" />
-																	) : (
-																		<ChevronDown className="size-3.5" />
-																	)}
-																</Button>
+																{isExpanded ? (
+																	<ChevronUp className="size-3.5" />
+																) : (
+																	<ChevronDown className="size-3.5" />
+																)}
 															</TooltipTrigger>
 															<TooltipContent
 																sideOffset={4}
@@ -267,31 +260,27 @@ export const JobsTable = (props: {
 																<span className="truncate">
 																	{job.name}
 																</span>
-																<Tooltip
-																	disableHoverableContent={
-																		false
-																	}
-																>
+																<Tooltip>
 																	<TooltipTrigger
-																		asChild
+																		render={
+																			<Button
+																				variant="ghost"
+																				size="icon-sm"
+																				type="button"
+																				onClick={(
+																					e,
+																				) => {
+																					e.stopPropagation();
+																					copyTextToClipboard(
+																						job.name,
+																					);
+																				}}
+																				className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+																				aria-label="Copy name"
+																			/>
+																		}
 																	>
-																		<Button
-																			variant="ghost"
-																			size="icon-sm"
-																			type="button"
-																			onClick={(
-																				e,
-																			) => {
-																				e.stopPropagation();
-																				copyTextToClipboard(
-																					job.name,
-																				);
-																			}}
-																			className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-																			aria-label="Copy name"
-																		>
-																			<Copy className="text-muted-foreground size-3" />
-																		</Button>
+																		<Copy className="text-muted-foreground size-3" />
 																	</TooltipTrigger>
 																	<TooltipContent
 																		sideOffset={
@@ -315,31 +304,27 @@ export const JobsTable = (props: {
 																	jobId:{" "}
 																	{job.id}
 																</span>
-																<Tooltip
-																	disableHoverableContent={
-																		false
-																	}
-																>
+																<Tooltip>
 																	<TooltipTrigger
-																		asChild
+																		render={
+																			<Button
+																				variant="ghost"
+																				size="icon-sm"
+																				type="button"
+																				onClick={(
+																					e,
+																				) => {
+																					e.stopPropagation();
+																					copyTextToClipboard(
+																						job.id,
+																					);
+																				}}
+																				className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+																				aria-label="Copy job ID"
+																			/>
+																		}
 																	>
-																		<Button
-																			variant="ghost"
-																			size="icon-sm"
-																			type="button"
-																			onClick={(
-																				e,
-																			) => {
-																				e.stopPropagation();
-																				copyTextToClipboard(
-																					job.id,
-																				);
-																			}}
-																			className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-																			aria-label="Copy job ID"
-																		>
-																			<Copy className="text-muted-foreground size-3" />
-																		</Button>
+																		<Copy className="text-muted-foreground size-3" />
 																	</TooltipTrigger>
 																	<TooltipContent
 																		sideOffset={
@@ -410,45 +395,41 @@ export const JobsTable = (props: {
 
 												<TableCell>
 													<div className="-mx-1 flex items-center">
-														<Tooltip
-															disableHoverableContent={
-																false
-															}
-														>
+														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<span
-																	className="inline-flex"
-																	tabIndex={
-																		isRunning
-																			? 0
-																			: undefined
-																	}
-																>
-																	<Button
-																		aria-label={
-																			"Run now"
-																		}
-																		size="icon-sm"
-																		variant="ghost"
-																		disabled={
+																render={
+																	<span
+																		className="inline-flex"
+																		tabIndex={
 																			isRunning
+																				? 0
+																				: undefined
 																		}
-																		onClick={() => {
-																			job &&
-																				runJob(
-																					job,
-																				);
-																		}}
-																	>
-																		{isRunning ? (
-																			<Spinner className="size-3.5" />
-																		) : (
-																			<Play className="size-3.5" />
-																		)}
-																	</Button>
-																</span>
+																	/>
+																}
+															>
+																<Button
+																	aria-label={
+																		"Run now"
+																	}
+																	size="icon-sm"
+																	variant="ghost"
+																	disabled={
+																		isRunning
+																	}
+																	onClick={() => {
+																		job &&
+																			runJob(
+																				job,
+																			);
+																	}}
+																>
+																	{isRunning ? (
+																		<Spinner className="size-3.5" />
+																	) : (
+																		<Play className="size-3.5" />
+																	)}
+																</Button>
 															</TooltipTrigger>
 															<TooltipContent
 																sideOffset={4}
@@ -460,58 +441,54 @@ export const JobsTable = (props: {
 															</TooltipContent>
 														</Tooltip>
 
-														<Tooltip
-															disableHoverableContent={
-																false
-															}
-														>
+														<Tooltip>
 															<TooltipTrigger
-																asChild
-															>
-																<span
-																	className="inline-flex"
-																	tabIndex={
-																		isRunning
-																			? 0
-																			: undefined
-																	}
-																>
-																	<Button
-																		aria-label={
-																			"Edit"
-																		}
-																		size="icon-sm"
-																		variant="ghost"
-																		disabled={
+																render={
+																	<span
+																		className="inline-flex"
+																		tabIndex={
 																			isRunning
+																				? 0
+																				: undefined
 																		}
-																		onClick={() => {
-																			navigate(
-																				`/settings/jobs/edit-job/${job?.id}`,
-																				{
-																					state: {
-																						initialState:
-																							{
-																								formType:
-																									"edit",
-																								id: job.id,
-																								name: job.name,
-																								pixel: job.pixel,
-																								tags: job.tags,
-																								cronExpression:
-																									job.cronExpression,
-																								cronTz: job.timeZone,
-																								triggerOnLoad:
-																									job.triggerOnLoad,
-																							},
-																					},
+																	/>
+																}
+															>
+																<Button
+																	aria-label={
+																		"Edit"
+																	}
+																	size="icon-sm"
+																	variant="ghost"
+																	disabled={
+																		isRunning
+																	}
+																	onClick={() => {
+																		navigate(
+																			`/settings/jobs/edit-job/${job?.id}`,
+																			{
+																				state: {
+																					initialState:
+																						{
+																							formType:
+																								"edit",
+																							id: job.id,
+																							name: job.name,
+																							pixel: job.pixel,
+																							tags: job.tags,
+																							cronExpression:
+																								job.cronExpression,
+																							cronTz: job.timeZone,
+																							triggerOnLoad:
+																								job.triggerOnLoad,
+																						},
 																				},
-																			);
-																		}}
-																	>
-																		<Pencil className="size-3.5" />
-																	</Button>
-																</span>
+																			},
+																		);
+																	}}
+																>
+																	<Pencil className="size-3.5" />
+																</Button>
 															</TooltipTrigger>
 															<TooltipContent
 																sideOffset={4}
@@ -523,41 +500,37 @@ export const JobsTable = (props: {
 															</TooltipContent>
 														</Tooltip>
 
-														<Tooltip
-															disableHoverableContent={
-																false
-															}
-														>
+														<Tooltip>
 															<TooltipTrigger
-																asChild
+																render={
+																	<span
+																		className="inline-flex"
+																		tabIndex={
+																			isRunning
+																				? 0
+																				: undefined
+																		}
+																	/>
+																}
 															>
-																<span
-																	className="inline-flex"
-																	tabIndex={
+																<Button
+																	aria-label={
+																		"Delete"
+																	}
+																	size="icon-sm"
+																	variant="ghost"
+																	className="text-destructive hover:text-destructive"
+																	disabled={
 																		isRunning
-																			? 0
-																			: undefined
+																	}
+																	onClick={() =>
+																		showDeleteJobModal(
+																			job,
+																		)
 																	}
 																>
-																	<Button
-																		aria-label={
-																			"Delete"
-																		}
-																		size="icon-sm"
-																		variant="ghost"
-																		className="text-destructive hover:text-destructive"
-																		disabled={
-																			isRunning
-																		}
-																		onClick={() =>
-																			showDeleteJobModal(
-																				job,
-																			)
-																		}
-																	>
-																		<Trash2 className="size-3.5" />
-																	</Button>
-																</span>
+																	<Trash2 className="size-3.5" />
+																</Button>
 															</TooltipTrigger>
 															<TooltipContent
 																sideOffset={4}
@@ -584,28 +557,24 @@ export const JobsTable = (props: {
 																	Pixel recipe
 																</span>
 																<div className="flex items-center gap-1">
-																	<Tooltip
-																		disableHoverableContent={
-																			false
-																		}
-																	>
+																	<Tooltip>
 																		<TooltipTrigger
-																			asChild
+																			render={
+																				<Button
+																					type="button"
+																					variant="ghost"
+																					size="sm"
+																					className="text-muted-foreground h-7 px-2 text-xs"
+																					onClick={() =>
+																						setViewPixelJob(
+																							job,
+																						)
+																					}
+																				/>
+																			}
 																		>
-																			<Button
-																				type="button"
-																				variant="ghost"
-																				size="sm"
-																				className="text-muted-foreground h-7 px-2 text-xs"
-																				onClick={() =>
-																					setViewPixelJob(
-																						job,
-																					)
-																				}
-																			>
-																				<Maximize2 className="size-3" />{" "}
-																				Expand
-																			</Button>
+																			<Maximize2 className="size-3" />{" "}
+																			Expand
 																		</TooltipTrigger>
 																		<TooltipContent
 																			sideOffset={

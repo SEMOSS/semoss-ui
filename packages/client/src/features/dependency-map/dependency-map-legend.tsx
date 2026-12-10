@@ -1,11 +1,11 @@
 import { Info, X } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
 import { type DependencyFamily, FAMILY_ORDER } from "./dependency-graph";
 import {
 	DELEGATED_LEGEND_LINK,
@@ -64,19 +64,21 @@ export const DependencyMapLegend = ({
 		<Collapsible open={isOpen} onOpenChange={setIsOpen}>
 			<div className="flex flex-col items-end gap-2">
 				<MapTooltip label={toggleLabel}>
-					<CollapsibleTrigger asChild>
-						<Button
-							type="button"
-							size="icon-sm"
-							variant="outline"
-							aria-label={toggleLabel}
-						>
-							{isOpen ? (
-								<X aria-hidden="true" />
-							) : (
-								<Info aria-hidden="true" />
-							)}
-						</Button>
+					<CollapsibleTrigger
+						render={
+							<Button
+								type="button"
+								size="icon-sm"
+								variant="outline"
+								aria-label={toggleLabel}
+							/>
+						}
+					>
+						{isOpen ? (
+							<X aria-hidden="true" />
+						) : (
+							<Info aria-hidden="true" />
+						)}
 					</CollapsibleTrigger>
 				</MapTooltip>
 				<CollapsibleContent>

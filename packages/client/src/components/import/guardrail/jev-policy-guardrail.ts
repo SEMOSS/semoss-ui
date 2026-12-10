@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import {
 	CATALOG_NAME_KEY,
 	CATALOG_NAME_PATTERN_RULE,

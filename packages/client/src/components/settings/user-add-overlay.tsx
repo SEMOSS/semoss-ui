@@ -11,28 +11,27 @@ import {
 	toExplicitUsageLimit,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Item,
-	ItemActions,
-	ItemContent,
-	Label,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Item, ItemActions, ItemContent } from "@semoss/ui/item";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-	ToggleGroup,
-	ToggleGroupItem,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { toast } from "@semoss/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { createUser, editMemberInfo } from "@/api/auth";
 import {
 	DirectoryPersonSearch,
@@ -268,9 +267,10 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 		reset(NEW_USER_VALUES);
 	};
 
-	const handleEntryModeChange = (value: string) => {
-		// a single toggle group sends "" when the active item is pressed again
-		if (!isEntryMode(value)) {
+	const handleEntryModeChange = (values: string[]) => {
+		// pressing the active item again sends an empty list
+		const value = values[0];
+		if (!value || !isEntryMode(value)) {
 			return;
 		}
 		setEntryMode(value);
@@ -339,20 +339,24 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 
 				// ignore if there is no response
 				if (response.data) {
-					toast.success(
-						isNewUser
+					toast.add({
+						type: "success",
+						title: isNewUser
 							? "Successfully added user"
 							: "Successfully editted user",
-					);
+					});
 
 					success = true;
 				} else {
-					toast.error(
-						isNewUser ? "Error adding user" : "Error editting user",
-					);
+					toast.add({
+						type: "error",
+						title: isNewUser
+							? "Error adding user"
+							: "Error editting user",
+					});
 				}
 			} catch (e) {
-				toast.error(String(e));
+				toast.add({ type: "error", title: String(e) });
 			} finally {
 				// close the overlay
 				handleClose(success);
@@ -380,7 +384,10 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 				}
 			}
 
-			toast.error(`Form is Invalid. ${errorMessages.join(" ")}`);
+			toast.add({
+				type: "error",
+				title: `Form is Invalid. ${errorMessages.join(" ")}`,
+			});
 		},
 	);
 
@@ -408,9 +415,8 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 								How do you want to add this person?
 							</p>
 							<ToggleGroup
-								type="single"
 								variant="outline"
-								value={entryMode}
+								value={[entryMode]}
 								onValueChange={handleEntryModeChange}
 								aria-labelledby={entryModeLabelId}
 								aria-describedby={entryModeHintId}
@@ -503,6 +509,22 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 												{isNewUser ? "Type *" : "Type"}
 											</Label>
 											<Select
+												items={[
+													...availableProviders.map(
+														(option) => ({
+															value: option.label,
+															label: option.label,
+														}),
+													),
+													...(shouldShowCurrentTypeFallback
+														? [
+																{
+																	value: fieldValue,
+																	label: fieldValue,
+																},
+															]
+														: []),
+												]}
 												disabled={!isNewUser}
 												value={
 													field.value

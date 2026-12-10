@@ -1,17 +1,16 @@
 import { useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { AgentRunRoomClosure } from "@/api/agent-runs";
 
@@ -69,17 +68,21 @@ export const CloseAgentRoomDialog = ({
 		const stopped = closure.cancelledRunIds.length;
 		const runs = `${stopped} ${stopped === 1 ? "run" : "runs"}`;
 		if (!closure.closedRoomIds.includes(roomId)) {
-			toast.warning(
-				stopped > 0
-					? `Stopped ${runs}, but the room could not be closed. Try again.`
-					: "The room could not be closed. Try again.",
-			);
+			toast.add({
+				type: "warning",
+				title:
+					stopped > 0
+						? `Stopped ${runs}, but the room could not be closed. Try again.`
+						: "The room could not be closed. Try again.",
+			});
 		} else {
-			toast.success(
-				stopped > 0
-					? `Closed the room and stopped ${runs}.`
-					: "Closed the room. No runs were still going.",
-			);
+			toast.add({
+				type: "success",
+				title:
+					stopped > 0
+						? `Closed the room and stopped ${runs}.`
+						: "Closed the room. No runs were still going.",
+			});
 		}
 		handleClose(closure);
 	};
@@ -93,33 +96,21 @@ export const CloseAgentRoomDialog = ({
 				}
 			}}
 		>
-			<DialogContent
-				showCloseButton={!isClosing}
-				onEscapeKeyDown={(event) => {
-					if (isClosing) {
-						event.preventDefault();
-					}
-				}}
-				onInteractOutside={(event) => {
-					if (isClosing) {
-						event.preventDefault();
-					}
-				}}
-			>
+			<DialogContent showCloseButton={!isClosing}>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Close Room
 					</DialogTitle>
 					<DialogDescription>
 						Closing stops every run still going in{" "}
-						<span className="break-words font-medium text-foreground">
+						<span className="text-foreground font-medium break-words">
 							{roomLabel}
 						</span>{" "}
 						and in its subagents' rooms, even while they run.{" "}
 						{ownerLabel ? (
 							<>
 								The rooms close for{" "}
-								<span className="font-medium text-foreground">
+								<span className="text-foreground font-medium">
 									{ownerLabel}
 								</span>
 								: they no longer see them in their

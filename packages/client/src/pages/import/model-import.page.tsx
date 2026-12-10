@@ -12,23 +12,18 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H3,
-	H4,
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H3, H4, P } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
 import {
@@ -1054,7 +1049,7 @@ export const ModelImportPage: React.FC = () => {
 			if (file.name.endsWith(".zip")) {
 				setFiledata(file);
 			} else {
-				toast.error("Please upload a ZIP file");
+				toast.add({ title: "Please upload a ZIP file", type: "error" });
 			}
 		}
 	};
@@ -1077,12 +1072,12 @@ export const ModelImportPage: React.FC = () => {
 			operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.indexOf("ERROR") > -1) {
-			toast.error(String(output));
+			toast.add({ title: String(output), type: "error" });
 			setFormLoading(false);
 			return;
 		}
 
-		toast.success("Model uploaded successfully!");
+		toast.add({ title: "Model uploaded successfully!", type: "success" });
 
 		navigate(`/model/${output.database_id}`);
 		setFormLoading(false);
@@ -1099,7 +1094,7 @@ export const ModelImportPage: React.FC = () => {
 						<div className="mt-3 mb-4 flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-start">
 							<InputGroup className="flex-1 border-b-2 border-none">
 								<InputGroupAddon>
-									<SearchIcon className="size-4 text-muted-foreground" />
+									<SearchIcon className="text-muted-foreground size-4" />
 								</InputGroupAddon>
 								<InputGroupInput
 									aria-label="Search models"
@@ -1133,13 +1128,12 @@ export const ModelImportPage: React.FC = () => {
 									}}
 									className="mt-1"
 								>
-									<TabsList className="h-auto w-full flex-nowrap justify-start gap-2.5 overflow-x-auto overflow-y-hidden bg-transparent p-1.5">
+									<TabsList className="w-full scrollbar-none justify-start gap-2.5 overflow-x-auto">
 										<TabsTrigger
 											value={ALL_PROVIDERS_FILTER}
 											data-testid={formatToDataTestId(
 												"connect-to-all-providers-tab",
 											)}
-											className="h-auto shrink-0 rounded-xl border border-border bg-background px-4 py-2.5 font-medium text-sm transition-colors hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
 										>
 											<span className="text-sm leading-none">
 												All Providers
@@ -1152,7 +1146,6 @@ export const ModelImportPage: React.FC = () => {
 												data-testid={formatToDataTestId(
 													`connect-to-${provider.name}-tab`,
 												)}
-												className="h-auto shrink-0 rounded-xl border border-border bg-background px-4 py-2.5 font-medium text-sm transition-colors hover:bg-muted/70 data-[state=active]:border-primary/40 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
 											>
 												<ProviderIcon
 													provider={provider.name}
@@ -1386,10 +1379,12 @@ export const ModelImportPage: React.FC = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="../" className="text-inherit">
-									Model Catalog
-								</Link>
+							<BreadcrumbLink
+								render={
+									<Link to="../" className="text-inherit" />
+								}
+							>
+								Model Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -1446,7 +1441,7 @@ export const ModelImportPage: React.FC = () => {
 								Zip File
 							</DialogTitle>
 							<div
-								className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+								className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 								onClick={() => fileInputRef.current?.click()}
 								onDragOver={handleDragOver}
 								onDrop={handleDrop}
@@ -1461,7 +1456,7 @@ export const ModelImportPage: React.FC = () => {
 								/>
 								{filedata ? (
 									<div className="text-center">
-										<P className="font-medium text-foreground">
+										<P className="text-foreground font-medium">
 											{filedata.name}
 										</P>
 										<P className="text-muted-foreground text-sm">
@@ -1470,8 +1465,8 @@ export const ModelImportPage: React.FC = () => {
 									</div>
 								) : (
 									<div className="text-center">
-										<UploadIcon className="mb-2 h-12 w-12 text-muted-foreground" />
-										<P className="font-medium text-foreground">
+										<UploadIcon className="text-muted-foreground mb-2 h-12 w-12" />
+										<P className="text-foreground font-medium">
 											Drop your file here or click to
 											browse
 										</P>
@@ -1528,7 +1523,7 @@ export const ModelImportPage: React.FC = () => {
 					</H3>
 				</div>
 				<P
-					className="mb-3 text-muted-foreground"
+					className="text-muted-foreground mb-3"
 					data-testid="model-import-description"
 				>
 					{selectedModel?.trim()

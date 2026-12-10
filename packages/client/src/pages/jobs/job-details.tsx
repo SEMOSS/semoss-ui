@@ -1,13 +1,9 @@
 import { X } from "lucide-react";
 import { useState } from "react";
-import {
-	Badge,
-	Field,
-	FieldContent,
-	FieldLabel,
-	Input,
-	Textarea,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Field, FieldContent, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Textarea } from "@semoss/ui/textarea";
 import { getTagBadgeStyle } from "@/utility/tags";
 import type { JobBuilder } from "./job.types";
 import { RequiredMark } from "./required-mark";

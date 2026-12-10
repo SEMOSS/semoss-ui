@@ -1,20 +1,11 @@
-import {
-	Background,
-	Controls,
-	type EdgeMarker,
-	MarkerType,
-	ReactFlow,
-	type ReactFlowInstance,
-	type ReactFlowProps,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import type { ReactFlowInstance, ReactFlowProps } from "@xyflow/react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import {
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { FlowCanvas } from "@semoss/ui/flow";
 import { DependencyEdge, type DependencyFlowEdge } from "./dependency-edge";
 import { type DependencyFlowNode, DependencyNode } from "./dependency-node";
 
@@ -26,19 +17,6 @@ export type GraphMenuTarget =
 	| { readonly kind: "node"; readonly id: string }
 	| { readonly kind: "edge"; readonly id: string }
 	| { readonly kind: "pane" };
-
-/**
- * The arrow at a link's dependency end, in the colour the link is drawn in.
- *
- * @param color - A CSS colour, such as `var(--color-primary)`.
- * @returns The link's end marker.
- */
-export const edgeMarker = (color: string): EdgeMarker => ({
-	type: MarkerType.ArrowClosed,
-	width: 16,
-	height: 16,
-	color,
-});
 
 /** Props for {@link DependencyFlowCanvas}. */
 interface DependencyFlowCanvasProps
@@ -79,8 +57,7 @@ interface DependencyFlowCanvasProps
 /**
  * The React Flow frame both dependency graphs draw in, the admin Ontology and
  * the Ontology tab: items are placed by their owner and never dragged or
- * connected, with the dot background, zoom controls and the page's colour
- * mode. A click, or Enter on a focused item or link, selects it.
+ * connected, on the kit's canvas card with its zoom controls, no dot grid. A click, or Enter on a focused item or link, selects it.
  *
  * The right-click menu is the shared `ContextMenu` over the whole canvas. The
  * frame records what a right-click landed on (an item, a link, or the empty
@@ -101,7 +78,6 @@ export const DependencyFlowCanvas = ({
 	children,
 	...flowProps
 }: DependencyFlowCanvasProps) => {
-	const { resolvedTheme } = useTheme();
 	// what the last right-click landed on, so the menu shows its actions
 	const [menuTarget, setMenuTarget] = useState<GraphMenuTarget>({
 		kind: "pane",
@@ -130,45 +106,46 @@ export const DependencyFlowCanvas = ({
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild disabled={!menuItems}>
-				<section
-					aria-label={ariaLabel}
-					className="relative size-full min-h-0 overflow-hidden bg-background"
-					onKeyDown={handleKeyDown}
+			<ContextMenuTrigger
+				// without items the browser keeps its own menu
+				onContextMenu={(event) => {
+					if (!menuItems) {
+						event.preventBaseUIHandler();
+					}
+				}}
+				render={
+					<section
+						aria-label={ariaLabel}
+						className="relative size-full min-h-0"
+						onKeyDown={handleKeyDown}
+					/>
+				}
+			>
+				<FlowCanvas<DependencyFlowNode, DependencyFlowEdge>
+					{...flowProps}
+					nodes={nodes}
+					edges={edges}
+					nodeTypes={nodeTypes}
+					edgeTypes={edgeTypes}
+					onNodeClick={(_, node) => onSelectNode(node.id)}
+					onEdgeClick={(_, edge) => onSelectEdge?.(edge)}
+					onPaneClick={onClearSelection}
+					onNodeContextMenu={(_, node) =>
+						setMenuTarget({ kind: "node", id: node.id })
+					}
+					onEdgeContextMenu={(_, edge) =>
+						setMenuTarget({ kind: "edge", id: edge.id })
+					}
+					onPaneContextMenu={() => setMenuTarget({ kind: "pane" })}
+					onInit={onInit}
+					nodesDraggable={false}
+					nodesConnectable={false}
+					maxZoom={2}
+					proOptions={{ hideAttribution: true }}
+					showControls
 				>
-					<ReactFlow<DependencyFlowNode, DependencyFlowEdge>
-						{...flowProps}
-						nodes={nodes}
-						edges={edges}
-						nodeTypes={nodeTypes}
-						edgeTypes={edgeTypes}
-						onNodeClick={(_, node) => onSelectNode(node.id)}
-						onEdgeClick={(_, edge) => onSelectEdge?.(edge)}
-						onPaneClick={onClearSelection}
-						onNodeContextMenu={(_, node) =>
-							setMenuTarget({ kind: "node", id: node.id })
-						}
-						onEdgeContextMenu={(_, edge) =>
-							setMenuTarget({ kind: "edge", id: edge.id })
-						}
-						onPaneContextMenu={() =>
-							setMenuTarget({ kind: "pane" })
-						}
-						onInit={onInit}
-						nodesDraggable={false}
-						nodesConnectable={false}
-						maxZoom={2}
-						colorMode={resolvedTheme === "dark" ? "dark" : "light"}
-						proOptions={{ hideAttribution: true }}
-					>
-						<Background gap={24} />
-						<Controls
-							showInteractive={false}
-							className="overflow-hidden rounded-md border border-border"
-						/>
-						{children}
-					</ReactFlow>
-				</section>
+					{children}
+				</FlowCanvas>
 			</ContextMenuTrigger>
 			{menuItems ? (
 				<ContextMenuContent className="w-56">

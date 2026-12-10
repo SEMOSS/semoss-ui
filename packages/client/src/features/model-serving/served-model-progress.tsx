@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { Muted, Progress } from "@semoss/ui/next";
+import { Progress } from "@semoss/ui/progress";
+import { Muted } from "@semoss/ui/typography";
 import type { ServedModel } from "@/api/model-serving";
 import {
 	formatEta,
@@ -7,6 +8,7 @@ import {
 	servingLabel,
 } from "./model-serving-labels";
 
+/** Props for {@link ServedModelProgress}. */
 export interface ServedModelProgressProps {
 	/** A starting model */
 	model: ServedModel;

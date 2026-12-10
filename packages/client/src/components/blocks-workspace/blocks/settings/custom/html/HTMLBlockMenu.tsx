@@ -4,7 +4,7 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/accordion";
 import {
 	DEFAULT_FALSE_VARIABLE,
 	DEFAULT_TRUE_VARIABLE,
@@ -26,10 +26,10 @@ export const HTMLBlockMenu: BlockComponent = ({ id }) => {
 	});
 	return (
 		<div className="flex h-full flex-col p-4">
-			<Accordion type="single" collapsible defaultValue="conditional">
+			<Accordion defaultValue={["conditional"]}>
 				<AccordionItem value="conditional">
 					<AccordionTrigger>
-						<span className="font-bold text-sm uppercase tracking-wide">
+						<span className="text-sm font-semibold tracking-wide uppercase">
 							CONDITIONAL
 						</span>
 					</AccordionTrigger>

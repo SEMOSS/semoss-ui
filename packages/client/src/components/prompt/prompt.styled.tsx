@@ -1,5 +1,5 @@
 import type React from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 export const StyledStepPaper = ({
 	className,
@@ -7,7 +7,7 @@ export const StyledStepPaper = ({
 	...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
 	<div
-		className={cn("m-1 h-full bg-background p-8 shadow-sm", className)}
+		className={cn("bg-background m-1 h-full p-8 shadow-sm", className)}
 		{...props}
 	>
 		{children}
@@ -21,7 +21,7 @@ export const StyledTextPaper = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
 	<div
 		className={cn(
-			"mt-6 min-h-[50%] border-2 border-muted px-2 py-3",
+			"border-muted mt-6 min-h-[50%] border-2 px-2 py-3",
 			className,
 		)}
 		{...props}
@@ -49,7 +49,7 @@ export const StyledTooltip = ({
 		return (
 			<span className="group/tooltip relative inline-block">
 				{children}
-				<span className="pointer-events-none absolute bottom-full left-0 z-50 mb-1 hidden min-w-max rounded border border-border bg-background px-2 py-1 text-xs shadow-md group-hover/tooltip:block">
+				<span className="border-border bg-background pointer-events-none absolute bottom-full left-0 z-50 mb-1 hidden min-w-max rounded border px-2 py-1 text-xs shadow-md group-hover/tooltip:block">
 					{title}
 				</span>
 			</span>
@@ -60,7 +60,7 @@ export const StyledTooltip = ({
 		<span className="relative inline-block">
 			{children}
 			{open && (
-				<span className="absolute bottom-full left-0 z-50 mb-1 min-w-max rounded bg-background shadow-md">
+				<span className="bg-background absolute bottom-full left-0 z-50 mb-1 min-w-max rounded shadow-md">
 					{title}
 				</span>
 			)}

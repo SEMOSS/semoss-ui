@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import {
 	createContext,
-	Suspense,
 	useContext,
 	useEffect,
 	useId,
@@ -18,32 +17,28 @@ import {
 } from "react";
 import { Navigate } from "react-router";
 import type { ThemeMap } from "@semoss/shared";
-import { MonacoEditor } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor } from "@semoss/ui/code-editor";
 import {
-	Button,
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-	Input,
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	Switch,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	createAdminTheme,
@@ -431,7 +426,6 @@ const isMonacoFoldingEditor = (
 };
 
 export const AdminThemePage: React.FC = () => {
-	const { resolvedTheme } = useTheme();
 	const { adminMode } = useSettings();
 
 	const getThemes = useAPI(["getAdminThemes", 0, -1], {
@@ -487,7 +481,7 @@ export const AdminThemePage: React.FC = () => {
 			.findIndex((line) => line.trim().length > 0);
 		runJsonFoldCommand("editor.unfold", {
 			levels: 1,
-			selectionLines: [firstContentLine >= 0 ? firstContentLine : 0],
+			selectionLines: [Math.max(firstContentLine, 0)],
 		});
 	};
 
@@ -588,11 +582,14 @@ export const AdminThemePage: React.FC = () => {
 
 	const saveTheme = async () => {
 		if (!parsedTheme) {
-			toast.error("Invalid JSON — please fix errors before saving");
+			toast.add({
+				title: "Invalid JSON — please fix errors before saving",
+				type: "error",
+			});
 			return;
 		}
 		if (!themeName.trim()) {
-			toast.error("Theme name is required");
+			toast.add({ title: "Theme name is required", type: "error" });
 			return;
 		}
 
@@ -609,7 +606,10 @@ export const AdminThemePage: React.FC = () => {
 				if (!response) {
 					throw new Error("Failed to create theme");
 				}
-				toast.success("Theme created successfully");
+				toast.add({
+					title: "Theme created successfully",
+					type: "success",
+				});
 				setIsCreating(false);
 				try {
 					const list = await getAdminThemes(0, -1);
@@ -631,11 +631,14 @@ export const AdminThemePage: React.FC = () => {
 				if (!response) {
 					throw new Error("Failed to save theme");
 				}
-				toast.success("Theme saved");
+				toast.add({ title: "Theme saved", type: "success" });
 				getThemes.refresh();
 			}
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Failed to save theme"));
+			toast.add({
+				title: getErrorMessage(error, "Failed to save theme"),
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -649,11 +652,14 @@ export const AdminThemePage: React.FC = () => {
 			if (!response) {
 				throw new Error("Failed to delete theme");
 			}
-			toast.success("Theme deleted");
+			toast.add({ title: "Theme deleted", type: "success" });
 			setThemeId("");
 			getThemes.refresh();
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Failed to delete theme"));
+			toast.add({
+				title: getErrorMessage(error, "Failed to delete theme"),
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -666,10 +672,13 @@ export const AdminThemePage: React.FC = () => {
 			if (!response) {
 				throw new Error("Failed to activate theme");
 			}
-			toast.success("Theme activated");
+			toast.add({ title: "Theme activated", type: "success" });
 			getThemes.refresh();
 		} catch (error) {
-			toast.error(getErrorMessage(error, "Failed to activate theme"));
+			toast.add({
+				title: getErrorMessage(error, "Failed to activate theme"),
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -775,7 +784,7 @@ export const AdminThemePage: React.FC = () => {
 			</div>
 
 			{hasNoThemeSelected ? (
-				<div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed py-12 text-muted-foreground">
+				<div className="text-muted-foreground flex flex-col items-center justify-center gap-3 rounded-md border border-dashed py-12">
 					<p>No themes yet.</p>
 					<Button onClick={startCreating}>
 						<PlusIcon />
@@ -818,17 +827,19 @@ export const AdminThemePage: React.FC = () => {
 									</TabsList>
 								</div>
 								<div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="sm"
-												onClick={expandAll}
-												className="flex-1 sm:flex-none"
-											>
-												<Maximize2 className="size-4" />
-												Expand
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="sm"
+													onClick={expandAll}
+													className="flex-1 sm:flex-none"
+												/>
+											}
+										>
+											<Maximize2 className="size-4" />
+											Expand
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -837,17 +848,19 @@ export const AdminThemePage: React.FC = () => {
 											{"Expand all"}
 										</TooltipContent>
 									</Tooltip>
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="sm"
-												onClick={collapseAll}
-												className="flex-1 sm:flex-none"
-											>
-												<Minimize2 className="size-4" />
-												Collapse
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="sm"
+													onClick={collapseAll}
+													className="flex-1 sm:flex-none"
+												/>
+											}
+										>
+											<Minimize2 className="size-4" />
+											Collapse
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -906,56 +919,33 @@ export const AdminThemePage: React.FC = () => {
 
 							<TabsContent value="json">
 								<div className="flex flex-col gap-2">
-									<div className="h-[60vh] w-full overflow-hidden rounded-md border border-input bg-transparent dark:bg-input/30">
-										<Suspense
-											fallback={
-												<div className="flex h-full w-full items-center justify-center">
-													<Spinner />
-												</div>
-											}
-										>
-											<MonacoEditor
-												width={"100%"}
-												height={"100%"}
-												options={{
-													minimap: { enabled: false },
-													readOnly: isLoading,
-													contextmenu: false,
-													lineNumbers: "on",
-													automaticLayout: true,
-													scrollBeyondLastLine: false,
-												}}
-												value={themeValue}
-												language={"json"}
-												theme={
-													resolvedTheme === "dark"
-														? "vs-dark"
-														: "vs-light"
-												}
-												onChange={(newValue) => {
-													setThemeValue(
-														(newValue as string) ??
-															"",
-													);
-												}}
-												onValidate={handleValidate}
-												onMount={(editor) =>
-													handleJsonEditorMount(
-														editor,
-													)
-												}
-												data-test-id="theme-editor"
-											/>
-										</Suspense>
+									<div
+										className="h-[60vh] w-full"
+										data-test-id="theme-editor"
+									>
+										<CodeEditor
+											code={themeValue}
+											language="json"
+											disabled={isLoading}
+											options={{
+												minimap: { enabled: false },
+												lineNumbers: "on",
+											}}
+											onChange={(newValue) => {
+												setThemeValue(newValue ?? "");
+											}}
+											onValidate={handleValidate}
+											onMount={handleJsonEditorMount}
+										/>
 									</div>
 									{!isValidJson && (
-										<div className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-destructive text-sm">
+										<div className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-2 text-sm">
 											JSON is not parseable. Save is
 											disabled until this is fixed.
 										</div>
 									)}
 									{isValidJson && jsonErrors.length > 0 && (
-										<div className="flex flex-col gap-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-amber-600 text-sm dark:text-amber-400">
+										<div className="border-warning/40 bg-warning/10 text-warning flex flex-col gap-1 rounded-md border p-2 text-sm">
 											{jsonErrors.map((err, i) => (
 												// biome-ignore lint/suspicious/noArrayIndexKey: marker order is stable
 												<span key={i}>{err}</span>
@@ -973,7 +963,7 @@ export const AdminThemePage: React.FC = () => {
 };
 
 const InvalidJsonNotice: React.FC = () => (
-	<div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-destructive text-sm">
+	<div className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-4 text-sm">
 		The JSON is invalid — fix it in the JSON tab to use the form editor.
 	</div>
 );
@@ -1153,6 +1143,7 @@ const PlaygroundFieldRenderer: React.FC<{
 						<FieldDescription>{field.description}</FieldDescription>
 					)}
 					<Select
+						items={field.options}
 						disabled={disabled}
 						value={field.value}
 						onValueChange={field.onChange}
@@ -1421,7 +1412,7 @@ const PlaygroundForm: React.FC<FormProps> = ({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="rounded-md border border-dashed p-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
 				Sidebar items, default tools, graceful errors, overrides, and
 				other advanced settings are editable in the JSON tab.
 			</div>
@@ -1488,7 +1479,7 @@ const ClientForm: React.FC<FormProps> = ({ theme, disabled, updateTheme }) => {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="rounded-md border border-dashed p-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
 				Help banner entries and advanced cookie settings are editable in
 				the JSON tab.
 			</div>
@@ -1708,7 +1699,7 @@ const BIForm: React.FC<FormProps> = ({ theme, disabled, updateTheme }) => {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="rounded-md border border-dashed p-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
 				Material theme overrides, home nav items, help banner entries,
 				cookie policy lists, and home info cards are editable in the
 				JSON tab.
@@ -2090,15 +2081,15 @@ const FormSection: React.FC<{
 				type="button"
 				onClick={() => setOpen((v) => !v)}
 				aria-expanded={open}
-				className="-mx-1 flex items-start gap-2 rounded-md px-1 py-1 text-left hover:bg-muted/40"
+				className="hover:bg-muted/40 -mx-1 flex items-start gap-2 rounded-md px-1 py-1 text-left"
 			>
 				<ChevronDownIcon
-					className={`mt-1 size-4 shrink-0 text-muted-foreground transition-transform ${
+					className={`text-muted-foreground mt-1 size-4 shrink-0 transition-transform ${
 						open ? "" : "-rotate-90"
 					}`}
 				/>
 				<div className="flex flex-col gap-1">
-					<h3 className="font-semibold text-base tracking-tight">
+					<h3 className="text-base font-semibold tracking-tight">
 						{title}
 					</h3>
 					{description && (
@@ -2109,7 +2100,7 @@ const FormSection: React.FC<{
 				</div>
 			</button>
 			{open && (
-				<div className="ml-1 flex flex-col gap-4 border-border border-l pl-3 sm:ml-2 sm:pl-4">
+				<div className="border-border ml-1 flex flex-col gap-4 border-l pl-3 sm:ml-2 sm:pl-4">
 					{children}
 				</div>
 			)}
@@ -2160,10 +2151,10 @@ const HtmlTextareaField: React.FC<{
 								title={`${label} preview`}
 								sandbox=""
 								srcDoc={value}
-								className="h-56 w-full bg-background"
+								className="bg-background h-56 w-full"
 							/>
 						) : (
-							<div className="p-3 text-muted-foreground text-sm">
+							<div className="text-muted-foreground p-3 text-sm">
 								No HTML to preview.
 							</div>
 						)}
@@ -2229,7 +2220,7 @@ const ColorField: React.FC<{
 					disabled={disabled}
 					value={colorForPicker}
 					onChange={(e) => onChange(e.target.value)}
-					className="h-9 w-12 cursor-pointer rounded border border-input bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
+					className="border-input h-9 w-12 cursor-pointer rounded border bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
 					aria-label={`${label} color picker`}
 				/>
 				<Input

@@ -2,7 +2,7 @@ import { FileDiffIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAccess } from "@semoss/panels";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -83,7 +83,10 @@ const GitDiffPanel = ({ id }: WorkbenchPanelProps) => {
 			await insight.actions.run(
 				`${prefix}GitStage(${resource}, paths=[${JSON.stringify(config.path)}], action=[${JSON.stringify(action)}]);`,
 			);
-			toast.success(action === "STAGE" ? "File staged" : "File unstaged");
+			toast.add({
+				type: "success",
+				title: action === "STAGE" ? "File staged" : "File unstaged",
+			});
 			// The staged counts live in the version panel's control, which is a
 			// different panel and does not re-render with this one.
 			emit(WORKBENCH_EVENTS.GIT_STATUS_CHANGED, {
@@ -92,11 +95,13 @@ const GitDiffPanel = ({ id }: WorkbenchPanelProps) => {
 			close();
 		} catch (error) {
 			console.error(error);
-			toast.error(
-				action === "STAGE"
-					? "Failed to stage file"
-					: "Failed to unstage file",
-			);
+			toast.add({
+				type: "error",
+				title:
+					action === "STAGE"
+						? "Failed to stage file"
+						: "Failed to unstage file",
+			});
 		}
 	};
 

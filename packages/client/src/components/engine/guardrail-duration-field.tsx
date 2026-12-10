@@ -1,16 +1,12 @@
+import { FieldDescription, FieldLegend, FieldSet } from "@semoss/ui/field";
+import { FormField, FormInput, useFormContext } from "@semoss/ui/form";
 import {
-	FieldDescription,
-	FieldLegend,
-	FieldSet,
-	FormField,
-	FormInput,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 
 interface GuardrailDurationFieldProps {
 	/** What the duration is, shown at the top of its box, such as "Lock the user out for" */
@@ -76,6 +72,11 @@ export const GuardrailDurationField = ({
 					name={unitName}
 					render={({ field }) => (
 						<Select
+							items={[
+								{ value: "minutes", label: "Minutes" },
+								{ value: "hours", label: "Hours" },
+								{ value: "days", label: "Days" },
+							]}
 							value={field.value}
 							// the hidden native select reports an empty value while
 							// the option list is unmounted, which is never a unit

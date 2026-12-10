@@ -1,22 +1,18 @@
 import { X } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Field,
-	FieldLabel,
-	Input,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
 import type { ColumnOption } from "../import/database/metamodel-types";
 
 interface NodeShape {
@@ -193,34 +189,24 @@ export const EditTable: React.FC<EditTableProps> = ({
 				className="max-w-[600px] overflow-y-auto"
 			>
 				<DialogHeader className="relative">
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Edit {nodeName || "Table"}
 					</DialogTitle>
 				</DialogHeader>
 
 				<Tabs
 					value={tabIndex}
-					onValueChange={setTabIndex}
+					onValueChange={(value) => setTabIndex(String(value))}
 					className="w-full"
 				>
-					<TabsList className="grid w-full grid-cols-2 bg-muted p-1">
-						<TabsTrigger
-							value="columns"
-							className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
-						>
-							Edit Columns
-						</TabsTrigger>
-						<TabsTrigger
-							value="settings"
-							className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
-						>
-							Settings
-						</TabsTrigger>
+					<TabsList className="grid w-full grid-cols-2">
+						<TabsTrigger value="columns">Edit Columns</TabsTrigger>
+						<TabsTrigger value="settings">Settings</TabsTrigger>
 					</TabsList>
 
 					<TabsContent value="columns" className="mt-4 space-y-4">
 						<Field>
-							<FieldLabel className="block font-medium text-sm">
+							<FieldLabel className="block text-sm font-medium">
 								Table
 							</FieldLabel>
 							<Input
@@ -231,16 +217,16 @@ export const EditTable: React.FC<EditTableProps> = ({
 						</Field>
 
 						<Field>
-							<FieldLabel className="block font-medium text-sm">
+							<FieldLabel className="block text-sm font-medium">
 								Add or Remove Columns
 							</FieldLabel>
 
 							{selectedNames.length > 0 && (
-								<div className="mb-2 flex flex-wrap gap-2 rounded-md border border-border bg-muted/30 p-2">
+								<div className="border-border bg-muted/30 mb-2 flex flex-wrap gap-2 rounded-md border p-2">
 									{selectedNames.map((item) => (
 										<div
 											key={item.id ?? item.name}
-											className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-1 text-sm"
+											className="bg-secondary inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-sm"
 										>
 											<span className="text-secondary-foreground">
 												{item.label}
@@ -250,7 +236,7 @@ export const EditTable: React.FC<EditTableProps> = ({
 												onClick={() =>
 													handleRemoveColumn(item)
 												}
-												className="ml-1 rounded-full text-secondary-foreground/60 transition-colors hover:text-secondary-foreground"
+												className="text-secondary-foreground/60 hover:text-secondary-foreground ml-1 rounded-full transition-colors"
 											>
 												<X className="size-3" />
 											</button>
@@ -268,7 +254,7 @@ export const EditTable: React.FC<EditTableProps> = ({
 							/>
 
 							{inputValue && (
-								<div className="mt-2 max-h-[200px] overflow-y-auto rounded-md border border-border bg-card shadow-sm">
+								<div className="border-border bg-card mt-2 max-h-52 overflow-y-auto rounded-lg border">
 									{safeOptions
 										.filter((opt) =>
 											opt.name
@@ -296,7 +282,7 @@ export const EditTable: React.FC<EditTableProps> = ({
 													]);
 													setInputValue("");
 												}}
-												className="flex w-full items-center px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+												className="hover:bg-accent hover:text-accent-foreground flex w-full items-center px-3 py-2 text-sm transition-colors"
 											>
 												{option.label}
 											</button>
@@ -308,7 +294,7 @@ export const EditTable: React.FC<EditTableProps> = ({
 
 					<TabsContent value="settings" className="mt-4 space-y-4">
 						<Field>
-							<FieldLabel className="block font-medium text-sm">
+							<FieldLabel className="block text-sm font-medium">
 								Table Alias
 							</FieldLabel>
 							<Input
@@ -320,7 +306,7 @@ export const EditTable: React.FC<EditTableProps> = ({
 						</Field>
 
 						<Field>
-							<FieldLabel className="block font-medium text-sm">
+							<FieldLabel className="block text-sm font-medium">
 								Description
 							</FieldLabel>
 							<Textarea

@@ -1,7 +1,10 @@
 import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { UsageLimitPathView } from "@semoss/shared";
-import { Alert, AlertDescription, Button, cn, Spinner } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 import {
 	type UsageLimitPathRequest,
 	useUsageLimitPath,
@@ -53,7 +56,7 @@ export const UsageLimitPathPanel = ({
 				</Alert>
 			) : null}
 			{isLoading && !path ? (
-				<output className="flex items-center gap-2 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex items-center gap-2 text-sm">
 					{/* the output announces the text, so the spinner is not a second status */}
 					<Spinner className="size-4" aria-hidden />
 					Reading how the limits apply...

@@ -8,15 +8,15 @@ import {
 	type Paths,
 	useFrame,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerWithSwatch } from "../../../../settings/shared/ColorPickerWithSwatch";
 
@@ -176,6 +176,10 @@ export const ColorByValue = observer<ColorByValueProps>(({ id, path }) => {
 						</p>
 					</label>
 					<Select
+						items={columnOptions.map((col) => ({
+							value: col,
+							label: col,
+						}))}
 						value={editingRule?.column ?? ""}
 						onValueChange={(newValue) => {
 							updateFields("column", newValue);
@@ -228,6 +232,10 @@ export const ColorByValue = observer<ColorByValueProps>(({ id, path }) => {
 						</p>
 					</label>
 					<Select
+						items={columnOptions.map((col) => ({
+							value: col,
+							label: col,
+						}))}
 						value={editingRule?.valueColumn ?? ""}
 						onValueChange={(newValue) => {
 							updateFields("valueColumn", newValue);
@@ -256,6 +264,10 @@ export const ColorByValue = observer<ColorByValueProps>(({ id, path }) => {
 						</p>
 					</label>
 					<Select
+						items={columnComparision.map((c) => ({
+							value: c.value,
+							label: c.name,
+						}))}
 						value={editingRule?.comparator ?? ""}
 						onValueChange={(newValue) => {
 							updateFields("comparator", newValue);
@@ -284,6 +296,10 @@ export const ColorByValue = observer<ColorByValueProps>(({ id, path }) => {
 						</p>
 					</label>
 					<Select
+						items={getValues().map((val) => ({
+							value: val,
+							label: val,
+						}))}
 						value={editingRule?.value ?? ""}
 						onValueChange={(newValue) => {
 							updateFields("value", newValue);

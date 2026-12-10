@@ -1,6 +1,7 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { CodeContainer, toast } from "@semoss/ui/next";
+import { CodeContainer } from "@semoss/ui/code";
+import { toast } from "@semoss/ui/toast";
 
 interface SdkBlockProps {
 	/** Caption shown in the top bar (e.g. "access key"). */
@@ -20,20 +21,20 @@ export const SdkBlock = ({ label, code, testId }: SdkBlockProps) => {
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
 		} catch {
-			toast.error("Unable to copy code");
+			toast.add({ type: "error", title: "Unable to copy code" });
 		}
 	};
 
 	return (
-		<div className="overflow-hidden rounded-md border border-border">
-			<div className="flex items-center justify-between border-border border-b bg-muted px-3 py-1.5">
-				<span className="font-mono text-muted-foreground text-xs">
+		<div className="border-border overflow-hidden rounded-md border">
+			<div className="border-border bg-muted flex items-center justify-between border-b px-3 py-1.5">
+				<span className="text-muted-foreground font-mono text-xs">
 					{label}
 				</span>
 				<button
 					type="button"
 					onClick={handleCopy}
-					className="ml-auto flex items-center gap-1 rounded px-2 py-0.5 text-muted-foreground text-xs transition-colors hover:bg-background hover:text-foreground"
+					className="text-muted-foreground hover:bg-background hover:text-foreground ml-auto flex items-center gap-1 rounded px-2 py-0.5 text-xs transition-colors"
 					data-testid={testId}
 				>
 					{copied ? (
@@ -49,8 +50,8 @@ export const SdkBlock = ({ label, code, testId }: SdkBlockProps) => {
 					)}
 				</button>
 			</div>
-			<div className="overflow-x-auto bg-muted/30">
-				<CodeContainer className="min-w-max whitespace-pre rounded-none bg-transparent p-4 text-sm">
+			<div className="bg-muted/30 overflow-x-auto">
+				<CodeContainer className="min-w-max rounded-none bg-transparent p-4 text-sm whitespace-pre">
 					{code}
 				</CodeContainer>
 			</div>

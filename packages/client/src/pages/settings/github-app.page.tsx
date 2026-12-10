@@ -15,24 +15,21 @@ import { Controller, useForm } from "react-hook-form";
 import { Navigate, useSearchParams } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { Env, getCsrfHeaders, useSession } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Field,
-	FieldError,
-	FieldLabel,
-	Input,
-	RadioGroup,
-	RadioGroupItem,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import {
 	type GithubProjectLink,
 	getAllProjectLinks,
@@ -152,7 +149,7 @@ export const GitHubAppPage = () => {
 			if (response.status === 401 || response.status === 403) {
 				setIsForbidden(true);
 				setApps([]);
-				toast.error(t("toasts.notPermitted"));
+				toast.add({ title: t("toasts.notPermitted"), type: "error" });
 				return;
 			}
 
@@ -169,7 +166,7 @@ export const GitHubAppPage = () => {
 			console.error("Error fetching GitHub apps:", error);
 			setApps([]);
 			setIsForbidden(false);
-			toast.error(t("toasts.loadFailed"));
+			toast.add({ title: t("toasts.loadFailed"), type: "error" });
 		} finally {
 			setIsLoading(false);
 		}
@@ -212,7 +209,7 @@ export const GitHubAppPage = () => {
 		handledRedirectRef.current = true;
 
 		if (status === "created") {
-			toast.success(t("toasts.createSuccess"));
+			toast.add({ title: t("toasts.createSuccess"), type: "success" });
 		} else if (status === "error") {
 			const reason = searchParams.get("reason");
 			const key =
@@ -221,7 +218,7 @@ export const GitHubAppPage = () => {
 					: reason === "save_failed"
 						? "toasts.createErrorSave"
 						: "toasts.createError";
-			toast.error(t(key));
+			toast.add({ title: t(key), type: "error" });
 		}
 
 		const next = new URLSearchParams(searchParams);
@@ -258,7 +255,7 @@ export const GitHubAppPage = () => {
 			values.visibility === "public" ? "true" : "false",
 		);
 
-		toast.info(t("toasts.redirecting"));
+		toast.add({ title: t("toasts.redirecting"), type: "info" });
 		window.location.assign(manifestUrl.toString());
 	});
 
@@ -287,7 +284,7 @@ export const GitHubAppPage = () => {
 			});
 
 			if (response.status === 401 || response.status === 403) {
-				toast.error(t("toasts.notPermitted"));
+				toast.add({ title: t("toasts.notPermitted"), type: "error" });
 				return;
 			}
 
@@ -298,18 +295,24 @@ export const GitHubAppPage = () => {
 			} | null;
 
 			if (!response.ok || data?.status !== "ok") {
-				toast.error(data?.reason || t("toasts.deleteFailed"));
+				toast.add({
+					title: data?.reason || t("toasts.deleteFailed"),
+					type: "error",
+				});
 				return;
 			}
 
-			toast.success(data.message || t("toasts.deleteSuccess"));
+			toast.add({
+				title: data.message || t("toasts.deleteSuccess"),
+				type: "success",
+			});
 			setAppToDelete(null);
 			// Removing the app also drops its project links server-side, so
 			// refresh both lists.
 			await Promise.all([fetchGitHubApps(), fetchProjects()]);
 		} catch (error) {
 			console.error("Error deleting GitHub app:", error);
-			toast.error(t("toasts.deleteFailed"));
+			toast.add({ title: t("toasts.deleteFailed"), type: "error" });
 		} finally {
 			setIsDeleting(false);
 		}
@@ -323,7 +326,7 @@ export const GitHubAppPage = () => {
 		<>
 			<div className="flex flex-col gap-6">
 				<div className="flex flex-col gap-1">
-					<h2 className="font-semibold text-lg">
+					<h2 className="text-lg font-semibold">
 						{t("header.title")}
 					</h2>
 					<p className="text-muted-foreground text-sm">
@@ -332,7 +335,7 @@ export const GitHubAppPage = () => {
 				</div>
 
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<h3 className="font-medium text-base">{t("list.title")}</h3>
+					<h3 className="text-base font-medium">{t("list.title")}</h3>
 					<div className="flex items-center gap-2">
 						<Button
 							variant="outline"
@@ -353,24 +356,24 @@ export const GitHubAppPage = () => {
 				</div>
 
 				{isLoading ? (
-					<div className="flex items-center gap-2 py-6 text-muted-foreground">
+					<div className="text-muted-foreground flex items-center gap-2 py-6">
 						<Spinner className="size-4" />
 						<span>{t("status.loading")}</span>
 					</div>
 				) : null}
 
 				{!isLoading && isForbidden ? (
-					<div className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
+					<div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
 						{t("status.notPermitted")}
 					</div>
 				) : null}
 
 				{!isLoading && !isForbidden && apps.length === 0 ? (
 					<div className="rounded-lg border border-dashed p-8 text-center">
-						<div className="font-medium text-base">
+						<div className="text-base font-medium">
 							{t("list.emptyTitle")}
 						</div>
-						<p className="mt-1 text-muted-foreground text-sm">
+						<p className="text-muted-foreground mt-1 text-sm">
 							{t("list.emptyDescription")}
 						</p>
 						<div className="mt-4">
@@ -393,21 +396,21 @@ export const GitHubAppPage = () => {
 							return (
 								<div
 									key={appKey}
-									className="rounded-lg border bg-card p-4"
+									className="bg-card rounded-lg border p-4"
 								>
 									<div className="flex flex-wrap items-start justify-between gap-3">
 										<div className="flex min-w-0 items-start gap-3">
-											<div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted">
+											<div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg border">
 												<Github className="size-5" />
 											</div>
 											<div className="flex min-w-0 flex-col gap-0.5">
 												<div className="flex items-center gap-2">
-													<h4 className="truncate font-semibold text-base">
+													<h4 className="truncate text-base font-semibold">
 														{appDisplayName}
 													</h4>
 													<Badge
-														variant="outline"
-														className="shrink-0 border-green-600/30 bg-green-600/10 text-green-600 dark:text-green-500"
+														variant="success"
+														className="shrink-0"
 													>
 														{t("list.connected")}
 													</Badge>
@@ -424,18 +427,19 @@ export const GitHubAppPage = () => {
 										<div className="flex items-center gap-2">
 											{app.htmlUrl ? (
 												<Button
-													asChild
 													variant="outline"
 													size="sm"
+													render={
+														<a
+															href={app.htmlUrl}
+															target="_blank"
+															rel="noreferrer"
+														/>
+													}
+													nativeButton={false}
 												>
-													<a
-														href={app.htmlUrl}
-														target="_blank"
-														rel="noreferrer"
-													>
-														<ExternalLink className="mr-2 size-4" />
-														{t("list.openInGithub")}
-													</a>
+													<ExternalLink className="mr-2 size-4" />
+													{t("list.openInGithub")}
 												</Button>
 											) : null}
 											<Button
@@ -455,14 +459,14 @@ export const GitHubAppPage = () => {
 
 									<div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
 										<div className="flex items-center gap-1.5">
-											<User className="size-4 text-muted-foreground" />
+											<User className="text-muted-foreground size-4" />
 											<span className="text-muted-foreground">
 												{t("list.owner")}
 											</span>
 											<span>{app.ownerLogin || "-"}</span>
 										</div>
 										<div className="flex items-center gap-1.5">
-											<Calendar className="size-4 text-muted-foreground" />
+											<Calendar className="text-muted-foreground size-4" />
 											<span className="text-muted-foreground">
 												{t("list.createdOn")}
 											</span>
@@ -479,16 +483,16 @@ export const GitHubAppPage = () => {
 
 				{!isForbidden ? (
 					<div className="flex flex-col gap-3">
-						<h3 className="font-medium text-base">
+						<h3 className="text-base font-medium">
 							{t("projects.title")}
 						</h3>
 						{isProjectsLoading ? (
-							<div className="flex items-center gap-2 py-4 text-muted-foreground text-sm">
+							<div className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
 								<Spinner className="size-4" />
 								<span>{t("projects.loading")}</span>
 							</div>
 						) : projects.length === 0 ? (
-							<div className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
+							<div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
 								{t("projects.empty")}
 							</div>
 						) : (
@@ -496,10 +500,10 @@ export const GitHubAppPage = () => {
 								{projects.map((project) => (
 									<div
 										key={project.projectId}
-										className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
+										className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
 									>
 										<div className="flex min-w-0 items-start gap-3">
-											<div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted">
+											<div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg border">
 												<GitBranch className="size-5" />
 											</div>
 											<div className="flex min-w-0 flex-col gap-0.5">
@@ -523,7 +527,7 @@ export const GitHubAppPage = () => {
 													</span>
 												)}
 												<span
-													className="truncate text-muted-foreground text-xs"
+													className="text-muted-foreground truncate text-xs"
 													title={project.projectId}
 												>
 													{truncateId(
@@ -533,7 +537,7 @@ export const GitHubAppPage = () => {
 											</div>
 										</div>
 										<div className="flex flex-col items-end gap-2">
-											<span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+											<span className="text-muted-foreground flex items-center gap-1.5 text-xs">
 												<Clock className="size-3.5" />
 												{t("projects.lastOpened", {
 													date: formatDate(
@@ -569,7 +573,7 @@ export const GitHubAppPage = () => {
 			>
 				<DialogContent className="sm:max-w-lg">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{t("dialog.title")}
 						</DialogTitle>
 						<DialogDescription>
@@ -770,7 +774,7 @@ export const GitHubAppPage = () => {
 			>
 				<DialogContent className="sm:max-w-lg">
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{t("deleteDialog.title")}
 						</DialogTitle>
 						<DialogDescription>
@@ -786,19 +790,20 @@ export const GitHubAppPage = () => {
 
 					{appToDelete?.htmlUrl ? (
 						<Button
-							asChild
 							variant="outline"
 							size="sm"
 							className="self-start"
+							render={
+								<a
+									href={appToDelete.htmlUrl}
+									target="_blank"
+									rel="noreferrer"
+								/>
+							}
+							nativeButton={false}
 						>
-							<a
-								href={appToDelete.htmlUrl}
-								target="_blank"
-								rel="noreferrer"
-							>
-								<ExternalLink className="mr-2 size-4" />
-								{t("deleteDialog.openInGithub")}
-							</a>
+							<ExternalLink className="mr-2 size-4" />
+							{t("deleteDialog.openInGithub")}
 						</Button>
 					) : null}
 

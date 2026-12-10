@@ -1,7 +1,8 @@
 import { Lock, PencilLine, XIcon } from "lucide-react";
 import type { CatalogDependencyRow, Engine } from "@semoss/shared";
 import { EngineSubtypeIcon } from "@semoss/shared";
-import { Button, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
 import {
 	CATEGORY_META,
 	getDependencyDisplayName,
@@ -46,13 +47,13 @@ export const EngineCategoryCard = ({
 	const Icon = meta.icon;
 
 	return (
-		<section className="rounded-xl border border-border bg-card p-3 shadow-xs">
+		<section className="border-border bg-card rounded-xl border p-3 shadow-xs">
 			<div className="flex items-center gap-3">
-				<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+				<span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
 					<Icon className="size-5" aria-hidden="true" />
 				</span>
 				<div className="min-w-0 flex-1">
-					<p className="font-medium text-sm">{meta.label}</p>
+					<p className="text-sm font-medium">{meta.label}</p>
 					<p className="text-muted-foreground text-xs">
 						{meta.blurb}
 					</p>
@@ -85,7 +86,7 @@ export const EngineCategoryCard = ({
 									className={
 										engine.is_automatic
 											? AUTOMATIC_CHIP_CLASS
-											: "flex items-center gap-1.5 rounded-full border border-border border-dashed bg-background py-1 ps-1.5 pe-2 text-xs"
+											: "border-border bg-background flex items-center gap-1.5 rounded-full border border-dashed py-1 ps-1.5 pe-2 text-xs"
 									}
 								>
 									<span className="flex size-4 shrink-0 items-center justify-center">
@@ -101,7 +102,7 @@ export const EngineCategoryCard = ({
 										{name}
 									</span>
 									{engine.is_automatic ? (
-										<span className="flex shrink-0 items-center gap-1 text-muted-foreground">
+										<span className="text-muted-foreground flex shrink-0 items-center gap-1">
 											<Lock
 												className="size-3"
 												aria-hidden="true"
@@ -112,7 +113,7 @@ export const EngineCategoryCard = ({
 											{roleLabel}
 										</span>
 									) : (
-										<span className="flex min-w-0 items-center gap-1 text-muted-foreground">
+										<span className="text-muted-foreground flex min-w-0 items-center gap-1">
 											<PencilLine
 												className="size-3 shrink-0"
 												aria-hidden="true"
@@ -136,7 +137,7 @@ export const EngineCategoryCard = ({
 											size="icon-sm"
 											disabled={isRemoving}
 											aria-label={`Remove ${name}`}
-											className="-my-1 -me-1.5 size-6 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+											className="text-muted-foreground hover:text-foreground -my-1 -me-1.5 size-6 shrink-0 rounded-full"
 											onClick={() => onRemove(engine)}
 										>
 											<XIcon

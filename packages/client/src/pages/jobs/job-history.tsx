@@ -1,19 +1,21 @@
 import { ChevronRight } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { HistoryRow } from "./history-row";
 import type { HistoryJob } from "./job.types";
 
@@ -81,7 +83,7 @@ export const JobHistory = (props: {
 							<TableRow>
 								<TableCell
 									colSpan={4}
-									className="py-6 text-center text-muted-foreground"
+									className="text-muted-foreground py-6 text-center"
 								>
 									No job history.
 								</TableCell>
@@ -101,7 +103,7 @@ export const JobHistory = (props: {
 				</Table>
 			</div>
 
-			<div className="flex items-center justify-between text-muted-foreground text-sm">
+			<div className="text-muted-foreground flex items-center justify-between text-sm">
 				<div className="flex items-center gap-2">
 					<span>Rows per page:</span>
 					<Select

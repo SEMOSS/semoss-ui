@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { EngineSubtypeIcon } from "@semoss/shared";
-import {
-	Badge,
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { formatToDataTestId } from "@semoss/utility/text";
 import type { ModelVersionDefinition } from "./model-import.constants";
 
@@ -213,7 +209,7 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 						)}
 						{!model.disable && model.image && (
 							<Badge
-								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"
+								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-sm font-semibold"
 								data-testid={formatToDataTestId(
 									`importPageContent-${model.name}-image-tag`,
 								)}
@@ -223,7 +219,7 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 						)}
 						{!model.disable && model.audio && (
 							<Badge
-								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-[13px] font-semibold"
+								className="bg-primary/10 text-primary rounded-2xl border-none px-2.5 text-sm font-semibold"
 								data-testid={formatToDataTestId(
 									`importPageContent-${model.name}-audio-tag`,
 								)}
@@ -242,7 +238,7 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 					</p>
 				</div>
 				<p
-					className="text-muted-foreground mt-1 line-clamp-3 text-[12px] leading-[1.3]"
+					className="text-muted-foreground mt-1 line-clamp-3 text-xs leading-[1.3]"
 					title={model.description || ""}
 				>
 					{model.description}
@@ -281,9 +277,11 @@ export const ModelTileCard: React.FC<ModelTileCardProps> = ({
 	);
 
 	return isTruncated ? (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span className="block w-full sm:w-[215px]">{cardContent}</span>
+		<Tooltip>
+			<TooltipTrigger
+				render={<span className="block w-full sm:w-[215px]" />}
+			>
+				{cardContent}
 			</TooltipTrigger>
 			<TooltipContent side="bottom">{label}</TooltipContent>
 		</Tooltip>

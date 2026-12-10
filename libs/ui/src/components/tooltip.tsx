@@ -57,6 +57,8 @@ function TooltipContent({
 			>
 				<TooltipPrimitive.Popup
 					data-slot="tooltip-content"
+					// Base UI leaves the popup role-less, so assistive tech and tests cannot find the label
+					role="tooltip"
 					className={cn(
 						popupMotion,
 						"bg-foreground text-background relative z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-balance",

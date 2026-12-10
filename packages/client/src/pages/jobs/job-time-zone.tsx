@@ -1,18 +1,15 @@
 import { useId } from "react";
+import { Field, FieldContent, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
 import {
-	Field,
-	FieldContent,
-	FieldLabel,
-	Input,
-	RadioGroup,
-	RadioGroupItem,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Textarea } from "@semoss/ui/textarea";
 import {
 	DaysOfWeek,
 	FrequencyOptions,
@@ -75,6 +72,10 @@ export const JobTimeZone = (props: JobTimeZoneProps) => {
 			</FieldLabel>
 			<FieldContent>
 				<Select
+					items={timezones.map((tz: string) => ({
+						value: tz,
+						label: tz.replaceAll("_", " "),
+					}))}
 					value={builder.cronTz}
 					onValueChange={(v) => setBuilderField("cronTz", v)}
 				>
@@ -188,6 +189,10 @@ export const JobTimeZone = (props: JobTimeZoneProps) => {
 						</FieldLabel>
 						<FieldContent>
 							<Select
+								items={DaysOfWeek.map((d) => ({
+									value: `${d.value}`,
+									label: d.day,
+								}))}
 								value={
 									isWildcard(parsed.dayOfWeek)
 										? "0"
@@ -254,6 +259,10 @@ export const JobTimeZone = (props: JobTimeZoneProps) => {
 							</FieldLabel>
 							<FieldContent>
 								<Select
+									items={Months.map((m) => ({
+										value: `${m.value}`,
+										label: m.month,
+									}))}
 									value={
 										parsed.month === "*"
 											? "1"
@@ -443,6 +452,13 @@ export const JobTimeZone = (props: JobTimeZoneProps) => {
 							</FieldLabel>
 							<FieldContent>
 								<Select
+									items={[
+										{ value: "*", label: "Any" },
+										...daysOfMonth.map((d) => ({
+											value: d,
+											label: d,
+										})),
+									]}
 									value={
 										isWildcard(parsed.dayOfMonth)
 											? "*"
@@ -479,6 +495,13 @@ export const JobTimeZone = (props: JobTimeZoneProps) => {
 							</FieldLabel>
 							<FieldContent>
 								<Select
+									items={[
+										{ value: "*", label: "Any" },
+										...Months.map((m) => ({
+											value: `${m.value}`,
+											label: m.month,
+										})),
+									]}
 									value={parsed.month}
 									onValueChange={(v) =>
 										rebuildDropdown({ month: v })
@@ -508,6 +531,13 @@ export const JobTimeZone = (props: JobTimeZoneProps) => {
 							</FieldLabel>
 							<FieldContent>
 								<Select
+									items={[
+										{ value: "?", label: "Any" },
+										...DaysOfWeek.map((d) => ({
+											value: `${d.value}`,
+											label: d.day,
+										})),
+									]}
 									value={
 										isWildcard(parsed.dayOfWeek)
 											? "?"

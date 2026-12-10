@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Role } from "@semoss/sdk";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/next";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { ProjectAccessControl } from "@/components/project/project-access-control";
 import { ProjectOverview } from "@/components/project/project-overview";
 import { ProjectSettingsPanel } from "@/components/project/project-settings-panel";
@@ -62,14 +62,14 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 	// the current active tab index based on the current pathname
 	const activeTabIdx = useMemo(() => {
 		const idx = visibleTabs.findIndex((t) => t.name === selectedTabName);
-		return idx >= 0 ? idx : 0;
+		return Math.max(idx, 0);
 	}, [visibleTabs, selectedTabName]);
 
 	const activeTab = activeTabIdx >= 0 ? visibleTabs[activeTabIdx] : undefined;
 
 	return (
 		<div
-			className={`flex h-full w-full flex-col gap-2 overflow-hidden bg-card p-2`}
+			className={`bg-card flex h-full w-full flex-col gap-2 overflow-hidden p-2`}
 		>
 			{visibleTabs.length > 0 && (
 				<Tabs value={activeTab?.component ?? ""}>
@@ -91,7 +91,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 					</div>
 				</Tabs>
 			)}
-			<div className="w-full flex-1 overflow-auto bg-card p-2">
+			<div className="bg-card w-full flex-1 overflow-auto p-2">
 				{/** TODO: should not be loading in Page. Load in the component directly */}
 				{activeTab?.component === "project-overview" && (
 					<ProjectOverview project={project} />

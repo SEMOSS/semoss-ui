@@ -9,9 +9,11 @@ import {
 	Moon,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { Badge, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { cn } from "@semoss/ui/utils";
 import { runaiStateLabel } from "./runai-serving-labels";
 
+/** Props for {@link RunaiModelStateBadge}. */
 export interface RunaiModelStateBadgeProps {
 	state: string;
 }
@@ -19,6 +21,7 @@ export interface RunaiModelStateBadgeProps {
 const ICON = "size-3.5";
 const SPIN = "motion-safe:animate-spin";
 
+/** The Run:ai model state badge. */
 export function RunaiModelStateBadge({
 	state,
 }: RunaiModelStateBadgeProps): ReactElement {
@@ -33,7 +36,7 @@ export function RunaiModelStateBadge({
 				/>
 			) : state === "STARTING" ? (
 				<LoaderCircle
-					className={cn(ICON, "text-primary", SPIN)}
+					className={cn(ICON, "text-ring", SPIN)}
 					aria-hidden
 				/>
 			) : state === "WAITING_FOR_GPU" ? (

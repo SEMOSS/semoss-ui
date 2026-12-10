@@ -4,10 +4,11 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { BaseSettingSection } from "../../../settings";
 
-const SelectImage = ({ data, imageFiles, setData }) => {
+/** Lists the image files of an app and selects one. */
+export const SelectImage = ({ data, imageFiles, setData }) => {
 	const onImageChange = (selectedName: string) => {
 		const selectedFile = imageFiles.find((f) => f.name === selectedName);
 		if (selectedFile) {
@@ -22,6 +23,10 @@ const SelectImage = ({ data, imageFiles, setData }) => {
 	return (
 		<BaseSettingSection label="">
 			<Select
+				items={imageFiles.map((file) => ({
+					value: file.name,
+					label: file.name,
+				}))}
 				value={(data.src?.fileName ?? "") as string}
 				onValueChange={onImageChange}
 			>
@@ -39,5 +44,3 @@ const SelectImage = ({ data, imageFiles, setData }) => {
 		</BaseSettingSection>
 	);
 };
-
-export default SelectImage;

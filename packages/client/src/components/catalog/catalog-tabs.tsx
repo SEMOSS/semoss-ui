@@ -1,4 +1,4 @@
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/next";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { formatToDataTestId } from "@semoss/utility/text";
 
 interface CatalogTabsProps {

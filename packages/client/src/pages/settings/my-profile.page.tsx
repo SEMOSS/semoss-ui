@@ -9,22 +9,20 @@ import {
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { downloadBlob } from "@semoss/utility/browser";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { sanitizeFileNameStem } from "@semoss/utility/file";
@@ -156,12 +154,21 @@ export const MyProfilePage = () => {
 			setEditEmail(data.EMAIL);
 
 			if (response.data) {
-				toast.success("Successfully edited profile information");
+				toast.add({
+					title: "Successfully edited profile information",
+					type: "success",
+				});
 			} else {
-				toast.error("Error editing profile information");
+				toast.add({
+					title: "Error editing profile information",
+					type: "error",
+				});
 			}
 		} catch (_e) {
-			toast.error("Error editing profile information");
+			toast.add({
+				title: "Error editing profile information",
+				type: "error",
+			});
 		}
 	};
 
@@ -173,10 +180,10 @@ export const MyProfilePage = () => {
 			);
 			setValue("ACCESSKEY", output.ACCESSKEY);
 			setValue("SECRETKEY", output.SECRETKEY);
-			toast.success("Successfully created key");
+			toast.add({ title: "Successfully created key", type: "success" });
 		} catch (e) {
 			if (e instanceof Error) {
-				toast.error(e.message);
+				toast.add({ title: e.message, type: "error" });
 			}
 		}
 	};
@@ -196,11 +203,11 @@ export const MyProfilePage = () => {
 			);
 			if (!response) throw new Error("Error deleting key");
 			getUserAccessKeys.refresh();
-			toast.success("Successfully deleted key");
+			toast.add({ title: "Successfully deleted key", type: "success" });
 			setAccessKeyToDelete(null);
 		} catch (e) {
 			if (e instanceof Error) {
-				toast.error(e.message);
+				toast.add({ title: e.message, type: "error" });
 			}
 		} finally {
 			setIsDeletingAccessKey(false);
@@ -218,9 +225,9 @@ export const MyProfilePage = () => {
 	const copy = async (text: string) => {
 		try {
 			await navigator.clipboard.writeText(text);
-			toast.success("Successfully copied code");
+			toast.add({ title: "Successfully copied code", type: "success" });
 		} catch (_e) {
-			toast.error("Unable to copy code");
+			toast.add({ title: "Unable to copy code", type: "error" });
 		}
 	};
 
@@ -234,11 +241,11 @@ export const MyProfilePage = () => {
 	return (
 		<div className="my-profile-page flex flex-col gap-4">
 			{/* Profile Info */}
-			<div className="rounded-lg border bg-card px-6 py-5">
-				<div className="grid gap-8 [grid-template-columns:1fr_2fr]">
+			<div className="bg-card rounded-lg border px-6 py-5">
+				<div className="grid [grid-template-columns:1fr_2fr] gap-8">
 					{/* Left: account details */}
 					<div>
-						<h3 className="mb-3 font-semibold text-base">
+						<h3 className="mb-3 text-base font-semibold">
 							Account Details
 						</h3>
 						<div className="flex flex-col gap-4">
@@ -277,7 +284,7 @@ export const MyProfilePage = () => {
 										{groups.map((g) => (
 											<span
 												key={g}
-												className="rounded-full border px-2.5 py-0.5 font-medium text-xs"
+												className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
 											>
 												{g}
 											</span>
@@ -293,7 +300,7 @@ export const MyProfilePage = () => {
 					</div>
 					{/* Right: edit form */}
 					<div className="border-l pl-8">
-						<h3 className="mb-3 font-semibold text-base">
+						<h3 className="mb-3 text-base font-semibold">
 							{isNative
 								? "Edit profile information"
 								: "Profile Info"}
@@ -351,7 +358,7 @@ export const MyProfilePage = () => {
 									<div>
 										<button
 											type="button"
-											className="cursor-pointer font-medium text-primary text-sm underline"
+											className="text-primary cursor-pointer text-sm font-medium underline"
 											onClick={() =>
 												setPasswordModal(true)
 											}
@@ -440,8 +447,8 @@ export const MyProfilePage = () => {
 			/>
 
 			{/* JS SDK */}
-			<div className="rounded-lg border bg-card px-6 py-5">
-				<h3 className="mb-3 font-semibold text-base">Javascript SDK</h3>
+			<div className="bg-card rounded-lg border px-6 py-5">
+				<h3 className="mb-3 text-base font-semibold">Javascript SDK</h3>
 				<SdkBlock
 					label="javascript"
 					code={jsSnippet}
@@ -450,8 +457,8 @@ export const MyProfilePage = () => {
 			</div>
 
 			{/* Python SDK */}
-			<div className="rounded-lg border bg-card px-6 py-5">
-				<h3 className="mb-3 font-semibold text-base">Python SDK</h3>
+			<div className="bg-card rounded-lg border px-6 py-5">
+				<h3 className="mb-3 text-base font-semibold">Python SDK</h3>
 				<SdkBlock
 					label="python"
 					code={pySnippet}
@@ -460,9 +467,9 @@ export const MyProfilePage = () => {
 			</div>
 
 			{/* Personal Access Tokens */}
-			<div className="rounded-lg border bg-card px-6 py-5">
+			<div className="bg-card rounded-lg border px-6 py-5">
 				<div className="mb-2 flex flex-row items-center justify-between">
-					<h3 className="font-semibold text-base">
+					<h3 className="text-base font-semibold">
 						Personal Access Tokens
 					</h3>
 					<Button
@@ -477,7 +484,7 @@ export const MyProfilePage = () => {
 					<table className="w-full text-sm">
 						<thead>
 							<tr className="bg-muted text-muted-foreground">
-								<th className="rounded-tl-xl border-border border-b px-3 py-2 text-left font-medium">
+								<th className="border-border rounded-tl-xl border-b px-3 py-2 text-left font-medium">
 									Name
 								</th>
 								<th className="border-border border-b px-3 py-2 text-left font-medium">
@@ -492,7 +499,7 @@ export const MyProfilePage = () => {
 								<th className="border-border border-b px-3 py-2 text-left font-medium">
 									Access Key
 								</th>
-								<th className="rounded-tr-xl border-border border-b px-3 py-2">
+								<th className="border-border rounded-tr-xl border-b px-3 py-2">
 									&nbsp;
 								</th>
 							</tr>
@@ -516,8 +523,8 @@ export const MyProfilePage = () => {
 							)}
 							{getUserAccessKeys.status === "SUCCESS" &&
 							getUserAccessKeys.data?.length !== 0
-								? getUserAccessKeys.data?.map((k, idx) => (
-										<tr key={`${k.TOKENNAME}-${idx}`}>
+								? getUserAccessKeys.data?.map((k) => (
+										<tr key={k.TOKENNAME}>
 											<td className="px-3 py-2">
 												{k.TOKENNAME}
 											</td>
@@ -532,28 +539,26 @@ export const MyProfilePage = () => {
 											</td>
 											<td className="px-3 py-2">
 												<div className="flex items-center gap-1">
-													<Tooltip
-														disableHoverableContent={
-															false
-														}
-													>
-														<TooltipTrigger asChild>
-															<Button
-																aria-label={
-																	"Copy"
-																}
-																variant="ghost"
-																size="icon"
-																className="size-6 shrink-0"
-																onClick={() =>
-																	copy(
-																		k.ACCESSKEY,
-																	)
-																}
-																data-testid="myProfilePage-access-key-copy-btn"
-															>
-																<Copy className="size-3.5" />
-															</Button>
+													<Tooltip>
+														<TooltipTrigger
+															render={
+																<Button
+																	aria-label={
+																		"Copy"
+																	}
+																	variant="ghost"
+																	size="icon"
+																	className="size-6 shrink-0"
+																	onClick={() =>
+																		copy(
+																			k.ACCESSKEY,
+																		)
+																	}
+																	data-testid="myProfilePage-access-key-copy-btn"
+																/>
+															}
+														>
+															<Copy className="size-3.5" />
 														</TooltipTrigger>
 														<TooltipContent
 															sideOffset={4}
@@ -568,32 +573,30 @@ export const MyProfilePage = () => {
 												</div>
 											</td>
 											<td className="px-3 py-2 text-right">
-												<Tooltip
-													disableHoverableContent={
-														false
-													}
-												>
-													<TooltipTrigger asChild>
-														<Button
-															aria-label={
-																"Delete"
-															}
-															variant="ghost"
-															size="icon"
-															onClick={() =>
-																setAccessKeyToDelete(
-																	{
-																		ACCESSKEY:
-																			k.ACCESSKEY,
-																		TOKENNAME:
-																			k.TOKENNAME,
-																	},
-																)
-															}
-															data-testid="myProfilePage-access-key-delete-btn"
-														>
-															<Trash2 className="size-4" />
-														</Button>
+												<Tooltip>
+													<TooltipTrigger
+														render={
+															<Button
+																aria-label={
+																	"Delete"
+																}
+																variant="ghost"
+																size="icon"
+																onClick={() =>
+																	setAccessKeyToDelete(
+																		{
+																			ACCESSKEY:
+																				k.ACCESSKEY,
+																			TOKENNAME:
+																				k.TOKENNAME,
+																		},
+																	)
+																}
+																data-testid="myProfilePage-access-key-delete-btn"
+															/>
+														}
+													>
+														<Trash2 className="size-4" />
 													</TooltipTrigger>
 													<TooltipContent
 														sideOffset={4}
@@ -611,7 +614,7 @@ export const MyProfilePage = () => {
 				</div>
 				{getUserAccessKeys.status === "SUCCESS" &&
 					getUserAccessKeys.data?.length === 0 && (
-						<div className="mx-auto my-[75px] block w-full text-center text-[13px] text-muted-foreground">
+						<div className="text-muted-foreground mx-auto my-[75px] block w-full text-center text-sm">
 							No Personal Access Tokens to display at this time
 							<br />
 							Click New Key to create a new Personal Access Token
@@ -626,7 +629,7 @@ export const MyProfilePage = () => {
 			>
 				<DialogContent className="flex max-h-[90vh] max-w-3xl flex-col">
 					<DialogHeader className="shrink-0">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Generate Key
 						</DialogTitle>
 						<DialogDescription>
@@ -641,7 +644,7 @@ export const MyProfilePage = () => {
 							className="my-profile-page__generate-key-form"
 						>
 							<div className="flex flex-col gap-3">
-								<div className="rounded-md border border-primary/20 bg-primary/10 px-4 py-3 text-primary text-sm">
+								<div className="border-primary/20 bg-primary/10 text-primary rounded-md border px-4 py-3 text-sm">
 									Note: Your private key will only be
 									generated once
 								</div>
@@ -685,14 +688,14 @@ export const MyProfilePage = () => {
 										</div>
 									)}
 								/>
-								<div className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+								<div className="border-warning/30 bg-warning/10 text-warning rounded-md border px-3 py-2 text-sm">
 									One-time credentials are shown only once
 									after creation. Copy and store them now.
 								</div>
 								{isCreated && (
-									<div className="flex flex-col gap-3 rounded bg-background p-2">
+									<div className="bg-background flex flex-col gap-3 rounded p-2">
 										<div className="flex flex-col gap-1.5">
-											<p className="font-medium text-sm">
+											<p className="text-sm font-medium">
 												Access Key
 											</p>
 											<SdkBlock
@@ -702,7 +705,7 @@ export const MyProfilePage = () => {
 											/>
 										</div>
 										<div className="flex flex-col gap-1.5">
-											<p className="font-medium text-sm">
+											<p className="text-sm font-medium">
 												Secret Key
 											</p>
 											<SdkBlock
@@ -713,7 +716,7 @@ export const MyProfilePage = () => {
 										</div>
 										<div className="myProfilePage_js-sdk-access flex flex-col gap-1.5">
 											<div className="flex items-center justify-between">
-												<p className="font-medium text-sm">
+												<p className="text-sm font-medium">
 													Javascript Example
 												</p>
 												<Button
@@ -744,7 +747,7 @@ export const MyProfilePage = () => {
 										</div>
 										<div className="myProfilePage-py-sdk-access flex flex-col gap-1.5">
 											<div className="flex items-center justify-between">
-												<p className="font-medium text-sm">
+												<p className="text-sm font-medium">
 													Python Example
 												</p>
 												<Button
@@ -816,14 +819,14 @@ export const MyProfilePage = () => {
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Delete personal access token
 						</DialogTitle>
 						<DialogDescription>
 							{accessKeyToDelete?.TOKENNAME ? (
 								<>
 									Are you sure you want to delete{" "}
-									<span className="font-medium text-foreground">
+									<span className="text-foreground font-medium">
 										{accessKeyToDelete.TOKENNAME}
 									</span>
 									? Any clients using this token will lose

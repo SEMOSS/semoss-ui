@@ -13,21 +13,17 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H4,
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -104,7 +100,10 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 			const uploadedFiles = await upload([data]);
 
 			if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setFiledata(null);
 				return;
 			}
@@ -116,7 +115,7 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 				const response = await runPixel(pixelString);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.error(String(output));
+					toast.add({ type: "error", title: String(output) });
 					setFiledata(null);
 					return;
 				}
@@ -127,15 +126,24 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 				const engineId =
 					uploadOutput.engine_id ?? uploadOutput.database_id;
 				if (!engineId) {
-					toast.error("Upload did not return a guardrail identifier");
+					toast.add({
+						type: "error",
+						title: "Upload did not return a guardrail identifier",
+					});
 					setFiledata(null);
 					return;
 				}
-				toast.success("Successfully Created Guardrail Database");
+				toast.add({
+					type: "success",
+					title: "Successfully Created Guardrail Database",
+				});
 				navigate(`/guardrail/${engineId}`);
 			}
 		} catch {
-			toast.error("Upload failed or returned invalid response.");
+			toast.add({
+				type: "error",
+				title: "Upload failed or returned invalid response.",
+			});
 			setFiledata(null);
 		} finally {
 			setLoading(false);
@@ -156,7 +164,7 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 			if (file.name.endsWith(".zip")) {
 				setFiledata(file);
 			} else {
-				toast.error("Please upload a ZIP file");
+				toast.add({ type: "error", title: "Please upload a ZIP file" });
 			}
 		}
 	};
@@ -290,7 +298,7 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 		return (
 			<div className="flex min-h-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-2">
-					<div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+					<div className="border-primary h-8 w-8 animate-spin rounded-full border-4 border-t-transparent" />
 					<P className="text-muted-foreground">Loading...</P>
 				</div>
 			</div>
@@ -321,7 +329,7 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 							Zip File
 						</DialogTitle>
 						<div
-							className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+							className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 							onClick={() => fileInputRef.current?.click()}
 							onDragOver={handleDragOver}
 							onDrop={handleDrop}
@@ -336,7 +344,7 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 							/>
 							{filedata ? (
 								<div className="text-center">
-									<P className="font-medium text-foreground">
+									<P className="text-foreground font-medium">
 										{filedata.name}
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -345,8 +353,8 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 								</div>
 							) : (
 								<div className="text-center">
-									<UploadIcon className="mb-2 h-12 w-12 text-muted-foreground" />
-									<P className="font-medium text-foreground">
+									<UploadIcon className="text-muted-foreground mb-2 h-12 w-12" />
+									<P className="text-foreground font-medium">
 										Drop your file here or click to browse
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -404,7 +412,7 @@ export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 						<div className="mt-3 mb-4 flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-start">
 							<InputGroup className="flex-1 border-b-2 border-none">
 								<InputGroupAddon>
-									<SearchIcon className="size-4 text-muted-foreground" />
+									<SearchIcon className="text-muted-foreground size-4" />
 								</InputGroupAddon>
 								<InputGroupInput
 									placeholder="Search"

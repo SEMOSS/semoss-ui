@@ -1,21 +1,19 @@
 import { RefreshCw } from "lucide-react";
 import { type ReactElement, useId, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Label,
-	Muted,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Skeleton,
-	Spinner,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { Switch } from "@semoss/ui/switch";
+import { Muted } from "@semoss/ui/typography";
 import {
 	SERVED_MODEL_CONTAINERS,
 	type ServedModelContainer,
@@ -27,6 +25,7 @@ import { useServedModelLogs } from "./use-served-model-logs";
 /** How many of the last lines to read */
 const TAIL_CHOICES = ["100", "200", "500", "1000", "2000"] as const;
 
+/** Props for {@link ServedModelLogs}. */
 export interface ServedModelLogsProps {
 	/** The model whose log to read; null reads nothing */
 	servedModel: string | null;
@@ -72,6 +71,10 @@ export function ServedModelLogs({
 					<Label htmlFor={`${id}-container`}>Container</Label>
 					<Select
 						value={container}
+						items={SERVED_MODEL_CONTAINERS.map((name) => ({
+							value: name,
+							label: SERVED_MODEL_CONTAINER_LABELS[name],
+						}))}
 						onValueChange={(next) => {
 							if (isContainer(next)) setContainer(next);
 						}}
@@ -94,7 +97,14 @@ export function ServedModelLogs({
 				</div>
 				<div className="flex flex-col gap-1">
 					<Label htmlFor={`${id}-lines`}>Lines</Label>
-					<Select value={tailLines} onValueChange={setTailLines}>
+					<Select
+						value={tailLines}
+						onValueChange={setTailLines}
+						items={TAIL_CHOICES.map((choice) => ({
+							value: choice,
+							label: `Last ${choice}`,
+						}))}
+					>
 						<SelectTrigger
 							id={`${id}-lines`}
 							size="sm"

@@ -10,16 +10,13 @@ import {
 	Waypoints,
 } from "lucide-react";
 import { useId } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { ButtonGroup } from "@semoss/ui/button-group";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Label } from "@semoss/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import {
-	Badge,
-	Button,
-	ButtonGroup,
-	Checkbox,
-	cn,
-	Label,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -28,16 +25,13 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	Toggle,
-	ToggleGroup,
-	ToggleGroupItem,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Toggle } from "@semoss/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { DEPENDENCY_ROLE_LABELS } from "@/features/catalog/dependencies/catalog-dependency";
-import { ACTIVE_TOGGLE_CLASS, PRESSED_TOGGLE_CLASS } from "./active-toggle";
 import {
 	DEPENDENCY_FAMILIES,
 	type DependencyFamily,
@@ -85,6 +79,14 @@ const VIEWS: readonly {
 const ROLE_CHOICES = Object.entries(DEPENDENCY_ROLE_LABELS)
 	.filter(([role]) => role !== "MANUAL")
 	.sort(([, a], [, b]) => a.localeCompare(b));
+
+/** What the links filter's trigger reads out for each choice. */
+const LINK_ITEMS = [
+	{ value: "ALL", label: "All links" },
+	{ value: "AUTOMATIC", label: "Automatic links" },
+	{ value: "MANUAL", label: "Manual links" },
+	...ROLE_CHOICES.map(([role, label]) => ({ value: role, label })),
+];
 
 /** Props for {@link DependencyMapToolbar}. */
 export interface DependencyMapToolbarProps {
@@ -166,27 +168,30 @@ export const DependencyMapToolbar = ({
 				onJump={onJump}
 			/>
 			<ToggleGroup
-				type="single"
 				size="sm"
 				variant="outline"
+				spacing={0}
 				aria-label="View"
-				value={view.lens}
-				onValueChange={(lens: LensKind | "") => {
+				value={[view.lens]}
+				onValueChange={([lens]: string[]) => {
+					// pressing the chosen view again would clear it; one view always shows
 					if (lens) {
-						onViewChange({ lens });
+						onViewChange({ lens: lens as LensKind });
 					}
 				}}
 			>
 				{VIEWS.map(({ value, label, hint, icon: Icon }) => (
 					<Tooltip key={value}>
-						<TooltipTrigger asChild>
-							<ToggleGroupItem
-								value={value}
-								className={cn("px-2.5", ACTIVE_TOGGLE_CLASS)}
-							>
-								<Icon aria-hidden="true" />
-								{label}
-							</ToggleGroupItem>
+						<TooltipTrigger
+							render={
+								<ToggleGroupItem
+									value={value}
+									className="px-2.5"
+								/>
+							}
+						>
+							<Icon aria-hidden="true" />
+							{label}
 						</TooltipTrigger>
 						<TooltipContent>
 							<span className="font-medium">{label}</span>: {hint}
@@ -196,24 +201,26 @@ export const DependencyMapToolbar = ({
 			</ToggleGroup>
 			<Popover>
 				<MapTooltip label="Filters">
-					<PopoverTrigger asChild>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-label={
-								filterCount > 0
-									? `Filters, ${filterCount} on`
-									: "Filters"
-							}
-						>
-							<Filter aria-hidden="true" />
-							{filterCount > 0 ? (
-								<Badge variant="secondary" className="px-1.5">
-									{filterCount}
-								</Badge>
-							) : null}
-						</Button>
+					<PopoverTrigger
+						render={
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								aria-label={
+									filterCount > 0
+										? `Filters, ${filterCount} on`
+										: "Filters"
+								}
+							/>
+						}
+					>
+						<Filter aria-hidden="true" />
+						{filterCount > 0 ? (
+							<Badge variant="secondary" className="px-1.5">
+								{filterCount}
+							</Badge>
+						) : null}
 					</PopoverTrigger>
 				</MapTooltip>
 				<PopoverContent
@@ -296,8 +303,10 @@ export const DependencyMapToolbar = ({
 						<Label htmlFor={linksId}>Links</Label>
 						<Select
 							value={view.links}
-							onValueChange={(links: LinkFilter) =>
-								onViewChange({ links })
+							items={LINK_ITEMS}
+							onValueChange={(links) =>
+								links &&
+								onViewChange({ links: links as LinkFilter })
 							}
 						>
 							<SelectTrigger
@@ -350,7 +359,6 @@ export const DependencyMapToolbar = ({
 						size="sm"
 						variant="outline"
 						aria-label="Show only what the filters keep"
-						className={PRESSED_TOGGLE_CLASS}
 						pressed={view.showSubsetOnly}
 						onPressedChange={(showSubsetOnly) =>
 							onViewChange({ showSubsetOnly })

@@ -19,17 +19,19 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	Badge,
-	Button,
-	ButtonGroup,
-	InlineCode,
+} from "@semoss/ui/accordion";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { ButtonGroup } from "@semoss/ui/button-group";
+import {
 	Item,
 	ItemActions,
 	ItemContent,
 	ItemMedia,
 	ItemTitle,
-	Separator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/item";
+import { Separator } from "@semoss/ui/separator";
+import { InlineCode } from "@semoss/ui/typography";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import type {
 	DependencyDirection,
@@ -385,16 +387,18 @@ export const DependencyMapDrawer = ({
 			<ButtonGroup aria-label="Item actions">
 				{catalogPath ? (
 					<MapTooltip label="Open in Catalog">
-						<Button asChild size="icon-sm" variant="ghost">
-							<Link
-								to={catalogPath}
-								target="_blank"
-								rel="noopener noreferrer"
-								aria-label="Open in Catalog (opens in a new tab)"
-							>
-								<ExternalLink aria-hidden="true" />
-							</Link>
-						</Button>
+						<Link
+							to={catalogPath}
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="Open in Catalog (opens in a new tab)"
+							className={buttonVariants({
+								size: "icon-sm",
+								variant: "ghost",
+							})}
+						>
+							<ExternalLink aria-hidden="true" />
+						</Link>
 					</MapTooltip>
 				) : null}
 				{/* aria-disabled rather than disabled, so an empty way keeps focus
@@ -437,11 +441,7 @@ export const DependencyMapDrawer = ({
 		);
 		body = (
 			// a new key per item, so each opens on its overview
-			<Accordion
-				key={node.id}
-				type="multiple"
-				defaultValue={["overview"]}
-			>
+			<Accordion key={node.id} multiple defaultValue={["overview"]}>
 				<AccordionItem value="overview">
 					<AccordionTrigger>Overview</AccordionTrigger>
 					<AccordionContent className="flex flex-col gap-4">
@@ -603,34 +603,33 @@ export const DependencyMapDrawer = ({
 								).map(({ tab, label, icon: Icon }) => (
 									<li key={tab}>
 										<Item
-											asChild
 											size="sm"
 											className="px-2"
+											render={
+												<Link
+													to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
+													target="_blank"
+													rel="noopener noreferrer"
+												/>
+											}
 										>
-											<Link
-												to={`${getGovernancePath(node.type, node.id)}?tab=${tab}`}
-												target="_blank"
-												rel="noopener noreferrer"
-											>
-												<ItemMedia variant="icon">
-													<Icon aria-hidden="true" />
-												</ItemMedia>
-												<ItemContent>
-													<ItemTitle>
-														{label}
-														<span className="sr-only">
-															{" "}
-															(opens in a new tab)
-														</span>
-													</ItemTitle>
-												</ItemContent>
-												<ItemActions>
-													<ExternalLink
-														className="text-muted-foreground size-3.5"
-														aria-hidden="true"
-													/>
-												</ItemActions>
-											</Link>
+											<ItemMedia variant="icon">
+												<Icon aria-hidden="true" />
+											</ItemMedia>
+											<ItemContent>
+												<ItemTitle>
+													{`${label} `}
+													<span className="sr-only">
+														(opens in a new tab)
+													</span>
+												</ItemTitle>
+											</ItemContent>
+											<ItemActions>
+												<ExternalLink
+													className="text-muted-foreground size-3.5"
+													aria-hidden="true"
+												/>
+											</ItemActions>
 										</Item>
 									</li>
 								))}

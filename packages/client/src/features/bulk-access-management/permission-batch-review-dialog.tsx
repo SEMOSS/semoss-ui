@@ -7,23 +7,23 @@ import {
 	savePermissionBatches,
 	validatePermissionBatches,
 } from "@semoss/sdk";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { AccessIdentityCategory } from "./access-identity";
 import { ReviewChangeRow } from "./review-change-row";
@@ -294,11 +294,10 @@ export const PermissionBatchReviewDialog = ({
 								/>
 							</InputGroup>
 							<ToggleGroup
-								type="single"
 								variant="outline"
 								size="sm"
-								value={activeFilter}
-								onValueChange={(value) => {
+								value={[activeFilter]}
+								onValueChange={([value]) => {
 									const option = filters.find(
 										(item) => item.value === value,
 									);

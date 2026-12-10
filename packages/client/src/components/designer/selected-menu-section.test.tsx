@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, test } from "vitest";
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 import { SelectedMenuSection } from "./SelectedMenuSection";
 
 const BLOCK_ID = "input-1";

@@ -2,14 +2,10 @@ import { MonitorXIcon, TvMinimalIcon } from "lucide-react";
 import { useState } from "react";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useCacheData,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,
@@ -127,7 +123,7 @@ export const MyFilesWorkbench: React.FC = () => {
 		<div className="relative h-full w-full overflow-hidden">
 			<div
 				className={cn(
-					"fixed inset-0 z-50 bg-black/50 transition-opacity duration-200",
+					"bg-scrim fixed inset-0 z-50 transition-opacity duration-200",
 					isMaximized
 						? "pointer-events-auto opacity-100"
 						: "pointer-events-none hidden opacity-0",
@@ -135,7 +131,7 @@ export const MyFilesWorkbench: React.FC = () => {
 			/>
 			<div
 				className={cn(
-					"overflow-hidden rounded-lg border border-border bg-secondary-background shadow-sm transition-all duration-200 ease-in-out",
+					"border-border bg-glass overflow-hidden rounded-lg border shadow-sm transition-all duration-200 ease-in-out",
 					isMaximized ? "fixed inset-4 z-50" : "h-full w-full",
 				)}
 			>
@@ -147,41 +143,45 @@ export const MyFilesWorkbench: React.FC = () => {
 							after: (
 								<>
 									<WorkbenchCommandMenuButton />
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label={
-													isMaximized
-														? "Minimize"
-														: "Maximize"
-												}
-												data-testid="myFilesWorkbench-maximize-toggle"
-												onClick={() =>
-													setIsMaximized(!isMaximized)
-												}
-												className={cn(
-													WORKBENCH_STYLES.chromeButton,
-													isMaximized
-														? WORKBENCH_STYLES.chromeButtonActive
-														: WORKBENCH_STYLES.chromeButtonInactive,
-												)}
-											>
-												{isMaximized ? (
-													<MonitorXIcon
-														className={
-															WORKBENCH_STYLES.chromeIcon
-														}
-													/>
-												) : (
-													<TvMinimalIcon
-														className={
-															WORKBENCH_STYLES.chromeIcon
-														}
-													/>
-												)}
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label={
+														isMaximized
+															? "Minimize"
+															: "Maximize"
+													}
+													data-testid="myFilesWorkbench-maximize-toggle"
+													onClick={() =>
+														setIsMaximized(
+															!isMaximized,
+														)
+													}
+													className={cn(
+														WORKBENCH_STYLES.chromeButton,
+														isMaximized
+															? WORKBENCH_STYLES.chromeButtonActive
+															: WORKBENCH_STYLES.chromeButtonInactive,
+													)}
+												/>
+											}
+										>
+											{isMaximized ? (
+												<MonitorXIcon
+													className={
+														WORKBENCH_STYLES.chromeIcon
+													}
+												/>
+											) : (
+												<TvMinimalIcon
+													className={
+														WORKBENCH_STYLES.chromeIcon
+													}
+												/>
+											)}
 										</TooltipTrigger>
 										<TooltipContent>
 											{isMaximized

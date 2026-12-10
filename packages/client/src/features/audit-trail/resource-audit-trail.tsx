@@ -7,25 +7,25 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { P } from "@semoss/ui/typography";
 import { EMPTY_AUDIT_FILTERS, formatAuditTime } from "@/api/audit-trail";
 import type {
 	AuditDirection,
@@ -121,7 +121,7 @@ export function ResourceAuditTrail({
 						<RefreshCw aria-hidden="true" className="size-4" />
 					</Button>
 				</div>
-				<CollapsibleContent forceMount hidden={!filtersOpen}>
+				<CollapsibleContent keepMounted>
 					<div className="border-b py-4">
 						<AuditTrailFilterForm
 							resourceScoped
@@ -142,16 +142,13 @@ export function ResourceAuditTrail({
 				</Alert>
 			) : (
 				<section
-					className="min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+					className="focus-visible:outline-ring min-w-0 overflow-x-auto focus-visible:outline-2"
 					aria-label="Audit events"
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll this bounded table region.
 					tabIndex={0}
 					aria-busy={isLoading}
 				>
-					<Table
-						className="min-w-max"
-						wrapperClassName="overflow-visible"
-					>
+					<Table className="min-w-max">
 						<TableHeader>
 							<TableRow>
 								{columns.map((column) => (
@@ -213,7 +210,7 @@ export function ResourceAuditTrail({
 						<TableBody>
 							{events.map((event) => (
 								<TableRow key={event.EVENT_ID}>
-									<TableCell className="whitespace-nowrap text-sm">
+									<TableCell className="text-sm whitespace-nowrap">
 										{formatAuditTime(event.EVENT_TIME)}
 									</TableCell>
 									<TableCell className="max-w-56">
@@ -266,7 +263,7 @@ export function ResourceAuditTrail({
 								<TableRow>
 									<TableCell
 										colSpan={7}
-										className="h-32 text-center text-muted-foreground"
+										className="text-muted-foreground h-32 text-center"
 									>
 										{isLoading
 											? "Loading audit events..."
@@ -294,6 +291,10 @@ export function ResourceAuditTrail({
 				>
 					<Select
 						value={String(query.pageSize)}
+						items={[25, 50, 100].map((size) => ({
+							value: String(size),
+							label: `${size} per page`,
+						}))}
 						onValueChange={(value) =>
 							setQuery((previous) => ({
 								...previous,

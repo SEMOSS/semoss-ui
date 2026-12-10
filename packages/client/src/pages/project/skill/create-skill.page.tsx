@@ -3,27 +3,23 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
 import {
-	Badge,
 	Breadcrumb,
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Field,
-	FieldError,
-	FieldLabel,
-	H4,
-	Input,
-	Muted,
-	P,
-	Progress,
-	Separator,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Progress } from "@semoss/ui/progress";
+import { Separator } from "@semoss/ui/separator";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { MarkdownEditor } from "@/components/common/MarkdownEditor/markdown-editor";
 import { UploadProjectDialog } from "@/components/project/upload-project-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
@@ -101,7 +97,10 @@ export const CreateSkillPage = () => {
 
 				const operationType = metaReturn[0].operationType[0];
 				if (operationType.indexOf("ERROR") > -1) {
-					toast.error(String(metaReturn[0].output));
+					toast.add({
+						title: String(metaReturn[0].output),
+						type: "error",
+					});
 					return;
 				}
 			}
@@ -109,7 +108,10 @@ export const CreateSkillPage = () => {
 			navigateSkill(appId);
 		} catch (e) {
 			console.error(e);
-			toast.error((e as Error).message || "Error creating skill");
+			toast.add({
+				title: (e as Error).message || "Error creating skill",
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -122,8 +124,8 @@ export const CreateSkillPage = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="../">Skill Catalog</Link>
+							<BreadcrumbLink render={<Link to="../" />}>
+								Skill Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -356,7 +358,7 @@ export const CreateSkillPage = () => {
 							Create
 						</Button>
 					</div>
-					{isLoading && <Progress className="h-1" />}
+					{isLoading && <Progress value={null} className="h-1" />}
 				</form>
 			</div>
 			{isUploadOpen && (

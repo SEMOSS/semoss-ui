@@ -37,11 +37,11 @@ export const PromptSetToken = (props: {
 			disableHoverListener
 			open={isTooltipOpen}
 			title={
-				<div className="flex flex-col overflow-hidden rounded border border-primary">
+				<div className="border-primary flex flex-col overflow-hidden rounded border">
 					{props.isSelectedLinkable !== false && (
 						<button
 							type="button"
-							className="flex w-full items-center gap-1.5 rounded-none border-primary border-b px-3 py-1.5 text-sm hover:bg-accent"
+							className="border-primary hover:bg-accent flex w-full items-center gap-1.5 rounded-none border-b px-3 py-1.5 text-sm"
 							onClick={() =>
 								props.setSelectedTokensAsInputs(true)
 							}
@@ -52,7 +52,7 @@ export const PromptSetToken = (props: {
 					)}
 					<button
 						type="button"
-						className="flex w-full items-center gap-1.5 rounded-none px-3 py-1.5 text-sm hover:bg-accent"
+						className="hover:bg-accent flex w-full items-center gap-1.5 rounded-none px-3 py-1.5 text-sm"
 						onClick={() => props.setSelectedTokensAsInputs()}
 					>
 						<TextCursorInput className="h-3.5 w-3.5" />

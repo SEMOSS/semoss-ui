@@ -486,7 +486,7 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		expect(
 			within(sheet).getByRole("link", { name: "Open Engine" }),
 		).toHaveAttribute("href", "/model/eng-1/settings/model");
-		fireEvent.mouseDown(
+		fireEvent.click(
 			within(sheet).getByRole("tab", { name: "Diagnostics" }),
 		);
 		fireEvent.click(
@@ -505,7 +505,7 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		// Close sheet and switch to Templates tab
 		fireEvent.keyDown(sheet, { key: "Escape" });
 		const templatesTab = screen.getByRole("tab", { name: "Templates" });
-		fireEvent.mouseDown(templatesTab);
+		fireEvent.click(templatesTab);
 		fireEvent.click(templatesTab);
 		expect(await screen.findByText("llama-3-8b-vllm")).toBeInTheDocument();
 
@@ -527,12 +527,12 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		const switcher = screen.getByRole("group", {
 			name: "Model serving platform",
 		});
-		const radios = within(switcher).getAllByRole("radio");
+		const radios = within(switcher).getAllByRole("button");
 		expect(radios).toHaveLength(2);
 		expect(radios[0]).toHaveTextContent("NVIDIA Run:ai");
 		expect(radios[1]).toHaveTextContent("KServe");
-		expect(radios[0]).toHaveAttribute("aria-checked", "true");
-		expect(radios[1]).toHaveAttribute("aria-checked", "false");
+		expect(radios[0]).toHaveAttribute("aria-pressed", "true");
+		expect(radios[1]).toHaveAttribute("aria-pressed", "false");
 		// No KServe pixels should have been invoked while Run:ai is active
 		for (const [pixel] of mocks.runPixel.mock.calls) {
 			expect(String(pixel)).not.toMatch(
@@ -576,7 +576,7 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		const moreBtn = await screen.findByRole("button", {
 			name: "More actions for inkling2-small",
 		});
-		fireEvent.keyDown(moreBtn, { key: "Enter" });
+		fireEvent.click(moreBtn);
 		const menu = await screen.findByRole("menu");
 		fireEvent.click(
 			within(menu).getByRole("menuitem", {
@@ -631,7 +631,7 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		const customTab = within(dialog).getByRole("tab", {
 			name: "Custom Spec",
 		});
-		fireEvent.mouseDown(customTab);
+		fireEvent.click(customTab);
 		fireEvent.click(customTab);
 
 		fireEvent.change(
@@ -716,7 +716,7 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 		const moreBtn = await screen.findByRole("button", {
 			name: "More actions for inkling2-small",
 		});
-		fireEvent.keyDown(moreBtn, { key: "Enter" });
+		fireEvent.click(moreBtn);
 		const menu = await screen.findByRole("menu");
 		fireEvent.click(
 			within(menu).getByRole("menuitem", { name: "Clone & Deploy" }),

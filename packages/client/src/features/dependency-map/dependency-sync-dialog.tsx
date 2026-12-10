@@ -1,31 +1,33 @@
 import { RefreshCw, Search } from "lucide-react";
 import { useDeferredValue, useId, useMemo, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Checkbox,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	FieldError,
+} from "@semoss/ui/dialog";
+import { FieldError } from "@semoss/ui/field";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
-	List,
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { List } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type DependencySyncResult,
@@ -119,6 +121,17 @@ export const DependencySyncDialog = ({
 	).length;
 	const isMissingChoice = isSubmitted && chosenIds.length === 0;
 
+	// the Select reads a type's label, with its count, from its value
+	const typeItems = [
+		{ value: ALL_TYPES, label: "All Types" },
+		...FAMILY_ORDER.filter((option) => familyCounts.has(option)).map(
+			(option) => ({
+				value: option,
+				label: `${DEPENDENCY_FAMILIES[option].label} (${(familyCounts.get(option) ?? 0).toLocaleString()})`,
+			}),
+		),
+	];
+
 	const handleOpenChange = (next: boolean): void => {
 		if (isRunning) {
 			return;
@@ -184,16 +197,7 @@ export const DependencySyncDialog = ({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent
-				className="sm:max-w-xl"
-				showCloseButton={!isRunning}
-				onEscapeKeyDown={(event) => {
-					if (isRunning) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isRunning) event.preventDefault();
-				}}
-			>
+			<DialogContent className="sm:max-w-xl" showCloseButton={!isRunning}>
 				<DialogHeader>
 					<DialogTitle>Sync Automatic Dependencies</DialogTitle>
 					<DialogDescription>
@@ -298,7 +302,9 @@ export const DependencySyncDialog = ({
 							<Select
 								value={family}
 								disabled={isRunning}
-								onValueChange={(value: string) =>
+								items={typeItems}
+								onValueChange={(value) =>
+									value &&
 									setFamily(
 										value === ALL_TYPES
 											? ALL_TYPES

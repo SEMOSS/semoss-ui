@@ -7,18 +7,15 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	TableCell,
-	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { TableCell, TableRow } from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { formatJson } from "@semoss/utility/json";
 import { copyTextToClipboard } from "@/utility";
 
@@ -79,35 +76,37 @@ export const HistoryRow = (props: {
 					<div className="flex items-center gap-2">
 						{row.success ? (
 							<CheckCircle2
-								className="size-4 shrink-0 text-success"
+								className="text-success size-4 shrink-0"
 								aria-label="Success"
 							/>
 						) : (
 							<XCircle
-								className="size-4 shrink-0 text-destructive"
+								className="text-destructive size-4 shrink-0"
 								aria-label="Failed"
 							/>
 						)}
 						<div className="flex min-w-0 flex-col">
 							<div className="group flex min-w-0 items-center gap-1">
 								<span className="truncate">{row.jobName}</span>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											type="button"
-											onClick={(e) => {
-												e.stopPropagation();
-												copyTextToClipboard(
-													row.jobName,
-												);
-											}}
-											className="shrink-0 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
-											aria-label="Copy name"
-										>
-											<Copy className="size-3 text-muted-foreground" />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												type="button"
+												onClick={(e) => {
+													e.stopPropagation();
+													copyTextToClipboard(
+														row.jobName,
+													);
+												}}
+												className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+												aria-label="Copy name"
+											/>
+										}
+									>
+										<Copy className="text-muted-foreground size-3" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -119,26 +118,30 @@ export const HistoryRow = (props: {
 							</div>
 							<div className="group flex min-w-0 items-center gap-1">
 								<span
-									className="truncate text-muted-foreground text-xs"
+									className="text-muted-foreground truncate text-xs"
 									title={row.jobId}
 								>
 									jobId: {row.jobId}
 								</span>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											type="button"
-											onClick={(e) => {
-												e.stopPropagation();
-												copyTextToClipboard(row.jobId);
-											}}
-											className="shrink-0 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
-											aria-label="Copy job ID"
-										>
-											<Copy className="size-3 text-muted-foreground" />
-										</Button>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												type="button"
+												onClick={(e) => {
+													e.stopPropagation();
+													copyTextToClipboard(
+														row.jobId,
+													);
+												}}
+												className="hover:text-foreground shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+												aria-label="Copy job ID"
+											/>
+										}
+									>
+										<Copy className="text-muted-foreground size-3" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}
@@ -162,26 +165,28 @@ export const HistoryRow = (props: {
 			{open && (
 				<TableRow>
 					<TableCell colSpan={4} className="bg-muted/20 p-0">
-						<div className="flex w-full min-w-0 max-w-full flex-col gap-2 p-4">
+						<div className="flex w-full max-w-full min-w-0 flex-col gap-2 p-4">
 							<div className="flex items-center justify-between">
 								<span className="text-muted-foreground text-xs">
 									Output
 								</span>
 								<div className="flex items-center gap-1">
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												type="button"
-												variant="ghost"
-												size="sm"
-												className="h-7 px-2 text-muted-foreground text-xs"
-												onClick={() =>
-													setFullscreenOpen(true)
-												}
-											>
-												<Maximize2 className="size-3" />{" "}
-												Expand
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													type="button"
+													variant="ghost"
+													size="sm"
+													className="text-muted-foreground h-7 px-2 text-xs"
+													onClick={() =>
+														setFullscreenOpen(true)
+													}
+												/>
+											}
+										>
+											<Maximize2 className="size-3" />{" "}
+											Expand
 										</TooltipTrigger>
 										<TooltipContent
 											sideOffset={4}
@@ -194,7 +199,7 @@ export const HistoryRow = (props: {
 										type="button"
 										variant="ghost"
 										size="sm"
-										className="h-7 px-2 text-muted-foreground text-xs"
+										className="text-muted-foreground h-7 px-2 text-xs"
 										onClick={() =>
 											copyTextToClipboard(formattedOutput)
 										}
@@ -203,7 +208,7 @@ export const HistoryRow = (props: {
 									</Button>
 								</div>
 							</div>
-							<pre className="max-h-[300px] w-full min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap break-all rounded bg-muted/30 px-2 py-1 font-mono text-xs">
+							<pre className="bg-muted/30 max-h-[300px] w-full max-w-full min-w-0 overflow-y-auto rounded px-2 py-1 font-mono text-xs break-all whitespace-pre-wrap">
 								{formattedOutput}
 							</pre>
 						</div>
@@ -217,9 +222,9 @@ export const HistoryRow = (props: {
 					className="flex h-[85vh] w-[90vw] max-w-[90vw] flex-col gap-3 p-6 sm:max-w-[90vw]"
 				>
 					<DialogHeader className="shrink-0">
-						<DialogTitle className="flex items-center gap-2 pr-8 font-medium text-base leading-6">
+						<DialogTitle className="flex items-center gap-2 pr-8 text-base leading-6 font-medium">
 							<span className="truncate">{row.jobName}</span>
-							<span className="font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground text-xs font-normal">
 								{row.execStart}
 							</span>
 						</DialogTitle>
@@ -232,13 +237,13 @@ export const HistoryRow = (props: {
 							type="button"
 							variant="ghost"
 							size="sm"
-							className="h-7 px-2 text-muted-foreground text-xs"
+							className="text-muted-foreground h-7 px-2 text-xs"
 							onClick={() => copyTextToClipboard(formattedOutput)}
 						>
 							<Copy className="size-3" /> Copy
 						</Button>
 					</div>
-					<pre className="min-h-0 w-full max-w-full flex-1 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/30 p-3 font-mono text-xs">
+					<pre className="bg-muted/30 min-h-0 w-full max-w-full flex-1 overflow-auto rounded p-3 font-mono text-xs break-all whitespace-pre-wrap">
 						{formattedOutput}
 					</pre>
 				</DialogContent>

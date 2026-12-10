@@ -19,14 +19,14 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, matchPath, useLocation } from "react-router";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
 import {
 	Sidebar as ShadcnSidebar,
 	SidebarContent as ShadcnSidebarContent,
 	SidebarFooter as ShadcnSidebarFooter,
 	SidebarHeader as ShadcnSidebarHeader,
-	Sheet,
-	SheetContent,
-	SheetTitle,
 	SidebarGroup,
 	SidebarGroupLabel,
 	SidebarMenu,
@@ -34,7 +34,7 @@ import {
 	SidebarMenuItem,
 	SidebarProvider,
 	SidebarSeparator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sidebar";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { Help } from "@/components/help/help";
 import { usePage } from "@/hooks/use-page";
@@ -100,8 +100,6 @@ const CATALOG_ROUTES = [
 ];
 
 const SIDEBAR_WIDTH = "18rem";
-const NAV_BUTTON_CLASS =
-	"h-auto rounded-none px-4 py-2 text-sm data-[active=true]:rounded-md data-[active=true]:bg-primary/10 data-[active=true]:text-primary";
 
 /**
  * The app's navigation: Home, the catalogs (hidden from non-admins when the
@@ -158,123 +156,107 @@ export const Sidebar: React.FC = () => {
 		>
 			<ShadcnSidebar
 				collapsible="none"
-				className="h-full border-r-0"
+				className="h-full"
 				onMouseLeave={() => closeSidebar()}
 				data-testid="sidebar"
 			>
-				<ShadcnSidebarHeader
-					className="gap-0 p-0"
-					data-testid="sidebar-header"
-				>
-					<div className="relative z-0 flex w-full items-center px-4 pt-3 pb-3">
+				<ShadcnSidebarHeader data-testid="sidebar-header">
+					<div className="flex w-full items-center gap-3">
 						<span
-							className="flex-1 font-bold text-lg leading-tight"
+							className="flex-1 truncate text-base font-semibold"
 							data-testid="sidebar-theme-name"
 						>
 							{themeName}
 						</span>
-						<button
+						<Button
 							type="button"
+							variant="ghost"
+							size="icon-sm"
 							aria-label={
 								page.sidebar.pinned
 									? "Unpin Sidebar"
 									: "Pin Sidebar"
 							}
-							className="shrink-0 rounded-[7.5px] border border-border p-[3.75px] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 							onClick={toggleSidebarPin}
 							data-testid={"sidebar-pin-btn"}
 						>
-							<PanelLeftOpen className="size-5" />
-						</button>
+							<PanelLeftOpen />
+						</Button>
 					</div>
 				</ShadcnSidebarHeader>
 
-				<SidebarSeparator className="mx-0" />
-				<ShadcnSidebarContent
-					className="gap-0"
-					data-testid="sidebar-content"
-				>
-					<SidebarGroup className="p-0">
-						<SidebarMenu
-							className="gap-0"
-							aria-label="main navigation"
-						>
-							<SidebarMenuItem className="py-0.5">
+				<SidebarSeparator />
+				<ShadcnSidebarContent data-testid="sidebar-content">
+					<SidebarGroup>
+						<SidebarMenu aria-label="main navigation">
+							<SidebarMenuItem>
 								<SidebarMenuButton
-									asChild
 									isActive={!!matchPath("/", pathname)}
-									className={NAV_BUTTON_CLASS}
 									data-testid={formatToDataTestId(
 										"sidebar-home-btn",
 									)}
+									render={
+										<Link
+											to={"/"}
+											aria-label={"Home"}
+											className="text-inherit no-underline"
+										/>
+									}
 								>
-									<Link
-										to={"/"}
-										aria-label={"Home"}
-										className="text-inherit no-underline"
-									>
-										<span className="flex w-7 min-w-0 shrink-0 items-center">
-											<Home className="size-4" />
-										</span>
-										<span className="flex-1 truncate text-left">
-											Home
-										</span>
-									</Link>
+									<span className="flex shrink-0 items-center">
+										<Home className="size-4" />
+									</span>
+									<span className="flex-1 truncate text-left">
+										Home
+									</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 						</SidebarMenu>
 					</SidebarGroup>
 
-					<SidebarSeparator className="mx-0" />
+					<SidebarSeparator />
 
 					{/* Catalog navigation */}
 					{viewSidebar ? (
-						<SidebarGroup className="p-0">
-							<SidebarGroupLabel
-								className="h-auto rounded-none px-4 py-2 font-semibold text-muted-foreground text-xs"
-								data-testid="sidebar-catalog-label"
-							>
+						<SidebarGroup>
+							<SidebarGroupLabel data-testid="sidebar-catalog-label">
 								Catalog
 							</SidebarGroupLabel>
-							<SidebarMenu
-								className="gap-0"
-								aria-label="catalog navigation"
-							>
+							<SidebarMenu aria-label="catalog navigation">
 								{CATALOG_ROUTES.map((r) => (
-									<SidebarMenuItem
-										key={r.route}
-										className="py-0.5"
-									>
+									<SidebarMenuItem key={r.route}>
 										<SidebarMenuButton
-											asChild
 											isActive={
 												!!matchPath(
 													`${r.route}/*`,
 													pathname,
 												)
 											}
-											className={NAV_BUTTON_CLASS}
 											data-testid={formatToDataTestId(
 												`sidebar-${r.text}-btn`,
 											)}
+											render={
+												<Link
+													to={r.route}
+													aria-label={r.text}
+													className="text-inherit no-underline"
+												/>
+											}
 										>
-											<Link
-												to={r.route}
-												aria-label={r.text}
-												className="text-inherit no-underline"
-											>
-												<span className="flex w-7 min-w-0 shrink-0 items-center">
-													{r.icon}
-												</span>
-												<span className="flex-1 truncate text-left">
-													{r.text}
-												</span>
-												{r.route === "/automation" && (
-													<span className="ms-1 self-center rounded border px-1 py-0.5 font-semibold text-[9px] leading-none">
-														BETA
-													</span>
-												)}
-											</Link>
+											<span className="flex shrink-0 items-center">
+												{r.icon}
+											</span>
+											<span className="flex-1 truncate text-left">
+												{r.text}
+											</span>
+											{r.route === "/automation" && (
+												<Badge
+													variant="outline"
+													className="ms-1"
+												>
+													BETA
+												</Badge>
+											)}
 										</SidebarMenuButton>
 									</SidebarMenuItem>
 								))}
@@ -282,64 +264,56 @@ export const Sidebar: React.FC = () => {
 						</SidebarGroup>
 					) : null}
 
-					<SidebarSeparator className="mx-0" />
+					<SidebarSeparator />
 
 					{/* Settings */}
-					<SidebarGroup className="flex-1 p-0">
-						<SidebarMenu className="gap-0">
-							<SidebarMenuItem className="py-0.5">
+					<SidebarGroup className="flex-1">
+						<SidebarMenu>
+							<SidebarMenuItem>
 								<SidebarMenuButton
-									asChild
 									isActive={
 										!!matchPath("/settings/*", pathname)
 									}
-									className={NAV_BUTTON_CLASS}
 									data-testid={formatToDataTestId(
 										"sidebar-settings-btn",
 									)}
+									render={
+										<Link
+											to={"/settings"}
+											aria-label={"Settings"}
+											className="text-inherit no-underline"
+										/>
+									}
 								>
-									<Link
-										to={"/settings"}
-										aria-label={"Settings"}
-										className="text-inherit no-underline"
-									>
-										<span className="flex w-7 min-w-0 shrink-0 items-center">
-											<Settings className="size-4" />
-										</span>
-										<span className="flex-1 truncate text-left">
-											Settings
-										</span>
-									</Link>
+									<span className="flex shrink-0 items-center">
+										<Settings className="size-4" />
+									</span>
+									<span className="flex-1 truncate text-left">
+										Settings
+									</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 						</SidebarMenu>
 					</SidebarGroup>
 				</ShadcnSidebarContent>
 
-				<SidebarSeparator className="mx-0" />
+				<SidebarSeparator />
 
 				{/* Footer: Help / User / Logout */}
-				<ShadcnSidebarFooter
-					className="p-0"
-					data-testid="sidebar-footer"
-				>
-					<SidebarMenu className="gap-0" aria-label="user navigation">
-						<Help
-							className={NAV_BUTTON_CLASS}
-							onOpenChange={setIsHelpMenuOpen}
-						/>
+				<ShadcnSidebarFooter data-testid="sidebar-footer">
+					<SidebarMenu aria-label="user navigation">
+						<Help onOpenChange={setIsHelpMenuOpen} />
 						<SidebarMenuItem>
 							<LogoutPopover
 								onOpenChange={setIsLogoutPopoverOpen}
 							>
 								<SidebarMenuButton
 									aria-label="Account options"
-									className={NAV_BUTTON_CLASS}
 									data-testid={formatToDataTestId(
 										"sidebar-login-btn",
 									)}
 								>
-									<span className="flex w-7 min-w-0 shrink-0 items-center">
+									<span className="flex shrink-0 items-center">
 										<CircleUserRound className="size-4" />
 									</span>
 									<span className="flex-1 truncate text-left">
@@ -358,7 +332,7 @@ export const Sidebar: React.FC = () => {
 	if (page.sidebar.pinned) {
 		return (
 			<aside
-				className="relative z-10 flex h-full w-72 shrink-0 flex-col border-border border-r bg-sidebar"
+				className="relative z-10 flex h-full w-72 shrink-0 flex-col"
 				data-testid="sidebar-pinned"
 			>
 				{sidebarContent}
@@ -379,7 +353,7 @@ export const Sidebar: React.FC = () => {
 			<SheetContent
 				aria-describedby={undefined}
 				side="left"
-				className="w-72 max-w-none gap-0 bg-sidebar p-0 [&>button]:hidden"
+				className="w-72 max-w-none gap-0 p-0 [&>button]:hidden"
 				data-testid="sidebar-overlay"
 			>
 				<SheetTitle className="sr-only">Navigation</SheetTitle>

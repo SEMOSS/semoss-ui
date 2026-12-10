@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import type { JSX } from "react";
-import { LoadingScreen } from "@semoss/ui/next";
+import { LoadingScreen } from "@semoss/ui/loading-screen";
 import { useWorkspace } from "@/hooks";
 
 /**

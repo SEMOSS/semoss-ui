@@ -1,5 +1,5 @@
 import { Env, getCsrfHeaders } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 
 /**
  * Project → GitHub repository link, as surfaced by the ProjectInfo reactor.
@@ -406,7 +406,7 @@ export const handleNeedsAuth = (
 		return false;
 	}
 	if (message) {
-		toast.info(message);
+		toast.add({ type: "info", title: message });
 	}
 	window.setTimeout(
 		() => redirectToGithubAuthorize(projectId),

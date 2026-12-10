@@ -1,4 +1,4 @@
-import { useTheme } from "@semoss/ui/next";
+import { useTheme } from "@semoss/ui/theme-provider";
 import { THEME } from "@/constants";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
 

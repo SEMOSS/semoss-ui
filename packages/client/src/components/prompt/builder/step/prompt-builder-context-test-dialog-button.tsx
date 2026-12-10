@@ -1,6 +1,6 @@
 import { Play } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { StyledTooltip } from "../../prompt.styled";
 import { PromptBuilderContextTestDialog } from "./prompt-builder-context-test-dialog";
 

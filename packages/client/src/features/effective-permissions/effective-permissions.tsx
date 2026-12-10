@@ -12,34 +12,33 @@ import {
 	PersonIdentity,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Checkbox,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Label,
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	ToggleGroup,
-	ToggleGroupItem,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { AccessViewHeader } from "@/features/bulk-access-management/access-view-header";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
@@ -260,7 +259,7 @@ export const EffectivePermissions = ({
 			) : null}
 
 			{isLoading && !access ? (
-				<output className="flex items-center justify-center gap-2 py-12 text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-sm">
 					{/* the output announces the text, so the spinner is not a second status */}
 					<Spinner className="size-4" aria-hidden />
 					Loading who can use this...
@@ -284,10 +283,9 @@ export const EffectivePermissions = ({
 						</InputGroup>
 						<div className="flex flex-wrap items-center gap-3">
 							<ToggleGroup
-								type="single"
 								variant="outline"
-								value={filter}
-								onValueChange={(value) => {
+								value={[filter]}
+								onValueChange={([value]) => {
 									const option = ORIGIN_FILTERS.find(
 										(item) => item.value === value,
 									);
@@ -315,6 +313,7 @@ export const EffectivePermissions = ({
 										</Label>
 										<Select
 											value={billedTo}
+											items={BILLED_TO_FILTERS}
 											onValueChange={(value) => {
 												const option =
 													BILLED_TO_FILTERS.find(
@@ -332,15 +331,7 @@ export const EffectivePermissions = ({
 												id={billedToId}
 												className="w-56"
 											>
-												<SelectValue>
-													{
-														BILLED_TO_FILTERS.find(
-															(option) =>
-																option.value ===
-																billedTo,
-														)?.label
-													}
-												</SelectValue>
+												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
 												{BILLED_TO_FILTERS.map(
@@ -376,7 +367,7 @@ export const EffectivePermissions = ({
 						</div>
 					</div>
 
-					<div className="overflow-x-auto rounded-xl border border-border">
+					<div className="border-border overflow-x-auto rounded-xl border">
 						<Table className="bg-background">
 							<TableHeader>
 								<TableRow>
@@ -427,7 +418,7 @@ export const EffectivePermissions = ({
 									<TableRow>
 										<TableCell
 											colSpan={columnCount}
-											className="py-6 text-center text-muted-foreground"
+											className="text-muted-foreground py-6 text-center"
 										>
 											{people.length === 0 &&
 											unlistedTeams.length === 0 ? (
@@ -516,7 +507,7 @@ export const EffectivePermissions = ({
 												</TableCell>
 												{isModel ? (
 													<>
-														<TableCell className="min-w-40 whitespace-normal text-sm">
+														<TableCell className="min-w-40 text-sm whitespace-normal">
 															<div className="flex flex-col gap-0.5">
 																<span
 																	className={
@@ -545,7 +536,7 @@ export const EffectivePermissions = ({
 																)}
 															</div>
 														</TableCell>
-														<TableCell className="min-w-52 whitespace-normal text-sm">
+														<TableCell className="min-w-52 text-sm whitespace-normal">
 															<ModelUsageLimitRules
 																limit={
 																	effectiveLimit.limit
@@ -559,43 +550,43 @@ export const EffectivePermissions = ({
 														<TableCell className="pr-4">
 															<Tooltip>
 																<TooltipTrigger
-																	asChild
-																>
-																	<Button
-																		type="button"
-																		variant="ghost"
-																		size="icon-sm"
-																		aria-label={`How limits apply to ${label}`}
-																		onClick={() => {
-																			setIsPathOpen(
-																				true,
-																			);
-																			setPathPerson(
-																				{
-																					label,
-																					request:
-																						{
-																							engineId:
-																								target.id,
-																							person: {
-																								id: row
-																									.subject
-																									.id,
-																								type: row
-																									.subject
-																									.type,
+																	render={
+																		<Button
+																			type="button"
+																			variant="ghost"
+																			size="icon-sm"
+																			aria-label={`How limits apply to ${label}`}
+																			onClick={() => {
+																				setIsPathOpen(
+																					true,
+																				);
+																				setPathPerson(
+																					{
+																						label,
+																						request:
+																							{
+																								engineId:
+																									target.id,
+																								person: {
+																									id: row
+																										.subject
+																										.id,
+																									type: row
+																										.subject
+																										.type,
+																								},
+																								admin,
 																							},
-																							admin,
-																						},
-																				},
-																			);
-																		}}
-																	>
-																		<Gauge
-																			className="size-4"
-																			aria-hidden
+																					},
+																				);
+																			}}
 																		/>
-																	</Button>
+																	}
+																>
+																	<Gauge
+																		className="size-4"
+																		aria-hidden
+																	/>
 																</TooltipTrigger>
 																<TooltipContent>
 																	How Limits

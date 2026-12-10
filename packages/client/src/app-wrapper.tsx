@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { LoadingScreen } from "@semoss/ui/next";
+import { LoadingScreen } from "@semoss/ui/loading-screen";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { Router } from "@/pages/router";
 import { CookieWrapper } from "./components/cookies/cookie-wrapper";

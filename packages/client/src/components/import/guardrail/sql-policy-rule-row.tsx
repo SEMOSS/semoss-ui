@@ -1,19 +1,18 @@
 import { Trash2 } from "lucide-react";
 import { useId } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { FieldError } from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
 import {
-	Badge,
-	Button,
-	cn,
-	FieldError,
-	FormField,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { cn } from "@semoss/ui/utils";
 import { SqlOperationSelect } from "./sql-operation-select";
 import {
 	type PolicyField,
@@ -88,7 +87,7 @@ export const SqlPolicyRuleRow = ({
 						<div className="flex min-w-0 flex-col gap-1">
 							{isBuiltIn ? (
 								<div className="flex min-h-9 min-w-0 flex-wrap items-center gap-2">
-									<code className="break-all font-mono text-sm">
+									<code className="font-mono text-sm break-all">
 										{field.value}
 									</code>
 									<Badge variant="secondary">Built-in</Badge>
@@ -126,6 +125,7 @@ export const SqlPolicyRuleRow = ({
 				name={`${name}.${index}.requirement`}
 				render={({ field }) => (
 					<Select
+						items={REQUIREMENT_OPTIONS}
 						value={field.value}
 						onValueChange={field.onChange}
 						disabled={disabled}

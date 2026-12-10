@@ -1,15 +1,14 @@
 import { ChevronRight, Plus } from "lucide-react";
 import { useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Muted,
-	useFieldArray,
-	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { useFieldArray, useFormContext } from "@semoss/ui/form";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type {
 	GuardrailConfigFormValue,
 	GuardrailConfigIssue,
@@ -73,97 +72,100 @@ export const GuardrailHitLimitsField = ({
 	}
 
 	return (
-		<Collapsible asChild open={isOpen} onOpenChange={setIsOpen}>
-			<section
-				className="space-y-4"
-				aria-labelledby={headingId}
-				data-testid={testIdPrefix}
-			>
-				<div className="space-y-1">
-					<h3 id={headingId} className="font-medium text-sm">
-						<CollapsibleTrigger asChild>
+		<Collapsible
+			render={
+				<section
+					className="space-y-4"
+					aria-labelledby={headingId}
+					data-testid={testIdPrefix}
+				/>
+			}
+			open={isOpen}
+			onOpenChange={setIsOpen}
+		>
+			<div className="space-y-1">
+				<h3 id={headingId} className="text-sm font-medium">
+					<CollapsibleTrigger
+						render={
 							<Button
 								type="button"
 								variant="ghost"
 								size="sm"
 								className="-ml-2"
 								data-testid={`${testIdPrefix}-toggle`}
-							>
-								<ChevronRight
-									aria-hidden
-									className={cn(
-										"transition-transform",
-										isOpen && "rotate-90",
-									)}
-								/>
-								Hit Limits
-								<span className="font-normal text-muted-foreground">
-									{value.length === 0
-										? "None"
-										: `${value.length} ${value.length === 1 ? "limit" : "limits"}`}
-								</span>
-								{issues.length > 0 && (
-									<span className="font-normal text-destructive">
-										Needs changes
-									</span>
-								)}
-							</Button>
-						</CollapsibleTrigger>
-					</h3>
-					<Muted>
-						Close the room, or lock the user out of this engine,
-						once its checks flag enough calls. A hit is any check
-						flagging a call, whether it blocks, masks or answers.
-					</Muted>
-				</div>
+							/>
+						}
+					>
+						<ChevronRight
+							aria-hidden
+							className={cn(
+								"transition-transform",
+								isOpen && "rotate-90",
+							)}
+						/>
+						Hit Limits
+						<span className="text-muted-foreground font-normal">
+							{value.length === 0
+								? "None"
+								: `${value.length} ${value.length === 1 ? "limit" : "limits"}`}
+						</span>
+						{issues.length > 0 && (
+							<span className="text-destructive font-normal">
+								Needs changes
+							</span>
+						)}
+					</CollapsibleTrigger>
+				</h3>
+				<Muted>
+					Close the room, or lock the user out of this engine, once
+					its checks flag enough calls. A hit is any check flagging a
+					call, whether it blocks, masks or answers.
+				</Muted>
+			</div>
 
-				<CollapsibleContent className="space-y-4">
-					{value.length === 0 ? (
-						<p className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-xs">
-							No hit limits. Each check acts on the call it flags,
-							and nothing more.
-						</p>
-					) : (
-						<div className="space-y-4">
-							{value.map((limit, index) => (
-								<GuardrailHitLimitField
-									key={limit.id}
-									value={limit}
-									index={index}
-									checks={checks}
-									issues={issues.filter(
-										(issue) => issue.limitId === limit.id,
-									)}
-									onRemove={() => limits.remove(index)}
-									disabled={disabled}
-									idPrefix={`${idPrefix}-${index}`}
-									testIdPrefix={`${testIdPrefix}-${index}`}
-									namePrefix={`hitLimits.${index}`}
-								/>
-							))}
-						</div>
-					)}
-					{!disabled && (
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							onClick={() =>
-								limits.append(
-									createGuardrailHitLimit([], value),
-									{
-										shouldFocus: false,
-									},
-								)
-							}
-							data-testid={`${testIdPrefix}-add`}
-						>
-							<Plus className="size-4" aria-hidden />
-							Add Limit
-						</Button>
-					)}
-				</CollapsibleContent>
-			</section>
+			<CollapsibleContent className="space-y-4">
+				{value.length === 0 ? (
+					<p className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-xs">
+						No hit limits. Each check acts on the call it flags, and
+						nothing more.
+					</p>
+				) : (
+					<div className="space-y-4">
+						{value.map((limit, index) => (
+							<GuardrailHitLimitField
+								key={limit.id}
+								value={limit}
+								index={index}
+								checks={checks}
+								issues={issues.filter(
+									(issue) => issue.limitId === limit.id,
+								)}
+								onRemove={() => limits.remove(index)}
+								disabled={disabled}
+								idPrefix={`${idPrefix}-${index}`}
+								testIdPrefix={`${testIdPrefix}-${index}`}
+								namePrefix={`hitLimits.${index}`}
+							/>
+						))}
+					</div>
+				)}
+				{!disabled && (
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={() =>
+							limits.append(createGuardrailHitLimit([], value), {
+								shouldFocus: false,
+							})
+						}
+						data-testid={`${testIdPrefix}-add`}
+					>
+						<Plus className="size-4" aria-hidden />
+						Add Limit
+					</Button>
+				)}
+			</CollapsibleContent>
 		</Collapsible>
 	);
 };

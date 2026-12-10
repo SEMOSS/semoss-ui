@@ -1,18 +1,15 @@
 import { ChevronRight, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	FieldDescription,
-	FieldLegend,
-	FieldSet,
-	Muted,
-	useFieldArray,
-	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { FieldDescription, FieldLegend, FieldSet } from "@semoss/ui/field";
+import { useFieldArray, useFormContext } from "@semoss/ui/form";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { RULE_COLUMN_CLASSES, SqlPolicyRuleRow } from "./sql-policy-rule-row";
 import {
 	type PolicyField,
@@ -103,144 +100,144 @@ export const SqlPolicyRulesField = ({
 	};
 
 	return (
-		<Collapsible asChild open={open} onOpenChange={onOpenChange}>
-			<FieldSet aria-describedby={descriptionId}>
-				<FieldLegend variant="label">
-					{onOpenChange ? (
-						<CollapsibleTrigger asChild>
+		<Collapsible
+			render={<FieldSet aria-describedby={descriptionId} />}
+			open={open}
+			onOpenChange={onOpenChange}
+		>
+			<FieldLegend variant="label">
+				{onOpenChange ? (
+					<CollapsibleTrigger
+						render={
 							<Button
 								type="button"
 								variant="ghost"
 								size="sm"
 								className="-ml-2"
-							>
-								<ChevronRight
-									aria-hidden
-									className={cn(
-										"transition-transform",
-										open && "rotate-90",
-									)}
-								/>
-								{label}
-								<span className="font-normal text-muted-foreground">
-									{summarizeRules(
-										fields.length,
-										removedBuiltIns.length,
-									)}
-								</span>
-								{hasProblems && (
-									<span className="font-normal text-destructive">
-										Needs changes
-									</span>
-								)}
-							</Button>
-						</CollapsibleTrigger>
-					) : (
-						label
-					)}
-				</FieldLegend>
-				<FieldDescription id={descriptionId}>
-					{description}
-				</FieldDescription>
-				<CollapsibleContent className="flex flex-col gap-6">
-					{fields.length === 0 ? (
-						<Muted className="text-sm">No rules yet.</Muted>
-					) : (
-						<div className="flex flex-col gap-4 sm:gap-2">
-							<div
-								aria-hidden
-								className={cn(
-									"hidden gap-2 text-muted-foreground text-xs",
-									RULE_COLUMN_CLASSES,
-								)}
-							>
-								<span>{appliesTo}</span>
-								<span>Access</span>
-								<span />
-							</div>
-							{fields.map((rule, index) => (
-								<SqlPolicyRuleRow
-									key={rule.id}
-									name={name}
-									index={index}
-									label={label}
-									matchKind={matchKind}
-									isBuiltIn={rule.builtIn === true}
-									placeholder={placeholder}
-									disabled={disabled}
-									onRemove={() => handleRemove(index)}
-								/>
-							))}
+							/>
+						}
+					>
+						<ChevronRight
+							aria-hidden
+							className={cn(
+								"transition-transform",
+								open && "rotate-90",
+							)}
+						/>
+						{label}
+						<span className="text-muted-foreground font-normal">
+							{summarizeRules(
+								fields.length,
+								removedBuiltIns.length,
+							)}
+						</span>
+						{hasProblems && (
+							<span className="text-destructive font-normal">
+								Needs changes
+							</span>
+						)}
+					</CollapsibleTrigger>
+				) : (
+					label
+				)}
+			</FieldLegend>
+			<FieldDescription id={descriptionId}>
+				{description}
+			</FieldDescription>
+			<CollapsibleContent className="flex flex-col gap-6">
+				{fields.length === 0 ? (
+					<Muted className="text-sm">No rules yet.</Muted>
+				) : (
+					<div className="flex flex-col gap-4 sm:gap-2">
+						<div
+							aria-hidden
+							className={cn(
+								"text-muted-foreground hidden gap-2 text-xs",
+								RULE_COLUMN_CLASSES,
+							)}
+						>
+							<span>{appliesTo}</span>
+							<span>Access</span>
+							<span />
 						</div>
-					)}
-					{removedBuiltIns.length > 0 && (
-						<div className="flex flex-col gap-2">
-							<Muted className="text-xs">
-								Removed built-in rules, which this guardrail
-								will not apply. Select one to add it back.
-							</Muted>
-							<div className="flex flex-wrap gap-2">
-								{removedBuiltIns.map((builtIn) => (
-									<Button
-										key={builtIn.key}
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() =>
-											append({
+						{fields.map((rule, index) => (
+							<SqlPolicyRuleRow
+								key={rule.id}
+								name={name}
+								index={index}
+								label={label}
+								matchKind={matchKind}
+								isBuiltIn={rule.builtIn === true}
+								placeholder={placeholder}
+								disabled={disabled}
+								onRemove={() => handleRemove(index)}
+							/>
+						))}
+					</div>
+				)}
+				{removedBuiltIns.length > 0 && (
+					<div className="flex flex-col gap-2">
+						<Muted className="text-xs">
+							Removed built-in rules, which this guardrail will
+							not apply. Select one to add it back.
+						</Muted>
+						<div className="flex flex-wrap gap-2">
+							{removedBuiltIns.map((builtIn) => (
+								<Button
+									key={builtIn.key}
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() =>
+										append({
+											...builtIn,
+											builtIn: true,
+										})
+									}
+									disabled={disabled}
+									aria-label={`Add back the built-in ${label.toLowerCase()} rule for ${builtIn.key}`}
+								>
+									<Plus aria-hidden />
+									<code className="font-mono text-xs">
+										{builtIn.key}
+									</code>
+								</Button>
+							))}
+							{removedBuiltIns.length > 1 && (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() =>
+										append(
+											removedBuiltIns.map((builtIn) => ({
 												...builtIn,
 												builtIn: true,
-											})
-										}
-										disabled={disabled}
-										aria-label={`Add back the built-in ${label.toLowerCase()} rule for ${builtIn.key}`}
-									>
-										<Plus aria-hidden />
-										<code className="font-mono text-xs">
-											{builtIn.key}
-										</code>
-									</Button>
-								))}
-								{removedBuiltIns.length > 1 && (
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										onClick={() =>
-											append(
-												removedBuiltIns.map(
-													(builtIn) => ({
-														...builtIn,
-														builtIn: true,
-													}),
-												),
-											)
-										}
-										disabled={disabled}
-									>
-										Add all back
-									</Button>
-								)}
-							</div>
+											})),
+										)
+									}
+									disabled={disabled}
+								>
+									Add all back
+								</Button>
+							)}
 						</div>
-					)}
-					<div>
-						<Button
-							ref={addRuleRef}
-							type="button"
-							variant="outline"
-							size="sm"
-							onClick={() =>
-								append({ key: "", requirement: "DENY" })
-							}
-							disabled={disabled}
-						>
-							<Plus aria-hidden />
-							Add rule
-						</Button>
 					</div>
-				</CollapsibleContent>
-			</FieldSet>
+				)}
+				<div>
+					<Button
+						ref={addRuleRef}
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={() => append({ key: "", requirement: "DENY" })}
+						disabled={disabled}
+					>
+						<Plus aria-hidden />
+						Add rule
+					</Button>
+				</div>
+			</CollapsibleContent>
 		</Collapsible>
 	);
 };

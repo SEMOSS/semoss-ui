@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Table,
 	TableBody,
 	TableCaption,
@@ -8,7 +8,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { formatDateToRelative } from "@semoss/utility/date";
 import type { AgentRunRoom } from "@/api/agent-runs";
 import { AgentRoomDetailLine } from "./agent-room-detail-line";
@@ -108,7 +108,7 @@ export const AgentRoomTable = ({
 						/>
 					</TableCell>
 					<TableCell
-						className="whitespace-nowrap text-muted-foreground text-sm"
+						className="text-muted-foreground text-sm whitespace-nowrap"
 						title={room.lastActivityAt ?? undefined}
 					>
 						{room.lastActivityAt

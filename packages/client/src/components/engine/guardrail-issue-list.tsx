@@ -1,5 +1,5 @@
 import { AlertTriangle, Info } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { GuardrailConfigIssue } from "./engine-guardrail-settings.constants";
 
 interface GuardrailIssueListProps {
@@ -78,6 +78,7 @@ const GuardrailIssueGroup = ({
 								<li
 									// issues are derived per render and carry no
 									// id, so the rule and position identify the row
+									// biome-ignore lint/suspicious/noArrayIndexKey: issues carry no id, so the rule and position identify the row
 									key={`${issue.pipelineId ?? "config"}-${index}`}
 									className="flex gap-2"
 								>

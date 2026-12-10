@@ -1,15 +1,11 @@
 import { CloudUploadIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Button,
-	cn,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import {
 	useWorkbench,
 	useWorkbenchCommands,
@@ -48,11 +44,11 @@ export const ProjectPublishButton: React.FC = () => {
 				`CompileAppReactors(project='${project.project_id}', release=false);`,
 			);
 
-			toast.success("Successfully compiled");
+			toast.add({ type: "success", title: "Successfully compiled" });
 
 			return true;
 		} catch (e) {
-			toast.error(`Error: ${e}`);
+			toast.add({ type: "error", title: `Error: ${e}` });
 			return false;
 		} finally {
 			setIsLoading(false);
@@ -81,9 +77,9 @@ export const ProjectPublishButton: React.FC = () => {
 			emit(WORKBENCH_EVENTS.APP_PUBLISHED, {
 				projectId: project.project_id,
 			});
-			toast.success("Successfully published");
+			toast.add({ type: "success", title: "Successfully published" });
 		} catch (e) {
-			toast.error(`Error: ${e}`);
+			toast.add({ type: "error", title: `Error: ${e}` });
 		} finally {
 			setIsLoading(false);
 		}
@@ -117,35 +113,37 @@ export const ProjectPublishButton: React.FC = () => {
 	}
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span
-					className="inline-flex"
-					tabIndex={isLoading ? 0 : undefined}
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<span
+						className="inline-flex"
+						tabIndex={isLoading ? 0 : undefined}
+					/>
+				}
+			>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Compile and publish the app"
+					data-testid="workbench-project-publish-button"
+					className={cn(
+						"text-muted-foreground border border-transparent",
+						WORKBENCH_STYLES.chromeButton,
+					)}
+					disabled={isLoading}
+					onClick={() => {
+						void publish();
+					}}
 				>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Compile and publish the app"
-						data-testid="workbench-project-publish-button"
-						className={cn(
-							"border border-transparent text-muted-foreground",
-							WORKBENCH_STYLES.chromeButton,
-						)}
-						disabled={isLoading}
-						onClick={() => {
-							void publish();
-						}}
-					>
-						{isLoading ? (
-							<Spinner className={WORKBENCH_STYLES.chromeIcon} />
-						) : (
-							<CloudUploadIcon
-								className={WORKBENCH_STYLES.chromeIcon}
-							/>
-						)}
-					</Button>
-				</span>
+					{isLoading ? (
+						<Spinner className={WORKBENCH_STYLES.chromeIcon} />
+					) : (
+						<CloudUploadIcon
+							className={WORKBENCH_STYLES.chromeIcon}
+						/>
+					)}
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent side="right">
 				{isLoading

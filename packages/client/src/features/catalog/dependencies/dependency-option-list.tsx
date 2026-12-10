@@ -1,16 +1,16 @@
 import { Check } from "lucide-react";
 import type { UIEvent } from "react";
 import {
-	cn,
 	Item,
 	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
-	Muted,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/item";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { DependencyItemImage } from "@/features/dependency-map/dependency-item-image";
 import { getDependencyTypeConfig } from "./catalog-dependency";
 import type { DependencyOption } from "./catalog-dependency-draft";
@@ -109,51 +109,53 @@ export const DependencyOptionList = ({
 						return (
 							<li key={option.catalog_id}>
 								<Item
-									asChild
 									size="sm"
 									className={cn(
 										"w-full flex-nowrap px-2 py-2 text-left",
 										isPicked && "bg-accent",
 									)}
+									render={
+										<button
+											type="button"
+											aria-pressed={isPicked}
+											disabled={
+												isDisabled?.(option) ?? false
+											}
+											onClick={() => onPick(option)}
+										/>
+									}
 								>
-									<button
-										type="button"
-										aria-pressed={isPicked}
-										disabled={isDisabled?.(option) ?? false}
-										onClick={() => onPick(option)}
-									>
-										<ItemMedia>
-											<DependencyItemImage
-												node={{
-													id: option.catalog_id,
-													kind: config.kind,
-													type: option.catalog_type,
-													subtype:
-														option.catalog_subtype ??
-														null,
-													name,
-												}}
-												className="size-8"
+									<ItemMedia>
+										<DependencyItemImage
+											node={{
+												id: option.catalog_id,
+												kind: config.kind,
+												type: option.catalog_type,
+												subtype:
+													option.catalog_subtype ??
+													null,
+												name,
+											}}
+											className="size-8"
+										/>
+									</ItemMedia>
+									<ItemContent className="min-w-0 gap-0">
+										<ItemTitle className="w-full truncate">
+											{name}
+										</ItemTitle>
+										<ItemDescription className="truncate text-xs">
+											{config.label}
+										</ItemDescription>
+									</ItemContent>
+									{status ? (
+										<ItemActions className="text-muted-foreground text-xs">
+											<Check
+												className="text-primary size-4"
+												aria-hidden="true"
 											/>
-										</ItemMedia>
-										<ItemContent className="min-w-0 gap-0">
-											<ItemTitle className="w-full truncate">
-												{name}
-											</ItemTitle>
-											<ItemDescription className="truncate text-xs">
-												{config.label}
-											</ItemDescription>
-										</ItemContent>
-										{status ? (
-											<ItemActions className="text-muted-foreground text-xs">
-												<Check
-													className="text-primary size-4"
-													aria-hidden="true"
-												/>
-												{status}
-											</ItemActions>
-										) : null}
-									</button>
+											{status}
+										</ItemActions>
+									) : null}
 								</Item>
 							</li>
 						);

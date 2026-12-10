@@ -1,5 +1,4 @@
 import {
-	Handle,
 	type Node,
 	type NodeProps,
 	Position,
@@ -8,7 +7,10 @@ import {
 } from "@xyflow/react";
 import { Check, type LucideIcon, Pencil } from "lucide-react";
 import { memo } from "react";
-import { Badge, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { FlowButton, FlowHandle, FlowNode } from "@semoss/ui/flow";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { cn } from "@semoss/ui/utils";
 import type { DependencyGraphNode } from "@/api/dependency-map";
 import { getDependencyTypeConfig } from "@/features/catalog/dependencies/catalog-dependency";
 import type { HiddenNeighbors, TraverseWay } from "./dependency-exploration";
@@ -104,36 +106,17 @@ const COMPACT_ZOOM = 0.45;
 const isCompactSelector = (state: ReactFlowState): boolean =>
 	state.transform[2] < COMPACT_ZOOM;
 
-// as the automation canvas does, a state is the card's edge colour; a
-// search match and the selection are rings, so they read over any border
-const EMPHASIS_CLASS = {
-	normal: "",
-	dimmed: "opacity-25",
-	match: "ring-3 ring-primary/20",
-	revealed: "outline-primary/30",
-	root: "outline-primary/40",
-} as const satisfies Record<NodeEmphasis, string>;
-
 /**
  * The round marks on a card's corners: the pencil, an exploration's counts
- * and its check. Each sets its own width.
+ * and its check. They are the kit's popover buttons, sitting on the corner.
  */
-const CORNER_CLASS =
-	"nodrag nopan absolute -top-2.5 z-10 flex h-6 items-center justify-center rounded-full border bg-background shadow-sm";
-
-/** What a corner mark that is a control adds: its hover and focus. */
-const CORNER_BUTTON_CLASS =
-	"text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const CORNER_CLASS = "absolute -top-2.5 z-10";
 
 /** Each way's corner: what uses an item to its left, and what it uses to its right. */
 const TRAVERSE_CORNER_CLASS = {
 	DEPENDENTS: "-left-2.5",
 	DEPENDENCIES: "-right-2.5",
 } as const satisfies Record<TraverseWay, string>;
-
-// links still attach to the sides, but no port dot is drawn
-const PORT_CLASS =
-	"size-0! min-h-0! min-w-0! border-0! bg-transparent! opacity-0!";
 
 /** The ways an exploration's counts traverse, in the cards' reading order. */
 const FRONTIER_WAYS: readonly TraverseWay[] = ["DEPENDENTS", "DEPENDENCIES"];
@@ -142,22 +125,21 @@ const FRONTIER_WAYS: readonly TraverseWay[] = ["DEPENDENTS", "DEPENDENCIES"];
 const EXPLORED_LABEL = "Everything linked to it is shown";
 
 /**
- * An engine or project on a dependency graph, drawn as the automation canvas
- * draws a step: a card, lightly tinted in the type's
- * colour, a rounded tile with the type's icon in its colour (the item's image
- * is in the drawer), its name, and its catalog type in
- * small capitals (never the subtype, such as H2 or Postgres, which its details
- * give), with at most one badge at the end (Deleted, or its status). It has no
- * border at rest: one shows when it is selected, the root, or revealed by an
- * exploration's last step, and a deleted item has a dashed destructive one.
- * Links attach to hidden handles on its sides. A private item is muted.
+ * An engine or project on a dependency graph, drawn as a {@link FlowNode}: an
+ * icon tile in the type's chart tone (the item's image is in the drawer), its
+ * name, and its catalog type in small capitals (never the subtype, such as H2
+ * or Postgres, which its details give), with at most one badge at the end
+ * (Deleted, or its status). The selection is the kit's ring, the root and a
+ * search match its path ring, and a node outside a trace is dimmed. A deleted
+ * item is drawn with the failed state, and a private item is muted.
+ * Links attach to hidden handles on its sides.
  * Traversing is in the right-click menu, and in an exploration also on the
  * card's corners: "+3" on the left shows three more items that use it and
  * on the right three more it uses, and a check says nothing more is linked.
  * In an exploration its bottom left has the number of the step that revealed
  * it, as the trail numbers the steps, filled for the last step taken.
- * A card that stands for a group of items has a dashed edge and says so
- * under its name. The card fills the size the canvas gives it. Clicking it opens its details.
+ * A card that stands for a group of items says so under its name. The card
+ * fills the size the canvas gives it. Clicking it opens its details.
  * Memoized, as React Flow recommends for custom nodes, since the admin canvas
  * renders thousands of them.
  */
@@ -183,6 +165,7 @@ export const DependencyNode = memo(
 		const typeConfig = getDependencyTypeConfig(node.type);
 		const TypeIcon = typeConfig.icon;
 		const StatusIcon = status?.icon;
+		const isMuted = isPrivate || node.missing;
 		const badge = node.missing ? (
 			<Badge variant="destructive">Deleted</Badge>
 		) : status ? (
@@ -195,92 +178,45 @@ export const DependencyNode = memo(
 		) : null;
 
 		return (
-			<div
+			<FlowNode
 				className={cn(
-					// no edge at rest; a state draws one as an outline inset over the
-					// card's rim, so nothing shows around the tint and the size never shifts
-					"group bg-card relative flex size-full cursor-pointer rounded-2xl shadow-sm outline-2 -outline-offset-2 outline-transparent transition-opacity",
-					isGroup && "outline-border outline-dashed",
-					node.missing && "outline-destructive outline-dashed",
-					EMPHASIS_CLASS[emphasis],
-					// selected: the library's 3px focus halo, in the blue DESIGN.md
-					// keeps for selection
-					selected && "outline-primary ring-primary/20 ring-3",
+					"h-full w-full cursor-pointer",
+					isGroup && "[&_[data-slot=flow-node-shell]]:border-dashed",
 				)}
-			>
-				<div
-					className={cn(
-						"text-card-foreground flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3",
-						// a light tint of the type's colour, over the card so links never show through
-						isPrivate || node.missing
-							? "bg-muted"
-							: family.tintClass,
-					)}
-				>
-					<span
-						className={cn(
-							"flex size-9 shrink-0 items-center justify-center rounded-xl",
-							isPrivate || node.missing
-								? "bg-muted"
-								: family.tintClass,
-						)}
-					>
-						{/* the type's icon in its colour; the item's image is in the drawer */}
-						<TypeIcon
-							className={cn(
-								"size-4.5",
-								isPrivate || node.missing
-									? "text-muted-foreground"
-									: family.textClass,
-							)}
-							aria-hidden="true"
-						/>
+				icon={<TypeIcon aria-hidden="true" />}
+				tone={isMuted ? undefined : family.tone}
+				title={
+					<span className={cn(isPrivate && "text-muted-foreground")}>
+						{node.name}
 					</span>
-					<div className="flex min-w-0 flex-1 flex-col">
-						<span
-							className={cn(
-								"truncate text-sm leading-snug font-medium",
-								isPrivate && "text-muted-foreground",
-							)}
-						>
-							{node.name}
+				}
+				description={
+					isCompact ? undefined : (
+						<span className="tracking-wide uppercase">
+							{caption ?? typeConfig.label}
 						</span>
-						{isCompact ? null : (
-							// the badge sits beside the type, so the name keeps the width
-							<span className="mt-0.5 flex min-w-0 items-center gap-2">
-								<span className="text-muted-foreground truncate text-xs tracking-wide uppercase">
-									{caption ?? typeConfig.label}
-								</span>
-								{badge ? (
-									<span className="ml-auto shrink-0">
-										{badge}
-									</span>
-								) : null}
-							</span>
-						)}
-					</div>
-					{badge && isCompact ? (
-						<div className="ml-auto shrink-0">{badge}</div>
-					) : null}
-				</div>
+					)
+				}
+				trailing={badge}
+				status={node.missing ? "failed" : "idle"}
+				selected={selected}
+				onPath={emphasis === "root" || emphasis === "match"}
+				dimmed={emphasis === "dimmed"}
+			>
 				{onEdit ? (
 					<MapTooltip label={`Edit ${node.name}`}>
-						<button
-							type="button"
+						<FlowButton
+							size="sm"
 							aria-label={`Edit ${node.name}`}
 							onClick={(event) => {
 								// editing is not selecting the node
 								event.stopPropagation();
 								onEdit(node.id);
 							}}
-							className={cn(
-								CORNER_CLASS,
-								CORNER_BUTTON_CLASS,
-								"-right-2.5 w-6",
-							)}
+							className={cn(CORNER_CLASS, "-right-2.5")}
 						>
-							<Pencil className="size-3" aria-hidden="true" />
-						</button>
+							<Pencil aria-hidden="true" />
+						</FlowButton>
 					</MapTooltip>
 				) : null}
 				{frontier
@@ -295,8 +231,8 @@ export const DependencyNode = memo(
 							const label = `${TRAVERSE_COUNT_LABELS[way]} ${node.name} (${count.toLocaleString()})`;
 							return (
 								<MapTooltip key={way} label={label}>
-									<button
-										type="button"
+									<FlowButton
+										size="sm"
 										aria-label={label}
 										onClick={(event) => {
 											event.stopPropagation();
@@ -304,13 +240,12 @@ export const DependencyNode = memo(
 										}}
 										className={cn(
 											CORNER_CLASS,
-											CORNER_BUTTON_CLASS,
 											TRAVERSE_CORNER_CLASS[way],
-											"min-w-6 px-1.5 text-xs font-medium tabular-nums",
+											"w-auto min-w-6 px-1.5 text-xs font-medium tabular-nums",
 										)}
 									>
 										+{count.toLocaleString()}
-									</button>
+									</FlowButton>
 								</MapTooltip>
 							);
 						})
@@ -323,7 +258,8 @@ export const DependencyNode = memo(
 							className={cn(
 								CORNER_CLASS,
 								TRAVERSE_CORNER_CLASS.DEPENDENCIES,
-								"text-success w-6",
+								surfaceVariants({ material: "popover" }),
+								"text-success flex size-6 items-center justify-center rounded-full",
 							)}
 						>
 							<Check className="size-3.5" aria-hidden="true" />
@@ -343,19 +279,20 @@ export const DependencyNode = memo(
 						/>
 					</MapTooltip>
 				) : null}
-				<Handle
+				{/* links still attach to the sides, but no port dot is drawn */}
+				<FlowHandle
 					type="target"
 					position={Position.Left}
 					isConnectable={false}
-					className={PORT_CLASS}
+					variant="hidden"
 				/>
-				<Handle
+				<FlowHandle
 					type="source"
 					position={Position.Right}
 					isConnectable={false}
-					className={PORT_CLASS}
+					variant="hidden"
 				/>
-			</div>
+			</FlowNode>
 		);
 	},
 );

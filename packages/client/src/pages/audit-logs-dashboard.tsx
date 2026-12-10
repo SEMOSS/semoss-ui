@@ -20,18 +20,16 @@ import {
 	filterValueToReportParams,
 	hasScope,
 } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Skeleton,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 
@@ -247,7 +245,10 @@ export const AuditLogsDashboard = ({
 		} catch (error) {
 			setLogs([]);
 			setTotalCount(0);
-			toast.error(`Error fetching logs: ${error}`);
+			toast.add({
+				title: `Error fetching logs: ${error}`,
+				type: "error",
+			});
 			console.error("Error fetching logs:", error);
 		} finally {
 			setLoading(false);
@@ -260,7 +261,10 @@ export const AuditLogsDashboard = ({
 	const handleExport = async (pdf: boolean) => {
 		const filterValue = filteredData.current;
 		if (!hasScope(filterValue.scope)) {
-			toast.info("Select a scope before exporting logs.");
+			toast.add({
+				title: "Select a scope before exporting logs.",
+				type: "info",
+			});
 			return;
 		}
 		try {
@@ -274,7 +278,10 @@ export const AuditLogsDashboard = ({
 				throw new Error(`API Error: ${output}`);
 			await download(insightId, output as unknown as string);
 		} catch (error) {
-			toast.error(`Error exporting logs: ${error}`);
+			toast.add({
+				title: `Error exporting logs: ${error}`,
+				type: "error",
+			});
 			console.error("Error exporting logs:", error);
 		}
 	};
@@ -327,17 +334,21 @@ export const AuditLogsDashboard = ({
 	const headerActions = (
 		<div className="flex flex-row items-center gap-2">
 			<DropdownMenu>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<DropdownMenuTrigger asChild>
-							<Button
-								aria-label={"Export"}
-								variant="outline"
-								size="icon-sm"
-							>
-								<Download className="size-4" />
-							</Button>
-						</DropdownMenuTrigger>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<DropdownMenuTrigger
+								render={
+									<Button
+										aria-label={"Export"}
+										variant="outline"
+										size="icon-sm"
+									/>
+								}
+							/>
+						}
+					>
+						<Download className="size-4" />
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}
@@ -355,18 +366,20 @@ export const AuditLogsDashboard = ({
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button
-						aria-label={"Refresh"}
-						variant="outline"
-						size="icon-sm"
-						onClick={() =>
-							fetchLogs(rowsPerPage, page * rowsPerPage)
-						}
-					>
-						<RefreshCw className="size-4" />
-					</Button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							aria-label={"Refresh"}
+							variant="outline"
+							size="icon-sm"
+							onClick={() =>
+								fetchLogs(rowsPerPage, page * rowsPerPage)
+							}
+						/>
+					}
+				>
+					<RefreshCw className="size-4" />
 				</TooltipTrigger>
 				<TooltipContent sideOffset={4} className="max-w-xs break-words">
 					{"Refresh"}

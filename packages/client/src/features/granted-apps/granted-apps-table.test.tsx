@@ -125,6 +125,15 @@ const renderTable = ({ isModel = false, admin = false } = {}) => {
 const getLevel = (name: string) =>
 	screen.getByRole("combobox", { name: `Permission for ${name}` });
 
+/** Base UI picks a Select option on the full press, not on a bare click. */
+const pickOption = (option: HTMLElement): void => {
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
+
 describe("GrantedAppsTable", () => {
 	beforeEach(() => {
 		vi.mocked(getResourcePermissions)
@@ -291,7 +300,7 @@ describe("GrantedAppsTable", () => {
 		await screen.findByText("Intake Form");
 
 		fireEvent.click(getLevel("Intake Form"));
-		fireEvent.click(await screen.findByRole("option", { name: "Editor" }));
+		pickOption(await screen.findByRole("option", { name: "Editor" }));
 
 		await waitFor(() =>
 			expect(getResourcePermissions).toHaveBeenCalledTimes(2),
@@ -333,7 +342,7 @@ describe("GrantedAppsTable", () => {
 		await screen.findByText("Intake Form");
 
 		fireEvent.click(getLevel("Intake Form"));
-		fireEvent.click(await screen.findByRole("option", { name: "Editor" }));
+		pickOption(await screen.findByRole("option", { name: "Editor" }));
 
 		expect(
 			await screen.findByText(
@@ -429,7 +438,7 @@ describe("GrantedAppsTable", () => {
 		).toBeInTheDocument();
 
 		fireEvent.click(
-			screen.getByRole("radio", { name: "usageLimit.modes.notDefined" }),
+			screen.getByRole("button", { name: "usageLimit.modes.notDefined" }),
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Save Limit" }));
 
@@ -495,9 +504,7 @@ describe("GrantedAppsTable", () => {
 		);
 
 		fireEvent.click(getLevel("Reports"));
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Read-Only" }),
-		);
+		pickOption(await screen.findByRole("option", { name: "Read-Only" }));
 
 		await waitFor(() =>
 			expect(savePermissionBatches).toHaveBeenCalledTimes(1),

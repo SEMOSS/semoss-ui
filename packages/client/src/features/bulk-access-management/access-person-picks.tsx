@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { AccessPerson } from "@semoss/sdk";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { AccessPersonChip } from "./access-person-chip";
 
 /** Picks shown before the rest fold into a "+N people" button */
 const MAX_SHOWN_PICKS = 8;
 
+/** Props for {@link AccessPersonPicks}. */
 export interface AccessPersonPicksProps {
 	/** The people picked, in the order they were picked */
 	people: AccessPerson[];

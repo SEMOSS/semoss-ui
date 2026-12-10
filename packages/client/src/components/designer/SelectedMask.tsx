@@ -2,7 +2,7 @@ import { GripVertical } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { ActionMessages, useBlocks } from "@semoss/renderer";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { useDesigner } from "@/hooks";
 import { getBlockElement, getRelativeSize } from "@/stores";
 import { BlockSettingsRegistry } from "../blocks-workspace/blocks";
@@ -18,7 +18,7 @@ const containerStyle: React.CSSProperties = {
 	userSelect: "none",
 	outlineWidth: "2px",
 	outlineStyle: "solid",
-	outlineColor: "var(--primary)",
+	outlineColor: "var(--ring)",
 };
 
 const titleStyle: React.CSSProperties = {
@@ -32,7 +32,7 @@ const titleStyle: React.CSSProperties = {
 	paddingRight: "8px",
 	pointerEvents: "auto",
 	cursor: "grab",
-	backgroundColor: "var(--primary)",
+	backgroundColor: "var(--ring)",
 	color: "white",
 	whiteSpace: "nowrap",
 };
@@ -139,9 +139,10 @@ export const SelectedMask = observer((props: SelectedMaskProps) => {
 							const parent = state.getBlock(sw.parent.id);
 							if (parent.widget === "iteration") {
 								if (parent.slots.children.children.length) {
-									toast.error(
-										"Please delete block within iterator before adding another child",
-									);
+									toast.add({
+										title: "Please delete block within iterator before adding another child",
+										type: "error",
+									});
 									designer.deactivateDrag();
 									return;
 								}
@@ -202,9 +203,10 @@ export const SelectedMask = observer((props: SelectedMaskProps) => {
 						const parent = state.getBlock(sw.parent.id);
 						if (parent.widget === "iteration") {
 							if (parent.slots.children.children.length) {
-								toast.error(
-									"Please delete block within iterator before adding another child",
-								);
+								toast.add({
+									title: "Please delete block within iterator before adding another child",
+									type: "error",
+								});
 								designer.deactivateDrag();
 								return;
 							}

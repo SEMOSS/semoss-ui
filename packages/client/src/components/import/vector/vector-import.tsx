@@ -11,20 +11,14 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogTitle,
-	H4,
-	Input,
-	P,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -105,7 +99,7 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 			if (file.name.endsWith(".zip")) {
 				setFiledata(file);
 			} else {
-				toast.error("Please upload a ZIP file");
+				toast.add({ type: "error", title: "Please upload a ZIP file" });
 			}
 		}
 	};
@@ -123,7 +117,10 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 			const uploadedFiles = await upload([data]);
 
 			if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setFiledata(null);
 				return;
 			}
@@ -135,17 +132,23 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 				const response = await runPixel(pixelString);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.error(String(output));
+					toast.add({ type: "error", title: String(output) });
 					setFiledata(null);
 					return;
 				}
-				toast.success("Successfully Created Vector Database");
+				toast.add({
+					type: "success",
+					title: "Successfully Created Vector Database",
+				});
 				const databaseId = (output as { database_id?: string })
 					.database_id;
 				navigate(`/vector/${databaseId}`);
 			}
 		} catch {
-			toast.error("Upload failed or returned invalid response.");
+			toast.add({
+				type: "error",
+				title: "Upload failed or returned invalid response.",
+			});
 			setFiledata(null);
 		} finally {
 			setLoading(false);
@@ -251,7 +254,7 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 						{/* biome-ignore lint/a11y/useKeyWithClickEvents: drag-and-drop area */}
 						{/* biome-ignore lint/a11y/noStaticElementInteractions: drag-and-drop area */}
 						<div
-							className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+							className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
 							onClick={() => fileInputRef.current?.click()}
 							onDragOver={handleDragOver}
 							onDrop={handleDrop}
@@ -266,7 +269,7 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 							/>
 							{filedata ? (
 								<div className="text-center">
-									<P className="font-medium text-foreground">
+									<P className="text-foreground font-medium">
 										{filedata.name}
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -275,8 +278,8 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 								</div>
 							) : (
 								<div className="text-center">
-									<Upload className="mb-2 h-12 w-12 text-muted-foreground" />
-									<P className="font-medium text-foreground">
+									<Upload className="text-muted-foreground mb-2 h-12 w-12" />
+									<P className="text-foreground font-medium">
 										Drop your file here or click to browse
 									</P>
 									<P className="text-muted-foreground text-sm">
@@ -337,7 +340,7 @@ export const VectorImport: React.FC<VectorImportProps> = ({ name }) => {
 					<div className="flex w-full flex-col items-start">
 						<div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:gap-4">
 							<div className="relative flex-1">
-								<Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-muted-foreground" />
+								<Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
 								<Input
 									placeholder="Search"
 									value={search}

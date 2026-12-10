@@ -1,9 +1,10 @@
 import { usePixel } from "@semoss/sdk/react";
 import { getImageFiles } from "../utils";
-import SelectedItem from "./SelectedItem";
-import SelectImage from "./SelectImage";
+import { SelectedItem } from "./SelectedItem";
+import { SelectImage } from "./SelectImage";
 
-const InsightTab = ({ insightId, data, setData }) => {
+/** Image source tab that picks an image file from an insight. */
+export const InsightTab = ({ insightId, data, setData }) => {
 	// biome-ignore lint/suspicious/noExplicitAny: pixel response data is untyped
 	const getAssets = usePixel<{ status: string; data: any }>(
 		`BrowseAsset(filePath=["/"] );`,
@@ -30,5 +31,3 @@ const InsightTab = ({ insightId, data, setData }) => {
 		<SelectImage imageFiles={imageFiles} data={data} setData={setData} />
 	);
 };
-
-export default InsightTab;

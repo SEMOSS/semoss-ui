@@ -1,6 +1,6 @@
 import { LockKeyhole, Plus } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import type { MyAccessRequest } from "@/api/user-access";
 import { CatalogAccessRequestDialog } from "@/features/catalog/dependencies/catalog-access-request-dialog";
 import { useEngine } from "@/hooks/useEngine";

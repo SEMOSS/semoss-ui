@@ -10,21 +10,19 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Input,
-	Label,
-	P,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Separator } from "@semoss/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { Metamodel } from "@/components/metamodel";
 import { CreateConnection } from "@/components/metamodel/create-connection";
 import { Section } from "@/components/ui";
@@ -481,22 +479,24 @@ export const MetaModelConnections = observer(
 										open={anchorNodesMenu}
 										onOpenChange={setAnchorNodesMenu}
 									>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<DropdownMenuTrigger asChild>
-													<Button
-														aria-label={
-															"Select tables"
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<DropdownMenuTrigger
+														render={
+															<Button
+																aria-label={
+																	"Select tables"
+																}
+																variant="ghost"
+																size="icon"
+																data-testid="select-tables-dropdown"
+															/>
 														}
-														variant="ghost"
-														size="icon"
-														data-testid="select-tables-dropdown"
-													>
-														<TableIcon className="size-4" />
-													</Button>
-												</DropdownMenuTrigger>
+													/>
+												}
+											>
+												<TableIcon className="size-4" />
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -528,9 +528,7 @@ export const MetaModelConnections = observer(
 
 											{/* Select All */}
 											<DropdownMenuItem
-												onSelect={(e) =>
-													e.preventDefault()
-												}
+												closeOnClick={false}
 												className="flex items-center gap-2"
 											>
 												<Checkbox
@@ -562,9 +560,7 @@ export const MetaModelConnections = observer(
 												{(nodes ?? []).map((n) => (
 													<DropdownMenuItem
 														key={n.id}
-														onSelect={(e) =>
-															e.preventDefault()
-														}
+														closeOnClick={false}
 														className="flex items-center gap-2"
 													>
 														<Checkbox

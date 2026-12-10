@@ -1,12 +1,7 @@
 import { useId } from "react";
 import { EngineSelect } from "@semoss/shared";
-import {
-	Field,
-	FieldError,
-	FieldLabel,
-	FormField,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
 
 interface GuardrailEngineFieldProps {
 	/** React Hook Form path for this check's guardrail engine id. */
@@ -56,7 +51,7 @@ export const GuardrailEngineField = ({
 						ref={field.ref}
 						id={fieldId}
 						aria-invalid={!!fieldState.error}
-						className="h-9 w-full max-w-none justify-start border border-input px-3 shadow-xs"
+						className="border-input h-9 w-full max-w-none justify-start border px-3 shadow-xs"
 						name={engineName}
 						value={String(field.value ?? "")}
 						engineTypes={["GUARDRAIL"]}

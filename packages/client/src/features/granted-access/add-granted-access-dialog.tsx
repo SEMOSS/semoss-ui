@@ -1,27 +1,24 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { savePermissionBatches, validatePermissionBatches } from "@semoss/sdk";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
-	Form,
-	FormField,
-	RadioGroup,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { RadioGroup } from "@semoss/ui/radio-group";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { GrantDialog } from "@/features/grants/grant-dialog";
@@ -308,13 +305,15 @@ export const AddGrantedAccessDialog = ({
 			return;
 		}
 		const levelLabel = getLevelLabel(values.level);
-		toast.success(
-			values.picks.length === 1
-				? `${valueGrantees[0].name} has ${levelLabel} access to ${valueTargets[0].name}`
-				: isFromGrantee
-					? `${values.start.name} has ${levelLabel} access to ${values.picks.length} more`
-					: `${values.picks.length} have ${levelLabel} access to ${values.start.name}`,
-		);
+		toast.add({
+			type: "success",
+			title:
+				values.picks.length === 1
+					? `${valueGrantees[0].name} has ${levelLabel} access to ${valueTargets[0].name}`
+					: isFromGrantee
+						? `${values.start.name} has ${levelLabel} access to ${values.picks.length} more`
+						: `${values.picks.length} have ${levelLabel} access to ${values.start.name}`,
+		});
 		onClose(true);
 	};
 

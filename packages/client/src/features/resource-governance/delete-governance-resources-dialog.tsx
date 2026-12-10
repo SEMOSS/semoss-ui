@@ -1,13 +1,13 @@
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
 import { capitalize } from "@semoss/utility/text";
 import { GovernanceResourceIcon } from "./governance-resource-icon";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -58,7 +58,7 @@ export const DeleteGovernanceResourcesDialog = ({
 		>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Delete {count} {capitalize(noun)}
 					</DialogTitle>
 					<DialogDescription>
@@ -69,12 +69,12 @@ export const DeleteGovernanceResourcesDialog = ({
 				</DialogHeader>
 				<ul
 					aria-label={`The ${noun} to delete`}
-					className="max-h-60 overflow-y-auto rounded-md border border-border/60"
+					className="border-border/60 max-h-60 overflow-y-auto rounded-md border"
 				>
 					{resources.map((resource) => (
 						<li
 							key={resource.id}
-							className="flex items-center gap-2.5 border-border/40 border-b px-3 py-2 last:border-b-0"
+							className="border-border/40 flex items-center gap-2.5 border-b px-3 py-2 last:border-b-0"
 						>
 							<GovernanceResourceIcon
 								entry={entry}
@@ -82,10 +82,10 @@ export const DeleteGovernanceResourcesDialog = ({
 								className="size-6"
 							/>
 							<span className="flex min-w-0 flex-col">
-								<span className="truncate font-medium text-sm">
+								<span className="truncate text-sm font-medium">
 									{resource.name}
 								</span>
-								<span className="truncate text-muted-foreground text-xs">
+								<span className="text-muted-foreground truncate text-xs">
 									id: {resource.id}
 								</span>
 							</span>

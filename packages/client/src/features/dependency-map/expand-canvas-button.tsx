@@ -1,5 +1,5 @@
 import { Maximize2, Minimize2 } from "lucide-react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { MapTooltip } from "./map-tooltip";
 
 /** Props for {@link ExpandCanvasButton}. */

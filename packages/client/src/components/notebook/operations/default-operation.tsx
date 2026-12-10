@@ -59,7 +59,7 @@ export const DefaultOperation = observer(
 				);
 			} else {
 				return (
-					<pre className="max-h-[200px] overflow-y-scroll text-wrap text-sm">
+					<pre className="max-h-[200px] overflow-y-scroll text-sm text-wrap">
 						{output as string}
 					</pre>
 				);
@@ -67,7 +67,7 @@ export const DefaultOperation = observer(
 		}
 
 		return (
-			<pre className="max-h-[200px] overflow-y-scroll text-wrap text-sm">
+			<pre className="max-h-[200px] overflow-y-scroll text-sm text-wrap">
 				{JSON.stringify(output, null, 4)}
 			</pre>
 		);

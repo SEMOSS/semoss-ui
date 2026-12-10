@@ -1,22 +1,23 @@
 import { Search, Users } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Spinner,
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import type { TeamSummary } from "@/api/teams";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
@@ -168,11 +169,11 @@ export const TeamList = ({
 										<TableCell className="max-w-0 pl-4">
 											<Link
 												to={getTeamPath(team)}
-												className="block truncate font-medium text-foreground hover:underline focus-visible:underline"
+												className="text-foreground block truncate font-medium hover:underline focus-visible:underline"
 											>
 												{team.id}
 											</Link>
-											<p className="truncate text-muted-foreground text-sm">
+											<p className="text-muted-foreground truncate text-sm">
 												{team.description ||
 													"No description"}
 											</p>
@@ -193,7 +194,7 @@ export const TeamList = ({
 												) : (
 													<span className="inline-flex items-center gap-1.5">
 														<Users
-															className="size-4 text-muted-foreground"
+															className="text-muted-foreground size-4"
 															aria-hidden
 														/>
 														{team.memberCount}
@@ -208,12 +209,12 @@ export const TeamList = ({
 											</TableCell>
 										) : null}
 										{shows("created") ? (
-											<TableCell className="hidden w-36 whitespace-nowrap text-muted-foreground md:table-cell">
+											<TableCell className="text-muted-foreground hidden w-36 whitespace-nowrap md:table-cell">
 												{formatTeamDate(team.dateAdded)}
 											</TableCell>
 										) : null}
 										{shows("managerSince") ? (
-											<TableCell className="hidden w-36 whitespace-nowrap text-muted-foreground sm:table-cell">
+											<TableCell className="text-muted-foreground hidden w-36 whitespace-nowrap sm:table-cell">
 												{formatTeamDate(
 													team.managerSince,
 												)}
@@ -233,14 +234,14 @@ export const TeamList = ({
 										className="h-40"
 									>
 										{isLoading ? (
-											<p className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
+											<p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
 												<Spinner />
 												Loading teams...
 											</p>
 										) : error ? null : (
 											<div className="flex flex-col items-center gap-2 text-center">
 												<Users
-													className="size-5 text-muted-foreground"
+													className="text-muted-foreground size-5"
 													aria-hidden
 												/>
 												<p className="font-medium">
@@ -248,7 +249,7 @@ export const TeamList = ({
 														? "No teams match that search"
 														: emptyTitle}
 												</p>
-												<p className="max-w-md text-muted-foreground text-sm">
+												<p className="text-muted-foreground max-w-md text-sm">
 													{hasSearch
 														? "Try a different name."
 														: emptyDescription}

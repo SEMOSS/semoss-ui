@@ -8,7 +8,8 @@ import type {
 	Paths,
 	PathValue,
 } from "@semoss/renderer";
-import { Button, Input } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettingsNew } from "../../../../settings/shared/ColorPickerSettingsNew";
 

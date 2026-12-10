@@ -7,7 +7,10 @@ import {
 } from "@semoss/panels";
 import { useInsight, useInsightPixel } from "@semoss/sdk/react";
 import { type FileMode, getFileExplorerAdapter } from "@semoss/shared";
-import { Button, Muted, Small, Spinner, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Muted, Small } from "@semoss/ui/typography";
 import {
 	useWorkbenchPanel,
 	type WorkbenchPanelConfigAny,
@@ -63,11 +66,13 @@ const AgentFilesPanel = ({ id }: WorkbenchPanelProps) => {
 			await actions.run(adapter.createDirectory(AGENT_FILES_PATH));
 			topFolder.refresh();
 		} catch (error) {
-			toast.error(
-				error instanceof Error
-					? error.message
-					: "The agent files folder could not be added",
-			);
+			toast.add({
+				type: "error",
+				title:
+					error instanceof Error
+						? error.message
+						: "The agent files folder could not be added",
+			});
 		} finally {
 			setIsAdding(false);
 		}
@@ -104,7 +109,7 @@ const AgentFilesPanel = ({ id }: WorkbenchPanelProps) => {
 
 	if (!hasFolder) {
 		return (
-			<div className="flex size-full flex-col items-center justify-center gap-3 bg-background p-6 text-center">
+			<div className="bg-background flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
 				<Small>No agent files yet</Small>
 				<Muted className="font-normal">
 					{access.readOnly
@@ -130,7 +135,7 @@ const AgentFilesPanel = ({ id }: WorkbenchPanelProps) => {
 	}
 
 	return (
-		<div className="flex size-full flex-col bg-background">
+		<div className="bg-background flex size-full flex-col">
 			<Muted className="block border-b px-3 py-2 font-normal">
 				The agent can read these files in every chat. Anyone who can use
 				the agent can read them too.

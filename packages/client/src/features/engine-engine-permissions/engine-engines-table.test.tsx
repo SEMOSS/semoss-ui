@@ -124,6 +124,15 @@ const renderTable = ({ isModel = false, admin = false } = {}) => {
 const getLevel = (name: string) =>
 	screen.getByRole("combobox", { name: `Permission for ${name}` });
 
+/** Base UI picks a Select option on the full press, not on a bare click. */
+const pickOption = (option: HTMLElement): void => {
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
+
 describe("EngineEnginesTable", () => {
 	beforeEach(() => {
 		vi.mocked(getResourcePermissions)
@@ -288,7 +297,7 @@ describe("EngineEnginesTable", () => {
 		await screen.findByText("Claims Vectors");
 
 		fireEvent.click(getLevel("Claims Vectors"));
-		fireEvent.click(await screen.findByRole("option", { name: "Editor" }));
+		pickOption(await screen.findByRole("option", { name: "Editor" }));
 
 		await waitFor(() =>
 			expect(getResourcePermissions).toHaveBeenCalledTimes(2),
@@ -330,7 +339,7 @@ describe("EngineEnginesTable", () => {
 		await screen.findByText("Claims Vectors");
 
 		fireEvent.click(getLevel("Claims Vectors"));
-		fireEvent.click(await screen.findByRole("option", { name: "Editor" }));
+		pickOption(await screen.findByRole("option", { name: "Editor" }));
 
 		expect(
 			await screen.findByText(
@@ -432,7 +441,7 @@ describe("EngineEnginesTable", () => {
 		).toBeInTheDocument();
 
 		fireEvent.click(
-			screen.getByRole("radio", { name: "usageLimit.modes.notDefined" }),
+			screen.getByRole("button", { name: "usageLimit.modes.notDefined" }),
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Save Limit" }));
 
@@ -498,9 +507,7 @@ describe("EngineEnginesTable", () => {
 		);
 
 		fireEvent.click(getLevel("Prompt Guard"));
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Read-Only" }),
-		);
+		pickOption(await screen.findByRole("option", { name: "Read-Only" }));
 
 		await waitFor(() =>
 			expect(savePermissionBatches).toHaveBeenCalledTimes(1),

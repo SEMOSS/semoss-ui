@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useId } from "react";
-import { Badge, Button } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import { GrantResource } from "./grant-resource";
 import { type PickedResource, resourceKey } from "./picked-resource";
 

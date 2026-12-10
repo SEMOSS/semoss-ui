@@ -1,4 +1,4 @@
-import { H4, P } from "@semoss/ui/next";
+import { H4, P } from "@semoss/ui/typography";
 
 interface EngineFormHeaderProps {
 	/** Prefix for the icon/title/description data-testids (e.g. "database"). */
@@ -32,7 +32,7 @@ export const EngineFormHeader = ({
 			<H4 data-testid={`${testIdPrefix}-form-title`}>{title}</H4>
 		</div>
 		<P
-			className="mb-3 text-muted-foreground"
+			className="text-muted-foreground mb-3"
 			data-testid={`${testIdPrefix}-form-description`}
 		>
 			{description}

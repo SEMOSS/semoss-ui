@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { findPptxTemplateFile } from "@semoss/automation";
 import type { FilePptxPanelParams } from "@semoss/panels";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { WORKBENCH_COMPONENTS } from "@/stores/workbench/workbench.constants";
 
 /** The dock actions picking shapes needs, so tests can supply fakes. */
@@ -48,9 +48,10 @@ export function usePickPptxShapes({
 				templateFile,
 			);
 			if (!template) {
-				toast.error(
-					"Could not find the template in the project assets or the selected run's files.",
-				);
+				toast.add({
+					type: "error",
+					title: "Could not find the template in the project assets or the selected run's files.",
+				});
 				return;
 			}
 			// A run template is only returned when a run insight was searched.

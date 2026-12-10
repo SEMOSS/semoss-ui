@@ -12,25 +12,25 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DataTypeIcon } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import { Field, FieldDescription } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	Field,
-	FieldDescription,
-	Input,
-	P,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
+} from "@semoss/ui/table";
+import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { ColumnEditModal } from "./column-edit-modal";
 
 interface ParsedResult {
@@ -248,17 +248,17 @@ export const DataSelection = ({
 
 	return (
 		<div ref={containerRef}>
-			<P className="mt-4 font-semibold text-xl">Configure Columns</P>
-			<P className="mt-2 mb-4 font-normal text-muted-foreground">
+			<P className="mt-4 text-xl font-semibold">Configure Columns</P>
+			<P className="text-muted-foreground mt-2 mb-4 font-normal">
 				Review and adjust column names and data types before importing
 				your data.
 			</P>
 			{files.map((parsedData, fileIdx) => (
 				<div key={fileName[fileIdx]} className="mb-3">
-					<div className="overflow-hidden rounded-md border border-border bg-card">
+					<div className="border-border bg-card overflow-hidden rounded-md border">
 						{/* Summary Header */}
 						<div
-							className="flex cursor-pointer flex-row items-center justify-between bg-secondary px-3 py-2"
+							className="bg-secondary flex cursor-pointer flex-row items-center justify-between px-3 py-2"
 							onClick={() =>
 								setCollapseAll((prev) =>
 									prev.map((v, i) =>
@@ -268,8 +268,8 @@ export const DataSelection = ({
 							}
 						>
 							<div className="flex items-center gap-2">
-								<FileSpreadsheet className="size-4 text-primary" />
-								<P className="font-medium text-foreground text-sm">
+								<FileSpreadsheet className="text-primary size-4" />
+								<P className="text-foreground text-sm font-medium">
 									{fileName[fileIdx]}
 								</P>
 							</div>
@@ -301,9 +301,9 @@ export const DataSelection = ({
 									)}
 								</Button>
 								{collapseAll[fileIdx] ? (
-									<ChevronUp className="size-4 text-muted-foreground" />
+									<ChevronUp className="text-muted-foreground size-4" />
 								) : (
-									<ChevronDown className="size-4 text-muted-foreground" />
+									<ChevronDown className="text-muted-foreground size-4" />
 								)}
 							</div>
 						</div>
@@ -311,8 +311,8 @@ export const DataSelection = ({
 						<Collapsible open={collapseAll[fileIdx]}>
 							<CollapsibleContent>
 								{/* Table Name */}
-								<div className="flex items-center gap-2 border-border border-b px-3 py-2">
-									<P className="shrink-0 text-foreground text-sm">
+								<div className="border-border flex items-center gap-2 border-b px-3 py-2">
+									<P className="text-foreground shrink-0 text-sm">
 										Table Name:
 									</P>
 									<Field className="flex-1">
@@ -329,7 +329,7 @@ export const DataSelection = ({
 											className={`h-7 text-sm ${!tableNames[fileIdx]?.trim() ? "border-destructive focus-visible:ring-destructive" : ""}`}
 										/>
 										{!tableNames[fileIdx]?.trim() && (
-											<FieldDescription className="mt-0.5 text-destructive text-xs">
+											<FieldDescription className="text-destructive mt-0.5 text-xs">
 												Enter a valid table name
 											</FieldDescription>
 										)}
@@ -342,12 +342,12 @@ export const DataSelection = ({
 										<TableHeader>
 											<TableRow>
 												<TableHead className="py-2 pl-3">
-													<P className="font-semibold text-foreground text-xs uppercase tracking-wide">
+													<P className="text-foreground text-xs font-semibold tracking-wide uppercase">
 														Name
 													</P>
 												</TableHead>
 												<TableHead className="w-px py-2 text-center">
-													<P className="font-semibold text-foreground text-xs uppercase tracking-wide">
+													<P className="text-foreground text-xs font-semibold tracking-wide uppercase">
 														Data Type
 													</P>
 												</TableHead>
@@ -396,39 +396,35 @@ export const DataSelection = ({
 														>
 															<div className="flex items-center justify-center gap-1">
 																<TooltipProvider>
-																	<Tooltip
-																		disableHoverableContent={
-																			false
-																		}
-																	>
+																	<Tooltip>
 																		<TooltipTrigger
-																			asChild
-																		>
-																			<span
-																				className={
-																					!rowEditableStateList[
-																						fileIdx
-																					]?.[
-																						index
-																					]
-																						? "opacity-50"
-																						: ""
-																				}
-																				data-testid={`column-datatype-${fileIdx}-${index}`}
-																			>
-																				<DataTypeIcon
-																					type={
-																						columnMetadataList[
+																			render={
+																				<span
+																					className={
+																						!rowEditableStateList[
 																							fileIdx
 																						]?.[
-																							column
+																							index
 																						]
-																							?.dataType ||
-																						"STRING"
+																							? "opacity-50"
+																							: ""
 																					}
-																					className="size-3.5"
+																					data-testid={`column-datatype-${fileIdx}-${index}`}
 																				/>
-																			</span>
+																			}
+																		>
+																			<DataTypeIcon
+																				type={
+																					columnMetadataList[
+																						fileIdx
+																					]?.[
+																						column
+																					]
+																						?.dataType ||
+																					"STRING"
+																				}
+																				className="size-3.5"
+																			/>
 																		</TooltipTrigger>
 																		<TooltipContent>
 																			{columnMetadataList[
@@ -484,12 +480,12 @@ export const DataSelection = ({
 																	fileIdx
 																]?.[index] ? (
 																	<X
-																		className="size-3.5 text-destructive"
+																		className="text-destructive size-3.5"
 																		data-testid={`toggle-icon-close-${fileIdx}-${index}`}
 																	/>
 																) : (
 																	<Plus
-																		className="size-3.5 text-primary"
+																		className="text-primary size-3.5"
 																		data-testid={`toggle-icon-add-${fileIdx}-${index}`}
 																	/>
 																)}

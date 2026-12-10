@@ -69,7 +69,7 @@ describe("ShareAppDialog", () => {
 	it("copies the embed code from the Embed tab", async () => {
 		renderDialog();
 
-		fireEvent.mouseDown(screen.getByRole("tab", { name: "Embed" }));
+		fireEvent.click(screen.getByRole("tab", { name: "Embed" }));
 		const code = await screen.findByRole("textbox", { name: "Embed code" });
 		expect(
 			screen.getByDisplayValue((value) =>

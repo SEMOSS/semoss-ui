@@ -1,15 +1,14 @@
 import { Plus, RefreshCw, SearchIcon } from "lucide-react";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Muted,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Muted } from "@semoss/ui/typography";
 import { AddGrantedAccessDialog } from "./add-granted-access-dialog";
 import { GRANT_KINDS } from "./grant-pairs";
 import { GrantSection } from "./grant-section";

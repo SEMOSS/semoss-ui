@@ -64,5 +64,24 @@
 		"tooltipOpen": "Open this {{type}} in the platform",
 		"typeToolbox": "toolbox",
 		"typeKnowledge": "knowledge store"
+	},
+	"userInput": {
+		"title": "The assistant needs your input",
+		"description": "Your answers will be returned to the assistant so it can continue.",
+		"skip": "Skip",
+		"answerInstead": "Answer instead",
+		"skippedNotice": "Skipped. The assistant will be told that you chose not to answer this question.",
+		"skippedAnswer": "The user skipped this question and did not provide an answer.",
+		"submit": "Submit answers",
+		"other": "Other",
+		"otherPlaceholder": "Enter another answer",
+		"recommended": "Recommended",
+		"yes": "Yes",
+		"no": "No",
+		"confirmPlaceholder": "Choose yes or no",
+		"selectPlaceholder": "Choose an option",
+		"unanswered": "Please answer or skip: {{questions}}",
+		"submitError": "Unable to submit these answers.",
+		"invalidRequest": "The assistant sent an invalid input request and it cannot be displayed."
 	}
 }

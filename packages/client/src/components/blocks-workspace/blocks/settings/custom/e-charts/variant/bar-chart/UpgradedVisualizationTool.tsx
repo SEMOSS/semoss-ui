@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import type { EchartVisualizationBlockDef } from "@semoss/renderer";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
-import { getShowFieldOptions } from "../../../../../block-settings/block-defaults.shared";
+import { useShowFieldOptions } from "../../../../../block-settings/block-defaults.shared";
 import { SelectInputSettings } from "../../../../../settings";
 import { ResizeSetting } from "../../../../shared";
 import { ColorPalatteSettings } from "../../../../shared/ColorPalatteSettings";
@@ -45,8 +45,8 @@ import { LegendStackChart } from "../stack-chart/LegendStackChart";
 import { StackChartBarStyle } from "../stack-chart/StackChartBarStyle";
 import { ValueLabelStackChart } from "../stack-chart/ValueLabelStackChart";
 import { TitleTool } from "../TitleTool";
-import CloudSettings from "../world-cloud-chart/CloudSettings";
-import ColourByValue from "./ColourByValue";
+import { CloudSettings } from "../world-cloud-chart/CloudSettings";
+import { ColourByValue } from "./ColourByValue";
 import { CustomizeValueLabels } from "./CustomizeValueLabels";
 import { EditXAxis } from "./Edit-X-Axis";
 import { EditYAxis } from "./Edit-Y-Axis";
@@ -71,14 +71,14 @@ function ToolItem({
 	return (
 		// biome-ignore lint/a11y/useButtonType: handled by caller
 		<button
-			className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted ${isSelected ? "bg-muted font-medium" : ""}`}
+			className={`hover:bg-muted flex w-full items-center justify-between px-3 py-2 text-left text-sm ${isSelected ? "bg-muted font-medium" : ""}`}
 			onClick={onClick}
 		>
 			<div className="flex items-center gap-2">
-				<Image className="h-4 w-4 text-muted-foreground" />
+				<Image className="text-muted-foreground h-4 w-4" />
 				<span>{label}</span>
 			</div>
-			<Info className="h-4 w-4 text-muted-foreground" />
+			<Info className="text-muted-foreground h-4 w-4" />
 		</button>
 	);
 }
@@ -862,6 +862,7 @@ const PieChartTools = ({ id }) => {
 export const UpgradedVisualizationTool =
 	observer<UpgradedVisualizationToolProps>(({ id }) => {
 		const { data } = useBlockSettings<EchartVisualizationBlockDef>(id);
+		const showFieldOptions = useShowFieldOptions(id);
 		const [selectedList, setSelectedList] = useState("");
 		const toggle = (key: string) =>
 			setSelectedList((prev) => (prev === key ? "" : key));
@@ -880,7 +881,7 @@ export const UpgradedVisualizationTool =
 								id={id}
 								path={"show"}
 								label={"Show Block"}
-								options={[...getShowFieldOptions(id)]}
+								options={[...showFieldOptions]}
 							/>
 						</div>
 					)}

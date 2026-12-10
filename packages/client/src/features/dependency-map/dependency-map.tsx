@@ -8,17 +8,12 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Muted,
-	P,
-	Skeleton,
-	useIsMobile,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { DependencyDirection } from "@/api/dependency-map";
 import type { DependencyFlowEdge } from "./dependency-edge";
 import {

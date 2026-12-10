@@ -3,13 +3,9 @@ import { Bell } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { runPixel } from "@semoss/sdk";
 import { useConfig } from "@semoss/sdk/react";
-import {
-	Badge,
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { usePage } from "@/hooks/use-page";
 import { NotificationDrawer } from "../notifications/notification-drawer";
 
@@ -21,7 +17,7 @@ const PlatformSearch = lazy(() =>
 );
 
 /**
- * The bar across the top of the app: slots that pages fill (`navbar--left` and
+ * The transparent 52px (`h-13`) bar across the top of the app, so the scene shows through: slots that pages fill (`navbar--left` and
  * `navbar--right`), the platform search when the page asks for it, and the
  * notifications bell when notifications are on, which checks for unread ones
  * every minute.
@@ -75,7 +71,7 @@ export const Navbar: React.FC = () => {
 	return (
 		<div
 			ref={setNavbarElement}
-			className="absolute top-0 flex h-14 w-full flex-row items-center justify-between gap-4 border-border border-b bg-background px-8 text-foreground sm:gap-2 sm:px-2 md:gap-3 md:px-4"
+			className="text-foreground absolute top-0 flex h-13 w-full flex-row items-center justify-between gap-3 px-5"
 		>
 			{/* Left slot */}
 			<div
@@ -101,27 +97,27 @@ export const Navbar: React.FC = () => {
 				{/* Notification bell */}
 				{notificationsEnabled && (
 					<>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon"
-									onClick={handleBellClick}
-									aria-label="Notifications"
-									className="relative text-muted-foreground"
-								>
-									<Bell />
-									{unreadCount > 0 && (
-										<Badge
-											variant="destructive"
-											className="absolute top-0 right-0 flex h-4 px-1 text-[8px]"
-										>
-											{unreadCount > 9
-												? "9+"
-												: unreadCount}
-										</Badge>
-									)}
-								</Button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon"
+										onClick={handleBellClick}
+										aria-label="Notifications"
+										className="text-muted-foreground relative"
+									/>
+								}
+							>
+								<Bell />
+								{unreadCount > 0 && (
+									<Badge
+										variant="destructive"
+										className="absolute top-0 right-0 flex h-4 px-1"
+									>
+										{unreadCount > 9 ? "9+" : unreadCount}
+									</Badge>
+								)}
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								Notifications

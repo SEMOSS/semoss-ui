@@ -1,7 +1,8 @@
 import { Outlet, useParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { LoadingScreen, Spinner } from "@semoss/ui/next";
+import { LoadingScreen } from "@semoss/ui/loading-screen";
+import { Spinner } from "@semoss/ui/spinner";
 import { ResourceNotFound } from "@/components/common/resource-not-found";
 import { EngineContext } from "@/contexts/engine-context";
 import { CatalogDependencyWarning } from "@/features/catalog/dependencies/catalog-dependency-warning";

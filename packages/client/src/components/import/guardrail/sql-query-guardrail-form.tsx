@@ -1,26 +1,22 @@
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { FieldLegend, FieldSet } from "@semoss/ui/field";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	FieldLegend,
-	FieldSet,
 	Form,
 	FormActions,
 	FormInput,
 	FormSelect,
 	FormSelectItem,
-	H4,
-	Muted,
-	Separator,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { createGuardrailEngine } from "@/api/guardrails";
 import { EngineFormHeader } from "@/components/import/shared/engine-form-header";
@@ -289,7 +285,10 @@ export const SqlQueryGuardrailForm = ({
 			});
 			return;
 		}
-		toast.success("Successfully added SQL query guardrail to catalog");
+		toast.add({
+			type: "success",
+			title: "Successfully added SQL query guardrail to catalog",
+		});
 		onSubmit(engineId);
 	};
 
@@ -359,6 +358,29 @@ export const SqlQueryGuardrailForm = ({
 								</Muted>
 								<div className="grid gap-4 md:grid-cols-2">
 									<FormSelect
+										items={[
+											{
+												value: "GENERIC",
+												label: "Generic",
+											},
+											{
+												value: "POSTGRESQL",
+												label: "PostgreSQL",
+											},
+											{
+												value: "SQL_SERVER",
+												label: "SQL Server",
+											},
+											{ value: "MYSQL", label: "MySQL" },
+											{
+												value: "MARIADB",
+												label: "MariaDB",
+											},
+											{
+												value: "ORACLE",
+												label: "Oracle",
+											},
+										]}
 										name="SQL_DIALECT"
 										label="SQL dialect"
 										description="Selects built-in safety rules for identifiers not matched by your configured policies."
@@ -384,6 +406,17 @@ export const SqlQueryGuardrailForm = ({
 										</FormSelectItem>
 									</FormSelect>
 									<FormSelect
+										items={[
+											{ value: "AUTO", label: "Auto" },
+											{
+												value: "ENABLED",
+												label: "Enabled",
+											},
+											{
+												value: "DISABLED",
+												label: "Disabled",
+											},
+										]}
 										name="SQUARE_BRACKET_QUOTATION"
 										label="Square-bracket quotation"
 										description="AUTO enables brackets for SQL Server only."
@@ -400,6 +433,7 @@ export const SqlQueryGuardrailForm = ({
 										</FormSelectItem>
 									</FormSelect>
 									<FormSelect
+										items={REQUIREMENT_OPTIONS}
 										name="PARSER_FAILURE_POLICY"
 										label="Parser failure policy"
 										description="DENY is recommended for unrecognized vendor syntax."
@@ -415,6 +449,7 @@ export const SqlQueryGuardrailForm = ({
 										))}
 									</FormSelect>
 									<FormSelect
+										items={REQUIREMENT_OPTIONS}
 										name="MULTI_STATEMENT_POLICY"
 										label="Multiple-statement policy"
 										description="Controls raw multi-statement SQL passed to one engine call. SqlQuery batches are AST-split and checked statement by statement."
@@ -606,6 +641,7 @@ export const SqlQueryGuardrailForm = ({
 									{QUERY_STRUCTURE_POLICIES.map(
 										([name, label, description]) => (
 											<FormSelect
+												items={REQUIREMENT_OPTIONS}
 												key={name}
 												name={name}
 												label={label}

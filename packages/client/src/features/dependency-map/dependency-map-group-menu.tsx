@@ -1,14 +1,15 @@
 import { Group } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Muted,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Muted } from "@semoss/ui/typography";
 import {
 	describeGroup,
 	type ExplorationGroup,
@@ -59,26 +60,28 @@ export const DependencyMapGroupMenu = ({
 	return (
 		<DropdownMenu>
 			<MapTooltip label={MENU_LABEL}>
-				<DropdownMenuTrigger asChild>
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						className="tabular-nums"
-						aria-label={name}
-					>
-						<Group aria-hidden="true" />
-						{groupedCount > 0
-							? groupedCount.toLocaleString()
-							: null}
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							className="tabular-nums"
+							aria-label={name}
+						/>
+					}
+				>
+					<Group aria-hidden="true" />
+					{groupedCount > 0 ? groupedCount.toLocaleString() : null}
 				</DropdownMenuTrigger>
 			</MapTooltip>
 			<DropdownMenuContent
 				align="start"
 				className="max-h-80 w-80 overflow-y-auto"
 			>
-				<DropdownMenuLabel>Draw as One Card</DropdownMenuLabel>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>Draw as One Card</DropdownMenuLabel>
+				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				{groups.length === 0 ? (
 					<Muted className="block px-2 py-1.5 font-normal">
@@ -95,7 +98,7 @@ export const DependencyMapGroupMenu = ({
 								? onGroup(group.target)
 								: onUngroup(group.target)
 						}
-						onSelect={(event) => event.preventDefault()}
+						closeOnClick={false}
 					>
 						<span className="truncate">
 							{describeGroup(index, group)}

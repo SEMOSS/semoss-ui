@@ -4,7 +4,7 @@ import {
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
 
 interface QuickMenuProps {
 	parentId: string;
@@ -38,17 +38,20 @@ export const QuickMenu: React.FC<QuickMenuProps> = ({
 			open={Boolean(anchorEl)}
 			onOpenChange={(open) => !open && onClose()}
 		>
-			<DropdownMenuTrigger asChild>
-				<span
-					style={{
-						position: "fixed",
-						top: rect?.bottom ?? 0,
-						left: rect?.left ?? 0,
-						width: 0,
-						height: 0,
-					}}
-				/>
-			</DropdownMenuTrigger>
+			<DropdownMenuTrigger
+				nativeButton={false}
+				render={
+					<span
+						style={{
+							position: "fixed",
+							top: rect?.bottom ?? 0,
+							left: rect?.left ?? 0,
+							width: 0,
+							height: 0,
+						}}
+					/>
+				}
+			/>
 			<DropdownMenuContent>
 				{quickMenu.map((item) => (
 					<DropdownMenuItem

@@ -1,13 +1,13 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
 
 /** How long the menu stays open after the pointer leaves it */
 const HOVER_CLOSE_DELAY_MS = 150;
@@ -71,7 +71,20 @@ export const ActionsMenu = ({ items, testIdPrefix }: ActionsMenuProps) => {
 	};
 
 	// a click or a key opens the menu with focus in it
-	const handleOpenChange = (open: boolean) => {
+	const handleOpenChange = (
+		open: boolean,
+		details: { reason: string; event: Event; cancel: () => void },
+	) => {
+		// the trigger's own pointer down decides whether the menu stays open
+		if (
+			!open &&
+			details.reason === "outside-press" &&
+			details.event.target instanceof Node &&
+			triggerRef.current?.contains(details.event.target)
+		) {
+			details.cancel();
+			return;
+		}
 		if (open) {
 			isOpenedByHover.current = false;
 		}
@@ -101,62 +114,51 @@ export const ActionsMenu = ({ items, testIdPrefix }: ActionsMenuProps) => {
 		);
 	};
 
-	const handleAutoFocus = (event: Event) => {
-		if (isOpenedByHover.current) {
-			event.preventDefault();
-		}
-	};
-
 	return (
 		<DropdownMenu
 			open={isOpen}
 			onOpenChange={handleOpenChange}
 			modal={false}
 		>
-			<DropdownMenuTrigger asChild ref={triggerRef}>
-				<Button
-					type="button"
-					variant="outline"
-					onPointerEnter={handlePointerEnter}
-					onPointerLeave={handlePointerLeave}
-					onPointerDown={(event) => {
-						// a click on a menu the hover opened keeps it open
-						if (event.pointerType === "mouse" && isOpen) {
-							event.preventDefault();
-						}
-					}}
-					data-testid={`${testIdPrefix}-btn`}
-				>
-					{isBusy ? <Spinner className="size-4" /> : null}
-					Actions
-					<ChevronDown aria-hidden />
-				</Button>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						onPointerEnter={handlePointerEnter}
+						onPointerLeave={handlePointerLeave}
+						onPointerDown={(event) => {
+							// a click on a menu the hover opened keeps it open
+							if (event.pointerType === "mouse" && isOpen) {
+								event.preventDefault();
+							}
+						}}
+						data-testid={`${testIdPrefix}-btn`}
+					/>
+				}
+				ref={triggerRef}
+			>
+				{isBusy ? <Spinner className="size-4" /> : null}
+				Actions
+				<ChevronDown aria-hidden />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align="end"
 				onPointerEnter={handlePointerEnter}
 				onPointerLeave={handlePointerLeave}
-				// @ts-expect-error Radix forwards this focus handler at runtime but omits it from DropdownMenuContentProps.
-				onOpenAutoFocus={handleAutoFocus}
-				onCloseAutoFocus={(event) => {
-					handleAutoFocus(event);
+				// a menu the hover opened leaves focus where it is
+				initialFocus={() => !isOpenedByHover.current}
+				finalFocus={() => {
+					const keepFocus = isOpenedByHover.current;
 					isOpenedByHover.current = false;
-				}}
-				onPointerDownOutside={(event) => {
-					// the trigger's own pointer down decides whether the menu stays open
-					if (
-						event.target instanceof Node &&
-						triggerRef.current?.contains(event.target)
-					) {
-						event.preventDefault();
-					}
+					return !keepFocus;
 				}}
 			>
 				{items.map((item) => (
 					<DropdownMenuItem
 						key={item.id}
 						disabled={item.isBusy}
-						onSelect={item.onSelect}
+						onClick={item.onSelect}
 						data-testid={`${testIdPrefix}-${item.id}-item`}
 					>
 						<item.icon aria-hidden />

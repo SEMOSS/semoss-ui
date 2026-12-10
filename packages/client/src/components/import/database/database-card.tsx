@@ -29,10 +29,10 @@ export const DatabaseCard = ({ database, onSelect }: DatabaseCardProps) => {
 	const cardContent = (
 		<div
 			data-testid={`database-card-${database.name}`}
-			className={`flex w-full flex-col items-start justify-start gap-2 rounded-lg border border-border bg-card p-4 transition-all sm:w-[215px] ${
+			className={`border-border bg-card flex w-full flex-col items-start justify-start gap-2 rounded-lg border p-4 transition-all sm:w-[215px] ${
 				database.disable
 					? "cursor-auto opacity-60"
-					: "cursor-pointer hover:border-[1.5px] hover:border-primary hover:bg-accent/50"
+					: "hover:border-primary hover:bg-accent/50 cursor-pointer hover:border-[1.5px]"
 			}
             `}
 			onClick={!database.disable ? onSelect : undefined}
@@ -44,7 +44,7 @@ export const DatabaseCard = ({ database, onSelect }: DatabaseCardProps) => {
 						alt={database.name}
 						className="h-[30px] w-[30px] rounded-lg object-cover"
 					/>
-					<span className="ml-auto whitespace-nowrap rounded-2xl bg-muted px-2.5 py-1 text-[13px] text-muted-foreground">
+					<span className="bg-muted text-muted-foreground ml-auto rounded-2xl px-2.5 py-1 text-sm whitespace-nowrap">
 						Coming Soon
 					</span>
 				</div>
@@ -58,7 +58,7 @@ export const DatabaseCard = ({ database, onSelect }: DatabaseCardProps) => {
 			<p
 				ref={textRef}
 				data-testid={`database-name-${database.name}`}
-				className="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-card-foreground text-sm"
+				className="text-card-foreground m-0 overflow-hidden text-sm text-ellipsis whitespace-nowrap"
 			>
 				{database.name}
 			</p>
@@ -68,7 +68,7 @@ export const DatabaseCard = ({ database, onSelect }: DatabaseCardProps) => {
 	return isTruncated ? (
 		<div className="group relative block w-full sm:w-[215px]">
 			{cardContent}
-			<div className="pointer-events-none absolute bottom-full left-0 mb-2 hidden rounded-md bg-popover px-3 py-1.5 text-popover-foreground text-sm shadow-md group-hover:block">
+			<div className="bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-0 mb-2 hidden rounded-md px-3 py-1.5 text-sm shadow-md group-hover:block">
 				{database.name}
 			</div>
 		</div>

@@ -6,7 +6,7 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { CatalogTypeIcon } from "@/components/shared/catalog-type-icon";
 import { GOVERNANCE_TYPES } from "./governance-types";
 
@@ -32,7 +32,14 @@ export const GovernanceTypeSelect = ({
 	value,
 	onValueChange,
 }: GovernanceTypeSelectProps) => (
-	<Select value={value ?? ""} onValueChange={onValueChange}>
+	<Select
+		value={value ?? ""}
+		onValueChange={onValueChange}
+		items={GOVERNANCE_TYPES.map((option) => ({
+			value: option.type,
+			label: option.label,
+		}))}
+	>
 		<SelectTrigger className="w-full min-w-0">
 			<span className="flex min-w-0 items-center gap-2">
 				<span className="text-muted-foreground shrink-0">Type</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { toast, useDebouncedValue } from "@semoss/ui/next";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { toast } from "@semoss/ui/toast";
 import { deleteMember } from "@/api";
 import { useAPI, useServerPagination, useSettings } from "@/hooks";
 import type { SETTINGS_MEMBER } from "./settings.types";
@@ -85,14 +86,17 @@ export const useMembers = () => {
 				return false;
 			}
 			if (response.data) {
-				toast.success("Successfully deleted user");
+				toast.add({
+					type: "success",
+					title: "Successfully deleted user",
+				});
 				getUsers.refresh();
 				return true;
 			}
-			toast.error("Error deleting user");
+			toast.add({ type: "error", title: "Error deleting user" });
 			return false;
 		} catch (error) {
-			toast.error(String(error));
+			toast.add({ type: "error", title: String(error) });
 			return false;
 		}
 	};

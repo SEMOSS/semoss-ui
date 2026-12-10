@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findPptxTemplateFile } from "@semoss/automation";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { WORKBENCH_COMPONENTS } from "@/stores/workbench/workbench.constants";
 import {
 	type PickPptxShapesLayout,
@@ -9,9 +9,9 @@ import {
 } from "./use-pick-pptx-shapes";
 
 vi.mock("@semoss/automation", () => ({ findPptxTemplateFile: vi.fn() }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
-	toast: { error: vi.fn() },
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+	toast: { add: vi.fn() },
 }));
 
 const INSPECTOR = "automation-inspector";
@@ -65,7 +65,7 @@ describe("usePickPptxShapes", () => {
 			["bottom"],
 		]);
 		expect(layout.selectPanel).toHaveBeenNthCalledWith(2, INSPECTOR);
-		expect(toast.error).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalled();
 	});
 
 	it("opens a project template in the project's scope even while a run is shown", async () => {
@@ -95,7 +95,7 @@ describe("usePickPptxShapes", () => {
 
 		await pickShapes()("missing.pptx");
 
-		expect(toast.error).toHaveBeenCalledOnce();
+		expect(toast.add).toHaveBeenCalledOnce();
 		expect(layout.selectPanel).not.toHaveBeenCalled();
 		expect(layout.collapseBorder).not.toHaveBeenCalled();
 	});

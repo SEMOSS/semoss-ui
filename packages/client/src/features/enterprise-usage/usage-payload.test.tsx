@@ -6,7 +6,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { UsagePayload } from "./usage-payload";
 
 const originalClipboard = Object.getOwnPropertyDescriptor(
@@ -21,8 +21,7 @@ beforeEach(() => {
 		configurable: true,
 		value: { writeText },
 	});
-	vi.spyOn(toast, "success").mockImplementation(() => "copied");
-	vi.spyOn(toast, "error").mockImplementation(() => "failed");
+	vi.spyOn(toast, "add").mockImplementation(() => "toast-id");
 });
 afterEach(() => {
 	cleanup();
@@ -140,14 +139,20 @@ describe("retained usage payloads", () => {
 		const copy = screen.getByRole("button", { name: "Copy Response Text" });
 		fireEvent.click(copy);
 		await waitFor(() =>
-			expect(toast.error).toHaveBeenCalledWith(
-				"Unable To Copy Content. Check Clipboard Permissions.",
-			),
+			expect(toast.add).toHaveBeenCalledWith({
+				type: "error",
+				title: "Unable To Copy Content. Check Clipboard Permissions.",
+			}),
 		);
-		expect(toast.success).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalledWith(
+			expect.objectContaining({ type: "success" }),
+		);
 		fireEvent.click(copy);
 		await waitFor(() =>
-			expect(toast.success).toHaveBeenCalledWith("Response Copied"),
+			expect(toast.add).toHaveBeenCalledWith({
+				type: "success",
+				title: "Response Copied",
+			}),
 		);
 	});
 });

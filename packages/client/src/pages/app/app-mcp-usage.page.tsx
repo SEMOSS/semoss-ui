@@ -1,7 +1,10 @@
 import { Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Badge, H4, Spinner, toast } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H4 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { McpUsage } from "@/components/shared/mcp-usage";
 import { RemoteMcpConnection } from "@/components/shared/remote-mcp-connection";
@@ -106,7 +109,7 @@ export const AppMcpUsagePage = ({
 				);
 				setMcpTools([]);
 				setMcpToolsError(message);
-				toast.error(message);
+				toast.add({ title: message, type: "error" });
 			} finally {
 				setMcpToolsLoading(false);
 			}

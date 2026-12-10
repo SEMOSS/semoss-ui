@@ -1,18 +1,12 @@
 import { useId, useMemo, useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { runPixel } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	Checkbox,
-	H4,
-	Muted,
-	RadioGroup,
-	RadioGroupItem,
-	Separator,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { Separator } from "@semoss/ui/separator";
+import { H4, Muted } from "@semoss/ui/typography";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { useNavigate } from "@/hooks/useNavigate";
 import { useSettings } from "@/hooks/useSettings";
@@ -173,7 +167,7 @@ export const AddNewJob = () => {
 			<div className="mb-4 flex flex-col gap-4">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 					<div className="flex flex-1 flex-col gap-1">
-						<H4 className="font-semibold text-base tracking-tight">
+						<H4 className="text-base font-semibold tracking-tight">
 							Schedule Type
 						</H4>
 						<Muted className="text-muted-foreground text-sm leading-6">
@@ -198,7 +192,7 @@ export const AddNewJob = () => {
 								/>
 								<label
 									htmlFor={scheduleStandardId}
-									className="cursor-pointer font-medium text-sm"
+									className="cursor-pointer text-sm font-medium"
 								>
 									Standard
 								</label>
@@ -211,7 +205,7 @@ export const AddNewJob = () => {
 								/>
 								<label
 									htmlFor={scheduleCustomId}
-									className="cursor-pointer font-medium text-sm"
+									className="cursor-pointer text-sm font-medium"
 								>
 									Custom
 								</label>
@@ -225,7 +219,7 @@ export const AddNewJob = () => {
 			<div className="mb-4 flex flex-col gap-4">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 					<div className="flex flex-1 flex-col gap-1">
-						<H4 className="font-semibold text-base tracking-tight">
+						<H4 className="text-base font-semibold tracking-tight">
 							Job Details
 						</H4>
 						<Muted className="text-muted-foreground text-sm leading-6">
@@ -245,7 +239,7 @@ export const AddNewJob = () => {
 			<div className="mb-4 flex flex-col gap-4">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 					<div className="flex flex-1 flex-col gap-1">
-						<H4 className="font-semibold text-base tracking-tight">
+						<H4 className="text-base font-semibold tracking-tight">
 							Job Time
 						</H4>
 						<Muted className="text-muted-foreground text-sm leading-6">
@@ -269,7 +263,7 @@ export const AddNewJob = () => {
 			<div className="mb-4 flex flex-col gap-4">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 					<div className="flex flex-1 flex-col gap-1">
-						<H4 className="font-semibold text-base tracking-tight">
+						<H4 className="text-base font-semibold tracking-tight">
 							Run on Startup
 						</H4>
 						<Muted className="text-muted-foreground text-sm leading-6">
@@ -291,7 +285,7 @@ export const AddNewJob = () => {
 							/>
 							<label
 								htmlFor={triggerOnLoadId}
-								className="cursor-pointer font-medium text-sm"
+								className="cursor-pointer text-sm font-medium"
 							>
 								Execute on {themeName} startup
 							</label>

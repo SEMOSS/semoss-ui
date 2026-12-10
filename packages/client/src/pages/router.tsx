@@ -1,7 +1,7 @@
 import { createHashRouter, Navigate } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { useSession } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { AuthenticatedLayout } from "./authenticated.layout";
 import { CookieNoticePage } from "./cookie-notice.page";
 import { ENGINE_ROUTES } from "./engine/engine.routes";

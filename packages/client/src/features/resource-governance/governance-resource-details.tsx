@@ -1,16 +1,10 @@
 import { ExternalLink } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
-import {
-	Button,
-	Card,
-	H3,
-	Muted,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { buttonVariants } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H3, Muted } from "@semoss/ui/typography";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
@@ -148,22 +142,20 @@ export const GovernanceResourceDetails = ({
 					</div>
 				</div>
 				{pagePath ? (
-					<Button
-						asChild
-						variant="outline"
-						size="sm"
-						className="shrink-0"
+					<Link
+						to={pagePath}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label={`Open ${name} (opens in a new tab)`}
+						className={buttonVariants({
+							variant: "outline",
+							size: "sm",
+							className: "shrink-0",
+						})}
 					>
-						<Link
-							to={pagePath}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={`Open ${name} (opens in a new tab)`}
-						>
-							<ExternalLink className="size-4" aria-hidden />
-							Open
-						</Link>
-					</Button>
+						<ExternalLink className="size-4" aria-hidden />
+						Open
+					</Link>
 				) : null}
 			</div>
 
@@ -191,11 +183,7 @@ export const GovernanceResourceDetails = ({
 					 * this resource survive a look at another tab; moving to
 					 * another resource asks first.
 					 */}
-					<TabsContent
-						value="access"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="access" keepMounted>
 						<BulkAccessManagement
 							key={resourceId}
 							target={target}

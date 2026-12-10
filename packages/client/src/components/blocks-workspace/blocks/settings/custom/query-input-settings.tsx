@@ -16,18 +16,19 @@ import {
 	type Variable,
 	type VariableType,
 } from "@semoss/renderer";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Input,
-	Label,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -35,13 +36,11 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface QueryInputSettingsProps<D extends BlockDef = BlockDef> {
@@ -462,11 +461,15 @@ export const QueryInputSettings = observer(
 
 			// Create notification
 			if (success) {
-				toast.success(`Successfully added ${option.id} as a variable.`);
+				toast.add({
+					title: `Successfully added ${option.id} as a variable.`,
+					type: "success",
+				});
 			} else {
-				toast.error(
-					`Unable to add ${option.id}, due to syntax or a duplicated alias`,
-				);
+				toast.add({
+					title: `Unable to add ${option.id}, due to syntax or a duplicated alias`,
+					type: "error",
+				});
 			}
 		};
 
@@ -556,21 +559,25 @@ export const QueryInputSettings = observer(
 					<div className="flex flex-row items-center justify-between">
 						<Label htmlFor={inputId}>{label}</Label>
 						<div className="flex flex-row items-center">
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<DialogTrigger asChild>
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											aria-label={`Expand ${label.toLowerCase()} editor`}
-										>
-											<ExternalLink
-												className="size-4"
-												aria-hidden="true"
-											/>
-										</Button>
-									</DialogTrigger>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<DialogTrigger
+											render={
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon-sm"
+													aria-label={`Expand ${label.toLowerCase()} editor`}
+												/>
+											}
+										/>
+									}
+								>
+									<ExternalLink
+										className="size-4"
+										aria-hidden="true"
+									/>
 								</TooltipTrigger>
 								<TooltipContent>{`Expand ${label.toLowerCase()} editor`}</TooltipContent>
 							</Tooltip>
@@ -624,7 +631,7 @@ export const QueryInputSettings = observer(
 							<div
 								ref={suggestionRef}
 								aria-hidden="true"
-								className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-3 text-base text-muted-foreground md:text-sm"
+								className="text-muted-foreground pointer-events-none absolute inset-0 flex items-center overflow-hidden px-3 text-base md:text-sm"
 							>
 								<div className="relative whitespace-nowrap">
 									<span className="invisible">
@@ -679,7 +686,7 @@ export const QueryInputSettings = observer(
 					}
 				>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">{`Edit ${label}`}</DialogTitle>
+						<DialogTitle className="text-base leading-6 font-medium">{`Edit ${label}`}</DialogTitle>
 						<DialogDescription>
 							Changes are saved automatically.
 						</DialogDescription>

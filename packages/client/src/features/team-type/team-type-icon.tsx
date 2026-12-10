@@ -1,5 +1,5 @@
 import { Users } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { buildInitials } from "@semoss/utility/text";
 import { CUSTOM_TEAM_TYPE } from "./team-type";
 import { useLoginProviderLogo } from "./use-login-provider-logo";
@@ -25,7 +25,7 @@ export const TeamTypeIcon = ({ type, name, className }: TeamTypeIconProps) => {
 	if (isCustom) {
 		return (
 			<Users
-				className={cn("size-4 shrink-0 text-primary", className)}
+				className={cn("text-foreground size-4 shrink-0", className)}
 				aria-hidden
 			/>
 		);
@@ -44,7 +44,7 @@ export const TeamTypeIcon = ({ type, name, className }: TeamTypeIconProps) => {
 		<span
 			aria-hidden
 			className={cn(
-				"flex h-4 min-w-4 shrink-0 items-center justify-center rounded-sm bg-muted px-0.5 font-semibold text-muted-foreground text-xs leading-none",
+				"bg-muted text-muted-foreground flex h-4 min-w-4 shrink-0 items-center justify-center rounded-sm px-0.5 text-xs leading-none font-semibold",
 				className,
 			)}
 		>

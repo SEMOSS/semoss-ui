@@ -1,4 +1,4 @@
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import type { GroupManager } from "@/api/teams";
 import { AccessIdentity } from "@/features/bulk-access-management/access-identity";
 
@@ -29,7 +29,7 @@ export const TeamPeopleManagers = ({
 	}
 	if (isLoading) {
 		return (
-			<div className="flex items-center gap-2 text-muted-foreground text-sm">
+			<div className="text-muted-foreground flex items-center gap-2 text-sm">
 				<Spinner className="size-4" />
 				Loading managers...
 			</div>
@@ -44,7 +44,7 @@ export const TeamPeopleManagers = ({
 		);
 	}
 	return (
-		<ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+		<ul className="divide-border border-border flex flex-col divide-y rounded-md border">
 			{managers.map((manager) => (
 				<li
 					key={`${manager.type}:${manager.userid}`}

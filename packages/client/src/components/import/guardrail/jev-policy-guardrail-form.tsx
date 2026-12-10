@@ -1,17 +1,17 @@
 import { useId } from "react";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import { type Engine, EngineSelect, EngineSubtypeIcon } from "@semoss/shared";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormActions,
 	FormField,
@@ -19,13 +19,12 @@ import {
 	FormSelect,
 	FormSelectItem,
 	FormTextarea,
-	H4,
-	Muted,
-	Separator,
-	toast,
 	useForm,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { createGuardrailEngine } from "@/api/guardrails";
 import { EngineFormHeader } from "@/components/import/shared/engine-form-header";
@@ -105,7 +104,10 @@ export const JevPolicyGuardrailForm = ({
 			});
 			return;
 		}
-		toast.success("Successfully added Jev policy guardrail to catalog");
+		toast.add({
+			type: "success",
+			title: "Successfully added Jev policy guardrail to catalog",
+		});
 		onSubmit(engineId);
 	};
 
@@ -129,7 +131,7 @@ export const JevPolicyGuardrailForm = ({
 				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 						<div className="flex flex-1 flex-col gap-1">
-							<H4 className="font-semibold text-base tracking-tight">
+							<H4 className="text-base font-semibold tracking-tight">
 								General
 							</H4>
 							<Muted className="text-muted-foreground text-sm leading-6">
@@ -153,7 +155,7 @@ export const JevPolicyGuardrailForm = ({
 
 					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
 						<div className="flex flex-1 flex-col gap-1">
-							<H4 className="font-semibold text-base tracking-tight">
+							<H4 className="text-base font-semibold tracking-tight">
 								Settings
 							</H4>
 							<Muted className="text-muted-foreground text-sm leading-6">
@@ -165,7 +167,7 @@ export const JevPolicyGuardrailForm = ({
 							<FieldSet>
 								<FieldLegend>Judge</FieldLegend>
 								{/* always there, so the loading message is announced */}
-								<output className="block text-muted-foreground text-sm empty:hidden">
+								<output className="text-muted-foreground block text-sm empty:hidden">
 									{areModelsLoading
 										? "Loading the Jev models..."
 										: ""}
@@ -273,6 +275,10 @@ export const JevPolicyGuardrailForm = ({
 							<FieldSet>
 								<FieldLegend>Policy</FieldLegend>
 								<FormSelect
+									items={[
+										{ value: "NOUL", label: "Yes or No" },
+										{ value: "CHOICE", label: "Choice" },
+									]}
 									name="QUESTION_TYPE"
 									label="Question Type"
 									description="A yes or no question gets the judge's yes or no; a choice question has the judge pick one of the choices you list."
@@ -302,6 +308,10 @@ export const JevPolicyGuardrailForm = ({
 									/>
 								) : (
 									<FormSelect
+										items={[
+											{ value: "YES", label: "Yes" },
+											{ value: "NO", label: "No" },
+										]}
 										name="VIOLATION_DIRECTION"
 										label="Block When the Answer Is"
 										description="Choose No when the question asks whether the text is allowed, and Yes when it asks whether the text breaks the policy."
@@ -335,6 +345,7 @@ export const JevPolicyGuardrailForm = ({
 												disabled={isSubmitting}
 											/>
 											<FormSelect
+												items={STRICTNESS_OPTIONS}
 												name="STRICTNESS"
 												label="Strictness"
 												description="Decides a choice the judge is less sure of. Strict suits sends and other changes that cannot be undone; lenient suits checks where blocking real users costs more."
@@ -365,6 +376,16 @@ export const JevPolicyGuardrailForm = ({
 										/>
 									)}
 									<FormSelect
+										items={[
+											{
+												value: "BLOCK",
+												label: "Block the Call",
+											},
+											{
+												value: "PASS",
+												label: "Allow the Call",
+											},
+										]}
 										name="JUDGE_ERROR_VERDICT"
 										label="When the Judge Fails"
 										description="Applies when the judge is missing, times out, or gives no usable answer. Block is recommended for sends and other changes that cannot be undone."

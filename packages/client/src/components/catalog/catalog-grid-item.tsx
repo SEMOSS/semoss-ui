@@ -2,25 +2,23 @@ import { Calendar, Clock, Copy, MoreVertical, Tag } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card, CardContent, CardHeader } from "@semoss/ui/card";
 import {
-	Badge,
-	Button,
-	Card,
-	CardContent,
-	CardHeader,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
+} from "@semoss/ui/dropdown-menu";
+import {
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-	P,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/hover-card";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import {
 	formatDateToRelative,
@@ -101,41 +99,42 @@ export const CatalogGridItem = ({
 		);
 
 		return (
-			<HoverCard openDelay={300}>
-				<HoverCardTrigger asChild>
-					<Link
-						to={path}
-						className="group block w-full outline-none"
-						data-testid={formatToDataTestId(
-							`catalogGridItem-${id}`,
-						)}
+			<HoverCard>
+				<HoverCardTrigger
+					delay={300}
+					render={
+						<Link
+							to={path}
+							className="group block w-full outline-none"
+							data-testid={formatToDataTestId(
+								`catalogGridItem-${id}`,
+							)}
+						/>
+					}
+				>
+					<Card
+						{...cardProps}
+						className={`flex h-auto w-full max-w-full cursor-pointer flex-col items-start justify-center gap-1.5 overflow-hidden rounded-lg p-3.5 hover:shadow-md group-focus:ring group-focus:ring-ring/50 group-focus:ring-inset ${cardClassName}`.trim()}
 					>
-						<Card
-							{...cardProps}
-							className={`flex h-auto w-full max-w-full cursor-pointer flex-col items-start justify-center gap-1.5 overflow-hidden rounded-lg p-3.5 hover:shadow-md group-focus:ring group-focus:ring-ring/50 group-focus:ring-inset ${cardClassName}`.trim()}
-						>
-							<div className="flex w-full min-w-0 items-center gap-3">
-								<div className="flex size-14 shrink-0 items-center justify-center overflow-hidden bg-transparent p-1">
-									{icon}
-								</div>
+						<div className="flex w-full min-w-0 items-center gap-3">
+							<div className="flex size-14 shrink-0 items-center justify-center overflow-hidden bg-transparent p-1">
+								{icon}
+							</div>
 
-								<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-									<P
-										className="truncate font-medium"
-										title={name}
-									>
-										{name}
-									</P>
-									<div className="flex min-w-0 flex-2 items-center gap-1">
-										<div className="flex items-center gap-1 truncate text-muted-foreground text-xs">
-											<span>ID:</span>
-											<span className="truncate">
-												{id}
-											</span>
-											<Tooltip
-												disableHoverableContent={false}
-											>
-												<TooltipTrigger asChild>
+							<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+								<P
+									className="truncate font-medium"
+									title={name}
+								>
+									{name}
+								</P>
+								<div className="flex min-w-0 flex-2 items-center gap-1">
+									<div className="text-muted-foreground flex items-center gap-1 truncate text-xs">
+										<span>ID:</span>
+										<span className="truncate">{id}</span>
+										<Tooltip>
+											<TooltipTrigger
+												render={
 													<Button
 														aria-label={"Copy ID"}
 														variant="ghost"
@@ -149,144 +148,142 @@ export const CatalogGridItem = ({
 																{
 																	onSuccess:
 																		() =>
-																			toast.success(
-																				"Copied to clipboard",
+																			toast.add(
+																				{
+																					type: "success",
+																					title: "Copied to clipboard",
+																				},
 																			),
 																	onError:
 																		() =>
-																			toast.error(
-																				"Failed to copy",
+																			toast.add(
+																				{
+																					type: "error",
+																					title: "Failed to copy",
+																				},
 																			),
 																},
 															);
 														}}
-													>
-														<Copy className="size-3.5" />
-													</Button>
-												</TooltipTrigger>
-												<TooltipContent>
-													Copy ID
-												</TooltipContent>
-											</Tooltip>
-										</div>
+													/>
+												}
+											>
+												<Copy className="size-3.5" />
+											</TooltipTrigger>
+											<TooltipContent>
+												Copy ID
+											</TooltipContent>
+										</Tooltip>
 									</div>
 								</div>
+							</div>
 
-								{tags && tags.length > 0 && (
-									<div className="min-w-0 flex-1 overflow-hidden hover:overflow-x-auto">
-										<div className="ml-auto flex w-max flex-nowrap items-center gap-1.5">
-											{tags.slice(0, 3).map((tag) => (
-												<Badge
-													key={tag}
-													variant="outline"
-													className="shrink-0"
-													title={tag}
-													style={getTagBadgeStyle(
-														tag,
-													)}
-												>
-													<span className="max-w-[18ch] truncate px-2 font-semibold text-xs">
-														{tag}
-													</span>
-												</Badge>
-											))}
-											{tags.length > 3 && (
-												<Tooltip
-													disableHoverableContent={
-														false
-													}
-												>
-													<TooltipTrigger asChild>
+							{tags && tags.length > 0 && (
+								<div className="min-w-0 flex-1 overflow-hidden hover:overflow-x-auto">
+									<div className="ml-auto flex w-max flex-nowrap items-center gap-1.5">
+										{tags.slice(0, 3).map((tag) => (
+											<Badge
+												key={tag}
+												variant="outline"
+												className="shrink-0"
+												title={tag}
+												style={getTagBadgeStyle(tag)}
+											>
+												<span className="max-w-[18ch] truncate px-2 text-xs font-semibold">
+													{tag}
+												</span>
+											</Badge>
+										))}
+										{tags.length > 3 && (
+											<Tooltip>
+												<TooltipTrigger
+													render={
 														<Badge
 															variant="outline"
 															className="flex shrink-0 cursor-pointer items-center gap-1"
-														>
-															<Tag className="size-3" />
-															{tags.length - 3}
-														</Badge>
-													</TooltipTrigger>
-													<TooltipContent>
-														<span className="max-w-[300px]">
-															{tags
-																.slice(3)
-																.join(", ")}
-														</span>
-													</TooltipContent>
-												</Tooltip>
-											)}
-										</div>
-									</div>
-								)}
-
-								<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
-									{relativeDate || ""}
-								</span>
-
-								<div className="flex items-center gap-1">
-									{actions}
-									{menuItems.length > 0 && (
-										<DropdownMenu
-											open={menuOpen}
-											onOpenChange={setMenuOpen}
-										>
-											<Tooltip
-												disableHoverableContent={false}
-											>
-												<TooltipTrigger asChild>
-													<DropdownMenuTrigger
-														asChild
-													>
-														<Button
-															aria-label={`Actions for ${name}`}
-															variant="ghost"
-															size="icon-sm"
-															onClick={(
-																event,
-															) => {
-																event.preventDefault();
-																event.stopPropagation();
-															}}
-														>
-															<MoreVertical className="size-4" />
-														</Button>
-													</DropdownMenuTrigger>
+														/>
+													}
+												>
+													<Tag className="size-3" />
+													{tags.length - 3}
 												</TooltipTrigger>
-												<TooltipContent
-													sideOffset={4}
-													className="max-w-xs break-words"
-												>{`Actions for ${name}`}</TooltipContent>
+												<TooltipContent>
+													<span className="max-w-[300px]">
+														{tags
+															.slice(3)
+															.join(", ")}
+													</span>
+												</TooltipContent>
 											</Tooltip>
-											<DropdownMenuContent align="end">
-												{menuItems.map((item) => {
-													return (
-														<DropdownMenuItem
-															key={item.label}
-															className={
-																item.className
-															}
-															onClick={(
-																event,
-															) => {
-																event.preventDefault();
-																event.stopPropagation();
-																setMenuOpen(
-																	false,
-																);
-																item.onClick();
-															}}
-														>
-															{item.icon}
-															{item.label}
-														</DropdownMenuItem>
-													);
-												})}
-											</DropdownMenuContent>
-										</DropdownMenu>
-									)}
+										)}
+									</div>
 								</div>
+							)}
+
+							<span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
+								{relativeDate || ""}
+							</span>
+
+							<div className="flex items-center gap-1">
+								{actions}
+								{menuItems.length > 0 && (
+									<DropdownMenu
+										open={menuOpen}
+										onOpenChange={setMenuOpen}
+									>
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<DropdownMenuTrigger
+														render={
+															<Button
+																aria-label={`Actions for ${name}`}
+																variant="ghost"
+																size="icon-sm"
+																onClick={(
+																	event,
+																) => {
+																	event.preventDefault();
+																	event.stopPropagation();
+																}}
+															/>
+														}
+													/>
+												}
+											>
+												<MoreVertical className="size-4" />
+											</TooltipTrigger>
+											<TooltipContent
+												sideOffset={4}
+												className="max-w-xs break-words"
+											>{`Actions for ${name}`}</TooltipContent>
+										</Tooltip>
+										<DropdownMenuContent align="end">
+											{menuItems.map((item) => {
+												return (
+													<DropdownMenuItem
+														key={item.label}
+														className={
+															item.className
+														}
+														onClick={(event) => {
+															event.preventDefault();
+															event.stopPropagation();
+															setMenuOpen(false);
+															item.onClick();
+														}}
+													>
+														{item.icon}
+														{item.label}
+													</DropdownMenuItem>
+												);
+											})}
+										</DropdownMenuContent>
+									</DropdownMenu>
+								)}
 							</div>
-						</Card>
-					</Link>
+						</div>
+					</Card>
 				</HoverCardTrigger>
 				{showHoverCard && (
 					<HoverCardContent
@@ -307,7 +304,7 @@ export const CatalogGridItem = ({
 								formattedDateLastEdited) && (
 								<div className="flex flex-col gap-1 border-t pt-3">
 									{formattedDateCreated && (
-										<div className="flex items-center gap-1 text-muted-foreground text-xs">
+										<div className="text-muted-foreground flex items-center gap-1 text-xs">
 											<Calendar className="size-3.5" />
 											<span>Created:</span>
 											<span className="text-foreground">
@@ -316,7 +313,7 @@ export const CatalogGridItem = ({
 										</div>
 									)}
 									{formattedDateLastEdited && (
-										<div className="flex items-center gap-1 text-muted-foreground text-xs">
+										<div className="text-muted-foreground flex items-center gap-1 text-xs">
 											<Clock className="size-3.5" />
 											<span>Updated:</span>
 											<span className="text-foreground">
@@ -362,7 +359,7 @@ export const CatalogGridItem = ({
 					</P>
 
 					{description ? (
-						<P className="line-clamp-2 min-h-[40px] text-muted-foreground text-sm">
+						<P className="text-muted-foreground line-clamp-2 min-h-[40px] text-sm">
 							{description}
 						</P>
 					) : null}
@@ -377,21 +374,23 @@ export const CatalogGridItem = ({
 										title={tag}
 										style={getTagBadgeStyle(tag)}
 									>
-										<span className="max-w-[18ch] truncate px-2 font-semibold text-xs">
+										<span className="max-w-[18ch] truncate px-2 text-xs font-semibold">
 											{tag}
 										</span>
 									</Badge>
 								))}
 								{tags.length > 2 && (
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Badge
-												variant="outline"
-												className="flex cursor-pointer items-center gap-1"
-											>
-												<Tag className="size-3" />
-												{tags.length - 2}
-											</Badge>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Badge
+													variant="outline"
+													className="flex cursor-pointer items-center gap-1"
+												/>
+											}
+										>
+											<Tag className="size-3" />
+											{tags.length - 2}
 										</TooltipTrigger>
 										<TooltipContent>
 											<span className="max-w-[300px]">
@@ -417,21 +416,25 @@ export const CatalogGridItem = ({
 								open={menuOpen}
 								onOpenChange={setMenuOpen}
 							>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<DropdownMenuTrigger asChild>
-											<Button
-												aria-label={`Actions for ${name}`}
-												variant="ghost"
-												size="icon-sm"
-												onClick={(event) => {
-													event.preventDefault();
-													event.stopPropagation();
-												}}
-											>
-												<MoreVertical className="size-4" />
-											</Button>
-										</DropdownMenuTrigger>
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<DropdownMenuTrigger
+												render={
+													<Button
+														aria-label={`Actions for ${name}`}
+														variant="ghost"
+														size="icon-sm"
+														onClick={(event) => {
+															event.preventDefault();
+															event.stopPropagation();
+														}}
+													/>
+												}
+											/>
+										}
+									>
+										<MoreVertical className="size-4" />
 									</TooltipTrigger>
 									<TooltipContent
 										sideOffset={4}

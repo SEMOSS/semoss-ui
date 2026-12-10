@@ -11,11 +11,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { setEngineDisplayName } from "@/api/engines";
 import { EngineAccessButton } from "@/components/engine/engine-access-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
@@ -124,10 +122,8 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to={catalog.path}>
-									{catalog.name} Catalog
-								</Link>
+							<BreadcrumbLink render={<Link to={catalog.path} />}>
+								{catalog.name} Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -196,12 +192,15 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 									<Button
 										variant="default"
 										data-testid="engine-tabs-layout--open-btn"
-										asChild
+										render={
+											<Link
+												to={`${enginePath}/workbench`}
+											/>
+										}
+										nativeButton={false}
 									>
-										<Link to={`${enginePath}/workbench`}>
-											<SquareArrowOutUpRightIcon className="size-4" />
-											Workbench
-										</Link>
+										<SquareArrowOutUpRightIcon className="size-4" />
+										Workbench
 									</Button>
 								)}
 							</>

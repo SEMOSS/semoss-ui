@@ -33,7 +33,7 @@ export const CatalogLayout = ({
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-2">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-					<p className="font-semibold text-3xl leading-normal">
+					<p className="text-3xl leading-normal font-semibold">
 						{title}
 					</p>
 					{headerActions}

@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import {
-	Badge,
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { formatToDataTestId } from "@semoss/utility/text";
 import BRAIN from "@/assets/img/BRAIN.png";
 
@@ -69,10 +65,10 @@ export const VectorTitleCard: React.FC<VectorTileCardProps> = ({
 		// biome-ignore lint/a11y/useSemanticElements: TODO
 		<div
 			className={cn(
-				"flex min-h-[200px] w-full cursor-pointer flex-col justify-between rounded-lg border border-input bg-card p-4 sm:w-[215px]",
-				"hover:border-[1.5px] hover:border-primary hover:bg-primary/5",
+				"border-input bg-card flex min-h-[200px] w-full cursor-pointer flex-col justify-between rounded-lg border p-4 sm:w-[215px]",
+				"hover:border-primary hover:bg-primary/5 hover:border-[1.5px]",
 				vector.disable &&
-					"cursor-auto opacity-60 hover:border hover:border-input hover:bg-card",
+					"hover:border-input hover:bg-card cursor-auto opacity-60 hover:border",
 			)}
 			onClick={handleCardClick}
 			onKeyDown={handleCardKeyDown}
@@ -96,12 +92,12 @@ export const VectorTitleCard: React.FC<VectorTileCardProps> = ({
 				<div className="flex w-full items-center gap-2">
 					<p
 						ref={textRef}
-						className="mt-0.5 self-stretch overflow-hidden text-ellipsis whitespace-nowrap font-medium text-secondary-foreground text-sm leading-[143%] tracking-[0.17px]"
+						className="text-secondary-foreground mt-0.5 self-stretch overflow-hidden text-sm leading-[143%] font-medium tracking-[0.17px] text-ellipsis whitespace-nowrap"
 					>
 						{vector.display || vector.name}
 					</p>
 				</div>
-				<p className="mt-1 line-clamp-3 max-h-[calc(3*1.3em)] min-h-[calc(3*1.3em)] text-[11px] text-muted-foreground leading-[1.3]">
+				<p className="text-muted-foreground mt-1 line-clamp-3 max-h-[calc(3*1.3em)] min-h-[calc(3*1.3em)] text-xs leading-[1.3]">
 					{vector.description}
 				</p>
 			</div>
@@ -138,9 +134,11 @@ export const VectorTitleCard: React.FC<VectorTileCardProps> = ({
 	);
 
 	return isTruncated ? (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<span className="block w-full sm:w-[215px]">{cardContent}</span>
+		<Tooltip>
+			<TooltipTrigger
+				render={<span className="block w-full sm:w-[215px]" />}
+			>
+				{cardContent}
 			</TooltipTrigger>
 			<TooltipContent side="bottom">{label}</TooltipContent>
 		</Tooltip>

@@ -23,17 +23,15 @@ import {
 import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { Card, CardContent } from "@semoss/ui/card";
 import {
-	Card,
-	CardContent,
-	cn,
-	H2,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { useSettings } from "@/hooks/useSettings";
 import { SETTINGS_GROUPS, SETTINGS_ROUTES } from "./settings.constants";

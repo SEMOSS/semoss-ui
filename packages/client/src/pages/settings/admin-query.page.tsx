@@ -7,7 +7,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { WorkbenchProvider } from "@semoss/workbench";
 import {
 	ADMIN_QUERY_COMPONENTS,
@@ -63,6 +63,7 @@ export const AdminQueryPage = () => {
 					Database
 				</label>
 				<Select
+					items={databaseOptions}
 					value={selectedDatabase}
 					onValueChange={setSelectedDatabase}
 				>

@@ -1,16 +1,10 @@
 import { Copy, ExternalLink } from "lucide-react";
 import { useId } from "react";
-import {
-	Button,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Input,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 interface SettingsLinkFieldProps {
@@ -43,8 +37,12 @@ export const SettingsLinkField = ({
 
 	const handleCopy = () =>
 		copyTextToClipboard(url, {
-			onSuccess: () => toast.success(`Copied the ${label.toLowerCase()}`),
-			onError: (message) => toast.error(message),
+			onSuccess: () =>
+				toast.add({
+					type: "success",
+					title: `Copied the ${label.toLowerCase()}`,
+				}),
+			onError: (message) => toast.add({ type: "error", title: message }),
 		});
 
 	return (
@@ -60,39 +58,45 @@ export const SettingsLinkField = ({
 					className="min-w-0 flex-1 font-mono text-sm"
 				/>
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="outline"
-							size="icon"
-							aria-label={`Copy ${label}`}
-							disabled={!hasUrl}
-							onClick={handleCopy}
-							data-testid={`${testIdPrefix}-copy-btn`}
-						>
-							<Copy aria-hidden />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								aria-label={`Copy ${label}`}
+								disabled={!hasUrl}
+								onClick={handleCopy}
+								data-testid={`${testIdPrefix}-copy-btn`}
+							/>
+						}
+					>
+						<Copy aria-hidden />
 					</TooltipTrigger>
 					<TooltipContent>Copy</TooltipContent>
 				</Tooltip>
 				{hasUrl ? (
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								variant="outline"
-								size="icon"
-								asChild
-								data-testid={`${testIdPrefix}-open-btn`}
-							>
-								<a
-									href={url}
-									target="_blank"
-									rel="noopener noreferrer"
-									aria-label={`Open ${label} in a new tab`}
-								>
-									<ExternalLink aria-hidden />
-								</a>
-							</Button>
+						<TooltipTrigger
+							render={
+								<Button
+									variant="outline"
+									size="icon"
+									render={
+										<a
+											href={url}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label={`Open ${label} in a new tab`}
+										/>
+									}
+									nativeButton={false}
+									role="link"
+									data-testid={`${testIdPrefix}-open-btn`}
+								/>
+							}
+						>
+							<ExternalLink aria-hidden />
 						</TooltipTrigger>
 						<TooltipContent>Open in a new tab</TooltipContent>
 					</Tooltip>

@@ -7,15 +7,15 @@ import {
 	type SerializedState,
 	useBlocks,
 } from "@semoss/renderer";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
 
 /**
  * Dev Mode for the BlocksWorkspace
@@ -69,7 +69,7 @@ export const BlocksWorkspaceDev = observer(() => {
 				},
 			});
 		} catch (e) {
-			toast.error(e.message);
+			toast.add({ title: e.message, type: "error" });
 
 			// set the alert
 			setAlert(e.message);
@@ -84,9 +84,12 @@ export const BlocksWorkspaceDev = observer(() => {
 		try {
 			navigator.clipboard.writeText(content);
 
-			toast.success("Successfully copied to clipboard");
+			toast.add({
+				title: "Successfully copied to clipboard",
+				type: "success",
+			});
 		} catch (e) {
-			toast.error(e.message);
+			toast.add({ title: e.message, type: "error" });
 		}
 	};
 
@@ -142,13 +145,13 @@ export const BlocksWorkspaceDev = observer(() => {
 		>
 			<DialogContent aria-describedby={undefined} className="max-w-sm">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Dev
 					</DialogTitle>
 				</DialogHeader>
 				<div className="flex flex-col gap-2 py-1">
 					<textarea
-						className="min-h-[120px] w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+						className="border-input bg-background min-h-[120px] w-full resize-y rounded-md border px-3 py-2 font-mono text-sm"
 						rows={5}
 						value={stateStr}
 						onChange={(e) => {
@@ -186,7 +189,7 @@ export const BlocksWorkspaceDev = observer(() => {
 						</Button>
 					</div>
 					{alert && (
-						<div className="flex items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-destructive text-sm">
+						<div className="border-destructive/50 bg-destructive/10 text-destructive flex items-center gap-2 rounded-md border p-3 text-sm">
 							<CircleAlert className="size-4 shrink-0" />
 							<span>{alert}</span>
 						</div>

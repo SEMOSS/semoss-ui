@@ -5,31 +5,28 @@ import { ChevronDown, ChevronUp, TriangleAlert, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Controller,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	H4,
-	Input,
-	Muted,
-	P,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Controller, useForm } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Switch,
-	Textarea,
-	toast,
-	useForm,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
 import {
@@ -351,7 +348,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 					JSON.parse(newFormData.ROUTER_CONFIG_JSON),
 				);
 			} catch {
-				toast.error("Routing Configuration must be valid JSON.");
+				toast.add({
+					type: "error",
+					title: "Routing Configuration must be valid JSON.",
+				});
 				return;
 			}
 		} else if (
@@ -362,7 +362,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 				newFormData.ROUTER_CONFIG_JSON,
 			);
 			if (validation !== true) {
-				toast.error(validation);
+				toast.add({ type: "error", title: validation });
 				return;
 			}
 			newFormData.ROUTER_CONFIG_JSON = routerConfigToJson(
@@ -389,7 +389,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 				const uploadedFiles = await upload(FILE as File[]);
 
 				if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-					toast.error("Upload failed or returned invalid response.");
+					toast.add({
+						type: "error",
+						title: "Upload failed or returned invalid response.",
+					});
 					setIsLoading(false);
 					return;
 				}
@@ -398,7 +401,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 					`,filePaths=["${uploadedFiles[0].fileLocation}"])`,
 				);
 			} catch {
-				toast.error("Upload failed or returned invalid response.");
+				toast.add({
+					type: "error",
+					title: "Upload failed or returned invalid response.",
+				});
 				setIsLoading(false);
 				return;
 			}
@@ -412,7 +418,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 			setIsLoading(false);
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(output));
+				toast.add({ type: "error", title: String(output) });
 				return;
 			}
 
@@ -445,13 +451,17 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 						throw new Error("Unable to save model description");
 					}
 				} catch {
-					toast.warning(
-						"Model added, but its description could not be saved.",
-					);
+					toast.add({
+						type: "warning",
+						title: "Model added, but its description could not be saved.",
+					});
 				}
 			}
 
-			toast.success("Successfully added LLM to catalog");
+			toast.add({
+				type: "success",
+				title: "Successfully added LLM to catalog",
+			});
 			navigate(`/model/${engineId}`);
 		});
 
@@ -577,7 +587,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 				operationType = response.pixelReturn[0].operationType;
 
 			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(output));
+				toast.add({ type: "error", title: String(output) });
 				return;
 			}
 
@@ -1170,6 +1180,10 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 										)}
 									</FieldLabel>
 									<Select
+										items={(f.options || []).map((opt) => ({
+											value: opt,
+											label: f.optionLabels?.[opt] || opt,
+										}))}
 										value={getSelectFieldValue(field.value)}
 										onValueChange={(value) =>
 											field.onChange(value)
@@ -1298,7 +1312,7 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 									</div>
 									{optionWarning !== "" && (
 										<p
-											className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"
+											className="text-warning flex items-start gap-1.5 text-xs"
 											data-testid={getModelFieldTestId(
 												f.key,
 												"warning",
@@ -1403,18 +1417,20 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 							<H4 data-testid="model-advanced-settings-title">
 								Advanced Settings
 							</H4>
-							<CollapsibleTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon"
-									data-testid="model-advanced-settings-toggle"
-								>
-									{advancedOpen ? (
-										<ChevronUp className="size-4" />
-									) : (
-										<ChevronDown className="size-4" />
-									)}
-								</Button>
+							<CollapsibleTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon"
+										data-testid="model-advanced-settings-toggle"
+									/>
+								}
+							>
+								{advancedOpen ? (
+									<ChevronUp className="size-4" />
+								) : (
+									<ChevronDown className="size-4" />
+								)}
 							</CollapsibleTrigger>
 						</div>
 						<CollapsibleContent>

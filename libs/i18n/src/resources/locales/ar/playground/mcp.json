@@ -64,5 +64,24 @@
 		"tooltipOpen": "فتح {{type}} هذا في المنصة",
 		"typeToolbox": "صندوق أدوات",
 		"typeKnowledge": "مخزن المعرفة"
+	},
+	"userInput": {
+		"title": "يحتاج المساعد إلى إجابتك",
+		"description": "ستُرسل إجاباتك إلى المساعد ليتمكن من المتابعة.",
+		"skip": "تخطي",
+		"answerInstead": "أجب بدلًا من ذلك",
+		"skippedNotice": "تم التخطي. سيتم إبلاغ المساعد بأنك اخترت عدم الإجابة عن هذا السؤال.",
+		"skippedAnswer": "تخطى المستخدم هذا السؤال ولم يقدم إجابة.",
+		"submit": "إرسال الإجابات",
+		"other": "أخرى",
+		"otherPlaceholder": "أدخل إجابة أخرى",
+		"recommended": "موصى به",
+		"yes": "نعم",
+		"no": "لا",
+		"confirmPlaceholder": "اختر نعم أو لا",
+		"selectPlaceholder": "اختر خيارًا",
+		"unanswered": "يرجى الإجابة أو التخطي: {{questions}}",
+		"submitError": "تعذر إرسال هذه الإجابات.",
+		"invalidRequest": "أرسل المساعد طلب إدخال غير صالح ولا يمكن عرضه."
 	}
 }

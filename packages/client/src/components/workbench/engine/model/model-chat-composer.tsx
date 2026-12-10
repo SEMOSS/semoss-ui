@@ -1,14 +1,11 @@
 import { PaperclipIcon, SendIcon, SquareIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
-	Spinner,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { isSpawnDrag } from "@semoss/workbench";
 import { useModelChat } from "@/hooks";
 import { ModelChatAttachmentStrip } from "./model-chat-attachment-strip";
@@ -71,7 +68,7 @@ export const ModelChatComposer = () => {
 	const queueFiles = (files: File[]) => {
 		if (files.length === 0) return;
 		const rejection = addFiles(files);
-		if (rejection) toast.error(rejection);
+		if (rejection) toast.add({ type: "error", title: rejection });
 	};
 
 	/**
@@ -106,7 +103,7 @@ export const ModelChatComposer = () => {
 							{/* the description is a grid that sizes its children to their
 						    content, so the row stretches to put the button at the edge */}
 							<div className="flex w-full items-center justify-between gap-2">
-								<span className="wrap-break-word min-w-0">
+								<span className="min-w-0 wrap-break-word">
 									{error}
 								</span>
 								<Button
@@ -131,9 +128,9 @@ export const ModelChatComposer = () => {
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: drop target — the paperclip button is the keyboard path */}
 				<div
 					className={cn(
-						"flex w-full flex-col overflow-hidden rounded-md border border-input bg-card shadow-lg transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+						"border-input bg-card focus-within:border-ring focus-within:ring-ring/50 flex w-full flex-col overflow-hidden rounded-md border shadow-lg transition-[color,box-shadow] focus-within:ring-[3px]",
 						isDraggingFiles &&
-							"border-primary bg-primary/5 ring-[3px] ring-primary/20",
+							"border-primary bg-primary/5 ring-primary/20 ring-[3px]",
 					)}
 					onDragOver={(event) => {
 						if (
@@ -181,10 +178,10 @@ export const ModelChatComposer = () => {
 						disabled={!isReady}
 						placeholder="Ask this model a question"
 						aria-label="Message"
-						className="max-h-56 min-h-24 resize-none rounded-none border-0 bg-card px-4 py-4 shadow-none focus-visible:ring-0"
+						className="bg-card max-h-56 min-h-24 resize-none rounded-none border-0 px-4 py-4 shadow-none focus-visible:ring-0"
 						data-testid="model-chat-composer-input"
 					/>
-					<div className="flex items-center gap-2 bg-card p-2">
+					<div className="bg-card flex items-center gap-2 p-2">
 						{supportsAttachments && (
 							<>
 								<input

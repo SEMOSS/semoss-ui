@@ -19,13 +19,13 @@ import {
 	useBlocks,
 } from "@semoss/renderer";
 import { useSession } from "@semoss/sdk/react";
+import { toast } from "@semoss/ui/toast";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/tooltip";
 import DuplicateIcon from "@/assets/img/Duplicate.svg";
 import { useDesigner } from "@/hooks/useDesigner";
 import {
@@ -91,7 +91,7 @@ export const DeleteDuplicateMask = observer(
 
 		const block = state.getBlock(designer.selected);
 
-		const hasChildren = block?.slots?.children?.children?.length > 0;
+		const hasNested = block?.slots?.children?.children?.length > 0;
 		const isIterationOrContainer =
 			block == null
 				? false
@@ -100,7 +100,7 @@ export const DeleteDuplicateMask = observer(
 					block.widget === "form";
 		const isForm = block?.widget === "form";
 		const isChangeable =
-			hasChildren && block?.widget !== "container" && !isForm;
+			hasNested && block?.widget !== "container" && !isForm;
 		const showQuickMenu = isIterationOrContainer && !isForm;
 		const isVisible =
 			block && registry[block.widget] && block.widget !== "page";
@@ -287,9 +287,10 @@ export const DeleteDuplicateMask = observer(
 
 			const parentBlock = state.getBlock(block.parent.id);
 			if (parentBlock.widget === "iteration") {
-				toast.error(
-					`Unable to duplicate ${block.widget} within an Iterator Block`,
-				);
+				toast.add({
+					title: `Unable to duplicate ${block.widget} within an Iterator Block`,
+					type: "error",
+				});
 				return;
 			}
 
@@ -400,7 +401,7 @@ export const DeleteDuplicateMask = observer(
 			>
 				<TooltipProvider>
 					<div
-						className="flex rounded border border-border bg-popover"
+						className="border-border bg-popover flex rounded border"
 						style={{
 							boxShadow:
 								"0px 5px 22px 0px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
@@ -408,41 +409,43 @@ export const DeleteDuplicateMask = observer(
 					>
 						{isIterationOrContainer && (
 							<>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
-										<button
-											aria-label={
-												isChangeable
-													? "Swap Child Block"
-													: "Add Block to Content"
-											}
-											type="button"
-											className={iconButtonClass}
-											onClick={(e) => {
-												if (isForm) {
-													window.dispatchEvent(
-														new CustomEvent(
-															"FORM_MENU_OPEN",
-															{
-																detail: {
-																	formId: block.id,
-																},
-															},
-														),
-													);
-												} else {
-													setAnchorEl(
-														e.currentTarget as HTMLElement,
-													);
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<button
+												aria-label={
+													isChangeable
+														? "Swap Child Block"
+														: "Add Block to Content"
 												}
-											}}
-										>
-											{isChangeable ? (
-												<ArrowLeftRight className="size-4" />
-											) : (
-												<Plus className="size-4" />
-											)}
-										</button>
+												type="button"
+												className={iconButtonClass}
+												onClick={(e) => {
+													if (isForm) {
+														window.dispatchEvent(
+															new CustomEvent(
+																"FORM_MENU_OPEN",
+																{
+																	detail: {
+																		formId: block.id,
+																	},
+																},
+															),
+														);
+													} else {
+														setAnchorEl(
+															e.currentTarget as HTMLElement,
+														);
+													}
+												}}
+											/>
+										}
+									>
+										{isChangeable ? (
+											<ArrowLeftRight className="size-4" />
+										) : (
+											<Plus className="size-4" />
+										)}
 									</TooltipTrigger>
 									<TooltipContent>
 										{isChangeable
@@ -463,50 +466,54 @@ export const DeleteDuplicateMask = observer(
 							</>
 						)}
 						{isAdmin && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<button
-										aria-label={"Add to client"}
-										type="button"
-										className={iconButtonClass}
-										onClick={() => setOpenModal(true)}
-									>
-										<SquarePlus className="size-4" />
-									</button>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<button
+											aria-label={"Add to client"}
+											type="button"
+											className={iconButtonClass}
+											onClick={() => setOpenModal(true)}
+										/>
+									}
+								>
+									<SquarePlus className="size-4" />
 								</TooltipTrigger>
 								<TooltipContent>Add to client</TooltipContent>
 							</Tooltip>
 						)}
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<button
-									aria-label={"Duplicate"}
-									type="button"
-									className={iconButtonClass}
-									onClick={onDuplicate}
-								>
-									<img
-										src={DuplicateIcon}
-										alt="Duplicate Icon"
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<button
+										aria-label={"Duplicate"}
+										type="button"
+										className={iconButtonClass}
+										onClick={onDuplicate}
 									/>
-								</button>
+								}
+							>
+								<img src={DuplicateIcon} alt="Duplicate Icon" />
 							</TooltipTrigger>
 							<TooltipContent>Duplicate</TooltipContent>
 						</Tooltip>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<button
-									aria-label={"Delete"}
-									type="button"
-									className={iconButtonClass}
-									onClick={
-										designer.rendered === designer.selected
-											? onClear
-											: onDelete
-									}
-								>
-									<Trash2 className="size-4" />
-								</button>
+						<Tooltip>
+							<TooltipTrigger
+								render={
+									<button
+										aria-label={"Delete"}
+										type="button"
+										className={iconButtonClass}
+										onClick={
+											designer.rendered ===
+											designer.selected
+												? onClear
+												: onDelete
+										}
+									/>
+								}
+							>
+								<Trash2 className="size-4" />
 							</TooltipTrigger>
 							<TooltipContent>Delete</TooltipContent>
 						</Tooltip>

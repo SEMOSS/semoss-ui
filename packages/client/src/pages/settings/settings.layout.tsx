@@ -16,9 +16,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { P } from "@semoss/ui/typography";
 import { PrivacyPreferenceCenterModal } from "@/components/cookies/privacy-preference-center-modal";
 import { SettingsContext } from "@/contexts/settings-context";
 import { TeamHeader } from "@/features/team-details/team-header";
@@ -148,10 +148,12 @@ export const SettingsLayout = () => {
 								<Breadcrumb>
 									<BreadcrumbList>
 										<BreadcrumbItem>
-											<BreadcrumbLink asChild>
-												<RouterLink to="/settings">
-													Settings
-												</RouterLink>
+											<BreadcrumbLink
+												render={
+													<RouterLink to="/settings" />
+												}
+											>
+												Settings
 											</BreadcrumbLink>
 										</BreadcrumbItem>
 										{routeHistory.map((link, idx) => {
@@ -196,7 +198,7 @@ export const SettingsLayout = () => {
 												);
 
 											return (
-												<Fragment key={idx + link}>
+												<Fragment key={link}>
 													<BreadcrumbSeparator />
 													<BreadcrumbItem>
 														{isLastItem ? (
@@ -205,13 +207,13 @@ export const SettingsLayout = () => {
 															</BreadcrumbPage>
 														) : (
 															<BreadcrumbLink
-																asChild
+																render={
+																	<RouterLink
+																		to={to}
+																	/>
+																}
 															>
-																<RouterLink
-																	to={to}
-																>
-																	{label}
-																</RouterLink>
+																{label}
 															</BreadcrumbLink>
 														)}
 													</BreadcrumbItem>
@@ -242,13 +244,12 @@ export const SettingsLayout = () => {
 										)}
 										{isAdmin && (
 											<Button
-												variant="outline"
-												size="sm"
-												className={`h-8 rounded-full px-3 ${
+												variant={
 													adminMode
-														? "border-green-700/30 bg-green-700/10 text-green-800 hover:bg-green-700/20"
-														: "border-border bg-muted text-foreground hover:bg-muted/80"
-												}`}
+														? "secondary"
+														: "outline"
+												}
+												size="sm"
 												onClick={() =>
 													setAdminMode(!adminMode)
 												}

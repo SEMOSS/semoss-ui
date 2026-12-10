@@ -2,18 +2,12 @@ import { Copy, RefreshCw, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PermissionsToCopy, TeamRole } from "@semoss/sdk";
 import { useIsCurrentLogin } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
 import { AccessViewHeader } from "@/features/bulk-access-management/access-view-header";
 import { AddPeopleBar } from "@/features/bulk-access-management/add-people-bar";
 import type { BringInAccessItem } from "@/features/bulk-access-management/bring-in-access-menu";
@@ -122,13 +116,15 @@ export const TeamAccessManagement = ({
 			rows.map((row) => row.subject),
 		);
 		if (added === 0) {
-			toast.info(copy.getAlreadyInText(from));
+			toast.add({ type: "info", title: copy.getAlreadyInText(from) });
 		} else {
-			toast.success(
-				added === 1
-					? `Added 1 person from ${from} to your changes`
-					: `Added ${added} people from ${from} to your changes`,
-			);
+			toast.add({
+				type: "success",
+				title:
+					added === 1
+						? `Added 1 person from ${from} to your changes`
+						: `Added ${added} people from ${from} to your changes`,
+			});
 		}
 	};
 
@@ -265,12 +261,7 @@ export const TeamAccessManagement = ({
 					</TabsList>
 					{TEAM_ROLES.map((item) => (
 						// both tabs stay mounted, so each keeps its searches while the other shows
-						<TabsContent
-							key={item}
-							value={item}
-							forceMount
-							className="data-[state=inactive]:hidden"
-						>
+						<TabsContent key={item} value={item} keepMounted>
 							<div className="flex flex-col gap-6">
 								<AddPeopleBar
 									description={
@@ -330,11 +321,13 @@ export const TeamAccessManagement = ({
 				onApplied={(result) => {
 					setDialog(null);
 					team.finishApply();
-					toast.success(
-						result.changes === 1
-							? "1 change was saved"
-							: `${result.changes} changes were saved`,
-					);
+					toast.add({
+						type: "success",
+						title:
+							result.changes === 1
+								? "1 change was saved"
+								: `${result.changes} changes were saved`,
+					});
 				}}
 				onLeaveOut={(blocked) => {
 					for (const item of TEAM_ROLES) {

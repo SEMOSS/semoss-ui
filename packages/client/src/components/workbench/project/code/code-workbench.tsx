@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo } from "react";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import type { Role } from "@semoss/sdk";
 import { Session, useInsight } from "@semoss/sdk/react";
-import { toast, useCacheData } from "@semoss/ui/next";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { toast } from "@semoss/ui/toast";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,
@@ -258,7 +259,7 @@ export const CodeWorkbench: React.FC = () => {
 		// No delay needed here: the pixel is awaited, so the publish has
 		// already settled by the time this returns.
 		announcePublished();
-		toast.success("App rebuilt and published.");
+		toast.add({ type: "success", title: "App rebuilt and published." });
 	}, [readOnly, insight.actions, project.project_id, announcePublished]);
 
 	const assistantStore = useAssistantStore(workbenchId);

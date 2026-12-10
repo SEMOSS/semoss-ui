@@ -1,19 +1,15 @@
 import { Link2, SquarePlus, Unlink } from "lucide-react";
 import type { ReactElement } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	H3,
-	Muted,
-	P,
-	Skeleton,
-	Spinner,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { H3, Muted, P } from "@semoss/ui/typography";
 import type { ServedModelEngineLink } from "@/api/model-serving";
 import { ServedModelEngineItem } from "./served-model-engine-item";
 import type { ServedModelEngineGroup } from "./use-served-model-engines";
 
+/** Props for {@link ServedModelEnginesPanel}. */
 export interface ServedModelEnginesPanelProps {
 	servedModel: string;
 	group: ServedModelEngineGroup;

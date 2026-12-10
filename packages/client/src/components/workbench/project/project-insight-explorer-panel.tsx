@@ -1,7 +1,7 @@
 import { FlaskConicalIcon } from "lucide-react";
 import { InsightProvider } from "@semoss/sdk/react";
 import type { FileExplorerApi } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -56,7 +56,7 @@ const ProjectInsightExplorerPanel: WorkbenchComponent = ({ id }) => {
 
 	if (!insightId) {
 		return (
-			<div className="flex h-full w-full items-center justify-center bg-background">
+			<div className="bg-background flex h-full w-full items-center justify-center">
 				<Spinner className="size-4" />
 			</div>
 		);

@@ -1,14 +1,10 @@
 import { MonitorXIcon, TvMinimalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { StoreApi } from "zustand";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useCacheData,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,
@@ -161,14 +157,14 @@ export const AdminQueryWorkbench: React.FC = () => {
 	return (
 		<div className="relative h-full w-full overflow-hidden">
 			<div
-				className={`fixed inset-0 z-50 bg-black/50 transition-opacity duration-200 ${
+				className={`bg-scrim fixed inset-0 z-50 transition-opacity duration-200 ${
 					isMaximized
 						? "pointer-events-auto opacity-100"
 						: "pointer-events-none hidden opacity-0"
 				}`}
 			/>
 			<div
-				className={`overflow-hidden rounded-lg border border-border bg-secondary-background shadow-sm transition-all duration-200 ease-in-out ${
+				className={`border-border bg-glass overflow-hidden rounded-lg border shadow-sm transition-all duration-200 ease-in-out ${
 					isMaximized ? "fixed inset-4 z-50" : "h-full w-full"
 				}`}
 			>
@@ -186,45 +182,45 @@ export const AdminQueryWorkbench: React.FC = () => {
 								after: (
 									<>
 										<WorkbenchCommandMenuButton />
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<Button
-													variant="ghost"
-													size="icon-sm"
-													aria-label={
-														isMaximized
-															? "Minimize"
-															: "Maximize"
-													}
-													data-testid="adminQueryWorkbench-maximize-toggle"
-													onClick={() => {
-														setIsMaximized(
-															!isMaximized,
-														);
-													}}
-													className={cn(
-														WORKBENCH_STYLES.chromeButton,
-														isMaximized
-															? WORKBENCH_STYLES.chromeButtonActive
-															: WORKBENCH_STYLES.chromeButtonInactive,
-													)}
-												>
-													{isMaximized ? (
-														<MonitorXIcon
-															className={
-																WORKBENCH_STYLES.chromeIcon
-															}
-														/>
-													) : (
-														<TvMinimalIcon
-															className={
-																WORKBENCH_STYLES.chromeIcon
-															}
-														/>
-													)}
-												</Button>
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<Button
+														variant="ghost"
+														size="icon-sm"
+														aria-label={
+															isMaximized
+																? "Minimize"
+																: "Maximize"
+														}
+														data-testid="adminQueryWorkbench-maximize-toggle"
+														onClick={() => {
+															setIsMaximized(
+																!isMaximized,
+															);
+														}}
+														className={cn(
+															WORKBENCH_STYLES.chromeButton,
+															isMaximized
+																? WORKBENCH_STYLES.chromeButtonActive
+																: WORKBENCH_STYLES.chromeButtonInactive,
+														)}
+													/>
+												}
+											>
+												{isMaximized ? (
+													<MonitorXIcon
+														className={
+															WORKBENCH_STYLES.chromeIcon
+														}
+													/>
+												) : (
+													<TvMinimalIcon
+														className={
+															WORKBENCH_STYLES.chromeIcon
+														}
+													/>
+												)}
 											</TooltipTrigger>
 											<TooltipContent side="right">
 												{isMaximized

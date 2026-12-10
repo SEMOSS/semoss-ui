@@ -110,7 +110,7 @@ export const SelectSettings = observer(
 				{multiple ? (
 					<select
 						multiple
-						className="w-full rounded border border-input p-1 text-sm"
+						className="border-input w-full rounded border p-1 text-sm"
 						value={value}
 						onChange={(e) => {
 							const selected = Array.from(
@@ -128,7 +128,7 @@ export const SelectSettings = observer(
 					</select>
 				) : (
 					<select
-						className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+						className="border-input bg-background focus:ring-ring w-full rounded border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
 						value={value[0] ?? ""}
 						onChange={(e) => onChange([e.target.value])}
 					>

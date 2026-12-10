@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { Button, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
 import ErrorSvg from "@/assets/img/Error.svg";
 
 interface ResourceNotFoundProps {
@@ -10,7 +11,7 @@ export const ResourceNotFound = ({ path }: ResourceNotFoundProps) => {
 	return (
 		<div className="flex h-full min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
 			<img src={ErrorSvg} className="h-[25%] max-h-[200px]" alt="Error" />
-			<h2 className="font-semibold text-xl">
+			<h2 className="text-xl font-semibold">
 				This resource was not found
 			</h2>
 			<Muted>

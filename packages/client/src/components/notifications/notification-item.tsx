@@ -5,7 +5,9 @@
 import { ExternalLinkIcon, TrashIcon } from "lucide-react";
 import type React from "react";
 import { useIsCurrentLogin } from "@semoss/shared";
-import { Badge, Button, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { getNotificationMessage } from "./notification-templates";
 import type { NotificationRecord } from "./types";
@@ -52,12 +54,12 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
 						? getHrefFromNotification(n)
 						: null;
 
-				const priorityColor =
+				const priorityVariant =
 					n.notification_priority === "HIGH"
-						? "bg-(--destructive)"
+						? "destructive"
 						: n.notification_priority === "MEDIUM"
-							? "bg-(--chart-4)"
-							: "bg-(--accent)";
+							? "warning"
+							: "secondary";
 
 				return (
 					<div
@@ -81,12 +83,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
 						<div className="flex items-center justify-between gap-1">
 							<div>
 								<div className="pb-1">
-									<Badge
-										className={cn(
-											"text-white font-normal",
-											priorityColor,
-										)}
-									>
+									<Badge variant={priorityVariant}>
 										{n.notification_priority
 											? n.notification_priority
 													.charAt(0)

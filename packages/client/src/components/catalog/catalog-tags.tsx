@@ -1,4 +1,4 @@
-import { Badge } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
 import { getTagBadgeStyle, normalizeTagArray } from "@/utility";
 
 interface CatalogTagsProps {

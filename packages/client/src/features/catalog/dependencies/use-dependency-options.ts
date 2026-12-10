@@ -1,6 +1,6 @@
 import { useIteratorPixel } from "@semoss/sdk/react";
 import type { CatalogType, Engine, Project } from "@semoss/shared";
-import { useDebouncedValue } from "@semoss/ui/next";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { ALL_ENGINE_TYPES } from "@/utility/catalog";
 import { getHighestAccessLevel } from "./catalog-dependency";
 import type { DependencyOption } from "./catalog-dependency-draft";

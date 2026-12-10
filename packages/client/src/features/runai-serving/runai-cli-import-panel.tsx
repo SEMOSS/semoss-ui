@@ -1,30 +1,28 @@
 import { CheckCircle2, Terminal, TriangleAlert } from "lucide-react";
 import { type KeyboardEvent, type ReactElement, useId, useState } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Muted,
-	Textarea,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Textarea } from "@semoss/ui/textarea";
+import { Muted } from "@semoss/ui/typography";
 import {
 	type ParsedRunaiCliCommand,
 	parseRunaiCliCommand,
 } from "./runai-inference-cli";
 
+/** The Run:ai CLI import feedback shape. */
 export interface RunaiCliImportFeedback {
 	title: string;
 	summary: string[];
 	warnings: string[];
 }
 
+/** Props for {@link RunaiCliImportPanel}. */
 export interface RunaiCliImportPanelProps {
 	onImport: (parsed: ParsedRunaiCliCommand) => RunaiCliImportFeedback;
 }
 
+/** The Run:ai CLI import panel. */
 export function RunaiCliImportPanel({
 	onImport,
 }: RunaiCliImportPanelProps): ReactElement {

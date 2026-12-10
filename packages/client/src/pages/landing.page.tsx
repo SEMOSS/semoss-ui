@@ -4,7 +4,8 @@ import { Link } from "react-router";
 import type { Variable } from "@semoss/renderer";
 import { STATE_VERSION } from "@semoss/renderer/version";
 import { useSession } from "@semoss/sdk/react";
-import { Button, H4, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H2, H3, Lead, Muted } from "@semoss/ui/typography";
 import BI from "@/assets/img/BI.png";
 import BIDark from "@/assets/img/BI-dark.png";
 import DevBanner from "@/assets/img/DevBanner.png";
@@ -57,6 +58,12 @@ export const LandingPage: React.FC = () => {
 				<NavbarHeader />
 			</NavbarLeft>
 			<div className="flex w-full flex-col gap-6 pb-8">
+				<header className="flex flex-col gap-1">
+					<H2>Home</H2>
+					<Lead>
+						Build, explore, and manage your apps and engines.
+					</Lead>
+				</header>
 				<BannerSection
 					imageUrl={DevBanner}
 					darkImageUrl={DevBannerDark}
@@ -74,24 +81,21 @@ export const LandingPage: React.FC = () => {
 						<div className="flex grow flex-row gap-6">
 							<div className="flex w-full flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
 								<div className="flex flex-col gap-1">
-									<H4 className="font-bold text-foreground">
-										Get started with our tool
-									</H4>
+									<H3>Get started with our tool</H3>
 									<Muted>
 										Start building your app in the way that
 										works best for you.
 									</Muted>
 								</div>
 								<Button
-									asChild
-									variant="ghost"
+									variant="secondary"
 									size="default"
-									className="shrink-0 text-primary hover:bg-transparent hover:text-primary"
+									className="shrink-0"
+									render={<Link to="/templates" />}
+									nativeButton={false}
 								>
-									<Link to="/templates">
-										Browse Templates
-										<ArrowRight className="size-4" />
-									</Link>
+									Browse Templates
+									<ArrowRight className="size-4" />
 								</Button>
 							</div>
 						</div>
@@ -145,9 +149,7 @@ export const LandingPage: React.FC = () => {
 
 				<div className="flex w-full flex-col gap-3">
 					<div className="flex-col gap-1">
-						<H4 className="font-bold text-foreground">
-							Try these fan favorites
-						</H4>
+						<H3>Try these fan favorites</H3>
 						<Muted>
 							Explore popular apps built by the community.
 						</Muted>

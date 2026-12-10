@@ -8,14 +8,14 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
+import { Input } from "@semoss/ui/input";
 import {
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { Line_Curve_Type, Line_Type } from "../../Visualization.constants";
 
@@ -137,6 +137,13 @@ export const LineStyling = observer(
 						Select Graph Curve Type
 					</span>
 					<Select
+						items={[
+							{ value: "", label: "Select" },
+							...Line_Curve_Type.map((label, index) => ({
+								value: label,
+								label: label,
+							})),
+						]}
 						value={lineCurve}
 						onValueChange={(val) =>
 							handleInputChange("lineCurve", val)
@@ -162,6 +169,13 @@ export const LineStyling = observer(
 						Select Line Type
 					</span>
 					<Select
+						items={[
+							{ value: "", label: "Select" },
+							...Line_Type.map((label, index) => ({
+								value: label,
+								label: label,
+							})),
+						]}
 						value={lineType}
 						onValueChange={(_val) =>
 							handleInputChange("lineType", _val)

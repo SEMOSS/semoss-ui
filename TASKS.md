@@ -1411,126 +1411,126 @@ grep -rlE "$DROP" $X $F | wc -l   # → 0 per sub-lane
 Counts across the three folders: 82 files touch the old API or styling in `blocks-workspace`, 11 in
 `designer`, 9 in `notebook`.
 
-- [ ] **Codemod** (151 files): `blocks-workspace`, `designer`, `notebook`.
-- [ ] **`DateRange`**: `blocks-workspace/panels/variables-panel.tsx` imports it from
+- [x] **Codemod** (151 files): `blocks-workspace`, `designer`, `notebook`.
+- [x] **`DateRange`**: `blocks-workspace/panels/variables-panel.tsx` imports it from
       `@semoss/ui/calendar` once 1B lands.
-- [ ] **API**: `asChild` → `render`, `SelectValue` → `items`, `type="single"` → array
+- [x] **API**: `asChild` → `render`, `SelectValue` → `items`, `type="single"` → array
       `value` (block settings use many toggle groups and selects), and `data-[state=*]` /
       `--radix-*` in the grid settings (`blocks/settings/custom/grid-two/operations/*`,
       `query-selection-settings.tsx`, `VisualizationFilterMenu.tsx`).
-- [ ] **UI**: settings panels sit inside the editor's one translucent layer (`border` and
+- [x] **UI**: settings panels sit inside the editor's one translucent layer (`border` and
       spacing, no nested cards); fields on the board's Field and Input specs; the designer's
       palette and canvas chrome follow AppEditor.
-- [ ] **`FormMenu.tsx`** (`designer`): `hsl(var(--primary))` does nothing on hex or rgb tokens;
+- [x] **`FormMenu.tsx`** (`designer`): `hsl(var(--primary))` does nothing on hex or rgb tokens;
       use the token class or `var(--primary)`.
-- [ ] **`font-bold`** → `font-semibold` / `font-medium`; `-primary` review.
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`font-bold`** → `font-semibold` / `font-medium`; `-primary` review.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3B-2 - Components
 
 Largest folders: `import` (29), `workbench` (18), `engine` (18), `settings` (14), `prompt` (9),
 `assistant` (8), `shared` (7), `project` (6), `catalog` (4).
 
-- [ ] **Codemod** (238 files).
-- [ ] **Test mocks** (5): `settings/settings-tiles.test.tsx`,
+- [x] **Codemod** (238 files).
+- [x] **Test mocks** (5): `settings/settings-tiles.test.tsx`,
       `workbench/project/agent/agent-files-panel.test.tsx`,
       `workbench/automation/use-pick-pptx-shapes.test.ts`,
       `workbench/engine/database/database-upload-file.test.tsx`,
       `workbench/git/git-commit-row.test.tsx`.
-- [ ] **API**: `asChild` → `render`, `SelectValue` → `items`, focus and dismiss props,
+- [x] **API**: `asChild` → `render`, `SelectValue` → `items`, focus and dismiss props,
       `--radix-*` (`catalog/catalog-tag-input.tsx`, `settings/member-access-panel.tsx`,
       `engine/guardrail-direct-parameters-field.tsx`); `PopoverAnchor` in
       `catalog/catalog-tag-input.tsx` → `anchor` on `PopoverContent`.
-- [ ] **Stroke override** (1): `common/no-details-empty-state.tsx` drops `strokeWidth`; consider
+- [x] **Stroke override** (1): `common/no-details-empty-state.tsx` drops `strokeWidth`; consider
       Empty.
-- [ ] **Agent user input card**: `assistant/assistant-user-input-card.tsx` passes i18n labels.
-- [ ] **Paired file upload**: `import/database/database-form.tsx` → ui `file-dropzone` (with 2A).
-- [ ] **Chat rows**: `workbench/engine/model/model-chat-message.tsx` → ui Message / Bubble (with
+- [x] **Agent user input card**: `assistant/assistant-user-input-card.tsx` passes i18n labels.
+- [x] **Paired file upload**: `import/database/database-form.tsx` → ui `file-dropzone` (with 2A).
+- [x] **Chat rows**: `workbench/engine/model/model-chat-message.tsx` → ui Message / Bubble (with
       2A).
-- [ ] **Hand-rolled glass**: `templates/template-card.tsx`,
+- [x] **Hand-rolled glass**: `templates/template-card.tsx`,
       `import/database/jdbc-table-selector.tsx`, and `import/database/portal.tsx` use their own
       `backdrop-blur`; move to Card or Dialog. `portal.tsx` also has an opaque full-page
       `bg-background`: remove it so the scene shows.
-- [ ] **Workbench overlays**: `workbench/my-files/my-files-workbench.tsx` and
+- [x] **Workbench overlays**: `workbench/my-files/my-files-workbench.tsx` and
       `workbench/engine/database/admin-query-workbench.tsx`: `bg-black/N` → `bg-scrim`, and
       `secondary-background` → `glass`.
-- [ ] **Undefined CSS variables**: `prompt/library/prompt-card.tsx` reads
+- [x] **Undefined CSS variables**: `prompt/library/prompt-card.tsx` reads
       `--color-background-secondary`, `--color-text-*`, `--color-border-tertiary`, and
       `--base-border`, which do not exist; use tokens.
-- [ ] **Hex hot spots** (28 files) and raw palette (6) → tokens, except brand and model logos.
-- [ ] **`font-bold`** (18 files) → `font-semibold` / `font-medium`; `-primary` review (77 files).
+- [x] **Hex hot spots** (28 files) and raw palette (6) → tokens, except brand and model logos.
+- [x] **`font-bold`** (18 files) → `font-semibold` / `font-medium`; `-primary` review (77 files).
 
-- [ ] **Code theme** (3): `common/MarkdownEditor/markdown-editor.tsx`,
+- [x] **Code theme** (3): `common/MarkdownEditor/markdown-editor.tsx`,
       `settings/update-smss.tsx`, and `workbench/engine/database/database-query-panel.tsx` move
       from the shared `MonacoEditor` with `vs` / `vs-dark` to ui `CodeEditor` (SEMOSS code theme).
 
 #### 3B-3 - Features
 
-- [ ] **Codemod** (167 files).
-- [ ] **Test mocks** (2): `smss-variables/smss-variables-table.test.tsx`,
+- [x] **Codemod** (167 files).
+- [x] **Test mocks** (2): `smss-variables/smss-variables-table.test.tsx`,
       `engine-clone/clone-engine-dialog.test.tsx`.
-- [ ] **API**: `asChild` → `render` (39 files), dismiss props (14), focus props (4),
+- [x] **API**: `asChild` → `render` (39 files), dismiss props (14), focus props (4),
       `SelectValue` → `items` (19), `type="single"` → array `value` (7).
-- [ ] **Usage trend** (`enterprise-usage/usage-trend.tsx`): adopt the echarts theme from
+- [x] **Usage trend** (`enterprise-usage/usage-trend.tsx`): adopt the echarts theme from
       `@semoss/ui/chart-theme`; series colours from the 2A chart-type map; no hex in series or
       axes. Keep `usage-ui.test.tsx` and `usage-session.test.tsx` green. Matches Charts.
-- [ ] **Lists and tables** (catalog lists, enterprise-usage, model-serving, runai-serving,
+- [x] **Lists and tables** (catalog lists, enterprise-usage, model-serving, runai-serving,
       bulk-access-management): page header, filters, and Table per the board; status on Badge
       tints.
-- [ ] **Audit trail**: `audit-trail/audit-field-value.tsx` overrides `MultilineCode` with
+- [x] **Audit trail**: `audit-trail/audit-field-value.tsx` overrides `MultilineCode` with
       `bg-muted text-foreground`, which restates the default; drop it. Matches Governance.
-- [ ] **`-primary` review** (14 files); `font-bold` (2).
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`-primary` review** (14 files); `font-bold` (2).
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3B-4 - Flows
 
 Builds on `@semoss/ui/flow` (1G) and the 2A chart-type map. Replaces local node, edge, and canvas
 styling with kit parts.
 
-- [ ] **Codemod** (67 files).
-- [ ] **Test mocks** (5): `dependency-map/dependency-map.test.tsx`,
+- [x] **Codemod** (67 files).
+- [x] **Test mocks** (5): `dependency-map/dependency-map.test.tsx`,
       `catalog/dependencies/catalog-dependencies-view.test.tsx`,
       `catalog/dependencies/catalog-access-request-dialog.test.tsx`,
       `catalog/dependencies/use-ontology-traversals.test.ts`,
       `catalog/dependencies/catalog-dependency-warning.test.tsx`.
-- [ ] **Meta-model** (`components/metamodel/*`): `meta-model-node.tsx` → `FlowTableNode`;
+- [x] **Meta-model** (`components/metamodel/*`): `meta-model-node.tsx` → `FlowTableNode`;
       `floating-edge.tsx` → `FlowEdge`; `meta-model.tsx` drops its own `backdrop-blur` for
       `FlowCanvas` (controls, minimap; no dot grid). Matches Ontology.
-- [ ] **Dependency map** (`features/dependency-map/*`): `dependency-node.tsx` → `FlowNode`;
+- [x] **Dependency map** (`features/dependency-map/*`): `dependency-node.tsx` → `FlowNode`;
       `dependency-edge.tsx` → `FlowEdge`, composing v1's kinds: manual = `dashed`, access gap =
       `failed`, delegated = `done` with a key marker; canvas chrome from `FlowCanvas`.
-- [ ] **Catalog dependencies** (`features/catalog/dependencies/*`): same parts as the dependency
+- [x] **Catalog dependencies** (`features/catalog/dependencies/*`): same parts as the dependency
       map.
-- [ ] **Agent run graph** (`features/agent-activity/agent-run-graph.tsx`): its `backdrop-blur`
+- [x] **Agent run graph** (`features/agent-activity/agent-run-graph.tsx`): its `backdrop-blur`
       and raw `blue` / `emerald` / `slate` / `amber` / `purple` classes → `FlowNode` states and
       the status Badge.
-- [ ] **Categories**: every node colour comes from the 2A chart-type map (`tone`), shared with
+- [x] **Categories**: every node colour comes from the 2A chart-type map (`tone`), shared with
       Automation.
-- [ ] **API**: `asChild` → `render` (22 files), dismiss props (6), `SelectValue` (5).
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
-- [ ] Keep `dependency-map.test.tsx`, `catalog-dependencies-view.test.tsx`, and
+- [x] **API**: `asChild` → `render` (22 files), dismiss props (6), `SelectValue` (5).
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] Keep `dependency-map.test.tsx`, `catalog-dependencies-view.test.tsx`, and
       `meta-model-canvas.test.ts` green.
 
 #### 3B-5 - Pages and shell
 
-- [ ] **Codemod** (83 files).
-- [ ] **Test mocks** (1): `pages/settings/admin-theme-page.test.tsx`.
-- [ ] **Shell**: the top bar, nav drawer, and page frame in [Pages: Shell](#shell---catalogmenu).
+- [x] **Codemod** (83 files).
+- [x] **Test mocks** (1): `pages/settings/admin-theme-page.test.tsx`.
+- [x] **Shell**: the top bar, nav drawer, and page frame in [Pages: Shell](#shell---catalogmenu).
       Main pages start at `H2` with an optional `Lead`.
-- [ ] **Login** (`pages/login.page.tsx`): drop the dead `semoss-login-page` class, remove its
+- [x] **Login** (`pages/login.page.tsx`): drop the dead `semoss-login-page` class, remove its
       opaque full-page `bg-background`, and restyle its inline styles on the shared login (2A).
       Matches Landing.
-- [ ] **Engine metadata** (`pages/engine/engine-metadata.page.tsx`): hand-rolled `backdrop-blur`
+- [x] **Engine metadata** (`pages/engine/engine-metadata.page.tsx`): hand-rolled `backdrop-blur`
       → Card.
-- [ ] **Undefined CSS variables** in `utility/tags.ts` → tokens.
-- [ ] **`index.css`**: it keeps only the two imports (`@semoss/ui/globals.css`,
+- [x] **Undefined CSS variables** in `utility/tags.ts` → tokens.
+- [x] **`index.css`**: it keeps only the two imports (`@semoss/ui/globals.css`,
       `@semoss/shared/globals.css`); confirm no overrides crept in.
-- [ ] **API**: `asChild` → `render` (36 files), `SelectValue` (9).
-- [ ] **Raw palette** (8 files) and `font-bold` (4) → tokens and `font-semibold`; `-primary`
+- [x] **API**: `asChild` → `render` (36 files), `SelectValue` (9).
+- [x] **Raw palette** (8 files) and `font-bold` (4) → tokens and `font-semibold`; `-primary`
       review (12).
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
-- [ ] **Code theme** (2): `pages/settings/admin-theme-page.tsx` (`vs` / `vs-dark`) and
+- [x] **Code theme** (2): `pages/settings/admin-theme-page.tsx` (`vs` / `vs-dark`) and
       `pages/settings/rdf-map-page.tsx` (its own `rdfmapTheme` via `defineTheme`) move to ui
       `CodeEditor` (SEMOSS code theme).
 

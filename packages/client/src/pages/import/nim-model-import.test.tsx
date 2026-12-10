@@ -1,4 +1,5 @@
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -98,10 +99,18 @@ const fillRequiredFields = () => {
 };
 
 const selectOption = async (label: string, option: string) => {
-	fireEvent.keyDown(screen.getByLabelText(label, { exact: false }), {
-		key: "ArrowDown",
+	await act(async () => {
+		fireEvent.click(screen.getByLabelText(label, { exact: false }));
 	});
-	fireEvent.click(await screen.findByRole("option", { name: option }));
+	const item = await screen.findByRole("option", { name: option });
+	// Base UI picks on the full press, not on a bare click.
+	await act(async () => {
+		fireEvent.pointerDown(item, { pointerType: "mouse" });
+		fireEvent.mouseDown(item);
+		fireEvent.pointerUp(item, { pointerType: "mouse" });
+		fireEvent.mouseUp(item);
+		fireEvent.click(item);
+	});
 };
 
 const submitConfiguration = async (): Promise<Record<string, unknown>> => {

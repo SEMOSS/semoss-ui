@@ -1,7 +1,8 @@
 import { LockKeyhole, RefreshCcw } from "lucide-react";
 import type { Role } from "@semoss/sdk";
 import type { Project } from "@semoss/shared";
-import { Button, Spinner } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import type { MyAccessRequest } from "@/api/user-access";
 import { CatalogAccessRequestDialog } from "@/features/catalog/dependencies/catalog-access-request-dialog";
 

@@ -20,13 +20,12 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	H4,
-	P,
-	Progress,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import { UploadProjectDialog } from "@/components/project/upload-project-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
@@ -87,14 +86,20 @@ export const CreateAgentPage = () => {
 				);
 				if (settingsErrors.length > 0) {
 					console.error(settingsErrors.join(","));
-					toast.error(t("form.createSettingsFailed"));
+					toast.add({
+						title: t("form.createSettingsFailed"),
+						type: "error",
+					});
 				}
 			}
 
 			navigateAgent(agentId);
 		} catch (e) {
 			console.error(e);
-			toast.error((e as Error).message || "Error creating agent");
+			toast.add({
+				title: (e as Error).message || "Error creating agent",
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -107,8 +112,8 @@ export const CreateAgentPage = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="../">Agent Catalog</Link>
+							<BreadcrumbLink render={<Link to="../" />}>
+								Agent Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -172,7 +177,7 @@ export const CreateAgentPage = () => {
 						Create
 					</Button>
 				</div>
-				{isLoading && <Progress className="h-1" />}
+				{isLoading && <Progress value={null} className="h-1" />}
 				{isUploadOpen && (
 					<UploadProjectDialog
 						type="AGENT"

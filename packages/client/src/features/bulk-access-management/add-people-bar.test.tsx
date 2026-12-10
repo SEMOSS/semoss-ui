@@ -163,7 +163,9 @@ test("folds the picks past eight into a button that shows them all", async () =>
 	await screen.findByRole("option", { name: /Person 0/ });
 	for (const item of many) {
 		fireEvent.click(
-			screen.getByRole("option", { name: new RegExp(`${item.name}\\b`) }),
+			screen.getByRole("option", {
+				name: new RegExp(`${item.name}(?!\\d)`),
+			}),
 		);
 	}
 

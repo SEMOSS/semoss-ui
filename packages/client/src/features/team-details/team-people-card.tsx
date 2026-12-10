@@ -5,7 +5,7 @@ import {
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
 
 interface TeamPeopleCardProps {
 	/** The card's title, such as "Members" */

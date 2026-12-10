@@ -34,13 +34,8 @@ vi.mock("@/api/theme", () => ({
 	getAdminThemes: vi.fn(),
 	setActiveAdminTheme: vi.fn(),
 }));
-vi.mock("@semoss/shared", async (original) => ({
-	...(await original<typeof import("@semoss/shared")>()),
-	MonacoEditor: () => null,
-}));
-vi.mock("@semoss/ui/next", async (original) => ({
-	...(await original<typeof import("@semoss/ui/next")>()),
-	useTheme: () => ({ resolvedTheme: "light" }),
+vi.mock("@semoss/ui/code-editor", () => ({
+	CodeEditor: () => null,
 }));
 
 const harnessSwitch = () =>
@@ -52,13 +47,13 @@ test("Mode Follows Agent shows Enable Agent Harness as included without saving i
 			<AdminThemePage />
 		</MemoryRouter>,
 	);
-	fireEvent.mouseDown(await screen.findByRole("tab", { name: "Playground" }));
+	fireEvent.click(await screen.findByRole("tab", { name: "Playground" }));
 	expect(harnessSwitch()).not.toBeChecked();
-	expect(harnessSwitch()).toBeEnabled();
+	expect(harnessSwitch()).not.toHaveAttribute("aria-disabled", "true");
 
 	fireEvent.click(screen.getByRole("switch", { name: "Mode Follows Agent" }));
 	expect(harnessSwitch()).toBeChecked();
-	expect(harnessSwitch()).toBeDisabled();
+	expect(harnessSwitch()).toHaveAttribute("aria-disabled", "true");
 	expect(
 		screen.getByText(/Included in Mode Follows Agent\./),
 	).toBeInTheDocument();
@@ -66,7 +61,7 @@ test("Mode Follows Agent shows Enable Agent Harness as included without saving i
 	// turning it off shows the harness flag's own saved value again
 	fireEvent.click(screen.getByRole("switch", { name: "Mode Follows Agent" }));
 	expect(harnessSwitch()).not.toBeChecked();
-	expect(harnessSwitch()).toBeEnabled();
+	expect(harnessSwitch()).not.toHaveAttribute("aria-disabled", "true");
 });
 
 test("Agent Mode Only turns on and off, and shows Mode Follows Agent and Enable Agent Harness as included while on", async () => {
@@ -75,7 +70,7 @@ test("Agent Mode Only turns on and off, and shows Mode Follows Agent and Enable 
 			<AdminThemePage />
 		</MemoryRouter>,
 	);
-	fireEvent.mouseDown(await screen.findByRole("tab", { name: "Playground" }));
+	fireEvent.click(await screen.findByRole("tab", { name: "Playground" }));
 	const agentModeOnly = () =>
 		screen.getByRole("switch", { name: "Agent Mode Only" });
 	expect(agentModeOnly()).not.toBeChecked();
@@ -83,11 +78,11 @@ test("Agent Mode Only turns on and off, and shows Mode Follows Agent and Enable 
 	fireEvent.click(agentModeOnly());
 	expect(agentModeOnly()).toBeChecked();
 	expect(harnessSwitch()).toBeChecked();
-	expect(harnessSwitch()).toBeDisabled();
+	expect(harnessSwitch()).toHaveAttribute("aria-disabled", "true");
 	const followsAgent = () =>
 		screen.getByRole("switch", { name: "Mode Follows Agent" });
 	expect(followsAgent()).toBeChecked();
-	expect(followsAgent()).toBeDisabled();
+	expect(followsAgent()).toHaveAttribute("aria-disabled", "true");
 	expect(screen.getAllByText(/Included in Agent Mode Only\./)).toHaveLength(
 		2,
 	);
@@ -95,7 +90,7 @@ test("Agent Mode Only turns on and off, and shows Mode Follows Agent and Enable 
 	fireEvent.click(agentModeOnly());
 	expect(agentModeOnly()).not.toBeChecked();
 	expect(followsAgent()).not.toBeChecked();
-	expect(followsAgent()).toBeEnabled();
+	expect(followsAgent()).not.toHaveAttribute("aria-disabled", "true");
 	expect(harnessSwitch()).not.toBeChecked();
-	expect(harnessSwitch()).toBeEnabled();
+	expect(harnessSwitch()).not.toHaveAttribute("aria-disabled", "true");
 });

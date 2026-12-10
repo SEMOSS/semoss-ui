@@ -1,6 +1,6 @@
 import { type Control, Controller } from "react-hook-form";
 import type { ListenerActions } from "@semoss/renderer";
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 
 interface BlockEventNameSelectorProps {
 	control: Control<ListenerActions>;
