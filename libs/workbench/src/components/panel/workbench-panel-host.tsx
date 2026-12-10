@@ -1,5 +1,5 @@
 import { type FC, memo, useCallback } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { useWorkbench } from "../../hooks";
 import type { WorkbenchPanelId } from "../../types";
 import { WorkbenchPanelBody } from "./workbench-panel-body";

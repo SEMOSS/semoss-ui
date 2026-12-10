@@ -1,5 +1,5 @@
 import { type FC, memo, Suspense, useEffect } from "react";
-import { Skeleton } from "@semoss/ui/next";
+import { Skeleton } from "@semoss/ui/skeleton";
 import type {
 	WorkbenchPanelConfigAny,
 	WorkbenchPanelId,
@@ -55,7 +55,7 @@ export const WorkbenchPanelBody: FC<WorkbenchPanelBodyProps> = memo(
 	({ record, component, pid, onReady, onError }) => {
 		if (!record) {
 			return (
-				<div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground text-sm">
+				<div className="text-muted-foreground flex h-full items-center justify-center p-6 text-center text-sm">
 					No panel here.
 				</div>
 			);

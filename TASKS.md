@@ -1052,16 +1052,16 @@ libs/panels (2C) builds on it, so re-check panels visually once this lane lands.
 
 #### 2B Moving off `/next`
 
-- [ ] **Codemod** (25 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/workbench`, then
+- [x] **Codemod** (25 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/workbench`, then
       `pnpm exec biome check --write libs/workbench`.
-- [ ] **Test mocks** (1): `components/shell/workbench-mobile-toolbar.test.tsx`.
-- [ ] **`asChild` → `render`** (10 files): `components/dock` (3), `components/menu` (2),
+- [x] **Test mocks** (1): `components/shell/workbench-mobile-toolbar.test.tsx`.
+- [x] **`asChild` → `render`** (10 files): `components/dock` (3), `components/menu` (2),
       `components/command` (2), `components/chrome` (2), `components/mobile` (1).
-- [ ] **Focus and dismiss props** (3): `components/menu/workbench-context-menu-content.tsx`,
+- [x] **Focus and dismiss props** (3): `components/menu/workbench-context-menu-content.tsx`,
       `components/menu/workbench-menus.tsx`, `components/command/workbench-command-palette.tsx`.
-- [ ] **`data-[state=*]` and `--radix-*`** (1): `components/menu/workbench-menus.tsx` → Base UI
+- [x] **`data-[state=*]` and `--radix-*`** (1): `components/menu/workbench-menus.tsx` → Base UI
       attributes and `--anchor-width` / `--available-height`.
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 2B UI: match the board
 

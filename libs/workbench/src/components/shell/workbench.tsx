@@ -1,5 +1,6 @@
 import { type FC, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { Spinner, useIsMobile } from "@semoss/ui/next";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Spinner } from "@semoss/ui/spinner";
 import { useWorkbench } from "../../hooks/use-workbench";
 import { useWorkbenchLifeCycle } from "../../hooks/use-workbench-life-cycle";
 import type {
@@ -207,7 +208,7 @@ export const Workbench: FC<WorkbenchProps> = ({
 			<div
 				ref={rootRef}
 				data-testid="workbench-shell"
-				className="absolute inset-0 overflow-hidden bg-muted text-foreground"
+				className="bg-muted text-foreground absolute inset-0 overflow-hidden"
 			>
 				{!hydrated ? (
 					<div className="absolute inset-0 flex items-center justify-center">
@@ -256,7 +257,7 @@ export const Workbench: FC<WorkbenchProps> = ({
 				    a scrim below them covers nothing while a panel is
 				    maximized — which is exactly when it has to be seen. */}
 				{isLoading ? (
-					<div className="pointer-events-none absolute inset-0 z-60 flex items-center justify-center bg-background/80">
+					<div className="bg-background/80 pointer-events-none absolute inset-0 z-60 flex items-center justify-center">
 						<Spinner />
 					</div>
 				) : null}

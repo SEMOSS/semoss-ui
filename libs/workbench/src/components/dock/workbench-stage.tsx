@@ -1,5 +1,6 @@
 import { type FC, Fragment } from "react";
-import { cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { useWorkbench } from "../../hooks";
 import { isTabset } from "../../stores";
 import type { WorkbenchLayoutNode } from "../../types";
@@ -49,11 +50,11 @@ export const WorkbenchStage: FC = () => {
 		<>
 			<WorkbenchNode node={tree} />
 			{maximized && (
-				<button
-					type="button"
+				<Button
+					variant="ghost"
 					aria-label="Minimize"
 					onClick={() => actions.toggleMaximize()}
-					className="fixed inset-0 z-40 cursor-default bg-black/50"
+					className="bg-scrim hover:bg-scrim fixed inset-0 z-40 size-auto cursor-default rounded-none"
 				/>
 			)}
 		</>

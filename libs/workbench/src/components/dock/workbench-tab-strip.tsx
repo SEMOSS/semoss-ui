@@ -1,13 +1,13 @@
 import { ChevronDown, X } from "lucide-react";
 import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import type { WorkbenchPanelId } from "../../types";
 
@@ -74,21 +74,21 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 			</div>
 			{overflowing && (
 				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							className={cn(
-								"flex-none text-muted-foreground",
-								WORKBENCH_STYLES.chromeButton,
-							)}
-							title={`${panelIds.length} tabs`}
-							aria-label="All tabs"
-						>
-							<ChevronDown
-								className={WORKBENCH_STYLES.chromeIcon}
+					<DropdownMenuTrigger
+						render={
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								className={cn(
+									"text-muted-foreground flex-none",
+									WORKBENCH_STYLES.chromeButton,
+								)}
+								title={`${panelIds.length} tabs`}
+								aria-label="All tabs"
 							/>
-						</Button>
+						}
+					>
+						<ChevronDown className={WORKBENCH_STYLES.chromeIcon} />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end" className="w-52">
 						{panelIds.map((pid) => {
@@ -97,7 +97,7 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 							return (
 								<DropdownMenuItem
 									key={pid}
-									onSelect={() => onPick(pid)}
+									onClick={() => onPick(pid)}
 									onKeyDown={(event) => {
 										if (
 											closable &&
@@ -127,7 +127,7 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 											title={`Close ${name}`}
 											data-testid={`workbench-tab-list-close-${pid}`}
 											className={cn(
-												"flex flex-none items-center justify-center rounded text-muted-foreground opacity-60 hover:bg-background hover:text-foreground hover:opacity-100 group-focus/tab-item:opacity-100",
+												"text-muted-foreground hover:bg-background hover:text-foreground flex flex-none items-center justify-center rounded opacity-60 group-focus/tab-item:opacity-100 hover:opacity-100",
 												WORKBENCH_STYLES.chromeButtonSm,
 											)}
 											// the row selects on pointer up and click, so

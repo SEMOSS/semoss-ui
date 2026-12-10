@@ -7,7 +7,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { cn, Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
 import type {
@@ -64,7 +66,7 @@ const WorkbenchTabRenameInput: FC<{ pid: WorkbenchPanelId }> = ({ pid }) => {
 					finish(false);
 				}
 			}}
-			className="w-28 bg-transparent text-foreground text-xs outline-none"
+			className="text-foreground w-28 bg-transparent text-xs outline-none"
 		/>
 	);
 };
@@ -235,7 +237,7 @@ export const WorkbenchTab: FC<WorkbenchTabProps> = memo(
 						}
 					}}
 					className={cn(
-						"group relative flex flex-none select-none items-center gap-1.5 rounded-md text-xs",
+						"group relative flex flex-none items-center gap-1.5 rounded-md text-xs select-none",
 						"max-w-40 px-2.5",
 						// touch-none exists for the desktop drag layer; on mobile
 						// it would stop a finger from scrolling the strip
@@ -264,50 +266,54 @@ export const WorkbenchTab: FC<WorkbenchTabProps> = memo(
 				    live in the drawer and the long-press menu instead */}
 					{!active || compact ? null : record.pinned ? (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<button
-									type="button"
-									onPointerDown={(e) => e.stopPropagation()}
-									onClick={() =>
-										actions.setPinned(pid, false)
-									}
-									data-testid={`workbench-tab-pin-${pid}`}
-									className={cn(
-										"ms-1 flex items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground",
-										WORKBENCH_STYLES.chromeButtonSm,
-									)}
-									aria-label={`Unpin ${record.name}`}
-								>
-									<Pin
-										className={
-											WORKBENCH_STYLES.chromeIconSm
+							<TooltipTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										onPointerDown={(e) =>
+											e.stopPropagation()
 										}
+										onClick={() =>
+											actions.setPinned(pid, false)
+										}
+										data-testid={`workbench-tab-pin-${pid}`}
+										className={cn(
+											"text-muted-foreground ms-1",
+											WORKBENCH_STYLES.chromeButtonSm,
+										)}
+										aria-label={`Unpin ${record.name}`}
 									/>
-								</button>
+								}
+							>
+								<Pin
+									className={WORKBENCH_STYLES.chromeIconSm}
+								/>
 							</TooltipTrigger>
 							<TooltipContent>Unpin</TooltipContent>
 						</Tooltip>
 					) : !closable ? null : (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<button
-									type="button"
-									onPointerDown={(e) => e.stopPropagation()}
-									onClick={() => actions.closePanel(pid)}
-									data-testid={`workbench-tab-close-${pid}`}
-									className={cn(
-										"ms-1 flex items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground",
-										WORKBENCH_STYLES.chromeButtonSm,
-										"opacity-60 group-hover:opacity-100",
-									)}
-									aria-label={`Close ${record.name}`}
-								>
-									<X
-										className={
-											WORKBENCH_STYLES.chromeIconSm
+							<TooltipTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										onPointerDown={(e) =>
+											e.stopPropagation()
 										}
+										onClick={() => actions.closePanel(pid)}
+										data-testid={`workbench-tab-close-${pid}`}
+										className={cn(
+											"text-muted-foreground ms-1",
+											WORKBENCH_STYLES.chromeButtonSm,
+											"opacity-60 group-hover:opacity-100",
+										)}
+										aria-label={`Close ${record.name}`}
 									/>
-								</button>
+								}
+							>
+								<X className={WORKBENCH_STYLES.chromeIconSm} />
 							</TooltipTrigger>
 							<TooltipContent>Close</TooltipContent>
 						</Tooltip>

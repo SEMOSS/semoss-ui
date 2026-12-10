@@ -1,20 +1,22 @@
 import { XIcon } from "lucide-react";
 import { type FC, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
+} from "@semoss/ui/command";
+import {
 	Dialog,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { useWorkbench } from "../../hooks/use-workbench";
 import { useWorkbenchStoreApi } from "../../hooks/use-workbench-store-api";
 import { buildWorkbenchLayoutCommands } from "../../stores/slices/workbench-layout.commands";
@@ -168,7 +170,7 @@ export const WorkbenchCommandPalette: FC = () => {
 		>
 			<span className="min-w-0 flex-1 truncate">{item.displayLabel}</span>
 			{item.description ? (
-				<span className="max-w-24 truncate text-muted-foreground text-xs sm:max-w-40">
+				<span className="text-muted-foreground max-w-24 truncate text-xs sm:max-w-40">
 					{item.description}
 				</span>
 			) : null}
@@ -216,21 +218,21 @@ export const WorkbenchCommandPalette: FC = () => {
 	return (
 		<Dialog open={isCommandOpen} onOpenChange={handleOpenChange}>
 			<DialogContent
-				className="gap-0 overflow-hidden bg-popover p-0 text-popover-foreground [scrollbar-gutter:auto] sm:max-w-lg"
+				className="bg-popover text-popover-foreground [scrollbar-gutter:auto] gap-0 overflow-hidden p-0 sm:max-w-lg"
 				showCloseButton={false}
-				onOpenAutoFocus={() => {
+				initialFocus={() => {
 					// The palette opens through store actions, without a DialogTrigger.
 					returnFocusRef.current =
 						document.activeElement instanceof HTMLElement
 							? document.activeElement
 							: null;
+					return true;
 				}}
-				onCloseAutoFocus={(event) => {
-					if (returnFocusRef.current?.isConnected) {
-						event.preventDefault();
-						returnFocusRef.current.focus();
-					}
-				}}
+				finalFocus={() =>
+					returnFocusRef.current?.isConnected
+						? returnFocusRef.current
+						: true
+				}
 			>
 				<DialogHeader className="sr-only">
 					<DialogTitle>Workbench Command Palette</DialogTitle>
@@ -270,16 +272,18 @@ export const WorkbenchCommandPalette: FC = () => {
 						) : null}
 					</CommandList>
 				</Command>
-				<DialogClose asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						className="absolute end-1 top-1 text-muted-foreground"
-						aria-label="Close command palette"
-					>
-						<XIcon aria-hidden="true" />
-					</Button>
+				<DialogClose
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="text-muted-foreground absolute end-1 top-1"
+							aria-label="Close command palette"
+						/>
+					}
+				>
+					<XIcon aria-hidden="true" />
 				</DialogClose>
 			</DialogContent>
 		</Dialog>

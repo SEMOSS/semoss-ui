@@ -1,5 +1,6 @@
 import { type FC, useCallback, useMemo } from "react";
-import { cn, Separator } from "@semoss/ui/next";
+import { Separator } from "@semoss/ui/separator";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
 import type {
@@ -140,7 +141,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="rail"
 			data-rail={side}
 			className={cn(
-				"flex flex-none items-center gap-1 border border-border bg-card",
+				"border-border bg-card flex flex-none items-center gap-1 border",
 				WORKBENCH_STYLES.railPadding,
 				vertical
 					? cn(WORKBENCH_STYLES.railThickness.vertical, "flex-col")
@@ -161,7 +162,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 				className={cn(
 					"flex min-h-0 min-w-0 flex-1 items-center justify-start gap-1",
 					vertical
-						? "flex-col self-stretch overflow-y-auto overflow-x-hidden"
+						? "flex-col self-stretch overflow-x-hidden overflow-y-auto"
 						: "flex-row overflow-x-auto",
 				)}
 			>
@@ -190,7 +191,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="body"
 			style={vertical ? { width: border.size } : { height: border.size }}
 			className={cn(
-				"flex min-h-0 min-w-0 flex-col overflow-hidden border border-border bg-card",
+				"border-border bg-card flex min-h-0 min-w-0 flex-col overflow-hidden border",
 				BODY_ROUND[side],
 			)}
 		>
@@ -205,11 +206,11 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 					<div
 						data-border-header={side}
 						className={cn(
-							"flex min-w-0 flex-none items-center gap-1 border-border border-b bg-card px-2",
+							"border-border bg-card flex min-w-0 flex-none items-center gap-1 border-b px-2",
 							WORKBENCH_STYLES.borderHeader,
 						)}
 					>
-						<div className="flex min-w-0 flex-1 items-center gap-1.5 text-muted-foreground text-xs">
+						<div className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 text-xs">
 							<WorkbenchPanelHeaderContent pid={openPid} />
 						</div>
 						<WorkbenchPanelControls pid={openPid} />

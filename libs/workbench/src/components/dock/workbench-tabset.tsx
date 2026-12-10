@@ -7,14 +7,10 @@ import {
 	useMemo,
 } from "react";
 import { useShallow } from "zustand/react/shallow";
-import {
-	Button,
-	cn,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks/use-workbench";
 import { measure } from "../../stores/slices/workbench-layout.tree";
@@ -115,7 +111,7 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 				}
 				className={cn(
 					"flex min-h-0 min-w-0 flex-col overflow-hidden",
-					hasPanels && "rounded-lg border border-border bg-card",
+					hasPanels && "border-border bg-card rounded-lg border",
 					maximized && "fixed inset-4 z-50 shadow-lg",
 				)}
 			>
@@ -124,7 +120,7 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 						data-tabstrip={node.id}
 						role="tablist"
 						aria-label="Panels"
-						className="flex min-w-0 flex-none items-stretch gap-1 border-border border-b bg-card px-1.5 pt-1.5 pb-1"
+						className="border-border bg-card flex min-w-0 flex-none items-stretch gap-1 border-b px-1.5 pt-1.5 pb-1"
 					>
 						<WorkbenchTabStrip
 							panelIds={node.panelIds}
@@ -177,34 +173,38 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 							<WorkbenchPanelControls pid={node.activeId} />
 							{showMaximize && (
 								<Tooltip>
-									<TooltipTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											className={cn(
-												"flex-none text-muted-foreground",
-												WORKBENCH_STYLES.chromeButton,
-											)}
-											onClick={() =>
-												actions.toggleMaximize(node.id)
-											}
-											aria-label={maximizeLabel}
-											aria-pressed={maximized}
-										>
-											{maximized ? (
-												<Minimize2
-													className={
-														WORKBENCH_STYLES.chromeIcon
-													}
-												/>
-											) : (
-												<Maximize2
-													className={
-														WORKBENCH_STYLES.chromeIcon
-													}
-												/>
-											)}
-										</Button>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												className={cn(
+													"text-muted-foreground flex-none",
+													WORKBENCH_STYLES.chromeButton,
+												)}
+												onClick={() =>
+													actions.toggleMaximize(
+														node.id,
+													)
+												}
+												aria-label={maximizeLabel}
+												aria-pressed={maximized}
+											/>
+										}
+									>
+										{maximized ? (
+											<Minimize2
+												className={
+													WORKBENCH_STYLES.chromeIcon
+												}
+											/>
+										) : (
+											<Maximize2
+												className={
+													WORKBENCH_STYLES.chromeIcon
+												}
+											/>
+										)}
 									</TooltipTrigger>
 									<TooltipContent>
 										{maximizeLabel}

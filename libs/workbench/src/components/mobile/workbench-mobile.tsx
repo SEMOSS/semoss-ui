@@ -7,7 +7,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button, cn, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks/use-workbench";
 import type { WorkbenchBorderSlot, WorkbenchBorderSlotCtx } from "../../types";
@@ -100,7 +102,7 @@ export const WorkbenchMobile: FC<WorkbenchMobileProps> = ({
 				<div
 					data-testid="workbench-mobile-toolbar"
 					data-slot="workbench-mobile-toolbar"
-					className="mb-2 flex shrink-0 items-center gap-2 rounded-lg border border-border bg-card p-1"
+					className="border-border bg-card mb-2 flex shrink-0 items-center gap-2 rounded-lg border p-1"
 				>
 					<div className="flex min-w-0 flex-1 items-center gap-1">
 						{before}
@@ -110,12 +112,12 @@ export const WorkbenchMobile: FC<WorkbenchMobileProps> = ({
 					</div>
 				</div>
 			) : null}
-			<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+			<div className="border-border bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
 				<div
 					ref={stripRef}
 					role="tablist"
 					data-tabstrip
-					className="flex flex-none items-center gap-1 overflow-x-auto border-border border-b bg-card px-1.5 py-1.5"
+					className="border-border bg-card flex flex-none items-center gap-1 overflow-x-auto border-b px-1.5 py-1.5"
 				>
 					{stacks.flatMap((stack) =>
 						stack.panelIds.map((pid) => (
@@ -139,7 +141,7 @@ export const WorkbenchMobile: FC<WorkbenchMobileProps> = ({
 						swipe.current = { x: e.clientX, y: e.clientY };
 					}}
 					onPointerUp={onSwipeEnd}
-					className="relative min-h-0 flex-1 touch-pan-y bg-card"
+					className="bg-card relative min-h-0 flex-1 touch-pan-y"
 				/>
 			</div>
 			<div

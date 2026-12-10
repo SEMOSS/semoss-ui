@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { DropdownMenuItem } from "@semoss/ui/next";
+import { DropdownMenuItem } from "@semoss/ui/dropdown-menu";
 import { getWorkbenchMenuLabel } from "../../constants/workbench-menu.constants";
 import { WorkbenchProvider } from "../../contexts/workbench.context";
 import { createWorkbenchStore } from "../../stores/workbench.store";
@@ -72,10 +72,10 @@ function setup(isMobile = false) {
 	return { store, onNavigate };
 }
 
-/** Open a Radix menu using its keyboard contract. */
+/** Open a Base UI menu from its trigger; a click is how the keyboard activates it. */
 function openMenu(name: string) {
 	const trigger = screen.getByRole("button", { name });
-	fireEvent.keyDown(trigger, { key: "Enter" });
+	fireEvent.click(trigger);
 	return trigger;
 }
 
@@ -159,7 +159,7 @@ describe("Workbench menus", () => {
 		fireEvent.click(side);
 		expect(store.getState().layout.borders.right.activeId).toBeNull();
 		expect(store.getState().layout.panels.b).toBeDefined();
-		openMenu("View");
+		// a Base UI checkbox item keeps its menu open, so the menu is still there
 		fireEvent.click(
 			await screen.findByRole("menuitem", { name: "Command Palette…" }),
 		);
@@ -225,7 +225,7 @@ it("allows a host section to replace Navigate without changing shared defaults",
 			<WorkbenchMenus
 				showNavigation={false}
 				viewItems={
-					<DropdownMenuItem onSelect={openSettings}>
+					<DropdownMenuItem onClick={openSettings}>
 						Settings
 					</DropdownMenuItem>
 				}
@@ -261,7 +261,7 @@ it("hides layout actions and occupied side toggles while retaining host actions 
 				showNavigation={false}
 				showLayoutActions={false}
 				viewItems={
-					<DropdownMenuItem onSelect={openSettings}>
+					<DropdownMenuItem onClick={openSettings}>
 						Settings
 					</DropdownMenuItem>
 				}

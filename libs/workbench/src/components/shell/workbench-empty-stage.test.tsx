@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@semoss/ui/next";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 import { WorkbenchProvider } from "../../contexts/workbench.context";
 import { createWorkbenchStore } from "../../stores/workbench.store";
 import type { WorkbenchLayout } from "../../types";
