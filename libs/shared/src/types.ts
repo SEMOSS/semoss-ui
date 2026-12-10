@@ -352,6 +352,21 @@ export interface ThemeMap {
 			  }
 		)[];
 
+		/** Who the connectors are offered to. */
+		connectors?: {
+			/**
+			 * The groups a user must be in, any one of them, to be offered a
+			 * connector account, by account (`MICROSOFT` or `GOOGLE`). The
+			 * groups are those `GetUserInfo` reports for the user's own sign
+			 * in, compared without regard to case. Everyone else is not
+			 * offered signing in to the account, and its viewers, tools and
+			 * prompts are hidden. An account left out, or given an empty
+			 * list, is offered to everyone. This hides the account in the
+			 * playground; it does not stop the server's sign in.
+			 */
+			providerGroups?: Partial<Record<"MICROSOFT" | "GOOGLE", string[]>>;
+		};
+
 		/**
 		 * Feature flags to enable/disable features in the UI. The keys are the names of the features, and the values are booleans indicating whether the feature is enabled or disabled.
 		 */
