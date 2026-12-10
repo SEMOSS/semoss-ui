@@ -1,6 +1,6 @@
 import { PaperclipIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { DropdownMenuItem } from "@semoss/ui/next";
+import { DropdownMenuItem } from "@semoss/ui/dropdown-menu";
 import { useFileDrag } from "@/contexts/file-drag-context";
 
 interface RoomInputMenuUploadProps {
@@ -19,7 +19,7 @@ export const RoomInputMenuUpload = ({
 	return (
 		<DropdownMenuItem
 			disabled={disabled}
-			onSelect={() => {
+			onClick={() => {
 				openFilePicker();
 				onSelect();
 			}}

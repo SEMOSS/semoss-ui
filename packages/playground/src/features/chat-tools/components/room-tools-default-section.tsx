@@ -6,7 +6,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import type { RoomStore } from "@/stores/room/room.store";
 import { listToolParameters } from "../tools/chat-tool-info";
 import {
@@ -99,9 +99,19 @@ export const RoomToolsDefaultSection = ({
 							renderMode={(titleId) => (
 								<Select
 									disabled={disabled}
+									items={DEFAULT_TOOL_MODES.map((option) => ({
+										value: option,
+										label: t(
+											`defaultTools.modes.${option}`,
+										),
+									}))}
 									value={mode}
 									onValueChange={(value) => {
-										if (!disabled && isMode(value)) {
+										if (
+											!disabled &&
+											value &&
+											isMode(value)
+										) {
 											onChange(
 												setDefaultToolMode(
 													defaultTools,

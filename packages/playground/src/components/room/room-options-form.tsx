@@ -3,21 +3,12 @@ import { observer } from "mobx-react-lite";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { EngineSelect, EngineSubtypeIcon } from "@semoss/shared";
-import {
-	Button,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Form,
-	FormField,
-	H3,
-	H4,
-	Slider,
-	Textarea,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Slider } from "@semoss/ui/slider";
+import { Textarea } from "@semoss/ui/textarea";
+import { H3, H4 } from "@semoss/ui/typography";
 import { MCPOverlay } from "@/components/mcp/mcp-overlay";
 import { RoomToolsDefaultSection } from "@/features/chat-tools/components/room-tools-default-section";
 import { RoomToolsToolboxesSection } from "@/features/chat-tools/components/room-tools-toolboxes-section";

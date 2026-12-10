@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo } from "react";
-import { Markdown } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
 import { type ChunkStatus, useRoot } from "@/hooks";
 import { useMarkdownTypewriter } from "@/hooks/use-markdown-typewriter";
 import type { ResponseMessageStore } from "@/stores";

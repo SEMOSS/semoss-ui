@@ -4,8 +4,8 @@ import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { cn } from "@semoss/ui/utils";
 import { ROW_CHEVRON, ROW_TRIGGER_CLASS_NAME } from "./chat-tool-row";
 import { ToolCountBadge } from "./tool-count-badge";
 
@@ -54,29 +54,31 @@ export const ToolGroupRow = ({
 	<li>
 		<Collapsible defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
 			<div className="flex min-w-0 items-center">
-				<CollapsibleTrigger asChild>
-					<button
-						type="button"
-						className={cn(ROW_TRIGGER_CLASS_NAME, "flex-1")}
-					>
-						{ROW_CHEVRON}
-						{icon}
-						<span className="min-w-0 flex-1 break-words font-medium text-sm">
-							{label}
-						</span>
-						{warning ? (
-							<>
-								<TriangleAlertIcon
-									aria-hidden
-									className="size-4 shrink-0 text-warning"
-								/>
-								<span className="sr-only">{warning}</span>
-							</>
-						) : null}
-						{count !== undefined ? (
-							<ToolCountBadge count={count} />
-						) : null}
-					</button>
+				<CollapsibleTrigger
+					render={
+						<button
+							type="button"
+							className={cn(ROW_TRIGGER_CLASS_NAME, "flex-1")}
+						/>
+					}
+				>
+					{ROW_CHEVRON}
+					{icon}
+					<span className="min-w-0 flex-1 text-sm font-medium break-words">
+						{label}
+					</span>
+					{warning ? (
+						<>
+							<TriangleAlertIcon
+								aria-hidden
+								className="text-warning size-4 shrink-0"
+							/>
+							<span className="sr-only">{warning}</span>
+						</>
+					) : null}
+					{count !== undefined ? (
+						<ToolCountBadge count={count} />
+					) : null}
 				</CollapsibleTrigger>
 				<div className="me-2 flex size-8 shrink-0 items-center justify-center">
 					{trailing}

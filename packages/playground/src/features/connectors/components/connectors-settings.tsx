@@ -2,16 +2,12 @@ import { TriangleAlertIcon } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { SessionLoginDisconnectError } from "@semoss/sdk";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Muted,
-	Skeleton,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type ConnectorProviderId,
@@ -66,11 +62,12 @@ export const ConnectorsSettings = () => {
 				(serviceId) => isServiceCovered(serviceId),
 			);
 			enableServices(services).catch((error: unknown) => {
-				toast.error(
-					t("connectors.saveError", {
+				toast.add({
+					type: "error",
+					title: t("connectors.saveError", {
 						message: getErrorMessage(error, ""),
 					}),
-				);
+				});
 			});
 		},
 		[enableServices, isServiceCovered, t],
@@ -94,28 +91,33 @@ export const ConnectorsSettings = () => {
 		try {
 			await connections.disconnect(providerId);
 		} catch (error) {
-			toast.error(
-				t("providers.disconnectError", {
+			toast.add({
+				type: "error",
+				title: t("providers.disconnectError", {
 					name: name,
 					message:
 						error instanceof SessionLoginDisconnectError
 							? t("providers.sessionLoginNote")
 							: getErrorMessage(error, ""),
 				}),
-			);
+			});
 			return;
 		}
-		toast.success(t("providers.disconnectSuccess", { name: name }));
+		toast.add({
+			type: "success",
+			title: t("providers.disconnectSuccess", { name: name }),
+		});
 		try {
 			await userConnectors.disableServices(
 				getConnectorProvider(providerId).services,
 			);
 		} catch (error) {
-			toast.error(
-				t("connectors.saveError", {
+			toast.add({
+				type: "error",
+				title: t("connectors.saveError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		}
 	};
 
@@ -126,11 +128,12 @@ export const ConnectorsSettings = () => {
 		try {
 			await userConnectors.setService(serviceId, isOn);
 		} catch (error) {
-			toast.error(
-				t("connectors.saveError", {
+			toast.add({
+				type: "error",
+				title: t("connectors.saveError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		}
 	};
 
@@ -243,7 +246,7 @@ export const ConnectorsSettings = () => {
 									{t("providers.GOOGLE.scopesNote")}
 								</Muted>
 							) : null}
-							<div className="flex flex-col divide-y divide-border rounded-lg border border-border px-4">
+							<div className="divide-border border-border flex flex-col divide-y rounded-lg border px-4">
 								{connection.provider.services.map(
 									(serviceId) => {
 										const service =

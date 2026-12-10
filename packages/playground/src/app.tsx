@@ -4,7 +4,8 @@ import {
 	playgroundResources,
 } from "@semoss/i18n";
 import { Env } from "@semoss/sdk/react";
-import { ThemeProvider, Toaster } from "@semoss/ui/next";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
+import { Toaster } from "@semoss/ui/toast";
 import { LandscapeRestriction } from "@/components/common/landscape-restriction";
 import { LanguageDirection } from "@/components/common/language-direction";
 import { Router } from "@/pages";
@@ -42,7 +43,7 @@ export const App = () => {
 					<div className="absolute inset-0 h-screen w-screen overflow-hidden">
 						<Router />
 					</div>
-					<Toaster position="top-center" />
+					<Toaster />
 				</ThemeProvider>
 			</LanguageDirection>
 		</I18nextProvider>

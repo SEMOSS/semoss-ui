@@ -21,19 +21,22 @@ import {
 } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
+} from "@semoss/ui/collapsible";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Muted,
-	ScrollArea,
-	Separator,
+} from "@semoss/ui/dropdown-menu";
+import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Separator } from "@semoss/ui/separator";
+import {
 	Sidebar,
 	SidebarContent,
 	SidebarFooter,
@@ -44,15 +47,13 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useCacheState,
-	useInfiniteScroll,
 	useSidebar,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sidebar";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import { MobileNavigationClose } from "@/features/navigation/mobile-navigation-close";
 import { NavigationToggle } from "@/features/navigation/navigation-toggle";
@@ -347,7 +348,7 @@ export const GlobalNav = observer(() => {
 							workspaceId={heading.workspaceId}
 							workspaceName={heading.workspaceName}
 						/>
-						<span className="truncate text-foreground leading-none">
+						<span className="text-foreground truncate leading-none">
 							{heading.workspaceName || t("groups.unnamedAgent")}
 						</span>
 					</>
@@ -355,7 +356,7 @@ export const GlobalNav = observer(() => {
 			case "noAgent":
 				// no icon and no indent: a quiet, placeholder-like label
 				return (
-					<span className="truncate font-normal text-muted-foreground/70 leading-none">
+					<span className="text-muted-foreground/70 truncate leading-none font-normal">
 						{t("groups.noAgent")}
 					</span>
 				);
@@ -378,8 +379,8 @@ export const GlobalNav = observer(() => {
 		<>
 			<Sidebar
 				collapsible="offcanvas"
-				variant="inset"
-				className="z-30 h-full p-0 transition-[width] duration-200 ease-in-out"
+				variant="floating"
+				className="z-30 h-full"
 			>
 				<SidebarHeader>
 					<SidebarMenu className="gap-1 transition-all duration-200 ease-in-out group-data-[collapsible=icon]:px-2">
@@ -387,15 +388,15 @@ export const GlobalNav = observer(() => {
 							<SidebarMenuButton
 								size="lg"
 								className="h-8 min-w-0 flex-1 group-data-[collapsible=icon]:hidden"
-								asChild
+								render={
+									<Link
+										to={"/"}
+										aria-label={"Go Home"}
+										className="flex h-12 w-full flex-1 items-center"
+									/>
+								}
 							>
-								<Link
-									to={"/"}
-									aria-label={"Go Home"}
-									className="flex h-12 w-full flex-1 items-center"
-								>
-									<AppLogo full={open} />
-								</Link>
+								<AppLogo full={open} />
 							</SidebarMenuButton>
 							<NavigationToggle />
 							<MobileNavigationClose />
@@ -408,27 +409,26 @@ export const GlobalNav = observer(() => {
 							<>
 								<SidebarMenuItem data-tour="tour-new-chat">
 									<SidebarMenuButton
-										asChild
 										isActive={!!matchPath("/new", pathname)}
 										tooltip={{
 											children: t("nav.newChat.tooltip"),
 											hidden: false,
 										}}
+										render={
+											<Link
+												to={"/new"}
+												aria-label={"New Chat"}
+											/>
+										}
 									>
-										<Link
-											to={"/new"}
-											aria-label={"New Chat"}
-										>
-											<SquarePenIcon />
-											{t("nav.newChat.label")}
-										</Link>
+										<SquarePenIcon />
+										{t("nav.newChat.label")}
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 
 								{root.theme.featureFlags?.enableAgent && (
 									<SidebarMenuItem>
 										<SidebarMenuButton
-											asChild
 											isActive={
 												!!matchPath("/agent", pathname)
 											}
@@ -437,14 +437,15 @@ export const GlobalNav = observer(() => {
 													t("nav.agents.tooltip"),
 												hidden: false,
 											}}
+											render={
+												<Link
+													to={"/agent"}
+													aria-label={"agent"}
+												/>
+											}
 										>
-											<Link
-												to={"/agent"}
-												aria-label={"agent"}
-											>
-												<Bot />
-												{t("nav.agents.label")}
-											</Link>
+											<Bot />
+											{t("nav.agents.label")}
 										</SidebarMenuButton>
 									</SidebarMenuItem>
 								)}
@@ -452,6 +453,7 @@ export const GlobalNav = observer(() => {
 								{root.theme.sidebar.headerItems.map(
 									(item, index) => (
 										<GlobalNavItem
+											// biome-ignore lint/suspicious/noArrayIndexKey: theme header items repeat names, so the index keeps keys unique
 											key={`header-${item.name}-${index}`}
 											name={item.name}
 											icon={item.icon}
@@ -473,34 +475,40 @@ export const GlobalNav = observer(() => {
 						data-tour="tour-chat-history"
 					>
 						<div className="flex items-center justify-between gap-2 ps-6 pe-1 group-data-[collapsible=icon]:hidden">
-							<h2 className="font-medium text-sidebar-foreground/70 text-xs">
+							<h2 className="text-sidebar-foreground/70 text-xs font-medium">
 								{t("chats")}
 							</h2>
 							<div className="flex items-center gap-0.5">
 								<Tooltip>
-									<TooltipTrigger asChild>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											className={ROOM_LIST_ACTION_CLASS}
-											onClick={() =>
-												setIsSearchOpen(true)
-											}
-											aria-haspopup="dialog"
-											aria-label={t("searchChats.label")}
-											aria-keyshortcuts={
-												isApplePlatform
-													? "Meta+K"
-													: "Control+K"
-											}
-											data-tour="tour-search"
-										>
-											<Search />
-										</Button>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												className={
+													ROOM_LIST_ACTION_CLASS
+												}
+												onClick={() =>
+													setIsSearchOpen(true)
+												}
+												aria-haspopup="dialog"
+												aria-label={t(
+													"searchChats.label",
+												)}
+												aria-keyshortcuts={
+													isApplePlatform
+														? "Meta+K"
+														: "Control+K"
+												}
+												data-tour="tour-search"
+											/>
+										}
+									>
+										<Search />
 									</TooltipTrigger>
 									<TooltipContent side="bottom">
 										{t("searchChats.label")}
-										<span className="ms-2 text-muted-foreground">
+										<span className="text-muted-foreground ms-2">
 											{isApplePlatform ? "⌘K" : "Ctrl K"}
 										</span>
 									</TooltipContent>
@@ -512,9 +520,9 @@ export const GlobalNav = observer(() => {
 								/>
 							</div>
 						</div>
-						<ScrollArea
-							className="[&_[data-slot=scroll-area-viewport]>div]:block! min-h-0 flex-1"
-							viewportRef={(ele) => {
+						<div
+							className="min-h-0 flex-1 scrollbar-thin overflow-y-auto"
+							ref={(ele) => {
 								// Store reference for scroll position management
 								if (ele) {
 									scrollElementRef.current = ele;
@@ -570,170 +578,169 @@ export const GlobalNav = observer(() => {
 												isOpen,
 											)
 										}
-										asChild
+										render={
+											<SidebarGroup
+												className={cn(
+													"group/section py-0.5 ps-4 group-data-[collapsible=icon]:hidden",
+													isViewLoading &&
+														"opacity-60",
+												)}
+												aria-busy={isViewLoading}
+											/>
+										}
 									>
-										<SidebarGroup
-											className={cn(
-												"group/section py-0.5 ps-4 group-data-[collapsible=icon]:hidden",
-												isViewLoading && "opacity-60",
-											)}
-											aria-busy={isViewLoading}
-										>
-											{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
-											<div className="sticky top-0 z-10 bg-sidebar">
-												<SidebarGroupLabel asChild>
-													<CollapsibleTrigger className="w-full gap-2 truncate font-medium text-muted-foreground text-xs leading-none hover:text-sidebar-foreground">
-														{renderHeading(
-															section.heading,
-														)}
-														<ChevronRightIcon
-															aria-hidden="true"
-															className="ms-auto size-3 shrink-0 text-muted-foreground/60 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=open]/section:rotate-90 group-data-[state=closed]/section:opacity-100"
-														/>
-													</CollapsibleTrigger>
-												</SidebarGroupLabel>
-												{section.heading.type ===
-												"agent" ? (
-													<Link
-														to={`/agent/${section.heading.workspaceId}`}
-														target="_blank"
-														rel="noopener noreferrer"
-														aria-label={t(
-															"groups.openAgent",
-															{
-																name:
-																	section
-																		.heading
-																		.workspaceName ||
-																	t(
-																		"groups.unnamedAgent",
+										{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
+										<div className="bg-sidebar sticky top-0 z-10">
+											<SidebarGroupLabel
+												render={
+													<CollapsibleTrigger className="text-muted-foreground hover:text-sidebar-foreground w-full gap-2 truncate text-xs leading-none font-medium" />
+												}
+											>
+												{renderHeading(section.heading)}
+												<ChevronRightIcon
+													aria-hidden="true"
+													className="text-muted-foreground/60 ms-auto size-3 shrink-0 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-closed/section:opacity-100 group-data-open/section:rotate-90"
+												/>
+											</SidebarGroupLabel>
+											{section.heading.type ===
+											"agent" ? (
+												<Link
+													to={`/agent/${section.heading.workspaceId}`}
+													target="_blank"
+													rel="noopener noreferrer"
+													aria-label={t(
+														"groups.openAgent",
+														{
+															name:
+																section.heading
+																	.workspaceName ||
+																t(
+																	"groups.unnamedAgent",
+																),
+														},
+													)}
+													title={t(
+														"groups.openAgent",
+														{
+															name:
+																section.heading
+																	.workspaceName ||
+																t(
+																	"groups.unnamedAgent",
+																),
+														},
+													)}
+													// beside the heading, not in it: the heading is the collapse button
+													className="text-muted-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md opacity-0 outline-hidden group-hover/section:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 max-md:opacity-100"
+												>
+													<ExternalLinkIcon
+														aria-hidden="true"
+														className="size-3.5"
+													/>
+												</Link>
+											) : null}
+										</div>
+										<CollapsibleContent>
+											<SidebarGroupContent>
+												<SidebarMenu className="gap-0">
+													{rooms.map((room) => {
+														const roomId =
+															room.ROOM_ID;
+														const date = root.theme
+															.sidebar
+															.chatHistoryDate
+															? parseTimestampWithUtcDefault(
+																	getRoomDate(
+																		room,
 																	),
-															},
-														)}
-														title={t(
-															"groups.openAgent",
-															{
-																name:
-																	section
-																		.heading
-																		.workspaceName ||
-																	t(
-																		"groups.unnamedAgent",
-																	),
-															},
-														)}
-														// beside the heading, not in it: the heading is the collapse button
-														className="absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-hidden ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 group-hover/section:opacity-100 max-md:opacity-100"
-													>
-														<ExternalLinkIcon
-															aria-hidden="true"
-															className="size-3.5"
-														/>
-													</Link>
-												) : null}
-											</div>
-											<CollapsibleContent>
-												<SidebarGroupContent>
-													<SidebarMenu className="gap-0">
-														{rooms.map((room) => {
-															const roomId =
-																room.ROOM_ID;
-															const date = root
-																.theme.sidebar
-																.chatHistoryDate
-																? parseTimestampWithUtcDefault(
-																		getRoomDate(
-																			room,
-																		),
-																	)
-																		.toDate()
-																		.toLocaleString(
-																			undefined,
-																			{
-																				month: "numeric",
-																				day: "numeric",
-																				year: "numeric",
-																				hour: "numeric",
-																				minute: "2-digit",
-																				hour12: true,
-																			},
-																		)
-																: null;
-															const isFavorite =
-																room.PINNED ||
-																false;
-															// grouped, favorites lead their group instead of a section
-															const showFavoriteMark =
-																isGrouped &&
-																isFavorite;
-															const isEditing =
-																editingRoomId ===
-																roomId;
-
-															// the same name, editable in place, whether or not it is being renamed
-															const roomName = (
-																<RoomName
-																	name={
-																		room.ROOM_NAME ??
-																		""
-																	}
-																	placeholder={t(
-																		"messages.untitled",
-																	)}
-																	isRenaming={
-																		isEditing
-																	}
-																	onStartRename={() =>
-																		handleStartRename(
-																			roomId,
-																		)
-																	}
-																	onRename={(
-																		nextName,
-																	) =>
-																		renameRoom(
-																			chat,
-																			roomId,
-																			nextName,
-																			t,
-																		)
-																	}
-																	onStopRename={
-																		handleCancelRename
-																	}
-																	className={
-																		isEditing
-																			? "h-8 max-w-none flex-1"
-																			: "min-w-0 flex-1 font-medium text-sm leading-tight"
-																	}
-																/>
-															);
-
-															// if the room is in the deleted set, don't render it
-															if (
-																deletedSet.has(
-																	roomId,
 																)
-															) {
-																return null;
-															}
+																	.toDate()
+																	.toLocaleString(
+																		undefined,
+																		{
+																			month: "numeric",
+																			day: "numeric",
+																			year: "numeric",
+																			hour: "numeric",
+																			minute: "2-digit",
+																			hour12: true,
+																		},
+																	)
+															: null;
+														const isFavorite =
+															room.PINNED ||
+															false;
+														// grouped, favorites lead their group instead of a section
+														const showFavoriteMark =
+															isGrouped &&
+															isFavorite;
+														const isEditing =
+															editingRoomId ===
+															roomId;
 
-															return (
-																<SidebarMenuItem
-																	key={roomId}
-																	className="group/room relative flex"
-																>
-																	{isEditing ? (
-																		roomName
-																	) : (
-																		<>
-																			<SidebarMenuButton
-																				asChild
-																				isActive={
-																					activeRoomId ===
-																					roomId
-																				}
-																			>
+														// the same name, editable in place, whether or not it is being renamed
+														const roomName = (
+															<RoomName
+																name={
+																	room.ROOM_NAME ??
+																	""
+																}
+																placeholder={t(
+																	"messages.untitled",
+																)}
+																isRenaming={
+																	isEditing
+																}
+																onStartRename={() =>
+																	handleStartRename(
+																		roomId,
+																	)
+																}
+																onRename={(
+																	nextName,
+																) =>
+																	renameRoom(
+																		chat,
+																		roomId,
+																		nextName,
+																		t,
+																	)
+																}
+																onStopRename={
+																	handleCancelRename
+																}
+																className={
+																	isEditing
+																		? "h-8 max-w-none flex-1"
+																		: "min-w-0 flex-1 text-sm leading-tight font-medium"
+																}
+															/>
+														);
+
+														// if the room is in the deleted set, don't render it
+														if (
+															deletedSet.has(
+																roomId,
+															)
+														) {
+															return null;
+														}
+
+														return (
+															<SidebarMenuItem
+																key={roomId}
+																className="group/room relative flex"
+															>
+																{isEditing ? (
+																	roomName
+																) : (
+																	<>
+																		<SidebarMenuButton
+																			isActive={
+																				activeRoomId ===
+																				roomId
+																			}
+																			render={
 																				<Link
 																					className={cn(
 																						"flex h-auto flex-col items-start justify-center px-2 py-1",
@@ -762,48 +769,48 @@ export const GlobalNav = observer(() => {
 																							roomId,
 																						);
 																					}}
-																				>
-																					<span className="flex w-full min-w-0 items-center gap-1.5">
-																						{showFavoriteMark ? (
-																							<StarIcon
-																								className="size-3 shrink-0 fill-current text-muted-foreground"
-																								aria-hidden="true"
-																							/>
-																						) : null}
-																						{
-																							roomName
-																						}
-																					</span>
-																					{date && (
-																						<span className="text-muted-foreground text-xs leading-none">
-																							{
-																								date
-																							}
-																						</span>
-																					)}
-																				</Link>
-																			</SidebarMenuButton>
-																			<DropdownMenu
-																				modal={
-																					false
+																				/>
+																			}
+																		>
+																			<span className="flex w-full min-w-0 items-center gap-1.5">
+																				{showFavoriteMark ? (
+																					<StarIcon
+																						className="text-muted-foreground size-3 shrink-0 fill-current"
+																						aria-hidden="true"
+																					/>
+																				) : null}
+																				{
+																					roomName
 																				}
-																				open={
-																					menuRoomId ===
-																					roomId
-																				}
-																				onOpenChange={(
-																					isOpen,
-																				) =>
-																					setMenuRoomId(
-																						isOpen
-																							? roomId
-																							: null,
-																					)
-																				}
-																			>
-																				<DropdownMenuTrigger
-																					asChild
-																				>
+																			</span>
+																			{date && (
+																				<span className="text-muted-foreground text-xs leading-none">
+																					{
+																						date
+																					}
+																				</span>
+																			)}
+																		</SidebarMenuButton>
+																		<DropdownMenu
+																			modal={
+																				false
+																			}
+																			open={
+																				menuRoomId ===
+																				roomId
+																			}
+																			onOpenChange={(
+																				isOpen,
+																			) =>
+																				setMenuRoomId(
+																					isOpen
+																						? roomId
+																						: null,
+																				)
+																			}
+																		>
+																			<DropdownMenuTrigger
+																				render={
 																					<Button
 																						variant="ghost"
 																						size="icon-sm"
@@ -811,157 +818,163 @@ export const GlobalNav = observer(() => {
 																							"actions.roomActions",
 																						)}
 																						// shown on hover, keyboard focus, or while open; always on touch screens
-																						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover/room:opacity-100 md:group-focus-within/room:opacity-100"
+																						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-popup-open:opacity-100 md:opacity-0 md:group-focus-within/room:opacity-100 md:group-hover/room:opacity-100"
 																						onClick={(
 																							e,
 																						) => {
 																							e.stopPropagation();
 																						}}
-																					>
-																						<MoreVertical className="size-4" />
-																					</Button>
-																				</DropdownMenuTrigger>
-																				<DropdownMenuContent
-																					align="start"
-																					side="right"
-																					sideOffset={
-																						5
-																					}
-																					className="w-40"
+																					/>
+																				}
+																			>
+																				<MoreVertical className="size-4" />
+																			</DropdownMenuTrigger>
+																			<DropdownMenuContent
+																				align="start"
+																				side="right"
+																				sideOffset={
+																					5
+																				}
+																				className="w-40"
+																			>
+																				<DropdownMenuItem
+																					onClick={(
+																						e,
+																					) => {
+																						e.stopPropagation();
+																						handleToggleFavorite(
+																							roomId,
+																							isFavorite,
+																						);
+																					}}
 																				>
-																					<DropdownMenuItem
-																						onClick={(
-																							e,
-																						) => {
-																							e.stopPropagation();
-																							handleToggleFavorite(
-																								roomId,
-																								isFavorite,
-																							);
-																						}}
-																					>
-																						<StarIcon
-																							className={cn(
-																								"me-2 size-4",
-																								isFavorite &&
-																									"fill-yellow-500 text-yellow-500",
-																							)}
-																						/>
-																						{isFavorite
-																							? t(
-																									"actions.unfavorite",
-																								)
-																							: t(
-																									"actions.favorite",
-																								)}
-																					</DropdownMenuItem>
-																					<DropdownMenuItem
-																						onClick={(
-																							e,
-																						) => {
-																							e.stopPropagation();
-																							setDownloadRoomId(
-																								roomId,
-																							);
-																						}}
-																					>
-																						<DownloadIcon className="me-2 size-4" />
-																						{t(
-																							"actions.download",
+																					<StarIcon
+																						className={cn(
+																							"me-2 size-4",
+																							isFavorite &&
+																								"fill-warning text-warning",
 																						)}
-																					</DropdownMenuItem>
-																					<DropdownMenuItem
-																						onClick={async (
-																							e,
-																						) => {
-																							e.stopPropagation();
+																					/>
+																					{isFavorite
+																						? t(
+																								"actions.unfavorite",
+																							)
+																						: t(
+																								"actions.favorite",
+																							)}
+																				</DropdownMenuItem>
+																				<DropdownMenuItem
+																					onClick={(
+																						e,
+																					) => {
+																						e.stopPropagation();
+																						setDownloadRoomId(
+																							roomId,
+																						);
+																					}}
+																				>
+																					<DownloadIcon className="me-2 size-4" />
+																					{t(
+																						"actions.download",
+																					)}
+																				</DropdownMenuItem>
+																				<DropdownMenuItem
+																					onClick={async (
+																						e,
+																					) => {
+																						e.stopPropagation();
 
-																							try {
-																								// optimistically add to deleted set to remove from UI immediately
-																								setDeletedSet(
-																									(
-																										prev,
-																									) =>
-																										new Set(
-																											[
-																												...prev,
-																												roomId,
-																											],
-																										),
-																								);
+																						try {
+																							// optimistically add to deleted set to remove from UI immediately
+																							setDeletedSet(
+																								(
+																									prev,
+																								) =>
+																									new Set(
+																										[
+																											...prev,
+																											roomId,
+																										],
+																									),
+																							);
 
-																								await chat.closeRoom(
-																									roomId,
-																								);
+																							await chat.closeRoom(
+																								roomId,
+																							);
 
-																								toast.success(
-																									t(
+																							toast.add(
+																								{
+																									type: "success",
+																									title: t(
 																										"toasts.roomDeletedSuccess",
 																									),
+																								},
+																							);
+																							if (
+																								activeRoomId ===
+																								roomId
+																							) {
+																								navigate(
+																									"/",
 																								);
-																								if (
-																									activeRoomId ===
-																									roomId
-																								) {
-																									navigate(
-																										"/",
-																									);
-																								}
+																							}
 
-																								// Refetch rooms after deletion
-																								getRooms.reset();
-																							} catch (e) {
-																								if (
-																									e instanceof
-																									Error
-																								) {
-																									toast.error(
-																										e.message,
-																									);
-																								}
-																								// Deletion failed — restore the room in the list.
-																								// On the success path we intentionally leave the
-																								// roomId in deletedSet until the refetch lands, so
-																								// the room doesn't briefly reappear between the
-																								// reset() call and the new data arriving.
-																								setDeletedSet(
-																									(
-																										prev,
-																									) => {
-																										const newSet =
-																											new Set(
-																												prev,
-																											);
-																										newSet.delete(
-																											roomId,
-																										);
-																										return newSet;
+																							// Refetch rooms after deletion
+																							getRooms.reset();
+																						} catch (e) {
+																							if (
+																								e instanceof
+																								Error
+																							) {
+																								toast.add(
+																									{
+																										type: "error",
+																										title: e.message,
 																									},
 																								);
 																							}
-																						}}
-																						className="text-destructive focus:text-destructive"
-																					>
-																						<TrashIcon className="me-2 size-4" />
-																						{t(
-																							"actions.delete",
-																						)}
-																					</DropdownMenuItem>
-																				</DropdownMenuContent>
-																			</DropdownMenu>
-																		</>
-																	)}
-																</SidebarMenuItem>
-															);
-														})}
-													</SidebarMenu>
-												</SidebarGroupContent>
-											</CollapsibleContent>
-										</SidebarGroup>
+																							// Deletion failed — restore the room in the list.
+																							// On the success path we intentionally leave the
+																							// roomId in deletedSet until the refetch lands, so
+																							// the room doesn't briefly reappear between the
+																							// reset() call and the new data arriving.
+																							setDeletedSet(
+																								(
+																									prev,
+																								) => {
+																									const newSet =
+																										new Set(
+																											prev,
+																										);
+																									newSet.delete(
+																										roomId,
+																									);
+																									return newSet;
+																								},
+																							);
+																						}
+																					}}
+																					className="text-destructive focus:text-destructive"
+																				>
+																					<TrashIcon className="me-2 size-4" />
+																					{t(
+																						"actions.delete",
+																					)}
+																				</DropdownMenuItem>
+																			</DropdownMenuContent>
+																		</DropdownMenu>
+																	</>
+																)}
+															</SidebarMenuItem>
+														);
+													})}
+												</SidebarMenu>
+											</SidebarGroupContent>
+										</CollapsibleContent>
 									</Collapsible>
 								);
 							})}
-						</ScrollArea>
+						</div>
 					</SidebarContent>
 				)}
 				<SidebarFooter>
@@ -989,7 +1002,7 @@ export const GlobalNav = observer(() => {
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 								{helpOpen && (
-									<div className="absolute start-0 bottom-full z-50 w-full rounded-md border bg-popover p-1 shadow-md">
+									<div className="bg-popover absolute start-0 bottom-full z-50 w-full rounded-md border p-1 shadow-md">
 										<SidebarMenu>
 											{root.theme.sidebar.footerItems.map(
 												(item) => (

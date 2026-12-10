@@ -1,7 +1,7 @@
 import { LogInIcon, ShieldAlertIcon, XIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { getConnectorProvider } from "../connector.catalog";
 import { signInToProvider } from "../connector-sign-in";
 import type { ConnectorsStore } from "../connectors.store";
@@ -64,7 +64,7 @@ export const ConnectorSignInNotice = observer(
 			);
 
 		return (
-			<ul className="flex shrink-0 flex-col divide-y divide-warning/30 border-warning/30 border-b bg-warning/10">
+			<ul className="divide-warning/30 border-warning/30 bg-warning/10 flex shrink-0 flex-col divide-y border-b">
 				{missing.map((providerId) => {
 					const account = t(`providers.${providerId}.name`);
 					return (
@@ -74,7 +74,7 @@ export const ConnectorSignInNotice = observer(
 						>
 							<LogInIcon
 								aria-hidden
-								className="size-4 shrink-0 text-warning"
+								className="text-warning size-4 shrink-0"
 							/>
 							<span className="min-w-0 flex-1 text-sm">
 								{t("signIn.notice", {
@@ -114,7 +114,7 @@ export const ConnectorSignInNotice = observer(
 						>
 							<ShieldAlertIcon
 								aria-hidden
-								className="size-4 shrink-0 text-warning"
+								className="text-warning size-4 shrink-0"
 							/>
 							<span className="min-w-0 flex-1 text-sm">
 								{t("signIn.notOffered", {
@@ -147,7 +147,7 @@ export const ConnectorSignInNotice = observer(
 						>
 							<ShieldAlertIcon
 								aria-hidden
-								className="size-4 shrink-0 text-warning"
+								className="text-warning size-4 shrink-0"
 							/>
 							<span className="min-w-0 flex-1 text-sm">
 								{t("scopes.notice", {

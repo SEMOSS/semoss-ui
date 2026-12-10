@@ -38,3 +38,8 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
 	clip: vi.fn(),
 	// biome-ignore lint/suspicious/noExplicitAny: <needed for testing>
 })) as any;
+
+// jsdom has no `Element.getAnimations`, which Base UI's scroll area and popups call on a timer.
+if (typeof Element !== "undefined" && !Element.prototype.getAnimations) {
+	Element.prototype.getAnimations = () => [];
+}

@@ -624,8 +624,7 @@ paramValues=[${JSON.stringify({
 	 */
 	private runToolExecution = async (tool: ToolStore): Promise<void> => {
 		if (
-			!tool ||
-			tool.status !== "INITIAL" ||
+			tool?.status !== "INITIAL" ||
 			tool.json._meta?.SMSS_MCP_EXECUTION !== MCP_EXECUTION_AUTO
 		) {
 			// skip

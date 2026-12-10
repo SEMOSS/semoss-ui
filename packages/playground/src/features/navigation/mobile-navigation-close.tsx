@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, useSidebar } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useSidebar } from "@semoss/ui/sidebar";
 
 /** A visible dismissal action inside the mobile navigation sheet. */
 export function MobileNavigationClose() {

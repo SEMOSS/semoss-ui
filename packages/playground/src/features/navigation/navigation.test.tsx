@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Sidebar, SidebarHeader, SidebarProvider } from "@semoss/ui/next";
+import { Sidebar, SidebarHeader, SidebarProvider } from "@semoss/ui/sidebar";
 import { MobileNavigationClose } from "./mobile-navigation-close";
 import { NavigationButton } from "./navigation-button";
 import { NavigationToggle } from "./navigation-toggle";

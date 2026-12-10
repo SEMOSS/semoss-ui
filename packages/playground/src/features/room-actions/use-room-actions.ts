@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { usePixel } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useChat } from "@/hooks/use-chat";
 import type { ChatStore } from "@/stores/chat/chat.store";
@@ -27,9 +27,12 @@ export const toggleRoomFavorite = async (
 	try {
 		await chat.pinRoom(roomId, !isFavorite);
 	} catch {
-		toast.error(
-			isFavorite ? t("toasts.failedToUnpin") : t("toasts.failedToPin"),
-		);
+		toast.add({
+			type: "error",
+			title: isFavorite
+				? t("toasts.failedToUnpin")
+				: t("toasts.failedToPin"),
+		});
 	}
 };
 
@@ -50,15 +53,15 @@ export const renameRoom = async (
 ): Promise<boolean> => {
 	const trimmed = name.trim();
 	if (!trimmed) {
-		toast.error(t("toasts.roomNameEmpty"));
+		toast.add({ type: "error", title: t("toasts.roomNameEmpty") });
 		return false;
 	}
 	try {
 		await chat.renameRoom(roomId, trimmed);
-		toast.success(t("toasts.roomRenamedSuccess"));
+		toast.add({ type: "success", title: t("toasts.roomRenamedSuccess") });
 		return true;
 	} catch {
-		toast.error(t("toasts.failedToRename"));
+		toast.add({ type: "error", title: t("toasts.failedToRename") });
 		return false;
 	}
 };
@@ -121,10 +124,16 @@ export const useRoomActions = (roomId: string): RoomActions => {
 	const remove = async () => {
 		try {
 			await chat.closeRoom(roomId);
-			toast.success(t("toasts.roomDeletedSuccess"));
+			toast.add({
+				type: "success",
+				title: t("toasts.roomDeletedSuccess"),
+			});
 			navigate("/");
 		} catch (e) {
-			toast.error(getErrorMessage(e) || t("toasts.failedToDelete"));
+			toast.add({
+				type: "error",
+				title: getErrorMessage(e) || t("toasts.failedToDelete"),
+			});
 		}
 	};
 

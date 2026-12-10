@@ -9,16 +9,12 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useLoadingMessage, useToolView } from "@semoss/shared";
-import {
-	Button,
-	cn,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
 	isChatToolCall,
@@ -142,11 +138,13 @@ export const ResponseMessageTool = observer(
 				else await message.saveToolExecution(tool, "", "cancelled", {});
 				tool.closeTool();
 			} catch (error) {
-				toast.error(
-					error instanceof Error
-						? error.message
-						: t("activity.cancelError"),
-				);
+				toast.add({
+					type: "error",
+					title:
+						error instanceof Error
+							? error.message
+							: t("activity.cancelError"),
+				});
 			} finally {
 				setIsCancelling(false);
 			}
@@ -185,7 +183,7 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"min-w-0 rounded-lg bg-accent/60 transition-colors hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50",
+					"bg-accent/60 hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50 min-w-0 rounded-lg transition-colors",
 					isLarge && "border",
 					isActive &&
 						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
@@ -196,14 +194,14 @@ export const ResponseMessageTool = observer(
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-1 text-start hover:bg-transparent dark:hover:bg-transparent"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
 						<span
 							aria-hidden="true"
 							className={cn(
-								"shrink-0 text-muted-foreground",
+								"text-muted-foreground shrink-0",
 								succeeded && "text-success",
 								failed && "text-destructive/60",
 							)}
@@ -219,10 +217,10 @@ export const ResponseMessageTool = observer(
 							)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-							<span className="min-w-0 max-w-full break-words text-sm">
+							<span className="max-w-full min-w-0 text-sm break-words">
 								{tool.displayName}
 							</span>
-							<span className="min-w-0 max-w-full break-words font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
 								{status}
 							</span>
 						</span>
@@ -230,7 +228,7 @@ export const ResponseMessageTool = observer(
 							<ChevronDownIcon
 								aria-hidden="true"
 								className={cn(
-									"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+									"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 									isExpanded && "rotate-180",
 								)}
 							/>
@@ -238,18 +236,20 @@ export const ResponseMessageTool = observer(
 					</Button>
 					{canUseSidebar && (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="shrink-0 text-muted-foreground"
-									aria-label={sidebarAction}
-									aria-pressed={isOpenInSidebar}
-									onClick={handleSidebar}
-								>
-									<PanelRightIcon aria-hidden="true" />
-								</Button>
+							<TooltipTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="text-muted-foreground shrink-0"
+										aria-label={sidebarAction}
+										aria-pressed={isOpenInSidebar}
+										onClick={handleSidebar}
+									/>
+								}
+							>
+								<PanelRightIcon aria-hidden="true" />
 							</TooltipTrigger>
 							<TooltipContent>{sidebarAction}</TooltipContent>
 						</Tooltip>

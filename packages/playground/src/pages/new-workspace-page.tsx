@@ -10,13 +10,10 @@ import {
 	AgentForm,
 	type AgentFormValues,
 } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { useChat } from "@/hooks/use-chat";
 import { useRoot } from "@/hooks/use-root";
 import { getPlaygroundAgentLinks } from "@/utility/mcp-utils";
@@ -77,7 +74,10 @@ export const NewWorkspacePage = observer(() => {
 				name,
 			});
 			if (settingsFailed) {
-				toast.error(t("agent:form.createSettingsFailed"));
+				toast.add({
+					type: "error",
+					title: t("agent:form.createSettingsFailed"),
+				});
 			}
 			navigate(`/agent/${workspaceId}`);
 		} catch (err) {

@@ -4,18 +4,12 @@ import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { MCPToolResponse } from "@semoss/sdk";
 import { ChatGeneratingIndicator } from "@semoss/shared";
-import {
-	Button,
-	cn,
-	Muted,
-	P,
-	ScrollArea,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
@@ -87,12 +81,18 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		try {
 			const result = await room.compactMessages(strategy);
 			if (result === "skipped") {
-				toast.info(t("settings.compactSkipped"));
+				toast.add({
+					type: "info",
+					title: t("settings.compactSkipped"),
+				});
 			} else {
-				toast.success(t("settings.compactSuccess"));
+				toast.add({
+					type: "success",
+					title: t("settings.compactSuccess"),
+				});
 			}
 		} catch {
-			toast.error(t("settings.compactError"));
+			toast.add({ type: "error", title: t("settings.compactError") });
 		}
 	};
 
@@ -164,7 +164,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			}>,
 		) => {
 			try {
-				if (!event.data || event.data.type !== "SMSS_EXEC_TOOL") {
+				if (event.data?.type !== "SMSS_EXEC_TOOL") {
 					return;
 				}
 
@@ -470,14 +470,14 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		<div
 			className={cn(
 				"bg-background @container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
-				isDragging && "border-primary",
+				isDragging && "border-ring",
 			)}
 		>
 			<div className="relative w-full flex-1 overflow-hidden">
-				<ScrollArea
-					// Force Radix's table-display viewport wrapper to block so wide content can't push the column past the viewport width
-					className="h-full w-full overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!"
-					viewportRef={(ele) => {
+				<div
+					data-slot="room-scroll-viewport"
+					className="h-full w-full scrollbar-thin overflow-x-hidden overflow-y-auto"
+					ref={(ele) => {
 						setScrollEle(ele);
 					}}
 				>
@@ -596,22 +596,24 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							</div>
 						) : null}
 					</div>
-				</ScrollArea>
+				</div>
 
 				{showScrollup && (
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<span className="absolute end-4 top-16 z-50 md:top-14">
-								<Button
-									size="icon-sm"
-									variant={"outline"}
-									onClick={() => scrollToTarget(0)}
-									aria-label={t("content.scrollToTop")}
-									className="shadow-lg"
-								>
-									<MoveUpIcon aria-hidden="true" />
-								</Button>
-							</span>
+						<TooltipTrigger
+							render={
+								<span className="absolute end-4 top-16 z-50 md:top-14" />
+							}
+						>
+							<Button
+								size="icon-sm"
+								variant={"outline"}
+								onClick={() => scrollToTarget(0)}
+								aria-label={t("content.scrollToTop")}
+								className="shadow-lg"
+							>
+								<MoveUpIcon aria-hidden="true" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("content.scrollToTop")}
@@ -621,20 +623,22 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 
 				{showScrolldown && (
 					<Tooltip>
-						<TooltipTrigger asChild>
-							<span className="absolute end-4 bottom-4 z-50">
-								<Button
-									size="icon-sm"
-									variant={"outline"}
-									onClick={() => {
-										scrollToTarget(contentHeight);
-									}}
-									aria-label={t("content.scrollToBottom")}
-									className="shadow-lg"
-								>
-									<MoveDownIcon aria-hidden="true" />
-								</Button>
-							</span>
+						<TooltipTrigger
+							render={
+								<span className="absolute end-4 bottom-4 z-50" />
+							}
+						>
+							<Button
+								size="icon-sm"
+								variant={"outline"}
+								onClick={() => {
+									scrollToTarget(contentHeight);
+								}}
+								aria-label={t("content.scrollToBottom")}
+								className="shadow-lg"
+							>
+								<MoveDownIcon aria-hidden="true" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("content.scrollToBottom")}

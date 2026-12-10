@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { ResponseMessageTool } from "./response-message-tool";
@@ -12,10 +13,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@semoss/ui/next", async (original) => ({
-	...(await original<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/hooks/use-mobile", () => ({
 	useIsMobile: () => mocks.isMobile,
-	toast: { error: mocks.error },
+}));
+vi.mock("@semoss/ui/toast", async (original) => ({
+	...(await original<typeof import("@semoss/ui/toast")>()),
+	toast: { add: mocks.error },
 }));
 vi.mock("@semoss/shared", async (original) => ({
 	...(await original<typeof import("@semoss/shared")>()),
@@ -245,7 +248,10 @@ test("keeps cancellation on its owning lifecycle and retains a failed tool for r
 	const { rerender } = render(<ResponseMessageTool tool={tool} />);
 	fireEvent.click(screen.getByRole("button", { name: "actions.cancel" }));
 	await waitFor(() =>
-		expect(mocks.error).toHaveBeenCalledWith("Cancel failed"),
+		expect(mocks.error).toHaveBeenCalledWith({
+			type: "error",
+			title: "Cancel failed",
+		}),
 	);
 	expect(tool.closeTool).not.toHaveBeenCalled();
 	expect(tool.message.saveToolExecution).toHaveBeenCalledWith(
@@ -265,9 +271,8 @@ test("keeps approval parameters visible and rejects through the existing agent d
 	fireEvent.change(screen.getByLabelText("Approval parameters"), {
 		target: { value: "Edited request" },
 	});
-	fireEvent.keyDown(
+	await userEvent.click(
 		screen.getByRole("button", { name: "activity.actions" }),
-		{ key: "Enter" },
 	);
 	fireEvent.click(
 		await screen.findByRole("menuitem", { name: "actions.cancel" }),

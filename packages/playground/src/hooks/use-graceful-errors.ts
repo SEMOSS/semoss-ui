@@ -19,7 +19,7 @@ import { useRoot } from "./use-root";
  *   await someOperation();
  * } catch (error) {
  *   const userMessage = getGracefulErrorMessage(error);
- *   toast.error(userMessage);
+ *   toast.add({ type: "error", title: userMessage });
  * }
  * ```
  */

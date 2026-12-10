@@ -5,8 +5,8 @@ import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { cn } from "@semoss/ui/utils";
 import type { ChatToolInfo } from "../tools/chat-tool-info";
 import { ChatToolDetails } from "./chat-tool-details";
 
@@ -21,7 +21,7 @@ export const ROW_TRIGGER_CLASS_NAME =
 export const ROW_CHEVRON = (
 	<ChevronRightIcon
 		aria-hidden
-		className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90"
+		className="text-muted-foreground size-4 shrink-0 transition-transform group-data-panel-open:rotate-90"
 	/>
 );
 
@@ -61,21 +61,23 @@ export const ChatToolRow = ({ tool, renderMode }: ChatToolRowProps) => {
 		<li className="relative">
 			<Collapsible>
 				<div className="flex min-w-0 items-center">
-					<CollapsibleTrigger asChild>
-						<button
-							type="button"
-							className={cn(ROW_TRIGGER_CLASS_NAME, "flex-1")}
-						>
-							{ROW_CHEVRON}
-							{/* wraps rather than truncates: a truncated title is as
+					<CollapsibleTrigger
+						render={
+							<button
+								type="button"
+								className={cn(ROW_TRIGGER_CLASS_NAME, "flex-1")}
+							/>
+						}
+					>
+						{ROW_CHEVRON}
+						{/* wraps rather than truncates: a truncated title is as
 							    wide as its text, which widens the whole panel */}
-							<span
-								id={titleId}
-								className="min-w-0 flex-1 break-words text-sm"
-							>
-								{tool.title}
-							</span>
-						</button>
+						<span
+							id={titleId}
+							className="min-w-0 flex-1 text-sm break-words"
+						>
+							{tool.title}
+						</span>
 					</CollapsibleTrigger>
 					<div className="flex shrink-0 items-center pe-3">
 						{renderMode ? (
@@ -84,7 +86,7 @@ export const ChatToolRow = ({ tool, renderMode }: ChatToolRowProps) => {
 							<span
 								className={cn(
 									MODE_COLUMN_CLASS_NAME,
-									"inline-flex h-8 items-center rounded-md border border-input px-3 text-muted-foreground text-sm",
+									"border-input text-muted-foreground inline-flex h-8 items-center rounded-md border px-3 text-sm",
 								)}
 							>
 								{t(`defaultTools.modes.${tool.execution}`)}

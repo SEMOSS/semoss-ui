@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
-import { Markdown } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
 import { useRoot } from "@/hooks";
 import type { RoomStore } from "@/stores";
 import {

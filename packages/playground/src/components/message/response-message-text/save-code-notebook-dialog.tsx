@@ -10,27 +10,27 @@ import {
 	toCellOutputs,
 	validateNotebook,
 } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	cn,
+} from "@semoss/ui/command";
+import {
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	toast,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import type { RoomStore } from "@/stores";
 
 interface SaveCodeNotebookDialogProps {
@@ -163,7 +163,7 @@ export const SaveCodeNotebookDialog = ({
 							? error.message
 							: "Error";
 
-					toast.error(message);
+					toast.add({ type: "error", title: message });
 					return;
 				}
 			} else {
@@ -207,18 +207,19 @@ export const SaveCodeNotebookDialog = ({
 
 			await saveToPath(targetPath, content);
 			onOpenChange(false);
-			toast.success(
-				isNew
+			toast.add({
+				type: "success",
+				title: isNew
 					? `Created notebook ${targetPath.split("/").pop() ?? targetPath}`
 					: `Appended to ${targetPath.split("/").pop() ?? targetPath}`,
-			);
+			});
 		} catch (error) {
 			const message =
 				error instanceof Error && error.message
 					? error.message
 					: "Error";
 
-			toast.error(message);
+			toast.add({ type: "error", title: message });
 		} finally {
 			setIsSaving(false);
 		}
@@ -243,29 +244,30 @@ export const SaveCodeNotebookDialog = ({
 				</DialogHeader>
 				<div className="space-y-3">
 					<Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-						<PopoverTrigger asChild>
-							<Button
-								variant="outline"
-								role="combobox"
-								aria-expanded={popoverOpen}
-								aria-label="Select or create a notebook"
-								className="hover:text-foreground w-full justify-between font-normal hover:bg-transparent"
+						<PopoverTrigger
+							render={
+								<Button
+									variant="outline"
+									role="combobox"
+									aria-expanded={popoverOpen}
+									aria-label="Select or create a notebook"
+									className="hover:text-foreground w-full justify-between font-normal hover:bg-transparent"
+								/>
+							}
+						>
+							<span
+								className={cn(
+									"min-w-0 truncate",
+									!selectedValue && "text-muted-foreground",
+								)}
 							>
-								<span
-									className={cn(
-										"min-w-0 truncate",
-										!selectedValue &&
-											"text-muted-foreground",
-									)}
-								>
-									{triggerLabel}
-								</span>
-								<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
-							</Button>
+								{triggerLabel}
+							</span>
+							<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
 						</PopoverTrigger>
 						<PopoverContent
 							align="start"
-							className="w-(--radix-popover-trigger-width) p-0"
+							className="w-(--anchor-width) p-0"
 						>
 							<Command shouldFilter={false}>
 								<CommandInput

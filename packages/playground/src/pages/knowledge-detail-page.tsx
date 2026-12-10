@@ -28,34 +28,36 @@ import {
 	useSessionPixel,
 } from "@semoss/sdk/react";
 import { type UserSource, UserSourceToggle } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	cn,
+} from "@semoss/ui/card";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	ScrollArea,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H2 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getFileExtension } from "@semoss/utility/file";
@@ -98,12 +100,16 @@ type SearchUser = {
 const getFileIcon = (fileName: string) => {
 	const ext = getFileExtension(fileName);
 	if (ext === "pdf")
-		return <FileTextIcon className="text-primary h-4 w-4 shrink-0" />;
+		return (
+			<FileTextIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+		);
 	if (ext === "doc" || ext === "docx")
-		return <FileTextIcon className="text-primary h-4 w-4 shrink-0" />;
+		return (
+			<FileTextIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+		);
 	if (ext === "xls" || ext === "xlsx" || ext === "csv")
 		return (
-			<FileSpreadsheetIcon className="text-primary h-4 w-4 shrink-0" />
+			<FileSpreadsheetIcon className="text-muted-foreground h-4 w-4 shrink-0" />
 		);
 	if (
 		ext === "png" ||
@@ -113,7 +119,9 @@ const getFileIcon = (fileName: string) => {
 		ext === "webp" ||
 		ext === "svg"
 	)
-		return <FileImageIcon className="text-primary h-4 w-4 shrink-0" />;
+		return (
+			<FileImageIcon className="text-muted-foreground h-4 w-4 shrink-0" />
+		);
 	return <FileIcon className="text-muted-foreground h-4 w-4 shrink-0" />;
 };
 
@@ -166,6 +174,11 @@ const isPreviewable = (name?: string) =>
  */
 export const KnowledgeDetailPage = observer(() => {
 	const { t } = useTranslation(["knowledge", "common"]);
+	const roleItems = [
+		{ value: "OWNER", label: t("knowledge:studio.author") },
+		{ value: "EDIT", label: t("knowledge:studio.editor") },
+		{ value: "READ_ONLY", label: t("knowledge:studio.readOnly") },
+	];
 	const navigate = useNavigate();
 	const { knowledgeId } = useParams<{ knowledgeId: string }>();
 
@@ -368,12 +381,13 @@ export const KnowledgeDetailPage = observer(() => {
 			} catch (error) {
 				if (!isStale) {
 					setSearchResults([]);
-					toast.error(
-						getErrorMessage(
+					toast.add({
+						type: "error",
+						title: getErrorMessage(
 							error,
 							t("members:errors.loadUsersFailed"),
 						),
-					);
+					});
 				}
 			} finally {
 				if (!isStale) {
@@ -447,11 +461,11 @@ export const KnowledgeDetailPage = observer(() => {
 					</Button>
 
 					<div className="min-w-0 flex-1 space-y-2">
-						<h1 className="text-2xl leading-tight font-semibold break-words">
+						<H2 className="text-2xl leading-tight break-words">
 							{knowledge?.engine_display_name ||
 								knowledge?.engine_name ||
 								t("knowledge:detail.knowledge")}
-						</h1>
+						</H2>
 						<p className="text-muted-foreground text-sm">
 							{knowledge?.description ||
 								t("knowledge:messages.noDescription")}
@@ -468,13 +482,17 @@ export const KnowledgeDetailPage = observer(() => {
 					</div>
 
 					<div className="flex flex-wrap gap-2">
-						<Button asChild variant="outline">
-							<Link
-								to={`/new?knowledgeId=${encodeURIComponent(knowledgeId)}`}
-							>
-								<MessageSquarePlusIcon />
-								{t("knowledge:actions.newChat")}
-							</Link>
+						<Button
+							variant="outline"
+							render={
+								<Link
+									to={`/new?knowledgeId=${encodeURIComponent(knowledgeId)}`}
+								/>
+							}
+							nativeButton={false}
+						>
+							<MessageSquarePlusIcon />
+							{t("knowledge:actions.newChat")}
 						</Button>
 
 						<Button
@@ -492,9 +510,12 @@ export const KnowledgeDetailPage = observer(() => {
 					onClose={(knowledgeCreated) => {
 						setIsEmbedOpen(false);
 						if (knowledgeCreated) {
-							toast.info(
-								t("knowledge:detail.newKnowledgeCreated"),
-							);
+							toast.add({
+								type: "info",
+								title: t(
+									"knowledge:detail.newKnowledgeCreated",
+								),
+							});
 						}
 					}}
 				/>
@@ -763,10 +784,12 @@ export const KnowledgeDetailPage = observer(() => {
 													</td>
 													<td className="w-36 px-4 py-2">
 														<Select
+															items={roleItems}
 															value={m.permission}
 															onValueChange={(
 																v,
 															) =>
+																v &&
 																handleRoleChange(
 																	m,
 																	v,
@@ -964,8 +987,11 @@ export const KnowledgeDetailPage = observer(() => {
 									</p>
 								)}
 							<Select
+								items={roleItems}
 								value={selectedRole}
-								onValueChange={setSelectedRole}
+								onValueChange={(role) =>
+									role && setSelectedRole(role)
+								}
 							>
 								<SelectTrigger
 									aria-label={t("knowledge:studio.role")}

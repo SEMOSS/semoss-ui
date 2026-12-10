@@ -1,14 +1,15 @@
 import { BlocksIcon, type LucideIcon, SettingsIcon, XIcon } from "lucide-react";
+import { useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	Dialog,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorsSettings } from "@/features/connectors/components/connectors-settings";
 import { GeneralSettings } from "./general-settings";
 import type { SettingsSectionId } from "./settings-dialog.context";
@@ -53,18 +54,15 @@ export const SettingsDialog = ({
 	onSectionChange,
 }: SettingsDialogProps) => {
 	const { t } = useTranslation("sidebar");
+	const popupRef = useRef<HTMLDivElement>(null);
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
 				showCloseButton={false}
 				className="gap-0 overflow-hidden p-0 focus:outline-none sm:h-144 sm:max-w-4xl sm:flex-row"
-				onOpenAutoFocus={(event) => {
-					event.preventDefault();
-					if (event.currentTarget instanceof HTMLElement) {
-						event.currentTarget.focus();
-					}
-				}}
+				ref={popupRef}
+				initialFocus={popupRef}
 			>
 				<DialogTitle className="sr-only">
 					{t("settings.title")}
@@ -74,12 +72,12 @@ export const SettingsDialog = ({
 				</DialogDescription>
 				<nav
 					aria-label={t("settings.title")}
-					className="flex shrink-0 flex-col border-border border-b sm:w-56 sm:border-e sm:border-b-0"
+					className="border-border flex shrink-0 flex-col border-b sm:w-56 sm:border-e sm:border-b-0"
 				>
 					{/* the nav's label already names it for assistive tech */}
 					<p
 						aria-hidden
-						className="hidden h-14 shrink-0 items-center border-border border-b px-5 font-semibold text-foreground text-sm sm:flex"
+						className="border-border text-foreground hidden h-14 shrink-0 items-center border-b px-5 text-sm font-semibold sm:flex"
 					>
 						{t("settings.title")}
 					</p>
@@ -93,9 +91,9 @@ export const SettingsDialog = ({
 									section === id ? "page" : undefined
 								}
 								className={cn(
-									"justify-start font-normal text-muted-foreground hover:text-foreground",
+									"text-muted-foreground hover:text-foreground justify-start font-normal",
 									section === id &&
-										"bg-accent font-medium text-accent-foreground hover:bg-accent hover:text-accent-foreground",
+										"bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground font-medium",
 								)}
 								onClick={() => onSectionChange(id)}
 							>
@@ -106,19 +104,21 @@ export const SettingsDialog = ({
 					</div>
 				</nav>
 				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-					<div className="flex h-14 shrink-0 items-center justify-between gap-4 border-border border-b ps-6 pe-3">
-						<h2 className="truncate font-semibold text-lg">
+					<div className="border-border flex h-14 shrink-0 items-center justify-between gap-4 border-b ps-6 pe-3">
+						<h2 className="truncate text-lg font-semibold">
 							{t(`settings.sections.${section}`)}
 						</h2>
-						<DialogClose asChild>
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								className="shrink-0 text-muted-foreground"
-								aria-label={t("actions.close")}
-							>
-								<XIcon aria-hidden />
-							</Button>
+						<DialogClose
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									className="text-muted-foreground shrink-0"
+									aria-label={t("actions.close")}
+								/>
+							}
+						>
+							<XIcon aria-hidden />
 						</DialogClose>
 					</div>
 					<div className="min-h-0 flex-1 overflow-y-auto p-6">

@@ -2,7 +2,8 @@ import { ListMinusIcon, PlusIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import type React from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Small } from "@semoss/ui/typography";
 import { useRoomSuggestions } from "@/features/suggestions/use-room-suggestions";
 import type { RoomStore } from "@/stores/room/room.store";
 
@@ -23,8 +24,8 @@ export const RoomSuggestions: React.FC<RoomSuggestionsProps> = observer(
 		}
 
 		return (
-			<div className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background">
-				<div className="flex items-center gap-2 bg-muted/50 p-2">
+			<div className="border-border bg-background flex min-w-0 flex-col overflow-hidden rounded-lg border">
+				<div className="bg-muted/50 flex items-center gap-2 p-2">
 					<ListMinusIcon aria-hidden="true" className="size-4" />
 					<Small>{t("suggestions.title")}</Small>
 				</div>
@@ -32,7 +33,7 @@ export const RoomSuggestions: React.FC<RoomSuggestionsProps> = observer(
 					<Button
 						key={suggestion}
 						variant="ghost"
-						className="h-auto min-h-11 w-full justify-between whitespace-normal rounded-none border-border border-t p-3 text-start font-normal"
+						className="border-border h-auto min-h-11 w-full justify-between rounded-none border-t p-3 text-start font-normal whitespace-normal"
 						type="button"
 						onClick={() => {
 							void room
@@ -46,7 +47,7 @@ export const RoomSuggestions: React.FC<RoomSuggestionsProps> = observer(
 								});
 						}}
 					>
-						<span className="wrap-anywhere min-w-0 flex-1">
+						<span className="min-w-0 flex-1 wrap-anywhere">
 							{suggestion}
 						</span>
 						<PlusIcon aria-hidden="true" className="size-4" />

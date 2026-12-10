@@ -1,12 +1,8 @@
 import { PanelLeftIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useSidebar,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useSidebar } from "@semoss/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 /** Keeps a visible desktop navigation toggle in both sidebar states. */
 export function NavigationToggle() {
@@ -17,22 +13,24 @@ export function NavigationToggle() {
 	if (isMobile) return null;
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					className="shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-					aria-label={label}
-					aria-expanded={open}
-					onClick={toggleSidebar}
-				>
-					<PanelLeftIcon
-						aria-hidden="true"
-						className="rtl:-scale-x-100"
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground shrink-0"
+						aria-label={label}
+						aria-expanded={open}
+						onClick={toggleSidebar}
 					/>
-				</Button>
+				}
+			>
+				<PanelLeftIcon
+					aria-hidden="true"
+					className="rtl:-scale-x-100"
+				/>
 			</TooltipTrigger>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>

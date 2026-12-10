@@ -8,12 +8,9 @@ import {
 	useState,
 } from "react";
 import { matchPath, Outlet, useLocation } from "react-router";
-import {
-	cn,
-	SidebarInset,
-	SidebarProvider,
-	useCacheState,
-} from "@semoss/ui/next";
+import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
+import { SidebarInset, SidebarProvider } from "@semoss/ui/sidebar";
+import { cn } from "@semoss/ui/utils";
 import { setFavicon } from "@semoss/utility/browser";
 import { GlobalDialog } from "@/components/common/global-dialog";
 import { GlobalFooter } from "@/components/common/global-footer";
@@ -201,7 +198,7 @@ export const MainLayout = observer(() => {
 									<div
 										data-testid="main-layout"
 										className={cn(
-											"relative flex h-dvh w-full flex-col overflow-hidden bg-background",
+											"relative flex h-dvh w-full flex-col overflow-hidden",
 											// room for the open-navigation button, kept while the desktop
 											// navigation is open too so the page never shifts
 											!hasPageHeader && "pt-14 md:pt-10",

@@ -247,23 +247,3 @@ export const withPlaygroundDefaults = (
 	themeCache.set(serverTheme, theme);
 	return theme;
 };
-
-/**
- * Apply the theme's colors to the document root.
- *
- * @param theme - The theme to apply.
- */
-export const applyPlaygroundThemeVariables = (theme: PlaygroundTheme): void => {
-	const root = document.documentElement;
-	if (theme.variables.backgroundColor) {
-		root.style.setProperty("--background", theme.variables.backgroundColor);
-	}
-
-	if (theme.variables.primaryColor) {
-		root.style.setProperty("--primary", theme.variables.primaryColor);
-	}
-
-	if (theme.variables.secondaryColor) {
-		root.style.setProperty("--secondary", theme.variables.secondaryColor);
-	}
-};

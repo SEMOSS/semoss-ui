@@ -10,7 +10,10 @@ import {
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge, Button, Small, toast } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { Small } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { formatJson } from "@semoss/utility/json";
 import { ConnectorServiceIcon } from "@/features/connectors/components/connector-service-icon";
@@ -114,11 +117,12 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 				tool.closeTool();
 			}
 		} catch (error) {
-			toast.error(
-				t("card.decisionError", {
+			toast.add({
+				type: "error",
+				title: t("card.decisionError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		} finally {
 			setDecision(null);
 		}
@@ -295,7 +299,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 
 	const header = (
 		<div className="flex min-w-0 items-start gap-3">
-			<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+			<div className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
 				{service ? (
 					<ConnectorServiceIcon
 						serviceId={service.id}
@@ -307,12 +311,12 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col">
 				<span
-					className="truncate font-medium text-sm"
+					className="truncate text-sm font-medium"
 					title={tool.displayName}
 				>
 					{tool.displayName}
 				</span>
-				<Small className="truncate text-muted-foreground">
+				<Small className="text-muted-foreground truncate">
 					{service
 						? t(`chatConnectors:services.${service.id}.name`)
 						: t("card.roomFiles")}
@@ -329,12 +333,12 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 		isWaiting || signInProvider ? (
 			<div className="flex flex-col gap-3">
 				{signInProvider ? (
-					<div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-2">
+					<div className="border-warning/40 bg-warning/10 flex flex-wrap items-center gap-2 rounded-md border p-2">
 						<LogInIcon
 							aria-hidden
-							className="size-4 shrink-0 text-warning"
+							className="text-warning size-4 shrink-0"
 						/>
-						<Small className="min-w-0 flex-1 text-foreground">
+						<Small className="text-foreground min-w-0 flex-1">
 							{t("chatConnectors:signIn.toolFailed", {
 								account: t(
 									`chatConnectors:providers.${signInProvider}.name`,
@@ -451,7 +455,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 	);
 
 	return (
-		<div className="rounded-md border border-border bg-background p-3">
+		<div className="border-border bg-background rounded-md border p-3">
 			{body}
 		</div>
 	);

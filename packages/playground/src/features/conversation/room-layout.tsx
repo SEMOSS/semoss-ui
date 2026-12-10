@@ -1,5 +1,4 @@
 import {
-	type ComponentRef,
 	type ReactNode,
 	useCallback,
 	useContext,
@@ -11,15 +10,14 @@ import {
 } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
-	cn,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+	type ResizablePanelHandle,
+} from "@semoss/ui/resizable";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { cn } from "@semoss/ui/utils";
 import { ConversationScrollContext } from "./conversation-scroll.context";
 import {
 	type RoomLayoutActions,
@@ -74,7 +72,7 @@ export function RoomLayout({
 	const headerRef = useRef<HTMLDivElement>(null);
 	const conversationRef = useRef<HTMLDivElement>(null);
 	const workbenchRef = useRef<HTMLDivElement>(null);
-	const workbenchPaneRef = useRef<ComponentRef<typeof ResizablePanel>>(null);
+	const workbenchPaneRef = useRef<ResizablePanelHandle>(null);
 	const lastConversationFocus = useRef<HTMLElement | null>(null);
 	// The header control that brought the Workspace into view, so closing the
 	// Workspace from inside it hands focus back there.
@@ -143,7 +141,11 @@ export function RoomLayout({
 	// until the user sizes it themselves
 	useEffect(() => {
 		if (!isOpen || isNarrow || isUserSized) return;
-		workbenchPaneRef.current?.resize(WORKBENCH_DEFAULT_SIZE);
+		try {
+			workbenchPaneRef.current?.resize(WORKBENCH_DEFAULT_SIZE);
+		} catch {
+			// the group registers the pane once it has measured; until then there is nothing to resize
+		}
 	}, [isOpen, isNarrow, isUserSized]);
 
 	useEffect(() => {
@@ -213,7 +215,7 @@ export function RoomLayout({
 						className="min-h-0 w-full min-w-0 flex-1 gap-0"
 					>
 						{hasTabs && (
-							<div className="shrink-0 border-b bg-sidebar px-4 py-2">
+							<div className="bg-sidebar shrink-0 border-b px-4 py-2">
 								<TabsList
 									className="w-full"
 									aria-label={t("studio.views")}
@@ -255,7 +257,9 @@ export function RoomLayout({
 										className={cn(
 											"absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter] duration-200",
 											isConversationScrolled &&
-												"bg-background/75 backdrop-blur-sm",
+												surfaceVariants({
+													material: "glass",
+												}),
 										)}
 									>
 										{header}
@@ -274,7 +278,9 @@ export function RoomLayout({
 												event.target;
 										}
 									}}
-									forceMount
+									keepMounted
+									// side by side, both panes show; the Tabs value only hides one when tabbed
+									hidden={hasTabs ? undefined : false}
 									value="conversation"
 									className="h-full min-h-0"
 									role={hasTabs ? "tabpanel" : "region"}
@@ -295,7 +301,7 @@ export function RoomLayout({
 								// on the Workspace's edge, a 2px line on hover or drag as the
 								// navigation's edge shows; a wider invisible strip to grab
 								className={cn(
-									"before:-translate-x-1/2 z-10 w-px bg-transparent before:absolute before:inset-y-0 before:left-1/2 before:w-2 after:w-0.5 after:bg-transparent after:transition-colors hover:after:bg-sidebar-border focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-sidebar-border",
+									"hover:after:bg-sidebar-border focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-sidebar-border z-10 w-px bg-transparent before:absolute before:inset-y-0 before:left-1/2 before:w-2 before:-translate-x-1/2 after:w-0.5 after:bg-transparent after:transition-colors focus-visible:ring-0 focus-visible:ring-offset-0",
 									(!isOpen || isNarrow) && "hidden",
 								)}
 							/>
@@ -313,14 +319,15 @@ export function RoomLayout({
 									onWorkbenchCollapse?.();
 								}}
 								className={cn(
-									"min-w-0 bg-muted/30",
+									"min-w-0",
 									!isWorkbenchShown && "hidden",
 								)}
 							>
 								<TabsContent
 									ref={workbenchRef}
 									id={`${id}-workbench-panel`}
-									forceMount
+									keepMounted
+									hidden={hasTabs ? undefined : false}
 									value="workbench"
 									className="h-full min-h-0"
 									role={hasTabs ? "tabpanel" : "region"}

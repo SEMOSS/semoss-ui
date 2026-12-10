@@ -1,4 +1,4 @@
-import { useCacheState } from "@semoss/ui/next";
+import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
 import {
 	DEFAULT_ROOM_LIST_VIEW,
 	isRoomListView,

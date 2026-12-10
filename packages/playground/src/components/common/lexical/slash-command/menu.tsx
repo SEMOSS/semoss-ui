@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Command, CommandEmpty, CommandList } from "@semoss/ui/next";
+import { Command, CommandEmpty, CommandList } from "@semoss/ui/command";
 import { useSlashCommands } from "./context";
 import { SlashCommandMenuGroup } from "./menu-group";
 import { SLASH_COMMAND_GROUPS, type SlashCommand } from "./types";

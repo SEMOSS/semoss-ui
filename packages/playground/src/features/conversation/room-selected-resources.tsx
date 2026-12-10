@@ -2,15 +2,10 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { MCPConfig } from "@semoss/shared";
-import {
-	Badge,
-	Button,
-	H4,
-	Muted,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, Muted } from "@semoss/ui/typography";
 import { isRemovableToolbox } from "@/utility/mcp-utils";
 
 interface RoomSelectedResourcesProps {
@@ -51,7 +46,7 @@ export function RoomSelectedResources({
 			{items.length === 0 ? (
 				<Muted>{t("room:settings.noKnowledge")}</Muted>
 			) : (
-				<ul className="divide-y divide-border">
+				<ul className="divide-border divide-y">
 					{items.map((item) => {
 						const inherited = !isRemovableToolbox(item);
 						return (
@@ -60,7 +55,7 @@ export function RoomSelectedResources({
 								className="flex items-center gap-3 py-2"
 							>
 								<div className="min-w-0 flex-1 space-y-1">
-									<span className="block break-words text-sm">
+									<span className="block text-sm break-words">
 										{item.name || item.id}
 									</span>
 									{inherited && (
@@ -81,25 +76,29 @@ export function RoomSelectedResources({
 									)}
 								</div>
 								{!inherited && (
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon-sm"
-												disabled={disabled}
-												aria-label={t(
-													"room:settings.removeSelection",
-													{
-														name:
-															item.name ||
-															item.id,
-													},
-												)}
-												onClick={() => onRemove(item)}
-											>
-												<XIcon aria-hidden="true" />
-											</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon-sm"
+													disabled={disabled}
+													aria-label={t(
+														"room:settings.removeSelection",
+														{
+															name:
+																item.name ||
+																item.id,
+														},
+													)}
+													onClick={() =>
+														onRemove(item)
+													}
+												/>
+											}
+										>
+											<XIcon aria-hidden="true" />
 										</TooltipTrigger>
 										<TooltipContent>
 											{t(

@@ -4,22 +4,18 @@ import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { type Engine, EngineSelect, NewEngineInput } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@semoss/ui/field";
 import {
-	Alert,
-	AlertDescription,
-	Field,
-	FieldError,
-	FieldGroup,
-	FieldLabel,
 	Form,
 	FormField,
 	FormTextarea,
-	Input,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { toast } from "@semoss/ui/toast";
 import { FilePreviewGrid } from "@/components/common/file-preview-grid";
 import { useRoot } from "@/hooks";
 import type { MCPConfig } from "@/types";
@@ -170,7 +166,10 @@ export const NewKnowledgeFormBody = observer(
 				});
 				return;
 			}
-			toast.success(t("notifications:knowledge.createSuccess", { name }));
+			toast.add({
+				type: "success",
+				title: t("notifications:knowledge.createSuccess", { name }),
+			});
 			onSuccess({ type: "VECTOR", id: engineId, name });
 		};
 

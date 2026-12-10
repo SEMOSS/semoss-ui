@@ -1,4 +1,4 @@
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { RoomNameField } from "./room-name-field";
 
 interface RoomNameProps {

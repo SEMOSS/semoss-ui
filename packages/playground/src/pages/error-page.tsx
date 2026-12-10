@@ -1,15 +1,12 @@
 import { Home, OctagonAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	cn,
-	H1,
-	P,
-	SidebarTrigger,
-	Spinner,
-	useTheme,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { SidebarTrigger } from "@semoss/ui/sidebar";
+import { Spinner } from "@semoss/ui/spinner";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 
 interface ErrorPageProps {
@@ -36,7 +33,7 @@ export const ErrorPage = ({
 	return (
 		<div
 			className={cn(
-				"relative flex w-full items-center justify-center overflow-auto bg-background p-6",
+				"bg-background relative flex w-full items-center justify-center overflow-auto p-6",
 				isInnerComponent ? "h-full" : "min-h-svh",
 			)}
 		>
@@ -52,15 +49,13 @@ export const ErrorPage = ({
 					<SidebarTrigger />
 				</div>
 			)}
-			<div className="relative flex w-full max-w-md flex-col items-center gap-4 rounded-xl border bg-card p-6 text-center">
+			<div className="bg-card relative flex w-full max-w-md flex-col items-center gap-4 rounded-xl border p-6 text-center">
 				<OctagonAlert
-					className="size-10 text-destructive"
+					className="text-destructive size-10"
 					aria-hidden="true"
 				/>
-				<H1 className="font-medium text-2xl">
-					{t("studio.errorTitle")}
-				</H1>
-				<P className="text-base text-muted-foreground">
+				<H2 className="text-2xl">{t("studio.errorTitle")}</H2>
+				<P className="text-muted-foreground text-base">
 					{t("studio.errorDescription")}
 				</P>
 				<div className="flex flex-wrap justify-center gap-2">

@@ -73,7 +73,7 @@ const MenuPortal: React.FC<{
 				left,
 				zIndex: 50,
 			}}
-			className="w-72 overflow-hidden rounded-md border border-border bg-popover shadow-md"
+			className="border-border bg-popover w-72 overflow-hidden rounded-md border shadow-md"
 		>
 			{children}
 		</div>,

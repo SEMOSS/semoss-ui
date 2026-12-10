@@ -5,7 +5,7 @@ import type {
 } from "@semoss/connectors";
 import { useTranslation } from "@semoss/i18n";
 import { PopupBlockedError } from "@semoss/sdk";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useRoom } from "@/contexts/room.context";
 import { useNextMessageRoom } from "@/features/conversation/next-message-room.context";
@@ -56,15 +56,17 @@ export const useRoomConnectorHost = (
 	const onSaved = useCallback(
 		(file: RoomSavedFile) => {
 			room.refreshSidebarFileExplorer();
-			toast.success(
-				t("sources.saved", { name: file.name, target: chatFilesName }),
-				{
-					action: {
-						label: t("sources.show"),
-						onClick: () => room.openSidebarFileExplorer("/"),
-					},
+			toast.add({
+				type: "success",
+				title: t("sources.saved", {
+					name: file.name,
+					target: chatFilesName,
+				}),
+				actionProps: {
+					children: t("sources.show"),
+					onClick: () => room.openSidebarFileExplorer("/"),
 				},
-			);
+			});
 		},
 		[chatFilesName, room, t],
 	);
@@ -73,16 +75,20 @@ export const useRoomConnectorHost = (
 		(file: RoomSavedFile) => {
 			room.refreshSidebarFileExplorer();
 			if (!nextMessageRoom.shouldAttachToModel(file.name)) {
-				toast.error(
-					t("sources.notAccepted", {
+				toast.add({
+					type: "error",
+					title: t("sources.notAccepted", {
 						name: file.name,
 						target: chatFilesName,
 					}),
-				);
+				});
 				return;
 			}
 			nextMessageRoom.contextItems.add(file);
-			toast.success(t("sources.added", { name: file.name }));
+			toast.add({
+				type: "success",
+				title: t("sources.added", { name: file.name }),
+			});
 		},
 		[chatFilesName, nextMessageRoom, room, t],
 	);
@@ -95,18 +101,23 @@ export const useRoomConnectorHost = (
 		try {
 			const isConnected = await attempt;
 			if (!isConnected) {
-				toast.info(t("providers.connectIncomplete", { name: name }));
+				toast.add({
+					type: "info",
+					title: t("providers.connectIncomplete", { name: name }),
+				});
 			}
 			return isConnected;
 		} catch (error) {
-			toast.error(
-				error instanceof PopupBlockedError
-					? t("providers.popupBlocked")
-					: t("providers.connectError", {
-							name: name,
-							message: getErrorMessage(error, ""),
-						}),
-			);
+			toast.add({
+				type: "error",
+				title:
+					error instanceof PopupBlockedError
+						? t("providers.popupBlocked")
+						: t("providers.connectError", {
+								name: name,
+								message: getErrorMessage(error, ""),
+							}),
+			});
 			return false;
 		}
 	}, [providerId, t]);

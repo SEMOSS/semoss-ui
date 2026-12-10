@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Small } from "@semoss/ui/next";
+import { Small } from "@semoss/ui/typography";
 
 /** Props for {@link ToolValueRow}. */
 interface ToolValueRowProps {
@@ -16,6 +16,6 @@ interface ToolValueRowProps {
 export const ToolValueRow = ({ label, value }: ToolValueRowProps) => (
 	<div className="flex min-w-0 flex-col gap-0.5">
 		<Small className="text-muted-foreground">{label}</Small>
-		<span className="break-all font-mono text-sm">{value}</span>
+		<span className="font-mono text-sm break-all">{value}</span>
 	</div>
 );

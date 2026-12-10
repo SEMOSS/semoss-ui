@@ -2,14 +2,10 @@ import { MenuIcon, PanelLeftIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useSidebar,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useSidebar } from "@semoss/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 
 interface NavigationButtonProps {
 	/**
@@ -78,23 +74,25 @@ export function NavigationButton({
 	}
 
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<Button
-					ref={triggerRef}
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					className={className}
-					aria-label={label}
-					aria-expanded={false}
-					onClick={() => setOpen(true)}
-				>
-					<PanelLeftIcon
-						aria-hidden="true"
-						className="rtl:-scale-x-100"
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						ref={triggerRef}
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className={className}
+						aria-label={label}
+						aria-expanded={false}
+						onClick={() => setOpen(true)}
 					/>
-				</Button>
+				}
+			>
+				<PanelLeftIcon
+					aria-hidden="true"
+					className="rtl:-scale-x-100"
+				/>
 			</TooltipTrigger>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>

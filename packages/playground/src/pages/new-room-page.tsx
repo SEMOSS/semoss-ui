@@ -8,15 +8,12 @@ import {
 	useSession,
 	useSessionPixel,
 } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	H2,
-	Muted,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { toast } from "@semoss/ui/toast";
+import { H2, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { RoomGreeting } from "@/components/room/room-greeting";
@@ -302,11 +299,12 @@ export const NewRoomPage = observer(() => {
 		try {
 			await room.connectors.adopt(newRoom.connectors);
 		} catch (error) {
-			toast.error(
-				t("chatConnectors:connectors.adoptError", {
+			toast.add({
+				type: "error",
+				title: t("chatConnectors:connectors.adoptError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		}
 	};
 
@@ -326,11 +324,17 @@ export const NewRoomPage = observer(() => {
 			(sdkError.code === 403 || sdkError.code === 302)
 		) {
 			// User is unauthorized, likely due to expired session. Prompt them to log in again.
-			toast.error(t("chat:gracefulErrors.inactivity"));
+			toast.add({
+				type: "error",
+				title: t("chat:gracefulErrors.inactivity"),
+			});
 			return;
 		}
 
-		toast.error(t("room:errors.createRoom", { message: sdkError.message }));
+		toast.add({
+			type: "error",
+			title: t("room:errors.createRoom", { message: sdkError.message }),
+		});
 	};
 
 	/**
@@ -387,7 +391,10 @@ export const NewRoomPage = observer(() => {
 						});
 					} catch (e) {
 						if ((e as Error)?.name === "UploadError") {
-							toast.error(t("room:errors.fileInUse"));
+							toast.add({
+								type: "error",
+								title: t("room:errors.fileInUse"),
+							});
 						}
 						chat.removeOptimisticRoom(preparedRoom.roomId);
 					}
@@ -781,13 +788,16 @@ export const NewRoomPage = observer(() => {
 			{theme.banner ? (
 				<div
 					ref={bannerRef}
-					className="w-full shrink-0 px-4 py-2 text-center text-sm [&_a]:underline"
+					// an admin's colors apply when set; otherwise the banner is a graphite `primary` strip
+					className={cn(
+						"w-full shrink-0 px-4 py-2 text-center text-sm [&_a]:underline",
+						!theme.bannerBackgroundColor &&
+							"bg-primary text-primary-foreground",
+					)}
 					style={{
 						backgroundColor:
-							theme.bannerBackgroundColor || "var(--primary)",
-						color:
-							theme.bannerTextColor ||
-							"var(--primary-foreground)",
+							theme.bannerBackgroundColor || undefined,
+						color: theme.bannerTextColor || undefined,
 					}}
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
 					dangerouslySetInnerHTML={{ __html: theme.banner }}
@@ -882,11 +892,11 @@ export const NewRoomPage = observer(() => {
 							<img
 								src={landingSrc}
 								alt=""
-								className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+								className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
 							/>
 						)}
-						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 py-8 sm:px-6">
-							<div className="relative z-10 mx-auto my-auto flex w-full max-w-3xl flex-col gap-6 py-6">
+						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 pt-8 pb-16 sm:px-6 lg:px-24">
+							<div className="relative z-10 mx-auto my-auto flex w-full max-w-3xl flex-col gap-5 py-6">
 								{theme.landing ? (
 									<div
 										className="mx-auto flex max-w-xl"
@@ -994,7 +1004,7 @@ export const NewRoomPage = observer(() => {
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-auto min-h-10 max-w-full gap-2 whitespace-normal rounded-xl px-4 py-2 text-start"
+														className="h-auto min-h-10 max-w-full gap-2 rounded-xl px-4 py-2 text-start whitespace-normal"
 														disabled={
 															isLoading ||
 															isPreparing

@@ -45,7 +45,7 @@ export const RoomTitle = observer(() => {
 		<h1
 			ref={headingRef}
 			tabIndex={-1}
-			className="min-w-0 px-2 font-medium text-sm focus-visible:outline-none"
+			className="min-w-0 px-2 text-sm font-medium focus-visible:outline-none"
 		>
 			{name}
 		</h1>

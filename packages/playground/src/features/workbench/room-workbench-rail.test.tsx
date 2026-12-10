@@ -98,6 +98,8 @@ async function openCog(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(
 		screen.getByRole("button", { name: "sidebar:actions.roomActions" }),
 	);
+	// Base UI mounts the popup after the trigger's open state settles
+	await screen.findByRole("menu");
 }
 
 // a rail with no `RoomActionsProvider` has no cog — as a new chat's has none

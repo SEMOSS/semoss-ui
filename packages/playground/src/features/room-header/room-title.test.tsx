@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { RoomActionsProvider } from "@/features/room-actions/room-actions.context";
 import type { RoomStore } from "@/stores/room/room.store";
 import { RoomTitle } from "./room-title";
@@ -82,13 +82,16 @@ test("a double-click edits the name in place: Enter saves, Escape keeps the old 
 });
 
 test("rename refuses an empty name and keeps the field open", async () => {
-	const error = vi.spyOn(toast, "error").mockImplementation(() => "");
+	const error = vi.spyOn(toast, "add").mockImplementation(() => "");
 	const user = userEvent.setup();
 	renderTitle();
 	const field = await startRename(user);
 	await user.clear(field);
 	await user.type(field, "{Enter}");
-	expect(error).toHaveBeenCalledWith("toasts.roomNameEmpty");
+	expect(error).toHaveBeenCalledWith({
+		type: "error",
+		title: "toasts.roomNameEmpty",
+	});
 	expect(mocks.renameRoom).not.toHaveBeenCalled();
 	expect(field).toBeVisible();
 	error.mockRestore();

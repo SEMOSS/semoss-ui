@@ -5,7 +5,7 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
 import { RoomInputMenuMCP } from "@/components/room/room-input-menu-mcp";
 import { RoomInputMenuUpload } from "@/components/room/room-input-menu-upload";
 import type { RoomStore } from "@/stores/room/room.store";
@@ -85,7 +85,7 @@ export function RoomComposerMenu({
 							<DropdownMenuRadioItem
 								value="chat"
 								disabled={disabled}
-								onSelect={() => {
+								onClick={() => {
 									onSelectChat?.();
 									close();
 								}}
@@ -96,7 +96,7 @@ export function RoomComposerMenu({
 							<DropdownMenuRadioItem
 								value="agent"
 								disabled={disabled}
-								onSelect={() => {
+								onClick={() => {
 									onSelectAgent?.();
 									close();
 								}}
@@ -109,10 +109,10 @@ export function RoomComposerMenu({
 					{canChooseMode && <DropdownMenuSeparator />}
 					<DropdownMenuItem
 						disabled={disabled}
-						onSelect={() => openPicker("AGENT")}
+						onClick={() => openPicker("AGENT")}
 					>
 						<BotIcon aria-hidden="true" />
-						<span className="min-w-0 whitespace-normal break-words">
+						<span className="min-w-0 break-words whitespace-normal">
 							{agentLabel}
 						</span>
 					</DropdownMenuItem>

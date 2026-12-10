@@ -6,13 +6,9 @@ import {
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { ResponseMessageStore, RoomStore, ToolStore } from "@/stores";
 import { getToolAppId } from "@/utility/mcp-utils";
 import { ToolsView } from "../mcp";
@@ -36,7 +32,7 @@ export const RoomInlineTool: React.FC<RoomInlineToolProps> = observer(
 			<div className="relative h-[60vh] w-full overflow-hidden">
 				{/* Backdrop for maximized state */}
 				<div
-					className={`fixed inset-0 z-50 bg-black/50 transition-opacity duration-200 ${
+					className={`bg-scrim fixed inset-0 z-50 transition-opacity duration-200 ${
 						tool.isExpanded
 							? "pointer-events-auto opacity-100"
 							: "pointer-events-none hidden opacity-0"
@@ -44,50 +40,54 @@ export const RoomInlineTool: React.FC<RoomInlineToolProps> = observer(
 				/>
 
 				<div
-					className={`flex flex-col overflow-hidden rounded-lg border border-border bg-secondary-background shadow-sm transition-all duration-200 ease-in-out ${tool.isExpanded ? "fixed inset-4 z-50" : "h-full w-full"}`}
+					className={`border-border bg-glass flex flex-col overflow-hidden rounded-lg border shadow-sm transition-all duration-200 ease-in-out ${tool.isExpanded ? "fixed inset-4 z-50" : "h-full w-full"}`}
 				>
 					{tool.isExpanded && (
-						<div className="flex h-12.5 w-full flex-row items-center justify-end gap-1.5 overflow-hidden border-b border-b-input pe-2">
+						<div className="border-b-input flex h-12.5 w-full flex-row items-center justify-end gap-1.5 overflow-hidden border-b pe-2">
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<Button
-										type="button"
-										size="icon-sm"
-										variant="ghost"
-										onClick={(e) => {
-											e.stopPropagation();
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											size="icon-sm"
+											variant="ghost"
+											onClick={(e) => {
+												e.stopPropagation();
 
-											// turn off maximized state
-											tool.setIsExpanded(false);
+												// turn off maximized state
+												tool.setIsExpanded(false);
 
-											// open the tool
-											tool.openTool("sidebar");
-										}}
-									>
-										<PanelRightIcon className="rtl:-scale-x-100" />
-									</Button>
+												// open the tool
+												tool.openTool("sidebar");
+											}}
+										/>
+									}
+								>
+									<PanelRightIcon className="rtl:-scale-x-100" />
 								</TooltipTrigger>
 								<TooltipContent>
 									{t("inlineTool.openInSidebar")}
 								</TooltipContent>
 							</Tooltip>
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										onClick={() => {
-											tool.setIsExpanded(
-												!tool.isExpanded,
-											);
-										}}
-									>
-										{tool.isExpanded ? (
-											<MonitorXIcon />
-										) : (
-											<TvMinimalIcon />
-										)}
-									</Button>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											onClick={() => {
+												tool.setIsExpanded(
+													!tool.isExpanded,
+												);
+											}}
+										/>
+									}
+								>
+									{tool.isExpanded ? (
+										<MonitorXIcon />
+									) : (
+										<TvMinimalIcon />
+									)}
 								</TooltipTrigger>
 								<TooltipContent>
 									{tool.isExpanded
@@ -101,17 +101,19 @@ export const RoomInlineTool: React.FC<RoomInlineToolProps> = observer(
 							/>
 
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										onClick={() => {
-											// close the tool (also resets isExpanded via store)
-											tool.closeTool();
-										}}
-									>
-										<XIcon />
-									</Button>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											onClick={() => {
+												// close the tool (also resets isExpanded via store)
+												tool.closeTool();
+											}}
+										/>
+									}
+								>
+									<XIcon />
 								</TooltipTrigger>
 								<TooltipContent>
 									{t("inlineTool.close")}

@@ -2,13 +2,8 @@ import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Badge,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { ToolDataView } from "./tool-data-view";
@@ -63,17 +58,17 @@ export const ToolInspector = observer(
 		const parameters = toJS(tool.parameters ?? {});
 		const tabClassName = "min-h-0 min-w-0 flex-1 overflow-hidden";
 		const triggerClassName =
-			"h-8 flex-none rounded-none border-0 border-b-2 border-transparent px-2.5 text-xs shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent";
+			"h-8 flex-none rounded-none border-0 border-b-2 border-transparent px-2.5 text-xs shadow-none hover:text-foreground data-active:border-ring data-active:bg-transparent data-active:shadow-none dark:data-active:border-ring dark:data-active:bg-transparent";
 		const isVisited = (tab: string) =>
 			activeTab === tab || visitedTabs.includes(tab);
 
 		return (
-			<div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden bg-background p-3 text-foreground">
+			<div className="bg-background text-foreground flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden p-3">
 				<div className="shrink-0">
 					{header ?? (
 						<div className="flex min-w-0 items-start gap-2">
 							<h2
-								className="min-w-0 flex-1 truncate font-medium text-sm"
+								className="min-w-0 flex-1 truncate text-sm font-medium"
 								title={tool.displayName}
 							>
 								{tool.displayName}
@@ -117,8 +112,7 @@ export const ToolInspector = observer(
 					</TabsList>
 					<TabsContent
 						value="info"
-						hidden={activeTab !== "info"}
-						forceMount
+						keepMounted
 						className={tabClassName}
 					>
 						{isVisited("info") && (
@@ -131,8 +125,7 @@ export const ToolInspector = observer(
 					</TabsContent>
 					<TabsContent
 						value="inputs"
-						hidden={activeTab !== "inputs"}
-						forceMount
+						keepMounted
 						className={tabClassName}
 					>
 						{isVisited("inputs") &&
@@ -151,15 +144,14 @@ export const ToolInspector = observer(
 					</TabsContent>
 					<TabsContent
 						value="output"
-						hidden={activeTab !== "output"}
-						forceMount
+						keepMounted
 						className={tabClassName}
 					>
 						{isVisited("output") && (
 							<div className="flex h-full min-h-0 flex-col gap-2">
 								{(tool.status === "ERROR" ||
 									tool.status === "CANCELLED") && (
-									<output className="shrink-0 text-destructive text-sm">
+									<output className="text-destructive shrink-0 text-sm">
 										{statusLabel}
 									</output>
 								)}
@@ -172,7 +164,7 @@ export const ToolInspector = observer(
 										/>
 									</div>
 								) : (
-									<output className="p-4 text-center text-muted-foreground text-sm">
+									<output className="text-muted-foreground p-4 text-center text-sm">
 										{t(
 											completed
 												? "inspector.emptyOutput"

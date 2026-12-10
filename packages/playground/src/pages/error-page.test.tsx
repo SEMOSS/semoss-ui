@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { SidebarProvider, ThemeProvider } from "@semoss/ui/next";
+import { SidebarProvider } from "@semoss/ui/sidebar";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { withPlaygroundDefaults } from "@/stores/root/playground-theme";
 import { AuthenticatedLayout } from "./authenticated-layout";
 import { ErrorPage } from "./error-page";

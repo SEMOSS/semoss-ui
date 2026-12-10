@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AGENT_FORM_DEFAULT_VALUES } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { NewKnowledgeFormBody } from "@/components/knowledge/new-knowledge-form-body";
 import { SaveWorkspaceDialog } from "@/components/room/room-workspace-creation";
 import { NewWorkspacePage } from "@/pages/new-workspace-page";
@@ -184,7 +184,7 @@ test("knowledge creation retains its files and text after failure", async () => 
 
 test("agent creation opens the created agent when its follow-up settings save fails", async () => {
 	const notify = vi
-		.spyOn(toast, "error")
+		.spyOn(toast, "add")
 		.mockImplementation(() => "error-toast");
 	mocks.createAgent.mockResolvedValueOnce({
 		workspaceId: "partial-agent",
@@ -201,6 +201,9 @@ test("agent creation opens the created agent when its follow-up settings save fa
 		expect(mocks.navigate).toHaveBeenCalledWith("/agent/partial-agent"),
 	);
 	expect(mocks.createAgent).toHaveBeenCalledTimes(1);
-	expect(notify).toHaveBeenCalledWith("agent:form.createSettingsFailed");
+	expect(notify).toHaveBeenCalledWith({
+		type: "error",
+		title: "agent:form.createSettingsFailed",
+	});
 	notify.mockRestore();
 });

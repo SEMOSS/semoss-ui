@@ -7,13 +7,13 @@ import {
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 import { useRoot, useTour } from "@/hooks";
 
 interface TourStep {
@@ -233,7 +233,7 @@ export const LandingTour: React.FC = observer(() => {
 						boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.55)",
 						zIndex: 9999,
 						pointerEvents: "none",
-						outline: "2px solid var(--primary)",
+						outline: "2px solid var(--ring)",
 						outlineOffset: "2px",
 					}}
 				/>
@@ -243,14 +243,14 @@ export const LandingTour: React.FC = observer(() => {
 			<DialogContent
 				showCloseButton={false}
 				style={{ ...cardStyle, zIndex: 10000 }}
-				className="max-h-[80dvh] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-xl border bg-popover p-0 shadow-lg"
+				className="bg-popover max-h-[80dvh] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-xl border p-0 shadow-lg"
 			>
 				<div className="flex flex-col gap-3 p-4">
 					{/* Header */}
 					<div className="flex items-start justify-between gap-2">
 						<div className="flex items-center gap-2">
-							<MapIcon className="size-4 shrink-0 text-primary" />
-							<DialogTitle className="font-semibold text-foreground text-sm leading-tight">
+							<MapIcon className="text-info size-4 shrink-0" />
+							<DialogTitle className="text-foreground text-sm leading-tight font-semibold">
 								{currentStep.title}
 							</DialogTitle>
 						</div>
@@ -260,7 +260,7 @@ export const LandingTour: React.FC = observer(() => {
 							type="button"
 							onClick={stopTour}
 							aria-label={t("controls.closeTour")}
-							className="mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+							className="text-muted-foreground hover:text-foreground mt-0.5 shrink-0 transition-colors"
 						>
 							<XIcon className="size-4" />
 						</Button>
@@ -291,7 +291,7 @@ export const LandingTour: React.FC = observer(() => {
 									size="sm"
 									onClick={() => setStep((s) => s - 1)}
 								>
-									<ChevronLeftIcon className="rtl:-scale-x-100 size-4" />
+									<ChevronLeftIcon className="size-4 rtl:-scale-x-100" />
 									{t("controls.back")}
 								</Button>
 							)}
@@ -305,7 +305,7 @@ export const LandingTour: React.FC = observer(() => {
 									onClick={() => setStep((s) => s + 1)}
 								>
 									{t("controls.next")}
-									<ChevronRightIcon className="rtl:-scale-x-100 size-4" />
+									<ChevronRightIcon className="size-4 rtl:-scale-x-100" />
 								</Button>
 							)}
 						</div>

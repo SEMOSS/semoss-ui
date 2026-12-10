@@ -1,6 +1,6 @@
 import { Outlet } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { RootLayout } from "./root-layout";
 
 /**

@@ -276,6 +276,7 @@ test("busy conversations cannot save an open overlay", () => {
 });
 
 test("returns keyboard focus to the Settings Add button after Cancel", async () => {
+	// biome-ignore lint/correctness/noComponentHookFactories: a test-local harness that closes over the test spies
 	function SettingsPicker() {
 		const [open, setOpen] = useState(false);
 		return (
@@ -297,14 +298,17 @@ test("returns keyboard focus to the Settings Add button after Cancel", async () 
 	render(<SettingsPicker />);
 	const add = screen.getByRole("button", { name: "Add knowledge" });
 	await user.click(add);
-	expect(
-		screen.getByRole("textbox", { name: "Search agents" }),
-	).toHaveFocus();
+	await waitFor(() =>
+		expect(
+			screen.getByRole("textbox", { name: "Search agents" }),
+		).toHaveFocus(),
+	);
 	await user.click(screen.getByRole("button", { name: "buttons.cancel" }));
 	await waitFor(() => expect(add).toHaveFocus());
 });
 
-test("choosing Default agent from another overlay tab explicitly commits Agent mode", () => {
+test("choosing Default agent from another overlay tab explicitly commits Agent mode", async () => {
+	const user = userEvent.setup();
 	const onClose = vi.fn();
 	render(
 		<MCPOverlay
@@ -316,11 +320,10 @@ test("choosing Default agent from another overlay tab explicitly commits Agent m
 			onClose={onClose}
 		/>,
 	);
-	fireEvent.mouseDown(screen.getByRole("tab", { name: "overlay.tabAgent" }), {
-		button: 0,
-		ctrlKey: false,
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Default agent" }));
+	await user.click(screen.getByRole("tab", { name: "overlay.tabAgent" }));
+	await user.click(
+		await screen.findByRole("button", { name: "Default agent" }),
+	);
 	fireEvent.click(screen.getByRole("button", { name: "buttons.save" }));
 	expect(onClose).toHaveBeenCalledWith({
 		mcp: [local],

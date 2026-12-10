@@ -4,10 +4,8 @@ import { LanguagesIcon, LogOutIcon, MapIcon, SettingsIcon } from "lucide-react";
 import { useNavigate } from "react-router";
 import { LANGUAGES, useTranslation } from "@semoss/i18n";
 import { useSession } from "@semoss/sdk/react";
+import { Avatar, AvatarFallback, AvatarImage } from "@semoss/ui/avatar";
 import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
@@ -18,9 +16,9 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-	toast,
-	useSidebar,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { useSidebar } from "@semoss/ui/sidebar";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { buildInitials } from "@semoss/utility/text";
 import { useSettingsDialog } from "@/features/settings/settings-dialog.context";
@@ -48,7 +46,7 @@ export const NavUser = () => {
 			await logout();
 			navigate("/login");
 		} catch (e) {
-			toast.error(getErrorMessage(e));
+			toast.add({ type: "error", title: getErrorMessage(e) });
 		}
 	};
 
@@ -58,30 +56,33 @@ export const NavUser = () => {
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<div
-					data-tour="tour-take-tour"
-					className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 hover:bg-accent group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
-				>
-					<Avatar className="h-8 w-8 shrink-0 rounded-lg">
-						<AvatarImage src={""} alt={userName} />
-						<AvatarFallback className="rounded-lg bg-primary/10">
-							{buildInitials(userName, 2, true)}
-						</AvatarFallback>
-					</Avatar>
-					<span className="truncate text-sm group-data-[collapsible=icon]:hidden">
-						{userName}
-					</span>
-				</div>
+			<DropdownMenuTrigger
+				render={
+					<div
+						data-tour="tour-take-tour"
+						className="hover:bg-accent flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
+					/>
+				}
+				nativeButton={false}
+			>
+				<Avatar className="h-8 w-8 shrink-0 rounded-lg">
+					<AvatarImage src={""} alt={userName} />
+					<AvatarFallback className="bg-muted rounded-lg">
+						{buildInitials(userName, 2, true)}
+					</AvatarFallback>
+				</Avatar>
+				<span className="truncate text-sm group-data-[collapsible=icon]:hidden">
+					{userName}
+				</span>
 			</DropdownMenuTrigger>
 
 			<DropdownMenuContent
-				className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+				className="w-(--anchor-width) min-w-56 rounded-lg"
 				side={isMobile ? "bottom" : "right"}
 				align="end"
 				sideOffset={4}
 			>
-				<DropdownMenuItem onSelect={() => openSettings()}>
+				<DropdownMenuItem onClick={() => openSettings()}>
 					<SettingsIcon />
 					{t("sidebar:userMenu.settings")}
 				</DropdownMenuItem>
@@ -112,7 +113,7 @@ export const NavUser = () => {
 				</DropdownMenuSub>
 				{theme.tour?.show !== false ? (
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							navigate("/new");
 							startTour();
 						}}

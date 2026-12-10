@@ -3,42 +3,45 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { Env, post, useSessionInsight } from "@semoss/sdk/react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Checkbox,
+} from "@semoss/ui/card";
+import { Checkbox } from "@semoss/ui/checkbox";
+import {
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
+} from "@semoss/ui/command";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
+} from "@semoss/ui/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/tooltip";
 import { getErrorMessage } from "@semoss/utility/error";
 import { NewKnowledgeOverlay } from "@/components/knowledge/new-knowledge-mcp-overlay";
 import { throwOnPixelErrors } from "@/utility/pixel-errors";
@@ -392,15 +395,16 @@ export const DocumentLibrary = () => {
 								<ul className="divide-y rounded-md border">
 									{documentFiles.map((f, idx) => (
 										<li
+											// biome-ignore lint/suspicious/noArrayIndexKey: a picked list may hold duplicate paths; the index keeps keys unique
 											key={`${getDisplayPath(f) || getDisplayName(f)}-${idx}`}
 											className="flex items-center justify-between gap-3 px-3 py-2"
 										>
 											<div className="min-w-0">
-												<p className="truncate font-medium text-sm">
+												<p className="truncate text-sm font-medium">
 													{getDisplayName(f)}
 												</p>
 												{getDisplayPath(f) ? (
-													<p className="truncate text-muted-foreground text-xs">
+													<p className="text-muted-foreground truncate text-xs">
 														{getDisplayPath(f)}
 													</p>
 												) : null}
@@ -418,17 +422,19 @@ export const DocumentLibrary = () => {
 						<CardTitle className="text-2xl">
 							{t("knowledge:title")}{" "}
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<Button
-										variant="ghost"
-										size="icon"
-										className="h-8 w-8 text-muted-foreground"
-									>
-										<Info className="h-4 w-4" />
-										<span className="sr-only">
-											{t("knowledge:aboutTitle")}
-										</span>
-									</Button>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon"
+											className="text-muted-foreground h-8 w-8"
+										/>
+									}
+								>
+									<Info className="h-4 w-4" />
+									<span className="sr-only">
+										{t("knowledge:aboutTitle")}
+									</span>
 								</TooltipTrigger>
 								<TooltipContent
 									side="right"
@@ -472,7 +478,7 @@ export const DocumentLibrary = () => {
 							<TabsContent value={libraryTab}>
 								<div className="flex w-full flex-col gap-3">
 									<div className="flex w-full flex-row flex-wrap items-center gap-2">
-										<InputGroup className="min-w-0 flex-1 basis-full bg-background sm:basis-auto">
+										<InputGroup className="bg-background min-w-0 flex-1 basis-full sm:basis-auto">
 											<InputGroupInput
 												aria-label={t(
 													"common:buttons.search",
@@ -491,18 +497,18 @@ export const DocumentLibrary = () => {
 										</InputGroup>
 
 										<Popover>
-											<PopoverTrigger asChild>
-												<Button
-													variant="outline"
-													size="sm"
-												>
-													{centerFilter.length === 0
-														? t(
-																"knowledge:studio.tags",
-															)
-														: `${t("knowledge:studio.tags")} (${centerFilter.length})`}
-													<ChevronDown className="ms-1 h-4 w-4" />
-												</Button>
+											<PopoverTrigger
+												render={
+													<Button
+														variant="outline"
+														size="sm"
+													/>
+												}
+											>
+												{centerFilter.length === 0
+													? t("knowledge:studio.tags")
+													: `${t("knowledge:studio.tags")} (${centerFilter.length})`}
+												<ChevronDown className="ms-1 h-4 w-4" />
 											</PopoverTrigger>
 											<PopoverContent
 												className="w-56 p-0"
@@ -587,20 +593,22 @@ export const DocumentLibrary = () => {
 										</Button>
 
 										<Popover>
-											<PopoverTrigger asChild>
-												<Button
-													variant="outline"
-													size="sm"
-												>
-													{sortBy === "name"
-														? t(
-																"knowledge:studio.sortName",
-															)
-														: t(
-																"knowledge:studio.sortDate",
-															)}
-													<ChevronDown className="ms-1 h-4 w-4" />
-												</Button>
+											<PopoverTrigger
+												render={
+													<Button
+														variant="outline"
+														size="sm"
+													/>
+												}
+											>
+												{sortBy === "name"
+													? t(
+															"knowledge:studio.sortName",
+														)
+													: t(
+															"knowledge:studio.sortDate",
+														)}
+												<ChevronDown className="ms-1 h-4 w-4" />
 											</PopoverTrigger>
 											<PopoverContent
 												className="w-44 p-1"
@@ -680,13 +688,13 @@ export const DocumentLibrary = () => {
 						<div className="flex flex-col gap-2">
 							{filteredItems.map((item) => (
 								<div key={item.id} className="w-full">
-									<Card className="group border-border bg-card shadow-none transition-colors hover:border-primary/30">
+									<Card className="group border-border bg-card hover:border-ring/30 shadow-none transition-colors">
 										<CardContent className="flex flex-wrap items-center gap-3 p-3">
 											<div className="min-w-0 flex-1">
 												<div className="flex min-w-0 flex-wrap items-center gap-2">
 													<Link
 														to={`/knowledge/${item.id}`}
-														className="min-w-0 break-words font-medium text-foreground text-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+														className="text-foreground hover:text-foreground focus-visible:ring-ring min-w-0 text-sm font-medium break-words focus-visible:ring-2 focus-visible:outline-none"
 													>
 														{item.name}
 													</Link>
@@ -710,7 +718,7 @@ export const DocumentLibrary = () => {
 												</div>
 											</div>
 											{item.dateCreated && (
-												<p className="hidden shrink-0 text-end text-muted-foreground text-xs tabular-nums lg:block">
+												<p className="text-muted-foreground hidden shrink-0 text-end text-xs tabular-nums lg:block">
 													{formatDateTime(
 														item.dateCreated,
 													)}
@@ -718,37 +726,39 @@ export const DocumentLibrary = () => {
 											)}
 											<div className="flex shrink-0 items-center gap-2">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															variant="ghost"
-															size="icon-sm"
-															onClick={(e) =>
-																toggleFavorite(
-																	e,
-																	item,
-																)
-															}
-															aria-label={t(
-																"knowledge:studio.favorite",
-															)}
-															aria-pressed={
-																favorites[
-																	item.id
-																] ??
-																item.favorite
-															}
-														>
-															<Bookmark
-																className={`h-4 w-4 ${
-																	(favorites[
+													<TooltipTrigger
+														render={
+															<Button
+																variant="ghost"
+																size="icon-sm"
+																onClick={(e) =>
+																	toggleFavorite(
+																		e,
+																		item,
+																	)
+																}
+																aria-label={t(
+																	"knowledge:studio.favorite",
+																)}
+																aria-pressed={
+																	favorites[
 																		item.id
 																	] ??
-																	item.favorite)
-																		? "fill-current text-primary"
-																		: "text-muted-foreground"
-																}`}
+																	item.favorite
+																}
 															/>
-														</Button>
+														}
+													>
+														<Bookmark
+															className={`h-4 w-4 ${
+																(favorites[
+																	item.id
+																] ??
+																item.favorite)
+																	? "text-warning fill-current"
+																	: "text-muted-foreground"
+															}`}
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														{t(

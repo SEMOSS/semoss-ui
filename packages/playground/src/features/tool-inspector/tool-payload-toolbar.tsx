@@ -6,7 +6,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 interface ToolPayloadToolbarProps {
@@ -33,7 +34,7 @@ export const ToolPayloadToolbar = ({
 }: ToolPayloadToolbarProps) => {
 	const { t } = useTranslation("tool");
 	return (
-		<div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b bg-muted/40 px-2 py-1">
+		<div className="bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-1 border-b px-2 py-1">
 			{children}
 			<div className="flex items-center gap-0.5">
 				{onFind && (
@@ -60,9 +61,15 @@ export const ToolPayloadToolbar = ({
 					onClick={() =>
 						copyTextToClipboard(text, {
 							onSuccess: () =>
-								toast.success(t("inspector.copied")),
+								toast.add({
+									type: "success",
+									title: t("inspector.copied"),
+								}),
 							onError: () =>
-								toast.error(t("inspector.copyFailed")),
+								toast.add({
+									type: "error",
+									title: t("inspector.copyFailed"),
+								}),
 						})
 					}
 				>

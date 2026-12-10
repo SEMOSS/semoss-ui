@@ -1,15 +1,15 @@
 import { observer } from "mobx-react-lite";
 import type React from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	useCacheState,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
 import { useRoot } from "@/hooks";
 
 export const GlobalDialog: React.FC<{ onAcknowledge?: () => void }> = observer(

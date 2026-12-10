@@ -1938,21 +1938,21 @@ and dark. Starts once Phase 2 has landed for shared, panels, connectors, and wor
 
 #### 3D Moving off `/next`
 
-- [ ] **Codemod** (132 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/playground`,
+- [x] **Codemod** (132 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/playground`,
       then `pnpm exec biome check --write packages/playground`.
-- [ ] **Test mocks** (6): `components/message/response-message-text/html-preview-block.test.tsx`,
+- [x] **Test mocks** (6): `components/message/response-message-text/html-preview-block.test.tsx`,
       `components/room/room-content.test.tsx`, `pages/new-room-page.test.tsx`,
       `features/tool-inspector/tool-inspector.test.tsx`,
       `components/message/response-message-tool.test.tsx`, `pages/workspace-page.test.tsx`.
-- [ ] **`asChild` → `render`** (39 files).
-- [ ] **Focus props** (7), **dismiss props** (5), **`data-[state=*]`** (6).
-- [ ] **`--radix-*` variables** (2), including `components/common/nav-user.tsx` and
+- [x] **`asChild` → `render`** (39 files).
+- [x] **Focus props** (7), **dismiss props** (5), **`data-[state=*]`** (6).
+- [x] **`--radix-*` variables** (2), including `components/common/nav-user.tsx` and
       `components/message/response-message-text/save-code-notebook-dialog.tsx`.
-- [ ] **`type="single"`** (4), **`SelectValue` → `items`** (6).
-- [ ] **Stroke overrides** (2): `components/room/room-context-usage-indicator.tsx`,
+- [x] **`type="single"`** (4), **`SelectValue` → `items`** (6).
+- [x] **Stroke overrides** (2): `components/room/room-context-usage-indicator.tsx`,
       `components/message/response-message.tsx`.
-- [ ] **Agent user input card**: `components/mcp/tools-view.tsx` passes i18n labels.
-- [ ] **`assistant`**: none today; the grep keeps it at zero.
+- [x] **Agent user input card**: `components/mcp/tools-view.tsx` passes i18n labels.
+- [x] **`assistant`**: none today; the grep keeps it at zero.
 
 #### 3D UI: match the board
 

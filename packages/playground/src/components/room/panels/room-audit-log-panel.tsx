@@ -16,15 +16,15 @@ import {
 	filterValueToReportParams,
 	hasScope,
 } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Skeleton,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { toast } from "@semoss/ui/toast";
 import type { WorkbenchPanelConfig } from "@semoss/workbench";
 import { useRoom } from "@/contexts";
 
@@ -89,7 +89,10 @@ const RoomAuditLogPanel = observer(() => {
 		} catch (error) {
 			setLogs([]);
 			setTotalCount(0);
-			toast.error(`Error fetching logs: ${error}`);
+			toast.add({
+				type: "error",
+				title: `Error fetching logs: ${error}`,
+			});
 			console.error("Error fetching room logs:", error);
 		} finally {
 			setLoading(false);
@@ -113,7 +116,10 @@ const RoomAuditLogPanel = observer(() => {
 				throw new Error(`API Error: ${output}`);
 			await download(insightId, output as unknown as string);
 		} catch (error) {
-			toast.error(`Error exporting logs: ${error}`);
+			toast.add({
+				type: "error",
+				title: `Error exporting logs: ${error}`,
+			});
 			console.error("Error exporting room logs:", error);
 		}
 	};
@@ -137,14 +143,16 @@ const RoomAuditLogPanel = observer(() => {
 	const actions = (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						variant="outline"
-						size="icon-sm"
-						aria-label={t("studio.export")}
-					>
-						<Download className="size-4" />
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="outline"
+							size="icon-sm"
+							aria-label={t("studio.export")}
+						/>
+					}
+				>
+					<Download className="size-4" />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent>
 					<DropdownMenuItem onClick={() => handleExport(false)}>

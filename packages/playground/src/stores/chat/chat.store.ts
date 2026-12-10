@@ -8,7 +8,7 @@ import {
 	buildEditWorkspacePixel,
 	type ThemeMap,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import {
@@ -363,7 +363,10 @@ export class ChatStore {
 			} catch (e) {
 				if ((e as Error)?.name === "UploadError") {
 					// Leave the optimistic room so the user can retry with a new message.
-					toast.error(getI18n().t("room:errors.fileInUse"));
+					toast.add({
+						type: "error",
+						title: getI18n().t("room:errors.fileInUse"),
+					});
 				} else {
 					// Any other error means the room has no data; drop it.
 					this.removeOptimisticRoom(roomId);

@@ -12,13 +12,11 @@ import {
 	toAgentFormValues,
 	toAgentPromptTitles,
 } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H2 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useChat } from "@/hooks/use-chat";
 import { useRoot } from "@/hooks/use-root";
@@ -58,11 +56,12 @@ export const EditWorkspacePage = observer(() => {
 	>(workspaceId ? `GetWorkspace(workspaceId=["${workspaceId}"]);` : "", {
 		data: null,
 		onError: (_d, e) => {
-			toast.error(
-				t("workspace:edit.failedToLoad", {
+			toast.add({
+				type: "error",
+				title: t("workspace:edit.failedToLoad", {
 					error: getErrorMessage(e, "Unknown error"),
 				}),
-			);
+			});
 		},
 	});
 
@@ -108,9 +107,9 @@ export const EditWorkspacePage = observer(() => {
 		return (
 			<div className="@container relative h-full w-full overflow-hidden">
 				<div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-8 px-4 pt-8 pb-4 @md:px-6 @3xl:px-12">
-					<h1 className="text-2xl font-semibold">
+					<H2 className="text-2xl">
 						{t("workspace:edit.errorTitle")}
-					</h1>
+					</H2>
 					<p className="text-muted-foreground text-base">
 						{t("workspace:edit.errorDescription")}
 					</p>

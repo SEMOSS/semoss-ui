@@ -1,6 +1,8 @@
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { Button, Muted, Skeleton } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Muted } from "@semoss/ui/typography";
 
 /** Placeholder rows while a list loads. */
 const SKELETON_ROWS = ["a", "b", "c"];
@@ -45,7 +47,7 @@ export const ToolListStatus = ({
 			>
 				<TriangleAlertIcon
 					aria-hidden
-					className="size-4 shrink-0 text-destructive"
+					className="text-destructive size-4 shrink-0"
 				/>
 				<Muted className="min-w-0 flex-1 font-normal">{message}</Muted>
 				{onRetry ? (

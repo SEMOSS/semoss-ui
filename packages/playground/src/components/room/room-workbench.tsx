@@ -5,7 +5,7 @@ import {
 	type FileExplorerHost,
 	FileExplorerHostProvider,
 } from "@semoss/panels";
-import { useIsMobile } from "@semoss/ui/next";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { Workbench, WorkbenchProvider } from "@semoss/workbench";
 import { RoomProvider } from "@/contexts/room.context";
 import { normalizeFolderPath } from "@/features/chat-tools/folders/folder-path";
@@ -67,7 +67,7 @@ export const RoomWorkbench = observer(
 		);
 		return (
 			// The workbench's absolute shell must stay inside this pane.
-			<div className="relative h-full min-h-0 w-full bg-background">
+			<div className="relative h-full min-h-0 w-full">
 				<RoomProvider room={room}>
 					<WorkbenchProvider store={room.workbench}>
 						<FileExplorerHostProvider host={explorerHost}>

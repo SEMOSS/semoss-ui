@@ -6,9 +6,8 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { formatToolPayload } from "./tool-payload";
 import { ToolPayloadEditor } from "./tool-payload-editor";
 import { ToolPayloadToolbar } from "./tool-payload-toolbar";
@@ -40,9 +39,8 @@ export const ToolDataView = ({
 	);
 	const viewSelector = prettyContent ? (
 		<ToggleGroup
-			type="single"
-			value={view}
-			onValueChange={(value) => {
+			value={[view]}
+			onValueChange={([value]) => {
 				if (value) setView(value);
 				if (value === "raw") setHasViewedRaw(true);
 			}}
@@ -66,7 +64,7 @@ export const ToolDataView = ({
 					hidden={view !== "pretty"}
 					data-payload-view="pretty"
 				>
-					<div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-background">
+					<div className="bg-background flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border">
 						<ToolPayloadToolbar
 							text={payload.text}
 							onExpand={onExpand}
@@ -108,15 +106,12 @@ export const ToolDataView = ({
 			</div>
 			<Dialog open={expanded} onOpenChange={setExpanded}>
 				<DialogContent
-					className="h-[85dvh] min-h-0 gap-3 overflow-hidden p-4 [scrollbar-gutter:auto] sm:max-w-[min(80rem,calc(100%-4rem))]"
-					onCloseAutoFocus={(event) => {
-						event.preventDefault();
-						containerRef.current
-							?.querySelector<HTMLButtonElement>(
-								`[data-payload-view="${prettyContent ? view : "raw"}"] [data-tool-expand]`,
-							)
-							?.focus();
-					}}
+					className="h-[85dvh] min-h-0 [scrollbar-gutter:auto] gap-3 overflow-hidden p-4 sm:max-w-[min(80rem,calc(100%-4rem))]"
+					finalFocus={() =>
+						containerRef.current?.querySelector<HTMLButtonElement>(
+							`[data-payload-view="${prettyContent ? view : "raw"}"] [data-tool-expand]`,
+						) ?? true
+					}
 				>
 					<DialogHeader className="shrink-0 pe-8 text-start">
 						<DialogTitle

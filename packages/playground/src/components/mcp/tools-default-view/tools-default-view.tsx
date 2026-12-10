@@ -3,16 +3,16 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { runMcpTool, usePixel } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { toast } from "@semoss/ui/toast";
 import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import { ResponseMessageStore } from "@/stores/message/response-message.store";
@@ -235,7 +235,10 @@ export const ToolsDefaultView = observer(
 				try {
 					await decideAgentToolAction(tool, "submit", data);
 				} catch (error) {
-					toast.error((error as Error).toString());
+					toast.add({
+						type: "error",
+						title: (error as Error).toString(),
+					});
 				} finally {
 					setIsSubmitting(false);
 				}
@@ -343,7 +346,7 @@ export const ToolsDefaultView = observer(
 								{getMCP.status === "ERROR" ||
 								(getMCP.status === "SUCCESS" && !foundTool) ? (
 									<div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-										<p className="font-semibold text-destructive text-lg">
+										<p className="text-destructive text-lg font-semibold">
 											{t("form.schemaLoadFailed")}
 										</p>
 										<p className="text-muted-foreground text-sm">
@@ -361,7 +364,7 @@ export const ToolsDefaultView = observer(
 											{Object.keys(properties).length ===
 												0 &&
 												!scriptForBrowserAutomation && (
-													<p className="py-8 text-center text-muted-foreground text-sm">
+													<p className="text-muted-foreground py-8 text-center text-sm">
 														{t("form.noParameters")}
 													</p>
 												)}
@@ -369,8 +372,8 @@ export const ToolsDefaultView = observer(
 											{renderFields(requiredFields, true)}
 
 											{scriptForBrowserAutomation && (
-												<div className="space-y-3 rounded-md border bg-muted/50 p-4">
-													<h3 className="font-semibold text-base">
+												<div className="bg-muted/50 space-y-3 rounded-md border p-4">
+													<h3 className="text-base font-semibold">
 														{t(
 															"playwright.details",
 														)}
@@ -383,7 +386,7 @@ export const ToolsDefaultView = observer(
 																)}
 																:
 															</span>
-															<span className="ms-2 text-muted-foreground">
+															<span className="text-muted-foreground ms-2">
 																{app}
 															</span>
 														</div>
@@ -394,7 +397,7 @@ export const ToolsDefaultView = observer(
 																)}
 																:
 															</span>
-															<span className="ms-2 text-muted-foreground">
+															<span className="text-muted-foreground ms-2">
 																{
 																	scriptForBrowserAutomation
 																}
@@ -460,7 +463,7 @@ export const ToolsDefaultView = observer(
 									</div>
 								) : (
 									<div className="flex flex-col items-center justify-center gap-2 py-12">
-										<Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+										<Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
 										<p className="text-muted-foreground text-sm">
 											{t("form.schemaLoading")}
 										</p>
@@ -479,7 +482,7 @@ export const ToolsDefaultView = observer(
 					<DialogContent>
 						<DialogHeader>
 							<DialogTitle className="flex items-center gap-2">
-								<AlertCircle className="h-5 w-5 text-warning" />
+								<AlertCircle className="text-warning h-5 w-5" />
 								{t("extension.required")}
 							</DialogTitle>
 							<DialogDescription>
@@ -487,11 +490,10 @@ export const ToolsDefaultView = observer(
 							</DialogDescription>
 						</DialogHeader>
 						<div className="space-y-3 py-4">
-							<p className="font-medium text-sm">
+							<p className="text-sm font-medium">
 								{t("extension.stepsTitle")}
 							</p>
-							{/* biome-ignore lint/nursery/useSortedClasses: order is correct */}
-							<ol className="ms-2 list-inside list-decimal space-y-2 text-sm text-muted-foreground">
+							<ol className="text-muted-foreground ms-2 list-inside list-decimal space-y-2 text-sm">
 								<li>{t("extension.step1")}</li>
 								<li>{t("extension.step2")}</li>
 								<li>{t("extension.step3")}</li>

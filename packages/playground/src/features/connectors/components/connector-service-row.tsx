@@ -1,6 +1,9 @@
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { cn, Label, Muted, Small, Switch } from "@semoss/ui/next";
+import { Label } from "@semoss/ui/label";
+import { Switch } from "@semoss/ui/switch";
+import { Muted, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { ConnectorService } from "../connector.catalog";
 import { ConnectorServiceIcon } from "./connector-service-icon";
 
@@ -50,14 +53,14 @@ export const ConnectorServiceRow = ({
 
 	return (
 		<div className="flex min-w-0 items-start gap-3 py-3">
-			<div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background">
+			<div className="border-border bg-background flex size-8 shrink-0 items-center justify-center rounded-md border">
 				<ConnectorServiceIcon
 					serviceId={service.id}
 					className="size-5"
 				/>
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<Label htmlFor={switchId} className="font-medium text-sm">
+				<Label htmlFor={switchId} className="text-sm font-medium">
 					{t(`services.${service.id}.name`)}
 				</Label>
 				<Muted>{t(`services.${service.id}.description`)}</Muted>
@@ -76,7 +79,7 @@ export const ConnectorServiceRow = ({
 					<>
 						<TriangleAlertIcon
 							aria-hidden
-							className="size-4 shrink-0 text-warning"
+							className="text-warning size-4 shrink-0"
 						/>
 						<span className="sr-only">{warning}</span>
 					</>
@@ -85,8 +88,7 @@ export const ConnectorServiceRow = ({
 					id={switchId}
 					className={cn(
 						"shrink-0",
-						warning &&
-							"data-[state=checked]:bg-muted-foreground/50",
+						warning && "data-checked:bg-muted-foreground/50",
 					)}
 					checked={checked}
 					disabled={disabled}

@@ -1,5 +1,4 @@
 import { act, render } from "@testing-library/react";
-import type { PropsWithChildren } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { RoomStore } from "@/stores/room/room.store";
 import { RoomContent } from "./room-content";
@@ -21,35 +20,6 @@ const mocks = vi.hoisted(() => {
 vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
-
-vi.mock("@semoss/ui/next", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/ui/next")>();
-	return {
-		...actual,
-		ScrollArea: ({
-			children,
-			viewportRef,
-		}: PropsWithChildren<{
-			viewportRef?: (element: HTMLDivElement | null) => void;
-		}>) => (
-			<div
-				data-testid="room-scroll-viewport"
-				ref={(element) => {
-					if (element) {
-						Object.defineProperties(element, {
-							clientHeight: { configurable: true, value: 480 },
-							scrollHeight: { configurable: true, value: 480 },
-						});
-						element.scrollTo = mocks.scrollTo;
-					}
-					viewportRef?.(element);
-				}}
-			>
-				{children}
-			</div>
-		),
-	};
-});
 
 vi.mock("@/components/message/input-message", () => ({
 	InputMessage: () => null,
@@ -99,6 +69,14 @@ beforeEach(() => {
 	nextAnimationFrameId = 0;
 	animationFrames.clear();
 	mocks.scrollTo.mockReset();
+	// jsdom has no layout: give the scroll viewport a size and a scrollTo spy
+	for (const name of ["clientHeight", "scrollHeight"]) {
+		Object.defineProperty(HTMLElement.prototype, name, {
+			configurable: true,
+			value: 480,
+		});
+	}
+	HTMLElement.prototype.scrollTo = mocks.scrollTo;
 
 	vi.stubGlobal(
 		"requestAnimationFrame",
@@ -154,7 +132,7 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 		processTool: vi.fn(),
 	} as unknown as RoomStore;
 
-	const { getByTestId, rerender } = render(<RoomContent room={room} />);
+	const { container, rerender } = render(<RoomContent room={room} />);
 	act(flushAnimationFrames);
 	mocks.scrollTo.mockClear();
 
@@ -169,8 +147,9 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 		behavior: "smooth",
 	});
 
-	const content = getByTestId("room-scroll-viewport")
-		.firstElementChild as HTMLDivElement;
+	const content = container.querySelector(
+		'[data-slot="room-scroll-viewport"]',
+	)?.firstElementChild as HTMLDivElement;
 	Object.defineProperty(content, "clientHeight", {
 		configurable: true,
 		value: 640,

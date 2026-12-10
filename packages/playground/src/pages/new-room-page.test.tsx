@@ -123,8 +123,8 @@ vi.mock("@/hooks/use-playground-theme", () => ({
 	usePlaygroundTheme: () => root.theme,
 }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: () => ({ chat }) }));
-vi.mock("@semoss/ui/next", async (original) => ({
-	...(await original<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/theme-provider", async (original) => ({
+	...(await original<typeof import("@semoss/ui/theme-provider")>()),
 	useTheme: () => ({ theme: "light" }),
 }));
 vi.mock("@/components/room/panels/room-panel.components", async () => {
