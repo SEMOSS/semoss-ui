@@ -19,15 +19,22 @@ export function noResponseNeeded(dispatch: Dispatch, item: WorkItem) {
 	});
 }
 
-// no more Work from this conversation; it stays in Brain
-export function ignoreThread(dispatch: Dispatch, thread: Thread) {
+// no more Work from this conversation; it stays filed; rejection records created for ignored topics
+export function ignoreThread(
+	dispatch: Dispatch,
+	thread: Thread,
+	reviewId?: string,
+) {
 	dispatch({ type: "thread.mute", threadId: thread.id, muted: true });
-	toast("Thread ignored. It stays filed; no new tasks come from it.", {
-		action: {
-			label: "Undo",
-			onClick: () => resumeThread(dispatch, thread),
+	toast(
+		"Thread ignored. Suggested topics are now rejected; no new tasks come from it.",
+		{
+			action: {
+				label: "Undo",
+				onClick: () => resumeThread(dispatch, thread, reviewId),
+			},
 		},
-	});
+	);
 }
 
 // "a person writes here": the conversation is sorted again and never marked automated after that
@@ -50,8 +57,16 @@ export function markNotAutomated(dispatch: Dispatch, thread: Thread) {
 	});
 }
 
-export function resumeThread(dispatch: Dispatch, thread: Thread) {
+export function resumeThread(
+	dispatch: Dispatch,
+	thread: Thread,
+	reviewId?: string,
+) {
 	dispatch({ type: "thread.mute", threadId: thread.id, muted: false });
+	// Also reopen the review to allow reconsidering the ignored topics
+	if (reviewId) {
+		dispatch({ type: "review.reopen", reviewId });
+	}
 }
 
 /**

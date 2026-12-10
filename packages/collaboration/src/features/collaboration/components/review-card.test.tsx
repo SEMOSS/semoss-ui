@@ -40,39 +40,62 @@ function renderChoice(edit: (state: CollaborationState) => void) {
 	);
 }
 
-it("asks a yes/no question when only one topic is a candidate", () => {
+function withTripSuggestion(state: CollaborationState) {
+	const review = state.reviews.find((r) => r.id === "r2");
+	if (review) review.candidates = ["t-geng", "t-gsales"];
+	state.threads
+		.find((t) => t.id === "th-hugo-chat")
+		?.topicLinks.push({
+			topicId: "t-trip",
+			source: "suggested",
+			confidence: 40,
+			primary: false,
+		});
+}
+
+it("files a single suggested topic only after it is picked and confirmed", () => {
 	renderChoice((state) => {
 		const review = state.reviews.find((r) => r.id === "r2");
 		if (review) review.candidates = ["t-gsales"];
 	});
-	expect(
-		screen.getByRole("button", { name: "File under Northwind Sales" }),
-	).toBeVisible();
-	expect(screen.queryByRole("button", { name: "Both" })).toBeNull();
-	expect(screen.queryByRole("button", { name: "Northwind Eng" })).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Not this topic" }));
-	// only the candidate's suggestion comes off; the other link is not this review's
-	expect(screen.getByRole("status")).toHaveTextContent(/^t-geng:suggested$/);
+	expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+	fireEvent.click(screen.getByRole("button", { name: "Northwind Sales" }));
+	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	expect(screen.getByRole("status")).toHaveTextContent(/t-gsales:confirmed/);
 });
 
-it("offers both candidates, Both and Neither, and Both confirms only them", () => {
-	renderChoice((state) => {
-		const review = state.reviews.find((r) => r.id === "r2");
-		if (review) review.candidates = ["t-geng", "t-gsales"];
-		state.threads
-			.find((t) => t.id === "th-hugo-chat")
-			?.topicLinks.push({
-				topicId: "t-trip",
-				source: "suggested",
-				confidence: 40,
-				primary: false,
-			});
-	});
-	expect(screen.getByRole("button", { name: "Neither" })).toBeVisible();
-	fireEvent.click(screen.getByRole("button", { name: "Both" }));
+it("files one item under several topics from one card", () => {
+	renderChoice(withTripSuggestion);
+	fireEvent.click(screen.getByRole("button", { name: "Northwind Eng" }));
+	fireEvent.click(screen.getByRole("button", { name: "Northwind Sales" }));
+	fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+	// only the picked candidates confirm; the unrelated suggestion is left alone
 	expect(screen.getByRole("status")).toHaveTextContent(
 		/^t-geng:confirmed,t-gsales:confirmed,t-trip:suggested$/,
 	);
+});
+
+it("adds another topic from the list and files under it with the picks", async () => {
+	const user = userEvent.setup();
+	renderChoice((state) => {
+		const review = state.reviews.find((r) => r.id === "r2");
+		if (review) review.candidates = ["t-gsales"];
+	});
+	const picker = screen.getByRole("combobox", {
+		name: /^Another topic for /,
+	});
+	picker.focus();
+	await user.keyboard("{Enter}");
+	const [first] = await screen.findAllByRole("option");
+	await user.click(first);
+	// the added topic is picked straight away; the unpicked candidate is not
+	expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(1);
+});
+
+it("ignores a thread from its topic question and drops the suggestions", () => {
+	renderChoice(withTripSuggestion);
+	fireEvent.click(screen.getByRole("button", { name: "Ignore" }));
+	expect(screen.getByRole("status")).toHaveTextContent(/^t-trip:suggested$/);
 });
 
 function Topics() {
@@ -86,6 +109,13 @@ function Topics() {
 				).length > 0
 			}`}
 		</output>
+	);
+}
+
+function Status() {
+	const { state: current } = useCollaborationSession();
+	return (
+		<output>{current.reviews.find((r) => r.id === "r2")?.status}</output>
 	);
 }
 
@@ -124,14 +154,6 @@ it("undoes an answered topic question", async () => {
 	const review = state.reviews.find((r) => r.id === "r2");
 	if (!review) throw new Error("Missing topic choice review");
 	review.status = "dismissed";
-	function Status() {
-		const { state: current } = useCollaborationSession();
-		return (
-			<output>
-				{current.reviews.find((r) => r.id === "r2")?.status}
-			</output>
-		);
-	}
 	render(
 		<CollaborationSessionProvider initialState={state}>
 			<MemoryRouter>
