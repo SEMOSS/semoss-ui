@@ -56,7 +56,7 @@ export function DeletableEdge({
 				<EdgeLabelRenderer>
 					<button
 						type="button"
-						className="nodrag nopan pointer-events-auto absolute flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-opacity hover:border-destructive/50 hover:text-destructive"
+						className="nodrag nopan bg-background text-muted-foreground hover:border-destructive/50 hover:text-destructive pointer-events-auto absolute flex size-5 items-center justify-center rounded-full border shadow-sm transition-opacity"
 						style={{
 							transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
 							opacity: data?.hovered ? 1 : 0,

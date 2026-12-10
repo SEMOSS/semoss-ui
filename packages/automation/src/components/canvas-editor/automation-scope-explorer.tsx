@@ -1,17 +1,15 @@
 import { Braces, Check } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import type {
 	AutomationScopeAccess,
 	AutomationScopeEntry,
@@ -57,29 +55,28 @@ export function AutomationScopeExplorer({
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					type="button"
-					size="sm"
-					variant="ghost"
-					className="gap-1"
-				>
-					<Braces className="size-3.5" />
-					Scope
-					<span className="text-muted-foreground">
-						{entries.length}
-					</span>
-				</Button>
+			<PopoverTrigger
+				render={
+					<Button
+						type="button"
+						size="sm"
+						variant="ghost"
+						className="gap-1"
+					/>
+				}
+			>
+				<Braces className="size-3.5" />
+				Scope
+				<span className="text-muted-foreground">{entries.length}</span>
 			</PopoverTrigger>
 			<PopoverContent
 				align="end"
-				collisionPadding={8}
-				className="flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden p-0"
+				className="flex max-h-(--available-height) w-80 flex-col overflow-hidden p-0"
 			>
 				<div className="flex min-h-0 flex-1 flex-col">
 					{onSelect && (
 						<div className="space-y-2 border-b p-2">
-							<p className="font-medium text-xs">Insert as</p>
+							<p className="text-xs font-medium">Insert as</p>
 							<div className="grid grid-cols-3 gap-1">
 								{(
 									[
@@ -140,9 +137,9 @@ export function AutomationScopeExplorer({
 												className="items-start gap-2"
 											>
 												{onSelect ? (
-													<Check className="mt-0.5 size-3.5 text-primary" />
+													<Check className="text-primary mt-0.5 size-3.5" />
 												) : (
-													<Braces className="mt-0.5 size-3.5 text-muted-foreground" />
+													<Braces className="text-muted-foreground mt-0.5 size-3.5" />
 												)}
 												<div className="min-w-0 flex-1">
 													<code className="text-xs">
@@ -151,14 +148,14 @@ export function AutomationScopeExplorer({
 													{entry.source === "node" ? (
 														// Step labels can run long and wrap; the
 														// step number keeps this to one line.
-														<p className="truncate text-muted-foreground text-xs">
+														<p className="text-muted-foreground truncate text-xs">
 															{entry.description}{" "}
 															·{" "}
 															{entry.availability}
 														</p>
 													) : (
 														<>
-															<p className="truncate text-muted-foreground text-xs">
+															<p className="text-muted-foreground truncate text-xs">
 																{entry.label} ·{" "}
 																{entry.valueType
 																	? `${entry.valueType} · `
@@ -168,7 +165,7 @@ export function AutomationScopeExplorer({
 																}
 															</p>
 															{entry.description && (
-																<p className="mt-1 line-clamp-2 break-all text-muted-foreground text-xs">
+																<p className="text-muted-foreground mt-1 line-clamp-2 text-xs break-all">
 																	{
 																		entry.description
 																	}

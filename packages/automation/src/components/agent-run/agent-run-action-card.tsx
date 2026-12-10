@@ -5,13 +5,10 @@ import {
 	type PendingAgentAction,
 	parseUserInputRequest,
 } from "@semoss/sdk";
-import {
-	AgentUserInputCard,
-	Button,
-	Code,
-	CodeContainer,
-	Textarea,
-} from "@semoss/ui/next";
+import { AgentUserInputCard } from "@semoss/ui/agent-user-input-card";
+import { Button } from "@semoss/ui/button";
+import { Code, CodeContainer } from "@semoss/ui/code";
+import { Textarea } from "@semoss/ui/textarea";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import { agentToolLabel, formatAgentActionArguments } from "./agent-run.utils";
@@ -100,7 +97,7 @@ export function AgentRunActionCard({
 	if (isUserInput) {
 		if (!inputRequest) {
 			return (
-				<p className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-destructive text-xs">
+				<p className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-2 text-xs">
 					This input request is invalid and cannot be displayed.
 				</p>
 			);
@@ -140,10 +137,10 @@ export function AgentRunActionCard({
 	}
 
 	return (
-		<div className="rounded-lg border border-border bg-card p-3">
+		<div className="border-border bg-card rounded-lg border p-3">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="min-w-0">
-					<p className="truncate font-medium text-sm">
+					<p className="truncate text-sm font-medium">
 						{agentToolLabel(action.toolName, action.toolMeta)}
 					</p>
 					<p className="text-muted-foreground text-xs">
@@ -153,11 +150,11 @@ export function AgentRunActionCard({
 					</p>
 				</div>
 				{resolving ? (
-					<span className="rounded-md border border-primary/50 bg-primary/10 px-2 py-0.5 text-primary text-xs">
+					<span className="border-primary/50 bg-primary/10 text-primary rounded-md border px-2 py-0.5 text-xs">
 						Resolving
 					</span>
 				) : resolved ? (
-					<span className="rounded-md border border-success/50 bg-success/10 px-2 py-0.5 text-success text-xs">
+					<span className="border-success/50 bg-success/10 text-success rounded-md border px-2 py-0.5 text-xs">
 						Resolved
 					</span>
 				) : null}
@@ -167,7 +164,7 @@ export function AgentRunActionCard({
 				<div className="mt-3 space-y-2">
 					<label
 						htmlFor={`agent-run-action-${action.actionId}`}
-						className="font-medium text-xs"
+						className="text-xs font-medium"
 					>
 						Tool arguments (JSON)
 					</label>
@@ -212,7 +209,7 @@ export function AgentRunActionCard({
 				</div>
 			) : (
 				<>
-					<CodeContainer className="mt-3 max-h-40 overflow-auto bg-muted">
+					<CodeContainer className="bg-muted mt-3 max-h-40 overflow-auto">
 						<Code
 							code={formatAgentActionArguments(action)}
 							language="json"
@@ -253,7 +250,7 @@ export function AgentRunActionCard({
 				</>
 			)}
 			{resolutionError ? (
-				<p className="mt-2 text-destructive text-xs">
+				<p className="text-destructive mt-2 text-xs">
 					{resolutionError}
 				</p>
 			) : null}

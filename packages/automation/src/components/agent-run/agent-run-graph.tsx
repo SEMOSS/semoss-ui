@@ -11,7 +11,7 @@ import {
 import { Bot, Brain, MessageSquare, User, Wrench } from "lucide-react";
 import { useMemo } from "react";
 import type { AgentRunItem } from "@semoss/sdk";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type {
 	AutomationAgentRunActivity,
 	AutomationAgentRunGraphData,
@@ -289,30 +289,30 @@ const AgentRunGraphNode = ({ data, selected }: NodeProps<AgentRunFlowNode>) => {
 	return (
 		<div
 			className={cn(
-				"w-52 rounded-lg border bg-card px-3 py-2 shadow-sm",
+				"bg-card w-52 rounded-lg border px-3 py-2 shadow-sm",
 				data.status && agentRunStatusClass(data.status),
 				isActive && "animate-pulse",
-				selected && "ring-2 ring-ring ring-ring/50",
+				selected && "ring-ring ring-ring/50 ring-2",
 			)}
 		>
 			<Handle
 				type="target"
 				position={Position.Left}
 				isConnectable={false}
-				className="!size-1.5 !border-none !bg-border"
+				className="!bg-border !size-1.5 !border-none"
 			/>
-			<div className="flex items-center gap-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex items-center gap-2 text-xs">
 				<Icon className="size-4 shrink-0" aria-hidden />
 				<span className="truncate capitalize">
 					{data.kind === "subagent" ? "Sub-agent" : data.kind}
 				</span>
 				{typeof data.count === "number" && data.count > 1 && (
-					<span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 font-medium text-foreground">
+					<span className="bg-muted text-foreground ml-auto shrink-0 rounded-full px-1.5 font-medium">
 						{data.count}
 					</span>
 				)}
 			</div>
-			<p className="mt-1 truncate font-medium text-sm" title={data.label}>
+			<p className="mt-1 truncate text-sm font-medium" title={data.label}>
 				{data.label}
 			</p>
 			{data.status ? (
@@ -324,7 +324,7 @@ const AgentRunGraphNode = ({ data, selected }: NodeProps<AgentRunFlowNode>) => {
 				type="source"
 				position={Position.Right}
 				isConnectable={false}
-				className="!size-1.5 !border-none !bg-border"
+				className="!bg-border !size-1.5 !border-none"
 			/>
 		</div>
 	);
@@ -426,7 +426,7 @@ export function AgentRunGraph({
 
 	return (
 		<section
-			className="h-96 overflow-hidden rounded-lg border border-border"
+			className="border-border h-96 overflow-hidden rounded-lg border"
 			aria-label="Agent run activity graph"
 		>
 			<ReactFlow

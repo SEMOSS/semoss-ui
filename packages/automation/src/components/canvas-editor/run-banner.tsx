@@ -46,7 +46,7 @@ export function RunBanner({
 		>
 			<div className="flex flex-1 items-center gap-2">
 				{generatingAiSummary && !aiSummary && (
-					<Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+					<Loader2 className="text-muted-foreground h-3.5 w-3.5 shrink-0 animate-spin" />
 				)}
 				<span
 					className={`font-medium ${isSuccess ? "text-success" : isWaiting ? "text-warning" : "text-destructive"}`}
@@ -59,7 +59,7 @@ export function RunBanner({
 					<button
 						type="button"
 						onClick={onAskAssistant}
-						className="flex items-center gap-1 rounded-md border border-destructive/30 bg-background px-2 py-1 font-medium text-destructive transition-colors hover:bg-destructive/10"
+						className="border-destructive/30 bg-background text-destructive hover:bg-destructive/10 flex items-center gap-1 rounded-md border px-2 py-1 font-medium transition-colors"
 					>
 						<MessageSquare className="h-3 w-3" aria-hidden />
 						Ask Assistant to help

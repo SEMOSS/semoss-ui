@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toResourceName } from "@semoss/sdk";
-import { useTheme } from "@semoss/ui/next";
+import { useTheme } from "@semoss/ui/theme-provider";
 import { AgentRunDialog } from "./components/agent-run";
 import { AutomationCanvas } from "./components/canvas-editor/automation-canvas-loader";
 import type {

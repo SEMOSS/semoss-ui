@@ -6,21 +6,22 @@ import type { TemplatePptxConfig } from "../../../domain/automation-workflow.typ
 import { PptxPickContext, type PptxShapeSelection } from "../pptx-pick-context";
 import { parseSeriesValues, TemplatePptxForm } from "./template-pptx-form";
 
-type ToastOptions = { action: { label: string; onClick: () => void } };
+type ToastOptions = {
+	title: string;
+	actionProps: { children: string; onClick: () => void };
+};
 
 vi.mock("@semoss/sdk/react", () => ({
 	usePixel: () => ({ status: "IDLE", data: undefined }),
 	runPixel: vi.fn(),
 }));
 
-const toast = vi.hoisted(() =>
-	Object.assign(
-		vi.fn((_message: string, _options?: ToastOptions) => "toast-1"),
-		{ dismiss: vi.fn() },
-	),
-);
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+const toast = vi.hoisted(() => ({
+	add: vi.fn((_options: ToastOptions) => "toast-1"),
+	close: vi.fn(),
+}));
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	toast,
 }));
 
@@ -96,10 +97,10 @@ describe("TemplatePptxForm shape picking", () => {
 			replacements: [{ shapeName: "Title 1", type: "text", value: "" }],
 		};
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(added);
-		expect(toast).toHaveBeenCalledExactlyOnceWith(
-			"Title 1 was added to Shape Replacements",
-			{ action: { label: "Undo", onClick: expect.any(Function) } },
-		);
+		expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+			title: "Title 1 was added to Shape Replacements",
+			actionProps: { children: "Undo", onClick: expect.any(Function) },
+		});
 
 		// The action reads the latest config, so it removes only that shape.
 		await renderForm(
@@ -113,7 +114,7 @@ describe("TemplatePptxForm shape picking", () => {
 			},
 		);
 		onChange.mockClear();
-		toast.mock.calls[0][1]?.action.onClick();
+		toast.add.mock.calls[0][0].actionProps.onClick();
 		expect(onChange).toHaveBeenCalledWith({
 			...config,
 			replacements: [{ shapeName: "Body 2", type: "text", value: "" }],
@@ -134,17 +135,17 @@ describe("TemplatePptxForm shape picking", () => {
 		);
 
 		expect(onChange).not.toHaveBeenCalled();
-		expect(toast).toHaveBeenCalledExactlyOnceWith(
-			"Title 1 is already a replacement",
-			{ action: { label: "Remove", onClick: expect.any(Function) } },
-		);
+		expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+			title: "Title 1 is already a replacement",
+			actionProps: { children: "Remove", onClick: expect.any(Function) },
+		});
 	});
 
 	it("ignores a selected shape when pick mode is off", async () => {
 		await renderForm({ shapeName: "Title 1", shapeType: "text", token: 1 });
 
 		expect(onChange).not.toHaveBeenCalled();
-		expect(toast).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalled();
 	});
 
 	it("applies a selected shape once, not again when read-only switches off", async () => {
@@ -154,7 +155,7 @@ describe("TemplatePptxForm shape picking", () => {
 		await renderForm(selection);
 		expect(onChange).toHaveBeenCalledTimes(1);
 		onChange.mockClear();
-		toast.mockClear();
+		toast.add.mockClear();
 
 		// Viewing a past run makes the form read-only. Leaving it must not
 		// replay the old click, here on a config the shape was removed from.
@@ -162,7 +163,7 @@ describe("TemplatePptxForm shape picking", () => {
 		await renderForm(selection, config, false);
 
 		expect(onChange).not.toHaveBeenCalled();
-		expect(toast).not.toHaveBeenCalled();
+		expect(toast.add).not.toHaveBeenCalled();
 	});
 
 	it("ignores for good a shape selected while the form was read-only", async () => {
@@ -187,11 +188,11 @@ describe("TemplatePptxForm shape picking", () => {
 		await renderForm();
 		await clickPickShapes();
 		await renderForm({ shapeName: "Title 1", shapeType: "text", token: 1 });
-		toast.dismiss.mockClear();
+		toast.close.mockClear();
 
 		await act(async () => root.render(null));
 
-		expect(toast.dismiss).toHaveBeenCalledWith("toast-1");
+		expect(toast.close).toHaveBeenCalledWith("toast-1");
 	});
 
 	it("shows a chart whose whole series list is a variable reference", async () => {

@@ -1,9 +1,8 @@
 import { History, Loader2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -11,13 +10,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	InlineCode,
-	Muted,
-	Small,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { InlineCode, Muted, Small } from "@semoss/ui/typography";
 import {
 	type AutomationVersion,
 	listAutomationVersions,
@@ -167,29 +162,32 @@ export function AutomationVersionHistory({
 	return (
 		<Dialog
 			open={isOpen}
+			// Escape and outside presses arrive here too, so ignoring close
+			// requests while a restore is pending keeps the dialog open.
 			onOpenChange={(nextOpen) => {
 				if (isDeveloperMode && !restorePending.current)
 					onOpenChange(nextOpen);
 			}}
 		>
 			{isDeveloperMode && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<DialogTrigger asChild>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								className="bg-background shadow-sm"
-								disabled={disabled}
-								aria-label="Version history"
-							>
-								<History
-									className="size-3.5"
-									aria-hidden="true"
-								/>
-							</Button>
-						</DialogTrigger>
+				<Tooltip disableHoverablePopup={false}>
+					<TooltipTrigger
+						render={
+							<DialogTrigger
+								render={
+									<Button
+										type="button"
+										size="sm"
+										variant="outline"
+										className="bg-background shadow-sm"
+										disabled={disabled}
+										aria-label="Version history"
+									/>
+								}
+							/>
+						}
+					>
+						<History className="size-3.5" aria-hidden="true" />
 					</TooltipTrigger>
 					<TooltipContent side="bottom">
 						Version history
@@ -199,12 +197,6 @@ export function AutomationVersionHistory({
 			<DialogContent
 				className="sm:max-w-lg"
 				showCloseButton={!isRestoring}
-				onEscapeKeyDown={(event) => {
-					if (restorePending.current) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (restorePending.current) event.preventDefault();
-				}}
 			>
 				<DialogHeader>
 					<DialogTitle>
@@ -225,7 +217,7 @@ export function AutomationVersionHistory({
 				)}
 				<div hidden={selectedVersion !== null}>
 					{isLoading ? (
-						<output className="py-6 text-muted-foreground text-sm">
+						<output className="text-muted-foreground py-6 text-sm">
 							Loading versions...
 						</output>
 					) : error && versions.length === 0 ? (
@@ -237,7 +229,7 @@ export function AutomationVersionHistory({
 							Retry
 						</Button>
 					) : versions.length === 0 ? (
-						<output className="py-6 text-muted-foreground text-sm">
+						<output className="text-muted-foreground py-6 text-sm">
 							No saved versions
 						</output>
 					) : (
@@ -252,7 +244,7 @@ export function AutomationVersionHistory({
 								>
 									<div className="min-w-0 space-y-2">
 										<Small
-											className="break-words text-foreground"
+											className="text-foreground break-words"
 											title={version.message}
 										>
 											{formatVersionMessage(

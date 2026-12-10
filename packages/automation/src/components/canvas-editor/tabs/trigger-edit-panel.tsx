@@ -1,6 +1,9 @@
 import { Lock, Play, Plus, Trash2, X } from "lucide-react";
 import { useId, useState } from "react";
-import { Button, Field, FieldLabel, Input, Textarea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Textarea } from "@semoss/ui/textarea";
 import type { AutomationNode } from "../../../domain/automation.types";
 import type { AutomationGlobalVariable } from "../../../domain/automation-workflow.types";
 import { SchedulePanel } from "../schedule-dialog";
@@ -90,18 +93,18 @@ export function TriggerEditPanel({
 	};
 
 	return (
-		<div className="flex h-full flex-col bg-background">
+		<div className="bg-background flex h-full flex-col">
 			<div className="flex items-center justify-between border-b px-4 py-3">
 				<div className="flex items-center gap-2">
-					<span className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/15">
+					<span className="bg-success/15 flex h-7 w-7 items-center justify-center rounded-lg">
 						<Play
-							className="h-3.5 w-3.5 text-success"
+							className="text-success h-3.5 w-3.5"
 							aria-hidden
 						/>
 					</span>
-					<span className="font-semibold text-sm">Trigger</span>
+					<span className="text-sm font-semibold">Trigger</span>
 					{readOnly && (
-						<span className="flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-muted-foreground text-xs">
+						<span className="bg-background text-muted-foreground flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs">
 							<Lock className="size-3" aria-hidden />
 							View only
 						</span>
@@ -143,7 +146,7 @@ export function TriggerEditPanel({
 					>
 						<h3
 							id={manualTriggerHeadingId}
-							className="font-medium text-sm"
+							className="text-sm font-medium"
 						>
 							Manual
 						</h3>
@@ -159,7 +162,7 @@ export function TriggerEditPanel({
 							<div>
 								<h3
 									id={scheduleTriggerHeadingId}
-									className="font-medium text-sm"
+									className="text-sm font-medium"
 								>
 									Schedule
 								</h3>
@@ -203,15 +206,15 @@ export function TriggerEditPanel({
 					    so this is shown as upcoming rather than as a control that stores
 					    a setting nothing acts on. */}
 					<section
-						className="space-y-1 rounded-lg border border-dashed bg-muted/30 p-3"
+						className="bg-muted/30 space-y-1 rounded-lg border border-dashed p-3"
 						aria-labelledby={eventTriggerHeadingId}
 					>
 						<h3
 							id={eventTriggerHeadingId}
-							className="flex items-center gap-2 font-medium text-muted-foreground text-sm"
+							className="text-muted-foreground flex items-center gap-2 text-sm font-medium"
 						>
 							Event Based
-							<span className="rounded-md border bg-background px-1.5 py-0.5 font-normal text-[10px] text-muted-foreground">
+							<span className="bg-background text-muted-foreground rounded-md border px-1.5 py-0.5 text-[10px] font-normal">
 								In development
 							</span>
 						</h3>
@@ -222,7 +225,7 @@ export function TriggerEditPanel({
 					</section>
 					<div className="space-y-3 rounded-lg border p-3">
 						<div>
-							<p className="font-medium text-sm">Global Inputs</p>
+							<p className="text-sm font-medium">Global Inputs</p>
 							<p className="text-muted-foreground text-xs">
 								Inputs provided when this automation is started.
 								The value set here is used when none is given.

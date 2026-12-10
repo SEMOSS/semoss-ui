@@ -1,12 +1,12 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	FieldDescription,
 	FieldError,
 	FieldLegend,
 	FieldSet,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
 import { parseJsonStringArray } from "@semoss/utility/json";
 import { type InputMode, InputModeToggle } from "./input-mode-toggle";
 import { BoundInput, PillInput } from "./pill-input";
@@ -105,7 +105,7 @@ export function StringListInput({
 							<div
 								// biome-ignore lint/suspicious/noArrayIndexKey: Config values have no persisted identity and rows cannot be reordered.
 								key={`${itemLabel}-${index}`}
-								className="flex items-end gap-2 rounded-lg border bg-card p-2"
+								className="bg-card flex items-end gap-2 rounded-lg border p-2"
 							>
 								<div className="min-w-0 flex-1">
 									<PillInput
@@ -126,7 +126,7 @@ export function StringListInput({
 										type="button"
 										variant="ghost"
 										size="icon"
-										className="mb-0.5 size-8 text-muted-foreground hover:text-destructive"
+										className="text-muted-foreground hover:text-destructive mb-0.5 size-8"
 										aria-label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`}
 										onClick={() =>
 											onChange(

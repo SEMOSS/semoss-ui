@@ -14,10 +14,8 @@ import {
 	ContextMenuItem,
 	ContextMenuSeparator,
 	ContextMenuTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { formatDurationMs } from "@semoss/utility/date";
 import type {
 	AutomationNode as AutomationGraphNode,
@@ -107,175 +105,181 @@ export function BranchNode({ data }: NodeProps) {
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild>
-				{/* Route count controls canvas geometry, so this height is data-driven. */}
-				<div
-					className={`group relative w-70 rounded-2xl border-2 shadow-sm ${borderClass} ${runningClass} ${highlightClass} ${groupSelectionClass} ${locked ? "opacity-75" : ""}`}
-					style={{ minHeight: `${88 + additionalConditions * 48}px` }}
-				>
-					<div className="relative z-1 m-0.5 rounded-[14px] bg-card">
-						{/* Hover actions */}
-						{!locked && (
-							<div className="-top-2 absolute right-2 z-10 hidden items-center gap-0.5 rounded-full border bg-background px-1 py-0.5 shadow-sm group-hover:flex">
+			{/* Route count controls canvas geometry, so this height is data-driven. */}
+			<ContextMenuTrigger
+				render={
+					<div
+						className={`group relative w-70 rounded-2xl border-2 shadow-sm ${borderClass} ${runningClass} ${highlightClass} ${groupSelectionClass} ${locked ? "opacity-75" : ""}`}
+						style={{
+							minHeight: `${88 + additionalConditions * 48}px`,
+						}}
+					/>
+				}
+			>
+				<div className="bg-card relative z-1 m-0.5 rounded-[14px]">
+					{/* Hover actions */}
+					{!locked && (
+						<div className="bg-background absolute -top-2 right-2 z-10 hidden items-center gap-0.5 rounded-full border px-1 py-0.5 shadow-sm group-hover:flex">
+							<button
+								type="button"
+								onClick={(e) => {
+									e.stopPropagation();
+									automationNode.open();
+								}}
+								className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 transition-colors"
+								aria-label="Edit branch"
+							>
+								<Pencil className="size-3" />
+							</button>
+							<button
+								type="button"
+								onClick={(e) => {
+									e.stopPropagation();
+									automationNode.delete();
+								}}
+								className="text-destructive/70 hover:bg-destructive/10 hover:text-destructive rounded p-0.5 transition-colors"
+								aria-label="Delete branch"
+							>
+								<Trash2 className="size-3" />
+							</button>
+							{d.onMoveOut && (
 								<button
 									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										automationNode.open();
+									aria-label={`Move ${step.label} out of loop`}
+									onClick={(event) => {
+										event.stopPropagation();
+										d.onMoveOut?.();
 									}}
-									className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-									aria-label="Edit branch"
+									className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 transition-colors"
 								>
-									<Pencil className="size-3" />
+									<ArrowUpRight
+										className="size-3"
+										aria-hidden
+									/>
 								</button>
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										automationNode.delete();
-									}}
-									className="rounded p-0.5 text-destructive/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
-									aria-label="Delete branch"
-								>
-									<Trash2 className="size-3" />
-								</button>
-								{d.onMoveOut && (
-									<button
-										type="button"
-										aria-label={`Move ${step.label} out of loop`}
-										onClick={(event) => {
-											event.stopPropagation();
-											d.onMoveOut?.();
-										}}
-										className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-									>
-										<ArrowUpRight
-											className="size-3"
-											aria-hidden
-										/>
-									</button>
-								)}
-							</div>
-						)}
+							)}
+						</div>
+					)}
 
-						<div className="cursor-pointer px-4 py-3">
-							<div className="flex items-center gap-3">
-								<span className="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-									<DecisionIcon className="size-4" />
-									<span className="-top-1.5 -left-1.5 absolute flex size-4 items-center justify-center rounded-full border border-border bg-muted font-medium text-muted-foreground text-xs">
-										{d.index + 1}
-									</span>
+					<div className="cursor-pointer px-4 py-3">
+						<div className="flex items-center gap-3">
+							<span className="bg-primary/10 text-primary relative flex size-9 shrink-0 items-center justify-center rounded-xl">
+								<DecisionIcon className="size-4" />
+								<span className="border-border bg-muted text-muted-foreground absolute -top-1.5 -left-1.5 flex size-4 items-center justify-center rounded-full border text-xs font-medium">
+									{d.index + 1}
 								</span>
-								<div className="min-w-0 flex-1">
-									<Tooltip>
-										<TooltipTrigger asChild>
-											<p className="truncate font-semibold text-sm leading-snug">
-												{step.label || "Decision"}
-											</p>
-										</TooltipTrigger>
-										<TooltipContent side="top">
-											{step.label || "Decision"}
-										</TooltipContent>
-									</Tooltip>
-									<p className="mt-0.5 truncate text-muted-foreground text-xs">
-										{isJevDecision
-											? `${jevQuestionCount} ${jevQuestionCount === 1 ? "question" : "questions"} • ${clauses.length} ${clauses.length === 1 ? "route" : "routes"}`
-											: firstDescription
-												? additionalConditions > 0
-													? `${additionalConditions + 1} conditions`
-													: `if ${firstDescription}`
-												: "No route configured"}
-									</p>
-								</div>
-								{runStatus && runStatus !== "idle" && (
-									<div className="ml-auto shrink-0">
-										{runStatus === "running" ? (
-											<Loader2 className="size-3.5 animate-spin text-primary" />
-										) : (
-											<StatusIcon
-												status={runStatus}
-												className={`size-3.5 ${runStatus === "success" ? "text-success" : runStatus === "error" ? "text-destructive" : ""}`}
-											/>
-										)}
-									</div>
-								)}
+							</span>
+							<div className="min-w-0 flex-1">
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<p className="truncate text-sm leading-snug font-semibold" />
+										}
+									>
+										{step.label || "Decision"}
+									</TooltipTrigger>
+									<TooltipContent side="top">
+										{step.label || "Decision"}
+									</TooltipContent>
+								</Tooltip>
+								<p className="text-muted-foreground mt-0.5 truncate text-xs">
+									{isJevDecision
+										? `${jevQuestionCount} ${jevQuestionCount === 1 ? "question" : "questions"} • ${clauses.length} ${clauses.length === 1 ? "route" : "routes"}`
+										: firstDescription
+											? additionalConditions > 0
+												? `${additionalConditions + 1} conditions`
+												: `if ${firstDescription}`
+											: "No route configured"}
+								</p>
 							</div>
-							{runDuration != null && runStatus !== "running" && (
-								<div className="mt-1.5 pl-12">
-									<span className="text-muted-foreground/70 text-xs">
-										{formatDurationMs(runDuration)}
-									</span>
+							{runStatus && runStatus !== "idle" && (
+								<div className="ml-auto shrink-0">
+									{runStatus === "running" ? (
+										<Loader2 className="text-primary size-3.5 animate-spin" />
+									) : (
+										<StatusIcon
+											status={runStatus}
+											className={`size-3.5 ${runStatus === "success" ? "text-success" : runStatus === "error" ? "text-destructive" : ""}`}
+										/>
+									)}
 								</div>
 							)}
 						</div>
+						{runDuration != null && runStatus !== "running" && (
+							<div className="mt-1.5 pl-12">
+								<span className="text-muted-foreground/70 text-xs">
+									{formatDurationMs(runDuration)}
+								</span>
+							</div>
+						)}
 					</div>
-
-					{/* Input handle */}
-					<Handle
-						id={`in-${step.id}`}
-						type="target"
-						position={Position.Left}
-						isConnectable={!locked}
-						className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
-					/>
-
-					{clauses.map((clause, index) => {
-						const routeLabel = isJevDecision
-							? `R${index + 1}`
-							: String(index + 1);
-						const routeDescription =
-							"description" in clause
-								? clause.description
-								: clause.condition;
-						return (
-							<BranchOutputHandle
-								key={clause.id}
-								id={`case-${step.id}-${clause.id}`}
-								label={routeLabel}
-								ariaLabel={
-									isJevDecision
-										? `Route ${index + 1}: ${routeDescription}`
-										: `Condition ${index + 1}: ${routeDescription}`
-								}
-								connected={edges.some(
-									(edge) =>
-										edge.source === step.id &&
-										edge.sourceHandle ===
-											`case-${step.id}-${clause.id}`,
-								)}
-								locked={locked}
-								top={`${((index + 1) / (outputCount + 1)) * 100}%`}
-								onAdd={() =>
-									automationNode.addAfter(
-										`case-${step.id}-${clause.id}`,
-									)
-								}
-								color={
-									d.handleColors?.[
-										`case-${step.id}-${clause.id}`
-									] ?? DEFAULT_HANDLE_COLOR
-								}
-							/>
-						);
-					})}
-					<BranchOutputHandle
-						id={`else-${step.id}`}
-						label={isJevDecision ? "Fallback" : "Else"}
-						ariaLabel={isJevDecision ? "Fallback" : "Else"}
-						connected={elseConnected}
-						locked={locked}
-						top={`${(outputCount / (outputCount + 1)) * 100}%`}
-						onAdd={() => automationNode.addAfter(`else-${step.id}`)}
-						color={
-							d.handleColors?.[`else-${step.id}`] ??
-							DEFAULT_HANDLE_COLOR
-						}
-					/>
 				</div>
+
+				{/* Input handle */}
+				<Handle
+					id={`in-${step.id}`}
+					type="target"
+					position={Position.Left}
+					isConnectable={!locked}
+					className="border-background! bg-muted-foreground/40! h-2! w-2! border-2!"
+				/>
+
+				{clauses.map((clause, index) => {
+					const routeLabel = isJevDecision
+						? `R${index + 1}`
+						: String(index + 1);
+					const routeDescription =
+						"description" in clause
+							? clause.description
+							: clause.condition;
+					return (
+						<BranchOutputHandle
+							key={clause.id}
+							id={`case-${step.id}-${clause.id}`}
+							label={routeLabel}
+							ariaLabel={
+								isJevDecision
+									? `Route ${index + 1}: ${routeDescription}`
+									: `Condition ${index + 1}: ${routeDescription}`
+							}
+							connected={edges.some(
+								(edge) =>
+									edge.source === step.id &&
+									edge.sourceHandle ===
+										`case-${step.id}-${clause.id}`,
+							)}
+							locked={locked}
+							top={`${((index + 1) / (outputCount + 1)) * 100}%`}
+							onAdd={() =>
+								automationNode.addAfter(
+									`case-${step.id}-${clause.id}`,
+								)
+							}
+							color={
+								d.handleColors?.[
+									`case-${step.id}-${clause.id}`
+								] ?? DEFAULT_HANDLE_COLOR
+							}
+						/>
+					);
+				})}
+				<BranchOutputHandle
+					id={`else-${step.id}`}
+					label={isJevDecision ? "Fallback" : "Else"}
+					ariaLabel={isJevDecision ? "Fallback" : "Else"}
+					connected={elseConnected}
+					locked={locked}
+					top={`${(outputCount / (outputCount + 1)) * 100}%`}
+					onAdd={() => automationNode.addAfter(`else-${step.id}`)}
+					color={
+						d.handleColors?.[`else-${step.id}`] ??
+						DEFAULT_HANDLE_COLOR
+					}
+				/>
 			</ContextMenuTrigger>
 			{!locked && (
 				<ContextMenuContent>
-					<ContextMenuItem onSelect={() => automationNode.open()}>
+					<ContextMenuItem onClick={() => automationNode.open()}>
 						Edit
 					</ContextMenuItem>
 					<ContextMenuSeparator />
@@ -361,7 +365,7 @@ function BranchOutputHandle({
 				</span>
 			)}
 			<span
-				className="pointer-events-none absolute right-0 font-medium text-xs"
+				className="pointer-events-none absolute right-0 text-xs font-medium"
 				style={{
 					top: `calc(${top} - 10px)`,
 					color,

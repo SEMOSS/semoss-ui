@@ -1,5 +1,7 @@
 import { useId } from "react";
-import { Button, Input, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { P } from "@semoss/ui/typography";
 import type {
 	AutomationNode,
 	StepRunStatus,
@@ -68,15 +70,15 @@ export function InspectorTab({
 		return (
 			<div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
 				<div>
-					<p className="font-semibold text-sm">Node group</p>
-					<P className="mt-1 text-muted-foreground text-xs">
+					<p className="text-sm font-semibold">Node group</p>
+					<P className="text-muted-foreground mt-1 text-xs">
 						{editingNodeGroup.nodeIds.length} grouped nodes
 					</P>
 				</div>
 				<div className="flex flex-col gap-2">
 					<label
 						htmlFor={groupLabelId}
-						className="font-medium text-sm"
+						className="text-sm font-medium"
 					>
 						Label
 					</label>
@@ -148,8 +150,8 @@ export function InspectorTab({
 
 	return (
 		<div className="flex h-full flex-col items-center justify-center px-6 text-center">
-			<p className="font-semibold text-sm">Select a step</p>
-			<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+			<p className="text-sm font-semibold">Select a step</p>
+			<p className="text-muted-foreground mt-1 text-xs leading-relaxed">
 				Choose the trigger or an action on the canvas to inspect and
 				edit its configuration.
 			</p>

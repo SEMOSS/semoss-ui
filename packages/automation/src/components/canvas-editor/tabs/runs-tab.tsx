@@ -8,13 +8,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CellOutputBlock } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
 import { formatDurationMs } from "@semoss/utility/date";
 import { getAutomationRun, listAutomationRuns } from "../../../api";
 import type {
@@ -253,11 +249,13 @@ export function RunsTab({
 				onViewRun?.(detail);
 			} catch (error) {
 				if (requestId !== detailRequestRef.current) return;
-				toast.error(
-					error instanceof Error
-						? normalizeAutomationErrorMessage(error.message)
-						: "Unable to load run details.",
-				);
+				toast.add({
+					type: "error",
+					title:
+						error instanceof Error
+							? normalizeAutomationErrorMessage(error.message)
+							: "Unable to load run details.",
+				});
 				setView("history");
 			} finally {
 				if (requestId === detailRequestRef.current) {
@@ -323,7 +321,7 @@ export function RunsTab({
 						onHistoryClick={goBack}
 					/>
 					<div className="flex flex-1 items-center justify-center">
-						<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+						<Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
 					</div>
 				</div>
 			);
@@ -350,9 +348,9 @@ export function RunsTab({
 			<div className="flex items-center justify-between">
 				<div>
 					<div className="flex items-center gap-2">
-						<p className="font-semibold text-sm">Run History</p>
+						<p className="text-sm font-semibold">Run History</p>
 						{activeRuns.length > 0 && (
-							<span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
+							<span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
 								{activeRuns.length} active
 							</span>
 						)}
@@ -395,14 +393,14 @@ export function RunsTab({
 				</Alert>
 			)}
 
-			<div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border bg-card">
+			<div className="bg-card mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border">
 				{loading ? (
 					<div className="flex h-40 items-center justify-center">
-						<Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+						<Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
 					</div>
 				) : runs.length === 0 ? (
 					<div className="flex h-40 flex-col items-center justify-center gap-2 px-4 text-center">
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							{loadError
 								? "Run history unavailable"
 								: "No runs yet"}
@@ -420,17 +418,17 @@ export function RunsTab({
 								key={run.RUN_ID}
 								type="button"
 								onClick={() => void openRun(run.RUN_ID)}
-								className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+								className="hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
 							>
 								<StatusBadge status={run.STATUS} />
 								{run.RUN_ID === followedRunId && (
-									<span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
+									<span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
 										Following
 									</span>
 								)}
 								{run.TRIGGER_TYPE === "SCHEDULED" && (
 									<span
-										className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-muted-foreground text-xs"
+										className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs"
 										role="img"
 										aria-label="Scheduled run"
 									>
@@ -454,7 +452,7 @@ export function RunsTab({
 									)}
 								</div>
 								<Play
-									className="h-3 w-3 text-muted-foreground"
+									className="text-muted-foreground h-3 w-3"
 									aria-hidden
 								/>
 							</button>
@@ -485,15 +483,15 @@ function RunHistoryBreadcrumb({
 			<button
 				type="button"
 				onClick={onHistoryClick}
-				className="shrink-0 font-semibold text-sm transition-colors hover:text-muted-foreground"
+				className="hover:text-muted-foreground shrink-0 text-sm font-semibold transition-colors"
 			>
 				Run History
 			</button>
 			<ChevronRight
-				className="size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground size-4 shrink-0"
 				aria-hidden="true"
 			/>
-			<span className="truncate font-semibold text-muted-foreground text-sm">
+			<span className="text-muted-foreground truncate text-sm font-semibold">
 				{current}
 			</span>
 		</nav>
@@ -679,7 +677,7 @@ function HistoryRunView({
 						onHistoryClick={onBack}
 					/>
 					{run.RESULT_SUMMARY && (
-						<p className="mt-1 truncate text-muted-foreground text-xs">
+						<p className="text-muted-foreground mt-1 truncate text-xs">
 							{run.RESULT_SUMMARY}
 						</p>
 					)}
@@ -699,7 +697,7 @@ function HistoryRunView({
 				</div>
 			</div>
 
-			<div className="mt-3 flex min-h-0 flex-1 overflow-hidden rounded-lg border bg-card">
+			<div className="bg-card mt-3 flex min-h-0 flex-1 overflow-hidden rounded-lg border">
 				<ResultsPanel
 					key={run.RUN_ID}
 					appId={appId}
@@ -877,7 +875,7 @@ function ResultsPanel({
 				aria-label={RUN_NODE_VIEW_LABELS.navigation}
 			>
 				{results.length === 0 ? (
-					<p className="px-2 py-3 text-muted-foreground text-xs">
+					<p className="text-muted-foreground px-2 py-3 text-xs">
 						No actions have reported results yet.
 					</p>
 				) : (
@@ -916,10 +914,10 @@ function ResultsPanel({
 											onClick={() =>
 												handleSelectNode(result.NODE_ID)
 											}
-											className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-muted"
+											className="hover:bg-muted flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left"
 										>
 											<span
-												className={`flex size-6 shrink-0 items-center justify-center rounded bg-muted ${iconColor}`}
+												className={`bg-muted flex size-6 shrink-0 items-center justify-center rounded ${iconColor}`}
 											>
 												<Icon
 													className="size-3.5"
@@ -933,7 +931,7 @@ function ResultsPanel({
 														step?.label ||
 														meta.label}
 												</span>
-												<span className="mt-0.5 flex items-center gap-1 text-muted-foreground text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
+												<span className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
 													<StatusBadge
 														status={displayStatus}
 													/>{" "}
@@ -979,7 +977,7 @@ function ResultsPanel({
 														},
 													)
 												}
-												className="mr-1 flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
+												className="hover:bg-muted mr-1 flex size-6 shrink-0 items-center justify-center rounded"
 												aria-expanded={isExpanded}
 												aria-label={
 													isExpanded
@@ -995,7 +993,7 @@ function ResultsPanel({
 										)}
 									</div>
 									{hasIterations && isExpanded && (
-										<div className="mt-0.5 ml-2 space-y-0.5 border-border/50 border-l pl-2">
+										<div className="border-border/50 mt-0.5 ml-2 space-y-0.5 border-l pl-2">
 											{result.iterations?.map((iter) => {
 												const iterationKey = `${executionInsightId ?? "run"}:${result.NODE_ID}:${iter.index}`;
 												const isIterationExpanded =
@@ -1006,7 +1004,7 @@ function ResultsPanel({
 													<div key={iter.index}>
 														<button
 															type="button"
-															className="flex w-full items-center gap-1 rounded px-2 py-1 text-left font-medium text-muted-foreground text-xs uppercase tracking-wide hover:bg-muted"
+															className="text-muted-foreground hover:bg-muted flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs font-medium tracking-wide uppercase"
 															aria-expanded={
 																isIterationExpanded
 															}
@@ -1118,7 +1116,7 @@ function ResultsPanel({
 																				className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left ${bodyActive ? "bg-accent text-accent-foreground" : "hover:bg-muted"}`}
 																			>
 																				<span
-																					className={`flex size-5 shrink-0 items-center justify-center rounded bg-muted ${bodyIconColor}`}
+																					className={`bg-muted flex size-5 shrink-0 items-center justify-center rounded ${bodyIconColor}`}
 																				>
 																					<BodyIcon className="size-3" />
 																				</span>
@@ -1128,7 +1126,7 @@ function ResultsPanel({
 																							bodyStep?.label ||
 																							bodyMeta.label}
 																					</span>
-																					<span className="mt-0.5 flex items-center gap-1 text-muted-foreground text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
+																					<span className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs">
 																						<StatusBadge
 																							status={
 																								bodyResult.STATUS
@@ -1164,8 +1162,8 @@ function ResultsPanel({
 				{displayResult ? (
 					displayResult.STATUS === "RUNNING" &&
 					!displayResult.OUTPUT_PREVIEW?.trim() ? (
-						<div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground text-xs">
-							<Loader2 className="size-5 animate-spin text-primary" />
+						<div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-xs">
+							<Loader2 className="text-primary size-5 animate-spin" />
 							<span>
 								Executing step{" "}
 								{displayResult.NODE_LABEL || "..."}...
@@ -1173,8 +1171,8 @@ function ResultsPanel({
 						</div>
 					) : displayResult.STATUS === "WAITING_FOR_INPUT" &&
 						!displayResult.OUTPUT_PREVIEW?.trim() ? (
-						<div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground text-xs">
-							<Clock3 className="size-5 text-warning" />
+						<div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-xs">
+							<Clock3 className="text-warning size-5" />
 							<span>
 								{displayResult.NODE_LABEL || "Agent"} is waiting
 								for input.
@@ -1204,7 +1202,7 @@ function ResultsPanel({
 								</p>
 							)}
 							{runId && devMode && (
-								<fieldset className="flex w-fit max-w-full flex-wrap rounded-md border bg-muted/40 p-0.5">
+								<fieldset className="bg-muted/40 flex w-fit max-w-full flex-wrap rounded-md border p-0.5">
 									<legend className="sr-only">
 										{RUN_NODE_VIEW_LABELS.detailView}
 									</legend>
@@ -1324,7 +1322,7 @@ function ResultsPanel({
 						</div>
 					)
 				) : (
-					<div className="flex h-full items-center justify-center text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex h-full items-center justify-center text-xs">
 						Select an action to inspect its output.
 					</div>
 				)}

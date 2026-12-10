@@ -18,7 +18,7 @@ export function AutomationFlowControls() {
 			orientation="horizontal"
 			position="bottom-left"
 			// design-lint-disable-next-line arbitrary-size -- bounds the absolute React Flow toolbar inside its canvas, including its margin.
-			className="justify-center! m-2! max-w-[calc(100%-1rem)]! flex-wrap! border-border! bg-card! text-foreground! shadow-sm! [&_button]:size-9! [&_button]:border-border! [&_button]:bg-card! [&_button]:fill-foreground! [&_button]:text-foreground! [&_button]:hover:bg-muted! [&_button]:focus-visible:outline-2! [&_button]:focus-visible:outline-ring!"
+			className="border-border! bg-card! text-foreground! [&_button]:border-border! [&_button]:bg-card! [&_button]:fill-foreground! [&_button]:text-foreground! [&_button]:hover:bg-muted! [&_button]:focus-visible:outline-ring! m-2! max-w-[calc(100%-1rem)]! flex-wrap! justify-center! shadow-sm! [&_button]:size-9! [&_button]:focus-visible:outline-2!"
 		>
 			<div className="flex">
 				<ControlButton

@@ -1,6 +1,6 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import type { AutomationNode } from "../../../domain/automation.types";
 import type { AutomationNodeGroup } from "../../../domain/automation-workflow.types";
 import { getWorkflowNodeDisplay } from "../../../domain/automation-workflow-display";
@@ -33,7 +33,7 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 	return (
 		<div
 			data-group-id={group.id}
-			className={`pointer-events-none relative h-full w-full rounded-xl border-2 ${collapsed ? "border-border border-dashed bg-muted/30" : "border-primary/40 bg-primary/5"}`}
+			className={`pointer-events-none relative h-full w-full rounded-xl border-2 ${collapsed ? "border-border bg-muted/30 border-dashed" : "border-primary/40 bg-primary/5"}`}
 		>
 			{collapsed &&
 				ports.map((port) => (
@@ -48,13 +48,13 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 						}
 						isConnectable={false}
 						style={{ top: `${port.position}%` }}
-						className="pointer-events-auto size-2! border-2! border-background! bg-muted-foreground/60!"
+						className="border-background! bg-muted-foreground/60! pointer-events-auto size-2! border-2!"
 					/>
 				))}
-			<header className="-top-4 pointer-events-auto absolute left-4 flex w-max max-w-[calc(100vw-2rem)] items-center gap-1 rounded-md border bg-background px-2 py-1 shadow-sm">
+			<header className="bg-background pointer-events-auto absolute -top-4 left-4 flex w-max max-w-[calc(100vw-2rem)] items-center gap-1 rounded-md border px-2 py-1 shadow-sm">
 				<button
 					type="button"
-					className="max-w-48 shrink-0 truncate px-1 text-left font-semibold text-sm"
+					className="max-w-48 shrink-0 truncate px-1 text-left text-sm font-semibold"
 					onClick={(event) => {
 						event.stopPropagation();
 						onSelect(group.id);
@@ -91,9 +91,9 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 						return (
 							<div
 								key={member.id}
-								className="flex min-h-8 items-center gap-2 rounded-md border bg-background px-2 py-1"
+								className="bg-background flex min-h-8 items-center gap-2 rounded-md border px-2 py-1"
 							>
-								<span className="flex size-6 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground">
+								<span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded">
 									{Icon && (
 										<Icon
 											className={`size-3.5 ${display?.color ?? ""}`}
@@ -111,14 +111,14 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 						);
 					})}
 					{memberCount > members.length && (
-						<p className="py-1 text-center text-muted-foreground text-xs">
+						<p className="text-muted-foreground py-1 text-center text-xs">
 							+{memberCount - members.length} more
 						</p>
 					)}
 				</div>
 			)}
 			{!collapsed && group.description && (
-				<p className="pointer-events-none absolute right-3 bottom-2 left-3 truncate text-muted-foreground text-xs">
+				<p className="text-muted-foreground pointer-events-none absolute right-3 bottom-2 left-3 truncate text-xs">
 					{group.description}
 				</p>
 			)}

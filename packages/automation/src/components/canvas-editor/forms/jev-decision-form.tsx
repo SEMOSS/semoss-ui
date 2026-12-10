@@ -1,17 +1,15 @@
 import { ChevronDown, Plus } from "lucide-react";
 import { useId } from "react";
 import type { Engine } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Input,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Textarea } from "@semoss/ui/textarea";
 import type { JevDecisionConfig } from "../../../domain/automation.types";
 import type {
 	AutomationJevQuestion,
@@ -357,9 +355,9 @@ export function JevDecisionForm({
 						readOnly={readOnly}
 					/>
 				))}
-				<div className="rounded-lg border border-dashed bg-muted/20 p-3">
-					<p className="font-medium text-sm">Fallback path</p>
-					<p className="mt-1 text-muted-foreground text-xs">
+				<div className="bg-muted/20 rounded-lg border border-dashed p-3">
+					<p className="text-sm font-medium">Fallback path</p>
+					<p className="text-muted-foreground mt-1 text-xs">
 						Runs when no route rules match. Connect it on the canvas
 						to handle uncertain or unexpected answers safely.
 					</p>
@@ -367,16 +365,18 @@ export function JevDecisionForm({
 			</section>
 
 			<Collapsible>
-				<CollapsibleTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="w-full justify-between"
-					>
-						Advanced run settings
-						<ChevronDown className="size-4" aria-hidden="true" />
-					</Button>
+				<CollapsibleTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="w-full justify-between"
+						/>
+					}
+				>
+					Advanced run settings
+					<ChevronDown className="size-4" aria-hidden="true" />
 				</CollapsibleTrigger>
 				<CollapsibleContent className="flex flex-col gap-3 pt-3">
 					<div className="grid gap-3">

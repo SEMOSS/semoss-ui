@@ -1,20 +1,20 @@
 import { ChevronDown } from "lucide-react";
 import { useId } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Input,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import type {
 	AutomationNode,
 	LoopConfig,
@@ -71,9 +71,9 @@ export function LoopForm({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="rounded-lg border bg-muted/20 p-3">
-				<p className="font-medium text-sm">Loop setup</p>
-				<p className="mt-1 text-muted-foreground text-xs">
+			<div className="bg-muted/20 rounded-lg border p-3">
+				<p className="text-sm font-medium">Loop setup</p>
+				<p className="text-muted-foreground mt-1 text-xs">
 					Choose what repeats, the data it processes, and the steps
 					that run for each pass.
 				</p>
@@ -83,6 +83,17 @@ export function LoopForm({
 				<FieldLabel htmlFor={modeSelectId}>Repeat mode</FieldLabel>
 				<Select
 					value={config.mode}
+					items={[
+						{ value: "forEach", label: "For each item" },
+						{
+							value: "repeat",
+							label: "Repeat a set number of times",
+						},
+						{
+							value: "while",
+							label: "Repeat while a condition is true",
+						},
+					]}
 					onValueChange={(mode) =>
 						onChange(
 							configForMode(
@@ -174,8 +185,8 @@ export function LoopForm({
 				/>
 			)}
 
-			<div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-				<p className="font-medium text-sm">Steps to repeat</p>
+			<div className="bg-muted/20 space-y-2 rounded-lg border p-3">
+				<p className="text-sm font-medium">Steps to repeat</p>
 				<p className="text-muted-foreground text-xs">
 					{bodyNodes.length} step{bodyNodes.length === 1 ? "" : "s"}{" "}
 					run on every pass. Select an inner step on the canvas to
@@ -184,19 +195,19 @@ export function LoopForm({
 				</p>
 			</div>
 
-			<div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-				<p className="font-medium text-sm">
+			<div className="bg-muted/20 space-y-2 rounded-lg border p-3">
+				<p className="text-sm font-medium">
 					Data available to repeated steps
 				</p>
 				<div className="flex flex-wrap gap-2">
 					{contextVariables.map((variable) => (
 						<span
 							key={variable.name}
-							className="rounded-md border bg-background px-2 py-1 text-xs"
+							className="bg-background rounded-md border px-2 py-1 text-xs"
 						>
 							{variable.label}
 							{devMode && (
-								<code className="ml-1 text-muted-foreground">
+								<code className="text-muted-foreground ml-1">
 									{`\${${variable.name}}`}
 								</code>
 							)}
@@ -205,8 +216,8 @@ export function LoopForm({
 				</div>
 			</div>
 
-			<div className="space-y-1 rounded-lg border bg-muted/20 p-3">
-				<p className="font-medium text-sm">Collected results</p>
+			<div className="bg-muted/20 space-y-1 rounded-lg border p-3">
+				<p className="text-sm font-medium">Collected results</p>
 				<p className="text-muted-foreground text-xs">
 					Every pass is collected in order. Later steps can choose{" "}
 					<strong>Collected results</strong> from Insert data
@@ -221,16 +232,18 @@ export function LoopForm({
 			</div>
 
 			<Collapsible>
-				<CollapsibleTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="w-full justify-between"
-					>
-						Advanced settings
-						<ChevronDown className="size-4" aria-hidden />
-					</Button>
+				<CollapsibleTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="w-full justify-between"
+						/>
+					}
+				>
+					Advanced settings
+					<ChevronDown className="size-4" aria-hidden />
 				</CollapsibleTrigger>
 				<CollapsibleContent className="pt-3">
 					<Field>

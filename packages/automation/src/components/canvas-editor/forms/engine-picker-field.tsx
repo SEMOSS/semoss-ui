@@ -1,15 +1,14 @@
 import { usePixel } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
 import { EngineSelect } from "@semoss/shared";
+import { Field, FieldLabel } from "@semoss/ui/field";
 import {
-	Field,
-	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 
 interface EnginePickerFieldProps {
 	/** Field label shown above the engine picker */
@@ -81,7 +80,7 @@ export function EnginePickerField({
 			<FieldLabel>
 				{label}
 				{required && (
-					<span className="ml-1 text-destructive" aria-hidden>
+					<span className="text-destructive ml-1" aria-hidden>
 						*
 					</span>
 				)}
@@ -89,6 +88,10 @@ export function EnginePickerField({
 			{subtypeRestricted ? (
 				<Select
 					value={value}
+					items={selectableEngines.map((engine) => ({
+						value: engine.engine_id,
+						label: engine.engine_display_name || engine.engine_name,
+					}))}
 					onValueChange={(engineId) => {
 						const engine = selectableEngines.find(
 							(candidate) => candidate.engine_id === engineId,

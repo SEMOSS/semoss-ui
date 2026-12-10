@@ -1,6 +1,9 @@
 import { Loader2, Pause, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { Button, Input, Label, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { toast } from "@semoss/ui/toast";
 import {
 	type AutomationSchedule,
 	createAutomationSchedule,
@@ -56,9 +59,13 @@ export function SchedulePanel({
 		try {
 			setSchedules(await listAutomationSchedules(projectId));
 		} catch (error) {
-			toast.error(
-				getErrorMessage(error, "Unable to load automation schedules."),
-			);
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
+					error,
+					"Unable to load automation schedules.",
+				),
+			});
 		} finally {
 			setLoading(false);
 		}
@@ -70,7 +77,10 @@ export function SchedulePanel({
 
 	const createSchedule = useCallback(async () => {
 		if (!name.trim() || !cronExpression.trim() || !timezone.trim()) {
-			toast.error("Name, cron expression, and time zone are required.");
+			toast.add({
+				type: "error",
+				title: "Name, cron expression, and time zone are required.",
+			});
 			return;
 		}
 		setSubmitting(true);
@@ -81,15 +91,16 @@ export function SchedulePanel({
 				cronExpression: cronExpression.trim(),
 				timezone: timezone.trim(),
 			});
-			toast.success("Automation schedule added");
+			toast.add({ type: "success", title: "Automation schedule added" });
 			await refresh();
 		} catch (error) {
-			toast.error(
-				getErrorMessage(
+			toast.add({
+				type: "error",
+				title: getErrorMessage(
 					error,
 					"Unable to add the automation schedule.",
 				),
-			);
+			});
 		} finally {
 			setSubmitting(false);
 		}
@@ -107,19 +118,22 @@ export function SchedulePanel({
 					await resumeAutomationSchedule(schedule);
 				if (action === "remove")
 					await removeAutomationSchedule(schedule);
-				toast.success(
-					action === "remove"
-						? "Automation schedule removed"
-						: `Automation schedule ${action}d`,
-				);
+				toast.add({
+					type: "success",
+					title:
+						action === "remove"
+							? "Automation schedule removed"
+							: `Automation schedule ${action}d`,
+				});
 				await refresh();
 			} catch (error) {
-				toast.error(
-					getErrorMessage(
+				toast.add({
+					type: "error",
+					title: getErrorMessage(
 						error,
 						`Unable to ${action} the automation schedule.`,
 					),
-				);
+				});
 			} finally {
 				setActionJobId(null);
 			}
@@ -129,10 +143,10 @@ export function SchedulePanel({
 
 	return (
 		<section className="space-y-3" aria-labelledby={scheduleHeadingId}>
-			<div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+			<div className="bg-muted/20 space-y-3 rounded-lg border p-3">
 				<div className="flex items-center justify-between gap-3">
 					<div>
-						<p className="font-medium text-sm">Current Schedules</p>
+						<p className="text-sm font-medium">Current Schedules</p>
 						<p className="text-muted-foreground text-xs">
 							Only schedules owned by this automation are shown.
 						</p>
@@ -154,16 +168,16 @@ export function SchedulePanel({
 				{loading ? (
 					<div className="flex h-20 items-center justify-center">
 						<Loader2
-							className="size-4 animate-spin text-muted-foreground"
+							className="text-muted-foreground size-4 animate-spin"
 							aria-label="Loading schedules"
 						/>
 					</div>
 				) : schedules.length === 0 ? (
-					<p className="rounded-md border border-dashed bg-background px-3 py-4 text-center text-muted-foreground text-xs">
+					<p className="bg-background text-muted-foreground rounded-md border border-dashed px-3 py-4 text-center text-xs">
 						No schedules yet.
 					</p>
 				) : (
-					<div className="divide-y rounded-md border bg-background">
+					<div className="bg-background divide-y rounded-md border">
 						{schedules.map((schedule) => {
 							const busy = actionJobId === schedule.jobId;
 							return (
@@ -172,14 +186,14 @@ export function SchedulePanel({
 									className="flex items-center gap-3 px-3 py-2.5"
 								>
 									<div className="min-w-0 flex-1">
-										<p className="truncate font-medium text-xs">
+										<p className="truncate text-xs font-medium">
 											{schedule.jobName}
 										</p>
-										<p className="truncate text-[11px] text-muted-foreground">
+										<p className="text-muted-foreground truncate text-[11px]">
 											{schedule.cronExpression} (
 											{schedule.cronTz})
 										</p>
-										<p className="text-[11px] text-muted-foreground">
+										<p className="text-muted-foreground text-[11px]">
 											{schedule.isActive
 												? `Next: ${schedule.nextFireTime}`
 												: "Paused"}
@@ -215,7 +229,7 @@ export function SchedulePanel({
 									<Button
 										size="sm"
 										variant="ghost"
-										className="size-8 p-0 text-destructive hover:text-destructive"
+										className="text-destructive hover:text-destructive size-8 p-0"
 										onClick={() =>
 											setScheduleToRemove(schedule)
 										}
@@ -232,9 +246,9 @@ export function SchedulePanel({
 			</div>
 
 			{scheduleToRemove && (
-				<div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+				<div className="border-destructive/40 bg-destructive/5 space-y-3 rounded-lg border p-3">
 					<div>
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							Remove {scheduleToRemove.jobName}?
 						</p>
 						<p className="text-muted-foreground text-xs">
@@ -267,7 +281,7 @@ export function SchedulePanel({
 
 			<div className="space-y-3 rounded-lg border p-3">
 				<div>
-					<p className="font-medium text-sm">Add Schedule</p>
+					<p className="text-sm font-medium">Add Schedule</p>
 					<p className="text-muted-foreground text-xs">
 						Cron uses the Quartz format. Example:{" "}
 						<code>0 0 9 * * ?</code>

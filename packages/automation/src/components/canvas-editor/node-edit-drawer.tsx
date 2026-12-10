@@ -1,16 +1,11 @@
 import { Code2, ExternalLink, HelpCircle, Lock, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-	Button,
-	Field,
-	FieldLabel,
-	Input,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useTheme,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type {
 	AutomationNode,
 	StepRunStatus,
@@ -460,12 +455,14 @@ export function NodeEditDrawer({
 											<Code2 className="text-primary h-3.5 w-3.5" />
 											Python source
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<HelpCircle
-														className="text-muted-foreground size-3"
-														aria-label="How scope works"
-													/>
-												</TooltipTrigger>
+												<TooltipTrigger
+													render={
+														<HelpCircle
+															className="text-muted-foreground size-3"
+															aria-label="How scope works"
+														/>
+													}
+												/>
 												<TooltipContent
 													side="right"
 													className="max-w-80"
@@ -511,19 +508,21 @@ export function NodeEditDrawer({
 										)}
 										{!readOnly && (
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<Button
-														type="button"
-														size="icon-sm"
-														variant="ghost"
-														className="size-6"
-														onClick={
-															openPythonModal
-														}
-														aria-label="Open bigger Python editor"
-													>
-														<ExternalLink className="size-3.5" />
-													</Button>
+												<TooltipTrigger
+													render={
+														<Button
+															type="button"
+															size="icon-sm"
+															variant="ghost"
+															className="size-6"
+															onClick={
+																openPythonModal
+															}
+															aria-label="Open bigger Python editor"
+														/>
+													}
+												>
+													<ExternalLink className="size-3.5" />
 												</TooltipTrigger>
 												<TooltipContent>
 													Open Editor

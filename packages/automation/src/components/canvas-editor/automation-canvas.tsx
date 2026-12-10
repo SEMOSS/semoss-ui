@@ -43,21 +43,19 @@ import {
 	runPixel,
 	runPixelAsync,
 } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-	useTheme,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { getAutomationRun, listAutomationRuns } from "../../api";
 import { AutomationContext } from "../../contexts/automation.context";
 import type {
@@ -864,9 +862,10 @@ export const AutomationCanvasContent = forwardRef<
 		// snapshot the canvas would stay editable while painted with that run's node
 		// statuses, so refuse the mode rather than show a live graph as a past run.
 		if (!historicalDocumentFor(run)) {
-			toast.error(
-				"This run did not record the graph it executed, so it cannot be opened on the canvas.",
-			);
+			toast.add({
+				type: "error",
+				title: "This run did not record the graph it executed, so it cannot be opened on the canvas.",
+			});
 			return;
 		}
 		setEditingStepId(null);
@@ -1023,9 +1022,10 @@ export const AutomationCanvasContent = forwardRef<
 			// off and says so. A refresh the user asked for confirms first and then
 			// arrives here with discardDraft set.
 			if (isDirty && !discardDraft) {
-				toast.error(
-					"The automation changed outside the editor. Your unsaved draft was preserved; save it before refreshing.",
-				);
+				toast.add({
+					type: "error",
+					title: "The automation changed outside the editor. Your unsaved draft was preserved; save it before refreshing.",
+				});
 				return;
 			}
 
@@ -1096,9 +1096,10 @@ export const AutomationCanvasContent = forwardRef<
 			);
 			if (sourceLoop || targetLoop) {
 				if (!sourceLoop || sourceLoop.id !== targetLoop?.id) {
-					toast.error(
-						"Connections must stay within the same loop or the main workflow.",
-					);
+					toast.add({
+						type: "error",
+						title: "Connections must stay within the same loop or the main workflow.",
+					});
 					return;
 				}
 				const body = sourceLoop.body ?? { nodes: [], edges: [] };
@@ -1113,9 +1114,10 @@ export const AutomationCanvasContent = forwardRef<
 								sourceHandle,
 					)
 				) {
-					toast.error(
-						"This output is already connected. Parallel execution is not supported yet.",
-					);
+					toast.add({
+						type: "error",
+						title: "This output is already connected. Parallel execution is not supported yet.",
+					});
 					return;
 				}
 				if (
@@ -1134,7 +1136,10 @@ export const AutomationCanvasContent = forwardRef<
 						connection.target,
 					)
 				) {
-					toast.error("Loop steps must remain an acyclic graph.");
+					toast.add({
+						type: "error",
+						title: "Loop steps must remain an acyclic graph.",
+					});
 					return;
 				}
 				const edge: AutomationEdge = {
@@ -1165,9 +1170,10 @@ export const AutomationCanvasContent = forwardRef<
 			const source = steps.find((step) => step.id === connection.source);
 			const target = steps.find((step) => step.id === connection.target);
 			if (!source || !target || target.type === "trigger") {
-				toast.error(
-					"Connections must flow from the trigger or an action.",
-				);
+				toast.add({
+					type: "error",
+					title: "Connections must flow from the trigger or an action.",
+				});
 				return;
 			}
 			setGraphEdges((previous) => {
@@ -1182,9 +1188,10 @@ export const AutomationCanvasContent = forwardRef<
 								sourceHandle,
 					)
 				) {
-					toast.error(
-						"This output is already connected. Parallel execution is not supported yet.",
-					);
+					toast.add({
+						type: "error",
+						title: "This output is already connected. Parallel execution is not supported yet.",
+					});
 					return previous;
 				}
 				if (
@@ -1203,7 +1210,10 @@ export const AutomationCanvasContent = forwardRef<
 						connection.target as string,
 					)
 				) {
-					toast.error("Automations must remain an acyclic graph.");
+					toast.add({
+						type: "error",
+						title: "Automations must remain an acyclic graph.",
+					});
 					return previous;
 				}
 				return [
@@ -1262,11 +1272,13 @@ export const AutomationCanvasContent = forwardRef<
 				(node.type === "branch" &&
 					graphEdges.some((edge) => edge.source === nodeId))
 			) {
-				toast.error(
-					node.type === "branch"
-						? "Disconnect this decision's outgoing routes before moving it into a loop."
-						: "Triggers and nested loops cannot be moved into a loop group.",
-				);
+				toast.add({
+					type: "error",
+					title:
+						node.type === "branch"
+							? "Disconnect this decision's outgoing routes before moving it into a loop."
+							: "Triggers and nested loops cannot be moved into a loop group.",
+				});
 				return;
 			}
 			if (
@@ -1276,9 +1288,10 @@ export const AutomationCanvasContent = forwardRef<
 						edge.kind === "data",
 				)
 			) {
-				toast.error(
-					"Reconnect data links before moving this step into a loop.",
-				);
+				toast.add({
+					type: "error",
+					title: "Reconnect data links before moving this step into a loop.",
+				});
 				return;
 			}
 			const body = loop.body ?? { nodes: [], edges: [] };
@@ -1300,9 +1313,10 @@ export const AutomationCanvasContent = forwardRef<
 							),
 					))
 			) {
-				toast.error(
-					"Resolve output-variable conflicts or references before moving this step into the loop.",
-				);
+				toast.add({
+					type: "error",
+					title: "Resolve output-variable conflicts or references before moving this step into the loop.",
+				});
 				return;
 			}
 			const terminalNodes = body.nodes.filter(
@@ -1398,9 +1412,10 @@ export const AutomationCanvasContent = forwardRef<
 			);
 			if (!loop?.body || !node) return false;
 			if (node.type === "branch" || node.type === "loop") {
-				toast.error(
-					"Move routing and loop steps out after simplifying them.",
-				);
+				toast.add({
+					type: "error",
+					title: "Move routing and loop steps out after simplifying them.",
+				});
 				return false;
 			}
 			if (
@@ -1413,9 +1428,10 @@ export const AutomationCanvasContent = forwardRef<
 					(edge) => edge.source === loopId && edge.kind === "data",
 				)
 			) {
-				toast.error(
-					"Reconnect data links before moving this step out of the loop.",
-				);
+				toast.add({
+					type: "error",
+					title: "Reconnect data links before moving this step out of the loop.",
+				});
 				return false;
 			}
 			const remainingBodyNodes = loop.body.nodes.filter(
@@ -1428,9 +1444,10 @@ export const AutomationCanvasContent = forwardRef<
 				(edge) => edge.kind === "control" && edge.source === nodeId,
 			);
 			if (incomingBodyEdges.length > 1 || outgoingBodyEdges.length > 1) {
-				toast.error(
-					"Reconnect this step's multiple routes before moving it out of the loop.",
-				);
+				toast.add({
+					type: "error",
+					title: "Reconnect this step's multiple routes before moving it out of the loop.",
+				});
 				return false;
 			}
 			if (
@@ -1451,9 +1468,10 @@ export const AutomationCanvasContent = forwardRef<
 							),
 						)))
 			) {
-				toast.error(
-					"Resolve output-variable conflicts or references before moving this step out of the loop.",
-				);
+				toast.add({
+					type: "error",
+					title: "Resolve output-variable conflicts or references before moving this step out of the loop.",
+				});
 				return false;
 			}
 			const outgoingEdges = graphEdges.filter(
@@ -1510,9 +1528,10 @@ export const AutomationCanvasContent = forwardRef<
 			setSelectedBodyNodeId(undefined);
 			setEditingStepId(nodeId);
 			setIsDirty(true);
-			toast.success(
-				"Moved step out of loop; it now runs after the loop.",
-			);
+			toast.add({
+				type: "success",
+				title: "Moved step out of loop; it now runs after the loop.",
+			});
 			return true;
 		},
 		[expandedNodeOffsets, graphEdges, readOnly, steps, viewingHistory],
@@ -1593,9 +1612,10 @@ export const AutomationCanvasContent = forwardRef<
 						setDescription(draft.description);
 						setTriggerBindings(draft.triggerBindings);
 						setIsDirty(true);
-						toast.success(
-							"Draft restored from your previous session",
-						);
+						toast.add({
+							type: "success",
+							title: "Draft restored from your previous session",
+						});
 						return;
 					} catch {
 						localStorage.removeItem(`automation-draft-${appId}`);
@@ -1614,10 +1634,12 @@ export const AutomationCanvasContent = forwardRef<
 			})
 			.catch((error: Error) => {
 				if (!cancelled) {
-					toast.error(
-						normalizeAutomationErrorMessage(error.message) ||
+					toast.add({
+						type: "error",
+						title:
+							normalizeAutomationErrorMessage(error.message) ||
 							"Unable to load this Python automation.",
-					);
+					});
 					const initial = createInitialCanvasWorkflowDocument();
 					setSteps(initial.steps);
 					setGraphEdges(initial.edges);
@@ -1997,7 +2019,10 @@ export const AutomationCanvasContent = forwardRef<
 							step.outputVar === updated.outputVar,
 					)
 				) {
-					toast.error("Output variables must be unique.");
+					toast.add({
+						type: "error",
+						title: "Output variables must be unique.",
+					});
 					return;
 				}
 				const customReference = steps.find(
@@ -2009,9 +2034,10 @@ export const AutomationCanvasContent = forwardRef<
 						),
 				);
 				if (customReference) {
-					toast.error(
-						`Update the custom Python in “${customReference.label}” before renaming this output variable.`,
-					);
+					toast.add({
+						type: "error",
+						title: `Update the custom Python in “${customReference.label}” before renaming this output variable.`,
+					});
 					return;
 				}
 			}
@@ -2449,11 +2475,17 @@ export const AutomationCanvasContent = forwardRef<
 	const save = useCallback(async (): Promise<boolean> => {
 		if (isVersionHistoryOpen || !workflowLoaded) return false;
 		if (viewingHistory) {
-			toast.error("Return to the editor before saving.");
+			toast.add({
+				type: "error",
+				title: "Return to the editor before saving.",
+			});
 			return false;
 		}
 		if (readOnly) {
-			toast.error("You have read-only access to this automation.");
+			toast.add({
+				type: "error",
+				title: "You have read-only access to this automation.",
+			});
 			return false;
 		}
 		const invalidSteps = steps.filter(
@@ -2468,9 +2500,10 @@ export const AutomationCanvasContent = forwardRef<
 				steps,
 			)[0];
 			setEditingStepId(firstInvalidStep.id);
-			toast.error(
-				`Cannot save: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
-			);
+			toast.add({
+				type: "error",
+				title: `Cannot save: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
+			});
 			return false;
 		}
 		setSaving(true);
@@ -2529,18 +2562,21 @@ export const AutomationCanvasContent = forwardRef<
 			}
 			localStorage.removeItem(`automation-draft-${appId}`);
 			setIsDirty(false);
-			toast.success("Automation saved");
+			toast.add({ type: "success", title: "Automation saved" });
 			return true;
 		} catch (error) {
 			const message =
 				error instanceof Error
 					? normalizeAutomationErrorMessage(error.message)
 					: "Unknown error";
-			toast.error(
-				message.includes("Automation changed since it was loaded")
+			toast.add({
+				type: "error",
+				title: message.includes(
+					"Automation changed since it was loaded",
+				)
 					? "Save blocked because this automation changed elsewhere. Your draft is still here; reload the saved workflow before reapplying it."
 					: `Save failed: ${message}`,
-			);
+			});
 			return false;
 		} finally {
 			setSaving(false);
@@ -2879,11 +2915,17 @@ export const AutomationCanvasContent = forwardRef<
 		const isPreparedRun = runInputs !== null;
 		pendingRunInputsRef.current = null;
 		if (viewingHistory) {
-			toast.error("Return to the editor before running this automation.");
+			toast.add({
+				type: "error",
+				title: "Return to the editor before running this automation.",
+			});
 			return;
 		}
 		if (readOnly && mcpMode !== "trigger") {
-			toast.error("You have read-only access to this automation.");
+			toast.add({
+				type: "error",
+				title: "You have read-only access to this automation.",
+			});
 			return;
 		}
 		const invalidSteps = isPreparedRun
@@ -2908,9 +2950,10 @@ export const AutomationCanvasContent = forwardRef<
 					graphEdges,
 				),
 			][0];
-			toast.error(
-				`Cannot run: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
-			);
+			toast.add({
+				type: "error",
+				title: `Cannot run: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
+			});
 			setActiveDockTab("validation");
 			return;
 		}
@@ -2997,21 +3040,24 @@ export const AutomationCanvasContent = forwardRef<
 			setAiRunSummary(finalDetail.RESULT_SUMMARY ?? null);
 			notifyHistoryChanged();
 			if (finalDetail.STATUS === "SUCCESS") {
-				toast.success(
-					finalDetail.RESULT_SUMMARY ?? "Automation completed",
-				);
+				toast.add({
+					type: "success",
+					title: finalDetail.RESULT_SUMMARY ?? "Automation completed",
+				});
 			} else if (finalDetail.STATUS === "WAITING_FOR_INPUT") {
-				toast.info(
-					"The agent needs your input before this run can continue.",
-				);
+				toast.add({
+					type: "info",
+					title: "The agent needs your input before this run can continue.",
+				});
 			} else {
-				toast.error(
-					finalDetail.ERROR_MESSAGE
+				toast.add({
+					type: "error",
+					title: finalDetail.ERROR_MESSAGE
 						? normalizeAutomationErrorMessage(
 								finalDetail.ERROR_MESSAGE,
 							)
 						: "Automation failed",
-				);
+				});
 			}
 			if (mcpMode === "trigger" && mcpContext) {
 				const succeeded =
@@ -3070,7 +3116,7 @@ export const AutomationCanvasContent = forwardRef<
 					: "Automation failed";
 			setLatestRunStatus("FAILED");
 			setAiRunSummary(null);
-			toast.error(message);
+			toast.add({ type: "error", title: message });
 			if (mcpMode === "trigger" && mcpContext) {
 				window.parent.postMessage(
 					{
@@ -4104,7 +4150,7 @@ export const AutomationCanvasContent = forwardRef<
 	const saveNodeGroup = useCallback(() => {
 		const name = nodeGroupName.trim();
 		if (!name) {
-			toast.error("Enter a group name.");
+			toast.add({ type: "error", title: "Enter a group name." });
 			return;
 		}
 		if (editingNodeGroupId) {
@@ -4117,7 +4163,10 @@ export const AutomationCanvasContent = forwardRef<
 			);
 		} else {
 			if (selectedCanvasNodeIds.length < 2) {
-				toast.error("Select at least two nodes to create a group.");
+				toast.add({
+					type: "error",
+					title: "Select at least two nodes to create a group.",
+				});
 				return;
 			}
 			const groupedNodeIds = new Set(selectedCanvasNodeIds);
@@ -4235,12 +4284,12 @@ export const AutomationCanvasContent = forwardRef<
 	if (mcpDone) {
 		return (
 			<div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-				<span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-					<CheckCircle className="h-7 w-7 text-primary" />
+				<span className="bg-primary/10 flex h-14 w-14 items-center justify-center rounded-full">
+					<CheckCircle className="text-primary h-7 w-7" />
 				</span>
 				<div>
-					<p className="font-semibold text-base">Automation saved</p>
-					<p className="mt-1 text-muted-foreground text-sm">
+					<p className="text-base font-semibold">Automation saved</p>
+					<p className="text-muted-foreground mt-1 text-sm">
 						You can close this panel to return to the chat.
 					</p>
 				</div>
@@ -4252,7 +4301,7 @@ export const AutomationCanvasContent = forwardRef<
 	return (
 		<AutomationContext.Provider value={automationContextValue}>
 			<div className="flex h-full overflow-hidden">
-				<div className="flex min-w-0 flex-1 flex-col bg-background">
+				<div className="bg-background flex min-w-0 flex-1 flex-col">
 					{/* ---- Content ---- */}
 					<div className="flex-1 overflow-hidden">
 						<AutomationDockLayout
@@ -4262,14 +4311,14 @@ export const AutomationCanvasContent = forwardRef<
 									className="relative h-full"
 								>
 									{readOnly && (
-										<div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-muted-foreground text-xs shadow-sm">
+										<div className="bg-background text-muted-foreground absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs shadow-sm">
 											<Lock className="size-3.5" />
 											Read-only
 										</div>
 									)}
 									{/* Historical run banner — read-only snapshot in place of the live graph */}
 									{viewingHistory && historicalRun && (
-										<div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b bg-muted/60 px-4 py-2 text-sm">
+										<div className="bg-muted/60 absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b px-4 py-2 text-sm">
 											<span className="text-muted-foreground">
 												Viewing run from{" "}
 												{new Date(
@@ -4539,29 +4588,33 @@ export const AutomationCanvasContent = forwardRef<
 														},
 														true,
 													);
-													toast.success(
-														"Automation version restored",
-													);
+													toast.add({
+														type: "success",
+														title: "Automation version restored",
+													});
 												}}
 											/>
 										)}
 										{mcpMode !== "trigger" && (
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<Button
-														size="sm"
-														variant="outline"
-														className="bg-background shadow-sm"
-														onClick={
-															reloadFromServer
-														}
-														disabled={
-															saving || running
-														}
-														aria-label="Reload workflow"
-													>
-														<RefreshCw className="h-3.5 w-3.5" />
-													</Button>
+												<TooltipTrigger
+													render={
+														<Button
+															size="sm"
+															variant="outline"
+															className="bg-background shadow-sm"
+															onClick={
+																reloadFromServer
+															}
+															disabled={
+																saving ||
+																running
+															}
+															aria-label="Reload workflow"
+														/>
+													}
+												>
+													<RefreshCw className="h-3.5 w-3.5" />
 												</TooltipTrigger>
 												<TooltipContent side="bottom">
 													Reload the saved workflow
@@ -4570,35 +4623,37 @@ export const AutomationCanvasContent = forwardRef<
 										)}
 										{!readOnly && (
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<span
-														tabIndex={
-															selectedCanvasNodeIds.length <
-															2
-																? 0
-																: -1
-														}
-														className="inline-flex"
-													>
-														<Button
-															size="sm"
-															variant="outline"
-															className="bg-background shadow-sm"
-															disabled={
+												<TooltipTrigger
+													render={
+														<span
+															tabIndex={
 																selectedCanvasNodeIds.length <
 																2
+																	? 0
+																	: -1
 															}
-															onClick={() =>
-																openNodeGroupDialog()
-															}
-														>
-															<Layers3
-																className="mr-1.5 size-3.5"
-																aria-hidden
-															/>
-															Create Group
-														</Button>
-													</span>
+															className="inline-flex"
+														/>
+													}
+												>
+													<Button
+														size="sm"
+														variant="outline"
+														className="bg-background shadow-sm"
+														disabled={
+															selectedCanvasNodeIds.length <
+															2
+														}
+														onClick={() =>
+															openNodeGroupDialog()
+														}
+													>
+														<Layers3
+															className="mr-1.5 size-3.5"
+															aria-hidden
+														/>
+														Create Group
+													</Button>
 												</TooltipTrigger>
 												<TooltipContent side="bottom">
 													<span className="block">
@@ -4637,7 +4692,7 @@ export const AutomationCanvasContent = forwardRef<
 															<Save className="h-3.5 w-3.5" />
 														)}
 														{isDirty && !saving && (
-															<span className="-top-1 -right-1 absolute h-2 w-2 rounded-full bg-warning ring-1 ring-background" />
+															<span className="bg-warning ring-background absolute -top-1 -right-1 h-2 w-2 rounded-full ring-1" />
 														)}
 													</span>
 													{mcpMode && mcpContext
@@ -4670,68 +4725,76 @@ export const AutomationCanvasContent = forwardRef<
 									</div>
 
 									{!readOnly && (
-										<div className="absolute right-4 bottom-4 z-10 flex items-center overflow-hidden rounded-lg border bg-background shadow-sm">
+										<div className="bg-background absolute right-4 bottom-4 z-10 flex items-center overflow-hidden rounded-lg border shadow-sm">
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<button
-														type="button"
-														aria-label="Zoom out"
-														onClick={() => {
-															void reactFlowInstanceRef.current?.zoomOut(
-																{
-																	duration: 150,
-																},
-															);
-														}}
-														className="flex size-8 items-center justify-center border-r text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-													>
-														<ZoomOut
-															className="size-4"
-															aria-hidden
+												<TooltipTrigger
+													render={
+														<button
+															type="button"
+															aria-label="Zoom out"
+															onClick={() => {
+																void reactFlowInstanceRef.current?.zoomOut(
+																	{
+																		duration: 150,
+																	},
+																);
+															}}
+															className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center border-r transition-colors"
 														/>
-													</button>
+													}
+												>
+													<ZoomOut
+														className="size-4"
+														aria-hidden
+													/>
 												</TooltipTrigger>
 												<TooltipContent side="top">
 													Zoom out
 												</TooltipContent>
 											</Tooltip>
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<button
-														type="button"
-														aria-label="Zoom in"
-														onClick={() => {
-															void reactFlowInstanceRef.current?.zoomIn(
-																{
-																	duration: 150,
-																},
-															);
-														}}
-														className="flex size-8 items-center justify-center border-r text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-													>
-														<ZoomIn
-															className="size-4"
-															aria-hidden
+												<TooltipTrigger
+													render={
+														<button
+															type="button"
+															aria-label="Zoom in"
+															onClick={() => {
+																void reactFlowInstanceRef.current?.zoomIn(
+																	{
+																		duration: 150,
+																	},
+																);
+															}}
+															className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center border-r transition-colors"
 														/>
-													</button>
+													}
+												>
+													<ZoomIn
+														className="size-4"
+														aria-hidden
+													/>
 												</TooltipTrigger>
 												<TooltipContent side="top">
 													Zoom in
 												</TooltipContent>
 											</Tooltip>
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<button
-														type="button"
-														aria-label="Zoom to fit workflow"
-														onClick={fitWorkflow}
-														className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-													>
-														<Scan
-															className="size-4"
-															aria-hidden
+												<TooltipTrigger
+													render={
+														<button
+															type="button"
+															aria-label="Zoom to fit workflow"
+															onClick={
+																fitWorkflow
+															}
+															className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 items-center justify-center transition-colors"
 														/>
-													</button>
+													}
+												>
+													<Scan
+														className="size-4"
+														aria-hidden
+													/>
 												</TooltipTrigger>
 												<TooltipContent side="top">
 													Zoom to fit workflow
@@ -4741,63 +4804,71 @@ export const AutomationCanvasContent = forwardRef<
 									)}
 
 									{!readOnly && (
-										<div className="absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-lg border bg-background p-1 shadow-sm">
+										<div className="bg-background absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-lg border p-1 shadow-sm">
 											<Tooltip>
-												<TooltipTrigger asChild>
-													<button
-														type="button"
-														aria-label="Clean up node layout"
-														onClick={cleanUpLayout}
-														className="flex items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted"
-													>
-														<RefreshCw className="h-4 w-4" />
-													</button>
+												<TooltipTrigger
+													render={
+														<button
+															type="button"
+															aria-label="Clean up node layout"
+															onClick={
+																cleanUpLayout
+															}
+															className="text-muted-foreground hover:bg-muted flex items-center justify-center rounded p-1.5 transition-colors"
+														/>
+													}
+												>
+													<RefreshCw className="h-4 w-4" />
 												</TooltipTrigger>
 												<TooltipContent side="top">
 													Clean up layout
 												</TooltipContent>
 											</Tooltip>
 
-											<div className="flex items-center gap-0.5 rounded-md bg-muted/60 p-0.5">
+											<div className="bg-muted/60 flex items-center gap-0.5 rounded-md p-0.5">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<button
-															type="button"
-															aria-pressed={
-																!devMode
-															}
-															aria-label="Design mode"
-															onClick={() =>
-																handleDevModeChange(
-																	false,
-																)
-															}
-															className={`flex items-center justify-center rounded p-1.5 transition-colors ${!devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-														>
-															<Workflow className="h-4 w-4" />
-														</button>
+													<TooltipTrigger
+														render={
+															<button
+																type="button"
+																aria-pressed={
+																	!devMode
+																}
+																aria-label="Design mode"
+																onClick={() =>
+																	handleDevModeChange(
+																		false,
+																	)
+																}
+																className={`flex items-center justify-center rounded p-1.5 transition-colors ${!devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+															/>
+														}
+													>
+														<Workflow className="h-4 w-4" />
 													</TooltipTrigger>
 													<TooltipContent side="top">
 														Design mode
 													</TooltipContent>
 												</Tooltip>
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<button
-															type="button"
-															aria-pressed={
-																devMode
-															}
-															aria-label="Dev mode"
-															onClick={() =>
-																handleDevModeChange(
-																	true,
-																)
-															}
-															className={`flex items-center justify-center rounded p-1.5 transition-colors ${devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-														>
-															<Code2 className="h-4 w-4" />
-														</button>
+													<TooltipTrigger
+														render={
+															<button
+																type="button"
+																aria-pressed={
+																	devMode
+																}
+																aria-label="Dev mode"
+																onClick={() =>
+																	handleDevModeChange(
+																		true,
+																	)
+																}
+																className={`flex items-center justify-center rounded p-1.5 transition-colors ${devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+															/>
+														}
+													>
+														<Code2 className="h-4 w-4" />
 													</TooltipTrigger>
 													<TooltipContent side="top">
 														Dev mode — Python source

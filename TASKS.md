@@ -1274,17 +1274,17 @@ embed `@semoss/automation/flow-preview`, so they check their previews after this
 
 #### 3A Moving off `/next`
 
-- [ ] **Codemod** (46 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/automation`,
+- [x] **Codemod** (46 files): `node libs/ui/scripts/rewrite-ui-imports.ts packages/automation`,
       then `pnpm exec biome check --write packages/automation`.
-- [ ] **Test mocks** (1): `components/canvas-editor/forms/template-pptx-form.test.tsx`.
-- [ ] **`asChild` → `render`** (16 files).
-- [ ] **Dismiss props** (1), **`type="single"`** (1), **`SelectValue` → `items`** (8).
-- [ ] **`--radix-*` variables** (4), including `canvas-editor/forms/jev-route-editor.tsx`,
+- [x] **Test mocks** (1): `components/canvas-editor/forms/template-pptx-form.test.tsx`.
+- [x] **`asChild` → `render`** (16 files).
+- [x] **Dismiss props** (1), **`type="single"`** (1), **`SelectValue` → `items`** (8).
+- [x] **`--radix-*` variables** (4), including `canvas-editor/forms/jev-route-editor.tsx`,
       `forms/project-select.tsx`, `forms/pptx-template-select.tsx`, and
       `canvas-editor/automation-scope-explorer.tsx`.
-- [ ] **Agent user input card**: `agent-run/agent-run-action-card.tsx` passes i18n labels (or
+- [x] **Agent user input card**: `agent-run/agent-run-action-card.tsx` passes i18n labels (or
       uses the 2A wrapper).
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 3A UI: the flow kit
 

@@ -1,10 +1,9 @@
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CellOutputBlock } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Table,
 	TableBody,
 	TableCaption,
@@ -12,7 +11,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import {
 	type AutomationRunFramePage,
 	getAutomationResult,
@@ -106,7 +105,7 @@ export function RunNodeDataViewer({
 
 	if (viewerState === "loading") {
 		return (
-			<output className="flex min-h-32 items-center justify-center gap-2 text-muted-foreground text-xs">
+			<output className="text-muted-foreground flex min-h-32 items-center justify-center gap-2 text-xs">
 				<Loader2 className="size-4 animate-spin" aria-hidden />
 				<span>Loading data…</span>
 			</output>
@@ -150,7 +149,7 @@ export function RunNodeDataViewer({
 
 	return (
 		<div className="space-y-2">
-			<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
 				<span>
 					{total === 0
 						? "No rows"
@@ -191,7 +190,7 @@ export function RunNodeDataViewer({
 				</div>
 			</div>
 			{viewerState === "empty" ? (
-				<output className="rounded-md border border-dashed p-4 text-center text-muted-foreground text-xs">
+				<output className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-xs">
 					No rows were retained for this node.
 				</output>
 			) : (
@@ -201,15 +200,12 @@ export function RunNodeDataViewer({
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
 					tabIndex={0}
 				>
-					<Table
-						className="text-xs"
-						wrapperClassName="overflow-visible"
-					>
+					<Table className="text-xs">
 						<TableCaption className="sr-only">
 							Automation node output rows {firstRow} through{" "}
 							{lastRow}
 						</TableCaption>
-						<TableHeader className="sticky top-0 bg-muted">
+						<TableHeader className="bg-muted sticky top-0">
 							<TableRow>
 								{headers.map((header) => (
 									<TableHead
@@ -230,7 +226,7 @@ export function RunNodeDataViewer({
 									{headers.map((header, columnIndex) => (
 										<TableCell
 											key={header}
-											className="max-w-80 whitespace-normal py-1.5 align-top"
+											className="max-w-80 py-1.5 align-top whitespace-normal"
 										>
 											<span className="line-clamp-4 break-words">
 												{formatCell(row[columnIndex])}

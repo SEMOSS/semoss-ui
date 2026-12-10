@@ -12,7 +12,7 @@ import {
 	Variable,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Input } from "@semoss/ui/next";
+import { Input } from "@semoss/ui/input";
 import { getAutomationNodeDefinitions } from "../../domain/automation-node-catalog";
 import type {
 	AutomationNodeCategory,
@@ -106,13 +106,13 @@ export function AddNodeMenu({
 		<div className="flex h-full min-h-0 flex-col p-5">
 			<div className="mb-4">
 				<div>
-					<p className="font-medium text-sm">{title}</p>
+					<p className="text-sm font-medium">{title}</p>
 					<p className="text-muted-foreground text-xs">
 						{description}
 					</p>
 				</div>
 				<div className="relative mt-4">
-					<Search className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
+					<Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 					<Input
 						autoFocus
 						value={query}
@@ -128,9 +128,9 @@ export function AddNodeMenu({
 					const Icon = CATEGORY_META[category].icon;
 					return (
 						<section key={category}>
-							<div className="mb-2 flex items-center gap-2 text-muted-foreground">
+							<div className="text-muted-foreground mb-2 flex items-center gap-2">
 								<Icon className="size-3.5" aria-hidden />
-								<p className="font-medium text-xs uppercase tracking-wide">
+								<p className="text-xs font-medium tracking-wide uppercase">
 									{CATEGORY_META[category].label}
 								</p>
 							</div>
@@ -144,19 +144,19 @@ export function AddNodeMenu({
 											key={node.type}
 											type="button"
 											onClick={() => onSelect(node.type)}
-											className="flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary hover:bg-muted/40"
+											className="hover:border-primary hover:bg-muted/40 flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors"
 										>
-											<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-primary">
+											<span className="bg-muted text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
 												<NodeIcon
 													className="size-4"
 													aria-hidden
 												/>
 											</span>
 											<span className="min-w-0 space-y-1">
-												<span className="block font-medium text-sm">
+												<span className="block text-sm font-medium">
 													{node.label}
 												</span>
-												<span className="block text-muted-foreground text-xs">
+												<span className="text-muted-foreground block text-xs">
 													{node.description}
 												</span>
 											</span>

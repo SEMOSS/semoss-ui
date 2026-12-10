@@ -1,20 +1,20 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Input,
+} from "@semoss/ui/collapsible";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import type {
 	AutomationJevQuestion,
 	AutomationJevRoute,
@@ -38,7 +38,7 @@ const SELECT_TRIGGER_CLASS_NAME =
 	"w-full min-w-0 [&>[data-slot=select-value]]:block [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:truncate";
 
 const SELECT_CONTENT_CLASS_NAME =
-	"w-(--radix-select-trigger-width) min-w-0 max-w-(--radix-select-trigger-width) [&_[data-slot=select-item]>span:last-child]:block [&_[data-slot=select-item]>span:last-child]:min-w-0 [&_[data-slot=select-item]>span:last-child]:truncate";
+	"w-(--anchor-width) min-w-0 max-w-(--anchor-width) [&_[data-slot=select-item]>span:last-child]:block [&_[data-slot=select-item]>span:last-child]:min-w-0 [&_[data-slot=select-item]>span:last-child]:truncate";
 
 const NUMERIC_OPERATORS: Array<{
 	value: AutomationJevRouteOperator;
@@ -199,29 +199,31 @@ export function JevRouteEditor({
 		<Collapsible
 			open={open}
 			onOpenChange={setOpen}
-			className="min-w-0 rounded-lg border bg-card p-3"
+			className="bg-card min-w-0 rounded-lg border p-3"
 		>
 			<div className="flex items-center justify-between gap-2">
-				<CollapsibleTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
-					>
-						<ChevronDown
-							className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-							aria-hidden="true"
+				<CollapsibleTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
 						/>
-						<span className="min-w-0">
-							<span className="block truncate font-medium text-sm">
-								{route.description || `Route ${index + 1}`}
-							</span>
-							<span className="block text-muted-foreground text-xs">
-								{conditions.length}{" "}
-								{conditions.length === 1 ? "rule" : "rules"}
-							</span>
+					}
+				>
+					<ChevronDown
+						className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+						aria-hidden="true"
+					/>
+					<span className="min-w-0">
+						<span className="block truncate text-sm font-medium">
+							{route.description || `Route ${index + 1}`}
 						</span>
-					</Button>
+						<span className="text-muted-foreground block text-xs">
+							{conditions.length}{" "}
+							{conditions.length === 1 ? "rule" : "rules"}
+						</span>
+					</span>
 				</CollapsibleTrigger>
 				{!readOnly && (
 					<div className="flex items-center">
@@ -251,7 +253,7 @@ export function JevRouteEditor({
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="size-8 text-muted-foreground hover:text-destructive"
+							className="text-muted-foreground hover:text-destructive size-8"
 							disabled={routeCount === 1}
 							onClick={onRemove}
 							aria-label={`Remove route ${index + 1}`}
@@ -287,6 +289,10 @@ export function JevRouteEditor({
 						</FieldLabel>
 						<Select
 							value={route.match ?? "all"}
+							items={[
+								{ value: "all", label: "Every rule matches" },
+								{ value: "any", label: "Any rule matches" },
+							]}
 							onValueChange={(match) =>
 								onChange({
 									...route,
@@ -335,11 +341,12 @@ export function JevRouteEditor({
 								: NUMERIC_OPERATORS;
 						return (
 							<div
+								// biome-ignore lint/suspicious/noArrayIndexKey: route conditions have no stable id, and rules are only added or removed in place.
 								key={`${route.id}-condition-${conditionIndex}`}
-								className="flex min-w-0 flex-col gap-2 rounded-md border bg-muted/20 p-2"
+								className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2"
 							>
 								<div className="flex items-center justify-between gap-2">
-									<p className="font-medium text-xs">
+									<p className="text-xs font-medium">
 										Rule {conditionIndex + 1}
 									</p>
 									{!readOnly && (
@@ -347,7 +354,7 @@ export function JevRouteEditor({
 											type="button"
 											variant="ghost"
 											size="icon"
-											className="size-7 text-muted-foreground hover:text-destructive"
+											className="text-muted-foreground hover:text-destructive size-7"
 											disabled={conditions.length === 1}
 											onClick={() =>
 												onChange({
@@ -377,6 +384,14 @@ export function JevRouteEditor({
 										<FieldLabel>Question</FieldLabel>
 										<Select
 											value={question.key}
+											items={selectableQuestions.map(
+												(candidate) => ({
+													value: candidate.key,
+													label:
+														candidate.key ||
+														"Unnamed question",
+												}),
+											)}
 											onValueChange={(questionKey) => {
 												const nextQuestion =
 													selectableQuestions.find(
@@ -431,6 +446,7 @@ export function JevRouteEditor({
 										<FieldLabel>Answer</FieldLabel>
 										<Select
 											value={field}
+											items={fields}
 											onValueChange={(value) =>
 												updateCondition(
 													conditionIndex,
@@ -472,6 +488,7 @@ export function JevRouteEditor({
 									<Field className="min-w-0">
 										<FieldLabel>Answer option</FieldLabel>
 										<Select
+											items={options}
 											value={
 												condition.option ??
 												options[0]?.value ??
@@ -483,7 +500,8 @@ export function JevRouteEditor({
 													{
 														...condition,
 														field,
-														option,
+														option:
+															option ?? undefined,
 													},
 												)
 											}
@@ -520,6 +538,7 @@ export function JevRouteEditor({
 										<FieldLabel>Comparison</FieldLabel>
 										<Select
 											value={condition.operator}
+											items={operators}
 											onValueChange={(operator) =>
 												updateCondition(
 													conditionIndex,
@@ -562,13 +581,14 @@ export function JevRouteEditor({
 										{field === "choice" ? (
 											<Select
 												value={String(condition.value)}
+												items={options}
 												onValueChange={(value) =>
 													updateCondition(
 														conditionIndex,
 														{
 															...condition,
 															field,
-															value,
+															value: value ?? "",
 														},
 													)
 												}

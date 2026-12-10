@@ -8,13 +8,11 @@ import {
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Spinner,
-	useDebouncedValue,
-	useInfiniteScroll,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Spinner } from "@semoss/ui/spinner";
 import { buildInitials, hashString as hashName } from "@semoss/utility/text";
 
 interface ProjectRow {
@@ -63,7 +61,7 @@ function ProjectInitials({ name }: { name: string }) {
 	const palette = AVATAR_PALETTES[hashName(name) % AVATAR_PALETTES.length];
 	return (
 		<div
-			className={`me-2 flex size-6 shrink-0 items-center justify-center rounded-sm font-semibold text-[10px] ${palette.bg} ${palette.text}`}
+			className={`me-2 flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] font-semibold ${palette.bg} ${palette.text}`}
 		>
 			{letters || "?"}
 		</div>
@@ -155,38 +153,40 @@ export function AutomationProjectSelect({
 
 	return (
 		<Popover open={open && !disabled} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<button
-					type="button"
-					role="combobox"
-					aria-expanded={open}
-					disabled={disabled}
-					className="flex h-9 w-full items-center rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-				>
-					<span className="flex-1 truncate text-left">
-						{value ? (
-							name || resolvedName || value
-						) : (
-							<span className="text-muted-foreground">
-								{placeholder}
-							</span>
-						)}
-					</span>
-					{value && clearable ? (
-						<button
-							type="button"
-							onClick={handleClear}
-							className="ml-1 shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
-							aria-label="Clear selection"
-						>
-							<X className="size-3" />
-						</button>
+			<PopoverTrigger
+				render={
+					<button
+						type="button"
+						role="combobox"
+						aria-expanded={open}
+						disabled={disabled}
+						className="border-input bg-background ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-md border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+					/>
+				}
+			>
+				<span className="flex-1 truncate text-left">
+					{value ? (
+						name || resolvedName || value
 					) : (
-						<ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+						<span className="text-muted-foreground">
+							{placeholder}
+						</span>
 					)}
-				</button>
+				</span>
+				{value && clearable ? (
+					<button
+						type="button"
+						onClick={handleClear}
+						className="text-muted-foreground hover:text-foreground ml-1 shrink-0 rounded p-0.5"
+						aria-label="Clear selection"
+					>
+						<X className="size-3" />
+					</button>
+				) : (
+					<ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+				)}
 			</PopoverTrigger>
-			<PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
+			<PopoverContent className="w-[var(--anchor-width)] min-w-64 p-0">
 				<Command shouldFilter={false}>
 					<CommandInput
 						placeholder={searchPlaceholder}
@@ -235,7 +235,7 @@ export function AutomationProjectSelect({
 										{value === project.project_id && (
 											<CheckIcon
 												strokeWidth={3}
-												className="ms-2 size-4 shrink-0 text-primary"
+												className="text-primary ms-2 size-4 shrink-0"
 											/>
 										)}
 									</CommandItem>

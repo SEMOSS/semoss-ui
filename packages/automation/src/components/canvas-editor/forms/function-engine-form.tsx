@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import { Button, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Small } from "@semoss/ui/typography";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
 import type { FunctionEngineConfig } from "../../../domain/automation.types";
@@ -225,9 +226,9 @@ export function FunctionEngineForm({
 				/>
 			)}
 			{showParameterFields && definition && (
-				<div className="rounded-md border border-border bg-muted/30 p-3">
+				<div className="border-border bg-muted/30 rounded-md border p-3">
 					<div className="flex items-center justify-between gap-3">
-						<p className="font-medium text-sm">Function inputs</p>
+						<p className="text-sm font-medium">Function inputs</p>
 						{!readOnly && (
 							<Button
 								type="button"
@@ -247,7 +248,7 @@ export function FunctionEngineForm({
 						)}
 					</div>
 					{definition.description && (
-						<Small className="mt-1 block text-muted-foreground">
+						<Small className="text-muted-foreground mt-1 block">
 							{definition.description}
 						</Small>
 					)}

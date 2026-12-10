@@ -1,17 +1,14 @@
 import { TriangleAlert } from "lucide-react";
 import { useId } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Field, FieldLabel } from "@semoss/ui/field";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Field,
-	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import {
 	BRANCH_CONDITION_OPERATORS,
 	type BranchConditionOperator,
@@ -95,6 +92,7 @@ export function ConditionExpressionForm({
 				<FieldLabel htmlFor={comparisonId}>Comparison</FieldLabel>
 				<Select
 					value={parsed.operator}
+					items={BRANCH_CONDITION_OPERATORS}
 					onValueChange={(operator) =>
 						updateParsed({
 							...parsed,

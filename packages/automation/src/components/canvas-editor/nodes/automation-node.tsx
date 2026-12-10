@@ -8,17 +8,15 @@ import {
 	Plus,
 	Trash2,
 } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
 	ContextMenuSeparator,
 	ContextMenuTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/context-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { formatDurationMs } from "@semoss/utility/date";
 import type {
 	AutomationNode as AutomationGraphNode,
@@ -138,139 +136,143 @@ export function AutomationNode({ data }: NodeProps) {
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger asChild>
-				<AutomationNodeCard
-					label={label}
-					icon={Icon}
-					iconClassName={workflowDisplay?.color ?? meta.color}
-					index={d.index}
-					subtitle={subtitle}
-					className={`${borderClass} ${runningClass} ${highlightClass} ${groupSelectionClass} ${locked ? "opacity-75" : ""}`}
-					actions={
-						!locked && (
-							<div className="-top-2 absolute right-2 z-10 hidden items-center gap-0.5 rounded-full border bg-background px-1 py-0.5 shadow-sm group-hover:flex">
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										automationNode.open();
-									}}
-									className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-									aria-label="Edit step"
-								>
-									<Pencil className="h-3 w-3" />
-								</button>
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										automationNode.delete();
-									}}
-									className="rounded p-0.5 text-destructive/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
-									aria-label="Delete step"
-								>
-									<Trash2 className="h-3 w-3" />
-								</button>
-								{d.onMoveOut && (
+			<ContextMenuTrigger
+				render={
+					<AutomationNodeCard
+						label={label}
+						icon={Icon}
+						iconClassName={workflowDisplay?.color ?? meta.color}
+						index={d.index}
+						subtitle={subtitle}
+						className={`${borderClass} ${runningClass} ${highlightClass} ${groupSelectionClass} ${locked ? "opacity-75" : ""}`}
+						actions={
+							!locked && (
+								<div className="bg-background absolute -top-2 right-2 z-10 hidden items-center gap-0.5 rounded-full border px-1 py-0.5 shadow-sm group-hover:flex">
 									<button
 										type="button"
-										aria-label={`Move ${label} out of loop`}
-										onClick={(event) => {
-											event.stopPropagation();
-											d.onMoveOut?.();
+										onClick={(e) => {
+											e.stopPropagation();
+											automationNode.open();
 										}}
-										className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+										className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 transition-colors"
+										aria-label="Edit step"
 									>
-										<ArrowUpRight
-											className="h-3 w-3"
-											aria-hidden
-										/>
+										<Pencil className="h-3 w-3" />
 									</button>
-								)}
-							</div>
-						)
-					}
-					status={
-						runStatus &&
-						runStatus !== "idle" && (
-							<div className="ml-auto shrink-0">
-								{runStatus === "running" ? (
-									<Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+									<button
+										type="button"
+										onClick={(e) => {
+											e.stopPropagation();
+											automationNode.delete();
+										}}
+										className="text-destructive/70 hover:bg-destructive/10 hover:text-destructive rounded p-0.5 transition-colors"
+										aria-label="Delete step"
+									>
+										<Trash2 className="h-3 w-3" />
+									</button>
+									{d.onMoveOut && (
+										<button
+											type="button"
+											aria-label={`Move ${label} out of loop`}
+											onClick={(event) => {
+												event.stopPropagation();
+												d.onMoveOut?.();
+											}}
+											className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 transition-colors"
+										>
+											<ArrowUpRight
+												className="h-3 w-3"
+												aria-hidden
+											/>
+										</button>
+									)}
+								</div>
+							)
+						}
+						status={
+							runStatus &&
+							runStatus !== "idle" && (
+								<div className="ml-auto shrink-0">
+									{runStatus === "running" ? (
+										<Loader2 className="text-primary h-3.5 w-3.5 animate-spin" />
+									) : (
+										<StatusIcon
+											status={runStatus}
+											className={`h-3.5 w-3.5 ${runStatus === "success" ? "text-success" : runStatus === "waiting" ? "text-warning" : runStatus === "error" ? "text-destructive" : ""}`}
+										/>
+									)}
+								</div>
+							)
+						}
+						ports={
+							<>
+								<Handle
+									id={`in-${step.id}`}
+									type="target"
+									position={Position.Left}
+									isConnectable={!locked}
+									className="border-background! bg-muted-foreground/40! h-2! w-2! border-2!"
+								/>
+								{!locked ? (
+									<>
+										<Handle
+											id={`out-${step.id}`}
+											type="source"
+											position={Position.Right}
+											isConnectable={
+												!d.hasOutgoingControlEdge
+											}
+											onClick={(event) => {
+												if (d.hasOutgoingControlEdge)
+													return;
+												event.stopPropagation();
+												automationNode.addAfter();
+											}}
+											aria-label={
+												d.hasOutgoingControlEdge
+													? "Output connected"
+													: "Add node or drag to connect"
+											}
+											className={`${d.hasOutgoingControlEdge ? "bg-muted-foreground/50! h-2! w-2!" : "border-border! bg-background! hover:border-primary! h-7! w-7! border! shadow-sm transition-colors"} border-background! border-2!`}
+										/>
+										{!d.hasOutgoingControlEdge && (
+											<span
+												data-tour="add-step"
+												className="text-muted-foreground pointer-events-none absolute top-1/2 right-0 z-10 flex h-7 w-7 translate-x-1/2 -translate-y-1/2 items-center justify-center"
+											>
+												<Plus className="h-4 w-4" />
+											</span>
+										)}
+									</>
 								) : (
-									<StatusIcon
-										status={runStatus}
-										className={`h-3.5 w-3.5 ${runStatus === "success" ? "text-success" : runStatus === "waiting" ? "text-warning" : runStatus === "error" ? "text-destructive" : ""}`}
-									/>
-								)}
-							</div>
-						)
-					}
-					ports={
-						<>
-							<Handle
-								id={`in-${step.id}`}
-								type="target"
-								position={Position.Left}
-								isConnectable={!locked}
-								className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
-							/>
-							{!locked ? (
-								<>
 									<Handle
 										id={`out-${step.id}`}
 										type="source"
 										position={Position.Right}
-										isConnectable={
-											!d.hasOutgoingControlEdge
-										}
-										onClick={(event) => {
-											if (d.hasOutgoingControlEdge)
-												return;
-											event.stopPropagation();
-											automationNode.addAfter();
-										}}
-										aria-label={
-											d.hasOutgoingControlEdge
-												? "Output connected"
-												: "Add node or drag to connect"
-										}
-										className={`${d.hasOutgoingControlEdge ? "h-2! w-2! bg-muted-foreground/50!" : "border! h-7! w-7! border-border! bg-background! shadow-sm transition-colors hover:border-primary!"} border-2! border-background!`}
+										isConnectable={false}
+										className="border-background! bg-muted-foreground/40! h-2! w-2! border-2!"
 									/>
-									{!d.hasOutgoingControlEdge && (
-										<span
-											data-tour="add-step"
-											className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-0 z-10 flex h-7 w-7 translate-x-1/2 items-center justify-center text-muted-foreground"
-										>
-											<Plus className="h-4 w-4" />
-										</span>
-									)}
-								</>
-							) : (
-								<Handle
-									id={`out-${step.id}`}
-									type="source"
-									position={Position.Right}
-									isConnectable={false}
-									className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
-								/>
-							)}
-						</>
-					}
-				>
-					{/* Run metadata and agent activity action. Keep the action below the
+								)}
+							</>
+						}
+					/>
+				}
+			>
+				{/* Run metadata and agent activity action. Keep the action below the
 							    header so the floating canvas toolbar cannot cover it at fit zoom. */}
-					{((runDuration != null && runStatus !== "running") ||
-						hasActiveAgentRun) && (
-						<div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-12">
-							{runDuration != null && runStatus !== "running" && (
-								<span className="text-muted-foreground/70 text-xs">
-									{runStatus === "error" ? `failed · ` : ""}
-									{formatDurationMs(runDuration)}
-								</span>
-							)}
-							{hasActiveAgentRun && (
-								<Tooltip>
-									<TooltipTrigger asChild>
+				{((runDuration != null && runStatus !== "running") ||
+					hasActiveAgentRun) && (
+					<div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-12">
+						{runDuration != null && runStatus !== "running" && (
+							<span className="text-muted-foreground/70 text-xs">
+								{runStatus === "error" ? `failed · ` : ""}
+								{formatDurationMs(runDuration)}
+							</span>
+						)}
+						{hasActiveAgentRun && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
 										<Button
 											type="button"
 											variant="ghost"
@@ -289,47 +291,47 @@ export function AutomationNode({ data }: NodeProps) {
 													? "Agent is waiting for your input"
 													: "View active agent run"
 											}
-										>
-											{isWaitingForInput ? (
-												<Clock3
-													className="size-4"
-													aria-hidden
-												/>
-											) : (
-												<Bot
-													className="size-4 animate-pulse"
-													aria-hidden
-												/>
-											)}
-										</Button>
-									</TooltipTrigger>
-									<TooltipContent side="top">
-										{isWaitingForInput
-											? "Waiting for your input"
-											: "View active agent run"}
-									</TooltipContent>
-								</Tooltip>
-							)}
-						</div>
-					)}
+										/>
+									}
+								>
+									{isWaitingForInput ? (
+										<Clock3
+											className="size-4"
+											aria-hidden
+										/>
+									) : (
+										<Bot
+											className="size-4 animate-pulse"
+											aria-hidden
+										/>
+									)}
+								</TooltipTrigger>
+								<TooltipContent side="top">
+									{isWaitingForInput
+										? "Waiting for your input"
+										: "View active agent run"}
+								</TooltipContent>
+							</Tooltip>
+						)}
+					</div>
+				)}
 
-					{/* Output var pill */}
-					{step.outputVar && (
-						<div className="mt-1.5 flex pl-12">
-							<span className="rounded-full bg-muted px-2 py-0.5 font-mono text-muted-foreground text-xs">
-								{step.outputVar}
-							</span>
-						</div>
-					)}
-				</AutomationNodeCard>
+				{/* Output var pill */}
+				{step.outputVar && (
+					<div className="mt-1.5 flex pl-12">
+						<span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-mono text-xs">
+							{step.outputVar}
+						</span>
+					</div>
+				)}
 			</ContextMenuTrigger>
 			{!locked && (
 				<ContextMenuContent>
-					<ContextMenuItem onSelect={() => automationNode.open()}>
+					<ContextMenuItem onClick={() => automationNode.open()}>
 						Edit
 					</ContextMenuItem>
 					{d.onMoveOut && (
-						<ContextMenuItem onSelect={d.onMoveOut}>
+						<ContextMenuItem onClick={d.onMoveOut}>
 							Move out of loop
 						</ContextMenuItem>
 					)}

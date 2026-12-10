@@ -1,18 +1,16 @@
 import { MousePointerClick, Plus, Trash2 } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
 import {
-	Button,
-	Field,
-	FieldDescription,
-	FieldLabel,
-	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { toast } from "@semoss/ui/toast";
 import type {
 	PptxChartSeries,
 	TemplatePptxConfig,
@@ -263,11 +261,17 @@ export function TemplatePptxForm({
 	configRef.current = config;
 	const onChangeRef = useRef(onChange);
 	onChangeRef.current = onChange;
-	const toastIdRef = useRef<string | number | undefined>(undefined);
+	const toastIdRef = useRef<string | undefined>(undefined);
 	const seenTokenRef = useRef<number | undefined>(undefined);
 
 	// A toast's action edits this step, so it must not outlive the form.
-	useEffect(() => () => void toast.dismiss(toastIdRef.current), []);
+	useEffect(
+		() => () => {
+			// `close(undefined)` would dismiss every toast, not just ours.
+			if (toastIdRef.current) toast.close(toastIdRef.current);
+		},
+		[],
+	);
 
 	useEffect(() => {
 		// Each selection is looked at once, when it arrives. The effect also
@@ -295,24 +299,22 @@ export function TemplatePptxForm({
 				],
 			});
 		}
-		toast.dismiss(toastIdRef.current);
-		toastIdRef.current = toast(
-			alreadyAdded
+		if (toastIdRef.current) toast.close(toastIdRef.current);
+		toastIdRef.current = toast.add({
+			title: alreadyAdded
 				? `${shapeName} is already a replacement`
 				: `${shapeName} was added to Shape Replacements`,
-			{
-				action: {
-					label: alreadyAdded ? "Remove" : "Undo",
-					onClick: () =>
-						onChangeRef.current({
-							...configRef.current,
-							replacements: configRef.current.replacements.filter(
-								(r) => r.shapeName !== shapeName,
-							),
-						}),
-				},
+			actionProps: {
+				children: alreadyAdded ? "Remove" : "Undo",
+				onClick: () =>
+					onChangeRef.current({
+						...configRef.current,
+						replacements: configRef.current.replacements.filter(
+							(r) => r.shapeName !== shapeName,
+						),
+					}),
 			},
-		);
+		});
 	}, [shapeSelection, readOnly]);
 
 	const handlePickToggle = () => {
@@ -451,7 +453,21 @@ export function TemplatePptxForm({
 										</span>
 										<Select
 											value={r.type}
-											onValueChange={(v: string) =>
+											items={[
+												{
+													value: "text",
+													label: "Text",
+												},
+												{
+													value: "image",
+													label: "Image",
+												},
+												{
+													value: "chart",
+													label: "Chart",
+												},
+											]}
+											onValueChange={(v) =>
 												changeType(
 													i,
 													v as TemplatePptxReplacement["type"],

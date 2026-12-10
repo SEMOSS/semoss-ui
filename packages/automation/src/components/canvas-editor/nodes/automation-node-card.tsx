@@ -1,12 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import {
-	cn,
-	P,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 interface AutomationNodeCardProps extends ComponentProps<"div"> {
 	/** Public display label for the step. */
@@ -49,40 +45,42 @@ export function AutomationNodeCard({
 		<div
 			{...props}
 			className={cn(
-				"group relative w-70 rounded-2xl border-2 border-border shadow-sm",
+				"group border-border relative w-70 rounded-2xl border-2 shadow-sm",
 				className,
 			)}
 		>
-			<div className="relative z-1 m-0.5 rounded-xl bg-card">
+			<div className="bg-card relative z-1 m-0.5 rounded-xl">
 				{actions}
 				<div className="px-4 py-3">
 					<div className="flex items-center gap-3">
 						<span
 							className={cn(
-								"relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-primary",
+								"bg-muted text-primary relative flex size-9 shrink-0 items-center justify-center rounded-xl",
 								iconClassName,
 							)}
 						>
 							<Icon className="size-4.5" aria-hidden />
 							{index !== undefined && (
-								<span className="-top-1.5 -left-1.5 absolute flex size-4 items-center justify-center rounded-full border border-border bg-muted font-medium text-muted-foreground text-xs">
+								<span className="border-border bg-muted text-muted-foreground absolute -top-1.5 -left-1.5 flex size-4 items-center justify-center rounded-full border text-xs font-medium">
 									{index + 1}
 								</span>
 							)}
 						</span>
 						<div className="min-w-0 flex-1">
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<P className="truncate font-semibold text-sm leading-snug">
-										{label}
-									</P>
+							<Tooltip disableHoverablePopup={false}>
+								<TooltipTrigger
+									render={
+										<P className="truncate text-sm leading-snug font-semibold" />
+									}
+								>
+									{label}
 								</TooltipTrigger>
 								<TooltipContent side="top">
 									{label}
 								</TooltipContent>
 							</Tooltip>
 							{subtitle && (
-								<P className="mt-0.5 truncate text-muted-foreground text-xs uppercase tracking-wide">
+								<P className="text-muted-foreground mt-0.5 truncate text-xs tracking-wide uppercase">
 									{subtitle}
 								</P>
 							)}

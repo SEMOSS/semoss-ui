@@ -1,14 +1,12 @@
 import { useId } from "react";
+import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import {
-	Field,
-	FieldDescription,
-	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
 import type { DataExtractConfig } from "../../../domain/automation.types";
 import { PillInput } from "./pill-input";
 
@@ -30,9 +28,9 @@ export function DataExtractForm({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="rounded-lg border bg-muted/20 p-3">
-				<p className="font-medium text-sm">Find a value</p>
-				<p className="mt-1 text-muted-foreground text-xs">
+			<div className="bg-muted/20 rounded-lg border p-3">
+				<p className="text-sm font-medium">Find a value</p>
+				<p className="text-muted-foreground mt-1 text-xs">
 					Choose JSON/XML data or a file downloaded earlier in this
 					run, then enter the value path to read.
 				</p>
@@ -55,6 +53,11 @@ export function DataExtractForm({
 				<FieldLabel htmlFor={formatId}>Data format</FieldLabel>
 				<Select
 					value={config.format}
+					items={[
+						{ value: "auto", label: "Detect automatically" },
+						{ value: "json", label: "JSON" },
+						{ value: "xml", label: "XML" },
+					]}
 					onValueChange={(format) =>
 						onChange({
 							...config,

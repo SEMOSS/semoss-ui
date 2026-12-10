@@ -22,7 +22,7 @@ export function AutomationFlowNode({ data }: NodeProps<AutomationPreviewNode>) {
 							style={{
 								top: `${((index + 1) / (data.inputPorts.length + 1)) * 100}%`,
 							}}
-							className="size-2! border-2! border-background! bg-muted-foreground!"
+							className="border-background! bg-muted-foreground! size-2! border-2!"
 						/>
 					))}
 					{data.outputPorts.map((port, index) => (
@@ -35,7 +35,7 @@ export function AutomationFlowNode({ data }: NodeProps<AutomationPreviewNode>) {
 							style={{
 								top: `${((index + 1) / (data.outputPorts.length + 1)) * 100}%`,
 							}}
-							className="size-2! border-2! border-background! bg-muted-foreground!"
+							className="border-background! bg-muted-foreground! size-2! border-2!"
 						/>
 					))}
 				</>
