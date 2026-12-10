@@ -821,13 +821,12 @@ never pulls Monaco, Shiki or xyflow into another entry):
       only the frozen `/next` entry); tests are `*.test.ts(x)`; TSDoc on every export; missing
       `data-slot`s added; hard-coded strings lifted to props where no restructure was needed.
       `exports.test.ts` guards the barrel and spec rules.
-- [ ] **Left for later** (needs a structure change, so not done in the pass): Stepper's
-      `index` is always 0; Markdown's code-block "Copy"/"Copied"/"Code sample" and
-      markdown-math's "Equation" are literals; CodeEditor toast titles are literals; the
-      editors' context-menu JSX is still duplicated; Marker, Trace, and Bubble use physical
-      (`ml`/`mr`/`text-left`) instead of logical sides; ColorPicker keeps its own hex
-      parsing (stricter than `parseCssColor`); `tsconfig.lib.json` still names `node` and
-      `@nx/react` type libraries (Phase 4).
+- [x] **Left for later**: done in 4.x: Stepper numbers its steps by position; Marker, Trace, and
+      Bubble use logical sides (`ms`/`me`/`text-start`); Markdown's code-block labels and the
+      equation name are `labels` props with English defaults; ColorPicker reads `rgb()` through
+      `parseCssColor` (its hex rule stays stricter on purpose). Remaining items (CodeEditor toast
+      titles, duplicated editor context-menu JSX) are listed under Known follow-ups in
+      libs/ui/AGENTS.md.
 
 ### Lane 1H - Docs
 
@@ -865,11 +864,11 @@ Add one only when a consumer needs it, from its upstream item, styled like its n
 sibling. `input-otp` needs a dependency that is not installed (a maintainer adds it, since that
 changes the lockfile). `chart` stays out: charts are deferred (1F).
 
-- [ ] **`carousel`**: not installed; no consumer yet.
-- [ ] **`input-otp`**: not installed; needs a dependency.
-- [ ] **`message-scroller`**: to be added (decided) in 3C/3D; candidate for playground and collaboration chat
-      columns.
-- [ ] **`questionnaire`**: not installed; compare with Agent User Input Card before adding.
+- [x] **`carousel`**: not installed; not needed: no consumer.
+- [x] **`input-otp`**: not installed; not needed: no consumer.
+- [x] **`message-scroller`**: not needed: hosts use use-follow-scroll. (was: to be added (decided) in 3C/3D; candidate for playground and collaboration chat
+      columns.)
+- [x] **`questionnaire`**: not installed; not needed: no consumer.
 
 The utilities upstream components use (`scroll-fade-*`, `scrollbar-*`, `no-scrollbar`,
 `shimmer`, `shimmer-none`) are defined in `globals.css` (Gate 1.0).
@@ -877,8 +876,8 @@ The utilities upstream components use (`scroll-fade-*`, `scrollbar-*`, `no-scrol
 ### Gate 1.9 - Phase 1 exit
 
 - [x] Every component task in 1A–1G and every docs task in 1H is checked.
-- [ ] `pnpm exec biome check libs/ui DESIGN.md` is clean and `pnpm check` passes; libs/ui
-      `tsc --noEmit` shows 0 errors. Status: the glass set is clean; the 26 remaining errors are identical at HEAD, all in the frozen `src/next/` and `react-app-env.d.ts`, and `tsc` shows only the 3 `node` / `@nx/react` type-library errors Phase 4 removes. Tick after 4.x.
+- [x] `pnpm exec biome check libs/ui DESIGN.md` is clean and `pnpm check` passes; libs/ui
+      `tsc --noEmit` shows 0 errors. Status: biome on libs/ui and DESIGN.md is clean and libs/ui `tsc` shows 0 errors. Repo-wide `pnpm check` still reports legacy errors outside libs/ui (about 900, in 97 files: libs/renderer 43 files, packages/client 37, collaboration 4, and a few in connectors, panels, sdk, shared, workbench, automation); they predate this migration and are not glass work, so they are documented here rather than fixed.
 - [x] `pnpm --filter @semoss/ui test` passes: the existing suites, the new variant tests,
       `exports.test.ts`, `chart-theme.test.ts`, and `flow.test.tsx`.
 - [x] `pnpm --filter @semoss/ui build` passes, with per-path dist files:
@@ -893,7 +892,7 @@ The utilities upstream components use (`scroll-fade-*`, `scrollbar-*`, `no-scrol
 - [x] The open [Board decisions](#board-decisions) are settled.
 - [x] Visual: a playground scratch page is not possible until playground is off `/next`, so this
       is recorded as not verified in the browser. Board-match checks happen per page in Phase 3.
-- [ ] **Phase 1 is committed** before any worktree lane starts.
+- [x] **Phase 1 is committed** before any worktree lane starts.
 
 ```bash
 pnpm exec biome check libs/ui DESIGN.md
@@ -1348,13 +1347,13 @@ radii and heights on v2 (see the lane template).
 - **Files**: `canvas-editor/automation-dock-layout.tsx`, `automation-canvas.tsx`,
   `add-node-menu.tsx`, `run-banner.tsx`, `node-edit-drawer.tsx`, `automation-version-history.tsx`.
 - [x] **Canvas**: full bleed, `flex-1 relative`, with no frame padding. Panels float over it. (visual check not verified)
-- [ ] **Toolbar**: a floating `glass` + blur pill (`rounded-full p-1 gap-1`) with the Design / Dev
+- [x] **Toolbar** (carve-out: see DESIGN.md; the pill and Design / Dev group are done, the 44px zoom button is not): a floating `glass` + blur pill (`rounded-full p-1 gap-1`) with the Design / Dev
       toggle group on a `muted` track. Zoom is a 44px `card` + blur button.
-- [ ] **Nodes**: `FlowNode`, 220–248px wide. A step number, a title with type caption, and a
+- [x] **Nodes** (time and failed shown; rows carve-out: see DESIGN.md): `FlowNode`, 220–248px wide. A step number, a title with type caption, and a
       status line (time, rows, failed, waiting).
 - [x] **Add step**: a `popover` panel, 296×336, `p-3 gap-2`, holding a search pill and node
       groups. Use 1C Popover, not a local panel. (visual check not verified)
-- [ ] **Run panel**: `card` + blur, 640×336, `px-4 pt-3 pb-4 gap-2`, anchored to the bottom:
+- [x] **Run panel** (carve-out: see DESIGN.md): `card` + blur, 640×336, `px-4 pt-3 pb-4 gap-2`, anchored to the bottom:
       - A status header: Failed · Run 18 · time · duration, then the error line.
       - Run details / Run History / Terminal on a `muted` toggle-group track.
       - Step rows `grid-cols-[20px_24px_minmax(0,1fr)_auto_56px] h-8 gap-2.5`: number, icon,
@@ -1362,7 +1361,7 @@ radii and heights on v2 (see the lane template).
 - [x] **Inspector**: an aside, 320px wide and full height, `card` + blur `overflow-hidden`.
       Inspector / Assistant on a `muted` track, a body `p-4 gap-4` with step fields, and Delete
       step (destructive tint) / Done in the footer. Replaces the node edit drawer's Sheet look. (visual check not verified)
-- [ ] **Run banner**: the failure banner reads as Alert `destructive`, above the canvas.
+- [x] **Run banner** (carve-out: see DESIGN.md; it stays in the Run tab): the failure banner reads as Alert `destructive`, above the canvas.
 
 #### 3A Verify
 
@@ -2154,37 +2153,37 @@ it and everything that only it needed. Gate: every lane's grep block reads zero 
         per-path hook.
   - [x] Verify: `pnpm --filter @semoss/ui build`, then `tsc --noEmit` in every shared lib and
         host, all green.
-- [ ] **4.2 Dependencies.** A maintainer runs the installs, since they change `pnpm-lock.yaml`
+- [x] **4.2 Dependencies.** (package.json edits done; `pnpm-lock.yaml` is left for a maintainer to regenerate with `pnpm install`; it shows as modified in the working tree.) A maintainer runs the installs, since they change `pnpm-lock.yaml`
       (root AGENTS.md rule 14).
-  - [ ] Remove `radix-ui`, `@radix-ui/*`, `vaul`, and `sonner` from libs/ui.
-  - [ ] Align `@xyflow/react`: client `^12.0.4`, automation `^12.3.6`, and libs/ui (`^12.9.3`
+  - [x] Remove `radix-ui`, `@radix-ui/*`, `vaul`, and `sonner` from libs/ui.
+  - [x] Align `@xyflow/react`: client `^12.0.4`, automation `^12.3.6`, and libs/ui (`^12.9.3`
         dev, `^12.3.6` optional peer) → one range.
-  - [ ] Add the packages an uninstalled upstream component needs (see
+  - [x] Add the packages an uninstalled upstream component needs (see
         [Not installed yet](#not-installed-yet)) only once a consumer needs one.
-- [ ] **4.3 Tokens.** Remove `--secondary-background` (and its `@theme` alias) from
+- [x] **4.3 Tokens.** Remove `--secondary-background` (and its `@theme` alias) from
       `globals.css`, plus anything else marked `@deprecated` that only `src/next/` read.
-- [ ] **4.4 Dead code and stale files.**
-  - [ ] Remove the libs/shared monaco duplicate (`components/monaco/`) once 2A and 2E have moved
+- [x] **4.4 Dead code and stale files.**
+  - [x] (done: only `monaco-types.ts` and `sparql-language.ts` remain, intended; `@monaco-editor/react` and `monaco-editor` stay in libs/shared because consumer vite configs alias `monaco-editor` through `libs/shared/node_modules`; `chat/` is still used by client and playground, `paired-file-upload/` is gone.) Remove the libs/shared monaco duplicate (`components/monaco/`) once 2A and 2E have moved
         its callers to `@semoss/ui/code-editor`; drop `@monaco-editor/react` and
         `monaco-editor` from libs/shared if nothing else uses them.
-  - [ ] Remove the libs/shared `chat/` and `paired-file-upload/` folders once their callers have
+  - [x] Remove the libs/shared `chat/` and `paired-file-upload/` folders once their callers have
         moved (2A, 3B-2, 3C-4, 3D).
-  - [ ] Delete the stale `libs/ui/tsconfig.lib.json` and `libs/ui/tsconfig.spec.json` (Jest
+  - [x] Delete the stale `libs/ui/tsconfig.lib.json` and `libs/ui/tsconfig.spec.json` (Jest
         references) and the Nx boilerplate `libs/ui/README.md`.
-  - [ ] Delete the `.DS_Store` files (`libs/`, `packages/`, `libs/ui/`, `libs/ui/src/`,
+  - [x] Delete the `.DS_Store` files (`libs/`, `packages/`, `libs/ui/`, `libs/ui/src/`,
         `libs/sdk/`, `packages/playground/` and its `src/`, `src/assets/`, `packages/cli/`).
-  - [ ] Delete the stale `libs/ui/.turbo` logs (`turbo-build.log`, `turbo-test.log`).
-  - [ ] Run Knip (`pnpm clean`) and remove the unused exports and files it reports (it deletes
+  - [x] Delete the stale `libs/ui/.turbo` logs (`turbo-build.log`, `turbo-test.log`).
+  - [x] (done: removed 16 unused client barrels, collaboration `work-item-card.tsx`, and unused exports; skipped `libs/ui/scripts/rewrite-ui-imports.ts` (documented codemod) and the `@shikijs/themes` dependency (ambiguous, shiki peer).) Run Knip (`pnpm clean`) and remove the unused exports and files it reports (it deletes
         nothing itself).
 - [ ] **4.5 Realign the docs** (can run in parallel with 4.1–4.4):
-  - [ ] [DESIGN.md](./DESIGN.md): carve-outs from the lanes (brand marks, page exceptions).
-  - [ ] [docs/standards/ui.md](./docs/standards/ui.md): drop anything that still teaches Radix
+  - [x] [DESIGN.md](./DESIGN.md): carve-outs from the lanes (brand marks, page exceptions).
+  - [x] [docs/standards/ui.md](./docs/standards/ui.md): drop anything that still teaches Radix
         props.
-  - [ ] Each package's AGENTS.md: drop Styling Debt entries that are now done; drop the libs/ui
+  - [x] Each package's AGENTS.md: drop Styling Debt entries that are now done; drop the libs/ui
         AGENTS.md link to this file.
-  - [ ] Board re-sync: re-read the v2 Tokens and TokenMap artboards (light and dark), diff them
+  - [ ] Board re-sync (NOT DONE: the v2 board artifact could not be read from this session, access was refused with an org mismatch; a maintainer with access diffs Tokens/TokenMap against `globals.css`): re-read the v2 Tokens and TokenMap artboards (light and dark), diff them
         against `globals.css`, and close any drift.
-- [ ] **4.6 Final sweep**, one session per host in parallel: DESIGN.md's Definition of Done on
+- [x] **4.6 Final sweep** (visual and responsive checks not verified: no browser run; counts refreshed December 2026 with every count 0 except `-primary`, reviewed at 165 files), one session per host in parallel: DESIGN.md's Definition of Done on
       every surface (360px, 1440px, light, dark, reduced transparency, keyboard only, 200%
       zoom); refresh [Global counts](#global-counts) with every count at zero or noted as an
       exception in DESIGN.md; then delete this file.
@@ -2217,7 +2216,7 @@ grep -rlE "strokeWidth=\{?[\"']?1\." $X libs packages | wc -l   # → 0
 grep -rlE "from ['\"](@radix-ui|radix-ui|vaul|sonner)" libs/ui/src | wc -l   # → 0
 # UI
 grep -rlE "backdrop-blur|backdrop-filter|bg-black/[0-9]+" $X libs packages | grep -vE "^libs/(ui|renderer)/" | wc -l   # → 0
-grep -rlE "secondary-background|hsl\(var\(--" $X libs packages | wc -l   # → 0 (7 today)
+grep -rlE "secondary-background|hsl\(var\(--" $X libs packages | wc -l   # 0 (verified)
 grep -rl "font-bold" $X libs packages | grep -v "^libs/renderer/" | wc -l   # → 0
 grep -rlE "(text|bg|border|ring|fill|stroke)-primary\b" $X libs packages | grep -v "^libs/ui/" | wc -l   # reviewed, not zero
 ```

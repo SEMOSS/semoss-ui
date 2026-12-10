@@ -75,6 +75,30 @@ function MarkdownDocumentTitle({
  */
 const FencedCodeContext = React.createContext(false);
 
+/** The text `Markdown` draws itself, so a host can translate it. */
+interface MarkdownLabels {
+	/** The code block's copy button. */
+	copy?: string;
+	/** The copy button after a successful copy. */
+	copied?: string;
+	/** The code block's region name when the fence has no language. */
+	codeSample?: string;
+	/** A language-qualified region name, e.g. `${language} code sample`. */
+	languageCodeSample?: (language: string) => string;
+	/** The accessible name of a display equation. */
+	equation?: string;
+}
+
+const DEFAULT_LABELS: Required<MarkdownLabels> = {
+	copy: "Copy",
+	copied: "Copied",
+	codeSample: "Code sample",
+	languageCodeSample: (language) => `${language} code sample`,
+	equation: "Equation",
+};
+
+const MarkdownLabelsContext = React.createContext(DEFAULT_LABELS);
+
 /**
  * Wraps a fenced code block in the board's `card` frame (`rounded-2xl`) with a 32px header bar
  * showing the language and a copy-to-clipboard button. Used by the `document` variant, and by
@@ -82,6 +106,7 @@ const FencedCodeContext = React.createContext(false);
  */
 function DocumentCodeBlock({ children }: { children?: React.ReactNode }) {
 	const [copied, setCopied] = React.useState(false);
+	const labels = React.useContext(MarkdownLabelsContext);
 
 	const { language, code } = React.useMemo(() => {
 		let lang: string | undefined;
@@ -139,7 +164,9 @@ function DocumentCodeBlock({ children }: { children?: React.ReactNode }) {
 		}
 	};
 
-	const regionLabel = language ? `${language} code sample` : "Code sample";
+	const regionLabel = language
+		? labels.languageCodeSample(language)
+		: labels.codeSample;
 
 	return (
 		<div
@@ -159,14 +186,16 @@ function DocumentCodeBlock({ children }: { children?: React.ReactNode }) {
 				<button
 					type="button"
 					onClick={handleCopy}
-					aria-label={`Copy ${regionLabel.toLowerCase()}`}
+					aria-label={`${labels.copy} ${regionLabel.toLowerCase()}`}
 					className={cn(
 						focusRing,
 						"text-foreground hover:bg-accent ms-auto flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium transition-colors",
 					)}
 				>
 					{/* Announced on change so the confirmation is not visual only */}
-					<span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+					<span aria-live="polite">
+						{copied ? labels.copied : labels.copy}
+					</span>
 				</button>
 			</div>
 
@@ -315,6 +344,8 @@ interface MarkdownProps extends React.HTMLAttributes<HTMLDivElement> {
 	 * `document` variant always has it.
 	 */
 	copyableCode?: boolean;
+	/** Replacement text for what Markdown draws itself (code block buttons, equation name); English by default. */
+	labels?: MarkdownLabels;
 	/** Override URL transformation (e.g. to allow custom protocols through sanitization) */
 	urlTransform?: (url: string) => string | null | undefined;
 }
@@ -330,10 +361,15 @@ function Markdown({
 	variant = "default",
 	math = false,
 	copyableCode = false,
+	labels: labelsProp,
 	className,
 	urlTransform,
 	...props
 }: MarkdownProps) {
+	const labels = React.useMemo(
+		() => ({ ...DEFAULT_LABELS, ...labelsProp }),
+		[labelsProp],
+	);
 	const defaultComponents: Components = React.useMemo(
 		() => ({
 			// Chat scale: the top heading is the H3 role and the rest step down, so a reply
@@ -622,74 +658,79 @@ function Markdown({
 	);
 
 	return (
-		<div
-			data-slot="markdown"
-			className={cn(
-				"text-sm leading-6 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
-				math &&
-					"max-w-full min-w-0 [&_.katex-error]:font-mono [&_.katex-error]:text-xs",
-				className,
-			)}
-			{...props}
-		>
-			{frontmatter && frontmatter.kind === "raw" && frontmatter.value && (
-				<section className="mt-2 mb-6">
-					<CodeContainer className="overflow-hidden">
-						<Code
-							code={String(frontmatter.value)}
-							language="yaml"
-						/>
-					</CodeContainer>
-				</section>
-			)}
-			{frontmatter &&
-				frontmatter.kind === "parsed" &&
-				Object.entries(frontmatter.value).length > 0 && (
-					<section className="mt-2 mb-6">
-						<div className="overflow-hidden text-xs">
-							<Table>
-								<TableBody>
-									{Object.entries(frontmatter.value).map(
-										([key, value]) => {
-											return (
-												<TableRow key={key}>
-													<TableCell
-														className="max-w-48 truncate align-top font-medium"
-														title={String(key)}
-													>
-														{key}
-													</TableCell>
-													<TableCell className="align-top whitespace-normal">
-														{renderFrontmatterValue(
-															value,
-														)}
-													</TableCell>
-												</TableRow>
-											);
-										},
-									)}
-								</TableBody>
-							</Table>
-						</div>
-					</section>
+		<MarkdownLabelsContext.Provider value={labels}>
+			<div
+				data-slot="markdown"
+				className={cn(
+					"text-sm leading-6 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+					math &&
+						"max-w-full min-w-0 [&_.katex-error]:font-mono [&_.katex-error]:text-xs",
+					className,
 				)}
+				{...props}
+			>
+				{frontmatter &&
+					frontmatter.kind === "raw" &&
+					frontmatter.value && (
+						<section className="mt-2 mb-6">
+							<CodeContainer className="overflow-hidden">
+								<Code
+									code={String(frontmatter.value)}
+									language="yaml"
+								/>
+							</CodeContainer>
+						</section>
+					)}
+				{frontmatter &&
+					frontmatter.kind === "parsed" &&
+					Object.entries(frontmatter.value).length > 0 && (
+						<section className="mt-2 mb-6">
+							<div className="overflow-hidden text-xs">
+								<Table>
+									<TableBody>
+										{Object.entries(frontmatter.value).map(
+											([key, value]) => {
+												return (
+													<TableRow key={key}>
+														<TableCell
+															className="max-w-48 truncate align-top font-medium"
+															title={String(key)}
+														>
+															{key}
+														</TableCell>
+														<TableCell className="align-top whitespace-normal">
+															{renderFrontmatterValue(
+																value,
+															)}
+														</TableCell>
+													</TableRow>
+												);
+											},
+										)}
+									</TableBody>
+								</Table>
+							</div>
+						</section>
+					)}
 
-			{content &&
-				(math ? (
-					<React.Suspense fallback={plainContent}>
-						<MathMarkdown
-							components={mergedComponents}
-							urlTransform={urlTransform}
-						>
-							{content}
-						</MathMarkdown>
-					</React.Suspense>
-				) : (
-					plainContent
-				))}
-		</div>
+				{content &&
+					(math ? (
+						<React.Suspense fallback={plainContent}>
+							<MathMarkdown
+								components={mergedComponents}
+								equationLabel={labels.equation}
+								urlTransform={urlTransform}
+							>
+								{content}
+							</MathMarkdown>
+						</React.Suspense>
+					) : (
+						plainContent
+					))}
+			</div>
+		</MarkdownLabelsContext.Provider>
 	);
 }
 
-export type { MarkdownProps };
+export type { MarkdownLabels, MarkdownProps };
 export { Markdown, MarkdownDocumentTitle };

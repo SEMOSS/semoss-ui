@@ -51,9 +51,6 @@ export const menuItem =
 export const groupLabel =
 	"px-2 pt-1.5 pb-0.5 text-xs font-medium text-muted-foreground";
 
-/** The selected pill in a `muted` track (Tabs, Toggle Group): `popover` fill and `shadow-sm`. */
-export const selectedPill = "bg-popover text-foreground shadow-sm";
-
 /** The segmented track behind Tabs and Toggle Group: `muted`, pill, 2px inset. */
 export const mutedTrack =
 	"inline-flex items-center rounded-full bg-muted p-0.5";

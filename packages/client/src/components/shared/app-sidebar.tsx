@@ -356,8 +356,9 @@ export const Sidebar: React.FC = () => {
 				aria-describedby={undefined}
 				side="left"
 				scrim={false}
+				bare
 				showCloseButton={false}
-				className="w-72 max-w-none gap-0 rounded-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
+				className="w-72 max-w-none gap-0 p-0 data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
 				data-testid="sidebar-overlay"
 			>
 				<SheetTitle className="sr-only">Navigation</SheetTitle>

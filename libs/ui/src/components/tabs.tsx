@@ -88,7 +88,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 			data-slot="tabs-trigger"
 			className={cn(
 				"text-foreground focus-visible:ring-ring/25 relative inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full border border-transparent px-2.5 text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start group-data-[size=sm]/tabs-list:h-6 group-data-[size=sm]/tabs-list:px-2 group-data-[size=sm]/tabs-list:text-xs focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-				// `selectedPill` plus the inset glass edge, scoped to the `default` track. Spelled out
+				// The selected pill (`popover` fill, `shadow-sm`) plus the inset glass edge, scoped to the `default` track. Spelled out
 				// because Tailwind only scans literal class names.
 				"group-data-[variant=default]/tabs-list:data-active:bg-popover group-data-[variant=default]/tabs-list:data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:inset-ring-glass-edge group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=default]/tabs-list:data-active:inset-ring",
 				"group-data-[variant=line]/tabs-list:text-muted-foreground group-data-[variant=line]/tabs-list:hover:text-foreground group-data-[variant=line]/tabs-list:data-active:text-foreground group-data-[variant=line]/tabs-list:h-8 group-data-[variant=line]/tabs-list:rounded-none group-data-[variant=line]/tabs-list:group-data-[size=sm]/tabs-list:h-6",

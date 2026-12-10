@@ -27,15 +27,3 @@ export function threadFocusTarget(
 		return trigger;
 	return document.querySelector<HTMLElement>("main[tabindex]");
 }
-
-/** Return to a visible trigger, falling back to the surviving page landmark. */
-export function restoreThreadFocus(trigger: HTMLElement | null): void {
-	if (
-		trigger?.isConnected &&
-		!trigger.closest('[hidden], [inert], [aria-hidden="true"]')
-	) {
-		trigger.focus();
-		if (document.activeElement === trigger) return;
-	}
-	document.querySelector<HTMLElement>("main[tabindex]")?.focus();
-}

@@ -808,7 +808,7 @@ export function RoomComposer({
 					// the board's prompt field: a card surface, with the toolbar as its block-end addon
 					className={cn(
 						surfaceVariants({ material: "card" }),
-						"items-stretch overflow-hidden rounded-3xl backdrop-blur-xl",
+						"items-stretch overflow-hidden rounded-3xl",
 						surfaceClassName,
 						isDragging && "border-ring ring-ring/25 ring-2",
 					)}

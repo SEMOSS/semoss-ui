@@ -37,7 +37,7 @@ Class and token usage in components.
 - Glass comes only from `@semoss/ui` components, or `surfaceVariants` from `@semoss/ui/surface`
   for a custom surface. Never hand-roll `backdrop-blur-*` or `backdrop-saturate-*`, or copy the
   glass recipe into a feature.
-- New code never uses `secondary-background` (deprecated; use `glass`) or `assistant` (removed;
+- New code never uses `secondary-background` (removed; use `glass`) or `assistant` (removed;
   use the ordinary Button variants).
 - Dim the page behind an overlay with `bg-scrim`, never `bg-black/50` or similar.
 - No type sizes off the scale and no `font-bold` (700); the weights are normal, medium, and

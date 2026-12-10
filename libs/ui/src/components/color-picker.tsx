@@ -11,7 +11,7 @@ import {
 } from "@/components/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { chartTones } from "@/lib/chart-tone-classes";
-import { tokenReader } from "@/lib/css-tokens";
+import { parseCssColor, tokenReader } from "@/lib/css-tokens";
 import { groupLabel } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
@@ -52,14 +52,13 @@ function normalizeHex(text: string) {
 
 /** An `rgb()` / `rgba()` string as `#RRGGBB`, or null when it is not one. */
 function rgbToHex(rgb: string) {
-	const match = rgb.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
-	if (!match) {
+	const color = parseCssColor(rgb);
+	if (!color || !rgb.trim().toLowerCase().startsWith("rgb")) {
 		return null;
 	}
 	return normalizeHex(
-		match
-			.slice(1, 4)
-			.map((channel) => Number(channel).toString(16).padStart(2, "0"))
+		color.channels
+			.map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
 			.join(""),
 	);
 }

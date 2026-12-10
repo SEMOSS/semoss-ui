@@ -97,16 +97,6 @@ export type StandsStep = z.infer<typeof standsStepSchema>;
 export type ProbeStep = z.infer<typeof probeStepSchema>;
 /** The mirror step: the mirror of the writing back to the owner. */
 export type MirrorStep = z.infer<typeof mirrorStepSchema>;
-/** One step of the interview, as the page draws it. */
-export type InterviewStep =
-	| ConfirmStep
-	| DialsStep
-	| RoundsStep
-	| ChoiceStep
-	| StandsStep
-	| ProbeStep
-	| MirrorStep;
-
 const progress = z.object({ answered: z.number(), of: z.number() });
 const said = {
 	progress,

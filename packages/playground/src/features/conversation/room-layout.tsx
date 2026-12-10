@@ -255,7 +255,7 @@ export function RoomLayout({
 									<div
 										ref={headerRef}
 										className={cn(
-											"absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter] duration-200",
+											"absolute inset-x-0 top-0 z-20 transition-colors duration-200",
 											isConversationScrolled &&
 												surfaceVariants({
 													material: "glass",

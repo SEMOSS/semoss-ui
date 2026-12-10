@@ -176,3 +176,45 @@ describe("Markdown document preset", () => {
 		expect(container.querySelector("ol")?.getAttribute("start")).toBe("3");
 	});
 });
+
+describe("Markdown labels", () => {
+	it("draws English labels by default and takes replacements", () => {
+		const source = "```ts\nconst a = 1;\n```";
+		const first = render(<Markdown variant="document">{source}</Markdown>);
+		expect(first.container.textContent).toContain("Copy");
+		expect(
+			first.container.querySelector("button")?.getAttribute("aria-label"),
+		).toBe("Copy ts code sample");
+		first.unmount();
+
+		const second = render(
+			<Markdown
+				variant="document"
+				labels={{
+					copy: "Copiar",
+					languageCodeSample: (language) => `código ${language}`,
+				}}
+			>
+				{source}
+			</Markdown>,
+		);
+		const button = second.container.querySelector("button");
+		expect(button?.textContent).toBe("Copiar");
+		expect(button?.getAttribute("aria-label")).toBe("Copiar código ts");
+	});
+
+	it("names display equations with the equation label", () => {
+		const { container } = render(
+			createElement(
+				MathMarkdown,
+				{ equationLabel: "Ecuación" },
+				"$$\nx^2\n$$",
+			),
+		);
+		expect(
+			container
+				.querySelector("[data-slot=math-equation]")
+				?.getAttribute("aria-label"),
+		).toBe("Ecuación");
+	});
+});

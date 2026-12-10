@@ -391,6 +391,33 @@ describe("data display", () => {
 		expect(container.querySelectorAll("[data-slot=step]")).toHaveLength(2);
 	});
 
+	it("Stepper numbers each step by its position", () => {
+		const { container } = render(
+			<Stepper activeStep={1}>
+				<StepperStep>
+					<StepperStepLabel>One</StepperStepLabel>
+				</StepperStep>
+				<StepperStep>
+					<StepperStepLabel>Two</StepperStepLabel>
+				</StepperStep>
+				<StepperStep>
+					<StepperStepLabel>Three</StepperStepLabel>
+				</StepperStep>
+			</Stepper>,
+		);
+		const steps = [...container.querySelectorAll("[data-slot=step]")];
+		expect(
+			steps.map((step) => step.hasAttribute("data-completed")),
+		).toEqual([true, false, false]);
+		expect(steps.map((step) => step.hasAttribute("data-active"))).toEqual([
+			false,
+			true,
+			false,
+		]);
+		expect(steps[1].textContent).toContain("2");
+		expect(steps[2].textContent).toContain("3");
+	});
+
 	it("AgentUserInputCard submits a text answer", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(

@@ -42,7 +42,9 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
  * it floats rather than docking flush. `side` picks the edge: `right` (default), `left`, `top`,
  * or `bottom`; side panels are 384px wide. `showCloseButton` (default true) adds the ghost close
  * button, named by `closeLabel`. `scrim` (default true) draws the flat scrim behind the panel;
- * turn it off for a navigation drawer that sits over the page without dimming it.
+ * turn it off for a navigation drawer that sits over the page without dimming it. `bare` drops the
+ * glass surface and corner radius so the panel is only a positioned frame for content that draws
+ * its own surface (an app sidebar shown as a drawer).
  */
 function SheetContent({
 	className,
@@ -51,12 +53,14 @@ function SheetContent({
 	showCloseButton = true,
 	closeLabel = "Close",
 	scrim = true,
+	bare = false,
 	...props
 }: SheetPrimitive.Popup.Props & {
 	side?: "top" | "right" | "bottom" | "left";
 	showCloseButton?: boolean;
 	closeLabel?: string;
 	scrim?: boolean;
+	bare?: boolean;
 }) {
 	return (
 		<SheetPortal>
@@ -65,8 +69,8 @@ function SheetContent({
 				data-slot="sheet-content"
 				data-side={side}
 				className={cn(
-					overlaySurface,
-					"fixed z-50 flex flex-col gap-3 rounded-3xl text-sm transition-[translate,opacity] duration-200 ease-in-out outline-none data-ending-style:opacity-0 data-starting-style:opacity-0",
+					!bare && [overlaySurface, "rounded-3xl"],
+					"fixed z-50 flex flex-col gap-3 text-sm transition-[translate,opacity] duration-200 ease-in-out outline-none data-ending-style:opacity-0 data-starting-style:opacity-0",
 					"data-[side=right]:inset-y-3 data-[side=right]:end-3 data-[side=right]:w-3/4 data-[side=right]:data-ending-style:translate-x-10 data-[side=right]:data-starting-style:translate-x-10 data-[side=right]:sm:max-w-sm",
 					"data-[side=left]:inset-y-3 data-[side=left]:start-3 data-[side=left]:w-3/4 data-[side=left]:data-ending-style:-translate-x-10 data-[side=left]:data-starting-style:-translate-x-10 data-[side=left]:sm:max-w-sm",
 					"data-[side=top]:inset-x-3 data-[side=top]:top-3 data-[side=top]:h-auto data-[side=top]:data-ending-style:-translate-y-10 data-[side=top]:data-starting-style:-translate-y-10",

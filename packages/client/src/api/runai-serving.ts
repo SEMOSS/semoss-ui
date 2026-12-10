@@ -8,20 +8,6 @@ import { auditPixelLiteral as pixelLiteral } from "./audit-pixel";
  * reactors (`ListRunaiModels`, `StartRunaiModel`, `StopRunaiModel`, ...).
  */
 
-export const RUNAI_MODEL_STATES = [
-	"READY",
-	"SCALED_TO_ZERO",
-	"STARTING",
-	"WAITING_FOR_GPU",
-	"STOPPING",
-	"STOPPED",
-	"DEGRADED",
-	"FAILED",
-	"UNKNOWN",
-] as const;
-
-export type RunaiModelState = (typeof RUNAI_MODEL_STATES)[number];
-
 export const RUNAI_METRIC_WINDOWS = ["15m", "1h", "6h", "24h"] as const;
 export type RunaiMetricWindow = (typeof RUNAI_METRIC_WINDOWS)[number];
 

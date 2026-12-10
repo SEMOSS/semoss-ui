@@ -19,7 +19,14 @@ interface StepperProps extends React.HTMLAttributes<HTMLDivElement> {
 	children: React.ReactNode;
 }
 
-/** A row (or column) of steps for a multi-step flow, 10px apart across; steps read its context. */
+/** The position `Stepper` gives each of its children; a step outside a `Stepper` is 0. */
+const StepIndexContext = React.createContext(0);
+
+/**
+ * A row (or column) of steps for a multi-step flow, 10px apart across; steps read its context.
+ * Each direct child is numbered by its position, so wrap a step in a component only if that
+ * component renders the `StepperStep` as its root.
+ */
 function Stepper({
 	activeStep = 0,
 	orientation = "horizontal",
@@ -41,7 +48,15 @@ function Stepper({
 				)}
 				{...props}
 			>
-				{children}
+				{React.Children.toArray(children).map((child, position) => (
+					<StepIndexContext.Provider
+						// toArray already gives every element child a stable key
+						key={React.isValidElement(child) ? child.key : position}
+						value={position}
+					>
+						{child}
+					</StepIndexContext.Provider>
+				))}
 			</div>
 		</StepperContext.Provider>
 	);
@@ -79,9 +94,7 @@ function StepperStep({
 	...props
 }: StepProps) {
 	const { activeStep, orientation } = React.useContext(StepperContext);
-	// Known bug: nothing assigns steps their position, so every step is index 0. The number in
-	// the indicator and the `activeStep` checks are only right with explicit `active`/`completed`.
-	const index = 0;
+	const index = React.useContext(StepIndexContext);
 
 	const isActive = active ?? index === activeStep;
 	const isCompleted = completed ?? index < activeStep;

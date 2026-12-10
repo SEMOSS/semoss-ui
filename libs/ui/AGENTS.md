@@ -96,6 +96,21 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   Peer versions stay in sync with consumers. Never edit `dist/`. Be careful with `vite.config.ts`,
   `package.json` `exports`, and `components.json`: they affect every consumer.
 
+## Known follow-ups
+
+Left as is because each needs a structure change or a product decision:
+
+- `CodeEditor`'s clipboard toast titles ("The browser blocked clipboard access") are English
+  literals; they need a `labels` prop on the editor and its menu items.
+- The editors' context-menu JSX is duplicated across `code-editor`, `code-diff-editor`, and
+  `diff-code-editor`.
+- `ColorPicker` commits only 3- or 6-digit hex, stricter than `parseCssColor` (which also reads
+  `rgb()` and alpha); it parses `rgb()` through `parseCssColor` but keeps its own hex rule on
+  purpose.
+- Not installed from upstream `base-vega`: `carousel`, `input-otp`, `message-scroller`, and
+  `questionnaire`. Add one from its upstream item, styled like its nearest board sibling, when a
+  consumer needs it; `input-otp` also needs a new dependency.
+
 ## Validation
 
 ```bash

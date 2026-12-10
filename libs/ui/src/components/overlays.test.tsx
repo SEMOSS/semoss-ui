@@ -204,6 +204,20 @@ describe("Sheet", () => {
 		expect(slot("sheet-overlay")).toBeNull();
 	});
 
+	it("drops the glass surface when bare", async () => {
+		render(
+			<Sheet defaultOpen>
+				<SheetContent side="left" bare>
+					<SheetTitle>Navigation</SheetTitle>
+				</SheetContent>
+			</Sheet>,
+		);
+		await screen.findByRole("dialog");
+		const className = slot("sheet-content")?.className ?? "";
+		expect(className).not.toContain("backdrop-blur");
+		expect(className).not.toContain("rounded-3xl");
+	});
+
 	it("opens on the right when no side is passed", async () => {
 		render(
 			<Sheet defaultOpen>

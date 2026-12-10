@@ -50,7 +50,7 @@ function DropdownMenuContent({
 		initialFocus?:
 			| boolean
 			| React.RefObject<HTMLElement | null>
-			| ((openType: string) => boolean | HTMLElement | null | void);
+			| ((openType: string) => boolean | HTMLElement | null | undefined);
 	}) {
 	return (
 		<MenuPrimitive.Portal>
