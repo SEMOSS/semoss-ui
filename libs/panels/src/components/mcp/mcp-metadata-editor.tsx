@@ -1,17 +1,15 @@
 import { useCallback, useId, useMemo, useState } from "react";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
 import {
@@ -187,7 +185,7 @@ export const MCPMetadataEditor = ({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<Label className="font-semibold text-foreground text-sm">
+				<Label className="text-foreground text-sm font-semibold">
 					Metadata
 				</Label>
 				<Tabs value={view} onValueChange={handleViewChange}>
@@ -227,6 +225,7 @@ export const MCPMetadataEditor = ({
 								Execution
 							</Label>
 							<Select
+								items={EXECUTION_OPTIONS}
 								value={execution}
 								onValueChange={(value) =>
 									setTopKey(META_EXECUTION_KEY, value)
@@ -274,7 +273,7 @@ export const MCPMetadataEditor = ({
 								}
 								disabled={disabled}
 								placeholder="my_python_function"
-								className="font-mono text-foreground text-sm"
+								className="text-foreground font-mono text-sm"
 							/>
 							<span className="text-muted-foreground text-xs">
 								The implementation this tool calls.
@@ -289,6 +288,7 @@ export const MCPMetadataEditor = ({
 								Display location
 							</Label>
 							<Select
+								items={DISPLAY_LOCATION_OPTIONS}
 								value={displayLocation}
 								onValueChange={(value) =>
 									setUiKey("displayLocation", value)
@@ -349,7 +349,7 @@ export const MCPMetadataEditor = ({
 								}
 								disabled={disabled}
 								placeholder="/my-portal/page"
-								className="font-mono text-foreground text-sm"
+								className="text-foreground font-mono text-sm"
 							/>
 						</div>
 

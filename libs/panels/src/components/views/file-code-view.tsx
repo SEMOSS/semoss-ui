@@ -1,4 +1,4 @@
-import { CodeEditor } from "@semoss/ui/next";
+import { CodeEditor } from "@semoss/ui/code-editor";
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";

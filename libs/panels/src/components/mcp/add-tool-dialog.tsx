@@ -1,17 +1,17 @@
 import { AlertCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Textarea } from "@semoss/ui/textarea";
 import { validateIdentifier } from "@semoss/utility/identifier";
 import {
 	type NewToolInput,
@@ -167,12 +167,12 @@ export const AddToolDialog = ({
 								}
 							}}
 							placeholder="get_bank_statement"
-							className={`font-mono text-foreground text-sm ${
+							className={`text-foreground font-mono text-sm ${
 								error ? "border-destructive" : ""
 							}`}
 						/>
 						{error ? (
-							<span className="flex items-center gap-1 text-destructive text-xs">
+							<span className="text-destructive flex items-center gap-1 text-xs">
 								<AlertCircle
 									size={12}
 									className="flex-shrink-0"
@@ -200,7 +200,7 @@ export const AddToolDialog = ({
 							value={functionName}
 							onChange={(e) => setFunctionName(e.target.value)}
 							placeholder="Defaults to the tool name"
-							className="font-mono text-foreground text-sm"
+							className="text-foreground font-mono text-sm"
 						/>
 						<span className="text-muted-foreground text-xs">
 							{toolType === "python"
@@ -222,7 +222,7 @@ export const AddToolDialog = ({
 							onChange={(e) => setDescription(e.target.value)}
 							rows={3}
 							placeholder="Describe what this tool does and when the agent should reach for it..."
-							className="resize-y text-foreground text-sm"
+							className="text-foreground resize-y text-sm"
 						/>
 					</div>
 				</div>

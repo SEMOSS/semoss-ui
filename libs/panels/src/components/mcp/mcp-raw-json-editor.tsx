@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Wand2 } from "lucide-react";
 import { useMemo } from "react";
-import { Button, Textarea } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor } from "@semoss/ui/code-editor";
 import { locateJsonError } from "@semoss/utility/json";
 
 interface MCPRawJsonEditorProps {
@@ -38,7 +39,7 @@ export const MCPRawJsonEditor = ({
 	return (
 		<div className="flex h-full min-h-0 flex-col gap-2 p-3">
 			{loadError && (
-				<div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-destructive text-sm">
+				<div className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2 rounded-md border px-3 py-2 text-sm">
 					<AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
 					<span>
 						This file could not be parsed, so the form editor is
@@ -51,7 +52,7 @@ export const MCPRawJsonEditor = ({
 			<div className="flex items-center justify-between gap-2">
 				<div className="min-w-0 text-xs">
 					{error ? (
-						<span className="flex items-start gap-1 text-destructive">
+						<span className="text-destructive flex items-start gap-1">
 							<AlertCircle
 								size={12}
 								className="mt-0.5 flex-shrink-0"
@@ -81,16 +82,20 @@ export const MCPRawJsonEditor = ({
 				</Button>
 			</div>
 
-			<Textarea
-				value={value}
-				onChange={(e) => onChange(e.target.value)}
-				disabled={readOnly}
-				spellCheck={false}
+			<section
 				aria-label="Raw MCP JSON"
-				className={`min-h-0 flex-1 resize-none font-mono text-foreground text-xs leading-relaxed ${
-					error ? "border-destructive ring-destructive/20" : ""
+				className={`min-h-0 flex-1 rounded-xl ${
+					error ? "ring-destructive ring-1" : ""
 				}`}
-			/>
+			>
+				<CodeEditor
+					code={value}
+					language="json"
+					disabled={readOnly}
+					onChange={(text) => onChange(text ?? "")}
+					className="h-full"
+				/>
+			</section>
 		</div>
 	);
 };

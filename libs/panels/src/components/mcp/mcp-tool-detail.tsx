@@ -1,19 +1,19 @@
 import { AlertCircle, Copy, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { ScrollArea } from "@semoss/ui/scroll-area";
 import {
-	Badge,
-	Button,
-	Input,
-	Label,
-	ScrollArea,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Textarea } from "@semoss/ui/textarea";
 import { uniqueName, validateIdentifier } from "@semoss/utility/identifier";
 import type {
 	EditorTool,
@@ -159,8 +159,8 @@ export const MCPToolDetail = ({
 		<ScrollArea className="h-full min-h-0">
 			<div className="flex flex-col gap-5 p-4">
 				{isDeleted && (
-					<div className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2">
-						<span className="flex items-center gap-2 text-destructive text-sm">
+					<div className="border-destructive/40 bg-destructive/10 flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+						<span className="text-destructive flex items-center gap-2 text-sm">
 							<AlertCircle size={16} />
 							This tool will be removed from the file when you
 							save.
@@ -181,7 +181,7 @@ export const MCPToolDetail = ({
 
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="flex min-w-0 flex-col gap-0.5">
-						<h3 className="truncate font-semibold text-foreground text-lg">
+						<h3 className="text-foreground truncate text-lg font-semibold">
 							{tool.title || tool.name || "Untitled tool"}
 						</h3>
 						<div className="flex flex-wrap items-center gap-1.5">
@@ -220,7 +220,7 @@ export const MCPToolDetail = ({
 									variant="outline"
 									size="sm"
 									onClick={() => onDelete(id)}
-									className="flex items-center gap-1.5 text-destructive hover:text-destructive"
+									className="text-destructive hover:text-destructive flex items-center gap-1.5"
 								>
 									<Trash2 size={14} />
 									Delete
@@ -255,12 +255,12 @@ export const MCPToolDetail = ({
 							}}
 							disabled={disabled}
 							placeholder="my_tool"
-							className={`font-mono text-foreground text-sm ${
+							className={`text-foreground font-mono text-sm ${
 								nameError ? "border-destructive" : ""
 							}`}
 						/>
 						{nameError ? (
-							<span className="flex items-center gap-1 text-destructive text-xs">
+							<span className="text-destructive flex items-center gap-1 text-xs">
 								<AlertCircle
 									size={12}
 									className="flex-shrink-0"
@@ -313,7 +313,7 @@ export const MCPToolDetail = ({
 						disabled={disabled}
 						rows={3}
 						placeholder="Describe what this tool does and when the agent should reach for it..."
-						className="resize-y text-foreground text-sm"
+						className="text-foreground resize-y text-sm"
 					/>
 				</div>
 
@@ -321,7 +321,7 @@ export const MCPToolDetail = ({
 
 				<div className="flex flex-col gap-3">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<Label className="font-semibold text-foreground text-sm">
+						<Label className="text-foreground text-sm font-semibold">
 							Parameters
 						</Label>
 						<span className="text-muted-foreground text-xs">
@@ -347,13 +347,14 @@ export const MCPToolDetail = ({
 									}}
 									placeholder="new_parameter"
 									aria-label="New parameter name"
-									className={`h-9 max-w-[16rem] flex-1 font-mono text-foreground text-sm ${
+									className={`text-foreground h-9 max-w-[16rem] flex-1 font-mono text-sm ${
 										newParamError
 											? "border-destructive"
 											: ""
 									}`}
 								/>
 								<Select
+									items={TYPE_OPTIONS}
 									value={newParamType}
 									onValueChange={setNewParamType}
 								>
@@ -385,7 +386,7 @@ export const MCPToolDetail = ({
 								</Button>
 							</div>
 							{newParamError && (
-								<span className="flex items-center gap-1 text-destructive text-xs">
+								<span className="text-destructive flex items-center gap-1 text-xs">
 									<AlertCircle
 										size={12}
 										className="flex-shrink-0"
@@ -397,7 +398,7 @@ export const MCPToolDetail = ({
 					)}
 
 					{propertyEntries.length === 0 ? (
-						<div className="rounded-lg border border-dashed py-6 text-center text-muted-foreground text-sm">
+						<div className="text-muted-foreground rounded-lg border border-dashed py-6 text-center text-sm">
 							This tool takes no parameters.
 						</div>
 					) : (

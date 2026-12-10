@@ -2,7 +2,7 @@ import { type FileEditorKind, getFileEditorKind } from "@semoss/shared";
 import {
 	type CodeEditorMenuItem,
 	DEFAULT_CODE_EDITOR_MENU_ITEMS,
-} from "@semoss/ui/next";
+} from "@semoss/ui/code-editor";
 import { getImageMimeType as getMimeType } from "@semoss/utility/image";
 import { FILE_PANEL_TYPES } from "../constants/file-panel.constants";
 

@@ -1,18 +1,16 @@
 import { CheckCircle2, Copy, HelpCircle, Info } from "lucide-react";
 import type React from "react";
 import { useCallback, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 type MetaKeyDoc = {
 	key: string;
@@ -102,7 +100,7 @@ public Map<String, String> getMcpToolMetadata() {
 }`;
 
 const InlineCode: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-	<code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+	<code className="bg-muted text-foreground rounded px-1 py-0.5 font-mono text-[11px]">
 		{children}
 	</code>
 );
@@ -113,7 +111,7 @@ const MetaKeyList: React.FC<{ keys: MetaKeyDoc[] }> = ({ keys }) => (
 			<div key={item.key} className="flex flex-col gap-0.5">
 				<div className="flex flex-wrap items-baseline gap-1.5">
 					<InlineCode>{item.key}</InlineCode>
-					<span className="font-mono text-[11px] text-primary">
+					<span className="text-foreground font-mono text-[11px]">
 						{item.type}
 					</span>
 				</div>
@@ -138,25 +136,23 @@ const CodeBlock: React.FC<{ code: string }> = ({ code }) => {
 
 	return (
 		<div className="relative mt-1.5">
-			<pre className="overflow-x-auto rounded bg-muted/60 p-2 pr-9 font-mono text-[11px] text-foreground leading-relaxed">
+			<pre className="bg-muted/60 text-foreground overflow-x-auto rounded p-2 pr-9 font-mono text-[11px] leading-relaxed">
 				{code}
 			</pre>
 			<Tooltip>
-				<TooltipTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						onClick={handleCopy}
-						aria-label="Copy example"
-						className="absolute top-1 right-1 text-muted-foreground hover:text-foreground"
-					>
-						{copied ? (
-							<CheckCircle2 size={14} />
-						) : (
-							<Copy size={14} />
-						)}
-					</Button>
+				<TooltipTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							onClick={handleCopy}
+							aria-label="Copy example"
+							className="text-muted-foreground hover:text-foreground absolute top-1 right-1"
+						/>
+					}
+				>
+					{copied ? <CheckCircle2 size={14} /> : <Copy size={14} />}
 				</TooltipTrigger>
 				<TooltipContent>{copied ? "Copied" : "Copy"}</TooltipContent>
 			</Tooltip>
@@ -171,13 +167,13 @@ const MetadataHelpContent: React.FC = () => (
 			renders in chat. Top-level keys:
 		</p>
 		<MetaKeyList keys={META_TOP_LEVEL_KEYS} />
-		<p className="mt-3 text-muted-foreground">
+		<p className="text-muted-foreground mt-3">
 			Nest UI settings under the <InlineCode>SMSS_MCP_UI</InlineCode> key:
 		</p>
 		<MetaKeyList keys={META_UI_KEYS} />
-		<p className="mt-2 text-muted-foreground">Example:</p>
+		<p className="text-muted-foreground mt-2">Example:</p>
 		<CodeBlock code={METADATA_EXAMPLE} />
-		<p className="mt-2 text-muted-foreground">
+		<p className="text-muted-foreground mt-2">
 			To persist this metadata so it survives tool regeneration, declare
 			it in your Python source with the{" "}
 			<InlineCode>@smssutil.mcp_metadata</InlineCode> decorator (
@@ -185,7 +181,7 @@ const MetadataHelpContent: React.FC = () => (
 			<InlineCode>SMSS_MCP_EXECUTION</InlineCode>):
 		</p>
 		<CodeBlock code={METADATA_PYTHON_EXAMPLE} />
-		<p className="mt-2 text-muted-foreground">
+		<p className="text-muted-foreground mt-2">
 			For a custom Java reactor, override{" "}
 			<InlineCode>getMcpToolMetadata()</InlineCode> and use the{" "}
 			<InlineCode>MCPUtility</InlineCode> constants and enums:
@@ -211,23 +207,27 @@ export const MetadataHelpDialog = ({
 	className,
 }: MetadataHelpDialogProps) => (
 	<Dialog>
-		<DialogTrigger asChild>
-			<Button
-				type="button"
-				variant={compact ? "ghost" : "outline"}
-				size="sm"
-				className={`flex items-center gap-1.5 ${
-					compact ? "text-muted-foreground hover:text-foreground" : ""
-				} ${className ?? ""}`}
-			>
-				<HelpCircle size={14} />
-				<span>Metadata guide</span>
-			</Button>
+		<DialogTrigger
+			render={
+				<Button
+					type="button"
+					variant={compact ? "ghost" : "outline"}
+					size="sm"
+					className={`flex items-center gap-1.5 ${
+						compact
+							? "text-muted-foreground hover:text-foreground"
+							: ""
+					} ${className ?? ""}`}
+				/>
+			}
+		>
+			<HelpCircle size={14} />
+			<span>Metadata guide</span>
 		</DialogTrigger>
 		<DialogContent className="flex max-h-[85vh] w-[95vw] max-w-4xl flex-col overflow-hidden sm:max-w-4xl">
 			<DialogHeader>
 				<DialogTitle className="flex items-center gap-2">
-					<Info size={16} className="text-primary" />
+					<Info size={16} className="text-info" />
 					Tool Metadata Guide
 				</DialogTitle>
 				<DialogDescription>

@@ -4,7 +4,7 @@ import {
 } from "@christophervr/xlsx-react-viewer";
 import { useEffect, useMemo, useState } from "react";
 import { decodeBase64Asset } from "@semoss/shared";
-import { useTheme } from "@semoss/ui/next";
+import { useTheme } from "@semoss/ui/theme-provider";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import { useOfficeEditorSession } from "../../hooks/use-office-editor-session";

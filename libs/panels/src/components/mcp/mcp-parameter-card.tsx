@@ -1,20 +1,18 @@
 import { AlertCircle, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
 import {
-	Button,
-	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-	Textarea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { Textarea } from "@semoss/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { getErrorMessage } from "@semoss/utility/error";
 import { validateIdentifier } from "@semoss/utility/identifier";
 import type { MCPToolProperty } from "../../types/mcp.types";
@@ -27,6 +25,13 @@ import {
 	TYPE_OPTIONS,
 } from "../../utility/mcp-json-utils";
 import { MCPJsonField } from "./mcp-json-field";
+
+/** Items for the boolean default select, so the trigger shows a label rather than the raw value. */
+const BOOLEAN_SELECT_ITEMS = [
+	{ value: NO_DEFAULT_VALUE, label: "No default value" },
+	{ value: "true", label: "True" },
+	{ value: "false", label: "False" },
+];
 
 interface MCPParameterCardProps {
 	/** Current key of this parameter inside `inputSchema.properties` */
@@ -109,6 +114,14 @@ export const MCPParameterCard = ({
 	const booleanSelectValue = hasDefault
 		? String(Boolean(property.default))
 		: NO_DEFAULT_VALUE;
+
+	const enumSelectItems = [
+		{ value: NO_DEFAULT_VALUE, label: "No default value" },
+		...enumOptions.map((option, index) => ({
+			value: String(index),
+			label: formatEnumValue(option),
+		})),
+	];
 
 	const commitKey = useCallback(() => {
 		// Parameter keys become argument names on the backing function, so a
@@ -215,8 +228,8 @@ export const MCPParameterCard = ({
 	);
 
 	return (
-		<div className="rounded-lg border bg-card">
-			<div className="flex flex-wrap items-center gap-3 border-b bg-muted/40 px-3 py-2">
+		<div className="bg-card rounded-lg border">
+			<div className="bg-muted/40 flex flex-wrap items-center gap-3 border-b px-3 py-2">
 				<div className="flex min-w-[10rem] flex-1 flex-col gap-1">
 					<Input
 						value={keyDraft}
@@ -234,12 +247,12 @@ export const MCPParameterCard = ({
 						}}
 						disabled={readOnly}
 						aria-label="Parameter name"
-						className={`h-8 font-mono font-semibold text-foreground text-sm ${
+						className={`text-foreground h-8 font-mono text-sm font-semibold ${
 							keyError ? "border-destructive" : ""
 						}`}
 					/>
 					{keyError && (
-						<span className="flex items-center gap-1 text-destructive text-xs">
+						<span className="text-destructive flex items-center gap-1 text-xs">
 							<AlertCircle size={12} className="flex-shrink-0" />
 							{keyError}
 						</span>
@@ -251,6 +264,7 @@ export const MCPParameterCard = ({
 						Type
 					</Label>
 					<Select
+						items={TYPE_OPTIONS}
 						value={displayedType}
 						onValueChange={(value) => onTypeChange(propKey, value)}
 						disabled={readOnly}
@@ -290,18 +304,20 @@ export const MCPParameterCard = ({
 				</div>
 
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							onClick={() => onDelete(propKey)}
-							disabled={readOnly}
-							aria-label={`Remove parameter ${propKey}`}
-							className="text-muted-foreground hover:text-destructive"
-						>
-							<Trash2 size={14} />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								onClick={() => onDelete(propKey)}
+								disabled={readOnly}
+								aria-label={`Remove parameter ${propKey}`}
+								className="text-muted-foreground hover:text-destructive"
+							/>
+						}
+					>
+						<Trash2 size={14} />
 					</TooltipTrigger>
 					<TooltipContent>Remove parameter</TooltipContent>
 				</Tooltip>
@@ -340,6 +356,7 @@ export const MCPParameterCard = ({
 							{isEnumType ? (
 								enumOptions.length > 0 ? (
 									<Select
+										items={enumSelectItems}
 										value={enumSelectValue}
 										onValueChange={(value) =>
 											handleSelectDefaultChange(
@@ -368,6 +385,7 @@ export const MCPParameterCard = ({
 											{enumOptions.map(
 												(option, index) => (
 													<SelectItem
+														// biome-ignore lint/suspicious/noArrayIndexKey: allowed values may repeat, so the index is the identity
 														key={`${String(option)}-${index}`}
 														value={String(index)}
 													>
@@ -382,12 +400,13 @@ export const MCPParameterCard = ({
 										</SelectContent>
 									</Select>
 								) : (
-									<p className="pt-2 text-muted-foreground text-xs">
+									<p className="text-muted-foreground pt-2 text-xs">
 										Add at least one allowed value below.
 									</p>
 								)
 							) : property.type === "boolean" ? (
 								<Select
+									items={BOOLEAN_SELECT_ITEMS}
 									value={booleanSelectValue}
 									onValueChange={(value) =>
 										handleSelectDefaultChange(
@@ -455,7 +474,7 @@ export const MCPParameterCard = ({
 						disabled={readOnly}
 						rows={2}
 						placeholder="What this parameter controls. The agent reads this to decide what to pass."
-						className="resize-y text-foreground text-sm"
+						className="text-foreground resize-y text-sm"
 					/>
 				</div>
 
@@ -465,11 +484,12 @@ export const MCPParameterCard = ({
 							Allowed values ({enumOptions.length})
 						</Label>
 						{enumOptions.length > 0 && (
-							<div className="flex flex-wrap gap-1.5 rounded-md border bg-muted/30 p-2">
+							<div className="bg-muted/30 flex flex-wrap gap-1.5 rounded-md border p-2">
 								{enumOptions.map((option, index) => (
 									<span
+										// biome-ignore lint/suspicious/noArrayIndexKey: allowed values may repeat, so the index is the identity
 										key={`${String(option)}-${index}`}
-										className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 font-mono text-foreground text-xs"
+										className="border-border bg-muted text-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-xs"
 										title={formatEnumValue(option)}
 									>
 										<span className="truncate">
@@ -482,7 +502,7 @@ export const MCPParameterCard = ({
 											}
 											disabled={readOnly}
 											aria-label={`Remove ${String(option)}`}
-											className="rounded text-muted-foreground transition-colors hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+											className="text-muted-foreground hover:text-destructive rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50"
 										>
 											<X size={12} />
 										</button>

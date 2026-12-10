@@ -1108,29 +1108,29 @@ separate, so start together and re-check visually after they land.
 
 #### 2C Moving off `/next`
 
-- [ ] **Codemod** (29 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/panels`, then
+- [x] **Codemod** (29 files): `node libs/ui/scripts/rewrite-ui-imports.ts libs/panels`, then
       `pnpm exec biome check --write libs/panels`.
-- [ ] **Test mocks** (1): `components/views/file-pptx-view.test.tsx`.
-- [ ] **`asChild` → `render`** (5 files): `components/mcp` (4), `components/views` (1).
-- [ ] **`SelectValue` labels → `items`** (4): `components/file-view-control.tsx`,
+- [x] **Test mocks** (1): `components/views/file-pptx-view.test.tsx`.
+- [x] **`asChild` → `render`** (5 files): `components/mcp` (4), `components/views` (1).
+- [x] **`SelectValue` labels → `items`** (4): `components/file-view-control.tsx`,
       `components/mcp/mcp-tool-detail.tsx`, `components/mcp/mcp-parameter-card.tsx`,
       `components/mcp/mcp-metadata-editor.tsx`.
-- [ ] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
+- [x] **`assistant` and `strokeWidth`**: none today; the grep keeps it at zero.
 
 #### 2C UI: match the board
 
-- [ ] **Confirm dialog** (`components/mcp/confirm-dialog.tsx`) → ui `alert-dialog`; delete the
+- [x] **Confirm dialog** (`components/mcp/confirm-dialog.tsx`) → ui `alert-dialog`; delete the
       local file.
-- [ ] **JSON editor** (`components/mcp/mcp-json-editor.tsx`, `mcp-raw-json-editor.tsx`,
+- [x] **JSON editor** (`components/mcp/mcp-json-editor.tsx`, `mcp-raw-json-editor.tsx`,
       `file-mcp-editor-panel.tsx`) → ui `code-editor`.
-- [ ] **lucide**: align `lucide-react` `^1.24.0` in `libs/panels/package.json` to the repo's
+- [x] **lucide**: align `lucide-react` `^1.24.0` in `libs/panels/package.json` to the repo's
       `^0.545.0` (a maintainer runs the install; it changes `pnpm-lock.yaml`).
-- [ ] **File panels and views**: panels sit inside the workbench's single translucent layer, so
+- [x] **File panels and views**: panels sit inside the workbench's single translucent layer, so
       they use `border` and spacing, never another card (two layers deep at most). Matches the
       AppEditor artboard.
-- [ ] **MCP panels** (`components/mcp/*`): parameter and metadata cards use the board's Card and
+- [x] **MCP panels** (`components/mcp/*`): parameter and metadata cards use the board's Card and
       Field specs; tool status uses Badge status tints.
-- [ ] **`-primary` review** (3 files).
+- [x] **`-primary` review** (3 files).
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"

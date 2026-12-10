@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { CodeEditor, Markdown } from "@semoss/ui/next";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import { Markdown } from "@semoss/ui/markdown";
 import { useFileBuffer } from "../../hooks/use-file-buffer";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
@@ -49,7 +50,7 @@ export const FileMarkdownView = ({
 	if (panel.readGate) return panel.readGate;
 
 	return (
-		<div className="relative size-full overflow-hidden bg-background">
+		<div className="bg-background relative size-full overflow-hidden">
 			{viewMode === "raw" ? (
 				<CodeEditor
 					className="size-full"
@@ -72,7 +73,7 @@ export const FileMarkdownView = ({
 					{/* a file reads as a document, not as a chat reply */}
 					<Markdown
 						variant="document"
-						className="break-words text-sm leading-relaxed"
+						className="text-sm leading-relaxed break-words"
 					>
 						{buffer.content}
 					</Markdown>

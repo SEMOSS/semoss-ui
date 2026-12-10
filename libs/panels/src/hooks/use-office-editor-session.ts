@@ -6,7 +6,7 @@ import {
 	useState,
 } from "react";
 import { getFileOperationErrorMessage } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { encodeBytesToBase64 } from "@semoss/utility/encoding";
 
 /** The public save/load surface shared by the Word and Excel elements. */
@@ -125,12 +125,13 @@ export const useOfficeEditorSession = ({
 					? detail.error
 					: detail;
 			// An editing failure must not unmount a document with unsaved work.
-			toast.error(
-				getFileOperationErrorMessage(
+			toast.add({
+				type: "error",
+				title: getFileOperationErrorMessage(
 					"Failed to update Office file",
 					cause,
 				),
-			);
+			});
 		};
 		element.addEventListener(changeEvent, handleChange);
 		element.addEventListener("dirty-change", handleDirtyChange);
@@ -195,7 +196,10 @@ export const useOfficeEditorSession = ({
 			}
 		} catch (cause) {
 			if (sessionRef.current !== session) return;
-			toast.error(getFileOperationErrorMessage(saveErrorMessage, cause));
+			toast.add({
+				type: "error",
+				title: getFileOperationErrorMessage(saveErrorMessage, cause),
+			});
 			console.error(cause);
 		} finally {
 			savingRef.current = false;

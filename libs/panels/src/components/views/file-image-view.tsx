@@ -20,7 +20,7 @@ export const FileImageView = ({ config, onControls }: FileViewProps) => {
 	if (panel.readGate) return panel.readGate;
 
 	return (
-		<div className="relative size-full items-center justify-center overflow-hidden bg-background p-4">
+		<div className="bg-background relative size-full items-center justify-center overflow-hidden p-4">
 			<div className="flex size-full items-center justify-center">
 				<img
 					className="max-h-full max-w-full object-contain"

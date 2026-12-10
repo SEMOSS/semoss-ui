@@ -1,6 +1,8 @@
 import { DownloadIcon, FileIcon } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Button, CodeEditor, Muted } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { CodeEditor } from "@semoss/ui/code-editor";
+import { Muted } from "@semoss/ui/typography";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import type { FileViewProps } from "../../types/file-view.types";
@@ -48,9 +50,9 @@ export const FileDownloadView = ({ config, onControls }: FileViewProps) => {
 			<div className="flex size-full flex-col items-center justify-center gap-4 p-4">
 				<FileIcon
 					aria-hidden
-					className="size-12 text-muted-foreground"
+					className="text-muted-foreground size-12"
 				/>
-				<Muted className="max-w-xs truncate text-center font-medium text-foreground text-sm">
+				<Muted className="text-foreground max-w-xs truncate text-center text-sm font-medium">
 					{config.name}
 				</Muted>
 				<Button

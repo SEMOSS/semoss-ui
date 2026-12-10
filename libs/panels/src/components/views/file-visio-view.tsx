@@ -15,7 +15,7 @@ import {
 	decodeBase64Asset,
 	getFileOperationErrorMessage,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { encodeBytesToBase64 } from "@semoss/utility/encoding";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
@@ -105,11 +105,13 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 				outcome.status !== "committed" &&
 				outcome.status !== "unchanged"
 			) {
-				toast.error(
-					outcome.status === "refused"
-						? outcome.message
-						: "The text edit was cancelled. The diagram was not saved.",
-				);
+				toast.add({
+					type: "error",
+					title:
+						outcome.status === "refused"
+							? outcome.message
+							: "The text edit was cancelled. The diagram was not saved.",
+				});
 				return;
 			}
 			if (
@@ -136,12 +138,13 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 		} catch (error) {
 			const normalized =
 				error instanceof Error ? error : new Error(String(error));
-			toast.error(
-				getFileOperationErrorMessage(
+			toast.add({
+				type: "error",
+				title: getFileOperationErrorMessage(
 					"Failed to save Visio diagram",
 					normalized,
 				),
-			);
+			});
 			console.error(normalized);
 		} finally {
 			serializingRef.current = false;
@@ -158,12 +161,13 @@ export const FileVisioView = ({ config, onControls }: FileViewProps) => {
 				// The owned load promise reports fatal load failures. Subsequent
 				// operation errors must leave the existing drawing and history intact.
 				if (!handleRef.current?.controller.state.document) return;
-				toast.error(
-					getFileOperationErrorMessage(
+				toast.add({
+					type: "error",
+					title: getFileOperationErrorMessage(
 						"Could not update Visio diagram",
 						error,
 					),
-				);
+				});
 				console.error(error);
 			},
 		}),
