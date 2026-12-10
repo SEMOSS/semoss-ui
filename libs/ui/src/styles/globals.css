@@ -342,10 +342,10 @@
     @apply bg-background text-foreground;
   }
 
-  button:not([disabled]), [role="button"]:not([disabled]) {
+  button {
     cursor: pointer;
   }
-  button {
+  button:not([disabled]), [role="button"]:not([disabled]) {
     cursor: pointer;
   }
 }
