@@ -34,6 +34,14 @@ export const DELIVERY_LABELS = {
 	none: "Keep it here",
 } as const;
 
+/** Where a routine's result goes, as a status line says it. */
+export const DELIVERY_STATUS = {
+	email: "Emails you",
+	teams: "Messages you in Teams",
+	brief: "Shown as a section of the brief",
+	none: "Kept here",
+} as const;
+
 /** What the owner sets on one of their own routines. */
 export const customRoutineSettingsSchema = z.object({
 	enabled,

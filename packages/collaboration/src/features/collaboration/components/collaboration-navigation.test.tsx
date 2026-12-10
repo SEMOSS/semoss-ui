@@ -44,6 +44,10 @@ const twins = vi.hoisted(() => ({
 	updates: [] as unknown[],
 	shares: [] as unknown[],
 }));
+// the routines other people shared with them, which the Routines link counts until they add them
+const routineShares = vi.hoisted(() => ({
+	list: [] as { addedAt: string | null }[],
+}));
 vi.mock("@/features/dashboard/dashboard.context", () => ({
 	useDashboard: () => dashboard,
 	useTwinUpdates: () => ({
@@ -55,6 +59,13 @@ vi.mock("@/features/dashboard/dashboard.context", () => ({
 	}),
 	useTwinShares: () => ({
 		data: twins.shares,
+		error: "",
+		isLoading: false,
+		checkedAt: null,
+		refresh: vi.fn(),
+	}),
+	useRoutineShares: () => ({
+		data: routineShares.list,
 		error: "",
 		isLoading: false,
 		checkedAt: null,
@@ -134,6 +145,7 @@ afterEach(() => {
 	cleanup();
 	twins.updates = [];
 	twins.shares = [];
+	routineShares.list = [];
 });
 
 describe("CollaborationNavigation", () => {
@@ -219,6 +231,53 @@ describe("CollaborationNavigation", () => {
 		expect(
 			screen.getByRole("link", { name: "Personas" }),
 		).toHaveTextContent(/^Personas$/);
+	});
+
+	it("counts on Routines the routines shared with them that they have not added, on Productivity while it is folded and in the rail's tooltip", async () => {
+		routineShares.list = [
+			{ addedAt: null },
+			{ addedAt: null },
+			{ addedAt: "2026-12-08 14:00:00" },
+		];
+		const { user } = renderNavigation("/");
+
+		expect(
+			within(screen.getByRole("link", { name: "Routines" })).getByText(
+				"2",
+			),
+		).toBeVisible();
+		const group = screen.getByRole("button", { name: "Productivity" });
+		expect(group).toHaveTextContent(/^Productivity$/);
+
+		// folded, the Routines row is hidden with its count, so the group says it
+		await user.click(group);
+		expect(screen.queryByRole("link", { name: "Routines" })).toBeNull();
+		expect(group).toHaveAccessibleName(
+			"Productivity, routines shared with you: 2",
+		);
+		await user.click(group);
+		expect(group).toHaveAccessibleName("Productivity");
+
+		// the rail draws no number, so the icon's tooltip carries it
+		await user.click(
+			screen.getByRole("button", { name: "Toggle navigation fixture" }),
+		);
+		await user.hover(screen.getByRole("link", { name: "Routines" }));
+		expect(await screen.findByRole("tooltip")).toHaveTextContent(
+			"Routines · 2",
+		);
+	});
+
+	it("says nothing on Routines or Productivity once every routine shared with them is added", async () => {
+		routineShares.list = [{ addedAt: "2026-12-08 14:00:00" }];
+		const { user } = renderNavigation("/");
+
+		expect(
+			screen.getByRole("link", { name: "Routines" }),
+		).toHaveTextContent(/^Routines$/);
+		const group = screen.getByRole("button", { name: "Productivity" });
+		await user.click(group);
+		expect(group).toHaveTextContent(/^Productivity$/);
 	});
 
 	it.each([
