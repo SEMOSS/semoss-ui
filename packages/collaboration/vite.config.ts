@@ -13,6 +13,13 @@ const monacoApi = resolve(
 	"../../libs/shared/node_modules/monaco-editor/esm/vs/editor/editor.api",
 );
 
+// The package's "node" export is a server build whose layout effects do nothing, so under jsdom panels never
+// register and the resize handles never attach; tests use its client build instead.
+const resizablePanelsClient = resolve(
+	import.meta.dirname,
+	"../../libs/ui/node_modules/react-resizable-panels/dist/react-resizable-panels.development.js",
+);
+
 const baseConfig = createViteConfig({
 	rootDir: import.meta.dirname,
 	port: DEV_SERVER_PORTS.collaboration,
@@ -34,6 +41,8 @@ const baseConfig = createViteConfig({
 	test: {
 		setupFiles: "./vitest.setup.ts",
 		passWithNoTests: true,
+		// Base UI popups settle on timers, so a long interaction test needs room on a busy machine
+		testTimeout: 20000,
 	},
 });
 
@@ -46,5 +55,11 @@ export default (env: ConfigEnv) => {
 			config.server,
 		);
 	}
+	// tests only: the app build keeps the package's own browser export
+	if (env.mode === "test" && Array.isArray(config.resolve?.alias))
+		config.resolve.alias.push({
+			find: /^react-resizable-panels$/,
+			replacement: resizablePanelsClient,
+		});
 	return config;
 };

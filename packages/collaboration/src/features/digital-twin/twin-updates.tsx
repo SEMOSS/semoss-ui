@@ -1,20 +1,19 @@
 import { RefreshCw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	P,
-	Progress,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
@@ -217,7 +216,9 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 			// called before the first await, so the sign in window opens inside the click
 			await connectMicrosoft();
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
@@ -237,10 +238,12 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 		try {
 			await work();
 			setSettled((current) => new Set(current).add(signature(update)));
-			toast.success(done);
+			toast.add({ type: "success", title: done });
 			return true;
 		} catch (cause) {
-			toast.error(failed, {
+			toast.add({
+				type: "error",
+				title: failed,
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -490,6 +493,10 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 					</P>
 					<Select
 						value={String(every)}
+						items={CHECK_CHOICES.map((choice) => ({
+							value: String(choice.hours),
+							label: choice.label,
+						}))}
 						onValueChange={(value) =>
 							session.dispatch({
 								type: "settings.save",

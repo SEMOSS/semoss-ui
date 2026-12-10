@@ -1,7 +1,8 @@
 import { FileText, Paperclip } from "lucide-react";
 import { useContext, useRef, useState } from "react";
 import { FILE_PANEL_EVENTS, getFilePanelScope } from "@semoss/panels";
-import { Alert, AlertDescription, P, Small } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { P, Small } from "@semoss/ui/typography";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import { stageMailAttachment } from "@/features/connectors/api/microsoft";
 import type {
@@ -117,7 +118,7 @@ export function RoomSourceAttachments({
 	return (
 		<section
 			aria-label="Attachments"
-			className="space-y-3 border-border border-t pt-4"
+			className="border-border space-y-3 border-t pt-4"
 		>
 			<Small className="flex items-center gap-2 font-medium">
 				<Paperclip className="size-4" aria-hidden="true" />
@@ -128,10 +129,10 @@ export function RoomSourceAttachments({
 					const content = (
 						<>
 							<FileText
-								className="size-5 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-5 shrink-0"
 								aria-hidden="true"
 							/>
-							<span className="min-w-0 flex-1 break-words text-sm">
+							<span className="min-w-0 flex-1 text-sm break-words">
 								{attachment.name}
 								{pending === attachment.id ? (
 									<span className="text-muted-foreground">
@@ -154,7 +155,7 @@ export function RoomSourceAttachments({
 							{canOpen && attachment.isFile ? (
 								<button
 									type="button"
-									className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/20 p-3 text-left hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+									className="border-border bg-muted/20 hover:bg-muted/40 focus-visible:outline-ring flex w-full min-w-0 items-center gap-3 rounded-xl border p-3 text-left focus-visible:outline-2 disabled:opacity-60"
 									aria-label={`Open ${attachment.name}`}
 									disabled={pending !== null}
 									onClick={() => void open(attachment)}
@@ -162,7 +163,7 @@ export function RoomSourceAttachments({
 									{content}
 								</button>
 							) : (
-								<div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/20 p-3">
+								<div className="border-border bg-muted/20 flex min-w-0 items-center gap-3 rounded-xl border p-3">
 									{content}
 								</div>
 							)}

@@ -23,18 +23,18 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
@@ -42,23 +42,22 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	H3,
-	Label,
-	P,
-	Progress,
+} from "@semoss/ui/dropdown-menu";
+import { Label } from "@semoss/ui/label";
+import { Progress } from "@semoss/ui/progress";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Skeleton,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	isBrainEnabled,
 	type Room,
@@ -500,39 +499,51 @@ function ItemRow({
 					{draggable || rooms.length > 0 ? (
 						// dragging needs another way to reorder (WCAG 2.5.7), so the menu moves the row too
 						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={`More actions for ${item.title}`}
-									className="text-muted-foreground shrink-0 pointer-coarse:size-11"
-								>
-									<Ellipsis aria-hidden="true" />
-								</Button>
-							</DropdownMenuTrigger>
+							<DropdownMenuTrigger
+								render={
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={`More actions for ${item.title}`}
+										className="text-muted-foreground shrink-0 pointer-coarse:size-11"
+									>
+										<Ellipsis aria-hidden="true" />
+									</Button>
+								}
+							/>
 							<DropdownMenuContent align="end">
-								<DropdownMenuItem asChild>
-									<Link to={itemPath(item)}>Open room</Link>
+								<DropdownMenuItem
+									render={<Link to={itemPath(item)} />}
+								>
+									Open room
 								</DropdownMenuItem>
 								{rooms.length > 0 ? (
 									<>
-										<DropdownMenuItem asChild>
-											<Link
-												to={`/work/item/${encodeURIComponent(item.id)}`}
-											>
-												New chat
-											</Link>
+										<DropdownMenuItem
+											render={
+												<Link
+													to={`/work/item/${encodeURIComponent(item.id)}`}
+												/>
+											}
+										>
+											New chat
 										</DropdownMenuItem>
 										<DropdownMenuSeparator />
-										<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-											Chats
-										</DropdownMenuLabel>
-										{rooms.map((room, index) => (
-											<DropdownMenuItem
-												key={room.id}
-												asChild
-											>
-												<Link to={roomPath(room.id)}>
+										<DropdownMenuGroup>
+											<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
+												Chats
+											</DropdownMenuLabel>
+											{rooms.map((room, index) => (
+												<DropdownMenuItem
+													key={room.id}
+													render={
+														<Link
+															to={roomPath(
+																room.id,
+															)}
+														/>
+													}
+												>
 													<span className="truncate">
 														{chatLabel(
 															room,
@@ -540,14 +551,14 @@ function ItemRow({
 															rooms.length,
 														)}
 													</span>
-												</Link>
-											</DropdownMenuItem>
-										))}
+												</DropdownMenuItem>
+											))}
+										</DropdownMenuGroup>
 										{onRequestMerge && rooms.length > 1 ? (
 											<>
 												<DropdownMenuSeparator />
 												<DropdownMenuItem
-													onSelect={() =>
+													onClick={() =>
 														onRequestMerge(item)
 													}
 												>
@@ -562,13 +573,13 @@ function ItemRow({
 										<DropdownMenuSeparator />
 										<DropdownMenuItem
 											disabled={!onMoveUp}
-											onSelect={onMoveUp}
+											onClick={onMoveUp}
 										>
 											Move up
 										</DropdownMenuItem>
 										<DropdownMenuItem
 											disabled={!onMoveDown}
-											onSelect={onMoveDown}
+											onClick={onMoveDown}
 										>
 											Move down
 										</DropdownMenuItem>
@@ -578,12 +589,12 @@ function ItemRow({
 									<>
 										<DropdownMenuSeparator />
 										<DropdownMenuItem
-											onSelect={() => onClose("done")}
+											onClick={() => onClose("done")}
 										>
 											Mark done
 										</DropdownMenuItem>
 										<DropdownMenuItem
-											onSelect={() => onClose("dropped")}
+											onClick={() => onClose("dropped")}
 										>
 											Drop
 										</DropdownMenuItem>
@@ -786,7 +797,17 @@ function ReviewList({
 				shown.length ? (
 					<>
 						{topics.length > 1 ? (
-							<Select value={shownTopic} onValueChange={setTopic}>
+							<Select
+								items={[
+									{ value: ALL_TOPICS, label: "All topics" },
+									...topics.map(([id, name]) => ({
+										value: id,
+										label: name,
+									})),
+								]}
+								value={shownTopic}
+								onValueChange={setTopic}
+							>
 								<SelectTrigger
 									size="sm"
 									aria-label="Filter by topic"
@@ -947,8 +968,8 @@ function ReviewList({
 											<Button
 												size="sm"
 												variant="secondary"
-												// a softer primary than the solid button, which would shout on every row; the label stays dark because the blue is too dim to read on the tint
-												className="bg-primary/10 text-foreground hover:bg-primary/20 pointer-coarse:min-h-11"
+												// an info tint rather than the solid button, which would shout on every row
+												className="bg-info/10 text-foreground hover:bg-info/20 pointer-coarse:min-h-11"
 												disabled={busyId === item.id}
 												onClick={() =>
 													void act(
@@ -959,25 +980,28 @@ function ReviewList({
 											>
 												<Plus
 													aria-hidden="true"
-													className="text-primary dark:text-foreground"
+													className="text-info"
 												/>
 												Add to my work
 											</Button>
 											<DropdownMenu>
-												<DropdownMenuTrigger asChild>
-													<Button
-														size="icon-sm"
-														variant="ghost"
-														aria-label="Change topic"
-														title="Change topic"
-														className="text-muted-foreground pointer-coarse:size-11"
-														disabled={
-															busyId === item.id
-														}
-													>
-														<Tags aria-hidden="true" />
-													</Button>
-												</DropdownMenuTrigger>
+												<DropdownMenuTrigger
+													render={
+														<Button
+															size="icon-sm"
+															variant="ghost"
+															aria-label="Change topic"
+															title="Change topic"
+															className="text-muted-foreground pointer-coarse:size-11"
+															disabled={
+																busyId ===
+																item.id
+															}
+														>
+															<Tags aria-hidden="true" />
+														</Button>
+													}
+												/>
 												<DropdownMenuContent
 													align="end"
 													className="max-h-80 w-72 overflow-y-auto"
@@ -1008,7 +1032,7 @@ function ReviewList({
 																			t.id
 																		}
 																		className="gap-2"
-																		onSelect={() =>
+																		onClick={() =>
 																			void act(
 																				item.id,
 																				pixel(
@@ -1056,7 +1080,7 @@ function ReviewList({
 														<>
 															<DropdownMenuSeparator />
 															<DropdownMenuItem
-																onSelect={() =>
+																onClick={() =>
 																	void act(
 																		item.id,
 																		pixel(
@@ -1089,20 +1113,23 @@ function ReviewList({
 												</DropdownMenuContent>
 											</DropdownMenu>
 											<DropdownMenu>
-												<DropdownMenuTrigger asChild>
-													<Button
-														size="sm"
-														variant="ghost"
-														className="pointer-coarse:min-h-11"
-														disabled={
-															!targets.length ||
-															busyId === item.id
-														}
-													>
-														Merge
-														<ChevronDown aria-hidden="true" />
-													</Button>
-												</DropdownMenuTrigger>
+												<DropdownMenuTrigger
+													render={
+														<Button
+															size="sm"
+															variant="ghost"
+															className="pointer-coarse:min-h-11"
+															disabled={
+																!targets.length ||
+																busyId ===
+																	item.id
+															}
+														>
+															Merge
+															<ChevronDown aria-hidden="true" />
+														</Button>
+													}
+												/>
 												<DropdownMenuContent
 													align="end"
 													className="max-h-80 w-72 overflow-y-auto"
@@ -1137,7 +1164,7 @@ function ReviewList({
 																					other.id
 																				}
 																				className="flex-col items-start gap-0.5"
-																				onSelect={() =>
+																				onClick={() =>
 																					void act(
 																						item.id,
 																						pixel(
@@ -1188,19 +1215,17 @@ function ReviewList({
 													);
 													// a dismissed new item is dropped but still new, so active puts it back in review
 													if (isSaved)
-														toast(
-															"Work item dismissed.",
-															{
-																action: {
-																	label: "Undo",
-																	onClick:
-																		() =>
-																			undoDismiss(
-																				item.id,
-																			),
-																},
+														toast.add({
+															title: "Work item dismissed.",
+															actionProps: {
+																children:
+																	"Undo",
+																onClick: () =>
+																	undoDismiss(
+																		item.id,
+																	),
 															},
-														);
+														});
 												}}
 											>
 												<X aria-hidden="true" />
@@ -1261,7 +1286,9 @@ function ReviewList({
 					<span className="flex items-center gap-3">
 						<Progress
 							aria-label="Items reviewed"
-							getValueLabel={(value, max) => `${value} of ${max}`}
+							getAriaValueText={(_formatted, value) =>
+								`${value} of ${total}`
+							}
 							value={total - items.length}
 							max={total}
 							className="h-1 w-16"
@@ -1525,6 +1552,11 @@ export function WorkItems({
 	const [showTopicWaiting, setShowTopicWaiting] = useState(false);
 	const [view, setView] = useState<View>("all");
 	const waitingTab = useRef<HTMLButtonElement>(null);
+	// Base UI tabs do not select on focus, so select the tab, then focus it to bring the list into view where the cards stack
+	const showWaiting = () => {
+		setView("waiting");
+		waitingTab.current?.focus();
+	};
 	const [mergeItemId, setMergeItemId] = useState<string | null>(null);
 	const [fromRoomId, setFromRoomId] = useState("");
 	const [intoRoomId, setIntoRoomId] = useState("");
@@ -1669,23 +1701,22 @@ export function WorkItems({
 			pixel("WorkSaveWork", { taskId: item.id, status }),
 		);
 		if (!isSaved) return;
-		toast(
-			status === "done"
-				? `"${item.title}" marked done.`
-				: `"${item.title}" dropped.`,
-			{
-				action: {
-					label: "Undo",
-					onClick: () =>
-						void run(
-							pixel("WorkSaveWork", {
-								taskId: item.id,
-								status: item.status || "active",
-							}),
-						),
-				},
+		toast.add({
+			title:
+				status === "done"
+					? `"${item.title}" marked done.`
+					: `"${item.title}" dropped.`,
+			actionProps: {
+				children: "Undo",
+				onClick: () =>
+					void run(
+						pixel("WorkSaveWork", {
+							taskId: item.id,
+							status: item.status || "active",
+						}),
+					),
 			},
-		);
+		});
 	};
 	/** One group's rows, which drag and move inside the group. */
 	const rows = (groupRows: Item[], label: string) => (
@@ -1954,7 +1985,7 @@ export function WorkItems({
 				// items Brain found that nobody has looked at yet
 				<Link
 					to="/work/review"
-					className="group bg-primary/10 focus-visible:outline-ring mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6 sm:py-5"
+					className="group bg-info/10 focus-visible:outline-ring mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6 sm:py-5"
 				>
 					<span
 						aria-hidden="true"
@@ -1973,8 +2004,7 @@ export function WorkItems({
 							your list.
 						</span>
 					</span>
-					{/* the blue is too dim to read on the dark card */}
-					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
+					<span className="bg-card text-info flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
 						Review items
 						<ArrowRight
 							aria-hidden="true"
@@ -2053,7 +2083,7 @@ export function WorkItems({
 																	: undefined
 															}
 															// an underlined tab instead of the pill: the line sits on the rule under the row
-															className="text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-primary dark:data-[state=active]:border-primary dark:data-[state=active]:text-foreground -mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 border-transparent px-0 pt-1 pb-3 font-normal data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent pointer-coarse:min-h-11"
+															className="text-muted-foreground data-active:border-primary data-active:text-primary dark:data-active:border-primary dark:data-active:text-foreground -mb-px h-auto flex-none gap-2 rounded-none border-0 border-b-2 border-transparent px-0 pt-1 pb-3 font-normal data-active:bg-transparent data-active:font-medium data-active:shadow-none dark:data-active:bg-transparent pointer-coarse:min-h-11"
 														>
 															{/* the space is for the tab's spoken name; the gap spaces them on screen */}
 															{label}{" "}
@@ -2210,7 +2240,7 @@ export function WorkItems({
 								type="button"
 								aria-expanded={showTopicReview}
 								onClick={() => setShowTopicReview((v) => !v)}
-								className="border-primary/15 bg-primary/5 hover:bg-primary/10 focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2"
+								className="border-info/15 bg-info/5 hover:bg-info/10 focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2"
 							>
 								<ChevronDown
 									aria-hidden="true"
@@ -2281,9 +2311,7 @@ export function WorkItems({
 							{showTopicWaiting ? (
 								<WorkWaitingOn
 									waits={waits}
-									onViewAll={() =>
-										waitingTab.current?.focus()
-									}
+									onViewAll={showWaiting}
 								/>
 							) : null}
 						</section>
@@ -2297,11 +2325,7 @@ export function WorkItems({
 				</div>
 				{topicId ? null : (
 					<div className="min-w-0 @5xl:col-span-4">
-						<WorkWaitingOn
-							waits={waits}
-							// focusing a tab also selects it, and brings the list into view where the cards stack
-							onViewAll={() => waitingTab.current?.focus()}
-						/>
+						<WorkWaitingOn waits={waits} onViewAll={showWaiting} />
 					</div>
 				)}
 			</div>
@@ -2322,15 +2346,7 @@ export function WorkItems({
 					if (!open && !isMerging) closeMerge();
 				}}
 			>
-				<DialogContent
-					showCloseButton={!isMerging}
-					onEscapeKeyDown={(event) => {
-						if (isMerging) event.preventDefault();
-					}}
-					onInteractOutside={(event) => {
-						if (isMerging) event.preventDefault();
-					}}
-				>
+				<DialogContent showCloseButton={!isMerging}>
 					<DialogHeader>
 						<DialogTitle>Merge chats</DialogTitle>
 						<DialogDescription>
@@ -2342,6 +2358,14 @@ export function WorkItems({
 					<div className="space-y-2">
 						<Label htmlFor={fromFieldId}>Chat to merge</Label>
 						<Select
+							items={mergeRooms.map((room, index) => ({
+								value: room.id,
+								label: chatLabel(
+									room,
+									index,
+									mergeRooms.length,
+								),
+							}))}
 							value={fromRoomId}
 							onValueChange={setFromRoomId}
 							disabled={isMerging}
@@ -2370,6 +2394,14 @@ export function WorkItems({
 					<div className="space-y-2">
 						<Label htmlFor={intoFieldId}>Merge into</Label>
 						<Select
+							items={mergeRooms.map((room, index) => ({
+								value: room.id,
+								label: chatLabel(
+									room,
+									index,
+									mergeRooms.length,
+								),
+							}))}
 							value={intoRoomId}
 							onValueChange={setIntoRoomId}
 							disabled={isMerging}
@@ -2471,17 +2503,19 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 					)}
 					<NewWorkItemDialog />
 					{brainEnabled && (
-						<Button
-							asChild
-							variant="ghost"
-							size="sm"
-							className="text-foreground pointer-coarse:min-h-11"
+						<Link
+							to="/work/topics"
+							className={cn(
+								buttonVariants({
+									variant: "ghost",
+									size: "sm",
+								}),
+								"text-foreground pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to="/work/topics">
-								<Tags aria-hidden="true" />
-								Topics
-							</Link>
-						</Button>
+							<Tags aria-hidden="true" />
+							Topics
+						</Link>
 					)}
 				</CollaborationHeroHeader>
 			)}

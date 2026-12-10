@@ -1,18 +1,10 @@
 import { useId, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import {
-	FieldError,
-	FieldLegend,
-	FieldSet,
-	H3,
-	Input,
-	Skeleton,
-	Small,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { FieldError, FieldLegend, FieldSet } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H3, Small } from "@semoss/ui/typography";
 import { pixel } from "@/lib/pixel";
 import { AgendaIgnoredMeetings } from "./agenda-ignored-meetings";
 import { AgendaMeetingList } from "./agenda-meeting-list";
@@ -167,7 +159,7 @@ export function AgendaMeetingPicker({
 					)}
 					{missing.length > 0 && (
 						<div className="flex flex-col gap-2">
-							<H3 className="font-medium text-sm">
+							<H3 className="text-sm font-medium">
 								Chosen, but not on your calendar
 							</H3>
 							<AgendaMeetingList

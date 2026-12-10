@@ -1,20 +1,15 @@
 import { Check, ChevronDown, Pencil, Plus, Undo2, X } from "lucide-react";
 import { useId, useState } from "react";
-import {
-	Badge,
-	Button,
-	Checkbox,
-	cn,
-	FormCheckbox,
-	Input,
-	Label,
-	P,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Textarea,
-	useFormContext,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { FormCheckbox, useFormContext } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Textarea } from "@semoss/ui/textarea";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { peoplePickerContentClassName } from "@/features/collaboration/components/people-picker-panel";
 import { givenFirst } from "@/lib/person-name";
 import type { InsightActions } from "@/lib/pixel";
@@ -646,21 +641,22 @@ function TopicDetail({
 				title="People"
 				action={
 					<Popover open={isAdding} onOpenChange={setIsAdding}>
-						<PopoverTrigger asChild>
-							<Button
-								type="button"
-								variant="link"
-								size="sm"
-								className="h-auto p-0 text-xs"
-								disabled={isBusy}
-							>
-								<Plus aria-hidden="true" /> Add person
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									type="button"
+									variant="link"
+									size="sm"
+									className="h-auto p-0 text-xs"
+									disabled={isBusy}
+								/>
+							}
+						>
+							<Plus aria-hidden="true" /> Add person
 						</PopoverTrigger>
 						<PopoverContent
 							align="end"
 							sideOffset={8}
-							collisionPadding={16}
 							className={peoplePickerContentClassName}
 						>
 							<TopicPeoplePicker

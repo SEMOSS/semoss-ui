@@ -1,5 +1,5 @@
 import { type ReactNode, useContext } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
 import { roomWorkbenchTriggerId } from "../room-workbench-trigger-id";

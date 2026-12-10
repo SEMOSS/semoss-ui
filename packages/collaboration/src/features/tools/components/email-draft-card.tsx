@@ -1,6 +1,10 @@
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, P, toast } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { copyTextToClipboard } from "@semoss/utility";
 import { EmailBody } from "@/features/email/email-body";
 import { draftText } from "@/features/email/email-html";
@@ -133,14 +137,17 @@ export function EmailDraftCard({
 			clearTimeout(copyTimer.current);
 			copyTimer.current = setTimeout(() => setCopied(false), 1500);
 		} catch {
-			toast.error("Could not copy the draft body.");
+			toast.add({
+				type: "error",
+				title: "Could not copy the draft body.",
+			});
 		}
 	}
 
 	return (
 		<section
 			aria-label={mode === "send" ? "Email" : "Email draft"}
-			className="min-w-0 space-y-4 border-border border-t p-4"
+			className="border-border min-w-0 space-y-4 border-t p-4"
 		>
 			<EmailMessageHeader
 				subject={subject || (mode === "send" ? "Email" : "Email draft")}
@@ -174,21 +181,21 @@ export function EmailDraftCard({
 							Copy
 						</Button>
 						{webLink && tool.status === "COMPLETED" && (
-							<Button
-								variant="ghost"
-								size="sm"
-								className="min-h-9 pointer-coarse:min-h-11"
-								asChild
+							<a
+								href={webLink}
+								target="_blank"
+								rel="noreferrer"
+								className={cn(
+									buttonVariants({
+										variant: "ghost",
+										size: "sm",
+									}),
+									"min-h-9 pointer-coarse:min-h-11",
+								)}
 							>
-								<a
-									href={webLink}
-									target="_blank"
-									rel="noreferrer"
-								>
-									<ExternalLink aria-hidden="true" />
-									Open in Outlook
-								</a>
-							</Button>
+								<ExternalLink aria-hidden="true" />
+								Open in Outlook
+							</a>
 						)}
 					</>
 				}
@@ -201,7 +208,7 @@ export function EmailDraftCard({
 				/>
 			) : (
 				<>
-					<P className="max-w-prose whitespace-pre-wrap break-words leading-relaxed">
+					<P className="max-w-prose leading-relaxed break-words whitespace-pre-wrap">
 						{displayBody}
 						{isLong && !expanded ? "\u2026" : ""}
 					</P>

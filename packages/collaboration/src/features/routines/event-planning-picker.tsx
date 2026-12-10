@@ -4,15 +4,11 @@ import {
 	FieldError,
 	FieldLegend,
 	FieldSet,
-	H3,
-	Input,
-	Skeleton,
-	Small,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { H3, Small } from "@semoss/ui/typography";
 import { AgendaIgnoredMeetings } from "./agenda-ignored-meetings";
 import { AgendaMeetingList } from "./agenda-meeting-list";
 import { type AgendaMeetingOption, meetingKey } from "./agenda-meeting-options";
@@ -197,7 +193,7 @@ export function EventPlanningPicker({
 					)}
 					{missing.length > 0 && (
 						<div className="flex flex-col gap-2">
-							<H3 className="font-medium text-sm">
+							<H3 className="text-sm font-medium">
 								Pinned, but not on your calendar
 							</H3>
 							<AgendaMeetingList

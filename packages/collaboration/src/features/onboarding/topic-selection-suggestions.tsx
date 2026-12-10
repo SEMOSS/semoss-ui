@@ -1,4 +1,5 @@
-import { Button, H3, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H3, P } from "@semoss/ui/typography";
 import type { Card } from "./topic-builder";
 
 /** Owner-confirmed profile changes supported by the currently selected search results. */

@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
@@ -192,7 +199,9 @@ it("flushes pending edits to their own twin and opens the next twin with its own
 		screen.getByRole("button", { name: "Instructions and greeting" }),
 	);
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello");
-	expect(screen.queryByRole("dialog")).toBeNull();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 	await vi.waitFor(
 		() => {
 			const edits = ran().filter((statement) =>
@@ -236,7 +245,7 @@ it("offers to keep failed edits or leave the page without sending another write"
 	const keepEditing = within(prompt).getByRole("button", {
 		name: "Keep editing",
 	});
-	expect(keepEditing).toHaveFocus();
+	await waitFor(() => expect(keepEditing).toHaveFocus());
 	await user.click(keepEditing);
 	await vi.waitFor(() => expect(back).toHaveFocus());
 	expect(screen.getByLabelText("Greeting")).toHaveValue("Hello there");
@@ -378,7 +387,9 @@ it("deletes the twin only after the owner confirms, then goes back to the hub", 
 		false,
 	);
 	await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-	expect(screen.queryByRole("dialog")).toBeNull();
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
 	expect(ran().some((statement) => statement.startsWith("Delete"))).toBe(
 		false,
 	);

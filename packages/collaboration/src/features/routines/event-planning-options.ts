@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { type MeetingPin, pinKey } from "./event-planning-schema";
 
 /** The calendar listing fields the picker reads. */

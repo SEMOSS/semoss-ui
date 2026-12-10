@@ -1,13 +1,9 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { Ref } from "react";
 import { Link, useLocation } from "react-router";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import semossMark from "@/assets/img/semoss-mark-green.svg";
 import { lexicon } from "@/lib/lexicon";
 
@@ -48,60 +44,65 @@ export function CollaborationNavigationHeader({
 			)}
 		>
 			{/* a fresh tooltip per rail state, as the navigation's links have */}
-			<Tooltip key={String(isCollapsed)} disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Link
-						to="/"
-						onClick={onNavigate}
-						aria-label={lexicon.app}
-						aria-current={pathname === "/" ? "page" : undefined}
-						className={cn(
-							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
-							isCollapsed && "justify-center self-stretch px-0",
-						)}
-					>
-						<img
-							src={semossMark}
-							alt=""
-							width={24}
-							height={28}
-							className="h-6 w-auto shrink-0"
-						/>
-						{!isCollapsed && (
-							<span className="text-xl leading-none font-bold tracking-tight">
-								{nameStart}
-								<span className="text-dwork-green text-3xl leading-0 font-black">
-									{dot}
+			<Tooltip key={String(isCollapsed)}>
+				<TooltipTrigger
+					render={
+						<Link
+							to="/"
+							onClick={onNavigate}
+							aria-label={lexicon.app}
+							aria-current={pathname === "/" ? "page" : undefined}
+							className={cn(
+								"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
+								isCollapsed &&
+									"justify-center self-stretch px-0",
+							)}
+						>
+							<img
+								src={semossMark}
+								alt=""
+								width={24}
+								height={28}
+								className="h-6 w-auto shrink-0"
+							/>
+							{!isCollapsed && (
+								<span className="text-xl leading-none font-semibold tracking-tight">
+									{nameStart}
+									<span className="text-success text-3xl leading-0 font-semibold">
+										{dot}
+									</span>
+									{nameEnd.join("")}
 								</span>
-								{nameEnd.join("")}
-							</span>
-						)}
-					</Link>
-				</TooltipTrigger>
+							)}
+						</Link>
+					}
+				/>
 				{isCollapsed && (
 					<TooltipContent side="right">{lexicon.app}</TooltipContent>
 				)}
 			</Tooltip>
 			{toggle && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							ref={toggle.ref}
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className="text-muted-foreground shrink-0 pointer-coarse:size-11"
-							aria-label={toggleLabel}
-							aria-expanded={!isCollapsed}
-							aria-controls={toggle.controls}
-							onClick={toggle.onToggle}
-						>
-							<ToggleIcon
-								aria-hidden="true"
-								className="fill-primary/15 text-primary dark:brightness-125"
-							/>
-						</Button>
-					</TooltipTrigger>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								ref={toggle.ref}
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="text-muted-foreground shrink-0 pointer-coarse:size-11"
+								aria-label={toggleLabel}
+								aria-expanded={!isCollapsed}
+								aria-controls={toggle.controls}
+								onClick={toggle.onToggle}
+							>
+								<ToggleIcon
+									aria-hidden="true"
+									className="fill-primary/15 text-primary dark:brightness-125"
+								/>
+							</Button>
+						}
+					/>
 					<TooltipContent side="bottom">{toggleLabel}</TooltipContent>
 				</Tooltip>
 			)}

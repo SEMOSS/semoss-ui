@@ -1,7 +1,9 @@
 import { ArrowLeft, Network } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, H4, Muted, Spinner } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { H4, Muted } from "@semoss/ui/typography";
 import type { ConversationTool } from "@/features/messages/types/message";
 import {
 	type OrgChartLookup,

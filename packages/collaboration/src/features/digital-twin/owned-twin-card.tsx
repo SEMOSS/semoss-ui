@@ -1,15 +1,14 @@
 import { ArrowUpRight, Brain, Ellipsis, Settings } from "lucide-react";
 import { Link } from "react-router";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	H3,
-	P,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { topicTone } from "@/features/collaboration/topic-tone";
@@ -74,51 +73,55 @@ export function OwnedTwinCard({
 					</H3>
 				</div>
 				<div className="flex shrink-0 flex-wrap items-center justify-end gap-1 p-2 @lg/twins:justify-start @lg/twins:px-3 @lg/twins:py-2.5">
-					<Button
-						asChild
-						size="sm"
-						className="bg-foreground text-background hover:bg-foreground/85 @lg/twins:me-auto pointer-coarse:min-h-11"
+					<Link
+						to={twinChatPath(twin.id)}
+						aria-label={`Chat: ${twin.name}`}
+						className={cn(
+							buttonVariants({ size: "sm" }),
+							"bg-foreground text-background hover:bg-foreground/85 @lg/twins:me-auto pointer-coarse:min-h-11",
+						)}
 					>
-						<Link
-							to={twinChatPath(twin.id)}
-							aria-label={`Chat: ${twin.name}`}
-						>
-							Chat <ArrowUpRight aria-hidden="true" />
-						</Link>
-					</Button>
+						Chat <ArrowUpRight aria-hidden="true" />
+					</Link>
 					{links.map(({ to, label, icon }) => (
-						<Button
+						<Link
+							to={to}
+							aria-label={`${label}: ${twin.name}`}
 							key={to}
-							asChild
-							size="sm"
-							variant="ghost"
-							className="text-muted-foreground hidden px-2 @lg/twins:inline-flex pointer-coarse:min-h-11"
+							className={cn(
+								buttonVariants({
+									variant: "ghost",
+									size: "sm",
+								}),
+								"text-muted-foreground hidden px-2 @lg/twins:inline-flex pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to={to} aria-label={`${label}: ${twin.name}`}>
-								{icon}
-								{label}
-							</Link>
-						</Button>
+							{icon}
+							{label}
+						</Link>
 					))}
 					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="ghost"
-								aria-label={`More options for ${twin.name}`}
-								className="@lg/twins:hidden pointer-coarse:size-11"
-							>
-								<Ellipsis aria-hidden="true" />
-							</Button>
+						<DropdownMenuTrigger
+							render={
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="ghost"
+									aria-label={`More options for ${twin.name}`}
+									className="@lg/twins:hidden pointer-coarse:size-11"
+								/>
+							}
+						>
+							<Ellipsis aria-hidden="true" />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{links.map(({ to, label, icon }) => (
-								<DropdownMenuItem key={to} asChild>
-									<Link to={to}>
-										{icon}
-										{label}
-									</Link>
+								<DropdownMenuItem
+									key={to}
+									render={<Link to={to} />}
+								>
+									{icon}
+									{label}
 								</DropdownMenuItem>
 							))}
 						</DropdownMenuContent>

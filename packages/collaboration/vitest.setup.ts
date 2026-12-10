@@ -1,4 +1,8 @@
+import { configure } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+
+// Base UI popups open and close on timers and animation frames; the 1s default is too tight on a busy machine.
+configure({ asyncUtilTimeout: 4000 });
 
 class TestResizeObserver implements ResizeObserver {
 	disconnect() {}
@@ -63,3 +67,8 @@ Object.defineProperty(Element.prototype, "scrollIntoView", {
 	configurable: true,
 	value: () => undefined,
 });
+
+// jsdom has no `Element.getAnimations`, which Base UI popups and scroll areas call on a timer.
+if (typeof Element !== "undefined" && !Element.prototype.getAnimations) {
+	Element.prototype.getAnimations = () => [];
+}

@@ -1,21 +1,16 @@
 import { useId } from "react";
+import { Card, CardContent } from "@semoss/ui/card";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@semoss/ui/field";
 import {
-	Card,
-	CardContent,
-	Field,
-	FieldError,
-	FieldGroup,
-	FieldLabel,
 	Form,
 	FormField,
 	FormSwitch,
 	FormTextarea,
-	Separator,
-	ToggleGroup,
-	ToggleGroupItem,
 	useForm,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Separator } from "@semoss/ui/separator";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { EventPlanningPicker } from "./event-planning-picker";
 import {
 	type EventPlanningRoutine,
@@ -107,6 +102,8 @@ export function EventPlanningForm({
 					form={form}
 					onSubmit={handleSubmit}
 					noValidate
+					// autosave: fields stay editable while a save runs
+					lockWhileSubmitting={false}
 					aria-busy={isSubmitting}
 				>
 					<RoutineCardHeader
@@ -161,13 +158,12 @@ export function EventPlanningForm({
 											Run on (required)
 										</FieldLabel>
 										<ToggleGroup
-											type="single"
 											variant="outline"
 											spacing={1}
 											className="flex-wrap"
-											value={field.value[0] ?? ""}
-											onValueChange={(day) =>
-												field.onChange(day ? [day] : [])
+											value={field.value.slice(0, 1)}
+											onValueChange={(days) =>
+												field.onChange(days.slice(0, 1))
 											}
 											onBlur={field.onBlur}
 											aria-labelledby={`${id}-day-label`}

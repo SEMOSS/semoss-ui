@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -8,8 +8,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Spinner } from "@semoss/ui/spinner";
 
 interface ResetStyleDialogProps {
 	/** Removes the confirmed style and any proposal waiting for review. */
@@ -22,11 +22,13 @@ export function ResetStyleDialog({ onReset }: ResetStyleDialogProps) {
 	const [isResetting, setIsResetting] = useState(false);
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger asChild>
-				<Button type="button" variant="outline">
-					Reset style
-				</Button>
-			</DialogTrigger>
+			<DialogTrigger
+				render={
+					<Button type="button" variant="outline">
+						Reset style
+					</Button>
+				}
+			/>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Reset your writing style?</DialogTitle>

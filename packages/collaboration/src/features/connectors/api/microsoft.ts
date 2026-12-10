@@ -1,5 +1,5 @@
 import { download, oauth } from "@semoss/sdk";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { hashString } from "@semoss/utility/text";
 import { draftText, sanitizeDraftHtml } from "@/features/email/email-html";

@@ -2,22 +2,20 @@ import { LogOut, Settings } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useSession } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	P,
-	Small,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { givenFirst } from "@/lib/person-name";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { PersonAvatar } from "./person-avatar";
@@ -66,34 +64,38 @@ export function CollaborationProfileMenu({
 
 	return (
 		<DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<DropdownMenuTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size={isCollapsed ? "icon" : "sm"}
-							className={cn(
-								"min-h-9 pointer-coarse:min-h-11 w-full justify-start gap-2 rounded-lg px-2 font-normal text-xs",
-								isCollapsed &&
-									"size-11 justify-center rounded-full px-0",
-							)}
-							aria-label={`Account menu for ${name}`}
-						>
-							<PersonAvatar
-								name={name}
-								email={email}
-								className="size-7 shrink-0"
-								tone="bg-primary/10 text-primary"
-							/>
-							{!isCollapsed && (
-								<span className="min-w-0 truncate text-foreground">
-									{givenFirst(name)}
-								</span>
-							)}
-						</Button>
-					</DropdownMenuTrigger>
-				</TooltipTrigger>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<DropdownMenuTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size={isCollapsed ? "icon" : "sm"}
+									className={cn(
+										"min-h-9 w-full justify-start gap-2 rounded-lg px-2 text-xs font-normal pointer-coarse:min-h-11",
+										isCollapsed &&
+											"size-11 justify-center rounded-full px-0",
+									)}
+									aria-label={`Account menu for ${name}`}
+								>
+									<PersonAvatar
+										name={name}
+										email={email}
+										className="size-7 shrink-0"
+										tone="bg-primary/10 text-primary"
+									/>
+									{!isCollapsed && (
+										<span className="text-foreground min-w-0 truncate">
+											{givenFirst(name)}
+										</span>
+									)}
+								</Button>
+							}
+						/>
+					}
+				/>
 				{isCollapsed && (
 					<TooltipContent side="right">Account</TooltipContent>
 				)}
@@ -103,41 +105,44 @@ export function CollaborationProfileMenu({
 				side="top"
 				className="w-64 motion-reduce:animate-none"
 			>
-				<DropdownMenuLabel className="space-y-1 px-2 py-2">
-					<P className="break-words font-medium text-sm">{name}</P>
-					{email && (
-						<Small className="block break-words font-normal text-muted-foreground text-xs">
-							{email}
-						</Small>
-					)}
-				</DropdownMenuLabel>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="space-y-1 px-2 py-2">
+						<P className="text-sm font-medium break-words">
+							{name}
+						</P>
+						{email && (
+							<Small className="text-muted-foreground block text-xs font-normal break-words">
+								{email}
+							</Small>
+						)}
+					</DropdownMenuLabel>
+				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem
-					asChild
 					disabled={isLoggingOut}
 					className="pointer-coarse:min-h-11"
+					render={
+						<Link
+							to="/settings"
+							onClick={(event) => {
+								if (isLogoutPending.current) {
+									event.preventDefault();
+									return;
+								}
+								onNavigate?.();
+							}}
+						/>
+					}
 				>
-					<Link
-						to="/settings"
-						onClick={(event) => {
-							if (isLogoutPending.current) {
-								event.preventDefault();
-								return;
-							}
-							onNavigate?.();
-						}}
-					>
-						<Settings aria-hidden="true" />
-						Settings
-					</Link>
+					<Settings aria-hidden="true" />
+					Settings
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={isLoggingOut}
 					className="pointer-coarse:min-h-11"
-					onSelect={(event) => {
-						event.preventDefault();
-						void handleLogout();
-					}}
+					// stays open while logging out, so a refusal shows its alert in the menu
+					closeOnClick={false}
+					onClick={() => void handleLogout()}
 				>
 					{isLoggingOut ? (
 						<Spinner aria-hidden="true" />
@@ -149,7 +154,7 @@ export function CollaborationProfileMenu({
 				{error && (
 					<P
 						role="alert"
-						className="px-2 py-2 text-destructive text-sm"
+						className="text-destructive px-2 py-2 text-sm"
 					>
 						{error}
 					</P>

@@ -7,7 +7,7 @@ import {
 	Zap,
 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 

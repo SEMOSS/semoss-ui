@@ -27,7 +27,7 @@ export function RoutineNextRun({ routine }: RoutineNextRunProps) {
 				aria-hidden="true"
 			/>
 			<span>
-				<span className="font-medium text-foreground">
+				<span className="text-foreground font-medium">
 					Next scheduled:
 				</span>{" "}
 				{schedule}

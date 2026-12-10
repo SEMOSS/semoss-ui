@@ -1,22 +1,19 @@
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardFooter,
 	CardHeader,
 	CardTitle,
-	Form,
-	H2,
-	Spinner,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { H2 } from "@semoss/ui/typography";
 import { saveCustomRoutine } from "./custom-routine-api";
 import { CustomRoutineFields } from "./custom-routine-fields";
 import {
@@ -112,7 +109,7 @@ export function NewCustomRoutine({
 					</div>
 					<div className="flex min-w-0 flex-col gap-1">
 						<CardTitle>
-							<H2 className="font-medium text-xl">New routine</H2>
+							<H2 className="text-xl font-medium">New routine</H2>
 						</CardTitle>
 						<CardDescription>
 							Your Digital Twin does this on your schedule and

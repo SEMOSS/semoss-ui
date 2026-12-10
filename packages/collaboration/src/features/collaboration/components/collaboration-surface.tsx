@@ -1,14 +1,14 @@
 import { PanelRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Button,
-	Card,
 	Sheet,
 	SheetContent,
 	SheetHeader,
 	SheetTitle,
 	SheetTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sheet";
 import { CollaborationPage } from "./collaboration-page";
 import { useCollaborationSidebar } from "./use-collaboration-sidebar";
 
@@ -40,21 +40,23 @@ export function CollaborationSurface({
 								open={sidebar.isOpen}
 								onOpenChange={sidebar.onOpenChange}
 							>
-								<SheetTrigger asChild>
-									<Button
-										ref={sidebar.triggerRef}
-										variant="outline"
-										size="sm"
-										className="pointer-coarse:min-h-11"
-									>
-										<PanelRight aria-hidden="true" />
-										{asideTitle}
-									</Button>
-								</SheetTrigger>
+								<SheetTrigger
+									render={
+										<Button
+											ref={sidebar.triggerRef}
+											variant="outline"
+											size="sm"
+											className="pointer-coarse:min-h-11"
+										>
+											<PanelRight aria-hidden="true" />
+											{asideTitle}
+										</Button>
+									}
+								/>
 								<SheetContent
 									className="w-full overflow-y-auto sm:max-w-sm"
 									aria-describedby={undefined}
-									onCloseAutoFocus={sidebar.onCloseAutoFocus}
+									finalFocus={sidebar.finalFocus}
 								>
 									<SheetHeader>
 										<SheetTitle>{asideTitle}</SheetTitle>
@@ -76,7 +78,7 @@ export function CollaborationSurface({
 						ref={sidebar.desktopRef}
 						tabIndex={-1}
 						aria-label={asideTitle}
-						className="relative hidden w-80 shrink-0 space-y-4 rounded-xl focus-visible:outline-2 focus-visible:outline-ring xl:block 2xl:w-96"
+						className="focus-visible:outline-ring relative hidden w-80 shrink-0 space-y-4 rounded-xl focus-visible:outline-2 xl:block 2xl:w-96"
 					>
 						{aside}
 					</aside>

@@ -65,14 +65,14 @@ it("searches agents, loads more, selects one, and goes back to the person's own 
 	);
 	await waitFor(() => expect(directory).toHaveBeenLastCalledWith("research"));
 	await userEvent.click(
-		screen.getByRole("option", { name: "Load more agents" }),
+		await screen.findByRole("option", { name: "Load more agents" }),
 	);
 	expect(query.next).toHaveBeenCalledOnce();
 	await userEvent.click(
-		screen.getByRole("option", { name: "Research assistant" }),
+		await screen.findByRole("option", { name: "Research assistant" }),
 	);
 	expect(onChange).toHaveBeenLastCalledWith("research");
-	expect(screen.queryByRole("listbox")).toBeNull();
+	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 	rerender(
 		<ThreadAgentSelect
 			value="research"
@@ -87,7 +87,7 @@ it("searches agents, loads more, selects one, and goes back to the person's own 
 		}),
 	);
 	await userEvent.click(
-		screen.getByRole("option", { name: "Your Digital Twin" }),
+		await screen.findByRole("option", { name: "Your Digital Twin" }),
 	);
 	// no seeded agent is known here, so the twin is the blank choice
 	expect(onChange).toHaveBeenLastCalledWith("");
@@ -120,7 +120,7 @@ it("shows loading, retry, and empty catalog states while retaining the selected 
 	query = { ...query, error: null };
 	rerender(<ThreadAgentSelect {...props} />);
 	expect(
-		screen.getByRole("option", { name: "No matching agents" }),
+		await screen.findByRole("option", { name: "No matching agents" }),
 	).toHaveAttribute("aria-disabled", "true");
 	expect(props.onChange).not.toHaveBeenCalled();
 });
@@ -141,14 +141,16 @@ it("supports keyboard selection and Escape dismissal with focus returned to the 
 	});
 	trigger.focus();
 	await userEvent.keyboard("{Enter}");
-	expect(
-		screen.getByRole("combobox", { name: "Search agents" }),
-	).toHaveFocus();
+	await waitFor(() =>
+		expect(
+			screen.getByRole("combobox", { name: "Search agents" }),
+		).toHaveFocus(),
+	);
 	await userEvent.keyboard("{ArrowDown}{Enter}");
 	expect(onChange).toHaveBeenCalledWith("research");
 	await waitFor(() => expect(trigger).toHaveFocus());
 	await userEvent.keyboard("{Enter}{Escape}");
-	expect(screen.queryByRole("listbox")).toBeNull();
+	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 	await waitFor(() => expect(trigger).toHaveFocus());
 });
 
@@ -165,11 +167,13 @@ it("closes a disabled picker and does not reopen or accept a stale selection", a
 	await userEvent.click(
 		screen.getByRole("combobox", { name: "Talking To: Your Digital Twin" }),
 	);
-	const option = screen.getByRole("option", { name: "Research assistant" });
+	const option = await screen.findByRole("option", {
+		name: "Research assistant",
+	});
 	rerender(
 		<ThreadAgentSelect value="" name="" disabled onChange={onChange} />,
 	);
-	expect(screen.queryByRole("listbox")).toBeNull();
+	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 	await userEvent.click(option);
 	expect(onChange).not.toHaveBeenCalled();
 	rerender(
@@ -180,7 +184,7 @@ it("closes a disabled picker and does not reopen or accept a stale selection", a
 			onChange={onChange}
 		/>,
 	);
-	expect(screen.queryByRole("listbox")).toBeNull();
+	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 });
 
 /** The picker as a signed-in person sees it: their twin has a name, and the seeded agent runs it. */
@@ -233,7 +237,7 @@ it.each(["", "collaboration-agent"])(
 		]);
 		await userEvent.click(options[0]);
 		expect(onChange).not.toHaveBeenCalled();
-		expect(screen.queryByRole("listbox")).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 	},
 );
 
@@ -246,9 +250,11 @@ it("sets the seeded agent when the twin is chosen over another agent, and counts
 	);
 	// only the seeded agent matched, and it is the first row already
 	expect(
-		screen.getByRole("option", { name: "No matching agents" }),
+		await screen.findByRole("option", { name: "No matching agents" }),
 	).toHaveAttribute("aria-disabled", "true");
-	const twin = screen.getByRole("option", { name: /Robin's Digital Twin/ });
+	const twin = await screen.findByRole("option", {
+		name: /Robin's Digital Twin/,
+	});
 	expect(twin).not.toHaveTextContent("Selected");
 	await userEvent.click(twin);
 	expect(onChange).toHaveBeenCalledExactlyOnceWith("collaboration-agent");
@@ -298,10 +304,12 @@ it("says whose twin a listed agent is, from one read each time the picker opens"
 	).toHaveAccessibleName(/Priya Shah Twin\s*Shared with you/);
 	// an agent that is no twin has no second line, and the twin's own row needs none under its default name
 	expect(
-		screen.getByRole("option", { name: "Research assistant" }),
+		await screen.findByRole("option", { name: "Research assistant" }),
 	).toBeVisible();
 	expect(
-		screen.getByRole("option", { name: "Your Digital Twin · Selected" }),
+		await screen.findByRole("option", {
+			name: "Your Digital Twin · Selected",
+		}),
 	).toBeVisible();
 	expect(listTwins).toHaveBeenCalledExactlyOnceWith(insight.actions);
 	// closing reads nothing; opening again reads again, with what was found kept until the answer lands
@@ -330,6 +338,8 @@ it("lists the agents without a second line when whose twin each is cannot be rea
 		screen.getByRole("combobox", { name: "Talking To: Your Digital Twin" }),
 	);
 	await waitFor(() => expect(listTwins).toHaveBeenCalledOnce());
-	expect(screen.getByRole("option", { name: "Renewals" })).toBeVisible();
+	expect(
+		await screen.findByRole("option", { name: "Renewals" }),
+	).toBeVisible();
 	expect(screen.queryByRole("alert")).toBeNull();
 });

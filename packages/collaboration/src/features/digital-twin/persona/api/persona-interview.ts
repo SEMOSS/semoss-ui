@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { type PersonaSections, personaSectionsSchema } from "./persona";
 
@@ -83,12 +83,19 @@ const mirrorStepSchema = z.object({
 	),
 });
 
+/** The confirm step: the owner confirms what was read. */
 export type ConfirmStep = z.infer<typeof confirmStepSchema>;
+/** The dials step: the dials between two ways of writing. */
 export type DialsStep = z.infer<typeof dialsStepSchema>;
+/** The rounds step: the answers written round by round. */
 export type RoundsStep = z.infer<typeof roundsStepSchema>;
+/** The choice step: a choice among options. */
 export type ChoiceStep = z.infer<typeof choiceStepSchema>;
+/** The stands step: what the owner stands for. */
 export type StandsStep = z.infer<typeof standsStepSchema>;
+/** The probe step: a probing question. */
 export type ProbeStep = z.infer<typeof probeStepSchema>;
+/** The mirror step: the mirror of the writing back to the owner. */
 export type MirrorStep = z.infer<typeof mirrorStepSchema>;
 /** One step of the interview, as the page draws it. */
 export type InterviewStep =

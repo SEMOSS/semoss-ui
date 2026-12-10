@@ -1,14 +1,18 @@
 import { Fragment } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
+	ContextMenuGroup,
 	ContextMenuItem,
 	ContextMenuLabel,
 	ContextMenuSeparator,
+} from "@semoss/ui/context-menu";
+import {
+	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
-	Small,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Small } from "@semoss/ui/typography";
 import type {
 	ThreadMenuAction,
 	ThreadMenuGroup,
@@ -28,6 +32,8 @@ export function ThreadMenuItems({
 		presentation === "context" ? ContextMenuItem : DropdownMenuItem;
 	const Label =
 		presentation === "context" ? ContextMenuLabel : DropdownMenuLabel;
+	const Group =
+		presentation === "context" ? ContextMenuGroup : DropdownMenuGroup;
 	const Separator =
 		presentation === "context"
 			? ContextMenuSeparator
@@ -37,7 +43,7 @@ export function ThreadMenuItems({
 			<div key={group.id} className="space-y-1">
 				{index > 0 && <div className="my-2 border-t" />}
 				{group.label && (
-					<Small className="px-2 text-muted-foreground">
+					<Small className="text-muted-foreground px-2">
 						{group.label}
 					</Small>
 				)}
@@ -47,7 +53,7 @@ export function ThreadMenuItems({
 						type="button"
 						variant="ghost"
 						size="sm"
-						className="h-auto min-h-8 pointer-coarse:min-h-11 w-full justify-start whitespace-normal text-left"
+						className="h-auto min-h-8 w-full justify-start text-left whitespace-normal pointer-coarse:min-h-11"
 						disabled={action.disabled}
 						onClick={() => onSelect(action)}
 					>
@@ -60,18 +66,20 @@ export function ThreadMenuItems({
 	return groups.map((group, index) => (
 		<Fragment key={group.id}>
 			{index > 0 && <Separator />}
-			{group.label && <Label>{group.label}</Label>}
-			{group.actions.map((action) => (
-				<Item
-					key={action.id}
-					disabled={action.disabled}
-					className="min-h-8 pointer-coarse:min-h-11"
-					onSelect={() => onSelect(action)}
-				>
-					<action.icon aria-hidden="true" />
-					{action.label}
-				</Item>
-			))}
+			<Group>
+				{group.label && <Label>{group.label}</Label>}
+				{group.actions.map((action) => (
+					<Item
+						key={action.id}
+						disabled={action.disabled}
+						className="min-h-8 pointer-coarse:min-h-11"
+						onClick={() => onSelect(action)}
+					>
+						<action.icon aria-hidden="true" />
+						{action.label}
+					</Item>
+				))}
+			</Group>
 		</Fragment>
 	));
 }

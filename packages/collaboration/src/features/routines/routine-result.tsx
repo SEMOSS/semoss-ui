@@ -3,21 +3,15 @@ import { Eye, FileText, RotateCw, Square } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
-	cn,
-	H3,
-	Markdown,
-	P,
-	ScrollArea,
-	Small,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Markdown } from "@semoss/ui/markdown";
+import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H3, P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { EmailBody } from "@/features/email/email-body";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
 import { roomPath } from "@/lib/workspace-paths";
@@ -70,12 +64,13 @@ function OpenRunButton({
 	variant?: "outline" | "default";
 }) {
 	return (
-		<Button type="button" asChild variant={variant} size="sm">
-			<Link to={roomPath(roomId)}>
-				<Eye aria-hidden="true" data-icon="inline-start" />
-				{live ? "Watch it run" : "Open run"}
-			</Link>
-		</Button>
+		<Link
+			to={roomPath(roomId)}
+			className={buttonVariants({ variant, size: "sm" })}
+		>
+			<Eye aria-hidden="true" data-icon="inline-start" />
+			{live ? "Watch it run" : "Open run"}
+		</Link>
 	);
 }
 
@@ -87,16 +82,18 @@ function StopRunButton({ routineId }: { routineId: string }) {
 		setIsStopping(true);
 		try {
 			await stopRoutineRun(actions, routineId);
-			toast.success("Run stopped.");
+			toast.add({ type: "success", title: "Run stopped." });
 			// re-read as after a delete, so the result, History and the sidebar show the stop
 			window.dispatchEvent(new Event(ROUTINE_RUN_DELETED));
 			window.dispatchEvent(new Event(ROUTINE_RUNS_CHANGED));
 		} catch (cause) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "The run could not be stopped. Try again.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "The run could not be stopped. Try again.",
+			});
 		} finally {
 			setIsStopping(false);
 		}
@@ -133,11 +130,13 @@ function RunAgainButton({
 		try {
 			await onRunNow();
 		} catch (cause) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "The run did not start. Try again.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "The run did not start. Try again.",
+			});
 		} finally {
 			setIsStarting(false);
 		}
@@ -247,10 +246,7 @@ export function RoutineResult({
 							/>
 						</div>
 					) : (
-						<ScrollArea
-							scrollOrientation="both"
-							className="focus-within:ring-ring size-full rounded-lg border focus-within:ring-2"
-						>
+						<ScrollArea className="focus-within:ring-ring size-full rounded-lg border focus-within:ring-2">
 							<article
 								// biome-ignore lint/a11y/noNoninteractiveTabindex: Focusing the content lets keyboard users scroll its containing viewport.
 								tabIndex={0}
@@ -313,17 +309,19 @@ export function RoutineResult({
 													{(run.errorCause ===
 														"connection" ||
 														!run.errorCause) && (
-														<Button
-															type="button"
-															asChild
-															variant="outline"
-															size="sm"
+														<Link
+															to="/brain/sources"
+															className={buttonVariants(
+																{
+																	variant:
+																		"outline",
+																	size: "sm",
+																},
+															)}
 														>
-															<Link to="/brain/sources">
-																Manage inbox
-																connection
-															</Link>
-														</Button>
+															Manage inbox
+															connection
+														</Link>
 													)}
 												</div>
 											</AlertDescription>
@@ -381,6 +379,7 @@ export function RoutineResult({
 									</div>
 								)}
 							</article>
+							<ScrollBar orientation="horizontal" />
 						</ScrollArea>
 					)}
 				</div>

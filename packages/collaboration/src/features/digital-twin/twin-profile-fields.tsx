@@ -1,18 +1,18 @@
 import { Sparkles, Wrench } from "lucide-react";
+import { FieldGroup } from "@semoss/ui/field";
 import {
-	FieldGroup,
 	FormField,
 	FormInput,
 	FormSwitch,
-	FormTextarea,
-	P,
 	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { P } from "@semoss/ui/typography";
 import { CapabilityPicker } from "@/features/agents/components/capability-picker";
 import { CapabilitySection } from "@/features/agents/components/capability-section";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import type { TwinProfile } from "./api/digital-twin";
 import { TwinImageField } from "./twin-image-field";
+import { TwinProfileTextarea } from "./twin-profile-textarea";
 import { TwinSkillCreate } from "./twin-skill-create";
 import { TwinSkillView } from "./twin-skill-view";
 
@@ -99,7 +99,7 @@ export function TwinProfileFields({
 						))}
 					{(shows("voice") || group === "conversation") && (
 						<>
-							<FormTextarea
+							<TwinProfileTextarea
 								name="instructions"
 								label="Instructions"
 								disabled={isSubmitting}
@@ -114,7 +114,7 @@ export function TwinProfileFields({
 											} It always says it is an AI, answers only from what you gave it and names its sources, whatever is written here. The people you share it with can read these.`
 								}
 							/>
-							<FormTextarea
+							<TwinProfileTextarea
 								name="greeting"
 								label="Greeting"
 								disabled={isSubmitting}
@@ -124,7 +124,7 @@ export function TwinProfileFields({
 						</>
 					)}
 					{(shows("voice") || group === "about") && (
-						<FormTextarea
+						<TwinProfileTextarea
 							name="about"
 							label="About you"
 							disabled={isSubmitting || isNoteUnread}

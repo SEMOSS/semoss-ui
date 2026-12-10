@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, Spinner, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { toError } from "@semoss/utility";
 import {
 	type AgentRun,
@@ -41,13 +43,15 @@ export function WithdrawDelegation({
 				);
 			setStep("done");
 			if (run.status === "CANCELLED")
-				toast.success(
-					`Withdrawn. ${assignee} will see it was withdrawn.`,
-				);
-			else toast.info(settledFirst(run, assignee));
+				toast.add({
+					type: "success",
+					title: `Withdrawn. ${assignee} will see it was withdrawn.`,
+				});
+			else
+				toast.add({ type: "info", title: settledFirst(run, assignee) });
 		} catch (cause) {
 			setStep("confirm");
-			toast.error(toError(cause).message);
+			toast.add({ type: "error", title: toError(cause).message });
 		}
 	};
 

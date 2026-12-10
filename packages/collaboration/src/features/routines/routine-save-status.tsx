@@ -1,10 +1,6 @@
 import { Check, RotateCw } from "lucide-react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { RoutineAutosaveStatus } from "./use-routine-autosave";
 
 interface RoutineSaveStatusProps {
@@ -30,10 +26,10 @@ export function RoutineSaveStatus({
 		invalid: "Check fields",
 	}[status];
 	return (
-		<div className="flex h-8 w-28 shrink-0 items-center justify-end gap-1 text-muted-foreground">
+		<div className="text-muted-foreground flex h-8 w-28 shrink-0 items-center justify-end gap-1">
 			<output
 				aria-label="Save status"
-				className="flex items-center gap-1 whitespace-nowrap text-xs"
+				className="flex items-center gap-1 text-xs whitespace-nowrap"
 			>
 				{status === "saved" && (
 					<Check className="size-3" aria-hidden="true" />
@@ -45,17 +41,19 @@ export function RoutineSaveStatus({
 			</output>
 			{status === "error" && (
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className="size-6"
-							aria-label="Retry save"
-							onClick={onRetry}
-						>
-							<RotateCw aria-hidden="true" />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="size-6"
+								aria-label="Retry save"
+								onClick={onRetry}
+							/>
+						}
+					>
+						<RotateCw aria-hidden="true" />
 					</TooltipTrigger>
 					<TooltipContent className="max-w-xs">
 						{error || "Your changes could not be saved."} Retry

@@ -1,5 +1,9 @@
 import { useId, useState } from "react";
-import { cn, Label, P, Textarea, z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
+import { Label } from "@semoss/ui/label";
+import { Textarea } from "@semoss/ui/textarea";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { SelectCard } from "@/features/onboarding/onboarding-ui";
 import type { RoundsStep as RoundsStepData } from "../api/persona-interview";
@@ -67,7 +71,7 @@ export function RoundsStep({ step, initial, part, onChange }: RoundsStepProps) {
 					<span className="text-muted-foreground text-xs">
 						{round.from}
 					</span>
-					<P className="wrap-anywhere rounded-2xl rounded-ss-sm bg-muted px-4 py-3 text-sm">
+					<P className="bg-muted rounded-2xl rounded-ss-sm px-4 py-3 text-sm wrap-anywhere">
 						{round.message}
 					</P>
 				</div>
@@ -82,8 +86,7 @@ export function RoundsStep({ step, initial, part, onChange }: RoundsStepProps) {
 							// chosen reads as chosen: a fill with the card's check, not its faint tint alone
 							className={cn(
 								"h-full",
-								given?.pick === pick &&
-									"bg-primary/10 ring-primary",
+								given?.pick === pick && "bg-ring/10 ring-ring",
 							)}
 							onToggle={() =>
 								answer(
@@ -91,7 +94,7 @@ export function RoundsStep({ step, initial, part, onChange }: RoundsStepProps) {
 								)
 							}
 						>
-							<span className="wrap-anywhere min-w-0 text-sm">
+							<span className="min-w-0 text-sm wrap-anywhere">
 								{text}
 							</span>
 						</SelectCard>

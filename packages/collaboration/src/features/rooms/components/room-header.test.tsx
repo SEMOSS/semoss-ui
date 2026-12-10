@@ -143,7 +143,7 @@ it("exposes a long conversation title to keyboard users and returns focus", asyn
 	const trigger = screen.getByRole("button", {
 		name: `Conversation details: ${title}`,
 	});
-	expect(screen.getByRole("heading", { level: 1 })).toContainElement(trigger);
+	expect(screen.getByRole("heading", { level: 2 })).toContainElement(trigger);
 	act(() => trigger.focus());
 	await user.keyboard("{Enter}");
 	const details = screen.getByRole("dialog", {

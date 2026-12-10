@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { CollaborationState } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { roomPath } from "@/lib/workspace-paths";
@@ -139,7 +139,12 @@ export function useAddToCurrentChat(): AddToCurrentChat | null {
 	return {
 		label: `Add to ${name}`,
 		add: (threadId, messageId) => {
-			const id = toast.loading(`Adding to ${name}…`);
+			// loading toasts stay until the add settles; the result then replaces this one
+			const id = toast.add({
+				type: "loading",
+				title: `Adding to ${name}…`,
+				timeout: 0,
+			});
 			addThreadToChat(
 				chat.session,
 				() => stateRef.current,
@@ -147,25 +152,29 @@ export function useAddToCurrentChat(): AddToCurrentChat | null {
 				messageId,
 			).then(
 				(roomId) =>
-					toast.success(`Added to ${name}`, {
-						id,
+					toast.update(id, {
+						type: "success",
+						title: `Added to ${name}`,
 						description: "It goes with your next message.",
+						timeout: 5000,
 						// on screen, the chip in its composer already shows it
-						action: chat.isShown
+						actionProps: chat.isShown
 							? undefined
 							: {
-									label: "Open",
+									children: "Open",
 									onClick: () =>
 										void navigate(roomPath(roomId)),
 								},
 					}),
 				(cause: unknown) =>
-					toast.error(
-						cause instanceof Error
-							? cause.message
-							: "This could not be added to the chat.",
-						{ id },
-					),
+					toast.update(id, {
+						type: "error",
+						title:
+							cause instanceof Error
+								? cause.message
+								: "This could not be added to the chat.",
+						timeout: 5000,
+					}),
 			);
 		},
 	};

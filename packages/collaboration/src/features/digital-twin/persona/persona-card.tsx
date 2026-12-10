@@ -1,15 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
-	H2,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { twinPersonaPath } from "@/lib/workspace-paths";
 import { useTwinRead } from "../use-twin-read";
 import { getTwinPersona, PERSONA_SECTIONS } from "./api/persona";
@@ -57,10 +53,10 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 
 	return (
 		<section aria-labelledby={titleId} className="@container min-w-0">
-			<div className="border-assistant/15 bg-assistant/5 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border p-4 @2xl:flex @2xl:gap-5 @2xl:p-0 @2xl:pe-5">
+			<div className="border-chart-5/15 bg-chart-5/5 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border p-4 @2xl:flex @2xl:gap-5 @2xl:p-0 @2xl:pe-5">
 				<span
 					aria-hidden="true"
-					className="persona-print-field @2xl:border-assistant/15 bg-assistant/10 text-assistant/15 grid size-10 shrink-0 place-items-center rounded-md @2xl:h-auto @2xl:min-h-28 @2xl:w-28 @2xl:self-stretch @2xl:rounded-none @2xl:border-e"
+					className="persona-print-field @2xl:border-chart-5/15 bg-chart-5/10 text-chart-5/15 grid size-10 shrink-0 place-items-center rounded-md @2xl:h-auto @2xl:min-h-28 @2xl:w-28 @2xl:self-stretch @2xl:rounded-none @2xl:border-e"
 				>
 					<span className="persona-fingerprint bg-foreground/75 h-8 w-7 -rotate-9 @2xl:h-24 @2xl:w-20" />
 				</span>
@@ -113,40 +109,42 @@ export function PersonaCard({ twinIds }: PersonaCardProps) {
 					)}
 				</div>
 				{data?.exists ? (
-					<Button
-						asChild
-						variant="outline"
-						size="sm"
-						className="border-assistant/25 shrink-0 pointer-coarse:min-h-11"
+					<Link
+						to={twinPersonaPath()}
+						className={cn(
+							buttonVariants({ variant: "outline", size: "sm" }),
+							"border-chart-5/25 shrink-0 pointer-coarse:min-h-11",
+						)}
 					>
-						<Link to={twinPersonaPath()}>
-							Open Your Style
-							<ArrowRight
-								aria-hidden="true"
-								className="rtl:rotate-180"
-							/>
-						</Link>
-					</Button>
+						Open Your Style
+						<ArrowRight
+							aria-hidden="true"
+							className="rtl:rotate-180"
+						/>
+					</Link>
 				) : interview ? (
 					<div className="col-span-full flex shrink-0 flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-end">
-						<Button
-							asChild
-							variant="outline"
-							size="sm"
-							className="pointer-coarse:min-h-11"
+						<Link
+							to={interview.to}
+							className={cn(
+								buttonVariants({
+									variant: "outline",
+									size: "sm",
+								}),
+								"pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to={interview.to}>{interview.label}</Link>
-						</Button>
-						<Button
-							asChild
-							variant="link"
-							size="sm"
-							className="h-auto p-0 pointer-coarse:min-h-11"
+							{interview.label}
+						</Link>
+						<Link
+							to={twinPersonaPath()}
+							className={cn(
+								buttonVariants({ variant: "link", size: "sm" }),
+								"h-auto p-0 pointer-coarse:min-h-11",
+							)}
 						>
-							<Link to={twinPersonaPath()}>
-								Or write it by hand
-							</Link>
-						</Button>
+							Or write it by hand
+						</Link>
 					</div>
 				) : null}
 			</div>

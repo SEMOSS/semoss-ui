@@ -1,17 +1,10 @@
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { type ReactNode, useContext, useId } from "react";
 import { createPortal } from "react-dom";
-import {
-	Button,
-	H1,
-	P,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H2, P } from "@semoss/ui/typography";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { CollaborationHeaderContext } from "@/features/collaboration/components/collaboration-header.context";
@@ -68,55 +61,57 @@ export function RoomHeader({
 					Conversation details:
 				</span>
 				{/* the heading is the conversation's title alone, not the whole name of the button it holds */}
-				<H1
-					className="min-w-0 flex-1 font-medium text-sm"
+				<H2
+					className="min-w-0 flex-1 text-sm font-medium"
 					aria-labelledby={titleId}
 				>
-					<PopoverTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							className="h-11 w-full min-w-0 justify-start gap-2 px-1 text-left font-normal"
-							// named by what it opens, then by everything it shows: the title and the line under it
-							aria-labelledby={
-								agentLine
-									? `${detailsLabelId} ${titleId} ${agentLineId}`
-									: `${detailsLabelId} ${titleId}`
-							}
-						>
-							<AgentAvatar
-								agent={{ name: agent.name, avatar: agentImage }}
-								size="xs"
+					<PopoverTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								className="h-11 w-full min-w-0 justify-start gap-2 px-1 text-left font-normal"
+								// named by what it opens, then by everything it shows: the title and the line under it
+								aria-labelledby={
+									agentLine
+										? `${detailsLabelId} ${titleId} ${agentLineId}`
+										: `${detailsLabelId} ${titleId}`
+								}
 							/>
-							<span className="flex min-w-0 flex-col">
-								<span
-									id={titleId}
-									className="truncate font-medium text-sm leading-tight"
-								>
-									{conversationTitle}
-								</span>
-								{agentLine && (
-									<span
-										id={agentLineId}
-										className="truncate text-muted-foreground text-xs leading-tight"
-									>
-										{agentLine}
-									</span>
-								)}
+						}
+					>
+						<AgentAvatar
+							agent={{ name: agent.name, avatar: agentImage }}
+							size="xs"
+						/>
+						<span className="flex min-w-0 flex-col">
+							<span
+								id={titleId}
+								className="truncate text-sm leading-tight font-medium"
+							>
+								{conversationTitle}
 							</span>
-						</Button>
+							{agentLine && (
+								<span
+									id={agentLineId}
+									className="text-muted-foreground truncate text-xs leading-tight"
+								>
+									{agentLine}
+								</span>
+							)}
+						</span>
 					</PopoverTrigger>
-				</H1>
+				</H2>
 				<PopoverContent
 					align="start"
 					aria-label="Conversation details"
 					className="space-y-2 motion-reduce:animate-none"
 				>
-					<P className="break-words font-medium text-sm">
+					<P className="text-sm font-medium break-words">
 						{conversationTitle}
 					</P>
 					{agentDetails ?? (
-						<P className="break-words text-muted-foreground text-sm">
+						<P className="text-muted-foreground text-sm break-words">
 							{agent.name} · AI agent
 						</P>
 					)}
@@ -126,24 +121,26 @@ export function RoomHeader({
 			<div className="flex shrink-0 items-center gap-1">
 				{actions}
 				{showToolWorkbench && (
-					<Tooltip disableHoverableContent={false}>
-						<TooltipTrigger asChild>
-							<Button
-								id={workbenchTriggerId}
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="pointer-coarse:size-11 shrink-0 text-muted-foreground"
-								aria-label={toolWorkbenchLabel}
-								aria-expanded={isToolWorkbenchOpen}
-								onClick={onToggleToolWorkbench}
-							>
-								{isToolWorkbenchOpen ? (
-									<PanelRightClose aria-hidden="true" />
-								) : (
-									<PanelRightOpen aria-hidden="true" />
-								)}
-							</Button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									id={workbenchTriggerId}
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="text-muted-foreground shrink-0 pointer-coarse:size-11"
+									aria-label={toolWorkbenchLabel}
+									aria-expanded={isToolWorkbenchOpen}
+									onClick={onToggleToolWorkbench}
+								/>
+							}
+						>
+							{isToolWorkbenchOpen ? (
+								<PanelRightClose aria-hidden="true" />
+							) : (
+								<PanelRightOpen aria-hidden="true" />
+							)}
 						</TooltipTrigger>
 						<TooltipContent>{toolWorkbenchLabel}</TooltipContent>
 					</Tooltip>
@@ -154,7 +151,7 @@ export function RoomHeader({
 	if (headerControls) return createPortal(controls, headerControls);
 	if (headerControls === null) return null;
 	return (
-		<header className="flex h-14 shrink-0 items-center gap-2 @sm/conversation:px-4 px-3">
+		<header className="flex h-14 shrink-0 items-center gap-2 px-3 @sm/conversation:px-4">
 			{controls}
 		</header>
 	);

@@ -8,21 +8,16 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Card,
-	H1,
-	H2,
-	Input,
-	Label,
-	P,
-	Progress,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H2, P } from "@semoss/ui/typography";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { type InsightActions, pixel } from "@/lib/pixel";
 import { personaInterviewPath, personaPath } from "@/lib/workspace-paths";
@@ -131,9 +126,10 @@ export function LiveOnboarding({
 			await finishSetup(actions);
 		} catch (cause) {
 			rememberSetupEnded();
-			toast.error(
-				`Could not save setup state: ${cause instanceof Error ? cause.message : String(cause)}`,
-			);
+			toast.add({
+				type: "error",
+				title: `Could not save setup state: ${cause instanceof Error ? cause.message : String(cause)}`,
+			});
 		} finally {
 			setIsFinishing(false);
 		}
@@ -172,7 +168,7 @@ export function LiveOnboarding({
 			<div className="mx-auto flex max-w-4xl flex-col gap-5 p-4 md:p-8">
 				<header className="flex flex-col gap-2">
 					<div className="flex items-center justify-between gap-2">
-						<P className="text-lg font-bold tracking-tight">
+						<P className="text-lg font-semibold tracking-tight">
 							teamwork<span className="text-primary">.</span>
 						</P>
 						{stage !== "welcome" && (
@@ -209,9 +205,9 @@ export function LiveOnboarding({
 								<P className="text-primary text-xs font-medium tracking-widest uppercase">
 									Live workspace
 								</P>
-								<H1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+								<H2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
 									Ready when you are.
-								</H1>
+								</H2>
 								<P className="text-muted-foreground max-w-2xl">
 									No mailbox import or waiting required.
 									Teamwork reads your Microsoft 365 data live
@@ -252,7 +248,7 @@ export function LiveOnboarding({
 								<Card className="gap-2 p-4 shadow-none">
 									<UsersRound
 										aria-hidden="true"
-										className="text-assistant size-5"
+										className="text-chart-5 size-5"
 									/>
 									<H2 className="text-sm font-medium">
 										Digital Twin and Personas
@@ -336,9 +332,9 @@ export function LiveOnboarding({
 								<P className="text-muted-foreground text-xs tracking-wider uppercase">
 									Step 1 of {STEPS.length} · Optional
 								</P>
-								<H1 className="font-display text-2xl font-medium tracking-tight">
+								<H2 className="font-display text-2xl font-medium tracking-tight">
 									About you
-								</H1>
+								</H2>
 								<P className="text-muted-foreground text-sm">
 									Help your Digital Twin tailor meeting prep,
 									scheduling, and drafts to your role.
@@ -425,9 +421,9 @@ export function LiveOnboarding({
 								<P className="text-muted-foreground text-xs tracking-wider uppercase">
 									Step 2 of {STEPS.length} · Optional
 								</P>
-								<H1 className="font-display text-2xl font-medium tracking-tight">
+								<H2 className="font-display text-2xl font-medium tracking-tight">
 									Your Style
-								</H1>
+								</H2>
 								<P className="text-muted-foreground text-sm">
 									Your Style is the single place for how you
 									write, decide, and work across your Digital

@@ -1,5 +1,6 @@
 import { TriangleAlert } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle, P } from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { P } from "@semoss/ui/typography";
 import { formatCount } from "./onboarding-ui";
 
 interface TeamsImportNoticeProps {
@@ -44,10 +45,10 @@ export function TeamsImportNotice({ counts }: TeamsImportNoticeProps) {
 				</P>
 				{error && !isSummaryOnly && (
 					<details className="w-full">
-						<summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+						<summary className="focus-visible:outline-ring cursor-pointer rounded-sm focus-visible:outline-2">
 							Teams import details
 						</summary>
-						<P className="mt-1 break-words text-sm">{error}</P>
+						<P className="mt-1 text-sm break-words">{error}</P>
 					</details>
 				)}
 			</AlertDescription>

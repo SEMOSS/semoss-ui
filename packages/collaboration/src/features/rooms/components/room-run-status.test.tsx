@@ -13,8 +13,8 @@ const workbench = vi.hoisted(() => ({
 	onApproveTool: vi.fn(async () => undefined),
 	onRejectTool: vi.fn(async () => undefined),
 }));
-vi.mock("@semoss/ui/next", async (original) => ({
-	...(await original<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/hooks/use-mobile", async (original) => ({
+	...(await original<typeof import("@semoss/ui/hooks/use-mobile")>()),
 	useIsMobile: () => workbench.isMobile,
 }));
 vi.mock("@/features/tools/tool-workbench.context", () => ({

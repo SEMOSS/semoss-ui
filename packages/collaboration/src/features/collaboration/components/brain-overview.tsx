@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { P, Small } from "@semoss/ui/next";
+import { P, Small } from "@semoss/ui/typography";
 import {
 	OutlookCalendarIcon,
 	OutlookIcon,
@@ -36,12 +36,12 @@ export function BrainOverview() {
 					].map(([label, count]) => (
 						<div
 							key={label}
-							className="rounded-lg bg-muted/60 px-3 py-2"
+							className="bg-muted/60 rounded-lg px-3 py-2"
 						>
-							<P className="font-semibold text-lg tabular-nums">
+							<P className="text-lg font-semibold tabular-nums">
 								{count}
 							</P>
-							<Small className="font-normal text-muted-foreground text-xs">
+							<Small className="text-muted-foreground text-xs font-normal">
 								{label}
 							</Small>
 						</div>
@@ -53,7 +53,7 @@ export function BrainOverview() {
 				variant="card"
 				action={
 					<Link
-						className="inline-flex min-h-6 items-center text-primary text-xs hover:underline"
+						className="text-primary inline-flex min-h-6 items-center text-xs hover:underline"
 						to="/brain/sources"
 					>
 						Manage
@@ -83,12 +83,12 @@ export function BrainOverview() {
 							className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
 						>
 							<Icon
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 								aria-hidden="true"
 							/>
 							<div>
 								<P className="text-sm">{label}</P>
-								<Small className="font-normal text-muted-foreground text-xs">
+								<Small className="text-muted-foreground text-xs font-normal">
 									{
 										state.threads.filter(
 											(thread) =>
@@ -108,7 +108,7 @@ export function BrainOverview() {
 				variant="card"
 				action={
 					<Link
-						className="inline-flex min-h-6 items-center text-primary text-xs hover:underline"
+						className="text-primary inline-flex min-h-6 items-center text-xs hover:underline"
 						to="/brain/people"
 					>
 						All
@@ -128,12 +128,12 @@ export function BrainOverview() {
 							/>
 							<div className="min-w-0">
 								<Link
-									className="inline-block min-h-6 break-words font-medium text-sm hover:underline"
+									className="inline-block min-h-6 text-sm font-medium break-words hover:underline"
 									to={`/brain/people/${encodeURIComponent(person.id)}`}
 								>
 									{person.name}
 								</Link>
-								<Small className="font-normal text-muted-foreground text-xs leading-4">
+								<Small className="text-muted-foreground text-xs leading-4 font-normal">
 									{person.relationship ||
 										person.title ||
 										person.email}
@@ -142,7 +142,7 @@ export function BrainOverview() {
 						</div>
 					))}
 					{!people.length && (
-						<Small className="font-normal text-muted-foreground text-xs">
+						<Small className="text-muted-foreground text-xs font-normal">
 							People appear here when you add a source.
 						</Small>
 					)}

@@ -14,7 +14,7 @@ import type {
 	ConnectorViewerService,
 	MailboxViewProps,
 } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { clearTwinCreateDraft } from "./twin-create-draft";
 import { TwinCreateWizard } from "./twin-create-wizard";
 
@@ -1025,7 +1025,7 @@ it("keeps instructions an owner wrote whichever way the persona switch is, and s
 });
 
 it("chooses a whole Outlook folder for the new persona after a go-ahead, to be copied when it is created", async () => {
-	const said = vi.spyOn(toast, "success").mockImplementation(() => "");
+	const said = vi.spyOn(toast, "add").mockImplementation(() => "");
 	saveItem.mockImplementation(
 		async (_insightId: string, item: { conversationId: string }) => ({
 			path: `${item.conversationId}.md`,
@@ -1048,10 +1048,11 @@ it("chooses a whole Outlook folder for the new persona after a go-ahead, to be c
 	// each is in the page's files, waiting with what was picked one by one; nothing is created yet
 	expect(place(/What you chose/)).toHaveTextContent("2");
 	expect(ran()).not.toContain("AddDigitalTwin");
-	expect(said).toHaveBeenCalledExactlyOnceWith(
-		"Chose 2 conversations for the new persona. They are added when the new persona is created.",
-		{ description: undefined },
-	);
+	expect(said).toHaveBeenCalledExactlyOnceWith({
+		type: "success",
+		title: "Chose 2 conversations for the new persona. They are added when the new persona is created.",
+		description: undefined,
+	});
 	said.mockRestore();
 });
 

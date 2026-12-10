@@ -2,7 +2,10 @@ import { Paperclip, Sparkles } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, P, z } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { z } from "@semoss/ui/form";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	formatDateToRelative,
 	parseTimestampWithUtcDefault,

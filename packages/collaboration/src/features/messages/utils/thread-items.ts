@@ -368,6 +368,7 @@ function toolFromApproval(approval: PendingToolApproval): ConversationTool {
 	};
 }
 
+/** The tool call id a pending approval belongs to. */
 export function pendingActionToolId(action: PendingToolApproval): string {
 	return action.toolId;
 }

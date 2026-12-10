@@ -1,5 +1,7 @@
 import { type ReactNode, useId } from "react";
-import { Card, cn, H2 } from "@semoss/ui/next";
+import { Card } from "@semoss/ui/card";
+import { H2 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 /** One card of a hero page: its title, a count and a detail on the first line, the content below. */
 export function BriefPanel({

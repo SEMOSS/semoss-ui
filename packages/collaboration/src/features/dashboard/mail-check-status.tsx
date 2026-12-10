@@ -1,11 +1,7 @@
 import { RefreshCw } from "lucide-react";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { checkTime } from "@/features/collaboration/live/work-refresh-status";
 import { useWorkUpdates } from "@/features/collaboration/live/work-updates.context";
 import { useDashboard } from "./dashboard.context";
@@ -22,27 +18,26 @@ export function MailCheckStatus() {
 	return (
 		// the button leads, pulled left so its icon sits on the text edge whether or not a time follows
 		<div className="-ms-1.5 flex items-center gap-1">
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Check for new mail"
-						disabled={!updates || isChecking}
-						className="pointer-coarse:size-11 size-7 text-muted-foreground"
-						onClick={() => {
-							updates?.syncMail();
-							refreshSources();
-						}}
-					>
-						<RefreshCw
-							aria-hidden="true"
-							className={cn(
-								"size-3.5",
-								isChecking && "animate-spin",
-							)}
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Check for new mail"
+							disabled={!updates || isChecking}
+							className="text-muted-foreground size-7 pointer-coarse:size-11"
+							onClick={() => {
+								updates?.syncMail();
+								refreshSources();
+							}}
 						/>
-					</Button>
+					}
+				>
+					<RefreshCw
+						aria-hidden="true"
+						className={cn("size-3.5", isChecking && "animate-spin")}
+					/>
 				</TooltipTrigger>
 				<TooltipContent>Check for new mail</TooltipContent>
 			</Tooltip>

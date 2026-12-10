@@ -1,5 +1,6 @@
 import { type ComponentProps, useContext, useId } from "react";
-import { Button, cn } from "@semoss/ui/next";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { ToolWorkbenchContext } from "@/features/tools/tool-workbench.context";
 import {
 	parseAgentFileLink,
@@ -87,14 +88,17 @@ export function MessageMarkdownLink({
 	}
 	if (!href) return <span>{children}</span>;
 	return (
-		<Button
-			asChild
-			variant="link"
-			className={cn(LINK_CLASS_NAME, className)}
+		<a
+			{...props}
+			href={href}
+			target="_blank"
+			rel="noopener noreferrer"
+			className={cn(
+				buttonVariants({ variant: "link" }),
+				cn(LINK_CLASS_NAME, className),
+			)}
 		>
-			<a {...props} href={href} target="_blank" rel="noopener noreferrer">
-				{children}
-			</a>
-		</Button>
+			{children}
+		</a>
 	);
 }

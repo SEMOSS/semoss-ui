@@ -15,17 +15,11 @@ import {
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
-	Form,
-	H2,
-	P,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { sleep } from "@semoss/utility/async";
 import { stringifyJsonWithSortedKeys } from "@semoss/utility/json";
 import { AgentAvatar } from "@/components/common/agent-avatar";
@@ -573,20 +567,22 @@ export function TwinCreateWizard({
 						</P>
 						<div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
 							{nextMoves.map((move, index) => (
-								<Button
+								<Link
+									to={move.to}
+									onClick={move.onClick}
 									key={move.label}
-									asChild
-									variant={
-										index === nextMoves.length - 1
-											? "default"
-											: "outline"
-									}
-									className="pointer-coarse:min-h-11"
+									className={cn(
+										buttonVariants({
+											variant:
+												index === nextMoves.length - 1
+													? "default"
+													: "outline",
+										}),
+										"pointer-coarse:min-h-11",
+									)}
 								>
-									<Link to={move.to} onClick={move.onClick}>
-										{move.label}
-									</Link>
-								</Button>
+									{move.label}
+								</Link>
 							))}
 						</div>
 					</div>
@@ -821,13 +817,15 @@ export function TwinCreateWizard({
 								Back
 							</Button>
 						) : (
-							<Button
-								asChild
-								variant="ghost"
-								className="pointer-coarse:min-h-11"
+							<Link
+								to="/twins"
+								className={cn(
+									buttonVariants({ variant: "ghost" }),
+									"pointer-coarse:min-h-11",
+								)}
 							>
-								<Link to="/twins">Cancel</Link>
-							</Button>
+								Cancel
+							</Link>
 						)}
 						<Button
 							type="submit"

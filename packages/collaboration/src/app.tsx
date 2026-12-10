@@ -4,7 +4,8 @@ import {
 	playgroundResources,
 } from "@semoss/i18n";
 import { Env } from "@semoss/sdk/react";
-import { ThemeProvider, Toaster } from "@semoss/ui/next";
+import { ThemeProvider } from "@semoss/ui/theme-provider";
+import { Toaster } from "@semoss/ui/toast";
 import { Router } from "./pages/router";
 
 // The server writes MODULE into index.html (semoss-env tag, read when the SDK
@@ -29,7 +30,7 @@ export const App = () => (
 			<div className="min-h-screen">
 				<Router />
 			</div>
-			<Toaster position="top-center" />
+			<Toaster />
 		</ThemeProvider>
 	</I18nextProvider>
 );

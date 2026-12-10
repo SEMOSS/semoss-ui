@@ -1,5 +1,5 @@
 import { CircleSlash, MessageSquareReply } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { buildInitials } from "@semoss/utility";
 import { MessageMarkdown } from "@/features/messages/components/message-markdown";
 import type { DelegationReply } from "@/features/messages/types/message";
@@ -20,14 +20,14 @@ export function DelegationReplyCard({ reply }: { reply: DelegationReply }) {
 	return (
 		<div
 			className={cn(
-				"overflow-hidden rounded-lg border bg-card",
+				"bg-card overflow-hidden rounded-lg border",
 				answered ? "border-primary/30" : "border-dashed",
 			)}
 		>
-			<header className="flex items-center gap-2.5 border-b bg-sidebar px-3 py-2">
+			<header className="bg-sidebar flex items-center gap-2.5 border-b px-3 py-2">
 				<span
 					aria-hidden="true"
-					className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-accent font-medium text-primary text-xs"
+					className="border-primary/20 bg-accent text-primary inline-flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium"
 				>
 					{buildInitials(reply.assignee) || "?"}
 				</span>
@@ -46,7 +46,7 @@ export function DelegationReplyCard({ reply }: { reply: DelegationReply }) {
 				/>
 			</header>
 			{reply.question && (
-				<p className="wrap-break-word line-clamp-2 border-b px-3 py-2 text-muted-foreground text-xs">
+				<p className="text-muted-foreground line-clamp-2 border-b px-3 py-2 text-xs wrap-break-word">
 					<span className="font-medium">You asked:</span>{" "}
 					{reply.question}
 				</p>

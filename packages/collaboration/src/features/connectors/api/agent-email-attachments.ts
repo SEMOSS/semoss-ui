@@ -1,6 +1,7 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
+/** Validates one attachment an agent put on an email draft. */
 export const emailAttachmentSchema = z.object({
 	path: z.string().startsWith(".email-attachments/").max(4000),
 	name: z
@@ -12,6 +13,7 @@ export const emailAttachmentSchema = z.object({
 	size: z.number().int().min(0),
 	sha256: z.string().regex(/^[a-f0-9]{64}$/),
 });
+/** One attachment an agent put on an email draft. */
 export type AgentEmailAttachment = z.infer<typeof emailAttachmentSchema>;
 const receiptSchema = emailAttachmentSchema.omit({ sha256: true }).extend({
 	contentBase64: z.string(),

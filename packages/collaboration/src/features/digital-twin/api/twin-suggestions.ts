@@ -1,5 +1,5 @@
 import type { MicrosoftItemRef } from "@semoss/connectors";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
 /** The most the server takes of what the owner asks for. */

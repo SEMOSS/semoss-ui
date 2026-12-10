@@ -13,19 +13,13 @@ import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { getProjectUsers } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
 import type { FileExplorerApi, FileItem } from "@semoss/shared";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	H1,
-	H2,
-	P,
-	Skeleton,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { H2, H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { useTwinUpdates } from "@/features/dashboard/dashboard.context";
 import { uploadRoomFiles } from "@/features/rooms/api/upload-room-files";
@@ -263,7 +257,9 @@ export function TwinContents() {
 			markHeld(file.itemKey, false);
 			if (isQuiet) return false;
 			setStatus(`"${file.name}" was not added to this persona.`);
-			toast.error(`Could not add "${file.name}" to this persona.`, {
+			toast.add({
+				type: "error",
+				title: `Could not add "${file.name}" to this persona.`,
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -273,14 +269,13 @@ export function TwinContents() {
 		// the copy makes the folders it lands in
 		setFolderExists(true);
 		if (copy.recordError) {
-			toast.warning(
-				`"${file.name}" will not show as added once this page is reloaded.`,
-				{
-					description: copy.recordError,
-					// a run of them warns once, in the one toast it keeps replacing
-					...(isQuiet && { id: "twin-record-error" }),
-				},
-			);
+			toast.add({
+				type: "warning",
+				title: `"${file.name}" will not show as added once this page is reloaded.`,
+				description: copy.recordError,
+				// a run of them warns once, in the one toast it keeps replacing
+				...(isQuiet && { id: "twin-record-error" }),
+			});
 		}
 		if (isQuiet) return true;
 		const audienceNote =
@@ -295,11 +290,16 @@ export function TwinContents() {
 				? `Copied from ${file.service ?? "upload"} \u00b7 ${sharedCount === 0 ? "Not shared with anyone yet" : `Shared with ${sharedCount} ${sharedCount === 1 ? "person" : "people"}`}`
 				: undefined;
 		if (toastDescription) {
-			toast.success(`Added "${file.name}" to this persona.`, {
+			toast.add({
+				type: "success",
+				title: `Added "${file.name}" to this persona.`,
 				description: toastDescription,
 			});
 		} else {
-			toast.success(`Added "${file.name}" to this persona.`);
+			toast.add({
+				type: "success",
+				title: `Added "${file.name}" to this persona.`,
+			});
 		}
 		requestIndex();
 		return true;
@@ -329,7 +329,9 @@ export function TwinContents() {
 			});
 		} catch (cause) {
 			setStatus("The transcript was not added to this persona.");
-			toast.error("Could not add the transcript.", {
+			toast.add({
+				type: "error",
+				title: "Could not add the transcript.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -342,7 +344,9 @@ export function TwinContents() {
 			found = await attachments.save();
 		} catch (cause) {
 			setStatus("The attachments were not added to this persona.");
-			toast.error("Could not add the attachments.", {
+			toast.add({
+				type: "error",
+				title: "Could not add the attachments.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return;
@@ -375,7 +379,9 @@ export function TwinContents() {
 				await createTwinFolder(actions, twinId);
 			setFolderExists(true);
 		} catch (cause) {
-			toast.error("The files folder could not be added.", {
+			toast.add({
+				type: "error",
+				title: "The files folder could not be added.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -516,27 +522,24 @@ export function TwinContents() {
 	return (
 		<div className="bg-background flex min-h-0 min-w-0 flex-1 flex-col">
 			<header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-3 md:gap-3 md:px-4">
-				<Button
-					asChild
-					variant="ghost"
-					size="icon-sm"
-					className="shrink-0 pointer-coarse:size-11"
+				<Link
+					to={twin ? twinSettingsPath(twin.id) : "/twins"}
+					aria-label={
+						twin ? "Back to This Persona" : "Back to Personas"
+					}
+					className={cn(
+						buttonVariants({ variant: "ghost", size: "icon-sm" }),
+						"shrink-0 pointer-coarse:size-11",
+					)}
 				>
-					<Link
-						to={twin ? twinSettingsPath(twin.id) : "/twins"}
-						aria-label={
-							twin ? "Back to This Persona" : "Back to Personas"
-						}
-					>
-						<ArrowLeft aria-hidden="true" />
-					</Link>
-				</Button>
+					<ArrowLeft aria-hidden="true" />
+				</Link>
 				<div className="min-w-0 flex-1">
-					<H1 className="text-base leading-snug font-medium tracking-normal wrap-anywhere sm:text-lg">
+					<H2 className="text-base leading-snug font-medium tracking-normal wrap-anywhere sm:text-lg">
 						{twin
 							? `What ${twin.name} Knows`
 							: "What This Persona Knows"}
-					</H1>
+					</H2>
 					{/* a phone keeps the room for the list; each place says what it holds */}
 					<P className="text-muted-foreground hidden text-sm sm:block">
 						{boundarySummary ||
@@ -580,7 +583,7 @@ export function TwinContents() {
 								: "shrink-0 border-b px-4 py-3"
 						}
 					>
-						<H2
+						<H3
 							id={labelId}
 							className="flex items-center gap-2 text-base leading-snug font-medium tracking-normal"
 						>
@@ -589,7 +592,7 @@ export function TwinContents() {
 								className="size-4 shrink-0"
 							/>
 							{PLACES[place].label}
-						</H2>
+						</H3>
 						<P className="text-muted-foreground text-sm">
 							{PLACES[place].description}
 						</P>

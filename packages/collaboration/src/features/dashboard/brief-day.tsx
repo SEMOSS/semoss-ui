@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Button, cn, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { TeamsIcon } from "@/components/common/app-icons";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";

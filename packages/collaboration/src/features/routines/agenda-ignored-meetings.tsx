@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { Button, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Small } from "@semoss/ui/typography";
 
 interface AgendaIgnoredMeetingsProps {
 	/** Ignored titles to list, after any filter. */
@@ -43,7 +44,7 @@ export function AgendaIgnoredMeetings({
 						key={keys?.[index] ?? title}
 						className="flex items-center justify-between gap-3"
 					>
-						<span className="min-w-0 break-words text-sm">
+						<span className="min-w-0 text-sm break-words">
 							{title}
 						</span>
 						<Button

@@ -1,21 +1,20 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useInsight, usePixel } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { z } from "@semoss/ui/form";
+import { Skeleton } from "@semoss/ui/skeleton";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	P,
-	Skeleton,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	z,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { P } from "@semoss/ui/typography";
 import { callPixel, pixel } from "@/lib/pixel";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { RoutineChatButton } from "./routine-chat-button";

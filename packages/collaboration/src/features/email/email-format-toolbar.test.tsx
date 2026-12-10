@@ -119,6 +119,17 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+/** Base UI's tooltip popup carries no `role="tooltip"`, so find it by its slot. */
+async function findTooltip(): Promise<HTMLElement> {
+	return waitFor(() => {
+		const tooltip = document.querySelector<HTMLElement>(
+			'[data-slot="tooltip-content"]',
+		);
+		expect(tooltip).not.toBeNull();
+		return tooltip as HTMLElement;
+	});
+}
+
 it("formats the saved selection through dropdowns and keeps undo/redo available", async () => {
 	const { editor, user } = setup();
 	await selectText(editor);
@@ -129,7 +140,7 @@ it("formats the saved selection through dropdowns and keeps undo/redo available"
 		"true",
 	);
 	await user.click(screen.getByRole("combobox", { name: "Font size" }));
-	await user.click(screen.getByRole("option", { name: "24px" }));
+	await user.click(await screen.findByRole("option", { name: "24px" }));
 	expect(
 		screen.getByRole("textbox").querySelector("strong"),
 	).toHaveTextContent("Alpha");
@@ -190,13 +201,20 @@ it("applies links and colors to the selection and returns focus after dismissing
 	const { editor, user } = setup();
 	await selectText(editor);
 	await user.click(screen.getByRole("button", { name: "More formatting" }));
-	await user.click(screen.getByRole("button", { name: "Link" }));
-	expect(screen.getByRole("button", { name: "Apply link" })).toBeDisabled();
+	await user.click(await screen.findByRole("button", { name: "Link" }));
+	expect(
+		await screen.findByRole("button", { name: "Apply link" }),
+	).toBeDisabled();
 	await user.type(
-		screen.getByRole("textbox", { name: "Link address" }),
+		await screen.findByRole("textbox", { name: "Link address" }),
 		"https://example.com/",
 	);
 	await user.click(screen.getByRole("button", { name: "Apply link" }));
+	await waitFor(() =>
+		expect(
+			screen.queryByRole("textbox", { name: "Link address" }),
+		).not.toBeInTheDocument(),
+	);
 	expect(screen.getByRole("textbox").querySelector("a")).toHaveTextContent(
 		"Alpha",
 	);
@@ -206,20 +224,33 @@ it("applies links and colors to the selection and returns focus after dismissing
 	);
 	await user.click(screen.getByRole("button", { name: "Font color" }));
 	fireEvent.change(
-		screen.getByLabelText("Font color", { selector: "input" }),
+		await screen.findByLabelText("Font color", { selector: "input" }),
 		{ target: { value: "#ff0000" } },
 	);
-	await user.click(screen.getByRole("button", { name: "Apply color" }));
+	await user.click(
+		await screen.findByRole("button", { name: "Apply color" }),
+	);
+	await waitFor(() =>
+		expect(
+			screen.queryByRole("button", { name: "Apply color" }),
+		).not.toBeInTheDocument(),
+	);
 	expect(exportEmailHtml(editor)).toContain("color: rgb(255, 0, 0)");
 	await user.click(screen.getByRole("button", { name: "Font color" }));
 	expect(
-		screen.getByLabelText("Font color", { selector: "input" }),
+		await screen.findByLabelText("Font color", { selector: "input" }),
 	).toHaveValue("#ff0000");
 	await user.keyboard("{Escape}");
-	await user.click(screen.getByRole("button", { name: "Link" }));
-	expect(screen.getByRole("textbox", { name: "Link address" })).toHaveValue(
-		"https://example.com/",
+	// the colour popover must be gone before the next one opens
+	await waitFor(() =>
+		expect(
+			screen.queryByLabelText("Font color", { selector: "input" }),
+		).not.toBeInTheDocument(),
 	);
+	await user.click(await screen.findByRole("button", { name: "Link" }));
+	expect(
+		await screen.findByRole("textbox", { name: "Link address" }),
+	).toHaveValue("https://example.com/");
 	await user.keyboard("{Escape}");
 	await waitFor(() =>
 		expect(screen.getByRole("button", { name: "Link" })).toHaveFocus(),
@@ -231,26 +262,25 @@ it("reflects paragraph and alignment changes and toggles lists off", async () =>
 	await selectText(editor);
 	await user.click(screen.getByRole("button", { name: "More formatting" }));
 	await user.click(screen.getByRole("combobox", { name: "Paragraph style" }));
-	await user.click(screen.getByRole("option", { name: "Heading 2" }));
+	await user.click(await screen.findByRole("option", { name: "Heading 2" }));
 	expect(screen.getByRole("textbox").querySelector("h2")).toHaveTextContent(
 		"Alpha Beta",
 	);
 	expect(
 		screen.getByRole("combobox", { name: "Paragraph style" }),
 	).toHaveTextContent("Heading 2");
-	await user.click(screen.getByRole("radio", { name: "Align center" }));
-	expect(screen.getByRole("radio", { name: "Align center" })).toHaveAttribute(
-		"aria-checked",
-		"true",
-	);
+	await user.click(screen.getByRole("button", { name: "Align center" }));
+	expect(
+		screen.getByRole("button", { name: "Align center" }),
+	).toHaveAttribute("aria-pressed", "true");
 	expect(screen.getByRole("textbox").querySelector("h2")).toHaveStyle({
 		textAlign: "center",
 	});
-	await user.click(screen.getByRole("radio", { name: "Bullets" }));
+	await user.click(screen.getByRole("button", { name: "Bullets" }));
 	expect(screen.getByRole("textbox").querySelector("ul")).toHaveTextContent(
 		"Alpha Beta",
 	);
-	await user.click(screen.getByRole("radio", { name: "Bullets" }));
+	await user.click(screen.getByRole("button", { name: "Bullets" }));
 	expect(screen.getByRole("textbox").querySelector("ul")).toBeNull();
 });
 
@@ -262,15 +292,19 @@ it("edits a table through its contextual menu without losing the selected cell",
 	expect(screen.getByRole("textbox").querySelectorAll("tr")).toHaveLength(3);
 	await user.click(screen.getByRole("button", { name: "More formatting" }));
 	await user.click(screen.getByRole("button", { name: "Table options" }));
-	await user.click(screen.getByRole("menuitem", { name: "Add row" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Add row" }));
 	expect(screen.getByRole("textbox").querySelectorAll("tr")).toHaveLength(4);
 	await user.click(screen.getByRole("button", { name: "Table options" }));
-	await user.click(screen.getByRole("menuitem", { name: "Add column" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Add column" }),
+	);
 	expect(
 		screen.getByRole("textbox").querySelector("tr")?.children,
 	).toHaveLength(4);
 	await user.click(screen.getByRole("button", { name: "Table options" }));
-	await user.click(screen.getByRole("menuitem", { name: "Delete table" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Delete table" }),
+	);
 	expect(screen.getByRole("textbox").querySelector("table")).toBeNull();
 });
 
@@ -286,17 +320,23 @@ it("disables controls in an already open popover", async () => {
 	disable();
 	expect(screen.getByRole("button", { name: "Apply link" })).toBeDisabled();
 	expect(screen.getByRole("combobox", { name: "Font size" })).toBeDisabled();
-	expect(screen.getByRole("radio", { name: "Bullets" })).toBeDisabled();
+	expect(screen.getByRole("button", { name: "Bullets" })).toBeDisabled();
 	expect(exportEmailHtml(editor)).not.toContain("href");
 });
 
 it("shows a tooltip on keyboard focus and dismisses it with Escape", async () => {
 	const { user } = setup();
 	const bold = screen.getByRole("button", { name: "Bold" });
+	// the tooltip opens on a keyboard-visible focus, which jsdom cannot report from `focus()`
 	act(() => bold.focus());
-	expect(await screen.findByRole("tooltip")).toHaveTextContent("Bold");
+	fireEvent.focus(bold);
+	expect(await findTooltip()).toHaveTextContent("Bold");
 	await user.keyboard("{Escape}");
-	expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(
+			document.querySelector('[data-slot="tooltip-content"]'),
+		).not.toBeInTheDocument(),
+	);
 	expect(bold).toHaveFocus();
 });
 
@@ -309,7 +349,7 @@ it("starts with essential controls and preserves formatting and selection throug
 	await user.click(disclosure);
 	expect(disclosure).toHaveAttribute("aria-expanded", "true");
 	await user.click(screen.getByRole("combobox", { name: "Font size" }));
-	await user.click(screen.getByRole("option", { name: "18px" }));
+	await user.click(await screen.findByRole("option", { name: "18px" }));
 	await user.click(disclosure);
 	expect(disclosure).toHaveAttribute("aria-expanded", "false");
 	await user.click(screen.getByRole("button", { name: "Bold" }));

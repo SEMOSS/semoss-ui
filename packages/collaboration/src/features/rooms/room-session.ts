@@ -55,6 +55,7 @@ import { removeSubmittedComposerDraft } from "./components/submitted-composer-dr
 import { type RoomSource, roomSourceSchema } from "./source-import/room-source";
 import type { ComposerSubmission, PendingToolApproval } from "./types/room";
 
+/** The title of a chat that has not been named yet. */
 export const NEW_CHAT_TITLE = "New chat";
 
 const emptyDraft = (): ComposerDraft => ({

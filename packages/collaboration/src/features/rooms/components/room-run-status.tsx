@@ -1,6 +1,9 @@
 import { ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Alert, Button, P, useIsMobile } from "@semoss/ui/next";
+import { Alert } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
+import { P } from "@semoss/ui/typography";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { getEditorSendId } from "@/features/room-email/room-email-tools";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
@@ -44,14 +47,14 @@ export function RoomRunStatus({
 			{showError && (
 				<Alert
 					variant="destructive"
-					className="flex shrink-0 items-start gap-3 rounded-none border-0 border-t bg-destructive/5 px-5 py-3"
+					className="bg-destructive/5 flex shrink-0 items-start gap-3 rounded-none border-0 border-t px-5 py-3"
 				>
 					<TriangleAlert
 						aria-hidden="true"
-						className="mt-0.5 size-4 shrink-0 text-destructive"
+						className="text-destructive mt-0.5 size-4 shrink-0"
 					/>
 					<div className="min-w-0 flex-1">
-						<P className="font-medium text-foreground text-sm">
+						<P className="text-foreground text-sm font-medium">
 							{agent.name} could not finish this turn
 						</P>
 						<P className="text-muted-foreground text-sm">
@@ -61,11 +64,11 @@ export function RoomRunStatus({
 							You can keep chatting here or close this message.
 						</P>
 						{summary !== turnError && (
-							<details className="mt-1 text-muted-foreground text-xs">
+							<details className="text-muted-foreground mt-1 text-xs">
 								<summary className="cursor-pointer">
 									Details
 								</summary>
-								<pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all">
+								<pre className="mt-1 max-h-32 overflow-auto break-all whitespace-pre-wrap">
 									{turnError}
 								</pre>
 							</details>
@@ -93,16 +96,16 @@ export function RoomRunStatus({
 				</Alert>
 			)}
 			{transportError && !turnError && (
-				<output className="flex shrink-0 items-start gap-3 border-t bg-warning/5 px-5 py-3">
+				<output className="bg-warning/5 flex shrink-0 items-start gap-3 border-t px-5 py-3">
 					<TriangleAlert
 						aria-hidden="true"
-						className="mt-0.5 size-4 shrink-0 text-warning"
+						className="text-warning mt-0.5 size-4 shrink-0"
 					/>
 					<div className="min-w-0 flex-1">
-						<P className="font-medium text-base">
+						<P className="text-base font-medium">
 							Trouble reaching the server
 						</P>
-						<P className="text-base text-muted-foreground">
+						<P className="text-muted-foreground text-base">
 							Reconnect to check the run's latest state.{" "}
 							{transportError.message}
 						</P>
@@ -121,7 +124,7 @@ export function RoomRunStatus({
 			)}
 			{pendingApprovals.length > 0 && (
 				<section
-					className="max-h-40 shrink-0 divide-y overflow-y-auto border-t bg-warning/5"
+					className="bg-warning/5 max-h-40 shrink-0 divide-y overflow-y-auto border-t"
 					aria-label="Tools awaiting your approval"
 				>
 					{pendingApprovals.map((approval) => {
@@ -142,7 +145,7 @@ export function RoomRunStatus({
 							>
 								<ShieldCheck
 									aria-hidden="true"
-									className="size-4 shrink-0 text-warning"
+									className="text-warning size-4 shrink-0"
 								/>
 								<P
 									className="min-w-0 flex-1 truncate text-sm"

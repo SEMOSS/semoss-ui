@@ -1,17 +1,14 @@
 import { BookOpen, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Checkbox,
-	Input,
-	P,
-	Skeleton,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
+import { Input } from "@semoss/ui/input";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import {
 	addWikiToTwin,
 	listWikiPages,
@@ -117,7 +114,7 @@ export function TwinWikiPicker({
 				result.skipped > 0 ? ` (${result.skipped} skipped)` : "";
 			const summary = `Copied ${addedCount} ${addedCount === 1 ? "note" : "notes"} into this persona${skippedNote}.`;
 			setStatus(summary);
-			toast.success(summary);
+			toast.add({ type: "success", title: summary });
 			setSelected(new Set());
 			onAdded();
 		} catch (cause) {
@@ -126,7 +123,9 @@ export function TwinWikiPicker({
 					? cause.message
 					: "Could not copy notes into this persona.";
 			setStatus(message);
-			toast.error("Could not copy from your notes.", {
+			toast.add({
+				type: "error",
+				title: "Could not copy from your notes.",
 				description: message,
 			});
 		} finally {
@@ -198,7 +197,7 @@ export function TwinWikiPicker({
 					<div className="bg-muted/30 flex flex-col items-start gap-2 rounded-lg border p-4">
 						<BookOpen
 							aria-hidden="true"
-							className="text-primary size-5"
+							className="text-chart-5 size-5"
 						/>
 						<P className="text-sm font-medium">
 							{bundle?.exists

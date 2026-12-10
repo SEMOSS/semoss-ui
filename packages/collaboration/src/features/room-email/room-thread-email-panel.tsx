@@ -14,6 +14,7 @@ import { useRoomEmail } from "./room-email.context";
 import { RoomEmailReader, shownEmail } from "./room-email-reader";
 import { RoomTeamsReader } from "./room-teams-reader";
 
+/** Panel type of a Brain thread read beside the chat. */
 export const ROOM_THREAD_EMAIL_PANEL_TYPE = "collaboration-thread-email";
 
 interface RoomThreadEmailPanelConfig {

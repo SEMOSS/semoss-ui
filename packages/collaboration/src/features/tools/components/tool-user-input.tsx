@@ -1,11 +1,8 @@
 import { useState } from "react";
 import { parseUserInputRequest } from "@semoss/sdk";
-import {
-	AgentUserInputCard,
-	Alert,
-	AlertDescription,
-	Button,
-} from "@semoss/ui/next";
+import { AgentUserInputCard } from "@semoss/ui/agent-user-input-card";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { useToolWorkbench } from "../tool-workbench.context";
 

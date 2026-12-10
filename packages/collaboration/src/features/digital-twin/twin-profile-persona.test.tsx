@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it } from "vitest";
-import { Form, useForm } from "@semoss/ui/next";
+import { Form, useForm } from "@semoss/ui/form";
 import type { TwinPersona } from "./persona/api/persona";
 import { TwinProfilePersona } from "./twin-profile-persona";
 

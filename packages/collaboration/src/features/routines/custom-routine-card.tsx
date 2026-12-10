@@ -1,17 +1,9 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	Card,
-	Form,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Card } from "@semoss/ui/card";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { collaborationTabsStyles } from "@/features/collaboration/components/collaboration-tabs.styles";
 import { manageCustomRoutine, saveCustomRoutine } from "./custom-routine-api";
 import { CustomRoutineFields } from "./custom-routine-fields";
@@ -129,7 +121,13 @@ export function CustomRoutineCard({
 
 	return (
 		<Card className="gap-0 overflow-hidden py-0 shadow-none">
-			<Form form={form} onSubmit={handleSubmit} noValidate>
+			<Form
+				form={form}
+				onSubmit={handleSubmit}
+				noValidate
+				// autosave: fields stay editable while a save runs
+				lockWhileSubmitting={false}
+			>
 				<CustomRoutineHeader
 					routine={routine}
 					name={form.watch("name")}
@@ -189,11 +187,7 @@ export function CustomRoutineCard({
 						/>
 					</TabsContent>
 					{/* mounted while hidden, so a pending autosave survives a tab switch */}
-					<TabsContent
-						value="setup"
-						forceMount
-						className="mt-0 p-6 data-[state=inactive]:hidden"
-					>
+					<TabsContent value="setup" keepMounted className="mt-0 p-6">
 						<CustomRoutineFields
 							skills={skills}
 							files={

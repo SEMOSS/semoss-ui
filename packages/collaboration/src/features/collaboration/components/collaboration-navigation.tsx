@@ -8,13 +8,9 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useLocation } from "react-router";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { ChatHistoryList } from "@/features/dashboard/chat-history-list";
@@ -101,7 +97,7 @@ export function CollaborationNavigation({
 			to: "/twins",
 			label: lexicon.personas,
 			icon: UsersRound,
-			iconClassName: "fill-assistant/15 text-assistant",
+			iconClassName: "fill-chart-5/15 text-chart-5",
 			// what waits there: the copies in the owner's personas whose original changed, is gone or is copied
 			// twice, and the personas other people shared with them that they have not opened
 			count:
@@ -163,35 +159,37 @@ export function CollaborationNavigation({
 	}: (typeof productivity)[number]) => (
 		// a fresh tooltip per rail state: hovered while expanded (no label drawn) it never closes, so collapsing would
 		// show every label hovered before
-		<Tooltip key={`${to}:${isCollapsed}`} disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<Link
-					to={to}
-					aria-current={isActive ? "page" : undefined}
-					onClick={onNavigate}
-					aria-label={label}
-					className={cn(
-						ROW_CLASS,
-						"aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium",
-						isCollapsed && "justify-center px-0",
-					)}
-				>
-					<Icon
-						className={cn("size-4 shrink-0", iconClassName)}
-						aria-hidden="true"
-					/>
-					{!isCollapsed && (
-						<>
-							<span className="truncate">{label}</span>
-							{count > 0 && (
-								<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
-									{count}
-								</span>
-							)}
-						</>
-					)}
-				</Link>
-			</TooltipTrigger>
+		<Tooltip key={`${to}:${isCollapsed}`}>
+			<TooltipTrigger
+				render={
+					<Link
+						to={to}
+						aria-current={isActive ? "page" : undefined}
+						onClick={onNavigate}
+						aria-label={label}
+						className={cn(
+							ROW_CLASS,
+							"aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium",
+							isCollapsed && "justify-center px-0",
+						)}
+					>
+						<Icon
+							className={cn("size-4 shrink-0", iconClassName)}
+							aria-hidden="true"
+						/>
+						{!isCollapsed && (
+							<>
+								<span className="truncate">{label}</span>
+								{count > 0 && (
+									<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
+										{count}
+									</span>
+								)}
+							</>
+						)}
+					</Link>
+				}
+			/>
 			{isCollapsed && (
 				<TooltipContent side="right">
 					{label}
@@ -202,28 +200,30 @@ export function CollaborationNavigation({
 	);
 	// at the end of the Routines row, which itself still opens the Routines page
 	const runsToggle = (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					aria-label="Recent routines"
-					aria-expanded={areRunsOpen}
-					aria-controls={`${productivityId}-runs`}
-					className="text-muted-foreground absolute inset-y-0 end-0 my-auto pointer-coarse:size-11"
-					onClick={() =>
-						(onRoutinesOpenChange ?? setAreLocalRunsOpen)(
-							!areRunsOpen,
-						)
-					}
-				>
-					<ChevronRight
-						aria-hidden="true"
-						className={cn(areRunsOpen && "rotate-90")}
-					/>
-				</Button>
-			</TooltipTrigger>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Recent routines"
+						aria-expanded={areRunsOpen}
+						aria-controls={`${productivityId}-runs`}
+						className="text-muted-foreground absolute inset-y-0 end-0 my-auto pointer-coarse:size-11"
+						onClick={() =>
+							(onRoutinesOpenChange ?? setAreLocalRunsOpen)(
+								!areRunsOpen,
+							)
+						}
+					>
+						<ChevronRight
+							aria-hidden="true"
+							className={cn(areRunsOpen && "rotate-90")}
+						/>
+					</Button>
+				}
+			/>
 			<TooltipContent side="right">Recent routines</TooltipContent>
 		</Tooltip>
 	);

@@ -1,5 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
-import { Alert, AlertDescription, Button, Muted } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Muted } from "@semoss/ui/typography";
 import type { EmailDraftEditor } from "@/features/connectors/api/email-draft-editor";
 
 /** Send or turn down a paused SendEmail call from the chat; Send runs the editor's own Send. */
@@ -21,7 +23,7 @@ export function EmailSendActions({
 	const [error, setError] = useState("");
 	const isBusy = snapshot.isSending || snapshot.isSaving || isRejecting;
 	return (
-		<div className="flex flex-wrap items-center gap-2 border-border/60 border-t px-3 py-2">
+		<div className="border-border/60 flex flex-wrap items-center gap-2 border-t px-3 py-2">
 			<Muted className="min-w-0 flex-1 truncate text-xs">
 				{snapshot.values.to
 					? `To ${snapshot.values.to}`

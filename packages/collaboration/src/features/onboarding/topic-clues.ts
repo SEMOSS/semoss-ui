@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 
 /** One clue per line, with the same case-insensitive limits as the saved profile. */
 export function topicClues(text: string): string[] {

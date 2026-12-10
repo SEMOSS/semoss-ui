@@ -136,7 +136,7 @@ describe("Run now for the weekly agendas", () => {
 			onRunNow.mock.invocationCallOrder[0] ?? 0,
 		);
 		// the only chosen day turned off leaves no day to run on
-		await user.click(screen.getByRole("radio", { name: "Monday" }));
+		await user.click(screen.getByRole("button", { name: "Monday" }));
 		await user.click(screen.getByRole("button", { name: "Run now" }));
 		expect(
 			await screen.findByText(/Fix the highlighted settings/),
@@ -378,7 +378,7 @@ describe("AgendaRoutineForm", () => {
 		await user.click(
 			screen.getByRole("checkbox", { name: "Board review" }),
 		);
-		await user.click(screen.getByRole("radio", { name: "Thursday" }));
+		await user.click(screen.getByRole("button", { name: "Thursday" }));
 		await user.click(
 			screen.getByRole("switch", { name: "Enable weekly agendas" }),
 		);
@@ -431,7 +431,7 @@ describe("AgendaRoutineForm", () => {
 		onSave.mockRejectedValueOnce(
 			new Error("Choose one day of the week for the agendas"),
 		);
-		await user.click(screen.getByRole("radio", { name: "Thursday" }));
+		await user.click(screen.getByRole("button", { name: "Thursday" }));
 		await autosave();
 		expect(
 			screen.getByRole("status", { name: "Save status" }),
@@ -439,7 +439,9 @@ describe("AgendaRoutineForm", () => {
 		expect(
 			screen.getByRole("checkbox", { name: "Board review" }),
 		).toBeChecked();
-		expect(screen.getByRole("radio", { name: "Thursday" })).toBeChecked();
+		expect(
+			screen.getByRole("button", { name: "Thursday" }),
+		).toHaveAttribute("aria-pressed", "true");
 		expect(
 			screen.getByRole("status", { name: "Save status" }),
 		).toHaveTextContent("Not saved");
@@ -514,7 +516,7 @@ describe("RoutinesWorkspace", () => {
 				name: "Weekly meeting agendas agent",
 			}),
 		);
-		const thursday = screen.getByRole("radio", { name: "Thursday" });
+		const thursday = screen.getByRole("button", { name: "Thursday" });
 		await user.click(thursday);
 		await user.click(
 			screen.getByRole("button", { name: "Inbox daily brief agent" }),
@@ -530,8 +532,8 @@ describe("RoutinesWorkspace", () => {
 				name: "Weekly meeting agendas agent",
 			}),
 		);
-		expect(screen.getByRole("radio", { name: "Thursday" })).toBe(thursday);
-		expect(thursday).toBeChecked();
+		expect(screen.getByRole("button", { name: "Thursday" })).toBe(thursday);
+		expect(thursday).toHaveAttribute("aria-pressed", "true");
 		expect(
 			screen.getByRole("status", { name: "Save status" }),
 		).toHaveTextContent("Saved");

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Link } from "react-router";
-import { Card, H2, P } from "@semoss/ui/next";
+import { Card } from "@semoss/ui/card";
+import { H2, P } from "@semoss/ui/typography";
 import { givenFirst } from "@/lib/person-name";
 import { personaPath } from "@/lib/workspace-paths";
 import { useCollaborationSession } from "../state/collaboration-session.context";

@@ -2,18 +2,20 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import {
-	cn,
 	Item,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
+} from "@semoss/ui/item";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { cn } from "@semoss/ui/utils";
 
 /** One routine in the list: its name, whether it is on, and how its last run went. */
 export type RoutineNavEntry = {
@@ -46,7 +48,7 @@ function EntryStatus({ entry }: { entry: RoutineNavEntry }) {
 					"size-2 shrink-0 rounded-full",
 					entry.enabled
 						? "bg-success"
-						: "border border-muted-foreground",
+						: "border-muted-foreground border",
 				)}
 			/>
 			{entry.enabled ? "On" : "Off"}
@@ -81,7 +83,14 @@ export function RoutineNav({
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			<div className="md:hidden">
-				<Select value={selected} onValueChange={onSelect}>
+				<Select
+					value={selected}
+					onValueChange={onSelect}
+					items={entries.map((entry) => ({
+						value: entry.id,
+						label: entry.name,
+					}))}
+				>
 					<SelectTrigger aria-label={label} className="w-full">
 						<SelectValue />
 					</SelectTrigger>
@@ -102,7 +111,6 @@ export function RoutineNav({
 						return (
 							<li key={entry.id}>
 								<Item
-									asChild
 									size="sm"
 									className={cn(
 										"px-3",
@@ -110,49 +118,50 @@ export function RoutineNav({
 											? "bg-accent"
 											: "hover:bg-accent/50",
 									)}
+									render={
+										<button
+											type="button"
+											aria-current={
+												isSelected ? "true" : undefined
+											}
+											aria-describedby={`${id}-${entry.id}`}
+											onClick={() => onSelect(entry.id)}
+											className="w-full cursor-pointer text-start"
+										/>
+									}
 								>
-									<button
-										type="button"
-										aria-current={
-											isSelected ? "true" : undefined
-										}
-										aria-describedby={`${id}-${entry.id}`}
-										onClick={() => onSelect(entry.id)}
-										className="w-full cursor-pointer text-start"
-									>
-										{Icon ? (
-											<ItemMedia
-												variant="icon"
-												className={cn(
-													"text-muted-foreground",
-													isSelected &&
-														"border-primary/20 bg-primary/10 text-primary",
-												)}
-											>
-												<Icon aria-hidden="true" />
-											</ItemMedia>
-										) : (
-											<ItemMedia variant="image">
-												{entry.avatar}
-											</ItemMedia>
-										)}
-										<ItemContent className="min-w-0">
-											<ItemTitle>{entry.name}</ItemTitle>
-											{/* the status describes the button rather than names it */}
-											<ItemDescription
-												id={`${id}-${entry.id}`}
-												aria-hidden="true"
-												className={cn(
-													"text-xs",
-													// muted grey drops below 4.5:1 on the accent fill
-													isSelected &&
-														"text-accent-foreground/75",
-												)}
-											>
-												<EntryStatus entry={entry} />
-											</ItemDescription>
-										</ItemContent>
-									</button>
+									{Icon ? (
+										<ItemMedia
+											variant="icon"
+											className={cn(
+												"text-muted-foreground",
+												isSelected &&
+													"border-primary/20 bg-primary/10 text-primary",
+											)}
+										>
+											<Icon aria-hidden="true" />
+										</ItemMedia>
+									) : (
+										<ItemMedia variant="image">
+											{entry.avatar}
+										</ItemMedia>
+									)}
+									<ItemContent className="min-w-0">
+										<ItemTitle>{entry.name}</ItemTitle>
+										{/* the status describes the button rather than names it */}
+										<ItemDescription
+											id={`${id}-${entry.id}`}
+											aria-hidden="true"
+											className={cn(
+												"text-xs",
+												// muted grey drops below 4.5:1 on the accent fill
+												isSelected &&
+													"text-accent-foreground/75",
+											)}
+										>
+											<EntryStatus entry={entry} />
+										</ItemDescription>
+									</ItemContent>
 								</Item>
 							</li>
 						);

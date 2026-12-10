@@ -2,17 +2,17 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Env } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	Sheet,
 	SheetClose,
 	SheetContent,
 	SheetHeader,
 	SheetTitle,
 	SheetTrigger,
-	SidebarProvider,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sheet";
+import { SidebarProvider } from "@semoss/ui/sidebar";
+import { cn } from "@semoss/ui/utils";
 import { useDashboard } from "@/features/dashboard/dashboard.context";
 import { DashboardSourceDialog } from "@/features/dashboard/dashboard-source-dialog";
 import {
@@ -220,57 +220,60 @@ export function CollaborationFrame() {
 								if (open) isNavigating.current = false;
 							}}
 						>
-							<SheetTrigger asChild>
-								<Button
-									ref={mobileTriggerRef}
-									variant="ghost"
-									size="icon"
-									className="size-11 shrink-0 lg:hidden"
-									aria-label="Open navigation"
-								>
-									<Menu aria-hidden="true" />
-								</Button>
-							</SheetTrigger>
+							<SheetTrigger
+								render={
+									<Button
+										ref={mobileTriggerRef}
+										variant="ghost"
+										size="icon"
+										className="size-11 shrink-0 lg:hidden"
+										aria-label="Open navigation"
+									>
+										<Menu aria-hidden="true" />
+									</Button>
+								}
+							/>
 							<SheetContent
 								side="left"
 								showCloseButton={false}
 								className="border-sidebar-border bg-sidebar text-sidebar-foreground flex w-72 flex-col gap-0 p-0 pt-12 motion-reduce:animate-none"
 								aria-describedby={undefined}
-								onCloseAutoFocus={(event) => {
+								finalFocus={() => {
+									// Search opened over the drawer owns focus, whichever way the drawer closed
+									if (isSearchOpen) return false;
 									if (
 										window.matchMedia?.(
 											DESKTOP_NAVIGATION_QUERY,
 										).matches
-									) {
-										event.preventDefault();
-										if (!isSearchOpen)
-											(
-												navigationToggleRef.current ??
-												desktopNavigationRef.current?.querySelector(
-													"button",
-												)
-											)?.focus();
-									} else if (isNavigating.current) {
-										event.preventDefault();
-										if (!isSearchOpen)
-											mainRef.current?.focus();
-									}
+									)
+										return (
+											navigationToggleRef.current ??
+											desktopNavigationRef.current?.querySelector(
+												"button",
+											) ??
+											false
+										);
+									if (isNavigating.current)
+										return mainRef.current;
+									return true;
 								}}
 							>
 								<SheetHeader className="sr-only">
 									<SheetTitle>Navigation</SheetTitle>
 								</SheetHeader>
-								<SheetClose asChild>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										className="absolute top-1 right-2 size-11"
-										aria-label="Close navigation"
-									>
-										<X aria-hidden="true" />
-									</Button>
-								</SheetClose>
+								<SheetClose
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											className="absolute top-1 right-2 size-11"
+											aria-label="Close navigation"
+										>
+											<X aria-hidden="true" />
+										</Button>
+									}
+								/>
 								<CollaborationNavigation
 									isProductivityOpen={isProductivityOpen}
 									onProductivityOpenChange={

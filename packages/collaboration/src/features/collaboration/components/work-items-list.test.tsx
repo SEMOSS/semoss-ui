@@ -62,9 +62,9 @@ const insight = vi.hoisted(() => ({
 	},
 }));
 const toastMock = vi.hoisted(() => vi.fn());
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
-	toast: toastMock,
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+	toast: { add: toastMock },
 }));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -182,15 +182,15 @@ it("moves a row from its menu without dragging, and not past the end of the list
 	await user.click(
 		screen.getByRole("button", { name: "More actions for Item a" }),
 	);
-	expect(screen.getByRole("menuitem", { name: "Move up" })).toHaveAttribute(
-		"aria-disabled",
-		"true",
+	expect(
+		await screen.findByRole("menuitem", { name: "Move up" }),
+	).toHaveAttribute("aria-disabled", "true");
+	expect(
+		await screen.findByRole("menuitem", { name: "Open room" }),
+	).toHaveAttribute("href", "/work/item/a");
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Move down" }),
 	);
-	expect(screen.getByRole("menuitem", { name: "Open room" })).toHaveAttribute(
-		"href",
-		"/work/item/a",
-	);
-	await user.click(screen.getByRole("menuitem", { name: "Move down" }));
 	await waitFor(() =>
 		expect(reorders()).toEqual([
 			pixel("WorkReorderItems", { taskIds: ["b", "a", "c"] }),
@@ -284,7 +284,7 @@ it("reviews new items: opens them all at once, filters by topic, and counts the 
 	);
 
 	await user.click(screen.getByRole("combobox", { name: "Filter by topic" }));
-	await user.click(screen.getByRole("option", { name: "Beta" }));
+	await user.click(await screen.findByRole("option", { name: "Beta" }));
 	expect(list.getAllByRole("listitem")).toHaveLength(1);
 
 	// the server no longer lists an item the owner accepted
@@ -400,7 +400,7 @@ it("moves a row inside its group and saves the order with every other item where
 	await user.click(
 		screen.getByRole("button", { name: "More actions for Item d" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Move up" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Move up" }));
 	await waitFor(() =>
 		expect(reorders()).toEqual([
 			pixel("WorkReorderItems", { taskIds: ["a", "d", "b", "c"] }),
@@ -412,10 +412,9 @@ it("moves a row inside its group and saves the order with every other item where
 	await user.click(
 		screen.getByRole("button", { name: "More actions for Item b" }),
 	);
-	expect(screen.getByRole("menuitem", { name: "Move up" })).toHaveAttribute(
-		"aria-disabled",
-		"true",
-	);
+	expect(
+		await screen.findByRole("menuitem", { name: "Move up" }),
+	).toHaveAttribute("aria-disabled", "true");
 });
 
 it("closes an item from its row and offers to put it back", async () => {
@@ -425,7 +424,9 @@ it("closes an item from its row and offers to put it back", async () => {
 	await user.click(
 		screen.getByRole("button", { name: "More actions for Item d" }),
 	);
-	await user.click(screen.getByRole("menuitem", { name: "Mark done" }));
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Mark done" }),
+	);
 	const saves = () =>
 		insight.actions.run.mock.calls
 			.map(([statement]) => statement)
@@ -437,8 +438,7 @@ it("closes an item from its row and offers to put it back", async () => {
 	);
 	await waitFor(() =>
 		expect(toastMock).toHaveBeenCalledWith(
-			'"Item d" marked done.',
-			expect.anything(),
+			expect.objectContaining({ title: '"Item d" marked done.' }),
 		),
 	);
 });
@@ -484,7 +484,9 @@ it("reads the list again when another view changes work, but not for its own cha
 	await userEvent.click(
 		screen.getByRole("button", { name: "More actions for Item z" }),
 	);
-	await userEvent.click(screen.getByRole("menuitem", { name: "Move down" }));
+	await userEvent.click(
+		await screen.findByRole("menuitem", { name: "Move down" }),
+	);
 	await waitFor(() => expect(listReads()).toBe(3));
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	expect(listReads()).toBe(3);
@@ -584,12 +586,14 @@ it("offers Undo after a single step is taken off the list", async () => {
 			name: "More for: Send Kira the deck",
 		}),
 	);
-	await userEvent.click(screen.getByRole("menuitem", { name: "Not mine" }));
+	await userEvent.click(
+		await screen.findByRole("menuitem", { name: "Not mine" }),
+	);
 	await waitFor(() => expect(toastMock).toHaveBeenCalled());
-	const options = toastMock.mock.calls[0][1] as {
-		action: { onClick: () => void };
+	const options = toastMock.mock.calls[0][0] as {
+		actionProps: { onClick: () => void };
 	};
-	options.action.onClick();
+	options.actionProps.onClick();
 	await waitFor(() =>
 		expect(ran()).toContain(
 			pixel("WorkUpdateStep", { stepId: "l1", status: "open", note: "" }),
@@ -615,7 +619,7 @@ it("adds every proposed item as one batch after a confirmation, and one topic's 
 	const user = userEvent.setup();
 	await renderWork(true);
 	await user.click(screen.getByRole("combobox", { name: "Filter by topic" }));
-	await user.click(screen.getByRole("option", { name: "Beta" }));
+	await user.click(await screen.findByRole("option", { name: "Beta" }));
 	await user.click(
 		screen.getByRole("button", { name: "Add all in this topic" }),
 	);
@@ -636,10 +640,10 @@ it("offers Undo after a new item is dismissed, which makes it active again", asy
 	const list = await renderWork(true);
 	await userEvent.click(list.getByRole("button", { name: "Dismiss" }));
 	await waitFor(() => expect(toastMock).toHaveBeenCalled());
-	const options = toastMock.mock.calls[0][1] as {
-		action: { onClick: () => void };
+	const options = toastMock.mock.calls[0][0] as {
+		actionProps: { onClick: () => void };
 	};
-	options.action.onClick();
+	options.actionProps.onClick();
 	await waitFor(() =>
 		expect(ran()).toContain(
 			pixel("WorkSaveWork", { taskId: "n1", status: "active" }),
@@ -768,22 +772,22 @@ it("opens the newest chat from Open room and the title, and lists every chat and
 	);
 
 	await openMenu(user, "Item a");
-	expect(screen.getByRole("menuitem", { name: "Open room" })).toHaveAttribute(
-		"href",
-		"/thread/room%3Anewest-room",
-	);
-	expect(screen.getByRole("menuitem", { name: "New chat" })).toHaveAttribute(
-		"href",
-		"/work/item/a",
-	);
 	expect(
-		screen.getByRole("menuitem", { name: "Newest chat" }),
+		await screen.findByRole("menuitem", { name: "Open room" }),
 	).toHaveAttribute("href", "/thread/room%3Anewest-room");
 	expect(
-		screen.getByRole("menuitem", { name: "Earlier chat" }),
+		await screen.findByRole("menuitem", { name: "New chat" }),
+	).toHaveAttribute("href", "/work/item/a");
+	expect(
+		await screen.findByRole("menuitem", { name: "Newest chat" }),
+	).toHaveAttribute("href", "/thread/room%3Anewest-room");
+	expect(
+		await screen.findByRole("menuitem", { name: "Earlier chat" }),
 	).toHaveAttribute("href", "/thread/room%3Aolder-room");
 	// the reorder items stay beside the chats
-	expect(screen.getByRole("menuitem", { name: "Move down" })).toBeVisible();
+	expect(
+		await screen.findByRole("menuitem", { name: "Move down" }),
+	).toBeVisible();
 });
 
 it("opens the chat an item had before it could have several", async () => {
@@ -791,24 +795,21 @@ it("opens the chat an item had before it could have several", async () => {
 	const user = userEvent.setup();
 	await renderWork();
 	await openMenu(user, "Item a");
-	expect(screen.getByRole("menuitem", { name: "Open room" })).toHaveAttribute(
-		"href",
-		"/thread/room%3Alegacy-room",
-	);
-	expect(screen.getByRole("menuitem", { name: "Chat 1" })).toHaveAttribute(
-		"href",
-		"/thread/room%3Alegacy-room",
-	);
+	expect(
+		await screen.findByRole("menuitem", { name: "Open room" }),
+	).toHaveAttribute("href", "/thread/room%3Alegacy-room");
+	expect(
+		await screen.findByRole("menuitem", { name: "Chat 1" }),
+	).toHaveAttribute("href", "/thread/room%3Alegacy-room");
 });
 
 it("offers no new chat until an item has one, since its page already starts one", async () => {
 	const user = userEvent.setup();
 	await renderWork();
 	await openMenu(user, "Item a");
-	expect(screen.getByRole("menuitem", { name: "Open room" })).toHaveAttribute(
-		"href",
-		"/work/item/a",
-	);
+	expect(
+		await screen.findByRole("menuitem", { name: "Open room" }),
+	).toHaveAttribute("href", "/work/item/a");
 	expect(
 		screen.queryByRole("menuitem", { name: "New chat" }),
 	).not.toBeInTheDocument();
@@ -822,14 +823,12 @@ it("numbers chats without a title from the oldest, so a new chat does not rename
 	const user = userEvent.setup();
 	await renderWork();
 	await openMenu(user, "Item a");
-	expect(screen.getByRole("menuitem", { name: "Chat 3" })).toHaveAttribute(
-		"href",
-		"/thread/room%3Ar3",
-	);
-	expect(screen.getByRole("menuitem", { name: "Chat 1" })).toHaveAttribute(
-		"href",
-		"/thread/room%3Ar1",
-	);
+	expect(
+		await screen.findByRole("menuitem", { name: "Chat 3" }),
+	).toHaveAttribute("href", "/thread/room%3Ar3");
+	expect(
+		await screen.findByRole("menuitem", { name: "Chat 1" }),
+	).toHaveAttribute("href", "/thread/room%3Ar1");
 });
 
 it("gives a row someone else drives the chat menu, without the reorder items", async () => {
@@ -843,10 +842,9 @@ it("gives a row someone else drives the chat menu, without the reorder items", a
 		screen.getByRole("button", { name: /other people are driving/ }),
 	);
 	await openMenu(user, "Item x");
-	expect(screen.getByRole("menuitem", { name: "New chat" })).toHaveAttribute(
-		"href",
-		"/work/item/x",
-	);
+	expect(
+		await screen.findByRole("menuitem", { name: "New chat" }),
+	).toHaveAttribute("href", "/work/item/x");
 	expect(
 		screen.queryByRole("menuitem", { name: "Move up" }),
 	).not.toBeInTheDocument();

@@ -2,7 +2,8 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { Tabs, TabsContent, TabsList, TabsTrigger, z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import { runAgendaRoutineNow, saveAgendaRoutine } from "./agenda-routine-api";
@@ -336,11 +337,7 @@ export function RoutinesWorkspace() {
 							</TabsTrigger>
 						</TabsList>
 					</div>
-					<TabsContent
-						value="system"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="system" keepMounted>
 						{SYSTEM_ROUTINES.filter(
 							(routine) => !opened.has(routine.id),
 						).map((routine) => (
@@ -383,8 +380,8 @@ export function RoutinesWorkspace() {
 					</TabsContent>
 					<TabsContent
 						value="mine"
-						forceMount
-						className="flex flex-col gap-6 data-[state=inactive]:hidden"
+						keepMounted
+						className="flex flex-col gap-6"
 					>
 						{hasOpenedMine && (
 							<CustomRoutinesTab
@@ -402,11 +399,7 @@ export function RoutinesWorkspace() {
 						)}
 					</TabsContent>
 					{/* mounted while hidden, so a half-written routine survives a look at another tab */}
-					<TabsContent
-						value="new"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="new" keepMounted>
 						{hasOpenedNew && (
 							<NewRoutineTab
 								key={createdCount}

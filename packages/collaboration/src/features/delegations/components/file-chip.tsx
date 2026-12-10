@@ -1,5 +1,5 @@
 import { FileText } from "lucide-react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { formatByteSize } from "@semoss/utility";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 
@@ -22,7 +22,7 @@ export function FileChip({
 			<FileText aria-hidden="true" className="size-3.5 shrink-0" />
 			<span className="truncate">{file.name}</span>
 			{file.size !== undefined && (
-				<span className="shrink-0 text-muted-foreground">
+				<span className="text-muted-foreground shrink-0">
 					{formatByteSize(file.size)}
 				</span>
 			)}

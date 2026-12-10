@@ -1,15 +1,15 @@
 import type { ConnectorSavedFile } from "@semoss/connectors";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	P,
-	Progress,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Progress } from "@semoss/ui/progress";
+import { P } from "@semoss/ui/typography";
 import type { TwinFolderAdd } from "./use-twin-folder-add";
 
 interface TwinFolderAddDialogProps {
@@ -44,19 +44,11 @@ export function TwinFolderAddDialog({
 		<Dialog
 			open
 			onOpenChange={(isOpen) => {
-				if (!isOpen) cancel();
+				// Escape and an outside press must not stop a run that is under way
+				if (!isOpen && !isRunning) cancel();
 			}}
 		>
-			<DialogContent
-				aria-busy={isRunning}
-				showCloseButton={!isRunning}
-				onEscapeKeyDown={(event) => {
-					if (isRunning) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isRunning) event.preventDefault();
-				}}
-			>
+			<DialogContent aria-busy={isRunning} showCloseButton={!isRunning}>
 				<DialogHeader>
 					<DialogTitle className="wrap-anywhere">
 						{isRunning

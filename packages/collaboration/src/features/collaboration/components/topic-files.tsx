@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
-import { P, Small } from "@semoss/ui/next";
+import { P, Small } from "@semoss/ui/typography";
 import { OneDriveIcon, TeamsFilesIcon } from "@/components/common/app-icons";
 import { safeSourceUrl } from "@/features/connectors/api/microsoft";
 import type { TopicFile } from "../state/collaboration.types";

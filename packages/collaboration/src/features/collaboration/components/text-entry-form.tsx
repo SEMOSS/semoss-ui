@@ -1,13 +1,13 @@
 import { useId } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Form,
 	FormInput,
 	FormTextarea,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
 
 const schema = z.object({ text: z.string().trim().min(1, "Enter some text.") });
 

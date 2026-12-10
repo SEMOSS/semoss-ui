@@ -24,16 +24,14 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	Badge,
-	Button,
-	cn,
-	Input,
-	Label,
-	P,
-	Progress,
-	Switch,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Progress } from "@semoss/ui/progress";
+import { Switch } from "@semoss/ui/switch";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { PersonAvatar } from "../collaboration/components/person-avatar";
 import {
 	type AccountSuggestion,
@@ -776,7 +774,6 @@ export function ImportStep({
 							>
 								<Check
 									className="text-primary size-3"
-									strokeWidth={3}
 									aria-hidden="true"
 								/>
 								{chip}
@@ -1741,9 +1738,9 @@ export function WorkStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 					<p className="text-primary text-xs font-medium tracking-widest uppercase">
 						Sorted
 					</p>
-					<h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+					<h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
 						Your mail is sorted
-					</h1>
+					</h2>
 					<p className="text-muted-foreground max-w-md text-sm">
 						{formatCount(summary.work.automated ?? 0)} automated
 						threads set aside. Next, choose the topics you want to

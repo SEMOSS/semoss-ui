@@ -1,12 +1,13 @@
 import { useId } from "react";
+import { Card, CardContent } from "@semoss/ui/card";
 import {
-	Card,
-	CardContent,
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
+} from "@semoss/ui/field";
+import {
 	Form,
 	FormCheckbox,
 	FormField,
@@ -14,14 +15,13 @@ import {
 	FormSelect,
 	FormSwitch,
 	FormTextarea,
-	SelectItem,
-	Separator,
-	ToggleGroup,
-	ToggleGroupItem,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { SelectItem } from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import {
 	INBOX_PRIORITY_LIMIT,
 	INBOX_SECTION_LABELS,
@@ -198,6 +198,8 @@ export function InboxRoutineForm({
 					form={form}
 					onSubmit={handleSubmit}
 					noValidate
+					// autosave: fields stay editable while a save runs
+					lockWhileSubmitting={false}
 					aria-busy={isSubmitting}
 				>
 					<RoutineCardHeader
@@ -250,12 +252,14 @@ export function InboxRoutineForm({
 											Run on (required)
 										</FieldLabel>
 										<ToggleGroup
-											type="multiple"
+											multiple
 											variant="outline"
 											spacing={1}
 											className="flex-wrap"
 											value={field.value}
-											onValueChange={field.onChange}
+											onValueChange={(days) =>
+												field.onChange(days)
+											}
 											onBlur={field.onBlur}
 											aria-labelledby={`${id}-days-label`}
 											aria-describedby={
@@ -310,6 +314,10 @@ export function InboxRoutineForm({
 								<FormSelect
 									name="lookbackUnit"
 									label="Lookback unit (required)"
+									items={[
+										{ value: "hours", label: "Hours" },
+										{ value: "days", label: "Days" },
+									]}
 									required
 								>
 									<SelectItem value="hours">Hours</SelectItem>
@@ -323,7 +331,7 @@ export function InboxRoutineForm({
 								description="Saves a draft for each email that needs your reply, under Drafts > Teamwork drafts. Drafts are never sent."
 							/>
 							<fieldset className="flex min-w-0 flex-col gap-3">
-								<legend className="mb-3 font-medium text-sm">
+								<legend className="mb-3 text-sm font-medium">
 									Sections
 								</legend>
 								{INBOX_SECTIONS.map((section) => (

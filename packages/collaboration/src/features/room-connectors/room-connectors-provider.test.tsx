@@ -7,6 +7,7 @@ import {
 	getFilePanelScope,
 } from "@semoss/panels";
 import { WorkbenchProvider } from "@semoss/workbench";
+import { NOTES_BROWSER_PANEL } from "../notes/notes.constants";
 import { RoomSession } from "../rooms/room-session";
 import { ToolWorkbenchProvider } from "../tools/components/tool-workbench-provider";
 import { openToolWorkbenchFiles } from "../tools/open-tool-workbench-files";
@@ -118,7 +119,11 @@ it("starts collapsed with 300px browsers and inserts deferred Files first", () =
 	setup(false);
 	let layout = workbench.store.getState().layout;
 	expect(layout.borders.left).toMatchObject({
-		panelIds: [EMAIL_BROWSER_PANEL, CALENDAR_BROWSER_PANEL],
+		panelIds: [
+			EMAIL_BROWSER_PANEL,
+			CALENDAR_BROWSER_PANEL,
+			NOTES_BROWSER_PANEL,
+		],
 		activeId: null,
 		size: 300,
 	});
@@ -134,6 +139,7 @@ it("starts collapsed with 300px browsers and inserts deferred Files first", () =
 		FILE_PANEL_TYPES.FILE_EXPLORER,
 		EMAIL_BROWSER_PANEL,
 		CALENDAR_BROWSER_PANEL,
+		NOTES_BROWSER_PANEL,
 	]);
 	expect(layout.panels[layout.borders.left.panelIds[0]]).toMatchObject({
 		minWidth: 300,
@@ -163,7 +169,7 @@ it("opens OneDrive and Teams browsers in the left rail on demand, once each", ()
 	}
 	expect(
 		workbench.store.getState().layout.borders.left.panelIds,
-	).toHaveLength(6);
+	).toHaveLength(7);
 });
 
 it("reuses mail tabs per provider and identity without replacing controls or original selection", () => {

@@ -1,5 +1,5 @@
 import { getFileExplorerAdapter } from "@semoss/shared";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { encodeTextToBase64 } from "@semoss/utility/encoding";
 import { callPixel, type InsightActions } from "@/lib/pixel";
 

@@ -1,17 +1,9 @@
 import type { ReactNode } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	FieldDescription,
-	FieldLegend,
-	FieldSet,
-	Form,
-	FormTextarea,
-	Spinner,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { FieldDescription, FieldLegend, FieldSet } from "@semoss/ui/field";
+import { Form, FormTextarea, useForm, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
 import { StyleExamplesField } from "./style-examples-field";
 import {
 	fromStyleFormValues,

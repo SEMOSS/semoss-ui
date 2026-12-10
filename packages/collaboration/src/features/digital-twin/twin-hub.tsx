@@ -1,20 +1,17 @@
 import { ArrowRight, ArrowUp, ArrowUpRight, Plus, Search } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Badge,
-	Button,
-	H2,
-	H3,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H2, H3, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
@@ -94,12 +91,16 @@ export function TwinHub() {
 										/>
 									</InputGroup>
 								)}
-							<Button asChild className="pointer-coarse:min-h-11">
-								<Link to="/twins/mine?create=true">
-									<Plus aria-hidden="true" />
-									Create a Persona
-								</Link>
-							</Button>
+							<Link
+								to="/twins/mine?create=true"
+								className={cn(
+									buttonVariants(),
+									"pointer-coarse:min-h-11",
+								)}
+							>
+								<Plus aria-hidden="true" />
+								Create a Persona
+							</Link>
 						</>
 					}
 				/>
@@ -235,22 +236,20 @@ export function TwinHub() {
 														</P>
 													)}
 												</div>
-												<Button
-													asChild
-													size="sm"
-													variant="ghost"
-													className="pointer-coarse:min-h-11"
+												<Link
+													to={twinChatPath(twin.id)}
+													aria-label={`Chat: ${twin.name}`}
+													className={cn(
+														buttonVariants({
+															variant: "ghost",
+															size: "sm",
+														}),
+														"pointer-coarse:min-h-11",
+													)}
 												>
-													<Link
-														to={twinChatPath(
-															twin.id,
-														)}
-														aria-label={`Chat: ${twin.name}`}
-													>
-														Chat{" "}
-														<ArrowUpRight aria-hidden="true" />
-													</Link>
-												</Button>
+													Chat{" "}
+													<ArrowUpRight aria-hidden="true" />
+												</Link>
 											</li>
 										))}
 									</ul>

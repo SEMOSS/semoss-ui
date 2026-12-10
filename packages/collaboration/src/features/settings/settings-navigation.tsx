@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { NavLink } from "react-router";
-import { Button } from "@semoss/ui/next";
+import { buttonVariants } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { threadNeedsTopic } from "@/features/collaboration/state/collaboration.selectors";
 import {
 	type CollaborationState,
@@ -77,26 +78,26 @@ function SettingsNavigation({
 								className="bg-border mx-1 my-2 w-px self-stretch"
 							/>
 						)}
-						<Button
-							asChild
-							variant="ghost"
-							size="sm"
-							className="text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-9 gap-1.5 px-3 font-normal aria-[current=page]:font-medium pointer-coarse:min-h-11"
+						<NavLink
+							to={to}
+							data-testid={`settings-navigation-link-${to}`}
+							end={to === "/brain"}
+							onClick={onNavigate}
+							className={cn(
+								buttonVariants({
+									variant: "ghost",
+									size: "sm",
+								}),
+								"text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-9 gap-1.5 px-3 font-normal aria-[current=page]:font-medium pointer-coarse:min-h-11",
+							)}
 						>
-							<NavLink
-								to={to}
-								data-testid={`settings-navigation-link-${to}`}
-								end={to === "/brain"}
-								onClick={onNavigate}
-							>
-								{label}
-								{total > 0 && (
-									<span className="text-muted-foreground text-xs tabular-nums">
-										{total}
-									</span>
-								)}
-							</NavLink>
-						</Button>
+							{label}
+							{total > 0 && (
+								<span className="text-muted-foreground text-xs tabular-nums">
+									{total}
+								</span>
+							)}
+						</NavLink>
 					</Fragment>
 				);
 			})}

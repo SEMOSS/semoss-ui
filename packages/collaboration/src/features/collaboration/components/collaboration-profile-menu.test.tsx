@@ -54,17 +54,25 @@ it("shows the current account and supports keyboard dismissal and Settings navig
 	act(() => trigger.focus());
 	await user.keyboard("{Enter}");
 	expect(screen.getByText("taylor@example.invalid")).toBeVisible();
-	const settings = screen.getByRole("menuitem", { name: "Settings" });
+	const settings = await screen.findByRole("menuitem", { name: "Settings" });
 	await waitFor(() => expect(settings).toHaveFocus());
 	await user.keyboard("{ArrowDown}");
-	expect(screen.getByRole("menuitem", { name: "Log out" })).toHaveFocus();
+	expect(
+		await screen.findByRole("menuitem", { name: "Log out" }),
+	).toHaveFocus();
 	await user.keyboard("{Escape}");
 	await waitFor(() => expect(trigger).toHaveFocus());
+	// opening again while the first menu is still leaving would toggle it shut
+	await waitFor(() =>
+		expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+	);
 	await user.click(trigger);
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	expect(router.state.location.pathname).toBe("/settings");
 	expect(onNavigate).toHaveBeenCalledOnce();
-	expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+	);
 	expect(logout).not.toHaveBeenCalled();
 });
 
@@ -78,12 +86,12 @@ it("waits for logout success and prevents repeated submissions", async () => {
 	logout.mockReturnValue(pending);
 	const { router, user } = renderMenu();
 	await user.click(screen.getByRole("button", { name: /Account menu/ }));
-	await user.click(screen.getByRole("menuitem", { name: "Log out" }));
-	const item = screen.getByRole("menuitem", { name: "Logging out…" });
+	await user.click(await screen.findByRole("menuitem", { name: "Log out" }));
+	const item = await screen.findByRole("menuitem", { name: "Logging out…" });
 	expect(item).toHaveAttribute("aria-disabled", "true");
 	await user.keyboard("{Enter}{Enter}");
 	expect(logout).toHaveBeenCalledOnce();
-	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Settings" }));
 	expect(router.state.location.pathname).toBe("/");
 	await act(async () => finishLogout());
 	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -94,12 +102,12 @@ it("retains the session and allows retry after a refused logout", async () => {
 	logout.mockRejectedValueOnce(new Error("Offline"));
 	const { router, user } = renderMenu();
 	await user.click(screen.getByRole("button", { name: /Account menu/ }));
-	await user.click(screen.getByRole("menuitem", { name: "Log out" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Log out" }));
 	expect(await screen.findByRole("alert")).toHaveTextContent(
 		"Could not log out. Please try again.",
 	);
 	expect(router.state.location.pathname).toBe("/");
-	await user.click(screen.getByRole("menuitem", { name: "Log out" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Log out" }));
 	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
 	expect(logout).toHaveBeenCalledTimes(2);
 });

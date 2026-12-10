@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Form, useForm } from "@semoss/ui/next";
+import { Form, useForm } from "@semoss/ui/form";
 import { CustomRoutineFields } from "./custom-routine-fields";
 import {
 	type CatalogSkill,
@@ -168,7 +168,7 @@ describe("custom routine skills and tools", () => {
 			within(screen.getByRole("dialog")).getByRole("checkbox", {
 				name: /Jira/,
 			}),
-		).toBeDisabled();
+		).toHaveAttribute("aria-disabled", "true");
 		await user.click(screen.getByRole("button", { name: "Done" }));
 		// removing one makes room again
 		await user.click(

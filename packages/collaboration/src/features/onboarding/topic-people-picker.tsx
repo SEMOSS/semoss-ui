@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import {
 	PeoplePickerPanel,
 	type PickerPerson,

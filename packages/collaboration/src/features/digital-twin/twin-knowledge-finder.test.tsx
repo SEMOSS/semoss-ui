@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ConnectorSavedFile, MicrosoftItemRef } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
 
@@ -125,6 +125,10 @@ const foundAll = () =>
 		"4 suggestions. Add the ones this persona should answer from.",
 	);
 
+/** The toasts of one type that were raised, each as its argument list. */
+const toastsOf = (type: string) =>
+	vi.mocked(toast.add).mock.calls.filter(([item]) => item.type === type);
+
 beforeEach(() => {
 	answer = FOUND;
 	insight.actions.run.mockReset();
@@ -151,7 +155,7 @@ beforeEach(() => {
 		}),
 	);
 	vi.mocked(connectMicrosoft).mockReset();
-	vi.spyOn(toast, "error").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
@@ -332,10 +336,15 @@ it("adds all that are left one after another, and says which one could not be ad
 		"file",
 		"chat",
 	]);
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		'Could not add "Teams chat".',
-		{ description: "That chat is gone." },
-	);
+	expect(toastsOf("error")).toEqual([
+		[
+			{
+				type: "error",
+				title: 'Could not add "Teams chat".',
+				description: "That chat is gone.",
+			},
+		],
+	]);
 	expect(
 		screen.getByRole("button", { name: "Add Teams chat" }),
 	).toBeEnabled();

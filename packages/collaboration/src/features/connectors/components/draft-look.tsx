@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Small } from "@semoss/ui/next";
+import { Small } from "@semoss/ui/typography";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 
 /** The owner's draft font and the signature the server adds on save; plain defaults outside the app. */
@@ -44,7 +44,8 @@ export function SignatureFrame({
 			title="Your signature"
 			sandbox=""
 			className={className}
-			srcDoc={`<body style="margin:12px;font-family:${font},Calibri,sans-serif;font-size:${size}pt">${html}</body>`}
+			// the frame is a separate document that mirrors what a recipient's mail client shows: dark text on white, in either app theme
+			srcDoc={`<body style="margin:12px;background:white;color:black;font-family:${font},Calibri,sans-serif;font-size:${size}pt">${html}</body>`}
 		/>
 	);
 }
@@ -63,7 +64,7 @@ export function DraftSignaturePreview() {
 				html={signatureHtml}
 				font={font}
 				size={size}
-				className="h-28 w-full rounded-md border bg-white"
+				className="h-28 w-full rounded-md border"
 			/>
 		</div>
 	);

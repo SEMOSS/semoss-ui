@@ -1,5 +1,7 @@
 import { TriangleAlert } from "lucide-react";
-import { Button, H3, P, Spinner } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { H3, P } from "@semoss/ui/typography";
 
 interface ErrorPageProps {
 	/** Offers Retry, such as reading the session again. Left out on a route error. */

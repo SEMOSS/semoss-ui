@@ -1,13 +1,10 @@
 import { FileText, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Input,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { P } from "@semoss/ui/typography";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import { SYSTEM_NOTE_FILES } from "./notes.constants";

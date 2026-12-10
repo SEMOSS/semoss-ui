@@ -1,15 +1,9 @@
 import { Check, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import {
-	Button,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { TopicChip } from "@/features/collaboration/components/topic-chip";
 import { useRecordIds } from "@/features/collaboration/live/work-updates.context";
 import {
@@ -124,21 +118,19 @@ export function RoomTopics({
 						className="inline-flex items-center gap-0.5"
 					>
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<span>
-									<TopicChip
-										topic={topic}
-										suggested={suggested}
-										onRemove={() =>
-											void change(t.topicId, true)
-										}
-										removeLabel={
-											suggested
-												? `Dismiss ${topic.short}`
-												: `Remove ${topic.short} from this chat`
-										}
-									/>
-								</span>
+							<TooltipTrigger render={<span />}>
+								<TopicChip
+									topic={topic}
+									suggested={suggested}
+									onRemove={() =>
+										void change(t.topicId, true)
+									}
+									removeLabel={
+										suggested
+											? `Dismiss ${topic.short}`
+											: `Remove ${topic.short} from this chat`
+									}
+								/>
 							</TooltipTrigger>
 							<TooltipContent>
 								{suggested
@@ -164,19 +156,21 @@ export function RoomTopics({
 				);
 			})}
 			<Popover open={open} onOpenChange={setOpen}>
-				<PopoverTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="text-muted-foreground h-7 shrink-0 gap-1 px-2"
-						aria-label="Add a topic to this chat"
-					>
-						<Plus aria-hidden="true" className="size-3.5" />
-						{shown.length === 0 && (
-							<span className="text-xs">Topic</span>
-						)}
-					</Button>
+				<PopoverTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground h-7 shrink-0 gap-1 px-2"
+							aria-label="Add a topic to this chat"
+						/>
+					}
+				>
+					<Plus aria-hidden="true" className="size-3.5" />
+					{shown.length === 0 && (
+						<span className="text-xs">Topic</span>
+					)}
 				</PopoverTrigger>
 				<PopoverContent
 					align="start"

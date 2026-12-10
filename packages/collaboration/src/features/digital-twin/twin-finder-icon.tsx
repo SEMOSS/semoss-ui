@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import type { AppIcon } from "@/components/common/app-icons";
 
 /**
@@ -12,7 +12,7 @@ export const TwinFinderIcon: AppIcon = ({ className }) => (
 	<span
 		aria-hidden="true"
 		className={cn(
-			"grid size-4 shrink-0 place-items-center rounded-full bg-linear-to-br from-primary to-chart-2 text-primary-foreground",
+			"from-primary to-chart-2 text-primary-foreground grid size-4 shrink-0 place-items-center rounded-full bg-linear-to-br",
 			className,
 		)}
 	>

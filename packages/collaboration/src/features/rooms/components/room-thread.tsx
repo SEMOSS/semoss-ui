@@ -1,14 +1,11 @@
 import { ArrowDown, ShieldCheck } from "lucide-react";
 import { Fragment, type ReactNode, useContext } from "react";
-import {
-	Button,
-	cn,
-	Markdown,
-	Muted,
-	P,
-	Separator,
-	Spinner,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Markdown } from "@semoss/ui/markdown";
+import { Separator } from "@semoss/ui/separator";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { EmptyView } from "@/components/common/empty-view";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { MessageActivityPart } from "@/features/messages/components/message-activity-part";
@@ -79,10 +76,10 @@ export function RoomThread({
 		<div className="relative min-h-0 flex-1 overflow-hidden">
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-background to-transparent"
+				className="from-background pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b to-transparent"
 			/>
 			<section
-				className="focus-visible:-outline-offset-2 size-full overflow-y-auto px-4 pt-5 pb-4 focus-visible:outline-2 focus-visible:outline-ring sm:px-5 lg:px-7"
+				className="focus-visible:outline-ring size-full overflow-y-auto px-4 pt-5 pb-4 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-5 lg:px-7"
 				ref={scroll.viewportRef}
 				aria-label="Conversation messages"
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: transcript must support keyboard scrolling
@@ -93,7 +90,7 @@ export function RoomThread({
 					className="mx-auto flex w-full max-w-4xl flex-col"
 				>
 					{thread.length === 0 && isLoadingHistory && (
-						<output className="flex items-center justify-center gap-2 px-5 py-12 text-muted-foreground">
+						<output className="text-muted-foreground flex items-center justify-center gap-2 px-5 py-12">
 							<Spinner
 								aria-hidden="true"
 								className="size-4 motion-reduce:animate-none"
@@ -108,7 +105,7 @@ export function RoomThread({
 							aria-label={`Greeting from ${agent.name}`}
 							className="min-w-0 space-y-2 py-4"
 						>
-							<P className="font-medium text-sm">{agent.name}</P>
+							<P className="text-sm font-medium">{agent.name}</P>
 							<Markdown
 								dir="auto"
 								className={cn(
@@ -150,7 +147,7 @@ export function RoomThread({
 											className="mt-6 flex items-center gap-4"
 											data-scroll-anchor={`day-${message.id}`}
 										>
-											<Separator className="flex-1 bg-border/50" />
+											<Separator className="bg-border/50 flex-1" />
 											<time
 												dateTime={dateSeparator}
 												className="text-muted-foreground text-xs"
@@ -159,7 +156,7 @@ export function RoomThread({
 													dateSeparator,
 												)}
 											</time>
-											<Separator className="flex-1 bg-border/50" />
+											<Separator className="bg-border/50 flex-1" />
 										</div>
 									)}
 									<MessageTimelineEntry
@@ -185,7 +182,7 @@ export function RoomThread({
 					variant="outline"
 					size="sm"
 					onClick={scroll.scrollToLatest}
-					className="-translate-x-1/2 absolute bottom-2 left-1/2 shadow-sm"
+					className="absolute bottom-2 left-1/2 -translate-x-1/2 shadow-sm"
 				>
 					<ArrowDown aria-hidden="true" />
 					Latest activity

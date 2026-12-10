@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { H1, P } from "@semoss/ui/next";
+import { H1, P } from "@semoss/ui/typography";
 
 interface CollaborationHeroHeaderProps {
 	/** A small label or a link back, on the line above the title. */

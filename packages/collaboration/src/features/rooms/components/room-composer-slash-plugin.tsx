@@ -11,9 +11,12 @@ import {
 } from "lexical";
 import { type ComponentType, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button, cn, Small } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { RoomComposerSlashMenu } from "./room-composer-slash-menu";
 
+/** One command in the composer slash menu. */
 export interface RoomSlashCommand {
 	/** Stable command identity, including host-owned shortcuts. */
 	id: string;
@@ -87,7 +90,7 @@ export function RoomComposerSlashPlugin({
 					? createPortal(
 							<RoomComposerSlashMenu anchor={anchorRef.current}>
 								{menu.options.length === 0 ? (
-									<div className="px-3 py-2 text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-3 py-2 text-sm">
 										No commands found
 									</div>
 								) : (
@@ -109,7 +112,7 @@ export function RoomComposerSlashPlugin({
 												}
 												disabled={command.disabled}
 												className={cn(
-													"h-auto min-h-11 w-full items-start justify-start whitespace-normal rounded-sm px-3 py-2 text-start",
+													"h-auto min-h-11 w-full items-start justify-start rounded-sm px-3 py-2 text-start whitespace-normal",
 													menu.selectedIndex ===
 														index && "bg-accent",
 												)}
@@ -132,7 +135,7 @@ export function RoomComposerSlashPlugin({
 													<Small className="block">
 														{command.label}
 													</Small>
-													<Small className="block font-normal text-muted-foreground">
+													<Small className="text-muted-foreground block font-normal">
 														{command.description}
 													</Small>
 												</span>

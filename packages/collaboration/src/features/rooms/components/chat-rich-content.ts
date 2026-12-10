@@ -8,8 +8,11 @@ import {
 	type LexicalNode,
 } from "lexical";
 
+/** The format tag that marks a message as sanitized HTML. */
 export const CHAT_HTML_FORMAT = "html-v1" as const;
+/** The most bytes of HTML one message can carry. */
 export const CHAT_HTML_MAX_BYTES = 262144;
+/** The tags that survive sanitizing a chat message. */
 export const CHAT_HTML_TAGS = [
 	"p",
 	"br",

@@ -7,7 +7,7 @@ import {
 	TeamsChatViewer,
 	TeamsFilesViewer,
 } from "@semoss/connectors";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { connectorPersonPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import type { MeetingTranscript } from "./api/digital-twin";
@@ -52,7 +52,9 @@ export function TwinSourceViewer({
 			await connectMicrosoft();
 			return true;
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;

@@ -1,5 +1,6 @@
 import { type ComponentProps, memo } from "react";
-import { cn, Markdown } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
+import { cn } from "@semoss/ui/utils";
 import { useStreamingText } from "../hooks/use-streaming-text";
 import { StreamingMarkdownContext } from "../streaming-markdown.context";
 import { messageMarkdownUrlTransform } from "../utils/room-file-link";

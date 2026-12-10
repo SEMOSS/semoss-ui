@@ -17,11 +17,11 @@ import { RoutineRunMenu } from "./routine-run-menu";
 
 // one actions object, as the provider gives
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({ add: vi.fn() }));
 
 vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
-vi.mock("@semoss/ui/next", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/toast", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
 	toast,
 }));
 
@@ -108,7 +108,10 @@ it("deletes the run and its chats, then moves focus before the lists re-read", a
 	);
 	expect(insight.actions.run).toHaveBeenCalledExactlyOnceWith(DELETE);
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	expect(toast.success).toHaveBeenCalledWith("Run deleted.");
+	expect(toast.add).toHaveBeenCalledWith({
+		type: "success",
+		title: "Run deleted.",
+	});
 	expect(chats).toHaveBeenCalledOnce();
 	// the chat list drops these rooms, which a reset load alone would keep
 	expect(chats.mock.calls[0]?.[0]).toMatchObject({

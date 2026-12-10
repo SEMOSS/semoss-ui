@@ -2,7 +2,9 @@ import { type ReactNode, useCallback } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
 import { getFileIconComponent } from "@semoss/shared";
-import { cn, P, Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	formatDateToRelative,
 	parseTimestampWithUtcDefault,

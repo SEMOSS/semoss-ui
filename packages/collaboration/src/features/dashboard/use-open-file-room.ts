@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Env, useInsight } from "@semoss/sdk/react";
-import { toast, z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
+import { toast } from "@semoss/ui/toast";
 import { useRecordIds } from "@/features/collaboration/live/work-updates.context";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { linkRoomTopic } from "@/features/rooms/api/room-topics";
@@ -164,11 +165,13 @@ export function useOpenFileRoom(): OpenFileRoom {
 			setOpeningId(file.id);
 			openFile(file)
 				.catch((cause: unknown) =>
-					toast.error(
-						cause instanceof Error
-							? cause.message
-							: `${file.name} could not be opened.`,
-					),
+					toast.add({
+						type: "error",
+						title:
+							cause instanceof Error
+								? cause.message
+								: `${file.name} could not be opened.`,
+					}),
 				)
 				.finally(() => {
 					isOpening.current = false;

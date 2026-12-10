@@ -1,15 +1,12 @@
 import { Check, RefreshCw, X } from "lucide-react";
 import { useId, useState } from "react";
-import {
-	Button,
-	cn,
-	Input,
-	Label,
-	P,
-	ToggleGroup,
-	ToggleGroupItem,
-	z,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { z } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { MirrorStep as MirrorStepData } from "../api/persona-interview";
 import { PRESSED_CLASS } from "./pressed";
 
@@ -167,13 +164,12 @@ export function MirrorStep({
 				</div>
 			</fieldset>
 			<ToggleGroup
-				type="single"
 				variant="outline"
 				spacing={2}
 				aria-label="How close is this to you?"
-				value={mark.verdict ?? ""}
+				value={mark.verdict ? [mark.verdict] : []}
 				className="flex-wrap"
-				onValueChange={(next) =>
+				onValueChange={([next]) =>
 					change({
 						...mark,
 						verdict: VERDICTS.find(
@@ -191,7 +187,7 @@ export function MirrorStep({
 						{mark.verdict === verdict && (
 							<Check
 								aria-hidden="true"
-								className="text-primary"
+								className="text-chart-5"
 							/>
 						)}
 						{label}

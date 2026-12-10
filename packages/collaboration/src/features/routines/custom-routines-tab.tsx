@@ -1,15 +1,10 @@
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	H2,
-	P,
-	Skeleton,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H2, P } from "@semoss/ui/typography";
 import { callPixel, pixel } from "@/lib/pixel";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { CustomRoutineCard } from "./custom-routine-card";
@@ -112,8 +107,8 @@ export function CustomRoutinesTab({ request, onNew }: CustomRoutinesTabProps) {
 	if (list.length === 0) {
 		return (
 			<div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-6">
-				<H2 className="font-medium text-xl">No routines yet</H2>
-				<P className="max-w-prose text-muted-foreground text-sm">
+				<H2 className="text-xl font-medium">No routines yet</H2>
+				<P className="text-muted-foreground max-w-prose text-sm">
 					Make one from scratch or start from an idea, such as a
 					morning digest of what your clients asked for. Results go
 					only to you.

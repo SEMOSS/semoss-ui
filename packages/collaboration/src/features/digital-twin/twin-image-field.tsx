@@ -5,10 +5,9 @@ import {
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-	FormField,
-	Input,
-	useFormContext,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { FormField, useFormContext } from "@semoss/ui/form";
+import { Input } from "@semoss/ui/input";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import type { TwinProfile } from "./api/digital-twin";
@@ -57,7 +56,7 @@ export function TwinImageField({ imageUrl }: TwinImageFieldProps) {
 					<div
 						className={
 							imageUrl
-								? "flex min-w-0 @sm/profile:flex-row flex-col items-start @sm/profile:items-center gap-3"
+								? "flex min-w-0 flex-col items-start gap-3 @sm/profile:flex-row @sm/profile:items-center"
 								: "flex min-w-0 items-center gap-4"
 						}
 					>
@@ -86,7 +85,7 @@ export function TwinImageField({ imageUrl }: TwinImageFieldProps) {
 							aria-describedby={`${id}-hint${fieldState.error ? ` ${id}-error` : ""}`}
 							className={
 								imageUrl
-									? "min-h-11 w-full min-w-0 border-0 bg-transparent px-1 shadow-none file:me-2 file:rounded-md file:border file:bg-card file:px-3 file:text-foreground"
+									? "file:bg-card file:text-foreground min-h-11 w-full min-w-0 border-0 bg-transparent px-1 shadow-none file:me-2 file:rounded-md file:border file:px-3"
 									: "min-h-11 w-full min-w-0"
 							}
 						/>

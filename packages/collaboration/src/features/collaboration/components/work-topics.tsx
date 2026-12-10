@@ -1,7 +1,11 @@
 import { ArrowRight, Inbox, Layers, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import { Badge, Button, cn, P, Separator, Small } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Separator } from "@semoss/ui/separator";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { BriefPanel } from "@/features/dashboard/brief-panel";
 import { MailCheckStatus } from "@/features/dashboard/mail-check-status";
 import { topicPath } from "@/lib/workspace-paths";
@@ -34,7 +38,7 @@ export function WorkTopics() {
 		</Button>
 	);
 	const list = topics.length ? (
-		<ul aria-label="Work topics" className="divide-y divide-border">
+		<ul aria-label="Work topics" className="divide-border divide-y">
 			{topics.map((topic) => {
 				// the owner's kept work items on this topic, and those waiting on someone
 				const work = (items ?? []).filter(
@@ -49,11 +53,11 @@ export function WorkTopics() {
 						<Link
 							to={topicPath(topic.id)}
 							// the hero's card has padding of its own, so a row only reaches a little past the text
-							className="-mx-2 flex min-w-0 flex-col gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring sm:flex-row sm:items-center"
+							className="hover:bg-accent focus-visible:outline-ring -mx-2 flex min-w-0 flex-col gap-4 rounded-lg px-2 py-4 transition-colors focus-visible:outline-2 sm:flex-row sm:items-center"
 						>
 							<div className="min-w-0 flex-1 space-y-2">
 								<div className="flex flex-wrap items-center gap-2">
-									<Small className="break-words font-medium text-base">
+									<Small className="text-base font-medium break-words">
 										{/* inside the name's first line, so a long name wraps beside its dot, not under it */}
 										<span
 											aria-hidden="true"
@@ -76,11 +80,11 @@ export function WorkTopics() {
 										</Badge>
 									)}
 								</div>
-								<P className="line-clamp-2 max-w-prose break-words text-muted-foreground text-sm leading-relaxed">
+								<P className="text-muted-foreground line-clamp-2 max-w-prose text-sm leading-relaxed break-words">
 									{topic.description || "No description yet."}
 								</P>
 							</div>
-							<div className="flex shrink-0 items-center gap-4 text-muted-foreground text-sm tabular-nums">
+							<div className="text-muted-foreground flex shrink-0 items-center gap-4 text-sm tabular-nums">
 								{items !== null ? (
 									<>
 										<span>{open} open</span>
@@ -123,29 +127,28 @@ export function WorkTopics() {
 					orientation="vertical"
 					className="data-[orientation=vertical]:h-4"
 				/>
-				<Button
-					asChild
-					variant="ghost"
-					size="sm"
-					className="pointer-coarse:min-h-11 text-foreground"
+				<Link
+					to="/work"
+					className={cn(
+						buttonVariants({ variant: "ghost", size: "sm" }),
+						"text-foreground pointer-coarse:min-h-11",
+					)}
 				>
-					<Link to="/work">
-						<Layers aria-hidden="true" />
-						All work
-					</Link>
-				</Button>
+					<Layers aria-hidden="true" />
+					All work
+				</Link>
 			</CollaborationHeroHeader>
 			{openReviews > 0 && (
-				<div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/15 bg-primary/5 px-5 py-4">
+				<div className="border-info/15 bg-info/5 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4">
 					<div className="flex min-w-0 items-center gap-3.5">
 						<span
 							aria-hidden="true"
-							className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background text-foreground shadow-xs"
+							className="bg-background text-foreground flex size-10 shrink-0 items-center justify-center rounded-lg shadow-xs"
 						>
 							<Inbox className="size-4" />
 						</span>
 						<div className="min-w-0">
-							<P className="font-semibold text-sm">
+							<P className="text-sm font-semibold">
 								{openReviews}{" "}
 								{openReviews === 1
 									? "conversation needs"
@@ -158,12 +161,16 @@ export function WorkTopics() {
 							</P>
 						</div>
 					</div>
-					<Button asChild variant="outline" size="sm">
-						<Link to="/brain">
-							Review filing
-							<ArrowRight aria-hidden="true" className="size-4" />
-						</Link>
-					</Button>
+					<Link
+						to="/brain"
+						className={buttonVariants({
+							variant: "outline",
+							size: "sm",
+						})}
+					>
+						Review filing
+						<ArrowRight aria-hidden="true" className="size-4" />
+					</Link>
 				</div>
 			)}
 			<BriefPanel

@@ -1,20 +1,10 @@
 import { useId } from "react";
-import {
-	Card,
-	CardContent,
-	FieldGroup,
-	Form,
-	FormSwitch,
-	P,
-	Separator,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Card, CardContent } from "@semoss/ui/card";
+import { FieldGroup } from "@semoss/ui/field";
+import { Form, FormSwitch, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Separator } from "@semoss/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { P } from "@semoss/ui/typography";
 import { collaborationTabsStyles } from "@/features/collaboration/components/collaboration-tabs.styles";
 import { parseAddresses } from "@/features/connectors/api/microsoft";
 import { EmailRecipientField } from "@/features/connectors/components/email-recipient-field";
@@ -125,6 +115,8 @@ export function ExpenseRoutineForm({
 					form={form}
 					onSubmit={handleSubmit}
 					noValidate
+					// autosave: fields stay editable while a save runs
+					lockWhileSubmitting={false}
 					aria-busy={isSubmitting}
 				>
 					<RoutineCardHeader
@@ -172,10 +164,10 @@ export function ExpenseRoutineForm({
 							/>
 							<Separator />
 							<div className="flex flex-col gap-2">
-								<P className="font-medium text-sm">
+								<P className="text-sm font-medium">
 									How a review works
 								</P>
-								<ol className="flex list-decimal flex-col gap-1 pl-5 text-muted-foreground text-sm">
+								<ol className="text-muted-foreground flex list-decimal flex-col gap-1 pl-5 text-sm">
 									<li>
 										The request email is read as it arrived,
 										with the earlier messages of its thread.

@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { Card, H2, H3, P } from "@semoss/ui/next";
+import { Card } from "@semoss/ui/card";
+import { H2, H3, P } from "@semoss/ui/typography";
 import { ResetMyData } from "@/features/collaboration/components/reset-my-data";
 
 /** Separates the existing confirmed data reset from routine preferences. */

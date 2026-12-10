@@ -1,15 +1,9 @@
 import type { ReactNode } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	FieldGroup,
-	Form,
-	FormTextarea,
-	Spinner,
-	useForm,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { FieldGroup } from "@semoss/ui/field";
+import { Form, FormTextarea, useForm, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	PERSONA_SECTIONS,
 	type PersonaSections,

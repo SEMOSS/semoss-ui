@@ -75,7 +75,13 @@ it("renders the Notes Maintenance routine form and validates weekday selection",
 			name: /Enable weekly notes maintenance/i,
 		}),
 	).toBeVisible();
-	expect(screen.getByRole("radio", { name: "Monday" })).toBeChecked();
-	await user.click(screen.getByRole("radio", { name: "Friday" }));
-	expect(screen.getByRole("radio", { name: "Friday" })).toBeChecked();
+	expect(screen.getByRole("button", { name: "Monday" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await user.click(screen.getByRole("button", { name: "Friday" }));
+	expect(screen.getByRole("button", { name: "Friday" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
 });

@@ -11,15 +11,15 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
-	Button,
-	cn,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-	toast,
-	useIsMobile,
-} from "@semoss/ui/next";
+} from "@semoss/ui/resizable";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
@@ -353,7 +353,11 @@ export function RoomWorkspace({
 					isSample: roomSnapshot?.source?.kind === "sample",
 				},
 			});
-			toast.success("Saved to memory", { description: remembered });
+			toast.add({
+				type: "success",
+				title: "Saved to memory",
+				description: remembered,
+			});
 			return Promise.resolve();
 		}
 		setResumeSignal((value) => value + 1);
@@ -603,14 +607,14 @@ export function RoomWorkspace({
 								}
 								onKeyDown={handleSidebarResizeKeyDown}
 								className={cn(
-									"hidden bg-transparent transition-colors focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border",
+									"focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border hidden bg-transparent transition-colors",
 									isToolWorkbenchOpen &&
 										(!isSidebarOnly ||
 											Boolean(sidebarWidth)) &&
 										"md:flex",
 									// the library's hit-area slop is off while disabled, so widen the grip over the dock
 									isSidebarOnly &&
-										"z-10 cursor-ew-resize after:w-3 hover:bg-border",
+										"hover:bg-border z-10 cursor-ew-resize after:w-3",
 								)}
 							/>
 							<ResizablePanel
@@ -637,7 +641,7 @@ export function RoomWorkspace({
 								<aside
 									hidden={!isToolWorkbenchOpen}
 									aria-label="Tool workbench"
-									className="relative size-full min-h-0 bg-background"
+									className="bg-background relative size-full min-h-0"
 								>
 									<ToolWorkbench
 										isSidebarOnly={isSidebarOnly}

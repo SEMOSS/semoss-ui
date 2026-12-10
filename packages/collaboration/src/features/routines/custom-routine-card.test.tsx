@@ -23,6 +23,8 @@ vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
 vi.mock("./custom-routine-api", () => ({
 	manageCustomRoutine: api.manageCustomRoutine,
 	saveCustomRoutine: api.saveCustomRoutine,
+	// the Setup tab opens the routine's documents; this test does not read them
+	openRoutineDocuments: () => new Promise(() => {}),
 }));
 
 const routine: CustomRoutine = {
@@ -121,7 +123,7 @@ describe("A custom routine", () => {
 			}),
 		);
 		api.manageCustomRoutine.mockResolvedValue(undefined);
-		// Setup stays mounted behind the result tab
+		await user.click(screen.getByRole("tab", { name: "Setup" }));
 		const name = screen.getByLabelText("Name (required)");
 		await user.clear(name);
 		await user.type(name, "Client asks");

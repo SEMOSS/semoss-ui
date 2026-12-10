@@ -427,15 +427,23 @@ describe("collaboration Work and Brain integration", () => {
 			});
 		await user.click(settings());
 		await user.click(
-			screen.getByRole("menuitemcheckbox", { name: "VIP in this topic" }),
+			await screen.findByRole("menuitemcheckbox", {
+				name: "VIP in this topic",
+			}),
 		);
 		expect(
 			within(sectionFor("In this topic")).getByText("Topic VIP"),
 		).toBeInTheDocument();
+		// the first menu must be gone, or it still blocks pointer events on the page
+		await waitFor(() =>
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+		);
 
 		await user.click(settings());
 		await user.click(
-			screen.getByRole("menuitem", { name: "Ignore in this topic" }),
+			await screen.findByRole("menuitem", {
+				name: "Ignore in this topic",
+			}),
 		);
 		const ignored = sectionFor("Ignored here");
 		expect(

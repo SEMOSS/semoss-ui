@@ -1,16 +1,15 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	P,
-	Skeleton,
-	Small,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	DATE_BUCKET_ORDER,
 	type DateBucket,
@@ -133,37 +132,39 @@ export function ChatHistoryList({
 		<Collapsible
 			open={isExpanded}
 			onOpenChange={onOpenChange ?? setIsLocalOpen}
-			asChild
+			render={
+				<section
+					aria-label={lexicon.chats}
+					className={cn(
+						"flex flex-col",
+						isExpanded ? "min-h-28 flex-1" : "shrink-0",
+					)}
+				/>
+			}
 		>
-			<section
-				aria-label={lexicon.chats}
-				className={cn(
-					"flex flex-col",
-					isExpanded ? "min-h-28 flex-1" : "shrink-0",
-				)}
-			>
-				<div className="shrink-0 px-2">
-					<CollapsibleTrigger asChild>
+			<div className="shrink-0 px-2">
+				<CollapsibleTrigger
+					render={
 						<Button
 							ref={disclosureRef}
 							type="button"
 							variant="ghost"
 							size="sm"
 							className="text-muted-foreground w-full justify-start gap-2 px-2 text-xs font-normal has-[>svg]:px-2 pointer-coarse:min-h-11"
-						>
-							<ChevronRight
-								aria-hidden="true"
-								className={cn(
-									"size-4",
-									isExpanded && "rotate-90",
-								)}
-							/>
-							{lexicon.chats}
-						</Button>
-					</CollapsibleTrigger>
-				</div>
-				{/* Keep the list mounted while removing folded sessions from focus and accessibility navigation. */}
-				<CollapsibleContent forceMount hidden={!isExpanded} asChild>
+						/>
+					}
+				>
+					<ChevronRight
+						aria-hidden="true"
+						className={cn("size-4", isExpanded && "rotate-90")}
+					/>
+					{lexicon.chats}
+				</CollapsibleTrigger>
+			</div>
+			{/* Keep the list mounted while removing folded sessions from focus and accessibility navigation. */}
+			<CollapsibleContent
+				keepMounted
+				render={
 					<div
 						ref={scrollRef}
 						onScroll={(event) => {
@@ -172,183 +173,173 @@ export function ChatHistoryList({
 									event.currentTarget.scrollTop;
 						}}
 						className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+					/>
+				}
+			>
+				{isShowingAll && (
+					<Button
+						variant="ghost"
+						size="sm"
+						className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
+						onClick={() => setIsShowingAll(false)}
 					>
-						{isShowingAll && (
-							<Button
-								variant="ghost"
-								size="sm"
-								className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
-								onClick={() => setIsShowingAll(false)}
-							>
-								Show recent chats
-							</Button>
-						)}
-						<nav aria-label={lexicon.chats} className="space-y-2">
-							{roomsByDate.map(({ bucket, rooms }) => (
-								<div key={bucket} className="space-y-0.5">
-									<Small className="text-muted-foreground px-2 text-xs leading-4">
-										{dateLabels[bucket]}
-									</Small>
-									{rooms.map((room) => {
-										const isActive =
-											pathname ===
-												roomPath(room.roomId) ||
-											(pathname.startsWith("/thread/") &&
-												openedRoomId === room.roomId);
-										const title =
-											room.roomName || "Untitled chat";
-										return (
-											<div
-												key={room.roomId}
-												className="group flex min-w-0 items-center"
-											>
-												<Button
-													variant="ghost"
-													title={title}
-													aria-current={
-														isActive
-															? "page"
-															: undefined
-													}
-													aria-label={
-														openingRoom ===
-														room.roomId
-															? `Opening ${title}`
-															: title
-													}
-													className={cn(
-														"hover:bg-foreground/5 h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 py-1 text-xs font-normal pointer-coarse:min-h-11",
-														isActive &&
-															"bg-foreground/5 font-medium",
-													)}
-													disabled={
-														openingRoom ===
-														room.roomId
-													}
-													onClick={() => {
-														void openRoom(
-															room.roomId,
-														).then(onNavigate);
-													}}
-												>
-													<span
-														aria-hidden="true"
-														className={cn(
-															"size-1.5 shrink-0 rounded-full",
-															isActive
-																? "bg-foreground"
-																: "bg-transparent",
-														)}
-													/>
-													<span className="truncate">
-														{openingRoom ===
-														room.roomId
-															? "Opening…"
-															: title}
-													</span>
-												</Button>
-												<ChatRoomMenu
-													title={title}
-													disabled={
-														openingRoom ===
-														room.roomId
-													}
-													className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100"
-													onRename={(name) =>
-														history.renameRoom(
-															room.roomId,
-															name,
-														)
-													}
-													onClose={() => {
-														if (
-															!history.setRoomClosed(
-																room.roomId,
-																true,
-															)
-														)
-															return false;
-														if (isActive) {
-															shouldFocusContent.current = true;
-															void navigate("/");
-														} else
-															disclosureRef.current?.focus();
-														return true;
-													}}
-												/>
-											</div>
-										);
-									})}
-								</div>
-							))}
-						</nav>
-						{history.isLoading && (
-							<output
-								aria-label="Loading chats"
-								className="block space-y-2 p-2"
-							>
-								<Skeleton className="h-4 w-full" />
-								<Skeleton className="h-4 w-3/4" />
-							</output>
-						)}
-						{history.closeError && (
-							<P role="alert" className="p-2 text-xs leading-4">
-								{history.closeError}
-							</P>
-						)}
-						{history.error && (
-							<div role="alert" className="space-y-2 p-2">
-								<P className="text-xs leading-4">
-									{history.error}
-								</P>
-								<Button
-									size="sm"
-									variant="outline"
-									className="px-2 text-xs pointer-coarse:min-h-11"
-									onClick={history.retry}
-								>
-									Retry chats
-								</Button>
-							</div>
-						)}
-						{!history.isLoading &&
-							!history.error &&
-							activeRooms.length === 0 && (
-								<P className="text-muted-foreground p-2 text-xs leading-4">
-									{history.closedRoomIds.length
-										? "No open chats here. Start a new chat or find a previous one in Search."
-										: "Your conversations will appear here after your first message."}
-								</P>
-							)}
-						<div ref={sentinelRef} className="h-1" />
-						{!isShowingAll &&
-							(activeRooms.length > RECENT_CHAT_LIMIT ||
-								history.hasMore) && (
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
-									onClick={() => setIsShowingAll(true)}
-								>
-									All chats
-								</Button>
-							)}
-						{isShowingAll &&
-							history.hasMore &&
-							!history.isLoading &&
-							!history.error && (
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-muted-foreground w-full px-2 text-xs pointer-coarse:min-h-11"
-									onClick={history.loadMore}
-								>
-									Load more chats
-								</Button>
-							)}
+						Show recent chats
+					</Button>
+				)}
+				<nav aria-label={lexicon.chats} className="space-y-2">
+					{roomsByDate.map(({ bucket, rooms }) => (
+						<div key={bucket} className="space-y-0.5">
+							<Small className="text-muted-foreground px-2 text-xs leading-4">
+								{dateLabels[bucket]}
+							</Small>
+							{rooms.map((room) => {
+								const isActive =
+									pathname === roomPath(room.roomId) ||
+									(pathname.startsWith("/thread/") &&
+										openedRoomId === room.roomId);
+								const title = room.roomName || "Untitled chat";
+								return (
+									<div
+										key={room.roomId}
+										className="group flex min-w-0 items-center"
+									>
+										<Button
+											variant="ghost"
+											title={title}
+											aria-current={
+												isActive ? "page" : undefined
+											}
+											aria-label={
+												openingRoom === room.roomId
+													? `Opening ${title}`
+													: title
+											}
+											className={cn(
+												"hover:bg-foreground/5 h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 py-1 text-xs font-normal pointer-coarse:min-h-11",
+												isActive &&
+													"bg-foreground/5 font-medium",
+											)}
+											disabled={
+												openingRoom === room.roomId
+											}
+											onClick={() => {
+												void openRoom(room.roomId).then(
+													onNavigate,
+												);
+											}}
+										>
+											<span
+												aria-hidden="true"
+												className={cn(
+													"size-1.5 shrink-0 rounded-full",
+													isActive
+														? "bg-foreground"
+														: "bg-transparent",
+												)}
+											/>
+											<span className="truncate">
+												{openingRoom === room.roomId
+													? "Opening…"
+													: title}
+											</span>
+										</Button>
+										<ChatRoomMenu
+											title={title}
+											disabled={
+												openingRoom === room.roomId
+											}
+											className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100"
+											onRename={(name) =>
+												history.renameRoom(
+													room.roomId,
+													name,
+												)
+											}
+											onClose={() => {
+												if (
+													!history.setRoomClosed(
+														room.roomId,
+														true,
+													)
+												)
+													return false;
+												if (isActive) {
+													shouldFocusContent.current = true;
+													void navigate("/");
+												} else
+													disclosureRef.current?.focus();
+												return true;
+											}}
+										/>
+									</div>
+								);
+							})}
+						</div>
+					))}
+				</nav>
+				{history.isLoading && (
+					<output
+						aria-label="Loading chats"
+						className="block space-y-2 p-2"
+					>
+						<Skeleton className="h-4 w-full" />
+						<Skeleton className="h-4 w-3/4" />
+					</output>
+				)}
+				{history.closeError && (
+					<P role="alert" className="p-2 text-xs leading-4">
+						{history.closeError}
+					</P>
+				)}
+				{history.error && (
+					<div role="alert" className="space-y-2 p-2">
+						<P className="text-xs leading-4">{history.error}</P>
+						<Button
+							size="sm"
+							variant="outline"
+							className="px-2 text-xs pointer-coarse:min-h-11"
+							onClick={history.retry}
+						>
+							Retry chats
+						</Button>
 					</div>
-				</CollapsibleContent>
-			</section>
+				)}
+				{!history.isLoading &&
+					!history.error &&
+					activeRooms.length === 0 && (
+						<P className="text-muted-foreground p-2 text-xs leading-4">
+							{history.closedRoomIds.length
+								? "No open chats here. Start a new chat or find a previous one in Search."
+								: "Your conversations will appear here after your first message."}
+						</P>
+					)}
+				<div ref={sentinelRef} className="h-1" />
+				{!isShowingAll &&
+					(activeRooms.length > RECENT_CHAT_LIMIT ||
+						history.hasMore) && (
+						<Button
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground w-full justify-start px-2 text-xs pointer-coarse:min-h-11"
+							onClick={() => setIsShowingAll(true)}
+						>
+							All chats
+						</Button>
+					)}
+				{isShowingAll &&
+					history.hasMore &&
+					!history.isLoading &&
+					!history.error && (
+						<Button
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground w-full px-2 text-xs pointer-coarse:min-h-11"
+							onClick={history.loadMore}
+						>
+							Load more chats
+						</Button>
+					)}
+			</CollapsibleContent>
 		</Collapsible>
 	);
 }

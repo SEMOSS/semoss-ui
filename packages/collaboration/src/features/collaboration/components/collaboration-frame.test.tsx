@@ -11,7 +11,7 @@ import { useContext, useState } from "react";
 import { createMemoryRouter, useLocation } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Textarea } from "@semoss/ui/next";
+import { Textarea } from "@semoss/ui/textarea";
 import { DashboardProvider } from "@/features/dashboard/dashboard-provider";
 import { RoomHeader } from "@/features/rooms/components/room-header";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
@@ -236,6 +236,16 @@ afterEach(() => {
 	localStorage.clear();
 });
 
+/**
+ * Base UI returns focus to the first tabbable element inside `main` (it is only focusable by script),
+ * so focus "in the destination" is `main` itself or anything it holds.
+ */
+function expectFocusInMain() {
+	expect(screen.getByRole("main")).toContainElement(
+		document.activeElement as HTMLElement,
+	);
+}
+
 describe("CollaborationFrame", () => {
 	it("tracks the conversation width and restores the header without remounting controls or drafts", async () => {
 		const resizeColumn = mockConversationColumn(460);
@@ -393,11 +403,13 @@ describe("CollaborationFrame", () => {
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(search).toHaveFocus());
 		await user.click(search);
-		await user.click(screen.getByRole("option", { name: /^Review/ }));
+		await user.click(
+			await screen.findByRole("option", { name: /^Review/ }),
+		);
 		await waitFor(() =>
 			expect(router.state.location.pathname).toBe("/brain"),
 		);
-		expect(screen.getByRole("main")).toHaveFocus();
+		await waitFor(() => expectFocusInMain());
 	});
 
 	it.each(["{Enter}", " "])(
@@ -526,7 +538,7 @@ describe("CollaborationFrame", () => {
 		});
 		act(() => session.focus());
 		await act(() => router.navigate("/thread/room%3Aroom-one"));
-		expect(screen.getByRole("main")).toHaveFocus();
+		expectFocusInMain();
 		expect(
 			screen.getByRole("button", { name: "Expand navigation" }),
 		).toHaveAttribute("aria-expanded", "false");
@@ -603,8 +615,11 @@ describe("CollaborationFrame", () => {
 			const dialog = screen.getByRole("dialog", {
 				name: "Navigation",
 			});
-			expect(dialog).toContainElement(
-				document.activeElement as HTMLElement,
+			// Base UI moves focus into the popup after it mounts
+			await waitFor(() =>
+				expect(dialog).toContainElement(
+					document.activeElement as HTMLElement,
+				),
 			);
 			expect(
 				within(dialog).queryByRole("button", {
@@ -619,7 +634,9 @@ describe("CollaborationFrame", () => {
 					}),
 				);
 			await waitFor(() => expect(trigger).toHaveFocus());
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
 			expect(router.state.location.pathname).toBe("/");
 		},
 	);
@@ -634,8 +651,10 @@ describe("CollaborationFrame", () => {
 			name: "Navigation",
 		});
 		await user.click(within(dialog).getByRole("link", { name: "D.Work" }));
-		await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		await waitFor(() => expectFocusInMain());
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
 		expect(router.state.location.pathname).toBe("/");
 	});
 
@@ -653,8 +672,10 @@ describe("CollaborationFrame", () => {
 			await user.click(
 				within(drawer).getByRole("link", { name: "Settings" }),
 			);
-			await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			await waitFor(() => expectFocusInMain());
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
 			expect(router.state.location.pathname).toBe("/settings");
 		},
 	);
@@ -669,7 +690,9 @@ describe("CollaborationFrame", () => {
 			screen.getByRole("dialog", { name: "Navigation" }),
 		).toBeVisible();
 		await act(() => router.navigate("/work/waiting"));
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
 	});
 
 	it.each(["/", "/settings"])(
@@ -683,19 +706,25 @@ describe("CollaborationFrame", () => {
 			const drawer = screen.getByRole("dialog", {
 				name: "Navigation",
 			});
-			const account = within(drawer).getByRole("button", {
-				name: /Account menu for/,
-			});
-			await user.click(account);
+			// read again each time: the menu's trigger can re-render while its popup opens and closes
+			const account = () =>
+				within(drawer).getByRole("button", {
+					name: /Account menu for/,
+				});
+			await user.click(account());
+			// Escape before the menu is open would dismiss the drawer instead
+			await screen.findByRole("menu");
 			await user.keyboard("{Escape}");
-			await waitFor(() => expect(account).toHaveFocus());
+			await waitFor(() => expect(account()).toHaveFocus());
 			expect(drawer).toBeVisible();
-			await user.click(account);
+			await user.click(account());
 			await user.click(
-				screen.getByRole("menuitem", { name: "Settings" }),
+				await screen.findByRole("menuitem", { name: "Settings" }),
 			);
-			await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			await waitFor(() => expectFocusInMain());
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
 			expect(router.state.location.pathname).toBe("/settings");
 		},
 	);
@@ -727,6 +756,7 @@ describe("CollaborationFrame", () => {
 		const { user } = renderFrame();
 		const trigger = screen.getByRole("button", { name: "Open navigation" });
 		await user.click(trigger);
+		await screen.findByRole("dialog", { name: "Navigation" });
 		await user.keyboard("{Control>}k{/Control}");
 		const search = screen.getByRole("dialog", {
 			name: "Search",
@@ -785,7 +815,9 @@ describe("CollaborationFrame", () => {
 		expect(
 			screen.getByRole("button", { name: "Open navigation" }),
 		).toHaveFocus();
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
 	});
 
 	it("moves a focused mobile trigger to the desktop collapse button when the viewport widens", () => {

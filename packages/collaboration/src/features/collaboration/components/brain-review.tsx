@@ -1,15 +1,9 @@
 import { Brain, Folder } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import {
-	Button,
-	P,
-	Small,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { P, Small } from "@semoss/ui/typography";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { learnedMemories, suggestedMemories } from "../state/memory";
 import { BrainOverview } from "./brain-overview";
@@ -47,9 +41,12 @@ export function BrainReview() {
 			aside={
 				<>
 					<BrainOverview />
-					<Button asChild variant="outline">
-						<Link to="/brain/sources">Connections</Link>
-					</Button>
+					<Link
+						to="/brain/sources"
+						className={buttonVariants({ variant: "outline" })}
+					>
+						Connections
+					</Link>
 				</>
 			}
 			asideTitle="Overview"
@@ -80,11 +77,11 @@ export function BrainReview() {
 							aria-label="Memories to check"
 							className="flex items-start gap-3 border-b px-4 py-4 md:gap-4 md:px-6"
 						>
-							<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+							<div className="bg-info/10 text-info flex size-9 shrink-0 items-center justify-center rounded-xl">
 								<Brain className="size-4" aria-hidden="true" />
 							</div>
 							<div className="min-w-0 flex-1">
-								<Small className="font-medium text-sm">
+								<Small className="text-sm font-medium">
 									Suggested memories
 								</Small>
 								<P className="text-muted-foreground text-xs leading-5">
@@ -103,13 +100,13 @@ export function BrainReview() {
 						</section>
 					)}
 					{!open.length && !suggestions.length && (
-						<P className="p-6 text-muted-foreground">
+						<P className="text-muted-foreground p-6">
 							All caught up. Nothing is waiting for your review.
 						</P>
 					)}
 				</TabsContent>
 				<TabsContent value="learned" className="mt-0">
-					<P className="border-b px-4 py-3 text-muted-foreground text-xs leading-5 md:px-6">
+					<P className="text-muted-foreground border-b px-4 py-3 text-xs leading-5 md:px-6">
 						Confirmed topics, your recent review decisions, and what
 						your Digital Twin learned in chats.
 					</P>
@@ -118,7 +115,7 @@ export function BrainReview() {
 							aria-label="Learned in chats"
 							className="border-b px-4 py-3 md:px-6"
 						>
-							<Small className="font-medium text-sm">
+							<Small className="text-sm font-medium">
 								Learned in chats
 							</Small>
 							<P className="text-muted-foreground text-xs leading-5">
@@ -136,19 +133,19 @@ export function BrainReview() {
 					{learned.map(({ thread, link, topic }) => (
 						<article
 							key={`${thread.id}-${link.topicId}`}
-							className="flex flex-wrap items-center gap-3 border-b px-4 py-3 hover:bg-muted/30 md:px-6"
+							className="hover:bg-muted/30 flex flex-wrap items-center gap-3 border-b px-4 py-3 md:px-6"
 						>
-							<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+							<div className="bg-info/10 text-info flex size-9 shrink-0 items-center justify-center rounded-xl">
 								<Folder className="size-4" aria-hidden="true" />
 							</div>
 							<div className="min-w-0 flex-1">
 								<Link
 									to={`/brain/threads/${encodeURIComponent(thread.id)}`}
-									className="break-words font-medium text-sm hover:underline"
+									className="text-sm font-medium break-words hover:underline"
 								>
 									{thread.subject}
 								</Link>
-								<Small className="mt-1 font-normal text-muted-foreground text-xs">
+								<Small className="text-muted-foreground mt-1 text-xs font-normal">
 									Filed under {topic?.short || "Topic"}
 								</Small>
 							</div>

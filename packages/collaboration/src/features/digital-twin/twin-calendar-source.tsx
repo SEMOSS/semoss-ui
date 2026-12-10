@@ -5,7 +5,8 @@ import {
 	type ConnectorViewerProps,
 	useCalendarWindow,
 } from "@semoss/connectors";
-import { P, Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
 import type { InsightActions } from "@/lib/pixel";
 import {
 	listTranscribedMeetings,
@@ -83,7 +84,7 @@ export function TwinCalendarSource({
 					) : (
 						<Captions
 							aria-hidden="true"
-							className="text-primary size-3.5 shrink-0"
+							className="text-chart-5 size-3.5 shrink-0"
 						/>
 					)}
 					{note}

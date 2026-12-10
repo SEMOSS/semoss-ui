@@ -1,15 +1,11 @@
 import { Check, ChevronDown, Plus, Reply, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import {
-	Badge,
-	Button,
-	Collapsible,
-	CollapsibleContent,
-	cn,
-	P,
-	Small,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button, buttonVariants } from "@semoss/ui/button";
+import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { givenFirst } from "@/lib/person-name";
 import { threadPath } from "@/lib/workspace-paths";
 import { channelMeta } from "../channel-meta";
@@ -80,220 +76,243 @@ export function WorkItemCard({
 				<Collapsible
 					open={isDetailsOpen}
 					onOpenChange={setIsDetailsOpen}
-					asChild
+					render={
+						<article className="group/item border-border focus-within:bg-accent/60 hover:bg-accent/60 border-b px-4 py-3 transition-colors md:px-5" />
+					}
 				>
-					<article className="group/item border-border border-b px-4 py-3 transition-colors focus-within:bg-accent/60 hover:bg-accent/60 md:px-5">
-						<div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-							<div className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-2 gap-y-1">
-								<Link
-									to={path}
-									className="break-words font-medium text-base leading-snug hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-								>
-									{item.title}
-								</Link>
-								{suggestedLinks.map((link) => {
-									const topic = state.topics.find(
-										(candidate) =>
-											candidate.id === link.topicId,
-									);
-									return (
-										topic && (
-											<div
-												key={link.topicId}
-												className="flex flex-wrap items-center gap-1"
-											>
-												<TopicChip
-													topic={topic}
-													suggested={
-														link.source ===
-														"suggested"
-													}
-												/>
-												{link.source ===
-													"suggested" && (
-													<>
-														<Button
-															variant="ghost"
-															size="sm"
-															className="h-7 px-2"
-															aria-label={`Confirm ${topic.short} for ${thread.subject}`}
-															onClick={() =>
-																dispatch({
-																	type: "thread.link",
-																	threadId:
-																		thread.id,
-																	topicId:
-																		topic.id,
-																	operation:
-																		"confirm",
-																})
-															}
-														>
-															Yes
-														</Button>
-														<Button
-															variant="ghost"
-															size="sm"
-															className="h-7 px-2"
-															aria-label={`Remove ${topic.short} from ${thread.subject}`}
-															onClick={() =>
-																dispatch({
-																	type: "thread.link",
-																	threadId:
-																		thread.id,
-																	topicId:
-																		topic.id,
-																	operation:
-																		"remove",
-																})
-															}
-														>
-															No
-														</Button>
-													</>
-												)}
-											</div>
-										)
-									);
-								})}
-							</div>
-							<div className="-mt-1 -mr-2 ml-auto flex shrink-0 items-center gap-1">
-								<Small className="font-normal text-muted-foreground text-xs">
-									{dateLabel(item.received)}
-								</Small>
-								{menu}
-							</div>
-						</div>
-						<div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm">
-							<span className="inline-flex items-center gap-1.5 text-foreground">
-								{author}
-								<span
-									className="inline-flex"
-									title={channelLabel}
-								>
-									<Icon
-										aria-hidden="true"
-										className="size-3.5 text-muted-foreground"
-									/>
-									<span className="sr-only">
-										{channelLabel}
-									</span>
-								</span>
-							</span>
-							{item.suggested ? (
-								<Badge
-									variant="outline"
-									className="border-primary/30 bg-primary/10 px-2 text-primary"
-								>
-									Suggestion
-								</Badge>
-							) : (
-								item.priority === "P0" && (
-									<Badge
-										variant="outline"
-										className="border-transparent bg-destructive/10 px-2 text-destructive"
-									>
-										Urgent
-									</Badge>
-								)
-							)}
-							{item.due && (
-								<span
-									className={cn(
-										item.priority === "P0" &&
-											"text-destructive",
-									)}
-								>
-									Due{" "}
-									{dateLabel(
-										localDue(item.due),
-										undefined,
-										"date",
-									)}
-								</span>
-							)}
-							{item.reasons
-								.filter((reason) =>
-									reason.startsWith(URGENCY_PREFIX),
-								)
-								.map((reason, index) => {
-									const urgency = reason.startsWith(
-										URGENCY_PREFIX,
-									)
-										? reason.slice(URGENCY_PREFIX.length)
-										: null;
-									return (
-										<span
-											key={`${index}-${reason}`}
-											className="inline-flex items-center gap-1.5"
+					<div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+						<div className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-2 gap-y-1">
+							<Link
+								to={path}
+								className="focus-visible:outline-ring text-base leading-snug font-medium break-words hover:underline focus-visible:outline-2"
+							>
+								{item.title}
+							</Link>
+							{suggestedLinks.map((link) => {
+								const topic = state.topics.find(
+									(candidate) =>
+										candidate.id === link.topicId,
+								);
+								return (
+									topic && (
+										<div
+											key={link.topicId}
+											className="flex flex-wrap items-center gap-1"
 										>
-											{urgency !== null && (
+											<TopicChip
+												topic={topic}
+												suggested={
+													link.source === "suggested"
+												}
+											/>
+											{link.source === "suggested" && (
 												<>
-													<span
-														aria-hidden="true"
-														className={cn(
-															"size-2 shrink-0 rounded-full",
-															URGENCY_TONES[
-																urgency
-															] ??
-																"bg-muted-foreground/50",
-														)}
-													/>
-													<span className="sr-only">
-														{URGENCY_PREFIX}
-													</span>
+													<Button
+														variant="ghost"
+														size="sm"
+														className="h-7 px-2"
+														aria-label={`Confirm ${topic.short} for ${thread.subject}`}
+														onClick={() =>
+															dispatch({
+																type: "thread.link",
+																threadId:
+																	thread.id,
+																topicId:
+																	topic.id,
+																operation:
+																	"confirm",
+															})
+														}
+													>
+														Yes
+													</Button>
+													<Button
+														variant="ghost"
+														size="sm"
+														className="h-7 px-2"
+														aria-label={`Remove ${topic.short} from ${thread.subject}`}
+														onClick={() =>
+															dispatch({
+																type: "thread.link",
+																threadId:
+																	thread.id,
+																topicId:
+																	topic.id,
+																operation:
+																	"remove",
+															})
+														}
+													>
+														No
+													</Button>
 												</>
 											)}
-											{urgency ?? reason}
-										</span>
-									);
-								})}
-							{excludedCount > 0 && (
-								<span>
-									{excludedCount}{" "}
-									{excludedCount === 1
-										? "participant excluded"
-										: "participants excluded"}
-								</span>
-							)}
-							<div
+										</div>
+									)
+								);
+							})}
+						</div>
+						<div className="-mt-1 -mr-2 ml-auto flex shrink-0 items-center gap-1">
+							<Small className="text-muted-foreground text-xs font-normal">
+								{dateLabel(item.received)}
+							</Small>
+							{menu}
+						</div>
+					</div>
+					<div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+						<span className="text-foreground inline-flex items-center gap-1.5">
+							{author}
+							<span className="inline-flex" title={channelLabel}>
+								<Icon
+									aria-hidden="true"
+									className="text-muted-foreground size-3.5"
+								/>
+								<span className="sr-only">{channelLabel}</span>
+							</span>
+						</span>
+						{item.suggested ? (
+							<Badge
+								variant="outline"
+								className="border-info/30 bg-info/10 text-info px-2"
+							>
+								Suggestion
+							</Badge>
+						) : (
+							item.priority === "P0" && (
+								<Badge
+									variant="outline"
+									className="bg-destructive/10 text-destructive border-transparent px-2"
+								>
+									Urgent
+								</Badge>
+							)
+						)}
+						{item.due && (
+							<span
 								className={cn(
-									"-my-1 ml-auto flex flex-wrap items-center gap-0.5 [&_[data-slot=button]:hover]:bg-foreground/5 pointer-coarse:[&_[data-slot=button]]:min-h-11 [&_[data-slot=button]]:px-2 [&_svg]:text-muted-foreground",
-									isQuiet &&
-										"md:pointer-fine:opacity-0 md:pointer-fine:transition-opacity md:pointer-fine:group-hover/item:opacity-100 md:pointer-fine:group-focus-within/item:opacity-100",
+									item.priority === "P0" &&
+										"text-destructive",
 								)}
 							>
-								{item.suggested ? (
-									<>
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={() =>
-												dispatch({
-													type: "item.update",
-													itemId: item.id,
-													changes: {
-														suggested: false,
-													},
-												})
-											}
-										>
-											<Plus aria-hidden="true" />
-											Add to my list
-										</Button>
-										<Button
-											variant="ghost"
-											size="sm"
-											className="font-normal"
-											onClick={() =>
-												noResponseNeeded(dispatch, item)
-											}
-										>
-											<X aria-hidden="true" />
-											No response needed
-										</Button>
-									</>
-								) : item.status === "done" ? (
+								Due{" "}
+								{dateLabel(
+									localDue(item.due),
+									undefined,
+									"date",
+								)}
+							</span>
+						)}
+						{item.reasons
+							.filter((reason) =>
+								reason.startsWith(URGENCY_PREFIX),
+							)
+							.map((reason) => {
+								const urgency = reason.startsWith(
+									URGENCY_PREFIX,
+								)
+									? reason.slice(URGENCY_PREFIX.length)
+									: null;
+								return (
+									<span
+										key={reason}
+										className="inline-flex items-center gap-1.5"
+									>
+										{urgency !== null && (
+											<>
+												<span
+													aria-hidden="true"
+													className={cn(
+														"size-2 shrink-0 rounded-full",
+														URGENCY_TONES[
+															urgency
+														] ??
+															"bg-muted-foreground/50",
+													)}
+												/>
+												<span className="sr-only">
+													{URGENCY_PREFIX}
+												</span>
+											</>
+										)}
+										{urgency ?? reason}
+									</span>
+								);
+							})}
+						{excludedCount > 0 && (
+							<span>
+								{excludedCount}{" "}
+								{excludedCount === 1
+									? "participant excluded"
+									: "participants excluded"}
+							</span>
+						)}
+						<div
+							className={cn(
+								"[&_[data-slot=button]:hover]:bg-foreground/5 [&_svg]:text-muted-foreground -my-1 ml-auto flex flex-wrap items-center gap-0.5 [&_[data-slot=button]]:px-2 pointer-coarse:[&_[data-slot=button]]:min-h-11",
+								isQuiet &&
+									"md:pointer-fine:opacity-0 md:pointer-fine:transition-opacity md:pointer-fine:group-focus-within/item:opacity-100 md:pointer-fine:group-hover/item:opacity-100",
+							)}
+						>
+							{item.suggested ? (
+								<>
+									<Button
+										variant="outline"
+										size="sm"
+										onClick={() =>
+											dispatch({
+												type: "item.update",
+												itemId: item.id,
+												changes: {
+													suggested: false,
+												},
+											})
+										}
+									>
+										<Plus aria-hidden="true" />
+										Add to my list
+									</Button>
+									<Button
+										variant="ghost"
+										size="sm"
+										className="font-normal"
+										onClick={() =>
+											noResponseNeeded(dispatch, item)
+										}
+									>
+										<X aria-hidden="true" />
+										No response needed
+									</Button>
+								</>
+							) : item.status === "done" ? (
+								<Button
+									variant="ghost"
+									size="sm"
+									className="font-normal"
+									onClick={() =>
+										dispatch({
+											type: "item.update",
+											itemId: item.id,
+											changes: { status: "open" },
+										})
+									}
+								>
+									<RotateCcw aria-hidden="true" />
+									Move back
+								</Button>
+							) : item.status === "snoozed" ? (
+								<>
+									{item.snoozeUntil && (
+										<Small className="text-muted-foreground px-2 font-normal">
+											Until{" "}
+											{dateLabel(
+												item.snoozeUntil,
+												(item.isSample
+													? state.profile
+													: state.liveProfile
+												)?.timezone,
+											)}
+										</Small>
+									)}
 									<Button
 										variant="ghost"
 										size="sm"
@@ -302,114 +321,83 @@ export function WorkItemCard({
 											dispatch({
 												type: "item.update",
 												itemId: item.id,
-												changes: { status: "open" },
+												changes: {
+													status:
+														item.snoozedFrom ??
+														"open",
+												},
 											})
 										}
 									>
 										<RotateCcw aria-hidden="true" />
-										Move back
+										Bring back
 									</Button>
-								) : item.status === "snoozed" ? (
-									<>
-										{item.snoozeUntil && (
-											<Small className="px-2 font-normal text-muted-foreground">
-												Until{" "}
-												{dateLabel(
-													item.snoozeUntil,
-													(item.isSample
-														? state.profile
-														: state.liveProfile
-													)?.timezone,
-												)}
-											</Small>
+								</>
+							) : (
+								<>
+									<Link
+										to={path}
+										className={cn(
+											buttonVariants({
+												variant: "ghost",
+												size: "sm",
+											}),
+											"font-normal",
 										)}
-										<Button
-											variant="ghost"
-											size="sm"
-											className="font-normal"
-											onClick={() =>
-												dispatch({
-													type: "item.update",
-													itemId: item.id,
-													changes: {
-														status:
-															item.snoozedFrom ??
-															"open",
-													},
-												})
-											}
-										>
-											<RotateCcw aria-hidden="true" />
-											Bring back
-										</Button>
-									</>
-								) : (
-									<>
-										<Button
-											asChild
-											variant="ghost"
-											size="sm"
-											className="font-normal"
-										>
-											<Link to={path}>
-												<Reply aria-hidden="true" />
-												{item.status === "waiting"
-													? "Review follow-up"
-													: "Open"}
-											</Link>
-										</Button>
-										<Button
-											variant="ghost"
-											size="sm"
-											className="font-normal"
-											onClick={() =>
-												dispatch({
-													type: "item.update",
-													itemId: item.id,
-													changes: { status: "done" },
-												})
-											}
-										>
-											<Check aria-hidden="true" />
-											Done
-										</Button>
-									</>
-								)}
-							</div>
-						</div>
-						{thread.summary && (
-							<P className="mt-1 line-clamp-1 break-words text-muted-foreground text-sm leading-relaxed">
-								{thread.summary}
-							</P>
-						)}
-						<CollapsibleContent
-							forceMount
-							hidden={!isDetailsOpen}
-							className="mt-3 space-y-2 border-t pt-3 text-muted-foreground text-sm"
-						>
-							<P className="text-sm">
-								{thread.messageCount}{" "}
-								{thread.messageCount === 1
-									? "message"
-									: "messages"}
-							</P>
-							{item.reasons.length > 0 && (
-								<ul
-									aria-label="Why this is in your work list"
-									className="space-y-1"
-								>
-									{item.reasons.map((reason, index) => (
-										<li key={`${index}-${reason}`}>
-											{/* the stored reason keeps its old word */}
-											{reason === "Suggested by assistant"
-												? "Suggested by your Digital Twin"
-												: reason}
-										</li>
-									))}
-								</ul>
+									>
+										<Reply aria-hidden="true" />
+										{item.status === "waiting"
+											? "Review follow-up"
+											: "Open"}
+									</Link>
+									<Button
+										variant="ghost"
+										size="sm"
+										className="font-normal"
+										onClick={() =>
+											dispatch({
+												type: "item.update",
+												itemId: item.id,
+												changes: { status: "done" },
+											})
+										}
+									>
+										<Check aria-hidden="true" />
+										Done
+									</Button>
+								</>
 							)}
-						</CollapsibleContent>
-					</article>
+						</div>
+					</div>
+					{thread.summary && (
+						<P className="text-muted-foreground mt-1 line-clamp-1 text-sm leading-relaxed break-words">
+							{thread.summary}
+						</P>
+					)}
+					<CollapsibleContent
+						keepMounted
+						className="text-muted-foreground mt-3 space-y-2 border-t pt-3 text-sm"
+					>
+						<P className="text-sm">
+							{thread.messageCount}{" "}
+							{thread.messageCount === 1 ? "message" : "messages"}
+						</P>
+						{item.reasons.length > 0 && (
+							<ul
+								aria-label="Why this is in your work list"
+								className="space-y-1"
+							>
+								{item.reasons.map((reason) => (
+									<li key={reason}>
+										{/* the stored reason keeps its old word */}
+										{reason === "Suggested by assistant"
+											? "Suggested by your Digital Twin"
+											: reason}
+									</li>
+								))}
+							</ul>
+						)}
+					</CollapsibleContent>
 				</Collapsible>
 			)}
 		</ThreadMenu>

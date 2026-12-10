@@ -5,13 +5,9 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	Button,
-	cn,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { buttonVariants } from "@semoss/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import {
 	useWorkbenchPanel,
 	WORKBENCH_STYLES,
@@ -58,29 +54,29 @@ export function ConnectorPanelControls({ id }: WorkbenchPanelProps) {
 				/>
 			)}
 			{controls?.openIn && (
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<Button
-							asChild
-							variant="ghost"
-							size="icon-sm"
-							className={cn(
-								"flex-none text-muted-foreground",
-								WORKBENCH_STYLES.chromeButton,
-							)}
-						>
+				<Tooltip>
+					<TooltipTrigger
+						render={
 							<a
 								href={controls.openIn.href}
 								target="_blank"
 								rel="noopener noreferrer"
 								aria-label={controls.openIn.label}
-							>
-								<ExternalLink
-									aria-hidden="true"
-									className={WORKBENCH_STYLES.chromeIcon}
-								/>
-							</a>
-						</Button>
+								className={cn(
+									buttonVariants({
+										variant: "ghost",
+										size: "icon-sm",
+									}),
+									"text-muted-foreground flex-none",
+									WORKBENCH_STYLES.chromeButton,
+								)}
+							/>
+						}
+					>
+						<ExternalLink
+							aria-hidden="true"
+							className={WORKBENCH_STYLES.chromeIcon}
+						/>
 					</TooltipTrigger>
 					<TooltipContent>{controls.openIn.label}</TooltipContent>
 				</Tooltip>

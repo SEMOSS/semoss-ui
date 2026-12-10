@@ -1,4 +1,4 @@
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 // Outlines traced from the supplied D.Work artwork.
 const D_OUTLINE =
@@ -21,8 +21,7 @@ export function AppLogo({ className }: AppLogoProps) {
 			className={cn("h-5 w-auto shrink-0", className)}
 		>
 			<path fillRule="evenodd" d={D_OUTLINE} />
-			{/* the logo's own green in both themes: it is the artwork's color, not one the interface uses */}
-			<circle cx={282.6} cy={247.1} r={45.3} fill="#86bc25" />
+			<circle cx={282.6} cy={247.1} r={45.3} className="fill-success" />
 			<path fillRule="evenodd" d={WORK_OUTLINE} />
 		</svg>
 	);

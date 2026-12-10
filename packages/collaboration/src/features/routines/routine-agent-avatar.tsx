@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { hashString } from "@semoss/utility/text";
 
 interface AgentArt {

@@ -7,17 +7,15 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FileItem } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H3,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { H3, P } from "@semoss/ui/typography";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import type { DigitalTwin } from "./api/digital-twin";
 import { TwinPageCover } from "./twin-page-cover";

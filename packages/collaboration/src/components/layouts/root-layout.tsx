@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import { TooltipProvider } from "@semoss/ui/next";
+import { TooltipProvider } from "@semoss/ui/tooltip";
 
 /**
  * Renders the base layout and provides the app-wide tooltip context. The
@@ -8,7 +8,7 @@ import { TooltipProvider } from "@semoss/ui/next";
  */
 export const RootLayout = () => {
 	return (
-		<TooltipProvider delayDuration={250}>
+		<TooltipProvider delay={250}>
 			<div className="flex h-dvh flex-col">
 				<div className="h-full overflow-auto p-4">
 					<Outlet />

@@ -1,19 +1,17 @@
 import { Paperclip } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	z,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { z } from "@semoss/ui/form";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { callPixel, pixel } from "@/lib/pixel";
 
 const assetSchema = z.array(
@@ -81,17 +79,19 @@ export function AttachRoomFile({
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					className="self-start"
-					disabled={disabled}
-				>
-					<Paperclip aria-hidden="true" className="size-3.5" />
-					Attach file
-				</Button>
+			<PopoverTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="self-start"
+						disabled={disabled}
+					/>
+				}
+			>
+				<Paperclip aria-hidden="true" className="size-3.5" />
+				Attach file
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-80 p-0">
 				<Command shouldFilter={false}>
@@ -114,7 +114,7 @@ export function AttachRoomFile({
 										setOpen(false);
 									}}
 								>
-									<span className="wrap-break-word font-mono text-xs">
+									<span className="font-mono text-xs wrap-break-word">
 										{path}
 									</span>
 								</CommandItem>

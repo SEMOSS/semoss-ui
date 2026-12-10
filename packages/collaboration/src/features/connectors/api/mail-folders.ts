@@ -1,11 +1,13 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
+/** Validates a mail folder that is filed under a topic. */
 export const topicFolderSchema = z.object({
 	id: z.string(),
 	path: z.string(),
 	origin: z.string().nullish(),
 });
+/** A mail folder that is filed under a topic. */
 export type TopicFolder = z.infer<typeof topicFolderSchema>;
 
 const mailFolderSchema = z.object({
@@ -15,6 +17,7 @@ const mailFolderSchema = z.object({
 	total: z.number().default(0),
 	topicIds: z.array(z.string()).default([]),
 });
+/** One folder in the connected mailbox. */
 export type MailFolder = z.infer<typeof mailFolderSchema>;
 
 const folderListSchema = z.object({ folders: z.array(mailFolderSchema) });

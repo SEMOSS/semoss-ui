@@ -4,11 +4,11 @@ import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
-	Markdown,
-	Muted,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/collapsible";
+import { Markdown } from "@semoss/ui/markdown";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useStreamingText } from "../hooks/use-streaming-text";
 import { thoughtHeading } from "../utils/thought-heading";
@@ -59,33 +59,33 @@ export function MessageThinkingPart({
 				pendingCollapse.current = false;
 				setIsOpen(open);
 			}}
-			className="min-w-0 rounded-xl border border-border/50 bg-muted/20"
+			className="border-border/50 bg-muted/20 min-w-0 rounded-xl border"
 		>
-			<CollapsibleTrigger className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-start transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none">
+			<CollapsibleTrigger className="hover:bg-muted/50 focus-visible:outline-ring flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-start transition-colors duration-150 focus-visible:outline-2 motion-reduce:transition-none">
 				{isActive ? (
 					<Spinner
 						aria-hidden="true"
-						className="size-4 text-muted-foreground motion-reduce:animate-none"
+						className="text-muted-foreground size-4 motion-reduce:animate-none"
 					/>
 				) : (
 					<Sparkles
 						aria-hidden="true"
-						className="size-4 text-muted-foreground"
+						className="text-muted-foreground size-4"
 					/>
 				)}
-				<Muted className="wrap-anywhere min-w-0 flex-1 text-sm">
+				<Muted className="min-w-0 flex-1 text-sm wrap-anywhere">
 					{heading ? `Thinking \u00b7 ${heading}` : "Thinking"}
 				</Muted>
 				<ChevronDown
 					aria-hidden="true"
 					className={cn(
-						"size-4 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none",
+						"text-muted-foreground size-4 transition-transform duration-200 ease-out motion-reduce:transition-none",
 						isOpen && "rotate-180",
 					)}
 				/>
 			</CollapsibleTrigger>
 			<CollapsibleContent
-				className="overflow-hidden duration-200 ease-out data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none"
+				className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
 				onFocusCapture={() => setHasContentFocus(true)}
 				onBlurCapture={(event) => {
 					if (
@@ -97,7 +97,7 @@ export function MessageThinkingPart({
 			>
 				<section
 					ref={scroll.viewportRef}
-					className="focus-visible:-outline-offset-2 max-h-40 overflow-auto px-3 pb-3 focus-visible:outline-2 focus-visible:outline-ring"
+					className="focus-visible:outline-ring max-h-40 overflow-auto px-3 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
 					aria-label="Thinking details"
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: bounded reasoning needs keyboard scrolling
 					tabIndex={0}

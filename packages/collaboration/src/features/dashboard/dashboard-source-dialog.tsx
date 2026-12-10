@@ -1,16 +1,15 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	Skeleton,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Skeleton } from "@semoss/ui/skeleton";
 import { importSourceCommand } from "@/features/collaboration/import-source";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { getCalendarEvent, getMail } from "@/features/connectors/api/microsoft";
@@ -85,13 +84,11 @@ export function DashboardSourceDialog() {
 		>
 			<DialogContent
 				className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl"
-				onCloseAutoFocus={(event) => {
-					event.preventDefault();
-					(sourceReturnFocus.current?.isConnected
+				finalFocus={() =>
+					sourceReturnFocus.current?.isConnected
 						? sourceReturnFocus.current
 						: document.querySelector<HTMLElement>("main")
-					)?.focus();
-				}}
+				}
 			>
 				<DialogHeader>
 					<DialogTitle>

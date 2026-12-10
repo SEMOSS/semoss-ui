@@ -7,7 +7,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Env, useInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { getConnection } from "@/features/connectors/api/connection";
@@ -135,19 +135,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 		);
 		const [first] = fresh;
 		if (fresh.length === 1)
-			toast(
-				`${first.ownerName ?? "Someone"} shared a persona with you: ${first.name}`,
-				{
-					action: {
-						label: "Open",
-						onClick: () => void navigate(twinChatPath(first.id)),
-					},
+			toast.add({
+				title: `${first.ownerName ?? "Someone"} shared a persona with you: ${first.name}`,
+				actionProps: {
+					children: "Open",
+					onClick: () => void navigate(twinChatPath(first.id)),
 				},
-			);
+			});
 		else
-			toast(`${fresh.length} personas were shared with you`, {
-				action: {
-					label: "Open Personas",
+			toast.add({
+				title: `${fresh.length} personas were shared with you`,
+				actionProps: {
+					children: "Open Personas",
 					onClick: () => void navigate("/twins"),
 				},
 			});
@@ -165,7 +164,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 			calendar.refresh();
 			setRefreshRevision((value) => value + 1);
 		} catch (cause) {
-			toast.error("Could not sign in to Microsoft 365.", {
+			toast.add({
+				type: "error",
+				title: "Could not sign in to Microsoft 365.",
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		} finally {
@@ -180,11 +181,13 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 			await navigate(roomPath(roomId));
 		} catch (cause) {
 			if (token === opening.current)
-				toast.error(
-					cause instanceof Error
-						? cause.message
-						: "Could not open this chat.",
-				);
+				toast.add({
+					type: "error",
+					title:
+						cause instanceof Error
+							? cause.message
+							: "Could not open this chat.",
+				});
 		} finally {
 			if (token === opening.current) setOpeningRoom(null);
 		}

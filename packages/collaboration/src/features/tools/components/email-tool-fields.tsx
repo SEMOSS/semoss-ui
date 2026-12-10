@@ -1,5 +1,8 @@
 import { useId } from "react";
-import { Field, FieldLabel, Input, Muted, Textarea } from "@semoss/ui/next";
+import { Field, FieldLabel } from "@semoss/ui/field";
+import { Input } from "@semoss/ui/input";
+import { Textarea } from "@semoss/ui/textarea";
+import { Muted } from "@semoss/ui/typography";
 
 type EmailArgument = "to" | "cc" | "bcc" | "subject" | "message";
 

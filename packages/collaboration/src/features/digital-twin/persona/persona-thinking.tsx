@@ -32,24 +32,24 @@ export function PersonaThinking({ line }: PersonaThinkingProps) {
 				aria-hidden="true"
 				className="room-loading-stage relative h-32 w-48 max-w-full shrink-0"
 			>
-				<div className="room-loading-aura absolute inset-0 m-auto size-28 rounded-full bg-conic from-primary via-chart-2 to-primary opacity-40 blur-xl dark:opacity-50" />
+				<div className="room-loading-aura from-primary via-chart-2 to-primary absolute inset-0 m-auto size-28 rounded-full bg-conic opacity-40 blur-xl dark:opacity-50" />
 				<div className="room-loading-plane absolute inset-0">
 					{RIPPLE_DELAYS.map((delay) => (
 						<span
 							key={delay}
-							className="room-loading-ripple absolute inset-0 m-auto size-34 rounded-full border-2 border-primary/40"
+							className="room-loading-ripple border-primary/40 absolute inset-0 m-auto size-34 rounded-full border-2"
 							style={{ "--ripple-delay": delay } as CSSProperties}
 						/>
 					))}
-					<span className="room-loading-drift absolute inset-0 m-auto size-44 rounded-full border border-primary/20 border-dashed" />
+					<span className="room-loading-drift border-primary/20 absolute inset-0 m-auto size-44 rounded-full border border-dashed" />
 					<div className="room-loading-tile absolute inset-0 m-auto size-14">
-						<div className="grid size-full place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-							<Sparkles className="size-6" strokeWidth={1.75} />
+						<div className="bg-primary text-primary-foreground shadow-primary/30 grid size-full place-items-center rounded-full shadow-lg">
+							<Sparkles className="size-6" />
 						</div>
 					</div>
 				</div>
 			</div>
-			<output className="wrap-anywhere block text-center font-medium text-base">
+			<output className="block text-center text-base font-medium wrap-anywhere">
 				{line || "Working on it"}…
 			</output>
 		</div>

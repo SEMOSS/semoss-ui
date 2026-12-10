@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Card } from "@semoss/ui/card";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -13,18 +12,18 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	H2,
-	H3,
-	Input,
-	Label,
-	P,
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Switch,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Switch } from "@semoss/ui/switch";
+import { H2, H3, P } from "@semoss/ui/typography";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { SignatureFrame } from "@/features/connectors/components/draft-look";
 import { sanitizeDraftHtml } from "@/features/email/email-html";
@@ -115,6 +114,26 @@ export function EmailSettings() {
 					<Label htmlFor={`${fieldId}-folder`}>Draft folder</Label>
 					<Select
 						value={draftFolderId || DEFAULT_FOLDER}
+						items={[
+							{
+								value: DEFAULT_FOLDER,
+								label: "Drafts (Outlook default)",
+							},
+							...(draftFolderId && !chosenListed
+								? [
+										{
+											value: draftFolderId,
+											label:
+												draftFolderName ||
+												"Chosen folder",
+										},
+									]
+								: []),
+							...folders.map((folder) => ({
+								value: folder.id,
+								label: folder.path,
+							})),
+						]}
 						disabled={!isLive}
 						onValueChange={(value) =>
 							choose(
@@ -265,6 +284,10 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 					<Label htmlFor={`${fieldId}-font`}>Font</Label>
 					<Select
 						value={draftFont}
+						items={fonts.map((font) => ({
+							value: font,
+							label: font,
+						}))}
 						onValueChange={(value) =>
 							dispatch({
 								type: "settings.save",
@@ -290,6 +313,10 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 					<Label htmlFor={`${fieldId}-size`}>Size</Label>
 					<Select
 						value={String(draftFontSize)}
+						items={sizes.map((size) => ({
+							value: String(size),
+							label: `${size} pt`,
+						}))}
 						onValueChange={(value) =>
 							dispatch({
 								type: "settings.save",
@@ -334,7 +361,7 @@ function DraftLook({ isLive }: { isLive: boolean }) {
 						html={draftSignatureHtml}
 						font={draftFont}
 						size={draftFontSize}
-						className="h-40 w-full max-w-md rounded-md border bg-white"
+						className="h-40 w-full max-w-md rounded-md border"
 					/>
 				) : (
 					<P className="text-muted-foreground text-sm">
@@ -420,10 +447,8 @@ function PasteSignatureDialog({
 				setHasContent(false);
 			}}
 		>
-			<DialogTrigger asChild>
-				<Button type="button" variant="outline">
-					Paste my signature
-				</Button>
+			<DialogTrigger render={<Button type="button" variant="outline" />}>
+				Paste my signature
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
@@ -446,7 +471,7 @@ function PasteSignatureDialog({
 					onInput={() =>
 						setHasContent(Boolean(box.current?.textContent?.trim()))
 					}
-					className="focus-visible:ring-ring min-h-32 rounded-md border bg-white p-3 text-black outline-none focus-visible:ring-2"
+					className="focus-visible:ring-ring bg-background text-foreground min-h-32 rounded-md border p-3 outline-none focus-visible:ring-2"
 				/>
 				<DialogFooter>
 					<Button
@@ -504,10 +529,16 @@ function NewFolderDialog({
 				if (next) setError("");
 			}}
 		>
-			<DialogTrigger asChild>
-				<Button type="button" variant="outline" disabled={disabled}>
-					Create a folder
-				</Button>
+			<DialogTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						disabled={disabled}
+					/>
+				}
+			>
+				Create a folder
 			</DialogTrigger>
 			<DialogContent aria-busy={isBusy}>
 				<DialogHeader>

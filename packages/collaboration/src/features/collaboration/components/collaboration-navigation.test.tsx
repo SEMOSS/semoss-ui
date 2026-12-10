@@ -11,7 +11,7 @@ import { useState } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";
 import { CollaborationNavigation } from "./collaboration-navigation";
@@ -519,7 +519,9 @@ describe("CollaborationNavigation", () => {
 		expect(onNavigate).toHaveBeenCalledOnce();
 		expect(router.state.location.pathname).toBe("/settings");
 		await user.click(account);
-		await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Settings" }),
+		);
 		expect(onNavigate).toHaveBeenCalledTimes(2);
 	});
 

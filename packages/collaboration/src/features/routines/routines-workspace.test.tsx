@@ -227,7 +227,7 @@ describe("InboxRoutineForm", () => {
 		timezone.focus();
 		await user.keyboard("{Enter}");
 		await user.click(
-			screen.getByRole("option", { name: "America/Chicago" }),
+			await screen.findByRole("option", { name: "America/Chicago" }),
 		);
 		const lookback = screen.getByRole("spinbutton", {
 			name: "Email lookback (required)",
@@ -285,7 +285,9 @@ describe("InboxRoutineForm", () => {
 			});
 			unit.focus();
 			await user.keyboard("{Enter}");
-			await user.click(screen.getByRole("option", { name: "Hours" }));
+			await user.click(
+				await screen.findByRole("option", { name: "Hours" }),
+			);
 			const lookback = screen.getByLabelText("Email lookback (required)");
 			await user.clear(lookback);
 			await user.type(lookback, String(lookbackHours));

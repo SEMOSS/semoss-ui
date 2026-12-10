@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { cn, H1, P } from "@semoss/ui/next";
+import { H1, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 interface CollaborationPageHeaderProps {
 	/** The current page or record name. */
@@ -36,17 +37,17 @@ export function CollaborationPageHeader({
 					layoutClassName,
 				)}
 			>
-				<div className="min-w-0 max-w-3xl flex-1 space-y-2">
+				<div className="max-w-3xl min-w-0 flex-1 space-y-2">
 					<H1
 						className={cn(
-							"break-words font-medium text-2xl leading-snug tracking-tight 2xl:text-3xl",
+							"text-2xl leading-snug font-medium tracking-tight break-words 2xl:text-3xl",
 							titleClassName,
 						)}
 					>
 						{title}
 					</H1>
 					{description && (
-						<P className="max-w-prose text-muted-foreground text-sm leading-relaxed">
+						<P className="text-muted-foreground max-w-prose text-sm leading-relaxed">
 							{description}
 						</P>
 					)}

@@ -1,6 +1,7 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
+/** Validates one wiki page in a listing. */
 export const wikiPageSummarySchema = z.object({
 	path: z.string(),
 	title: z.string().nullish().default(""),
@@ -11,8 +12,10 @@ export const wikiPageSummarySchema = z.object({
 	readonly: z.boolean().nullish().default(false),
 });
 
+/** One wiki page in a listing. */
 export type WikiPageSummary = z.infer<typeof wikiPageSummarySchema>;
 
+/** Validates the wiki pages of a bundle. */
 export const wikiBundleSchema = z.object({
 	exists: z.boolean().default(false),
 	pageCount: z.number().default(0),
@@ -20,8 +23,10 @@ export const wikiBundleSchema = z.object({
 	recentLog: z.array(z.string()).default([]),
 });
 
+/** The wiki pages of a bundle. */
 export type WikiBundle = z.infer<typeof wikiBundleSchema>;
 
+/** Validates one wiki page with its content. */
 export const wikiPageDetailSchema = z.object({
 	path: z.string(),
 	content: z.string().default(""),
@@ -31,6 +36,7 @@ export const wikiPageDetailSchema = z.object({
 	readonly: z.boolean().nullish().default(false),
 });
 
+/** One wiki page with its content. */
 export type WikiPageDetail = z.infer<typeof wikiPageDetailSchema>;
 
 const wikiSaveResultSchema = z.object({
@@ -40,6 +46,7 @@ const wikiSaveResultSchema = z.object({
 	updated: z.string().nullish().default(""),
 });
 
+/** The result of saving a wiki page. */
 export type WikiSaveResult = z.infer<typeof wikiSaveResultSchema>;
 
 const wikiAddToTwinResultSchema = z.object({
@@ -48,6 +55,7 @@ const wikiAddToTwinResultSchema = z.object({
 	items: z.array(z.unknown()).default([]),
 });
 
+/** The result of adding wiki pages to the twin. */
 export type WikiAddToTwinResult = z.infer<typeof wikiAddToTwinResultSchema>;
 
 /** Read the owner's personal knowledge wiki index, page metadata, and recent log. */

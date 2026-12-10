@@ -300,7 +300,7 @@ it("renames a chat from its menu, keeping the dialog and the typed name when sav
 		name: "More actions for Pricing conversation",
 	});
 	await user.click(trigger);
-	await user.click(screen.getByRole("menuitem", { name: "Rename…" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Rename…" }));
 	const dialog = await screen.findByRole("dialog", { name: "Rename chat" });
 	const field = within(dialog).getByRole("textbox", {
 		name: "Name (required)",

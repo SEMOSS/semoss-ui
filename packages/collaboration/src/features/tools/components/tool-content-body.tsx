@@ -1,18 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToolView } from "@semoss/shared";
-import {
-	Badge,
-	H4,
-	Muted,
-	P,
-	ScrollArea,
-	Spinner,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	Textarea,
-} from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Textarea } from "@semoss/ui/textarea";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { formatMessageTime } from "@/features/messages/utils/message-metadata";
 import { pendingActionToolId } from "@/features/messages/utils/thread-items";
 import { RoomEmailApproval } from "@/features/room-email/room-email-approval";
@@ -98,20 +91,20 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 	}
 
 	return (
-		<div className="flex size-full min-h-0 flex-col overflow-hidden bg-background">
+		<div className="bg-background flex size-full min-h-0 flex-col overflow-hidden">
 			<header className="flex flex-wrap items-start justify-between gap-2 border-b p-3">
 				<div className="min-w-0">
-					<H4 className="break-words text-sm">{tool.title}</H4>
+					<H4 className="text-sm break-words">{tool.title}</H4>
 					{timestamp && (
 						<time
 							dateTime={createdAt}
-							className="mt-1 block text-muted-foreground text-xs"
+							className="text-muted-foreground mt-1 block text-xs"
 						>
 							{timestamp}
 						</time>
 					)}
 					{tool.description && !view && (
-						<P className="mt-1 text-muted-foreground text-xs">
+						<P className="text-muted-foreground mt-1 text-xs">
 							{tool.description}
 						</P>
 					)}
@@ -235,7 +228,7 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 										value={output}
 									/>
 								) : toolIsActive ? (
-									<div className="mt-4 flex items-center gap-2 text-muted-foreground text-xs">
+									<div className="text-muted-foreground mt-4 flex items-center gap-2 text-xs">
 										<Spinner
 											aria-hidden="true"
 											className="size-3.5 motion-reduce:animate-none"
@@ -245,7 +238,7 @@ export function ToolContentBody({ toolId }: { toolId: string }) {
 											: getToolLoadingMessage(tool)}
 									</div>
 								) : (
-									<P className="mt-4 text-muted-foreground text-xs">
+									<P className="text-muted-foreground mt-4 text-xs">
 										The tool did not return output.
 									</P>
 								)}

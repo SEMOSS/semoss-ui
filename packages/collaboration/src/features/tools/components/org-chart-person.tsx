@@ -1,4 +1,5 @@
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import { PersonAvatar } from "@/features/collaboration/components/person-avatar";
 import {
 	type OrgChartLookup,
@@ -30,7 +31,7 @@ export function OrgChartPerson({
 				email={person.email}
 				className={selected ? "size-9" : "size-8"}
 			/>
-			<span className="wrap-anywhere min-w-0">
+			<span className="min-w-0 wrap-anywhere">
 				<span
 					className={cn(
 						"block font-semibold",
@@ -40,17 +41,17 @@ export function OrgChartPerson({
 					{person.name}
 				</span>
 				{person.title && (
-					<span className="block font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs font-normal">
 						{person.title}
 					</span>
 				)}
 				{(selected || candidate) && person.department && (
-					<span className="block font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs font-normal">
 						{person.department}
 					</span>
 				)}
 				{candidate && person.email && (
-					<span className="block font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs font-normal">
 						{person.email}
 					</span>
 				)}

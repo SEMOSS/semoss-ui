@@ -5,7 +5,9 @@ import {
 	type RoomRow,
 } from "./room-schemas";
 
+/** How many rooms one page of history holds. */
 export const ROOM_PAGE_SIZE = 25;
+/** The window event that says the room history changed. */
 export const ROOM_HISTORY_CHANGED = "collaboration:room-history-changed";
 
 /** Read one server page of collaboration-mode playground rooms, newest first. */

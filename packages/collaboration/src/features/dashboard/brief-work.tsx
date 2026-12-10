@@ -7,7 +7,9 @@ import {
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import { cn, P, Skeleton } from "@semoss/ui/next";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	dueLabel,
 	itemPath,
@@ -206,7 +208,7 @@ export function BriefWork({
 				>
 					<Inbox aria-hidden="true" className="size-4 shrink-0" />
 					<span className="min-w-0 flex-1">
-						<span className="font-bold">
+						<span className="font-semibold">
 							{review.length} new work item
 							{review.length === 1 ? "" : "s"}
 						</span>{" "}

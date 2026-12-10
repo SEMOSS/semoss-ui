@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { mapTopicFiles } from "@/features/collaboration/live/live-state";
 import type { TopicFile } from "@/features/collaboration/state/collaboration.types";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";

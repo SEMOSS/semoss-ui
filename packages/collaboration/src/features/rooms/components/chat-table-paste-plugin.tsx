@@ -15,6 +15,7 @@ import { COMPOSER_MAX_CHARACTERS } from "./room-composer.types";
 /** Import table HTML atomically, and route all other paste through safe plain text. */
 export const handledChatTablePastes = new WeakSet<Event>();
 
+/** Lexical plugin that turns a pasted table into editable table nodes. */
 export function ChatTablePastePlugin({
 	onNotice,
 }: {

@@ -1,12 +1,6 @@
-import {
-	Button,
-	Form,
-	FormInput,
-	Small,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Small } from "@semoss/ui/typography";
 import type { Profile } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 

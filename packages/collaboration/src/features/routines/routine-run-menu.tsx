@@ -2,25 +2,26 @@ import { MoreHorizontal, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	P,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
 import { roomPath } from "@/lib/workspace-paths";
 import {
@@ -77,7 +78,7 @@ export function RoutineRunMenu({
 		}
 		wasDeleted.current = true;
 		setIsConfirming(false);
-		toast.success("Run deleted.");
+		toast.add({ type: "success", title: "Run deleted." });
 		// its chats leave the chat list, and one that is open closes, as a closed chat does
 		window.dispatchEvent(
 			new CustomEvent(ROOM_HISTORY_CHANGED, {
@@ -91,24 +92,26 @@ export function RoutineRunMenu({
 	return (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`More actions for the ${routineName} run from ${when}`}
-						className={cn(
-							"pointer-coarse:size-11 size-6 text-muted-foreground",
-							className,
-						)}
-					>
-						<MoreHorizontal aria-hidden="true" />
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={`More actions for the ${routineName} run from ${when}`}
+							className={cn(
+								"text-muted-foreground size-6 pointer-coarse:size-11",
+								className,
+							)}
+						/>
+					}
+				>
+					<MoreHorizontal aria-hidden="true" />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem
 						variant="destructive"
-						onSelect={() => setIsConfirming(true)}
+						onClick={() => setIsConfirming(true)}
 					>
 						<Trash2 aria-hidden="true" />
 						Delete run
@@ -125,14 +128,14 @@ export function RoutineRunMenu({
 			>
 				<DialogContent
 					showCloseButton={!isDeleting}
-					onCloseAutoFocus={(event) => {
-						if (!wasDeleted.current) return;
+					finalFocus={() => {
+						if (!wasDeleted.current) return true;
 						// the row and this menu go when the list re-reads, so focus moves first
-						event.preventDefault();
 						wasDeleted.current = false;
 						onDeleted();
 						window.dispatchEvent(new Event(ROUTINE_RUNS_CHANGED));
 						window.dispatchEvent(new Event(ROUTINE_RUN_DELETED));
+						return false;
 					}}
 				>
 					<DialogHeader>

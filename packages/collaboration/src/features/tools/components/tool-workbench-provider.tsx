@@ -12,7 +12,7 @@ import {
 	getFilePanelType,
 	isFilePanelType,
 } from "@semoss/panels";
-import { useIsMobile } from "@semoss/ui/next";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
 	createWorkbenchStore,
 	type WorkbenchLayout,

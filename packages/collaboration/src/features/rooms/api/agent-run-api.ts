@@ -7,7 +7,7 @@ import {
 	runPixel,
 	stopAgentRun,
 } from "@semoss/sdk";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { roomMessageSchema } from "@/features/messages/api/message-schemas";
 import { pixel } from "@/lib/pixel";
 
@@ -150,11 +150,16 @@ const pollSchema = z.object({
 	droppedEvents: z.number().default(0),
 });
 
+/** One agent run. */
 export type AgentRun = z.infer<typeof agentRunSchema>;
+/** One item of an agent run. */
 export type AgentItem = z.infer<typeof agentItemSchema>;
+/** One event of an agent run. */
 export type AgentEvent = z.infer<typeof eventSchema>;
+/** One action an agent run is waiting on. */
 export type AgentAction = z.infer<typeof actionSchema>;
 
+/** Whether a run has finished, so it needs no more polling. */
 export function isTerminalRun(run: Pick<AgentRun, "status">): boolean {
 	return ["COMPLETED", "FAILED", "CANCELLED"].includes(run.status);
 }
@@ -197,12 +202,14 @@ export async function startAgentRun(
 	);
 }
 
+/** Reads a run until it finishes or the caller stops it. */
 export async function pollRun(
 	runId: string,
 ): Promise<z.infer<typeof pollSchema>> {
 	return pollSchema.parse(await pollAgentRun(runId));
 }
 
+/** Reads the current state of one run. */
 export async function readRun(
 	insightId: string,
 	runId: string,
@@ -213,6 +220,7 @@ export async function readRun(
 	);
 }
 
+/** Asks the backend to cancel one run. */
 export async function cancelRun(
 	insightId: string,
 	runId: string,
@@ -233,6 +241,7 @@ export async function listRoomRuns(
 	return z.array(agentRunSchema).parse(response.pixelReturn[0]?.output);
 }
 
+/** Lists the runs a run started. */
 export async function listChildRuns(
 	insightId: string,
 	runId: string,

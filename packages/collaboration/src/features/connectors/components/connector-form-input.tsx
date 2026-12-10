@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { cn, FormInput, FormTextarea, useFormContext } from "@semoss/ui/next";
+import { FormInput, FormTextarea, useFormContext } from "@semoss/ui/form";
+import { cn } from "@semoss/ui/utils";
 
 interface ConnectorFormInputProps {
 	/** Schema field rendered through the shared form wrapper. */
@@ -34,7 +35,7 @@ export function ConnectorFormInput({
 		placeholder,
 		className: cn(
 			presentation === "mail" &&
-				"flex-row flex-wrap items-center gap-2 [&>[data-slot=field-label]]:w-14 [&>[data-slot=field-label]]:font-normal [&>[data-slot=field-label]]:text-base [&>[data-slot=field-label]]:text-muted-foreground [&>[data-slot=field-label]]:shrink-0 [&>[data-slot=input]]:w-0 [&>[data-slot=input]]:flex-1 [&>[data-slot=input]]:shadow-none [&>[data-slot=input]]:border-0 [&>[data-slot=input]]:bg-transparent [&>[data-slot=input]]:px-2 [&>[data-slot=input]]:font-medium pointer-coarse:[&>[data-slot=input]]:min-h-11",
+				"[&>[data-slot=field-label]]:text-muted-foreground flex-row flex-wrap items-center gap-2 [&>[data-slot=field-label]]:w-14 [&>[data-slot=field-label]]:shrink-0 [&>[data-slot=field-label]]:text-base [&>[data-slot=field-label]]:font-normal [&>[data-slot=input]]:w-0 [&>[data-slot=input]]:flex-1 [&>[data-slot=input]]:border-0 [&>[data-slot=input]]:bg-transparent [&>[data-slot=input]]:px-2 [&>[data-slot=input]]:font-medium [&>[data-slot=input]]:shadow-none pointer-coarse:[&>[data-slot=input]]:min-h-11",
 		),
 		"aria-describedby": error ? id : undefined,
 	};

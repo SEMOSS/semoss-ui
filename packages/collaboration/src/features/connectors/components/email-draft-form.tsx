@@ -1,5 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Button, Form, P, Spinner, type UseFormReturn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Form, type UseFormReturn } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
 import { EmailAddressRow } from "@/features/email/email-address-row";
 import type { EmailDraftValues } from "../api/email-draft-values";
 import type { ReplyRecipientsState } from "../hooks/use-reply-recipients";
@@ -156,7 +159,7 @@ export function EmailDraftForm({
 						</div>
 					) : (
 						<EmailAddressRow label="Subject">
-							<span className="break-words py-1 font-medium">
+							<span className="py-1 font-medium break-words">
 								{sourceSubject
 									? answerSubject(mode, sourceSubject)
 									: "Original email subject"}
@@ -164,7 +167,7 @@ export function EmailDraftForm({
 						</EmailAddressRow>
 					)}
 					{mode === "forward" && (
-						<P className="pb-2 text-base text-muted-foreground">
+						<P className="text-muted-foreground pb-2 text-base">
 							Outlook includes the original message and
 							attachments below your note.
 						</P>
@@ -190,14 +193,14 @@ export function EmailDraftForm({
 				</div>
 				{feedbackContent}
 			</div>
-			<footer className="flex shrink-0 flex-wrap justify-end gap-2 border-border border-t bg-background px-4 py-2">
+			<footer className="border-border bg-background flex shrink-0 flex-wrap justify-end gap-2 border-t px-4 py-2">
 				<Button
 					type="submit"
 					variant={onSend ? "outline" : saveVariant}
 					aria-label={
 						isSubmitting ? `${saveLabel}, saving` : undefined
 					}
-					className="h-auto min-h-9 pointer-coarse:min-h-11 @min-lg/compose:w-auto w-full whitespace-normal"
+					className="h-auto min-h-9 w-full whitespace-normal @min-lg/compose:w-auto pointer-coarse:min-h-11"
 					disabled={isSaveDisabled}
 				>
 					{isSubmitting && !isSending && (

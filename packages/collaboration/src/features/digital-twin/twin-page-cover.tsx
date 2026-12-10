@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { cn, H1, H2 } from "@semoss/ui/next";
+import { H1, H2 } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { topicTone } from "@/features/collaboration/topic-tone";
 import "./twin-gallery.css";
@@ -26,11 +27,11 @@ export function TwinPageCover({
 }: TwinPageCoverProps) {
 	const Heading = sectionTitle ? H2 : H1;
 	return (
-		<header className="twin-gallery-cover relative isolate @lg/twins:flex grid @3xl/twins:min-h-52 @lg/twins:min-h-48 min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border @lg/twins:border-0 bg-card @lg/twins:p-8 p-4">
+		<header className="twin-gallery-cover bg-card relative isolate grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border p-4 @lg/twins:flex @lg/twins:min-h-48 @lg/twins:border-0 @lg/twins:p-8 @3xl/twins:min-h-52">
 			<div
 				aria-hidden="true"
 				className={cn(
-					"twin-gallery-art -z-10 pointer-events-none absolute inset-0 @lg/twins:block hidden overflow-hidden",
+					"twin-gallery-art pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden @lg/twins:block",
 					topicTone(twinId),
 				)}
 			>
@@ -47,8 +48,8 @@ export function TwinPageCover({
 				shape="rounded"
 				className="twin-gallery-portrait size-14 @lg/twins:max-w-56"
 			/>
-			<div className="@lg/twins:relative @lg/twins:z-10 @lg/twins:flex contents @lg/twins:w-3/5 @lg/twins:flex-col @lg/twins:gap-3 @lg/twins:text-primary-foreground">
-				<Heading className="wrap-anywhere min-w-0 font-display font-medium @3xl/twins:text-5xl @lg/twins:text-4xl text-3xl leading-none tracking-tight">
+			<div className="@lg/twins:text-primary-foreground contents @lg/twins:relative @lg/twins:z-10 @lg/twins:flex @lg/twins:w-3/5 @lg/twins:flex-col @lg/twins:gap-3">
+				<Heading className="font-display min-w-0 text-3xl leading-none font-medium tracking-tight wrap-anywhere @lg/twins:text-4xl @3xl/twins:text-5xl">
 					{sectionTitle ?? name}
 				</Heading>
 				{children}

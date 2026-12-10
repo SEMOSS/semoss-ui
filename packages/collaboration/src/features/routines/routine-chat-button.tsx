@@ -2,7 +2,9 @@ import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription, Button, Spinner } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
 import { roomPath } from "@/lib/workspace-paths";
 import { openRoutineRoom } from "./api/open-routine-room";
@@ -72,7 +74,7 @@ export function RoutineChatButton({
 		<div className="flex min-w-0 flex-col items-start gap-2">
 			<Button
 				type="button"
-				variant="assistant"
+				variant="secondary"
 				size="sm"
 				disabled={isOpening}
 				onClick={() => void handleOpen()}

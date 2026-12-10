@@ -6,7 +6,8 @@ import {
 	type FilePanelMode,
 } from "@semoss/panels";
 import type { FileExplorerApi } from "@semoss/shared";
-import { Button, cn } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { cn } from "@semoss/ui/utils";
 import {
 	createWorkbenchStore,
 	useWorkbenchPanel,
@@ -168,14 +169,14 @@ export function RoutineDocumentsDock({
 			<div
 				aria-hidden="true"
 				className={cn(
-					"fixed inset-0 z-50 bg-black/50",
+					"bg-scrim fixed inset-0 z-50",
 					!isMaximized && "hidden",
 				)}
 			/>
 			<div
 				ref={frame}
 				className={cn(
-					"relative flex-1 overflow-hidden rounded-lg border bg-secondary-background",
+					"bg-glass relative flex-1 overflow-hidden rounded-lg border",
 					renderOverview ? "min-h-0" : "min-h-128",
 					isMaximized && "fixed inset-4 z-50 min-h-0",
 				)}

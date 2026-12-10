@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
-import { cn, P } from "@semoss/ui/next";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import {
 	OneDriveIcon,
 	OutlookIcon,
@@ -133,10 +134,7 @@ export function TwinKnowledgeSearchScene({
 							)}
 						>
 							<span className="from-primary-foreground/45 absolute inset-0 rounded-full bg-radial-[at_30%_20%] to-transparent to-65%" />
-							<Sparkles
-								className="relative size-6"
-								strokeWidth={1.75}
-							/>
+							<Sparkles className="relative size-6" />
 						</div>
 					</div>
 					{isSearching &&

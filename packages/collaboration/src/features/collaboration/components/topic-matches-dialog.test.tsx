@@ -8,7 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { getJob, type Job } from "@/features/onboarding/onboarding-api";
 import {
 	applyTopicMatches,
@@ -192,8 +192,8 @@ it("checks only when asked, with the topic's server id, and applies exactly the 
 		name: `How "Subject guessed" joins ${TOPIC}`,
 	});
 	expect(
-		within(guessed).getByRole("radio", { name: "Move here" }),
-	).toHaveAttribute("aria-checked", "true");
+		within(guessed).getByRole("button", { name: "Move here" }),
+	).toHaveAttribute("aria-pressed", "true");
 	expect(
 		within(list).getByText(/Moves from Northwind - Sales \/ GTM/),
 	).toBeVisible();
@@ -207,7 +207,7 @@ it("checks only when asked, with the topic's server id, and applies exactly the 
 		within(list).getByText(/Stays in Board readout - Q4 \(you filed it\)/),
 	).toBeVisible();
 
-	await user.click(within(guessed).getByRole("radio", { name: "Also add" }));
+	await user.click(within(guessed).getByRole("button", { name: "Also add" }));
 	await user.click(
 		within(list).getByRole("checkbox", { name: "Subject unfiled" }),
 	);
@@ -326,7 +326,7 @@ it("opens the review from a live topic's threads and its menu", async () => {
 		screen.getByRole("button", { name: "More topic actions" }),
 	);
 	await user.click(
-		screen.getByRole("menuitem", { name: "Find conversations..." }),
+		await screen.findByRole("menuitem", { name: "Find conversations..." }),
 	);
 	expect(
 		await screen.findByRole("dialog", {
@@ -365,7 +365,7 @@ function renderEditor(onFindConversations: () => void) {
 }
 
 it("offers the review after an edit to what Brain matches on, and only then", async () => {
-	const saved = vi.spyOn(toast, "success").mockImplementation(() => "saved");
+	const saved = vi.spyOn(toast, "add").mockImplementation(() => "saved");
 	const onFindConversations = vi.fn();
 	const user = renderEditor(onFindConversations);
 	await user.type(
@@ -383,10 +383,10 @@ it("offers the review after an edit to what Brain matches on, and only then", as
 	);
 	await next.click(screen.getByRole("button", { name: "Save topic" }));
 	expect(saved).toHaveBeenCalledWith(
-		"Topic saved",
 		expect.objectContaining({
-			action: {
-				label: "Find conversations",
+			title: "Topic saved",
+			actionProps: {
+				children: "Find conversations",
 				onClick: onFindConversations,
 			},
 		}),

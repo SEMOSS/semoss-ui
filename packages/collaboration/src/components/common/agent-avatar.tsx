@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { buildInitials } from "@semoss/utility";
 
 interface AvatarAgent {
@@ -7,6 +7,7 @@ interface AvatarAgent {
 	avatar?: string;
 }
 
+/** An agent's picture, or its initials when it has none. */
 export function AgentAvatar({
 	agent,
 	size = "md",
@@ -26,7 +27,7 @@ export function AgentAvatar({
 		<span
 			aria-hidden="true"
 			className={cn(
-				"inline-flex shrink-0 items-center justify-center overflow-hidden border border-primary/20 bg-accent font-medium text-primary",
+				"border-border bg-accent text-accent-foreground inline-flex shrink-0 items-center justify-center overflow-hidden border font-medium",
 				shape === "circle" ? "rounded-full" : "rounded-xl",
 				{
 					"size-6": size === "xs",

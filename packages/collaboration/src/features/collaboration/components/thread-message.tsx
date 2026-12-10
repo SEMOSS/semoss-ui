@@ -1,6 +1,9 @@
 import { ExternalLink } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Badge, Button, cn, P, Small } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { hasDisplayContent } from "@/features/email/email-html";
 import { SourceMessageBody } from "@/features/email/source-message-body";
 import { dateLabel } from "../date-label";
@@ -56,7 +59,7 @@ export function ThreadMessage({
 				{!isFlat && (
 					<span
 						aria-hidden="true"
-						className="min-h-3 w-px flex-1 bg-border group-last:hidden"
+						className="bg-border min-h-3 w-px flex-1 group-last:hidden"
 					/>
 				)}
 			</div>
@@ -88,7 +91,7 @@ export function ThreadMessage({
 									href={message.webLink}
 									target="_blank"
 									rel="noreferrer"
-									className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+									className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
 								>
 									<ExternalLink
 										aria-hidden="true"
@@ -104,7 +107,7 @@ export function ThreadMessage({
 					)}
 				</div>
 				{recipients.length > 0 && (
-					<Small className="block truncate text-muted-foreground text-xs">
+					<Small className="text-muted-foreground block truncate text-xs">
 						to {recipients.slice(0, 4).join(", ")}
 						{recipients.length > 4 && ` +${recipients.length - 4}`}
 					</Small>
@@ -135,9 +138,9 @@ export function ThreadMessage({
 								<blockquote
 									// biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and never reorder
 									key={index}
-									className="space-y-1 border-border border-l-2 pl-3"
+									className="border-border space-y-1 border-l-2 pl-3"
 								>
-									<Small className="block font-medium text-muted-foreground text-xs">
+									<Small className="text-muted-foreground block text-xs font-medium">
 										{segment.label}
 									</Small>
 									<MessageText text={segment.text} />
@@ -153,7 +156,7 @@ export function ThreadMessage({
 					<Button
 						variant="ghost"
 						size="sm"
-						className="-ml-2 text-primary"
+						className="text-primary -ml-2"
 						aria-expanded={isExpanded}
 						aria-controls={bodyId}
 						onClick={() => setIsExpanded((value) => !value)}

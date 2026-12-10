@@ -1,13 +1,14 @@
 import { ChevronDown } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
 import type { Room } from "../state/collaboration.types";
 
 interface RoomSelectorProps {
@@ -42,44 +43,49 @@ export function RoomSelector({
 	return (
 		<div className="mb-6">
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button type="button" variant="outline" size="sm">
-						{label}
-						{rooms.length > 0 && (
-							<span className="ml-2 inline-flex items-center justify-center rounded-full bg-primary px-2 py-0.5 font-semibold text-primary-foreground text-xs">
-								{rooms.length}
-							</span>
-						)}
-						<ChevronDown
-							aria-hidden="true"
-							className="ml-2 h-4 w-4"
-						/>
-					</Button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="start" className="w-56">
-					<DropdownMenuLabel>
-						{rooms.length} chat{rooms.length !== 1 ? "s" : ""}
-					</DropdownMenuLabel>
-					<DropdownMenuSeparator />
-					{rooms.map((room, idx) => (
-						<DropdownMenuItem
-							key={room.id}
-							onSelect={() => onRoomSelect(room.id)}
-							className="flex items-center justify-between gap-2 py-2"
-						>
-							<div className="flex min-w-0 items-center gap-2">
-								{idx === 0 && (
-									<span className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" />
-								)}
-								<span className="truncate font-medium text-sm">
-									{room.title || `Chat ${rooms.length - idx}`}
+				<DropdownMenuTrigger
+					render={
+						<Button type="button" variant="outline" size="sm">
+							{label}
+							{rooms.length > 0 && (
+								<span className="bg-primary text-primary-foreground ml-2 inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold">
+									{rooms.length}
 								</span>
-							</div>
-							<span className="shrink-0 text-muted-foreground text-xs">
-								{formatActivityTime(room.lastActivity)}
-							</span>
-						</DropdownMenuItem>
-					))}
+							)}
+							<ChevronDown
+								aria-hidden="true"
+								className="ml-2 h-4 w-4"
+							/>
+						</Button>
+					}
+				/>
+				<DropdownMenuContent align="start" className="w-56">
+					<DropdownMenuGroup>
+						<DropdownMenuLabel>
+							{rooms.length} chat{rooms.length !== 1 ? "s" : ""}
+						</DropdownMenuLabel>
+						<DropdownMenuSeparator />
+						{rooms.map((room, idx) => (
+							<DropdownMenuItem
+								key={room.id}
+								onClick={() => onRoomSelect(room.id)}
+								className="flex items-center justify-between gap-2 py-2"
+							>
+								<div className="flex min-w-0 items-center gap-2">
+									{idx === 0 && (
+										<span className="bg-success inline-block h-2 w-2 shrink-0 rounded-full" />
+									)}
+									<span className="truncate text-sm font-medium">
+										{room.title ||
+											`Chat ${rooms.length - idx}`}
+									</span>
+								</div>
+								<span className="text-muted-foreground shrink-0 text-xs">
+									{formatActivityTime(room.lastActivity)}
+								</span>
+							</DropdownMenuItem>
+						))}
+					</DropdownMenuGroup>
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</div>

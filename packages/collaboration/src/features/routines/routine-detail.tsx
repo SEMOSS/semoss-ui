@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/next";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { RoutineHistory } from "./routine-history";
 import type { RoutineId } from "./routine-schema";
 
@@ -27,11 +27,7 @@ export function RoutineDetail({
 				<TabsTrigger value="settings">Settings</TabsTrigger>
 				<TabsTrigger value="history">History</TabsTrigger>
 			</TabsList>
-			<TabsContent
-				value="settings"
-				forceMount
-				className="min-w-0 data-[state=inactive]:hidden"
-			>
+			<TabsContent value="settings" keepMounted className="min-w-0">
 				{children}
 			</TabsContent>
 			<TabsContent value="history" className="min-w-0">

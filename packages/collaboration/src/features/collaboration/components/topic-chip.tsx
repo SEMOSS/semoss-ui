@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { Link } from "react-router";
-import { Badge, cn } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { cn } from "@semoss/ui/utils";
 import { topicPath } from "@/lib/workspace-paths";
 import type { Topic } from "../state/collaboration.types";
 import { topicTone } from "../topic-tone";
@@ -18,9 +19,9 @@ export function TopicChip({
 	removeLabel?: string;
 }) {
 	const className = cn(
-		"gap-1.5 rounded-md border-transparent bg-muted px-2 py-0.5 font-normal text-foreground text-sm",
+		"bg-muted text-foreground gap-1.5 rounded-md border-transparent px-2 py-0.5 text-sm font-normal",
 		suggested &&
-			"border-border border-dashed bg-transparent text-muted-foreground",
+			"border-border text-muted-foreground border-dashed bg-transparent",
 	);
 	const label = (
 		<>
@@ -38,8 +39,12 @@ export function TopicChip({
 	const to = topicPath(topic.id);
 	if (!onRemove)
 		return (
-			<Badge asChild variant="outline" className={className}>
-				<Link to={to}>{label}</Link>
+			<Badge
+				variant="outline"
+				className={className}
+				render={<Link to={to} />}
+			>
+				{label}
 			</Badge>
 		);
 	return (
@@ -51,7 +56,7 @@ export function TopicChip({
 				type="button"
 				aria-label={removeLabel ?? `Remove ${topic.short}`}
 				onClick={onRemove}
-				className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring inline-flex size-4 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
 			>
 				<X className="size-3" aria-hidden="true" />
 			</button>

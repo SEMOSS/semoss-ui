@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo } from "react";
-import { Markdown, toast } from "@semoss/ui/next";
+import { Markdown } from "@semoss/ui/markdown";
+import { toast } from "@semoss/ui/toast";
 import {
 	binaryResourcePath,
 	descriptorPathFor,
@@ -81,7 +82,11 @@ export function NotePageView({
 										? descriptorPathFor(target)
 										: null;
 							if (page) onOpenPath(page);
-							else toast.error("That page is not in your notes.");
+							else
+								toast.add({
+									type: "error",
+									title: "That page is not in your notes.",
+								});
 						}}
 					>
 						{children}

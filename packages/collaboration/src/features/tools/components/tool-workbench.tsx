@@ -1,6 +1,7 @@
 import { Command } from "lucide-react";
 import { Activity, useCallback, useEffect, useRef, useState } from "react";
-import { Button, useIsMobile } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
 	Workbench,
 	WorkbenchChromeButton,
@@ -58,7 +59,7 @@ export function ToolWorkbench({ isSidebarOnly = false }: ToolWorkbenchProps) {
 						data-compact={isCompact}
 						aria-label="Workbench panels"
 						tabIndex={-1}
-						className="focus-visible:-outline-offset-2 flex size-full min-h-0 min-w-0 flex-col focus-visible:outline-2 focus-visible:outline-ring"
+						className="focus-visible:outline-ring flex size-full min-h-0 min-w-0 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2"
 					>
 						{isCompact && (
 							<Button

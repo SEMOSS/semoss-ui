@@ -1,6 +1,8 @@
 import { Search } from "lucide-react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { Button, cn, Kbd } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Kbd } from "@semoss/ui/kbd";
+import { cn } from "@semoss/ui/utils";
 import { useDashboard } from "@/features/dashboard/dashboard.context";
 
 interface CollaborationHeaderProps {
@@ -29,7 +31,7 @@ export function CollaborationHeader({
 				conversationWidth !== undefined &&
 					"md:absolute md:inset-s-0 md:top-0 md:z-10 md:w-(--conversation-width)",
 				isOverPage &&
-					"sticky top-0 z-10 bg-background lg:relative lg:bg-transparent",
+					"bg-background sticky top-0 z-10 lg:relative lg:bg-transparent",
 			)}
 			style={
 				conversationWidth === undefined
@@ -39,28 +41,28 @@ export function CollaborationHeader({
 						} as CSSProperties)
 			}
 		>
-			<div className="flex h-full min-w-0 items-center @2xl/workspace-header:gap-2 gap-1 @2xl/workspace-header:px-4 px-2">
+			<div className="flex h-full min-w-0 items-center gap-1 px-2 @2xl/workspace-header:gap-2 @2xl/workspace-header:px-4">
 				{children}
 				<Button
 					type="button"
 					variant="outline"
 					aria-label="Search"
-					className="size-11 @2xl/workspace-header:h-9 pointer-coarse:@2xl/workspace-header:min-h-11 @2xl/workspace-header:w-48 @4xl/workspace-header:w-md shrink-0 @2xl/workspace-header:justify-start gap-2 @2xl/workspace-header:px-4 px-0 font-normal text-muted-foreground shadow-none"
+					className="text-muted-foreground size-11 shrink-0 gap-2 px-0 font-normal shadow-none @2xl/workspace-header:h-9 @2xl/workspace-header:w-48 @2xl/workspace-header:justify-start @2xl/workspace-header:px-4 @4xl/workspace-header:w-md pointer-coarse:@2xl/workspace-header:min-h-11"
 					onClick={(event) => {
 						searchReturnFocus.current = event.currentTarget;
 						setIsSearchOpen(true);
 					}}
 				>
 					<Search aria-hidden="true" className="shrink-0" />
-					<span className="@2xl/workspace-header:inline hidden truncate">
+					<span className="hidden truncate @2xl/workspace-header:inline">
 						Search
-						<span className="@4xl/workspace-header:inline hidden">
+						<span className="hidden @4xl/workspace-header:inline">
 							{" "}
 							your work, chats, and more
 						</span>
 					</span>
 					{/* the palette opens on either key; show the one this keyboard has */}
-					<Kbd className="ms-auto @4xl/workspace-header:inline-flex hidden">
+					<Kbd className="ms-auto hidden @4xl/workspace-header:inline-flex">
 						{/Mac|iPhone|iPad/.test(navigator.userAgent)
 							? "⌘K"
 							: "Ctrl K"}
@@ -68,7 +70,7 @@ export function CollaborationHeader({
 				</Button>
 				<div
 					ref={roomControlsRef}
-					className="flex min-w-0 flex-1 items-center @2xl/workspace-header:gap-2 gap-1 empty:hidden"
+					className="flex min-w-0 flex-1 items-center gap-1 empty:hidden @2xl/workspace-header:gap-2"
 				/>
 			</div>
 		</header>

@@ -1,27 +1,24 @@
 import { MoreHorizontal, Pencil, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Form,
-	FormInput,
-	Spinner,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { cn } from "@semoss/ui/utils";
 
 const schema = z.object({
 	name: z.string().trim().min(1, "Name is required."),
@@ -76,33 +73,35 @@ export function ChatRoomMenu({
 	return (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<Button
-						ref={triggerRef}
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`More actions for ${title}`}
-						disabled={disabled}
-						className={cn(
-							"pointer-coarse:size-11 shrink-0 text-muted-foreground",
-							className,
-						)}
-					>
-						<MoreHorizontal aria-hidden="true" />
-					</Button>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							ref={triggerRef}
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={`More actions for ${title}`}
+							disabled={disabled}
+							className={cn(
+								"text-muted-foreground shrink-0 pointer-coarse:size-11",
+								className,
+							)}
+						/>
+					}
+				>
+					<MoreHorizontal aria-hidden="true" />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
 					align="end"
-					onCloseAutoFocus={(event) => {
-						if (!shouldClose.current) return;
+					finalFocus={() => {
+						if (!shouldClose.current) return true;
 						shouldClose.current = false;
 						// a closed chat's row leaves the list, so the list moves focus instead of the menu
-						if (onClose()) event.preventDefault();
+						return !onClose();
 					}}
 				>
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							form.reset({ name: title });
 							setIsRenaming(true);
 						}}
@@ -111,7 +110,7 @@ export function ChatRoomMenu({
 						Rename…
 					</DropdownMenuItem>
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							shouldClose.current = true;
 						}}
 					>
@@ -128,11 +127,8 @@ export function ChatRoomMenu({
 			>
 				<DialogContent
 					showCloseButton={!isSubmitting}
-					onCloseAutoFocus={(event) => {
-						// opened from the menu, so there is no dialog trigger to return to
-						event.preventDefault();
-						triggerRef.current?.focus();
-					}}
+					// opened from the menu, so there is no dialog trigger to return to
+					finalFocus={triggerRef}
 				>
 					<DialogHeader>
 						<DialogTitle>Rename chat</DialogTitle>

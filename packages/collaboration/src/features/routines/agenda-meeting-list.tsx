@@ -1,13 +1,13 @@
 import { useId, useRef } from "react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldLabel,
-	Small,
-} from "@semoss/ui/next";
+} from "@semoss/ui/field";
+import { Small } from "@semoss/ui/typography";
 import { type AgendaMeetingOption, optionKey } from "./agenda-meeting-options";
 
 interface AgendaMeetingListProps {
@@ -108,7 +108,7 @@ export function AgendaMeetingList({
 								<FieldContent className="min-w-0">
 									<FieldLabel
 										htmlFor={`${id}-${index}`}
-										className="break-words font-normal"
+										className="font-normal break-words"
 									>
 										{option.title}
 									</FieldLabel>
@@ -122,7 +122,7 @@ export function AgendaMeetingList({
 									type="button"
 									variant="ghost"
 									size="sm"
-									className="shrink-0 text-muted-foreground"
+									className="text-muted-foreground shrink-0"
 									disabled={disabled || ignoreLimitReached}
 									aria-label={`Ignore ${option.title}`}
 									onClick={() => {

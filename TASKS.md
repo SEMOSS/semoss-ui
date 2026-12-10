@@ -1699,79 +1699,79 @@ grep -rlE "$DROP" $X $F | wc -l   # → 0 per sub-lane
 
 #### 3C-1 - Collaboration
 
-- [ ] **Codemod** (86 files).
-- [ ] **Test mocks** (4): `collaboration/components/work-items-list.test.tsx`,
+- [x] **Codemod** (86 files).
+- [x] **Test mocks** (4): `collaboration/components/work-items-list.test.tsx`,
       `collaboration/components/task-context.test.tsx`, `collaboration/live/sync-recovery.test.ts`,
       `collaboration/live/topic-undo.test.ts`.
-- [ ] **API**: `asChild` → `render` (29 files), focus props (7), dismiss props (5),
+- [x] **API**: `asChild` → `render` (29 files), focus props (7), dismiss props (5),
       `data-[state=*]` (4), `--radix-*` (2: `components/thread-menu.tsx`,
       `components/people-picker-panel.tsx`), `SelectValue` (14).
-- [ ] **`assistant`** (1): `collaboration/components/collaboration-navigation.tsx`
+- [x] **`assistant`** (1): `collaboration/components/collaboration-navigation.tsx`
       (`fill-assistant/15 text-assistant`) → a `chart-N` tint.
-- [ ] **UI**: thread and people panels on the board's Menu, Select, and Avatar specs; threads
+- [x] **UI**: thread and people panels on the board's Menu, Select, and Avatar specs; threads
       follow DESIGN.md's Conversational Workbenches.
-- [ ] **`-primary` review** (20 files); `font-bold` (3); hex (2) → tokens.
+- [x] **`-primary` review** (20 files); `font-bold` (3); hex (2) → tokens.
 
 #### 3C-2 - Digital twin
 
-- [ ] **Codemod** (62 files).
-- [ ] **API**: `asChild` → `render` (14 files), dismiss props (7), focus props (4),
+- [x] **Codemod** (62 files).
+- [x] **API**: `asChild` → `render` (14 files), dismiss props (7), focus props (4),
       `data-[state=*]` (7), `type="single"` (3), `SelectValue` (2).
-- [ ] **`assistant`** (5): `twin-profile-persona.tsx`, `twin-chat-start.tsx`,
+- [x] **`assistant`** (5): `twin-profile-persona.tsx`, `twin-chat-start.tsx`,
       `persona/persona-page.tsx`, `persona/persona-card.tsx`, `persona/persona-section-reader.tsx`
       (`bg-assistant/*`, `text-assistant`, `border-assistant/*`) → `chart-5` (Digital Twin's
       section colour) tints.
-- [ ] **Stroke overrides** (2): `twin-knowledge-search-scene.tsx`, `persona/persona-thinking.tsx`.
-- [ ] **UI**: cards and tables on the board's Card and Table specs; status on Badge tints.
-- [ ] **`-primary` review** (19 files).
+- [x] **Stroke overrides** (2): `twin-knowledge-search-scene.tsx`, `persona/persona-thinking.tsx`.
+- [x] **UI**: cards and tables on the board's Card and Table specs; status on Badge tints.
+- [x] **`-primary` review** (19 files).
 
 #### 3C-3 - Work
 
-- [ ] **Codemod** (162 files).
-- [ ] **Test mocks** (3): `dashboard/dashboard-provider.test.tsx`,
+- [x] **Codemod** (162 files).
+- [x] **Test mocks** (3): `dashboard/dashboard-provider.test.tsx`,
       `routines/routine-run-menu.test.tsx`, `routines/routine-recent-runs.test.tsx`.
-- [ ] **API**: `asChild` → `render` (26 files), `data-[state=*]` (10), dismiss props (5),
+- [x] **API**: `asChild` → `render` (26 files), `data-[state=*]` (10), dismiss props (5),
       focus props (4), `type="single"` (5), `--radix-*` (2:
       `tools/components/tool-failure-tooltip.tsx`, `work-thread/thread-agent-select.tsx`),
       `SelectValue` (3).
-- [ ] **`assistant`** (2): `routines/routine-chat-button.tsx` (`variant="assistant"` →
+- [x] **`assistant`** (2): `routines/routine-chat-button.tsx` (`variant="assistant"` →
       `secondary`), `onboarding/live-onboarding.tsx` (`text-assistant` → a `chart-5` icon).
-- [ ] **Agent user input card**: `tools/components/tool-user-input.tsx` passes i18n labels.
-- [ ] **Routine documents dock** (`routines/routine-documents-dock.tsx`): `bg-black/N` →
+- [x] **Agent user input card**: `tools/components/tool-user-input.tsx` passes i18n labels.
+- [x] **Routine documents dock** (`routines/routine-documents-dock.tsx`): `bg-black/N` →
       `bg-scrim`, `secondary-background` → `glass`.
-- [ ] **Routine flow** (`routines/routine-flow-section.tsx`): check the embedded automation
+- [x] **Routine flow** (`routines/routine-flow-section.tsx`): check the embedded automation
       flow-preview once 3A lands.
-- [ ] **Onboarding** (`onboarding/onboarding-ui.tsx`): hand-rolled `backdrop-blur` → Dialog or
+- [x] **Onboarding** (`onboarding/onboarding-ui.tsx`): hand-rolled `backdrop-blur` → Dialog or
       Card.
-- [ ] **`-primary` review** (23 files); `font-bold` (3).
+- [x] **`-primary` review** (23 files); `font-bold` (3).
 
 #### 3C-4 - Rooms and shell
 
-- [ ] **Codemod** (153 files).
-- [ ] **Test mocks** (4): `connectors/components/email-draft-dialog.test.tsx`,
+- [x] **Codemod** (153 files).
+- [x] **Test mocks** (4): `connectors/components/email-draft-dialog.test.tsx`,
       `rooms/components/room-view.test.tsx`, `rooms/components/room-run-status.test.tsx`,
       `room-connectors/use-room-connector-host.test.tsx`.
-- [ ] **App overrides** (`src/index.css`): delete the palette, radius, and font overrides: the
+- [x] **App overrides** (`src/index.css`): delete the palette, radius, and font overrides: the
       green `primary` (`--primary: #436713`, `--primary: var(--color-dwork-green)`,
       `--primary-foreground`), **`--color-dwork-green`**, `--radius: 0.5rem`, the
       `--sidebar-accent-foreground` override, the `--ring-offset` line, and the Hanken Grotesk /
       Petrona font import and `--font-sans` / `--font-display` overrides. The Collab artboards
       use the graphite `primary` (green only for `success`) and Geist. The app takes its look
       from libs/ui ([libs/ui AGENTS.md](./libs/ui/AGENTS.md#boundaries)).
-- [ ] **Stroke override** (1): `rooms/components/room-loading.tsx`.
-- [ ] **`PopoverAnchor`**: `rooms/components/room-composer-slash-menu.tsx` drops it and passes
+- [x] **Stroke override** (1): `rooms/components/room-loading.tsx`.
+- [x] **`PopoverAnchor`**: `rooms/components/room-composer-slash-menu.tsx` drops it and passes
       the anchor element as `anchor` on `PopoverContent`.
-- [ ] **Notes** (`features/notes/wiki-source-viewer.tsx`): `secondary-background` → `glass`.
-- [ ] **Shell and pages**: the frame in [Pages: Shell](#3c-shell); pages start at `H2`. Move
+- [x] **Notes** (`features/notes/wiki-source-viewer.tsx`): `secondary-background` → `glass`.
+- [x] **Shell and pages**: the frame in [Pages: Shell](#3c-shell); pages start at `H2`. Move
       `H1` / raw `<h1>` to `H2` (unless branded) in this sub-lane's files:
       `pages/work-item.page.tsx`, `pages/login.page.tsx`, `features/settings/settings-panel.tsx`,
       `features/topic-contents/topic-contents.tsx`. The same applies in 3C-1
       (`collaboration-hero-header.tsx`), 3C-2 (`twin-contents.tsx`), and 3C-3 (`onboarding/*`).
-- [ ] **Chat rows**: `messages/components/message-rich-text.tsx` → ui Message / Bubble (with 2A).
-- [ ] **API**: `asChild` → `render` (24 files), focus props (8), dismiss props (4),
+- [x] **Chat rows**: `messages/components/message-rich-text.tsx` → ui Message / Bubble (with 2A).
+- [x] **API**: `asChild` → `render` (24 files), focus props (8), dismiss props (4),
       `--radix-*` (2: `daily-chat/draft-chat-options.tsx`, `rooms/components/room-composer.tsx`),
       `SelectValue` (5).
-- [ ] **`-primary` review** (13 files); `font-bold` (2); hex (3) → tokens.
+- [x] **`-primary` review** (13 files); `font-bold` (2); hex (3) → tokens.
 
 ```bash
 # 3C-4 extra: no app palette, radius, or font overrides left

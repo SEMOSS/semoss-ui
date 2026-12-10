@@ -1,26 +1,27 @@
 import { BookOpen, Search, Sparkles, Wrench } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { MCPConfig } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Spinner,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { useAgentResources } from "../api/use-agent-resources";
 
 interface CapabilityPickerBaseProps {
@@ -217,7 +218,7 @@ export function CapabilityPicker({
 							key={option.id}
 							htmlFor={`${pickerId}-${option.id}`}
 							className={cn(
-								"flex min-h-16 cursor-pointer items-center gap-3 rounded-md px-3 py-3 hover:bg-muted/60 has-focus-visible:ring-2 has-focus-visible:ring-ring",
+								"hover:bg-muted/60 has-focus-visible:ring-ring flex min-h-16 cursor-pointer items-center gap-3 rounded-md px-3 py-3 has-focus-visible:ring-2",
 								isSelected && "bg-primary/5",
 								(isLocked || disabled) && "cursor-default",
 								disabled && "opacity-50",
@@ -251,15 +252,15 @@ export function CapabilityPicker({
 								}}
 							/>
 							<Icon
-								className="size-4 shrink-0 text-muted-foreground"
+								className="text-muted-foreground size-4 shrink-0"
 								aria-hidden="true"
 							/>
 							<span className="min-w-0 flex-1">
-								<span className="wrap-anywhere block font-medium text-sm">
+								<span className="block text-sm font-medium wrap-anywhere">
 									{option.name}
 								</span>
 								{option.description && (
-									<span className="wrap-anywhere mt-1 block text-muted-foreground text-xs">
+									<span className="text-muted-foreground mt-1 block text-xs wrap-anywhere">
 										{option.description}
 									</span>
 								)}
@@ -275,7 +276,7 @@ export function CapabilityPicker({
 					);
 				})}
 				{isLoading && (
-					<output className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-sm">
+					<output className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
 						<Spinner aria-hidden="true" /> Loading…
 					</output>
 				)}
@@ -301,8 +302,8 @@ export function CapabilityPicker({
 					{selectedCount} selected
 				</output>
 				{presentation === "dialog" ? (
-					<DialogClose asChild>
-						<Button type="button">Done</Button>
+					<DialogClose render={<Button type="button" />}>
+						Done
 					</DialogClose>
 				) : (
 					<Button type="button" onClick={onDone}>

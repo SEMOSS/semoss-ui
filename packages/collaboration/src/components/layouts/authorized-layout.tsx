@@ -5,7 +5,7 @@ import {
 	useSessionRetry,
 } from "@semoss/sdk/react";
 import { InsightReadyGate } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import { ErrorPage } from "@/pages/error.page";
 
 /** Shown while the session, then the app's insight, is read. */

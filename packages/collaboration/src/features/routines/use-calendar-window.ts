@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { callPixel, pixel } from "@/lib/pixel";
 
 /** The calendar answers at most 100 events a call. */

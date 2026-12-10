@@ -43,24 +43,24 @@ import {
 	useState,
 } from "react";
 import { type Engine, EngineSelect, type MCPConfig } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
-	cn,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	P,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dropdown-menu";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import {
 	EMAIL_HTML_CONFIG,
@@ -277,8 +277,8 @@ function tooltipButton(
 	content = label,
 ) {
 	return (
-		<Tooltip disableHoverableContent={false}>
-			<TooltipTrigger asChild>{button}</TooltipTrigger>
+		<Tooltip>
+			<TooltipTrigger render={button} />
 			<TooltipContent>{content}</TooltipContent>
 		</Tooltip>
 	);
@@ -743,7 +743,7 @@ export function RoomComposer({
 		<div
 			data-slot="room-composer"
 			className={cn(
-				"@container/composer shrink-0 bg-background",
+				"bg-background @container/composer shrink-0",
 				className,
 			)}
 		>
@@ -781,9 +781,9 @@ export function RoomComposer({
 				aria-label="Message composer drop area"
 				disabled={retainUntilSent && isSubmitting}
 				className={cn(
-					"relative m-0 min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 motion-reduce:transition-none",
+					"border-border bg-card focus-within:border-ring focus-within:ring-ring/25 relative m-0 min-w-0 overflow-hidden rounded-2xl border p-0 shadow-sm transition-colors focus-within:ring-2 motion-reduce:transition-none",
 					surfaceClassName,
-					isDragging && "border-primary ring-2 ring-primary/20",
+					isDragging && "border-ring ring-ring/25 ring-2",
 				)}
 				onDragEnter={(event) => {
 					event.preventDefault();
@@ -911,14 +911,14 @@ export function RoomComposer({
 								/>
 							}
 							placeholder={
-								<P className="pointer-events-none absolute top-3 right-4 left-4 text-muted-foreground leading-relaxed">
+								<P className="text-muted-foreground pointer-events-none absolute top-3 right-4 left-4 leading-relaxed">
 									{placeholder ?? `Message ${agentName}…`}
 								</P>
 							}
 							ErrorBoundary={LexicalErrorBoundary}
 						/>
 					</div>
-					<div className="flex min-w-0 flex-wrap items-center gap-2 bg-card p-2">
+					<div className="bg-card flex min-w-0 flex-wrap items-center gap-2 p-2">
 						{renderActions ? (
 							renderActions({
 								onAttachFiles: openFilePicker,
@@ -932,20 +932,24 @@ export function RoomComposer({
 								onOpenChange={setIsActionsOpen}
 							>
 								<Tooltip>
-									<TooltipTrigger asChild>
-										<DropdownMenuTrigger asChild>
-											<Button
-												ref={actionsTriggerRef}
-												id={actionsTriggerId}
-												type="button"
-												variant="ghost"
-												size="icon"
-												className="pointer-coarse:size-11 rounded-full text-muted-foreground"
-												aria-label="Open composer actions"
-											>
-												<Plus aria-hidden="true" />
-											</Button>
-										</DropdownMenuTrigger>
+									<TooltipTrigger
+										render={
+											<DropdownMenuTrigger
+												render={
+													<Button
+														ref={actionsTriggerRef}
+														id={actionsTriggerId}
+														type="button"
+														variant="ghost"
+														size="icon"
+														className="text-muted-foreground rounded-full pointer-coarse:size-11"
+														aria-label="Open composer actions"
+													/>
+												}
+											/>
+										}
+									>
+										<Plus aria-hidden="true" />
 									</TooltipTrigger>
 									<TooltipContent>
 										Add files or open a panel
@@ -955,10 +959,11 @@ export function RoomComposer({
 									align="start"
 									side="top"
 									aria-label="Composer actions"
-									className="w-72 max-w-(--radix-dropdown-menu-content-available-width)"
-									onCloseAutoFocus={(event) => {
-										if (isOpeningPanel.current) {
-											event.preventDefault();
+									className="w-72 max-w-(--available-width)"
+									finalFocus={() => {
+										if (!isOpeningPanel.current)
+											return true;
+										{
 											isOpeningPanel.current = false;
 											// Open after the menu releases its focus trap, including retained mobile panels.
 											const openPanel =
@@ -987,12 +992,13 @@ export function RoomComposer({
 												)
 													trigger.focus();
 											});
+											return false;
 										}
 									}}
 								>
 									<DropdownMenuItem
 										className="pointer-coarse:min-h-11"
-										onSelect={openFilePicker}
+										onClick={openFilePicker}
 									>
 										<Paperclip aria-hidden="true" />
 										Attach files
@@ -1000,7 +1006,7 @@ export function RoomComposer({
 									{attachmentContent && (
 										<DropdownMenuItem
 											className="pointer-coarse:min-h-11"
-											onSelect={() => {
+											onClick={() => {
 												isOpeningPanel.current = true;
 												setIsAttachmentsOpen(true);
 											}}
@@ -1012,7 +1018,7 @@ export function RoomComposer({
 									{!isEmail && prompts.length > 0 && (
 										<DropdownMenuItem
 											className="pointer-coarse:min-h-11"
-											onSelect={() => {
+											onClick={() => {
 												setIsActionsOpen(false);
 												isOpeningPanel.current = true;
 												setIsPromptPickerOpen(true);
@@ -1030,7 +1036,7 @@ export function RoomComposer({
 													key={action.id}
 													disabled={action.disabled}
 													className="pointer-coarse:min-h-11"
-													onSelect={() => {
+													onClick={() => {
 														isOpeningPanel.current = true;
 														pendingPanelAction.current =
 															action.onSelect;
@@ -1047,7 +1053,7 @@ export function RoomComposer({
 										<DropdownMenuItem
 											className="pointer-coarse:min-h-11"
 											disabled={isSettingsDisabled}
-											onSelect={openSettings}
+											onClick={openSettings}
 										>
 											<Settings2 aria-hidden="true" />
 											Open settings
@@ -1058,11 +1064,11 @@ export function RoomComposer({
 						)}
 						<div className="flex min-w-0 flex-1 items-center gap-2">
 							{children}
-							<div className="ms-auto flex min-w-0 flex-1 flex-wrap @md/composer:flex-nowrap items-center justify-end gap-2">
+							<div className="ms-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @md/composer:flex-nowrap">
 								{showModelSelector && (
 									<div className="min-w-24 flex-1 sm:max-w-52">
 										<EngineSelect
-											className="h-8 pointer-coarse:min-h-11 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none hover:bg-primary/5 dark:hover:bg-primary/10"
+											className="hover:bg-accent h-8 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none pointer-coarse:min-h-11"
 											name={modelName}
 											value={modelId}
 											disabled={
@@ -1093,7 +1099,7 @@ export function RoomComposer({
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+										className="text-muted-foreground rounded-full pointer-coarse:size-11"
 										aria-label={
 											isListening
 												? "Stop dictation"
@@ -1106,7 +1112,7 @@ export function RoomComposer({
 											aria-hidden="true"
 											className={cn(
 												isListening &&
-													"animate-pulse text-destructive",
+													"text-destructive animate-pulse",
 											)}
 										/>
 									</Button>,
@@ -1126,7 +1132,7 @@ export function RoomComposer({
 													type="button"
 													variant="ghost"
 													size="icon-sm"
-													className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
 													aria-label="Revert optimized prompt"
 													disabled={
 														hasTable ||
@@ -1144,7 +1150,7 @@ export function RoomComposer({
 													type="button"
 													variant="ghost"
 													size="icon-sm"
-													className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
 													aria-label="Optimize prompt"
 													disabled={
 														hasTable ||
@@ -1182,7 +1188,7 @@ export function RoomComposer({
 										: "icon-sm"
 								}
 								className={cn(
-									"ms-auto pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full",
+									"ms-auto rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11",
 									isEmail && "size-11 sm:size-8",
 								)}
 								aria-label={
@@ -1264,7 +1270,7 @@ export function RoomComposer({
 							renderer={({ remainingCharacters }) => (
 								<output
 									className={cn(
-										"absolute right-3 bottom-12 text-muted-foreground text-xs",
+										"text-muted-foreground absolute right-3 bottom-12 text-xs",
 										remainingCharacters > 500 && "sr-only",
 										remainingCharacters < 0 &&
 											"text-destructive",
@@ -1295,10 +1301,7 @@ export function RoomComposer({
 				>
 					<DialogContent
 						aria-describedby={undefined}
-						onCloseAutoFocus={(event) => {
-							event.preventDefault();
-							actionsTriggerRef.current?.focus();
-						}}
+						finalFocus={actionsTriggerRef}
 					>
 						<DialogHeader>
 							<DialogTitle>Source attachments</DialogTitle>
@@ -1343,19 +1346,19 @@ export function RoomComposer({
 				onSave={onSaveRoomSettings}
 			/>
 			{hasTable && draft.length > MAX_CHARACTERS && (
-				<output className="mt-1.5 block text-destructive text-xs">
+				<output className="text-destructive mt-1.5 block text-xs">
 					This table exceeds the message limit. Reduce it or attach
 					the source document.
 				</output>
 			)}
 			{pasteNotice && (
-				<output className="mt-1.5 block text-muted-foreground text-xs">
+				<output className="text-muted-foreground mt-1.5 block text-xs">
 					{pasteNotice}
 				</output>
 			)}
 			{alert && alert !== dismissedAlert && (
 				<div className="mt-1.5 flex items-start gap-1" role="alert">
-					<P className="min-w-0 flex-1 text-destructive text-xs">
+					<P className="text-destructive min-w-0 flex-1 text-xs">
 						{alert}
 					</P>
 					<Button
