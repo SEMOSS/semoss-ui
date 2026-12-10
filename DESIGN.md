@@ -299,6 +299,18 @@ wrap every group in a card.
   cards for spacing.
 - Control sizes are in [Controls](#controls). One density per region.
 
+### Page-level exceptions
+
+The board draws a few values with no token. Each maps to the nearest token or step; none is a new
+token.
+
+- Collaboration sidebar drop shadow: `shadow-md`.
+- Collab chat rows and icon tiles (10px): `rounded-xl` (12).
+- "D. Work" wordmark (18px bold): `text-lg font-semibold`.
+- Collab user avatar ring: `ring-background`.
+- CatalogMenu open-navigation button fill (`white/45`): `bg-glass`.
+- Home's `max-w-[1240px]` is retired: the client `/` is Landing, which uses the page container.
+
 ### Actions and Controls
 
 - One primary action (`default`) per page or task; `secondary` or `outline` for supporting,

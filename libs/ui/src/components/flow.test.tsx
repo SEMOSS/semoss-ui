@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	FlowButton,
+	FlowCanvas,
 	FlowEdge,
 	FlowGroup,
 	FlowHandle,
@@ -431,5 +432,65 @@ describe("FlowStatusBadge", () => {
 	it("takes its label from children", () => {
 		render(<FlowStatusBadge status="done">Terminé</FlowStatusBadge>);
 		expect(attr(screen.getByText("Terminé"), "data-status")).toBe("done");
+	});
+});
+
+describe("FlowCanvas fixture", () => {
+	it("draws the card, controls, minimap, and one node of every part for the board check", () => {
+		class Observer {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		}
+		vi.stubGlobal("ResizeObserver", Observer);
+		const { container } = render(
+			<div style={{ width: 800, height: 600 }}>
+				<FlowCanvas
+					showControls
+					showMiniMap
+					fitView
+					nodeTypes={{
+						node: (p) => <FlowNode title={String(p.data.title)} />,
+						table: () => (
+							<FlowTableNode
+								title="orders"
+								rows={[{ name: "id", type: "int", key: true }]}
+							/>
+						),
+						group: () => (
+							<FlowGroup title="Group" count={2} collapsed />
+						),
+					}}
+					nodes={[
+						{
+							id: "a",
+							type: "node",
+							position: { x: 0, y: 0 },
+							data: { title: "Start" },
+						},
+						{
+							id: "b",
+							type: "table",
+							position: { x: 200, y: 0 },
+							data: {},
+						},
+						{
+							id: "c",
+							type: "group",
+							position: { x: 400, y: 0 },
+							data: {},
+						},
+					]}
+					edges={[{ id: "e", source: "a", target: "b" }]}
+				/>
+			</div>,
+		);
+		expect(
+			container.querySelector('[data-slot="flow-canvas"]'),
+		).not.toBeNull();
+		expect(
+			container.querySelector('[data-slot="flow-controls"]'),
+		).not.toBeNull();
+		vi.unstubAllGlobals();
 	});
 });

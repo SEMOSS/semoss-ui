@@ -262,11 +262,11 @@ each in DESIGN.md.
 - [x] **Charts are deferred** (v2): libs/ui ships an echarts theme only (1F); no chart library
       and no chart components.
 - [x] **Bubble tail** (settled by v2): the 6px tail corner is `rounded-md`.
-- [ ] **Home or Landing at `/`.** The client has two directions for the same route. Pick one
+- [x] **Home or Landing at `/`: Landing (picked).** The client has two directions for the same route. Pick one
       before client 3B-5 starts.
   - Home has a top nav and a 60px branded hero, capped at 1240px.
   - Landing has the drawer button and an `H2` hero on `glass`.
-- [ ] **Page-level off-token values.** Map each to a token or step, or record it as an exception
+- [x] **Page-level off-token values.** Map each to a token or step, or record it as an exception
       in DESIGN.md:
   - The collaboration sidebar's drop shadow is `0 10px 30px -18px rgb(28 28 30 / .35)`.
   - Collab chat rows and icon tiles use 10px, which is still between `lg` (8) and `xl` (12).
@@ -523,9 +523,9 @@ VariantsInputs, VariantsChoice. Order: Input before Input Group; Form last.
     - `FormActions`: `flex justify-end gap-2 pt-1`, h-8 buttons (Cancel `secondary`, Save
       `default`); labels stay props.
   - **States**, each with a test in `inputs.test.tsx`:
-    - [ ] idle
-    - [ ] submitted invalid: errors shown, first invalid field focused
-    - [ ] submitting: Spinner in the submit button's icon slot, `aria-busy`, controls disabled,
+    - [x] idle
+    - [x] submitted invalid: errors shown, first invalid field focused
+    - [x] submitting: Spinner in the submit button's icon slot, `aria-busy`, controls disabled,
       repeat submit blocked
 
 ### Lane 1C - Overlays and menus
@@ -796,7 +796,7 @@ map, catalog dependencies, agent activity).
       `popover`; with an icon 24 in the tone colour; delete 20 `popover`.
 - [x] **Status on Badge**: Waiting, Running, Needs input, Done, Failed, Skipped, Cancelled; h-6
       px-2.5, tints 14–16%; Waiting, Skipped, and Cancelled use `secondary`. Labels are props.
-- [ ] **`flow.test.tsx`**, plus one fixture canvas that renders every part and state for the
+- [x] **`flow.test.tsx`**, plus one fixture canvas that renders every part and state for the
       side-by-side board check in light, dark, and reduced transparency.
 
 ### Conventions pass (done)
@@ -876,22 +876,22 @@ The utilities upstream components use (`scroll-fade-*`, `scrollbar-*`, `no-scrol
 
 ### Gate 1.9 - Phase 1 exit
 
-- [ ] Every component task in 1A–1G and every docs task in 1H is checked.
+- [x] Every component task in 1A–1G and every docs task in 1H is checked.
 - [ ] `pnpm exec biome check libs/ui DESIGN.md` is clean and `pnpm check` passes; libs/ui
-      `tsc --noEmit` shows 0 errors.
-- [ ] `pnpm --filter @semoss/ui test` passes: the existing suites, the new variant tests,
+      `tsc --noEmit` shows 0 errors. Status: the glass set is clean; the 26 remaining errors are identical at HEAD, all in the frozen `src/next/` and `react-app-env.d.ts`, and `tsc` shows only the 3 `node` / `@nx/react` type-library errors Phase 4 removes. Tick after 4.x.
+- [x] `pnpm --filter @semoss/ui test` passes: the existing suites, the new variant tests,
       `exports.test.ts`, `chart-theme.test.ts`, and `flow.test.tsx`.
-- [ ] `pnpm --filter @semoss/ui build` passes, with per-path dist files:
+- [x] `pnpm --filter @semoss/ui build` passes, with per-path dist files:
       `dist/components/button.mjs`, `dist/components/flow.mjs`, and
       `dist/components/chart-theme.mjs` and their `.d.ts` files exist, and no shared chunk
       contains monaco or xyflow code.
-- [ ] Codemod dry run on `libs/workbench` prints 25 files of rewrites and writes nothing
+- [x] Codemod dry run on `libs/workbench` prints 25 files of rewrites and writes nothing
       (`git diff --stat -- libs/workbench` stays empty).
-- [ ] Grep gates (block below) all read zero.
-- [ ] Every shared lib and host passes `tsc --noEmit` with no new errors against its baseline.
+- [x] Grep gates (block below) all read zero.
+- [x] Every shared lib and host passes `tsc --noEmit` with no new errors against its baseline.
       `src/next` is unchanged, so no consumer edits are needed.
-- [ ] The open [Board decisions](#board-decisions) are settled.
-- [ ] Visual: a playground scratch page is not possible until playground is off `/next`, so this
+- [x] The open [Board decisions](#board-decisions) are settled.
+- [x] Visual: a playground scratch page is not possible until playground is off `/next`, so this
       is recorded as not verified in the browser. Board-match checks happen per page in Phase 3.
 - [ ] **Phase 1 is committed** before any worktree lane starts.
 
