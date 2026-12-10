@@ -1,27 +1,25 @@
-import {
-	Background,
-	Controls,
-	type Edge,
-	Handle,
-	type Node,
-	type NodeProps,
-	Position,
-	ReactFlow,
-} from "@xyflow/react";
+import { type Edge, type Node, type NodeProps, Position } from "@xyflow/react";
 import { Bot, Brain, MessageSquare, User, Wrench } from "lucide-react";
 import { useMemo } from "react";
+import { useTranslation } from "@semoss/i18n";
 import type { AgentRunItem } from "@semoss/sdk";
-import { cn } from "@semoss/ui/utils";
+import {
+	FlowCanvas,
+	FlowControls,
+	FlowEdge,
+	FlowHandle,
+	FlowNode,
+	type FlowRunStatus,
+	type FlowStatus,
+	FlowStatusBadge,
+	type FlowTone,
+} from "@semoss/ui/flow";
 import type {
 	AutomationAgentRunActivity,
 	AutomationAgentRunGraphData,
 	AutomationAgentRunToolGroup,
 } from "./agent-run.types";
-import {
-	agentRunStatusClass,
-	agentToolLabel,
-	toolGroupStatus,
-} from "./agent-run.utils";
+import { agentToolLabel, toolGroupStatus } from "./agent-run.utils";
 
 type FlowNodeData = {
 	kind: "room" | "run" | AutomationAgentRunActivity["kind"];
@@ -282,55 +280,112 @@ const iconForKind = (kind: FlowNodeData["kind"]) => {
 	}
 };
 
+/** The chart slot each kind of activity reads in, so a kind keeps one colour across the graph. */
+const TONE_BY_KIND: Record<FlowNodeData["kind"], FlowTone> = {
+	room: "chart-1",
+	run: "chart-2",
+	input: "chart-3",
+	message: "chart-4",
+	reasoning: "chart-5",
+	tool: "chart-6",
+	subagent: "chart-7",
+};
+
+/** The status Badge kind for a durable run or activity status; `undefined` draws no Badge. */
+const runStatusKind = (
+	status: string | undefined,
+): FlowRunStatus | undefined => {
+	switch (status?.toUpperCase()) {
+		case "FAILED":
+		case "REJECTED":
+			return "failed";
+		case "CANCELLED":
+			return "cancelled";
+		case "COMPLETED":
+			return "done";
+		case "INPUT_REQUIRED":
+			return "needs-input";
+		case "RUNNING":
+			return "running";
+		case "SUBMITTED":
+		case "QUEUED":
+			return "waiting";
+		default:
+			return undefined;
+	}
+};
+
+/** English fallbacks for the status Badge; `agentRun.status.*` carries the translations. */
+const STATUS_LABELS: Record<FlowRunStatus, string> = {
+	waiting: "Waiting",
+	running: "Running",
+	"needs-input": "Needs input",
+	done: "Done",
+	failed: "Failed",
+	skipped: "Skipped",
+	cancelled: "Cancelled",
+};
+
+/** The kit status (ring and edge colour) for a Badge kind. */
+const FLOW_STATUS_BY_KIND: Record<FlowRunStatus, FlowStatus> = {
+	waiting: "waiting",
+	running: "running",
+	"needs-input": "waiting",
+	done: "done",
+	failed: "failed",
+	skipped: "idle",
+	cancelled: "failed",
+};
+
 const AgentRunGraphNode = ({ data, selected }: NodeProps<AgentRunFlowNode>) => {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const Icon = iconForKind(data.kind);
-	const isActive =
-		data.status === "RUNNING" || data.status === "INPUT_REQUIRED";
+	const statusKind = runStatusKind(data.status);
+	const kindLabel = t(`agentRun.kind.${data.kind}`, {
+		defaultValue: data.kind === "subagent" ? "Sub-agent" : data.kind,
+	});
 	return (
-		<div
-			className={cn(
-				"bg-card w-52 rounded-lg border px-3 py-2 shadow-sm",
-				data.status && agentRunStatusClass(data.status),
-				isActive && "animate-pulse",
-				selected && "ring-ring ring-ring/50 ring-2",
-			)}
+		<FlowNode
+			className="w-60"
+			icon={<Icon aria-hidden />}
+			tone={TONE_BY_KIND[data.kind]}
+			title={<span title={data.label}>{data.label}</span>}
+			description={
+				typeof data.count === "number" && data.count > 1
+					? t("agentRun.calls", {
+							count: data.count,
+							defaultValue: "{{count}} calls",
+						})
+					: kindLabel
+			}
+			status={statusKind ? FLOW_STATUS_BY_KIND[statusKind] : "idle"}
+			selected={selected}
+			trailing={
+				statusKind ? (
+					<FlowStatusBadge status={statusKind}>
+						{t(`agentRun.status.${statusKind}`, {
+							defaultValue: STATUS_LABELS[statusKind],
+						})}
+					</FlowStatusBadge>
+				) : null
+			}
 		>
-			<Handle
+			<FlowHandle
 				type="target"
 				position={Position.Left}
 				isConnectable={false}
-				className="!bg-border !size-1.5 !border-none"
 			/>
-			<div className="text-muted-foreground flex items-center gap-2 text-xs">
-				<Icon className="size-4 shrink-0" aria-hidden />
-				<span className="truncate capitalize">
-					{data.kind === "subagent" ? "Sub-agent" : data.kind}
-				</span>
-				{typeof data.count === "number" && data.count > 1 && (
-					<span className="bg-muted text-foreground ml-auto shrink-0 rounded-full px-1.5 font-medium">
-						{data.count}
-					</span>
-				)}
-			</div>
-			<p className="mt-1 truncate text-sm font-medium" title={data.label}>
-				{data.label}
-			</p>
-			{data.status ? (
-				<span className="mt-1 block truncate text-xs">
-					{data.status.replace(/_/g, " ").toLowerCase()}
-				</span>
-			) : null}
-			<Handle
+			<FlowHandle
 				type="source"
 				position={Position.Right}
 				isConnectable={false}
-				className="!bg-border !size-1.5 !border-none"
 			/>
-		</div>
+		</FlowNode>
 	);
 };
 
 const nodeTypes = { "agent-run": AgentRunGraphNode };
+const edgeTypes = { flow: FlowEdge };
 
 interface AgentRunGraphProps extends AutomationAgentRunGraphData {
 	selectedId: string;
@@ -345,6 +400,7 @@ export function AgentRunGraph({
 	selectedId,
 	onSelect,
 }: AgentRunGraphProps) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const activities = useMemo(
 		() =>
 			collectAgentRunActivities({
@@ -406,13 +462,18 @@ export function AgentRunGraph({
 				id: "room-run",
 				source: root.id,
 				target: run.id,
-				className: "stroke-border",
+				type: "flow",
 			},
 			...itemNodes.map((node) => ({
 				id: `run-${node.id}`,
 				source: run.id,
 				target: node.id,
-				className: "stroke-border",
+				type: "flow",
+				data: {
+					status: FLOW_STATUS_BY_KIND[
+						runStatusKind(node.data.status) ?? "skipped"
+					],
+				},
 			})),
 		];
 		return { nodes: [root, run, ...itemNodes], edges: nextEdges };
@@ -426,13 +487,16 @@ export function AgentRunGraph({
 
 	return (
 		<section
-			className="border-border h-96 overflow-hidden rounded-lg border"
-			aria-label="Agent run activity graph"
+			className="h-96"
+			aria-label={t("agentRun.graph", {
+				defaultValue: "Agent run activity graph",
+			})}
 		>
-			<ReactFlow
+			<FlowCanvas
 				nodes={nodes}
 				edges={edges}
 				nodeTypes={nodeTypes}
+				edgeTypes={edgeTypes}
 				fitView
 				fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
 				nodesConnectable={false}
@@ -442,12 +506,16 @@ export function AgentRunGraph({
 				onNodeClick={(_event, node) => onSelect(node.id)}
 				onPaneClick={() => onSelect("run")}
 			>
-				<Background gap={16} className="bg-muted/20" />
-				<Controls
-					showInteractive={false}
-					className="border-border bg-card text-foreground shadow-sm"
+				<FlowControls
+					zoomOutLabel={t("flow.zoomOut", {
+						defaultValue: "Zoom out",
+					})}
+					zoomInLabel={t("flow.zoomIn", { defaultValue: "Zoom in" })}
+					fitViewLabel={t("flow.zoomToFit", {
+						defaultValue: "Zoom to fit",
+					})}
 				/>
-			</ReactFlow>
+			</FlowCanvas>
 		</section>
 	);
 }

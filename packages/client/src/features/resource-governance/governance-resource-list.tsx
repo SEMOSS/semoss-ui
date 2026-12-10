@@ -1,7 +1,6 @@
 import { ArrowDownUp, Search, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
 import { Checkbox } from "@semoss/ui/checkbox";
 import {
 	DropdownMenu,
@@ -18,6 +17,7 @@ import {
 } from "@semoss/ui/input-group";
 import { Label } from "@semoss/ui/label";
 import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
 import { DeleteGovernanceResourcesDialog } from "./delete-governance-resources-dialog";
@@ -143,7 +143,12 @@ export const GovernanceResourceList = ({
 	};
 
 	return (
-		<Card className="border-border/60 flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0">
+		<aside
+			className={cn(
+				surfaceVariants({ material: "glass" }),
+				"flex h-full min-h-0 flex-col overflow-hidden rounded-2xl",
+			)}
+		>
 			<div className="border-border/60 flex flex-col gap-2 border-b p-3">
 				{typeSelect}
 				<div className="flex items-center gap-2">
@@ -296,6 +301,6 @@ export const GovernanceResourceList = ({
 				onCancel={() => setIsDeleteOpen(false)}
 				onDeleted={handleDeleted}
 			/>
-		</Card>
+		</aside>
 	);
 };

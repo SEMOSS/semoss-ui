@@ -25,7 +25,7 @@ interface BannerSectionProps {
 
 /**
  * The landing hero: an `H2` title, a `Lead`, and one call to action on a glass section, with the
- * artwork as a quiet decoration at the end.
+ * artwork and two soft glass light shapes as quiet decoration.
  */
 export const BannerSection = (props: BannerSectionProps) => {
 	const { tagline, imageUrl, darkImageUrl, description, link } = props;
@@ -37,6 +37,14 @@ export const BannerSection = (props: BannerSectionProps) => {
 				"relative flex w-full flex-col items-start gap-4 overflow-hidden rounded-3xl px-10 py-9",
 			)}
 		>
+			<div
+				aria-hidden="true"
+				className="bg-primary/15 pointer-events-none absolute -start-16 -top-20 size-64 rounded-full blur-3xl"
+			/>
+			<div
+				aria-hidden="true"
+				className="bg-chart-2/15 pointer-events-none absolute end-1/3 -bottom-24 size-72 rounded-full blur-3xl"
+			/>
 			<img
 				alt=""
 				aria-hidden="true"

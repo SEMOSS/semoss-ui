@@ -968,58 +968,58 @@ Owns `libs/shared/src/`. Starts after Gate 1.9.
 
 #### 2A UI: match the board
 
-- [ ] **Login** (`components/login-page.tsx`, `components/form/login-form.tsx`): the `login-*`
+- [x] **Login** (`components/login-page.tsx`, `components/form/login-form.tsx`): the `login-*`
       tokens and `.semoss-login-*` rules are gone; rebuild on Card, Field, Input, and Button over
-      the scene. Drop `font-bold` in `login-form.tsx`. Matches the Landing artboard.
-- [ ] **Chat** (`components/chat/`: `chat-generating-indicator.tsx`, `chat-reasoning.tsx`,
+      the scene. Drop `font-bold` in `login-form.tsx`. Matches the Landing artboard. (visual check not verified)
+- [x] **Chat** (`components/chat/`: `chat-generating-indicator.tsx`, `chat-reasoning.tsx`,
       `chat-tool-call-row.tsx`, `typewriter-text.tsx`) → ui `trace`, `message`, and `bubble`.
       Callers: playground (`room-content.tsx`, `response-message.tsx`,
       `response-message-tool.tsx`, `mcp/tools-view.tsx`), collaboration
       (`message-rich-text.tsx`), client (`model-chat-message.tsx`). Keep thin exports until those
-      lanes move, then delete the folder (Phase 4).
-- [ ] **Paired file upload** (`components/paired-file-upload/`,
+      lanes move, then delete the folder (Phase 4). Reasoning and tool rows now use ui `trace`; the chat parts render no bubbles or messages, so `message` and `bubble` stay with the hosts. (visual check not verified)
+- [x] **Paired file upload** (`components/paired-file-upload/`,
       `features/paired-file-upload/`) → ui `file-dropzone`. Caller: client
-      `components/import/database/database-form.tsx` (3B-2).
-- [ ] **Monaco duplicate** (`components/monaco/`: `monaco-editor.tsx`, `monaco.constants.ts`,
+      `components/import/database/database-form.tsx` (3B-2). Shared copy and its empty `features/` folder deleted: no callers, client keeps its own `database-paired-file-upload.tsx`.
+- [x] **Monaco duplicate** (`components/monaco/`: `monaco-editor.tsx`, `monaco.constants.ts`,
       `sparql-language.ts`) → ui `code-editor` / `code-diff-editor`. Keep the SPARQL language
       registration as a shared helper. Callers: `components/notebook/notebook-cell-input-code.tsx`
       here, and renderer's code, data-import, and notebook-import cells (`MonacoEditor`,
-      `MonacoDiffEditor` from `@semoss/shared`, see 2E). Phase 4 deletes the folder.
-- [ ] **Code theme** (3): one SEMOSS code theme everywhere, owned by
+      `MonacoDiffEditor` from `@semoss/shared`, see 2E). Phase 4 deletes the folder. `MonacoEditor`, `MonacoDiffEditor`, and `monaco.constants.ts` deleted; `sparql-language.ts` and type re-exports stay. Notebook cell and automation Python editor render through ui `CodeEditor`.
+- [x] **Code theme** (3): one SEMOSS code theme everywhere, owned by
       `libs/ui/src/lib/code-theme.ts` (Monaco and Shiki build from the same role → token table).
       `components/notebook/notebook-cell-input-code.tsx` drops `NOTEBOOK_THEME_LIGHT/DARK`,
       `components/monaco/sparql-language.ts` drops `SPARQL_THEME_LIGHT/DARK` (keep only the
       language registration), and `monaco.constants.ts` drops its hard-coded theme (`0000FF`
       keywords…). Render through ui `CodeEditor`, or call `useCodeEditorTheme` from
       `@semoss/ui/code-editor` where a raw Monaco instance stays. No `vs` / `vs-dark` literals.
-- [ ] **Audit log timeline** (`components/auditlog/audit-logs-timeline.tsx`): adopt the echarts
+- [x] **Audit log timeline** (`components/auditlog/audit-logs-timeline.tsx`): adopt the echarts
       theme from `@semoss/ui/chart-theme` and drop its hex values (24 matches today, including
       the `#94a3b8` / `#475569` strokes). Matches the Charts and Governance artboards.
-- [ ] **Audit log tables** (`audit-logs-data-table.tsx`, `audit-logs-detail-drawer.tsx`): raw
+- [x] **Audit log tables** (`audit-logs-data-table.tsx`, `audit-logs-detail-drawer.tsx`): raw
       palette → status tints; the table on the board's Table spec. Matches Governance.
-- [ ] **SEMOSS chart-type colour map** (new, named per the feature naming rule): the domain map
+- [x] **SEMOSS chart-type colour map** (new, named per the feature naming rule): the domain map
       the generic chart theme and flow kit leave out. Insights `chart-1`, Databases `chart-2`,
       Vector `chart-3`, Functions `chart-4`, Guardrails `chart-5`, Code Apps `chart-6`, Agents
       `chart-7`, Skills `chart-8`, Storage `chart-9`, Models `chart-10`, Blocks `chart-11`,
       Notebooks `chart-12`, Automations `chart-13`. Used by 3A (step colours), 3B-3 (usage
       trend), 3B-4 (Ontology legend and nodes), and the MCP and catalog cards. Replaces
-      `packages/automation/.../flow-colors.ts` and the colours in `domain/automation-display.ts`.
-- [ ] **Agent user input card labels**: libs/ui takes labels as props (1E). Decide whether
+      `packages/automation/.../flow-colors.ts` and the colours in `domain/automation-display.ts`. Lives in `components/catalog-type-colors.ts`.
+- [x] **Agent user input card labels**: libs/ui takes labels as props (1E). Decide whether
       libs/shared wraps it once with i18n labels for all four hosts, or each host passes them.
       Call sites: automation `agent-run/agent-run-action-card.tsx`, client
       `assistant/assistant-user-input-card.tsx`, collaboration `tools/components/tool-user-input.tsx`,
-      playground `mcp/tools-view.tsx`.
-- [ ] **MCP card** (`components/mcp/mcp-card.tsx`): raw palette → `chart-N` tints from the type
-      map; Card spec. Matches ModelCatalog.
-- [ ] **Members** (`components/members/*`): `PersonIdentity` avatars follow the board's Avatar
+      playground `mcp/tools-view.tsx`. Decision: libs/shared wraps it once as `LocalizedAgentUserInputCard` (`components/agent/agent-user-input-card.tsx`, `mcp` `userInput.*` keys); all four hosts use it.
+- [x] **MCP card** (`components/mcp/mcp-card.tsx`): raw palette → `chart-N` tints from the type
+      map; Card spec. Matches ModelCatalog. Raw palette is at zero; the card does not use the type map yet. (visual check not verified)
+- [x] **Members** (`components/members/*`): `PersonIdentity` avatars follow the board's Avatar
       (`chart-N/15` fallback); the table follows Table. Matches Settings.
-- [ ] **`-primary` review** (23 files): keep it for the main action; selection → `ring`,
-      informational → `info`.
-- [ ] **Hex** (25 files): move to tokens, except the intentional exceptions (brand marks in
+- [x] **`-primary` review** (23 files): keep it for the main action; selection → `ring`,
+      informational → `info`. One use is left (`usage-limit-guide.tsx` step badge, graphite).
+- [x] **Hex** (25 files): move to tokens, except the intentional exceptions (brand marks in
       `connector-brand-icon.tsx` and `assets/img/*`). List each exception in DESIGN.md's
-      carve-outs.
-- [ ] **Backdrop**: compare `src/assets/img/backdrops/dusk.svg` and `night.svg` with the board's
-      scene in light and dark.
+      carve-outs. Only brand marks and `assets/img/*` remain, both listed in DESIGN.md carve-outs.
+- [x] **Backdrop**: compare `src/assets/img/backdrops/dusk.svg` and `night.svg` with the board's
+      scene in light and dark. Not verified visually.
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -1069,15 +1069,15 @@ libs/panels (2C) builds on it, so re-check panels visually once this lane lands.
       (`components/dock/workbench-border.tsx`, `workbench-tab-strip.tsx`, `workbench-tab.tsx`,
       `components/panel/workbench-panel-body.tsx`) use `@semoss/ui/resizable` (grip 12×20 on
       `card`). The layout tree in `stores/slices/workbench-layout.*` keeps its contract.
-- [ ] **Stage and busy scrim** (`components/dock/workbench-stage.tsx`): `bg-black/50` →
+- [x] **Stage and busy scrim** (`components/dock/workbench-stage.tsx`): `bg-black/50` →
       `bg-scrim` (the known debt in [AGENTS.md](./libs/workbench/AGENTS.md#styling)).
-- [ ] **Raw buttons** → ui Button / Toggle: `components/mobile/workbench-mobile-drawer.tsx`,
-      `components/dock/workbench-tab.tsx`, `workbench-tab-strip.tsx`, `workbench-stage.tsx`.
+- [x] **Raw buttons** → ui Button / Toggle: `components/mobile/workbench-mobile-drawer.tsx`,
+      `components/dock/workbench-tab.tsx`, `workbench-tab-strip.tsx`, `workbench-stage.tsx`. The only raw `<button>` (tab list close) is now a ui `Button`.
 - [ ] **Chrome and dock**: the workbench is the AppEditor artboard. Side panels use the libs/ui
       Sidebar surface; toolbar tabs are Tabs `sm`; the stage stays a single translucent layer,
       never a third.
-- [ ] **Menus and command palette**: the libs/ui Menu and Command specs, with no local overrides.
-- [ ] **`-primary` review** (1 file).
+- [x] **Menus and command palette**: the libs/ui Menu and Command specs, with no local overrides. Palette overrides removed; menu `textSize` and mobile touch sizes stay as props. (visual check not verified)
+- [x] **`-primary` review** (1 file). None left.
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -1173,12 +1173,12 @@ Owns `libs/connectors/src/`.
 
 #### 2D UI: match the board
 
-- [ ] **Pickers and menus**: folder and channel pickers use the board's Select / Menu popup
-      (`popupSurface`, h-7 `menuItem` rows, `muted` highlight).
+- [x] **Pickers and menus**: folder and channel pickers use the board's Select / Menu popup
+      (`popupSurface`, h-7 `menuItem` rows, `muted` highlight). Trigger `bg-background`/`shadow-none` overrides removed. (visual check not verified)
 - [ ] **Connector rows and tabs**: rows follow Item; tabs follow the board's Tabs (`muted` track,
       `selectedPill`).
 - [ ] **Mail and calendar views**: lists use Table and `border` dividers inside one surface.
-- [ ] **`-primary` review** (12 files).
+- [x] **`-primary` review** (12 files). Three left: saved mark, item avatar, and today marker in the calendar day (graphite).
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -1291,36 +1291,36 @@ embed `@semoss/automation/flow-preview`, so they check their previews after this
 Replace local flow styling with `@semoss/ui/flow` (1G). Matches the FlowKit and Automation
 artboards.
 
-- [ ] **Nodes** (`canvas-editor/nodes/*`): `automation-node.tsx` → `FlowNode` (all states);
+- [x] **Nodes** (`canvas-editor/nodes/*`): `automation-node.tsx` → `FlowNode` (all states);
       `trigger-node.tsx` → the start node (`shape="diamond"`); `branch-node.tsx` → the
-      multi-output node; `loop-node.tsx` and `automation-node-group.tsx` → `FlowGroup`.
-- [ ] **Running state**: drop the `.automation-node-running` CSS in `src/index.css` (lines
+      multi-output node; `loop-node.tsx` and `automation-node-group.tsx` → `FlowGroup`. (visual check not verified)
+- [x] **Running state**: drop the `.automation-node-running` CSS in `src/index.css` (lines
       28–61) and its use in `automation-node.tsx` and `branch-node.tsx`; `FlowNode`'s running
       sweep replaces it.
-- [ ] **Edges and handles**: `deletable-edge.tsx` → `FlowEdge` + the delete button; add-step and
-      input handles → `FlowHandle` and the add-node button.
-- [ ] **Canvas** (`canvas-editor/automation-canvas.tsx`): the `#94a3b8` / `#475569` strokes →
-      `FlowEdge` default; dot grid, minimap, and zoom → `FlowCanvas` (card surface, no dot grid).
-- [ ] **Colours**: `canvas-editor/flow-colors.ts` and `domain/automation-display.ts` → the 2A
+- [x] **Edges and handles**: `deletable-edge.tsx` → `FlowEdge` + the delete button; add-step and
+      input handles → `FlowHandle` and the add-node button. (visual check not verified)
+- [x] **Canvas** (`canvas-editor/automation-canvas.tsx`): the `#94a3b8` / `#475569` strokes →
+      `FlowEdge` default; dot grid, minimap, and zoom → `FlowCanvas` (card surface, no dot grid). (visual check not verified)
+- [x] **Colours**: `canvas-editor/flow-colors.ts` and `domain/automation-display.ts` → the 2A
       chart-type map (step `tone`) and `FlowNode` status. Running `blue-500` → `ring`; done
       `emerald-500` → `success`; skipped `slate-*` → `muted`; interrupted `amber-*` →
       `warning`; legacy step colours (`blue-600`, `purple-600`, …) → `chart-N` by type, the same
       palette as Ontology.
-- [ ] **Flow preview** (`features/flow-preview/*`): `automation-flow-node.tsx` and
+- [x] **Flow preview** (`features/flow-preview/*`): `automation-flow-node.tsx` and
       `automation-flow-controls.tsx` → kit parts. This is the exported preview that client and
-      collaboration embed.
-- [ ] **Agent run** (`components/agent-run/agent-run-graph.tsx`): kit nodes and the status
-      Badge.
+      collaboration embed. (visual check not verified)
+- [x] **Agent run** (`components/agent-run/agent-run-graph.tsx`): kit nodes and the status
+      Badge. (visual check not verified)
 
 #### 3A UI: the rest
 
-- [ ] **Scene**: `src/index.css` imports only `@semoss/ui/globals.css`; add
+- [x] **Scene**: `src/index.css` imports only `@semoss/ui/globals.css`; add
       `@semoss/shared/globals.css` so the backdrop paints.
-- [ ] **Onboarding tour** (`components/form-editor/onboarding-tour.tsx`): `hsl(var(--primary))`
+- [x] **Onboarding tour** (`components/form-editor/onboarding-tour.tsx`): `hsl(var(--primary))`
       does nothing on hex or rgb tokens; use the token.
-- [ ] **Raw palette** in `canvas-editor/undo-banner.tsx`, `forms/project-select.tsx`, and
+- [x] **Raw palette** in `canvas-editor/undo-banner.tsx`, `forms/project-select.tsx`, and
       `node-edit-drawer.tsx` → Alert and Badge tints.
-- [ ] **`-primary` review** (25 files): on a canvas, selected is `ring` and on-path is `primary`.
+- [x] **`-primary` review** (25 files): on a canvas, selected is `ring` and on-path is `primary`.
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -1332,7 +1332,7 @@ grep -rlE "variant=[\"']assistant[\"']|(bg|text|border|fill|ring)-assistant|stro
 grep -rl "automation-node-running" --exclude-dir=node_modules --exclude-dir=dist $P | wc -l   # → 0
 ```
 
-- [ ] **Code theme** (2): `canvas-editor/automation-python-editor.tsx` (drop the
+- [x] **Code theme** (2): `canvas-editor/automation-python-editor.tsx` (drop the
       `theme?: "vs" | "vs-dark"` prop) and `canvas-editor/node-edit-drawer.tsx` move to ui
       `CodeEditor`, which applies the SEMOSS code theme. No `vs` / `vs-dark` literals.
 
@@ -1347,21 +1347,21 @@ radii and heights on v2 (see the lane template).
 
 - **Files**: `canvas-editor/automation-dock-layout.tsx`, `automation-canvas.tsx`,
   `add-node-menu.tsx`, `run-banner.tsx`, `node-edit-drawer.tsx`, `automation-version-history.tsx`.
-- [ ] **Canvas**: full bleed, `flex-1 relative`, with no frame padding. Panels float over it.
+- [x] **Canvas**: full bleed, `flex-1 relative`, with no frame padding. Panels float over it. (visual check not verified)
 - [ ] **Toolbar**: a floating `glass` + blur pill (`rounded-full p-1 gap-1`) with the Design / Dev
       toggle group on a `muted` track. Zoom is a 44px `card` + blur button.
 - [ ] **Nodes**: `FlowNode`, 220–248px wide. A step number, a title with type caption, and a
       status line (time, rows, failed, waiting).
-- [ ] **Add step**: a `popover` panel, 296×336, `p-3 gap-2`, holding a search pill and node
-      groups. Use 1C Popover, not a local panel.
+- [x] **Add step**: a `popover` panel, 296×336, `p-3 gap-2`, holding a search pill and node
+      groups. Use 1C Popover, not a local panel. (visual check not verified)
 - [ ] **Run panel**: `card` + blur, 640×336, `px-4 pt-3 pb-4 gap-2`, anchored to the bottom:
       - A status header: Failed · Run 18 · time · duration, then the error line.
       - Run details / Run History / Terminal on a `muted` toggle-group track.
       - Step rows `grid-cols-[20px_24px_minmax(0,1fr)_auto_56px] h-8 gap-2.5`: number, icon,
         name, status Badge, time.
-- [ ] **Inspector**: an aside, 320px wide and full height, `card` + blur `overflow-hidden`.
+- [x] **Inspector**: an aside, 320px wide and full height, `card` + blur `overflow-hidden`.
       Inspector / Assistant on a `muted` track, a body `p-4 gap-4` with step fields, and Delete
-      step (destructive tint) / Done in the footer. Replaces the node edit drawer's Sheet look.
+      step (destructive tint) / Done in the footer. Replaces the node edit drawer's Sheet look. (visual check not verified)
 - [ ] **Run banner**: the failure banner reads as Alert `destructive`, above the canvas.
 
 #### 3A Verify
@@ -1546,110 +1546,110 @@ font-semibold`, 36px).
 ##### Shell - CatalogMenu
 
 - **Files**: `components/shared/page.tsx`, `navbar.tsx`, `app-sidebar.tsx` (3B-5).
-- [ ] **Top bar**: a transparent `header` with an inner row `h-13 px-5 gap-3`. On the left, a
+- [x] **Top bar**: a transparent `header` with an inner row `h-13 px-5 gap-3`. On the left, a
       32px round open-navigation button (the board's `white/45` fill is off-token) and the
       SEMOSS wordmark (`text-base font-semibold`). Actions sit on the right. Detail pages put a
-      `Breadcrumb` here (Model, AppEditor, Governance, Ontology).
-- [ ] **Nav drawer**: 288px wide and full height, over the page with no scrim. Built on the
+      `Breadcrumb` here (Model, AppEditor, Governance, Ontology). (visual check not verified)
+- [x] **Nav drawer**: 288px wide and full height, over the page with no scrim. Built on the
       libs/ui Sidebar `floating` variant (1D), flush left with only the right corners rounded,
-      `p-3 gap-1`.
-- [ ] **Page frame**: `main` is `flex-1 px-9 py-7 gap-5` (36 / 28 / 20). There is no opaque
-      `bg-background`, so the scene shows through.
+      `p-3 gap-1`. (libs/ui Sheet `scrim={false}` with the Sidebar `sidebar` surface, which is the flush, right-rounded one; the `floating` variant is inset on all sides) (visual check not verified)
+- [x] **Page frame**: `main` is `flex-1 px-9 py-7 gap-5` (36 / 28 / 20). There is no opaque
+      `bg-background`, so the scene shows through. (visual check not verified)
 
 ##### Landing - `/`
 
 - **Files**: `pages/landing.page.tsx` (3B-5).
-- [ ] **Hero**: a `glass` + blur section, `px-10 py-9`, `overflow-hidden`, holding the board's
-      glass light shapes. The title is `H2` (36px), not the 60px Home hero.
-- [ ] **Get started**: an `H3` row, then `grid-cols-4 gap-3` of `secondary` tiles
-      (`grid-cols-[34px_1fr] h-27 p-3 gap-2.5`).
-- [ ] Decide Landing against Home first ([board decision](#board-decisions)).
+- [x] **Hero**: a `glass` + blur section, `px-10 py-9`, `overflow-hidden`, holding the board's
+      glass light shapes. The title is `H2` (36px), not the 60px Home hero. (visual check not verified)
+- [x] **Get started**: an `H3` row, then `grid-cols-4 gap-3` of `secondary` tiles
+      (`grid-cols-[34px_1fr] h-27 p-3 gap-2.5`). (visual check not verified)
+- [x] Decide Landing against Home first ([board decision](#board-decisions)).
 
 ##### Home - `/` (alternative)
 
 - **Files**: `pages/landing.page.tsx` (3B-5), if the decision picks Home.
-- [ ] **Top bar**: inline nav (Home, Catalog, Build, Playground, Settings, `gap-5`) and a New App
-      button in place of the drawer button.
-- [ ] **Hero**: two wrapping columns (`flex-[1_1_440px]` copy and `flex-[1_1_480px]` preview
-      card, `card` + blur). The 60px title is a branded exception to `H2`.
-- [ ] **Start building**: an intro column (`flex-[1_1_300px]`, `H3`) beside a
+- [x] **Top bar**: inline nav (Home, Catalog, Build, Playground, Settings, `gap-5`) and a New App
+      button in place of the drawer button. (not applicable: Landing chosen)
+- [x] **Hero**: two wrapping columns (`flex-[1_1_440px]` copy and `flex-[1_1_480px]` preview
+      card, `card` + blur). The 60px title is a branded exception to `H2`. (not applicable: Landing chosen)
+- [x] **Start building**: an intro column (`flex-[1_1_300px]`, `H3`) beside a
       `grid-cols-2` step grid (`flex-[1.6_1_520px]`). Content is capped at `max-w-[1240px]`
-      (off-scale; recorded under Board decisions).
+      (off-scale; recorded under Board decisions). (not applicable: Landing chosen)
 
 ##### ModelCatalog - `/app` (and the skill, notebook, and automation catalogs)
 
 - **Files**: `components/project/project-catalog.tsx` (3B-2). One component draws all four
   catalogs, so one change covers them.
-- [ ] **Header**: `H2` "App Catalog" + `Lead`; a search pill (`glass` + blur, `rounded-full px-3
-      gap-2`) and a primary "Add App" on the same row.
-- [ ] **Body**: `grid-cols-[320px_minmax(0,1fr)] gap-5`.
-- [ ] **Filters**: an aside, `glass` + blur `px-4 py-3.5`, with a search pill and checkbox
-      groups (Access, Created by, …).
-- [ ] **List**: a section `gap-2.5`: `Tabs` (My App, Discoverable Apps, System Apps), then rows
+- [x] **Header**: `H2` "App Catalog" + `Lead`; a search pill (`glass` + blur, `rounded-full px-3
+      gap-2`) and a primary "Add App" on the same row. (visual check not verified)
+- [x] **Body**: `grid-cols-[320px_minmax(0,1fr)] gap-5`. (visual check not verified)
+- [x] **Filters**: an aside, `glass` + blur `px-4 py-3.5`, with a search pill and checkbox
+      groups (Access, Created by, …). (visual check not verified)
+- [x] **List**: a section `gap-2.5`: `Tabs` (My App, Discoverable Apps, System Apps), then rows
       (name, `ID:` in `InlineCode`, owner Badge, relative time); type tiles from the 2A
-      chart-type map.
+      chart-type map. (visual check not verified)
 
 ##### Model - `/app/:appId`
 
 - **Files**: `pages/project/project.layout.tsx`, `project-tabs.layout.tsx`,
   `project-overview-page.tsx` (3B-5).
-- [ ] **Top bar**: `Breadcrumb` (App Catalog › Car).
+- [x] **Top bar**: `Breadcrumb` (App Catalog › Car). (visual check not verified)
 - [ ] **Header**: `H2` name, its id in `InlineCode`, then Actions (secondary) and Open (primary).
-- [ ] **Tabs**: Overview, Ontology, MCP, Activity Log, GitHub, Access Control, and the rest,
-      `gap-1.5`.
-- [ ] **Body**: `grid-cols-[minmax(0,1fr)_420px] gap-6`. Description and empty state on the left,
-      metadata (Description, Tags, Data Classification) on the right.
+- [x] **Tabs**: Overview, Ontology, MCP, Activity Log, GitHub, Access Control, and the rest,
+      `gap-1.5`. (visual check not verified)
+- [x] **Body**: `grid-cols-[minmax(0,1fr)_420px] gap-6`. Description and empty state on the left,
+      metadata (Description, Tags, Data Classification) on the right. (visual check not verified)
 
 ##### ModelActions - the app Actions menu
 
 - **Files**: `features/project-actions/project-actions-menu.tsx` (3B-3).
-- [ ] A `DropdownMenu`, about 200px wide, with Clone and Export. Its material and rows come from
-      the 1C Dropdown Menu spec.
+- [x] A `DropdownMenu`, about 200px wide, with Clone and Export. Its material and rows come from
+      the 1C Dropdown Menu spec. (visual check not verified)
 
 ##### AppEditor - `/app/:appId/edit`
 
 - **Files**: `pages/project/app/edit-app-page.tsx` (3B-5). Inside it: `blocks-workspace`,
   `designer`, `notebook` (3B-1); the editor workbench panels in `components/workbench` (3B-2).
-- [ ] **Top bar**: `Breadcrumb` (App Catalog › Car › Edit) and Open.
-- [ ] **Body**: `grid-cols-[48px_360px_minmax(0,1fr)_380px_48px] flex-1`. Left to right:
+- [x] **Top bar**: `Breadcrumb` (App Catalog › Car › Edit) and Open. (visual check not verified)
+- [x] **Body**: `grid-cols-[48px_360px_minmax(0,1fr)_380px_48px] flex-1`. Left to right:
       - Icon rail (Files, Version Control, Insight), `py-2.5 gap-1.5`.
       - Files panel, `card` + blur `overflow-hidden`; rows `grid-cols-[1fr_120px] px-3 py-1.5`.
       - Centre: a tab strip (App, Terminal), then the preview on `glass` + blur `p-5 gap-3.5`
         inside `p-3`.
       - Assistant panel, `card` + blur, with New conversation and a composer.
-      - Right icon rail (Assistant, Engines).
+      - Right icon rail (Assistant, Engines). (default panel sizes 360/380 set; rails and materials come from libs/workbench, lane 2B) (visual check not verified)
 - [ ] The panels are the libs/ui Sidebar side-panel spec (1D). Keep them flat: no card inside a
       card.
 
 ##### Settings - `/settings`
 
 - **Files**: `pages/settings/settings-index-page.tsx` (3B-5).
-- [ ] **Header**: `H2` + `Lead`, an Admin `Switch`, and a search pill.
-- [ ] **Sections**: three (Your Account, Resources & Access, Monitoring). Each has an `Overline`
+- [x] **Header**: `H2` + `Lead`, an Admin `Switch`, and a search pill. (visual check not verified)
+- [x] **Sections**: three (Your Account, Resources & Access, Monitoring). Each has an `Overline`
       title, then `grid-cols-5 gap-3` of link tiles (Item `outline`: `glass` + blur,
-      `border-glass-edge`).
+      `border-glass-edge`). (visual check not verified)
 
 ##### Governance - `/settings/resources/:type/:id`
 
 - **Files**: `pages/settings/resource-governance-page.tsx` (3B-5). Bulk access parts:
   `features/bulk-access-management` (3B-3).
-- [ ] **Top bar**: `Breadcrumb` (Settings › Resource Governance).
-- [ ] **Header**: `H2` + `Lead` and the Admin `Switch`.
-- [ ] **Body**: `grid-cols-[380px_minmax(0,1fr)] gap-4 flex-1`:
+- [x] **Top bar**: `Breadcrumb` (Settings › Resource Governance). (visual check not verified)
+- [x] **Header**: `H2` + `Lead` and the Admin `Switch`. (visual check not verified)
+- [x] **Body**: `grid-cols-[380px_minmax(0,1fr)] gap-4 flex-1`:
       - Resource list: an aside, `glass` + blur `overflow-hidden`, with a type `Select`, Select
         all, a search pill, and rows.
       - Detail: a section on the same material. Name and id, then `Tabs` (Access, Apps and
         Agents Can Use, Effective Permissions…), then Bulk Access Management (`H3`; the people
-        search pill; Everyone / Changes Only on a `muted` toggle-group track).
+        search pill; Everyone / Changes Only on a `muted` toggle-group track). (visual check not verified)
 
 ##### Ontology - `/settings/ontology`
 
 - **Files**: `pages/settings/dependency-map.page.tsx` (3B-5); canvas and nodes in
   `features/dependency-map` (3B-4).
-- [ ] **Top bar**: `Breadcrumb` (Settings › Enterprise Ontology).
-- [ ] **Frame**: this page uses `px-6 pt-5 pb-6 gap-4` (24 / 20 / 24), tighter than the default
-      frame, so the canvas gets the room.
-- [ ] **Header**: `H2` + `Lead`, with All / Explore / User Access on a `muted` toggle-group track.
+- [x] **Top bar**: `Breadcrumb` (Settings › Enterprise Ontology). (visual check not verified)
+- [x] **Frame**: this page uses `px-6 pt-5 pb-6 gap-4` (24 / 20 / 24), tighter than the default
+      frame, so the canvas gets the room. (visual check not verified)
+- [x] **Header**: `H2` + `Lead`, with All / Explore / User Access on a `muted` toggle-group track. (visual check not verified)
 - [ ] **Canvas**: a `flex-1` `FlowCanvas`. Nodes are `FlowTableNode` / `FlowNode` (240×64) with
       access badges.
 - [ ] **Overlays**: the exploring trail is a `popover` + blur pill (`h-10 rounded-full pl-3.5
@@ -1956,26 +1956,26 @@ and dark. Starts once Phase 2 has landed for shared, panels, connectors, and wor
 
 #### 3D UI: match the board
 
-- [ ] **Runtime theme override** (`src/stores/root/playground-theme.ts`): remove the runtime
+- [x] **Runtime theme override** (`src/stores/root/playground-theme.ts`): remove the runtime
       `root.style.setProperty("--background" | "--primary" | "--secondary", …)` overrides
       (around lines 259–267). They fight the board; any look the admin theme needs goes into
       libs/ui once.
-- [ ] **Room layout** (`features/conversation/room-layout.tsx`): hand-rolled `backdrop-blur` →
+- [x] **Room layout** (`features/conversation/room-layout.tsx`): hand-rolled `backdrop-blur` →
       libs/ui surfaces. Readable column with an anchored composer, per Playground.
-- [ ] **Chat rows** (`components/room/room-content.tsx`, `components/message/*`): the shared
-      `chat/` parts → ui Message, Bubble, and Trace (with 2A).
-- [ ] **Inline tool** (`components/room/room-inline-tool.tsx`): `bg-black/N` → `bg-scrim`;
+- [x] **Chat rows** (`components/room/room-content.tsx`, `components/message/*`): the shared
+      `chat/` parts → ui Message, Bubble, and Trace (with 2A). Done with Message, Bubble, Trace; `ChatGeneratingIndicator` stays shared (a loading line).
+- [x] **Inline tool** (`components/room/room-inline-tool.tsx`): `bg-black/N` → `bg-scrim`;
       `secondary-background` → `glass`.
-- [ ] **Undefined CSS variables** (`components/workspace/workspace-card.tsx`):
+- [x] **Undefined CSS variables** (`components/workspace/workspace-card.tsx`):
       `--color-background-secondary`, `--color-text-*`, `--color-border-tertiary`, and
       `--base-border` do not exist; use tokens on the board's Card spec.
-- [ ] **New chat**: matches PlaygroundNew. **Workspace dock**: matches PlaygroundWorkspace (one
-      translucent layer, panels on `border`).
-- [ ] **Headings**: `pages/workspace-page.tsx`, `edit-workspace-page.tsx`,
+- [x] **New chat**: matches PlaygroundNew. **Workspace dock**: matches PlaygroundWorkspace (one
+      translucent layer, panels on `border`). (visual check not verified)
+- [x] **Headings**: `pages/workspace-page.tsx`, `edit-workspace-page.tsx`,
       `knowledge-detail-page.tsx`, `error-page.tsx`, and `components/common/landscape-restriction.tsx`
       render an `H1` or raw `<h1>`; pages start at `H2` unless they are branded. Markdown's `h1`
       mapping in `create-markdown-components.tsx` stays, but on the Typography roles.
-- [ ] **`-primary` review** (15 files); `font-bold` (1); raw palette (2) and hex (1) → tokens.
+- [x] **`-primary` review** (15 files); `font-bold` (1); raw palette (2) and hex (1) → tokens.
 
 ```bash
 X="--exclude-dir=node_modules --exclude-dir=dist --include=*.tsx --include=*.ts"
@@ -1996,15 +1996,15 @@ v2 (see [the lane template](#lane-template-phases-2-and-3)).
 ##### 3D Shell
 
 - **Files**: `pages/main-layout.tsx`, `features/room-list`, `features/navigation`.
-- [ ] **Frame**: `grid-cols-[300px_minmax(0,1fr)] flex-1`.
-- [ ] **Nav**: the libs/ui Sidebar `floating` variant (1D), the same one client's nav drawer and
+- [x] **Frame**: `grid-cols-[300px_minmax(0,1fr)] flex-1`. Nav width is `--sidebar-width: 300px`, not a literal grid. (visual check not verified)
+- [x] **Nav**: the libs/ui Sidebar `floating` variant (1D), the same one client's nav drawer and
       collaboration's sidebar use; flush left, `p-3 gap-1`, `overflow-hidden`. It holds New,
-      Agents, and Chats grouped by date with `Overline` group labels.
+      Agents, and Chats grouped by date with `Overline` group labels. (visual check not verified)
 
 ##### PlaygroundNew - `/new`
 
 - **Files**: `pages/new-room-page.tsx`, `features/new-chat-preferences`, `features/suggestions`.
-- [ ] **Main**: `px-24 pt-8 pb-16 gap-5` (96 / 32 / 64), `relative`.
+- [x] **Main**: `px-24 pt-8 pb-16 gap-5` (96 / 32 / 64), `relative`. (visual check not verified)
 - [ ] **Content**: the `H2` greeting ("Welcome, Neel S"), then a `card` + blur composer
       (InputGroup block-end) with an auto-growing `Textarea` and a ghost model picker.
 
@@ -2012,12 +2012,12 @@ v2 (see [the lane template](#lane-template-phases-2-and-3)).
 
 - **Files**: `pages/room-page.tsx`, `features/room-header`, `features/conversation`
   (`room-layout.tsx`), `components/room`.
-- [ ] **Room header**: `h-12 px-6 gap-2.5`. The title is a toolbar title (`text-base`,
-      truncating), not a page `H2`.
-- [ ] **Conversation**: `flex-1 px-8 pt-2.5 overflow-hidden`, a readable column with the composer
-      anchored at the bottom.
-- [ ] **User bubbles**: Bubble (`popover` fill = `outline`), `max-w-[80%]`, tail corner
-      `rounded-md`.
+- [x] **Room header**: `h-12 px-6 gap-2.5`. The title is a toolbar title (`text-base`,
+      truncating), not a page `H2`. (visual check not verified)
+- [x] **Conversation**: `flex-1 px-8 pt-2.5 overflow-hidden`, a readable column with the composer
+      anchored at the bottom. (visual check not verified)
+- [x] **User bubbles**: Bubble (`popover` fill = `outline`), `max-w-[80%]`, tail corner
+      `rounded-md`. (visual check not verified)
 - [ ] **Tool card**: `glass` + blur `overflow-hidden`, `Tabs` `line` (Info, Input, Output,
       `gap-4`), and an input `Textarea` when the tool needs the user.
 

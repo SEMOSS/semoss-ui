@@ -69,69 +69,73 @@ export const Navbar: React.FC = () => {
 	};
 
 	return (
-		<div
+		<header
 			ref={setNavbarElement}
-			className="text-foreground absolute top-0 flex h-13 w-full flex-row items-center justify-between gap-3 px-5"
+			className="text-foreground absolute top-0 w-full"
 		>
-			{/* Left slot */}
-			<div
-				id="navbar--left"
-				className="flex min-w-6 flex-1 flex-row items-center justify-start gap-2 overflow-hidden"
-			/>
+			<div className="flex h-13 w-full flex-row items-center justify-between gap-3 px-5">
+				{/* Left slot */}
+				<div
+					id="navbar--left"
+					className="flex min-w-6 flex-1 flex-row items-center justify-start gap-2 overflow-hidden"
+				/>
 
-			{/* Center spacer */}
-			{/* <div className="flex-1" /> */}
+				{/* Center spacer */}
+				{/* <div className="flex-1" /> */}
 
-			{/* Right slot */}
-			<div
-				id="navbar--right"
-				className="flex flex-row items-center justify-end gap-0.5"
-			>
-				{/* Search — Popover with Tooltip */}
-				{page.navbar?.search && (
-					<Suspense fallback={null}>
-						<PlatformSearch />
-					</Suspense>
-				)}
+				{/* Right slot */}
+				<div
+					id="navbar--right"
+					className="flex flex-row items-center justify-end gap-0.5"
+				>
+					{/* Search — Popover with Tooltip */}
+					{page.navbar?.search && (
+						<Suspense fallback={null}>
+							<PlatformSearch />
+						</Suspense>
+					)}
 
-				{/* Notification bell */}
-				{notificationsEnabled && (
-					<>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon"
-										onClick={handleBellClick}
-										aria-label="Notifications"
-										className="text-muted-foreground relative"
-									/>
-								}
-							>
-								<Bell />
-								{unreadCount > 0 && (
-									<Badge
-										variant="destructive"
-										className="absolute top-0 right-0 flex h-4 px-1"
-									>
-										{unreadCount > 9 ? "9+" : unreadCount}
-									</Badge>
-								)}
-							</TooltipTrigger>
-							<TooltipContent side="bottom">
-								Notifications
-							</TooltipContent>
-						</Tooltip>
+					{/* Notification bell */}
+					{notificationsEnabled && (
+						<>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											variant="ghost"
+											size="icon"
+											onClick={handleBellClick}
+											aria-label="Notifications"
+											className="text-muted-foreground relative"
+										/>
+									}
+								>
+									<Bell />
+									{unreadCount > 0 && (
+										<Badge
+											variant="destructive"
+											className="absolute top-0 right-0 flex h-4 px-1"
+										>
+											{unreadCount > 9
+												? "9+"
+												: unreadCount}
+										</Badge>
+									)}
+								</TooltipTrigger>
+								<TooltipContent side="bottom">
+									Notifications
+								</TooltipContent>
+							</Tooltip>
 
-						<NotificationDrawer
-							open={drawerOpen}
-							onClose={() => setDrawerOpen(false)}
-							data-testid="notification-drawer"
-						/>
-					</>
-				)}
+							<NotificationDrawer
+								open={drawerOpen}
+								onClose={() => setDrawerOpen(false)}
+								data-testid="notification-drawer"
+							/>
+						</>
+					)}
+				</div>
 			</div>
-		</div>
+		</header>
 	);
 };

@@ -9,6 +9,7 @@ import {
 	useSessionInsight,
 } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
@@ -433,9 +434,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 					type === "AUTOMATION" ? (
 						<span className="flex items-center gap-2">
 							{config.name} Catalog
-							<span className="ms-1 self-center rounded border px-1 py-0.5 text-xs leading-none font-semibold">
-								BETA
-							</span>
+							<Badge variant="outline">BETA</Badge>
 						</span>
 					) : (
 						`${config.name} Catalog`

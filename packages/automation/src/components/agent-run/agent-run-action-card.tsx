@@ -1,11 +1,12 @@
 import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	isRequestUserInputAction,
 	type PendingAgentAction,
 	parseUserInputRequest,
 } from "@semoss/sdk";
-import { AgentUserInputCard } from "@semoss/ui/agent-user-input-card";
+import { LocalizedAgentUserInputCard } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Code, CodeContainer } from "@semoss/ui/code";
 import { Textarea } from "@semoss/ui/textarea";
@@ -35,6 +36,7 @@ export function AgentRunActionCard({
 	resolved,
 	onResolve,
 }: AgentRunActionCardProps) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [editing, setEditing] = useState(false);
 	const [argumentDraft, setArgumentDraft] = useState(
 		formatAgentActionArguments({
@@ -71,7 +73,12 @@ export function AgentRunActionCard({
 			await onResolve(action, decision, paramValues);
 		} catch (error) {
 			setResolutionError(
-				getErrorMessage(error, "Unable to submit this action."),
+				getErrorMessage(
+					error,
+					t("agentRun.action.submitFailed", {
+						defaultValue: "Unable to submit this action.",
+					}),
+				),
 			);
 		}
 	};
@@ -81,12 +88,21 @@ export function AgentRunActionCard({
 		try {
 			const parsed: unknown = JSON.parse(argumentDraft);
 			if (!isRecord(parsed)) {
-				throw new Error("Tool arguments must be a JSON object.");
+				throw new Error(
+					t("agentRun.action.argsObject", {
+						defaultValue: "Tool arguments must be a JSON object.",
+					}),
+				);
 			}
 			paramValues = parsed as Record<string, unknown>;
 		} catch (error) {
 			setArgumentError(
-				getErrorMessage(error, "Tool arguments must be valid JSON."),
+				getErrorMessage(
+					error,
+					t("agentRun.action.argsInvalid", {
+						defaultValue: "Tool arguments must be valid JSON.",
+					}),
+				),
 			);
 			return;
 		}
@@ -98,13 +114,16 @@ export function AgentRunActionCard({
 		if (!inputRequest) {
 			return (
 				<p className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-2 text-xs">
-					This input request is invalid and cannot be displayed.
+					{t("agentRun.action.invalidInput", {
+						defaultValue:
+							"This input request is invalid and cannot be displayed.",
+					})}
 				</p>
 			);
 		}
 		return (
 			<div className="space-y-2">
-				<AgentUserInputCard
+				<LocalizedAgentUserInputCard
 					request={inputRequest}
 					disabled={disabled}
 					onSubmit={(answers) => submitResolution("respond", answers)}
@@ -118,8 +137,13 @@ export function AgentRunActionCard({
 						}
 					>
 						{resolving
-							? "Submitting answers…"
-							: "Answers submitted. Waiting for the run to reconcile."}
+							? t("agentRun.action.submitting", {
+									defaultValue: "Submitting answers…",
+								})
+							: t("agentRun.action.submitted", {
+									defaultValue:
+										"Answers submitted. Waiting for the run to reconcile.",
+								})}
 					</p>
 				) : null}
 				{resolutionError ? (
@@ -129,7 +153,10 @@ export function AgentRunActionCard({
 				) : null}
 				{!canResolve ? (
 					<p className="text-muted-foreground text-xs">
-						Only Automation project editors can resolve this action.
+						{t("agentRun.action.editorsOnly", {
+							defaultValue:
+								"Only Automation project editors can resolve this action.",
+						})}
 					</p>
 				) : null}
 			</div>
@@ -145,17 +172,27 @@ export function AgentRunActionCard({
 					</p>
 					<p className="text-muted-foreground text-xs">
 						{resolved
-							? "Decision submitted. Waiting for the run to reconcile."
-							: "Review this tool call before the agent continues."}
+							? t("agentRun.action.decisionSubmitted", {
+									defaultValue:
+										"Decision submitted. Waiting for the run to reconcile.",
+								})
+							: t("agentRun.action.review", {
+									defaultValue:
+										"Review this tool call before the agent continues.",
+								})}
 					</p>
 				</div>
 				{resolving ? (
 					<span className="border-info/40 bg-info/10 text-info rounded-md border px-2 py-0.5 text-xs">
-						Resolving
+						{t("agentRun.action.resolving", {
+							defaultValue: "Resolving",
+						})}
 					</span>
 				) : resolved ? (
 					<span className="border-success/50 bg-success/10 text-success rounded-md border px-2 py-0.5 text-xs">
-						Resolved
+						{t("agentRun.action.resolved", {
+							defaultValue: "Resolved",
+						})}
 					</span>
 				) : null}
 			</div>
@@ -166,7 +203,9 @@ export function AgentRunActionCard({
 						htmlFor={`agent-run-action-${action.actionId}`}
 						className="text-xs font-medium"
 					>
-						Tool arguments (JSON)
+						{t("agentRun.action.argsLabel", {
+							defaultValue: "Tool arguments (JSON)",
+						})}
 					</label>
 					<Textarea
 						id={`agent-run-action-${action.actionId}`}
@@ -191,7 +230,9 @@ export function AgentRunActionCard({
 							onClick={() => void resolveEdited()}
 						>
 							<Check className="size-4" aria-hidden />
-							Run with edits
+							{t("agentRun.action.runWithEdits", {
+								defaultValue: "Run with Edits",
+							})}
 						</Button>
 						<Button
 							type="button"
@@ -203,7 +244,9 @@ export function AgentRunActionCard({
 								setArgumentError(null);
 							}}
 						>
-							Cancel edit
+							{t("agentRun.action.cancelEdit", {
+								defaultValue: "Cancel Edit",
+							})}
 						</Button>
 					</div>
 				</div>
@@ -224,7 +267,9 @@ export function AgentRunActionCard({
 							onClick={() => void submitResolution("approve")}
 						>
 							<Check className="size-4" aria-hidden />
-							Approve
+							{t("agentRun.action.approve", {
+								defaultValue: "Approve",
+							})}
 						</Button>
 						<Button
 							type="button"
@@ -234,7 +279,9 @@ export function AgentRunActionCard({
 							onClick={() => setEditing(true)}
 						>
 							<Pencil className="size-4" aria-hidden />
-							Edit
+							{t("agentRun.action.edit", {
+								defaultValue: "Edit",
+							})}
 						</Button>
 						<Button
 							type="button"
@@ -244,7 +291,9 @@ export function AgentRunActionCard({
 							onClick={() => void submitResolution("reject")}
 						>
 							<X className="size-4" aria-hidden />
-							Reject
+							{t("agentRun.action.reject", {
+								defaultValue: "Reject",
+							})}
 						</Button>
 					</div>
 				</>

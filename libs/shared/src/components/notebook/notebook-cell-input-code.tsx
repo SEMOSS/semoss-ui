@@ -1,8 +1,6 @@
-import type { OnMount } from "@monaco-editor/react";
-import type * as monaco from "monaco-editor";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useCodeEditorTheme } from "@semoss/ui/code-editor";
-import { MonacoEditor } from "../monaco";
+import { useEffect, useRef, useState } from "react";
+import { CodeEditor, type CodeEditorMonaco } from "@semoss/ui/code-editor";
+import type { monaco } from "@semoss/ui/monaco-loader";
 
 // Monaco needs an explicit height. A notebook code cell should grow with its
 // content (up to a cap, after which it scrolls internally) instead of sitting at
@@ -32,8 +30,6 @@ export const NotebookCellInputCode: React.FC<{
 	onRunAndAdvance,
 	readOnly = false,
 }) => {
-	// the one SEMOSS code theme, built from the design tokens at the frame element
-	const { frameRef, beforeMount, theme } = useCodeEditorTheme();
 	const [height, setHeight] = useState(MIN_HEIGHT);
 
 	// Stable refs so the one-time addCommand closures always call the latest handlers.
@@ -56,7 +52,10 @@ export const NotebookCellInputCode: React.FC<{
 		);
 	};
 
-	const handleMount: OnMount = (editor, monacoInstance) => {
+	const handleMount = (
+		editor: monaco.editor.IStandaloneCodeEditor,
+		monacoInstance: CodeEditorMonaco,
+	) => {
 		syncHeight(editor);
 		editor.onDidContentSizeChange(() => syncHeight(editor));
 		editor.onKeyDown((event) => {
@@ -84,46 +83,35 @@ export const NotebookCellInputCode: React.FC<{
 	};
 
 	return (
-		<div ref={frameRef} data-slot="code-editor">
-			<Suspense
-				fallback={
-					<pre className="text-foreground overflow-x-auto p-3 font-mono text-xs whitespace-pre-wrap">
-						{value}
-					</pre>
-				}
-			>
-				<MonacoEditor
-					width="100%"
-					height={height}
-					language={language}
-					theme={theme}
-					value={value}
-					options={{
-						readOnly,
-						// Suppress Monaco's own right-click menu so the notebook cell
-						// context menu shows across the whole cell instead.
-						contextmenu: false,
-						scrollbar: {
-							alwaysConsumeMouseWheel: false,
-							horizontal: "hidden",
-						},
-						lineNumbers: "on",
-						lineNumbersMinChars: 2,
-						minimap: { enabled: false },
-						automaticLayout: true,
-						scrollBeyondLastLine: false,
-						lineHeight: LINE_HEIGHT,
-						overviewRulerBorder: false,
-						wordWrap: "on",
-						folding: false,
-						glyphMargin: false,
-						padding: { top: 8, bottom: 8 },
-					}}
-					onChange={(next) => onChange(next ?? "")}
-					beforeMount={beforeMount}
-					onMount={handleMount}
-				/>
-			</Suspense>
+		// the height follows the content, so the kit's full-size frame is sized by this wrapper
+		<div style={{ height }}>
+			<CodeEditor
+				language={language}
+				code={value}
+				disabled={readOnly}
+				onChange={(next) => onChange(next ?? "")}
+				onMount={handleMount}
+				options={{
+					// Suppress Monaco's own right-click menu so the notebook cell
+					// context menu shows across the whole cell instead.
+					contextmenu: false,
+					scrollbar: {
+						alwaysConsumeMouseWheel: false,
+						horizontal: "hidden",
+					},
+					lineNumbers: "on",
+					lineNumbersMinChars: 2,
+					minimap: { enabled: false },
+					automaticLayout: true,
+					scrollBeyondLastLine: false,
+					lineHeight: LINE_HEIGHT,
+					overviewRulerBorder: false,
+					wordWrap: "on",
+					folding: false,
+					glyphMargin: false,
+					padding: { top: 8, bottom: 8 },
+				}}
+			/>
 		</div>
 	);
 };

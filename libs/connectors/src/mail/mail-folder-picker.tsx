@@ -134,7 +134,7 @@ export const MailFolderPicker = ({
 					<Button
 						variant="outline"
 						size="sm"
-						className="bg-background h-8 max-w-full min-w-24 flex-1 justify-between gap-2 px-3 font-normal shadow-none"
+						className="h-8 max-w-full min-w-24 flex-1 justify-between gap-2 px-3 font-normal"
 						aria-label={t("mail.folderPicker", { folder: label })}
 						aria-busy={isLoading}
 					/>

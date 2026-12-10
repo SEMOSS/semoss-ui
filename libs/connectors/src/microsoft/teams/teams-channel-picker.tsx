@@ -93,7 +93,7 @@ export const TeamsChannelPicker = ({
 						type="button"
 						variant="outline"
 						size="sm"
-						className="bg-background w-fit max-w-full min-w-0 justify-start gap-1.5 font-normal shadow-none max-md:min-h-11"
+						className="w-fit max-w-full min-w-0 justify-start gap-1.5 font-normal max-md:min-h-11"
 						aria-label={
 							choice.team
 								? t("teams.changeLocation", {

@@ -41,6 +41,7 @@ import {
 import { Label } from "@semoss/ui/label";
 import { ScrollArea } from "@semoss/ui/scroll-area";
 import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { P } from "@semoss/ui/typography";
@@ -638,7 +639,8 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					>
 						<div
 							className={cn(
-								"border-border bg-card focus-within:border-ring focus-within:ring-ring/25 flex w-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-colors focus-within:ring-2",
+								surfaceVariants({ material: "card" }),
+								"focus-within:border-ring focus-within:ring-ring/25 flex w-full flex-col overflow-hidden rounded-2xl transition-colors focus-within:ring-2",
 								className,
 							)}
 						>

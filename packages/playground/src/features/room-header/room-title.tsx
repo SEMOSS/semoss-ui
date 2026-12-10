@@ -42,12 +42,12 @@ export const RoomTitle = observer(() => {
 	if (isRenaming) return name;
 
 	return (
-		<h1
+		<h2
 			ref={headingRef}
 			tabIndex={-1}
-			className="min-w-0 px-2 text-sm font-medium focus-visible:outline-none"
+			className="min-w-0 truncate px-2 text-base font-medium focus-visible:outline-none"
 		>
 			{name}
-		</h1>
+		</h2>
 	);
 });

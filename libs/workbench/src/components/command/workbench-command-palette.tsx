@@ -160,7 +160,6 @@ export const WorkbenchCommandPalette: FC = () => {
 		<CommandItem
 			key={item.id}
 			value={item.id}
-			className="min-h-9 gap-2 rounded-md px-2 py-1 sm:min-h-8"
 			title={[item.displayLabel, item.description]
 				.filter(Boolean)
 				.join(" — ")}
@@ -218,7 +217,7 @@ export const WorkbenchCommandPalette: FC = () => {
 	return (
 		<Dialog open={isCommandOpen} onOpenChange={handleOpenChange}>
 			<DialogContent
-				className="bg-popover text-popover-foreground [scrollbar-gutter:auto] gap-0 overflow-hidden p-0 sm:max-w-lg"
+				className="[scrollbar-gutter:auto] gap-0 overflow-hidden p-0 sm:max-w-lg"
 				showCloseButton={false}
 				initialFocus={() => {
 					// The palette opens through store actions, without a DialogTrigger.
@@ -246,7 +245,7 @@ export const WorkbenchCommandPalette: FC = () => {
 				    fuzzy re-ranking */}
 				<Command
 					shouldFilter={false}
-					className="min-h-0 rounded-none [&_[data-slot=command-input-wrapper]]:h-10 [&_[data-slot=command-input-wrapper]]:pe-10"
+					className="[&_[data-slot=command-input-wrapper]]:pe-10"
 				>
 					<CommandInput
 						aria-label="Search workbench commands"
@@ -254,7 +253,7 @@ export const WorkbenchCommandPalette: FC = () => {
 						value={search}
 						onValueChange={setSearch}
 					/>
-					<CommandList className="max-h-80 min-h-0 p-1">
+					<CommandList>
 						<CommandEmpty>No commands found.</CommandEmpty>
 						{commandSections.recentItems.length > 0 ? (
 							<CommandGroup heading="Recent commands">

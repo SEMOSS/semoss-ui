@@ -14,6 +14,12 @@ import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	TraceDescription,
+	TraceIcon,
+	TraceLine,
+	TraceTitle,
+} from "@semoss/ui/trace";
 import { cn } from "@semoss/ui/utils";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
@@ -198,32 +204,36 @@ export const ResponseMessageTool = observer(
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
-						<span
-							aria-hidden="true"
-							className={cn(
-								"text-muted-foreground shrink-0",
-								succeeded && "text-success",
-								failed && "text-destructive/60",
-							)}
+						<TraceLine
+							className="min-w-0 flex-1"
+							status={
+								running
+									? "running"
+									: failed || cancelled
+										? "error"
+										: "done"
+							}
 						>
-							{running ? (
-								<Spinner />
-							) : succeeded ? (
-								<CheckIcon className="size-4" />
-							) : failed || cancelled ? (
-								<XCircleIcon className="size-4" />
-							) : (
-								<HammerIcon className="size-4" />
-							)}
-						</span>
-						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-							<span className="max-w-full min-w-0 text-sm break-words">
+							<TraceIcon
+								className={cn(succeeded && "text-success")}
+							>
+								{running ? (
+									<Spinner />
+								) : succeeded ? (
+									<CheckIcon />
+								) : failed || cancelled ? (
+									<XCircleIcon />
+								) : (
+									<HammerIcon />
+								)}
+							</TraceIcon>
+							<TraceTitle className="text-foreground">
 								{tool.displayName}
-							</span>
-							<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
+							</TraceTitle>
+							<TraceDescription className="truncate text-xs font-normal">
 								{status}
-							</span>
-						</span>
+							</TraceDescription>
+						</TraceLine>
 						{!opensInSidebar && (
 							<ChevronDownIcon
 								aria-hidden="true"

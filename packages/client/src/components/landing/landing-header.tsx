@@ -80,8 +80,9 @@ interface LandingHeaderProps {
 }
 
 /**
- * The "Get started" tile grid: one `Item` tile per way to start building, each a button that
- * calls `onCreate` with its type.
+ * The "Get started" tile grid (`grid-cols-4 gap-3`): one 108px (`h-27`) glass `Item` tile per way
+ * to start building, a 34px media column beside the copy, each a button that calls `onCreate`
+ * with its type.
  */
 export const LandingHeader: React.FC<LandingHeaderProps> = ({
 	onCreate = () => null,
@@ -102,7 +103,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
 							onClick={() => onCreate(card.type)}
 						/>
 					}
-					className="cursor-pointer items-start text-start"
+					className="grid h-27 cursor-pointer grid-cols-[34px_1fr] content-start items-start gap-2.5 p-3 text-start"
 				>
 					<ItemMedia variant="icon">
 						<card.icon />

@@ -105,16 +105,13 @@ const SPARQL_FUNCTIONS = [
 	"GROUP_CONCAT",
 ];
 
+/** Monaco language id for SPARQL. */
 export const SPARQL_LANGUAGE_ID = "sparql";
 /**
- * @deprecated SPARQL no longer has its own Monaco theme: every editor uses the one SEMOSS code
- * theme owned by `@semoss/ui/code-editor`. Both names resolve to it so callers still compile;
- * pass `theme` and `beforeMount` from `useCodeEditorTheme` and drop these.
+ * Registers SPARQL tokens and completions once per Monaco instance. Hosts call it from the code
+ * editor's `beforeMount` / `onMount`; colours come from the one SEMOSS code theme, so no theme is
+ * defined here.
  */
-export const SPARQL_THEME_DARK = "semoss";
-/** @deprecated See `SPARQL_THEME_DARK`. */
-export const SPARQL_THEME_LIGHT = "semoss";
-
 // biome-ignore lint/suspicious/noExplicitAny: monaco-editor types vary across consumers
 export function registerSparqlLanguage(monaco: any): void {
 	const languages = monaco.languages.getLanguages();

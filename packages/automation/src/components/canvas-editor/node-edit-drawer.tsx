@@ -1,11 +1,15 @@
 import { Code2, ExternalLink, HelpCircle, Lock, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "@semoss/i18n";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import { Field, FieldLabel } from "@semoss/ui/field";
 import { Input } from "@semoss/ui/input";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import type {
 	AutomationNode,
 	StepRunStatus,
@@ -57,6 +61,10 @@ interface NodeEditDrawerProps {
 	devMode?: boolean;
 	onUpdate: (step: AutomationNode) => void;
 	onDelete: () => void;
+	/** Closes the inspector; the footer's Done button. */
+	onDone?: () => void;
+	/** Switches the dock to the assistant; shows the Assistant segment of the header track. */
+	onOpenAssistant?: () => void;
 	/** Pops the raw Python source out into a larger editor, for a host rendering this drawer
 	 * alongside the canvas instead of in a separate iframe. */
 	onOpenPythonEditor?: (nodeId: string, source: string) => void;
@@ -95,11 +103,14 @@ export function NodeEditDrawer({
 	devMode = false,
 	onUpdate,
 	onDelete,
+	onDone,
+	onOpenAssistant,
 	onOpenPythonEditor,
 	onViewRunDetails,
 	pythonFileOpen = false,
 	readOnly = false,
 }: NodeEditDrawerProps) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [editorMode, setEditorMode] = useState<NodeEditorMode>("form");
 	const meta = getDisplayMeta(step.type);
 	const workflowDefinition = step.workflowType
@@ -150,7 +161,6 @@ export function NodeEditDrawer({
 	// the snapshot taken when typing started, so a label or output-variable change made
 	// inside the debounce window is not written back stale.
 	const latestStepsRef = useRef(new Map<string, AutomationNode>());
-	const { resolvedTheme } = useTheme();
 	// Position (relative to the lock overlay) of the "can't edit" tooltip, so it
 	// follows the cursor instead of sitting fixed at one corner.
 	const [pythonLockPointer, setPythonLockPointer] = useState<{
@@ -230,39 +240,58 @@ export function NodeEditDrawer({
 	};
 
 	return (
-		<div className="bg-background flex h-full flex-col">
-			<div className="flex items-center justify-between border-b px-4 py-3">
-				<div className="flex items-center gap-2">
-					<span
-						className={`bg-muted flex h-7 w-7 items-center justify-center rounded-lg ${meta.color}`}
-					>
-						<Icon className="h-3.5 w-3.5" />
-					</span>
-					<span className="text-sm font-semibold">
-						{workflowDefinition?.label ?? meta.label}
-					</span>
-					{readOnly && (
-						<span className="bg-background text-muted-foreground flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]">
-							<Lock className="size-3" />
-							View only
-						</span>
+		<aside
+			aria-label={t("inspector.title", { defaultValue: "Inspector" })}
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"flex h-full w-80 max-w-full flex-col overflow-hidden rounded-2xl",
+			)}
+		>
+			<div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4">
+				<ToggleGroup
+					spacing={0}
+					size="sm"
+					value={["inspector"]}
+					onValueChange={(next) => {
+						// The track is a tab switch, not a setting: Inspector is always the
+						// pressed segment here, and Assistant hands the dock to the assistant.
+						if (next.includes("assistant")) onOpenAssistant?.();
+					}}
+					aria-label={t("inspector.panels", {
+						defaultValue: "Inspector panels",
+					})}
+				>
+					<ToggleGroupItem value="inspector">
+						{t("inspector.title", { defaultValue: "Inspector" })}
+					</ToggleGroupItem>
+					{onOpenAssistant && (
+						<ToggleGroupItem value="assistant">
+							{t("inspector.assistant", {
+								defaultValue: "Assistant",
+							})}
+						</ToggleGroupItem>
 					)}
-				</div>
-				{!readOnly && (
-					<Button
-						size="sm"
-						variant="ghost"
-						className="text-destructive/70 hover:text-destructive h-8 w-8 p-0"
-						onClick={onDelete}
-						aria-label="Delete step"
-					>
-						<Trash2 className="h-3.5 w-3.5" />
-					</Button>
+				</ToggleGroup>
+				{readOnly && (
+					<Badge variant="secondary">
+						<Lock aria-hidden />
+						{t("inspector.viewOnly", { defaultValue: "View only" })}
+					</Badge>
 				)}
 			</div>
+			<div className="flex shrink-0 items-center gap-2 px-4 pt-3">
+				<span
+					className={`bg-muted flex size-7 items-center justify-center rounded-lg ${meta.color}`}
+				>
+					<Icon className="size-3.5" aria-hidden />
+				</span>
+				<span className="truncate text-sm font-medium">
+					{workflowDefinition?.label ?? meta.label}
+				</span>
+			</div>
 
-			<div className="flex-1 overflow-y-auto px-4 py-4">
-				<div className="space-y-4">
+			<div className="min-h-0 flex-1 overflow-y-auto p-4">
+				<div className="flex flex-col gap-4">
 					{runStatus && runStatus !== "idle" && (
 						<div
 							className={`flex items-start justify-between gap-2 rounded-lg border px-3 py-2 ${RUN_STATUS_CLASSES[runStatus]}`}
@@ -542,11 +571,6 @@ export function NodeEditDrawer({
 											value={pythonDraft}
 											onChange={updatePythonSource}
 											scopeEntries={scopeEntries}
-											theme={
-												resolvedTheme === "dark"
-													? "vs-dark"
-													: "vs"
-											}
 											readOnly={
 												readOnly || pythonFileOpen
 											}
@@ -610,6 +634,27 @@ export function NodeEditDrawer({
 					</div>
 				</div>
 			</div>
-		</div>
+			<div className="flex shrink-0 items-center justify-between gap-2 border-t p-3">
+				{readOnly ? (
+					<span />
+				) : (
+					<Button
+						type="button"
+						variant="destructive"
+						onClick={onDelete}
+					>
+						<Trash2 aria-hidden />
+						{t("inspector.deleteStep", {
+							defaultValue: "Delete Step",
+						})}
+					</Button>
+				)}
+				{onDone && (
+					<Button type="button" onClick={onDone}>
+						{t("inspector.done", { defaultValue: "Done" })}
+					</Button>
+				)}
+			</div>
+		</aside>
 	);
 }

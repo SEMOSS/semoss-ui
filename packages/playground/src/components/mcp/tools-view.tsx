@@ -4,12 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { isRequestUserInputAction, parseUserInputRequest } from "@semoss/sdk";
 import { Env, type MCPToolRequest, usePixel } from "@semoss/sdk/react";
-import { isToolViewUri, useToolView } from "@semoss/shared";
 import {
-	AgentUserInputCard,
-	type AgentUserInputCardLabels,
-	DEFAULT_AGENT_USER_INPUT_CARD_LABELS,
-} from "@semoss/ui/agent-user-input-card";
+	isToolViewUri,
+	LocalizedAgentUserInputCard,
+	useToolView,
+} from "@semoss/shared";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -69,21 +68,6 @@ export const ToolsView = observer(
 	({ room, app, message, toolId }: ToolsViewProps) => {
 		const { t } = useTranslation("mcp");
 		const liveTool = room.getTool(toolId);
-		// the card's own English strings are the fallbacks until a locale has the keys
-		const userInputLabels = Object.fromEntries(
-			Object.entries(DEFAULT_AGENT_USER_INPUT_CARD_LABELS).map(
-				([key, fallback]) => [
-					key,
-					typeof fallback === "string"
-						? t(`userInput.${key}`, { defaultValue: fallback })
-						: (questions: string[]) =>
-								t(`userInput.${key}`, {
-									questions: questions.join(", "),
-									defaultValue: fallback(questions),
-								}),
-				],
-			),
-		) as unknown as AgentUserInputCardLabels;
 		const tool = liveTool?.json;
 		const toolResponse =
 			liveTool?.status === "SUCCESS" ? liveTool.response : undefined;
@@ -373,9 +357,8 @@ export const ToolsView = observer(
 							});
 							return request ? (
 								<div className="p-3">
-									<AgentUserInputCard
+									<LocalizedAgentUserInputCard
 										request={request}
-										labels={userInputLabels}
 										disabled={!liveTool.pendingAction}
 										onSubmit={async (answers) => {
 											try {
@@ -391,10 +374,6 @@ export const ToolsView = observer(
 														error,
 														t(
 															"userInput.submitError",
-															{
-																defaultValue:
-																	DEFAULT_AGENT_USER_INPUT_CARD_LABELS.submitError,
-															},
 														),
 													),
 												});

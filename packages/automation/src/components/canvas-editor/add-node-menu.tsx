@@ -12,7 +12,9 @@ import {
 	Variable,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { Input } from "@semoss/ui/input";
+import { PopoverDescription, PopoverTitle } from "@semoss/ui/popover";
 import { getAutomationNodeDefinitions } from "../../domain/automation-node-catalog";
 import type {
 	AutomationNodeCategory,
@@ -24,7 +26,9 @@ interface AddNodeMenuProps {
 	onSelect: (type: AutomationWorkflowNodeType) => void;
 	/** Restricts the catalog for a nested surface such as a loop body. */
 	nodeFilter?: (type: AutomationWorkflowNodeType) => boolean;
+	/** The accessible name; defaults to "Add a Step". */
 	title?: string;
+	/** The accessible description; defaults to a prompt to choose a step. */
 	description?: string;
 }
 
@@ -54,29 +58,46 @@ const SEARCH_ALIASES: Partial<Record<AutomationWorkflowNodeType, string>> = {
 	"control.loop": "loop for each batch repeat iterate iterator",
 };
 
-const CATEGORY_META: Record<
-	AutomationNodeCategory,
-	{ label: string; icon: typeof Database }
-> = {
-	trigger: { label: "Trigger", icon: Braces },
-	database: { label: "Database", icon: Database },
-	model: { label: "AI Models", icon: Sparkles },
-	agent: { label: "Agents", icon: Bot },
-	storage: { label: "Storage", icon: FolderOpen },
-	data: { label: "Data", icon: ListTree },
-	vector: { label: "Vector", icon: Network },
-	function: { label: "Functions", icon: FunctionSquare },
-	app: { label: "Apps", icon: Variable },
-	control: { label: "Flow Control", icon: SlidersHorizontal },
-	developer: { label: "Developer", icon: Braces },
+/** English fallbacks for the group headings; `addStep.categories.*` carries the translations. */
+const CATEGORY_LABELS: Record<AutomationNodeCategory, string> = {
+	trigger: "Trigger",
+	database: "Database",
+	model: "AI Models",
+	agent: "Agents",
+	storage: "Storage",
+	data: "Data",
+	vector: "Vector",
+	function: "Functions",
+	app: "Apps",
+	control: "Flow Control",
+	developer: "Developer",
 };
 
+const CATEGORY_ICONS: Record<AutomationNodeCategory, typeof Database> = {
+	trigger: Braces,
+	database: Database,
+	model: Sparkles,
+	agent: Bot,
+	storage: FolderOpen,
+	data: ListTree,
+	vector: Network,
+	function: FunctionSquare,
+	app: Variable,
+	control: SlidersHorizontal,
+	developer: Braces,
+};
+
+/**
+ * The body of the add-step Popover (296x336): a search pill over the node groups. The host
+ * supplies the `PopoverContent` frame and its padding, so this fills it with no padding of its own.
+ */
 export function AddNodeMenu({
 	onSelect,
 	nodeFilter,
-	title = "Add a workflow node",
-	description = "Choose a step for this automation.",
+	title,
+	description,
 }: AddNodeMenuProps) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [query, setQuery] = useState("");
 	const normalizedQuery = query.trim().toLowerCase();
 	const nodeDefinitions = getAutomationNodeDefinitions();
@@ -98,76 +119,88 @@ export function AddNodeMenu({
 						.toLowerCase()
 						.includes(normalizedQuery);
 				}),
-			})),
+			})).filter(({ entries }) => entries.length > 0),
 		[nodeDefinitions, nodeFilter, normalizedQuery],
 	);
 
 	return (
-		<div className="flex h-full min-h-0 flex-col p-5">
-			<div className="mb-4">
-				<div>
-					<p className="text-sm font-medium">{title}</p>
-					<p className="text-muted-foreground text-xs">
-						{description}
-					</p>
-				</div>
-				<div className="relative mt-4">
-					<Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-					<Input
-						autoFocus
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-						placeholder="Search nodes"
-						className="pl-9"
-					/>
-				</div>
+		<>
+			<PopoverTitle className="sr-only">
+				{title ?? t("addStep.title", { defaultValue: "Add a Step" })}
+			</PopoverTitle>
+			<PopoverDescription className="sr-only">
+				{description ??
+					t("addStep.description", {
+						defaultValue: "Choose a step for this automation.",
+					})}
+			</PopoverDescription>
+			<div className="relative shrink-0">
+				<Search
+					className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+					aria-hidden
+				/>
+				<Input
+					autoFocus
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					placeholder={t("addStep.search", {
+						defaultValue: "Search steps",
+					})}
+					aria-label={t("addStep.search", {
+						defaultValue: "Search steps",
+					})}
+					className="rounded-full pl-8"
+				/>
 			</div>
-			<div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
+			<div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
+				{entriesByCategory.length === 0 ? (
+					<p className="text-muted-foreground px-1 py-6 text-center text-xs">
+						{t("addStep.empty", {
+							defaultValue: "No steps match your search.",
+						})}
+					</p>
+				) : null}
 				{entriesByCategory.map(({ category, entries }) => {
-					if (entries.length === 0) return null;
-					const Icon = CATEGORY_META[category].icon;
+					const CategoryIcon = CATEGORY_ICONS[category];
 					return (
-						<section key={category}>
-							<div className="text-muted-foreground mb-2 flex items-center gap-2">
-								<Icon className="size-3.5" aria-hidden />
-								<p className="text-xs font-medium tracking-wide uppercase">
-									{CATEGORY_META[category].label}
-								</p>
-							</div>
-							<div className="space-y-2">
-								{entries.map((node) => {
-									const NodeIcon = getWorkflowNodeDisplay(
-										node.type,
-									).icon;
-									return (
-										<button
-											key={node.type}
-											type="button"
-											onClick={() => onSelect(node.type)}
-											className="hover:border-ring hover:bg-muted/40 flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors"
-										>
-											<span className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
-												<NodeIcon
-													className="size-4"
-													aria-hidden
-												/>
-											</span>
-											<span className="min-w-0 space-y-1">
-												<span className="block text-sm font-medium">
-													{node.label}
-												</span>
-												<span className="text-muted-foreground block text-xs">
-													{node.description}
-												</span>
-											</span>
-										</button>
-									);
+						<section key={category} className="flex flex-col">
+							<p className="text-muted-foreground flex h-6 items-center gap-1.5 px-1 text-xs font-medium">
+								<CategoryIcon
+									className="size-3.5"
+									aria-hidden
+								/>
+								{t(`addStep.categories.${category}`, {
+									defaultValue: CATEGORY_LABELS[category],
 								})}
-							</div>
+							</p>
+							{entries.map((node) => {
+								const NodeIcon = getWorkflowNodeDisplay(
+									node.type,
+								).icon;
+								return (
+									<button
+										key={node.type}
+										type="button"
+										title={node.description}
+										onClick={() => onSelect(node.type)}
+										className="hover:bg-accent focus-visible:ring-ring/50 flex h-8 w-full items-center gap-2 rounded-lg px-1 text-left text-sm font-medium outline-hidden focus-visible:ring-2"
+									>
+										<span className="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
+											<NodeIcon
+												className="size-3.5"
+												aria-hidden
+											/>
+										</span>
+										<span className="min-w-0 truncate">
+											{node.label}
+										</span>
+									</button>
+								);
+							})}
 						</section>
 					);
 				})}
 			</div>
-		</div>
+		</>
 	);
 }

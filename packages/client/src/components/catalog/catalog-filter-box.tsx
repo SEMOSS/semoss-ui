@@ -9,12 +9,20 @@ import { useConfig, usePixel } from "@semoss/sdk/react";
 import type { Engine, Project } from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@semoss/ui/collapsible";
-import { Input } from "@semoss/ui/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+} from "@semoss/ui/input-group";
+import { Label } from "@semoss/ui/label";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { cn } from "@semoss/ui/utils";
 import {
 	formatToDataTestId,
 	formatUnderscoreLabel,
@@ -25,7 +33,6 @@ import {
 	type CatalogAccessFilter,
 	isProjectType,
 } from "@/utility/catalog";
-import { getTagColorPalette } from "@/utility/tags";
 
 interface CatalogFilterboxProps {
 	/** Determined to get filter keys for Engines/App */
@@ -345,25 +352,40 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 		);
 	};
 
-	const getValuePillStyle = (value: string, isSelected: boolean) => {
-		const palette = getTagColorPalette(value);
-
-		if (isSelected) {
-			return {
-				backgroundColor: palette.backgroundColor,
-				color: palette.color,
-				borderColor: palette.borderColor,
-			};
-		}
-
-		return undefined;
-	};
+	/** One checkbox row of a group: the box, its label, and the count of resources with it. */
+	const renderOption = (
+		id: string,
+		label: string,
+		checked: boolean,
+		onToggle: () => void,
+		testId: string,
+		count?: number,
+	) => (
+		<Label
+			key={id}
+			htmlFor={id}
+			className="h-7 cursor-pointer gap-2 font-normal"
+		>
+			<Checkbox
+				id={id}
+				checked={checked}
+				onCheckedChange={onToggle}
+				data-testid={testId}
+			/>
+			<span className="min-w-0 flex-1 truncate">{label}</span>
+			{count != null && (
+				<span className="text-muted-foreground text-xs [font-variant-numeric:tabular-nums]">
+					{count}
+				</span>
+			)}
+		</Label>
+	);
 
 	const filterBody = (
 		<div className="flex flex-col gap-1 pb-3">
 			{/* Access: what the user created, and the access they hold */}
 			{access ? (
-				<div className="px-3 pt-1">
+				<div className="pt-1">
 					<div className="flex h-8 items-center gap-2 px-2">
 						<span className="text-foreground text-sm font-medium">
 							Access
@@ -377,28 +399,18 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 							</Badge>
 						)}
 					</div>
-					<div className="flex flex-wrap gap-1.5 px-1 pt-2 pb-1">
-						{CATALOG_ACCESS_FILTERS.map(({ value, label }) => {
-							const isSelected = access.includes(value);
-							return (
-								<button
-									type="button"
-									key={value}
-									onClick={() => toggleAccess(value)}
-									aria-pressed={isSelected}
-									className={
-										isSelected
-											? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-200 active:scale-95"
-											: "border-border text-foreground hover:border-foreground/30 hover:bg-accent inline-flex items-center gap-1.5 rounded-full border bg-transparent px-2.5 py-1 text-xs transition-all duration-200 active:scale-95"
-									}
-									data-testid={formatToDataTestId(
-										`filterbox-access-${value}-filterBtn`,
-									)}
-								>
-									<span>{label}</span>
-								</button>
-							);
-						})}
+					<div className="flex flex-col gap-0.5 px-1 pt-2 pb-1">
+						{CATALOG_ACCESS_FILTERS.map(({ value, label }) =>
+							renderOption(
+								`filterbox-access-${value}`,
+								label,
+								access.includes(value),
+								() => toggleAccess(value),
+								formatToDataTestId(
+									`filterbox-access-${value}-filterBtn`,
+								),
+							),
+						)}
 					</div>
 					{Object.entries(filterOptions).length > 0 && (
 						<div className="bg-border/50 mx-1 mt-2 h-px" />
@@ -408,17 +420,19 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 
 			{/* Search input */}
 			{Object.entries(filterOptions).length ? (
-				<div className="mx-3 mt-1">
-					<div className="relative">
-						<SearchIcon className="text-muted-foreground absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-						<Input
+				<div className="mt-1">
+					<InputGroup className="gap-2 px-3">
+						<InputGroupAddon>
+							<SearchIcon className="size-3.5" />
+						</InputGroupAddon>
+						<InputGroupInput
 							placeholder="Search filters..."
+							aria-label="Search filters"
 							value={filterSearch}
 							onChange={(e) => setFilterSearch(e.target.value)}
-							className="bg-muted/50 placeholder:text-muted-foreground/70 focus-visible:ring-ring h-8 w-full rounded-lg border-none pr-3 pl-9 text-xs focus-visible:ring-1"
 							data-testid="filterbox-search"
 						/>
-					</div>
+					</InputGroup>
 				</div>
 			) : null}
 
@@ -457,7 +471,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 					unselectedOptions.length > visibleUnselected.length;
 
 				return (
-					<div key={key} className="px-3 pt-1">
+					<div key={key} className="pt-1">
 						<Collapsible
 							open={showCollapsible[key]}
 							onOpenChange={(open) =>
@@ -499,62 +513,25 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 							</CollapsibleTrigger>
 
 							<CollapsibleContent>
-								<div className="flex flex-wrap gap-1.5 px-1 pt-2 pb-1">
-									{/* Selected pills always shown */}
-									{selectedOptions.map((opt) => (
-										<button
-											type="button"
-											key={opt.value}
-											onClick={() =>
-												toggleFilter(key, opt.value)
-											}
-											aria-pressed={true}
-											aria-label={`Remove ${opt.value} filter`}
-											className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-200 active:scale-95"
-											style={getValuePillStyle(
-												opt.value,
-												true,
-											)}
-											data-testid={formatToDataTestId(
-												`filterbox-${opt.value}-filterBtn`,
-											)}
-										>
-											<span>{opt.value}</span>
-											{opt.count != null && (
-												<span className="text-primary/60 text-xs">
-													{opt.count}
-												</span>
-											)}
-										</button>
-									))}
-
-									{/* Unselected pills */}
-									{visibleUnselected.map((opt) => (
-										<button
-											type="button"
-											key={opt.value}
-											onClick={() =>
-												toggleFilter(key, opt.value)
-											}
-											aria-pressed={false}
-											aria-label={`Filter by ${opt.value}`}
-											className="border-border text-foreground hover:border-foreground/30 hover:bg-accent inline-flex items-center gap-1.5 rounded-full border bg-transparent px-2.5 py-1 text-xs transition-all duration-200 active:scale-95"
-											style={getValuePillStyle(
-												opt.value,
+								<div className="flex flex-col gap-0.5 px-1 pt-2 pb-1">
+									{[
+										...selectedOptions,
+										...visibleUnselected,
+									].map((opt) =>
+										renderOption(
+											`filterbox-${key}-${opt.value}`,
+											opt.value,
+											filterVisibility[
+												key
+											]?.value.includes(opt.value) ??
 												false,
-											)}
-											data-testid={formatToDataTestId(
+											() => toggleFilter(key, opt.value),
+											formatToDataTestId(
 												`filterbox-${opt.value}-filterBtn`,
-											)}
-										>
-											<span>{opt.value}</span>
-											{opt.count != null && (
-												<span className="text-xs opacity-70">
-													{opt.count}
-												</span>
-											)}
-										</button>
-									))}
+											),
+											opt.count,
+										),
+									)}
 								</div>
 
 								{/* Show more / Show less */}
@@ -588,7 +565,12 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 	);
 
 	return (
-		<div className="bg-card flex w-full flex-col overflow-x-hidden overflow-y-auto rounded-xl border shadow-sm md:max-h-[calc(100vh-220px)] md:w-[352px]">
+		<aside
+			className={cn(
+				surfaceVariants({ material: "glass" }),
+				"flex w-full flex-col overflow-x-hidden overflow-y-auto rounded-2xl px-4 py-3.5 md:max-h-[calc(100vh-220px)]",
+			)}
+		>
 			<div className="w-full">
 				<Collapsible
 					open={isDesktopFilterLayout ? true : headerOpen}
@@ -597,10 +579,10 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 					}
 				>
 					<div
-						className={`flex items-center px-4 pb-2 ${
+						className={`flex items-center pb-2 ${
 							isDesktopFilterLayout
-								? "justify-start pt-4"
-								: "justify-between pt-2"
+								? "justify-start"
+								: "justify-between"
 						}`}
 					>
 						<div className="flex items-center gap-2">
@@ -654,6 +636,6 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 					<CollapsibleContent>{filterBody}</CollapsibleContent>
 				</Collapsible>
 			</div>
-		</div>
+		</aside>
 	);
 };

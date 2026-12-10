@@ -180,7 +180,7 @@ export const MainLayout = observer(() => {
 								onOpenChange={navigation.setNavigationOpen}
 								style={
 									{
-										"--sidebar-width": "16rem",
+										"--sidebar-width": "300px",
 										"--sidebar-width-mobile": "16rem",
 									} as CSSProperties
 								}

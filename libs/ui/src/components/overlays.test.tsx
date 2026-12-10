@@ -192,6 +192,18 @@ describe("Sheet", () => {
 		expect(slot("sheet-overlay")?.className).toContain("bg-scrim");
 	});
 
+	it("omits the scrim when scrim is false", async () => {
+		render(
+			<Sheet defaultOpen>
+				<SheetContent side="left" scrim={false}>
+					<SheetTitle>Navigation</SheetTitle>
+				</SheetContent>
+			</Sheet>,
+		);
+		await screen.findByRole("dialog");
+		expect(slot("sheet-overlay")).toBeNull();
+	});
+
 	it("opens on the right when no side is passed", async () => {
 		render(
 			<Sheet defaultOpen>

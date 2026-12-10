@@ -135,7 +135,7 @@ describe("run node viewer states and invariants", () => {
 		expect(RUN_RESULTS_LAYOUT_CLASSES.root).toContain("flex-col");
 		expect(RUN_RESULTS_LAYOUT_CLASSES.root).toContain("sm:flex-row");
 		expect(RUN_RESULTS_LAYOUT_CLASSES.navigation).toContain("w-full");
-		expect(RUN_RESULTS_LAYOUT_CLASSES.navigation).toContain("sm:w-56");
+		expect(RUN_RESULTS_LAYOUT_CLASSES.navigation).toContain("sm:w-80");
 		expect(RUN_RESULTS_LAYOUT_CLASSES.scrollRegion).toContain(
 			"overflow-auto",
 		);

@@ -228,5 +228,92 @@
 			"add": "Ajouter un hook"
 		},
 		"createSettingsFailed": "L'agent a été créé, mais certains de ses paramètres n'ont pas pu être enregistrés. Ouvrez la page de modification de l'agent pour réessayer."
+	},
+	"automation": {
+		"addStep": {
+			"title": "Ajouter une étape",
+			"description": "Choisissez une étape pour cette automatisation.",
+			"loopTitle": "Ajouter une étape de boucle",
+			"loopDescription": "Choisissez une action à inclure dans la boucle.",
+			"search": "Rechercher des étapes",
+			"empty": "Aucune étape ne correspond à votre recherche.",
+			"categories": {
+				"trigger": "Déclencheur",
+				"database": "Base de données",
+				"model": "Modèles d’IA",
+				"agent": "Agents",
+				"storage": "Stockage",
+				"data": "Données",
+				"vector": "Vecteurs",
+				"function": "Fonctions",
+				"app": "Applications",
+				"control": "Contrôle de flux",
+				"developer": "Développeur"
+			}
+		},
+		"inspector": {
+			"title": "Inspecteur",
+			"panels": "Panneaux de l’inspecteur",
+			"assistant": "Assistant",
+			"viewOnly": "Lecture seule",
+			"deleteStep": "Supprimer l’étape",
+			"done": "Terminé"
+		},
+		"runPanel": {
+			"views": "Vues du panneau d’exécution",
+			"details": "Détails de l’exécution",
+			"history": "Historique des exécutions",
+			"live": "Exécution en direct",
+			"latest": "Dernière exécution",
+			"viewOnCanvas": "Voir sur le canevas",
+			"empty": "Aucune action n’a encore signalé de résultat.",
+			"iterations": "{{count}} itérations"
+		},
+		"agentRun": {
+			"graph": "Graphique d’activité de l’exécution de l’agent",
+			"calls": "{{count}} appels",
+			"kind": {
+				"room": "Salon",
+				"run": "Exécution",
+				"input": "Entrée",
+				"message": "Message",
+				"reasoning": "Raisonnement",
+				"tool": "Outil",
+				"subagent": "Sous-agent"
+			},
+			"status": {
+				"waiting": "En attente",
+				"running": "En cours",
+				"needs-input": "Saisie requise",
+				"done": "Terminé",
+				"failed": "Échec",
+				"skipped": "Ignoré",
+				"cancelled": "Annulé"
+			},
+			"action": {
+				"approve": "Approuver",
+				"argsInvalid": "Les arguments de l’outil doivent être du JSON valide.",
+				"argsLabel": "Arguments de l’outil (JSON)",
+				"argsObject": "Les arguments de l’outil doivent être un objet JSON.",
+				"cancelEdit": "Annuler la modification",
+				"decisionSubmitted": "Décision envoyée. En attente de la réconciliation de l’exécution.",
+				"edit": "Modifier",
+				"editorsOnly": "Seuls les éditeurs du projet Automatisation peuvent résoudre cette action.",
+				"invalidInput": "Cette demande de saisie n’est pas valide et ne peut pas être affichée.",
+				"reject": "Rejeter",
+				"resolved": "Résolu",
+				"resolving": "Résolution en cours",
+				"review": "Vérifiez cet appel d’outil avant que l’agent ne continue.",
+				"runWithEdits": "Exécuter avec les modifications",
+				"submitFailed": "Impossible d’envoyer cette action.",
+				"submitted": "Réponses envoyées. En attente de la réconciliation de l’exécution.",
+				"submitting": "Envoi des réponses…"
+			}
+		},
+		"flow": {
+			"zoomOut": "Zoom arrière",
+			"zoomIn": "Zoom avant",
+			"zoomToFit": "Ajuster à la vue"
+		}
 	}
 }

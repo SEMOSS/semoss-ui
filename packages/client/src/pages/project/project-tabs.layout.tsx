@@ -230,7 +230,7 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 							className="gap-0 bg-transparent"
 						>
 							<div className="w-full overflow-x-auto">
-								<TabsList className="w-max flex-nowrap gap-2">
+								<TabsList className="w-max flex-nowrap gap-1.5">
 									{visibleTabs.map((tab) => (
 										<TabsTrigger
 											key={tab.name}

@@ -6,4 +6,5 @@ export * from "./agent-limits";
 export * from "./agent-read-only-value";
 export * from "./agent-resource-list";
 export * from "./agent-section";
+export * from "./agent-user-input-card";
 export * from "./form";

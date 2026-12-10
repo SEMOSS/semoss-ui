@@ -228,5 +228,92 @@
 			"add": "Add hook"
 		},
 		"createSettingsFailed": "Agent created, but some of its settings could not be saved. Open the agent's edit page to try again."
+	},
+	"automation": {
+		"addStep": {
+			"title": "Add a Step",
+			"description": "Choose a step for this automation.",
+			"loopTitle": "Add a Loop Step",
+			"loopDescription": "Choose an action to include in the loop.",
+			"search": "Search steps",
+			"empty": "No steps match your search.",
+			"categories": {
+				"trigger": "Trigger",
+				"database": "Database",
+				"model": "AI Models",
+				"agent": "Agents",
+				"storage": "Storage",
+				"data": "Data",
+				"vector": "Vector",
+				"function": "Functions",
+				"app": "Apps",
+				"control": "Flow Control",
+				"developer": "Developer"
+			}
+		},
+		"inspector": {
+			"title": "Inspector",
+			"panels": "Inspector panels",
+			"assistant": "Assistant",
+			"viewOnly": "View only",
+			"deleteStep": "Delete Step",
+			"done": "Done"
+		},
+		"runPanel": {
+			"views": "Run panel views",
+			"details": "Run Details",
+			"history": "Run History",
+			"live": "Live run",
+			"latest": "Latest run",
+			"viewOnCanvas": "View on Canvas",
+			"empty": "No actions have reported results yet.",
+			"iterations": "{{count}} iterations"
+		},
+		"agentRun": {
+			"graph": "Agent run activity graph",
+			"calls": "{{count}} calls",
+			"kind": {
+				"room": "Room",
+				"run": "Run",
+				"input": "Input",
+				"message": "Message",
+				"reasoning": "Reasoning",
+				"tool": "Tool",
+				"subagent": "Sub-agent"
+			},
+			"status": {
+				"waiting": "Waiting",
+				"running": "Running",
+				"needs-input": "Needs input",
+				"done": "Done",
+				"failed": "Failed",
+				"skipped": "Skipped",
+				"cancelled": "Cancelled"
+			},
+			"action": {
+				"approve": "Approve",
+				"argsInvalid": "Tool arguments must be valid JSON.",
+				"argsLabel": "Tool arguments (JSON)",
+				"argsObject": "Tool arguments must be a JSON object.",
+				"cancelEdit": "Cancel Edit",
+				"decisionSubmitted": "Decision submitted. Waiting for the run to reconcile.",
+				"edit": "Edit",
+				"editorsOnly": "Only Automation project editors can resolve this action.",
+				"invalidInput": "This input request is invalid and cannot be displayed.",
+				"reject": "Reject",
+				"resolved": "Resolved",
+				"resolving": "Resolving",
+				"review": "Review this tool call before the agent continues.",
+				"runWithEdits": "Run with Edits",
+				"submitFailed": "Unable to submit this action.",
+				"submitted": "Answers submitted. Waiting for the run to reconcile.",
+				"submitting": "Submitting answers…"
+			}
+		},
+		"flow": {
+			"zoomOut": "Zoom out",
+			"zoomIn": "Zoom in",
+			"zoomToFit": "Zoom to fit"
+		}
 	}
 }

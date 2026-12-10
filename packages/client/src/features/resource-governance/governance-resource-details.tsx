@@ -2,9 +2,10 @@ import { ExternalLink } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
 import { buttonVariants } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { H3, Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { PendingMembersTable } from "@/components/settings/pending-members-table";
 import { SettingsTiles } from "@/components/settings/settings-tiles";
@@ -115,7 +116,12 @@ export const GovernanceResourceDetails = ({
 	};
 
 	return (
-		<Card className="border-border/60 flex flex-1 flex-col gap-0 border py-0">
+		<section
+			className={cn(
+				surfaceVariants({ material: "glass" }),
+				"flex flex-1 flex-col rounded-2xl",
+			)}
+		>
 			<div className="border-border/60 flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3">
 					<GovernanceResourceIcon
@@ -263,6 +269,6 @@ export const GovernanceResourceDetails = ({
 					) : null}
 				</div>
 			</Tabs>
-		</Card>
+		</section>
 	);
 };

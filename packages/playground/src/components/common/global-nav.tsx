@@ -52,7 +52,7 @@ import {
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted } from "@semoss/ui/typography";
+import { Muted, Overline } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import { MobileNavigationClose } from "@/features/navigation/mobile-navigation-close";
@@ -380,9 +380,9 @@ export const GlobalNav = observer(() => {
 			<Sidebar
 				collapsible="offcanvas"
 				variant="floating"
-				className="z-30 h-full"
+				className="z-30 h-full overflow-hidden"
 			>
-				<SidebarHeader>
+				<SidebarHeader className="gap-1 p-3">
 					<SidebarMenu className="gap-1 transition-all duration-200 ease-in-out group-data-[collapsible=icon]:px-2">
 						<SidebarMenuItem className="flex min-w-0 items-center">
 							<SidebarMenuButton
@@ -475,8 +475,8 @@ export const GlobalNav = observer(() => {
 						data-tour="tour-chat-history"
 					>
 						<div className="flex items-center justify-between gap-2 ps-6 pe-1 group-data-[collapsible=icon]:hidden">
-							<h2 className="text-sidebar-foreground/70 text-xs font-medium">
-								{t("chats")}
+							<h2>
+								<Overline>{t("chats")}</Overline>
 							</h2>
 							<div className="flex items-center gap-0.5">
 								<Tooltip>
@@ -593,10 +593,14 @@ export const GlobalNav = observer(() => {
 										<div className="bg-sidebar sticky top-0 z-10">
 											<SidebarGroupLabel
 												render={
-													<CollapsibleTrigger className="text-muted-foreground hover:text-sidebar-foreground w-full gap-2 truncate text-xs leading-none font-medium" />
+													<CollapsibleTrigger className="text-muted-foreground hover:text-sidebar-foreground w-full gap-2 truncate leading-none" />
 												}
 											>
-												{renderHeading(section.heading)}
+												<Overline className="truncate">
+													{renderHeading(
+														section.heading,
+													)}
+												</Overline>
 												<ChevronRightIcon
 													aria-hidden="true"
 													className="text-muted-foreground/60 ms-auto size-3 shrink-0 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-closed/section:opacity-100 group-data-open/section:rotate-90"

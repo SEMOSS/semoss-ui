@@ -120,14 +120,15 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 										// a pointer shortcut; the row closes with Delete
 										// from the keyboard, so the button stays out of
 										// the menu's focus order
-										<button
-											type="button"
+										<Button
+											variant="ghost"
+											size="icon-xs"
 											tabIndex={-1}
 											aria-label={`Close ${name}`}
 											title={`Close ${name}`}
 											data-testid={`workbench-tab-list-close-${pid}`}
 											className={cn(
-												"text-muted-foreground hover:bg-background hover:text-foreground flex flex-none items-center justify-center rounded opacity-60 group-focus/tab-item:opacity-100 hover:opacity-100",
+												"text-muted-foreground flex-none opacity-60 group-focus/tab-item:opacity-100 hover:opacity-100",
 												WORKBENCH_STYLES.chromeButtonSm,
 											)}
 											// the row selects on pointer up and click, so
@@ -150,7 +151,7 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 													WORKBENCH_STYLES.chromeIconSm
 												}
 											/>
-										</button>
+										</Button>
 									)}
 								</DropdownMenuItem>
 							);

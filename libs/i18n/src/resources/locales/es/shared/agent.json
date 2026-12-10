@@ -228,5 +228,92 @@
 			"add": "Agregar hook"
 		},
 		"createSettingsFailed": "El agente se creó, pero algunas de sus opciones no se pudieron guardar. Abre la página de edición del agente para intentarlo de nuevo."
+	},
+	"automation": {
+		"addStep": {
+			"title": "Añadir un paso",
+			"description": "Elige un paso para esta automatización.",
+			"loopTitle": "Añadir un paso de bucle",
+			"loopDescription": "Elige una acción para incluir en el bucle.",
+			"search": "Buscar pasos",
+			"empty": "Ningún paso coincide con tu búsqueda.",
+			"categories": {
+				"trigger": "Disparador",
+				"database": "Base de datos",
+				"model": "Modelos de IA",
+				"agent": "Agentes",
+				"storage": "Almacenamiento",
+				"data": "Datos",
+				"vector": "Vectores",
+				"function": "Funciones",
+				"app": "Aplicaciones",
+				"control": "Control de flujo",
+				"developer": "Desarrollador"
+			}
+		},
+		"inspector": {
+			"title": "Inspector",
+			"panels": "Paneles del inspector",
+			"assistant": "Asistente",
+			"viewOnly": "Solo lectura",
+			"deleteStep": "Eliminar paso",
+			"done": "Listo"
+		},
+		"runPanel": {
+			"views": "Vistas del panel de ejecución",
+			"details": "Detalles de la ejecución",
+			"history": "Historial de ejecuciones",
+			"live": "Ejecución en vivo",
+			"latest": "Última ejecución",
+			"viewOnCanvas": "Ver en el lienzo",
+			"empty": "Ninguna acción ha informado resultados todavía.",
+			"iterations": "{{count}} iteraciones"
+		},
+		"agentRun": {
+			"graph": "Gráfico de actividad de la ejecución del agente",
+			"calls": "{{count}} llamadas",
+			"kind": {
+				"room": "Sala",
+				"run": "Ejecución",
+				"input": "Entrada",
+				"message": "Mensaje",
+				"reasoning": "Razonamiento",
+				"tool": "Herramienta",
+				"subagent": "Subagente"
+			},
+			"status": {
+				"waiting": "En espera",
+				"running": "En ejecución",
+				"needs-input": "Requiere entrada",
+				"done": "Hecho",
+				"failed": "Fallido",
+				"skipped": "Omitido",
+				"cancelled": "Cancelado"
+			},
+			"action": {
+				"approve": "Aprobar",
+				"argsInvalid": "Los argumentos de la herramienta deben ser JSON válido.",
+				"argsLabel": "Argumentos de la herramienta (JSON)",
+				"argsObject": "Los argumentos de la herramienta deben ser un objeto JSON.",
+				"cancelEdit": "Cancelar edición",
+				"decisionSubmitted": "Decisión enviada. Esperando a que la ejecución se concilie.",
+				"edit": "Editar",
+				"editorsOnly": "Solo los editores del proyecto de Automatización pueden resolver esta acción.",
+				"invalidInput": "Esta solicitud de entrada no es válida y no se puede mostrar.",
+				"reject": "Rechazar",
+				"resolved": "Resuelto",
+				"resolving": "Resolviendo",
+				"review": "Revisa esta llamada a la herramienta antes de que el agente continúe.",
+				"runWithEdits": "Ejecutar con ediciones",
+				"submitFailed": "No se pudo enviar esta acción.",
+				"submitted": "Respuestas enviadas. Esperando a que la ejecución se concilie.",
+				"submitting": "Enviando respuestas…"
+			}
+		},
+		"flow": {
+			"zoomOut": "Alejar",
+			"zoomIn": "Acercar",
+			"zoomToFit": "Ajustar a la vista"
+		}
 	}
 }

@@ -154,6 +154,7 @@ export const AutomationInspectorPanel = () => {
 						groupId,
 					})
 				}
+				onOpenAssistant={() => context.onAskAssistant("")}
 				onOpenPythonEditor={context.onOpenPythonEditor}
 				pythonFileOpen={
 					snapshot?.editingStep

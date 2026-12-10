@@ -27,6 +27,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTranslation } from "@semoss/i18n";
 import {
 	getPixelAsyncResult,
 	getPixelJobStreaming,
@@ -44,6 +45,7 @@ import {
 } from "@semoss/ui/dialog";
 import { FlowCanvas, FlowControls, type FlowStatus } from "@semoss/ui/flow";
 import { Input } from "@semoss/ui/input";
+import { Popover, PopoverContent } from "@semoss/ui/popover";
 import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
@@ -623,6 +625,7 @@ export const AutomationCanvasContent = forwardRef<
 	},
 	ref,
 ) {
+	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [saving, setSaving] = useState(false);
 	const [confirmReload, setConfirmReload] = useState(false);
 	const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
@@ -993,6 +996,27 @@ export const AutomationCanvasContent = forwardRef<
 		[onRfNodesChange],
 	);
 	const canvasContainerRef = useRef<HTMLDivElement>(null);
+	// Where the add-step Popover opens: the control that was pressed (an add handle or a
+	// loop's add button), else the canvas centre when a key opened it.
+	const addMenuAnchorRectRef = useRef<DOMRect | null>(null);
+	const addMenuAnchor = useMemo(
+		() => ({
+			getBoundingClientRect: () => {
+				if (addMenuAnchorRectRef.current) {
+					return addMenuAnchorRectRef.current;
+				}
+				const bounds =
+					canvasContainerRef.current?.getBoundingClientRect();
+				return DOMRect.fromRect({
+					x: (bounds?.left ?? 0) + (bounds?.width ?? 0) / 2,
+					y: (bounds?.top ?? 0) + (bounds?.height ?? 0) / 2,
+					width: 0,
+					height: 0,
+				});
+			},
+		}),
+		[],
+	);
 	const reactFlowInstanceRef = useRef<ReactFlowInstance | null>(null);
 	const [canvasInitialized, setCanvasInitialized] = useState(false);
 	const initialViewFittedRef = useRef(false);
@@ -4213,7 +4237,7 @@ export const AutomationCanvasContent = forwardRef<
 	return (
 		<AutomationContext.Provider value={automationContextValue}>
 			<div className="flex h-full overflow-hidden">
-				<div className="bg-background flex min-w-0 flex-1 flex-col">
+				<div className="flex min-w-0 flex-1 flex-col">
 					{/* ---- Content ---- */}
 					<div className="flex-1 overflow-hidden">
 						<AutomationDockLayout
@@ -4221,6 +4245,22 @@ export const AutomationCanvasContent = forwardRef<
 								<div
 									ref={canvasContainerRef}
 									className="relative h-full"
+									onPointerDownCapture={(event) => {
+										const control = (
+											event.target as Element
+										).closest("button, [role=button]");
+										addMenuAnchorRectRef.current =
+											control?.getBoundingClientRect() ??
+											DOMRect.fromRect({
+												x: event.clientX,
+												y: event.clientY,
+												width: 0,
+												height: 0,
+											});
+									}}
+									onKeyDownCapture={() => {
+										addMenuAnchorRectRef.current = null;
+									}}
 								>
 									{readOnly && (
 										<div className="bg-background text-muted-foreground absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs shadow-sm">
@@ -4864,7 +4904,7 @@ export const AutomationCanvasContent = forwardRef<
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-			<Dialog
+			<Popover
 				open={!readOnly && showAddMenu}
 				onOpenChange={(open) => {
 					setShowAddMenu(open);
@@ -4874,22 +4914,34 @@ export const AutomationCanvasContent = forwardRef<
 					}
 				}}
 			>
-				<DialogContent className="flex h-[80vh] max-w-3xl flex-col p-0">
-					<DialogHeader className="sr-only">
-						<DialogTitle>Add workflow node</DialogTitle>
-					</DialogHeader>
+				<PopoverContent
+					anchor={addMenuAnchor}
+					side="right"
+					align="start"
+					sideOffset={12}
+					className="h-84 max-h-(--available-height) w-74"
+				>
 					<AddNodeMenu
 						onSelect={addStep}
 						nodeFilter={addingToLoopId ? canAddToLoop : undefined}
-						title={addingToLoopId ? "Add a loop step" : undefined}
+						title={
+							addingToLoopId
+								? t("addStep.loopTitle", {
+										defaultValue: "Add a Loop Step",
+									})
+								: undefined
+						}
 						description={
 							addingToLoopId
-								? "Choose an action to include in the loop."
+								? t("addStep.loopDescription", {
+										defaultValue:
+											"Choose an action to include in the loop.",
+									})
 								: undefined
 						}
 					/>
-				</DialogContent>
-			</Dialog>
+				</PopoverContent>
+			</Popover>
 		</AutomationContext.Provider>
 	);
 });

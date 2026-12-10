@@ -82,7 +82,7 @@ export const DependencyMapLegend = ({
 					</CollapsibleTrigger>
 				</MapTooltip>
 				<CollapsibleContent>
-					<MapOverlayCard className="flex flex-col gap-3 p-3 text-xs">
+					<MapOverlayCard className="flex w-76 flex-col gap-2.5 px-4 py-3.5 text-xs">
 						<DependencyLegendLists
 							families={FAMILY_ORDER.filter((family) =>
 								counts.has(family),

@@ -1,17 +1,18 @@
-import { ChevronRightIcon } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
 import { Markdown } from "@semoss/ui/markdown";
 import { Separator } from "@semoss/ui/separator";
 import { Spinner } from "@semoss/ui/spinner";
+import {
+	Trace,
+	TraceCollapsible,
+	TraceCollapsibleContent,
+	TraceCollapsibleTrigger,
+	TraceIcon,
+	TraceLine,
+	TraceTitle,
+} from "@semoss/ui/trace";
 import { H1, H2, H3, H4, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
 
 type MarkdownComponents = NonNullable<
 	ComponentProps<typeof Markdown>["components"]
@@ -109,7 +110,7 @@ export interface ChatReasoningProps {
 	isStreaming: boolean;
 }
 
-/** A reply's reasoning, collapsed under its label so it never displaces the answer. */
+/** A reply's reasoning, collapsed to a ui `Trace` step so it never displaces the answer. */
 export const ChatReasoning = ({
 	thinking,
 	isStreaming,
@@ -117,28 +118,27 @@ export const ChatReasoning = ({
 	const { t } = useTranslation("transcript");
 	const [isOpen, setIsOpen] = useState(false);
 	return (
-		<Collapsible open={isOpen} onOpenChange={setIsOpen}>
-			<CollapsibleTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="sm"
-						className="text-muted-foreground gap-2"
-					/>
-				}
-			>
-				<ChevronRightIcon
-					aria-hidden="true"
-					className={cn("size-4", isOpen && "rotate-90")}
-				/>
-				{t("reasoning")}
-				{isStreaming && <Spinner />}
-			</CollapsibleTrigger>
-			<CollapsibleContent className="text-muted-foreground max-h-64 overflow-auto border-s-2 ps-4">
-				<Markdown dir="auto" components={THINKING_MARKDOWN_COMPONENTS}>
-					{thinking}
-				</Markdown>
-			</CollapsibleContent>
-		</Collapsible>
+		<Trace>
+			<TraceCollapsible open={isOpen} onOpenChange={setIsOpen}>
+				<TraceCollapsibleTrigger>
+					<TraceLine status={isStreaming ? "running" : "done"}>
+						<TraceTitle>{t("reasoning")}</TraceTitle>
+						{isStreaming && (
+							<TraceIcon>
+								<Spinner />
+							</TraceIcon>
+						)}
+					</TraceLine>
+				</TraceCollapsibleTrigger>
+				<TraceCollapsibleContent className="max-h-64 overflow-auto">
+					<Markdown
+						dir="auto"
+						components={THINKING_MARKDOWN_COMPONENTS}
+					>
+						{thinking}
+					</Markdown>
+				</TraceCollapsibleContent>
+			</TraceCollapsible>
+		</Trace>
 	);
 };

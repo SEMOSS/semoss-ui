@@ -105,7 +105,9 @@ const SIDEBAR_WIDTH = "18rem";
  * The app's navigation: Home, the catalogs (hidden from non-admins when the
  * menu bar is admin only), Settings, Help and the account. Pinned, it sits
  * beside the page; otherwise it opens over the page and closes when the
- * pointer leaves it, unless one of its menus is open.
+ * pointer leaves it, unless one of its menus is open. The overlay is the libs/ui
+ * Sidebar in a Sheet with no scrim: 288px wide, full height and flush left, so the
+ * page stays visible behind it.
  */
 export const Sidebar: React.FC = () => {
 	const themeName = usePlatformTheme().name;
@@ -156,7 +158,7 @@ export const Sidebar: React.FC = () => {
 		>
 			<ShadcnSidebar
 				collapsible="none"
-				className="h-full"
+				className="h-full gap-1 p-3"
 				onMouseLeave={() => closeSidebar()}
 				data-testid="sidebar"
 			>
@@ -353,7 +355,9 @@ export const Sidebar: React.FC = () => {
 			<SheetContent
 				aria-describedby={undefined}
 				side="left"
-				className="w-72 max-w-none gap-0 p-0 [&>button]:hidden"
+				scrim={false}
+				showCloseButton={false}
+				className="w-72 max-w-none gap-0 rounded-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
 				data-testid="sidebar-overlay"
 			>
 				<SheetTitle className="sr-only">Navigation</SheetTitle>

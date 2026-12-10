@@ -28,7 +28,7 @@ export const RoomHeader = observer(
 		useEffect(() => registerPageHeader?.(), [registerPageHeader]);
 
 		return (
-			<header className="flex h-14 min-w-0 items-center gap-1 px-2 md:h-11">
+			<header className="flex h-14 min-w-0 items-center gap-2.5 px-3 md:h-12 md:px-6">
 				{/* only a layout that takes the header's place for it has navigation */}
 				{registerPageHeader && <NavigationButton placement="inline" />}
 				<div className="flex min-w-0 flex-1 items-center">

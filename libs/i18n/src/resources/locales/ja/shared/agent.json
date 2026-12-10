@@ -223,5 +223,92 @@
 			"add": "フックを追加"
 		},
 		"createSettingsFailed": "エージェントは作成されましたが、一部の設定を保存できませんでした。エージェントの編集ページを開いて再度お試しください。"
+	},
+	"automation": {
+		"addStep": {
+			"title": "ステップを追加",
+			"description": "このオートメーションのステップを選択してください。",
+			"loopTitle": "ループステップを追加",
+			"loopDescription": "ループに含めるアクションを選択してください。",
+			"search": "ステップを検索",
+			"empty": "検索に一致するステップはありません。",
+			"categories": {
+				"trigger": "トリガー",
+				"database": "データベース",
+				"model": "AIモデル",
+				"agent": "エージェント",
+				"storage": "ストレージ",
+				"data": "データ",
+				"vector": "ベクター",
+				"function": "関数",
+				"app": "アプリ",
+				"control": "フロー制御",
+				"developer": "開発者"
+			}
+		},
+		"inspector": {
+			"title": "インスペクター",
+			"panels": "インスペクターのパネル",
+			"assistant": "アシスタント",
+			"viewOnly": "表示のみ",
+			"deleteStep": "ステップを削除",
+			"done": "完了"
+		},
+		"runPanel": {
+			"views": "実行パネルの表示",
+			"details": "実行の詳細",
+			"history": "実行履歴",
+			"live": "ライブ実行",
+			"latest": "最新の実行",
+			"viewOnCanvas": "キャンバスで表示",
+			"empty": "結果を報告したアクションはまだありません。",
+			"iterations": "{{count}} 回の反復"
+		},
+		"agentRun": {
+			"graph": "エージェント実行のアクティビティグラフ",
+			"calls": "{{count}} 回の呼び出し",
+			"kind": {
+				"room": "ルーム",
+				"run": "実行",
+				"input": "入力",
+				"message": "メッセージ",
+				"reasoning": "推論",
+				"tool": "ツール",
+				"subagent": "サブエージェント"
+			},
+			"status": {
+				"waiting": "待機中",
+				"running": "実行中",
+				"needs-input": "入力が必要",
+				"done": "完了",
+				"failed": "失敗",
+				"skipped": "スキップ",
+				"cancelled": "キャンセル済み"
+			},
+			"action": {
+				"approve": "承認",
+				"argsInvalid": "ツールの引数は有効なJSONである必要があります。",
+				"argsLabel": "ツールの引数（JSON）",
+				"argsObject": "ツールの引数はJSONオブジェクトである必要があります。",
+				"cancelEdit": "編集をキャンセル",
+				"decisionSubmitted": "決定を送信しました。実行の照合を待っています。",
+				"edit": "編集",
+				"editorsOnly": "このアクションを解決できるのはオートメーションプロジェクトの編集者のみです。",
+				"invalidInput": "この入力リクエストは無効なため、表示できません。",
+				"reject": "却下",
+				"resolved": "解決済み",
+				"resolving": "解決中",
+				"review": "エージェントが続行する前に、このツール呼び出しを確認してください。",
+				"runWithEdits": "編集して実行",
+				"submitFailed": "このアクションを送信できませんでした。",
+				"submitted": "回答を送信しました。実行の照合を待っています。",
+				"submitting": "回答を送信中…"
+			}
+		},
+		"flow": {
+			"zoomOut": "縮小",
+			"zoomIn": "拡大",
+			"zoomToFit": "全体を表示"
+		}
 	}
 }

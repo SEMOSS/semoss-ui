@@ -28,6 +28,8 @@ interface InspectorTabProps {
 	onClose: () => void;
 	onUpdate: (step: AutomationNode) => void;
 	onDelete: (stepId: string) => void;
+	/** Switches the dock to the assistant; adds the Assistant segment to the step inspector. */
+	onOpenAssistant?: () => void;
 	onUpdateNodeGroup?: (group: AutomationNodeGroup) => void;
 	onUngroupNodeGroup?: (groupId: string) => void;
 	/** Pops the raw Python source out into a larger editor, for a host rendering this tab
@@ -58,6 +60,7 @@ export function InspectorTab({
 	onClose,
 	onUpdate,
 	onDelete,
+	onOpenAssistant,
 	onUpdateNodeGroup,
 	onUngroupNodeGroup,
 	onOpenPythonEditor,
@@ -139,6 +142,8 @@ export function InspectorTab({
 					devMode={devMode}
 					onUpdate={onUpdate}
 					onDelete={() => onDelete(editingStep.id)}
+					onDone={onClose}
+					onOpenAssistant={onOpenAssistant}
 					onOpenPythonEditor={onOpenPythonEditor}
 					onViewRunDetails={onViewRunDetails}
 					pythonFileOpen={pythonFileOpen}

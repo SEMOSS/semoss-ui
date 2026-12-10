@@ -74,8 +74,7 @@ export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 										aria-label={
 											"Open app in view mode (new tab)"
 										}
-										variant="outline"
-										size="sm"
+										variant="secondary"
 										render={
 											<Link
 												to={`${catalog.path}/${encodeURIComponent(project.project_id)}/view`}

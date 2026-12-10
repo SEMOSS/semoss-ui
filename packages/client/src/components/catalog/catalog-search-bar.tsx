@@ -60,8 +60,8 @@ interface CatalogSearchBarProps {
 }
 
 /**
- * Catalog Search Bar Component
- * Provides search input with sort controls following the engine-index-page style
+ * The catalog toolbar: the search pill (a glass `InputGroup`, `rounded-full px-3 gap-2`) with the
+ * sort and view controls beside it.
  */
 export const CatalogSearchBar = ({
 	search,
@@ -77,7 +77,7 @@ export const CatalogSearchBar = ({
 }: CatalogSearchBarProps) => {
 	return (
 		<div className="flex w-full min-w-0 flex-wrap items-end gap-2 md:flex-nowrap">
-			<InputGroup className="flex-1">
+			<InputGroup className="flex-1 gap-2 px-3">
 				<InputGroupAddon>
 					<SearchIcon className="text-muted-foreground size-4" />
 				</InputGroupAddon>
@@ -109,10 +109,7 @@ export const CatalogSearchBar = ({
 							onSortChange(value, sortOrder)
 						}
 					>
-						<SelectTrigger
-							className="h-9 w-full"
-							aria-label="Sort By"
-						>
+						<SelectTrigger className="w-full" aria-label="Sort By">
 							<SelectValue placeholder="Name" />
 						</SelectTrigger>
 						<SelectContent>
@@ -137,8 +134,7 @@ export const CatalogSearchBar = ({
 											? "default"
 											: "outline"
 									}
-									size="icon-sm"
-									className="h-9 w-9"
+									size="icon"
 									aria-label="Ascending Order"
 									onClick={() =>
 										onSortChange(sortValue, "ASC")
@@ -164,8 +160,7 @@ export const CatalogSearchBar = ({
 											? "default"
 											: "outline"
 									}
-									size="icon-sm"
-									className="h-9 w-9"
+									size="icon"
 									aria-label="Descending Order"
 									onClick={() =>
 										onSortChange(sortValue, "DESC")
@@ -194,8 +189,7 @@ export const CatalogSearchBar = ({
 												? "secondary"
 												: "outline"
 										}
-										size="icon-sm"
-										className="h-9 w-9"
+										size="icon"
 										aria-label="List view"
 										onClick={() =>
 											onGridStyleChange("LIST")
@@ -221,8 +215,7 @@ export const CatalogSearchBar = ({
 												? "secondary"
 												: "outline"
 										}
-										size="icon-sm"
-										className="h-9 w-9"
+										size="icon"
 										aria-label="Grid view"
 										onClick={() =>
 											onGridStyleChange("CARD")

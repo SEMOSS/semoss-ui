@@ -8,7 +8,6 @@ import {
 	useParams,
 } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { EntityHeader } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -18,7 +17,9 @@ import {
 	BreadcrumbSeparator,
 } from "@semoss/ui/breadcrumb";
 import { Button } from "@semoss/ui/button";
-import { P } from "@semoss/ui/typography";
+import { Label } from "@semoss/ui/label";
+import { Switch } from "@semoss/ui/switch";
+import { H2, Lead } from "@semoss/ui/typography";
 import { PrivacyPreferenceCenterModal } from "@/components/cookies/privacy-preference-center-modal";
 import { SettingsContext } from "@/contexts/settings-context";
 import { TeamHeader } from "@/features/team-details/team-header";
@@ -33,8 +34,8 @@ import { NavbarLeft } from "../../components/shared/navbar-left";
 import { SETTINGS_ROUTES } from "./settings.constants";
 
 /**
- * The Settings pages' frame: the breadcrumbs, the page or team header with the
- * Privacy Center and admin mode toggle, and the page's description. Supplies
+ * The Settings pages' frame: the breadcrumbs, the page or team header (an `H2` and
+ * `Lead`, with the Privacy Center and the Admin `Switch` on the right). Supplies
  * admin mode to the pages through the `SettingsContext`.
  */
 export const SettingsLayout = () => {
@@ -243,22 +244,24 @@ export const SettingsLayout = () => {
 											</Button>
 										)}
 										{isAdmin && (
-											<Button
-												variant={
-													adminMode
-														? "secondary"
-														: "outline"
-												}
-												size="sm"
-												onClick={() =>
-													setAdminMode(!adminMode)
-												}
+											<Label
+												htmlFor="settings-admin-switch"
+												className="gap-2"
 											>
-												<ShieldCheck className="size-4" />
-												{adminMode
-													? "Admin On"
-													: "Admin Off"}
-											</Button>
+												<ShieldCheck
+													className="size-4"
+													aria-hidden="true"
+												/>
+												Admin
+												<Switch
+													id="settings-admin-switch"
+													checked={adminMode}
+													onCheckedChange={
+														setAdminMode
+													}
+													data-testid="settingsLayout-admin-switch"
+												/>
+											</Label>
 										)}
 									</>
 								);
@@ -282,16 +285,18 @@ export const SettingsLayout = () => {
 								}
 
 								return (
-									<EntityHeader
-										name={fallbackTitle || ""}
-										actions={headerActions}
-									/>
+									<header className="flex flex-wrap items-start justify-between gap-3">
+										<div className="flex min-w-0 flex-col gap-1">
+											<H2>{fallbackTitle || ""}</H2>
+											<Lead>{descriptionText}</Lead>
+										</div>
+										<div className="flex items-center gap-3">
+											{headerActions}
+										</div>
+									</header>
 								);
 							})()}
 						</div>
-						{isTeamDetail ? null : (
-							<P className="mt-2">{descriptionText}</P>
-						)}
 					</div>
 					<Outlet />
 

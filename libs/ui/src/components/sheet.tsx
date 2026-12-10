@@ -41,7 +41,8 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
  * The Sheet panel on the board's overlay glass, `rounded-3xl` and inset 12px from the viewport so
  * it floats rather than docking flush. `side` picks the edge: `right` (default), `left`, `top`,
  * or `bottom`; side panels are 384px wide. `showCloseButton` (default true) adds the ghost close
- * button, named by `closeLabel`.
+ * button, named by `closeLabel`. `scrim` (default true) draws the flat scrim behind the panel;
+ * turn it off for a navigation drawer that sits over the page without dimming it.
  */
 function SheetContent({
 	className,
@@ -49,15 +50,17 @@ function SheetContent({
 	side = "right",
 	showCloseButton = true,
 	closeLabel = "Close",
+	scrim = true,
 	...props
 }: SheetPrimitive.Popup.Props & {
 	side?: "top" | "right" | "bottom" | "left";
 	showCloseButton?: boolean;
 	closeLabel?: string;
+	scrim?: boolean;
 }) {
 	return (
 		<SheetPortal>
-			<SheetOverlay />
+			{scrim && <SheetOverlay />}
 			<SheetPrimitive.Popup
 				data-slot="sheet-content"
 				data-side={side}

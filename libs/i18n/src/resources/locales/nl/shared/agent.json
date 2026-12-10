@@ -228,5 +228,92 @@
 			"add": "Hook toevoegen"
 		},
 		"createSettingsFailed": "De agent is gemaakt, maar sommige instellingen konden niet worden opgeslagen. Open de bewerkpagina van de agent om het opnieuw te proberen."
+	},
+	"automation": {
+		"addStep": {
+			"title": "Stap toevoegen",
+			"description": "Kies een stap voor deze automatisering.",
+			"loopTitle": "Lusstap toevoegen",
+			"loopDescription": "Kies een actie om in de lus op te nemen.",
+			"search": "Stappen zoeken",
+			"empty": "Geen stappen komen overeen met je zoekopdracht.",
+			"categories": {
+				"trigger": "Trigger",
+				"database": "Database",
+				"model": "AI-modellen",
+				"agent": "Agents",
+				"storage": "Opslag",
+				"data": "Gegevens",
+				"vector": "Vectoren",
+				"function": "Functies",
+				"app": "Apps",
+				"control": "Stroomcontrole",
+				"developer": "Ontwikkelaar"
+			}
+		},
+		"inspector": {
+			"title": "Inspector",
+			"panels": "Inspectorpanelen",
+			"assistant": "Assistent",
+			"viewOnly": "Alleen-lezen",
+			"deleteStep": "Stap verwijderen",
+			"done": "Klaar"
+		},
+		"runPanel": {
+			"views": "Weergaven van het uitvoeringspaneel",
+			"details": "Uitvoeringsdetails",
+			"history": "Uitvoeringsgeschiedenis",
+			"live": "Live uitvoering",
+			"latest": "Laatste uitvoering",
+			"viewOnCanvas": "Bekijk op canvas",
+			"empty": "Nog geen acties hebben resultaten gemeld.",
+			"iterations": "{{count}} iteraties"
+		},
+		"agentRun": {
+			"graph": "Activiteitengrafiek van de agentuitvoering",
+			"calls": "{{count}} aanroepen",
+			"kind": {
+				"room": "Ruimte",
+				"run": "Uitvoering",
+				"input": "Invoer",
+				"message": "Bericht",
+				"reasoning": "Redenering",
+				"tool": "Hulpmiddel",
+				"subagent": "Subagent"
+			},
+			"status": {
+				"waiting": "Wachtend",
+				"running": "Bezig",
+				"needs-input": "Invoer nodig",
+				"done": "Klaar",
+				"failed": "Mislukt",
+				"skipped": "Overgeslagen",
+				"cancelled": "Geannuleerd"
+			},
+			"action": {
+				"approve": "Goedkeuren",
+				"argsInvalid": "De argumenten van het hulpmiddel moeten geldige JSON zijn.",
+				"argsLabel": "Argumenten van het hulpmiddel (JSON)",
+				"argsObject": "De argumenten van het hulpmiddel moeten een JSON-object zijn.",
+				"cancelEdit": "Bewerking annuleren",
+				"decisionSubmitted": "Beslissing verzonden. Wachten tot de uitvoering is afgestemd.",
+				"edit": "Bewerken",
+				"editorsOnly": "Alleen editors van het Automatiseringsproject kunnen deze actie afhandelen.",
+				"invalidInput": "Dit invoerverzoek is ongeldig en kan niet worden weergegeven.",
+				"reject": "Afwijzen",
+				"resolved": "Afgehandeld",
+				"resolving": "Bezig met afhandelen",
+				"review": "Controleer deze aanroep van het hulpmiddel voordat de agent verdergaat.",
+				"runWithEdits": "Uitvoeren met bewerkingen",
+				"submitFailed": "Deze actie kan niet worden verzonden.",
+				"submitted": "Antwoorden verzonden. Wachten tot de uitvoering is afgestemd.",
+				"submitting": "Antwoorden verzenden…"
+			}
+		},
+		"flow": {
+			"zoomOut": "Uitzoomen",
+			"zoomIn": "Inzoomen",
+			"zoomToFit": "Passend maken"
+		}
 	}
 }

@@ -1,11 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { parseUserInputRequest } from "@semoss/sdk";
-import {
-	AgentUserInputCard,
-	type AgentUserInputCardLabels,
-	DEFAULT_AGENT_USER_INPUT_CARD_LABELS,
-} from "@semoss/ui/agent-user-input-card";
+import { LocalizedAgentUserInputCard } from "@semoss/shared";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { BuildPendingAction, BuildRun } from "@/stores/assistant";
 
@@ -32,21 +28,6 @@ export const AssistantUserInputCard = ({
 	action,
 }: AssistantUserInputCardProps) => {
 	const { t } = useTranslation("mcp");
-	// the card's own English strings are the fallbacks until a locale has the keys
-	const labels = Object.fromEntries(
-		Object.entries(DEFAULT_AGENT_USER_INPUT_CARD_LABELS).map(
-			([key, fallback]) => [
-				key,
-				typeof fallback === "string"
-					? t(`userInput.${key}`, { defaultValue: fallback })
-					: (questions: string[]) =>
-							t(`userInput.${key}`, {
-								questions: questions.join(", "),
-								defaultValue: fallback(questions),
-							}),
-			],
-		),
-	) as unknown as AgentUserInputCardLabels;
 	const respondUserInput = useAssistant((state) => state.respondUserInput);
 	const request = useMemo(() => parseUserInputRequest(action), [action]);
 
@@ -62,9 +43,8 @@ export const AssistantUserInputCard = ({
 	}
 
 	return (
-		<AgentUserInputCard
+		<LocalizedAgentUserInputCard
 			request={request}
-			labels={labels}
 			disabled={!action.actionId}
 			onSubmit={(answers) => {
 				if (!action.actionId) {

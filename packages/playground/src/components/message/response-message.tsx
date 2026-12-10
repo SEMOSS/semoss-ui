@@ -24,7 +24,6 @@ import {
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { ChatReasoning } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { ButtonGroup } from "@semoss/ui/button-group";
 import {
@@ -34,6 +33,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
+import { Message, MessageContent } from "@semoss/ui/message";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
@@ -49,6 +49,7 @@ import { useRoot } from "@/hooks/use-root";
 import { InputMessageStore } from "@/stores/message/input-message.store";
 import type { ResponseMessageStore } from "@/stores/message/response-message.store";
 import type { RoomStore } from "@/stores/room/room.store";
+import { ResponseMessageReasoning } from "./response-message-reasoning";
 import { ResponseMessageSubagent } from "./response-message-subagent";
 import { ResponseMessageText } from "./response-message-text";
 import { ResponseMessageToolGroup } from "./response-message-tool-group";
@@ -346,8 +347,8 @@ export const ResponseMessage = observer(
 		);
 
 		return (
-			<div className="group/message relative min-w-0">
-				<div className="flex w-full min-w-0 flex-col gap-4">
+			<Message className="flex-col">
+				<MessageContent className="gap-4">
 					{allParts.map((p, pIdx) => {
 						const key = `message-part-${pIdx}`;
 						const status = getChunkStatus(pIdx);
@@ -493,7 +494,7 @@ export const ResponseMessage = observer(
 								return null;
 							}
 							return (
-								<ChatReasoning
+								<ResponseMessageReasoning
 									key={key}
 									thinking={p.thinking}
 									isStreaming={status === "active"}
@@ -533,7 +534,7 @@ export const ResponseMessage = observer(
 								{t("response.emptyResponse")}
 							</p>
 						)}
-				</div>
+				</MessageContent>
 
 				{inputMessage && inputMessage.siblings.length > 1 && (
 					<ButtonGroup className="items-center gap-0.5 pt-2">
@@ -1007,7 +1008,7 @@ export const ResponseMessage = observer(
 						)}
 					</DialogContent>
 				</Dialog>
-			</div>
+			</Message>
 		);
 	},
 );

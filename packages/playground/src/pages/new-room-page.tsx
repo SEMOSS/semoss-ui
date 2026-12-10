@@ -895,7 +895,7 @@ export const NewRoomPage = observer(() => {
 								className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
 							/>
 						)}
-						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 pt-8 pb-16 sm:px-6 lg:px-24">
+						<DropHighlight className="relative flex h-full flex-col items-center gap-5 overflow-auto px-4 pt-8 pb-16 sm:px-6 lg:px-24">
 							<div className="relative z-10 mx-auto my-auto flex w-full max-w-3xl flex-col gap-5 py-6">
 								{theme.landing ? (
 									<div

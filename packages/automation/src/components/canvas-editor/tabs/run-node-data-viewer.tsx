@@ -12,6 +12,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
+import { cn } from "@semoss/ui/utils";
 import {
 	type AutomationRunFramePage,
 	getAutomationResult,
@@ -195,7 +196,13 @@ export function RunNodeDataViewer({
 				</output>
 			) : (
 				<section
-					className={RUN_RESULTS_LAYOUT_CLASSES.scrollRegion}
+					// Table's own container scrolls horizontally, which makes it the sticky header's
+					// scroll parent; releasing it lets this bounded region scroll both axes so the
+					// header stays pinned while rows scroll.
+					className={cn(
+						RUN_RESULTS_LAYOUT_CLASSES.scrollRegion,
+						"[&_[data-slot=table-container]]:overflow-visible",
+					)}
 					aria-label={RUN_NODE_VIEW_LABELS.outputData}
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded data table must support keyboard scrolling.
 					tabIndex={0}
@@ -205,12 +212,12 @@ export function RunNodeDataViewer({
 							Automation node output rows {firstRow} through{" "}
 							{lastRow}
 						</TableCaption>
-						<TableHeader className="bg-muted sticky top-0">
+						<TableHeader>
 							<TableRow>
 								{headers.map((header) => (
 									<TableHead
 										key={header}
-										className="h-auto py-1.5"
+										className="bg-muted sticky top-0 z-10 h-auto py-1.5"
 									>
 										{header}
 									</TableHead>

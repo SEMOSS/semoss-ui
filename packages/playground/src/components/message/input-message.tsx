@@ -17,8 +17,10 @@ import {
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Bubble, BubbleContent } from "@semoss/ui/bubble";
 import { Button } from "@semoss/ui/button";
 import { Dialog, DialogContent } from "@semoss/ui/dialog";
+import { Message, MessageContent } from "@semoss/ui/message";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -95,178 +97,194 @@ export const InputMessage: React.FC<InputMessageProps> = observer(
 
 		return (
 			<>
-				<div className="group/message relative ms-auto flex max-w-full flex-col items-end">
-					<div className="bg-accent items-start self-stretch rounded-lg px-4 py-3 leading-normal">
-						{mediaParts.length > 0 && (
-							<div className="mb-2 flex flex-row gap-2 overflow-x-auto pb-1">
-								{mediaParts.map(({ p, i }) => {
-									const { Icon, ext } = getExtIcon(
-										p.mediaInfo.fileName,
-									);
-									return (
-										<Tooltip
-											key={`${message.id}-media-${i}`}
-										>
-											<TooltipTrigger
-												render={
-													<button
-														type="button"
-														className="group border-border bg-muted relative flex size-22 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border"
-														onClick={() => {
-															if (
-																p.mediaInfo
-																	.fileLocation
-															) {
-																room.openFileSidebarPanel(
-																	p.mediaInfo
-																		.fileLocation,
-																	p.mediaInfo
-																		.fileName,
-																);
-															} else if (
-																p.mediaInfo
-																	.base64Data
-															) {
-																const isImg =
-																	p.mediaInfo.mimeType?.startsWith(
-																		"image/",
-																	) ||
-																	[
-																		"png",
-																		"jpg",
-																		"jpeg",
-																		"gif",
-																		"webp",
-																		"svg",
-																		"bmp",
-																		"img",
-																	].includes(
-																		p.mediaInfo.fileName
-																			?.split(
-																				".",
-																			)
-																			.pop()
-																			?.toLowerCase() ??
-																			"",
-																	);
-																if (isImg) {
-																	const imgExt =
-																		p.mediaInfo.fileName
-																			?.split(
-																				".",
-																			)
-																			.pop()
-																			?.toLowerCase() ??
-																		"png";
-																	const mimeMap: Record<
-																		string,
-																		string
-																	> = {
-																		jpg: "image/jpeg",
-																		jpeg: "image/jpeg",
-																		gif: "image/gif",
-																		webp: "image/webp",
-																		svg: "image/svg+xml",
-																		bmp: "image/bmp",
-																	};
-																	setPreviewImage(
-																		{
-																			fileName:
-																				p
-																					.mediaInfo
-																					.fileName,
-																			base64Data:
-																				p
-																					.mediaInfo
-																					.base64Data,
-																			mimeType:
-																				p
-																					.mediaInfo
-																					.mimeType ||
-																				mimeMap[
-																					imgExt
-																				] ||
-																				"image/png",
-																		},
-																	);
-																} else {
-																	setPreviewPdf(
-																		{
-																			fileName:
-																				p
-																					.mediaInfo
-																					.fileName,
-																			base64Data:
-																				p
-																					.mediaInfo
-																					.base64Data,
-																		},
-																	);
-																}
-															}
-														}}
-														aria-label={`View ${p.mediaInfo.fileName}`}
-													/>
-												}
-											>
-												{p.mediaInfo.base64Data &&
-												(p.mediaInfo.mimeType?.startsWith(
-													"image/",
-												) ||
-													[
-														"png",
-														"jpg",
-														"jpeg",
-														"gif",
-														"webp",
-														"svg",
-														"bmp",
-														"img",
-													].includes(
-														p.mediaInfo.fileName
-															?.split(".")
-															.pop()
-															?.toLowerCase() ??
-															"",
-													)) ? (
-													<img
-														className="h-full w-full object-cover"
-														src={`data:${p.mediaInfo.mimeType?.startsWith("image/") ? p.mediaInfo.mimeType : getImageMimeType(getFileExtension(p.mediaInfo.fileName))};base64,${p.mediaInfo.base64Data}`}
-														alt={
-															p.mediaInfo.fileName
+				<Message align="end" className="flex-col items-end">
+					<MessageContent className="items-end">
+						<Bubble align="end" variant="outline">
+							<BubbleContent>
+								{mediaParts.length > 0 && (
+									<div className="mb-2 flex flex-row gap-2 overflow-x-auto pb-1">
+										{mediaParts.map(({ p, i }) => {
+											const { Icon, ext } = getExtIcon(
+												p.mediaInfo.fileName,
+											);
+											return (
+												<Tooltip
+													key={`${message.id}-media-${i}`}
+												>
+													<TooltipTrigger
+														render={
+															<button
+																type="button"
+																className="group border-border bg-muted relative flex size-22 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border"
+																onClick={() => {
+																	if (
+																		p
+																			.mediaInfo
+																			.fileLocation
+																	) {
+																		room.openFileSidebarPanel(
+																			p
+																				.mediaInfo
+																				.fileLocation,
+																			p
+																				.mediaInfo
+																				.fileName,
+																		);
+																	} else if (
+																		p
+																			.mediaInfo
+																			.base64Data
+																	) {
+																		const isImg =
+																			p.mediaInfo.mimeType?.startsWith(
+																				"image/",
+																			) ||
+																			[
+																				"png",
+																				"jpg",
+																				"jpeg",
+																				"gif",
+																				"webp",
+																				"svg",
+																				"bmp",
+																				"img",
+																			].includes(
+																				p.mediaInfo.fileName
+																					?.split(
+																						".",
+																					)
+																					.pop()
+																					?.toLowerCase() ??
+																					"",
+																			);
+																		if (
+																			isImg
+																		) {
+																			const imgExt =
+																				p.mediaInfo.fileName
+																					?.split(
+																						".",
+																					)
+																					.pop()
+																					?.toLowerCase() ??
+																				"png";
+																			const mimeMap: Record<
+																				string,
+																				string
+																			> =
+																				{
+																					jpg: "image/jpeg",
+																					jpeg: "image/jpeg",
+																					gif: "image/gif",
+																					webp: "image/webp",
+																					svg: "image/svg+xml",
+																					bmp: "image/bmp",
+																				};
+																			setPreviewImage(
+																				{
+																					fileName:
+																						p
+																							.mediaInfo
+																							.fileName,
+																					base64Data:
+																						p
+																							.mediaInfo
+																							.base64Data,
+																					mimeType:
+																						p
+																							.mediaInfo
+																							.mimeType ||
+																						mimeMap[
+																							imgExt
+																						] ||
+																						"image/png",
+																				},
+																			);
+																		} else {
+																			setPreviewPdf(
+																				{
+																					fileName:
+																						p
+																							.mediaInfo
+																							.fileName,
+																					base64Data:
+																						p
+																							.mediaInfo
+																							.base64Data,
+																				},
+																			);
+																		}
+																	}
+																}}
+																aria-label={`View ${p.mediaInfo.fileName}`}
+															/>
 														}
-													/>
-												) : (
-													<>
-														<Icon className="text-muted-foreground size-8 shrink-0" />
-														<span className="text-muted-foreground max-w-16 truncate text-xs font-medium uppercase">
-															{ext}
-														</span>
-													</>
-												)}
-											</TooltipTrigger>
-											<TooltipContent>
-												<p className="max-w-48 truncate text-xs">
-													{p.mediaInfo.fileName}
-												</p>
-											</TooltipContent>
-										</Tooltip>
-									);
-								})}
-							</div>
-						)}
-						{textParts.map(({ p, i }) => (
-							<span
-								key={`${message.id}-text-${i}`}
-								dir="auto"
-								className="text-foreground text-base whitespace-pre-wrap"
-							>
-								{p.uiText && p.uiText !== p.text
-									? p.uiText
-									: p.text}
-							</span>
-						))}
-					</div>
+													>
+														{p.mediaInfo
+															.base64Data &&
+														(p.mediaInfo.mimeType?.startsWith(
+															"image/",
+														) ||
+															[
+																"png",
+																"jpg",
+																"jpeg",
+																"gif",
+																"webp",
+																"svg",
+																"bmp",
+																"img",
+															].includes(
+																p.mediaInfo.fileName
+																	?.split(".")
+																	.pop()
+																	?.toLowerCase() ??
+																	"",
+															)) ? (
+															<img
+																className="h-full w-full object-cover"
+																src={`data:${p.mediaInfo.mimeType?.startsWith("image/") ? p.mediaInfo.mimeType : getImageMimeType(getFileExtension(p.mediaInfo.fileName))};base64,${p.mediaInfo.base64Data}`}
+																alt={
+																	p.mediaInfo
+																		.fileName
+																}
+															/>
+														) : (
+															<>
+																<Icon className="text-muted-foreground size-8 shrink-0" />
+																<span className="text-muted-foreground max-w-16 truncate text-xs font-medium uppercase">
+																	{ext}
+																</span>
+															</>
+														)}
+													</TooltipTrigger>
+													<TooltipContent>
+														<p className="max-w-48 truncate text-xs">
+															{
+																p.mediaInfo
+																	.fileName
+															}
+														</p>
+													</TooltipContent>
+												</Tooltip>
+											);
+										})}
+									</div>
+								)}
+								{textParts.map(({ p, i }) => (
+									<span
+										key={`${message.id}-text-${i}`}
+										dir="auto"
+										className="text-foreground whitespace-pre-wrap"
+									>
+										{p.uiText && p.uiText !== p.text
+											? p.uiText
+											: p.text}
+									</span>
+								))}
+							</BubbleContent>
+						</Bubble>
+					</MessageContent>
 					<MessageActions
 						align="end"
 						dateCreated={message.dateCreated}
@@ -337,7 +355,7 @@ export const InputMessage: React.FC<InputMessageProps> = observer(
 							</TooltipContent>
 						</Tooltip>
 					</MessageActions>
-				</div>
+				</Message>
 
 				<Dialog
 					open={previewPdf !== null}

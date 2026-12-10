@@ -196,7 +196,7 @@ export const CatalogOverview = ({
 	};
 
 	return (
-		<div className="my-1 space-y-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(16rem,24rem)] lg:space-y-0 lg:gap-x-8">
+		<div className="my-1 space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:space-y-0 lg:gap-x-6">
 			{markdown.trim() ? (
 				<div>
 					<Field>
