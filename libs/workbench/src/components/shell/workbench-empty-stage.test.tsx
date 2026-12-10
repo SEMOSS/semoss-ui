@@ -73,7 +73,7 @@ it("shows the center pane only while it has content and keeps the browser and dr
 	act(() => {
 		previewId = actions.selectPanel("preview");
 	});
-	expect(main).toHaveClass("border", "bg-card");
+	expect(main).toHaveClass("border", "bg-sidebar");
 	expect(within(main).getByRole("tab", { name: "Document" })).toBeVisible();
 	expect(main.querySelector('[data-body="main"]')).toBe(slot);
 

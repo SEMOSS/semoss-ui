@@ -3,15 +3,14 @@ import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@semoss/ui/button";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H2, H3, InlineCode } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { EntityNameInput } from "./entity-name-input";
 
 /** Rename input text per size, matched to the name it replaces. */
 const NAME_INPUT_CLASSES = {
-	default:
-		"h-auto px-2 py-0.5 font-semibold text-2xl leading-tight md:text-[30px]",
-	compact:
-		"h-auto px-2 py-0.5 font-semibold text-xl leading-tight md:text-2xl",
+	default: "h-auto px-2 py-0.5 font-semibold text-4xl leading-tight",
+	compact: "h-auto px-2 py-0.5 font-semibold text-xl leading-tight",
 	sm: "h-6 px-1 py-0 font-medium text-base leading-tight md:text-base",
 } as const;
 
@@ -124,11 +123,10 @@ export const EntityHeader = ({
 	// "sm" truncates at every viewport. The larger sizes break-words on mobile
 	// and switch to single-line + ellipsis at md+ to preserve the pre-existing
 	// page-header behavior on small screens.
+	// the heading roles own the size and weight; only wrapping is set here
 	const nameClass = isSm
 		? "min-w-0 truncate font-medium text-base text-foreground leading-tight"
-		: isCompact
-			? "break-words font-semibold text-foreground text-xl leading-tight md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-2xl"
-			: "break-words font-semibold text-2xl text-foreground leading-tight md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-[30px]";
+		: "break-words text-foreground leading-tight md:overflow-hidden md:text-ellipsis md:whitespace-nowrap";
 
 	/**
 	 * Close the rename input, returning focus to the rename button when asked
@@ -150,15 +148,13 @@ export const EntityHeader = ({
 	};
 	const nameElement = isSm ? (
 		<span {...nameElementProps}>{name}</span>
+	) : isCompact ? (
+		<H3 {...nameElementProps}>{name}</H3>
 	) : (
-		<h1 {...nameElementProps}>{name}</h1>
+		<H2 {...nameElementProps}>{name}</H2>
 	);
 
-	const idClass = isSm
-		? "min-w-0 truncate text-muted-foreground text-xs"
-		: isCompact
-			? "text-muted-foreground text-xs"
-			: "text-muted-foreground text-sm";
+	const idClass = "min-w-0 truncate text-muted-foreground text-xs";
 
 	/** The name, the rename input, or the name with its rename button */
 	const renderName = (): ReactNode =>
@@ -227,15 +223,19 @@ export const EntityHeader = ({
 				)}
 				{id && (
 					<div
-						className={`flex flex-row items-center ${isSm ? "min-w-0 gap-0.5" : "gap-1"}`}
+						className={`flex flex-row items-center ${isSm ? "min-w-0 gap-0.5" : "mt-1.5 gap-1"}`}
 					>
-						<span
-							className={idClass}
-							data-testid={idTestId}
-							title={isSm ? id : undefined}
-						>
-							{id}
-						</span>
+						{isSm ? (
+							<span
+								className={idClass}
+								data-testid={idTestId}
+								title={id}
+							>
+								{id}
+							</span>
+						) : (
+							<InlineCode data-testid={idTestId}>{id}</InlineCode>
+						)}
 						{copyable && (
 							<Tooltip>
 								<TooltipTrigger

@@ -9,6 +9,7 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { Button } from "@semoss/ui/button";
 import { Separator } from "@semoss/ui/separator";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
@@ -111,7 +112,11 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 				}
 				className={cn(
 					"flex min-h-0 min-w-0 flex-col overflow-hidden",
-					hasPanels && "border-border bg-card rounded-lg border",
+					hasPanels &&
+						cn(
+							surfaceVariants({ material: "sidebar" }),
+							"rounded-lg",
+						),
 					maximized && "fixed inset-4 z-50 shadow-lg",
 				)}
 			>
@@ -120,7 +125,7 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 						data-tabstrip={node.id}
 						role="tablist"
 						aria-label="Panels"
-						className="border-border bg-card flex min-w-0 flex-none items-stretch gap-1 border-b px-1.5 pt-1.5 pb-1"
+						className="border-border flex min-w-0 flex-none items-center gap-1 border-b px-1.5 py-1.5"
 					>
 						<WorkbenchTabStrip
 							panelIds={node.panelIds}

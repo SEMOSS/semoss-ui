@@ -319,6 +319,34 @@ comment; nothing else is exempt ([ui.md: Carve-Outs](./docs/standards/ui.md#carv
   `libs/shared/src/components/cell-output/inline-image.tsx`, so transparent PNGs stay legible
   in dark mode.
 
+### Structural carve-outs
+
+These keep a component's own structure where matching the board literally would mean a rewrite
+whose risk outweighs the gain. They are structure, not style: each still uses libs/ui tokens and
+materials.
+
+- **Workbench resizer** (`libs/workbench/src/components/dock/workbench-resizer.tsx`): the dock
+  keeps its own pointer-driven resize handle instead of `@semoss/ui/resizable`. Its layout is a
+  weight tree plus pixel border sizes clamped by each panel's `minWidth`/`maxWidth`, and tab
+  splits by ratio, all persisted in the host's snapshot; `react-resizable-panels` is percent
+  based and would need that tree and snapshot format rewritten. The grip is the board's 12x20
+  `card` tab. `RoomLayout` in the playground, which is a plain two-pane split, does use `resizable`.
+- **Workbench tabs** (`workbench-tab.tsx`): drag-to-dock, inline rename, pin, close, and tabs
+  turned on their side in a rail need their own `role="tab"` elements, so they are not Base UI
+  `Tabs`. They draw the `sm` Tabs look: an h-6 pill on a `muted` track, the selected one the
+  `popover` pill.
+- **Connector lists** (`libs/connectors`): rows are `Item`s with `border` dividers inside one list,
+  not a `Table`. Mail, calendar, Drive, Docs, and Teams share `ul`/`li` rows (some nested), one
+  column of icon, text, and trailing action in a narrow pane; list semantics and the focus
+  hand-off between rows matter more there than columns.
+- **Playground composer** (`components/room/room-input.tsx`): the card, focus ring, and toolbar
+  row follow `InputGroup`, but the editor stays Lexical, since slash commands, mentions, and
+  prompt history cannot run in a `Textarea`.
+- **Playground Workspace frame**: the room splits conversation and Workspace with `resizable`
+  panes (the user can size the Workspace) instead of a fixed `grid-cols-[520px_52px_...]`. Its
+  rail is the dock's 48px side rail, shared with the AppEditor, and the Files tree is the shared
+  explorer (nested, renamable, with a context menu), not a flat two-column table.
+
 ### Actions and Controls
 
 - One primary action (`default`) per page or task; `secondary` or `outline` for supporting,

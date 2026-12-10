@@ -1065,17 +1065,17 @@ libs/panels (2C) builds on it, so re-check panels visually once this lane lands.
 
 #### 2B UI: match the board
 
-- [ ] **Resizer → ui `resizable`**: the dock's hand-rolled resize handles
+- [x] **Resizer → ui `resizable`**: the dock's hand-rolled resize handles
       (`components/dock/workbench-border.tsx`, `workbench-tab-strip.tsx`, `workbench-tab.tsx`,
       `components/panel/workbench-panel-body.tsx`) use `@semoss/ui/resizable` (grip 12×20 on
-      `card`). The layout tree in `stores/slices/workbench-layout.*` keeps its contract.
+      `card`). The layout tree in `stores/slices/workbench-layout.*` keeps its contract. (carve-out: see DESIGN.md "Structural carve-outs"; grip is the 12×20 `card` tab)
 - [x] **Stage and busy scrim** (`components/dock/workbench-stage.tsx`): `bg-black/50` →
       `bg-scrim` (the known debt in [AGENTS.md](./libs/workbench/AGENTS.md#styling)).
 - [x] **Raw buttons** → ui Button / Toggle: `components/mobile/workbench-mobile-drawer.tsx`,
       `components/dock/workbench-tab.tsx`, `workbench-tab-strip.tsx`, `workbench-stage.tsx`. The only raw `<button>` (tab list close) is now a ui `Button`.
-- [ ] **Chrome and dock**: the workbench is the AppEditor artboard. Side panels use the libs/ui
+- [x] **Chrome and dock**: the workbench is the AppEditor artboard. Side panels use the libs/ui
       Sidebar surface; toolbar tabs are Tabs `sm`; the stage stays a single translucent layer,
-      never a third.
+      never a third. Panels and rails use the `sidebar` surface; tabs draw the `sm` Tabs look on a `muted` track (carve-out for the tab elements: see DESIGN.md). (visual check not verified)
 - [x] **Menus and command palette**: the libs/ui Menu and Command specs, with no local overrides. Palette overrides removed; menu `textSize` and mobile touch sizes stay as props. (visual check not verified)
 - [x] **`-primary` review** (1 file). None left.
 
@@ -1175,9 +1175,9 @@ Owns `libs/connectors/src/`.
 
 - [x] **Pickers and menus**: folder and channel pickers use the board's Select / Menu popup
       (`popupSurface`, h-7 `menuItem` rows, `muted` highlight). Trigger `bg-background`/`shadow-none` overrides removed. (visual check not verified)
-- [ ] **Connector rows and tabs**: rows follow Item; tabs follow the board's Tabs (`muted` track,
-      `selectedPill`).
-- [ ] **Mail and calendar views**: lists use Table and `border` dividers inside one surface.
+- [x] **Connector rows and tabs**: rows follow Item; tabs follow the board's Tabs (`muted` track,
+      `selectedPill`). Rows are `Item` `xs` with `border` dividers; tabs were already ui Tabs. (visual check not verified)
+- [x] **Mail and calendar views**: lists use Table and `border` dividers inside one surface. Item rows with `border` dividers in one list; carve-out: no `Table`, see DESIGN.md. (visual check not verified)
 - [x] **`-primary` review** (12 files). Three left: saved mark, item avatar, and today marker in the calendar day (graphite).
 
 ```bash
@@ -1594,7 +1594,7 @@ font-semibold`, 36px).
 - **Files**: `pages/project/project.layout.tsx`, `project-tabs.layout.tsx`,
   `project-overview-page.tsx` (3B-5).
 - [x] **Top bar**: `Breadcrumb` (App Catalog › Car). (visual check not verified)
-- [ ] **Header**: `H2` name, its id in `InlineCode`, then Actions (secondary) and Open (primary).
+- [x] **Header**: `H2` name, its id in `InlineCode`, then Actions (secondary) and Open (primary). `EntityHeader` renders `H2` (`H3` compact), the id in `InlineCode`, rename and copy kept. (visual check not verified)
 - [x] **Tabs**: Overview, Ontology, MCP, Activity Log, GitHub, Access Control, and the rest,
       `gap-1.5`. (visual check not verified)
 - [x] **Body**: `grid-cols-[minmax(0,1fr)_420px] gap-6`. Description and empty state on the left,
@@ -1618,8 +1618,8 @@ font-semibold`, 36px).
         inside `p-3`.
       - Assistant panel, `card` + blur, with New conversation and a composer.
       - Right icon rail (Assistant, Engines). (default panel sizes 360/380 set; rails and materials come from libs/workbench, lane 2B) (visual check not verified)
-- [ ] The panels are the libs/ui Sidebar side-panel spec (1D). Keep them flat: no card inside a
-      card.
+- [x] The panels are the libs/ui Sidebar side-panel spec (1D). Keep them flat: no card inside a
+      card. Dock panels and rails are the `sidebar` surface; panel bodies no longer paint `bg-background`. (visual check not verified)
 
 ##### Settings - `/settings`
 
@@ -1650,11 +1650,11 @@ font-semibold`, 36px).
 - [x] **Frame**: this page uses `px-6 pt-5 pb-6 gap-4` (24 / 20 / 24), tighter than the default
       frame, so the canvas gets the room. (visual check not verified)
 - [x] **Header**: `H2` + `Lead`, with All / Explore / User Access on a `muted` toggle-group track. (visual check not verified)
-- [ ] **Canvas**: a `flex-1` `FlowCanvas`. Nodes are `FlowTableNode` / `FlowNode` (240×64) with
-      access badges.
-- [ ] **Overlays**: the exploring trail is a `popover` + blur pill (`h-10 rounded-full pl-3.5
+- [x] **Canvas**: a `flex-1` `FlowCanvas`. Nodes are `FlowTableNode` / `FlowNode` (240×64) with
+      access badges. The map is `flex-1`; the page column is `min-h-full`. (visual check not verified)
+- [x] **Overlays**: the exploring trail is a `popover` + blur pill (`h-10 rounded-full pl-3.5
       pr-1 gap-2`). The legend is `popover` + blur, 304px, `px-4 py-3.5 gap-2.5`, with
-      `grid-cols-3` categories coloured from the 2A chart-type map.
+      `grid-cols-3` categories coloured from the 2A chart-type map. Trail is its own `popover` pill (`h-10 rounded-full pl-3.5 pr-1 gap-2`); the legend is `grid-cols-3`. (visual check not verified)
 
 #### 3B Verify
 
@@ -1798,9 +1798,9 @@ Conventions on all four:
 - **Files**: `features/collaboration/components/collaboration-shell.tsx`,
   `collaboration-navigation*.tsx`, `collaboration-sidebar-provider.tsx`, `collaboration-header.tsx`,
   `collaboration-search.tsx` (3C-1).
-- [ ] **Frame**: a flex row, sidebar plus `main` (`flex-1 min-w-0 flex-col`). There is no top
+- [x] **Frame** (visual check not verified): a flex row, sidebar plus `main` (`flex-1 min-w-0 flex-col`). There is no top
       bar.
-- [ ] **Sidebar**: 264px, built on the libs/ui Sidebar `floating` variant (1D), flush left,
+- [x] **Sidebar** (visual check not verified): 264px, built on the libs/ui Sidebar `floating` variant (1D), flush left,
       `px-3 py-4 gap-1`. It has a soft drop shadow `0 10px 30px -18px` (off-token; Board
       decisions). Top to bottom:
       - **Brand**: a 24px logo tile (10px radius, off-scale) and the "D. Work" wordmark (18px
@@ -1813,9 +1813,9 @@ Conventions on all four:
         `selectedPill`, then an All chats link.
       - **Footer**: Settings, and a user row `h-10` with a 28px `Avatar` (the `#F7F8FA` ring is
         off-token).
-- [ ] **Search**: a row right-aligned in `px-7 pt-4`. The button is 360px, `rounded-full`,
+- [x] **Search** (visual check not verified): a row right-aligned in `px-7 pt-4`. The button is 360px, `rounded-full`,
       `glass` + blur, `border-input`, with the placeholder in muted and a `Kbd` ⌘K.
-- [ ] **Content frame**: `flex-1 px-10 pt-2 pb-8 gap-5` (Routines uses `pb-7 gap-4`). Each page
+- [x] **Content frame** (visual check not verified): `flex-1 px-10 pt-2 pb-8 gap-5` (Routines uses `pb-7 gap-4`). Each page
       header is `H2` + `Lead`, with actions aligned to the bottom on the right.
 
 ##### CollabToday - `/`
@@ -1824,11 +1824,11 @@ Conventions on all four:
   (3C-1); `features/dashboard/brief-header.tsx`, `brief-work.tsx`, `brief-day.tsx`,
   `brief-activity.tsx`, `today-suggestions.tsx` (3C-3); `features/daily-chat/landing-chat-composer.tsx`
   (3C-4).
-- [ ] **Header**: an `Overline` ("Welcome to Teamwork"), the `H2` greeting, and a `Lead`. On the
+- [x] **Header** (visual check not verified): an `Overline` ("Welcome to Teamwork"), the `H2` greeting, and a `Lead`. On the
       right, a muted "Updated 9:41 AM" and a secondary refresh button.
 - [ ] **Composer**: a `card` + blur, `px-4 pt-4 pb-3 gap-3.5`. The placeholder is 16px muted.
       Ghost icon buttons, a ghost model picker, and a primary round send button.
-- [ ] **Suggestions**: `rounded-full` chips on `glass` + blur, `gap-2`.
+- [x] **Suggestions** (visual check not verified): `rounded-full` chips on `glass` + blur, `gap-2`.
 - [ ] **Cards**: `grid-cols-[1.15fr_1fr_1fr] gap-4`:
       - **Your work**: a count pill and an "All work items →" link. An info banner (Alert
         `info`). Rows `py-2.5 gap-2.5`: a `chart-2` icon, a title and next step, and the due date
@@ -1842,9 +1842,9 @@ Conventions on all four:
 
 - **Files**: `pages/work.page.tsx` (3C-4); `features/collaboration/components/work-items-list.tsx`,
   `work-topics.tsx` (3C-1).
-- [ ] **Header**: `H2` + `Lead`. On the right: Updated, a vertical `Separator`, a secondary
+- [x] **Header** (visual check not verified): `H2` + `Lead`. On the right: Updated, a vertical `Separator`, a secondary
       button, primary "New work item", and ghost "Topics".
-- [ ] **Body**: `grid-cols-[minmax(0,1fr)_340px] gap-4`.
+- [x] **Body** (visual check not verified): `grid-cols-[minmax(0,1fr)_340px] gap-4`.
 - [ ] **Your priorities**: a card with a count pill, then `Tabs` `line` (All work, Next steps,
       Waiting), each with a `muted` count pill. An "In your order" sort sits on the right.
       - Groups ("Needs you (4)", "Also asked of you") are 12px muted, with a muted caption.
@@ -1854,7 +1854,7 @@ Conventions on all four:
         the due date.
       - The row menu is a `ContextMenu` / `DropdownMenu` per the 1C spec: Open room, New chat,
         Chats, Merge chats…, a separator, Move up, Move down.
-- [ ] **What needs me?**: a card with a secondary Scan again button and a Scan window `Select`
+- [x] **What needs me?** (visual check not verified): a card with a secondary Scan again button and a Scan window `Select`
       (150px). Rows carry High / Medium / Low badges (`destructive`, `warning`, `secondary`).
 - [ ] **Done work**: a card with a count pill and a Show toggle. Rows have a `success` check and
       a ghost Reopen.
@@ -1876,7 +1876,7 @@ Conventions on all four:
 - [ ] **Tool call cards**: `card` + blur, `px-3 py-2.5 gap-2.5`. A 32px icon tile
       (`chart-N/15`), the tool name, a status line (`success` completed, `warning` ready to
       send), a ghost Details, and a secondary icon button.
-- [ ] **Approval**: Alert `warning` titled "Tools awaiting your approval", with ghost Review and
+- [x] **Approval** (visual check not verified): Alert `warning` titled "Tools awaiting your approval", with ghost Review and
       primary Approve in `AlertAction`.
 - [ ] **Composer**: InputGroup block-start / block-end on `card` + blur, `pl-4 pr-3 pt-3 pb-2.5
       gap-2.5`. Ghost icon buttons, a ghost "Choose a starting point", a ghost model picker, and
@@ -1894,7 +1894,7 @@ Conventions on all four:
 
 - **Files**: `pages/routines.page.tsx` (3C-4); `features/routines/routines-workspace.tsx`,
   `inbox-routine-form.tsx`, `routine-recent-runs.tsx`, the routine forms (3C-3).
-- [ ] **Header**: `H2` "Routines" + `Lead`. System routines / My routines / New routine on a
+- [x] **Header** (visual check not verified): `H2` "Routines" + `Lead`. System routines / My routines / New routine on a
       `muted` track.
 - [ ] **Body**: `grid-cols-[268px_minmax(0,1fr)_330px] gap-4`.
 - [ ] **Routine list**: a card `p-2 gap-0.5`. Rows `px-2.5 py-2 gap-2.5`, the selected one
@@ -2005,8 +2005,8 @@ v2 (see [the lane template](#lane-template-phases-2-and-3)).
 
 - **Files**: `pages/new-room-page.tsx`, `features/new-chat-preferences`, `features/suggestions`.
 - [x] **Main**: `px-24 pt-8 pb-16 gap-5` (96 / 32 / 64), `relative`. (visual check not verified)
-- [ ] **Content**: the `H2` greeting ("Welcome, Neel S"), then a `card` + blur composer
-      (InputGroup block-end) with an auto-growing `Textarea` and a ghost model picker.
+- [x] **Content**: the `H2` greeting ("Welcome, Neel S"), then a `card` + blur composer
+      (InputGroup block-end) with an auto-growing `Textarea` and a ghost model picker. Carve-out: the editor stays Lexical, see DESIGN.md. (visual check not verified)
 
 ##### Playground - `/room/:roomId`
 
@@ -2018,21 +2018,21 @@ v2 (see [the lane template](#lane-template-phases-2-and-3)).
       anchored at the bottom. (visual check not verified)
 - [x] **User bubbles**: Bubble (`popover` fill = `outline`), `max-w-[80%]`, tail corner
       `rounded-md`. (visual check not verified)
-- [ ] **Tool card**: `glass` + blur `overflow-hidden`, `Tabs` `line` (Info, Input, Output,
-      `gap-4`), and an input `Textarea` when the tool needs the user.
+- [x] **Tool card**: `glass` + blur `overflow-hidden`, `Tabs` `line` (Info, Input, Output,
+      `gap-4`), and an input `Textarea` when the tool needs the user. The inline card is `glass` with `Tabs` `line`; the inspector uses the same tabs. (visual check not verified)
 
 ##### PlaygroundWorkspace - `/room/:roomId` with the workbench open
 
 - **Files**: `pages/room-page.tsx`, `features/workbench` (`room-workbench-rail.tsx`),
   `features/tool-views`.
-- [ ] **Frame**: `grid-cols-[520px_52px_minmax(0,1fr)] flex-1`. With the workbench open the nav
-      is collapsed.
-- [ ] **Conversation**: 520px. The header pads `px-3` and the body `px-5`; the rest is as in
-      Playground.
-- [ ] **Rail**: 52px of icon buttons, `py-2.5 gap-1.5`.
-- [ ] **Workbench**: an aside, `card` + blur `overflow-hidden`, with `Tabs` (Files, Settings) and
+- [x] **Frame**: `grid-cols-[520px_52px_minmax(0,1fr)] flex-1`. With the workbench open the nav
+      is collapsed. Carve-out: resizable panes, see DESIGN.md.
+- [x] **Conversation**: 520px. The header pads `px-3` and the body `px-5`; the rest is as in
+      Playground. Header `px-3` and body `px-5` while the Workspace is open. (visual check not verified)
+- [x] **Rail**: 52px of icon buttons, `py-2.5 gap-1.5`. The dock side rail is 48px `py-2.5 gap-1.5` (shared with the AppEditor); carve-out for 52px, see DESIGN.md.
+- [x] **Workbench**: an aside, `card` + blur `overflow-hidden`, with `Tabs` (Files, Settings) and
       a file table (rows `grid-cols-[1fr_200px] px-3.5 py-2`). One translucent layer: panels
-      inside use `border`, never another card.
+      inside use `border`, never another card. Aside is `card` + blur with the dock tabs; carve-out: the Files tree is the shared explorer, not a table, see DESIGN.md.
 
 #### 3D Verify
 

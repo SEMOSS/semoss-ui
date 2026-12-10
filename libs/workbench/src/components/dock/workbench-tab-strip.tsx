@@ -68,7 +68,10 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 		<>
 			<div
 				ref={scroller}
-				className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
+				className={cn(
+					"flex w-fit max-w-full min-w-0 flex-initial gap-0.5 overflow-x-auto",
+					WORKBENCH_STYLES.tabTrack,
+				)}
 			>
 				{children}
 			</div>

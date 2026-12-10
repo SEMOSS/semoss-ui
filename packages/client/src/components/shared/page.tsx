@@ -23,7 +23,7 @@ export const Page: React.FC<PageProps> = observer(({ children }) => {
 					data-home-content="true"
 				>
 					<div
-						className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 px-9 py-7"
+						className="mx-auto flex min-h-full w-full max-w-screen-2xl flex-col gap-5 px-9 py-7"
 						data-home-container="true"
 					>
 						{children}

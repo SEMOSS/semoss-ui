@@ -13,7 +13,7 @@ export const DependencyMapPage = () => {
 		return <Navigate to="/settings" replace />;
 	}
 	return (
-		<div className="-mx-3 -mt-2 -mb-1 flex flex-col gap-4">
+		<div className="-mx-3 -mt-2 -mb-1 flex min-h-0 flex-1 flex-col gap-4">
 			<DependencyMap />
 		</div>
 	);

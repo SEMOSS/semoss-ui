@@ -56,7 +56,7 @@ const ProjectInsightExplorerPanel: WorkbenchComponent = ({ id }) => {
 
 	if (!insightId) {
 		return (
-			<div className="bg-background flex h-full w-full items-center justify-center">
+			<div className="flex h-full w-full items-center justify-center">
 				<Spinner className="size-4" />
 			</div>
 		);

@@ -60,8 +60,8 @@ import {
 import { useExpandableCanvas } from "./use-expandable-canvas";
 import { useUserCatalogAccess } from "./use-user-catalog-access";
 
-// design-lint-disable-next-line arbitrary-size -- the map fills the viewport below the Settings header
-const MAP_HEIGHT_CLASS = "h-[calc(100dvh-14rem)] min-h-96";
+/** The map takes whatever room its page leaves (the page column is at least the viewport tall). */
+const MAP_HEIGHT_CLASS = "min-h-96 flex-1";
 
 /** Above this many items the map opens with a hint to search or explore. */
 const LARGE_GRAPH = 1500;

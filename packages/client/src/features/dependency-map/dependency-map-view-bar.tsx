@@ -248,119 +248,126 @@ export const DependencyMapViewBar = ({
 		}
 		const hasSteps = view.steps.length > 0;
 		return (
-			<MapOverlayCard className="flex max-w-xl flex-col gap-1">
-				<div className="flex flex-wrap items-center gap-1 select-none">
-					<MapTooltip label={`Go to ${root.name}`}>
-						<Button
-							type="button"
-							size="sm"
-							variant="ghost"
-							className="max-w-56 min-w-0 px-1"
-							aria-label={`Go to ${root.name}, where the exploration starts`}
-							onClick={() => onJump(root.id)}
-						>
-							<DependencyItemImage
-								node={root}
-								className="size-5"
-							/>
-							<span className="truncate font-medium">
-								{root.name}
-							</span>
-						</Button>
-					</MapTooltip>
-					<ButtonGroup aria-label="Traverse every item shown">
-						{TRAVERSALS_FROM_ALL.map(
-							({
-								direction,
-								count,
-								label,
-								noneLabel,
-								icon: Icon,
-							}) => {
-								const reveals = exploration.frontier[count];
-								const name =
-									reveals > 0
-										? `${label} (${reveals.toLocaleString()})`
-										: noneLabel;
-								return (
-									<MapTooltip key={direction} label={name}>
-										<Button
-											type="button"
-											size="sm"
-											variant="outline"
-											aria-label={name}
-											aria-disabled={reveals === 0}
-											className="min-w-16 tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-											onClick={() => {
-												if (reveals > 0) {
-													onTraverseAll(direction);
-												}
-											}}
+			<div className="flex max-w-xl flex-col items-start gap-1.5">
+				<MapOverlayCard className="flex w-full flex-col gap-1">
+					<div className="flex flex-wrap items-center gap-1 select-none">
+						<MapTooltip label={`Go to ${root.name}`}>
+							<Button
+								type="button"
+								size="sm"
+								variant="ghost"
+								className="max-w-56 min-w-0 px-1"
+								aria-label={`Go to ${root.name}, where the exploration starts`}
+								onClick={() => onJump(root.id)}
+							>
+								<DependencyItemImage
+									node={root}
+									className="size-5"
+								/>
+								<span className="truncate font-medium">
+									{root.name}
+								</span>
+							</Button>
+						</MapTooltip>
+						<ButtonGroup aria-label="Traverse every item shown">
+							{TRAVERSALS_FROM_ALL.map(
+								({
+									direction,
+									count,
+									label,
+									noneLabel,
+									icon: Icon,
+								}) => {
+									const reveals = exploration.frontier[count];
+									const name =
+										reveals > 0
+											? `${label} (${reveals.toLocaleString()})`
+											: noneLabel;
+									return (
+										<MapTooltip
+											key={direction}
+											label={name}
 										>
-											<Icon aria-hidden="true" />
-											{reveals.toLocaleString()}
-										</Button>
-									</MapTooltip>
-								);
-							},
-						)}
-					</ButtonGroup>
-					<ButtonGroup aria-label="Exploration steps">
-						<MapTooltip label="Undo Last Step">
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="outline"
-								aria-label="Undo Last Step"
-								disabled={!hasSteps}
-								onClick={onUndo}
-							>
-								<Undo2 aria-hidden="true" />
-							</Button>
-						</MapTooltip>
-						<MapTooltip label="Start Over">
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="outline"
-								aria-label="Start Over"
-								disabled={!hasSteps}
-								onClick={onReset}
-							>
-								<RotateCcw aria-hidden="true" />
-							</Button>
-						</MapTooltip>
-						<MapTooltip label="Stop Exploring">
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="outline"
-								aria-label="Stop Exploring"
-								onClick={onStopExploring}
-							>
-								<X aria-hidden="true" />
-							</Button>
-						</MapTooltip>
-					</ButtonGroup>
-					<DependencyMapGroupMenu
-						index={index}
-						groups={exploration.groups}
-						onGroup={onGroup}
-						onUngroup={onUngroup}
-					/>
-				</div>
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												aria-label={name}
+												aria-disabled={reveals === 0}
+												className="min-w-16 tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+												onClick={() => {
+													if (reveals > 0) {
+														onTraverseAll(
+															direction,
+														);
+													}
+												}}
+											>
+												<Icon aria-hidden="true" />
+												{reveals.toLocaleString()}
+											</Button>
+										</MapTooltip>
+									);
+								},
+							)}
+						</ButtonGroup>
+						<ButtonGroup aria-label="Exploration steps">
+							<MapTooltip label="Undo Last Step">
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="outline"
+									aria-label="Undo Last Step"
+									disabled={!hasSteps}
+									onClick={onUndo}
+								>
+									<Undo2 aria-hidden="true" />
+								</Button>
+							</MapTooltip>
+							<MapTooltip label="Start Over">
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="outline"
+									aria-label="Start Over"
+									disabled={!hasSteps}
+									onClick={onReset}
+								>
+									<RotateCcw aria-hidden="true" />
+								</Button>
+							</MapTooltip>
+							<MapTooltip label="Stop Exploring">
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="outline"
+									aria-label="Stop Exploring"
+									onClick={onStopExploring}
+								>
+									<X aria-hidden="true" />
+								</Button>
+							</MapTooltip>
+						</ButtonGroup>
+						<DependencyMapGroupMenu
+							index={index}
+							groups={exploration.groups}
+							onGroup={onGroup}
+							onUngroup={onUngroup}
+						/>
+					</div>
+					<p
+						className="text-muted-foreground px-1 text-xs"
+						aria-live="polite"
+					>
+						{describeExploration(exploration, drawnCount)}
+					</p>
+				</MapOverlayCard>
 				<DependencyMapTrail
 					index={index}
 					trail={exploration.trail}
 					onGoToStep={onGoToStep}
 				/>
-				<p
-					className="text-muted-foreground px-1 text-xs"
-					aria-live="polite"
-				>
-					{describeExploration(exploration, drawnCount)}
-				</p>
-			</MapOverlayCard>
+			</div>
 		);
 	}
 

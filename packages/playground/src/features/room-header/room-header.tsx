@@ -1,5 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useContext, useEffect } from "react";
+import { cn } from "@semoss/ui/utils";
 import { NavigationButton } from "@/features/navigation/navigation-button";
 import { PageHeaderContext } from "@/features/navigation/page-header.context";
 import type { NewRoomWorkbenchPanels } from "@/features/workbench/use-workbench-panels";
@@ -28,7 +29,13 @@ export const RoomHeader = observer(
 		useEffect(() => registerPageHeader?.(), [registerPageHeader]);
 
 		return (
-			<header className="flex h-14 min-w-0 items-center gap-2.5 px-3 md:h-12 md:px-6">
+			<header
+				className={cn(
+					"flex h-14 min-w-0 items-center gap-2.5 px-3 md:h-12",
+					// the conversation is a narrow column beside an open Workspace
+					!room.sidebar.isOpen && "md:px-6",
+				)}
+			>
 				{/* only a layout that takes the header's place for it has navigation */}
 				{registerPageHeader && <NavigationButton placement="inline" />}
 				<div className="flex min-w-0 flex-1 items-center">

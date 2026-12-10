@@ -117,6 +117,7 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 		options: { predefinedPrompts: [], mcp: [] },
 		model: null,
 		mode: "ask",
+		sidebar: { isOpen: false },
 		isLoading: false,
 		isCancelling: false,
 		canCancel: false,

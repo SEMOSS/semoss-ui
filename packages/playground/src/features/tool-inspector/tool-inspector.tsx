@@ -57,13 +57,11 @@ export const ToolInspector = observer(
 		);
 		const parameters = toJS(tool.parameters ?? {});
 		const tabClassName = "min-h-0 min-w-0 flex-1 overflow-hidden";
-		const triggerClassName =
-			"h-8 flex-none rounded-none border-0 border-b-2 border-transparent px-2.5 text-xs shadow-none hover:text-foreground data-active:border-ring data-active:bg-transparent data-active:shadow-none dark:data-active:border-ring dark:data-active:bg-transparent";
 		const isVisited = (tab: string) =>
 			activeTab === tab || visitedTabs.includes(tab);
 
 		return (
-			<div className="bg-background text-foreground flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden p-3">
+			<div className="text-foreground flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden p-3">
 				<div className="shrink-0">
 					{header ?? (
 						<div className="flex min-w-0 items-start gap-2">
@@ -91,22 +89,17 @@ export const ToolInspector = observer(
 					className="min-h-0 min-w-0 flex-1 gap-2"
 				>
 					<TabsList
-						className="h-8 shrink-0 justify-start gap-1 rounded-none bg-transparent p-0"
+						variant="line"
+						className="shrink-0 gap-4"
 						aria-label={t("inspector.tabsLabel")}
 					>
-						<TabsTrigger value="info" className={triggerClassName}>
+						<TabsTrigger value="info">
 							{t("inspector.info")}
 						</TabsTrigger>
-						<TabsTrigger
-							value="inputs"
-							className={triggerClassName}
-						>
+						<TabsTrigger value="inputs">
 							{t("inspector.input")}
 						</TabsTrigger>
-						<TabsTrigger
-							value="output"
-							className={triggerClassName}
-						>
+						<TabsTrigger value="output">
 							{t("tabs.output")}
 						</TabsTrigger>
 					</TabsList>

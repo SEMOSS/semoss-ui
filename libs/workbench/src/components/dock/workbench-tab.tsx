@@ -237,13 +237,17 @@ export const WorkbenchTab: FC<WorkbenchTabProps> = memo(
 						}
 					}}
 					className={cn(
-						"group relative flex flex-none items-center gap-1.5 rounded-md text-xs select-none",
-						"max-w-40 px-2.5",
+						"group relative flex flex-none items-center gap-1.5 rounded-full text-xs select-none",
+						"max-w-40 px-2",
 						// touch-none exists for the desktop drag layer; on mobile
 						// it would stop a finger from scrolling the strip
 						compact
 							? cn("touch-pan-x", WORKBENCH_STYLES.mobileTab)
-							: "h-7 touch-none",
+							: cn(
+									"touch-none",
+									// Tabs `sm` is h-6 in a strip; a rail cell is a chromeButton tall
+									vertical ? "h-7" : "h-6",
+								),
 						isDragging && "opacity-40",
 						active
 							? WORKBENCH_STYLES.chromeButtonActive

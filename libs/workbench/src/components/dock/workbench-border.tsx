@@ -1,5 +1,6 @@
 import { type FC, useCallback, useMemo } from "react";
 import { Separator } from "@semoss/ui/separator";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { cn } from "@semoss/ui/utils";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
@@ -141,8 +142,11 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="rail"
 			data-rail={side}
 			className={cn(
-				"border-border bg-card flex flex-none items-center gap-1 border",
-				WORKBENCH_STYLES.railPadding,
+				surfaceVariants({ material: "sidebar" }),
+				"flex flex-none items-center",
+				vertical
+					? WORKBENCH_STYLES.railPadding.vertical
+					: WORKBENCH_STYLES.railPadding.horizontal,
 				vertical
 					? cn(WORKBENCH_STYLES.railThickness.vertical, "flex-col")
 					: cn(WORKBENCH_STYLES.railThickness.horizontal, "flex-row"),
@@ -191,7 +195,8 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="body"
 			style={vertical ? { width: border.size } : { height: border.size }}
 			className={cn(
-				"border-border bg-card flex min-h-0 min-w-0 flex-col overflow-hidden border",
+				surfaceVariants({ material: "sidebar" }),
+				"flex min-h-0 min-w-0 flex-col overflow-hidden",
 				BODY_ROUND[side],
 			)}
 		>
@@ -206,7 +211,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 					<div
 						data-border-header={side}
 						className={cn(
-							"border-border bg-card flex min-w-0 flex-none items-center gap-1 border-b px-2",
+							"border-border flex min-w-0 flex-none items-center gap-1 border-b px-2",
 							WORKBENCH_STYLES.borderHeader,
 						)}
 					>

@@ -300,7 +300,7 @@ test("inline folder tools retain their approval card inside the compact activity
 		parameters: { path: "draft.md", content: "Draft content" },
 		room: {
 			...base.room,
-			chatTools: { approveChatTool },
+			chatTools: { approveChatTool, chatToolDefinitions: [] },
 		},
 	} as unknown as ToolStore;
 	render(<ResponseMessageTool tool={tool} />);

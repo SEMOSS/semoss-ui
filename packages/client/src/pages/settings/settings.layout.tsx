@@ -142,7 +142,7 @@ export const SettingsLayout = () => {
 					adminMode: adminMode,
 				}}
 			>
-				<div className="flex flex-col gap-2 pb-8">
+				<div className="flex flex-1 flex-col gap-2 pb-8">
 					<div className="flex flex-col gap-2">
 						{matchedRoute.path && (
 							<NavbarLeft>

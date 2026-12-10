@@ -12,8 +12,11 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
 import { Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import { formatJson } from "@semoss/utility/json";
 import { ConnectorServiceIcon } from "@/features/connectors/components/connector-service-icon";
@@ -84,8 +87,9 @@ const formatResponse = (response: string): string =>
  * calls are approved or rejected for the harness to carry out.
  */
 export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
-	const { t } = useTranslation(["chatTools", "chatConnectors"]);
+	const { t } = useTranslation(["chatTools", "chatConnectors", "tool"]);
 	const [decision, setDecision] = useState<"allow" | "deny" | null>(null);
+	const [selectedTab, setSelectedTab] = useState<string | null>(null);
 
 	const room = tool.room;
 	const handleSignIn = useConnectProvider(signInToProvider);
@@ -422,6 +426,15 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 		);
 	}
 
+	const description = isFolder
+		? room.chatTools.chatToolDefinitions.find(
+				(item) => item.name === json.name,
+			)?.description
+		: json.description;
+	// the call's own input first while it waits for the user, its output once it has one
+	const activeTab = selectedTab ?? (hasResult ? "output" : "input");
+	const tabClassName = "min-w-0 text-sm";
+
 	const body = (
 		<div className="flex min-w-0 flex-col gap-3">
 			{header}
@@ -434,28 +447,68 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 				</Small>
 			) : null}
 
-			<div className="flex min-w-0 flex-col gap-3">
-				{isFolder ? renderFolderDetails() : renderArguments()}
-			</div>
-
-			{hasResult ? (
-				<ToolTextBlock
-					label={
-						tool.status === "ERROR"
-							? t("card.error")
-							: t("card.result")
-					}
+			<Tabs
+				value={activeTab}
+				onValueChange={setSelectedTab}
+				className="min-w-0 gap-3"
+			>
+				<TabsList
+					variant="line"
+					size="sm"
+					className="gap-4"
+					aria-label={t("tool:inspector.tabsLabel")}
 				>
-					{formatResponse(tool.response)}
-				</ToolTextBlock>
-			) : null}
+					<TabsTrigger value="info">
+						{t("tool:inspector.info")}
+					</TabsTrigger>
+					<TabsTrigger value="input">
+						{t("tool:inspector.input")}
+					</TabsTrigger>
+					<TabsTrigger value="output">
+						{t("tool:tabs.output")}
+					</TabsTrigger>
+				</TabsList>
+				<TabsContent value="info" className={tabClassName}>
+					<Small className="text-muted-foreground">
+						{description || tool.displayName}
+					</Small>
+				</TabsContent>
+				<TabsContent
+					value="input"
+					className={cn(tabClassName, "flex flex-col gap-3")}
+				>
+					{isFolder ? renderFolderDetails() : renderArguments()}
+				</TabsContent>
+				<TabsContent value="output" className={tabClassName}>
+					{hasResult ? (
+						<ToolTextBlock
+							label={
+								tool.status === "ERROR"
+									? t("card.error")
+									: t("card.result")
+							}
+						>
+							{formatResponse(tool.response)}
+						</ToolTextBlock>
+					) : (
+						<Small className="text-muted-foreground">
+							{t("tool:inspector.emptyOutput")}
+						</Small>
+					)}
+				</TabsContent>
+			</Tabs>
 
 			{footer}
 		</div>
 	);
 
 	return (
-		<div className="border-border bg-background rounded-md border p-3">
+		<div
+			className={cn(
+				surfaceVariants({ material: "glass" }),
+				"overflow-hidden rounded-2xl p-3",
+			)}
+		>
 			{body}
 		</div>
 	);

@@ -109,7 +109,7 @@ const AgentFilesPanel = ({ id }: WorkbenchPanelProps) => {
 
 	if (!hasFolder) {
 		return (
-			<div className="bg-background flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
+			<div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
 				<Small>No agent files yet</Small>
 				<Muted className="font-normal">
 					{access.readOnly
@@ -135,7 +135,7 @@ const AgentFilesPanel = ({ id }: WorkbenchPanelProps) => {
 	}
 
 	return (
-		<div className="bg-background flex size-full flex-col">
+		<div className="flex size-full flex-col">
 			<Muted className="block border-b px-3 py-2 font-normal">
 				The agent can read these files in every chat. Anyone who can use
 				the agent can read them too.

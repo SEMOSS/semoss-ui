@@ -66,7 +66,7 @@ export const DependencyLegendLists = ({
 					<p className={LEGEND_HEADING_CLASS}>Types</p>
 					<ul
 						aria-label="Types"
-						className="grid grid-cols-2 gap-x-4 gap-y-1.5"
+						className="grid grid-cols-3 gap-x-3 gap-y-1.5"
 					>
 						{families.map(({ family, count, isShown = true }) => {
 							const config = DEPENDENCY_FAMILIES[family];
@@ -87,7 +87,10 @@ export const DependencyLegendLists = ({
 											config.swatchClass,
 										)}
 									/>
-									<span className="min-w-0 flex-1 truncate">
+									<span
+										className="min-w-0 flex-1 truncate"
+										title={config.label}
+									>
 										{config.label}
 									</span>
 									{count === undefined ? null : (

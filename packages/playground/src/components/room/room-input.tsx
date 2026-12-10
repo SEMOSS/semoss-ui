@@ -1077,7 +1077,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												</Label>
 												<EngineSelect
 													id={modelSelectId}
-													className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-[11px] shadow-none"
+													className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-xs shadow-none"
 													name={modelName}
 													value={
 														model?.engine_id || ""

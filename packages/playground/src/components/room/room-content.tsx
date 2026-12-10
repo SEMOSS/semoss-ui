@@ -486,7 +486,13 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							setContentEle(ele);
 						}}
 					>
-						<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 px-4 pt-20 pb-6 md:pt-17 @md:px-8">
+						<div
+							className={cn(
+								"mx-auto box-content flex max-w-3xl flex-col gap-4 pt-20 pb-6 md:pt-17",
+								// a narrow column beside an open Workspace pads px-5
+								room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
+							)}
+						>
 							{room.agentGreeting && (
 								<RoomGreeting
 									room={room}
@@ -646,7 +652,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					</Tooltip>
 				)}
 			</div>
-			<div className="flex w-full shrink-0 flex-col px-4 py-4 @md:px-6">
+			<div
+				className={cn(
+					"flex w-full shrink-0 flex-col py-4",
+					room.sidebar.isOpen ? "px-5" : "px-4 @md:px-6",
+				)}
+			>
 				<div className="mx-auto flex w-full max-w-3xl flex-col">
 					<RoomInput
 						predefinedPrompts={room.options.predefinedPrompts}
