@@ -1,24 +1,10 @@
 import { runPixel } from "@semoss/sdk";
 import { encodeTextToBase64 } from "@semoss/utility/encoding";
-import { isRecord } from "@semoss/utility/object";
-
-export interface ApiTestResponse {
-	status: number;
-	headers: Record<string, string>;
-	body: unknown;
-	truncated: boolean;
-	durationMs: number;
-}
-
-function isTestResponse(value: unknown): value is ApiTestResponse {
-	return (
-		isRecord(value) &&
-		typeof value.status === "number" &&
-		isRecord(value.headers) &&
-		typeof value.truncated === "boolean" &&
-		typeof value.durationMs === "number"
-	);
-}
+import {
+	type HttpTestResponse,
+	isHttpTestResponse,
+	requireOutput,
+} from "./automation-rest-engine";
 
 /**
  * Sends one API Request node's configuration once through the server, which
@@ -31,17 +17,16 @@ export async function testAutomationRequest(
 	project: string,
 	config: Record<string, unknown>,
 	samples: Record<string, unknown>,
-): Promise<ApiTestResponse> {
+): Promise<HttpTestResponse> {
 	const configPayload = encodeTextToBase64(JSON.stringify(config));
 	const samplesPayload = encodeTextToBase64(JSON.stringify(samples));
-	const response = await runPixel(
-		`TestAutomationRequest(project=${JSON.stringify([project])}, config=${JSON.stringify([configPayload])}, inputs=${JSON.stringify([samplesPayload])});`,
+	const output = requireOutput(
+		await runPixel(
+			`TestAutomationRequest(project=${JSON.stringify([project])}, config=${JSON.stringify([configPayload])}, inputs=${JSON.stringify([samplesPayload])});`,
+		),
+		"The test request did not complete",
 	);
-	if (response.errors.length > 0) {
-		throw new Error(response.errors.join("\n"));
-	}
-	const output: unknown = response.pixelReturn?.[0]?.output;
-	if (!isTestResponse(output)) {
+	if (!isHttpTestResponse(output)) {
 		throw new Error("SEMOSS returned an unexpected test response.");
 	}
 	return output;

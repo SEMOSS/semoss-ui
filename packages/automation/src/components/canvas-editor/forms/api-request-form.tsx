@@ -11,8 +11,8 @@ import {
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
 import {
-	type ApiTestResponse,
 	getRestEngineInfo,
+	type HttpTestResponse,
 	type RestEngineInfo,
 	testAutomationRequest,
 } from "../../../api";
@@ -23,6 +23,7 @@ import {
 import type { ApiRequestConfig } from "../../../domain/automation.types";
 import { apiRequestWorkflowConfig } from "../../../domain/automation-workflow-adapter";
 import { ApiResponseView } from "./api-response-view";
+import { ConfirmAlert } from "./confirm-alert";
 import { EnginePickerField } from "./engine-picker-field";
 import { parameterDisplayValue, parameterValue } from "./parameter-values";
 import { BoundInput } from "./pill-input";
@@ -73,7 +74,7 @@ export function ApiRequestForm({
 	const [samples, setSamples] = useState<Record<string, string>>({});
 	const [confirming, setConfirming] = useState(false);
 	const [sending, setSending] = useState(false);
-	const [response, setResponse] = useState<ApiTestResponse | null>(null);
+	const [response, setResponse] = useState<HttpTestResponse | null>(null);
 	const [sendError, setSendError] = useState<string | null>(null);
 
 	// Show the engine's call and parameters (never its secret); reload after an edit.
@@ -253,8 +254,8 @@ export function ApiRequestForm({
 			</div>
 
 			{info && values !== null && info.parameters.length > 0 && (
-				<div className="flex flex-col gap-3 rounded-md border border-border bg-muted/30 p-3">
-					<p className="font-medium text-sm">Parameters</p>
+				<div className="border-border bg-muted/30 flex flex-col gap-3 rounded-md border p-3">
+					<p className="text-sm font-medium">Parameters</p>
 					{info.parameters.map((parameter) => (
 						<BoundInput
 							key={parameter.name}
@@ -304,8 +305,8 @@ export function ApiRequestForm({
 			)}
 
 			{references.length > 0 && (
-				<div className="rounded-md border border-border bg-muted/30 p-3">
-					<p className="font-medium text-sm">
+				<div className="border-border bg-muted/30 rounded-md border p-3">
+					<p className="text-sm font-medium">
 						Sample values for testing
 					</p>
 					<Small className="text-muted-foreground">
@@ -354,28 +355,15 @@ export function ApiRequestForm({
 			</div>
 
 			{confirming && info && (
-				<Alert>
-					<AlertTitle>Send a real {info.method} request?</AlertTitle>
-					<AlertDescription>
-						<p>
-							This calls the service now, with the engine's
-							credentials, and may change data.
-						</p>
-						<div className="mt-2 flex gap-2">
-							<Button type="button" size="sm" onClick={send}>
-								Send {info.method}
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								onClick={() => setConfirming(false)}
-							>
-								Cancel
-							</Button>
-						</div>
-					</AlertDescription>
-				</Alert>
+				<ConfirmAlert
+					title={`Send a real ${info.method} request?`}
+					confirmLabel={`Send ${info.method}`}
+					onConfirm={send}
+					onCancel={() => setConfirming(false)}
+				>
+					This calls the service now, with the engine's credentials,
+					and may change data.
+				</ConfirmAlert>
 			)}
 			{sendError && (
 				<Alert variant="destructive">

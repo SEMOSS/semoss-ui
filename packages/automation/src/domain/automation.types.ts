@@ -120,8 +120,6 @@ export interface FunctionEngineConfig {
 	params: string;
 }
 
-export type ApiRequestBodyType = "none" | "json" | "form" | "raw";
-
 /** Canvas form of an `api.request` node: a REST engine and the values for its parameters. */
 export interface ApiRequestConfig {
 	/** HTTP function engine that defines the call (required). */

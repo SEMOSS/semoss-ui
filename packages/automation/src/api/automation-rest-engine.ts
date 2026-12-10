@@ -475,7 +475,7 @@ export function draftFromInfo(info: RestEngineInfo): RestEngineDraft {
 	};
 }
 
-function requireOutput(
+export function requireOutput(
 	response: Awaited<ReturnType<typeof runPixel>>,
 	fallback: string,
 ): unknown {
@@ -594,7 +594,7 @@ export async function getRestEngineInfo(
 	};
 }
 
-function isTestResponse(value: unknown): value is HttpTestResponse {
+export function isHttpTestResponse(value: unknown): value is HttpTestResponse {
 	return (
 		isRecord(value) &&
 		typeof value.status === "number" &&
@@ -618,7 +618,7 @@ export async function sendSavedRestEngine(
 		),
 		"The request did not complete",
 	);
-	if (!isTestResponse(output)) {
+	if (!isHttpTestResponse(output)) {
 		throw new Error("SEMOSS returned an unexpected response.");
 	}
 	return output;

@@ -36,8 +36,12 @@ import {
 	suggestEngineName,
 	validateRestEngineDraft,
 } from "../../../api";
-import { parseCurlCommand } from "../../../domain/curl-import";
+import {
+	type CurlImportResult,
+	parseCurlCommand,
+} from "../../../domain/curl-import";
 import { type ApiResponseData, ApiResponseView } from "./api-response-view";
+import { ConfirmAlert } from "./confirm-alert";
 import { RestRowTable } from "./rest-row-table";
 
 const AUTH_OPTIONS: { value: HttpAuthType; label: string }[] = [
@@ -105,6 +109,10 @@ export function RestEngineEditor({
 	} | null>(null);
 	const [samples, setSamples] = useState<Record<string, string>>({});
 	const [confirming, setConfirming] = useState(false);
+	// A cURL command waiting for the user to agree to replace an existing engine's call.
+	const [pendingCurl, setPendingCurl] = useState<CurlImportResult | null>(
+		null,
+	);
 	const [sending, setSending] = useState(false);
 	const [response, setResponse] = useState<ApiResponseData | null>(null);
 	const [sendError, setSendError] = useState<string | null>(null);
@@ -131,52 +139,55 @@ export function RestEngineEditor({
 	const importCurl = () => {
 		try {
 			const result = parseCurlCommand(curl);
-			if (
-				engineId &&
-				!window.confirm(
-					"Replace this engine's address, method, path, query, headers and body with the cURL command? Authentication is kept unless the command carries its own.",
-				)
-			) {
+			if (engineId) {
+				// An existing engine's call is replaced only after the user agrees on the page.
+				setPendingCurl(result);
+				setCurlMessage(null);
 				return;
 			}
-			// A command without a credential must not switch off the engine's sign-in.
-			const keepAuth = Boolean(engineId) && result.auth.type === "none";
-			set({
-				name: draft.name || suggestEngineName(result.origin),
-				baseUrl: result.origin,
-				method: result.method,
-				path: result.pathname,
-				query: rowsFromRecord(result.query),
-				headers: rowsFromRecord(result.headers),
-				bodyType: result.bodyType,
-				body: result.bodyType === "form" ? "" : result.body,
-				formRows:
-					result.bodyType === "form"
-						? rowsFromRecord(formFields(result.body))
-						: [],
-				...(keepAuth
-					? {}
-					: {
-							authType: result.auth.type,
-							authValue: result.auth.value ?? "",
-							authUsername: result.auth.username ?? "",
-							authHeaderName:
-								result.auth.headerName ?? draft.authHeaderName,
-						}),
-			});
-			setCurl("");
-			setCurlMessage({
-				error: false,
-				text: result.warnings.length
-					? result.warnings.join(" ")
-					: "Imported. Add {{placeholders}} where values should change between uses.",
-			});
+			applyCurl(result);
 		} catch (error) {
 			setCurlMessage({
 				error: true,
 				text: error instanceof Error ? error.message : String(error),
 			});
 		}
+	};
+
+	const applyCurl = (result: CurlImportResult) => {
+		setPendingCurl(null);
+		// A command without a credential must not switch off the engine's sign-in.
+		const keepAuth = Boolean(engineId) && result.auth.type === "none";
+		set({
+			name: draft.name || suggestEngineName(result.origin),
+			baseUrl: result.origin,
+			method: result.method,
+			path: result.pathname,
+			query: rowsFromRecord(result.query),
+			headers: rowsFromRecord(result.headers),
+			bodyType: result.bodyType,
+			body: result.bodyType === "form" ? "" : result.body,
+			formRows:
+				result.bodyType === "form"
+					? rowsFromRecord(formFields(result.body))
+					: [],
+			...(keepAuth
+				? {}
+				: {
+						authType: result.auth.type,
+						authValue: result.auth.value ?? "",
+						authUsername: result.auth.username ?? "",
+						authHeaderName:
+							result.auth.headerName ?? draft.authHeaderName,
+					}),
+		});
+		setCurl("");
+		setCurlMessage({
+			error: false,
+			text: result.warnings.length
+				? result.warnings.join(" ")
+				: "Imported. Add {{placeholders}} where values should change between uses.",
+		});
 	};
 
 	const send = async () => {
@@ -257,7 +268,12 @@ export function RestEngineEditor({
 					<Select
 						value={draft.authType}
 						onValueChange={(value) =>
-							set({ authType: value as HttpAuthType })
+							// A secret typed for one kind of sign-in must not carry over to another.
+							set({
+								authType: value as HttpAuthType,
+								authValue: "",
+								authUsername: "",
+							})
 						}
 					>
 						<SelectTrigger aria-label="Authentication">
@@ -380,28 +396,28 @@ export function RestEngineEditor({
 			</div>
 
 			{confirming && (
-				<Alert>
-					<AlertTitle>Send a real {draft.method} request?</AlertTitle>
-					<AlertDescription>
-						<p>
-							This calls the service now, with the real
-							credentials, and may change data.
-						</p>
-						<div className="mt-2 flex gap-2">
-							<Button type="button" size="sm" onClick={send}>
-								Send {draft.method}
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								onClick={() => setConfirming(false)}
-							>
-								Cancel
-							</Button>
-						</div>
-					</AlertDescription>
-				</Alert>
+				<ConfirmAlert
+					title={`Send a real ${draft.method} request?`}
+					confirmLabel={`Send ${draft.method}`}
+					onConfirm={send}
+					onCancel={() => setConfirming(false)}
+				>
+					This calls the service now, with the real credentials, and
+					may change data.
+				</ConfirmAlert>
+			)}
+
+			{pendingCurl && (
+				<ConfirmAlert
+					title="Replace this engine's call?"
+					confirmLabel="Replace"
+					onConfirm={() => applyCurl(pendingCurl)}
+					onCancel={() => setPendingCurl(null)}
+				>
+					The address, method, path, query, headers and body are
+					replaced with the cURL command. Authentication is kept
+					unless the command carries its own.
+				</ConfirmAlert>
 			)}
 
 			<details className="border-border rounded-md border p-3">

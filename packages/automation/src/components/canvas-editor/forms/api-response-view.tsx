@@ -1,12 +1,8 @@
 import { Badge, Small } from "@semoss/ui/next";
+import type { HttpTestResponse } from "../../../api";
 
-export interface ApiResponseData {
-	status: number;
-	headers: Record<string, string>;
-	body: unknown;
-	truncated: boolean;
-	durationMs: number;
-}
+/** What a call returned; the same shape the server sends for a test call. */
+export type ApiResponseData = HttpTestResponse;
 
 function statusTone(status: number): "default" | "secondary" | "destructive" {
 	if (status >= 400) return "destructive";
@@ -17,7 +13,7 @@ function statusTone(status: number): "default" | "secondary" | "destructive" {
 /** Shows a call's status, timing, headers and body. */
 export function ApiResponseView({ response }: { response: ApiResponseData }) {
 	return (
-		<div className="flex flex-col gap-2 rounded-md border border-border p-3">
+		<div className="border-border flex flex-col gap-2 rounded-md border p-3">
 			<div className="flex items-center gap-2">
 				<Badge variant={statusTone(response.status)}>
 					{response.status}
@@ -35,7 +31,7 @@ export function ApiResponseView({ response }: { response: ApiResponseData }) {
 						.join("\n")}
 				</pre>
 			</details>
-			<pre className="max-h-80 overflow-auto rounded bg-muted/40 p-2 text-xs">
+			<pre className="bg-muted/40 max-h-80 overflow-auto rounded p-2 text-xs">
 				{response.body === null || response.body === undefined
 					? ""
 					: typeof response.body === "string"

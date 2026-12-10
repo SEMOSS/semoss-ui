@@ -1,5 +1,4 @@
-import type { HttpAuthType } from "../api/automation-rest-engine";
-import type { ApiRequestBodyType } from "./automation.types";
+import type { HttpAuthType, HttpBodyType } from "../api/automation-rest-engine";
 
 /** The credential found in a cURL command, used to pre-fill a new REST engine. */
 export interface CurlImportAuth {
@@ -24,7 +23,7 @@ export interface CurlImportResult {
 	/** Headers other than credentials (those are in `auth`). */
 	headers: Record<string, string>;
 	auth: CurlImportAuth;
-	bodyType: ApiRequestBodyType;
+	bodyType: HttpBodyType;
 	body: string;
 	/** Things the user should know, such as a dropped cookie. */
 	warnings: string[];
@@ -283,7 +282,7 @@ export function parseCurlCommand(command: string): CurlImportResult {
 	const contentType = contentTypeName
 		? headers[contentTypeName].toLowerCase()
 		: "";
-	let bodyType: ApiRequestBodyType = "none";
+	let bodyType: HttpBodyType = "none";
 	if (body) {
 		let isJson = jsonFlag || contentType.includes("json");
 		if (!isJson && !contentType) {
