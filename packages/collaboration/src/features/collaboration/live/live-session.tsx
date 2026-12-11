@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useInsight } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import type { CollaborationState } from "../state/collaboration.types";
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";
 import { loadLiveState } from "./live-state";
@@ -75,7 +76,7 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
 		return (
 			<div className="mx-auto max-w-lg space-y-3 p-8 text-sm">
 				<p className="font-medium">
-					Could not load your Teamwork data.
+					Could not load your <AppName /> data.
 				</p>
 				<p className="text-muted-foreground">{error}</p>
 				<div className="flex gap-2">

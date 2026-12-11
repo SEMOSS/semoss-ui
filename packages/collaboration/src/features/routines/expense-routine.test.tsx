@@ -28,7 +28,7 @@ const routine: ExpenseRoutine = {
 	configured: true,
 	enabled: true,
 	timezone: "America/New_York",
-	recipients: ["jbell@deloitte.com"],
+	recipients: ["jbell@example.com"],
 	documentsId: "e8f3a1c2-5b6d-4a7e-9c0f-1d2e3b4a5f60",
 	subjects: ["Meeting Approval", "Business Approval"],
 	nextRunAt: null,
@@ -71,7 +71,7 @@ describe("expense review settings", () => {
 		const settings: ExpenseRoutineSettings = {
 			enabled: true,
 			timezone: "America/New_York",
-			recipients: ["jbell@deloitte.com"],
+			recipients: ["jbell@example.com"],
 		};
 		const run = vi.fn(async () => ({
 			pixelReturn: [{ output: routine, operationType: ["OPERATION"] }],
@@ -90,7 +90,7 @@ describe("expense review settings", () => {
 			"more addresses than the server keeps",
 			Array.from(
 				{ length: EXPENSE_RECIPIENT_LIMIT + 1 },
-				(_, n) => `a${n}@deloitte.com`,
+				(_, n) => `a${n}@example.com`,
 			),
 		],
 	])("rejects %s", (_, recipients) => {
@@ -115,28 +115,28 @@ describe("ExpenseRoutineForm", () => {
 	it("shows each address as a chip and saves the chips as a list", async () => {
 		const { user, onSave, input } = renderForm();
 		expect(
-			screen.getByRole("button", { name: "Edit jbell@deloitte.com" }),
+			screen.getByRole("button", { name: "Edit jbell@example.com" }),
 		).toBeVisible();
 		expect(input).toHaveValue("");
-		await user.type(input, "LHughes@deloitte.com{Enter}");
+		await user.type(input, "LHughes@example.com{Enter}");
 		expect(
-			screen.getByRole("button", { name: "Edit LHughes@deloitte.com" }),
+			screen.getByRole("button", { name: "Edit LHughes@example.com" }),
 		).toBeVisible();
 		expect(input).toHaveValue("");
 		await autosave();
 		expect(onSave).toHaveBeenLastCalledWith({
 			enabled: true,
 			timezone: "America/New_York",
-			recipients: ["jbell@deloitte.com", "LHughes@deloitte.com"],
+			recipients: ["jbell@example.com", "LHughes@example.com"],
 		});
 		await user.click(
-			screen.getByRole("button", { name: "Remove jbell@deloitte.com" }),
+			screen.getByRole("button", { name: "Remove jbell@example.com" }),
 		);
 		await autosave();
 		expect(onSave).toHaveBeenLastCalledWith({
 			enabled: true,
 			timezone: "America/New_York",
-			recipients: ["LHughes@deloitte.com"],
+			recipients: ["LHughes@example.com"],
 		});
 	});
 

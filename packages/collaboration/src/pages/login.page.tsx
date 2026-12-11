@@ -2,8 +2,8 @@ import { Navigate, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import { LoginForm } from "@semoss/shared";
 import { H1, Spinner } from "@semoss/ui/next";
-import { AppLogo } from "@/components/common/app-logo";
-import { lexicon } from "@/lib/lexicon";
+import { BrandLogo } from "@/components/common/brand";
+import { useBrand } from "@/lib/brand";
 
 function getReturnTarget(state: unknown): string {
 	if (
@@ -23,6 +23,7 @@ function getReturnTarget(state: unknown): string {
  * Microsoft), then sends the user back to where they were going.
  */
 export const LoginPage = () => {
+	const { name } = useBrand();
 	const status = useSession((state) => state.status);
 	const { state } = useLocation();
 	const target = getReturnTarget(state);
@@ -44,9 +45,9 @@ export const LoginPage = () => {
 		<main className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-xs space-y-6">
 				<div className="flex justify-center">
-					<AppLogo className="h-9" />
+					<BrandLogo className="h-9" />
 					{/* the logo spells the name; the heading says it to a screen reader */}
-					<H1 className="sr-only">{lexicon.app}</H1>
+					<H1 className="sr-only">{name}</H1>
 				</div>
 				<LoginForm />
 			</div>

@@ -2,9 +2,11 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { parseMailPage } from "./mail.parsers";
+import type { MailFolder } from "./mail.types";
 import { MailboxView, type MailboxViewProps } from "./mailbox-view";
 
 const mocks = vi.hoisted(() => ({
+	insightId: "origin",
 	messages: [] as unknown[],
 	pageError: null as { kind: string; message: string } | null,
 	loadMore: vi.fn(),
@@ -14,32 +16,70 @@ const mocks = vi.hoisted(() => ({
 	pageOptions: undefined as unknown,
 	// the whole-listing read behind Select All
 	readThreads: vi.fn(),
+	readWithSubfolders: vi.fn(),
+	readCheckedFolders: vi.fn(),
 	// where the read of the mailbox's folders stands, why it failed, and its own way to read again
 	foldersStatus: "ready",
+	inboxChildren: 0 as number | undefined,
+	otherFolders: [] as MailFolder[],
+	childrenByParent: {} as Record<string, MailFolder[]>,
 	foldersError: null as { kind: string; message: string } | null,
 	reloadFolders: vi.fn(),
 }));
 vi.mock("@semoss/sdk/react", () => ({
-	useInsight: () => ({ insightId: "origin" }),
+	useInsight: () => ({ insightId: mocks.insightId }),
 }));
 vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({
-		t: (key: string) => key,
+		t: (key: string, values?: { folder?: string }) => {
+			if (key === "mail.selectFolder") return `Select ${values?.folder}`;
+			if (key === "mail.backTo") return `Back to ${values?.folder}`;
+			return key === "mail.inbox" ? "Inbox" : key;
+		},
 		i18n: { language: "en", dir: () => "ltr" },
 	}),
 }));
 vi.mock("../core/use-connector-query", () => ({
-	useConnectorQuery: () => ({
-		// the folder listing's first batch, the only thing these tests read through it
-		data:
-			mocks.foldersStatus === "ready"
-				? { folders: [], rawCount: 0, hasMore: false }
-				: null,
-		status: mocks.foldersStatus,
-		error: mocks.foldersError,
-		isRefreshing: false,
-		reload: mocks.reloadFolders,
-	}),
+	useConnectorQuery: (
+		pixel: string | null,
+		parse: (raw: unknown) => unknown,
+	) => {
+		const parentId = pixel?.match(/parentId=\["([^"]+)"\]/)?.[1];
+		const folders = parentId
+			? (mocks.childrenByParent[parentId] ?? [])
+			: [
+					{
+						id: "real-inbox",
+						name: "Inbox",
+						depth: 0,
+						wellKnownName: "inbox",
+						childFolderCount: mocks.inboxChildren,
+					},
+					...mocks.otherFolders,
+				];
+		return {
+			data:
+				pixel?.includes("ListMailFolders") &&
+				mocks.foldersStatus === "ready"
+					? parse({
+							parentId,
+							folders,
+							count: folders.length,
+							hasMore: false,
+						})
+					: null,
+			status: pixel ? mocks.foldersStatus : "idle",
+			error: mocks.foldersError,
+			isRefreshing: false,
+			reload: mocks.reloadFolders,
+		};
+	},
+}));
+vi.mock("./mail-subfolder-threads", () => ({
+	readMailThreadsWithSubfolders: (...args: unknown[]) =>
+		mocks.readWithSubfolders(...args),
+	readCheckedMailFolders: (...args: unknown[]) =>
+		mocks.readCheckedFolders(...args),
 }));
 vi.mock("./use-mail-pages", () => ({
 	readMailThreads: (...args: unknown[]) => mocks.readThreads(...args),
@@ -82,12 +122,16 @@ beforeEach(() => {
 		},
 	);
 	vi.clearAllMocks();
+	mocks.insightId = "origin";
 	mocks.messages = parseMailPage({
 		messages: [{ id: "m1", subject: "A long subject", fromName: "Sender" }],
 	}).messages;
 	mocks.pageError = null;
 	mocks.hasMore = false;
 	mocks.foldersStatus = "ready";
+	mocks.inboxChildren = 0;
+	mocks.otherFolders = [];
+	mocks.childrenByParent = {};
 	mocks.foldersError = null;
 	container = document.createElement("div");
 	document.body.append(container);
@@ -388,7 +432,7 @@ it("offers Select All only to a host that takes it, on a page of its own, and ha
 	expect(onSelectAll).toHaveBeenCalledExactlyOnceWith({
 		threads,
 		isCapped: true,
-		folderName: "mail.inbox",
+		folderName: "Inbox",
 	});
 
 	// a listing that could not be read hands nothing over, and the button comes back
@@ -402,3 +446,239 @@ it("offers Select All only to a host that takes it, on a page of its own, and ha
 	await render({ presentation: "page", onSelectAll });
 	expect(selectAll()?.disabled).toBe(true);
 });
+
+it("lets an empty Outlook parent offer its filtered subfolders only when requested", async () => {
+	const selectAll = () =>
+		[...container.querySelectorAll("button")].find(
+			(button) => button.textContent === "mail.selectAll",
+		);
+	mocks.messages = [];
+	mocks.inboxChildren = 2;
+	const found = { threads: [], isCapped: false };
+	mocks.readThreads.mockResolvedValue(found);
+	const onSelectAll = vi.fn<NonNullable<MailboxViewProps["onSelectAll"]>>();
+	await render({ presentation: "page", onSelectAll });
+	expect(selectAll()?.disabled).toBe(false);
+	await act(async () => selectAll()?.click());
+	expect(mocks.readWithSubfolders).not.toHaveBeenCalled();
+	const signal = new AbortController().signal;
+	const { isGrouped: _isGrouped, ...listing } = mocks.pageOptions as Record<
+		string,
+		unknown
+	>;
+	await onSelectAll.mock.calls[0][0].readWithSubfolders?.(signal);
+	expect(mocks.readWithSubfolders).toHaveBeenCalledExactlyOnceWith(
+		"origin",
+		listing,
+		found,
+		signal,
+	);
+
+	await render({ provider: "google", presentation: "page", onSelectAll });
+	expect(selectAll()?.disabled).toBe(true);
+});
+
+const buttonWithText = (text: string) =>
+	[...container.querySelectorAll("button")].find(
+		(button) => button.textContent === text,
+	);
+
+const folderCheck = (path: string) =>
+	container.querySelector<HTMLButtonElement>(
+		`[role="checkbox"][aria-label="Select ${path}"]`,
+	);
+
+/** Invoices is known only to the current folder's direct-children endpoint. */
+const offerMailboxFolders = () => {
+	const child = (
+		id: string,
+		name: string,
+		parentId: string,
+		childFolderCount = 0,
+	): MailFolder => ({ id, name, parentId, depth: 1, childFolderCount });
+	const projects = child("p", "Projects", "inbox", 1);
+	const invoices = child("i", "Invoices", "inbox");
+	const plans = child("plans", "Plans", "p");
+	mocks.inboxChildren = 2;
+	mocks.otherFolders = [
+		{ ...projects, parentId: "real-inbox", path: "Inbox/Projects" },
+		{ ...plans, depth: 2, path: "Inbox/Projects/Plans" },
+		{ id: "archive", name: "Archive", depth: 0, childFolderCount: 1 },
+	];
+	mocks.childrenByParent = {
+		inbox: [projects, invoices],
+		p: [plans],
+		archive: [child("tax", "Tax", "archive")],
+	};
+};
+
+const chooseInFolderPicker = async (name: string) => {
+	await act(async () =>
+		container
+			.querySelector<HTMLButtonElement>(
+				'button[aria-label="mail.folderPicker"]',
+			)
+			?.click(),
+	);
+	const button = [
+		...document.body.querySelectorAll<HTMLElement>(
+			'[role="treeitem"] [role="button"]',
+		),
+	].find((row) => row.textContent === name);
+	expect(button).toBeDefined();
+	await act(async () => button?.click());
+};
+
+const visibleFolderChecks = () =>
+	container.querySelectorAll('[role="checkbox"]');
+
+it("shows the selected folder's direct children and only mail when a child has no subfolders", async () => {
+	offerMailboxFolders();
+	await render({ presentation: "page", onSelectAll: vi.fn() });
+	expect(visibleFolderChecks()).toHaveLength(2);
+	expect(folderCheck("Inbox/Projects")).not.toBeNull();
+	expect(folderCheck("Inbox/Invoices")).not.toBeNull();
+	expect(folderCheck("Inbox/Projects/Plans")).toBeNull();
+	expect(folderCheck("Archive")).toBeNull();
+	await act(async () => buttonWithText("Projects")?.click());
+	expect(mocks.pageOptions).toMatchObject({ folder: "p" });
+	expect(visibleFolderChecks()).toHaveLength(1);
+	expect(folderCheck("Inbox/Projects/Plans")).not.toBeNull();
+	await act(async () => buttonWithText("Plans")?.click());
+	expect(mocks.pageOptions).toMatchObject({ folder: "plans" });
+	expect(visibleFolderChecks()).toHaveLength(0);
+	expect(
+		container.querySelector('section[aria-label="mail.subfolders"]'),
+	).toBeNull();
+	expect(
+		container.querySelector('[data-item-key="message:m1"]'),
+	).not.toBeNull();
+
+	await chooseInFolderPicker("Archive");
+	expect(mocks.pageOptions).toMatchObject({ folder: "archive" });
+	expect(visibleFolderChecks()).toHaveLength(1);
+	expect(folderCheck("Archive/Tax")).not.toBeNull();
+	await act(async () => buttonWithText("Tax")?.click());
+	expect(mocks.pageOptions).toMatchObject({ folder: "tax" });
+	expect(
+		container.querySelector('button[aria-label="mail.folderPicker"]')
+			?.textContent,
+	).toBe("Archive/Tax");
+	const backToArchive = container.querySelector<HTMLButtonElement>(
+		'button[aria-label="Back to Archive"]',
+	);
+	expect(backToArchive).not.toBeNull();
+	await act(async () => backToArchive?.click());
+	expect(mocks.pageOptions).toMatchObject({ folder: "archive" });
+	expect(folderCheck("Archive/Tax")).not.toBeNull();
+});
+
+it("reviews checked direct children independently of the current mail filters or message detail", async () => {
+	offerMailboxFolders();
+	const found = {
+		threads: [{ conversationId: "outside-the-current-search" }],
+		isCapped: false,
+		readWithSubfolders: vi.fn(),
+	};
+	mocks.readCheckedFolders
+		.mockRejectedValueOnce(new Error("Folder temporarily unavailable"))
+		.mockResolvedValueOnce(found);
+	const onSelectAll = vi.fn<NonNullable<MailboxViewProps["onSelectAll"]>>();
+	await render({ presentation: "page", onSelectAll });
+
+	await act(async () => folderCheck("Inbox/Projects")?.click());
+	expect(mocks.pageOptions).toMatchObject({ folder: "inbox" });
+	await act(async () =>
+		container
+			.querySelector<HTMLButtonElement>('[data-item-key="message:m1"]')
+			?.click(),
+	);
+	const back = container.querySelector<HTMLButtonElement>(
+		'button[aria-label="Back to Inbox"]',
+	);
+	expect(back).not.toBeNull();
+	await act(async () => back?.click());
+	expect(folderCheck("Inbox/Projects")?.getAttribute("aria-checked")).toBe(
+		"true",
+	);
+	await act(async () => buttonWithText("mail.hasAttachments")?.click());
+	expect(mocks.pageOptions).toMatchObject({
+		folder: "inbox",
+		search: "hasattachment:true",
+	});
+	expect(folderCheck("Inbox/Projects")?.getAttribute("aria-checked")).toBe(
+		"true",
+	);
+	expect(folderCheck("Inbox/Invoices")?.getAttribute("aria-checked")).toBe(
+		"false",
+	);
+	await act(async () => folderCheck("Inbox/Invoices")?.click());
+	expect(mocks.readCheckedFolders).not.toHaveBeenCalled();
+	expect(onSelectAll).not.toHaveBeenCalled();
+
+	await act(async () => buttonWithText("mail.reviewFolders")?.click());
+	expect(mocks.readCheckedFolders).toHaveBeenCalledExactlyOnceWith(
+		"origin",
+		[
+			expect.objectContaining({ id: "p" }),
+			expect.objectContaining({ id: "i" }),
+		],
+		expect.any(AbortSignal),
+	);
+	expect(onSelectAll).not.toHaveBeenCalled();
+	await act(async () => buttonWithText("mail.reviewFolders")?.click());
+	expect(onSelectAll).toHaveBeenCalledExactlyOnceWith({
+		...found,
+		folderName: expect.stringMatching(/Inbox\/Projects.*Inbox\/Invoices/),
+		wholeFolders: true,
+	});
+	expect(mocks.readThreads).not.toHaveBeenCalled();
+	expect(found.readWithSubfolders).not.toHaveBeenCalled();
+});
+
+it.each(["insight change", "sign out", "folder change"])(
+	"drops checked folders and discards a pending review on %s",
+	async (change) => {
+		offerMailboxFolders();
+		let finish: () => void;
+		mocks.readCheckedFolders.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = () =>
+						resolve({
+							threads: [{ conversationId: "old-account" }],
+							isCapped: false,
+						});
+				}),
+		);
+		const onSelectAll = vi.fn();
+		await render({ presentation: "page", onSelectAll });
+		await act(async () => folderCheck("Inbox/Projects")?.click());
+		await act(async () => buttonWithText("mail.reviewFolders")?.click());
+		expect(mocks.readCheckedFolders).toHaveBeenCalledOnce();
+		const signal: AbortSignal = mocks.readCheckedFolders.mock.calls[0][2];
+		if (change === "sign out") {
+			mocks.foldersStatus = "signedOut";
+			await render({ presentation: "page", onSelectAll });
+			expect(folderCheck("Inbox/Projects")).toBeNull();
+			mocks.foldersStatus = "ready";
+		} else if (change === "folder change") {
+			await chooseInFolderPicker("Archive");
+			expect(
+				folderCheck("Archive/Tax")?.getAttribute("aria-checked"),
+			).toBe("false");
+			expect(buttonWithText("mail.reviewFolders")).toBeUndefined();
+			expect(signal.aborted).toBe(true);
+			await chooseInFolderPicker("Inbox");
+		} else {
+			mocks.insightId = "new-account";
+		}
+		await render({ presentation: "page", onSelectAll });
+		expect(signal.aborted).toBe(true);
+		expect(
+			folderCheck("Inbox/Projects")?.getAttribute("aria-checked"),
+		).toBe("false");
+		await act(async () => finish());
+		expect(onSelectAll).not.toHaveBeenCalled();
+	},
+);

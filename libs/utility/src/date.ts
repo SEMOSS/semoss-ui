@@ -17,6 +17,18 @@ export const formatLocalDateTime = (
 	return dayjs.utc(dateString).local().format(format);
 };
 
+/**
+ * The viewer's time zone, as the browser names it, such as America/New_York.
+ * @returns The time zone, or UTC when the browser names none
+ */
+export const getLocalTimeZone = (): string => {
+	try {
+		return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+	} catch {
+		return "UTC";
+	}
+};
+
 /** Format a UTC date string as relative time, such as "2 hours ago". */
 export const formatDateToRelative = (
 	dateString: string | undefined,

@@ -6,7 +6,11 @@ import { createInitialCollaborationState } from "@/features/collaboration/state/
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
 import { markTwinOpened } from "@/features/digital-twin/opened-twins";
 import { roomPath } from "@/lib/workspace-paths";
-import { useDashboard, useTwinShares } from "./dashboard.context";
+import {
+	useDashboard,
+	useRoutineShares,
+	useTwinShares,
+} from "./dashboard.context";
 import { DashboardProvider } from "./dashboard-provider";
 
 const mocks = vi.hoisted(() => {
@@ -222,5 +226,89 @@ describe("personas shared with the person", () => {
 				expect.anything(),
 			),
 		);
+	});
+});
+
+/** What the menu counts and the Routines page lists: the routines other people shared with the person. */
+function RoutineShares() {
+	const shares = useRoutineShares();
+	return (
+		<>
+			<output>
+				{shares.data?.map((routine) => routine.name).join(", ") ??
+					"unread"}
+			</output>
+			<button type="button" onClick={shares.refresh}>
+				Read again
+			</button>
+		</>
+	);
+}
+
+describe("routines shared with the person", () => {
+	beforeEach(() => {
+		localStorage.clear();
+		mocks.said.mockClear();
+	});
+	afterEach(() => {
+		mocks.readsForReal = false;
+		mocks.run.mockReset();
+	});
+
+	it("reads them once for the whole shell, says nothing about them, and reads them again when asked", async () => {
+		const digest = {
+			shareId: "share-1",
+			sharedBy: "Bo Chen",
+			name: "Client asks digest",
+			prompt: "Summarize what my clients asked for.",
+			days: ["MON"],
+			time: "08:00",
+			delivery: "email",
+			documents: false,
+			leftOut: 0,
+			sharedAt: "2026-12-08 14:00:00",
+			addedAt: null,
+		};
+		const shared = [digest];
+		mocks.readsForReal = true;
+		mocks.run.mockImplementation(async (statement: string) => ({
+			pixelReturn: [
+				{
+					output:
+						statement === "WorkListSharedRoutines();"
+							? { routines: shared }
+							: statement.startsWith("MyProjects(")
+								? []
+								: { updates: [], lastCheck: null },
+					operationType: ["OPERATION"],
+				},
+			],
+		}));
+		const reads = () =>
+			mocks.run.mock.calls.filter(
+				([statement]) => statement === "WorkListSharedRoutines();",
+			).length;
+		const router = createMemoryRouter([
+			{
+				Component: Shell,
+				children: [{ path: "/", Component: RoutineShares }],
+			},
+		]);
+		render(<RouterProvider router={router} />);
+
+		expect(await screen.findByText("Client asks digest")).toBeVisible();
+		expect(reads()).toBe(1);
+		// no pop-up for a shared routine: the menu's count and its tab say it
+		expect(mocks.said).not.toHaveBeenCalled();
+
+		// after an add or a removal the page asks for the list again
+		shared.push({ ...digest, shareId: "share-2", name: "Pipeline check" });
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Read again" }));
+		expect(
+			await screen.findByText("Client asks digest, Pipeline check"),
+		).toBeVisible();
+		expect(reads()).toBe(2);
 	});
 });
