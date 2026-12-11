@@ -6,6 +6,7 @@ import {
 	countStorageItems,
 	createDefaultRunaiSpecForm,
 	parseRunaiInferenceSpec,
+	switchRunaiLaunchMode,
 } from "./runai-inference-spec";
 
 describe("runai-inference-spec", () => {
@@ -264,5 +265,76 @@ describe("runai-inference-spec", () => {
 			}),
 		);
 		expect(badJson.ok).toBe(false);
+	});
+
+	it("carries guided edits into Custom Command arguments an earlier switch left there", () => {
+		const extraArgs = `--max-num-seqs 256 --speculative-config '{"method":"dspark"}'`;
+		const filled = createDefaultRunaiSpecForm({
+			modelName: "thinkingmachines/Inkling-2-Mini",
+			extraArgs,
+		});
+
+		const back = switchRunaiLaunchMode(
+			switchRunaiLaunchMode(filled, "custom"),
+			"vllm",
+		);
+		// An untouched round trip leaves the guided fields as they were filled in.
+		expect(back).toMatchObject({
+			launchMode: "vllm",
+			modelName: "thinkingmachines/Inkling-2-Mini",
+			extraArgs,
+		});
+
+		const custom = switchRunaiLaunchMode(
+			{ ...back, maxModelLen: "1048576" },
+			"custom",
+		);
+		expect(custom.args).toBe(
+			`--model thinkingmachines/Inkling-2-Mini --max-model-len 1048576 ${extraArgs}`,
+		);
+	});
+
+	it("fills the guided fields from edited Custom Command arguments", () => {
+		const guided = switchRunaiLaunchMode(
+			createDefaultRunaiSpecForm({
+				launchMode: "custom",
+				modelName: "stale-model",
+				args: "--model meta-llama/Llama-3.1-8B-Instruct --max-model-len 32768 --max-num-seqs 64",
+			}),
+			"vllm",
+		);
+
+		expect(guided).toMatchObject({
+			launchMode: "vllm",
+			modelName: "meta-llama/Llama-3.1-8B-Instruct",
+			maxModelLen: "32768",
+			extraArgs: "--max-num-seqs 64",
+		});
+	});
+
+	it("keeps arguments the guided fields cannot hold whole and in order", () => {
+		const quoted = `--model x --speculative-config '{"method":"dspark"}'`;
+		const fromQuoted = switchRunaiLaunchMode(
+			createDefaultRunaiSpecForm({ launchMode: "custom", args: quoted }),
+			"vllm",
+		);
+		expect(fromQuoted.modelName).toBe("");
+		expect(buildVllmArgs(fromQuoted)).toBe(quoted);
+
+		// Moving the flags ahead of `serve` would break the command.
+		const serve =
+			"serve /models/Ergo --served-model-name Amazon-FMR/Ergo --tensor-parallel-size 4";
+		const roundTrip = switchRunaiLaunchMode(
+			switchRunaiLaunchMode(
+				createDefaultRunaiSpecForm({
+					launchMode: "custom",
+					command: "vllm",
+					args: serve,
+				}),
+				"vllm",
+			),
+			"custom",
+		);
+		expect(roundTrip).toMatchObject({ command: "vllm", args: serve });
 	});
 });

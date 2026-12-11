@@ -395,6 +395,62 @@ export interface ThemeMap {
 			enableRoomSkills?: boolean;
 		};
 	};
+
+	/**
+	 * Branding for the Collaboration app. Every field is optional: with no block,
+	 * the app shows the plain SEMOSS look and the name "Collaboration".
+	 */
+	collaboration?: {
+		/** The app's name, in the nav, the page title, the sign-in page and its copy. Defaults to "Collaboration". */
+		name?: string;
+		/** One character of the name drawn in the brand color, such as the "." in "Acme.Work". */
+		nameAccent?: string;
+		/** The font a browser uses until its user picks one in Settings. Defaults to "standard". */
+		typeface?: "calm" | "standard";
+		/** The Outlook folder routine drafts are saved in. Defaults to "<name> drafts". */
+		draftFolderName?: string;
+		/** Image sources: an https URL, a path on this server, or a data:image URI. */
+		images?: {
+			/** The wordmark on the sign-in page, for a light page. */
+			logo?: string;
+			/** The wordmark for a dark page. */
+			logoDark?: string;
+			/** The mark beside the name in the nav. */
+			mark?: string;
+			/** The mark for a dark page. */
+			markDark?: string;
+			favicon?: string;
+			/** The photo on Today. */
+			hero?: string;
+		};
+		colors?: {
+			/** The accent color for the name's accent character and the mark. Defaults to the primary color. */
+			brand?: string;
+			/** Color variables (without the "--") for the light page, such as "primary" or "background". */
+			light?: Record<string, string>;
+			/** Color variables for the dark page. */
+			dark?: Record<string, string>;
+		};
+		/** Styling of the routine emails; each key falls back to a neutral default. */
+		email?: {
+			/** The word or name on the header band. Defaults to the app name. */
+			header?: string;
+			/** One character of the header drawn in the accent color. */
+			headerAccent?: string;
+			headerBackground?: string;
+			headerText?: string;
+			headerMuted?: string;
+			accent?: string;
+			text?: string;
+			muted?: string;
+			line?: string;
+			fill?: string;
+			link?: string;
+			font?: string;
+			/** The footer's opening words, such as "Prepared by Acme"; each routine adds what it was prepared from. */
+			preparedBy?: string;
+		};
+	};
 }
 
 export interface MCP {
