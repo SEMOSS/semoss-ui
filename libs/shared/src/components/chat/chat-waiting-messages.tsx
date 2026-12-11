@@ -107,7 +107,7 @@ export const ChatWaitingMessages = ({
 				>
 					<h3
 						id={`${id}-title`}
-						className="px-1 font-medium text-muted-foreground text-xs"
+						className="text-muted-foreground px-1 text-xs font-medium"
 					>
 						{t("queue.title")}
 					</h3>
@@ -121,7 +121,7 @@ export const ChatWaitingMessages = ({
 							return (
 								<li
 									key={message.runId}
-									className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2"
+									className="bg-card flex items-start gap-2 rounded-lg border px-3 py-2"
 								>
 									<span
 										aria-hidden="true"
@@ -129,13 +129,13 @@ export const ChatWaitingMessages = ({
 											"mt-1.5 size-2 shrink-0 rounded-full",
 											state === "STALLED"
 												? "bg-destructive"
-												: "animate-pulse bg-primary",
+												: "bg-primary animate-pulse",
 										)}
 									/>
 									<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 										<p
 											id={textId}
-											className="line-clamp-2 whitespace-pre-wrap break-words text-sm"
+											className="line-clamp-2 text-sm break-words whitespace-pre-wrap"
 										>
 											{toPlainText(message)}
 										</p>
@@ -176,12 +176,12 @@ export const ChatWaitingMessages = ({
 				</section>
 			) : null}
 			{isFailureShown && notice ? (
-				<p className="px-1 text-destructive text-xs">
+				<p className="text-destructive px-1 text-xs">
 					{t(`queue.notice.${notice.kind}`, names)}
 				</p>
 			) : null}
 			{isLoadFailed ? (
-				<p className="px-1 text-destructive text-xs">
+				<p className="text-destructive px-1 text-xs">
 					{t("queue.loadError")}
 				</p>
 			) : null}

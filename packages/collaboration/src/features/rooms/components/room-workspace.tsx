@@ -611,14 +611,14 @@ export function RoomWorkspace({
 								}
 								onKeyDown={handleSidebarResizeKeyDown}
 								className={cn(
-									"hidden bg-transparent transition-colors focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border",
+									"focus-visible:bg-border data-[resize-handle-state=drag]:bg-border data-[resize-handle-state=hover]:bg-border hidden bg-transparent transition-colors",
 									isToolWorkbenchOpen &&
 										(!isSidebarOnly ||
 											Boolean(sidebarWidth)) &&
 										"md:flex",
 									// the library's hit-area slop is off while disabled, so widen the grip over the dock
 									isSidebarOnly &&
-										"z-10 cursor-ew-resize after:w-3 hover:bg-border",
+										"hover:bg-border z-10 cursor-ew-resize after:w-3",
 								)}
 							/>
 							<ResizablePanel
@@ -645,7 +645,7 @@ export function RoomWorkspace({
 								<aside
 									hidden={!isToolWorkbenchOpen}
 									aria-label="Tool workbench"
-									className="relative size-full min-h-0 bg-background"
+									className="bg-background relative size-full min-h-0"
 								>
 									<ToolWorkbench
 										isSidebarOnly={isSidebarOnly}

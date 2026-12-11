@@ -25,10 +25,10 @@ export const AgentQueueSteerMessage = ({
 
 	return (
 		<div className="ms-auto flex max-w-full flex-col items-end gap-1">
-			<div className="self-stretch rounded-lg bg-accent px-4 py-3 leading-normal">
+			<div className="bg-accent self-stretch rounded-lg px-4 py-3 leading-normal">
 				<span
 					dir="auto"
-					className="whitespace-pre-wrap text-base text-foreground"
+					className="text-foreground text-base whitespace-pre-wrap"
 				>
 					{text}
 				</span>

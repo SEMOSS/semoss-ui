@@ -66,7 +66,7 @@ export function MessageTimelineEntry({
 					? "ms-auto w-fit max-w-full items-end"
 					: !isBubble && "w-full",
 				isBubble &&
-					"w-fit @md/conversation:max-w-prose max-w-full flex-col",
+					"w-fit max-w-full flex-col @md/conversation:max-w-prose",
 				isBubble && (isUser ? "ms-auto ps-4" : "me-auto pe-4"),
 			)}
 			aria-label={
@@ -85,7 +85,7 @@ export function MessageTimelineEntry({
 				))}
 			<div
 				className={cn(
-					"flex min-w-0 max-w-full flex-1 flex-col gap-2",
+					"flex max-w-full min-w-0 flex-1 flex-col gap-2",
 					!isWork && isUser && "w-full max-w-prose",
 				)}
 			>
@@ -98,7 +98,7 @@ export function MessageTimelineEntry({
 							: !isFlat && (
 									<AgentAvatar agent={portrait} size="xs" />
 								)}
-						<Muted className="wrap-anywhere font-medium text-foreground text-sm">
+						<Muted className="text-foreground text-sm font-medium wrap-anywhere">
 							{isUser ? "You" : agent.name}
 						</Muted>
 						{!isBubble && (
@@ -111,10 +111,10 @@ export function MessageTimelineEntry({
 				)}
 				<div
 					className={cn(
-						"flex min-w-0 max-w-full flex-col gap-2",
+						"flex max-w-full min-w-0 flex-col gap-2",
 						!isWork &&
 							isUser &&
-							"rounded-2xl px-4 py-3 text-foreground",
+							"text-foreground rounded-2xl px-4 py-3",
 						!isWork &&
 							isUser &&
 							(userMessageTone === "muted"
@@ -123,8 +123,8 @@ export function MessageTimelineEntry({
 						isBubble && "overflow-hidden rounded-2xl px-4 py-3",
 						isBubble &&
 							(isUser
-								? "rounded-br-md bg-primary/10 text-foreground dark:bg-primary/20"
-								: "rounded-bl-md border border-border bg-card text-card-foreground"),
+								? "bg-primary/10 text-foreground dark:bg-primary/20 rounded-br-md"
+								: "border-border bg-card text-card-foreground rounded-bl-md border"),
 					)}
 				>
 					{isDelegation && (
@@ -148,11 +148,11 @@ export function MessageTimelineEntry({
 									key={block.key}
 									data-scroll-anchor={block.key}
 									className={cn(
-										"min-w-0 max-w-full",
+										"max-w-full min-w-0",
 										isBubble &&
 											isUser &&
 											block.item.part.type === "media" &&
-											"rounded-xl bg-background p-1 text-foreground",
+											"bg-background text-foreground rounded-xl p-1",
 									)}
 								>
 									<MessagePart

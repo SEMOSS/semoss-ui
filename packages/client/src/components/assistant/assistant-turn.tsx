@@ -89,7 +89,7 @@ const AttachmentChips = ({ attachments }: AttachmentChipsProps) => {
 			{attachments.map((attachment, index) => (
 				<span
 					key={`${attachment.fileLocation ?? attachment.fileName}-${index}`}
-					className="inline-flex max-w-full items-center gap-1 rounded-sm border border-border bg-background/70 px-2 py-1 text-xs"
+					className="border-border bg-background/70 inline-flex max-w-full items-center gap-1 rounded-sm border px-2 py-1 text-xs"
 					title={attachment.fileName}
 				>
 					<PaperclipIcon className="size-3 shrink-0" />
@@ -122,7 +122,7 @@ const ThinkingBlock = ({ message }: ThinkingBlockProps) => {
 		<Collapsible
 			open={open}
 			onOpenChange={setOpen}
-			className="overflow-hidden rounded-lg border border-border bg-card px-3 py-2 text-muted-foreground text-xs shadow-xs"
+			className="border-border bg-card text-muted-foreground overflow-hidden rounded-lg border px-3 py-2 text-xs shadow-xs"
 		>
 			<CollapsibleTrigger className="flex cursor-pointer items-center gap-2 font-medium">
 				Thinking
@@ -160,7 +160,7 @@ const RailRow = ({ marker, markerClassName, children }: RailRowProps) => (
 		<span
 			aria-hidden
 			className={cn(
-				"relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full bg-background",
+				"bg-background relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full",
 				markerClassName,
 			)}
 		>
@@ -178,7 +178,7 @@ const RailRow = ({ marker, markerClassName, children }: RailRowProps) => (
  * @return The dot marker.
  */
 const DotMarker = () => (
-	<span className="size-2 rounded-full bg-muted-foreground/40" />
+	<span className="bg-muted-foreground/40 size-2 rounded-full" />
 );
 
 interface FeedItemsProps {
@@ -309,10 +309,10 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 
 	const activityMarker = (activity: FeedActivity): ReactNode => {
 		if (activity.kind === "phase") {
-			return <WrenchIcon className="size-3.5 text-muted-foreground" />;
+			return <WrenchIcon className="text-muted-foreground size-3.5" />;
 		}
 		if (activity.kind === "child") {
-			return <BotIcon className="size-3.5 text-muted-foreground" />;
+			return <BotIcon className="text-muted-foreground size-3.5" />;
 		}
 		return <DotMarker />;
 	};
@@ -330,8 +330,8 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 							? ` · ${formatTime(activity.message.timestamp)}`
 							: ""}
 					</span>
-					<div className="w-fit max-w-full rounded-2xl bg-accent px-4 py-3 leading-normal">
-						<p className="wrap-break-word whitespace-pre-wrap text-sm">
+					<div className="bg-accent w-fit max-w-full rounded-2xl px-4 py-3 leading-normal">
+						<p className="text-sm wrap-break-word whitespace-pre-wrap">
 							{activity.message.text}
 						</p>
 					</div>
@@ -362,7 +362,7 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 			{run.pendingActions.some((action) =>
 				hasPendingToolUi(run, action),
 			) && (
-				<output className="flex min-h-6 items-center text-muted-foreground text-sm">
+				<output className="text-muted-foreground flex min-h-6 items-center text-sm">
 					Review the tool UI to continue.
 				</output>
 			)}
@@ -425,7 +425,7 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 		<div className="relative flex flex-col gap-3">
 			<span
 				aria-hidden
-				className="absolute top-3 bottom-3 left-3 w-px bg-border"
+				className="bg-border absolute top-3 bottom-3 left-3 w-px"
 			/>
 			{feedActivities.map((activity) => (
 				<RailRow
@@ -453,7 +453,7 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 			{pendingBlock ? (
 				<RailRow
 					marker={
-						<CircleAlertIcon className="size-3.5 text-primary" />
+						<CircleAlertIcon className="text-primary size-3.5" />
 					}
 				>
 					{pendingBlock}
@@ -517,7 +517,7 @@ const RunHeader = ({ run }: RunHeaderProps) => {
 
 	return (
 		<div className="flex items-center gap-2 text-sm">
-			<span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+			<span className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-md">
 				<SparklesIcon className="size-3.5" />
 			</span>
 			<span className="font-semibold">{ASSISTANT_LABEL}</span>
@@ -527,7 +527,7 @@ const RunHeader = ({ run }: RunHeaderProps) => {
 			</span>
 			{working ? <Spinner className="size-3" /> : null}
 			{durationMs >= 1000 ? (
-				<span className="flex items-center gap-1 text-muted-foreground text-xs">
+				<span className="text-muted-foreground flex items-center gap-1 text-xs">
 					<ClockIcon className="size-3.5" />
 					{formatLongMs(durationMs)}
 				</span>
@@ -575,7 +575,7 @@ const RunFailureDetails = ({ run }: RunFailureDetailsProps) => {
 
 	return (
 		<Collapsible open={open} onOpenChange={setOpen} className="mt-2">
-			<CollapsibleTrigger className="flex cursor-pointer items-center gap-1 font-medium text-xs">
+			<CollapsibleTrigger className="flex cursor-pointer items-center gap-1 text-xs font-medium">
 				<ChevronRightIcon
 					className={cn(
 						"size-3 transition-transform",
@@ -648,9 +648,9 @@ export const AssistantTurn = ({ runId }: AssistantTurnProps) => {
 				<span className="text-muted-foreground text-xs">
 					You{submittedAt ? ` · ${submittedAt}` : ""}
 				</span>
-				<div className="w-fit max-w-full rounded-2xl bg-accent px-4 py-3 leading-normal">
+				<div className="bg-accent w-fit max-w-full rounded-2xl px-4 py-3 leading-normal">
 					<AttachmentChips attachments={run.attachments} />
-					<p className="wrap-break-word whitespace-pre-wrap text-sm">
+					<p className="text-sm wrap-break-word whitespace-pre-wrap">
 						{run.input}
 					</p>
 				</div>
@@ -663,7 +663,7 @@ export const AssistantTurn = ({ runId }: AssistantTurnProps) => {
 			{working && hasActivity ? (
 				<div className="flex items-center gap-3">
 					<span className="flex size-6 shrink-0 items-center justify-center">
-						<Spinner className="size-3.5 text-muted-foreground" />
+						<Spinner className="text-muted-foreground size-3.5" />
 					</span>
 					<span className="text-muted-foreground text-sm">
 						Working…
