@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import { LoginForm } from "@semoss/shared";
+import { Card, CardContent } from "@semoss/ui/card";
 import { Spinner } from "@semoss/ui/spinner";
 import { H2 } from "@semoss/ui/typography";
 import { AppLogo } from "@/components/common/app-logo";
@@ -42,14 +43,20 @@ export const LoginPage = () => {
 	}
 
 	return (
-		<main className="flex min-h-svh items-center justify-center p-6">
-			<div className="w-full max-w-xs space-y-6">
-				<div className="flex justify-center">
+		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
+			<div className="flex justify-center md:justify-start">
+				<div className="flex items-center gap-2 font-medium">
 					<AppLogo className="h-9" />
 					{/* the logo spells the name; the heading says it to a screen reader */}
 					<H2 className="sr-only">{lexicon.app}</H2>
 				</div>
-				<LoginForm />
+			</div>
+			<div className="flex flex-1 items-center justify-center">
+				<Card className="w-full max-w-sm">
+					<CardContent>
+						<LoginForm />
+					</CardContent>
+				</Card>
 			</div>
 		</main>
 	);

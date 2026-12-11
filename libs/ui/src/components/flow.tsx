@@ -155,7 +155,7 @@ const atMaxZoom = (state: ReactFlowState) =>
 	state.transform[2] >= state.maxZoom;
 
 /**
- * The canvas's zoom pill: a glass pill with 28px ghost buttons for zoom out, zoom in, and zoom
+ * The canvas's zoom pill: a glass pill (4px padding) with 32px ghost buttons for zoom out, zoom in, and zoom
  * to fit. Render inside a {@link FlowCanvas} (or any React Flow).
  */
 function FlowControls({
@@ -176,14 +176,14 @@ function FlowControls({
 			position={position}
 			className={cn(
 				surfaceVariants({ material: "glass" }),
-				"m-3! flex items-center gap-0.5 rounded-full p-0.5 shadow-sm",
+				"m-3! flex items-center gap-1 rounded-full p-1 shadow-sm",
 				className,
 			)}
 			{...props}
 		>
 			<Button
 				variant="ghost"
-				size="icon-sm"
+				size="icon"
 				aria-label={zoomOutLabel}
 				title={zoomOutLabel}
 				disabled={atMin}
@@ -193,7 +193,7 @@ function FlowControls({
 			</Button>
 			<Button
 				variant="ghost"
-				size="icon-sm"
+				size="icon"
 				aria-label={zoomInLabel}
 				title={zoomInLabel}
 				disabled={atMax}
@@ -203,7 +203,7 @@ function FlowControls({
 			</Button>
 			<Button
 				variant="ghost"
-				size="icon-sm"
+				size="icon"
 				aria-label={fitViewLabel}
 				title={fitViewLabel}
 				onClick={() => void fitView()}
@@ -880,7 +880,7 @@ function FlowGroup({
 interface FlowEdgeData extends Record<string, unknown> {
 	/** The run state, drawn as the stroke colour. */
 	status?: FlowStatus;
-	/** Draws the edge in `primary` at 2.5px, for the path to the selection. */
+	/** Draws the edge in `primary` at 2px, for the path to the selection. */
 	onPath?: boolean;
 	/** Draws the edge dashed (6 4), such as for a manual or optional link. */
 	dashed?: boolean;
@@ -910,7 +910,7 @@ type FlowEdgeProps = Omit<EdgeProps<Edge<FlowEdgeData>>, "pathOptions"> &
 /** The stroke for each state: colour and width, with `!` because xyflow's path rule is unlayered. */
 const EDGE_STROKE = {
 	idle: "stroke-muted-foreground/55! stroke-[1.5]!",
-	path: "stroke-primary! stroke-[2.5]!",
+	path: "stroke-primary! stroke-2!",
 	running: "stroke-ring! stroke-2!",
 	done: "stroke-success! stroke-2!",
 	failed: "stroke-destructive! stroke-2!",

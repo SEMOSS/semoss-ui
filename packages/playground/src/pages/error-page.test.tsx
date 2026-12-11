@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { SidebarProvider } from "@semoss/ui/sidebar";
 import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { withPlaygroundDefaults } from "@/stores/root/playground-theme";
 import { AuthenticatedLayout } from "./authenticated-layout";
@@ -124,7 +123,7 @@ test("renders the root route error boundary with home and refresh", async () => 
 });
 
 test.each(["light", "dark"] as const)(
-	"preserves custom %s branding and sidebar navigation for inner errors",
+	"preserves custom %s branding for inner errors, leaving navigation to the app bar",
 	async (theme) => {
 		const defaults = withPlaygroundDefaults(null);
 		mocks.theme = {
@@ -138,11 +137,7 @@ test.each(["light", "dark"] as const)(
 		const router = createMemoryRouter([
 			{
 				path: "/",
-				element: (
-					<SidebarProvider>
-						<ErrorPage isInnerComponent />
-					</SidebarProvider>
-				),
+				element: <ErrorPage isInnerComponent />,
 			},
 		]);
 		render(
@@ -154,8 +149,9 @@ test.each(["light", "dark"] as const)(
 			"src",
 			`/error-${theme}.png`,
 		);
+		// the app bar's menu button opens the navigation, so the page has no toggle of its own
 		expect(
-			screen.getByRole("button", { name: "Toggle Sidebar" }),
-		).toBeVisible();
+			screen.queryByRole("button", { name: "Toggle Sidebar" }),
+		).toBeNull();
 	},
 );

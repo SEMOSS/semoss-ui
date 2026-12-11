@@ -64,8 +64,7 @@ export const DependencyMapGroupMenu = ({
 					render={
 						<Button
 							type="button"
-							size="sm"
-							variant="outline"
+							variant="ghost"
 							className="tabular-nums"
 							aria-label={name}
 						/>

@@ -1,32 +1,49 @@
 import {
+	ArrowDown,
 	ArrowLeft,
-	ArrowRight,
+	ArrowUp,
 	ArrowUpDown,
+	Check,
 	ChevronDown,
+	ChevronRight,
 	ChevronsDownUp,
 	ChevronsUpDown,
 	CircleAlert,
 	CircleCheck,
 	CircleDashed,
-	CircleDot,
 	CornerDownRight,
 	Ellipsis,
 	GripVertical,
 	Hourglass,
-	Inbox,
 	Info,
+	Layers,
 	Link2,
 	ListChecks,
 	Mail,
+	MessageSquare,
 	Plus,
+	SquareArrowOutUpRight,
 	Tags,
-	Users,
+	Trash2,
+	User,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
+import {
+	Alert,
+	AlertAction,
+	AlertDescription,
+	AlertTitle,
+} from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { Button, buttonVariants } from "@semoss/ui/button";
 import {
@@ -55,7 +72,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { surfaceVariants } from "@semoss/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
@@ -218,11 +234,7 @@ function ItemTopicChip({ item }: { item: Item }) {
 	const topic = state.topics.find((t) => t.id === item.topicId);
 	if (topic) return <SharedTopicChip topic={topic} />;
 	if (!item.topic) return null;
-	return (
-		<span className="bg-muted rounded-md px-2 py-0.5 text-sm whitespace-nowrap">
-			{item.topic}
-		</span>
-	);
+	return <Badge variant="tag">{item.topic}</Badge>;
 }
 
 /** The topics an item sits under besides the one being looked at, so a topic's own page does not repeat itself. */
@@ -243,12 +255,9 @@ function ItemOtherTopics({
 				return topic ? (
 					<SharedTopicChip key={t.id} topic={topic} />
 				) : (
-					<span
-						key={t.id}
-						className="bg-muted rounded-md px-2 py-0.5 text-sm whitespace-nowrap"
-					>
+					<Badge key={t.id} variant="tag">
 						{t.name}
-					</span>
+					</Badge>
 				);
 			})}
 		</>
@@ -432,20 +441,36 @@ export function waitingOn(item: Item, isMine: (step: Step) => boolean) {
 	return item.openSteps.find((s) => !isMine(s));
 }
 
-/** Where an item stands, as a `chart-2` mark: moving, waiting on someone, or stuck. */
-function StatusIcon({ status }: { status: string }) {
+/**
+ * The row's lead icon, as the board draws it: whose move it is. The owner's next step is a
+ * `chart-2` corner arrow, a wait on someone a `warning` hourglass, a blocked item a `destructive`
+ * alert, and an item with no open step a dashed circle.
+ */
+function StatusIcon({
+	status,
+	move,
+}: {
+	status: string;
+	move: "next" | "waiting" | "none";
+}) {
 	const Icon =
-		status === "waiting"
-			? Hourglass
-			: status === "blocked"
-				? CircleAlert
-				: CircleDot;
+		status === "blocked"
+			? CircleAlert
+			: move === "next"
+				? CornerDownRight
+				: move === "waiting" || status === "waiting"
+					? Hourglass
+					: CircleDashed;
 	return (
 		<Icon
 			aria-hidden="true"
 			className={cn(
-				"mt-1.5 size-4 shrink-0",
-				status === "blocked" ? "text-destructive" : "text-chart-2",
+				"size-4 shrink-0",
+				status === "blocked"
+					? "text-destructive"
+					: Icon === Hourglass
+						? "text-warning"
+						: "text-chart-2",
 			)}
 		/>
 	);
@@ -488,6 +513,32 @@ function ItemRow({
 	const owed = item.openSteps.filter((step) => !isMine(step)).length;
 	const rooms = roomsOf(item);
 
+	// what follows the move on the subline, each after a dot
+	const parts: { key: string; node: ReactNode }[] = [];
+	if (due)
+		parts.push({
+			key: "due",
+			node: (
+				<span
+					className={cn(
+						"tabular-nums",
+						due.soon && "text-destructive",
+					)}
+				>
+					Due {due.text}
+				</span>
+			),
+		});
+	if (owed > 0)
+		parts.push({
+			key: "owed",
+			node: `${owed} ${owed === 1 ? "dependency" : "dependencies"}`,
+		});
+	if (quiet) parts.push({ key: "quiet", node: quiet });
+	const waitName = waiting?.assigneeName
+		? givenFirst(waiting.assigneeName)
+		: "someone";
+
 	return (
 		<li
 			draggable={draggable}
@@ -500,180 +551,56 @@ function ItemRow({
 			onDrop={(event) => event.preventDefault()}
 			// the dragged row hears the end even when the drop misses every row
 			onDragEnd={onDragEnd}
-			className="group hover:bg-accent/50 flex min-w-0 gap-2.5 rounded-xl px-3 py-2.5 transition-colors motion-reduce:transition-none"
+			// the board's row: rounded-xl, lifted onto the popover fill while hovered or its menu is open
+			className="group hover:bg-popover has-data-popup-open:bg-popover flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors motion-reduce:transition-none"
 		>
 			{draggable ? (
 				<GripVertical
 					aria-hidden="true"
-					className="text-muted-foreground/60 group-hover:text-muted-foreground mt-1.5 size-4 shrink-0 cursor-grab"
+					className="text-muted-foreground size-3.5 shrink-0 cursor-grab"
 				/>
 			) : null}
-			<StatusIcon status={item.status} />
-			<div className="min-w-0 flex-1 space-y-1">
-				<div className="flex items-start gap-2">
-					<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-						<Link
-							to={itemPath(item)}
-							className="focus-visible:outline-ring min-w-0 rounded-sm text-base leading-snug font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-						>
-							{item.title}
-						</Link>
-						{showTopic ? <ItemTopicChip item={item} /> : null}
-					</div>
-					{draggable || rooms.length > 0 ? (
-						// dragging needs another way to reorder (WCAG 2.5.7), so the menu moves the row too
-						<DropdownMenu>
-							<DropdownMenuTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={`More actions for ${item.title}`}
-										className="text-muted-foreground shrink-0 pointer-coarse:size-11"
-									>
-										<Ellipsis aria-hidden="true" />
-									</Button>
-								}
-							/>
-							<DropdownMenuContent align="end">
-								<DropdownMenuItem
-									render={<Link to={itemPath(item)} />}
-								>
-									Open room
-								</DropdownMenuItem>
-								{rooms.length > 0 ? (
-									<>
-										<DropdownMenuItem
-											render={
-												<Link
-													to={`/work/item/${encodeURIComponent(item.id)}`}
-												/>
-											}
-										>
-											New chat
-										</DropdownMenuItem>
-										<DropdownMenuSeparator />
-										<DropdownMenuGroup>
-											<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-												Chats
-											</DropdownMenuLabel>
-											{rooms.map((room, index) => (
-												<DropdownMenuItem
-													key={room.id}
-													render={
-														<Link
-															to={roomPath(
-																room.id,
-															)}
-														/>
-													}
-												>
-													<span className="truncate">
-														{chatLabel(
-															room,
-															index,
-															rooms.length,
-														)}
-													</span>
-												</DropdownMenuItem>
-											))}
-										</DropdownMenuGroup>
-										{onRequestMerge && rooms.length > 1 ? (
-											<>
-												<DropdownMenuSeparator />
-												<DropdownMenuItem
-													onClick={() =>
-														onRequestMerge(item)
-													}
-												>
-													Merge chats...
-												</DropdownMenuItem>
-											</>
-										) : null}
-									</>
-								) : null}
-								{draggable ? (
-									<>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem
-											disabled={!onMoveUp}
-											onClick={onMoveUp}
-										>
-											Move up
-										</DropdownMenuItem>
-										<DropdownMenuItem
-											disabled={!onMoveDown}
-											onClick={onMoveDown}
-										>
-											Move down
-										</DropdownMenuItem>
-									</>
-								) : null}
-								{onClose ? (
-									<>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem
-											onClick={() => onClose("done")}
-										>
-											Mark done
-										</DropdownMenuItem>
-										<DropdownMenuItem
-											onClick={() => onClose("dropped")}
-										>
-											Drop
-										</DropdownMenuItem>
-									</>
-								) : null}
-							</DropdownMenuContent>
-						</DropdownMenu>
-					) : null}
+			<StatusIcon
+				status={item.status}
+				move={next ? "next" : waiting ? "waiting" : "none"}
+			/>
+			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<Link
+						to={itemPath(item)}
+						className="focus-visible:outline-ring min-w-0 rounded-sm text-base font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					>
+						{item.title}
+					</Link>
+					{showTopic ? <ItemTopicChip item={item} /> : null}
 				</div>
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-					<P className="text-muted-foreground flex min-w-0 flex-1 basis-56 items-center gap-2 text-sm">
+				{/* the subline: the move with its 12px icon, then due, dependencies and quiet, each after a dot */}
+				<P className="text-muted-foreground flex min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap">
+					<span className="flex min-w-0 items-center gap-1">
 						{next ? (
 							<CornerDownRight
 								aria-hidden="true"
-								className="size-4 shrink-0"
+								className="size-3 shrink-0"
 							/>
 						) : waiting ? (
-							<Hourglass
+							<User
 								aria-hidden="true"
-								className="text-warning size-4 shrink-0"
+								className="size-3 shrink-0"
 							/>
-						) : (
-							<CircleDashed
-								aria-hidden="true"
-								className="size-4 shrink-0"
-							/>
-						)}
+						) : null}
 						<span className="min-w-0 truncate">
 							{next ? (
 								<>
-									<span className="text-foreground font-medium">
-										Next:
-									</span>{" "}
+									<span className="sr-only">Next:</span>{" "}
 									{next.text}
 								</>
 							) : waiting ? (
 								waiting.text.trim().toLowerCase() ===
 								item.title.trim().toLowerCase() ? (
-									<span className="text-foreground font-medium">
-										Waiting on{" "}
-										{waiting.assigneeName
-											? givenFirst(waiting.assigneeName)
-											: "someone"}
-									</span>
+									`Waiting on ${waitName}`
 								) : (
 									<>
-										<span className="text-foreground font-medium">
-											Waiting on{" "}
-											{waiting.assigneeName
-												? givenFirst(
-														waiting.assigneeName,
-													)
-												: "someone"}
-											:
-										</span>{" "}
+										<span>Waiting on {waitName}:</span>{" "}
 										{waiting.text}
 									</>
 								)
@@ -681,31 +608,145 @@ function ItemRow({
 								"No open steps"
 							)}
 						</span>
-					</P>
-					{due ? (
+					</span>
+					{parts.map((part) => (
 						<span
-							className={cn(
-								"text-muted-foreground shrink-0 text-xs tabular-nums",
-								due.soon && "text-destructive",
-							)}
+							key={part.key}
+							className="flex shrink-0 items-center gap-2"
 						>
-							Due {due.text}
+							<span aria-hidden="true">·</span>
+							{part.node}
 						</span>
-					) : null}
-					{quiet ? (
-						<span className="text-muted-foreground shrink-0 text-xs">
-							{quiet}
-						</span>
-					) : null}
-					{owed > 0 ? (
-						<span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
-							<Users aria-hidden="true" className="size-3.5" />
-							{owed} {owed === 1 ? "dependency" : "dependencies"}
-						</span>
-					) : null}
-				</div>
+					))}
+				</P>
 			</div>
+			{draggable || rooms.length > 0 ? (
+				<ItemRowMenu
+					item={item}
+					rooms={rooms}
+					draggable={draggable}
+					onRequestMerge={onRequestMerge}
+					onMoveUp={onMoveUp}
+					onMoveDown={onMoveDown}
+					onClose={onClose}
+				/>
+			) : null}
 		</li>
+	);
+}
+
+/** The row's "…" menu, drawn as the board's: icon items, the item's chats under a label, then order and close. */
+function ItemRowMenu({
+	item,
+	rooms,
+	draggable,
+	onRequestMerge,
+	onMoveUp,
+	onMoveDown,
+	onClose,
+}: {
+	item: Item;
+	rooms: Room[];
+	draggable: boolean;
+	onRequestMerge?: (item: Item) => void;
+	onMoveUp?: () => void;
+	onMoveDown?: () => void;
+	onClose?: (status: "done" | "dropped") => void;
+}) {
+	return (
+		// dragging needs another way to reorder (WCAG 2.5.7), so the menu moves the row too
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						aria-label={`More actions for ${item.title}`}
+						className="pointer-coarse:size-11"
+					>
+						<Ellipsis aria-hidden="true" />
+					</Button>
+				}
+			/>
+			<DropdownMenuContent align="end">
+				<DropdownMenuItem render={<Link to={itemPath(item)} />}>
+					<SquareArrowOutUpRight aria-hidden="true" />
+					Open room
+				</DropdownMenuItem>
+				{rooms.length > 0 ? (
+					<>
+						<DropdownMenuItem
+							render={
+								<Link
+									to={`/work/item/${encodeURIComponent(item.id)}`}
+								/>
+							}
+						>
+							<MessageSquare aria-hidden="true" />
+							New chat
+						</DropdownMenuItem>
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>Chats</DropdownMenuLabel>
+							{rooms.map((room, index) => (
+								<DropdownMenuItem
+									key={room.id}
+									render={<Link to={roomPath(room.id)} />}
+								>
+									<MessageSquare aria-hidden="true" />
+									<span className="truncate">
+										{chatLabel(room, index, rooms.length)}
+									</span>
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuGroup>
+						{onRequestMerge && rooms.length > 1 ? (
+							<DropdownMenuItem
+								onClick={() => onRequestMerge(item)}
+							>
+								<Layers aria-hidden="true" />
+								Merge chats...
+							</DropdownMenuItem>
+						) : null}
+					</>
+				) : null}
+				{draggable ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							disabled={!onMoveUp}
+							onClick={onMoveUp}
+						>
+							<ArrowUp aria-hidden="true" />
+							Move up
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							disabled={!onMoveDown}
+							onClick={onMoveDown}
+						>
+							<ArrowDown aria-hidden="true" />
+							Move down
+						</DropdownMenuItem>
+					</>
+				) : null}
+				{onClose ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem onClick={() => onClose("done")}>
+							<Check aria-hidden="true" />
+							Mark done
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							variant="destructive"
+							onClick={() => onClose("dropped")}
+						>
+							<Trash2 aria-hidden="true" />
+							Drop
+						</DropdownMenuItem>
+					</>
+				) : null}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
@@ -991,9 +1032,9 @@ function ReviewList({
 										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0">
 											<Button
 												size="sm"
+												// the glass secondary rather than the solid button, which would shout on every row
 												variant="secondary"
-												// an info tint rather than the solid button, which would shout on every row
-												className="bg-info/10 text-foreground hover:bg-info/20 pointer-coarse:min-h-11"
+												className="pointer-coarse:min-h-11"
 												disabled={busyId === item.id}
 												onClick={() =>
 													void act(
@@ -1717,7 +1758,7 @@ export function WorkItems({
 
 	/** A group's heading with its count, and a line saying what it is when it needs one. */
 	const groupHeading = (title: string, count: number, note?: string) => (
-		<div className="px-3 pt-4 pb-1">
+		<div className="px-2.5 pt-3 pb-1">
 			<div className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
 				<H3 className="text-xs font-medium">{title}</H3>
 				<span className="tabular-nums">
@@ -2025,35 +2066,29 @@ export function WorkItems({
 			)}
 			{brainEnabled && !topicId && review.length ? (
 				// items Brain found that nobody has looked at yet
-				<Link
-					to="/work/review"
-					className="group bg-info/10 focus-visible:outline-ring mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6 sm:py-5"
-				>
-					<span
-						aria-hidden="true"
-						className="bg-card flex size-11 shrink-0 items-center justify-center rounded-lg"
-					>
-						<Inbox className="size-5" />
-					</span>
-					<span className="min-w-0 flex-1 basis-40">
-						<span className="block text-lg font-medium">
-							{review.length} new work item
-							{review.length === 1 ? " is" : "s are"} ready to
-							review
-						</span>
-						<span className="text-muted-foreground block text-sm">
-							Found in your mail and chats. Choose what belongs on
-							your list.
-						</span>
-					</span>
-					<span className="bg-card text-info flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
-						Review items
-						<ArrowRight
-							aria-hidden="true"
-							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-						/>
-					</span>
-				</Link>
+				<Alert variant="info" className="mb-4">
+					<Info aria-hidden="true" />
+					<AlertTitle>
+						{review.length} new work item
+						{review.length === 1 ? " is" : "s are"} ready to review
+					</AlertTitle>
+					<AlertDescription>
+						Found in your mail and chats. Keep what matters, merge
+						duplicates, dismiss the rest.
+					</AlertDescription>
+					<AlertAction>
+						<Link
+							to="/work/review"
+							className={buttonVariants({
+								variant: "secondary",
+								size: "sm",
+							})}
+						>
+							Review items
+							<ChevronRight aria-hidden="true" />
+						</Link>
+					</AlertAction>
+				</Alert>
 			) : null}
 			<div
 				className={cn(
@@ -2094,10 +2129,7 @@ export function WorkItems({
 								>
 									{(!topicId || mine.length > 1) && (
 										<div className="flex items-end justify-between gap-4 border-b">
-											<TabsList
-												variant="line"
-												className="gap-5"
-											>
+											<TabsList variant="line">
 												{(
 													[
 														[
@@ -2132,7 +2164,7 @@ export function WorkItems({
 															{label}{" "}
 															<Badge
 																variant="secondary"
-																className="bg-muted text-muted-foreground border-transparent tabular-nums"
+																className="tabular-nums"
 															>
 																{rows.length}
 															</Badge>
@@ -2224,13 +2256,13 @@ export function WorkItems({
 										type="button"
 										aria-expanded={showOthers}
 										onClick={() => setShowOthers((v) => !v)}
-										className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
+										className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-1.5 rounded-sm px-2.5 py-2 text-left text-sm focus-visible:outline-2"
 									>
 										<ChevronDown
 											aria-hidden="true"
 											className={cn(
-												"size-4 transition-transform motion-reduce:transition-none",
-												showOthers && "rotate-180",
+												"size-3.5 transition-transform motion-reduce:transition-none",
+												!showOthers && "-rotate-90",
 											)}
 										/>
 										{others.length} item
@@ -2262,7 +2294,7 @@ export function WorkItems({
 								total={totals.workItems}
 							/>
 							{mine.length && (!topicId || mine.length > 1) ? (
-								<div className="text-muted-foreground mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 border-t pt-4 text-xs">
+								<div className="text-muted-foreground mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 pt-1 text-xs">
 									<span>
 										{mine.length > 1 && canOrder
 											? "Drag the handle to arrange your priorities, or use a row's menu"
@@ -2282,28 +2314,38 @@ export function WorkItems({
 							aria-label="Suggested work items to review"
 							className="mt-4 space-y-3"
 						>
-							<button
-								type="button"
-								aria-expanded={showTopicReview}
-								onClick={() => setShowTopicReview((v) => !v)}
-								className="border-info/15 bg-info/5 hover:bg-info/10 focus-visible:outline-ring flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2"
-							>
-								<ChevronDown
-									aria-hidden="true"
-									className={cn(
-										"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
-										!showTopicReview && "-rotate-90",
-									)}
-								/>
-								<span className="text-sm font-medium">
+							<Alert variant="info">
+								<Info aria-hidden="true" />
+								<AlertTitle>
 									{review.length} suggested work{" "}
 									{review.length === 1 ? "item" : "items"} to
 									review
-								</span>
-								<span className="text-muted-foreground text-xs">
+								</AlertTitle>
+								<AlertDescription>
 									From this topic&apos;s mail and chats
-								</span>
-							</button>
+								</AlertDescription>
+								<AlertAction>
+									<Button
+										variant="secondary"
+										size="sm"
+										aria-expanded={showTopicReview}
+										onClick={() =>
+											setShowTopicReview((v) => !v)
+										}
+									>
+										{showTopicReview ? "Hide" : "Review"}
+										<ChevronDown
+											data-icon="inline-end"
+											aria-hidden="true"
+											className={cn(
+												"transition-transform motion-reduce:transition-none",
+												!showTopicReview &&
+													"-rotate-90",
+											)}
+										/>
+									</Button>
+								</AlertAction>
+							</Alert>
 							{showTopicReview ? (
 								<ReviewList
 									topicId={topicId}
@@ -2543,10 +2585,6 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 					{brainEnabled && (
 						<>
 							<MailCheckStatus />
-							<Separator
-								orientation="vertical"
-								className="data-[orientation=vertical]:h-4"
-							/>
 							<WorkBuildMenu />
 						</>
 					)}
@@ -2559,7 +2597,7 @@ export function WorkItemsList({ review = false }: { review?: boolean }) {
 									variant: "ghost",
 									size: "sm",
 								}),
-								"text-foreground pointer-coarse:min-h-11",
+								"pointer-coarse:min-h-11",
 							)}
 						>
 							<Tags aria-hidden="true" />

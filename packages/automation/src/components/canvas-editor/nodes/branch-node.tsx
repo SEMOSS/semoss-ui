@@ -26,6 +26,7 @@ import type {
 } from "../../../domain/automation.types";
 import { useAutomationNode } from "../../../hooks/use-automation";
 import { toFlowStatus } from "../flow-colors";
+import { StepNumberBadge } from "./automation-node";
 
 type BranchNodeData = {
 	step: AutomationGraphNode;
@@ -62,7 +63,6 @@ export function BranchNode({ data, selected }: NodeProps) {
 				?.condition;
 	const jevQuestionCount = isJevDecision ? (jevQuestions?.length ?? 0) : 0;
 	const DecisionIcon = isJevDecision ? BrainCircuit : GitBranch;
-	const additionalConditions = Math.max(clauses.length - 1, 0);
 	const edges = useEdges();
 	const isConnected = (handleId: string) =>
 		edges.some(
@@ -72,9 +72,7 @@ export function BranchNode({ data, selected }: NodeProps) {
 	const summary = isJevDecision
 		? `${jevQuestionCount} ${jevQuestionCount === 1 ? "question" : "questions"} • ${clauses.length} ${clauses.length === 1 ? "route" : "routes"}`
 		: firstDescription
-			? additionalConditions > 0
-				? `${additionalConditions + 1} conditions`
-				: `if ${firstDescription}`
+			? `Decision · ${clauses.length + 1} routes`
 			: "No route configured";
 
 	return (
@@ -90,14 +88,7 @@ export function BranchNode({ data, selected }: NodeProps) {
 						)}
 						icon={<DecisionIcon aria-hidden />}
 						tone="chart-5"
-						title={
-							<>
-								<span className="text-muted-foreground mr-1.5 tabular-nums">
-									{d.index + 1}
-								</span>
-								{label}
-							</>
-						}
+						title={label}
 						description={summary}
 						status={toFlowStatus(runStatus)}
 						statusLabel={
@@ -126,7 +117,6 @@ export function BranchNode({ data, selected }: NodeProps) {
 										type="button"
 										variant="ghost"
 										size="icon-xs"
-										className="text-destructive hover:text-destructive"
 										onClick={(e) => {
 											e.stopPropagation();
 											automationNode.delete();
@@ -155,8 +145,9 @@ export function BranchNode({ data, selected }: NodeProps) {
 					/>
 				}
 			>
+				<StepNumberBadge number={d.index + 1} />
 				{runDuration != null && runStatus !== "running" && (
-					<span className="text-muted-foreground text-xs">
+					<span className="text-muted-foreground text-xs tabular-nums">
 						{formatDurationMs(runDuration)}
 					</span>
 				)}
@@ -201,7 +192,9 @@ export function BranchNode({ data, selected }: NodeProps) {
 					})}
 					<BranchOutputRow
 						id={`else-${step.id}`}
-						label={isJevDecision ? "Fallback" : "Else"}
+						label={isJevDecision ? "Fallback" : "Otherwise"}
+						hint={isJevDecision ? undefined : "Else"}
+						muted
 						ariaLabel={isJevDecision ? "Fallback" : "Else"}
 						connected={isConnected(`else-${step.id}`)}
 						locked={locked}
@@ -234,7 +227,7 @@ export function BranchNode({ data, selected }: NodeProps) {
 }
 
 /**
- * One exit of a decision: the kit's output row with its source handle. An unconnected exit shows
+ * One exit of a decision, drawn as the board's 32px route row with its source handle. An unconnected exit shows
  * the kit's add-step handle, so a click adds a node to that route and a drag still connects.
  */
 function BranchOutputRow({
@@ -244,6 +237,7 @@ function BranchOutputRow({
 	ariaLabel,
 	connected,
 	locked,
+	muted = false,
 	onAdd,
 }: {
 	id: string;
@@ -255,15 +249,24 @@ function BranchOutputRow({
 	ariaLabel: string;
 	connected: boolean;
 	locked?: boolean;
+	/** Draws the label muted, for the fallback route. */
+	muted?: boolean;
 	onAdd: () => void;
 }) {
 	const canAdd = !connected && !locked;
 	return (
 		<div
 			data-slot="flow-node-output"
-			className="relative flex h-6 min-w-0 items-center justify-between gap-2 pr-3 text-xs"
+			className="relative flex h-8 min-w-0 items-center justify-between gap-2 rounded-xl ps-2.5 pe-3 text-xs"
 		>
-			<span className="min-w-0 truncate font-mono">{label}</span>
+			<span
+				className={cn(
+					"min-w-0 truncate font-mono",
+					muted && "text-muted-foreground",
+				)}
+			>
+				{label}
+			</span>
 			{hint ? (
 				<span className="text-muted-foreground shrink-0 font-medium">
 					{hint}

@@ -7,8 +7,9 @@ import {
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@semoss/ui/collapsible";
+import { SidebarMenuButton } from "@semoss/ui/sidebar";
 import { Skeleton } from "@semoss/ui/skeleton";
-import { P, Small } from "@semoss/ui/typography";
+import { Muted, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import {
 	DATE_BUCKET_ORDER,
@@ -189,9 +190,9 @@ export function ChatHistoryList({
 				<nav aria-label={lexicon.chats} className="space-y-2">
 					{roomsByDate.map(({ bucket, rooms }) => (
 						<div key={bucket} className="space-y-0.5">
-							<Small className="text-muted-foreground px-2 text-xs leading-4">
+							<Muted className="px-2 pt-1.5 pb-0.5">
 								{dateLabels[bucket]}
-							</Small>
+							</Muted>
 							{rooms.map((room) => {
 								const isActive =
 									pathname === roomPath(room.roomId) ||
@@ -203,8 +204,9 @@ export function ChatHistoryList({
 										key={room.roomId}
 										className="group flex min-w-0 items-center"
 									>
-										<Button
-											variant="ghost"
+										{/* the board's 32px rounded-xl sidebar row; the current chat sits on the accent */}
+										<SidebarMenuButton
+											isActive={isActive}
 											title={title}
 											aria-current={
 												isActive ? "page" : undefined
@@ -214,11 +216,7 @@ export function ChatHistoryList({
 													? `Opening ${title}`
 													: title
 											}
-											className={cn(
-												"hover:bg-foreground/5 h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 rounded-lg px-2 py-1 text-xs font-normal pointer-coarse:min-h-11",
-												isActive &&
-													"bg-foreground/5 font-medium",
-											)}
+											className="min-w-0 flex-1 pointer-coarse:h-11"
 											disabled={
 												openingRoom === room.roomId
 											}
@@ -228,21 +226,12 @@ export function ChatHistoryList({
 												);
 											}}
 										>
-											<span
-												aria-hidden="true"
-												className={cn(
-													"size-1.5 shrink-0 rounded-full",
-													isActive
-														? "bg-foreground"
-														: "bg-transparent",
-												)}
-											/>
-											<span className="truncate">
+											<span>
 												{openingRoom === room.roomId
 													? "Opening…"
 													: title}
 											</span>
-										</Button>
+										</SidebarMenuButton>
 										<ChatRoomMenu
 											title={title}
 											disabled={

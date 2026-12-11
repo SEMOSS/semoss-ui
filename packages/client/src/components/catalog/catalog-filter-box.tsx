@@ -9,7 +9,6 @@ import { useConfig, usePixel } from "@semoss/sdk/react";
 import type { Engine, Project } from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
 	Collapsible,
 	CollapsibleContent,
@@ -20,7 +19,6 @@ import {
 	InputGroupAddon,
 	InputGroupInput,
 } from "@semoss/ui/input-group";
-import { Label } from "@semoss/ui/label";
 import { surfaceVariants } from "@semoss/ui/surface";
 import { cn } from "@semoss/ui/utils";
 import {
@@ -62,10 +60,10 @@ interface CatalogFilterboxProps {
 const COLLAPSED_ITEM_LIMIT = 8;
 
 /**
- * A catalog's filters: the access filters, when given, then a section for each
- * metadata key the server marks filterable, with its values and how many
- * resources have each. Open beside the catalog on wide screens and folded
- * away on narrow ones.
+ * A catalog's filters, on the board's card panel: a header with the active count and Clear all,
+ * the access filters when given, a filter search, then a section for each metadata key the
+ * server marks filterable, its values as chips with how many resources have each. Open beside
+ * the catalog on wide screens and folded away on narrow ones.
  */
 export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 	const { type, projectTypes, filters, onChange, access, onAccessChange } =
@@ -352,7 +350,10 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 		);
 	};
 
-	/** One checkbox row of a group: the box, its label, and the count of resources with it. */
+	/**
+	 * One filter chip, per the board: a `secondary` xs pill, `default` when chosen, with the
+	 * count of resources that have it after the label.
+	 */
 	const renderOption = (
 		id: string,
 		label: string,
@@ -361,45 +362,36 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 		testId: string,
 		count?: number,
 	) => (
-		<Label
+		<Button
 			key={id}
-			htmlFor={id}
-			className="h-7 cursor-pointer gap-2 font-normal"
+			type="button"
+			size="xs"
+			variant={checked ? "default" : "secondary"}
+			aria-pressed={checked}
+			onClick={onToggle}
+			data-testid={testId}
 		>
-			<Checkbox
-				id={id}
-				checked={checked}
-				onCheckedChange={onToggle}
-				data-testid={testId}
-			/>
-			<span className="min-w-0 flex-1 truncate">{label}</span>
+			{label}
 			{count != null && (
-				<span className="text-muted-foreground text-xs [font-variant-numeric:tabular-nums]">
+				<span
+					className={cn(
+						"tabular-nums",
+						checked ? "opacity-70" : "text-muted-foreground",
+					)}
+				>
 					{count}
 				</span>
 			)}
-		</Label>
+		</Button>
 	);
 
 	const filterBody = (
-		<div className="flex flex-col gap-1 pb-3">
+		<div className="flex flex-col">
 			{/* Access: what the user created, and the access they hold */}
 			{access ? (
-				<div className="pt-1">
-					<div className="flex h-8 items-center gap-2 px-2">
-						<span className="text-foreground text-sm font-medium">
-							Access
-						</span>
-						{access.length > 0 && (
-							<Badge
-								variant="secondary"
-								className="h-5 min-w-5 rounded-full px-1.5 text-xs leading-none font-medium [font-variant-numeric:tabular-nums]"
-							>
-								{access.length}
-							</Badge>
-						)}
-					</div>
-					<div className="flex flex-col gap-0.5 px-1 pt-2 pb-1">
+				<div className="border-border flex flex-col gap-2 border-t py-3">
+					<span className="text-xs font-medium">Access</span>
+					<div className="flex flex-wrap gap-1.5">
 						{CATALOG_ACCESS_FILTERS.map(({ value, label }) =>
 							renderOption(
 								`filterbox-access-${value}`,
@@ -412,21 +404,18 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 							),
 						)}
 					</div>
-					{Object.entries(filterOptions).length > 0 && (
-						<div className="bg-border/50 mx-1 mt-2 h-px" />
-					)}
 				</div>
 			) : null}
 
 			{/* Search input */}
 			{Object.entries(filterOptions).length ? (
-				<div className="mt-1">
+				<div className="pt-1 pb-2.5">
 					<InputGroup className="gap-2 px-3">
 						<InputGroupAddon>
-							<SearchIcon className="size-3.5" />
+							<SearchIcon className="size-4" />
 						</InputGroupAddon>
 						<InputGroupInput
-							placeholder="Search filters..."
+							placeholder="Search filters…"
 							aria-label="Search filters"
 							value={filterSearch}
 							onChange={(e) => setFilterSearch(e.target.value)}
@@ -437,8 +426,7 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 			) : null}
 
 			{/* Filter sections */}
-			{Object.entries(filterOptions).map(([key, options], i) => {
-				const totalSections = Object.entries(filterOptions).length;
+			{Object.entries(filterOptions).map(([key, options]) => {
 				const activeCount = filterVisibility[key]?.value.length || 0;
 				const isExpanded = expandedSections[key] || false;
 
@@ -471,53 +459,40 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 					unselectedOptions.length > visibleUnselected.length;
 
 				return (
-					<div key={key} className="pt-1">
-						<Collapsible
-							open={showCollapsible[key]}
-							onOpenChange={(open) =>
-								setShowCollapsible((prev) => ({
-									...prev,
-									[key]: open,
-								}))
-							}
-						>
-							<CollapsibleTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										className="hover:bg-accent/50 flex h-8 w-full items-center justify-between rounded-md px-2 py-1 has-[>svg]:px-2"
-									/>
-								}
-							>
-								<span className="flex items-center gap-2">
-									<span className="text-foreground text-sm font-medium">
-										{toTitleCase(
-											formatUnderscoreLabel(key),
-										)}
-									</span>
-									{activeCount > 0 && (
-										<Badge
-											variant="secondary"
-											className="h-5 min-w-5 rounded-full px-1.5 text-xs leading-none font-medium [font-variant-numeric:tabular-nums]"
-										>
-											{activeCount}
-										</Badge>
-									)}
-								</span>
-								{showCollapsible[key] ? (
-									<ChevronUp className="text-muted-foreground size-3.5" />
-								) : (
-									<ChevronDown className="text-muted-foreground size-3.5" />
+					<Collapsible
+						key={key}
+						open={showCollapsible[key]}
+						onOpenChange={(open) =>
+							setShowCollapsible((prev) => ({
+								...prev,
+								[key]: open,
+							}))
+						}
+						className="border-border flex flex-col gap-2 border-t py-3"
+					>
+						<CollapsibleTrigger className="focus-visible:ring-ring/25 flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm text-start text-xs font-medium outline-none focus-visible:ring-3">
+							<span className="flex items-center gap-1.5">
+								{toTitleCase(formatUnderscoreLabel(key))}
+								{activeCount > 0 && (
+									<Badge
+										variant="secondary"
+										className="tabular-nums"
+									>
+										{activeCount}
+									</Badge>
 								)}
-							</CollapsibleTrigger>
+							</span>
+							{showCollapsible[key] ? (
+								<ChevronUp className="text-muted-foreground size-4" />
+							) : (
+								<ChevronDown className="text-muted-foreground size-4" />
+							)}
+						</CollapsibleTrigger>
 
-							<CollapsibleContent>
-								<div className="flex flex-col gap-0.5 px-1 pt-2 pb-1">
-									{[
-										...selectedOptions,
-										...visibleUnselected,
-									].map((opt) =>
+						<CollapsibleContent className="flex flex-col items-start gap-1.5">
+							<div className="flex flex-wrap gap-1.5">
+								{[...selectedOptions, ...visibleUnselected].map(
+									(opt) =>
 										renderOption(
 											`filterbox-${key}-${opt.value}`,
 											opt.value,
@@ -531,34 +506,29 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 											),
 											opt.count,
 										),
-									)}
-								</div>
-
-								{/* Show more / Show less */}
-								{(hasMore || isExpanded) && (
-									<Button
-										type="button"
-										variant="ghost"
-										className="text-primary hover:text-primary/80 mt-0.5 h-auto px-2 py-1 text-xs font-normal hover:bg-transparent"
-										onClick={() => {
-											setExpandedSections((prev) => ({
-												...prev,
-												[key]: !prev[key],
-											}));
-										}}
-									>
-										{isExpanded
-											? "Show less"
-											: `+${unselectedOptions.length - visibleUnselected.length} more`}
-									</Button>
 								)}
-							</CollapsibleContent>
-						</Collapsible>
+							</div>
 
-						{i + 1 !== totalSections && (
-							<div className="bg-border/50 mx-1 mt-2 h-px" />
-						)}
-					</div>
+							{/* Show more / Show less */}
+							{(hasMore || isExpanded) && (
+								<Button
+									type="button"
+									variant="link"
+									size="xs"
+									onClick={() => {
+										setExpandedSections((prev) => ({
+											...prev,
+											[key]: !prev[key],
+										}));
+									}}
+								>
+									{isExpanded
+										? "Show less"
+										: `+${unselectedOptions.length - visibleUnselected.length} more`}
+								</Button>
+							)}
+						</CollapsibleContent>
+					</Collapsible>
 				);
 			})}
 		</div>
@@ -566,76 +536,63 @@ export const CatalogFilterBox = (props: CatalogFilterboxProps) => {
 
 	return (
 		<aside
+			aria-label="Filters"
 			className={cn(
-				surfaceVariants({ material: "glass" }),
-				"flex w-full flex-col overflow-x-hidden overflow-y-auto rounded-2xl px-4 py-3.5 md:max-h-[calc(100vh-220px)]",
+				surfaceVariants({ material: "card" }),
+				"flex w-full flex-col overflow-x-hidden overflow-y-auto rounded-3xl px-4 py-3.5 md:max-h-[calc(100vh-220px)]",
 			)}
 		>
-			<div className="w-full">
-				<Collapsible
-					open={isDesktopFilterLayout ? true : headerOpen}
-					onOpenChange={
-						isDesktopFilterLayout ? undefined : setHeaderOpen
-					}
+			<Collapsible
+				open={isDesktopFilterLayout ? true : headerOpen}
+				onOpenChange={isDesktopFilterLayout ? undefined : setHeaderOpen}
+			>
+				{/* the gap under the header only while the filters show, so a collapsed box stays tight */}
+				<div
+					className={cn(
+						"flex items-center justify-between gap-2",
+						(isDesktopFilterLayout || headerOpen) && "pb-2.5",
+					)}
 				>
-					<div
-						className={`flex items-center pb-2 ${
-							isDesktopFilterLayout
-								? "justify-start"
-								: "justify-between"
-						}`}
-					>
-						<div className="flex items-center gap-2">
-							<SlidersHorizontal className="text-muted-foreground size-4" />
-							<h6 className="text-foreground text-sm font-semibold">
-								Filters
-							</h6>
-							{totalActiveFilters > 0 && (
-								<Badge
-									variant="default"
-									className="h-5 min-w-5 rounded-full px-1.5 text-xs leading-none [font-variant-numeric:tabular-nums]"
-								>
-									{totalActiveFilters}
-								</Badge>
-							)}
-							{totalActiveFilters > 0 && (
-								<Button
-									type="button"
-									variant="ghost"
-									className="text-primary hover:text-primary/80 h-auto px-2 py-1 text-xs font-medium"
-									onClick={clearAllFilters}
-									data-testid="filterbox-clear-all"
-								>
-									Clear all
-								</Button>
-							)}
-						</div>
-						{!isDesktopFilterLayout ? (
-							<CollapsibleTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										className="size-7 rounded-md"
-										aria-label={
-											headerOpen
-												? "Collapse filters"
-												: "Expand filters"
-										}
-									/>
-								}
+					<div className="flex items-center gap-2 text-sm font-medium">
+						<SlidersHorizontal className="text-muted-foreground size-4" />
+						Filters
+						{totalActiveFilters > 0 && (
+							<Badge className="tabular-nums">
+								{totalActiveFilters}
+							</Badge>
+						)}
+						{totalActiveFilters > 0 && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="xs"
+								onClick={clearAllFilters}
+								data-testid="filterbox-clear-all"
 							>
-								{headerOpen ? (
-									<ChevronUp className="size-3.5" />
-								) : (
-									<ChevronDown className="size-3.5" />
-								)}
-							</CollapsibleTrigger>
-						) : null}
+								Clear all
+							</Button>
+						)}
 					</div>
-					<CollapsibleContent>{filterBody}</CollapsibleContent>
-				</Collapsible>
-			</div>
+					{!isDesktopFilterLayout ? (
+						<CollapsibleTrigger
+							render={
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={
+										headerOpen
+											? "Collapse filters"
+											: "Expand filters"
+									}
+								/>
+							}
+						>
+							{headerOpen ? <ChevronUp /> : <ChevronDown />}
+						</CollapsibleTrigger>
+					) : null}
+				</div>
+				<CollapsibleContent>{filterBody}</CollapsibleContent>
+			</Collapsible>
 		</aside>
 	);
 };

@@ -46,6 +46,7 @@ import { DependencyMapLegend } from "./dependency-map-legend";
 import { DependencyMapMenuItems } from "./dependency-map-menu-items";
 import { DependencyMapToolbar } from "./dependency-map-toolbar";
 import { DependencyMapViewBar } from "./dependency-map-view-bar";
+import { DependencyMapViewToggle } from "./dependency-map-view-toggle";
 import type { DependencyFlowNode } from "./dependency-node";
 import { DependencySyncDialog } from "./dependency-sync-dialog";
 import { ExpandedCanvasDialog } from "./expanded-canvas-dialog";
@@ -565,8 +566,15 @@ export const DependencyMap = () => {
 					revealedBounds={revealedBounds}
 					anchorId={exploration?.anchorId ?? null}
 				/>
-				{view.lens === "none" ? null : (
-					<Panel position="top-left">
+				<Panel
+					position="top-left"
+					className="flex flex-col items-start gap-2"
+				>
+					<DependencyMapViewToggle
+						lens={view.lens}
+						onLensChange={(lens) => handleViewChange({ lens })}
+					/>
+					{view.lens === "none" ? null : (
 						<DependencyMapViewBar
 							index={index}
 							view={view}
@@ -591,9 +599,9 @@ export const DependencyMap = () => {
 								view.lens === "access" ? userAccess.error : null
 							}
 						/>
-					</Panel>
-				)}
-				<Panel position="top-right">
+					)}
+				</Panel>
+				<Panel position="bottom-right">
 					<DependencyMapLegend
 						familyCounts={drawnFamilyCounts}
 						families={view.families}
@@ -614,7 +622,7 @@ export const DependencyMap = () => {
 		// biome-ignore lint/a11y/noStaticElementInteractions: Escape here only closes the drawer; the drawer's Close button does the same
 		<div
 			className={cn(
-				"flex min-h-0 flex-col gap-2",
+				"flex min-h-0 flex-col gap-4",
 				isExpanded ? "size-full" : MAP_HEIGHT_CLASS,
 			)}
 			onKeyDown={handleKeyDown}
@@ -639,13 +647,17 @@ export const DependencyMap = () => {
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+			{/* the canvas and the drawer are two cards side by side, as the board draws them */}
+			<div className="flex min-h-0 flex-1 gap-4">
 				{isCanvasShown ? (
 					<div className="relative min-w-0 flex-1">{canvasArea}</div>
 				) : null}
 				{isDrawerShown && index ? (
 					<div
-						className={cn("shrink-0", isMobile ? "w-full" : "w-80")}
+						className={cn(
+							"shrink-0",
+							isMobile ? "w-full" : "w-100",
+						)}
 					>
 						<DependencyMapDrawer
 							index={index}

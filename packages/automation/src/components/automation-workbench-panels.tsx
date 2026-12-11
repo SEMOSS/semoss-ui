@@ -83,6 +83,7 @@ export const AutomationEditorPanel = () => {
 			onInspectorChange={context.onInspectorChange}
 			onHistoryChanged={context.onHistoryChanged}
 			onExitHistoricalView={context.onExitHistoricalView}
+			onAskAssistant={context.onAskAssistant}
 		/>
 	);
 };

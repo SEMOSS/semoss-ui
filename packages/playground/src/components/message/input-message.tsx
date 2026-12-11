@@ -99,7 +99,7 @@ export const InputMessage: React.FC<InputMessageProps> = observer(
 			<>
 				<Message align="end" className="flex-col items-end">
 					<MessageContent className="items-end">
-						<Bubble align="end" variant="outline">
+						<Bubble align="end" variant="tinted">
 							<BubbleContent>
 								{mediaParts.length > 0 && (
 									<div className="mb-2 flex flex-row gap-2 overflow-x-auto pb-1">

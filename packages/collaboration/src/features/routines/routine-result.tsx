@@ -10,7 +10,7 @@ import { Markdown } from "@semoss/ui/markdown";
 import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
-import { H3, P, Small } from "@semoss/ui/typography";
+import { H3, Muted, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { EmailBody } from "@/features/email/email-body";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
@@ -195,14 +195,14 @@ export function RoutineResult({
 						)}
 					</div>
 					{run?.finishedAt && (
-						<Small className="text-muted-foreground font-normal">
+						<Muted>
 							{new Intl.DateTimeFormat(undefined, {
 								dateStyle: "medium",
 								timeStyle: "short",
 								timeZone: routine.timezone,
 							}).format(new Date(run.finishedAt))}{" "}
 							· {routine.timezone.replaceAll("_", " ")}
-						</Small>
+						</Muted>
 					)}
 				</div>
 				<div className="flex flex-wrap gap-2">
@@ -227,7 +227,7 @@ export function RoutineResult({
 			<div className="relative min-h-128 min-w-0 flex-1">
 				<div className="absolute inset-0">
 					{run?.status === "running" ? (
-						<div className="size-full rounded-lg border">
+						<div className="size-full rounded-xl border">
 							<RoutineRunning
 								message={copy.running}
 								startedAt={run.startedAt}
@@ -246,7 +246,7 @@ export function RoutineResult({
 							/>
 						</div>
 					) : (
-						<ScrollArea className="focus-within:ring-ring size-full rounded-lg border focus-within:ring-2">
+						<ScrollArea className="focus-within:ring-ring size-full rounded-xl border focus-within:ring-2">
 							<article
 								// biome-ignore lint/a11y/noNoninteractiveTabindex: Focusing the content lets keyboard users scroll its containing viewport.
 								tabIndex={0}

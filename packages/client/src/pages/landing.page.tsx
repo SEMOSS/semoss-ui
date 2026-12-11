@@ -1,11 +1,11 @@
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { Variable } from "@semoss/renderer";
 import { STATE_VERSION } from "@semoss/renderer/version";
 import { useSession } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
-import { H2, H3, Lead, Muted } from "@semoss/ui/typography";
+import { H3, P } from "@semoss/ui/typography";
 import BI from "@/assets/img/BI.png";
 import BIDark from "@/assets/img/BI-dark.png";
 import DevBanner from "@/assets/img/DevBanner.png";
@@ -57,19 +57,11 @@ export const LandingPage: React.FC = () => {
 			<NavbarLeft>
 				<NavbarHeader />
 			</NavbarLeft>
-			<div className="flex w-full flex-col gap-6 pb-8">
-				<header className="flex flex-col gap-1">
-					<H2>Home</H2>
-					<Lead>
-						Build, explore, and manage your apps and engines.
-					</Lead>
-				</header>
+			<div className="flex w-full flex-col gap-5 pb-8">
 				<BannerSection
-					imageUrl={DevBanner}
-					darkImageUrl={DevBannerDark}
 					tagline={"Experiment with AI in the Playground"}
 					description={
-						"Experience AI that goes beyond chat. Deploy multiple LLMs with powerful tool-calling abilities through MCP integration. Watch AI agents manipulate files, call APIs, and execute real workflows while tackling complex tasks. Turn conversations into actions and ideas into results."
+						"Use many LLMs with tool calling through MCP. Watch agents work with files, call APIs and run real workflows, and turn conversations into results."
 					}
 					link={{
 						label: "Launch Playground",
@@ -77,27 +69,29 @@ export const LandingPage: React.FC = () => {
 					}}
 				/>
 				{!isRestricted && (
-					<div className="flex w-full flex-col gap-6">
-						<div className="flex grow flex-row gap-6">
-							<div className="flex w-full flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-								<div className="flex flex-col gap-1">
-									<H3>Get started with our tool</H3>
-									<Muted>
-										Start building your app in the way that
-										works best for you.
-									</Muted>
-								</div>
-								<Button
-									variant="secondary"
-									size="default"
-									className="shrink-0"
-									render={<Link to="/templates" />}
-									nativeButton={false}
-								>
-									Browse Templates
-									<ArrowRight className="size-4" />
-								</Button>
+					<section
+						aria-labelledby="landing-get-started"
+						className="flex w-full flex-col gap-3.5"
+					>
+						<div className="flex w-full flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
+							<div className="flex flex-col gap-1">
+								<H3 id="landing-get-started">
+									Get started with our tool
+								</H3>
+								<P className="text-muted-foreground">
+									Start building your app in the way that
+									works best for you.
+								</P>
 							</div>
+							<Button
+								variant="link"
+								size="lg"
+								render={<Link to="/templates" />}
+								nativeButton={false}
+							>
+								Browse Templates
+								<ChevronRight data-icon="inline-end" />
+							</Button>
 						</div>
 						{isNameOpen ? (
 							<NewAppModal
@@ -144,15 +138,15 @@ export const LandingPage: React.FC = () => {
 								}
 							}}
 						/>
-					</div>
+					</section>
 				)}
 
 				<div className="flex w-full flex-col gap-3">
-					<div className="flex-col gap-1">
+					<div className="flex flex-col gap-1">
 						<H3>Try these fan favorites</H3>
-						<Muted>
+						<P className="text-muted-foreground">
 							Explore popular apps built by the community.
-						</Muted>
+						</P>
 					</div>
 					<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
 						<SystemAppCard

@@ -208,7 +208,7 @@ export const Workbench: FC<WorkbenchProps> = ({
 			<div
 				ref={rootRef}
 				data-testid="workbench-shell"
-				className="bg-muted text-foreground absolute inset-0 overflow-hidden"
+				className="text-foreground absolute inset-0 overflow-hidden"
 			>
 				{!hydrated ? (
 					<div className="absolute inset-0 flex items-center justify-center">

@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { CSSProperties } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { GlobalNavProps } from "@/components/common/global-nav";
 import {
 	mergePlaygroundTheme,
 	withPlaygroundDefaults,
@@ -23,7 +25,16 @@ vi.mock("@/stores/chat/chat.store", () => ({
 	},
 }));
 vi.mock("@/components/room/panels", () => ({ ROOM_PANEL_COMPONENTS: {} }));
-vi.mock("@/components/common/global-nav", () => ({ GlobalNav: () => null }));
+// the drawer reports the state the layout hands it
+vi.mock("@/components/common/global-nav", () => ({
+	GlobalNav: ({ pinned, open }: GlobalNavProps) => (
+		<div
+			data-testid="global-nav"
+			data-pinned={String(pinned)}
+			data-open={String(open)}
+		/>
+	),
+}));
 vi.mock("@/components/common/global-footer", () => ({
 	GlobalFooter: () => null,
 }));
@@ -71,15 +82,43 @@ test.each([
 		expect(
 			screen.queryByRole("button", { name: /toggle sidebar/i }),
 		).not.toBeInTheDocument();
-		// the navigation starts open, so the page has no button to open it
+		// the navigation starts pinned, so the bar has no button to open it
+		expect(screen.getByTestId("global-nav")).toHaveAttribute(
+			"data-pinned",
+			"true",
+		);
 		expect(
 			screen.queryByRole("button", { name: "actions.openNavigation" }),
 		).not.toBeInTheDocument();
-		// the page keeps the button's room either way, so it never shifts
-		expect(layout).toHaveClass("md:pt-10");
+		// the app bar heads the page, inside main so the scene shows through both
+		expect(
+			layout.querySelector('[data-slot="layout-app-bar"]'),
+		).toBeInTheDocument();
+		expect(layout.tagName).toBe("MAIN");
 		expect(layout.style.padding).toBe(style.padding ? "8px" : "");
 		// React freezes style props in development; the theme's own copy stays
 		// mutable for whoever else reads it
 		expect(Object.isFrozen(overrides)).toBe(false);
 	},
 );
+
+test("unpinned, the bar's menu button opens the drawer over the page", async () => {
+	localStorage.setItem(
+		"smss--sidebar--isPinned",
+		JSON.stringify({ state: false }),
+	);
+	theme.current = withPlaygroundDefaults(null);
+	const user = userEvent.setup();
+	render(
+		<MemoryRouter>
+			<MainLayout />
+		</MemoryRouter>,
+	);
+	const nav = screen.getByTestId("global-nav");
+	expect(nav).toHaveAttribute("data-pinned", "false");
+	expect(nav).toHaveAttribute("data-open", "false");
+	await user.click(
+		screen.getByRole("button", { name: "actions.openNavigation" }),
+	);
+	expect(nav).toHaveAttribute("data-open", "true");
+});

@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "تسجيل الدخول",
+		"description": "سجّل الدخول للوصول إلى حسابك"
+	},
+	"providers": {
+		"native": "محلي",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "اسم المستخدم",
+		"password": "كلمة المرور",
+		"pin": "رمز PIN",
+		"otp": "رمز التأكيد OTP",
+		"firstName": "الاسم الأول",
+		"lastName": "اسم العائلة",
+		"email": "البريد الإلكتروني",
+		"phone": "رقم الهاتف",
+		"extension": "الرقم الداخلي",
+		"countryCode": "رمز الدولة",
+		"passwordConfirmation": "تأكيد كلمة المرور"
+	},
+	"actions": {
+		"login": "تسجيل الدخول",
+		"showPassword": "إظهار كلمة المرور",
+		"hidePassword": "إخفاء كلمة المرور",
+		"forgotPassword": "هل نسيت كلمة المرور؟",
+		"registerNow": "سجّل الآن",
+		"register": "تسجيل",
+		"logIn": "تسجيل الدخول",
+		"sendResetLink": "إرسال رابط إعادة التعيين",
+		"sending": "جارٍ الإرسال..."
+	},
+	"separator": "أو",
+	"prompts": {
+		"noAccount": "ليس لديك حساب؟",
+		"haveAccount": "لديك حساب بالفعل؟"
+	},
+	"messages": {
+		"errorTitle": "خطأ",
+		"otpRequired": "رمز OTP مطلوب",
+		"credentialsRequired": "اسم المستخدم وكلمة المرور مطلوبان",
+		"unableToLogin": "تعذّر تسجيل الدخول. تحقق من بيانات الاعتماد وحاول مرة أخرى.",
+		"passwordMustChange": "يجب تغيير كلمة المرور قبل أن تتمكن من تسجيل الدخول.",
+		"loggedIn": "تم تسجيل الدخول بنجاح",
+		"registered": "تم تسجيل الحساب بنجاح. سجّل الدخول أدناه.",
+		"registerFailed": "تعذّر تسجيل الحساب.",
+		"resetFailed": "تعذّر إرسال طلب إعادة تعيين كلمة المرور.",
+		"resetSent": "إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد أُرسل إليه رابط لإعادة تعيين كلمة المرور."
+	},
+	"register": {
+		"title": "أنشئ حسابك",
+		"description": "سجّل للوصول إلى مساحة العمل الخاصة بك.",
+		"passwordRules": "8 أحرف على الأقل، مع حرف كبير وحرف صغير وأحد الرموز !@#$%^&*."
+	},
+	"reset": {
+		"title": "هل نسيت كلمة المرور؟",
+		"description": "أدخل البريد الإلكتروني المرتبط بتسجيل دخولك عبر {{loginType}}.",
+		"emailPlaceholder": "name@company.com"
+	},
+	"validation": {
+		"firstNameRequired": "الاسم الأول مطلوب",
+		"lastNameRequired": "اسم العائلة مطلوب",
+		"usernameRequired": "اسم المستخدم مطلوب",
+		"emailRequired": "البريد الإلكتروني مطلوب",
+		"emailInvalid": "يرجى إدخال عنوان بريد إلكتروني صالح",
+		"phoneInvalid": "يرجى إدخال رقم هاتف صالح",
+		"passwordRequired": "كلمة المرور مطلوبة",
+		"passwordMinLength": "8 أحرف على الأقل",
+		"passwordUppercase": "حرف كبير واحد على الأقل",
+		"passwordLowercase": "حرف صغير واحد على الأقل",
+		"passwordSpecial": "رمز خاص واحد على الأقل",
+		"passwordConfirmationRequired": "يرجى تأكيد كلمة المرور",
+		"passwordsMismatch": "كلمتا المرور غير متطابقتين",
+		"resetEmailRequired": "البريد الإلكتروني مطلوب.",
+		"resetEmailInvalid": "يرجى إدخال عنوان بريد إلكتروني صالح."
+	}
+}

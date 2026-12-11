@@ -70,9 +70,9 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   opaque value under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported. A
   new translucent token joins both blocks.
 - **Glass lives in components.** Blur, focus and invalid rings, field shells, popup surfaces, menu
-  items, and status tints come from `recipes.ts` and `surfaceVariants`
-  ([DESIGN.md: Glass Levels](../../DESIGN.md#glass-levels)); never copy their classes into a
-  component. `statusTint` is static (badges, alerts); add `statusTintHover` only on interactive
+  items, and status tints come from `recipes.ts` and `surfaceVariants`, whose levels (the
+  unblurred workbench `panel` included) are in [DESIGN.md: Glass Levels](../../DESIGN.md#glass-levels);
+  never copy their classes into a component. `statusTint` is static (badges, alerts); add `statusTintHover` only on interactive
   parts. `menuItem` targets Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
   `data-[selected=true]`/`data-[disabled=true]` themselves.
 - **One owner per piece of logic.** Shared code lives once in `src/lib/` and components import

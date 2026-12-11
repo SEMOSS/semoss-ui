@@ -74,7 +74,7 @@ export const ProjectDetailTabs = ({ tabs }: ProjectDetailTabsProps) => {
 			{visibleTabs.length > 0 && (
 				<Tabs value={activeTab?.component ?? ""}>
 					<div className="w-full overflow-x-auto">
-						<TabsList className="w-max flex-nowrap gap-2">
+						<TabsList size="sm">
 							{visibleTabs.map((tab) => (
 								<TabsTrigger
 									key={tab.name}

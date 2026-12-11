@@ -269,7 +269,8 @@
 				"app": "التطبيقات",
 				"control": "التحكم في التدفق",
 				"developer": "المطوّر"
-			}
+			},
+			"afterTitle": "إضافة خطوة بعد {{step}}"
 		},
 		"inspector": {
 			"title": "المفتش",
@@ -277,7 +278,8 @@
 			"assistant": "المساعد",
 			"viewOnly": "للعرض فقط",
 			"deleteStep": "حذف الخطوة",
-			"done": "تم"
+			"done": "تم",
+			"close": "إغلاق اللوحة"
 		},
 		"runPanel": {
 			"views": "طرق عرض لوحة التشغيل",
@@ -341,7 +343,9 @@
 			"failed": "فشل",
 			"waiting": "في انتظار الإدخال",
 			"stopped": "متوقف",
-			"dismiss": "إغلاق حالة التشغيل"
+			"dismiss": "إغلاق حالة التشغيل",
+			"stepStopped": "توقفت {{step}} بعد {{duration}}.",
+			"askAssistant": "اطلب مساعدة المساعد"
 		},
 		"nodeRows": {
 			"rows_zero": "{{count}} صف",
@@ -350,6 +354,18 @@
 			"rows_few": "{{count}} صفوف",
 			"rows_many": "{{count}} صفًا",
 			"rows_other": "{{count}} صف"
+		},
+		"canvas": {
+			"readOnly": "للقراءة فقط",
+			"viewingRun": "عرض تشغيل {{date}} — للقراءة فقط",
+			"returnToEditor": "العودة إلى المحرر",
+			"aiUpdated": "حدّث الذكاء الاصطناعي الأتمتة.",
+			"undo": "تراجع",
+			"dismiss": "إغلاق",
+			"editorMode": "وضع المحرر",
+			"design": "التصميم",
+			"dev": "التطوير",
+			"devHint": "وضع التطوير: محررات شيفرة Python"
 		}
 	}
 }

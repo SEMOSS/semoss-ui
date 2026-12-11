@@ -177,9 +177,8 @@ export function AutomationVersionHistory({
 								render={
 									<Button
 										type="button"
-										size="sm"
-										variant="outline"
-										className="bg-background shadow-sm"
+										size="icon"
+										variant="ghost"
 										disabled={disabled}
 										aria-label="Version history"
 									/>
@@ -187,7 +186,7 @@ export function AutomationVersionHistory({
 							/>
 						}
 					>
-						<History className="size-3.5" aria-hidden="true" />
+						<History aria-hidden="true" />
 					</TooltipTrigger>
 					<TooltipContent side="bottom">
 						Version history

@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "Aanmelden",
+		"description": "Meld u aan om toegang te krijgen"
+	},
+	"providers": {
+		"native": "Lokaal",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "Gebruikersnaam",
+		"password": "Wachtwoord",
+		"pin": "Pincode",
+		"otp": "OTP-Bevestigingscode",
+		"firstName": "Voornaam",
+		"lastName": "Achternaam",
+		"email": "E-mail",
+		"phone": "Telefoonnummer",
+		"extension": "Toestelnummer",
+		"countryCode": "Landcode",
+		"passwordConfirmation": "Wachtwoordbevestiging"
+	},
+	"actions": {
+		"login": "Inloggen",
+		"showPassword": "Wachtwoord tonen",
+		"hidePassword": "Wachtwoord verbergen",
+		"forgotPassword": "Wachtwoord vergeten?",
+		"registerNow": "Nu Registreren",
+		"register": "Registreren",
+		"logIn": "Inloggen",
+		"sendResetLink": "Resetlink Verzenden",
+		"sending": "Verzenden..."
+	},
+	"separator": "of",
+	"prompts": {
+		"noAccount": "Nog geen account?",
+		"haveAccount": "Heeft u al een account?"
+	},
+	"messages": {
+		"errorTitle": "Fout",
+		"otpRequired": "OTP is verplicht",
+		"credentialsRequired": "Gebruikersnaam en wachtwoord zijn verplicht",
+		"unableToLogin": "Inloggen mislukt. Controleer uw gegevens en probeer het opnieuw.",
+		"passwordMustChange": "U moet uw wachtwoord wijzigen voordat u zich kunt aanmelden.",
+		"loggedIn": "Succesvol ingelogd",
+		"registered": "Account succesvol geregistreerd. Log hieronder in.",
+		"registerFailed": "Kan het account niet registreren.",
+		"resetFailed": "Kan het verzoek om het wachtwoord te resetten niet verzenden.",
+		"resetSent": "Als er een account met dat e-mailadres bestaat, is er een link verzonden om het wachtwoord te resetten."
+	},
+	"register": {
+		"title": "Maak Uw Account Aan",
+		"description": "Registreer u om toegang te krijgen tot uw werkruimte.",
+		"passwordRules": "Minstens 8 tekens, met een hoofdletter, een kleine letter en een van !@#$%^&*."
+	},
+	"reset": {
+		"title": "Wachtwoord Vergeten?",
+		"description": "Voer het e-mailadres in dat aan uw {{loginType}}-aanmelding is gekoppeld.",
+		"emailPlaceholder": "naam@bedrijf.nl"
+	},
+	"validation": {
+		"firstNameRequired": "Voornaam is verplicht",
+		"lastNameRequired": "Achternaam is verplicht",
+		"usernameRequired": "Gebruikersnaam is verplicht",
+		"emailRequired": "E-mail is verplicht",
+		"emailInvalid": "Voer een geldig e-mailadres in",
+		"phoneInvalid": "Voer een geldig telefoonnummer in",
+		"passwordRequired": "Wachtwoord is verplicht",
+		"passwordMinLength": "Minimaal 8 tekens",
+		"passwordUppercase": "Minstens één hoofdletter",
+		"passwordLowercase": "Minstens één kleine letter",
+		"passwordSpecial": "Minstens één speciaal teken",
+		"passwordConfirmationRequired": "Bevestig uw wachtwoord",
+		"passwordsMismatch": "Wachtwoorden komen niet overeen",
+		"resetEmailRequired": "E-mail is verplicht.",
+		"resetEmailInvalid": "Voer een geldig e-mailadres in."
+	}
+}

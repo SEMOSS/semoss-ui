@@ -3,9 +3,9 @@ import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@semoss/ui/button";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H2, H3, InlineCode } from "@semoss/ui/typography";
+import { H2, H3 } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
-import { EntityNameInput } from "./entity-name-input";
+import { LayoutEntityNameInput } from "./layout-entity-name-input";
 
 /** Rename input text per size, matched to the name it replaces. */
 const NAME_INPUT_CLASSES = {
@@ -25,7 +25,7 @@ const RENAMABLE_NAME_CLASS =
 const RENAME_BUTTON_CLASS =
 	"shrink-0 text-muted-foreground opacity-0 transition-opacity focus-visible:opacity-100 group-hover/name:opacity-100 pointer-coarse:opacity-100";
 
-/** Props for {@link EntityHeader}. */
+/** Props for {@link LayoutEntityHeader}. */
 export interface EntityHeaderProps {
 	/** Rendered icon, placed inside a sized wrapper. Omit for no-icon headers. */
 	icon?: ReactNode;
@@ -72,7 +72,7 @@ export interface EntityHeaderProps {
  * icon, name, id with a copy button, and actions, with an optional rename,
  * something right after the name, and a description below it.
  */
-export const EntityHeader = ({
+export const LayoutEntityHeader = ({
 	icon,
 	name,
 	id,
@@ -118,7 +118,7 @@ export const EntityHeader = ({
 		? "size-6"
 		: isCompact
 			? "h-12 w-12"
-			: "h-16 w-16";
+			: "size-18";
 
 	// "sm" truncates at every viewport. The larger sizes break-words on mobile
 	// and switch to single-line + ellipsis at md+ to preserve the pre-existing
@@ -159,7 +159,7 @@ export const EntityHeader = ({
 	/** The name, the rename input, or the name with its rename button */
 	const renderName = (): ReactNode =>
 		isRenaming && onRename ? (
-			<EntityNameInput
+			<LayoutEntityNameInput
 				name={name}
 				label={renameLabel}
 				className={NAME_INPUT_CLASSES[size]}
@@ -223,7 +223,7 @@ export const EntityHeader = ({
 				)}
 				{id && (
 					<div
-						className={`flex flex-row items-center ${isSm ? "min-w-0 gap-0.5" : "mt-1.5 gap-1"}`}
+						className={`flex flex-row items-center ${isSm ? "min-w-0 gap-0.5" : "mt-1 gap-1.5"}`}
 					>
 						{isSm ? (
 							<span
@@ -234,7 +234,12 @@ export const EntityHeader = ({
 								{id}
 							</span>
 						) : (
-							<InlineCode data-testid={idTestId}>{id}</InlineCode>
+							<span
+								className="text-muted-foreground font-mono text-xs break-all"
+								data-testid={idTestId}
+							>
+								{id}
+							</span>
 						)}
 						{copyable && (
 							<Tooltip>

@@ -18,7 +18,7 @@ import type { LoopConfig } from "../../../domain/automation.types";
 import { getWorkflowNodeDisplay } from "../../../domain/automation-workflow-display";
 import { useAutomationNode } from "../../../hooks/use-automation";
 import { StatusIcon } from "../../status-icon";
-import type { AutomationNodeData } from "./automation-node";
+import { type AutomationNodeData, StepNumberBadge } from "./automation-node";
 
 /** Summarizes the collection a loop will consume without exposing raw JSON on the canvas. */
 function getItemsLabel(items: string): string {
@@ -122,9 +122,7 @@ export function LoopNode({ data }: NodeProps) {
 				<header className="pointer-events-auto flex items-start gap-3 px-4 pt-5 pb-2">
 					<span className="bg-chart-13/15 text-chart-13 relative flex size-9 shrink-0 items-center justify-center rounded-xl">
 						<Repeat2 className="size-4" aria-hidden />
-						<span className="bg-background text-muted-foreground absolute -top-1.5 -left-1.5 flex size-4 items-center justify-center rounded-full border text-xs font-medium">
-							{d.index + 1}
-						</span>
+						<StepNumberBadge number={d.index + 1} />
 					</span>
 					<div className="min-w-0 flex-1">
 						<p className="truncate text-sm font-medium">

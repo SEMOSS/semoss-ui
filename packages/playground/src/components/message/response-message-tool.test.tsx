@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
 	isSidebarActive: false,
 }));
 vi.mock("@semoss/i18n", () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+	useTranslation: () => ({
+		t: (key: string) => key,
+		i18n: { dir: () => "ltr" },
+	}),
 }));
 vi.mock("@semoss/ui/hooks/use-mobile", () => ({
 	useIsMobile: () => mocks.isMobile,

@@ -231,7 +231,7 @@
 	},
 	"automation": {
 		"addStep": {
-			"title": "चरण जोड़ें",
+			"title": "एक चरण जोड़ें",
 			"description": "इस ऑटोमेशन के लिए एक चरण चुनें।",
 			"loopTitle": "लूप चरण जोड़ें",
 			"loopDescription": "लूप में शामिल करने के लिए एक क्रिया चुनें।",
@@ -249,7 +249,8 @@
 				"app": "ऐप्स",
 				"control": "प्रवाह नियंत्रण",
 				"developer": "डेवलपर"
-			}
+			},
+			"afterTitle": "{{step}} के बाद एक चरण जोड़ें"
 		},
 		"inspector": {
 			"title": "इंस्पेक्टर",
@@ -257,7 +258,8 @@
 			"assistant": "सहायक",
 			"viewOnly": "केवल देखने के लिए",
 			"deleteStep": "चरण हटाएँ",
-			"done": "हो गया"
+			"done": "हो गया",
+			"close": "पैनल बंद करें"
 		},
 		"runPanel": {
 			"views": "रन पैनल दृश्य",
@@ -321,11 +323,25 @@
 			"failed": "विफल",
 			"waiting": "इनपुट की प्रतीक्षा में",
 			"stopped": "रोका गया",
-			"dismiss": "रन की स्थिति बंद करें"
+			"dismiss": "रन की स्थिति बंद करें",
+			"stepStopped": "{{step}} {{duration}} बाद रुक गया।",
+			"askAssistant": "सहायक से मदद लें"
 		},
 		"nodeRows": {
 			"rows_one": "{{count}} पंक्ति",
 			"rows_other": "{{count}} पंक्तियाँ"
+		},
+		"canvas": {
+			"readOnly": "केवल पढ़ने के लिए",
+			"viewingRun": "{{date}} का रन देख रहे हैं — केवल पढ़ने के लिए",
+			"returnToEditor": "एडिटर पर लौटें",
+			"aiUpdated": "AI ने आपका ऑटोमेशन अपडेट किया।",
+			"undo": "पूर्ववत करें",
+			"dismiss": "बंद करें",
+			"editorMode": "एडिटर मोड",
+			"design": "डिज़ाइन",
+			"dev": "डेव",
+			"devHint": "डेव मोड: Python सोर्स एडिटर"
 		}
 	}
 }

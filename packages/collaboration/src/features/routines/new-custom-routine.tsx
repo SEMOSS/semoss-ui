@@ -101,7 +101,7 @@ export function NewCustomRoutine({
 	};
 
 	return (
-		<Card className="gap-0 overflow-hidden py-0 shadow-none">
+		<Card className="gap-0 py-0">
 			<CardHeader className="border-b py-6">
 				<div className="flex items-start gap-4">
 					<div className="size-12 shrink-0">

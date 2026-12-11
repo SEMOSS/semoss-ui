@@ -6,8 +6,6 @@ import {
 	FileExplorerHostProvider,
 } from "@semoss/panels";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { cn } from "@semoss/ui/utils";
 import { Workbench, WorkbenchProvider } from "@semoss/workbench";
 import { RoomProvider } from "@/contexts/room.context";
 import { normalizeFolderPath } from "@/features/chat-tools/folders/folder-path";
@@ -69,12 +67,8 @@ export const RoomWorkbench = observer(
 		);
 		return (
 			// The workbench's absolute shell must stay inside this pane.
-			<aside
-				className={cn(
-					surfaceVariants({ material: "card" }),
-					"relative h-full min-h-0 w-full overflow-hidden",
-				)}
-			>
+			// No card around it: each workbench panel draws its own surface.
+			<aside className="relative h-full min-h-0 w-full overflow-hidden">
 				<RoomProvider room={room}>
 					<WorkbenchProvider store={room.workbench}>
 						<FileExplorerHostProvider host={explorerHost}>

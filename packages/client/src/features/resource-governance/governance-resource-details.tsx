@@ -71,7 +71,9 @@ interface GovernanceResourceDetailsProps {
  * changes for many people staged and saved together, the apps an engine gives
  * a permission to, its effective permissions, requests, visibility, audit
  * trail and SMSS, and a model's usage limits. The tab is kept in the address,
- * so a link opens it.
+ * so a link opens it. Per the board it is one `rounded-3xl` card panel: a header with the 52px
+ * icon, the name (`text-lg` 500), the mono id and a "Type · Created by · date" meta line, and an
+ * outline Open, then a bare `sm` tab track, each divided by a `border` rule.
  */
 export const GovernanceResourceDetails = ({
 	entry,
@@ -118,23 +120,21 @@ export const GovernanceResourceDetails = ({
 	return (
 		<section
 			className={cn(
-				surfaceVariants({ material: "glass" }),
-				"flex flex-1 flex-col rounded-2xl",
+				surfaceVariants({ material: "card" }),
+				"flex flex-1 flex-col overflow-hidden rounded-3xl",
 			)}
 		>
-			<div className="border-border/60 flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
+			<div className="border-border flex flex-col gap-3 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3">
 					<GovernanceResourceIcon
 						entry={entry}
 						resource={resource ?? { id: resourceId, name }}
-						className="size-10"
+						className="size-13 rounded-xl text-sm"
 					/>
 					<div className="flex min-w-0 flex-col">
-						<H3 className="truncate text-lg font-semibold">
-							{name}
-						</H3>
+						<H3 className="truncate text-lg font-medium">{name}</H3>
 						<ResourceId id={resourceId} name={name} />
-						<Muted className="text-xs">
+						<Muted>
 							{[
 								entry.label,
 								resource?.createdBy
@@ -143,7 +143,7 @@ export const GovernanceResourceDetails = ({
 								dateCreated,
 							]
 								.filter(Boolean)
-								.join(" | ")}
+								.join(" · ")}
 						</Muted>
 					</div>
 				</div>
@@ -153,13 +153,9 @@ export const GovernanceResourceDetails = ({
 						target="_blank"
 						rel="noopener noreferrer"
 						aria-label={`Open ${name} (opens in a new tab)`}
-						className={buttonVariants({
-							variant: "outline",
-							size: "sm",
-							className: "shrink-0",
-						})}
+						className={buttonVariants({ variant: "outline" })}
 					>
-						<ExternalLink className="size-4" aria-hidden />
+						<ExternalLink aria-hidden />
 						Open
 					</Link>
 				) : null}
@@ -170,13 +166,12 @@ export const GovernanceResourceDetails = ({
 				onValueChange={handleTabChange}
 				className="flex min-h-0 flex-1 flex-col gap-0"
 			>
-				<div className="border-border/60 border-b px-4 py-2">
-					<TabsList className="h-auto w-fit max-w-full flex-wrap justify-start">
+				<div className="border-border overflow-x-auto border-b px-4 py-3">
+					<TabsList size="sm">
 						{tabs.map((option) => (
 							<TabsTrigger
 								key={option.value}
 								value={option.value}
-								className="flex-none"
 							>
 								{option.label}
 							</TabsTrigger>

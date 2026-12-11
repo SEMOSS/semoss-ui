@@ -63,7 +63,8 @@ interface GovernanceResourceListProps {
 /**
  * The projects or engines of one type, searchable by name, read a page at a
  * time as the list scrolls. Choosing one opens it beside the list; checking
- * several deletes them together, after a confirmation.
+ * several deletes them together, after a confirmation. Per the board it is a `rounded-3xl` card
+ * panel whose rows carry a 32px icon, the name (500) and the mono id, the open one on `accent`.
  */
 export const GovernanceResourceList = ({
 	entry,
@@ -145,11 +146,11 @@ export const GovernanceResourceList = ({
 	return (
 		<aside
 			className={cn(
-				surfaceVariants({ material: "glass" }),
-				"flex h-full min-h-0 flex-col overflow-hidden rounded-2xl",
+				surfaceVariants({ material: "card" }),
+				"flex h-full min-h-0 flex-col overflow-hidden rounded-3xl",
 			)}
 		>
-			<div className="border-border/60 flex flex-col gap-2 border-b p-3">
+			<div className="border-border flex flex-col gap-2 border-b p-3">
 				{typeSelect}
 				<div className="flex items-center gap-2">
 					<InputGroup className="flex-1">
@@ -172,15 +173,15 @@ export const GovernanceResourceList = ({
 									<DropdownMenuTrigger
 										render={
 											<Button
-												variant="ghost"
-												size="icon-sm"
+												variant="outline"
+												size="icon"
 												aria-label="Sort"
 											/>
 										}
 									/>
 								}
 							>
-								<ArrowDownUp className="size-4" aria-hidden />
+								<ArrowDownUp aria-hidden />
 							</TooltipTrigger>
 							<TooltipContent>Sort</TooltipContent>
 						</Tooltip>
@@ -206,7 +207,7 @@ export const GovernanceResourceList = ({
 			</div>
 
 			{resources.length > 0 ? (
-				<div className="border-border/60 flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
+				<div className="border-border flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
 					<Checkbox
 						id={selectAllId}
 						checked={isAllChecked}
@@ -220,12 +221,11 @@ export const GovernanceResourceList = ({
 					</Label>
 					{checked.length > 0 ? (
 						<Button
-							variant="outline"
+							variant="destructive"
 							size="sm"
-							className="text-destructive hover:bg-destructive/10 hover:text-destructive"
 							onClick={openDelete}
 						>
-							<Trash2 className="size-4" aria-hidden />
+							<Trash2 aria-hidden />
 							Delete ({checked.length})
 						</Button>
 					) : null}
@@ -251,8 +251,8 @@ export const GovernanceResourceList = ({
 								<li
 									key={resource.id}
 									className={cn(
-										"border-border/40 hover:bg-accent has-[button:focus-visible]:bg-accent flex items-center gap-2.5 border-b pl-3",
-										isSelected && "bg-accent",
+										"border-border hover:bg-accent has-[button:focus-visible]:bg-accent flex items-center gap-2.5 border-b pl-3",
+										isSelected && "bg-accent rounded-xl",
 									)}
 								>
 									<Checkbox
@@ -277,7 +277,7 @@ export const GovernanceResourceList = ({
 											<span className="truncate text-sm font-medium">
 												{resource.name}
 											</span>
-											<span className="text-muted-foreground truncate text-xs">
+											<span className="text-muted-foreground truncate font-mono text-xs">
 												id: {resource.id}
 											</span>
 										</span>

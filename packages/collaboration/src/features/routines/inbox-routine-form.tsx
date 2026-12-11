@@ -20,7 +20,6 @@ import {
 	zodResolver,
 } from "@semoss/ui/form";
 import { SelectItem } from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import {
 	INBOX_PRIORITY_LIMIT,
@@ -193,7 +192,7 @@ export function InboxRoutineForm({
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
-			<Card className="gap-0 overflow-hidden py-0 shadow-none">
+			<Card className="gap-0 py-0">
 				<Form
 					form={form}
 					onSubmit={handleSubmit}
@@ -217,7 +216,8 @@ export function InboxRoutineForm({
 							/>
 						}
 					/>
-					<CardContent className="grid min-w-0 gap-8 py-6 lg:grid-cols-2">
+					{/* the board's two panes, split by a rule: settings, then the latest result */}
+					<CardContent className="grid min-w-0 divide-y px-0 *:px-5 *:py-4 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
 						<FieldGroup className="min-w-0">
 							<FormSwitch
 								name="enabled"
@@ -240,7 +240,6 @@ export function InboxRoutineForm({
 								routine={routine}
 								onRunNow={handleRunNow}
 							/>
-							<Separator />
 							<FormField
 								control={form.control}
 								name="days"
@@ -253,9 +252,8 @@ export function InboxRoutineForm({
 										</FieldLabel>
 										<ToggleGroup
 											multiple
-											variant="default"
-											spacing={1}
-											className="flex-wrap"
+											variant="outline"
+											spacing={0}
 											value={field.value}
 											onValueChange={(days) =>
 												field.onChange(days)
@@ -283,7 +281,6 @@ export function InboxRoutineForm({
 															? field.ref
 															: undefined
 													}
-													className="bg-muted data-pressed:bg-primary data-pressed:text-primary-foreground min-h-11 min-w-11 rounded-full"
 												>
 													{ROUTINE_DAY_NAMES[
 														day
@@ -324,7 +321,6 @@ export function InboxRoutineForm({
 									<SelectItem value="days">Days</SelectItem>
 								</FormSelect>
 							</FieldGroup>
-							<Separator />
 							<FormSwitch
 								name="writeDrafts"
 								label="Write reply drafts"

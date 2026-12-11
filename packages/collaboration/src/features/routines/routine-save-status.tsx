@@ -1,7 +1,6 @@
 import { Check, RotateCw } from "lucide-react";
 import { Button } from "@semoss/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
 import type { RoutineAutosaveStatus } from "./use-routine-autosave";
 
 interface RoutineSaveStatusProps {
@@ -30,10 +29,8 @@ export function RoutineSaveStatus({
 		<div className="text-muted-foreground flex h-8 w-28 shrink-0 items-center justify-end gap-1">
 			<output
 				aria-label="Save status"
-				className={cn(
-					"flex items-center gap-1 text-xs whitespace-nowrap",
-					status === "saved" && "text-success",
-				)}
+				// muted in every state, as the board draws "Saved"; the check says it is done
+				className="flex items-center gap-1 text-xs whitespace-nowrap"
 			>
 				{status === "saved" && (
 					<Check className="size-3" aria-hidden="true" />

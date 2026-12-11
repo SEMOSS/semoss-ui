@@ -48,6 +48,8 @@ export interface RoomListViewMenuProps {
 	/** Whether the view differs from the default; marks the button. */
 	isCustomized: boolean;
 	onViewChange: (view: RoomListView) => void;
+	/** Reports the menu opening and closing, so the overlay drawer stays open under it. */
+	onOpenChange?: (open: boolean) => void;
 	className?: string;
 }
 
@@ -56,6 +58,7 @@ export const RoomListViewMenu = ({
 	view,
 	isCustomized,
 	onViewChange,
+	onOpenChange,
 	className,
 }: RoomListViewMenuProps) => {
 	const { t } = useTranslation("sidebar");
@@ -82,7 +85,7 @@ export const RoomListViewMenu = ({
 	};
 
 	return (
-		<DropdownMenu>
+		<DropdownMenu onOpenChange={(open) => onOpenChange?.(open)}>
 			<Tooltip>
 				<TooltipTrigger
 					render={

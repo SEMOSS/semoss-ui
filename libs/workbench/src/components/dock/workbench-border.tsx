@@ -23,10 +23,10 @@ import { WorkbenchTab } from "./workbench-tab";
  * panel reads as an extension of the button that opened it.
  */
 const BODY_ROUND: Record<WorkbenchSide, string> = {
-	left: "rounded-r-lg border-l-0",
-	right: "rounded-l-lg border-r-0",
-	top: "rounded-b-lg border-t-0",
-	bottom: "rounded-t-lg border-b-0",
+	left: "rounded-r-2xl border-l-0",
+	right: "rounded-l-2xl border-r-0",
+	top: "rounded-b-2xl border-t-0",
+	bottom: "rounded-t-2xl border-b-0",
 };
 /**
  * The corners a side's body slot rounds, mirroring `BODY_ROUND`. The panel
@@ -57,10 +57,10 @@ const bodyCorners = (
 	}
 };
 const RAIL_ROUND: Record<WorkbenchSide, string> = {
-	left: "rounded-l-lg",
-	right: "rounded-r-lg",
-	top: "rounded-t-lg",
-	bottom: "rounded-b-lg",
+	left: "rounded-l-2xl",
+	right: "rounded-r-2xl",
+	top: "rounded-t-2xl",
+	bottom: "rounded-b-2xl",
 };
 
 interface WorkbenchBorderProps {
@@ -142,7 +142,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="rail"
 			data-rail={side}
 			className={cn(
-				surfaceVariants({ material: "sidebar" }),
+				surfaceVariants({ material: "panel" }),
 				"flex flex-none items-center",
 				vertical
 					? WORKBENCH_STYLES.railPadding.vertical
@@ -150,7 +150,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 				vertical
 					? cn(WORKBENCH_STYLES.railThickness.vertical, "flex-col")
 					: cn(WORKBENCH_STYLES.railThickness.horizontal, "flex-row"),
-				openPid ? RAIL_ROUND[side] : "rounded-lg",
+				openPid ? RAIL_ROUND[side] : "rounded-2xl",
 			)}
 		>
 			{before && (
@@ -195,7 +195,7 @@ export const WorkbenchBorder: FC<WorkbenchBorderProps> = ({ side, slots }) => {
 			key="body"
 			style={vertical ? { width: border.size } : { height: border.size }}
 			className={cn(
-				surfaceVariants({ material: "sidebar" }),
+				surfaceVariants({ material: "panel" }),
 				"flex min-h-0 min-w-0 flex-col overflow-hidden",
 				BODY_ROUND[side],
 			)}

@@ -1,5 +1,5 @@
 import { CheckIcon } from "lucide-react";
-import { EngineSubtypeIcon } from "../engine-subtype-icon";
+import { EngineSubtypeIcon } from "../../components/engine-subtype-icon";
 
 /** Props for {@link EngineOption}. */
 export interface EngineOptionProps {

@@ -1,4 +1,5 @@
 import { Badge } from "@semoss/ui/badge";
+import { Card, CardContent } from "@semoss/ui/card";
 import { Field, FieldLabel } from "@semoss/ui/field";
 import { Markdown } from "@semoss/ui/markdown";
 import { formatLocalDateTime } from "@semoss/utility/date";
@@ -109,7 +110,8 @@ const DEDICATED_KEYS = [
  * The read-only overview of a catalog entry: its About markdown, and beside it
  * the description, tags, classification, restrictions, the configured metadata
  * keys, and when it was created and updated. The metadata is edited on the
- * entry's Settings tab.
+ * entry's Settings tab. Per the board the details sit in one 420px `Card` (`px-5 py-4`, fields
+ * `gap-3`) beside the About column.
  */
 export const CatalogOverview = ({
 	id,
@@ -196,7 +198,7 @@ export const CatalogOverview = ({
 	};
 
 	return (
-		<div className="my-1 space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:space-y-0 lg:gap-x-6">
+		<div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
 			{markdown.trim() ? (
 				<div>
 					<Field>
@@ -216,8 +218,8 @@ export const CatalogOverview = ({
 					data-testid="catalog-overview--markdown-empty"
 				/>
 			)}
-			<div>
-				<div className="lg:bg-card space-y-6 lg:rounded-xl lg:border lg:p-4">
+			<Card>
+				<CardContent>
 					<Field>
 						<FieldLabel>Description</FieldLabel>
 						{description.trim() ? (
@@ -274,8 +276,8 @@ export const CatalogOverview = ({
 							</div>
 						</Field>
 					)}
-				</div>
-			</div>
+				</CardContent>
+			</Card>
 		</div>
 	);
 };

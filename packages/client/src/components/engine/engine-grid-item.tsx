@@ -181,7 +181,7 @@ export const EngineGridItem: React.FC<EngineGridItemProps> = ({
 			engineType={engine.engine_type || ""}
 			engineSubtype={engine.engine_subtype}
 			alt=""
-			className="size-12 object-contain"
+			className="size-10 object-contain"
 		/>
 	);
 

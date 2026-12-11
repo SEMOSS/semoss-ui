@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 interface NavigationPreferences {
-	/** Whether desktop navigation is displayed as an icon rail. */
+	/** Whether the navigation drawer is unpinned on desktop; saved under its rail-era name so the choice carries over. */
 	isCollapsed: boolean;
 	/**
 	 * Whether the Chats list is unfolded; folded until the person opens it. Saved under this name and not the

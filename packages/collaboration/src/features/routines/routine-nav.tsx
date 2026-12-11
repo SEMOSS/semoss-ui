@@ -47,19 +47,13 @@ const ICON_TONES = [
 	"bg-chart-5/15 text-chart-5",
 ];
 
-/** On or off, then a run in progress or a failed last run; a completed run is left to the detail. */
+/** Scheduled or not enabled, as the board words it, then a run in progress or a failed last run; a completed run is left to the detail. */
 function EntryStatus({ entry }: { entry: RoutineNavEntry }) {
 	// a blank line keeps the rows from shifting while the routines load
 	if (entry.enabled === undefined) return "\u00a0";
 	return (
-		<span className="flex items-center gap-1.5">
-			<span
-				className={cn(
-					"size-2 shrink-0 rounded-full",
-					entry.enabled ? "bg-success" : "bg-muted-foreground",
-				)}
-			/>
-			{entry.enabled ? "On" : "Off"}
+		<span className="flex items-center gap-1">
+			{entry.enabled ? "Scheduled" : "Not enabled"}
 			{/* the leading spaces only reach the description; flex drops them on screen */}
 			{entry.lastStatus === "running" && <span> · Running</span>}
 			{entry.lastStatus === "failed" && (
@@ -115,7 +109,7 @@ export function RoutineNav({
 				aria-label={label}
 				className={cn(
 					surfaceVariants({ material: "card" }),
-					"hidden rounded-3xl p-2 md:block",
+					"hidden rounded-3xl p-1.5 md:block",
 				)}
 			>
 				<ul className="flex flex-col gap-0.5">
@@ -128,9 +122,9 @@ export function RoutineNav({
 									size="sm"
 									className={cn(
 										"px-2.5 py-2",
-										// the board's selected pill: popover fill with a soft lift
+										// the board's selected row: the popover fill inside its glass edge
 										isSelected
-											? "bg-popover text-foreground shadow-sm"
+											? "bg-popover inset-ring-glass-edge inset-ring"
 											: "hover:bg-accent/50",
 									)}
 									render={
@@ -168,12 +162,7 @@ export function RoutineNav({
 										<ItemDescription
 											id={`${id}-${entry.id}`}
 											aria-hidden="true"
-											className={cn(
-												"text-xs",
-												// muted grey drops below 4.5:1 on the accent fill
-												isSelected &&
-													"text-accent-foreground/75",
-											)}
+											className="text-xs"
 										>
 											<EntryStatus entry={entry} />
 										</ItemDescription>

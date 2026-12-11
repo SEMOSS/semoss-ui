@@ -48,22 +48,20 @@ export const ResourceGovernance = () => {
 		<div className={GOVERNANCE_COLUMNS_CLASS}>
 			<aside
 				className={cn(
-					surfaceVariants({ material: "glass" }),
-					"flex min-h-0 flex-col overflow-hidden rounded-2xl",
+					surfaceVariants({ material: "card" }),
+					"flex min-h-0 flex-col overflow-hidden rounded-3xl",
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>
-				<div className="border-border/60 border-b p-3">
-					{typeSelect}
-				</div>
+				<div className="border-border border-b p-3">{typeSelect}</div>
 				<p className="text-muted-foreground flex h-40 items-center justify-center p-3 text-center text-sm">
 					That type is not one this page lists. Choose another.
 				</p>
 			</aside>
 			<section
 				className={cn(
-					surfaceVariants({ material: "glass" }),
-					"text-muted-foreground hidden items-center justify-center rounded-2xl p-3 text-center text-sm lg:flex",
+					surfaceVariants({ material: "card" }),
+					"text-muted-foreground hidden items-center justify-center rounded-3xl p-3 text-center text-sm lg:flex",
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>

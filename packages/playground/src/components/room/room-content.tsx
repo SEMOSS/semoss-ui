@@ -1,6 +1,6 @@
 import { MoveDownIcon, MoveUpIcon, TriangleAlertIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { MCPToolResponse } from "@semoss/sdk";
 import { ChatGeneratingIndicator } from "@semoss/shared";
@@ -14,7 +14,6 @@ import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
-import { ConversationScrollContext } from "@/features/conversation/conversation-scroll.context";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
 import { useChat } from "@/hooks/use-chat";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
@@ -96,17 +95,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		}
 	};
 
-	// the room header floats over the conversation and blurs once it scrolls
-	const reportConversationScrolled = useContext(ConversationScrollContext);
-
 	/**
 	 * Handle scroll events to detect user scrolling
 	 */
 	const handleScroll = useCallback(() => {
 		// the effect that calls this only does so once the element exists
 		if (!scrollEle) return;
-
-		reportConversationScrolled?.(scrollEle.scrollTop > 0);
 
 		// show scroll up if near the top
 		if (scrollEle.scrollTop > SCROLL_THRESHOLD) {
@@ -132,7 +126,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			// Lock scroll when user scrolls away from bottom
 			setIsScrollLocked(true);
 		}
-	}, [scrollEle, reportConversationScrolled]);
+	}, [scrollEle]);
 
 	/**
 	 * Scroll to target position based on direction
@@ -469,7 +463,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	return (
 		<div
 			className={cn(
-				"bg-background @container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
+				"@container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
 				isDragging && "border-ring",
 			)}
 		>
@@ -488,7 +482,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					>
 						<div
 							className={cn(
-								"mx-auto box-content flex max-w-3xl flex-col gap-4 pt-20 pb-6 md:pt-17",
+								"mx-auto box-content flex max-w-3xl flex-col gap-3 pt-6 pb-6",
 								// a narrow column beside an open Workspace pads px-5
 								room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
 							)}
@@ -515,11 +509,13 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									return (
 										<React.Fragment key={m.key}>
 											{showModelName && (
-												<div className="relative mb-4 flex flex-col items-center justify-center">
-													<Muted className="bg-background z-10 px-2 text-xs leading-normal">
+												// the rules stop at the label, so it needs no fill over the scene
+												<div className="mb-4 flex items-center gap-2">
+													<Separator className="flex-1" />
+													<Muted className="text-xs leading-normal">
 														{m.ornaments.modelName}
 													</Muted>
-													<Separator className="absolute top-1/2" />
+													<Separator className="flex-1" />
 												</div>
 											)}
 											{m.type === "INPUT" && (
@@ -608,7 +604,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					<Tooltip>
 						<TooltipTrigger
 							render={
-								<span className="absolute end-4 top-16 z-50 md:top-14" />
+								<span className="absolute end-4 top-4 z-50" />
 							}
 						>
 							<Button
@@ -654,8 +650,8 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			</div>
 			<div
 				className={cn(
-					"flex w-full shrink-0 flex-col py-4",
-					room.sidebar.isOpen ? "px-5" : "px-4 @md:px-6",
+					"flex w-full shrink-0 flex-col pt-3 pb-5",
+					room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
 				)}
 			>
 				<div className="mx-auto flex w-full max-w-3xl flex-col">

@@ -15,10 +15,9 @@ import {
 	ResizablePanelGroup,
 	type ResizablePanelHandle,
 } from "@semoss/ui/resizable";
-import { surfaceVariants } from "@semoss/ui/surface";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { cn } from "@semoss/ui/utils";
-import { ConversationScrollContext } from "./conversation-scroll.context";
+import { PageHeaderContext } from "@/features/navigation/page-header.context";
 import {
 	type RoomLayoutActions,
 	RoomLayoutActionsContext,
@@ -33,9 +32,9 @@ export interface RoomLayoutProps {
 	/** Whether the Workspace is open. */
 	isWorkbenchOpen: boolean;
 	/**
-	 * The room header. It floats over the top of the conversation, so an open
-	 * Workspace takes the full height beside it; on narrow screens, where one
-	 * pane shows at a time, it sits above both.
+	 * The room header. Inside the main layout it portals its controls into the app bar; otherwise
+	 * it sits above the conversation, or above both panes on narrow screens, where one pane shows
+	 * at a time.
 	 */
 	header?: ReactNode;
 	/** Called when the user drags the Workspace closed against the row's edge. */
@@ -68,6 +67,7 @@ export function RoomLayout({
 	const { t } = useTranslation("room");
 	const id = useId();
 	const setNavigationWorkspaceOpen = useContext(WorkspaceNavigationContext);
+	const pageHeader = useContext(PageHeaderContext);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const headerRef = useRef<HTMLDivElement>(null);
 	const conversationRef = useRef<HTMLDivElement>(null);
@@ -87,8 +87,6 @@ export function RoomLayout({
 	// the Workspace mounts the first time it opens and stays mounted after
 	const [hasOpened, setHasOpened] = useState(isOpen);
 	const [previousIsOpen, setPreviousIsOpen] = useState(isOpen);
-	// the conversation has scrolled beneath the floating header
-	const [isConversationScrolled, setIsConversationScrolled] = useState(false);
 
 	// opening the Workspace brings it forward
 	if (isOpen !== previousIsOpen) {
@@ -99,6 +97,18 @@ export function RoomLayout({
 		}
 	}
 
+	// the header's controls may be portalled into the app bar's slots, outside headerRef
+	const pageHeaderStart = pageHeader?.start;
+	const pageHeaderEnd = pageHeader?.end;
+	const isHeaderControl = useCallback(
+		(element: Element | null) =>
+			!!element &&
+			[headerRef.current, pageHeaderStart, pageHeaderEnd].some(
+				(place) => place?.contains(element) ?? false,
+			),
+		[pageHeaderStart, pageHeaderEnd],
+	);
+
 	const handleRevealWorkbench = useCallback(
 		(trigger?: HTMLElement | null) => {
 			// a click does not focus a button in every browser, so the panel
@@ -107,11 +117,10 @@ export function RoomLayout({
 			const active = document.activeElement;
 			const from =
 				trigger ?? (active instanceof HTMLElement ? active : null);
-			if (from && headerRef.current?.contains(from))
-				revealedFrom.current = from;
+			if (from && isHeaderControl(from)) revealedFrom.current = from;
 			setView("workbench");
 		},
-		[],
+		[isHeaderControl],
 	);
 
 	useEffect(() => {
@@ -135,6 +144,9 @@ export function RoomLayout({
 	const isWorkbenchShown =
 		isOpen && (!isNarrow || activeView === "workbench");
 	const hasTabs = isNarrow && isOpen;
+	// side by side, the app bar spans only the conversation and the Workspace runs the full height
+	const hasFullHeightWorkbench = isOpen && !isNarrow && !!pageHeader;
+	const setBarColumn = pageHeader?.setBarColumn;
 
 	// the panel group is an external layout engine, and a pane dragged shut
 	// collapses to zero: put the Workspace back on its share when it reopens,
@@ -157,7 +169,7 @@ export function RoomLayout({
 			(!isWorkbenchShown && workbenchRef.current?.contains(active))
 		) {
 			// a header control keeps focus when it closes the Workspace
-			if (headerRef.current?.contains(active)) return;
+			if (isHeaderControl(active)) return;
 			// Mobile actions live in a portal, outside workbenchRef. Wait for its
 			// drawer to release focus before restoring the conversation.
 			const frame = requestAnimationFrame(() => {
@@ -179,7 +191,13 @@ export function RoomLayout({
 		) {
 			workbenchRef.current?.focus();
 		}
-	}, [isOpen, isConversationShown, isWorkbenchShown]);
+	}, [isOpen, isConversationShown, isWorkbenchShown, isHeaderControl]);
+
+	useEffect(() => {
+		if (!hasFullHeightWorkbench || !setBarColumn) return;
+		setBarColumn(conversationRef.current);
+		return () => setBarColumn(null);
+	}, [hasFullHeightWorkbench, setBarColumn]);
 
 	const actions = useMemo<RoomLayoutActions>(
 		() => ({
@@ -191,160 +209,150 @@ export function RoomLayout({
 
 	return (
 		<RoomLayoutActionsContext.Provider value={actions}>
-			<ConversationScrollContext.Provider
-				value={setIsConversationScrolled}
+			<div
+				ref={containerRef}
+				className="relative flex h-full min-h-0 min-w-0 flex-col"
 			>
-				<div
-					ref={containerRef}
-					className="relative flex h-full min-h-0 min-w-0 flex-col"
+				{header && hasTabs && (
+					<div ref={headerRef} className="shrink-0">
+						{header}
+					</div>
+				)}
+				<Tabs
+					value={activeView}
+					onValueChange={(value) =>
+						setView(
+							value === "workbench"
+								? "workbench"
+								: "conversation",
+						)
+					}
+					className="min-h-0 w-full min-w-0 flex-1 gap-0"
 				>
-					{header && hasTabs && (
-						<div ref={headerRef} className="shrink-0">
-							{header}
+					{hasTabs && (
+						<div className="bg-sidebar shrink-0 border-b px-4 py-2">
+							<TabsList
+								className="w-full"
+								aria-label={t("studio.views")}
+							>
+								<TabsTrigger
+									value="conversation"
+									id={`${id}-conversation-tab`}
+									aria-controls={`${id}-conversation-panel`}
+								>
+									{t("studio.chat")}
+								</TabsTrigger>
+								<TabsTrigger
+									value="workbench"
+									id={`${id}-workbench-tab`}
+									aria-controls={`${id}-workbench-panel`}
+								>
+									{t("studio.workspace")}
+								</TabsTrigger>
+							</TabsList>
 						</div>
 					)}
-					<Tabs
-						value={activeView}
-						onValueChange={(value) =>
-							setView(
-								value === "workbench"
-									? "workbench"
-									: "conversation",
-							)
-						}
-						className="min-h-0 w-full min-w-0 flex-1 gap-0"
+					<ResizablePanelGroup
+						direction="horizontal"
+						className="min-h-0 flex-1"
 					>
-						{hasTabs && (
-							<div className="bg-sidebar shrink-0 border-b px-4 py-2">
-								<TabsList
-									className="w-full"
-									aria-label={t("studio.views")}
-								>
-									<TabsTrigger
-										value="conversation"
-										id={`${id}-conversation-tab`}
-										aria-controls={`${id}-conversation-panel`}
-									>
-										{t("studio.chat")}
-									</TabsTrigger>
-									<TabsTrigger
-										value="workbench"
-										id={`${id}-workbench-tab`}
-										aria-controls={`${id}-workbench-panel`}
-									>
-										{t("studio.workspace")}
-									</TabsTrigger>
-								</TabsList>
-							</div>
-						)}
-						<ResizablePanelGroup
-							direction="horizontal"
-							className="min-h-0 flex-1"
+						<ResizablePanel
+							id={`${id}-conversation`}
+							order={1}
+							defaultSize={100 - WORKBENCH_DEFAULT_SIZE}
+							minSize={PANE_MIN_SIZE}
+							className={cn(
+								"relative min-w-0",
+								!isConversationShown && "hidden",
+							)}
 						>
-							<ResizablePanel
-								id={`${id}-conversation`}
-								order={1}
-								defaultSize={100 - WORKBENCH_DEFAULT_SIZE}
-								minSize={PANE_MIN_SIZE}
-								className={cn(
-									"relative min-w-0",
-									!isConversationShown && "hidden",
-								)}
-							>
-								{header && !hasTabs && (
-									<div
-										ref={headerRef}
-										className={cn(
-											"absolute inset-x-0 top-0 z-20 transition-colors duration-200",
-											isConversationScrolled &&
-												surfaceVariants({
-													material: "glass",
-												}),
-										)}
-									>
-										{header}
-									</div>
-								)}
-								<TabsContent
-									ref={conversationRef}
-									id={`${id}-conversation-panel`}
-									onFocusCapture={(event) => {
-										// Tabs may focus the region itself when its value changes.
-										// Preserve the last control the user was editing.
-										if (
-											event.target !== event.currentTarget
-										) {
-											lastConversationFocus.current =
-												event.target;
-										}
-									}}
-									keepMounted
-									// side by side, both panes show; the Tabs value only hides one when tabbed
-									hidden={hasTabs ? undefined : false}
-									value="conversation"
-									className="h-full min-h-0"
-									role={hasTabs ? "tabpanel" : "region"}
-									aria-label={t("studio.chat")}
-									aria-labelledby={
-										hasTabs
-											? `${id}-conversation-tab`
-											: undefined
-									}
+							{header && !hasTabs && (
+								<div
+									ref={headerRef}
+									className="absolute inset-x-0 top-0 z-20"
 								>
-									{children}
-								</TabsContent>
-							</ResizablePanel>
-							<ResizableHandle
-								onDragging={(isDragging) => {
-									if (isDragging) setIsUserSized(true);
-								}}
-								// on the Workspace's edge, a 2px line on hover or drag as the
-								// navigation's edge shows; a wider invisible strip to grab
-								className={cn(
-									"hover:after:bg-sidebar-border focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-sidebar-border z-10 w-px bg-transparent before:absolute before:inset-y-0 before:left-1/2 before:w-2 before:-translate-x-1/2 after:w-0.5 after:bg-transparent after:transition-colors focus-visible:ring-0 focus-visible:ring-offset-0",
-									(!isOpen || isNarrow) && "hidden",
-								)}
-							/>
-							<ResizablePanel
-								ref={workbenchPaneRef}
-								id={`${id}-workbench`}
-								order={2}
-								defaultSize={WORKBENCH_DEFAULT_SIZE}
-								minSize={PANE_MIN_SIZE}
-								collapsible
-								collapsedSize={0}
-								onCollapse={() => {
-									// reopening fits the content again
-									setIsUserSized(false);
-									onWorkbenchCollapse?.();
-								}}
-								className={cn(
-									"min-w-0",
-									!isWorkbenchShown && "hidden",
-								)}
-							>
-								<TabsContent
-									ref={workbenchRef}
-									id={`${id}-workbench-panel`}
-									keepMounted
-									hidden={hasTabs ? undefined : false}
-									value="workbench"
-									className="h-full min-h-0"
-									role={hasTabs ? "tabpanel" : "region"}
-									aria-label={t("studio.workspace")}
-									aria-labelledby={
-										hasTabs
-											? `${id}-workbench-tab`
-											: undefined
+									{header}
+								</div>
+							)}
+							<TabsContent
+								ref={conversationRef}
+								id={`${id}-conversation-panel`}
+								onFocusCapture={(event) => {
+									// Tabs may focus the region itself when its value changes.
+									// Preserve the last control the user was editing.
+									if (event.target !== event.currentTarget) {
+										lastConversationFocus.current =
+											event.target;
 									}
-								>
-									{hasOpened && workbench}
-								</TabsContent>
-							</ResizablePanel>
-						</ResizablePanelGroup>
-					</Tabs>
-				</div>
-			</ConversationScrollContext.Provider>
+								}}
+								keepMounted
+								// side by side, both panes show; the Tabs value only hides one when tabbed
+								hidden={hasTabs ? undefined : false}
+								value="conversation"
+								// the app bar lies over the conversation's top
+								className={cn(
+									"h-full min-h-0",
+									hasFullHeightWorkbench && "pt-13",
+								)}
+								role={hasTabs ? "tabpanel" : "region"}
+								aria-label={t("studio.chat")}
+								aria-labelledby={
+									hasTabs
+										? `${id}-conversation-tab`
+										: undefined
+								}
+							>
+								{children}
+							</TabsContent>
+						</ResizablePanel>
+						<ResizableHandle
+							onDragging={(isDragging) => {
+								if (isDragging) setIsUserSized(true);
+							}}
+							// on the Workspace's edge, a 2px line on hover or drag as the
+							// navigation's edge shows; a wider invisible strip to grab
+							className={cn(
+								"hover:after:bg-sidebar-border focus-visible:after:bg-ring data-[resize-handle-state=drag]:after:bg-sidebar-border z-10 w-px bg-transparent before:absolute before:inset-y-0 before:left-1/2 before:w-2 before:-translate-x-1/2 after:w-0.5 after:bg-transparent after:transition-colors focus-visible:ring-0 focus-visible:ring-offset-0",
+								(!isOpen || isNarrow) && "hidden",
+							)}
+						/>
+						<ResizablePanel
+							ref={workbenchPaneRef}
+							id={`${id}-workbench`}
+							order={2}
+							defaultSize={WORKBENCH_DEFAULT_SIZE}
+							minSize={PANE_MIN_SIZE}
+							collapsible
+							collapsedSize={0}
+							onCollapse={() => {
+								// reopening fits the content again
+								setIsUserSized(false);
+								onWorkbenchCollapse?.();
+							}}
+							className={cn(
+								"min-w-0",
+								!isWorkbenchShown && "hidden",
+							)}
+						>
+							<TabsContent
+								ref={workbenchRef}
+								id={`${id}-workbench-panel`}
+								keepMounted
+								hidden={hasTabs ? undefined : false}
+								value="workbench"
+								className="h-full min-h-0"
+								role={hasTabs ? "tabpanel" : "region"}
+								aria-label={t("studio.workspace")}
+								aria-labelledby={
+									hasTabs ? `${id}-workbench-tab` : undefined
+								}
+							>
+								{hasOpened && workbench}
+							</TabsContent>
+						</ResizablePanel>
+					</ResizablePanelGroup>
+				</Tabs>
+			</div>
 		</RoomLayoutActionsContext.Provider>
 	);
 }

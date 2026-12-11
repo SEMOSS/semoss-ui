@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { Button } from "@semoss/ui/button";
 import { surfaceVariants } from "@semoss/ui/surface";
 import { H2, Lead } from "@semoss/ui/typography";
@@ -15,54 +16,42 @@ interface BannerSectionProps {
 		label: string;
 		to: string;
 	};
-
-	/** Decorative artwork at the end of the hero. */
-	imageUrl: string;
-
-	/** Artwork to use in dark mode. */
-	darkImageUrl?: string;
 }
 
 /**
- * The landing hero: an `H2` title, a `Lead`, and one call to action on a glass section, with the
- * artwork and two soft glass light shapes as quiet decoration.
+ * The landing hero, per the board: an `H2` title, a `Lead`, and one `lg` call to action with a
+ * trailing chevron on a glass section. Three glass orbs at the end are quiet decoration, drawn
+ * from the glass and lift tokens instead of artwork so they follow the theme.
  */
 export const BannerSection = (props: BannerSectionProps) => {
-	const { tagline, imageUrl, darkImageUrl, description, link } = props;
+	const { tagline, description, link } = props;
 
 	return (
 		<section
 			className={cn(
 				surfaceVariants({ material: "glass" }),
-				"relative flex w-full flex-col items-start gap-4 overflow-hidden rounded-3xl px-10 py-9",
+				"relative flex w-full flex-col items-start overflow-hidden rounded-3xl px-10 py-9",
 			)}
 		>
 			<div
 				aria-hidden="true"
-				className="bg-primary/15 pointer-events-none absolute -start-16 -top-20 size-64 rounded-full blur-3xl"
-			/>
-			<div
-				aria-hidden="true"
-				className="bg-chart-2/15 pointer-events-none absolute end-1/3 -bottom-24 size-72 rounded-full blur-3xl"
-			/>
-			<img
-				alt=""
-				aria-hidden="true"
-				src={imageUrl}
-				className={cn(
-					"pointer-events-none absolute inset-y-0 end-0 h-full w-1/2 object-cover object-left opacity-40",
-					darkImageUrl && "dark:hidden",
-				)}
-			/>
-			{darkImageUrl ? (
-				<img
-					alt=""
-					aria-hidden="true"
-					src={darkImageUrl}
-					className="pointer-events-none absolute inset-y-0 end-0 hidden h-full w-1/2 object-cover object-left opacity-40 dark:block"
+				className="pointer-events-none absolute inset-0 hidden opacity-90 md:block"
+			>
+				<div className="border-glass-edge from-foreground/15 to-foreground/5 absolute end-13 top-4.5 size-38 rounded-full border bg-linear-200 shadow-lg" />
+				<div
+					className={cn(
+						surfaceVariants({ material: "glass" }),
+						"from-glass-edge via-glass to-foreground/10 absolute end-31 top-13 size-48 rounded-full bg-linear-150 shadow-lg",
+					)}
 				/>
-			) : null}
-			<div className="relative flex max-w-3xl flex-col items-start gap-4">
+				<div
+					className={cn(
+						surfaceVariants({ material: "glass" }),
+						"from-glass-edge via-glass to-foreground/10 absolute end-60 top-36.5 h-12 w-43 rounded-full bg-linear-150 shadow-lg",
+					)}
+				/>
+			</div>
+			<div className="relative flex max-w-3xl flex-col items-start gap-3.5">
 				<H2>{tagline}</H2>
 				<Lead>{description}</Lead>
 				<Button
@@ -77,8 +66,13 @@ export const BannerSection = (props: BannerSectionProps) => {
 					role="link"
 					variant="default"
 					size="lg"
+					className="mt-1"
 				>
 					{link.label}
+					<ChevronRight
+						data-icon="inline-end"
+						className="opacity-70"
+					/>
 				</Button>
 			</div>
 		</section>

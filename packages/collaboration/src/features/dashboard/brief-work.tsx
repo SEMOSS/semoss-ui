@@ -3,11 +3,12 @@ import {
 	CircleDashed,
 	CornerDownRight,
 	Hourglass,
-	Inbox,
+	Info,
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import { Alert, AlertAction, AlertDescription } from "@semoss/ui/alert";
+import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
+import { buttonVariants } from "@semoss/ui/button";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
@@ -58,6 +59,7 @@ export function BriefWork({
 	const { items, error, isMine } = useWorkItems();
 	const { review, mine } = split(items ?? []);
 	const shown = mine.slice(0, SHOWN);
+	const reviewText = `${review.length} new work item${review.length === 1 ? "" : "s"} from your mail and chats`;
 	if (hideWhenEmpty && items !== null && !shown.length && !error) return null;
 
 	let content: ReactNode;
@@ -94,7 +96,7 @@ export function BriefWork({
 				<div data-glide-track className="relative">
 					<span
 						aria-hidden="true"
-						className="work-glide bg-accent rounded-lg"
+						className="work-glide bg-accent rounded-xl"
 					/>
 					<ol
 						aria-label="Your work items"
@@ -127,20 +129,20 @@ export function BriefWork({
 								>
 									<MoveIcon
 										aria-hidden="true"
-										className="text-chart-2 mt-4 size-4 shrink-0"
+										className="text-chart-2 mt-2.5 size-4 shrink-0"
 									/>
 									{/* the rule starts at the text, not under the icon */}
-									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2.5 group-last:border-b-0">
+									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2 group-last:border-b-0">
 										<div className="min-w-0 flex-1">
 											{/* stretched over the row, so the whole row opens it */}
 											<Link
 												to={itemPath(item)}
 												title={item.title}
-												className="focus-visible:after:ring-ring line-clamp-2 font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2"
+												className="focus-visible:after:ring-ring line-clamp-2 text-sm font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2"
 											>
 												{item.title}
 											</Link>
-											<P className="text-muted-foreground truncate text-sm">
+											<P className="text-muted-foreground truncate text-xs">
 												{next
 													? `Next: ${next.text}`
 													: wait
@@ -175,13 +177,12 @@ export function BriefWork({
 				{mine.length > SHOWN ? (
 					<Link
 						to="/work"
-						className="group text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1 self-start rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+						className={cn(
+							buttonVariants({ variant: "ghost", size: "xs" }),
+							"self-end",
+						)}
 					>
 						See all {mine.length}
-						<ArrowRight
-							aria-hidden="true"
-							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-						/>
 					</Link>
 				) : null}
 			</>
@@ -195,34 +196,36 @@ export function BriefWork({
 			detail={
 				<Link
 					to="/work"
-					className="text-foreground focus-visible:outline-ring flex items-center gap-1 rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					className={buttonVariants({ variant: "ghost", size: "xs" })}
 				>
 					All work items
-					<ArrowRight aria-hidden="true" className="size-4" />
+					<ArrowRight aria-hidden="true" />
 				</Link>
 			}
 		>
 			{brainEnabled && review.length ? (
 				// items Brain found that nobody has looked at yet
-				<Alert variant="info" className="items-center">
-					<Inbox aria-hidden="true" />
-					<AlertDescription className="text-foreground">
-						<Link
-							to="/work/review"
-							className="focus-visible:after:ring-ring after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2"
-						>
-							<span className="font-semibold">
-								{review.length} new work item
-								{review.length === 1 ? "" : "s"}
-							</span>{" "}
-							from your mail and chats
-						</Link>
-					</AlertDescription>
-					{/* the link above is stretched over the banner; this is what it reads as */}
-					<AlertAction className="text-info flex items-center gap-1 font-medium">
+				<Alert variant="info">
+					<Info aria-hidden="true" />
+					<AlertTitle aria-hidden="true">{reviewText}</AlertTitle>
+					{/* the link below covers the banner; this is what it reads as */}
+					<AlertAction
+						aria-hidden="true"
+						className={buttonVariants({
+							variant: "ghost",
+							size: "xs",
+						})}
+					>
 						Review
-						<ArrowRight aria-hidden="true" className="size-4" />
+						<ArrowRight />
 					</AlertAction>
+					{/* last, so it lies over the whole banner and the whole banner opens the review */}
+					<Link
+						to="/work/review"
+						className="focus-visible:ring-ring absolute inset-0 rounded-2xl focus-visible:ring-2 focus-visible:outline-none"
+					>
+						<span className="sr-only">{reviewText}</span>
+					</Link>
 				</Alert>
 			) : null}
 			{content}

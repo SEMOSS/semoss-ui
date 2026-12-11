@@ -82,11 +82,7 @@ export function RoutineChatButton({
 				{isOpening ? (
 					<Spinner aria-hidden="true" data-icon="inline-start" />
 				) : (
-					<Sparkles
-						aria-hidden="true"
-						data-icon="inline-start"
-						className="text-chart-5"
-					/>
+					<Sparkles aria-hidden="true" data-icon="inline-start" />
 				)}
 				{isOpening ? "Opening chat…" : label}
 			</Button>

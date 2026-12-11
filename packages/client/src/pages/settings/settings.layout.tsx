@@ -19,7 +19,7 @@ import {
 import { Button } from "@semoss/ui/button";
 import { Label } from "@semoss/ui/label";
 import { Switch } from "@semoss/ui/switch";
-import { H2, Lead } from "@semoss/ui/typography";
+import { H2, P } from "@semoss/ui/typography";
 import { PrivacyPreferenceCenterModal } from "@/components/cookies/privacy-preference-center-modal";
 import { SettingsContext } from "@/contexts/settings-context";
 import { TeamHeader } from "@/features/team-details/team-header";
@@ -34,8 +34,9 @@ import { NavbarLeft } from "../../components/shared/navbar-left";
 import { SETTINGS_ROUTES } from "./settings.constants";
 
 /**
- * The Settings pages' frame: the breadcrumbs, the page or team header (an `H2` and
- * `Lead`, with the Privacy Center and the Admin `Switch` on the right). Supplies
+ * The Settings pages' frame: the breadcrumbs, the page or team header (per the board, a title
+ * row with the `H2` and, on the right, the ghost Privacy Center button and the Admin `Switch`,
+ * then a 14px muted description up to 976px wide). Supplies
  * admin mode to the pages through the `SettingsContext`.
  */
 export const SettingsLayout = () => {
@@ -244,10 +245,7 @@ export const SettingsLayout = () => {
 											</Button>
 										)}
 										{isAdmin && (
-											<Label
-												htmlFor="settings-admin-switch"
-												className="gap-2"
-											>
+											<Label htmlFor="settings-admin-switch">
 												<ShieldCheck
 													className="size-4"
 													aria-hidden="true"
@@ -285,14 +283,18 @@ export const SettingsLayout = () => {
 								}
 
 								return (
-									<header className="flex flex-wrap items-start justify-between gap-3">
-										<div className="flex min-w-0 flex-col gap-1">
+									<header className="flex flex-col gap-2">
+										<div className="flex flex-wrap items-center justify-between gap-3">
 											<H2>{fallbackTitle || ""}</H2>
-											<Lead>{descriptionText}</Lead>
+											<div className="flex items-center gap-2">
+												{headerActions}
+											</div>
 										</div>
-										<div className="flex items-center gap-3">
-											{headerActions}
-										</div>
+										{descriptionText ? (
+											<P className="text-muted-foreground max-w-244">
+												{descriptionText}
+											</P>
+										) : null}
 									</header>
 								);
 							})()}

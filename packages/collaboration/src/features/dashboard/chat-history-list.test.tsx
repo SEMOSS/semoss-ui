@@ -9,7 +9,17 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import { SidebarProvider } from "@semoss/ui/sidebar";
 import { ChatHistoryList } from "./chat-history-list";
+
+// the list's rows are sidebar menu buttons, which read the sidebar's context
+function ChatHistoryInSidebar() {
+	return (
+		<SidebarProvider>
+			<ChatHistoryList />
+		</SidebarProvider>
+	);
+}
 
 const dashboard = vi.hoisted(() => ({
 	history: {
@@ -68,7 +78,7 @@ it("keeps five recent chats and the older active chat reachable, with the archiv
 	}));
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/thread/room%3Aroom-7"] },
 	);
 	render(<RouterProvider router={router} />);
@@ -104,7 +114,7 @@ it.each(["empty", "loading", "error"])(
 			state === "error" ? "Sessions could not be loaded." : "";
 		const user = userEvent.setup();
 		const router = createMemoryRouter(
-			[{ path: "/", Component: ChatHistoryList }],
+			[{ path: "/", Component: ChatHistoryInSidebar }],
 			{ initialEntries: ["/"] },
 		);
 		render(<RouterProvider router={router} />);
@@ -143,7 +153,7 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 	dashboard.history.hasMore = true;
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/", Component: ChatHistoryList }],
+		[{ path: "/", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);
@@ -161,7 +171,7 @@ it("pauses automatic pagination while Sessions is collapsed and resumes on reope
 it("collapses by keyboard without losing the mounted sessions, selection, or scroll position", async () => {
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
@@ -205,7 +215,7 @@ it("collapses by keyboard without losing the mounted sessions, selection, or scr
 
 it("marks a directly opened room from its canonical conversation URL", () => {
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
 	render(<RouterProvider router={router} />);
@@ -220,7 +230,7 @@ it("marks a directly opened room from its canonical conversation URL", () => {
 
 it("marks the saved session opened into a Work thread and moves the selection to the next session", async () => {
 	const router = createMemoryRouter(
-		[{ path: "/thread/:threadId", Component: ChatHistoryList }],
+		[{ path: "/thread/:threadId", Component: ChatHistoryInSidebar }],
 		{
 			initialEntries: [
 				{
@@ -256,7 +266,7 @@ it("closes the current chat from its menu by keyboard and returns to Today", asy
 	const router = createMemoryRouter(
 		[
 			{ path: "/", element: <p>Today</p> },
-			{ path: "/thread/:threadId", Component: ChatHistoryList },
+			{ path: "/thread/:threadId", Component: ChatHistoryInSidebar },
 		],
 		{ initialEntries: ["/thread/room%3Aroom-one"] },
 	);
@@ -291,7 +301,7 @@ it("renames a chat from its menu, keeping the dialog and the typed name when sav
 		.mockResolvedValueOnce(undefined);
 	const user = userEvent.setup();
 	const router = createMemoryRouter(
-		[{ path: "/", Component: ChatHistoryList }],
+		[{ path: "/", Component: ChatHistoryInSidebar }],
 		{ initialEntries: ["/"] },
 	);
 	render(<RouterProvider router={router} />);

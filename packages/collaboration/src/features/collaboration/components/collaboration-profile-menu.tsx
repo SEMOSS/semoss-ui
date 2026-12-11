@@ -15,7 +15,6 @@ import { SidebarMenuButton } from "@semoss/ui/sidebar";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { P, Small } from "@semoss/ui/typography";
-import { givenFirst } from "@/lib/person-name";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { PersonAvatar } from "./person-avatar";
 
@@ -24,17 +23,24 @@ interface CollaborationProfileMenuProps {
 	isCollapsed?: boolean;
 	/** Closes mobile navigation after choosing a destination. */
 	onNavigate?: () => void;
+	/** Tells the drawer the menu is open, so it stays open while the pointer is over the menu. */
+	onOpenChange?: (isOpen: boolean) => void;
 }
 
-/** Account actions use the current session and leave failed logout attempts retryable. */
+/** The account row, with the person's full name; its actions use the current session and leave failed logout attempts retryable. */
 export function CollaborationProfileMenu({
 	isCollapsed = false,
 	onNavigate,
+	onOpenChange,
 }: CollaborationProfileMenuProps) {
 	const { state } = useCollaborationSession();
 	const logout = useSession((state) => state.logout);
 	const navigate = useNavigate();
-	const [isOpen, setIsOpen] = useState(false);
+	const [isOpen, setIsLocalOpen] = useState(false);
+	function setIsOpen(open: boolean): void {
+		setIsLocalOpen(open);
+		onOpenChange?.(open);
+	}
 	const [isLoggingOut, setIsLoggingOut] = useState(false);
 	const [error, setError] = useState("");
 	const isLogoutPending = useRef(false);
@@ -82,7 +88,7 @@ export function CollaborationProfileMenu({
 									/>
 									{!isCollapsed && (
 										<span className="text-foreground min-w-0 truncate">
-											{givenFirst(name)}
+											{name}
 										</span>
 									)}
 								</SidebarMenuButton>

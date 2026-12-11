@@ -1,0 +1,79 @@
+{
+	"header": {
+		"title": "Connexion",
+		"description": "Connectez-vous pour accéder à votre espace"
+	},
+	"providers": {
+		"native": "Natif",
+		"ldap": "Active Directory",
+		"linotp": "LinOTP"
+	},
+	"fields": {
+		"username": "Nom d'Utilisateur",
+		"password": "Mot de Passe",
+		"pin": "Code PIN",
+		"otp": "Code de Confirmation OTP",
+		"firstName": "Prénom",
+		"lastName": "Nom",
+		"email": "E-mail",
+		"phone": "Numéro de Téléphone",
+		"extension": "Poste Téléphonique",
+		"countryCode": "Indicatif du Pays",
+		"passwordConfirmation": "Confirmation du Mot de Passe"
+	},
+	"actions": {
+		"login": "Se Connecter",
+		"showPassword": "Afficher le mot de passe",
+		"hidePassword": "Masquer le mot de passe",
+		"forgotPassword": "Mot de passe oublié ?",
+		"registerNow": "Inscrivez-Vous",
+		"register": "S'Inscrire",
+		"logIn": "Se Connecter",
+		"sendResetLink": "Envoyer le Lien de Réinitialisation",
+		"sending": "Envoi..."
+	},
+	"separator": "ou",
+	"prompts": {
+		"noAccount": "Vous n'avez pas de compte ?",
+		"haveAccount": "Vous avez déjà un compte ?"
+	},
+	"messages": {
+		"errorTitle": "Erreur",
+		"otpRequired": "L'OTP est obligatoire",
+		"credentialsRequired": "Le nom d'utilisateur et le mot de passe sont obligatoires",
+		"unableToLogin": "Connexion impossible. Vérifiez vos identifiants et réessayez.",
+		"passwordMustChange": "Vous devez changer votre mot de passe avant de pouvoir vous connecter.",
+		"loggedIn": "Connexion réussie",
+		"registered": "Compte créé avec succès. Connectez-vous ci-dessous.",
+		"registerFailed": "Impossible de créer le compte.",
+		"resetFailed": "Impossible d'envoyer la demande de réinitialisation du mot de passe.",
+		"resetSent": "Si un compte existe avec cet e-mail, un lien de réinitialisation du mot de passe y a été envoyé."
+	},
+	"register": {
+		"title": "Créez Votre Compte",
+		"description": "Inscrivez-vous pour accéder à votre espace de travail.",
+		"passwordRules": "Au moins 8 caractères, avec une majuscule, une minuscule et l'un des caractères !@#$%^&*."
+	},
+	"reset": {
+		"title": "Mot de Passe Oublié ?",
+		"description": "Saisissez l'e-mail associé à votre connexion {{loginType}}.",
+		"emailPlaceholder": "nom@entreprise.com"
+	},
+	"validation": {
+		"firstNameRequired": "Le prénom est obligatoire",
+		"lastNameRequired": "Le nom est obligatoire",
+		"usernameRequired": "Le nom d'utilisateur est obligatoire",
+		"emailRequired": "L'e-mail est obligatoire",
+		"emailInvalid": "Veuillez saisir une adresse e-mail valide",
+		"phoneInvalid": "Veuillez saisir un numéro de téléphone valide",
+		"passwordRequired": "Le mot de passe est obligatoire",
+		"passwordMinLength": "8 caractères minimum",
+		"passwordUppercase": "Au moins une lettre majuscule",
+		"passwordLowercase": "Au moins une lettre minuscule",
+		"passwordSpecial": "Au moins un caractère spécial",
+		"passwordConfirmationRequired": "Veuillez confirmer votre mot de passe",
+		"passwordsMismatch": "Les mots de passe ne correspondent pas",
+		"resetEmailRequired": "L'e-mail est obligatoire.",
+		"resetEmailInvalid": "Veuillez saisir une adresse e-mail valide."
+	}
+}

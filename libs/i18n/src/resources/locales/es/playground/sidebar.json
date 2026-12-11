@@ -51,7 +51,10 @@
 		"minimize": "Minimizar",
 		"maximize": "Maximizar",
 		"close": "Cerrar",
-		"roomActions": "Acciones del chat"
+		"roomActions": "Acciones del chat",
+		"pinSidebar": "Fijar barra lateral",
+		"unpinSidebar": "Desfijar barra lateral",
+		"help": "Ayuda"
 	},
 	"toasts": {
 		"failedToPin": "Error al fijar la sala",
@@ -145,5 +148,6 @@
 		"allAgents": "Todos los agentes",
 		"results": "Resultados",
 		"matchedMessage": "Coincide en mensajes"
-	}
+	},
+	"navigationTitle": "Navegación"
 }

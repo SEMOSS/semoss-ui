@@ -10,12 +10,13 @@ import {
 import {
 	CheckCircle,
 	Code2,
+	History,
 	Layers3,
-	Loader2,
 	Lock,
 	Play,
 	RefreshCw,
 	Save,
+	Wand2,
 	Workflow,
 } from "lucide-react";
 import {
@@ -34,6 +35,8 @@ import {
 	runPixel,
 	runPixelAsync,
 } from "@semoss/sdk";
+import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -47,6 +50,7 @@ import { FlowCanvas, FlowControls, type FlowStatus } from "@semoss/ui/flow";
 import { Input } from "@semoss/ui/input";
 import { Popover, PopoverContent } from "@semoss/ui/popover";
 import { surfaceVariants } from "@semoss/ui/surface";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
@@ -65,6 +69,7 @@ import type {
 	RunStatus,
 	StepRunStatus,
 } from "../../domain/automation.types";
+import { buildAssistantHandoffPrompt } from "../../domain/automation-assistant-handoff";
 import {
 	type AutomationInspectorAction,
 	type AutomationInspectorSnapshot,
@@ -408,6 +413,8 @@ export interface AutomationCanvasProps {
 	onHistoryChanged?: () => void;
 	/** Keeps host-owned run panels in sync when the canvas leaves historical mode. */
 	onExitHistoricalView?: () => void;
+	/** Opens the Assistant with a prompt; the failed-run pill offers it as "Ask Assistant to help". */
+	onAskAssistant?: (prompt: string) => void;
 }
 
 /** Imperative surface for hosts that render the inspector/schedule UI outside this canvas
@@ -626,6 +633,7 @@ export const AutomationCanvasContent = forwardRef<
 		onInspectorChange,
 		onHistoryChanged,
 		onExitHistoricalView,
+		onAskAssistant,
 	},
 	ref,
 ) {
@@ -775,6 +783,34 @@ export const AutomationCanvasContent = forwardRef<
 	useEffect(() => {
 		if (bannerStatus !== bannerDismissedFor) setBannerDismissedFor(null);
 	}, [bannerStatus, bannerDismissedFor]);
+	const addAfterStepLabel = addAfterStepId
+		? (steps.find((step) => step.id === addAfterStepId)?.label ?? null)
+		: null;
+	const showRunBanner =
+		bannerStatus !== null &&
+		bannerDismissedFor !== bannerStatus &&
+		!viewingHistory;
+	// The pill names the step a finished run stopped on, as the Run tab's trace does.
+	const failedStepLabel =
+		latestRunResults.find((result) => result.STATUS === "FAILED")
+			?.NODE_LABEL ?? null;
+	const handleAskAssistant = useCallback(() => {
+		if (!latestRunStatus || !onAskAssistant) return;
+		onAskAssistant(
+			buildAssistantHandoffPrompt({
+				status: latestRunStatus,
+				runSummary: aiRunSummary,
+				steps,
+				results: latestRunResults,
+			}),
+		);
+	}, [
+		aiRunSummary,
+		latestRunResults,
+		latestRunStatus,
+		onAskAssistant,
+		steps,
+	]);
 	const displaySteps = useMemo(
 		() => (historicalDoc ? ensureTriggerNode(historicalDoc.steps) : steps),
 		[historicalDoc, steps],
@@ -4288,61 +4324,72 @@ export const AutomationCanvasContent = forwardRef<
 										addMenuAnchorRectRef.current = null;
 									}}
 								>
-									{readOnly && (
-										<div className="bg-background text-muted-foreground absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs shadow-sm">
-											<Lock className="size-3.5" />
-											Read-only
-										</div>
-									)}
-									{/* Historical run banner — read-only snapshot in place of the live graph */}
-									{viewingHistory && historicalRun && (
-										<div className="bg-muted/60 absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b px-4 py-2 text-sm">
-											<span className="text-muted-foreground">
-												Viewing run from{" "}
-												{new Date(
-													historicalRun.STARTED_AT,
-												).toLocaleString()}{" "}
-												— read-only
-											</span>
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={
-													handleExitHistoricalView
-												}
-											>
-												Return to editor
-											</Button>
-										</div>
-									)}
-									{/* Run state and undo banners stack above the canvas */}
-									{((bannerStatus &&
-										bannerDismissedFor !== bannerStatus &&
-										!viewingHistory) ||
+									{/* Read-only badge, history and run banners, and the undo banner stack at the top-left */}
+									{(readOnly ||
+										(viewingHistory && historicalRun) ||
+										showRunBanner ||
 										undoSnapshot) && (
-										<div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-4 pt-3 *:pointer-events-auto">
-											{bannerStatus &&
-												bannerDismissedFor !==
-													bannerStatus &&
-												!viewingHistory && (
-													<RunStatusBanner
-														status={bannerStatus}
-														elapsedMs={
-															bannerStatus ===
-															"RUNNING"
-																? runElapsedMs
-																: getFinishedRunElapsedMs(
-																		activeRun,
-																		runElapsedMs,
-																	)
-														}
-														onDismiss={() =>
-															setBannerDismissedFor(
-																bannerStatus,
-															)
-														}
-													/>
+										<div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex max-w-130 flex-col items-start gap-2 *:pointer-events-auto">
+											{(readOnly || viewingHistory) && (
+												<Badge variant="secondary">
+													<Lock aria-hidden />
+													{t("canvas.readOnly")}
+												</Badge>
+											)}
+											{viewingHistory &&
+												historicalRun && (
+													<Alert>
+														<History aria-hidden />
+														<AlertTitle>
+															{t(
+																"canvas.viewingRun",
+																{
+																	date: new Date(
+																		historicalRun.STARTED_AT,
+																	).toLocaleString(),
+																},
+															)}
+														</AlertTitle>
+														<AlertAction>
+															<Button
+																size="sm"
+																variant="outline"
+																onClick={
+																	handleExitHistoricalView
+																}
+															>
+																{t(
+																	"canvas.returnToEditor",
+																)}
+															</Button>
+														</AlertAction>
+													</Alert>
 												)}
+											{showRunBanner && bannerStatus && (
+												<RunStatusBanner
+													status={bannerStatus}
+													elapsedMs={
+														bannerStatus ===
+														"RUNNING"
+															? runElapsedMs
+															: getFinishedRunElapsedMs(
+																	activeRun,
+																	runElapsedMs,
+																)
+													}
+													stepLabel={failedStepLabel}
+													onAskAssistant={
+														onAskAssistant
+															? handleAskAssistant
+															: undefined
+													}
+													onDismiss={() =>
+														setBannerDismissedFor(
+															bannerStatus,
+														)
+													}
+												/>
+											)}
 											{undoSnapshot && (
 												<UndoBanner
 													onUndo={() => {
@@ -4506,10 +4553,14 @@ export const AutomationCanvasContent = forwardRef<
 											setHoveredEdgeId(null)
 										}
 									>
-										{!readOnly && (
+										{!readOnly && !viewingHistory && (
 											<FlowControls
 												position="bottom-right"
-												fitViewLabel="Zoom to fit workflow"
+												zoomOutLabel={t("flow.zoomOut")}
+												zoomInLabel={t("flow.zoomIn")}
+												fitViewLabel={t(
+													"flow.zoomToFit",
+												)}
 											/>
 										)}
 									</FlowCanvas>
@@ -4613,8 +4664,8 @@ export const AutomationCanvasContent = forwardRef<
 												<TooltipTrigger
 													render={
 														<Button
-															size="sm"
-															variant="outline"
+															size="icon"
+															variant="ghost"
 															onClick={
 																reloadFromServer
 															}
@@ -4626,7 +4677,7 @@ export const AutomationCanvasContent = forwardRef<
 														/>
 													}
 												>
-													<RefreshCw className="h-3.5 w-3.5" />
+													<RefreshCw aria-hidden />
 												</TooltipTrigger>
 												<TooltipContent side="bottom">
 													Reload the saved workflow
@@ -4649,8 +4700,7 @@ export const AutomationCanvasContent = forwardRef<
 													}
 												>
 													<Button
-														size="sm"
-														variant="outline"
+														variant="secondary"
 														disabled={
 															selectedCanvasNodeIds.length <
 															2
@@ -4660,7 +4710,7 @@ export const AutomationCanvasContent = forwardRef<
 														}
 													>
 														<Layers3
-															className="mr-1.5 size-3.5"
+															data-icon="inline-start"
 															aria-hidden
 														/>
 														Create Group
@@ -4680,154 +4730,123 @@ export const AutomationCanvasContent = forwardRef<
 											</Tooltip>
 										)}
 										{mcpMode !== "trigger" && (
-											<div
-												className="relative"
+											<span
+												className="relative inline-flex"
 												data-tour="save"
 											>
 												<Button
-													size="sm"
-													variant="outline"
+													variant="secondary"
+													loading={saving}
 													onClick={() =>
 														void (mcpMode &&
 														mcpContext
 															? handleDoneReturnToChat()
 															: save())
 													}
-													disabled={saving}
 												>
-													<span className="relative mr-1.5">
-														{saving ? (
-															<Loader2 className="h-3.5 w-3.5 animate-spin" />
-														) : (
-															<Save className="h-3.5 w-3.5" />
-														)}
-														{isDirty && !saving && (
-															<span className="bg-warning ring-background absolute -top-1 -right-1 h-2 w-2 rounded-full ring-1" />
-														)}
-													</span>
+													<Save
+														data-icon="inline-start"
+														aria-hidden
+													/>
 													{mcpMode && mcpContext
 														? "Save — Return to Chat"
 														: "Save"}
 												</Button>
-											</div>
+												{isDirty && !saving && (
+													<span
+														role="img"
+														aria-label="Unsaved changes"
+														className="bg-warning ring-popover absolute top-0.5 right-0.5 size-2 rounded-full ring-2"
+													/>
+												)}
+											</span>
 										)}
 										<Button
 											data-tour="run"
-											size="sm"
-											className="shadow-sm"
+											loading={running}
 											onClick={run}
-											disabled={
-												running || !hasRunnableSteps
-											}
+											disabled={!hasRunnableSteps}
 											title={
 												!hasRunnableSteps
 													? "Add at least one step before running"
 													: undefined
 											}
 										>
-											{running ? (
-												<Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-											) : (
-												<Play className="mr-1.5 h-3.5 w-3.5" />
-											)}
+											<Play
+												data-icon="inline-start"
+												aria-hidden
+											/>
 											Run
 										</Button>
 									</div>
 
 									{!readOnly && (
-										<div
-											className={cn(
-												surfaceVariants({
-													material: "glass",
-												}),
-												"absolute bottom-3 left-3 z-10 flex items-center gap-1 rounded-full p-1",
-											)}
-										>
-											<Tooltip>
-												<TooltipTrigger
-													render={
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon-sm"
-															className="rounded-full"
-															aria-label="Clean up node layout"
-															onClick={
-																cleanUpLayout
-															}
-														/>
-													}
-												>
-													<RefreshCw aria-hidden />
-												</TooltipTrigger>
-												<TooltipContent side="top">
-													Clean up layout
-												</TooltipContent>
-											</Tooltip>
-
-											<div className="bg-muted flex items-center gap-0.5 rounded-full p-0.5">
+										<div className="absolute bottom-3 left-3 z-10 flex items-center gap-2">
+											<div
+												className={cn(
+													surfaceVariants({
+														material: "glass",
+													}),
+													"flex rounded-full p-1",
+												)}
+											>
 												<Tooltip>
 													<TooltipTrigger
 														render={
 															<Button
 																type="button"
-																variant={
-																	devMode
-																		? "ghost"
-																		: "secondary"
-																}
-																size="icon-sm"
-																className="rounded-full"
-																aria-pressed={
-																	!devMode
-																}
-																aria-label="Design mode"
-																onClick={() =>
-																	handleDevModeChange(
-																		false,
-																	)
+																variant="ghost"
+																size="icon"
+																aria-label="Clean up node layout"
+																onClick={
+																	cleanUpLayout
 																}
 															/>
 														}
 													>
-														<Workflow aria-hidden />
+														<Wand2 aria-hidden />
 													</TooltipTrigger>
 													<TooltipContent side="top">
-														Design mode
-													</TooltipContent>
-												</Tooltip>
-												<Tooltip>
-													<TooltipTrigger
-														render={
-															<Button
-																type="button"
-																variant={
-																	devMode
-																		? "secondary"
-																		: "ghost"
-																}
-																size="icon-sm"
-																className="rounded-full"
-																aria-pressed={
-																	devMode
-																}
-																aria-label="Dev mode"
-																onClick={() =>
-																	handleDevModeChange(
-																		true,
-																	)
-																}
-															/>
-														}
-													>
-														<Code2 aria-hidden />
-													</TooltipTrigger>
-													<TooltipContent side="top">
-														Dev mode — Python source
-														editors
+														Clean up layout
 													</TooltipContent>
 												</Tooltip>
 											</div>
+											<Tabs
+												value={
+													devMode ? "dev" : "design"
+												}
+												onValueChange={(value) =>
+													handleDevModeChange(
+														value === "dev",
+													)
+												}
+												className={cn(
+													surfaceVariants({
+														material: "glass",
+													}),
+													"rounded-full p-0.5",
+												)}
+											>
+												<TabsList
+													aria-label={t(
+														"canvas.editorMode",
+													)}
+												>
+													<TabsTrigger value="design">
+														<Workflow aria-hidden />
+														{t("canvas.design")}
+													</TabsTrigger>
+													<TabsTrigger
+														value="dev"
+														title={t(
+															"canvas.devHint",
+														)}
+													>
+														<Code2 aria-hidden />
+														{t("canvas.dev")}
+													</TabsTrigger>
+												</TabsList>
+											</Tabs>
 										</div>
 									)}
 								</div>
@@ -4982,7 +5001,12 @@ export const AutomationCanvasContent = forwardRef<
 								? t("addStep.loopTitle", {
 										defaultValue: "Add a Loop Step",
 									})
-								: undefined
+								: addAfterStepLabel
+									? t("addStep.afterTitle", {
+											step: addAfterStepLabel,
+											defaultValue: `Add a step after ${addAfterStepLabel}`,
+										})
+									: undefined
 						}
 						description={
 							addingToLoopId

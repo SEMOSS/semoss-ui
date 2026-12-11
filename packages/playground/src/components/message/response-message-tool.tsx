@@ -12,6 +12,7 @@ import { useLoadingMessage, useToolView } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
@@ -189,18 +190,27 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"bg-accent/60 hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50 min-w-0 rounded-lg transition-colors",
-					isLarge && "border",
-					isActive &&
-						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
+					"min-w-0",
+					// a tool open in the active dock panel stays highlighted in the chat
+					isActive && !isExpanded && "bg-accent rounded-xl",
+					isExpanded &&
+						cn(
+							surfaceVariants({ material: "card" }),
+							"overflow-hidden rounded-3xl",
+						),
 				)}
 			>
-				<div className="flex min-w-0 items-center gap-0.5 px-1">
+				<div
+					className={cn(
+						"flex min-w-0 items-center gap-0.5 px-1",
+						isExpanded && "bg-glass border-b py-1",
+					)}
+				>
 					<Button
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
@@ -284,7 +294,7 @@ export const ResponseMessageTool = observer(
 				</div>
 				{showDecision ? (
 					componentView ? (
-						<div className="min-w-0 border-t p-2">
+						<div className="min-w-0 p-3">
 							<ComponentToolView
 								tool={tool}
 								view={componentView}
@@ -293,7 +303,7 @@ export const ResponseMessageTool = observer(
 							/>
 						</div>
 					) : (
-						<div className="h-80 min-w-0 overflow-auto border-t">
+						<div className="h-80 min-w-0 overflow-auto">
 							<ToolsView
 								room={room}
 								app={getToolAppId(tool.json._meta)}
@@ -304,7 +314,7 @@ export const ResponseMessageTool = observer(
 					)
 				) : (
 					isOpenInline && (
-						<div className="p-2 pt-0">
+						<div className="p-3">
 							{componentView ? (
 								<ComponentToolView
 									tool={tool}

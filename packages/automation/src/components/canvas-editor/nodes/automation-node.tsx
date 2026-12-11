@@ -17,6 +17,7 @@ import {
 	ContextMenuTrigger,
 } from "@semoss/ui/context-menu";
 import { FlowHandle, FlowNode } from "@semoss/ui/flow";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
 import { formatDurationMs } from "@semoss/utility/date";
@@ -73,6 +74,25 @@ const RUN_STATUS_LABEL: Record<StepRunStatus, string> = {
 
 function runStatusLabel(status: StepRunStatus): string | undefined {
 	return status === "idle" ? undefined : RUN_STATUS_LABEL[status];
+}
+
+/**
+ * The step's number in a 20px popover disc on the node's top-left corner, as the board draws it.
+ * The kit's `FlowNode` has no corner slot, so it sits in the node's children (the shell is
+ * `relative`).
+ */
+export function StepNumberBadge({ number }: { number: number }) {
+	return (
+		<span
+			className={cn(
+				surfaceVariants({ material: "popover" }),
+				"text-muted-foreground pointer-events-none absolute -top-2 -left-2 inline-flex size-5 items-center justify-center rounded-full text-xs font-medium tabular-nums",
+			)}
+		>
+			<span className="sr-only">Step </span>
+			{number}
+		</span>
+	);
 }
 
 /** A step on the canvas: the kit's `FlowNode` with the editor's run state, actions and handles. */
@@ -140,14 +160,7 @@ export function AutomationNode({ data, selected }: NodeProps) {
 						)}
 						icon={<Icon aria-hidden />}
 						tone={tone}
-						title={
-							<>
-								<span className="text-muted-foreground mr-1.5 tabular-nums">
-									{d.index + 1}
-								</span>
-								{label}
-							</>
-						}
+						title={label}
 						description={subtitle}
 						status={status}
 						statusLabel={
@@ -186,7 +199,6 @@ export function AutomationNode({ data, selected }: NodeProps) {
 											e.stopPropagation();
 											automationNode.delete();
 										}}
-										className="text-destructive hover:text-destructive"
 										aria-label="Delete step"
 									>
 										<Trash2 />
@@ -211,13 +223,21 @@ export function AutomationNode({ data, selected }: NodeProps) {
 					/>
 				}
 			>
-				{/* Run metadata and agent activity action. */}
-				{((runDuration != null && runStatus !== "running") ||
+				<StepNumberBadge number={d.index + 1} />
+
+				{/* Output variable, run metadata and agent activity on one row. */}
+				{(step.outputVar ||
+					(runDuration != null && runStatus !== "running") ||
 					hasActiveAgentRun) && (
-					<div className="flex flex-wrap items-center gap-1.5">
+					<div className="flex min-w-0 items-center gap-2">
+						{step.outputVar && (
+							<span className="bg-muted text-foreground inline-flex h-6 min-w-0 items-center truncate rounded-full px-2.5 font-mono text-xs">
+								{step.outputVar}
+							</span>
+						)}
 						{runDuration != null && runStatus !== "running" && (
-							<span className="text-muted-foreground text-xs">
-								{runStatus === "error" ? `failed · ` : ""}
+							<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+								{runStatus === "error" ? "failed · " : ""}
 								{formatDurationMs(runDuration)}
 								{runRows != null &&
 									` · ${t("nodeRows.rows", { count: runRows })}`}
@@ -264,15 +284,6 @@ export function AutomationNode({ data, selected }: NodeProps) {
 								</TooltipContent>
 							</Tooltip>
 						)}
-					</div>
-				)}
-
-				{/* Output var pill */}
-				{step.outputVar && (
-					<div className="flex">
-						<span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-mono text-xs">
-							{step.outputVar}
-						</span>
 					</div>
 				)}
 

@@ -34,10 +34,9 @@ vi.mock("./components/embed-terminal/embed-terminal", () => ({
 	EmbedTerminal: () => <p>Terminal</p>,
 }));
 
-// the shared gate's contract, tested in @semoss/shared: the app only once
-// the session is signed in
-vi.mock("@semoss/shared", () => ({
-	LoginPage: ({ children }: { children: ReactNode }) =>
+// the gate's contract, tested beside it: the app only once the session is signed in
+vi.mock("./components/login-gate/login-gate", () => ({
+	LoginGate: ({ children }: { children: ReactNode }) =>
 		mocks.status === "AUTHENTICATED" ? children : <p>Login form</p>,
 }));
 

@@ -63,6 +63,12 @@ domain workbench: [add-workbench-panel](../../skills/add-workbench-panel.skill.m
 
 ## Styling
 
+- **The dock draws its own surfaces.** Rails, open bodies, and tabsets use the `panel` material
+  from `surfaceVariants` (`sidebar` fill, `shadow-xs`, no backdrop filter) at `rounded-2xl`; the
+  shell is transparent. A host never wraps the dock in a card or fills behind it
+  ([DESIGN.md: Kit Conventions](../../DESIGN.md#kit-conventions)).
+- **Slot corners are a literal.** The theme has no `--radius`, so the inner slot radius in
+  `constants/workbench.constants.ts` is 15px (16px less the border); change it with the body radius.
 - **`WorkbenchSide` is physical**, so a host wanting the rail on the other side in RTL moves the
   panel to the other border. Everything except the side-specific classes is logical.
 - Dim the stage backdrop and busy scrim with `bg-scrim`, like `Dialog`; never `bg-black/N`.

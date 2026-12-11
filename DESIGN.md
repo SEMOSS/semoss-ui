@@ -40,7 +40,7 @@ SEMOSS removed the unused `sidebar-primary` pair and `ring-offset`, and adds `su
 | `muted-foreground` | Secondary text, captions, placeholders, icons, handles |
 | `card` | Content cards, the flow canvas and nodes, framed tools, Menubar and Navigation Menu bars |
 | `popover` | Menus, popups, dialogs, sheets, toasts, and the selected pill in a track |
-| `sidebar` | The app sidebar |
+| `sidebar` | The app shell's navigation drawer and the workbench's panels |
 | `glass` | Thin material for fields, chips, button groups, and in-page panels |
 | `glass-edge` | Light border and top highlight on a translucent surface |
 | `border` | Dividers and outlines inside a surface; scrollbar thumbs |
@@ -67,11 +67,11 @@ Tailwind's default scale; there is no custom `--radius`.
 | Class | px | Used for |
 |---|---|---|
 | `rounded-sm` | 4 | Checkbox, chart legend swatch |
-| `rounded-md` | 6 | Kbd, inline code, colour presets, a bubble's tail corner |
+| `rounded-md` | 6 | Kbd, inline code, colour presets, a bubble's tail corner, `tag` badges |
 | `rounded-lg` | 8 | Tooltip, item media tiles |
 | `rounded-xl` | 12 | Menu, select, and tree rows; choice cards; minimap; inset tiles |
-| `rounded-2xl` | 16 | Popover, alert, toast, select popup, code block, item, flow node, calendar |
-| `rounded-3xl` | 24 | Card, dialog, sheet, command dialog, empty state |
+| `rounded-2xl` | 16 | Popover, alert, toast, select popup, code block, item, flow node, calendar, workbench rails, panels, and tabsets |
+| `rounded-3xl` | 24 | Card, dialog, sheet, command dialog, empty state, the chat composer |
 | `rounded-full` | 9999 | Every control: buttons, fields, chips, tracks, tabs, badges |
 
 ### Lift
@@ -81,7 +81,7 @@ default shadow plus an inset top light. Nothing else casts a shadow.
 
 | Class | Board | Used for |
 |---|---|---|
-| `shadow-xs` | lift-xs | Outlined controls, fields, cards, flow nodes, the flow canvas |
+| `shadow-xs` | lift-xs | Outlined controls, fields, cards, flow nodes, the flow canvas, workbench panels |
 | `shadow-sm` | lift-sm | The selected pill in a track, switch thumbs, reaction pills, flow controls |
 | `shadow-md` | lift-md | Menus, popovers, toasts, chart tooltips |
 | `shadow-lg` | lift-lg | Dialogs, sheets, the command dialog, a running flow node |
@@ -127,9 +127,11 @@ Each level is a fill, a blur, and a lift. The class recipes are in
 | Card | `card` · `backdrop-blur-xl` · `shadow-xs` | Cards, items, alerts, the flow canvas and nodes |
 | Popover | `popover` · `backdrop-blur-2xl` (40px) · `shadow-md` | Menus, popovers, select and combobox popups, toasts |
 | Overlay | `popover` · `backdrop-blur-2xl` · `shadow-lg` | Dialog, Alert Dialog, Sheet, Command Dialog |
-| Sidebar | `sidebar` · `backdrop-blur-xl` · `shadow-xs` | The app sidebar |
+| Sidebar | `sidebar` · `backdrop-blur-xl` · `shadow-xs` | The app shell's navigation drawer |
+| Panel | `sidebar` · no blur · `shadow-xs` | Workbench rails, open panel bodies, and tabsets |
 
-Every blur adds `backdrop-saturate-150`.
+Every blur adds `backdrop-saturate-150`. The `panel` level has no backdrop filter at all: each
+workbench panel is its own view, so it stays flat rather than frosting what sits behind it.
 
 ### Component Materials
 
@@ -141,12 +143,14 @@ The material each component uses. Follow it when swapping or adding a component.
 | `popover` | Popover, Hover Card, menus, Select and Combobox popups, Toast, Color Picker panel |
 | `card` | Card, Item, Empty, Alert, Code Block, Calendar, Attachment, flow canvas and nodes, Menubar and Navigation Menu bars |
 | `glass` | Input, Input Group, Textarea, Select trigger, Color Picker trigger, Field, Button Group, secondary Button, Pagination |
-| `sidebar` | Sidebar |
+| `sidebar` | Sidebar, the app shell's drawer |
+| `panel` (`sidebar`, unblurred) | Workbench rails, open panel bodies, and tabsets |
 | `muted` | Skeleton, Progress, Slider and Switch tracks, Kbd, inline code, Tabs list and Toggle Group tracks (2px inset) |
 | `primary` | The default Button and checked controls |
 | `foreground` (inverted) | Tooltip |
 | `accent` | Highlighted, active, and pressed items |
-| Status tints | Badge, Alert, Field error, Toast types, destructive Button |
+| Status tints | Status Badges, Alert, Field error, Toast types, destructive Button |
+| `muted`, `rounded-md` | `tag` Badge: topics and categories, with room for a leading swatch |
 | `border` | Separator, Table, Resizable, scrollbar thumbs |
 
 **Status tints** fill at 10% (hover 20%) in light and 15% (hover 25%) in dark, with a 30% border in
@@ -243,7 +247,7 @@ imports the flow kit installs it). It is generic: domain node types, palettes, a
 in the app and reach the kit as props.
 
 - **`FlowCanvas`:** the card level (card fill, 24px blur, `glass-edge` border, `shadow-xs`), with
-  no dot grid. `FlowControls` is a glass pill of 28px zoom buttons; `FlowMiniMap` is `card`,
+  no dot grid. `FlowControls` is a glass pill (`p-1`, `gap-1`) of 32px (`icon`) ghost zoom buttons; `FlowMiniMap` is `card`,
   `rounded-xl`, with a `ring` viewport.
 - **`FlowNode`:** the card level, `rounded-2xl`, 56px tall, with a 36px icon tile tinted from its
   `tone` (`chart-N` at 15%), a title, and a description. Hover shows `FlowNodeActions` as a
@@ -252,8 +256,8 @@ in the app and reach the kit as props.
   `success`, `destructive`, and `warning`. Dimmed nodes are 25% opacity.
 - **`FlowTableNode`:** a muted header and one row per column (mono `text-xs`), each row with its
   own handle; a matching row tints with `ring`.
-- **`FlowEdge`:** `muted-foreground` at 55% by default; selected path `primary`; running `ring`;
-  status edges in their status colour; manual links dashed (6 4).
+- **`FlowEdge`:** `muted-foreground` at 55% and 1.5px by default; selected path `primary` at 2px;
+  running `ring`; status edges in their status colour, all 2px; manual links dashed (6 4).
 - **`FlowHandle`:** an 8px `muted-foreground` dot with a `background` ring.
 - **`FlowGroup`:** collapsed is a dashed `border` on `muted`; expanded is `primary` at 20% on
   `primary` at 5%, with a popover title pill.
@@ -277,10 +281,38 @@ in the app and reach the kit as props.
 One archetype per screen. A dashboard may use cards for repeated metrics; a settings page does not
 wrap every group in a card.
 
+### App Shell
+
+Every app (client, playground, collaboration) has the same shell, built from
+[`@semoss/shared` layout feature](./libs/shared/src/features/layout/). The app supplies its
+navigation, labels, and pinned or open state; the shell supplies the look.
+
+- **Top bar** (`LayoutAppBar`): 52px (`h-13`), with no fill and no blur at any width, so the scene
+  shows through. Its start holds the menu button and brand, or a page's own title; its end holds
+  search, notifications, and page actions. A page that needs a surface draws it below the bar.
+- **Menu button** (`LayoutAppMenuButton`): a round `secondary` icon button at the bar's start
+  while the drawer is not pinned, followed by the brand (`LayoutAppBrand`: logo, then name). Click
+  and hover both open the drawer.
+- **Drawer** (`LayoutAppDrawer`): a 288px libs/ui `Sidebar` (`collapsible="none"`) with a brand row
+  and pin button, the app's navigation groups, and a footer (Help, then the account row). Pinned,
+  it is an aside in the page's row (only on wide screens); otherwise it opens over the page in a `Sheet` with no scrim
+  and closes when the pointer leaves it, unless one of its menus is open. Closing returns focus to
+  the menu button, unless something outside the drawer (search) has taken it. There is no
+  floating sidebar and no icon rail.
+- **A route with its own header** (a playground room, a collaboration room) puts its title and
+  controls into the bar's slots instead of drawing a second bar.
+- Navigation stays in the owning layout. Never nest `main` landmarks.
+
+### Sign In
+
+Every app's sign-in page has one layout, which the app owns: its logo top-left, then the shared
+[`LoginForm`](./libs/shared/src/features/login/login-form.tsx) in a `Card` at `max-w-sm`, with no
+fill and no image so the app's backdrop is the only picture. libs/shared exports the form, never
+the page. Routed apps draw it on `/login`; the terminal, which has no router, draws it in its own
+`LoginGate`. There are no login hero images.
+
 ### Layout
 
-- Navigation stays in the owning layout under a transparent 52px (`h-13`) top bar. Never nest
-  `main` landmarks.
 - A page starts with one `H2` and an optional `Lead`; sections are `H3`, cards and panels `H4`.
 - Page header: title and description left, task actions right; stacks on narrow screens.
 - Spacing groups content: `gap-2` within a control group, `gap-4` within a section, `gap-6` between
@@ -300,10 +332,25 @@ wrap every group in a card.
 
 ### Page-level exceptions
 
-There are none. The board's one-off values do not become page styles: every sidebar (client,
-collaboration, playground) uses the libs/ui `Sidebar` and its `sidebar` material so they look
-alike, and tiles, wordmarks, rings, and fills use the component's own radius, weight, and
-tokens. Add nothing special at the page level; fix the component in `libs/ui` instead.
+There are none. The board's one-off values do not become page styles: every app's navigation is
+the shared [App Shell](#app-shell) drawer, and tiles, wordmarks, rings, and fills use the
+component's own radius, weight, and tokens. Add nothing special at the page level; fix the
+component in `libs/ui` (or the shared composite in `libs/shared`) instead.
+
+### Kit Conventions
+
+Which kit part draws a recurring board element:
+
+- **Topic and category chips** are `Badge variant="tag"`; status words stay on the status Badge
+  variants.
+- **A picker in a toolbar** (the composer's model picker) is `EngineSelect triggerVariant="ghost"`,
+  a compact ghost `sm` button; the default `field` trigger is for forms.
+- **An entity's detail header** is `LayoutEntityHeader`: a 72px icon, the title, and the ID as plain
+  12px mono `muted-foreground` text, not `InlineCode`.
+- **Icon tiles** for a flow step or category are `chart-N` at 15% behind the tone's colour, as
+  `FlowNode` draws them.
+- **The workbench is never wrapped in a card.** Its rails and panels draw their own `panel`
+  surface on the scene.
 
 ### Literal-colour carve-outs
 
@@ -340,8 +387,8 @@ materials.
   not a `Table`. Mail, calendar, Drive, Docs, and Teams share `ul`/`li` rows (some nested), one
   column of icon, text, and trailing action in a narrow pane; list semantics and the focus
   hand-off between rows matter more there than columns.
-- **Playground composer** (`components/room/room-input.tsx`): the card, focus ring, and toolbar
-  row follow `InputGroup`, but the editor stays Lexical, since slash commands, mentions, and
+- **Playground composer** (`components/room/room-input.tsx`): a `rounded-3xl` card with the
+  `ring-3` focus ring and a toolbar row, following `InputGroup`, but the editor stays Lexical, since slash commands, mentions, and
   prompt history cannot run in a `Textarea`.
 - **Playground Workspace frame**: the room splits conversation and Workspace with `resizable`
   panes (the user can size the Workspace) instead of a fixed `grid-cols-[520px_52px_...]`. Its
@@ -376,13 +423,28 @@ materials.
 
 - Standalone chat sits in a readable column with the composer anchored below; attachments above the
   editor, compact controls below; overflow actions go in a menu, never clipped.
-- Messages from the user are tinted bubbles aligned to the end; replies are unframed. Bubbles
-  never blur.
+- Messages from the user are `Bubble variant="tinted" align="end"`; replies are unframed.
+  Bubbles never blur.
+- A tool step is a plain row while collapsed; expanded, it is a `rounded-3xl` card with a `glass`
+  header strip. A tool open in the active dock panel keeps an `accent` row highlight.
 - Group consecutive tool steps without crossing assistant text. Active and failed groups expand;
   completed ones collapse; reasoning starts collapsed. Running steps shimmer. Pending approvals
   and questions always stay visible. Expanding never runs or approves a tool.
 - Keep chat and editors mounted across view switches, resizes, and maximizing; preserve drafts,
   scroll, and unsaved edits. On narrow layouts use `Tabs`, with only the visible pane reachable.
+
+## Open Decisions
+
+Where the board and the kit disagree, the kit stands until the board owner decides:
+
+- **Bubble tail:** the kit's tail corner is 6px (`rounded-md`); one artboard draws 8px.
+- **24px section heading:** a board heading at 24px has no type role (`H3` is `text-xl`).
+- **Alert actions:** `Alert` has no layout for inline actions beside its text.
+- **ButtonLink:** there is no link styled as a button; links use `Button` with `render`.
+- **Card `render`:** `Card` takes no `render` prop, so a card cannot itself be the link or button.
+- **Current-meeting tint:** the board tints the current meeting with `ring`, while this file
+  reserves `ring` for focus and selection; collaboration's day view follows the board for now.
+- **Field height:** board fields are 36–40px; the kit's are 32px (`sm` 28).
 
 ## Glass Accessibility
 

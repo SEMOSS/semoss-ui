@@ -465,7 +465,7 @@ describe("actions and feedback", () => {
 		const indicator = slot("progress-indicator")[0] as HTMLElement;
 		expect(indicator.hasAttribute("data-indeterminate")).toBe(true);
 		expect(indicator.className).toContain(
-			"data-indeterminate:animate-pulse",
+			"data-indeterminate:progress-slide",
 		);
 	});
 

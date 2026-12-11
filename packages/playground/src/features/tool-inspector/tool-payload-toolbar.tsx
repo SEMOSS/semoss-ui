@@ -34,28 +34,26 @@ export const ToolPayloadToolbar = ({
 }: ToolPayloadToolbarProps) => {
 	const { t } = useTranslation("tool");
 	return (
-		<div className="bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-1 border-b px-2 py-1">
+		<div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b px-2 py-1.5">
 			{children}
 			<div className="flex items-center gap-0.5">
 				{onFind && (
 					<Button
 						type="button"
 						variant="ghost"
-						size="icon"
-						className="size-8"
+						size="icon-sm"
 						disabled={!isFindReady}
 						aria-label={t("inspector.find")}
 						title={t("inspector.find")}
 						onClick={onFind}
 					>
-						<SearchIcon aria-hidden className="size-3.5" />
+						<SearchIcon aria-hidden />
 					</Button>
 				)}
 				<Button
 					type="button"
 					variant="ghost"
-					size="icon"
-					className="size-8"
+					size="icon-sm"
 					aria-label={t("inspector.copy")}
 					title={t("inspector.copy")}
 					onClick={() =>
@@ -73,34 +71,32 @@ export const ToolPayloadToolbar = ({
 						})
 					}
 				>
-					<CopyIcon aria-hidden className="size-3.5" />
+					<CopyIcon aria-hidden />
 				</Button>
 				{onWrap && (
 					<Button
 						type="button"
 						variant="ghost"
-						size="icon"
-						className="size-8"
+						size="icon-sm"
 						aria-label={t("inspector.wrap")}
 						title={t("inspector.wrap")}
 						aria-pressed={isWrapped}
 						onClick={onWrap}
 					>
-						<WrapTextIcon aria-hidden className="size-3.5" />
+						<WrapTextIcon aria-hidden />
 					</Button>
 				)}
 				{onExpand && (
 					<Button
 						type="button"
 						variant="ghost"
-						size="icon"
-						className="size-8"
+						size="icon-sm"
 						aria-label={t("actions.expand")}
 						data-tool-expand
 						title={t("actions.expand")}
 						onClick={(event) => onExpand(event.currentTarget)}
 					>
-						<Maximize2Icon aria-hidden className="size-3.5" />
+						<Maximize2Icon aria-hidden />
 					</Button>
 				)}
 			</div>

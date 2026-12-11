@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PageHeaderContext } from "@/features/navigation/page-header.context";
 import { RoomStore } from "@/stores/room/room.store";
 import { RootStore } from "@/stores/root/root.store";
 import { RoomHeader } from "./room-header";
@@ -43,13 +44,35 @@ function getIconNames(): string[] {
 		.map((button) => button.getAttribute("aria-label") ?? "");
 }
 
-test("outside a room the header has no title, and no navigation outside the app layout", () => {
+test("outside the app layout the header is its own row, with no title outside a room", () => {
 	render(<RoomHeader room={createRoom()} />);
 	expect(screen.getByRole("banner")).toBeVisible();
 	expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+});
+
+test("inside the app layout the toggle portals into the app bar and the room has no header row", () => {
+	const start = document.createElement("div");
+	const end = document.createElement("div");
+	document.body.append(start, end);
+	const unregister = vi.fn();
+	const register = vi.fn(() => unregister);
+	const { unmount } = render(
+		<PageHeaderContext.Provider
+			value={{ register, start, end, setBarColumn: () => {} }}
+		>
+			<RoomHeader room={createRoom()} />
+		</PageHeaderContext.Provider>,
+	);
+	expect(screen.queryByRole("banner")).toBeNull();
 	expect(
-		screen.queryByRole("button", { name: "actions.openNavigation" }),
-	).toBeNull();
+		within(end).getByRole("button", { name: "studio.openWorkspace" }),
+	).toBeVisible();
+	// the bar shows the room's title in place of the brand while it is mounted
+	expect(register).toHaveBeenCalledOnce();
+	unmount();
+	expect(unregister).toHaveBeenCalledOnce();
+	start.remove();
+	end.remove();
 });
 
 test("the header holds only the Workspace toggle; More actions is on the rail", () => {

@@ -6,12 +6,14 @@ import {
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@semoss/ui/collapsible";
+import { Small } from "@semoss/ui/typography";
 import { type DependencyFamily, FAMILY_ORDER } from "./dependency-graph";
 import {
 	DELEGATED_LEGEND_LINK,
 	DependencyLegendLists,
 	type LegendLink,
 } from "./dependency-legend-lists";
+import { MapControlPill } from "./map-control-pill";
 import { MapOverlayCard } from "./map-overlay-card";
 import { MapTooltip } from "./map-tooltip";
 
@@ -28,7 +30,8 @@ interface DependencyMapLegendProps {
 
 /**
  * The map's one legend, on the canvas: each type's colour with its count, and
- * the link styles. It starts folded behind an icon on the canvas's top right,
+ * the link styles. It starts folded behind a button in a glass pill on the
+ * canvas's bottom right, as the board draws it, and opens above that button,
  * so the canvas stays clear.
  */
 export const DependencyMapLegend = ({
@@ -62,27 +65,31 @@ export const DependencyMapLegend = ({
 
 	return (
 		<Collapsible open={isOpen} onOpenChange={setIsOpen}>
-			<div className="flex flex-col items-end gap-2">
-				<MapTooltip label={toggleLabel}>
-					<CollapsibleTrigger
-						render={
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="outline"
-								aria-label={toggleLabel}
-							/>
-						}
-					>
-						{isOpen ? (
-							<X aria-hidden="true" />
-						) : (
-							<Info aria-hidden="true" />
-						)}
-					</CollapsibleTrigger>
-				</MapTooltip>
+			{/* the button comes first for the keyboard; the card opens above it */}
+			<div className="flex flex-col-reverse items-end gap-2">
+				<MapControlPill>
+					<MapTooltip label={toggleLabel}>
+						<CollapsibleTrigger
+							render={
+								<Button
+									type="button"
+									size="icon"
+									variant="ghost"
+									aria-label={toggleLabel}
+								/>
+							}
+						>
+							{isOpen ? (
+								<X aria-hidden="true" />
+							) : (
+								<Info aria-hidden="true" />
+							)}
+						</CollapsibleTrigger>
+					</MapTooltip>
+				</MapControlPill>
 				<CollapsibleContent>
-					<MapOverlayCard className="flex w-76 flex-col gap-2.5 px-4 py-3.5 text-xs">
+					<MapOverlayCard className="flex w-76 flex-col gap-2.5 rounded-2xl px-4 py-3.5 text-xs">
+						<Small>Legend</Small>
 						<DependencyLegendLists
 							families={FAMILY_ORDER.filter((family) =>
 								counts.has(family),

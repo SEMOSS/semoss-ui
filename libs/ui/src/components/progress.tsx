@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * A progress bar on Base UI's `Progress`. Children (a `ProgressLabel` and `ProgressValue`) form
  * the label row 6px above the track, which is drawn for you. Pass `value={null}` for the
- * indeterminate state: a pulsing third-width bar in the middle of the track.
+ * indeterminate state: a third-width bar slides across the track (centred and still under reduced motion).
  */
 function Progress({
 	className,
@@ -43,7 +43,7 @@ function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
 	);
 }
 
-/** The filled part of the track, in `primary`; centred and pulsing while indeterminate. */
+/** The filled part of the track, in `primary`; a third-width bar sliding across the track while indeterminate. */
 function ProgressIndicator({
 	className,
 	...props
@@ -52,7 +52,7 @@ function ProgressIndicator({
 		<ProgressPrimitive.Indicator
 			data-slot="progress-indicator"
 			className={cn(
-				"bg-primary h-full rounded-full transition-all data-indeterminate:mx-auto data-indeterminate:w-1/3 data-indeterminate:animate-pulse motion-reduce:data-indeterminate:animate-none",
+				"bg-primary data-indeterminate:progress-slide h-full rounded-full transition-all",
 				className,
 			)}
 			{...props}

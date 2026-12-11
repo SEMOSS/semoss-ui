@@ -947,64 +947,67 @@ export const NewRoomPage = observer(() => {
 										</Button>
 									</Alert>
 								)}
-								<RoomInput
-									predefinedPrompts={
-										newRoom.options.predefinedPrompts
-									}
-									className="max-h-72"
-									isLoading={isLoading || isPreparing}
-									isSubmitDisabled={agentOptionsPending}
-									initialValue={initialPrompt}
-									model={chat.models.selected}
-									room={newRoom}
-									setModel={(m) => {
-										chat.setSelectedModel(m);
-									}}
-									options={newRoom.options}
-									onMcpChange={(mcp) =>
-										newRoom.setOptions({
-											...newRoom.options,
-											mcp,
-										})
-									}
-									onWorkspaceChange={handleAgentChange}
-									onPrompt={createRoom}
-									excludeCommandIds={
-										canChooseAgentMode(theme.featureFlags)
-											? []
-											: ["agent-harness", "chat-mode"]
-									}
-									onSwitchToAgentHarness={() =>
-										setChosenMode("agent")
-									}
-									onExitAgentHarness={handleSelectChat}
-									onDefaultAgentChange={
-										modeFollowsAgent
-											? handleDefaultAgentChange
-											: undefined
-									}
-									// The new-room flow has no cancellable turn, so
-									// it's only ever busy (spinner) or idle (send).
-									sendState={
-										isLoading || isPreparing
-											? "loading"
-											: "send"
-									}
-									workbenchPanels={{
-										room: workbenchRoom,
-										newRoomPanels: newRoomPanels,
-									}}
-								/>
-								{newRoom.options.predefinedPrompts.length >
-								0 ? (
-									<div className="mx-auto flex w-full flex-col items-center gap-3">
+								{/* the board sets the prompt chips 12px under the composer, closer than the page's 20px rhythm */}
+								<div className="flex flex-col gap-3">
+									<RoomInput
+										predefinedPrompts={
+											newRoom.options.predefinedPrompts
+										}
+										className="max-h-72"
+										isLoading={isLoading || isPreparing}
+										isSubmitDisabled={agentOptionsPending}
+										initialValue={initialPrompt}
+										model={chat.models.selected}
+										room={newRoom}
+										setModel={(m) => {
+											chat.setSelectedModel(m);
+										}}
+										options={newRoom.options}
+										onMcpChange={(mcp) =>
+											newRoom.setOptions({
+												...newRoom.options,
+												mcp,
+											})
+										}
+										onWorkspaceChange={handleAgentChange}
+										onPrompt={createRoom}
+										excludeCommandIds={
+											canChooseAgentMode(
+												theme.featureFlags,
+											)
+												? []
+												: ["agent-harness", "chat-mode"]
+										}
+										onSwitchToAgentHarness={() =>
+											setChosenMode("agent")
+										}
+										onExitAgentHarness={handleSelectChat}
+										onDefaultAgentChange={
+											modeFollowsAgent
+												? handleDefaultAgentChange
+												: undefined
+										}
+										// The new-room flow has no cancellable turn, so
+										// it's only ever busy (spinner) or idle (send).
+										sendState={
+											isLoading || isPreparing
+												? "loading"
+												: "send"
+										}
+										workbenchPanels={{
+											room: workbenchRoom,
+											newRoomPanels: newRoomPanels,
+										}}
+									/>
+									{newRoom.options.predefinedPrompts.length >
+									0 ? (
 										<div className="flex w-full flex-wrap justify-center gap-2">
 											{previewPrompts.map((prompt) => {
 												return (
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-auto min-h-10 max-w-full gap-2 rounded-xl px-4 py-2 text-start whitespace-normal"
+														className="max-w-full"
 														disabled={
 															isLoading ||
 															isPreparing
@@ -1021,8 +1024,8 @@ export const NewRoomPage = observer(() => {
 												);
 											})}
 										</div>
-									</div>
-								) : null}
+									) : null}
+								</div>
 							</div>
 						</DropHighlight>
 					</FileDragProvider>

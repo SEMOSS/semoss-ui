@@ -107,6 +107,10 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
 Follow [DESIGN.md](../../DESIGN.md) and [styling standard](../../docs/standards/ui.md#styling).
 Client-specific targets:
 
+- The shell is the shared [app shell](../../DESIGN.md#app-shell): `Navbar` is the `LayoutAppBar`
+  (pages fill `navbar--left` and `navbar--right`), `Sidebar` in `app-sidebar.tsx` is the drawer,
+  and `stores/page` holds its pin state. `/login` draws the shared `LoginForm` in the one sign-in layout; themes keep
+  `loginHeroImage*` values but nothing shows them.
 - `src/components/blocks-workspace/blocks/settings/**` (colour pickers, `custom/e-charts/**`,
   `shared/ColorPalatteSettings.tsx`) keeps literal hex because it edits user-chosen colour data
   ([DESIGN.md: Literal-colour carve-outs](../../DESIGN.md#literal-colour-carve-outs)); the rest of

@@ -4,7 +4,7 @@ import { Card } from "@semoss/ui/card";
 import { H3 } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 
-/** One card of a hero page: a `card` with its `text-base` title, a `muted` count pill and a detail on the first line, the content below. */
+/** One card of a hero page: a `card` with its `text-base` title, the board's `secondary` count badge and a 12px detail on the first line, the content below. */
 export function BriefPanel({
 	title,
 	count,
@@ -35,21 +35,18 @@ export function BriefPanel({
 					hideHeader && "sr-only",
 				)}
 			>
-				<div className="flex items-center gap-3">
+				<div className="flex items-center gap-2">
 					<H3 id={titleId} className="text-base font-medium">
 						{title}
 					</H3>
 					{count !== undefined && (
-						<Badge
-							variant="secondary"
-							className="bg-muted text-muted-foreground border-transparent tabular-nums"
-						>
+						<Badge variant="secondary" className="tabular-nums">
 							{count}
 						</Badge>
 					)}
 				</div>
 				{detail !== undefined && detail !== null && (
-					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm">
+					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
 						{detail}
 					</span>
 				)}

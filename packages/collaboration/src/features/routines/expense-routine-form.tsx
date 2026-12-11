@@ -2,7 +2,6 @@ import { useId } from "react";
 import { Card, CardContent } from "@semoss/ui/card";
 import { FieldGroup } from "@semoss/ui/field";
 import { Form, FormSwitch, useForm, z, zodResolver } from "@semoss/ui/form";
-import { Separator } from "@semoss/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { P } from "@semoss/ui/typography";
 import { collaborationTabsStyles } from "@/features/collaboration/components/collaboration-tabs.styles";
@@ -110,7 +109,7 @@ export function ExpenseRoutineForm({
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
-			<Card className="gap-0 overflow-hidden py-0 shadow-none">
+			<Card className="gap-0 py-0">
 				<Form
 					form={form}
 					onSubmit={handleSubmit}
@@ -135,7 +134,8 @@ export function ExpenseRoutineForm({
 							/>
 						}
 					/>
-					<CardContent className="grid min-w-0 gap-8 py-6 lg:grid-cols-2">
+					{/* the board's two panes, split by a rule: settings, then the latest result */}
+					<CardContent className="grid min-w-0 divide-y px-0 *:px-5 *:py-4 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
 						<FieldGroup className="min-w-0">
 							<FormSwitch
 								name="enabled"
@@ -162,7 +162,6 @@ export function ExpenseRoutineForm({
 								layout="field"
 								description={`Up to ${EXPENSE_RECIPIENT_LIMIT} email addresses that get a copy of each review. Press Enter or type a comma after each one.`}
 							/>
-							<Separator />
 							<div className="flex flex-col gap-2">
 								<P className="text-sm font-medium">
 									How a review works

@@ -22,7 +22,6 @@ import {
 } from "@semoss/ui/accordion";
 import { Badge } from "@semoss/ui/badge";
 import { Button, buttonVariants } from "@semoss/ui/button";
-import { ButtonGroup } from "@semoss/ui/button-group";
 import {
 	Item,
 	ItemActions,
@@ -191,7 +190,7 @@ export const DependencyMapDrawer = ({
 	let description = "";
 	// under an item's name: its type and how visible it is
 	let headerMeta: ReactNode = null;
-	// the item's actions, as icon buttons beside Close
+	// the item's actions, as labelled buttons on the row under the heading
 	let headerActions: ReactNode = null;
 	let body: ReactNode = null;
 
@@ -384,33 +383,28 @@ export const DependencyMapDrawer = ({
 			traverseDownstreamLabel = "Nothing uses it";
 		}
 		headerActions = (
-			<ButtonGroup aria-label="Item actions">
+			<>
 				{catalogPath ? (
-					<MapTooltip label="Open in Catalog">
-						<Link
-							to={catalogPath}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="Open in Catalog (opens in a new tab)"
-							className={buttonVariants({
-								size: "icon-sm",
-								variant: "ghost",
-							})}
-						>
-							<ExternalLink aria-hidden="true" />
-						</Link>
-					</MapTooltip>
+					<Link
+						to={catalogPath}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Open in Catalog (opens in a new tab)"
+						className={buttonVariants({ variant: "secondary" })}
+					>
+						<ExternalLink aria-hidden="true" />
+						Open in Catalog
+					</Link>
 				) : null}
 				{/* aria-disabled rather than disabled, so an empty way keeps focus
 				    and its tooltip says why */}
 				<MapTooltip label={traverseUpstreamLabel}>
 					<Button
 						type="button"
-						size="icon-sm"
-						variant="ghost"
+						variant="secondary"
 						aria-label={traverseUpstreamLabel}
 						aria-disabled={toShow.upstream === 0}
-						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+						className="tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 						onClick={() => {
 							if (toShow.upstream > 0) {
 								onTraverse(node.id, "DEPENDENCIES");
@@ -418,16 +412,16 @@ export const DependencyMapDrawer = ({
 						}}
 					>
 						<ArrowUpFromLine aria-hidden="true" />
+						Upstream
 					</Button>
 				</MapTooltip>
 				<MapTooltip label={traverseDownstreamLabel}>
 					<Button
 						type="button"
-						size="icon-sm"
-						variant="ghost"
+						variant="secondary"
 						aria-label={traverseDownstreamLabel}
 						aria-disabled={toShow.downstream === 0}
-						className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+						className="tabular-nums aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
 						onClick={() => {
 							if (toShow.downstream > 0) {
 								onTraverse(node.id, "DEPENDENTS");
@@ -435,9 +429,10 @@ export const DependencyMapDrawer = ({
 						}}
 					>
 						<ArrowDownToLine aria-hidden="true" />
+						Downstream
 					</Button>
 				</MapTooltip>
-			</ButtonGroup>
+			</>
 		);
 		body = (
 			// a new key per item, so each opens on its overview
@@ -651,13 +646,14 @@ export const DependencyMapDrawer = ({
 			description={edge ? description : undefined}
 			media={
 				node ? (
-					<DependencyItemImage node={node} className="size-10" />
+					<DependencyItemImage node={node} className="size-11" />
 				) : null
 			}
 			actions={headerActions}
 			meta={headerMeta}
 			focusKey={openId}
 			onClose={handleClose}
+			surface="card"
 		>
 			{body}
 		</DependencyDrawer>

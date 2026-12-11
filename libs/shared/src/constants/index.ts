@@ -6,5 +6,3 @@ export const AccessPermissionEnum = {
 
 export * from "./catalog-types.constants";
 export * from "./engine-images.constants";
-export * from "./login-provider-icons.constants";
-export * from "./login-type-names.constants";

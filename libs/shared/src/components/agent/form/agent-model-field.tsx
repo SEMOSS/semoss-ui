@@ -6,8 +6,8 @@ import { Button } from "@semoss/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import { type Control, Controller } from "@semoss/ui/form";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { EngineSelect } from "../../../features/engine/engine-select";
 import type { Engine } from "../../../types";
-import { EngineSelect } from "../../engine/engine-select";
 import { EngineSubtypeIcon } from "../../engine-subtype-icon";
 import type { AgentFormValues } from "./types";
 

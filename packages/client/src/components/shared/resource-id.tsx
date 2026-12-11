@@ -11,18 +11,20 @@ interface ResourceIdProps {
 	name: string;
 }
 
-/** A project's or engine's id, with a button that copies it, as the catalog cards have. */
+/** A project's or engine's id in mono, with a button that copies it, as the catalog cards have. */
 export const ResourceId = ({ id, name }: ResourceIdProps) => (
 	<div className="flex min-w-0 items-center gap-1">
-		<p className="text-muted-foreground truncate text-xs">id: {id}</p>
+		<p className="text-muted-foreground truncate font-mono text-xs">
+			id: {id}
+		</p>
 		<Tooltip>
 			<TooltipTrigger
 				render={
 					<Button
 						type="button"
 						variant="ghost"
-						size="icon-sm"
-						className="text-muted-foreground size-5 shrink-0"
+						size="icon-xs"
+						className="text-muted-foreground"
 						aria-label={`Copy the id of ${name}`}
 						onClick={() =>
 							void copyTextToClipboard(id, {
@@ -41,7 +43,7 @@ export const ResourceId = ({ id, name }: ResourceIdProps) => (
 					/>
 				}
 			>
-				<Copy className="size-3" aria-hidden="true" />
+				<Copy aria-hidden="true" />
 			</TooltipTrigger>
 			<TooltipContent>Copy ID</TooltipContent>
 		</Tooltip>

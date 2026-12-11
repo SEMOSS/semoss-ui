@@ -244,7 +244,8 @@
 				"app": "アプリ",
 				"control": "フロー制御",
 				"developer": "開発者"
-			}
+			},
+			"afterTitle": "{{step}} の後にステップを追加"
 		},
 		"inspector": {
 			"title": "インスペクター",
@@ -252,7 +253,8 @@
 			"assistant": "アシスタント",
 			"viewOnly": "表示のみ",
 			"deleteStep": "ステップを削除",
-			"done": "完了"
+			"done": "完了",
+			"close": "パネルを閉じる"
 		},
 		"runPanel": {
 			"views": "実行パネルの表示",
@@ -316,10 +318,24 @@
 			"failed": "失敗",
 			"waiting": "入力待ち",
 			"stopped": "停止",
-			"dismiss": "実行状況を閉じる"
+			"dismiss": "実行状況を閉じる",
+			"stepStopped": "{{step}} が {{duration}} 後に停止しました。",
+			"askAssistant": "アシスタントに相談"
 		},
 		"nodeRows": {
 			"rows_other": "{{count}} 行"
+		},
+		"canvas": {
+			"readOnly": "読み取り専用",
+			"viewingRun": "{{date}} の実行を表示中（読み取り専用）",
+			"returnToEditor": "エディターに戻る",
+			"aiUpdated": "AI がオートメーションを更新しました。",
+			"undo": "元に戻す",
+			"dismiss": "閉じる",
+			"editorMode": "エディターモード",
+			"design": "デザイン",
+			"dev": "開発",
+			"devHint": "開発モード: Python ソースエディター"
 		}
 	}
 }

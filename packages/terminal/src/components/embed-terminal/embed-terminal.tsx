@@ -24,7 +24,7 @@ export interface EmbedTerminalProps {
  *     Panel(0) | SetPanelView("terminal");
  *
  * With the React SDK we already get a ready Insight from <InsightProvider> +
- * <LoginPage> (which gates on auth/initialization), so by the time we mount
+ * <LoginGate> (which gates on auth/initialization), so by the time we mount
  * the insight is ready to use. We still fire the legacy Pixel sequence as a
  * background side-effect so any backend listeners keyed off SetPanelView keep
  * working — but we don't block the UI on it.

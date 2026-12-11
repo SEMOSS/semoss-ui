@@ -160,8 +160,8 @@ export const GovernanceTypeView = ({
 				) : (
 					<section
 						className={cn(
-							surfaceVariants({ material: "glass" }),
-							"text-muted-foreground flex flex-1 items-center justify-center rounded-2xl p-3 text-center text-sm",
+							surfaceVariants({ material: "card" }),
+							"text-muted-foreground flex flex-1 items-center justify-center rounded-3xl p-3 text-center text-sm",
 						)}
 					>
 						Select one of the {GOVERNANCE_NOUNS[entry.kind].plural}{" "}

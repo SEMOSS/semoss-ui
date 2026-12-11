@@ -120,7 +120,7 @@ export function CustomRoutineCard({
 	};
 
 	return (
-		<Card className="gap-0 overflow-hidden py-0 shadow-none">
+		<Card className="gap-0 py-0">
 			<Form
 				form={form}
 				onSubmit={handleSubmit}

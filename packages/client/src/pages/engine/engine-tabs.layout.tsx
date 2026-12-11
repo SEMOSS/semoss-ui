@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, matchPath, Navigate, Outlet, useLocation } from "react-router";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { EngineSubtypeIcon, EntityHeader } from "@semoss/shared";
+import { EngineSubtypeIcon, LayoutEntityHeader } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -143,9 +143,9 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</NavbarLeft>
-			<div className="flex flex-col gap-4">
-				<div className="flex w-full flex-col items-start gap-4 p-0">
-					<EntityHeader
+			<div className="flex flex-col gap-5">
+				<div className="flex w-full flex-col items-start gap-4">
+					<LayoutEntityHeader
 						icon={
 							<EngineSubtypeIcon
 								engineType={type}
@@ -215,44 +215,37 @@ export const EngineTabsLayout: React.FC<EngineTabsLayoutProps> = ({ tabs }) => {
 						onWithdraw={accessRequest.withdraw}
 					/>
 				) : null}
-				<div className="bg-muted flex flex-col rounded-lg">
-					{visibleTabs.length > 0 && (
-						<div>
-							<Tabs
-								value={
-									activeTabIdx !== -1
-										? visibleTabs[activeTabIdx].path
-										: undefined
-								}
-								className="gap-0 bg-transparent"
-							>
-								<div className="w-full overflow-x-auto">
-									<TabsList className="w-max flex-nowrap gap-2">
-										{visibleTabs.map((t) => (
-											<TabsTrigger
-												key={t.path}
-												value={t.path}
-												onClick={() =>
-													navigate(
-														t.path
-															? `${enginePath}/${t.path}`
-															: enginePath,
-													)
-												}
-												data-testid={`engineLayout-${t.name}-tab`}
-											>
-												{t.name}
-											</TabsTrigger>
-										))}
-									</TabsList>
-								</div>
-							</Tabs>
+				{visibleTabs.length > 0 && (
+					<Tabs
+						value={
+							activeTabIdx !== -1
+								? visibleTabs[activeTabIdx].path
+								: undefined
+						}
+					>
+						<div className="w-full overflow-x-auto">
+							<TabsList size="sm">
+								{visibleTabs.map((t) => (
+									<TabsTrigger
+										key={t.path}
+										value={t.path}
+										onClick={() =>
+											navigate(
+												t.path
+													? `${enginePath}/${t.path}`
+													: enginePath,
+											)
+										}
+										data-testid={`engineLayout-${t.name}-tab`}
+									>
+										{t.name}
+									</TabsTrigger>
+								))}
+							</TabsList>
 						</div>
-					)}
-					<div className="bg-card w-full p-4">
-						<Outlet />
-					</div>
-				</div>
+					</Tabs>
+				)}
+				<Outlet />
 			</div>
 		</>
 	);

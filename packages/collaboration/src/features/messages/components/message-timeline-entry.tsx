@@ -28,7 +28,7 @@ function Bubbled({
 }) {
 	if (!isTinted) return children;
 	return (
-		<Bubble variant="tinted" align="end" className="max-w-full">
+		<Bubble variant="tinted" align="end">
 			<BubbleContent>{children}</BubbleContent>
 		</Bubble>
 	);

@@ -1,7 +1,9 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { CodeEditor } from "@semoss/ui/code-editor";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { ToolPayloadToolbar } from "./tool-payload-toolbar";
 
@@ -35,7 +37,12 @@ export const ToolPayloadEditor = ({
 		});
 
 	return (
-		<div className="bg-background flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border">
+		<div
+			className={cn(
+				surfaceVariants({ material: "glass" }),
+				"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
+			)}
+		>
 			<ToolPayloadToolbar
 				text={text}
 				onFind={() =>

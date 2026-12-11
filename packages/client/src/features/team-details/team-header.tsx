@@ -1,6 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { EntityHeader } from "@semoss/shared";
+import { LayoutEntityHeader } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
@@ -49,7 +49,7 @@ export const TeamHeader = ({ id, type, admin, actions }: TeamHeaderProps) => {
 
 	return (
 		<>
-			<EntityHeader
+			<LayoutEntityHeader
 				name={id}
 				actions={actions}
 				nameAddon={

@@ -62,7 +62,7 @@ export function RoomHeader({
 				</span>
 				{/* the heading is the conversation's title alone, not the whole name of the button it holds */}
 				<H2
-					className="min-w-0 flex-1 text-lg font-medium"
+					className="min-w-0 flex-1 text-sm font-medium"
 					aria-labelledby={titleId}
 				>
 					<PopoverTrigger
@@ -70,7 +70,7 @@ export function RoomHeader({
 							<Button
 								type="button"
 								variant="ghost"
-								className="h-11 w-full min-w-0 justify-start gap-2 px-1 text-left font-normal"
+								className="h-11 w-full min-w-0 justify-start gap-3 px-1 text-left"
 								// named by what it opens, then by everything it shows: the title and the line under it
 								aria-labelledby={
 									agentLine
@@ -80,24 +80,19 @@ export function RoomHeader({
 							/>
 						}
 					>
-						<AgentAvatar
-							agent={{ name: agent.name, avatar: agentImage }}
-							size="xs"
-							// the twin's mark: a popover disc inside a chart-5 ring at 35%
-							className="bg-popover border-chart-5/35"
-						/>
-						<span className="flex min-w-0 flex-col">
-							<span
-								id={titleId}
-								className="truncate text-lg leading-tight font-medium"
-							>
-								{conversationTitle}
-							</span>
+						{/* the board's line: the title, then the agent's 24px mark and who the chat is with */}
+						<span id={titleId} className="truncate">
+							{conversationTitle}
+						</span>
+						<span className="text-muted-foreground flex min-w-0 shrink items-center gap-1.5 text-xs">
+							<AgentAvatar
+								agent={{ name: agent.name, avatar: agentImage }}
+								size="xs"
+								// the twin's category tint: chart-5 at 15%
+								className="bg-chart-5/15 text-chart-5 border-transparent"
+							/>
 							{agentLine && (
-								<span
-									id={agentLineId}
-									className="text-muted-foreground truncate text-xs leading-tight"
-								>
+								<span id={agentLineId} className="truncate">
 									{agentLine}
 								</span>
 							)}

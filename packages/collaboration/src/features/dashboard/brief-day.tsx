@@ -17,7 +17,7 @@ import {
 import { DashboardResourceStatus } from "./dashboard-resource-status";
 import { dayKey } from "./dashboard-selectors";
 
-/** Today's calendar, with a live time marker and source-backed meeting details. */
+/** Today's calendar: the meeting under way tinted, a red now line, and "Prepare for meeting" on the next one. */
 export function BriefDay() {
 	const { state } = useCollaborationSession();
 	const brainEnabled = isBrainEnabled(state.settings);
@@ -107,29 +107,27 @@ export function BriefDay() {
 						return (
 							<li key={entry?.event.id ?? "end"}>
 								{index === markerIndex && (
-									<div className="text-primary flex items-center gap-4 py-3">
+									// the now line: a red time and rule between the meetings either side of it
+									<div className="text-destructive flex items-center gap-1.5 py-0.5">
 										<time
-											className="w-16 shrink-0 text-sm tabular-nums"
+											className="text-xs font-medium tabular-nums"
 											dateTime={now.toISOString()}
 										>
 											{time.format(now)}
 										</time>
-										<span className="bg-primary relative h-px flex-1">
-											<span className="bg-primary absolute -top-1 left-0 size-2 rounded-full" />
-										</span>
+										<span className="bg-destructive h-px flex-1" />
 									</div>
 								)}
 								{entry && (
 									<div
 										className={cn(
-											"relative flex gap-3 rounded-lg p-2.5",
+											"flex gap-3 rounded-xl px-2.5 py-2",
 											index > 0 &&
-												index !== markerIndex &&
 												index !== currentIndex &&
 												"rounded-none border-t",
-											// the meeting under way: tinted, with a bar down its left edge
+											// the meeting under way: the board's selection tint, no rule above it
 											index === currentIndex &&
-												"bg-info/10 before:bg-ring before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full",
+												"bg-ring/10",
 											!entry.allDay &&
 												entry.start < now &&
 												"text-muted-foreground",
@@ -141,7 +139,7 @@ export function BriefDay() {
 													? entry.event.start
 													: entry.start.toISOString()
 											}
-											className="w-16 shrink-0 text-sm leading-6 font-medium tabular-nums"
+											className="text-muted-foreground w-16 shrink-0 text-xs leading-5 tabular-nums"
 										>
 											{entry.allDay
 												? "All day"
@@ -150,7 +148,7 @@ export function BriefDay() {
 										<div className="min-w-0 flex-1">
 											<Button
 												variant="link"
-												className="h-auto max-w-full justify-start p-0 text-left text-base leading-6 font-medium wrap-anywhere whitespace-normal text-current"
+												className="h-auto max-w-full justify-start p-0 text-left wrap-anywhere whitespace-normal"
 												title={
 													entry.event.subject ||
 													"Untitled meeting"
@@ -165,7 +163,7 @@ export function BriefDay() {
 												{entry.event.subject ||
 													"Untitled meeting"}
 											</Button>
-											<P className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
+											<P className="text-muted-foreground line-clamp-2 text-xs wrap-anywhere">
 												{entry.event.attendees
 													.slice(0, 2)
 													.map(
@@ -187,8 +185,8 @@ export function BriefDay() {
 											{index === nextIndex && (
 												<Button
 													size="sm"
-													variant="outline"
-													className="mt-3"
+													variant="secondary"
+													className="mt-1.5"
 													onClick={() =>
 														setSource({
 															kind: "calendar",

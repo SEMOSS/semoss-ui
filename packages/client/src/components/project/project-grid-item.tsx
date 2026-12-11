@@ -198,7 +198,7 @@ export const ProjectGridItem: React.FC<ProjectGridItemProps> = ({
 		<AppCatalogAvatar
 			projectId={project.project_id}
 			name={displayName || project.project_id}
-			className="size-12 rounded text-lg"
+			className="size-10 rounded-lg text-sm"
 		/>
 	);
 

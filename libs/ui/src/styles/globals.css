@@ -321,6 +321,24 @@
   background-image: none;
   color: inherit;
 }
+/* Indeterminate progress: a third-width bar slides across the track and
+   wraps, so waiting reads as motion rather than a frozen fill. */
+@utility progress-slide {
+  width: calc(1 / 3 * 100%);
+  animation: progress-slide 1.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    margin-inline: auto;
+  }
+}
+@keyframes progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
 @keyframes shimmer {
   from {
     background-position: 100% 0;

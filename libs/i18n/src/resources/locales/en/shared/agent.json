@@ -231,7 +231,7 @@
 	},
 	"automation": {
 		"addStep": {
-			"title": "Add a Step",
+			"title": "Add a step",
 			"description": "Choose a step for this automation.",
 			"loopTitle": "Add a Loop Step",
 			"loopDescription": "Choose an action to include in the loop.",
@@ -249,15 +249,17 @@
 				"app": "Apps",
 				"control": "Flow Control",
 				"developer": "Developer"
-			}
+			},
+			"afterTitle": "Add a step after {{step}}"
 		},
 		"inspector": {
 			"title": "Inspector",
 			"panels": "Inspector panels",
 			"assistant": "Assistant",
 			"viewOnly": "View only",
-			"deleteStep": "Delete Step",
-			"done": "Done"
+			"deleteStep": "Delete step",
+			"done": "Done",
+			"close": "Close panel"
 		},
 		"runPanel": {
 			"views": "Run panel views",
@@ -321,11 +323,25 @@
 			"failed": "Failed",
 			"waiting": "Waiting for input",
 			"stopped": "Stopped",
-			"dismiss": "Dismiss run status"
+			"dismiss": "Dismiss run status",
+			"stepStopped": "{{step}} stopped after {{duration}}.",
+			"askAssistant": "Ask Assistant to help"
 		},
 		"nodeRows": {
 			"rows_one": "{{count}} row",
 			"rows_other": "{{count}} rows"
+		},
+		"canvas": {
+			"readOnly": "Read-only",
+			"viewingRun": "Viewing run from {{date}} — read-only",
+			"returnToEditor": "Return to editor",
+			"aiUpdated": "AI updated your automation.",
+			"undo": "Undo",
+			"dismiss": "Dismiss",
+			"editorMode": "Editor mode",
+			"design": "Design",
+			"dev": "Dev",
+			"devHint": "Dev mode: Python source editors"
 		}
 	}
 }

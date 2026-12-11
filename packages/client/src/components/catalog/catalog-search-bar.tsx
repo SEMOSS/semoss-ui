@@ -61,7 +61,7 @@ interface CatalogSearchBarProps {
 
 /**
  * The catalog toolbar: the search pill (a glass `InputGroup`, `rounded-full px-3 gap-2`) with the
- * sort and view controls beside it.
+ * board's 180px (`w-45`) sort select and the sort and view controls beside it.
  */
 export const CatalogSearchBar = ({
 	search,
@@ -100,8 +100,8 @@ export const CatalogSearchBar = ({
 					</InputGroupAddon>
 				)}
 			</InputGroup>
-			<div className="flex w-auto shrink-0 items-center gap-1">
-				<div className="w-[136px] sm:w-[148px]">
+			<div className="flex w-full items-center gap-2 md:w-auto md:shrink-0">
+				<div className="min-w-0 flex-1 md:w-45 md:flex-none">
 					<Select
 						items={sortOptions}
 						value={sortValue}
@@ -124,7 +124,7 @@ export const CatalogSearchBar = ({
 						</SelectContent>
 					</Select>
 				</div>
-				<div className="flex shrink-0 items-center gap-1">
+				<div className="flex shrink-0 items-center gap-2">
 					<Tooltip>
 						<TooltipTrigger
 							render={
@@ -179,7 +179,7 @@ export const CatalogSearchBar = ({
 					</Tooltip>
 				</div>
 				{showGridStyle && (
-					<div className="flex shrink-0 items-center gap-1">
+					<div className="flex shrink-0 items-center gap-2">
 						<Tooltip>
 							<TooltipTrigger
 								render={

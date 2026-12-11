@@ -1,6 +1,6 @@
 import { cn } from "@semoss/ui/utils";
-import { getLoginTypeName } from "../constants/login-type-names.constants";
 import { LoginTypeIcon } from "./login-type-icon";
+import { getLoginTypeName } from "./login-type-names.constants";
 
 /** Props for {@link LoginTypeLabel}. */
 export interface LoginTypeLabelProps {

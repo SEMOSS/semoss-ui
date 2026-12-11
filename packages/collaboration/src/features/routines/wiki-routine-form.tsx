@@ -9,7 +9,6 @@ import {
 	useForm,
 	zodResolver,
 } from "@semoss/ui/form";
-import { Separator } from "@semoss/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineAvailability } from "./routine-availability";
@@ -89,7 +88,7 @@ export function WikiRoutineForm({
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
-			<Card className="gap-0 overflow-hidden py-0 shadow-none">
+			<Card className="gap-0 py-0">
 				<Form
 					form={form}
 					onSubmit={handleSubmit}
@@ -113,7 +112,8 @@ export function WikiRoutineForm({
 							/>
 						}
 					/>
-					<CardContent className="grid min-w-0 gap-8 py-6 lg:grid-cols-2">
+					{/* the board's two panes, split by a rule: settings, then the latest result */}
+					<CardContent className="grid min-w-0 divide-y px-0 *:px-5 *:py-4 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
 						<FieldGroup className="min-w-0">
 							<FormSwitch
 								name="enabled"
@@ -137,7 +137,6 @@ export function WikiRoutineForm({
 								routine={routine}
 								onRunNow={handleRunNow}
 							/>
-							<Separator />
 							<FormField
 								control={form.control}
 								name="days"

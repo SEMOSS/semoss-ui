@@ -56,7 +56,12 @@ interface ClientTheme {
 	landingPageName?: string;
 	logo?: string;
 	includeNameWithLogo?: boolean;
+	/**
+	 * No longer shown: every app's sign-in page draws no hero image.
+	 * Kept so saved themes keep the value when they are edited and saved again.
+	 */
 	loginHeroImage?: string;
+	/** No longer shown; kept like `loginHeroImage`. */
 	loginHeroImageDark?: string;
 	isLogoUrl?: boolean;
 
@@ -1548,39 +1553,6 @@ const ClientForm: React.FC<FormProps> = ({ theme, disabled, updateTheme }) => {
 								})
 							}
 						/>
-					</FieldGroup>
-				</FormSection>
-
-				<FormSection title="Login Hero">
-					<FieldGroup className="gap-4">
-						<Field className="gap-1.5">
-							<FieldLabel>Login Hero Image</FieldLabel>
-							<Input
-								disabled={disabled}
-								value={client.loginHeroImage ?? ""}
-								placeholder="https://… or data:image/...;base64,..."
-								onChange={(e) =>
-									updateTheme((d) => {
-										d.loginHeroImage = e.target.value;
-									})
-								}
-							/>
-						</Field>
-						<Field className="gap-1.5">
-							<FieldLabel>
-								Login Hero Image (Dark Mode)
-							</FieldLabel>
-							<Input
-								disabled={disabled}
-								value={client.loginHeroImageDark ?? ""}
-								placeholder="https://… or data:image/...;base64,..."
-								onChange={(e) =>
-									updateTheme((d) => {
-										d.loginHeroImageDark = e.target.value;
-									})
-								}
-							/>
-						</Field>
 					</FieldGroup>
 				</FormSection>
 

@@ -114,8 +114,8 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 					"flex min-h-0 min-w-0 flex-col overflow-hidden",
 					hasPanels &&
 						cn(
-							surfaceVariants({ material: "sidebar" }),
-							"rounded-lg",
+							surfaceVariants({ material: "panel" }),
+							"rounded-2xl",
 						),
 					maximized && "fixed inset-4 z-50 shadow-lg",
 				)}

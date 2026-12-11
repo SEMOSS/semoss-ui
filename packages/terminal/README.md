@@ -43,7 +43,7 @@ the other web apps in this repo.
 
 ```
 src/
-├── app.tsx                        # InsightProvider + ThemeProvider + LoginPage + Toaster
+├── app.tsx                        # InsightProvider + ThemeProvider + LoginGate + Toaster
 ├── main.tsx                       # ReactDOM root
 ├── index.css                      # @semoss/ui + @semoss/shared globals + @source
 ├── index.ts                       # public exports
@@ -95,7 +95,7 @@ the insight bootstraps against the right monolith path.
 
 ## Auth gate
 
-The app is wrapped in `<LoginPage>` from `@semoss/shared`. Until
+The app is wrapped in its own `<LoginGate>` (`components/login-gate/`). Until
 `useInsight().isAuthorized` is true the user sees the shared `<LoginForm>`
 (native + OAuth providers configured server-side). After login the
 page renders `<EmbedTerminal />` directly.

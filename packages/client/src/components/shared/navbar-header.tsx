@@ -1,7 +1,6 @@
-import { Menu } from "lucide-react";
 import type React from "react";
 import { useConfig } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
+import { LayoutAppBrand, LayoutAppMenuButton } from "@semoss/shared";
 import { THEME } from "@/constants";
 import { usePage } from "@/hooks/use-page";
 import { useThemeLogo } from "@/hooks/use-theme-logo";
@@ -14,8 +13,8 @@ interface NavbarHeaderProps {
 }
 
 /**
- * The navbar's start while the sidebar is not pinned: a button that opens the
- * sidebar, then the branding. Renders nothing while the sidebar is pinned.
+ * The navbar's start while the sidebar is not pinned: the shared `LayoutAppMenuButton`, then the
+ * branding. Renders nothing while the sidebar is pinned.
  */
 export const NavbarHeader = (props: NavbarHeaderProps) => {
 	const { logo } = props;
@@ -47,34 +46,19 @@ export const NavbarHeader = (props: NavbarHeaderProps) => {
 		customLandingPageName || customThemeName || defaultLandingPageName;
 
 	return !page.sidebar.pinned ? (
-		<div className="relative z-0 flex max-w-full min-w-0 items-center gap-3">
-			<Button
-				variant="secondary"
-				size="icon"
-				className="shrink-0 rounded-full"
-				onClick={() => page.openSidebar()}
-				onMouseOver={() => page.openSidebar()}
-				aria-label="Open sidebar"
-			>
-				<Menu />
-			</Button>
-
+		<LayoutAppMenuButton
+			onOpen={() => page.openSidebar()}
+			label="Open sidebar"
+		>
 			{showDefaultBranding ? (
-				<div className="text-foreground flex max-w-full min-w-0 items-center gap-2">
-					{themeLogo ? (
-						<img
-							alt="logo"
-							src={themeLogo}
-							className="h-4 w-auto sm:h-5"
-						/>
-					) : null}
-					<span className="hidden truncate text-base font-semibold sm:block">
-						{brandingName}
-					</span>
-				</div>
+				<LayoutAppBrand
+					name={brandingName}
+					logo={themeLogo || undefined}
+					compact
+				/>
 			) : (
 				logo
 			)}
-		</div>
+		</LayoutAppMenuButton>
 	) : null;
 };

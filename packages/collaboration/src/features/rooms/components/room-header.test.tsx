@@ -120,7 +120,8 @@ it("says who the chat is with under its title, and what that agent can reach in 
 	expect(trigger).toHaveAccessibleName(
 		"Conversation details: Renewal questions",
 	);
-	expect(trigger).toHaveTextContent(/^RTRenewal questions$/);
+	// the board puts the title first and the agent's mark after it
+	expect(trigger).toHaveTextContent(/^Renewal questionsRT$/);
 	expect(
 		within(
 			screen.getByRole("dialog", { name: "Conversation details" }),

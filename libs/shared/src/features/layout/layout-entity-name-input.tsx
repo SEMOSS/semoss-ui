@@ -28,7 +28,7 @@ interface EntityNameInputProps {
  * name ends the edit without saving. A spinner shows while the save runs, and
  * a toast reports the result.
  */
-export const EntityNameInput = ({
+export const LayoutEntityNameInput = ({
 	name,
 	label,
 	className,

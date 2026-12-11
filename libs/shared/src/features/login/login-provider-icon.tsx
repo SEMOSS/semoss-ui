@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadLoginProviderLogo } from "../constants/login-provider-icons.constants";
+import { loadLoginProviderLogo } from "./login-provider-icons.constants";
 
 const FALLBACK_PROVIDER = "generic";
 

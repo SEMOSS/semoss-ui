@@ -14,7 +14,7 @@ interface RoutineDetailProps {
 	children: ReactNode;
 }
 
-/** One routine's Settings and History; the settings stay mounted so a pending autosave survives a switch. */
+/** One routine's Settings and History on the board's small tab track above the card; the settings stay mounted so a pending autosave survives a switch. */
 export function RoutineDetail({
 	routineId,
 	routineName,
@@ -22,8 +22,8 @@ export function RoutineDetail({
 	children,
 }: RoutineDetailProps) {
 	return (
-		<Tabs defaultValue="settings" className="min-w-0 gap-4">
-			<TabsList variant="line" className="gap-5">
+		<Tabs defaultValue="settings" className="min-w-0">
+			<TabsList size="sm">
 				<TabsTrigger value="settings">Settings</TabsTrigger>
 				<TabsTrigger value="history">History</TabsTrigger>
 			</TabsList>

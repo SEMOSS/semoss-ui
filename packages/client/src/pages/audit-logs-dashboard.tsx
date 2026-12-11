@@ -15,10 +15,10 @@ import {
 	buildAuditLogReportPixel,
 	buildExportAuditLogReportPixel,
 	EngineSubtypeIcon,
-	EntityHeader,
 	type EventData,
 	filterValueToReportParams,
 	hasScope,
+	LayoutEntityHeader,
 } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
@@ -442,7 +442,7 @@ export const AuditLogsDashboard = ({
 						<h6 className="text-xl font-semibold">
 							{catalogName} Insight Dashboard
 						</h6>
-						<EntityHeader
+						<LayoutEntityHeader
 							icon={
 								contextEntity.kind === "app" ? (
 									<AppCatalogAvatar

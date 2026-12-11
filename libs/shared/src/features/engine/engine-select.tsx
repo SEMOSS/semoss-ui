@@ -60,6 +60,12 @@ export interface EngineSelectProps {
 	 */
 	isOwnedOnly?: boolean;
 
+	/**
+	 * The trigger's look: `field` (default) is a full-width outline field for forms; `ghost` is a
+	 * compact ghost `sm` Button sized to its label, for toolbars such as a composer's model picker.
+	 */
+	triggerVariant?: "field" | "ghost";
+
 	/** Props forwarded to the PopoverContent component */
 	popoverContentProps?: React.ComponentProps<typeof PopoverContent>;
 
@@ -148,6 +154,7 @@ export const EngineSelect = ({
 	admin = false,
 	isOwnedOnly = false,
 	popoverContentProps = {},
+	triggerVariant = "field",
 	showEngineId,
 	showEngineIcon = true,
 	triggerIcon,
@@ -290,14 +297,19 @@ export const EngineSelect = ({
 						ref={ref}
 						id={id}
 						type="button"
-						variant="outline"
+						variant={
+							triggerVariant === "ghost" ? "ghost" : "outline"
+						}
+						size={triggerVariant === "ghost" ? "sm" : "default"}
 						role="combobox"
 						aria-expanded={open && !disabled}
 						aria-describedby={ariaDescribedBy}
 						aria-invalid={ariaInvalid}
 						disabled={disabled}
 						className={cn(
-							"border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
+							triggerVariant === "ghost"
+								? "max-w-44 min-w-0 justify-start overflow-hidden"
+								: "border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
 							className,
 						)}
 					/>

@@ -24,6 +24,8 @@ connectors, and agents.
 
 | Part | Name in code |
 |---|---|
+| Navigation drawer | **`GlobalNav`**, the shared `LayoutAppDrawer`; `MainLayout` caches the pin preference (`sidebar--isPinned`) |
+| Top bar | **`LayoutAppBar`** in `MainLayout`; a room fills its slots through `PageHeaderContext` |
 | Right-hand dock | **Workbench** (`RoomWorkbench`); "Workspace" in UI copy; `RoomStore` still says `sidebar` on purpose |
 | Messages and composer | **conversation** (`RoomContent`); "Chat" is the mode |
 | Icon rail on the dock's edge | **Workbench rail** (`RoomWorkbenchRail`) |
@@ -43,6 +45,13 @@ Ids and i18n keys tied to copy keep "workspace" (`workspace` slash group, `close
   owns it. Pixels outside a room use the session insight (`useSessionPixel`,
   `useSessionInsight().run`).
 - **Never send `DeleteInsightAssets` an empty path.** It clears the whole space.
+- **The shell is the shared app shell** ([DESIGN.md: App Shell](../../DESIGN.md#app-shell)).
+  An open Workspace folds a pinned drawer away without changing the saved preference
+  (`useWorkspaceNavigation`), and on a phone the drawer always opens over the page. A room's
+  header portals its title and Workbench toggle into the bar (`RoomHeader`); never draw a second
+  bar. `/login` draws the shared `LoginForm` in the one sign-in layout.
+- **The Workbench sits straight on the scene.** `RoomWorkbench` adds no card; the dock's panels
+  draw their own surface.
 
 ## Validation
 

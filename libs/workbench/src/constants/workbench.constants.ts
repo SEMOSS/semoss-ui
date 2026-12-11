@@ -1,9 +1,8 @@
 /**
- * A card's *inner* corner radius: the `rounded-lg` outer curve less the 1px
- * border it sits behind. Matches the `calc(var(--radius) - Npx)` idiom the
- * design system already uses for nested surfaces.
+ * A card's *inner* corner radius: the `rounded-2xl` (16px) outer curve less the
+ * 1px border it sits behind. A literal, as the theme defines no `--radius`.
  */
-const SLOT_RADIUS = "calc(var(--radius) - 1px)";
+const SLOT_RADIUS = "15px";
 
 /**
  * The one size scale the workbench chrome draws itself at.

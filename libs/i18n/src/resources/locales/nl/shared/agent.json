@@ -249,7 +249,8 @@
 				"app": "Apps",
 				"control": "Stroomcontrole",
 				"developer": "Ontwikkelaar"
-			}
+			},
+			"afterTitle": "Stap toevoegen na {{step}}"
 		},
 		"inspector": {
 			"title": "Inspector",
@@ -257,7 +258,8 @@
 			"assistant": "Assistent",
 			"viewOnly": "Alleen-lezen",
 			"deleteStep": "Stap verwijderen",
-			"done": "Klaar"
+			"done": "Klaar",
+			"close": "Paneel sluiten"
 		},
 		"runPanel": {
 			"views": "Weergaven van het uitvoeringspaneel",
@@ -321,11 +323,25 @@
 			"failed": "Mislukt",
 			"waiting": "Wacht op invoer",
 			"stopped": "Gestopt",
-			"dismiss": "Uitvoeringsstatus sluiten"
+			"dismiss": "Uitvoeringsstatus sluiten",
+			"stepStopped": "{{step}} stopte na {{duration}}.",
+			"askAssistant": "Assistent om hulp vragen"
 		},
 		"nodeRows": {
 			"rows_one": "{{count}} rij",
 			"rows_other": "{{count}} rijen"
+		},
+		"canvas": {
+			"readOnly": "Alleen-lezen",
+			"viewingRun": "Uitvoering van {{date}}: alleen-lezen",
+			"returnToEditor": "Terug naar editor",
+			"aiUpdated": "AI heeft je automatisering bijgewerkt.",
+			"undo": "Ongedaan maken",
+			"dismiss": "Sluiten",
+			"editorMode": "Editormodus",
+			"design": "Ontwerp",
+			"dev": "Dev",
+			"devHint": "Dev-modus: Python-broncode-editors"
 		}
 	}
 }

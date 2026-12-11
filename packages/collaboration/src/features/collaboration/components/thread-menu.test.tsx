@@ -100,7 +100,12 @@ function setup(
 						<SidebarProvider>
 							<CollaborationSidebarProvider>
 								{options.navigation && (
-									<CollaborationNavigation />
+									<CollaborationNavigation
+										pinned
+										open={false}
+										onOpenChange={() => undefined}
+										onPinnedChange={() => undefined}
+									/>
 								)}
 								<MenuFixture {...options} />
 							</CollaborationSidebarProvider>

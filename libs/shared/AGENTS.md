@@ -4,9 +4,9 @@
 
 ## Purpose
 
-Domain components, adapters, and types that more than one app needs: sign in, the file explorer,
-Monaco wrappers, engine/MCP/prompt/skill UI, members, usage limits, chat reply parts, tool views,
-the activity log. **Check here first** before building a domain component in an app.
+Domain components, adapters, and types that more than one app needs: the app shell, sign in, the
+file explorer, Monaco wrappers, engine/MCP/prompt/skill UI, members, usage limits, chat reply
+parts, tool views, the activity log. **Check here first** before building a domain component in an app.
 
 ## Boundaries
 
@@ -22,10 +22,21 @@ the activity log. **Check here first** before building a domain component in an 
 
 ## Invariants
 
+- **Features live in `src/features/<feature>/`** with an `index.ts` barrel and `<feature>-<what>`
+  file names: `layout/` (the app shell as `layout-app-*`, and `layout-entity-header`), `login/`,
+  `engine/`. Older domains still sit in `components/`; move one into `features/` when you touch it.
 - **Sign in is the session's, never an insight's.** A host calls `Session.initialize()` once (after
-  `Env.update` and any `waitForEmbedAuth()`), gates on `LoginPage`, and mounts its
-  `InsightProvider` inside the gate. Apps with their own route gate take Retry from
-  `useSessionRetry()`.
+  `Env.update` and any `waitForEmbedAuth()`) and mounts its `InsightProvider` after sign in.
+- **Components, not pages.** Export components such as `LoginForm` and the app shell parts; each
+  app composes its own pages (its `/login` page or gate redirects itself once `AUTHENTICATED` and
+  takes Retry from `useSessionRetry()`) in the one layout ([DESIGN.md: Sign In](../../DESIGN.md#sign-in)).
+- **The login form's strings are the shared `login` namespace.** Every app that can show it lists
+  `login` in its loader map's `ns`, since it renders before anything else loads.
+- **One app shell.** Every app's top bar, menu button, brand, and navigation drawer come from
+  `features/layout/` ([DESIGN.md: App Shell](../../DESIGN.md#app-shell)). The app owns the
+  pinned and open state, its persistence, and the translated labels. The drawer hands focus back
+  to the element with `data-slot="layout-app-menu-button"`, so an app renders one
+  `LayoutAppMenuButton` at a time.
 - **`PersonIdentity` is the only way to show a person.** Extend it; do not build another row or
   avatar. A stack of bare avatars is the one exception.
 - **Known follow-up:** `components/chat/`, `components/monaco/`, and `components/paired-file-upload/`

@@ -36,8 +36,8 @@ interface ActionsMenuProps {
 }
 
 /**
- * A header's Actions menu (a secondary button; a DropdownMenu about 200px wide): a button that opens a list of the actions the
- * viewer has. It opens when the mouse hovers over it, as well as on a click or
+ * A header's Actions menu (an `outline` button with a trailing chevron, per the board; a
+ * DropdownMenu about 200px wide): a button that opens a list of the actions the viewer has. It opens when the mouse hovers over it, as well as on a click or
  * from the keyboard, and is not shown when the viewer has no actions.
  */
 export const ActionsMenu = ({ items, testIdPrefix }: ActionsMenuProps) => {
@@ -124,7 +124,7 @@ export const ActionsMenu = ({ items, testIdPrefix }: ActionsMenuProps) => {
 				render={
 					<Button
 						type="button"
-						variant="secondary"
+						variant="outline"
 						onPointerEnter={handlePointerEnter}
 						onPointerLeave={handlePointerLeave}
 						onPointerDown={(event) => {

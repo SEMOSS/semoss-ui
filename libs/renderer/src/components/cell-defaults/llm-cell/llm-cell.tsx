@@ -3,7 +3,7 @@ import { Copy, Maximize2, Plus, X } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
-import { EngineSubtypeIcon, EntityHeader } from "@semoss/shared";
+import { EngineSubtypeIcon, LayoutEntityHeader } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -642,7 +642,7 @@ export const LLMCell: CellComponent<LLMCellDef> = observer((props) => {
 									<DialogTitle className="sr-only">
 										{model.name}
 									</DialogTitle>
-									<EntityHeader
+									<LayoutEntityHeader
 										size="sm"
 										copyable={false}
 										icon={

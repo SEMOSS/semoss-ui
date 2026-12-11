@@ -62,4 +62,25 @@ describe("RunStatusBanner", () => {
 		await act(async () => button?.click());
 		expect(onDismiss).toHaveBeenCalledTimes(1);
 	});
+
+	it("names the failed step and offers the Assistant", async () => {
+		const onAskAssistant = vi.fn();
+		await act(async () =>
+			root.render(
+				<RunStatusBanner
+					status="FAILED"
+					elapsedMs={1200}
+					stepLabel="Draft site briefing"
+					onAskAssistant={onAskAssistant}
+					onDismiss={vi.fn()}
+				/>,
+			),
+		);
+		expect(container.textContent).toContain("stepStopped");
+		const ask = Array.from(container.querySelectorAll("button")).find(
+			(element) => element.textContent?.includes("askAssistant"),
+		);
+		await act(async () => ask?.click());
+		expect(onAskAssistant).toHaveBeenCalledTimes(1);
+	});
 });

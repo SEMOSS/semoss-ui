@@ -1131,15 +1131,16 @@ describe("DependencyMap", () => {
 		expect(drawnItems()).toEqual(["GPT Model", "Claims Agent"]);
 	});
 
-	it("draws only what the filters keep with the subset toggle on, and everything with it off", () => {
+	it("draws only what the filters keep with Show only matches on, and everything with it off", () => {
 		renderMap("/settings/ontology?types=CODE,WORKSPACE,DATABASE");
 		expect(drawnItems()).toHaveLength(4);
-		const toggle = screen.getByRole("button", {
-			name: "Show only what the filters keep",
+		fireEvent.click(screen.getByRole("button", { name: "Filters, 1 on" }));
+		const toggle = screen.getByRole("switch", {
+			name: "Show only matches",
 		});
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(toggle);
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 		expect(drawnItems()).toEqual([
 			"Claims Agent",
 			"Claims DB",
@@ -1188,10 +1189,9 @@ describe("DependencyMap", () => {
 
 	it("moves the subset toggle into the User Access bar, off until a user is picked", () => {
 		renderMap("/settings/ontology?lens=access");
+		fireEvent.click(screen.getByRole("button", { name: "Filters" }));
 		expect(
-			screen.queryByRole("button", {
-				name: "Show only what the filters keep",
-			}),
+			screen.queryByRole("switch", { name: "Show only matches" }),
 		).toBeNull();
 		expect(
 			screen.getByRole("button", { name: "Show only what they can use" }),

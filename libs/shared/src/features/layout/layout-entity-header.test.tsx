@@ -6,7 +6,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EntityHeader } from "./entity-header";
+import { LayoutEntityHeader } from "./layout-entity-header";
 
 const mocks = vi.hoisted(() => ({
 	toastError: vi.fn(),
@@ -43,7 +43,7 @@ const AGENT_ID = "agent-1";
 /** Render a header for "Sales Agent", renamable when `onRename` is passed. */
 const renderHeader = (onRename?: (name: string) => Promise<void>) =>
 	render(
-		<EntityHeader
+		<LayoutEntityHeader
 			name="Sales Agent"
 			id={AGENT_ID}
 			onRename={onRename}
@@ -63,7 +63,7 @@ const startRename = (): HTMLInputElement => {
 	return screen.getByRole("textbox", { name: "Rename Agent" });
 };
 
-describe("EntityHeader rename", () => {
+describe("LayoutEntityHeader rename", () => {
 	beforeEach(() => {
 		// jsdom has no ResizeObserver; the rename button's tooltip measures with one.
 		vi.stubGlobal(
@@ -209,14 +209,14 @@ describe("EntityHeader rename", () => {
 	});
 });
 
-describe("EntityHeader slots", () => {
+describe("LayoutEntityHeader slots", () => {
 	afterEach(() => {
 		cleanup();
 	});
 
 	it("shows what follows the name and the description below it", () => {
 		render(
-			<EntityHeader
+			<LayoutEntityHeader
 				name="Sales Team"
 				nameAddon={<span>Custom</span>}
 				description={<p>Everyone in sales</p>}
@@ -231,7 +231,7 @@ describe("EntityHeader slots", () => {
 	});
 
 	it("shows only the name without the slots", () => {
-		const { container } = render(<EntityHeader name="Sales Team" />);
+		const { container } = render(<LayoutEntityHeader name="Sales Team" />);
 
 		const heading = screen.getByRole("heading", { name: "Sales Team" });
 		expect(heading.parentElement?.childElementCount).toBe(1);

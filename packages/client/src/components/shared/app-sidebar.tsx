@@ -8,7 +8,6 @@ import {
 	Home,
 	LayoutGrid,
 	NotebookText,
-	PanelLeftOpen,
 	Puzzle,
 	Settings,
 	ShieldCheck,
@@ -19,26 +18,21 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, matchPath, useLocation } from "react-router";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { LayoutAppBrand, LayoutAppDrawer } from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
 import {
-	Sidebar as ShadcnSidebar,
-	SidebarContent as ShadcnSidebarContent,
-	SidebarFooter as ShadcnSidebarFooter,
-	SidebarHeader as ShadcnSidebarHeader,
 	SidebarGroup,
 	SidebarGroupLabel,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	SidebarProvider,
 	SidebarSeparator,
 } from "@semoss/ui/sidebar";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { Help } from "@/components/help/help";
 import { usePage } from "@/hooks/use-page";
 import { usePlatformTheme } from "@/hooks/use-platform-theme";
+import { useThemeLogo } from "@/hooks/use-theme-logo";
 import { LogoutPopover } from "./logout-popover";
 
 const CATALOG_ROUTES = [
@@ -99,18 +93,14 @@ const CATALOG_ROUTES = [
 	},
 ];
 
-const SIDEBAR_WIDTH = "18rem";
-
 /**
- * The app's navigation: Home, the catalogs (hidden from non-admins when the
- * menu bar is admin only), Settings, Help and the account. Pinned, it sits
- * beside the page; otherwise it opens over the page and closes when the
- * pointer leaves it, unless one of its menus is open. The overlay is the libs/ui
- * Sidebar in a Sheet with no scrim: 288px wide, full height and flush left, so the
- * page stays visible behind it.
+ * The client's navigation in the shared `LayoutAppDrawer`: Home, the catalogs (hidden from
+ * non-admins when the menu bar is admin only), Settings, then Help and the account. The drawer
+ * owns pinning, the overlay, and closing on pointer leave; the client's page store holds the state.
  */
 export const Sidebar: React.FC = () => {
 	const themeName = usePlatformTheme().name;
+	const themeLogo = useThemeLogo() || undefined;
 	const adminOnlyViewMenuBarFlag = useConfig(
 		(state) => state.config?.adminOnlyViewMenuBarFlag ?? false,
 	);
@@ -133,237 +123,151 @@ export const Sidebar: React.FC = () => {
 		}
 	}, [isAdmin, adminOnlyViewMenuBarFlag]);
 
-	function closeSidebar() {
-		if (page.sidebar.pinned || isMenuOpen) {
-			return;
-		}
-		page.closeSidebar();
-	}
-
-	function toggleSidebarPin() {
-		if (page.sidebar.pinned) {
-			page.unpinSidebar();
-			closeSidebar();
-			return;
-		}
-
-		page.pinSidebar();
-	}
-
-	const sidebarContent = (
-		<SidebarProvider
-			defaultOpen={true}
-			className="h-full min-h-0 w-full"
-			style={{ "--sidebar-width": SIDEBAR_WIDTH } as React.CSSProperties}
+	return (
+		<LayoutAppDrawer
+			pinned={page.sidebar.pinned}
+			open={page.sidebar.open}
+			onOpenChange={(open) =>
+				open ? page.openSidebar() : page.closeSidebar()
+			}
+			onPinnedChange={(pinned) =>
+				pinned ? page.pinSidebar() : page.unpinSidebar()
+			}
+			holdOpen={isMenuOpen}
+			labels={{
+				pin: "Pin Sidebar",
+				unpin: "Unpin Sidebar",
+				title: "Navigation",
+			}}
+			brand={
+				<div className="flex-1" data-testid="sidebar-theme-name">
+					<LayoutAppBrand name={themeName} logo={themeLogo} />
+				</div>
+			}
+			footer={
+				<SidebarMenu aria-label="user navigation">
+					<Help onOpenChange={setIsHelpMenuOpen} />
+					<SidebarMenuItem>
+						<LogoutPopover onOpenChange={setIsLogoutPopoverOpen}>
+							<SidebarMenuButton
+								aria-label="Account options"
+								data-testid={formatToDataTestId(
+									"sidebar-login-btn",
+								)}
+							>
+								<span className="flex shrink-0 items-center">
+									<CircleUserRound className="size-4" />
+								</span>
+								<span className="flex-1 truncate text-left">
+									{userName || ""}
+								</span>
+							</SidebarMenuButton>
+						</LogoutPopover>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			}
 		>
-			<ShadcnSidebar
-				collapsible="none"
-				className="h-full gap-1 p-3"
-				onMouseLeave={() => closeSidebar()}
-				data-testid="sidebar"
-			>
-				<ShadcnSidebarHeader data-testid="sidebar-header">
-					<div className="flex w-full items-center gap-3">
-						<span
-							className="flex-1 truncate text-base font-semibold"
-							data-testid="sidebar-theme-name"
-						>
-							{themeName}
-						</span>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={
-								page.sidebar.pinned
-									? "Unpin Sidebar"
-									: "Pin Sidebar"
+			<SidebarGroup>
+				<SidebarMenu aria-label="main navigation">
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							isActive={!!matchPath("/", pathname)}
+							data-testid={formatToDataTestId("sidebar-home-btn")}
+							render={
+								<Link
+									to={"/"}
+									aria-label={"Home"}
+									className="text-inherit no-underline"
+								/>
 							}
-							onClick={toggleSidebarPin}
-							data-testid={"sidebar-pin-btn"}
 						>
-							<PanelLeftOpen />
-						</Button>
-					</div>
-				</ShadcnSidebarHeader>
+							<span className="flex shrink-0 items-center">
+								<Home className="size-4" />
+							</span>
+							<span className="flex-1 truncate text-left">
+								Home
+							</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarGroup>
 
-				<SidebarSeparator />
-				<ShadcnSidebarContent data-testid="sidebar-content">
-					<SidebarGroup>
-						<SidebarMenu aria-label="main navigation">
-							<SidebarMenuItem>
-								<SidebarMenuButton
-									isActive={!!matchPath("/", pathname)}
-									data-testid={formatToDataTestId(
-										"sidebar-home-btn",
-									)}
-									render={
-										<Link
-											to={"/"}
-											aria-label={"Home"}
-											className="text-inherit no-underline"
-										/>
-									}
-								>
-									<span className="flex shrink-0 items-center">
-										<Home className="size-4" />
-									</span>
-									<span className="flex-1 truncate text-left">
-										Home
-									</span>
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-						</SidebarMenu>
-					</SidebarGroup>
+			<SidebarSeparator />
 
-					<SidebarSeparator />
-
-					{/* Catalog navigation */}
-					{viewSidebar ? (
-						<SidebarGroup>
-							<SidebarGroupLabel data-testid="sidebar-catalog-label">
-								Catalog
-							</SidebarGroupLabel>
-							<SidebarMenu aria-label="catalog navigation">
-								{CATALOG_ROUTES.map((r) => (
-									<SidebarMenuItem key={r.route}>
-										<SidebarMenuButton
-											isActive={
-												!!matchPath(
-													`${r.route}/*`,
-													pathname,
-												)
-											}
-											data-testid={formatToDataTestId(
-												`sidebar-${r.text}-btn`,
-											)}
-											render={
-												<Link
-													to={r.route}
-													aria-label={r.text}
-													className="text-inherit no-underline"
-												/>
-											}
-										>
-											<span className="flex shrink-0 items-center">
-												{r.icon}
-											</span>
-											<span className="flex-1 truncate text-left">
-												{r.text}
-											</span>
-											{r.route === "/automation" && (
-												<Badge
-													variant="outline"
-													className="ms-1"
-												>
-													BETA
-												</Badge>
-											)}
-										</SidebarMenuButton>
-									</SidebarMenuItem>
-								))}
-							</SidebarMenu>
-						</SidebarGroup>
-					) : null}
-
-					<SidebarSeparator />
-
-					{/* Settings */}
-					<SidebarGroup className="flex-1">
-						<SidebarMenu>
-							<SidebarMenuItem>
+			{/* Catalog navigation */}
+			{viewSidebar ? (
+				<SidebarGroup>
+					<SidebarGroupLabel data-testid="sidebar-catalog-label">
+						Catalog
+					</SidebarGroupLabel>
+					<SidebarMenu aria-label="catalog navigation">
+						{CATALOG_ROUTES.map((r) => (
+							<SidebarMenuItem key={r.route}>
 								<SidebarMenuButton
 									isActive={
-										!!matchPath("/settings/*", pathname)
+										!!matchPath(`${r.route}/*`, pathname)
 									}
 									data-testid={formatToDataTestId(
-										"sidebar-settings-btn",
+										`sidebar-${r.text}-btn`,
 									)}
 									render={
 										<Link
-											to={"/settings"}
-											aria-label={"Settings"}
+											to={r.route}
+											aria-label={r.text}
 											className="text-inherit no-underline"
 										/>
 									}
 								>
 									<span className="flex shrink-0 items-center">
-										<Settings className="size-4" />
+										{r.icon}
 									</span>
 									<span className="flex-1 truncate text-left">
-										Settings
+										{r.text}
 									</span>
+									{r.route === "/automation" && (
+										<Badge
+											variant="outline"
+											className="ms-1"
+										>
+											BETA
+										</Badge>
+									)}
 								</SidebarMenuButton>
 							</SidebarMenuItem>
-						</SidebarMenu>
-					</SidebarGroup>
-				</ShadcnSidebarContent>
-
-				<SidebarSeparator />
-
-				{/* Footer: Help / User / Logout */}
-				<ShadcnSidebarFooter data-testid="sidebar-footer">
-					<SidebarMenu aria-label="user navigation">
-						<Help onOpenChange={setIsHelpMenuOpen} />
-						<SidebarMenuItem>
-							<LogoutPopover
-								onOpenChange={setIsLogoutPopoverOpen}
-							>
-								<SidebarMenuButton
-									aria-label="Account options"
-									data-testid={formatToDataTestId(
-										"sidebar-login-btn",
-									)}
-								>
-									<span className="flex shrink-0 items-center">
-										<CircleUserRound className="size-4" />
-									</span>
-									<span className="flex-1 truncate text-left">
-										{userName || ""}
-									</span>
-								</SidebarMenuButton>
-							</LogoutPopover>
-						</SidebarMenuItem>
+						))}
 					</SidebarMenu>
-				</ShadcnSidebarFooter>
-			</ShadcnSidebar>
-		</SidebarProvider>
-	);
+				</SidebarGroup>
+			) : null}
 
-	// Permanent sidebar (pinned): participates in flex layout
-	if (page.sidebar.pinned) {
-		return (
-			<aside
-				className="relative z-10 flex h-full w-72 shrink-0 flex-col"
-				data-testid="sidebar-pinned"
-			>
-				{sidebarContent}
-			</aside>
-		);
-	}
+			<SidebarSeparator />
 
-	// Temporary sidebar (not pinned): renders as an overlay Sheet
-	return (
-		<Sheet
-			open={page.sidebar.open}
-			onOpenChange={(open) => {
-				if (!open && !isMenuOpen) {
-					closeSidebar();
-				}
-			}}
-		>
-			<SheetContent
-				aria-describedby={undefined}
-				side="left"
-				scrim={false}
-				bare
-				showCloseButton={false}
-				className="w-72 max-w-none gap-0 p-0 data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
-				data-testid="sidebar-overlay"
-			>
-				<SheetTitle className="sr-only">Navigation</SheetTitle>
-				{sidebarContent}
-			</SheetContent>
-		</Sheet>
+			{/* Settings */}
+			<SidebarGroup className="flex-1">
+				<SidebarMenu>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							isActive={!!matchPath("/settings/*", pathname)}
+							data-testid={formatToDataTestId(
+								"sidebar-settings-btn",
+							)}
+							render={
+								<Link
+									to={"/settings"}
+									aria-label={"Settings"}
+									className="text-inherit no-underline"
+								/>
+							}
+						>
+							<span className="flex shrink-0 items-center">
+								<Settings className="size-4" />
+							</span>
+							<span className="flex-1 truncate text-left">
+								Settings
+							</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarGroup>
+		</LayoutAppDrawer>
 	);
 };

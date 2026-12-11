@@ -20,7 +20,7 @@ also runs standalone through Vite for development.
 ## Invariants
 
 - **Standalone sign in is the SDK `Session`, not an insight.** `main.tsx` calls
-  `void Session.initialize()` before first render. `app.tsx` composes `LoginPage` (gated on
+  `void Session.initialize()` before first render. `app.tsx` composes `LoginGate` (gated on
   `useSession` status) > `InsightProvider` > `EmbedTerminal`, so the insight is made only after
   sign in. Log out with `useSession((state) => state.logout)`: the insight's `actions.logout` does
   not notify `Session`. In the client, the client supplies its own session gate and insight.

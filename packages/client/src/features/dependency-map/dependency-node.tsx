@@ -127,7 +127,7 @@ const EXPLORED_LABEL = "Everything linked to it is shown";
 /**
  * An engine or project on a dependency graph, drawn as a {@link FlowNode}: an
  * icon tile in the type's chart tone (the item's image is in the drawer), its
- * name, and its catalog type in small capitals (never the subtype, such as H2
+ * name, and its catalog type as written, in sentence case (never the subtype, such as H2
  * or Postgres, which its details give), with at most one badge at the end
  * (Deleted, or its status). The selection is the kit's ring, the root and a
  * search match its path ring, and a node outside a trace is dimmed. A deleted
@@ -191,11 +191,7 @@ export const DependencyNode = memo(
 					</span>
 				}
 				description={
-					isCompact ? undefined : (
-						<span className="tracking-wide uppercase">
-							{caption ?? typeConfig.label}
-						</span>
-					)
+					isCompact ? undefined : (caption ?? typeConfig.label)
 				}
 				trailing={badge}
 				status={node.missing ? "failed" : "idle"}

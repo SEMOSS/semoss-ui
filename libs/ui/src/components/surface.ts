@@ -10,6 +10,8 @@ import { cva, type VariantProps } from "class-variance-authority";
  * - `popover`: floating panels and menus (`popover · 2xl · md`)
  * - `overlay`: dialogs and sheets (`popover · 2xl · lg`)
  * - `sidebar`: side panels (`sidebar · xl · xs`)
+ * - `panel`: workbench rails, bodies, and tabsets (`sidebar · xs`, no blur). Every panel is its
+ *   own view, so it stays flat instead of frosting whatever sits behind it.
  */
 const surfaceVariants = cva("border-glass-edge border backdrop-saturate-150", {
 	variants: {
@@ -22,6 +24,7 @@ const surfaceVariants = cva("border-glass-edge border backdrop-saturate-150", {
 				"bg-popover text-popover-foreground shadow-lg backdrop-blur-2xl",
 			sidebar:
 				"bg-sidebar text-sidebar-foreground shadow-xs backdrop-blur-xl",
+			panel: "bg-sidebar text-sidebar-foreground backdrop-filter-none shadow-xs",
 		},
 	},
 	defaultVariants: { material: "card" },

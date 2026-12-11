@@ -3,13 +3,20 @@ import {
 	type CSSProperties,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { matchPath, Outlet, useLocation } from "react-router";
+import { useTranslation } from "@semoss/i18n";
+import {
+	LayoutAppBar,
+	LayoutAppBrand,
+	LayoutAppMenuButton,
+} from "@semoss/shared";
 import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
-import { SidebarInset, SidebarProvider } from "@semoss/ui/sidebar";
+import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { cn } from "@semoss/ui/utils";
 import { setFavicon } from "@semoss/utility/browser";
 import { GlobalDialog } from "@/components/common/global-dialog";
@@ -21,21 +28,32 @@ import { ChatContext } from "@/contexts/chat-context";
 import { TourContext } from "@/contexts/tour-context";
 import { useWorkspaceNavigation } from "@/features/conversation/use-workspace-navigation";
 import { WorkspaceNavigationContext } from "@/features/conversation/workspace-navigation.context";
-import { NavigationButton } from "@/features/navigation/navigation-button";
-import { PageHeaderContext } from "@/features/navigation/page-header.context";
+import {
+	PageHeaderContext,
+	type PageHeaderSlots,
+} from "@/features/navigation/page-header.context";
+import { useNavigationBrand } from "@/features/navigation/use-navigation-brand";
 import { SettingsDialogProvider } from "@/features/settings/settings-dialog-provider";
 import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { useThemeTitle } from "@/hooks/use-theme-title";
 import { ChatStore } from "@/stores/chat/chat.store";
 
+/**
+ * The playground's shell: the navigation drawer, pinned beside the page or opening over it, then
+ * the transparent app bar above the routed page. A room puts its title and Workbench toggle in
+ * the bar; elsewhere the bar shows the brand.
+ */
 export const MainLayout = observer(() => {
+	const { t } = useTranslation("sidebar");
 	const theme = usePlaygroundTheme();
+	const brand = useNavigationBrand();
+	const isMobile = useIsMobile();
 	// React freezes DOM style props in development; keep the observable theme mutable.
 	const layoutStyle = { ...theme.overrides["main-layout"] };
-	const { pathname } = useLocation();
+	const { pathname, key: locationKey } = useLocation();
 	const [isTourOpen, setIsTourOpen] = useState(false);
 	const [pendingTour, setPendingTour] = useState(false);
-	// Routes with their own header hold the mobile navigation button there.
+	// Routes with their own header put their title in the bar in place of the brand.
 	const [pageHeaderCount, setPageHeaderCount] = useState(0);
 	const registerPageHeader = useCallback(() => {
 		setPageHeaderCount((count) => count + 1);
@@ -43,12 +61,52 @@ export const MainLayout = observer(() => {
 	}, []);
 	const hasPageHeader = pageHeaderCount > 0;
 
-	const [isSidebarOpen, setIsSidebarOpen] = useCacheState(
-		theme.sidebar.expandedByDefault,
-		`sidebar--isOpen`,
+	const [barStart, setBarStart] = useState<HTMLDivElement | null>(null);
+	const [barEnd, setBarEnd] = useState<HTMLDivElement | null>(null);
+	const [barColumn, setBarColumn] = useState<HTMLElement | null>(null);
+	const [barWidth, setBarWidth] = useState<number>();
+	useLayoutEffect(() => {
+		if (!barColumn) {
+			setBarWidth(undefined);
+			return;
+		}
+		const measure = () => {
+			const width = barColumn.getBoundingClientRect().width;
+			setBarWidth(width > 0 ? width : undefined);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(barColumn);
+		return () => observer.disconnect();
+	}, [barColumn]);
+	const pageHeader = useMemo<PageHeaderSlots>(
+		() => ({
+			register: registerPageHeader,
+			start: barStart,
+			end: barEnd,
+			setBarColumn,
+		}),
+		[registerPageHeader, barStart, barEnd],
 	);
 
-	const navigation = useWorkspaceNavigation(isSidebarOpen, setIsSidebarOpen);
+	const [isPinnedPreferred, setIsPinnedPreferred] = useCacheState(
+		theme.sidebar.expandedByDefault,
+		"sidebar--isPinned",
+	);
+	// an open Workspace folds the pinned drawer away without changing the saved preference
+	const navigation = useWorkspaceNavigation(
+		isPinnedPreferred,
+		setIsPinnedPreferred,
+	);
+	// A phone has no room beside the page, so its drawer always opens over it.
+	// The tour points at the drawer's items, so it shows them pinned meanwhile.
+	const isPinned = (navigation.isNavigationOpen || isTourOpen) && !isMobile;
+	// The overlay is open for the location it was opened at, so following one
+	// of its links dismisses it.
+	const [drawerOpenAt, setDrawerOpenAt] = useState<string | null>(null);
+	const isDrawerOpen = drawerOpenAt === locationKey;
+	const setDrawerOpen = (isOpen: boolean) =>
+		setDrawerOpenAt(isOpen ? locationKey : null);
 
 	// set up the chat store
 	const chatStore = useMemo(() => {
@@ -174,82 +232,122 @@ export const MainLayout = observer(() => {
 					<WorkspaceNavigationContext.Provider
 						value={navigation.setWorkAreaOpen}
 					>
-						<PageHeaderContext.Provider value={registerPageHeader}>
-							<SidebarProvider
-								open={navigation.isNavigationOpen}
-								onOpenChange={navigation.setNavigationOpen}
-								style={
-									{
-										"--sidebar-width": "300px",
-										"--sidebar-width-mobile": "16rem",
-									} as CSSProperties
-								}
-							>
-								<GlobalNav />
-								<SidebarInset className="m-0! min-w-0 rounded-none! shadow-none">
-									<GlobalDialog
-										onAcknowledge={() => {
-											if (pendingTour) {
-												setPendingTour(false);
-												setIsTourOpen(true);
-											}
-										}}
-									/>
-									<div
-										data-testid="main-layout"
+						<PageHeaderContext.Provider value={pageHeader}>
+							<div className="flex h-dvh w-full overflow-hidden">
+								<GlobalNav
+									pinned={isPinned}
+									open={isDrawerOpen}
+									onOpenChange={setDrawerOpen}
+									onPinnedChange={
+										navigation.setNavigationOpen
+									}
+								/>
+								<GlobalDialog
+									onAcknowledge={() => {
+										if (pendingTour) {
+											setPendingTour(false);
+											setIsTourOpen(true);
+										}
+									}}
+								/>
+								<main
+									data-testid="main-layout"
+									className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden"
+									style={layoutStyle}
+								>
+									<LayoutAppBar
+										// over a registered column the bar leaves the rest of the row, so a room's
+										// Workspace runs the full height beside it
 										className={cn(
-											"relative flex h-dvh w-full flex-col overflow-hidden",
-											// room for the open-navigation button, kept while the desktop
-											// navigation is open too so the page never shifts
-											!hasPageHeader && "pt-14 md:pt-10",
+											barWidth !== undefined &&
+												"absolute inset-s-0 top-0 z-10 w-(--bar-width)",
 										)}
-										style={layoutStyle}
-									>
-										{!hasPageHeader && <NavigationButton />}
-										<div className="relative min-h-0 w-full flex-1 overflow-hidden">
-											<Outlet />
-											{Object.values(
-												chatStore.embeddedPageMap,
-											).map((item) => {
-												const isActive = matchPath(
-													{
-														path: `/embed/${item.path}`,
-														end: false,
-													},
-													pathname,
-												);
-												return (
-													<iframe
-														key={item.path}
-														ref={(el) => {
-															iframeRefs.current[
-																item.path
-															] = el;
-														}}
-														src={item.url}
-														title={item.path}
-														className="absolute inset-0 h-full w-full border-none"
-														style={{
-															// visibility:hidden removes the iframe from
-															// the browser touch hit-test pipeline on
-															// mobile (opacity:0 alone does not), so
-															// inactive iframes no longer intercept swipe
-															visibility: isActive
-																? "visible"
-																: "hidden",
-															pointerEvents:
-																isActive
-																	? "auto"
-																	: "none",
-														}}
-													/>
-												);
-											})}
-										</div>
-										<GlobalFooter />
+										style={
+											barWidth === undefined
+												? undefined
+												: ({
+														"--bar-width": `${barWidth}px`,
+													} as CSSProperties)
+										}
+										start={
+											<>
+												{!isPinned && (
+													<LayoutAppMenuButton
+														onOpen={() =>
+															setDrawerOpen(true)
+														}
+														label={t(
+															"actions.openNavigation",
+														)}
+													>
+														{!hasPageHeader && (
+															<LayoutAppBrand
+																name={
+																	brand.name
+																}
+																logo={
+																	brand.logo
+																}
+																compact
+															/>
+														)}
+													</LayoutAppMenuButton>
+												)}
+												<div
+													ref={setBarStart}
+													className="flex min-w-0 flex-1 items-center"
+												/>
+											</>
+										}
+										end={
+											<div
+												ref={setBarEnd}
+												className="flex items-center gap-0.5"
+											/>
+										}
+									/>
+									<div className="relative min-h-0 w-full flex-1 overflow-hidden">
+										<Outlet />
+										{Object.values(
+											chatStore.embeddedPageMap,
+										).map((item) => {
+											const isActive = matchPath(
+												{
+													path: `/embed/${item.path}`,
+													end: false,
+												},
+												pathname,
+											);
+											return (
+												<iframe
+													key={item.path}
+													ref={(el) => {
+														iframeRefs.current[
+															item.path
+														] = el;
+													}}
+													src={item.url}
+													title={item.path}
+													className="absolute inset-0 h-full w-full border-none"
+													style={{
+														// visibility:hidden removes the iframe from
+														// the browser touch hit-test pipeline on
+														// mobile (opacity:0 alone does not), so
+														// inactive iframes no longer intercept swipe
+														visibility: isActive
+															? "visible"
+															: "hidden",
+														pointerEvents: isActive
+															? "auto"
+															: "none",
+													}}
+												/>
+											);
+										})}
 									</div>
-								</SidebarInset>
-							</SidebarProvider>
+									<GlobalFooter />
+								</main>
+							</div>
 						</PageHeaderContext.Provider>
 					</WorkspaceNavigationContext.Provider>
 				</SettingsDialogProvider>

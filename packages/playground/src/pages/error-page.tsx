@@ -2,7 +2,6 @@ import { Home, OctagonAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
-import { SidebarTrigger } from "@semoss/ui/sidebar";
 import { Spinner } from "@semoss/ui/spinner";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { H2, P } from "@semoss/ui/typography";
@@ -43,11 +42,6 @@ export const ErrorPage = ({
 					alt=""
 					className="pointer-events-none absolute inset-0 h-full w-full object-cover"
 				/>
-			)}
-			{isInnerComponent && (
-				<div className="absolute start-4 top-4">
-					<SidebarTrigger />
-				</div>
 			)}
 			<div className="bg-card relative flex w-full max-w-md flex-col items-center gap-4 rounded-xl border p-6 text-center">
 				<OctagonAlert

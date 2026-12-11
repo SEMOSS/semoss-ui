@@ -22,6 +22,10 @@ interface ProjectNavbarProps {
 	actions?: React.ReactNode;
 }
 
+/**
+ * The project editor's top bar: breadcrumbs back to the catalog and the project, the editor's
+ * actions, and for apps an `outline` Open link to view mode in a new tab, per the board.
+ */
 export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 	({ actions }) => {
 		const { catalog, project, type } = useProject();
@@ -74,7 +78,7 @@ export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 										aria-label={
 											"Open app in view mode (new tab)"
 										}
-										variant="secondary"
+										variant="outline"
 										render={
 											<Link
 												to={`${catalog.path}/${encodeURIComponent(project.project_id)}/view`}
@@ -88,10 +92,7 @@ export const ProjectNavbar: React.FC<ProjectNavbarProps> = observer(
 									/>
 								}
 							>
-								<ExternalLink
-									className="size-4"
-									aria-hidden="true"
-								/>
+								<ExternalLink aria-hidden="true" />
 								Open
 							</TooltipTrigger>
 							<TooltipContent>

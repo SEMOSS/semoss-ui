@@ -1,9 +1,9 @@
 import { Star } from "lucide-react";
 import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
 import { cn } from "@semoss/ui/utils";
-import { getLoginTypeName } from "../../constants/login-type-names.constants";
+import { LoginTypeIcon } from "../../features/login/login-type-icon";
+import { getLoginTypeName } from "../../features/login/login-type-names.constants";
 import { getNameTint } from "../catalog-type-colors";
-import { LoginTypeIcon } from "../login-type-icon";
 
 /** Props for {@link MemberAvatar}. */
 export interface MemberAvatarProps {

@@ -6,7 +6,10 @@ import { topicPath } from "@/lib/workspace-paths";
 import type { Topic } from "../state/collaboration.types";
 import { topicTone } from "../topic-tone";
 
-/** Consistent topic identity using shared semantic data colors; with onRemove, an x inside the pill removes it. */
+/**
+ * The board's topic chip: a 20px `muted` tag (`rounded-md`, 12px medium) led by a 6px square in
+ * the topic's tone. With onRemove, an x inside the chip removes it.
+ */
 export function TopicChip({
 	topic,
 	suggested = false,
@@ -19,7 +22,6 @@ export function TopicChip({
 	removeLabel?: string;
 }) {
 	const className = cn(
-		"bg-muted text-foreground gap-1.5 rounded-md border-transparent px-2 py-0.5 text-sm font-normal",
 		suggested &&
 			"border-border text-muted-foreground border-dashed bg-transparent",
 	);
@@ -28,7 +30,7 @@ export function TopicChip({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"size-2 shrink-0 rounded-xs",
+					"size-1.5 shrink-0 rounded-xs",
 					topicTone(topic.id),
 				)}
 			/>
@@ -40,7 +42,7 @@ export function TopicChip({
 	if (!onRemove)
 		return (
 			<Badge
-				variant="outline"
+				variant="tag"
 				className={className}
 				render={<Link to={to} />}
 			>
@@ -48,7 +50,7 @@ export function TopicChip({
 			</Badge>
 		);
 	return (
-		<Badge variant="outline" className={cn(className, "pr-1")}>
+		<Badge variant="tag" className={cn(className, "pr-1")}>
 			<Link to={to} className="inline-flex items-center gap-1.5">
 				{label}
 			</Link>

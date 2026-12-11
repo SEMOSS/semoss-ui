@@ -249,7 +249,8 @@
 				"app": "Applications",
 				"control": "Contrôle de flux",
 				"developer": "Développeur"
-			}
+			},
+			"afterTitle": "Ajouter une étape après {{step}}"
 		},
 		"inspector": {
 			"title": "Inspecteur",
@@ -257,7 +258,8 @@
 			"assistant": "Assistant",
 			"viewOnly": "Lecture seule",
 			"deleteStep": "Supprimer l’étape",
-			"done": "Terminé"
+			"done": "Terminé",
+			"close": "Fermer le panneau"
 		},
 		"runPanel": {
 			"views": "Vues du panneau d’exécution",
@@ -321,11 +323,25 @@
 			"failed": "Échec",
 			"waiting": "En attente de saisie",
 			"stopped": "Arrêtée",
-			"dismiss": "Fermer l'état de l'exécution"
+			"dismiss": "Fermer l'état de l'exécution",
+			"stepStopped": "{{step}} s’est arrêtée après {{duration}}.",
+			"askAssistant": "Demander de l’aide à l’Assistant"
 		},
 		"nodeRows": {
 			"rows_one": "{{count}} ligne",
 			"rows_other": "{{count}} lignes"
+		},
+		"canvas": {
+			"readOnly": "Lecture seule",
+			"viewingRun": "Exécution du {{date}} : lecture seule",
+			"returnToEditor": "Revenir à l’éditeur",
+			"aiUpdated": "L’IA a modifié votre automatisation.",
+			"undo": "Annuler",
+			"dismiss": "Fermer",
+			"editorMode": "Mode de l’éditeur",
+			"design": "Conception",
+			"dev": "Dév",
+			"devHint": "Mode développeur : éditeurs de code Python"
 		}
 	}
 }

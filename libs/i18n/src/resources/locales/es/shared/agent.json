@@ -249,7 +249,8 @@
 				"app": "Aplicaciones",
 				"control": "Control de flujo",
 				"developer": "Desarrollador"
-			}
+			},
+			"afterTitle": "Añadir un paso después de {{step}}"
 		},
 		"inspector": {
 			"title": "Inspector",
@@ -257,7 +258,8 @@
 			"assistant": "Asistente",
 			"viewOnly": "Solo lectura",
 			"deleteStep": "Eliminar paso",
-			"done": "Listo"
+			"done": "Listo",
+			"close": "Cerrar panel"
 		},
 		"runPanel": {
 			"views": "Vistas del panel de ejecución",
@@ -321,11 +323,25 @@
 			"failed": "Fallida",
 			"waiting": "Esperando entrada",
 			"stopped": "Detenida",
-			"dismiss": "Descartar estado de ejecución"
+			"dismiss": "Descartar estado de ejecución",
+			"stepStopped": "{{step}} se detuvo tras {{duration}}.",
+			"askAssistant": "Pedir ayuda al Asistente"
 		},
 		"nodeRows": {
 			"rows_one": "{{count}} fila",
 			"rows_other": "{{count}} filas"
+		},
+		"canvas": {
+			"readOnly": "Solo lectura",
+			"viewingRun": "Viendo la ejecución del {{date}}: solo lectura",
+			"returnToEditor": "Volver al editor",
+			"aiUpdated": "La IA actualizó tu automatización.",
+			"undo": "Deshacer",
+			"dismiss": "Descartar",
+			"editorMode": "Modo del editor",
+			"design": "Diseño",
+			"dev": "Desarrollo",
+			"devHint": "Modo de desarrollo: editores de código Python"
 		}
 	}
 }

@@ -15,8 +15,8 @@ interface CatalogTabsProps {
 }
 
 /**
- * Catalog Tabs Component
- * Simple tab navigation following the engine-index-page style
+ * The catalog's tab switch (mine, discoverable, system): a bare `sm` Tabs track above the list,
+ * per the board.
  */
 export const CatalogTabs = ({
 	value,
@@ -26,7 +26,7 @@ export const CatalogTabs = ({
 	return (
 		<div className="flex flex-row flex-wrap items-center justify-between gap-2">
 			<Tabs value={value} onValueChange={onValueChange}>
-				<TabsList>
+				<TabsList size="sm">
 					{tabs.map((tab) => (
 						<TabsTrigger
 							key={tab.value}

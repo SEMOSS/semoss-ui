@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 /**
  * The board's badge: an h-5 (20px) medium-weight pill, px-2, 12px icons. `secondary` is the glass
  * chip; the status variants (`destructive`, `success`, `warning`, `info`) are the 10% status
- * tints with no border. Running and editor states use `info`. Exported so a link or other element
+ * tints with no border. Running and editor states use `info`. `tag` is the `muted` square-cornered
+ * (`rounded-md`) label for topics and categories, with room for a leading swatch. Exported so a link or other element
  * can look like a badge.
  */
 const badgeVariants = cva(
@@ -28,6 +29,7 @@ const badgeVariants = cva(
 				success: [statusTint.success, "border-transparent"],
 				warning: [statusTint.warning, "border-transparent"],
 				info: [statusTint.info, "border-transparent"],
+				tag: "bg-muted text-foreground [a]:hover:bg-accent gap-1.5 rounded-md",
 			},
 		},
 		defaultVariants: {

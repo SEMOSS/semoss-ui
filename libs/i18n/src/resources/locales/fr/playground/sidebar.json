@@ -51,7 +51,10 @@
 		"minimize": "Réduire",
 		"maximize": "Agrandir",
 		"close": "Fermer",
-		"roomActions": "Actions de la discussion"
+		"roomActions": "Actions de la discussion",
+		"pinSidebar": "Épingler la barre latérale",
+		"unpinSidebar": "Désépingler la barre latérale",
+		"help": "Aide"
 	},
 	"toasts": {
 		"failedToPin": "Échec de l'épinglage de la salle",
@@ -145,5 +148,6 @@
 		"allAgents": "Tous les agents",
 		"results": "Résultats",
 		"matchedMessage": "Trouvé dans les messages"
-	}
+	},
+	"navigationTitle": "Navigation"
 }

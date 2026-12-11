@@ -7,7 +7,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { cn } from "@semoss/ui/utils";
 import { formatToolPayload } from "./tool-payload";
 import { ToolPayloadEditor } from "./tool-payload-editor";
 import { ToolPayloadToolbar } from "./tool-payload-toolbar";
@@ -46,14 +48,13 @@ export const ToolDataView = ({
 			}}
 			dir={i18n.dir()}
 			size="sm"
+			spacing={0}
 			aria-label={t("inspector.inputView")}
 		>
-			<ToggleGroupItem value="pretty" className="px-2 text-xs">
+			<ToggleGroupItem value="pretty">
 				{t("inspector.pretty")}
 			</ToggleGroupItem>
-			<ToggleGroupItem value="raw" className="px-2 text-xs">
-				{t("inspector.raw")}
-			</ToggleGroupItem>
+			<ToggleGroupItem value="raw">{t("inspector.raw")}</ToggleGroupItem>
 		</ToggleGroup>
 	) : undefined;
 	const renderPayload = (onExpand?: (trigger: HTMLButtonElement) => void) => (
@@ -64,7 +65,12 @@ export const ToolDataView = ({
 					hidden={view !== "pretty"}
 					data-payload-view="pretty"
 				>
-					<div className="bg-background flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border">
+					<div
+						className={cn(
+							surfaceVariants({ material: "glass" }),
+							"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
+						)}
+					>
 						<ToolPayloadToolbar
 							text={payload.text}
 							onExpand={onExpand}

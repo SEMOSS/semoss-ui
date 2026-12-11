@@ -640,7 +640,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						<div
 							className={cn(
 								surfaceVariants({ material: "card" }),
-								"focus-within:border-ring focus-within:ring-ring/25 flex w-full flex-col overflow-hidden rounded-2xl transition-colors focus-within:ring-2",
+								"focus-within:border-ring focus-within:ring-ring/25 flex w-full flex-col overflow-hidden rounded-3xl transition-colors focus-within:ring-3",
 								className,
 							)}
 						>
@@ -651,7 +651,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							</div>
 							{hasAttachments && (
 								// Need pb-1 for scroll bar
-								<div className="bg-card max-h-24 shrink-0 overflow-y-auto p-3 pb-1">
+								<div className="max-h-24 shrink-0 overflow-y-auto ps-3.5 pe-3 pt-3 pb-1">
 									{files.length > 0 &&
 										root.theme.fileDragDisclaimer && (
 											<P className="text-muted-foreground -mt-1 pb-2 text-xs">
@@ -674,7 +674,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 									?.enablePromptOptimizer && (
 									<div
 										className={cn(
-											"shrink-0 ps-2",
+											"shrink-0 ps-3.5",
 											hasAttachments ? "pt-0" : "pt-3",
 										)}
 									>
@@ -693,7 +693,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 									contentEditable={
 										<ScrollArea
 											className={cn(
-												"bg-card flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
+												"flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
 												isScrollable && "me-1",
 											)}
 											onClick={() =>
@@ -711,13 +711,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												<ContentEditable
 													ref={contentEditableRef}
 													className={cn(
-														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
+														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 ps-3.5 pe-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
 														root.theme.featureFlags
 															?.enablePromptOptimizer &&
-															"ps-2",
+															"ps-2.5",
 														hasAttachments
 															? "pt-0"
-															: "pt-4",
+															: "pt-3",
 													)}
 													aria-label={t(
 														"input.ariaPlaceholder",
@@ -811,14 +811,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												{isEmpty && (
 													<div
 														className={cn(
-															"text-muted-foreground pointer-events-none col-start-1 row-start-1 px-4 pb-3 text-base select-none",
+															"text-muted-foreground pointer-events-none col-start-1 row-start-1 ps-3.5 pe-3 text-base select-none",
 															root.theme
 																.featureFlags
 																?.enablePromptOptimizer &&
-																"ps-2",
+																"ps-2.5",
 															hasAttachments
 																? "pt-0"
-																: "pt-4",
+																: "pt-3",
 														)}
 													>
 														{isLoading
@@ -840,8 +840,8 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								key={historyKey}
 								entries={historyEntries}
 							/>
-							<div className="flex shrink-0 flex-wrap items-center gap-1 p-2">
-								<div className="flex max-w-full min-w-0 items-center gap-1">
+							<div className="flex shrink-0 flex-wrap items-center gap-1.5 ps-3.5 pe-3 pt-3 pb-2.5">
+								<div className="flex max-w-full min-w-0 items-center gap-1.5">
 									{!(
 										root.theme.featureFlags
 											?.hideToolsInIframe && isIframed
@@ -866,8 +866,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 																<Button
 																	type="button"
 																	variant="ghost"
-																	size="icon-sm"
-																	className="shrink-0 rounded-full"
+																	size="icon"
 																	aria-label={t(
 																		"input.addToChat",
 																	)}
@@ -926,8 +925,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														<Button
 															type="button"
 															variant="outline"
-															size="sm"
-															className="max-w-48 min-w-0 gap-2 rounded-full"
+															className="max-w-48 min-w-0"
 															disabled={isBusy}
 															onClick={() =>
 																handleOpenMcpOverlay(
@@ -939,7 +937,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												>
 													<Bot
 														aria-hidden="true"
-														className="size-4 shrink-0"
+														data-icon="inline-start"
 													/>
 													<span className="truncate">
 														{agentName}
@@ -951,15 +949,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														<Button
 															type="button"
 															variant="outline"
-															size="sm"
 															aria-disabled="true"
-															className="focus-visible:ring-ring inline-flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+															className="max-w-48 min-w-0"
 														/>
 													}
 												>
 													<Bot
 														aria-hidden="true"
-														className="size-4 shrink-0"
+														data-icon="inline-start"
 													/>
 													<span className="truncate">
 														{agentName}
@@ -972,9 +969,9 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</Tooltip>
 									)}
 								</div>
-								<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
+								<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1.5">
 									<div
-										className="flex items-center gap-1"
+										className="flex items-center gap-1.5"
 										data-tour="tour-input-more"
 									>
 										<RoomContextUsageIndicator
@@ -989,8 +986,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														<Button
 															type="button"
 															variant="ghost"
-															size="icon-sm"
-															className="rounded-full"
+															size="icon"
 															aria-label={t(
 																"studio.prompts",
 															)}
@@ -1021,8 +1017,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												<Button
 													type="button"
 													variant="ghost"
-													size="icon-sm"
-													className="rounded-full"
+													size="icon"
 													disabled={!canListen}
 													aria-pressed={isListening}
 													aria-label={t(
@@ -1077,7 +1072,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												</Label>
 												<EngineSelect
 													id={modelSelectId}
-													className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-xs shadow-none"
+													triggerVariant="ghost"
 													name={modelName}
 													value={
 														model?.engine_id || ""
@@ -1109,7 +1104,6 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											<Button
 												variant="default"
 												size="icon"
-												className="rounded-full"
 												aria-label={t(
 													sendState === "stop"
 														? "input.stopLabel"
