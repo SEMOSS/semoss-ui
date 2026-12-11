@@ -2,9 +2,17 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { Tabs, TabsContent, TabsList, TabsTrigger, z } from "@semoss/ui/next";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+	z,
+} from "@semoss/ui/next";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
+import { useRoutineShares } from "@/features/dashboard/dashboard.context";
 import { runAgendaRoutineNow, saveAgendaRoutine } from "./agenda-routine-api";
 import { AgendaRoutineForm } from "./agenda-routine-form";
 import { agendaRoutineSchema } from "./agenda-routine-schema";
@@ -26,6 +34,7 @@ import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineDetail } from "./routine-detail";
 import { RoutineLoader } from "./routine-loader";
 import { RoutineNav, type RoutineNavEntry } from "./routine-nav";
+import { SharedRoutinesTab } from "./shared-routines-tab";
 import {
 	findSystemRoutine,
 	SYSTEM_ROUTINES,
@@ -82,7 +91,8 @@ function SummaryProbe({
 
 /**
  * System routines and the owner's own, each as a list beside the chosen routine; a routine loads when opened.
- * A link with `?routine=<id>`, such as a sidebar run, opens that routine.
+ * A link with `?routine=<id>`, such as a sidebar run, opens that routine. Shared with me lists the routines other
+ * people shared, each to add as one of the owner's own.
  */
 export function RoutinesWorkspace() {
 	const { actions } = useInsight();
@@ -103,6 +113,9 @@ export function RoutinesWorkspace() {
 	// each new routine rereads My routines, so the list has it, and starts the New routine tab over
 	const [createdCount, setCreatedCount] = useState(0);
 	const navigate = useNavigate();
+	const newShares =
+		useRoutineShares().data?.filter((routine) => routine.addedAt === null)
+			.length ?? 0;
 	const [shownLocation, setShownLocation] = useState<string | null>(null);
 	// stable, so the reporters' effects only rerun when a summary changes
 	const [report] = useState(
@@ -325,11 +338,16 @@ export function RoutinesWorkspace() {
 							description="Your Digital Twin runs these agents for you. Your briefs appear here."
 							className="mb-0"
 						/>
-						<TabsList className="w-full sm:w-fit">
+						{/* four tabs are wider than a phone, so there they sit two by two, each tall enough for a finger */}
+						<TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-fit max-sm:*:pointer-coarse:min-h-11">
 							<TabsTrigger value="system">
 								System routines
 							</TabsTrigger>
 							<TabsTrigger value="mine">My routines</TabsTrigger>
+							<TabsTrigger value="shared">
+								{/* the ones not added yet, as the menu counts them */}
+								{`Shared with me${newShares > 0 ? ` (${newShares})` : ""}`}
+							</TabsTrigger>
 							<TabsTrigger value="new">
 								<Plus aria-hidden="true" />
 								New routine
@@ -400,6 +418,34 @@ export function RoutinesWorkspace() {
 								}}
 							/>
 						)}
+					</TabsContent>
+					<TabsContent value="shared">
+						<SharedRoutinesTab
+							onAdded={(added) => {
+								const copied = added.documents.length;
+								toast.success(
+									`${added.routine.name} is in My routines`,
+									{
+										description: [
+											"It is turned off until you turn it on.",
+											added.documentsError
+												? "Its reference documents could not be copied."
+												: copied > 0 &&
+													`${copied} reference ${copied === 1 ? "document" : "documents"} came with it.`,
+											added.leftOut > 0 &&
+												`${added.leftOut} ${added.leftOut === 1 ? "skill, tool or agent was" : "skills, tools or agents were"} left out.`,
+										]
+											.filter(Boolean)
+											.join(" "),
+									},
+								);
+								// My routines rereads, and the address names the new one, so it opens there
+								setCreatedCount((count) => count + 1);
+								void navigate(
+									`/routines?${new URLSearchParams({ routine: added.routine.id })}`,
+								);
+							}}
+						/>
 					</TabsContent>
 					{/* mounted while hidden, so a half-written routine survives a look at another tab */}
 					<TabsContent

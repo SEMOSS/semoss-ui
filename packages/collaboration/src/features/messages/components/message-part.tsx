@@ -43,7 +43,7 @@ export const MessagePart = memo(function MessagePart({
 					) : role === "user" ? (
 						<P
 							dir="auto"
-							className="wrap-anywhere whitespace-pre-wrap text-sm leading-6 group-data-[layout=bubbles]/message:text-base"
+							className="text-sm leading-6 wrap-anywhere whitespace-pre-wrap group-data-[layout=bubbles]/message:text-base"
 						>
 							{part.text}
 						</P>
@@ -84,6 +84,7 @@ export const MessagePart = memo(function MessagePart({
 					fileName={part.fileName}
 					fileLocation={part.fileLocation}
 					mimeType={part.mimeType}
+					image={part.image}
 				/>
 			);
 	}

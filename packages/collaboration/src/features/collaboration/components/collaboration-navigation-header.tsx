@@ -8,10 +8,8 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
-import semossMark from "@/assets/img/semoss-mark-green.svg";
-import { lexicon } from "@/lib/lexicon";
-
-const [nameStart, dot, ...nameEnd] = lexicon.app.split(/(\.)/);
+import { BrandMark, BrandName } from "@/components/common/brand";
+import { useBrand } from "@/lib/brand";
 
 /** The desktop shell's collapse button; mobile navigation has none. */
 export interface NavigationToggle {
@@ -36,6 +34,7 @@ export function CollaborationNavigationHeader({
 	toggle,
 }: CollaborationNavigationHeaderProps) {
 	const { pathname } = useLocation();
+	const { name } = useBrand();
 	const toggleLabel = isCollapsed
 		? "Expand navigation"
 		: "Collapse navigation";
@@ -53,33 +52,24 @@ export function CollaborationNavigationHeader({
 					<Link
 						to="/"
 						onClick={onNavigate}
-						aria-label={lexicon.app}
+						aria-label={name}
 						aria-current={pathname === "/" ? "page" : undefined}
 						className={cn(
 							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
 							isCollapsed && "justify-center self-stretch px-0",
 						)}
 					>
-						<img
-							src={semossMark}
-							alt=""
-							width={24}
-							height={28}
-							className="h-6 w-auto shrink-0"
-						/>
+						<BrandMark />
 						{!isCollapsed && (
-							<span className="text-xl leading-none font-bold tracking-tight">
-								{nameStart}
-								<span className="text-dwork-green text-3xl leading-0 font-black">
-									{dot}
-								</span>
-								{nameEnd.join("")}
-							</span>
+							<BrandName
+								className="text-xl leading-none font-bold tracking-tight"
+								accentClassName="text-brand text-3xl leading-0 font-black"
+							/>
 						)}
 					</Link>
 				</TooltipTrigger>
 				{isCollapsed && (
-					<TooltipContent side="right">{lexicon.app}</TooltipContent>
+					<TooltipContent side="right">{name}</TooltipContent>
 				)}
 			</Tooltip>
 			{toggle && (

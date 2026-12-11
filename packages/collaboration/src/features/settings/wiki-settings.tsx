@@ -32,6 +32,7 @@ import {
 	Textarea,
 	toast,
 } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import { NotePageView } from "@/features/notes/note-page-view";
 import {
 	deleteWikiPage,
@@ -238,7 +239,7 @@ export function WikiSettings() {
 							Notes
 						</H2>
 						<P className="text-muted-foreground text-base">
-							What you have asked Teamwork to keep for later
+							What you have asked <AppName /> to keep for later
 							chats: trackers, rosters, decisions, and documents.
 							Just say "save this" in a chat.
 						</P>
@@ -283,7 +284,7 @@ export function WikiSettings() {
 								No notes yet
 							</H3>
 							<P className="text-muted-foreground max-w-prose text-sm">
-								Ask Teamwork to "save this" or "keep track of
+								Ask <AppName /> to "save this" or "keep track of
 								this" in a chat: a tracker, a roster, a
 								decision, or a document you will need again. It
 								may offer when a result looks worth keeping.

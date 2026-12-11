@@ -253,24 +253,23 @@ export const SETTINGS_ROUTES: {
 	{
 		title: "Jobs",
 		path: "jobs",
-		description: "Manage and schedule cron jobs for the platform",
+		description:
+			"Schedule pixels to run on their own, and see how each run went.",
 		history: ["jobs"],
 		group: "PLATFORM",
 		admin: true,
 	},
 	{
-		title: "Add Jobs",
+		title: "Add Job",
 		path: "jobs/add-new-job",
-		description:
-			"Fill out all the details in order to add the model to the catalog.",
+		description: "Set what the job runs and when it runs.",
 		history: ["jobs", "add-new-job"],
 		admin: true,
 	},
 	{
-		title: "Edit Jobs",
+		title: "Edit Job",
 		path: "jobs/edit-job/:id",
-		description:
-			"Fill out all the details in order to edit the model in the catalog.",
+		description: "Change what the job runs and when it runs.",
 		history: ["jobs", "edit-job/:id"],
 		admin: true,
 	},
