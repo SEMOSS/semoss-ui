@@ -142,9 +142,9 @@ The material each component uses. Follow it when swapping or adding a component.
 | Material | Components |
 |---|---|
 | `popover` over `scrim` | Dialog, Alert Dialog, Sheet, Drawer, Command Dialog |
-| `popover` | Popover, Hover Card, menus, Select and Combobox popups, Toast, Color Picker panel |
-| `card` | Card, Item, Empty, Alert, Code Block, Calendar, Attachment, flow canvas and nodes, Menubar and Navigation Menu bars |
-| `glass` | Input, Input Group, Textarea, Select trigger, Color Picker trigger, Field, Button Group, secondary Button, Pagination |
+| `popover` | Popover, Hover Card, menus, Select and Combobox popups, Toast, Color Picker panel, Date Picker and Date Range Picker calendars |
+| `card` | Card, Item, Empty, Alert, Code Block, Calendar (flattened inside a popover), Attachment and File Dropzone chips, flow canvas and nodes, Menubar and Navigation Menu bars |
+| `glass` | Input, Input Group, Textarea, Select trigger, Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group, secondary Button, Pagination |
 | `sidebar` | Sidebar, the app shell's drawer |
 | `panel` (`sidebar`, unblurred) | Workbench rails, open panel bodies, and tabsets |
 | `muted` | Skeleton, Progress, Slider and Switch tracks, Kbd, inline code, Tabs list and Toggle Group tracks (2px inset) |
@@ -416,6 +416,30 @@ materials.
   apart. Labels are `text-sm` 500; descriptions `text-xs` muted. An error replaces the
   description in the same slot as `text-xs` `destructive` and turns the control invalid.
 - `FormSwitch` and `FormCheckbox` are rows: label and description left, control right.
+- **One component per value, never a native input.** Each kind of value has one `@semoss/ui`
+  control and a `Form*` wrapper; never `<input type="color|file|date|time|datetime-local|password|search">`.
+
+  | Value | Control | Form wrapper |
+  |---|---|---|
+  | `#RRGGBB` colour | `ColorPicker` | `FormColorPicker` |
+  | Files (`File` or `File[]`) | `FileDropzone` | `FormFileDropzone` |
+  | One image (`File \| null`) | `ImagePicker` | `FormImagePicker` |
+  | A day (`Date`) | `DatePicker` | `FormDatePicker` |
+  | A from and to day (`DateRange`) | `DateRangePicker` | `FormDateRangePicker` |
+  | A time of day (`HH:mm`), optional zone | `TimePicker` | `FormTimePicker` |
+  | A day and time (`Date`), optional zone | `DateTimePicker` | `FormDateTimePicker` |
+  | A password | `PasswordInput` | `FormPasswordInput` |
+  | A search query | `SearchInput` | none (it is not a form value) |
+
+  Date and time fields are the same 32px glass Input as every other field: a calendar or clock
+  addon at the end, the locale's medium date (`Dec 12, 2026`, a range `Dec 8 – Dec 12, 2026`), and
+  `minDate`/`maxDate` to disable days. The calendar opens in a popover. A time zone is an
+  optional Select beside the time, stored beside the value. Dropzone and image wells are the
+  dashed `input` border on glass, `ring` while a file is dragged over. A chosen image is an 80px
+  tile (rounded square, or circle for an avatar) with labelled Replace (`outline`) and Remove
+  (`ghost`) buttons. A refused file (type or size) becomes the field's error and says which file
+  and why. Search fields wait 300ms after typing before they search, clear on Escape, and show a
+  shortcut Kbd, a Spinner, or a match count only when relevant.
 - `FormActions` sits right-aligned under the fields: Cancel (`secondary`) then the submit button
   (`default`), both 32px. While submitting, the submit button shows the spinner, the form is
   busy, and repeat submits are blocked; an invalid submit focuses the first invalid field.

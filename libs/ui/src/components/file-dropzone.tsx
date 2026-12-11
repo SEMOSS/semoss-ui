@@ -1,4 +1,4 @@
-import { FileIcon, Upload, X } from "lucide-react";
+import { CircleAlertIcon, FileIcon, Upload, X } from "lucide-react";
 import * as React from "react";
 import {
 	Attachment,
@@ -9,10 +9,30 @@ import {
 	AttachmentMedia,
 	AttachmentTitle,
 } from "@/components/attachment";
+import { Spinner } from "@/components/spinner";
+import {
+	checkFiles,
+	describeFile,
+	type FileRejection,
+	fileKey,
+} from "@/lib/file-match";
 import { focusRing, glassBlur, invalidRing } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
-/** Props for `FileDropzone`: one file or many, an optional extension filter, and change wiring. */
+/**
+ * A chosen file's upload status, from `fileStatus`: drives the chip's `Attachment` state, a
+ * spinner while `uploading` or `processing`, and the status line (`message`, else the size and
+ * type).
+ */
+type FileDropzoneFileStatus = {
+	state?: "uploading" | "processing" | "error" | "done";
+	/** 0 to 100; shown as `42%` after the message while uploading. */
+	progress?: number;
+	/** Replaces the size and type line, e.g. `Uploading` or `Too large: 64 MB of 50 MB`. */
+	message?: React.ReactNode;
+};
+
+/** Props for `FileDropzone`: one file or many, type and size limits, and change wiring. */
 interface FileDropzoneProps {
 	/** Keeps a list of files (`File[]`) instead of one `File`. */
 	multiple?: boolean;
@@ -22,6 +42,14 @@ interface FileDropzoneProps {
 	disabled?: boolean;
 	/** Accepted extensions, with or without the dot (`.csv` or `csv`); empty accepts any file. */
 	extensions?: string[];
+	/** Largest accepted file, in bytes; larger files go to `onReject`. */
+	maxSize?: number;
+	/** Called with the files a pick or drop refused, and why, so the caller can say so. */
+	onReject?: (rejections: FileRejection[]) => void;
+	/** Each chosen file's upload status, for callers that upload as files are picked. */
+	fileStatus?: (file: File) => FileDropzoneFileStatus | undefined;
+	/** The chip's media tile for a file, such as a thumbnail; a file icon by default. */
+	renderMedia?: (file: File) => React.ReactNode;
 	/** The well's main line. */
 	description?: React.ReactNode;
 	/** A 12px muted line under it, such as the accepted types and size limit. */
@@ -33,22 +61,90 @@ interface FileDropzoneProps {
 	className?: string;
 	/** Id of the well's button, so a `<label htmlFor>` names it. */
 	id?: string;
+	/**
+	 * Id of the field's label; the well is then named by the label and its main line, so the
+	 * name keeps the visible words (WCAG 2.5.3). The Form wrapper passes it.
+	 */
+	"aria-labelledby"?: string;
 	"aria-invalid"?: boolean;
 	"aria-describedby"?: string;
 }
 
-/** A file size in B, KB, or MB for the chosen-file line. */
-function formatFileSize(bytes: number) {
-	if (bytes < 1024) return `${bytes} B`;
-	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+/** One chosen file's chip: `Attachment sm` with its status, size and type, and remove action. */
+function FileDropzoneItem({
+	file,
+	status,
+	media,
+	removable,
+	removeLabel,
+	onRemove,
+}: {
+	file: File;
+	status?: FileDropzoneFileStatus;
+	media?: React.ReactNode;
+	removable: boolean;
+	removeLabel: string;
+	onRemove: () => void;
+}) {
+	const state = status?.state ?? "done";
+	const busy = state === "uploading" || state === "processing";
+	const progress =
+		status?.progress === undefined
+			? null
+			: `${Math.round(status.progress)}%`;
+	const line =
+		status?.message !== undefined ? (
+			<>
+				{status.message}
+				{progress && <> · {progress}</>}
+			</>
+		) : (
+			(progress ?? describeFile(file))
+		);
+
+	return (
+		<Attachment
+			size="sm"
+			state={state}
+			className="w-full"
+			aria-busy={busy || undefined}
+		>
+			<AttachmentMedia variant={media ? "image" : "icon"}>
+				{busy ? (
+					<Spinner aria-hidden="true" />
+				) : state === "error" ? (
+					<CircleAlertIcon aria-hidden="true" />
+				) : (
+					(media ?? <FileIcon aria-hidden="true" />)
+				)}
+			</AttachmentMedia>
+			<AttachmentContent>
+				<AttachmentTitle className="text-xs">
+					{file.name}
+				</AttachmentTitle>
+				<AttachmentDescription>{line}</AttachmentDescription>
+			</AttachmentContent>
+			{removable && (
+				<AttachmentActions>
+					<AttachmentAction
+						onClick={onRemove}
+						aria-label={removeLabel}
+					>
+						<X />
+					</AttachmentAction>
+				</AttachmentActions>
+			)}
+		</Attachment>
+	);
 }
 
 /**
  * A click-or-drop file picker with the chosen files listed below it as small `Attachment`s.
- * Not in shadcn. Filters by `extensions` and de-duplicates by name in `multiple` mode. The well
- * is the board's dashed `input` border on glass, 16px corner, 16px by 12px inside; dragging a
- * file over it turns the border `ring` on a `ring/10` fill.
+ * Not in shadcn. Checks every file against `extensions` and `maxSize` (a drop skips the browser's
+ * own filter) and hands refusals to `onReject`; de-duplicates by name, size, and modified time in
+ * `multiple` mode. The well is the board's dashed `input` border on glass, 16px corner, 16px by
+ * 12px inside; dragging a file over it turns the border `ring` on a `ring/10` fill. Each chip
+ * shows `1.2 MB · CSV`, or the upload status from `fileStatus`.
  */
 const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 	(
@@ -58,6 +154,10 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 			onChange,
 			disabled = false,
 			extensions = [],
+			maxSize,
+			onReject,
+			fileStatus,
+			renderMedia,
 			description = "Click to browse or drop a file",
 			hint,
 			draggingLabel = "Drop to upload",
@@ -66,10 +166,13 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 			id,
 			"aria-invalid": ariaInvalid,
 			"aria-describedby": ariaDescribedBy,
+			"aria-labelledby": ariaLabelledBy,
 		},
 		ref,
 	) => {
 		const inputRef = React.useRef<HTMLInputElement>(null);
+		const wellRef = React.useRef<HTMLButtonElement>(null);
+		const descriptionId = React.useId();
 		const [dragging, setDragging] = React.useState(false);
 
 		const files: File[] = React.useMemo(() => {
@@ -77,29 +180,30 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 			return Array.isArray(value) ? value : [value];
 		}, [value]);
 
-		const accept = extensions.length ? extensions.join(",") : undefined;
+		const accept = extensions.length
+			? extensions.map((e) => (e.startsWith(".") ? e : `.${e}`)).join(",")
+			: undefined;
 
 		const processFiles = (incoming: FileList | File[]) => {
-			const list = Array.from(incoming).filter((f) => {
-				if (!extensions.length) return true;
-				const ext = `.${f.name.split(".").pop()?.toLowerCase()}`;
-				return extensions.some(
-					(e) =>
-						e.toLowerCase() === ext ||
-						e.toLowerCase() === ext.slice(1),
-				);
-			});
-
-			if (!list.length) return;
+			const { accepted, rejected } = checkFiles(
+				Array.from(incoming),
+				extensions,
+				maxSize,
+			);
+			if (rejected.length) onReject?.(rejected);
+			if (!accepted.length) return;
 
 			if (multiple) {
-				const merged = [...files, ...list].filter(
-					(f, i, arr) =>
-						arr.findIndex((x) => x.name === f.name) === i,
-				);
+				const seen = new Set<string>();
+				const merged = [...files, ...accepted].filter((f) => {
+					const key = fileKey(f);
+					if (seen.has(key)) return false;
+					seen.add(key);
+					return true;
+				});
 				onChange?.(merged);
 			} else {
-				onChange?.(list[0]);
+				onChange?.(accepted[0]);
 			}
 		};
 
@@ -115,13 +219,15 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 			processFiles(e.dataTransfer.files);
 		};
 
-		const removeFile = (name: string) => {
+		const removeFile = (key: string) => {
 			if (multiple) {
-				const next = files.filter((f) => f.name !== name);
+				const next = files.filter((f) => fileKey(f) !== key);
 				onChange?.(next.length ? next : null);
 			} else {
 				onChange?.(null);
 			}
+			// The removed chip held focus; the well is the next sensible place for it.
+			wellRef.current?.focus();
 		};
 
 		return (
@@ -131,9 +237,15 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 				className={cn("flex flex-col gap-2", className)}
 			>
 				<button
+					ref={wellRef}
 					type="button"
 					id={id}
 					disabled={disabled}
+					aria-labelledby={
+						ariaLabelledBy
+							? `${ariaLabelledBy} ${descriptionId}`
+							: undefined
+					}
 					aria-invalid={ariaInvalid}
 					aria-describedby={ariaDescribedBy}
 					data-dragging={dragging || undefined}
@@ -164,7 +276,7 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 							dragging ? "text-ring" : "text-muted-foreground",
 						)}
 					/>
-					<span className="font-medium">
+					<span id={descriptionId} className="font-medium">
 						{dragging ? draggingLabel : description}
 					</span>
 					{hint && (
@@ -188,35 +300,21 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 						data-slot="file-dropzone-files"
 						className="flex flex-col gap-1.5"
 					>
-						{files.map((f) => (
-							<li key={f.name} className="flex">
-								<Attachment size="sm" className="w-full">
-									<AttachmentMedia>
-										<FileIcon />
-									</AttachmentMedia>
-									<AttachmentContent>
-										<AttachmentTitle className="text-xs">
-											{f.name}
-										</AttachmentTitle>
-										<AttachmentDescription>
-											{formatFileSize(f.size)}
-										</AttachmentDescription>
-									</AttachmentContent>
-									{!disabled && (
-										<AttachmentActions>
-											<AttachmentAction
-												onClick={() =>
-													removeFile(f.name)
-												}
-												aria-label={removeLabel(f.name)}
-											>
-												<X />
-											</AttachmentAction>
-										</AttachmentActions>
-									)}
-								</Attachment>
-							</li>
-						))}
+						{files.map((f) => {
+							const key = fileKey(f);
+							return (
+								<li key={key} className="flex">
+									<FileDropzoneItem
+										file={f}
+										status={fileStatus?.(f)}
+										media={renderMedia?.(f)}
+										removable={!disabled}
+										removeLabel={removeLabel(f.name)}
+										onRemove={() => removeFile(key)}
+									/>
+								</li>
+							);
+						})}
 					</ul>
 				)}
 			</div>
@@ -226,4 +324,5 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 
 FileDropzone.displayName = "FileDropzone";
 
-export { FileDropzone, type FileDropzoneProps };
+export type { FileRejection, FileRejectionReason } from "@/lib/file-match";
+export { FileDropzone, type FileDropzoneFileStatus, type FileDropzoneProps };

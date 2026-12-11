@@ -13,6 +13,17 @@ import {
 } from "react-hook-form";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
+import { ColorPicker, type ColorPickerProps } from "@/components/color-picker";
+import {
+	DatePicker,
+	type DatePickerProps,
+	DateRangePicker,
+	type DateRangePickerProps,
+} from "@/components/date-picker";
+import {
+	DateTimePicker,
+	type DateTimePickerProps,
+} from "@/components/date-time-picker";
 import {
 	Field,
 	FieldContent,
@@ -24,7 +35,16 @@ import {
 	FileDropzone,
 	type FileDropzoneProps,
 } from "@/components/file-dropzone";
+import {
+	type FileRejection,
+	ImagePicker,
+	type ImagePickerProps,
+} from "@/components/image-picker";
 import { Input } from "@/components/input";
+import {
+	PasswordInput,
+	type PasswordInputProps,
+} from "@/components/password-input";
 import { RadioGroup } from "@/components/radio-group";
 import {
 	Select,
@@ -37,6 +57,7 @@ import { Slider } from "@/components/slider";
 import { Spinner } from "@/components/spinner";
 import { Switch } from "@/components/switch";
 import { Textarea } from "@/components/textarea";
+import { TimePicker, type TimePickerProps } from "@/components/time-picker";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -664,10 +685,15 @@ function FormFileDropzone({
 			name={name}
 			render={({ field, fieldState }) => (
 				<Field data-invalid={!!fieldState.error} className={className}>
-					{label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
+					{label && (
+						<FieldLabel id={`${id}-label`} htmlFor={id}>
+							{label}
+						</FieldLabel>
+					)}
 					<FileDropzone
 						{...dropzoneProps}
 						id={id}
+						aria-labelledby={label ? `${id}-label` : undefined}
 						ref={(element: HTMLDivElement | null) =>
 							field.ref(focusInside(element, "button"))
 						}
@@ -681,6 +707,397 @@ function FormFileDropzone({
 						)}
 						value={field.value ?? null}
 						onChange={field.onChange}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormPasswordInput`: the shared field props plus the `PasswordInput` props. */
+type FormPasswordInputProps = FormFieldBaseProps &
+	Omit<PasswordInputProps, "name" | "value" | "onChange" | "defaultValue">;
+
+/** A `PasswordInput` bound to a string form field, with its label, description, and error. */
+function FormPasswordInput({
+	name,
+	label,
+	description,
+	className,
+	...inputProps
+}: FormPasswordInputProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(inputProps.id);
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
+					<PasswordInput
+						{...inputProps}
+						id={id}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							inputProps["aria-describedby"],
+						)}
+						{...field}
+						value={field.value ?? ""}
+						disabled={inputProps.disabled || isSubmitting}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormColorPicker`: the shared field props plus the `ColorPicker` props. */
+type FormColorPickerProps = FormFieldBaseProps &
+	Omit<ColorPickerProps, "name" | "value" | "onValueChange" | "defaultValue">;
+
+/** A `ColorPicker` bound to a `#RRGGBB` string form field; the label names its hex input. */
+function FormColorPicker({
+	name,
+	label,
+	description,
+	className,
+	...pickerProps
+}: FormColorPickerProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
+					<ColorPicker
+						{...pickerProps}
+						id={id}
+						ref={field.ref}
+						name={field.name}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							pickerProps["aria-describedby"],
+						)}
+						value={field.value ?? ""}
+						onValueChange={field.onChange}
+						onBlur={field.onBlur}
+						disabled={pickerProps.disabled || isSubmitting}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormImagePicker`: the shared field props plus the `ImagePicker` props. */
+type FormImagePickerProps = FormFieldBaseProps &
+	Omit<ImagePickerProps, "value" | "onChange"> & {
+		/** The error shown for a refused file; says which file and why by default. */
+		rejectMessage?: (rejection: FileRejection) => string;
+	};
+
+/** The default refusal message: the file's name and whether its type or size was wrong. */
+const defaultRejectMessage = ({ file, reason }: FileRejection) =>
+	reason === "size"
+		? `Too large: ${file.name}`
+		: `Not an accepted image: ${file.name}`;
+
+/**
+ * An `ImagePicker` bound to a `File | null` form field. A refused file becomes the field's error
+ * (from `rejectMessage`), so the picker says why without the caller wiring `onReject`; picking a
+ * good image clears it.
+ */
+function FormImagePicker({
+	name,
+	label,
+	description,
+	className,
+	rejectMessage = defaultRejectMessage,
+	onReject,
+	...pickerProps
+}: FormImagePickerProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+	const { setError, clearErrors } = useFormContext();
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && (
+						<FieldLabel id={`${id}-label`} htmlFor={id}>
+							{label}
+						</FieldLabel>
+					)}
+					<ImagePicker
+						{...pickerProps}
+						id={id}
+						aria-labelledby={label ? `${id}-label` : undefined}
+						ref={(element: HTMLDivElement | null) =>
+							field.ref(focusInside(element, "button"))
+						}
+						disabled={pickerProps.disabled || isSubmitting}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							pickerProps["aria-describedby"],
+						)}
+						value={field.value ?? null}
+						onChange={(next) => {
+							clearErrors(name);
+							field.onChange(next);
+						}}
+						onReject={(rejections) => {
+							if (rejections[0]) {
+								setError(name, {
+									type: "validate",
+									message: rejectMessage(rejections[0]),
+								});
+							}
+							onReject?.(rejections);
+						}}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormDatePicker`: the shared field props plus the `DatePicker` props. */
+type FormDatePickerProps = FormFieldBaseProps &
+	Omit<DatePickerProps, "value" | "onValueChange" | "defaultValue">;
+
+/** A `DatePicker` bound to a `Date | null` form field; the label names its trigger. */
+function FormDatePicker({
+	name,
+	label,
+	description,
+	className,
+	...pickerProps
+}: FormDatePickerProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && (
+						<FieldLabel id={`${id}-label`} htmlFor={id}>
+							{label}
+						</FieldLabel>
+					)}
+					<DatePicker
+						{...pickerProps}
+						id={id}
+						aria-labelledby={label ? `${id}-label` : undefined}
+						ref={field.ref}
+						disabled={pickerProps.disabled || isSubmitting}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							pickerProps["aria-describedby"],
+						)}
+						value={field.value ?? null}
+						onValueChange={(next) => {
+							field.onChange(next);
+							field.onBlur();
+						}}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormDateRangePicker`: the shared field props plus the `DateRangePicker` props. */
+type FormDateRangePickerProps = FormFieldBaseProps &
+	Omit<DateRangePickerProps, "value" | "onValueChange" | "defaultValue">;
+
+/** A `DateRangePicker` bound to a `DateRange | null` form field; the label names its trigger. */
+function FormDateRangePicker({
+	name,
+	label,
+	description,
+	className,
+	...pickerProps
+}: FormDateRangePickerProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && (
+						<FieldLabel id={`${id}-label`} htmlFor={id}>
+							{label}
+						</FieldLabel>
+					)}
+					<DateRangePicker
+						{...pickerProps}
+						id={id}
+						aria-labelledby={label ? `${id}-label` : undefined}
+						ref={field.ref}
+						disabled={pickerProps.disabled || isSubmitting}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							pickerProps["aria-describedby"],
+						)}
+						value={field.value ?? null}
+						onValueChange={(next) => {
+							field.onChange(next);
+							field.onBlur();
+						}}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormTimePicker`: the shared field props plus the `TimePicker` props. */
+type FormTimePickerProps = FormFieldBaseProps &
+	Omit<TimePickerProps, "name" | "value" | "onValueChange" | "defaultValue">;
+
+/** A `TimePicker` bound to an `HH:mm` string form field; the label names its input. */
+function FormTimePicker({
+	name,
+	label,
+	description,
+	className,
+	...pickerProps
+}: FormTimePickerProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
+					<TimePicker
+						{...pickerProps}
+						id={id}
+						ref={field.ref}
+						name={field.name}
+						disabled={pickerProps.disabled || isSubmitting}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							pickerProps["aria-describedby"],
+						)}
+						value={field.value ?? ""}
+						onValueChange={field.onChange}
+						onBlur={field.onBlur}
+					/>
+					<FormFieldMessage
+						id={id}
+						description={description}
+						error={fieldState.error?.message}
+					/>
+				</Field>
+			)}
+		/>
+	);
+}
+
+/** Props for `FormDateTimePicker`: the shared field props plus the `DateTimePicker` props. */
+type FormDateTimePickerProps = FormFieldBaseProps &
+	Omit<DateTimePickerProps, "value" | "onValueChange" | "defaultValue">;
+
+/** A `DateTimePicker` bound to a `Date | null` form field; the label names its date trigger. */
+function FormDateTimePicker({
+	name,
+	label,
+	description,
+	className,
+	...pickerProps
+}: FormDateTimePickerProps) {
+	const { control, isSubmitting, id } = useFormFieldWrapper(pickerProps.id);
+
+	return (
+		<FormField
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={!!fieldState.error} className={className}>
+					{label && (
+						<FieldLabel id={`${id}-label`} htmlFor={id}>
+							{label}
+						</FieldLabel>
+					)}
+					<DateTimePicker
+						{...pickerProps}
+						id={id}
+						aria-labelledby={label ? `${id}-label` : undefined}
+						ref={field.ref}
+						disabled={pickerProps.disabled || isSubmitting}
+						aria-invalid={!!fieldState.error}
+						aria-describedby={describedBy(
+							id,
+							description,
+							fieldState.error?.message,
+							pickerProps["aria-describedby"],
+						)}
+						value={field.value ?? null}
+						onValueChange={(next) => {
+							field.onChange(next);
+							field.onBlur();
+						}}
 					/>
 					<FormFieldMessage
 						id={id}
@@ -773,27 +1190,41 @@ export { z } from "zod";
 export type {
 	FormActionsProps,
 	FormCheckboxProps,
+	FormColorPickerProps,
+	FormDatePickerProps,
+	FormDateRangePickerProps,
+	FormDateTimePickerProps,
 	FormFieldBaseProps,
 	FormFileDropzoneProps,
+	FormImagePickerProps,
 	FormInputProps,
+	FormPasswordInputProps,
 	FormProps,
 	FormRadioGroupProps,
 	FormSelectProps,
 	FormSliderProps,
 	FormSwitchProps,
 	FormTextareaProps,
+	FormTimePickerProps,
 };
 export {
 	Form,
 	FormActions,
 	FormCheckbox,
+	FormColorPicker,
+	FormDatePicker,
+	FormDateRangePicker,
+	FormDateTimePicker,
 	FormField,
 	FormFileDropzone,
+	FormImagePicker,
 	FormInput,
+	FormPasswordInput,
 	FormRadioGroup,
 	FormSelect,
 	FormSelectItem,
 	FormSlider,
 	FormSwitch,
 	FormTextarea,
+	FormTimePicker,
 };

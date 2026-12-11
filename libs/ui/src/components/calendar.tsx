@@ -49,8 +49,8 @@ function Calendar({
 			className={cn(
 				surfaceVariants({ material: "card" }),
 				"group/calendar [--cell-size:--spacing(7)] rounded-2xl p-3",
-				"in-data-[slot=card]:border-0 in-data-[slot=card]:bg-transparent in-data-[slot=card]:shadow-none in-data-[slot=card]:backdrop-blur-none in-data-[slot=card]:backdrop-saturate-100",
-				"in-data-[slot=popover-content]:border-0 in-data-[slot=popover-content]:bg-transparent in-data-[slot=popover-content]:shadow-none in-data-[slot=popover-content]:backdrop-blur-none in-data-[slot=popover-content]:backdrop-saturate-100",
+				"in-data-[slot=card]:backdrop-filter-none in-data-[slot=card]:border-0 in-data-[slot=card]:bg-transparent in-data-[slot=card]:shadow-none",
+				"in-data-[slot=popover-content]:backdrop-filter-none in-data-[slot=popover-content]:border-0 in-data-[slot=popover-content]:bg-transparent in-data-[slot=popover-content]:shadow-none",
 				String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
 				String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
 				className,

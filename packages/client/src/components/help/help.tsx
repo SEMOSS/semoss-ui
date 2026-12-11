@@ -41,9 +41,7 @@ export const Help = (props: HelpProps): JSX.Element | null => {
 						/>
 					}
 				>
-					<span className="flex w-7 min-w-0 shrink-0 items-center">
-						<CircleHelp className="size-4" />
-					</span>
+					<CircleHelp className="size-4" />
 					<span className="flex-1 truncate text-left">Help</span>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="right" align="end" sideOffset={8}>

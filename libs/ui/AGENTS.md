@@ -78,13 +78,28 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
 - **One owner per piece of logic.** Shared code lives once in `src/lib/` and components import
   it from `@/lib/<file>` (there are no `@/lib` / `@/hooks` barrels):
   `code-theme.ts` (the one code theme for Shiki and Monaco), `code-editor-menu.ts`,
-  `css-tokens.ts` (`tokenReader`, `parseCssColor`), `chart-tone-classes.ts`, `menu-recipes.ts`,
-  `overlay-recipes.ts`, `recipes.ts`. lib files keep heavy libraries (Monaco, Shiki, xyflow) to
+  `css-tokens.ts` (`tokenReader`, `parseCssColor`), `chart-tone-classes.ts`, `file-match.ts`
+  (accept patterns, size limits, and the `1.2 MB · CSV` line for FileDropzone and ImagePicker),
+  `menu-recipes.ts`, `overlay-recipes.ts`, `recipes.ts`. lib files keep heavy libraries (Monaco, Shiki, xyflow) to
   `import type`, so a shared chunk never pulls them into another entry.
 - **Restyle, don't restructure.** Matching the board changes classes, sizes and variants. Keep each
   component's parts, root element, state ownership and defaults unless the board cannot be met
   otherwise; prefer an additive opt-in prop (e.g. `PopoverContent` `anchor`,
   `CollapsibleTrigger` `showIndicator`) over new context or wrappers.
+- **One picker per value.** Colour, files, one image, a day, a range, a time, a day and time, a
+  password, and a search query each have one component (`color-picker`, `file-dropzone`,
+  `image-picker`, `date-picker`, `time-picker`, `date-time-picker`, `password-input`,
+  `search-input`) and, except search, a `Form*` wrapper in `form.tsx`
+  ([DESIGN.md: Forms](../../DESIGN.md#forms)). They wrap the native `color`, `file`, `time`,
+  `password`, and `search` inputs so apps never render them; no component renders a native `date`
+  input. Field-shaped pickers build on `InputGroup` or `fieldShell`; file pickers check type and
+  size themselves, because a drop skips the browser's `accept` filter, and report refusals through
+  `onReject`. New picker props are additive; the existing FileDropzone props keep their
+  defaults.
+  Buttons whose text is the value or an action (date triggers, wells, Replace, Remove) take an
+  `aria-labelledby` label id and are named by it plus their own text, so the value stays in the
+  name and the name keeps the visible words; the Form wrappers pass `${id}-label`. A control
+  that unmounts while focused (Remove) hands focus to the control that replaces it.
 - **Keep open/close indicators.** Accordion, Collapsible (`CollapsibleIndicator`), Select and
   Combobox triggers keep a chevron that rotates with the open state. Accordion rows divide with
   `not-last:border-b` (no border under the last row).
@@ -107,6 +122,10 @@ Left as is because each needs a structure change or a product decision:
 - `ColorPicker` commits only 3- or 6-digit hex, stricter than `parseCssColor` (which also reads
   `rgb()` and alpha); it parses `rgb()` through `parseCssColor` but keeps its own hex rule on
   purpose.
+- Apps still hand-build pickers: about 18 `<input type="color">` fields (mostly the block
+  settings in `packages/client`), several image pickers (catalog images, the digital twin, the
+  theme editor, the new-app modal), about six copied zip-import dropzones, and about 75 search
+  inputs. Moving them to the components above is a follow-up in each app.
 - Not installed from upstream `base-vega`: `carousel`, `input-otp`, `message-scroller`, and
   `questionnaire`. Add one from its upstream item, styled like its nearest board sibling, when a
   consumer needs it; `input-otp` also needs a new dependency.
