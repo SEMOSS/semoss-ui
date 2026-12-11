@@ -26,6 +26,18 @@ export function parseRoomFileLink(url: string): RoomFileLink | null {
 	return parseRelativePath(url.slice("room://".length));
 }
 
+// Image types a message may show inline; SVG stays out because it is markup, not pixels.
+const INLINE_IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp"]);
+
+/** Decode a link to a room image the chat may show inline, or null for any other file. */
+export function parseRoomImageLink(url: string): RoomFileLink | null {
+	const link = parseRoomFileLink(url);
+	if (!link) return null;
+	const dot = link.name.lastIndexOf(".");
+	const extension = dot > 0 ? link.name.slice(dot + 1).toLowerCase() : "";
+	return INLINE_IMAGE_EXTENSIONS.has(extension) ? link : null;
+}
+
 /**
  * Decode a link to one of the agent's own files, such as a source a Digital
  * Twin names under an answer, as a path inside the agent's files folder. The
@@ -81,7 +93,8 @@ export function messageMarkdownUrlTransform(
 	key?: string,
 ): string | undefined {
 	if (url.startsWith("room://")) {
-		if (key === "src") return undefined;
+		// only a room image may be an image source; the chat reads its bytes itself
+		if (key === "src") return parseRoomImageLink(url) ? url : undefined;
 		return parseRoomFileLink(url) ? url : "";
 	}
 	if (url.startsWith(AGENT_FILE_SCHEME)) {
