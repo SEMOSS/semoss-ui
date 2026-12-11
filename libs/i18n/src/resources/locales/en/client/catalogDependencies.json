@@ -1,0 +1,19 @@
+{
+	"name": {
+		"label": "Name",
+		"labelFor": "Name of {{target}}",
+		"description": "The alias a Code app reads this dependency's ID by. Leave it empty to name it after the dependency.",
+		"taken": "Another dependency already has this name",
+		"tooLong": "Use {{limit}} characters or fewer"
+	},
+	"linkDialog": {
+		"addDescription": "Pick what this depends on, then name each one and say what it is for if you like. Save in the toolbar to keep them.",
+		"editDescription": "Change its name or what it is for. Save in the toolbar to keep the change."
+	},
+	"manageEngines": {
+		"namesTitle": "Names",
+		"namesDescription": "The alias a Code app reads each engine's ID by. Leave one empty to name it after the engine."
+	},
+	"problems_one": "1 dependency has a name that can't be saved. Rename or remove it before you can save.",
+	"problems_other": "{{count}} dependencies have names that can't be saved. Rename or remove them before you can save."
+}

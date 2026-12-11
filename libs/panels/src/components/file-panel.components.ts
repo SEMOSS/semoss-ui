@@ -13,6 +13,7 @@ import {
 	FileMarkdownView,
 	FileNotebookView,
 	FilePdfView,
+	FileSmssJsonView,
 } from "./views";
 
 const FileDocxView = lazy(() =>
@@ -99,4 +100,8 @@ export const FILE_PANEL_COMPONENTS: Record<string, WorkbenchPanelConfigAny> = {
 		view: FileXlsxView,
 	}),
 	[FILE_PANEL_TYPES.FILE_MCP_EDITOR]: FILE_MCP_EDITOR_PANEL,
+	[FILE_PANEL_TYPES.FILE_SMSS_JSON_EDITOR]: createFileViewPanel({
+		name: "Catalog Settings",
+		view: FileSmssJsonView,
+	}),
 };

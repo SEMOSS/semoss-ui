@@ -73,10 +73,18 @@ export type DependencyOption = Pick<
 	| "catalog_discoverable"
 >;
 
-/** A target picked in the Add Dependencies dialog, with what its link is for. */
+/**
+ * A target picked in the Add Dependencies dialog, with its link's name and
+ * what it is for.
+ */
 export interface DependencyPick {
 	/** The target */
 	readonly target: DependencyOption;
+	/**
+	 * The link's name, the alias a Code app reads the target's id by. Left out
+	 * or empty, the link is named after its target (`getUniqueDependencyName`)
+	 */
+	readonly name?: string;
 	/** What the link is for; empty for none */
 	readonly description: string;
 }
@@ -150,19 +158,20 @@ export const createDependencyDraft = (
 });
 
 /**
- * Adds a picked target, its link named after it: the target's name, numbered
- * when another link in the draft has it. The names of links marked for
- * removal count too, so undoing a removal never repeats a name. One already
- * in the draft is left as it is; one marked for removal is brought back with
- * its own name, and with the description given, when one is.
+ * Adds a picked target. Its link takes the name picked with it, or else is
+ * named after the target: the target's name, numbered when another link in
+ * the draft has it. The names of links marked for removal count too, so
+ * undoing a removal never repeats a name. One already in the draft is left as
+ * it is; one marked for removal is brought back with its own name, or the
+ * name picked, and with the description given, when one is.
  *
  * @param draft - The draft.
- * @param pick - The target and what its link is for.
+ * @param pick - The target, its link's name and what it is for.
  * @returns The new draft.
  */
 export const addToDraft = (
 	draft: DependencyDraft,
-	{ target, description }: DependencyPick,
+	{ target, name: pickedName = "", description }: DependencyPick,
 ): DependencyDraft => {
 	const existing = draft.links.find(
 		(link) => link.catalog_id === target.catalog_id,
@@ -172,9 +181,12 @@ export const addToDraft = (
 			return draft;
 		}
 		const restored = restoreInDraft(draft, target.catalog_id);
-		return description.trim()
-			? setDraftLinkDescription(restored, target.catalog_id, description)
+		const renamed = pickedName.trim()
+			? setDraftLinkName(restored, target.catalog_id, pickedName)
 			: restored;
+		return description.trim()
+			? setDraftLinkDescription(renamed, target.catalog_id, description)
+			: renamed;
 	}
 	const name = target.catalog_name || target.catalog_id;
 	const takenNames = draft.links
@@ -191,7 +203,9 @@ export const addToDraft = (
 				permission_name: target.permission_name,
 				catalog_global: target.catalog_global,
 				catalog_discoverable: target.catalog_discoverable,
-				dependency_name: getUniqueDependencyName(name, takenNames),
+				dependency_name:
+					pickedName.trim() ||
+					getUniqueDependencyName(name, takenNames),
 				dependency_description: description,
 				isNew: true,
 				isRemoved: false,
@@ -258,7 +272,27 @@ export const setDraftLinkDescription = (
 });
 
 /**
- * The name a new manual link gets, as no one types one: the target's name,
+ * Renames a link: the alias a Code app reads its target's id by. The draft
+ * keeps the name as typed; `validateDependencyNames` says when another link
+ * has it, and the save payload trims it.
+ *
+ * @param draft - The draft.
+ * @param id - The target's id.
+ * @param name - The new name.
+ * @returns The new draft.
+ */
+export const setDraftLinkName = (
+	draft: DependencyDraft,
+	id: string,
+	name: string,
+): DependencyDraft => ({
+	links: draft.links.map((link) =>
+		link.catalog_id === id ? { ...link, dependency_name: name } : link,
+	),
+});
+
+/**
+ * The name a new manual link gets when no one types one: the target's name,
  * or the name with " 2", " 3" and so on after it when another link has it,
  * kept to the name limit. A name is required, and unique per owner ignoring
  * case. The Add Dependencies dialog and the Code workbench's Engines panel
@@ -343,28 +377,32 @@ const getDependencyNameProblem = (
 };
 
 /**
- * What stops the draft being saved, by target: a name another link has
+ * What is wrong with some links' names, by target: a name another of them has
  * (ignoring case and spaces at the ends), or one too long. Links marked for
  * removal are not checked. Each name is counted once.
  *
- * @param draft - The draft.
- * @returns Each problem's message, by target id; empty when it can be saved.
+ * @param links - The links, each with its target's id and its name.
+ * @returns Each problem's message, by target id; empty when all will do.
  */
-export const validateDependencyDraft = (
-	draft: DependencyDraft,
+export const validateDependencyNames = (
+	links: readonly {
+		readonly catalog_id: string;
+		readonly dependency_name?: string | null;
+		readonly isRemoved?: boolean;
+	}[],
 ): ReadonlyMap<string, string> => {
 	const counts = new Map<string, number>();
-	for (const name of collectTakenNames(draft.links)) {
+	for (const name of collectTakenNames(links)) {
 		counts.set(name, (counts.get(name) ?? 0) + 1);
 	}
 	const problems = new Map<string, string>();
-	for (const link of draft.links) {
+	for (const link of links) {
 		if (link.isRemoved) {
 			continue;
 		}
 		// a name counted more than once is another link's too
 		const problem = getDependencyNameProblem(
-			link.dependency_name,
+			link.dependency_name ?? "",
 			(name) => (counts.get(name) ?? 0) > 1,
 		);
 		if (problem) {
@@ -377,8 +415,8 @@ export const validateDependencyDraft = (
 /**
  * The changes the draft holds against the links as saved, one per link, in
  * words for the change count's tooltip: each target added (with its name when
- * it is numbered, as another link has the target's), each removed, and each
- * saved link whose description changed.
+ * it is not the target's own), each removed, and each saved link renamed or
+ * whose description changed.
  *
  * @param draft - The draft.
  * @param saved - The owner's manual links as saved.
@@ -402,10 +440,20 @@ export const listDraftChanges = (
 			return [`Removed ${link.catalog_name}`];
 		}
 		const row = savedById.get(link.catalog_id);
-		return row &&
-			(row.dependency_description ?? "") !==
-				link.dependency_description.trim()
-			? [`${link.catalog_name}: description changed`]
+		if (!row) {
+			return [];
+		}
+		const changes = [
+			...((row.dependency_name ?? "") !== name
+				? [`renamed to ${name}`]
+				: []),
+			...((row.dependency_description ?? "") !==
+			link.dependency_description.trim()
+				? ["description changed"]
+				: []),
+		];
+		return changes.length > 0
+			? [`${link.catalog_name}: ${changes.join(", ")}`]
 			: [];
 	});
 };

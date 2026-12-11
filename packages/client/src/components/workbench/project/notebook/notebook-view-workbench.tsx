@@ -7,6 +7,7 @@ import type {
 	WorkbenchSnapshot,
 } from "@semoss/workbench";
 import { useWorkbenchCommands, Workbench } from "@semoss/workbench";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useProject } from "@/hooks";
 import {
 	WORKBENCH_COMPONENTS,
@@ -127,7 +128,9 @@ const LAYOUT_VERSIONS = {
 export const NotebookViewWorkbench: React.FC<NotebookViewWorkbenchProps> = ({
 	variant,
 }) => {
-	const { project } = useProject();
+	const { project, refresh } = useProject();
+	// saving the project's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "APP", app: project.project_id }, refresh);
 	const workbenchLayout = useMemo(
 		() => createNotebookViewWorkbenchLayout(project.project_id, variant),
 		[project.project_id, variant],

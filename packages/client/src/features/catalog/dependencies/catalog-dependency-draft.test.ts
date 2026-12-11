@@ -21,8 +21,9 @@ import {
 	removeFromDraft,
 	restoreInDraft,
 	setDraftLinkDescription,
+	setDraftLinkName,
 	toDraftPayload,
-	validateDependencyDraft,
+	validateDependencyNames,
 } from "./catalog-dependency-draft";
 
 const item = (
@@ -191,7 +192,7 @@ describe("dependency draft", () => {
 		).toEqual(["sales_db 2", "Sales_DB 3"]);
 		// so undoing the removal repeats no name
 		expect(
-			validateDependencyDraft(restoreInDraft(draft, "sales")).size,
+			validateDependencyNames(restoreInDraft(draft, "sales").links).size,
 		).toBe(0);
 	});
 
@@ -223,18 +224,20 @@ describe("dependency draft", () => {
 
 	it("flags a saved name used twice, ignoring case, but not on a removed link", () => {
 		let draft = createDependencyDraft(savedWithName("payroll", "sales_db"));
-		const problems = validateDependencyDraft(draft);
+		const problems = validateDependencyNames(draft.links);
 		expect(problems.get("sales")).toBe(NAME_TAKEN_MESSAGE);
 		expect(problems.get("payroll")).toBe(NAME_TAKEN_MESSAGE);
 		draft = removeFromDraft(draft, "sales");
-		expect(validateDependencyDraft(draft).size).toBe(0);
+		expect(validateDependencyNames(draft.links).size).toBe(0);
 	});
 
 	it("flags a saved name that is too long", () => {
 		const draft = createDependencyDraft(
 			savedWithName("sales", "x".repeat(256)),
 		);
-		expect(validateDependencyDraft(draft).get("sales")).toMatch(/255/);
+		expect(validateDependencyNames(draft.links).get("sales")).toMatch(
+			/255/,
+		);
 	});
 
 	it("saves every link not removed, trimmed, a private one by its id", () => {
@@ -280,6 +283,115 @@ describe("dependency draft", () => {
 
 const byId = (links: readonly DraftLink[]): ReadonlyMap<string, DraftLink> =>
 	new Map(links.map((link) => [link.catalog_id, link]));
+
+describe("dependency aliases", () => {
+	it("renames a link, and saves the new name trimmed", () => {
+		const draft = setDraftLinkName(
+			createDependencyDraft(SAVED),
+			"sales",
+			" Orders DB ",
+		);
+		expect(
+			draft.links.find((link) => link.catalog_id === "sales"),
+		).toMatchObject({ dependency_name: " Orders DB ", isNew: false });
+		expect(toDraftPayload(draft)[0]).toEqual({
+			id: "sales",
+			type: "DATABASE",
+			name: "Orders DB",
+			description: "Orders",
+		});
+		expect(validateDependencyNames(draft.links).size).toBe(0);
+	});
+
+	it("counts a rename, and a rename back to the saved name as none", () => {
+		let draft = setDraftLinkName(
+			createDependencyDraft(SAVED),
+			"sales",
+			"ORDERS",
+		);
+		draft = setDraftLinkDescription(draft, "sales", "Orders and accounts");
+		expect(listDraftChanges(draft, SAVED)).toEqual([
+			"SALES: renamed to ORDERS, description changed",
+		]);
+		draft = setDraftLinkDescription(draft, "sales", "Orders");
+		expect(listDraftChanges(draft, SAVED)).toEqual([
+			"SALES: renamed to ORDERS",
+		]);
+		draft = setDraftLinkName(draft, "sales", " SALES_DB ");
+		expect(listDraftChanges(draft, SAVED)).toHaveLength(0);
+	});
+
+	it("adds a target with the name picked for it, or named after it when that is empty", () => {
+		let draft = addToDraft(createDependencyDraft(SAVED), {
+			...LEDGER_PICK,
+			name: " Journal ",
+		});
+		draft = addToDraft(draft, {
+			target: database("archive", "Archive"),
+			name: "  ",
+			description: "",
+		});
+		expect(
+			draft.links.slice(-2).map((link) => link.dependency_name),
+		).toEqual(["Journal", "Archive"]);
+		expect(listDraftChanges(draft, SAVED)).toEqual([
+			"Added Ledger as Journal",
+			"Added Archive",
+		]);
+	});
+
+	it("brings back a link marked for removal with the name picked for it", () => {
+		let draft = removeFromDraft(createDependencyDraft(SAVED), "sales");
+		draft = addToDraft(draft, {
+			target: database("sales", "Sales"),
+			name: "Orders",
+			description: "",
+		});
+		expect(
+			draft.links.find((link) => link.catalog_id === "sales"),
+		).toMatchObject({
+			isRemoved: false,
+			dependency_name: "Orders",
+			dependency_description: "Orders",
+		});
+	});
+
+	it("flags a rename to another link's name, ignoring case and spaces, until it is renamed again", () => {
+		let draft = setDraftLinkName(
+			createDependencyDraft(SAVED),
+			"payroll",
+			"  Sales_db ",
+		);
+		const problems = validateDependencyNames(draft.links);
+		expect(problems.get("sales")).toBe(NAME_TAKEN_MESSAGE);
+		expect(problems.get("payroll")).toBe(NAME_TAKEN_MESSAGE);
+		draft = setDraftLinkName(draft, "payroll", "Payroll");
+		expect(validateDependencyNames(draft.links).size).toBe(0);
+	});
+
+	it("flags a picked name another link has, ignoring case", () => {
+		const draft = addToDraft(createDependencyDraft(SAVED), {
+			...LEDGER_PICK,
+			name: "sales_DB",
+		});
+		expect(validateDependencyNames(draft.links).get("ledger")).toBe(
+			NAME_TAKEN_MESSAGE,
+		);
+	});
+
+	it("checks any links' names, leaving out empty ones and removed links", () => {
+		const problems = validateDependencyNames([
+			{ catalog_id: "a", dependency_name: "Ledger" },
+			{ catalog_id: "b", dependency_name: "LEDGER" },
+			{ catalog_id: "c", dependency_name: "ledger", isRemoved: true },
+			{ catalog_id: "d", dependency_name: "" },
+			{ catalog_id: "e", dependency_name: null },
+			{ catalog_id: "f", dependency_name: "x".repeat(NAME_LIMIT + 1) },
+		]);
+		expect([...problems.keys()]).toEqual(["a", "b", "f"]);
+		expect(problems.get("f")).toMatch(/255/);
+	});
+});
 
 describe("getOwnDraftLink", () => {
 	it("finds the owner's own link only", () => {

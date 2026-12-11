@@ -20,6 +20,7 @@ import { AssistantStoreProvider } from "@/contexts/assistant.context";
 import { ASSISTANT_TOOL_PANEL } from "@/features/assistant-tools/assistant-tool-panel";
 import { ASSISTANT_TOOL_PANEL_TYPE } from "@/features/assistant-tools/assistant-tool-ui";
 import { CATALOG_ENGINES_PANEL } from "@/features/catalog/dependencies/catalog-engines-panel";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useAssistantStore } from "@/hooks/use-assistant-store";
 import { useProject } from "@/hooks/use-project";
 import type { BuildRun } from "@/stores/assistant/assistant.runs";
@@ -189,7 +190,9 @@ export const CODE_WORKBENCH_COMPONENTS: Record<
  */
 export const CodeWorkbench: React.FC = () => {
 	const emit = useWorkbench((s) => s.events.actions.emit);
-	const { project, permission } = useProject();
+	const { project, permission, refresh } = useProject();
+	// saving the project's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "APP", app: project.project_id }, refresh);
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	const workbenchLayout = useMemo(

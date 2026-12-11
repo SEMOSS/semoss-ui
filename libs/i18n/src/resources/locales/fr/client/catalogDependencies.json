@@ -1,0 +1,19 @@
+{
+	"name": {
+		"label": "Nom",
+		"labelFor": "Nom de {{target}}",
+		"description": "L'alias par lequel une application Code lit l'ID de cette dépendance. Laissez-le vide pour lui donner le nom de la dépendance.",
+		"taken": "Une autre dépendance porte déjà ce nom",
+		"tooLong": "Utilisez {{limit}} caractères au maximum"
+	},
+	"linkDialog": {
+		"addDescription": "Choisissez ce dont cet élément dépend, puis nommez chacun et indiquez son usage si vous le souhaitez. Enregistrez dans la barre d'outils pour les conserver.",
+		"editDescription": "Modifiez son nom ou son usage. Enregistrez dans la barre d'outils pour conserver la modification."
+	},
+	"manageEngines": {
+		"namesTitle": "Noms",
+		"namesDescription": "L'alias par lequel une application Code lit l'ID de chaque moteur. Laissez-en un vide pour lui donner le nom du moteur."
+	},
+	"problems_one": "1 dépendance a un nom qui ne peut pas être enregistré. Renommez-la ou supprimez-la avant d'enregistrer.",
+	"problems_other": "{{count}} dépendances ont des noms qui ne peuvent pas être enregistrés. Renommez-les ou supprimez-les avant d'enregistrer."
+}

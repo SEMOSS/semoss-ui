@@ -29,6 +29,7 @@ import { BlocksWorkspaceActions } from "@/components/blocks-workspace/blocks-wor
 import { ProjectNavbar } from "@/components/project/project-navbar";
 import { WorkspaceLoading } from "@/components/workspace/WorkspaceLoading";
 import { DesignerContext } from "@/contexts";
+import { useSmssJsonSaved } from "@/features/smss-json/use-smss-json-saved";
 import { useProject, useWorkspace } from "@/hooks";
 import { DesignerStore } from "@/stores";
 import {
@@ -354,7 +355,9 @@ const BlocksWorkbenchDock = ({
  */
 export const BlocksWorkbench: React.FC = observer(() => {
 	const { workspace } = useWorkspace();
-	const { project } = useProject();
+	const { project, refresh } = useProject();
+	// saving the project's smss.json changes what the layout read
+	useSmssJsonSaved({ type: "APP", app: project.project_id }, refresh);
 	const [state, setState] = useState<StateStore>();
 
 	// A reload loses whatever is in the designer, which is not saved until the

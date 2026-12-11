@@ -4,7 +4,9 @@ import { ConfigStore, SessionStore } from "@semoss/sdk";
 import { SessionProvider } from "@semoss/sdk/react";
 import type {
 	FileExplorerApi,
+	FileExplorerItemActions,
 	FileExplorerOptions,
+	FileItem,
 	FileMode,
 } from "@semoss/shared";
 import {
@@ -19,6 +21,8 @@ import { FILE_EXPLORER_PANEL } from "./file-explorer-panel";
 // explorer, and what it does with the paths the explorer reports back
 const captured = vi.hoisted(() => ({
 	options: null as unknown as FileExplorerOptions,
+	/** The row actions the panel hands its pane */
+	itemActions: null as null | ((item: FileItem) => FileExplorerItemActions),
 	explorer: {
 		capabilities: { mutate: true, upload: true },
 		header: { path: "/" },
@@ -44,6 +48,24 @@ vi.mock("@semoss/shared", async () => {
 		},
 	};
 });
+// the pane only lays the tree out; what matters is the row actions it gets
+vi.mock("./file-explorer-pane", () => ({
+	FileExplorerPane: ({
+		itemActions,
+	}: {
+		itemActions?: (item: FileItem) => FileExplorerItemActions;
+	}) => {
+		captured.itemActions = itemActions ?? null;
+		return null;
+	},
+}));
+// text reads as its key, with the values put in it
+vi.mock("@semoss/i18n", () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options ? `${key} ${JSON.stringify(options)}` : key,
+	}),
+}));
 vi.mock("@semoss/sdk/react", async () => ({
 	...(await vi.importActual<typeof import("@semoss/sdk/react")>(
 		"@semoss/sdk/react",
@@ -60,6 +82,10 @@ const COMPONENTS: Record<string, WorkbenchPanelConfigAny> = {
 		content: () => null,
 	},
 	[FILE_PANEL_TYPES.FILE_PDF_VIEWER]: { name: "PDF", content: () => null },
+	[FILE_PANEL_TYPES.FILE_SMSS_JSON_EDITOR]: {
+		name: "Catalog Settings",
+		content: () => null,
+	},
 };
 const FileExplorerPanel = FILE_EXPLORER_PANEL.content;
 
@@ -174,5 +200,33 @@ describe("FileExplorerPanel", () => {
 			]),
 		);
 		expect(paths()).toEqual([]);
+	});
+
+	it("opens a project's smss.json in its own editor from the row's Edit action", async () => {
+		const { store } = setup();
+		const smssJson = { name: "smss.json", path: "smss.json" };
+
+		const edit = captured
+			.itemActions?.(smssJson)
+			.actions?.find(
+				(action) => action?.tooltip === "fileExplorer.smssJson.edit",
+			);
+		await act(() => edit?.action(smssJson) ?? Promise.resolve());
+
+		const opened = store
+			.getState()
+			.layout.actions.findPanels(
+				(record) =>
+					record.type === FILE_PANEL_TYPES.FILE_SMSS_JSON_EDITOR,
+			);
+		expect(opened).toHaveLength(1);
+		expect(opened[0]).toMatchObject({
+			name: 'fileExplorer.smssJson.editorTab {"name":"smss.json"}',
+			config: { mode: MODE, name: "smss.json", path: "smss.json" },
+		});
+		// any other file has no such action
+		expect(
+			captured.itemActions?.({ name: "a.json", path: "a.json" }).actions,
+		).toEqual([]);
 	});
 });

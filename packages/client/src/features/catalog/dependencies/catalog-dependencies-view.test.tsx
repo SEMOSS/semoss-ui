@@ -49,6 +49,14 @@ const mocks = vi.hoisted(() => ({
 	refreshGraph: vi.fn(),
 }));
 
+// text reads as its key, with the values put in it
+vi.mock("@semoss/i18n", () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) =>
+			options ? `${key} ${JSON.stringify(options)}` : key,
+	}),
+}));
+
 // the guard needs a data router; the views here render in a memory router
 vi.mock("@/features/bulk-access-management/use-unsaved-changes-guard", () => ({
 	useUnsavedChangesGuard: () => ({
@@ -1433,7 +1441,7 @@ describe("editing dependencies on the canvas", () => {
 		).toBeInTheDocument();
 	});
 
-	it("marks saved links whose names clash, and keeps Save off until one is removed", async () => {
+	it("marks saved links whose names clash, and keeps them from being saved until one is renamed", async () => {
 		renderAgentView({
 			links: [
 				LINKS[1],
@@ -1441,7 +1449,7 @@ describe("editing dependencies on the canvas", () => {
 			] as Reply[],
 		});
 		startEditing();
-		const dialog = openLinkDialog("Search");
+		let dialog = openLinkDialog("Search");
 		fireEvent.change(
 			within(dialog).getByLabelText("Description of Search"),
 			{ target: { value: "Finds sources" } },
@@ -1449,25 +1457,35 @@ describe("editing dependencies on the canvas", () => {
 		fireEvent.click(
 			within(dialog).getByRole("button", { name: "Update Dependency" }),
 		);
+		// the dialog keeps the name another link has, with why, inline
+		expect(
+			await within(dialog).findByText("name.taken"),
+		).toBeInTheDocument();
+		fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
 
-		expect(saveButton()).toHaveAttribute("aria-disabled", "true");
-		expect(saveButton()).toHaveAccessibleDescription(
-			"Remove one of the links marked in red before saving",
-		);
-		expect(
-			screen.getByText(
-				"2 dependencies share names. Remove the extra ones before you can save.",
-			),
-		).toBeInTheDocument();
+		// the draft marks both links, and says so above the canvas
+		expect(screen.getByText('problems {"count":2}')).toBeInTheDocument();
 		expect(
 			within(screen.getByRole("complementary")).getByText(
 				"Another dependency already has this name",
 			),
 		).toBeInTheDocument();
-		fireEvent.click(screen.getByRole("button", { name: "Remove Search" }));
+
+		dialog = openLinkDialog("Search");
+		fireEvent.change(
+			within(dialog).getByLabelText('name.labelFor {"target":"Search"}'),
+			{ target: { value: "Search" } },
+		);
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "Update Dependency" }),
+		);
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
+		expect(screen.queryByText('problems {"count":2}')).toBeNull();
 		await waitFor(() =>
 			expect(saveButton()).toHaveAttribute("aria-disabled", "false"),
 		);
