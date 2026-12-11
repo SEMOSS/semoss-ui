@@ -22,6 +22,7 @@ import {
 	readAnnouncedTwins,
 	readOpenedTwins,
 } from "@/features/digital-twin/opened-twins";
+import { listSharedRoutines } from "@/features/routines/api/routine-shares";
 import { roomPath, twinChatPath } from "@/lib/workspace-paths";
 import { DashboardContext, type SourceSelection } from "./dashboard.context";
 import { dashboardStorageKey } from "./dashboard-layout";
@@ -151,6 +152,17 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 				},
 			});
 	}, [newShares, account, navigate]);
+	// The routines shared with the person. Like a shared persona, one arrives with no event, so the list is
+	// read again as often.
+	const loadRoutineShares = useCallback(
+		() => listSharedRoutines(actions),
+		[actions],
+	);
+	const routineShares = useVisibleResource(
+		loadRoutineShares,
+		true,
+		5 * 60_000,
+	);
 	function refreshSources(): void {
 		if (!brainEnabled) connection.refresh();
 		calendar.refresh();
@@ -201,6 +213,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 				calendar,
 				twinUpdates,
 				twinShares,
+				routineShares,
 				refreshSources,
 				refreshRevision,
 				microsoftSignedIn,

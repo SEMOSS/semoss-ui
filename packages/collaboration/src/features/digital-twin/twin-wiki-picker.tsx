@@ -15,6 +15,7 @@ import {
 	type WikiBundle,
 	type WikiPageSummary,
 } from "@/features/settings/api/wiki";
+import { useBrand } from "@/lib/brand";
 
 const HIDDEN_BY_DEFAULT = new Set(["log.md", "schema.md"]);
 
@@ -33,6 +34,7 @@ export function TwinWikiPicker({
 	twinId: string;
 	onAdded: () => void;
 }) {
+	const { name: appName } = useBrand();
 	const { actions } = useInsight();
 	const id = useId();
 	const [bundle, setBundle] = useState<WikiBundle | null>(null);
@@ -207,7 +209,7 @@ export function TwinWikiPicker({
 						<P className="text-muted-foreground text-xs">
 							{bundle?.exists
 								? "Try clearing your search or showing system/source files."
-								: "Ask Teamwork to save something in a chat and it will show up here."}
+								: `Ask ${appName} to save something in a chat and it will show up here.`}
 						</P>
 					</div>
 				) : (

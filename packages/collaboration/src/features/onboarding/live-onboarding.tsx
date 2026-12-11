@@ -18,6 +18,7 @@ import { Progress } from "@semoss/ui/progress";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { H2, P } from "@semoss/ui/typography";
+import { AppName, BrandName } from "@/components/common/brand";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { type InsightActions, pixel } from "@/lib/pixel";
 import { personaInterviewPath, personaPath } from "@/lib/workspace-paths";
@@ -169,7 +170,7 @@ export function LiveOnboarding({
 				<header className="flex flex-col gap-2">
 					<div className="flex items-center justify-between gap-2">
 						<P className="text-lg font-semibold tracking-tight">
-							teamwork<span className="text-primary">.</span>
+							<BrandName accentClassName="text-primary" />
 						</P>
 						{stage !== "welcome" && (
 							<Button
@@ -210,8 +211,8 @@ export function LiveOnboarding({
 								</H2>
 								<P className="text-muted-foreground max-w-2xl">
 									No mailbox import or waiting required.
-									Teamwork reads your Microsoft 365 data live
-									when you ask.
+									<AppName /> reads your Microsoft 365 data
+									live when you ask.
 								</P>
 							</div>
 

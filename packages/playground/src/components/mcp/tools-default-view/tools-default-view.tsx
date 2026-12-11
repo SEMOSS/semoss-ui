@@ -25,7 +25,10 @@ interface ToolsDefaultViewProps {
 	/** Room */
 	room: RoomStore;
 
-	/** Id of the app */
+	/**
+	 * Id of the project or engine that holds the tool, or empty for a platform
+	 * tool, such as ReadFile, which belongs to neither
+	 */
 	app: string;
 
 	/** Id of the message */
@@ -56,6 +59,12 @@ export const ToolsDefaultView = observer(
 		/*
 		 * Library hooks
 		 */
+		// The schema comes from the tool list of the project or engine that holds
+		// the tool, read the way ToolsView reads its info. A platform tool has
+		// neither, so nothing is read for it.
+		const engineType = tool.json._meta?.SMSS_ENGINE_TYPE;
+		const owner =
+			!engineType || engineType === "PROJECT" ? "project" : "engine";
 		const getMCP = usePixel<{
 			tools: {
 				name: string;
@@ -66,7 +75,7 @@ export const ToolsDefaultView = observer(
 					required?: string[];
 				};
 			}[];
-		}>(`GetMCPTools(project=["${app}"]);`, {
+		}>(app ? `GetMCPTools(${owner}=${JSON.stringify([app])});` : "", {
 			data: {
 				tools: [
 					{
@@ -154,6 +163,9 @@ export const ToolsDefaultView = observer(
 		// The call is over (succeeded or not), so the form is no longer actionable
 		// and the arguments it ran with become part of the record to display.
 		const hasExecuted = showResponse || toolFailed;
+		// A platform tool has no schema to build a form from, so it shows the
+		// arguments it was called with, as a finished call does.
+		const showsInputForm = !hasExecuted && Boolean(app);
 
 		/*
 		 * Functions
@@ -341,7 +353,7 @@ export const ToolsDefaultView = observer(
 					description={foundTool?.description}
 					inputSchema={foundTool?.inputSchema}
 					inputContent={
-						!hasExecuted ? (
+						showsInputForm ? (
 							<div className="h-full overflow-auto px-1 pb-2">
 								{getMCP.status === "ERROR" ||
 								(getMCP.status === "SUCCESS" && !foundTool) ? (

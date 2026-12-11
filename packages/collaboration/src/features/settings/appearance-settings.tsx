@@ -5,6 +5,7 @@ import { Label } from "@semoss/ui/label";
 import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { H2, P } from "@semoss/ui/typography";
+import { AppName } from "@/components/common/brand";
 /** Uses the app's existing persisted theme, including the system preference. */
 export function AppearanceSettings() {
 	const { theme, setTheme } = useTheme();
@@ -18,8 +19,8 @@ export function AppearanceSettings() {
 						Appearance
 					</H2>
 					<P className="text-muted-foreground text-base">
-						Choose how Teamwork looks. Changes apply immediately and
-						are saved in this browser.
+						Choose how <AppName /> looks. Changes apply immediately
+						and are saved in this browser.
 					</P>
 				</header>
 				<RadioGroup

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { buttonVariants } from "@semoss/ui/button";
 import { cn } from "@semoss/ui/utils";
+import { useBrand } from "@/lib/brand";
 import type { RoutineStatus } from "./routine-schema";
 
 interface RoutineAvailabilityProps {
@@ -19,6 +20,7 @@ export function RoutineAvailability({
 	isAvailable,
 	className,
 }: RoutineAvailabilityProps) {
+	const { name: appName } = useBrand();
 	return (
 		<>
 			{!isAvailable && (
@@ -30,7 +32,7 @@ export function RoutineAvailability({
 								/\bBrain\b/g,
 								"Settings",
 							) ||
-								"Your inbox connection, scheduler, or Teamwork model is unavailable. Check your connection or contact your administrator."}
+								`Your inbox connection, scheduler, or ${appName} model is unavailable. Check your connection or contact your administrator.`}
 							{!routine.mailboxAvailable && (
 								<Link
 									to="/brain/sources"

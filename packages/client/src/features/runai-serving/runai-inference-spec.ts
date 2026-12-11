@@ -704,6 +704,39 @@ function tryParseSimpleVllmArgs(rawArgs: string): {
 	};
 }
 
+/**
+ * Moves the form to the other launch mode and carries the container arguments across.
+ * Each mode holds its own copy (the guided fields, or `args`), so a switch that leaves
+ * one behind deploys arguments the user never saw change.
+ */
+export function switchRunaiLaunchMode(
+	state: RunaiSpecFormState,
+	mode: RunaiLaunchMode,
+): RunaiSpecFormState {
+	if (mode === state.launchMode) return state;
+	if (mode === "custom") {
+		return { ...state, launchMode: "custom", args: buildVllmArgs(state) };
+	}
+	const args = state.args.trim();
+	// Untouched since the guided fields wrote them: keep the fields as they were filled in.
+	if (args === buildVllmArgs(state)) return { ...state, launchMode: "vllm" };
+	// As when a spec is loaded, a command's arguments stay whole: their order is the command's.
+	const guided = state.command.trim() ? null : tryParseSimpleVllmArgs(args);
+	return {
+		...state,
+		launchMode: "vllm",
+		// shortcut: arguments with quotes go whole into the extra flags, split them with a
+		// shell tokenizer if people set a guided field that the extra flags already hold
+		...(guided ?? {
+			modelName: "",
+			servedModelName: "",
+			tensorParallelSize: "",
+			maxModelLen: "",
+			extraArgs: args,
+		}),
+	};
+}
+
 const KNOWN_TOP_LEVEL_SPEC_KEYS = new Set([
 	"image",
 	"command",

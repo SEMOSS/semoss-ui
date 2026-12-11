@@ -20,6 +20,11 @@ const tokens: ChartTokens = {
 	glassEdge: "glass-edge",
 	canvas: "canvas",
 	primary: "primary",
+	status: {
+		success: "success",
+		warning: "warning",
+		destructive: "destructive",
+	},
 	fontFamily: "computed-font",
 	fontSans: "Geist",
 };

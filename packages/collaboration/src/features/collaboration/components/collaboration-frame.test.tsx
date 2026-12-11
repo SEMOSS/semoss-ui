@@ -413,7 +413,7 @@ describe("CollaborationFrame", () => {
 			screen.queryByRole("button", { name: "Open navigation" }),
 		).not.toBeInTheDocument();
 		expect(header).not.toContainElement(
-			screen.getByRole("link", { name: "D.Work" }),
+			screen.getByRole("link", { name: "Collaboration" }),
 		);
 		await user.click(
 			screen.getByRole("button", { name: "Unpin navigation" }),
@@ -425,7 +425,9 @@ describe("CollaborationFrame", () => {
 			}),
 		).toBeVisible();
 		expect(
-			within(header as HTMLElement).getByRole("link", { name: "D.Work" }),
+			within(header as HTMLElement).getByRole("link", {
+				name: "Collaboration",
+			}),
 		).toBeVisible();
 		// a hero page draws the same bar over its photo, still with no fill
 		await act(() => router.navigate("/"));
@@ -448,7 +450,7 @@ describe("CollaborationFrame", () => {
 				.getByRole("button", { name: "Search" })
 				.closest("header") as HTMLElement;
 			expect(
-				within(header).queryByRole("link", { name: "D.Work" }),
+				within(header).queryByRole("link", { name: "Collaboration" }),
 			).not.toBeInTheDocument();
 			await user.click(
 				within(header).getByRole("button", { name: "Open navigation" }),
@@ -460,7 +462,7 @@ describe("CollaborationFrame", () => {
 				within(drawer).getByRole("navigation", { name: "Main" }),
 			).toBeVisible();
 			expect(
-				within(drawer).getByRole("link", { name: "D.Work" }),
+				within(drawer).getByRole("link", { name: "Collaboration" }),
 			).toBeVisible();
 			const pin = within(drawer).getByRole("button", {
 				name: "Pin navigation",
@@ -643,7 +645,9 @@ describe("CollaborationFrame", () => {
 		const dialog = screen.getByRole("dialog", {
 			name: "Navigation",
 		});
-		await user.click(within(dialog).getByRole("link", { name: "D.Work" }));
+		await user.click(
+			within(dialog).getByRole("link", { name: "Collaboration" }),
+		);
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);

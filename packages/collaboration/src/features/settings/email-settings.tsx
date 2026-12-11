@@ -27,6 +27,7 @@ import { H2, H3, P } from "@semoss/ui/typography";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { SignatureFrame } from "@/features/connectors/components/draft-look";
 import { sanitizeDraftHtml } from "@/features/email/email-html";
+import { useBrand } from "@/lib/brand";
 import { personaPath } from "@/lib/workspace-paths";
 import {
 	createDraftFolder,
@@ -36,7 +37,6 @@ import {
 } from "./draft-folder-api";
 
 const DEFAULT_FOLDER = "default";
-const SUGGESTED_NAME = "Teamwork Drafts";
 const FONTS = [
 	"Aptos",
 	"Calibri",
@@ -498,9 +498,10 @@ function NewFolderDialog({
 	onCreated: (folder: DraftFolder) => void;
 }) {
 	const { actions } = useInsight();
+	const { draftFolderName } = useBrand();
 	const fieldId = useId();
 	const [isOpen, setIsOpen] = useState(false);
-	const [name, setName] = useState(SUGGESTED_NAME);
+	const [name, setName] = useState(draftFolderName);
 	const [inInbox, setInInbox] = useState(false);
 	const [isBusy, setIsBusy] = useState(false);
 	const [error, setError] = useState("");

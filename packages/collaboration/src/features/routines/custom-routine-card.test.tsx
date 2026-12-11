@@ -26,6 +26,23 @@ vi.mock("./custom-routine-api", () => ({
 	// the Setup tab opens the routine's documents; this test does not read them
 	openRoutineDocuments: () => new Promise(() => {}),
 }));
+// the share window reads the server itself; the card's part is opening it for this routine and closing it
+vi.mock("./routine-share-dialog", () => ({
+	RoutineShareDialog: ({
+		routine: shared,
+		onClose,
+	}: {
+		routine: { id: string; name: string };
+		onClose: () => void;
+	}) => (
+		<div role="dialog" aria-label={`Share ${shared.name}`}>
+			{shared.id}
+			<button type="button" onClick={onClose}>
+				Close the share window
+			</button>
+		</div>
+	),
+}));
 
 const routine: CustomRoutine = {
 	id: "routine-1",
@@ -165,6 +182,39 @@ describe("A custom routine", () => {
 				/^Runs with your daily brief · Shown as a section of the brief$/,
 			),
 		).toBeVisible();
+	});
+
+	it("opens the share window for this routine from its menu, above Delete, and saves nothing by it", async () => {
+		const { user, onChange } = renderCard();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		const trigger = screen.getByRole("button", {
+			name: "More actions for Client asks digest",
+		});
+		act(() => trigger.focus());
+		await user.keyboard("{Enter}");
+		expect(
+			(await screen.findAllByRole("menuitem")).map(
+				(item) => item.textContent,
+			),
+		).toEqual(["Share routine", "Delete routine"]);
+		await user.click(
+			screen.getByRole("menuitem", { name: "Share routine" }),
+		);
+
+		const dialog = await screen.findByRole("dialog", {
+			name: "Share Client asks digest",
+		});
+		expect(dialog).toHaveTextContent("routine-1");
+		await user.click(
+			within(dialog).getByRole("button", {
+				name: "Close the share window",
+			}),
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		// sharing is not an edit of the routine
+		expect(api.saveCustomRoutine).not.toHaveBeenCalled();
+		expect(api.manageCustomRoutine).not.toHaveBeenCalled();
+		expect(onChange).not.toHaveBeenCalled();
 	});
 
 	it("deletes only after confirming, and keeps the dialog open with the reason when it cannot", async () => {

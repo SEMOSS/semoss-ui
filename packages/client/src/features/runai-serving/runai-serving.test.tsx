@@ -819,4 +819,61 @@ describe("NVIDIA Run:ai Model Serving UI", () => {
 			expect(pixel).toContain('"name":"VLLM_USE_RUST_FRONTEND"');
 		});
 	});
+
+	it("deploys a Max model length set after an earlier look at Custom Command", async () => {
+		renderRunaiPage();
+
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Deploy Model" }),
+		);
+		const dialog = await screen.findByRole("dialog", {
+			name: "Deploy Run:ai Inference Model",
+		});
+
+		fireEvent.change(within(dialog).getByLabelText("Workload name"), {
+			target: { value: "inkling-2-mini" },
+		});
+		const customTab = within(dialog).getByRole("tab", {
+			name: "Custom Spec",
+		});
+		fireEvent.mouseDown(customTab);
+		fireEvent.click(customTab);
+
+		fireEvent.change(
+			within(dialog).getByLabelText("Model path or Hugging Face ID"),
+			{ target: { value: "thinkingmachines/Inkling-2-Mini" } },
+		);
+		// The first look leaves Custom Command holding the arguments so far.
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "Custom Command" }),
+		);
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "vLLM Serving" }),
+		);
+		fireEvent.change(
+			within(dialog).getByLabelText("Max model length (optional)"),
+			{ target: { value: "1048576" } },
+		);
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "Custom Command" }),
+		);
+
+		const args =
+			"--model thinkingmachines/Inkling-2-Mini --max-model-len 1048576";
+		expect(
+			within(dialog).getByLabelText("Container arguments (optional)"),
+		).toHaveValue(args);
+
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "Deploy Model" }),
+		);
+		await waitFor(() => {
+			const call = mocks.runPixel.mock.calls.find(([pixel]) =>
+				String(pixel).startsWith(
+					'StartRunaiModel(name=["inkling-2-mini"]',
+				),
+			);
+			expect(String(call?.[0] ?? "")).toContain(`"args":"${args}"`);
+		});
+	});
 });

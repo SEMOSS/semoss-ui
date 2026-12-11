@@ -101,6 +101,51 @@ The main SEMOSS web application: catalogs, settings, access control, workbenches
   `KeepChangesInView` fits the canvas when other items are drawn; after a step it holds the item
   the step went from in place on screen and brings what the step brought into view without zooming
   in.
+- **The server narrows, pages and counts the jobs.** The Jobs page (`features/jobs/`) never reads
+  every job: `getScheduledJobPage` reads one page of the jobs a search, a project and a status
+  keep, in the order the columns set, with how many the filters keep; `getScheduledJobSummary`
+  gives the counts by state, the projects that have jobs (the Project filter's options) and when
+  the history last gained a row; `getScheduledJob` reads the job open in the sheet or the form.
+  Every admin scheduler read covers the scheduled jobs alone: the server keeps collaboration
+  routines out of the lists, the counts, the stats and the history, so the page shows exactly
+  the jobs it can act on.
+  Every read of the page goes through `usePolledRead` (`hooks/use-polled-read.ts`): a new query
+  or a refresh is a loud read, which replaces any read in flight and reports its failure, while a
+  change or a poll reads quietly, keeps the rows when it fails, and never cuts a read in flight
+  short. `useJobSummary` polls, faster while a run is going and at once when the browser tab is
+  shown again. The job list and the open job follow that poll and `useJobActions`'s change count;
+  the stats and the run history wait for the summary's first read and follow the history's last
+  update. Both lists stay mounted, and only the one shown reads.
+  Run history is read a page at a time with `getSchedulerHistoryPage`, which matches the jobs on
+  the server as the job list does and says whether runs follow the page. The run views
+  (`features/job-runs/`) read it, and so does the job's sheet (`features/job-details/`), whose
+  overview stats and first page of runs share one read. A job's runs stay in the history after
+  the job is deleted: such a run (`isJobDeleted`) shows the name stored on it (`getRunJobName`)
+  as plain text, labeled Deleted, and a search finds it by that name, its job's id or project.
+  A history row's `result` is `SUCCESS`, `FAILED` (a step of the pixel failed), `ENDPOINT_ERROR`
+  (the scheduler endpoint did not run the pixel) or `SKIPPED` (run times a schedule dropped, kept
+  as one row with their count and reason). `job-run-metrics.ts` owns the labels, the sentences,
+  `getRunJobName` and `isRunStarted`, which every stat uses to leave skipped run times out of the
+  runs it counts.
+  A job's `group` is the id of the project it runs for, or `DEFAULT_JOB_GROUP` for none, and
+  `getJobProjectName` (`features/job-status/`) is how the Jobs page names it
+  (`getGroupProjectName` from a group alone, as the Project filter does). `JobProjectAvatar`
+  pictures the project on the job list and in the Project filter, a schedule icon for a job of
+  no project; the form shows `ProjectSelect`'s own image. The Jobs page's run chart draws
+  `getSchedulerStats`'s `timeline`, slots the server starts in the viewer's time zone.
+  Both lists draw `JobFilterBar` (`features/job-filters/`) and share one `JobFilters`, the
+  search, project and status, held in the Jobs page's state and never stored. The run history
+  adds the Started filter, `JobFilters.window`: the time back from now its runs started in, which
+  a run count of the summary sets to the summary's window. Every filter goes to the server, which
+  narrows the rows before it pages them, so the browser never filters a page. A job state on the
+  run history keeps the runs of the jobs in it, so both lists show the same jobs. A status a list
+  does not offer shows as All there (`getOfferedChoice`) and stays set for the other list.
+  The add and edit form stays in `pages/jobs/`; the cron helpers it shares with the job list and
+  the sheet live in `features/job-cron/`. The form offers Run on Startup, which sets a job to also
+  run each time the platform starts, as every user of the Jobs pages is an admin. A job that waits
+  for its last run (overlap `WAIT`) can take a wait limit, `maxWaitMinutes`: a scheduled run that
+  would start more than that many minutes after its time is skipped and recorded as a `SKIPPED`
+  row, while Run Now and startup runs always run; the form sends no limit for any other overlap.
 
 ## Styling
 
@@ -136,4 +181,7 @@ touched paths can miss broken consumers. Check UI manually with `pnpm dev`.
 [workbench](../../libs/workbench/AGENTS.md), [testing](../../docs/standards/testing.md),
 [catalog dependencies](./src/features/catalog/dependencies/),
 [dependency map](./src/features/dependency-map/),
-[model serving](./src/features/model-serving/AGENTS.md).
+[model serving](./src/features/model-serving/AGENTS.md),
+[jobs](./src/features/jobs/), [job runs](./src/features/job-runs/),
+[job status](./src/features/job-status/), [job filters](./src/features/job-filters/),
+[job details](./src/features/job-details/), [job cron](./src/features/job-cron/).

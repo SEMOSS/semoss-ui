@@ -7,6 +7,15 @@
 @source "./**/*.{ts,tsx}";
 @source "../../automation/src/**/*.{ts,tsx}";
 
+:root {
+	/* the accent color of the app's name and mark; a theme can set its own (lib/brand.ts) */
+	--brand: var(--primary);
+}
+
+@theme inline {
+	--color-brand: var(--brand);
+}
+
 /* Today > Your work: a highlight gliding between rows */
 @layer components {
 	/* the rows set --glide-y/--glide-h on the track; it appears in place, then glides */

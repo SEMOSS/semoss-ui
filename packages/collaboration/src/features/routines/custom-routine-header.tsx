@@ -1,4 +1,4 @@
-import { MoreHorizontal, Play, Trash2 } from "lucide-react";
+import { MoreHorizontal, Play, Trash2, UserPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
@@ -20,17 +20,9 @@ import {
 import { FormSwitch } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
 import { H2 } from "@semoss/ui/typography";
-import type { CustomRoutine } from "./custom-routine-schema";
+import { type CustomRoutine, DELIVERY_STATUS } from "./custom-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { describeSchedule } from "./routine-schedule-summary";
-
-/** Where the result goes, as the status line says it. */
-const DELIVERY_STATUS = {
-	email: "Emails you",
-	teams: "Messages you in Teams",
-	brief: "Shown as a section of the brief",
-	none: "Kept here",
-} as const;
 
 interface CustomRoutineHeaderProps {
 	/** The saved routine: its schedule, delivery, and last run. */
@@ -43,17 +35,23 @@ interface CustomRoutineHeaderProps {
 	isStarting: boolean;
 	/** Starts a run now, off the schedule. */
 	onRunNow: () => void;
+	/** Opens who the routine is shared with. */
+	onShare: () => void;
 	/** Deletes the routine; rejects with a message for the dialog. */
 	onDelete: () => Promise<void>;
 }
 
-/** One routine's name, one status line, and its controls: on or off, Run now, and Delete behind a confirmation. */
+/**
+ * One routine's name, one status line, and its controls: on or off, Run now, and a menu with Share and, behind a
+ * confirmation, Delete.
+ */
 export function CustomRoutineHeader({
 	routine,
 	name,
 	saveStatus,
 	isStarting,
 	onRunNow,
+	onShare,
 	onDelete,
 }: CustomRoutineHeaderProps) {
 	const [isConfirming, setIsConfirming] = useState(false);
@@ -164,6 +162,10 @@ export function CustomRoutineHeader({
 							<MoreHorizontal aria-hidden="true" />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={onShare}>
+								<UserPlus aria-hidden="true" />
+								Share routine
+							</DropdownMenuItem>
 							<DropdownMenuItem
 								variant="destructive"
 								onClick={() => setIsConfirming(true)}

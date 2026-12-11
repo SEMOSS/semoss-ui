@@ -19,6 +19,7 @@ import { RoutineDocuments } from "./routine-documents";
 import { RoutineHistory } from "./routine-history";
 import { RoutineResult, type RoutineResultCopy } from "./routine-result";
 import { RoutineSaveStatus } from "./routine-save-status";
+import { RoutineShareDialog } from "./routine-share-dialog";
 import { useRoutineAutosave } from "./use-routine-autosave";
 
 const RESULT_COPY: RoutineResultCopy = {
@@ -66,6 +67,7 @@ export function CustomRoutineCard({
 	const [tab, setTab] = useState("result");
 	const [runError, setRunError] = useState("");
 	const [isStarting, setIsStarting] = useState(false);
+	const [isSharing, setIsSharing] = useState(false);
 	const form = useForm<CustomRoutineSettings>({
 		resolver: zodResolver(customRoutineSettingsSchema),
 		defaultValues: formValues(routine),
@@ -140,6 +142,7 @@ export function CustomRoutineCard({
 					}
 					isStarting={isStarting}
 					onRunNow={() => void handleRunNow()}
+					onShare={() => setIsSharing(true)}
 					onDelete={handleDelete}
 				/>
 				<Tabs value={tab} onValueChange={setTab} className="gap-0">
@@ -207,6 +210,13 @@ export function CustomRoutineCard({
 					</TabsContent>
 				</Tabs>
 			</Form>
+			{/* beside the form, not in it: React would pass a submit in the window up to the routine's autosave */}
+			{isSharing && (
+				<RoutineShareDialog
+					routine={routine}
+					onClose={() => setIsSharing(false)}
+				/>
+			)}
 		</Card>
 	);
 }

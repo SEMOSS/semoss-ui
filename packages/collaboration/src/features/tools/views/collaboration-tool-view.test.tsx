@@ -426,7 +426,7 @@ it("names the skill and twin file tools, and their fields, in the app's words", 
 		assistantAvailable: true,
 	});
 	const routine = render(<ToolContent toolId="tool" />);
-	expect(await screen.findByText("Teamwork model ready")).toBeInTheDocument();
+	expect(await screen.findByText("Model ready")).toBeInTheDocument();
 	routine.unmount();
 
 	// in the chat a twin's owner has with it

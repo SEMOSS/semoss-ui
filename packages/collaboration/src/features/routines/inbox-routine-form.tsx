@@ -21,6 +21,7 @@ import {
 } from "@semoss/ui/form";
 import { SelectItem } from "@semoss/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { useBrand } from "@/lib/brand";
 import {
 	INBOX_PRIORITY_LIMIT,
 	INBOX_SECTION_LABELS,
@@ -142,6 +143,7 @@ export function InboxRoutineForm({
 	onSave,
 	onRunNow,
 }: InboxRoutineFormProps) {
+	const { draftFolderName } = useBrand();
 	const id = useId();
 	const form = useForm<RoutineFormValues>({
 		resolver: zodResolver(formSchema),
@@ -324,7 +326,7 @@ export function InboxRoutineForm({
 							<FormSwitch
 								name="writeDrafts"
 								label="Write reply drafts"
-								description="Saves a draft for each email that needs your reply, under Drafts > Teamwork drafts. Drafts are never sent."
+								description={`Saves a draft for each email that needs your reply, under Drafts > ${draftFolderName}. Drafts are never sent.`}
 							/>
 							<fieldset className="flex min-w-0 flex-col gap-3">
 								<legend className="mb-3 text-sm font-medium">

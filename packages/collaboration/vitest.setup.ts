@@ -1,5 +1,13 @@
 import { configure } from "@testing-library/react";
+import { vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+
+// The brand comes from the server's theme through `useConfig`, which most tests' `@semoss/sdk/react` mocks
+// leave out; with no theme the app is plain "Collaboration", so tests see that brand.
+vi.mock("@/lib/brand", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@/lib/brand")>();
+	return { ...actual, useBrand: () => actual.DEFAULT_BRAND };
+});
 
 // Base UI popups open and close on timers and animation frames; the 1s default is too tight on a busy machine.
 configure({ asyncUtilTimeout: 4000 });

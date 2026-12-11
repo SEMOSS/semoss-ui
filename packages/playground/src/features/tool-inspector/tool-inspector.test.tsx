@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
 	decideAgent: vi.fn().mockResolvedValue(undefined),
 	find: vi.fn(),
 	toastAdd: vi.fn(),
+	pixel: vi.fn(),
 }));
 
 vi.mock("@semoss/i18n", () => ({
@@ -38,21 +39,24 @@ vi.mock("@/stores/message/response-message.store", () => ({
 	ResponseMessageStore: class {},
 }));
 vi.mock("@semoss/sdk/react", () => ({
-	usePixel: () => ({
-		status: "SUCCESS",
-		data: {
-			tools: [
-				{
-					name: "example_tool",
-					description: "The declared tool description.",
-					inputSchema: {
-						properties: { subject: { type: "string" } },
-						required: ["subject"],
+	usePixel: (pixel: string) => {
+		mocks.pixel(pixel);
+		return {
+			status: "SUCCESS",
+			data: {
+				tools: [
+					{
+						name: "example_tool",
+						description: "The declared tool description.",
+						inputSchema: {
+							properties: { subject: { type: "string" } },
+							required: ["subject"],
+						},
 					},
-				},
-			],
-		},
-	}),
+				],
+			},
+		};
+	},
 }));
 vi.mock("@/features/connectors/use-connect-provider", () => ({
 	useConnectProvider: () => vi.fn(),
@@ -396,6 +400,63 @@ test("completed default tools show the arguments actually executed and no execut
 	expect(
 		screen.getByRole("textbox", { name: /inspector.input/ }),
 	).toHaveValue(JSON.stringify(tool.parameters, null, 2));
+	expect(
+		screen.queryByRole("button", { name: "form.execute" }),
+	).not.toBeInTheDocument();
+});
+
+test("default tools read their schema from the project or engine that holds them", () => {
+	render(
+		<ToolsDefaultView
+			tool={createTool("INITIAL")}
+			room={{} as RoomStore}
+			app="example-app"
+			message="message-1"
+		/>,
+	);
+	expect(mocks.pixel).toHaveBeenCalledWith(
+		'GetMCPTools(project=["example-app"]);',
+	);
+	cleanup();
+	const engineTool = createTool("INITIAL");
+	runInAction(() => {
+		engineTool.json._meta.SMSS_ENGINE_TYPE = "FUNCTION";
+	});
+	render(
+		<ToolsDefaultView
+			tool={engineTool}
+			room={{} as RoomStore}
+			app="function-engine"
+			message="message-1"
+		/>,
+	);
+	expect(mocks.pixel).toHaveBeenCalledWith(
+		'GetMCPTools(engine=["function-engine"]);',
+	);
+});
+
+test("a platform tool reads no schema and shows the arguments it was called with", async () => {
+	const user = userEvent.setup();
+	const tool = createTool("INITIAL");
+	tool.parameters = { path: "notes.doc" };
+	render(
+		<ToolsDefaultView
+			tool={tool}
+			room={{} as RoomStore}
+			app=""
+			message="message-1"
+		/>,
+	);
+	expect(mocks.pixel).toHaveBeenCalledWith("");
+	expect(mocks.pixel).not.toHaveBeenCalledWith(
+		expect.stringContaining("GetMCPTools"),
+	);
+	await user.click(screen.getByRole("tab", { name: "inspector.input" }));
+	await user.click(screen.getByRole("button", { name: "inspector.raw" }));
+	expect(
+		screen.getByRole("textbox", { name: /inspector.input/ }),
+	).toHaveValue(JSON.stringify(tool.parameters, null, 2));
+	expect(screen.queryByText("form.schemaLoading")).not.toBeInTheDocument();
 	expect(
 		screen.queryByRole("button", { name: "form.execute" }),
 	).not.toBeInTheDocument();

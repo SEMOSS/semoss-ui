@@ -32,6 +32,7 @@ import { Progress } from "@semoss/ui/progress";
 import { Switch } from "@semoss/ui/switch";
 import { P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
+import { AppName } from "@/components/common/brand";
 import { PersonAvatar } from "../collaboration/components/person-avatar";
 import {
 	type AccountSuggestion,
@@ -114,14 +115,14 @@ export function WelcomeStep({
 				eyebrow="Before you start"
 				title="Set up with your mail"
 			>
-				Set up Teamwork with your recent mail. Choose what to exclude,
-				review your people and topics, and find conversations that need
-				your attention. Nothing is read until you start.
+				Set up <AppName /> with your recent mail. Choose what to
+				exclude, review your people and topics, and find conversations
+				that need your attention. Nothing is read until you start.
 			</StepHeader>
 			<ul className="text-muted-foreground space-y-2 text-sm">
 				<li>Choose how much recent mail to include.</li>
 				<li>
-					Exclude senders and domains you do not want in Teamwork.
+					Exclude senders and domains you do not want in <AppName />.
 				</li>
 				<li>Review the people and topics suggested for you.</li>
 			</ul>
@@ -717,8 +718,8 @@ export function ImportStep({
 				eyebrow={eyebrow}
 				title={`Bring in the last ${days} days`}
 			>
-				Add recent email conversations to Teamwork. Include Teams chats
-				if you want them in Work. Your exclusions still apply.
+				Add recent email conversations to <AppName />. Include Teams
+				chats if you want them in Work. Your exclusions still apply.
 			</StepHeader>
 			{active ? (
 				<div className="flex flex-col gap-2">

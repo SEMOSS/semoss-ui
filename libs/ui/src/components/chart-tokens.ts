@@ -17,6 +17,15 @@ export interface ChartTokens {
 	/** The opaque page `background`, used where a stroke must cut through marks. */
 	canvas: string;
 	primary: string;
+	/**
+	 * The status colors, for a series that is itself a status, such as runs that succeeded or
+	 * failed; a chart pairs each with its label.
+	 */
+	status: {
+		success: string;
+		warning: string;
+		destructive: string;
+	};
 	/** The resolved `font-family` of the element read. */
 	fontFamily: string;
 	/** `--font-sans`, so chart text matches the UI even when the element sets another font. */
@@ -39,6 +48,11 @@ export function readChartTokens(element: HTMLElement): ChartTokens {
 		glassEdge: token("glass-edge"),
 		canvas: token("background"),
 		primary: token("primary"),
+		status: {
+			success: token("success"),
+			warning: token("warning"),
+			destructive: token("destructive"),
+		},
 		fontFamily: getComputedStyle(element).fontFamily,
 		fontSans: token("font-sans"),
 	};

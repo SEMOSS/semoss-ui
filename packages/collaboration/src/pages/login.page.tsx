@@ -4,8 +4,8 @@ import { LoginForm } from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
 import { Spinner } from "@semoss/ui/spinner";
 import { H2 } from "@semoss/ui/typography";
-import { AppLogo } from "@/components/common/app-logo";
-import { lexicon } from "@/lib/lexicon";
+import { BrandLogo } from "@/components/common/brand";
+import { useBrand } from "@/lib/brand";
 
 function getReturnTarget(state: unknown): string {
 	if (
@@ -25,6 +25,7 @@ function getReturnTarget(state: unknown): string {
  * Microsoft), then sends the user back to where they were going.
  */
 export const LoginPage = () => {
+	const { name } = useBrand();
 	const status = useSession((state) => state.status);
 	const { state } = useLocation();
 	const target = getReturnTarget(state);
@@ -46,9 +47,9 @@ export const LoginPage = () => {
 		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
 			<div className="flex justify-center md:justify-start">
 				<div className="flex items-center gap-2 font-medium">
-					<AppLogo className="h-9" />
+					<BrandLogo className="h-9" />
 					{/* the logo spells the name; the heading says it to a screen reader */}
-					<H2 className="sr-only">{lexicon.app}</H2>
+					<H2 className="sr-only">{name}</H2>
 				</div>
 			</div>
 			<div className="flex flex-1 items-center justify-center">
