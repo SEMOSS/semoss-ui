@@ -4,5 +4,36 @@
 		"running": "En cours d'exécution",
 		"completed": "Terminé",
 		"failed": "Échoué"
+	},
+	"queue": {
+		"title": "Messages en attente",
+		"remove": "Retirer",
+		"removeLabel": "Retirer le message en attente",
+		"loadError": "Impossible de charger les messages en attente.",
+		"agent": "l'agent",
+		"sendNow": "Envoyer maintenant. {{Agent}} le lira à sa prochaine étape.",
+		"sendAfter": "Envoyer Après",
+		"sendAfterHint": "Envoyer quand {{agent}} aura terminé (Alt+Entrée)",
+		"readCaption": "Envoyé pendant que {{agent}} travaillait",
+		"state": {
+			"STEER": "{{Agent}} le lira à sa prochaine étape",
+			"STEER_PAUSED": "{{Agent}} le lira quand vous aurez répondu à la question ci-dessus.",
+			"STEER_ATTACHMENTS": "Contient des pièces jointes : il s'exécutera quand {{agent}} aura terminé.",
+			"STEER_UNSTEERABLE": "{{Agent}} ne peut pas recevoir de nouveaux messages pendant son travail : celui-ci s'exécutera une fois ce travail terminé.",
+			"AFTER": "S'exécutera quand {{agent}} aura terminé",
+			"AFTER_PAUSED": "S'exécutera quand {{agent}} aura terminé. Votre réponse est attendue ci-dessus.",
+			"STARTING": "Démarrage...",
+			"REMOVING": "Retrait...",
+			"STALLED": "N'a pas démarré. Retirez-le et envoyez-le à nouveau."
+		},
+		"notice": {
+			"SENT_STEER": "Message envoyé. {{Agent}} le lira à sa prochaine étape.",
+			"SENT_AFTER": "Message ajouté. Il s'exécutera quand {{agent}} aura terminé.",
+			"READ": "{{Agent}} a lu votre message.",
+			"REMOVED": "Message retiré.",
+			"NOT_REMOVED_READ": "Impossible de le retirer. {{Agent}} a déjà lu ce message.",
+			"NOT_REMOVED_STARTED": "Impossible de le retirer. Ce message a déjà démarré.",
+			"NOT_REMOVED": "Impossible de retirer le message. Réessayez."
+		}
 	}
 }

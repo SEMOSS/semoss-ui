@@ -4,5 +4,36 @@
 		"running": "Bezig",
 		"completed": "Voltooid",
 		"failed": "Mislukt"
+	},
+	"queue": {
+		"title": "Wachtende berichten",
+		"remove": "Verwijderen",
+		"removeLabel": "Wachtend bericht verwijderen",
+		"loadError": "De wachtende berichten konden niet worden geladen.",
+		"agent": "de agent",
+		"sendNow": "Nu verzenden. {{Agent}} leest het bij de volgende stap.",
+		"sendAfter": "Daarna Verzenden",
+		"sendAfterHint": "Verzenden wanneer {{agent}} klaar is (Alt+Enter)",
+		"readCaption": "Verzonden terwijl {{agent}} aan het werk was",
+		"state": {
+			"STEER": "Wacht op de volgende stap van {{agent}}",
+			"STEER_PAUSED": "{{Agent}} leest dit zodra je de vraag hierboven beantwoordt.",
+			"STEER_ATTACHMENTS": "Heeft bijlagen en wordt daarom uitgevoerd wanneer {{agent}} klaar is.",
+			"STEER_UNSTEERABLE": "{{Agent}} kan tijdens het werk geen nieuwe berichten aannemen, dus dit wordt daarna uitgevoerd.",
+			"AFTER": "Wordt uitgevoerd wanneer {{agent}} klaar is",
+			"AFTER_PAUSED": "Wordt uitgevoerd wanneer {{agent}} klaar is. Er wordt op je antwoord hierboven gewacht.",
+			"STARTING": "Starten...",
+			"REMOVING": "Verwijderen...",
+			"STALLED": "Niet gestart. Verwijder het en verzend het opnieuw."
+		},
+		"notice": {
+			"SENT_STEER": "Bericht verzonden. {{Agent}} leest het bij de volgende stap.",
+			"SENT_AFTER": "Bericht toegevoegd. Het wordt uitgevoerd wanneer {{agent}} klaar is.",
+			"READ": "{{Agent}} heeft je bericht gelezen.",
+			"REMOVED": "Bericht verwijderd.",
+			"NOT_REMOVED_READ": "Verwijderen is niet gelukt. {{Agent}} heeft dat bericht al gelezen.",
+			"NOT_REMOVED_STARTED": "Verwijderen is niet gelukt. Dat bericht is al gestart.",
+			"NOT_REMOVED": "Het bericht kon niet worden verwijderd. Probeer het opnieuw."
+		}
 	}
 }

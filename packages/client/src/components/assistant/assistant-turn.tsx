@@ -321,6 +321,24 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 		activity.kind === "message" ? (
 			activity.message.kind === "reasoning" ? (
 				<ThinkingBlock message={activity.message} />
+			) : activity.message.kind === "steer" ? (
+				// the user's own message, where the run read it
+				<div className="ms-auto flex w-full max-w-[85%] flex-col items-end gap-1">
+					<span className="text-muted-foreground text-xs">
+						You
+						{formatTime(activity.message.timestamp)
+							? ` · ${formatTime(activity.message.timestamp)}`
+							: ""}
+					</span>
+					<div className="w-fit max-w-full rounded-2xl bg-accent px-4 py-3 leading-normal">
+						<p className="wrap-break-word whitespace-pre-wrap text-sm">
+							{activity.message.text}
+						</p>
+					</div>
+					<span className="text-muted-foreground text-xs">
+						Sent while the assistant was working
+					</span>
+				</div>
 			) : (
 				<div className="min-w-0 text-sm">
 					<AssistantMarkdown>

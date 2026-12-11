@@ -4,5 +4,36 @@
 		"running": "Running",
 		"completed": "Completed",
 		"failed": "Failed"
+	},
+	"queue": {
+		"title": "Waiting Messages",
+		"remove": "Remove",
+		"removeLabel": "Remove Waiting Message",
+		"loadError": "Could not load the waiting messages.",
+		"agent": "the agent",
+		"sendNow": "Send now. {{Agent}} reads it at its next step.",
+		"sendAfter": "Send After",
+		"sendAfterHint": "Send when {{agent}} finishes (Alt+Enter)",
+		"readCaption": "Sent while {{agent}} was working",
+		"state": {
+			"STEER": "Waiting for {{agent}}'s next step",
+			"STEER_PAUSED": "{{Agent}} reads this once you answer the question above.",
+			"STEER_ATTACHMENTS": "Has attachments, so it runs when {{agent}} finishes.",
+			"STEER_UNSTEERABLE": "{{Agent}} cannot take new messages while it works, so this runs when it finishes.",
+			"AFTER": "Runs when {{agent}} finishes",
+			"AFTER_PAUSED": "Runs when {{agent}} finishes. It is waiting for your answer above.",
+			"STARTING": "Starting...",
+			"REMOVING": "Removing...",
+			"STALLED": "Did not start. Remove it and send it again."
+		},
+		"notice": {
+			"SENT_STEER": "Message sent. {{Agent}} reads it at its next step.",
+			"SENT_AFTER": "Message added. It runs when {{agent}} finishes.",
+			"READ": "{{Agent}} read your message.",
+			"REMOVED": "Message removed.",
+			"NOT_REMOVED_READ": "Could not remove it. {{Agent}} already read that message.",
+			"NOT_REMOVED_STARTED": "Could not remove it. That message already started.",
+			"NOT_REMOVED": "Could not remove the message. Try again."
+		}
 	}
 }

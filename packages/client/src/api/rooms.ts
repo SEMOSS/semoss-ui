@@ -146,6 +146,12 @@ export type PlaygroundMessage = {
 		agentRunStatus?: "CANCELLED" | "FAILED";
 		/** Whether that reply holds text the run wrote before it stopped. */
 		agentRunPartialText?: boolean;
+		/**
+		 * What the user sent while the run worked, on the tool-results
+		 * message the run read it with. Read it with the SDK's
+		 * `readAgentSteers`.
+		 */
+		agentSteers?: unknown;
 	};
 	/** Ordered content parts of the message. */
 	parts?: PlaygroundMessagePart[];

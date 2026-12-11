@@ -1,6 +1,12 @@
 import { createStore, type StoreApi } from "zustand";
-import type { AgentRunItemEvent, AgentRunSnapshot } from "@semoss/sdk";
+import type {
+	AgentRunDelivery,
+	AgentRunItemEvent,
+	AgentRunSnapshot,
+	AgentRunSteerRead,
+} from "@semoss/sdk";
 import {
+	AgentQueueStore,
 	AgentStore,
 	decideAgentRunAction,
 	getAgentRun,
@@ -53,6 +59,7 @@ import type {
 	WorkbenchRunRecord,
 } from "./assistant.runs";
 import {
+	addSteers,
 	applyStreamBatch,
 	attachDurableMessages,
 	createBuildRunFromRecord,
@@ -245,6 +252,12 @@ export interface AssistantState {
 	activeRunId: string | null;
 	/** True while submit() is uploading files and starting the run. */
 	isSending: boolean;
+	/**
+	 * The messages sent to the room while a run worked there that have not
+	 * started: what the composer lists as waiting. One object for the life
+	 * of the store, pointed at the open room.
+	 */
+	queue: AgentQueueStore;
 	/** Unsent composer draft, preserved while the composer is unmounted. */
 	draft: string;
 	/** Transient notices rendered inline on the timeline. */
@@ -289,8 +302,23 @@ export interface AssistantState {
 	 * completion. Failures surface as error notices. Resolves true when
 	 * a run was started or commands were applied, false when nothing
 	 * happened (so the composer restores the draft).
+	 *
+	 * While `isBusy()`, the prompt is sent to the room as a waiting message
+	 * instead: `delivery` says whether the working run reads it at its next
+	 * step (`steer`, the default) or it runs once that run finishes
+	 * (`after`). It then resolves true as soon as the backend took the
+	 * message, and the room's options are left as the working run has them.
 	 */
-	submit: (prompt: string, files?: File[]) => Promise<boolean>;
+	submit: (
+		prompt: string,
+		files?: File[],
+		delivery?: AgentRunDelivery,
+	) => Promise<boolean>;
+	/**
+	 * Whether a prompt sent now waits for the assistant instead of starting
+	 * a run: a run holds the room, or messages already wait in it.
+	 */
+	isBusy: () => boolean;
 	/**
 	 * Approve or reject the pending action `actionId` on run `runId`,
 	 * then reconcile the run so a resumed stream is re-watched. Resolves
@@ -494,6 +522,11 @@ export const createAssistantStore = (
 	};
 
 	let detachNotifications: (() => void) | null = null;
+	// One queue for the life of the store; it follows the open room.
+	const queue = new AgentQueueStore();
+	/** Assigned by the store below; shows a waiting message that started. */
+	let watchStarted: () => void = () => undefined;
+	let detachQueue: (() => void) | null = null;
 
 	const store = createStore<AssistantState>()((set, get) => {
 		/**
@@ -596,6 +629,66 @@ export const createAssistantStore = (
 				(panel) => panel.type === ASSISTANT_TOOL_PANEL_TYPE,
 			))
 				layout.closePanel(panel.id);
+		};
+
+		/**
+		 * Take what a run says it read of the waiting messages and show each,
+		 * once, on that run's feed where it read it.
+		 *
+		 * @name showSteers
+		 * @param runId - The run that reports them.
+		 * @param read - The run's `progress.steers`.
+		 * @param fetchMissing - Read the run's saved messages for the words
+		 * of a message sent from another tab, which this store never listed.
+		 */
+		const showSteers = (
+			runId: string,
+			read: AgentRunSteerRead[] | undefined,
+			fetchMissing: boolean,
+		): void => {
+			const steers = queue.markRead(read ?? []);
+			if (steers.length === 0) return;
+			updateRunStore((store) => addSteers(store, { runId, steers }));
+			if (fetchMissing && steers.some((steer) => !steer.text)) {
+				void get().fetchRun(runId);
+			}
+		};
+
+		/**
+		 * Say how a watched run ended when it failed, was cancelled by
+		 * something other than stop(), or its stream was lost.
+		 *
+		 * @name noteRunOutcome
+		 * @param runId - The watched run.
+		 * @param snapshot - The snapshot its watcher resolved with.
+		 * @param runSignal - The abort signal active when the run attached.
+		 */
+		const noteRunOutcome = (
+			runId: string,
+			snapshot: AgentRunSnapshot,
+			runSignal: AbortSignal,
+		): void => {
+			const finalStatus = (snapshot.status ?? "").trim().toUpperCase();
+			const stoppedByUser = stoppedRunIds.delete(runId);
+			if (
+				finalStatus === "FAILED" ||
+				(finalStatus === "CANCELLED" && !stoppedByUser)
+			) {
+				pushNotice(
+					buildRunFailureMessage(snapshot, get().maxTurns),
+					"error",
+				);
+			} else if (
+				(finalStatus === "SUBMITTED" || finalStatus === "RUNNING") &&
+				!runSignal.aborted
+			) {
+				// The stream ended without the run pausing or
+				// finishing — the poll transport gave up.
+				pushNotice(
+					"Lost connection to the assistant run stream. The run may still be executing — resume this conversation to reconnect.",
+					"error",
+				);
+			}
 		};
 
 		/**
@@ -702,6 +795,7 @@ export const createAssistantStore = (
 								droppedEvents: meta.droppedEvents,
 							}),
 						);
+						showSteers(runId, snapshot.progress?.steers, true);
 						const assistant = get();
 						const run = assistant.runs[runId];
 						if (run) {
@@ -776,6 +870,8 @@ export const createAssistantStore = (
 								reconciled: true,
 							}),
 						);
+						// their words came with the saved messages above
+						showSteers(runId, record.progress?.steers, false);
 						if (!isTerminalAgentRunStatus(record.status)) return;
 
 						const assistant = get();
@@ -872,6 +968,59 @@ export const createAssistantStore = (
 				}),
 			);
 			return record;
+		};
+
+		/**
+		 * Show the oldest waiting message that started as a run of its own,
+		 * once nothing else is being watched: its turn, and its stream until
+		 * the first pause or the end, as submit() does for a run it started.
+		 */
+		watchStarted = (): void => {
+			const state = get();
+			if (
+				!state.insightId ||
+				!state.roomId ||
+				state.isSending ||
+				state.activeRunId ||
+				queue.getSnapshot().started.length === 0
+			) {
+				return;
+			}
+			// Set first: taking the message tells the queue's listeners, and
+			// this function is one of them.
+			setAssistant({ isSending: true });
+			const message = queue.takeStarted();
+			if (!message) {
+				setAssistant({ isSending: false });
+				return;
+			}
+			const runSignal = abortController.signal;
+			updateRunStore((store) =>
+				startRun(store, {
+					runId: message.runId,
+					roomId: state.roomId ?? "",
+					input: message.input,
+					modelId: state.model?.engine_id,
+					harnessType: "semoss",
+					status: "RUNNING",
+				}),
+			);
+			void attachWatcher(message.runId)
+				.then((snapshot) => {
+					if (!runSignal.aborted) {
+						noteRunOutcome(message.runId, snapshot, runSignal);
+					}
+				})
+				.catch((error) => {
+					if (!runSignal.aborted) {
+						pushNotice(toErrorMessage(error), "error");
+					}
+				})
+				.finally(() => {
+					if (runSignal.aborted) return;
+					setAssistant({ isSending: false });
+					void get().refreshUsage();
+				});
 		};
 
 		/** Every options write reads the latest map, including before a run starts. */
@@ -1012,6 +1161,7 @@ export const createAssistantStore = (
 			roomRunIds: [],
 			activeRunId: null,
 			isSending: false,
+			queue,
 			draft: "",
 			notices: [],
 			usage: null,
@@ -1077,6 +1227,8 @@ export const createAssistantStore = (
 				get().dispose();
 				detachNotifications?.();
 				detachNotifications = null;
+				detachQueue?.();
+				detachQueue = null;
 			},
 
 			saveCustomMcp: (customMcp) => saveResources({ customMcp }),
@@ -1089,15 +1241,28 @@ export const createAssistantStore = (
 				}));
 			},
 
-			submit: async (prompt, files = []) => {
+			isBusy: () => {
+				const waiting = queue.getSnapshot();
+				return (
+					get().activeRunId !== null ||
+					waiting.activeRun !== null ||
+					waiting.waiting.length > 0 ||
+					waiting.started.length > 0
+				);
+			},
+
+			submit: async (prompt, files = [], delivery = "steer") => {
 				const assistant = get();
+				// A run holds the room or messages wait in it, so this one
+				// waits too: it is sent, never watched here.
+				const isBusy = assistant.isBusy();
 				if (
 					!assistant.insightId ||
 					!assistant.roomId ||
-					assistant.isSending ||
+					// a run is being started and is not in the room yet
+					(assistant.isSending && !assistant.activeRunId) ||
 					assistant.isSavingResources ||
 					assistant.initError ||
-					assistant.activeRunId ||
 					assistant.isInitializing
 				) {
 					return false;
@@ -1174,7 +1339,7 @@ export const createAssistantStore = (
 				const workbenchAgentMode = assistant.agent
 					? "custom"
 					: "default";
-				setAssistant({ isSending: true });
+				if (!isBusy) setAssistant({ isSending: true });
 
 				try {
 					let attachments: BuildAttachment[] = [];
@@ -1190,19 +1355,23 @@ export const createAssistantStore = (
 						}));
 					}
 
-					if (assistant.prepareRoom) {
-						await assistant.prepareRoom(insightId);
-					}
+					// The working run keeps the room as it started with it.
+					if (!isBusy) {
+						if (assistant.prepareRoom) {
+							await assistant.prepareRoom(insightId);
+						}
 
-					await persistOptions(assistant, roomId, submitSignal, {
-						instructions: assistant.systemPrompt,
-						overrideSystemPrompt: assistant.overrideSystemPrompt,
-						modelId: model.engine_id,
-						workspace: runAgentSelection,
-						workbenchAgentMode,
-						harnessType: "semoss",
-					});
-					if (submitSignal.aborted) return false;
+						await persistOptions(assistant, roomId, submitSignal, {
+							instructions: assistant.systemPrompt,
+							overrideSystemPrompt:
+								assistant.overrideSystemPrompt,
+							modelId: model.engine_id,
+							workspace: runAgentSelection,
+							workbenchAgentMode,
+							harnessType: "semoss",
+						});
+						if (submitSignal.aborted) return false;
+					}
 
 					// Harness/run parameters: the workbench's static params
 					// plus the user's run controls, omitting anything unset
@@ -1255,9 +1424,26 @@ export const createAssistantStore = (
 								Object.keys(paramValues).length > 0
 									? paramValues
 									: undefined,
+							delivery: isBusy ? delivery : undefined,
 						},
 						insightId,
 					);
+
+					if (isBusy) {
+						// The backend has the message. It is listed as waiting
+						// until the working run reads it or it starts.
+						if (!submitSignal.aborted) {
+							get().queue.added({
+								runId: record.runId,
+								delivery,
+								input: command,
+								hasAttachments: attachments.length > 0,
+								dateCreated: null,
+								state: "WAITING",
+							});
+						}
+						return true;
+					}
 
 					if (submitSignal.aborted) return false;
 					updateRunStore((store) =>
@@ -1280,33 +1466,7 @@ export const createAssistantStore = (
 					const finalSnapshot = await attachWatcher(record.runId);
 
 					if (submitSignal.aborted) return true;
-					const finalStatus = (finalSnapshot.status ?? "")
-						.trim()
-						.toUpperCase();
-					const stoppedByUser = stoppedRunIds.delete(record.runId);
-					if (
-						finalStatus === "FAILED" ||
-						(finalStatus === "CANCELLED" && !stoppedByUser)
-					) {
-						pushNotice(
-							buildRunFailureMessage(
-								finalSnapshot,
-								get().maxTurns,
-							),
-							"error",
-						);
-					} else if (
-						(finalStatus === "SUBMITTED" ||
-							finalStatus === "RUNNING") &&
-						!runSignal.aborted
-					) {
-						// The stream ended without the run pausing or
-						// finishing — the poll transport gave up.
-						pushNotice(
-							"Lost connection to the assistant run stream. The run may still be executing — resume this conversation to reconnect.",
-							"error",
-						);
-					}
+					noteRunOutcome(record.runId, finalSnapshot, runSignal);
 
 					if (isFirstTurn) {
 						// Client-derived name (dev's pattern) — there is no
@@ -1348,7 +1508,8 @@ export const createAssistantStore = (
 						pushNotice(toErrorMessage(error), "error");
 					return false;
 				} finally {
-					if (!submitSignal.aborted)
+					// a waiting message never took the flag
+					if (!submitSignal.aborted && !isBusy)
 						setAssistant({ isSending: false });
 				}
 			},
@@ -1884,6 +2045,22 @@ export const createAssistantStore = (
 	});
 
 	detachNotifications = attachAssistantNotifications(store);
+
+	// The queue follows the open room. When the watched run ends, what waits
+	// is about to start; a message that started is shown once the store
+	// watches nothing else.
+	const stopQueueListener = queue.subscribe(() => watchStarted());
+	const stopStoreListener = store.subscribe((state, previous) => {
+		queue.setRoom(state.roomId, state.insightId ?? undefined);
+		if (previous.activeRunId && !state.activeRunId) {
+			void queue.refresh().catch(() => undefined);
+		}
+		if (!state.activeRunId && !state.isSending) watchStarted();
+	});
+	detachQueue = () => {
+		stopQueueListener();
+		stopStoreListener();
+	};
 
 	return store;
 };

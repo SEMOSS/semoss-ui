@@ -121,6 +121,11 @@ export interface ConversationMessage {
 	taskOutcome?: AgentRun["taskOutcome"];
 	parentMessageId?: string;
 	visible?: boolean;
+	/**
+	 * The person sent it while the agent worked on an earlier message, and the
+	 * agent read it mid-run: it shows where it was read, and says so.
+	 */
+	sentWhileWorking?: boolean;
 	delegationReply?: DelegationReply;
 	delegationRequest?: DelegationRequest;
 	live?: {

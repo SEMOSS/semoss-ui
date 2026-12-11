@@ -6,6 +6,8 @@ import type {
 	KeyboardEvent,
 } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AgentRunDelivery } from "@semoss/sdk";
+import { ChatWaitingMessages } from "@semoss/shared";
 import {
 	Button,
 	cn,
@@ -16,6 +18,7 @@ import {
 	TooltipTrigger,
 	toast,
 } from "@semoss/ui/next";
+import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { useAssistant } from "@/hooks/use-assistant";
 import type { SlashSuggestion } from "@/stores/assistant";
 import { getSlashSuggestions } from "@/stores/assistant";
@@ -123,6 +126,12 @@ const PendingFileStrip = ({
  * submit restores the draft and its attachments, and image previews revoke
  * their object URLs on removal, send, and unmount.
  *
+ * The composer stays usable while the assistant works. Send then hands the
+ * message to the working run, which reads it at its next step; Send After
+ * (Alt+Enter) holds it until the run finishes; Stop sits beside them. Such a
+ * message is listed above the box as waiting, and leaves the box only once
+ * the backend has it.
+ *
  * @name AssistantComposer
  * @return The assistant composer footer.
  */
@@ -132,12 +141,22 @@ export const AssistantComposer = () => {
 	const isSending = useAssistant((state) => state.isSending);
 	const activeRunId = useAssistant((state) => state.activeRunId);
 	const submit = useAssistant((state) => state.submit);
+	const isBusy = useAssistant((state) => state.isBusy);
+	const queue = useAssistant((state) => state.queue);
+	const hasQueued = useStoreSelector(
+		queue,
+		(waiting) =>
+			waiting.activeRun !== null ||
+			waiting.waiting.length > 0 ||
+			waiting.started.length > 0,
+	);
 	const stop = useAssistant((state) => state.stop);
 	const draft = useAssistant((state) => state.draft);
 	const setDraft = useAssistant((state) => state.setDraft);
 	const [files, setFiles] = useState<PendingFile[]>([]);
 	const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 	const [isStopping, setIsStopping] = useState(false);
+	const [isQueuing, setIsQueuing] = useState(false);
 	const [suggestionIndex, setSuggestionIndex] = useState(0);
 	const [menuDismissed, setMenuDismissed] = useState(false);
 
@@ -146,7 +165,13 @@ export const AssistantComposer = () => {
 	const filesRef = useRef<PendingFile[]>([]);
 
 	const isComposerDisabled = isInitializing || !roomId;
-	const isSendDisabled = (!draft.trim() && files.length === 0) || isSending;
+	// A message sent now waits for the assistant instead of starting a run.
+	const isWorking = activeRunId !== null || hasQueued;
+	// A run is being started, or a waiting message is on its way to the
+	// backend: nothing else is sent until that settles.
+	const isSubmitting = (isSending && !activeRunId) || isQueuing;
+	const isSendDisabled =
+		(!draft.trim() && files.length === 0) || isSubmitting;
 
 	// Slash-command menu: entries for the current draft, reset whenever the
 	// draft changes so Escape-dismissal and the highlight don't go stale.
@@ -258,7 +283,7 @@ export const AssistantComposer = () => {
 		queueFiles(filesToAttach);
 	};
 
-	const handleSend = async () => {
+	const handleSend = async (delivery: AgentRunDelivery = "steer") => {
 		if (isSendDisabled || isComposerDisabled) return;
 
 		// Prime notification permission from this gesture — Safari rejects the
@@ -268,6 +293,32 @@ export const AssistantComposer = () => {
 
 		const submittedDraft = draft;
 		const submittedFiles = files;
+
+		// While the assistant works the message waits for it: the draft
+		// stays in the box until the backend has the message.
+		if (isBusy()) {
+			setIsQueuing(true);
+			try {
+				const ok = await submit(
+					submittedDraft,
+					submittedFiles.map((attachment) => attachment.file),
+					delivery,
+				);
+				if (ok) {
+					setDraft("");
+					setFiles([]);
+					for (const attachment of submittedFiles) {
+						if (attachment.previewUrl) {
+							URL.revokeObjectURL(attachment.previewUrl);
+						}
+					}
+				}
+			} finally {
+				setIsQueuing(false);
+			}
+			textareaRef.current?.focus();
+			return;
+		}
 
 		setDraft("");
 		setFiles([]);
@@ -340,7 +391,8 @@ export const AssistantComposer = () => {
 
 		if (event.key === "Enter" && !event.shiftKey) {
 			event.preventDefault();
-			void handleSend();
+			// Alt+Enter is Send After; it only differs while the assistant works
+			void handleSend(event.altKey ? "after" : "steer");
 		}
 	};
 
@@ -373,6 +425,12 @@ export const AssistantComposer = () => {
 				}
 			}}
 		>
+			<ChatWaitingMessages
+				queue={queue}
+				agentName="the assistant"
+				onRemoved={() => textareaRef.current?.focus()}
+				className="pb-2"
+			/>
 			<div
 				className={cn(
 					"relative flex w-full flex-col overflow-hidden rounded-md border border-input bg-card transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
@@ -415,7 +473,7 @@ export const AssistantComposer = () => {
 				<PendingFileStrip
 					files={files}
 					onRemove={removePendingFile}
-					disabled={isSending}
+					disabled={isSubmitting}
 				/>
 
 				<Textarea
@@ -424,6 +482,8 @@ export const AssistantComposer = () => {
 					aria-label="Message the assistant"
 					placeholder="Type a message… (/ for commands)"
 					disabled={isComposerDisabled}
+					// kept as typed until the backend has the waiting message
+					readOnly={isQueuing}
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={handleKeyDown}
 					onPaste={handlePaste}
@@ -445,7 +505,7 @@ export const AssistantComposer = () => {
 								className="inline-flex"
 								tabIndex={
 									isComposerDisabled ||
-									isSending ||
+									isSubmitting ||
 									files.length >= MAX_ATTACHMENTS
 										? 0
 										: undefined
@@ -457,7 +517,7 @@ export const AssistantComposer = () => {
 									size="icon-sm"
 									disabled={
 										isComposerDisabled ||
-										isSending ||
+										isSubmitting ||
 										files.length >= MAX_ATTACHMENTS
 									}
 									onClick={() =>
@@ -471,11 +531,11 @@ export const AssistantComposer = () => {
 						</TooltipTrigger>
 						<TooltipContent>
 							{isComposerDisabled ||
-							isSending ||
+							isSubmitting ||
 							files.length >= MAX_ATTACHMENTS
 								? isComposerDisabled
 									? "Wait for the conversation to finish initializing"
-									: isSending
+									: isSubmitting
 										? "Wait for the message to finish sending"
 										: `You can attach up to ${MAX_ATTACHMENTS} files`
 								: "Attach files"}
@@ -485,6 +545,37 @@ export const AssistantComposer = () => {
 					<AssistantUsage />
 
 					<div className="min-w-0 flex-1" />
+
+					{isWorking ? (
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<span
+									className="inline-flex"
+									tabIndex={
+										isSendDisabled || isComposerDisabled
+											? 0
+											: undefined
+									}
+								>
+									<Button
+										type="button"
+										size="sm"
+										variant="outline"
+										disabled={
+											isSendDisabled || isComposerDisabled
+										}
+										onClick={() => void handleSend("after")}
+										aria-keyshortcuts="Alt+Enter"
+									>
+										Send After
+									</Button>
+								</span>
+							</TooltipTrigger>
+							<TooltipContent>
+								Send when the assistant finishes (Alt+Enter)
+							</TooltipContent>
+						</Tooltip>
+					) : null}
 
 					{activeRunId ? (
 						<Tooltip disableHoverableContent={false}>
@@ -515,6 +606,40 @@ export const AssistantComposer = () => {
 									: "Stop the assistant"}
 							</TooltipContent>
 						</Tooltip>
+					) : null}
+
+					{isWorking ? (
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<span
+									className="inline-flex"
+									tabIndex={
+										isSendDisabled || isComposerDisabled
+											? 0
+											: undefined
+									}
+								>
+									<Button
+										type="submit"
+										size="icon-sm"
+										disabled={
+											isSendDisabled || isComposerDisabled
+										}
+										aria-label="Send message"
+									>
+										{isQueuing ? (
+											<Spinner className="size-4" />
+										) : (
+											<SendIcon />
+										)}
+									</Button>
+								</span>
+							</TooltipTrigger>
+							<TooltipContent>
+								Send now. The assistant reads it at its next
+								step.
+							</TooltipContent>
+						</Tooltip>
 					) : (
 						<Button
 							type="submit"
@@ -522,7 +647,7 @@ export const AssistantComposer = () => {
 							disabled={isSendDisabled || isComposerDisabled}
 							aria-label="Send message"
 						>
-							{isSending ? (
+							{isSubmitting ? (
 								<Spinner className="size-4" />
 							) : (
 								<SendIcon />

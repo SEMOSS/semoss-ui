@@ -259,3 +259,33 @@ it.each(["chat", "flat", "bubbles"] as const)(
 		expect(view.container.querySelector("img")).toBeNull();
 	},
 );
+
+it("says under a message that it was sent while the agent worked", () => {
+	const message: ConversationMessage = {
+		id: "steer:steer-1",
+		role: "user",
+		createdAt: sources[0].createdAt,
+		parts: [{ type: "text", text: "Use the 2026 numbers" }],
+		sentWhileWorking: true,
+	};
+	const { rerender } = render(
+		<MessageTimelineEntry message={message} agent={agent} />,
+	);
+	const caption = screen.getByText("Sent while Research agent was working");
+	expect(caption).toBeVisible();
+	expect(
+		screen
+			.getByText("Use the 2026 numbers")
+			.compareDocumentPosition(caption) &
+			Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy();
+
+	// a message that started its own turn says nothing more
+	rerender(
+		<MessageTimelineEntry
+			message={{ ...message, sentWhileWorking: false }}
+			agent={agent}
+		/>,
+	);
+	expect(screen.queryByText(/Sent while/)).toBeNull();
+});

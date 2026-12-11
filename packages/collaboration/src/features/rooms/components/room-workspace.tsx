@@ -572,6 +572,14 @@ export function RoomWorkspace({
 								agent={agent}
 								isSubmitting={isSending}
 								isRunning={isRunning}
+								queue={roomSession?.queue ?? undefined}
+								// not while a turn's first message is on its way: it has no run yet
+								isAgentBusy={
+									Boolean(roomSession) &&
+									!roomSnapshot?.turn.isSubmitting &&
+									(isRunning ||
+										Boolean(roomSnapshot?.turn.hasQueued))
+								}
 								isCancelling={isCancelling}
 								modelId={modelId}
 								modelName={modelName}

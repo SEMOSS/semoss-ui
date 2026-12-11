@@ -13,6 +13,8 @@ import { RoomInputMenuUpload } from "./room-input-menu-upload";
 // Fake editor state shared between mocks
 // ---------------------------------------------------------------------------
 const openFilePicker = vi.hoisted(() => vi.fn());
+// whether the fake editor takes typing, as the composer last set it
+const setEditable = vi.hoisted(() => vi.fn());
 // stable, as the SDK's are, so views keep the same logins between renders
 const sessionLogins = vi.hoisted(() => ({
 	logins: {},
@@ -220,6 +222,7 @@ vi.mock("@lexical/react/LexicalEditorRefPlugin", () => ({
 				update: (cb: () => void) => cb(),
 				focus: vi.fn(),
 				dispatchCommand: vi.fn(),
+				setEditable,
 			};
 		});
 		return null;
@@ -243,12 +246,12 @@ vi.mock("@lexical/react/LexicalOnChangePlugin", () => ({
 
 // Mock EnterPlugin to listen for keydown directly (bypasses Lexical command system)
 vi.mock("@/components/common/lexical/enter-plugin", () => ({
-	EnterPlugin: ({ onEnter }: { onEnter: () => void }) => {
+	EnterPlugin: ({ onEnter }: { onEnter: (event: KeyboardEvent) => void }) => {
 		React.useEffect(() => {
 			const handler = (e: KeyboardEvent) => {
 				if (e.key === "Enter" && !e.shiftKey) {
 					e.preventDefault();
-					onEnter();
+					onEnter(e);
 				}
 			};
 			document.addEventListener("keydown", handler);
@@ -304,6 +307,7 @@ function setEditorText(text: string) {
 
 beforeEach(() => {
 	openFilePicker.mockClear();
+	setEditable.mockClear();
 	fakeEditorText = "";
 	triggerOnChange = null;
 	for (const flag of Object.keys(featureFlags)) delete featureFlags[flag];
@@ -784,4 +788,102 @@ test("connector attachments stay visible and removable without an uploaded file"
 		screen.getByRole("button", { name: "contextItems.remove" }),
 	);
 	expect(remove).toHaveBeenCalledWith("email");
+});
+
+/** Render the composer as it is while the room's agent works. */
+const renderWorking = (onQueue: () => Promise<void>) => {
+	const onStop = vi.fn();
+	const onPrompt = vi.fn(() => Promise.resolve(true));
+	render(
+		<RoomInput
+			{...defaultProps}
+			isLoading={true}
+			sendState="stop"
+			onStop={onStop}
+			onPrompt={onPrompt}
+			onQueue={onQueue}
+		/>,
+	);
+	return { onStop: onStop, onPrompt: onPrompt };
+};
+
+test("keeps Send, Send After and Stop usable while the agent works", () => {
+	const onQueue = vi.fn(() => Promise.resolve());
+	const { onStop } = renderWorking(onQueue);
+	setEditorText("Use the 2026 numbers");
+
+	expect(screen.getByLabelText("Ask the AI")).toBeEnabled();
+	expect(
+		screen.getByRole("button", { name: "queue.sendAfter" }),
+	).toBeEnabled();
+	fireEvent.click(screen.getByLabelText("input.stopLabel"));
+	expect(onStop).toHaveBeenCalledTimes(1);
+	expect(onQueue).not.toHaveBeenCalled();
+});
+
+test("Enter hands the message to the working agent and keeps the draft until the backend has it", async () => {
+	let finish: () => void = () => {};
+	const onQueue = vi.fn(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const { onPrompt } = renderWorking(onQueue);
+	setEditorText("Use the 2026 numbers");
+
+	fireEvent.keyDown(document, { key: "Enter" });
+	expect(onQueue).toHaveBeenCalledExactlyOnceWith(
+		"Use the 2026 numbers",
+		[],
+		"steer",
+	);
+	// still in the box, as typed, and nothing else can be sent meanwhile
+	expect(fakeEditorText).toBe("Use the 2026 numbers");
+	expect(setEditable).toHaveBeenLastCalledWith(false);
+	expect(screen.getByLabelText("Ask the AI")).toBeDisabled();
+	fireEvent.keyDown(document, { key: "Enter" });
+	expect(onQueue).toHaveBeenCalledTimes(1);
+
+	await act(async () => finish());
+	expect(fakeEditorText).toBe("");
+	expect(setEditable).toHaveBeenLastCalledWith(true);
+	// it waits for the agent: no turn of its own was started
+	expect(onPrompt).not.toHaveBeenCalled();
+});
+
+test("Alt+Enter and Send After hold the message until the agent finishes", async () => {
+	const onQueue = vi.fn(() => Promise.resolve());
+	renderWorking(onQueue);
+
+	setEditorText("Then email it");
+	await act(async () => {
+		fireEvent.keyDown(document, { key: "Enter", altKey: true });
+	});
+	expect(onQueue).toHaveBeenLastCalledWith("Then email it", [], "after");
+
+	setEditorText("And archive it");
+	const sendAfter = screen.getByRole("button", { name: "queue.sendAfter" });
+	expect(sendAfter).toHaveAttribute("aria-keyshortcuts", "Alt+Enter");
+	await act(async () => {
+		fireEvent.click(sendAfter);
+	});
+	expect(onQueue).toHaveBeenCalledTimes(2);
+	expect(onQueue).toHaveBeenLastCalledWith("And archive it", [], "after");
+});
+
+test("a message the backend did not take stays in the box", async () => {
+	const onQueue = vi.fn(() => Promise.reject(new Error("RunAgent failed")));
+	toast.error = vi.fn();
+	renderWorking(onQueue);
+	setEditorText("Use the 2026 numbers");
+
+	await act(async () => {
+		fireEvent.click(screen.getByLabelText("Ask the AI"));
+	});
+
+	expect(toast.error).toHaveBeenCalledExactlyOnceWith("RunAgent failed");
+	expect(fakeEditorText).toBe("Use the 2026 numbers");
+	expect(setEditable).toHaveBeenLastCalledWith(true);
+	expect(screen.getByLabelText("Ask the AI")).toBeEnabled();
 });

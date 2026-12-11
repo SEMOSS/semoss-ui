@@ -4,9 +4,11 @@ import type {
 	AgentRunItemsState,
 	AgentRunSnapshot,
 	AgentRunStatusValue,
+	AgentRunSteer,
 	PendingAgentAction,
 } from "@semoss/sdk";
-import { AgentStore, getSubagentRuns } from "@semoss/sdk";
+import { AgentStore, getSubagentRuns, readAgentSteers } from "@semoss/sdk";
+import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import { toError } from "@semoss/utility/error";
 import {
 	MCP_EXECUTION_AGENT_ASK,
@@ -15,6 +17,7 @@ import {
 	STREAMING_PLACEHOLDER_ID,
 } from "@/constants";
 import type {
+	PixelMessage,
 	PixelMessageSubagentPart,
 	PixelMessageToolCallPart,
 	ResponsePixelMessage,
@@ -452,11 +455,72 @@ const stopWatchedRun = async (
 };
 
 /**
+ * An empty reply for a run to write into, shown as streaming until the
+ * backend names the message it saved.
+ */
+const createReply = (room: RoomStore): ResponseMessageStore =>
+	new ResponseMessageStore(room, {
+		io: "OUTPUT",
+		messageId: STREAMING_PLACEHOLDER_ID,
+		visible: true,
+		platform_generated: true,
+		modelId: room.model.engine_id,
+		dateCreated: new Date().toISOString(),
+		parts: [],
+		tokens: 0,
+		ornaments: {
+			modelName:
+				room.model.engine_display_name || room.model.engine_name || "",
+		},
+	} as ResponsePixelMessage);
+
+/** A backend time in milliseconds; NaN when it cannot be read. */
+const toTime = (value: string | undefined): number =>
+	value ? parseTimestampWithUtcDefault(value).valueOf() : Number.NaN;
+
+/**
+ * Whether the conversation already shows a message the agent read while it
+ * worked, as it does once the room's saved messages are loaded.
+ */
+const showsSteer = (room: RoomStore, runId: string): boolean =>
+	room.history.some(
+		(message) =>
+			message instanceof InputMessageStore &&
+			message.steers.some((steer) => steer.runId === runId),
+	);
+
+/**
+ * The messages the room's runs read while they worked, by the run id each
+ * was sent as. The words of one this screen never saw waiting, such as one
+ * sent from another tab, are only in the room's saved messages.
+ */
+const readSavedSteers = async (
+	room: RoomStore,
+): Promise<Map<string, AgentRunSteer>> => {
+	const response = await room.runRoomPixel<[PixelMessage[]]>(
+		`GetPlaygroundMessages(roomId=${JSON.stringify(room.roomId)});`,
+		false,
+		false,
+	);
+	const steers = new Map<string, AgentRunSteer>();
+	for (const message of response.pixelReturn[0].output ?? []) {
+		for (const steer of readAgentSteers(message.ornaments)) {
+			steers.set(steer.runId, steer);
+		}
+	}
+	return steers;
+};
+
+/**
  * Poll a run to completion, applying its events/snapshots onto
  * responseMessage. Shared between a fresh submit (runAgentMessage) and
  * reconnecting to one already in progress after a page reload
  * (reconnectAgentRun) — the wiring is identical either way, only how the
  * `agent` was obtained differs.
+ *
+ * A message the person sent while the run worked, and the run read, shows
+ * where the run read it: the reply ends there and what the run writes next
+ * goes to a new reply under the message (see splitReply).
  */
 const watchAgentRun = (
 	agent: AgentStore,
@@ -464,11 +528,124 @@ const watchAgentRun = (
 	inputMessage: InputMessageStore | null,
 ): Promise<void> => {
 	const room = responseMessage.room;
+	// The reply the run is writing now
+	let reply = responseMessage;
+	// When the run began each part of that reply, and when it last reported
+	let partTimes: number[] = [];
+	let lastEventTime = 0;
+	/** Date the parts of the reply that have no time yet. */
+	const stampParts = (time: number) => {
+		while (partTimes.length < reply.parts.length) {
+			partTimes.push(time);
+		}
+	};
+	// Keeps what the run read in the order it read it, also when the words of
+	// an earlier message have to be fetched; the run's end waits for it too
+	let inOrder: Promise<void> = Promise.resolve();
+
+	/**
+	 * Show the messages the run read at one step where it read them: after
+	 * the parts it had begun by then. The reply ends there, the messages
+	 * follow as the tool-results message that holds them in the room, and
+	 * what the run wrote since moves to a new reply under it. A reloaded
+	 * conversation is the same chain, built from the saved messages. Must
+	 * already be inside a mobx action.
+	 */
+	const splitReply = (messageId: string, steers: AgentRunSteer[]) => {
+		stampParts(lastEventTime);
+		const readAt = toTime(steers[0].readAt);
+		const later = partTimes.findIndex((time) => time > readAt);
+		const index = later < 0 ? reply.parts.length : later;
+
+		const carrier = new InputMessageStore(room, {
+			io: "INPUT",
+			type: "INPUT_TOOL_EXEC",
+			messageId: messageId,
+			visible: false,
+			platform_generated: true,
+			modelId: reply.modelId,
+			modelType: reply.modelType,
+			dateCreated: new Date().toISOString(),
+			parts: [],
+			tokens: 0,
+			agentRun: reply.agentRun,
+			ornaments: { agentSteers: steers },
+			pruneToolsAbove: false,
+		});
+		const next = createReply(room);
+		next.agentRun = reply.agentRun;
+		reply.addChild(carrier);
+		carrier.addChild(next);
+
+		const moved = reply.parts.splice(index);
+		next.parts.push(...moved);
+		for (const part of moved) {
+			// a tool finds its call through the reply that holds it
+			if (part.type === "TOOL_CALL") {
+				room.syncTool(part.toolCall.id, next, part);
+			}
+		}
+		partTimes = partTimes.slice(index);
+		reply = next;
+	};
+
+	/**
+	 * Show what the run says it read, each message once. One the
+	 * conversation already shows, as after a reload, is left alone.
+	 */
+	const showSteers = (snapshot: AgentRunSnapshot) => {
+		const read = room.agentQueue
+			.markRead(snapshot.progress?.steers ?? [])
+			.filter((steer) => !showsSteer(room, steer.runId));
+		if (read.length === 0) {
+			return;
+		}
+		inOrder = inOrder
+			.then(async () => {
+				const saved = read.every((steer) => steer.text)
+					? null
+					: await readSavedSteers(room);
+				runInAction(() => {
+					// the messages read at one step share the message that
+					// holds them
+					const steps: {
+						messageId: string;
+						steers: AgentRunSteer[];
+					}[] = [];
+					for (const steer of read) {
+						const words = steer.text
+							? steer
+							: saved?.get(steer.runId);
+						if (!words) {
+							continue;
+						}
+						const step = steps[steps.length - 1];
+						const shown = { ...words, readAt: steer.readAt };
+						if (step?.messageId === steer.messageId) {
+							step.steers.push(shown);
+						} else {
+							steps.push({
+								messageId: steer.messageId,
+								steers: [shown],
+							});
+						}
+					}
+					for (const step of steps) {
+						splitReply(step.messageId, step.steers);
+					}
+				});
+			})
+			.catch((e) => {
+				// the room keeps the message, so a reload shows it
+				console.error("Failed to show a message the agent read", e);
+			});
+	};
+
 	// Registered for the whole watch, including a reconnect after reload, so
 	// the room's Stop reaches whichever run is on screen
 	room.setActiveAgentRun({
 		runId: agent.runId,
-		stop: () => stopWatchedRun(agent, responseMessage, inputMessage),
+		stop: () => stopWatchedRun(agent, reply, inputMessage),
 	});
 
 	return new Promise<void>((resolve, reject) => {
@@ -488,7 +665,7 @@ const watchAgentRun = (
 			// screen, marked the way the saved one will be after a reload
 			if (status !== "COMPLETED") {
 				runInAction(() => {
-					markRunEnded(responseMessage, status);
+					markRunEnded(reply, status);
 				});
 			}
 			// A user's stop is not an error; a failure is
@@ -507,43 +684,43 @@ const watchAgentRun = (
 		agent.watch({
 			onEvent: (event, items) => {
 				runInAction(() => {
-					applyAgentRunItem(responseMessage, event, items);
+					// a part a snapshot added began by the last event
+					stampParts(lastEventTime);
+					applyAgentRunItem(reply, event, items);
+					lastEventTime = toTime(event.timestamp);
+					stampParts(lastEventTime);
 				});
 			},
 			onSnapshot: (snapshot) => {
 				runInAction(() => {
-					syncPendingActions(
-						responseMessage,
-						snapshot.pendingActions,
-					);
+					syncPendingActions(reply, snapshot.pendingActions);
 				});
+				showSteers(snapshot);
 			},
 			onReconcile: (snapshot) => {
-				runInAction(() => {
-					adoptSavedMessageIds(
-						snapshot,
-						responseMessage,
-						inputMessage,
-					);
+				showSteers(snapshot);
+				// once what the run read is in place, so the run's end lands
+				// on its last reply
+				void inOrder.then(() => {
+					runInAction(() => {
+						adoptSavedMessageIds(snapshot, reply, inputMessage);
 
-					// if nothing streamed as visible text, fall back to finalText
-					const hasStreamedText = responseMessage.parts.some(
-						(part) => part.type === "TEXT" && part.text,
-					);
-					if (!hasStreamedText && snapshot.finalText) {
-						responseMessage.savePart({
-							type: "TEXT",
-							text: snapshot.finalText,
-							uiText: snapshot.finalText,
-						});
-					}
+						// if nothing streamed as visible text, fall back to finalText
+						const hasStreamedText = reply.parts.some(
+							(part) => part.type === "TEXT" && part.text,
+						);
+						if (!hasStreamedText && snapshot.finalText) {
+							reply.savePart({
+								type: "TEXT",
+								text: snapshot.finalText,
+								uiText: snapshot.finalText,
+							});
+						}
 
-					syncPendingActions(
-						responseMessage,
-						snapshot.pendingActions,
-					);
+						syncPendingActions(reply, snapshot.pendingActions);
+					});
+					settleTerminal(snapshot);
 				});
-				settleTerminal(snapshot);
 			},
 			onError: (e) => {
 				console.error("Agent run stream error", e);
@@ -568,38 +745,26 @@ const watchAgentRun = (
  * that never started removes the optimistic input and rejects.
  * INPUT_REQUIRED leaves the turn mounted and pending; paused tool calls
  * surface via ToolStore.pendingAction for the approval UI.
+ *
+ * A message that waited for the agent and then started as a run of its own
+ * is already a run on the backend: `startedRunId` names it, and its turn is
+ * shown and watched without submitting anything.
  */
 export const runAgentMessage = async (
 	message: ResponseMessageStore,
 	inputMessage: InputMessageStore,
 	existingResponse?: ResponseMessageStore,
+	startedRunId?: string,
 ) => {
 	const room = message.room;
 
-	const modelName =
-		room.model.engine_display_name || room.model.engine_name || "";
-
 	// Create a placeholder response message to stream content into
-	const responseMessage =
-		existingResponse ??
-		new ResponseMessageStore(room, {
-			io: "OUTPUT",
-			messageId: STREAMING_PLACEHOLDER_ID,
-			visible: true,
-			platform_generated: true,
-			modelId: room.model.engine_id,
-			dateCreated: new Date().toISOString(),
-			parts: [],
-			tokens: 0,
-			ornaments: {
-				modelName,
-			},
-		} as ResponsePixelMessage);
+	const responseMessage = existingResponse ?? createReply(room);
 
 	// This path doesn't go through streamJob, so it owns isLoading itself.
 	room.setIsLoading(true);
 
-	let started = false;
+	let started = startedRunId !== undefined;
 	try {
 		if (!existingResponse) {
 			// connect to the parent
@@ -629,17 +794,19 @@ export const runAgentMessage = async (
 			return acc;
 		}, []);
 
-		const handle = await AgentStore.start(
-			{
-				roomId: room.roomId,
-				command: text,
-				engine: room.model.engine_id,
-				harnessType: AGENT_HARNESS_TYPE,
-				agentId: room.options.workspace?.workspace_id,
-				media: media,
-			},
-			room.insightId,
-		);
+		const handle = startedRunId
+			? getOrCreateAgent(room.roomId, room.insightId, startedRunId)
+			: await AgentStore.start(
+					{
+						roomId: room.roomId,
+						command: text,
+						engine: room.model.engine_id,
+						harnessType: AGENT_HARNESS_TYPE,
+						agentId: room.options.workspace?.workspace_id,
+						media: media,
+					},
+					room.insightId,
+				);
 		// From here the backend owns the turn and saves it however the run ends
 		started = true;
 		agentsByRunId.set(handle.runId, handle);

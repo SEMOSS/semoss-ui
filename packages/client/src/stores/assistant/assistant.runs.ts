@@ -2,9 +2,11 @@ import type {
 	AgentRunItem,
 	AgentRunItemEvent,
 	AgentRunSnapshot,
+	AgentRunSteer,
 	PendingAgentAction,
 	SubagentRunSummary,
 } from "@semoss/sdk";
+import { readAgentSteers } from "@semoss/sdk";
 import type { PlaygroundMessage } from "@/api/rooms";
 
 /**
@@ -113,12 +115,18 @@ export interface BuildAttachment {
 	mimeType?: string;
 }
 
-/** Assistant text or reasoning entry on a run's feed. */
+/**
+ * Assistant text or reasoning entry on a run's feed, or a message the user
+ * sent while the run worked, at the point the run read it.
+ */
 export interface BuildMessage {
 	/** Stream item id, replaced by the durable message id on completion. */
 	id: string;
-	/** Whether the entry is assistant text or collapsed thinking. */
-	kind: "text" | "reasoning";
+	/**
+	 * Whether the entry is assistant text, collapsed thinking, or (`steer`)
+	 * the user's own message, read by the run between two of its steps.
+	 */
+	kind: "text" | "reasoning" | "steer";
 	/** Accumulated message text. */
 	text: string;
 	/** When the entry was first seen. */
@@ -805,9 +813,65 @@ const mergeLoadedMessages = (
 		if (message.text.length > existing.text.length) {
 			existing.text = message.text;
 		}
+		// the saved place of a message the run read follows the saved tool
+		// results, whose times replace the live ones
+		if (message.kind === "steer") {
+			existing.timestamp = message.timestamp;
+		}
 		existing.completed = existing.completed || message.completed;
 	}
 	return merged;
+};
+
+/**
+ * A message the user sent while a run worked, as an entry on that run's
+ * feed, placed right after the tool results the run read it with.
+ *
+ * @name steerMessage
+ * @param steer - The message, as the run's progress or the room names it.
+ * @param savedAt - When the room message that holds it was saved; the tool
+ * results of that message carry this time once they are read from the room.
+ * @return The feed entry.
+ */
+const steerMessage = (steer: AgentRunSteer, savedAt?: string): BuildMessage => {
+	const times = [steer.readAt, savedAt]
+		.map((value) => Date.parse(normalizeTimestamp(value)))
+		.filter((time) => !Number.isNaN(time));
+	return {
+		id: `steer:${steer.runId}`,
+		kind: "steer",
+		text: steer.text,
+		timestamp:
+			times.length > 0
+				? new Date(Math.max(...times) + 1).toISOString()
+				: nowIso(),
+		completed: true,
+	};
+};
+
+/**
+ * Show messages a run read as it worked on that run's feed, each once.
+ *
+ * @name addSteers
+ * @param store - Current run store.
+ * @param payload - The run that read them and the messages; one without
+ * words is left out until the room supplies them.
+ * @return The next run store.
+ */
+export const addSteers = (
+	store: RunStore,
+	payload: { runId: string; steers: AgentRunSteer[] },
+): RunStore => {
+	const steers = payload.steers.filter((steer) => steer.text);
+	if (steers.length === 0 || !store.runs[payload.runId]) return store;
+	const draft = createDraft(store.runs);
+	const run = draft.get(payload.runId);
+	if (!run) return store;
+	run.messages = mergeLoadedMessages(
+		run.messages,
+		steers.map((steer) => steerMessage(steer)),
+	);
+	return { ...store, runs: draft.next };
 };
 
 /**
@@ -961,6 +1025,24 @@ export const attachDurableMessages = (
 		const isStandInReply =
 			message.ornaments?.agentRunStatus !== undefined &&
 			message.ornaments.agentRunPartialText === false;
+		// What the user sent while the run worked is kept on the tool-results
+		// message the run read it with.
+		const steerRun =
+			message.io === "INPUT"
+				? runs[
+						message.agentRun?.runId ??
+							message.ornaments?.agentRunId ??
+							""
+					]
+				: undefined;
+		if (steerRun) {
+			for (const steer of readAgentSteers(message.ornaments)) {
+				const entry = steerMessage(steer, message.dateCreated);
+				if (!steerRun.messages.some((item) => item.id === entry.id)) {
+					steerRun.messages.push(entry);
+				}
+			}
+		}
 		for (const [partIndex, part] of (message.parts ?? []).entries()) {
 			const taggedRunId =
 				message.agentRun?.runId ?? message.ornaments?.agentRunId;

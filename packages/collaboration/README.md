@@ -194,6 +194,12 @@ retains its composer state. Before a new chat's first send, agent selection and
 saved settings remain local; first send creates its room. Saved chats restore
 their room directly.
 
+While the agent works, the room's composer stays usable. Send (Enter) hands the
+message to the working agent, which reads it at its next step; Send After
+(Alt+Enter) holds it until the agent has finished. The messages that wait are
+listed above the composer, each with its state in words, and can be removed.
+Stop is a button of its own and ends only the run that is working.
+
 Opening a source thread reads its permitted history, creates a fresh room, and
 uploads one Markdown snapshot into that room's files. Concurrent openings of the
 same source share the pending import; subsequent openings create new rooms.

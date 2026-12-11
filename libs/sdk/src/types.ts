@@ -412,6 +412,103 @@ export interface AgentRunSnapshot {
 	errorMessage?: string;
 	/** Non-empty only while status is INPUT_REQUIRED. */
 	pendingActions: PendingAgentAction[];
+	/**
+	 * What the run reports as it works. Only the keys about messages sent to
+	 * its room are named here; the backend sends more.
+	 */
+	progress?: AgentRunProgress;
+	/**
+	 * Set on a message sent while another run worked, once something took it:
+	 * `READ` when that run read it (status `COMPLETED`, no reply of its own),
+	 * `REMOVED` when its sender removed it (status `CANCELLED`), `CLAIMED`
+	 * while a run is reading it.
+	 */
+	queueState?: "CLAIMED" | "READ" | "REMOVED";
+}
+
+/**
+ * How a message sent while a run works in the room is delivered: `steer` lets
+ * the working run read it at its next step, and it runs as the next turn when
+ * left unread; `after` waits and runs as the next turn.
+ */
+export type AgentRunDelivery = "steer" | "after";
+
+/**
+ * What a working run says about the messages sent to its room. Each key is
+ * present only when it says something.
+ */
+export interface AgentRunProgress {
+	/** `false` when the run reads no messages as it works. */
+	steerable?: boolean;
+	/** How many messages wait in the run's room. */
+	waiting?: number;
+	/** The messages the run read as it worked, oldest first. */
+	steers?: AgentRunSteerRead[];
+	[key: string]: unknown;
+}
+
+/** One message a working run read, as its progress names it. */
+export interface AgentRunSteerRead {
+	/** The run id the message was sent as. */
+	runId: string;
+	/** The room message that holds it, after the tool results it was read with. */
+	messageId: string;
+	/** When the run read it. */
+	readAt: string;
+}
+
+/**
+ * A message a run read as it worked, as the room keeps it: one entry of the
+ * `agentSteers` ornament on the tool-results message it was read with.
+ */
+export interface AgentRunSteer {
+	/** The run id the message was sent as. */
+	runId: string;
+	/** The words the person typed. */
+	text: string;
+	/** `html-v1` when `text` is rich text. */
+	userContentFormat?: string;
+	/** When the message was sent. */
+	dateCreated?: string;
+	/** When the run read it. */
+	readAt?: string;
+}
+
+/** A message sent while a run worked that has not started yet. */
+export interface QueuedAgentRun {
+	/** The run id `runAgent` returned for the message. */
+	runId: string;
+	/** How its sender asked for it to be delivered. */
+	delivery: AgentRunDelivery;
+	/** The words the person typed. */
+	input: string;
+	/** `html-v1` when `input` is rich text. */
+	userContentFormat?: string;
+	/** Whether it was sent with media or URLs; such a message is never read mid-run. */
+	hasAttachments: boolean;
+	/** When it was sent. */
+	dateCreated: string | null;
+	/**
+	 * `STALLED` when the message will not start, which is what a restart of
+	 * the server that took it in leaves behind: its sender removes it and
+	 * sends it again.
+	 */
+	state: "WAITING" | "STALLED";
+}
+
+/** A room's working run and the caller's waiting messages (GetQueuedAgentRuns). */
+export interface AgentRunQueue {
+	/** The room. */
+	roomId: string;
+	/** The caller's run that holds the room's turn, or null when none does. */
+	activeRun: {
+		runId: string;
+		status: AgentRunStatusValue;
+		/** Whether the run reads a message sent with `delivery: "steer"` as it works. */
+		steerable: boolean;
+	} | null;
+	/** The messages that have not started, oldest first. */
+	waiting: QueuedAgentRun[];
 }
 
 /**

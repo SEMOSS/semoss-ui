@@ -1,3 +1,4 @@
+import { AgentQueueStore, type AgentRunDelivery } from "@semoss/sdk";
 import { toError } from "@semoss/utility";
 import type { ValidatedRoomMessage } from "@/features/messages/api/message-schemas";
 import type {
@@ -58,10 +59,18 @@ export interface AgentTurnSnapshot {
 	turnError: string | null;
 	transportError: Error | null;
 	settlementVersion: number;
+	/**
+	 * Whether a message sent now waits for the room's agent: one of the
+	 * person's runs works in the room, or messages sent while one worked have
+	 * not been read or shown as a turn yet. Left out, none does.
+	 */
+	hasQueued?: boolean;
 }
 
 /** One observer per room. Tools and durable cancellation are owned by RunAgent. */
 export class AgentTurnController {
+	/** The messages sent while a run worked in this room, until each is read, starts or is removed. */
+	readonly queue = new AgentQueueStore();
 	private config: AgentTurnConfig;
 	private snapshot: AgentTurnSnapshot = {
 		messages: [],
@@ -88,6 +97,9 @@ export class AgentTurnController {
 	private historicalChildren = new Map<string, AgentRun>();
 	private decidingActions = new Set<string>();
 	private children = new Map<string, AgentRun>();
+	// shortcut: a removed message's entry stays until this controller is evicted, prune on removal if large files are often removed
+	/** Each message sent while a run worked, as its turn shows first when it starts as a run of its own. */
+	private queuedMessages = new Map<string, ConversationMessage>();
 	private durable: ConversationMessage[] = [];
 	private previous: ConversationMessage[] = [];
 	private optimistic: ConversationMessage | null = null;
@@ -105,9 +117,19 @@ export class AgentTurnController {
 
 	constructor(config: AgentTurnConfig) {
 		this.config = config;
+		this.queue.setRoom(config.roomId, config.insightId);
+		this.queue.subscribe(() => {
+			const { activeRun, waiting, started } = this.queue.getSnapshot();
+			const hasQueued =
+				activeRun !== null || waiting.length > 0 || started.length > 0;
+			if (hasQueued !== Boolean(this.snapshot.hasQueued))
+				this.update({ hasQueued });
+			this.showStarted();
+		});
 	}
 	configure(config: AgentTurnConfig): void {
 		this.config = config;
+		this.queue.setRoom(config.roomId, config.insightId);
 	}
 	getSnapshot = (): AgentTurnSnapshot => this.snapshot;
 	canEvict(): boolean {
@@ -142,6 +164,8 @@ export class AgentTurnController {
 			await this.restoring;
 		} finally {
 			this.restoring = null;
+			// a message that waited may have started while the room's runs were read
+			this.showStarted();
 		}
 	};
 
@@ -155,9 +179,9 @@ export class AgentTurnController {
 			);
 			if (this.disposed) return;
 			this.historyRuns = runs;
-			const active = [...runs]
-				.reverse()
-				.find((run) => !isTerminalRun(run));
+			// The room runs one at a time, oldest first: anything newer that
+			// has not finished waits behind it, and is listed in the queue
+			const active = runs.find((run) => !isTerminalRun(run));
 			const latest = active ?? runs.at(-1);
 			if (latest) {
 				if (latest.runId !== this.run?.runId) {
@@ -219,66 +243,10 @@ export class AgentTurnController {
 		if (this.observing) await this.observing;
 		if (this.snapshot.isSubmitting)
 			throw new Error("A message is already being submitted.");
-		if (!config.engine) throw new Error("Select a model before sending.");
-		const existingMedia = submission.existingMedia ?? [];
-		if (
-			existingMedia.some(
-				(file) =>
-					file.insightId !== config.insightId ||
-					!file.fileLocation.trim(),
-			)
-		)
-			throw new Error(
-				"An attachment belongs to a different conversation. Attach it again before sending.",
-			);
-		const command =
-			(submission.userContentFormat === "html-v1" && !submission.userText
-				? submission.userContent
-				: submission.text.trim()) ||
-			(submission.files.length || existingMedia.length
-				? "Please review the attached files."
-				: "");
+		const command = readCommand(submission, config);
 		if (!command) return false;
-		this.previous = this.snapshot.messages;
-		this.durable = [];
-		this.items.clear();
-		this.archivedItems.clear();
-		this.seenEvents.clear();
-		this.actions.clear();
-		this.decidedActions.clear();
-		this.children.clear();
-		if (
-			this.run &&
-			!this.historyRuns.some((entry) => entry.runId === this.run?.runId)
-		)
-			this.historyRuns.push(this.run);
-		this.run = null;
-		this.lastReconcileKey = "";
-		this.lastChildrenRead = 0;
-		this.cancelRequested = false;
-		this.terminalReconciled = false;
-		this.optimistic = optimisticUserMessage(
-			submission.userText ?? submission.userContent ?? command,
-			submission.files,
-			submission.userContentFormat,
-		);
-		this.optimistic.parts.push(
-			...existingMedia.map((file) => ({
-				type: "media" as const,
-				fileName: file.fileName,
-				fileLocation: file.fileLocation,
-			})),
-		);
-		this.update({
-			messages: [...this.previous, this.optimistic],
-			toolStates: {},
-			pendingApprovals: [],
-			isSubmitting: true,
-			isRunning: true,
-			phase: "streaming",
-			turnError: null,
-			transportError: null,
-		});
+		const existingMedia = submission.existingMedia ?? [];
+		this.beginTurn(userMessage(submission, command), true);
 		try {
 			const files = await uploadRoomFiles(
 				config.insightId,
@@ -337,10 +305,144 @@ export class AgentTurnController {
 		}
 	};
 
+	/**
+	 * Send a message while a run works in the room. The backend keeps it
+	 * waiting: sent to steer, the working run reads it at its next step, and
+	 * it runs as the next turn when the run ends first; sent for after, it
+	 * runs as the next turn. No turn shows for it until then: `queue` lists it.
+	 *
+	 * @returns whether the backend took the message; false when it had no words
+	 */
+	queueMessage = async (
+		submission: ComposerSubmission,
+		delivery: AgentRunDelivery,
+		transportConfig?: AgentTurnConfig,
+	): Promise<boolean> => {
+		const config = { ...(transportConfig ?? this.config) };
+		if (config.roomId !== this.config.roomId)
+			throw new Error("The request belongs to a different conversation.");
+		const command = readCommand(submission, config);
+		if (!command) return false;
+		const existingMedia = submission.existingMedia ?? [];
+		const files = await uploadRoomFiles(config.insightId, submission.files);
+		const media = [
+			...files.map((file) => file.fileLocation),
+			...existingMedia.map((file) => file.fileLocation),
+		];
+		const run = await startAgentRun(config.insightId, {
+			roomId: config.roomId,
+			agentId: config.agentId,
+			engine: config.engine,
+			command,
+			userText: submission.userText ?? submission.userContent,
+			userContent: submission.userContent,
+			userContentFormat: submission.userContentFormat,
+			media,
+			maxTurns: config.maxTurns,
+			maxReflections: config.maxReflections,
+			delivery,
+		});
+		this.queuedMessages.set(run.runId, userMessage(submission, command));
+		this.queue.added({
+			runId: run.runId,
+			delivery,
+			input: submission.userText ?? submission.userContent ?? command,
+			userContentFormat: submission.userContentFormat,
+			hasAttachments: media.length > 0,
+			dateCreated: null,
+			state: "WAITING",
+		});
+		return true;
+	};
+
+	/** Clear the last turn's state and show the message a new turn starts with. */
+	private beginTurn(
+		message: ConversationMessage,
+		isSubmitting: boolean,
+	): void {
+		this.previous = this.snapshot.messages;
+		this.durable = [];
+		this.items.clear();
+		this.archivedItems.clear();
+		this.seenEvents.clear();
+		this.actions.clear();
+		this.decidedActions.clear();
+		this.children.clear();
+		if (
+			this.run &&
+			!this.historyRuns.some((entry) => entry.runId === this.run?.runId)
+		)
+			this.historyRuns.push(this.run);
+		this.run = null;
+		this.lastReconcileKey = "";
+		this.lastChildrenRead = 0;
+		this.cancelRequested = false;
+		this.terminalReconciled = false;
+		this.optimistic = message;
+		this.update({
+			messages: [...this.previous, message],
+			toolStates: {},
+			pendingApprovals: [],
+			isSubmitting,
+			isRunning: true,
+			phase: "streaming",
+			turnError: null,
+			transportError: null,
+		});
+	}
+
+	/**
+	 * Show the oldest message that waited and has started as a run of its
+	 * own, and observe that run: its turn appears now, since a waiting message
+	 * has none. One at a time: nothing while a turn is in flight.
+	 */
+	private showStarted(): void {
+		if (
+			this.disposed ||
+			!this.restored ||
+			this.restoring ||
+			this.observing ||
+			this.snapshot.isRunning ||
+			this.snapshot.isSubmitting
+		)
+			return;
+		const [started] = this.queue.getSnapshot().started;
+		if (!started) return;
+		const message =
+			this.queuedMessages.get(started.runId) ??
+			optimisticUserMessage(
+				started.input,
+				[],
+				started.userContentFormat === "html-v1" ? "html-v1" : undefined,
+			);
+		this.queuedMessages.delete(started.runId);
+		// Already in view: a reconnect found it as the room's run
+		const inView =
+			this.run?.runId === started.runId ||
+			this.historyRuns.some((entry) => entry.runId === started.runId);
+		if (!inView) {
+			this.beginTurn(message, false);
+			this.run = {
+				runId: started.runId,
+				roomId: this.config.roomId,
+				status: "RUNNING",
+				pendingActions: [],
+				input: started.input,
+			};
+		}
+		// Taken only now: taking it calls this controller's own queue listener,
+		// which must find the turn in flight and leave the next message alone
+		this.queue.takeStarted();
+		if (inView) this.showStarted();
+		else this.observe();
+	}
+
 	private observe(): void {
 		if (this.observing || !this.run || this.disposed) return;
 		this.observing = this.observeLoop().finally(() => {
 			this.observing = null;
+			// a message that waited may have started while this run was observed
+			this.showStarted();
 		});
 	}
 
@@ -372,6 +474,13 @@ export class AgentTurnController {
 					applyRunEvent(this.items, event);
 					received++;
 				}
+				// A message the run read shows where it was read: the room
+				// saved it there, with everything the run did before it
+				const read = this.queue.markRead(
+					this.run.progress?.steers ?? [],
+				);
+				for (const steer of read)
+					this.queuedMessages.delete(steer.runId);
 				const key = JSON.stringify([
 					this.run.status,
 					this.run.pendingActions.map((action) => action.actionId),
@@ -380,6 +489,7 @@ export class AgentTurnController {
 				if (terminal) this.lastChildrenRead = 0;
 				if (
 					result.droppedEvents > 0 ||
+					read.length > 0 ||
 					(this.run.status === "INPUT_REQUIRED" &&
 						key !== this.lastReconcileKey) ||
 					(terminal && received === 0)
@@ -787,7 +897,11 @@ export class AgentTurnController {
 			});
 		}
 		const settled = finished && this.settledRunId !== run.runId;
-		if (settled) this.settledRunId = run.runId;
+		if (settled) {
+			this.settledRunId = run.runId;
+			// what waited for this run starts now; a failed read shows in the list
+			void this.queue.refresh().catch(() => undefined);
+		}
 		const runStates = new Map(
 			[
 				...this.historyRuns,
@@ -953,4 +1067,54 @@ export class AgentTurnController {
 
 function isWaitingOnPerson(run: AgentRun): boolean {
 	return run.executorType === "HUMAN" && run.status === "INPUT_REQUIRED";
+}
+
+/**
+ * What the agent is asked for a submission, after checking that it can be
+ * sent from this conversation. Empty when the submission has no words or files.
+ */
+function readCommand(
+	submission: ComposerSubmission,
+	config: AgentTurnConfig,
+): string {
+	if (!config.engine) throw new Error("Select a model before sending.");
+	const existingMedia = submission.existingMedia ?? [];
+	if (
+		existingMedia.some(
+			(file) =>
+				file.insightId !== config.insightId ||
+				!file.fileLocation.trim(),
+		)
+	)
+		throw new Error(
+			"An attachment belongs to a different conversation. Attach it again before sending.",
+		);
+	return (
+		(submission.userContentFormat === "html-v1" && !submission.userText
+			? submission.userContent
+			: submission.text.trim()) ||
+		(submission.files.length || existingMedia.length
+			? "Please review the attached files."
+			: "")
+	);
+}
+
+/** The person's message as its turn shows it until the room has saved it. */
+function userMessage(
+	submission: ComposerSubmission,
+	command: string,
+): ConversationMessage {
+	const message = optimisticUserMessage(
+		submission.userText ?? submission.userContent ?? command,
+		submission.files,
+		submission.userContentFormat,
+	);
+	message.parts.push(
+		...(submission.existingMedia ?? []).map((file) => ({
+			type: "media" as const,
+			fileName: file.fileName,
+			fileLocation: file.fileLocation,
+		})),
+	);
+	return message;
 }

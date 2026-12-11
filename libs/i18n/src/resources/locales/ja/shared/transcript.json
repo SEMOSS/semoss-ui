@@ -4,5 +4,36 @@
 		"running": "実行中",
 		"completed": "完了",
 		"failed": "失敗"
+	},
+	"queue": {
+		"title": "待機中のメッセージ",
+		"remove": "削除",
+		"removeLabel": "待機中のメッセージを削除",
+		"loadError": "待機中のメッセージを読み込めませんでした。",
+		"agent": "エージェント",
+		"sendNow": "今すぐ送信します。{{agent}}が次のステップで読みます。",
+		"sendAfter": "後で送信",
+		"sendAfterHint": "{{agent}}の完了後に送信 (Alt+Enter)",
+		"readCaption": "{{agent}}の作業中に送信",
+		"state": {
+			"STEER": "{{agent}}の次のステップを待っています",
+			"STEER_PAUSED": "上の質問に回答すると、{{agent}}がこれを読みます。",
+			"STEER_ATTACHMENTS": "添付ファイルがあるため、{{agent}}の完了後に実行されます。",
+			"STEER_UNSTEERABLE": "{{agent}}は作業中に新しいメッセージを受け取れないため、完了後に実行されます。",
+			"AFTER": "{{agent}}の完了後に実行されます",
+			"AFTER_PAUSED": "{{agent}}の完了後に実行されます。上の質問への回答を待っています。",
+			"STARTING": "開始中...",
+			"REMOVING": "削除中...",
+			"STALLED": "開始されませんでした。削除してもう一度送信してください。"
+		},
+		"notice": {
+			"SENT_STEER": "メッセージを送信しました。{{agent}}が次のステップで読みます。",
+			"SENT_AFTER": "メッセージを追加しました。{{agent}}の完了後に実行されます。",
+			"READ": "{{agent}}がメッセージを読みました。",
+			"REMOVED": "メッセージを削除しました。",
+			"NOT_REMOVED_READ": "削除できませんでした。{{agent}}はそのメッセージをすでに読んでいます。",
+			"NOT_REMOVED_STARTED": "削除できませんでした。そのメッセージはすでに開始されています。",
+			"NOT_REMOVED": "メッセージを削除できませんでした。もう一度お試しください。"
+		}
 	}
 }

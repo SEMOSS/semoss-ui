@@ -316,9 +316,12 @@ validate objects too. A string alone does not prove another tool should run.
 
 `runAgent(params, insightId?)` requires `roomId` and `command` strings. Optional
 fields are `engine`, `harnessType`, `agentId`, `space`, `subdir` (strings),
-`maxTurns` and `maxReflections` (numbers), `media` and `urls` (`string[]`), and
-`paramValues` (`Record<string, unknown>`, not the chat array form).
-There is no `images` or separate `agentParams` parameter in this version.
+`maxTurns` and `maxReflections` (numbers), `media` and `urls` (`string[]`),
+`paramValues` (`Record<string, unknown>`, not the chat array form),
+`agentParams` (`Record<string, unknown>`, values for the agent that the model
+never reads, such as `userText`), and `delivery` (`"steer"` or `"after"`, see
+[Messages Sent While a Run Works](#messages-sent-while-a-run-works)).
+There is no `images` parameter in this version.
 
 `space` picks where the run works: `INSIGHT` (the room's folder, and what a run
 without `space` uses), `USER` (the user's file space), or an editable project
@@ -347,7 +350,9 @@ validation to equal `"SUBMITTED"`.
 
 `AgentRunSnapshot` requires `runId`, `roomId`, `status`, and `pendingActions`;
 optional fields are `inputMessageId`, `finalOutputMessageId`, `finalText`,
-and `errorMessage`. Status values are `SUBMITTED`, `RUNNING`,
+`errorMessage`, `progress` (what the run reports as it works; only its keys
+about waiting messages are typed) and `queueState` (set on a message sent
+while another run worked, once something took it). Status values are `SUBMITTED`, `RUNNING`,
 `INPUT_REQUIRED`, `COMPLETED`, `FAILED`, and `CANCELLED`. `INPUT_REQUIRED` is a
 pause, not a terminal success. Do not infer durable success from streamed text.
 A `CANCELLED` or `FAILED` run of the `semoss` harness keeps its turn in the
@@ -358,6 +363,112 @@ carries the message ornaments `agentRunStatus` (`CANCELLED` or `FAILED`) and
 the backend saved the turn, which can be just after the status turns terminal.
 `getAgentRun` and `stopAgentRun` normalize missing `pendingActions` to `[]`;
 `pollAgentRun` returns the endpoint payload without that normalization.
+
+### Messages Sent While a Run Works
+
+A person can keep writing to a room while a run works there. Send each such
+message with `runAgent({ ..., delivery })`, with the same parameters a first
+message takes. It is a run of its own that waits with status `SUBMITTED`, and
+exactly one thing becomes of it:
+
+- **The working run reads it.** `delivery: "steer"` lets the working run read
+  the message at its next step: after the tools it is running have finished
+  and before it asks the model again. The message's run then ends `COMPLETED`
+  with `queueState: "READ"` and no reply of its own; the working run's reply
+  answers it.
+- **It starts as the next run.** `delivery: "after"` waits for the working run
+  to end. A `steer` does the same when the run does not read it: the run ended
+  first, was stopped, is of a harness that takes no messages as it works
+  (`activeRun.steerable` is `false`), or the message has attachments or names
+  another agent.
+- **Its sender removes it** before either happens (`CANCELLED`,
+  `queueState: "REMOVED"`).
+
+While a run waits for an answer or an approval (`INPUT_REQUIRED`), every
+message sent later waits; the run reads the steers once it resumes. Stopping
+the working run does not remove waiting messages: they run next, in order.
+Never start a watcher on a waiting message's run; show the list instead.
+
+| Call | Result |
+|---|---|
+| `getQueuedAgentRuns(roomId, insightId?)` | `Promise<AgentRunQueue>`: `activeRun` (`{ runId, status, steerable }` or `null`) and `waiting` (`QueuedAgentRun[]`, oldest first: `runId`, `delivery`, `input`, `userContentFormat?`, `hasAttachments`, `dateCreated`, `state`) |
+| `removeQueuedAgentRun(runId, insightId?)` | `Promise<{ runId, removed, status?, queueState? }>`; `removed` is `false` when the message was read or started first |
+| `readAgentSteers(ornaments)` | `AgentRunSteer[]` from a saved room message's `agentSteers` ornament: `runId`, `text`, `userContentFormat?`, `dateCreated?`, `readAt?` |
+
+Only messages sent with a `delivery` are listed and removable. A waiting
+message's `state` is `STALLED` when it will not start, which is what a server
+restart leaves behind: tell the person to remove it and send it again. A run
+or room that is not the caller's reads as missing.
+
+`AgentQueueStore` keeps one room's list current, and `useAgentQueue(queue)`
+(`@semoss/sdk/react`) reads it in React: on mount, when the window regains
+focus, and on a timer while messages wait. Create one per room on screen.
+
+| Member | Use |
+|---|---|
+| `queue.setRoom(roomId, insightId?)` | Point the store at a room; a new room starts empty |
+| `queue.refresh()` | Read the list again; call it when the run you watch ends |
+| `queue.added(message)` | After `runAgent` accepted a message with a `delivery`: shows it at once, then reads the list |
+| `queue.remove(runId)` | Resolves `true` only when the backend removed the message; never rejects |
+| `queue.markRead(steers)` | Pass the watched run's `progress.steers` on every snapshot; returns each message once, with its words, to show where the run read it |
+| `queue.takeStarted()` | The oldest message that started as a run of its own, or `undefined`; watch its `runId` |
+| `queue.getSnapshot()` / `queue.subscribe(listener)` | `AgentQueueSnapshot`: `roomId`, `activeRun`, `waiting`, `removing`, `started`, `notice`, `status` (`IDLE`, `LOADING`, `READY`, `ERROR`) |
+| `getQueuedAgentRunState(message, snapshot)` | How one message stands, to put into words: `STEER`, `STEER_PAUSED`, `STEER_ATTACHMENTS`, `STEER_UNSTEERABLE`, `AFTER`, `AFTER_PAUSED`, `STARTING`, `REMOVING`, `STALLED` |
+
+`snapshot.notice` (`{ id, kind }`) names the last thing that happened, for a
+screen to announce once: `SENT_STEER`, `SENT_AFTER`, `READ`, `REMOVED`,
+`NOT_REMOVED_READ`, `NOT_REMOVED_STARTED`, `NOT_REMOVED`.
+
+```ts
+import { AgentQueueStore, runAgent } from "@semoss/sdk";
+
+const queue = new AgentQueueStore();
+queue.setRoom(roomId, insightId);
+
+// while a run works, or messages already wait: send, do not watch
+const isBusy = () =>
+	queue.getSnapshot().activeRun !== null ||
+	queue.getSnapshot().waiting.length > 0;
+
+async function sendWhileWorking(text: string, delivery: "steer" | "after") {
+	const { runId } = await runAgent(
+		{ roomId, command: text, delivery },
+		insightId,
+	);
+	// clear the draft only now: the backend has the message
+	queue.added({
+		runId,
+		delivery,
+		input: text,
+		hasAttachments: false,
+		dateCreated: null,
+		state: "WAITING",
+	});
+}
+
+// in the watcher's onSnapshot and onReconcile, for the run on screen
+function onSnapshot(snapshot: AgentRunSnapshot) {
+	for (const steer of queue.markRead(snapshot.progress?.steers ?? [])) {
+		// show steer.text as the person's message here; when it is empty the
+		// message was sent elsewhere: read the room message steer.messageId
+		// and take its words with readAgentSteers(message.ornaments)
+	}
+}
+
+// when the watched run ends, and whenever the queue changes while idle
+queue.subscribe(() => {
+	if (isWatchingARun()) return;
+	const next = queue.takeStarted();
+	if (next) watchRun(next.runId, next.input);
+});
+```
+
+A run's `progress` gains keys only when they say something: `steerable: false`
+when the run takes no messages as it works, `waiting` (how many messages wait
+in its room), and `steers` (`{ runId, messageId, readAt }` for each message it
+read, without the words). After a reload the words come from the room: the
+tool-results message a steer was read with keeps it under the `agentSteers`
+ornament, in the order the run read them.
 
 ### Watch Lifecycle
 
@@ -490,6 +601,10 @@ while updating documentation:
 - Legacy AskRoom `image`/`context` fields have a known compatibility gap with
     servers expecting `media` and persisted room instructions. Configuring room
     instructions does not prove the legacy request override is honored.
+- Messages sent while a run works (`delivery`, `GetQueuedAgentRuns`,
+    `RemoveQueuedAgentRun`, `progress.steers`, `agentSteers`) are covered by
+    backend unit tests and mocked client tests only. A backend without them
+    refuses the `delivery` argument and the two reactors.
 - Command encoding, separate harness/provider parameters, model engine ID
     interpretation, tool-result shapes, approval resumption, destructive drains,
     and StopAgentRun/child cancellation require deployed-backend verification.

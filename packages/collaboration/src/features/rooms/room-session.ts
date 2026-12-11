@@ -1,4 +1,4 @@
-import { Insight } from "@semoss/sdk";
+import { type AgentQueueStore, Insight } from "@semoss/sdk";
 import { toError } from "@semoss/utility/error";
 import type { WorkspaceAgent } from "@/features/agents/api/agent-schemas";
 import { getAgent } from "@/features/agents/api/get-agent";
@@ -126,6 +126,8 @@ export class RoomSession {
 	private readonly isNewRoom: boolean;
 	private configurationRevision = 0;
 	private uncertainCommand: string | null = null;
+	/** What the person typed, when uncertainCommand was sent to wait for the working agent. */
+	private uncertainWords = "";
 	/** Messages that already matched uncertainCommand when it was sent. */
 	private uncertainMatches = 0;
 	private uncertainDraft: RoomSubmissionSnapshot | null = null;
@@ -176,6 +178,13 @@ export class RoomSession {
 	}
 
 	getSnapshot = (): RoomSessionSnapshot => this.snapshot;
+	/**
+	 * The messages sent while the room's agent worked, until each is read,
+	 * starts or is removed. None before the room exists.
+	 */
+	get queue(): AgentQueueStore | null {
+		return this.controller?.queue ?? null;
+	}
 	subscribe = (listener: () => void): (() => void) => {
 		this.listeners.add(listener);
 		return () => {
@@ -598,13 +607,14 @@ export class RoomSession {
 				this.update({ isLoadingModel: false });
 		}
 	};
-	private assertIdle(): void {
+	/** @param allowRunning - a message for the working agent is sent while its run is in flight */
+	private assertIdle(allowRunning = false): void {
 		const s = this.snapshot;
 		if (
 			!s.isReady ||
 			s.isPreparing ||
 			s.isSavingSettings ||
-			s.turn.isRunning ||
+			(s.turn.isRunning && !allowRunning) ||
 			s.turn.isSubmitting ||
 			s.turn.isRestoring ||
 			s.hasUnconfirmedSubmission
@@ -673,17 +683,37 @@ export class RoomSession {
 			modelId,
 		});
 	};
-	/** User messages saved with this command first; the backend appends its runtime note after it. */
-	private countSent(command: string): number {
-		return this.snapshot.turn.messages.filter(
-			(message) =>
-				message.role === "user" &&
-				message.parts.some(
-					(part) =>
-						part.type === "text" &&
-						(part.command ?? part.text).startsWith(command),
-				),
-		).length;
+	/**
+	 * User messages saved with this command first; the backend appends its
+	 * runtime note after it. A message sent to wait for the working agent
+	 * also counts by the words the person typed: read mid-run it is saved as
+	 * those, and until then it waits in the queue.
+	 *
+	 * @param words - what the person typed, for a message sent to wait
+	 */
+	private countSent(command: string, words = ""): number {
+		const waiting = words
+			? (this.queue
+					?.getSnapshot()
+					.waiting.filter((message) => message.input === words)
+					.length ?? 0)
+			: 0;
+		return (
+			waiting +
+			this.snapshot.turn.messages.filter(
+				(message) =>
+					message.role === "user" &&
+					message.parts.some(
+						(part) =>
+							part.type === "text" &&
+							(message.sentWhileWorking
+								? Boolean(words) && part.text === words
+								: (part.command ?? part.text).startsWith(
+										command,
+									)),
+					),
+			).length
+		);
 	}
 	/** Capture an attempt before room allocation or uploads can accept later edits. */
 	captureSubmission = (
@@ -702,7 +732,8 @@ export class RoomSession {
 			submission,
 		),
 	): Promise<void> => {
-		this.assertIdle();
+		const { delivery } = submission;
+		this.assertIdle(Boolean(delivery));
 		if (!this.isConfigured || !this.controller)
 			throw new Error("Create the room before sending a message.");
 		if (this.snapshot.modelError || this.snapshot.settingsError)
@@ -717,7 +748,7 @@ export class RoomSession {
 				: submission.text.trim() || "Please review the attached files.";
 		const command = threadCommand(context, userText);
 		// an identical earlier message must not confirm this one after a lost response
-		const matchesBefore = this.countSent(command);
+		const matchesBefore = this.countSent(command, delivery ? userText : "");
 		const existingMedia = [...(submission.existingMedia ?? [])];
 		for (const file of submittedDraft.contextFiles) {
 			if (
@@ -737,7 +768,11 @@ export class RoomSession {
 		});
 		let requested = false;
 		try {
-			if (this.snapshot.options?.modelId !== this.snapshot.modelId)
+			// the working run keeps the settings it started with
+			if (
+				!delivery &&
+				this.snapshot.options?.modelId !== this.snapshot.modelId
+			)
 				await this.updateOptions({ modelId: this.snapshot.modelId });
 			const files = submittedDraft.composer.files;
 			const textFiles = files.filter((file) => sendsAsText(file.name));
@@ -755,19 +790,25 @@ export class RoomSession {
 					insightId: this.insight.insightId,
 				});
 			requested = true;
-			const accepted = await this.controller.send(
-				{
-					...submission,
-					text: command,
-					userText,
-					files: files.filter((file) => !sendsAsText(file.name)),
-					existingMedia,
-				},
-				this.config(),
-			);
+			const prepared = {
+				...submission,
+				text: command,
+				userText,
+				files: files.filter((file) => !sendsAsText(file.name)),
+				existingMedia,
+			};
+			// a message for the working agent waits for it; no turn starts
+			const accepted = delivery
+				? await this.controller.queueMessage(
+						prepared,
+						delivery,
+						this.config(),
+					)
+				: await this.controller.send(prepared, this.config());
 			if (accepted) this.clearSubmittedDraft(submittedDraft);
 		} catch (cause) {
 			this.uncertainCommand = requested ? command : null;
+			this.uncertainWords = delivery ? userText : "";
 			this.uncertainMatches = matchesBefore;
 			this.uncertainDraft = requested ? submittedDraft : null;
 			this.update({
@@ -813,8 +854,10 @@ export class RoomSession {
 			if (this.snapshot.turn.transportError)
 				throw this.snapshot.turn.transportError;
 			if (this.uncertainCommand) {
+				// sent to wait for the agent, it may be in the queue and not a turn
+				if (this.uncertainWords) await this.queue?.refresh();
 				const found =
-					this.countSent(this.uncertainCommand) >
+					this.countSent(this.uncertainCommand, this.uncertainWords) >
 					this.uncertainMatches;
 				if (found) this.clearSubmittedDraft(this.uncertainDraft);
 				this.update({

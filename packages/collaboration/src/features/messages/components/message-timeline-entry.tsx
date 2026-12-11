@@ -166,6 +166,12 @@ export function MessageTimelineEntry({
 							),
 						)}
 				</div>
+				{message.sentWhileWorking && (
+					// under the message: at its end, except in the flat layout, which starts every line at the left
+					<Muted className={cn("text-xs", !isFlat && "self-end")}>
+						Sent while {agent.name} was working
+					</Muted>
+				)}
 				{!isUser &&
 					[...outcomes].map(([id, outcome]) => (
 						<MessageTaskOutcome key={id} outcome={outcome} />

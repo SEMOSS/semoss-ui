@@ -1,3 +1,4 @@
+import type { AgentRunDelivery } from "@semoss/sdk";
 import type { Engine, MCPConfig } from "@semoss/shared";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import type {
@@ -10,6 +11,12 @@ import type { RoomSession, RoomSessionSnapshot } from "../room-session";
 
 /** One draft submitted by the room composer. */
 export interface ComposerSubmission {
+	/**
+	 * Set while the room's agent works: the message waits for it instead of
+	 * starting a turn. "steer" is read by the working run at its next step,
+	 * "after" runs as the next turn.
+	 */
+	delivery?: AgentRunDelivery;
 	/** Sanitized email HTML, emitted only for email destinations. */
 	html?: string;
 	/** Edited, restricted rich user fragment supplied to model and durable history. */

@@ -109,6 +109,10 @@ collaboration rooms, `RunAgent`, streamed events, approvals, cancel, reconnect.
 - Room options (`PlaygroundRoomOptions`, zod-validated in `api/room-schemas.ts`) store settings and the
   `source` descriptor only (identity, saved file ref, message envelope metadata) — never bodies.
 - Agent turns: `api/agent-turn-controller.ts` + `agent-turn-registry.ts` (idle controllers evicted).
+- While a run works the composer stays open. A message sent then goes out with a `delivery`: `steer` (Send, Enter) is
+  read by the working run at its next step; `after` (Send After, Alt+Enter) waits and runs as the next turn. It has no
+  turn of its own until then: the controller's `queue` (the SDK's `AgentQueueStore`, one per room) lists what waits,
+  and the saved conversation shows a read message where the agent read it. Email mode never sends this way.
 - Do **not** introduce a parallel thread or chat session.
 
 ### 5.2 Landing/new chat (`features/daily-chat`)
