@@ -6,7 +6,6 @@ import {
 	AgentWorkbench,
 } from "@/components/workbench";
 import { WorkbenchProvider } from "@/contexts";
-import { CatalogDependencyWarning } from "@/features/catalog/dependencies/catalog-dependency-warning";
 import { usePage, useProject } from "@/hooks";
 
 /**
@@ -31,7 +30,6 @@ export const EditAgentPage = () => {
 		<InsightProvider options={{ app: project.project_id }}>
 			<WorkbenchProvider components={AGENT_WORKBENCH_COMPONENTS}>
 				<ProjectNavbar actions={<ProjectShareButton />} />
-				<CatalogDependencyWarning catalogId={project.project_id} />
 				<AgentWorkbench />
 			</WorkbenchProvider>
 		</InsightProvider>

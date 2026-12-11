@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Card, H2, H3, P } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import { ResetMyData } from "@/features/collaboration/components/reset-my-data";
 
 /** Separates the existing confirmed data reset from routine preferences. */
@@ -13,7 +14,7 @@ export function DataSettings() {
 						Data
 					</H2>
 					<P className="text-muted-foreground text-base">
-						Manage your Teamwork data.
+						Manage your <AppName /> data.
 					</P>
 				</header>
 				<div className="space-y-4">

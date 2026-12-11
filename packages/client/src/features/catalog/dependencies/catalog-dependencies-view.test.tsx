@@ -30,10 +30,11 @@ const mocks = vi.hoisted(() => ({
 		permission: "OWNER",
 	},
 	runPixel: vi.fn(),
-	/** The project context's full refresh, which reloads the whole page */
+	/**
+	 * The project context's refresh, which reads the project again with the
+	 * page kept mounted
+	 */
 	refreshProject: vi.fn(),
-	/** The project context's refresh of the dependencies only */
-	refreshDependencies: vi.fn(),
 	/** What Add Dependency's search lists */
 	options: [] as {
 		engine_id: string;
@@ -66,7 +67,6 @@ vi.mock("@semoss/sdk/react", () => ({
 		refresh: mocks.refreshGraph,
 	}),
 	useSessionInsight: () => ({ insightId: "insight-1" }),
-	useDebouncedValue: (value: string) => value,
 	useIteratorPixel: (
 		_pixel: unknown,
 		_next: unknown,
@@ -83,6 +83,7 @@ vi.mock("@semoss/sdk/react", () => ({
 vi.mock("@semoss/ui/next", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/ui/next")>()),
 	useIsMobile: () => false,
+	useDebouncedValue: (value: string) => value,
 }));
 
 vi.mock("@semoss/shared", () => ({
@@ -192,7 +193,6 @@ vi.mock("@/hooks/use-project", () => ({
 		permission: mocks.project.permission,
 		dependencies: [],
 		refresh: mocks.refreshProject,
-		refreshDependencies: mocks.refreshDependencies,
 	}),
 }));
 
@@ -200,7 +200,6 @@ afterEach(() => {
 	cleanup();
 	mocks.runPixel.mockReset();
 	mocks.refreshProject.mockReset();
-	mocks.refreshDependencies.mockReset();
 	mocks.options = [];
 	mocks.reply = null;
 	mocks.graphError = undefined;
@@ -1589,7 +1588,7 @@ describe("ProjectCatalogDependenciesPage", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("reads only the dependencies again after a save, so the page stays", async () => {
+	it("reads the project again after a save", async () => {
 		mocks.runPixel.mockResolvedValue({ errors: [], pixelReturn: [] });
 		mocks.options = [
 			{
@@ -1614,9 +1613,8 @@ describe("ProjectCatalogDependenciesPage", () => {
 		fireEvent.click(saveButton());
 
 		await waitFor(() =>
-			expect(mocks.refreshDependencies).toHaveBeenCalledOnce(),
+			expect(mocks.refreshProject).toHaveBeenCalledOnce(),
 		);
 		expect(mocks.refreshGraph).toHaveBeenCalledOnce();
-		expect(mocks.refreshProject).not.toHaveBeenCalled();
 	});
 });

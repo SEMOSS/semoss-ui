@@ -26,6 +26,7 @@ import {
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import type { VisibleResource } from "@/features/dashboard/use-visible-resource";
+import { useBrand } from "@/lib/brand";
 import {
 	applyTwinUpdate,
 	checkTwinUpdates,
@@ -160,6 +161,7 @@ interface TwinUpdatesProps {
  * often the server checks by itself.
  */
 export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
+	const { name: appName } = useBrand();
 	const { actions, insightId } = useInsight();
 	const session = useOptionalCollaborationSession();
 	const id = useId();
@@ -517,7 +519,7 @@ export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
 					<P className="text-muted-foreground min-w-0 flex-1 basis-56 text-sm">
 						{every === 0
 							? "Off. The personas you share are checked only when you press Check now."
-							: "For all the personas you share, while Teamwork is open, and while it is closed when background access is on."}
+							: `For all the personas you share, while ${appName} is open, and while it is closed when background access is on.`}
 					</P>
 				</div>
 			)}

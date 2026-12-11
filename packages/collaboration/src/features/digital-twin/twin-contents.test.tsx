@@ -17,6 +17,7 @@ import type {
 	ConnectorViewerProps,
 	ConnectorViewerService,
 	MailboxViewProps,
+	MailListedThread,
 } from "@semoss/connectors";
 import { toast } from "@semoss/ui/next";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
@@ -36,7 +37,7 @@ const saveAttachments = vi.hoisted(() => vi.fn());
 const folder = vi.hoisted(() => ({
 	found: { folderName: "Project X", threads: [], isCapped: false } as {
 		folderName: string;
-		threads: { conversationId: string; subject?: string }[];
+		threads: MailListedThread[];
 		isCapped: boolean;
 	},
 }));
@@ -1052,6 +1053,67 @@ it("takes a whole Outlook folder after a go-ahead: skips what is held, copies ea
 		'Every conversation in "Project X" is already in this persona.',
 	);
 	expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("takes a folder of the Online Archive one email at a time, each by its own id", async () => {
+	offerFolder();
+	// the archive's mail comes without conversations: one entry an email, known by itself
+	answers.GetAppAssets = JSON.stringify({
+		"public/emails/Held.md": "message:archive:m-held",
+	});
+	folder.found = {
+		folderName: "Online Archive/2019 Contracts",
+		threads: ["archive:m-held", "archive:m-1", "archive:m-2"].map(
+			(messageId) => ({ messageId }),
+		),
+		isCapped: false,
+	};
+	saveItem.mockImplementation(
+		async (_insightId: string, item: { messageId: string }) => ({
+			path: `${item.messageId.replace("archive:", "")}.md`,
+			name: `${item.messageId.replace("archive:", "")}.md`,
+			service: "outlook-mail",
+			itemKey: `message:${item.messageId}`,
+		}),
+	);
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+
+	// a go-ahead, not the notice that the folder holds nothing to take
+	expect(toast.info).not.toHaveBeenCalled();
+	const dialog = within(
+		await screen.findByRole("dialog", {
+			name: "Add 2 Conversations to This Persona?",
+		}),
+	);
+	expect(
+		dialog.getByText("1 more is already in this persona and is skipped."),
+	).toBeVisible();
+	// said as it is: an archived email brings no conversation with it
+	expect(
+		dialog.getByText(/each email is a conversation of its own/),
+	).toBeVisible();
+	expect(dialog.queryByText(/taken whole/)).toBeNull();
+
+	await user.click(dialog.getByRole("button", { name: "Add 2" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(saveItem.mock.calls.map(([, item]) => item)).toEqual([
+		{ kind: "email", messageId: "archive:m-1" },
+		{ kind: "email", messageId: "archive:m-2" },
+	]);
+	expect(copies()).toHaveLength(2);
+	expect(copies()[0]).toContain('sourceFilePath=["m-1.md"]');
+	expect(toast.success).toHaveBeenCalledExactlyOnceWith(
+		"Added 2 conversations to this persona.",
+		{ description: undefined },
+	);
+	expect(toast.error).not.toHaveBeenCalled();
+
+	// taken again, every one of them is held
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	expect(toast.info).toHaveBeenCalledExactlyOnceWith(
+		'Every conversation in "Online Archive/2019 Contracts" is already in this persona.',
+	);
 });
 
 it("stops a folder's run after the conversation on its way, and counts one that could not be copied", async () => {

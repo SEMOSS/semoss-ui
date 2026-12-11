@@ -55,6 +55,7 @@ const RoomAuditLogPanel = observer(() => {
 		engineTypes: [],
 		accessReasons: [],
 		filterUserId: "",
+		filterUserType: "",
 		roomId: "",
 		searchTerm: "",
 	});

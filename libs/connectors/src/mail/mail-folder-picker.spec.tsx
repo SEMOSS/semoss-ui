@@ -26,7 +26,9 @@ let root: Root;
 let container: HTMLDivElement;
 const choose = vi.fn<(folderId: string) => void>();
 
-const render = async () => {
+const render = async (
+	props: Partial<Parameters<typeof MailFolderPicker>[0]> = {},
+) => {
 	await act(async () =>
 		root.render(
 			<MailFolderPicker
@@ -34,6 +36,7 @@ const render = async () => {
 				value="inbox"
 				label="Inbox"
 				onValueChange={choose}
+				{...props}
 			/>,
 		),
 	);
@@ -58,6 +61,13 @@ const names = () =>
 		(item) =>
 			item.querySelector('[role="button"]')?.firstElementChild
 				?.firstElementChild?.textContent,
+	);
+/** The button under the tree that reads the folders not read yet. */
+const moreButton = () =>
+	Array.from(document.body.querySelectorAll("button")).find((button) =>
+		["mail.showMoreFolders", "common.loadingMore"].includes(
+			button.textContent ?? "",
+		),
 	);
 
 beforeEach(() => {
@@ -136,4 +146,95 @@ it("shows how many of a folder's emails nobody has opened", async () => {
 		"mail.unreadCount:4",
 	);
 	expect(row("IRS")?.querySelector(".sr-only")).toBeNull();
+});
+
+it("says the folders are still being read, on its button and under the tree, until they are in", async () => {
+	const trigger = () =>
+		container.querySelector('button[aria-label="mail.folderPicker:Inbox"]');
+	const spinner = () => trigger()?.querySelector('[aria-label="Loading"]');
+	await render({ isLoading: true });
+	// on the closed picker, where it shows before anything is opened
+	expect(spinner()).not.toBeNull();
+	expect(trigger()?.getAttribute("aria-busy")).toBe("true");
+	await open();
+	expect(document.body.querySelector("output")?.textContent).toBe(
+		"mail.loadingFolders",
+	);
+
+	await render();
+	expect(spinner()).toBeNull();
+	expect(trigger()?.hasAttribute("aria-busy")).toBe(false);
+	expect(document.body.querySelector("output")).toBeNull();
+	// the tree stays open for the folders that just came in
+	expect(tree()).not.toBeNull();
+});
+
+it("says why the folders could not be read under the tree, and reads them again when asked", async () => {
+	const onRetry = vi.fn();
+	await render({
+		error: { kind: "throttled", message: "Too many requests" },
+		onRetry,
+	});
+	await open();
+	expect(document.body.textContent).toContain("mail.foldersLoadError");
+	expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
+		"errors.throttled",
+	);
+	const retry = Array.from(document.body.querySelectorAll("button")).find(
+		(button) => button.textContent === "common.retry",
+	);
+	await act(async () => retry?.click());
+	expect(onRetry).toHaveBeenCalledTimes(1);
+	// the tree stays open for the folders about to arrive
+	expect(tree()).not.toBeNull();
+	expect(choose).not.toHaveBeenCalled();
+
+	// read after all: nothing is said of a failure any more
+	await render();
+	expect(document.body.textContent).not.toContain("mail.foldersLoadError");
+	expect(document.body.querySelector('[role="alert"]')).toBeNull();
+});
+
+it("says nothing of more folders when the mailbox's were all read", async () => {
+	await render();
+	await open();
+	expect(document.body.textContent).not.toContain("mail.foldersIncomplete");
+	expect(moreButton()).toBeUndefined();
+});
+
+it("says folders are missing under the tree and reads more of them when asked", async () => {
+	const load = vi.fn();
+	await render({ more: { isLoading: false, error: null, load } });
+	await open();
+	// how many folders are shown so far, which is what changes when the new ones sit in a closed folder
+	expect(document.body.textContent).toContain("mail.foldersIncomplete:5");
+	expect(moreButton()?.textContent).toBe("mail.showMoreFolders");
+	await act(async () => moreButton()?.click());
+	expect(load).toHaveBeenCalledTimes(1);
+	// the tree stays open for the folders about to arrive
+	expect(tree()).not.toBeNull();
+	expect(choose).not.toHaveBeenCalled();
+});
+
+it("holds the button while more folders are read, and says why they could not be", async () => {
+	const load = vi.fn();
+	await render({ more: { isLoading: true, error: null, load } });
+	await open();
+	expect(moreButton()?.textContent).toBe("common.loadingMore");
+	expect(moreButton()?.disabled).toBe(true);
+	expect(document.body.querySelector('[role="alert"]')).toBeNull();
+
+	await render({
+		more: {
+			isLoading: false,
+			error: { kind: "throttled", message: "Too many requests" },
+			load,
+		},
+	});
+	expect(document.body.querySelector('[role="alert"]')?.textContent).toBe(
+		"errors.throttled",
+	);
+	// the folders already read stay, and the rest can be asked for again
+	expect(names()).toEqual(["Inbox", "IRS", "Zoho", "Archive"]);
+	expect(moreButton()?.disabled).toBe(false);
 });

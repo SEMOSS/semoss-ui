@@ -45,7 +45,7 @@ it("preserves the saved NIH topic and advances one card per successful save", as
 		"NIH (Genesis, NIAID, ClinNotes)",
 		"FDA",
 		"AIMES/Air Force",
-		"Teamwork",
+		"Delivery",
 		"AI Core/SEMOSS/GovConnect",
 		"Intermediate draft",
 	];
@@ -104,7 +104,7 @@ it("preserves the saved NIH topic and advances one card per successful save", as
 		await screen.findByRole("button", { name: "Skip this one" }),
 	);
 	expect(
-		await screen.findByRole("heading", { name: "Teamwork" }),
+		await screen.findByRole("heading", { name: "Delivery" }),
 	).toBeVisible();
 	await user.click(
 		await screen.findByRole("button", {
@@ -124,7 +124,7 @@ it("preserves the saved NIH topic and advances one card per successful save", as
 		write.mock.calls.map(
 			([, , , change]) => change.type === "build" && change.name,
 		),
-	).toEqual(["FDA", "FDA", "Teamwork", "AI Core/SEMOSS/GovConnect"]);
+	).toEqual(["FDA", "FDA", "Delivery", "AI Core/SEMOSS/GovConnect"]);
 });
 
 it("keeps existing conversations when a new search returns fewer rows", async () => {

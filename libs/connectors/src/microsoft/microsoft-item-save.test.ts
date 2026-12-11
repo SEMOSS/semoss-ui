@@ -49,6 +49,10 @@ it("knows an item by the key its viewer's list knows it by", () => {
 	expect(microsoftItemKey({ kind: "email", conversationId: "conv-1" })).toBe(
 		mailSaveKey({ id: "m-1", conversationId: "conv-1" }),
 	);
+	// an email that belongs to no thread is known by itself, as its own row's save knows it
+	expect(microsoftItemKey({ kind: "email", messageId: "archive:m-1" })).toBe(
+		mailSaveKey({ id: "archive:m-1" }),
+	);
 	expect(microsoftItemKey({ kind: "chat", chatId: "19:chat" })).toBe(
 		"19:chat",
 	);
@@ -102,6 +106,35 @@ it("saves an email as its whole thread, oldest first, and says which item it was
 		written.indexOf("Confirmed for the 14th"),
 	);
 	expect(written).not.toContain("Lunch");
+});
+
+it("saves an email that belongs to no thread on its own, read in full by its id", async () => {
+	run.mockResolvedValue({
+		id: "archive:m-1",
+		subject: "Signed contract",
+		fromName: "Priya",
+		receivedDate: "2019-03-01T09:00:00Z",
+		body: "The signed copy is attached.",
+	});
+
+	const file = await saveMicrosoftItem("insight-1", {
+		kind: "email",
+		messageId: "archive:m-1",
+	});
+
+	// the one email, never a thread: a thread is read from the main mailbox, where an archived email is not
+	expect(run).toHaveBeenCalledExactlyOnceWith(
+		expect.stringContaining('MicrosoftOutlookGetMail(id=["archive:m-1"]'),
+		"insight-1",
+	);
+	expect(file).toMatchObject({
+		service: "outlook-mail",
+		itemKey: "message:archive:m-1",
+	});
+	const { fileName, written } = await saved();
+	expect(fileName).toBe("Email - Signed contract.md");
+	expect(written).toContain("The signed copy is attached.");
+	expect(written).toContain("Priya");
 });
 
 it("does not save an email that is gone as an empty file", async () => {

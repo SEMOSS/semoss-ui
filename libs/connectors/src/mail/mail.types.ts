@@ -25,6 +25,16 @@ export interface MailFolder {
 	unreadCount?: number;
 }
 
+/** One batch of a mailbox's folders: a mailbox with many is read a batch at a time. */
+export interface MailFolderPage {
+	/** Server result count before malformed entries are removed, which the next batch skips past. */
+	rawCount: number;
+	/** The folders, in the listing's order, continuing where the batch before stopped. */
+	folders: MailFolder[];
+	/** Whether the mailbox holds more folders after them. */
+	hasMore: boolean;
+}
+
 /** Something attached to an email. */
 export interface MailAttachment {
 	/** What the attachment download takes as `attachmentId`. */

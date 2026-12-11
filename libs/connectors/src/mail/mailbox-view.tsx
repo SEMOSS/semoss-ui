@@ -376,6 +376,18 @@ export const MailboxView = (props: MailboxViewProps) => {
 							value={folder}
 							label={folderName}
 							onValueChange={setFolder}
+							more={foldersQuery.more}
+							isLoading={
+								foldersQuery.status === "idle" ||
+								foldersQuery.status === "loading"
+							}
+							// signed out is the mailbox's own prompt to answer, and a sign in reads the folders again
+							error={
+								foldersQuery.status === "error"
+									? foldersQuery.error
+									: null
+							}
+							onRetry={foldersQuery.reload}
 						/>
 						{presentation === "compact" ? (
 							<DropdownMenu>

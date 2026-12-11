@@ -91,7 +91,7 @@ export const PromptOptimizer: React.FC<PromptOptimizerProps> = observer(
 				Return only the optimized prompt without any additional explanation or formatting.`;
 
 				const selectedModelId =
-					modelId ?? chat?.models?.selected?.app_id;
+					modelId ?? chat?.models?.selected?.engine_id;
 
 				if (!selectedModelId) {
 					throw new Error(t("optimizer.noModel"));

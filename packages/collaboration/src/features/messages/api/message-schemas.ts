@@ -19,6 +19,8 @@ const mediaPartSchema = z.object({
 		fileName: z.string(),
 		fileLocation: z.string().nullish(),
 		mimeType: z.string().nullish(),
+		// the file's bytes, which the server sends with every saved message
+		base64Data: z.string().nullish(),
 	}),
 });
 
