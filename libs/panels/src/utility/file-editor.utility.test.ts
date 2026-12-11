@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { FILE_PANEL_TYPES } from "../constants/file-panel.constants";
-import { getFilePanelType, getImageMimeType } from "./file-editor.utility";
+import {
+	getFilePanelType,
+	getImageMimeType,
+	isCsvPath,
+} from "./file-editor.utility";
 
 describe("legacy panel image MIME adapter", () => {
 	it.each([
@@ -68,5 +72,20 @@ describe("legacy panel image MIME adapter", () => {
 				getFilePanelType(`/files/sample.${extension.toUpperCase()}`),
 			).toBe(FILE_PANEL_TYPES.FILE_DOWNLOAD);
 		});
+	});
+});
+
+describe("isCsvPath", () => {
+	it("matches csv in any case and nothing else", () => {
+		expect(isCsvPath("/data/orders.csv")).toBe(true);
+		expect(isCsvPath("/data/ORDERS.CSV")).toBe(true);
+		expect(isCsvPath("/data/orders.tsv")).toBe(false);
+		expect(isCsvPath("/data/csv")).toBe(false);
+	});
+
+	it("keeps csv opening as text by default", () => {
+		expect(getFilePanelType("/data/orders.csv")).toBe(
+			FILE_PANEL_TYPES.FILE_CODE_EDITOR,
+		);
 	});
 });
