@@ -19,6 +19,16 @@ describe("referencedPaths", () => {
 			referencedPaths({ ...base, params: '{"owner":"SEMOSS"}' }),
 		).toEqual([]);
 	});
+
+	it("includes references in the login values", () => {
+		expect(
+			referencedPaths({
+				...base,
+				params: '{"repo":"${repo}"}',
+				tokenParams: '{"user":"${creds.user}","again":"${repo}"}',
+			}),
+		).toEqual(["repo", "creds.user"]);
+	});
 });
 
 describe("buildSampleScope", () => {

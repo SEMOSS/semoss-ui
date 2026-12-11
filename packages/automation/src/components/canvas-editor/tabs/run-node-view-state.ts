@@ -123,3 +123,27 @@ export function getVisibleRunNodeContentView(
 ): RunNodeContentView {
 	return devMode ? requestedView : "output";
 }
+
+/**
+ * Whether an API Request node's call was turned off for this run. The run keeps the
+ * node as a success (later nodes read its stub), so the stub's `skipped` marker is
+ * the only record.
+ */
+export function isApiCallSkipped(
+	result: Pick<AutomationNodeResult, "STATUS" | "OUTPUT_PREVIEW">,
+	workflowType: string | undefined,
+): boolean {
+	if (workflowType !== "api.request" || result.STATUS !== "SUCCESS") {
+		return false;
+	}
+	try {
+		const output: unknown = JSON.parse(result.OUTPUT_PREVIEW ?? "");
+		return (
+			typeof output === "object" &&
+			output !== null &&
+			(output as { skipped?: unknown }).skipped === true
+		);
+	} catch {
+		return false;
+	}
+}

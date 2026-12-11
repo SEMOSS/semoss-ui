@@ -146,6 +146,7 @@ export function StepForm({
 					upstreamVars={upstreamVars}
 					onChange={update}
 					projectId={appId}
+					devMode={devMode}
 					readOnly={readOnly}
 				/>
 			);

@@ -176,6 +176,10 @@ const TEST_NODE_DEFINITIONS: readonly AutomationNodeDefinition[] = [
 		false,
 	),
 	definition("developer.python", "developer", "Python", {}),
+	definition("api.request", "function", "API request", {
+		engineId: "",
+		arguments: {},
+	}),
 ];
 
 beforeAll(() => {
@@ -817,6 +821,107 @@ describe("trigger global inputs", () => {
 		expect(saved.graph.nodes[0]?.config.globals).toEqual([
 			{ name: "lookback_days", defaultValue: "7" },
 		]);
+	});
+});
+
+describe("API request skip flag", () => {
+	const request = (config: Record<string, unknown>) => {
+		const step = node("api.request");
+		return documentOf([
+			{
+				...step,
+				config: { engineId: "rest-1", params: "", ...config },
+			} as AutomationNode,
+		]);
+	};
+
+	it("saves a turned-off call and loads it back", () => {
+		const saved = request({ skipRequest: true });
+		expect(saved.graph.nodes[0]?.config.skipRequest).toBe(true);
+		const loaded = canvasDocumentFromWorkflow(saved);
+		const reloaded = loaded.steps.find(
+			(step) => step.workflowType === "api.request",
+		);
+		expect(reloaded?.config).toMatchObject({ skipRequest: true });
+	});
+
+	it("leaves the flag out when the call is on", () => {
+		for (const config of [{}, { skipRequest: false }]) {
+			expect(request(config).graph.nodes[0]?.config).not.toHaveProperty(
+				"skipRequest",
+			);
+		}
+	});
+});
+
+describe("API request token login", () => {
+	const request = (config: Record<string, unknown>) => {
+		const step = node("api.request");
+		return documentOf([
+			{
+				...step,
+				config: { engineId: "rest-1", params: "", ...config },
+			} as AutomationNode,
+		]);
+	};
+
+	it("saves the login settings and loads them back", () => {
+		const saved = request({
+			tokenEngineId: "login-1",
+			tokenParams: '{"user":"${creds.user}"}',
+			tokenPath: "data.token",
+			tokenHeaderName: "Authorization",
+			tokenHeaderPrefix: "Bearer ",
+			tokenTtlSeconds: 600,
+		});
+		expect(saved.graph.nodes[0]?.config).toMatchObject({
+			tokenEngineId: "login-1",
+			tokenArguments: { user: "${creds.user}" },
+			tokenPath: "data.token",
+			tokenHeaderName: "Authorization",
+			tokenHeaderPrefix: "Bearer ",
+			tokenTtlSeconds: 600,
+		});
+		const reloaded = canvasDocumentFromWorkflow(saved).steps.find(
+			(step) => step.workflowType === "api.request",
+		);
+		expect(reloaded?.config).toMatchObject({
+			tokenEngineId: "login-1",
+			tokenPath: "data.token",
+			tokenHeaderName: "Authorization",
+			tokenHeaderPrefix: "Bearer ",
+			tokenTtlSeconds: 600,
+		});
+	});
+
+	it("fills the defaults when only the engine is chosen", () => {
+		expect(
+			request({ tokenEngineId: "login-1" }).graph.nodes[0]?.config,
+		).toMatchObject({
+			tokenArguments: {},
+			tokenPath: "token",
+			tokenHeaderName: "x-access-token",
+			tokenHeaderPrefix: "",
+			tokenTtlSeconds: 840,
+		});
+	});
+
+	it("leaves every login setting out when no engine is chosen", () => {
+		const config = request({
+			tokenEngineId: " ",
+			tokenPath: "data.token",
+			tokenHeaderName: "Authorization",
+		}).graph.nodes[0]?.config;
+		for (const key of [
+			"tokenEngineId",
+			"tokenArguments",
+			"tokenPath",
+			"tokenHeaderName",
+			"tokenHeaderPrefix",
+			"tokenTtlSeconds",
+		]) {
+			expect(config).not.toHaveProperty(key);
+		}
 	});
 });
 

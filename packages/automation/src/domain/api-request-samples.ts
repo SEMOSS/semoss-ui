@@ -2,10 +2,11 @@ import type { ApiRequestConfig } from "./automation.types";
 
 const REFERENCE = /\$\{([^}]+)\}/g;
 
-/** Lists every distinct `${path}` the node's parameter values refer to, in first-use order. */
+/** Lists every distinct `${path}` the node's parameter values and token login values refer to, in first-use order. */
 export function referencedPaths(config: ApiRequestConfig): string[] {
 	const found: string[] = [];
-	for (const match of config.params.matchAll(REFERENCE)) {
+	const sources = [config.params, config.tokenParams ?? ""];
+	for (const match of sources.join("\n").matchAll(REFERENCE)) {
 		const path = match[1].trim();
 		if (path && !found.includes(path)) found.push(path);
 	}

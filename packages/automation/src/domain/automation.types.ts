@@ -129,7 +129,29 @@ export interface ApiRequestConfig {
 	engineName?: string;
 	/** JSON object text of parameter values, which may contain `${...}` references. */
 	params: string;
+	/** When true, a run returns an empty stub and makes no HTTP call. */
+	skipRequest?: boolean;
+	/** REST engine whose call logs in and returns a token; blank when the call needs no login. */
+	tokenEngineId?: string;
+	tokenEngineName?: string;
+	/** JSON object text of parameter values for the token engine, which may contain `${...}` references. */
+	tokenParams?: string;
+	/** Dot path of the token in the login response body. */
+	tokenPath?: string;
+	/** Header the token is sent in. */
+	tokenHeaderName?: string;
+	/** Text placed before the token in the header, such as `Bearer `. */
+	tokenHeaderPrefix?: string;
+	/** How long a token is reused before logging in again. */
+	tokenTtlSeconds?: number;
 }
+
+/** Token login defaults; they match the server's. */
+export const DEFAULT_TOKEN_PATH = "token";
+export const DEFAULT_TOKEN_HEADER_NAME = "x-access-token";
+export const DEFAULT_TOKEN_TTL_SECONDS = 840;
+export const MIN_TOKEN_TTL_SECONDS = 30;
+export const MAX_TOKEN_TTL_SECONDS = 86_400;
 
 export interface AppConfig {
 	pixel: string;

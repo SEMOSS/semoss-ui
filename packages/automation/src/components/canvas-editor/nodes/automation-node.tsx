@@ -6,6 +6,7 @@ import {
 	Loader2,
 	Pencil,
 	Plus,
+	PowerOff,
 	Trash2,
 } from "lucide-react";
 import {
@@ -135,6 +136,9 @@ export function AutomationNode({ data }: NodeProps) {
 		if (c.operation) parts.push(c.operation as string);
 		return parts.join(" · ") || workflowDefinition?.label || meta.label;
 	})();
+	const apiCallOff =
+		step.workflowType === "api.request" &&
+		(step.config as { skipRequest?: boolean }).skipRequest === true;
 
 	return (
 		<ContextMenu>
@@ -148,14 +152,14 @@ export function AutomationNode({ data }: NodeProps) {
 					className={`${borderClass} ${runningClass} ${highlightClass} ${groupSelectionClass} ${locked ? "opacity-75" : ""}`}
 					actions={
 						!locked && (
-							<div className="-top-2 absolute right-2 z-10 hidden items-center gap-0.5 rounded-full border bg-background px-1 py-0.5 shadow-sm group-hover:flex">
+							<div className="bg-background absolute -top-2 right-2 z-10 hidden items-center gap-0.5 rounded-full border px-1 py-0.5 shadow-sm group-hover:flex">
 								<button
 									type="button"
 									onClick={(e) => {
 										e.stopPropagation();
 										automationNode.open();
 									}}
-									className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+									className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 transition-colors"
 									aria-label="Edit step"
 								>
 									<Pencil className="h-3 w-3" />
@@ -166,7 +170,7 @@ export function AutomationNode({ data }: NodeProps) {
 										e.stopPropagation();
 										automationNode.delete();
 									}}
-									className="rounded p-0.5 text-destructive/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+									className="text-destructive/70 hover:bg-destructive/10 hover:text-destructive rounded p-0.5 transition-colors"
 									aria-label="Delete step"
 								>
 									<Trash2 className="h-3 w-3" />
@@ -179,7 +183,7 @@ export function AutomationNode({ data }: NodeProps) {
 											event.stopPropagation();
 											d.onMoveOut?.();
 										}}
-										className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+										className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5 transition-colors"
 									>
 										<ArrowUpRight
 											className="h-3 w-3"
@@ -195,7 +199,7 @@ export function AutomationNode({ data }: NodeProps) {
 						runStatus !== "idle" && (
 							<div className="ml-auto shrink-0">
 								{runStatus === "running" ? (
-									<Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+									<Loader2 className="text-primary h-3.5 w-3.5 animate-spin" />
 								) : (
 									<StatusIcon
 										status={runStatus}
@@ -212,7 +216,7 @@ export function AutomationNode({ data }: NodeProps) {
 								type="target"
 								position={Position.Left}
 								isConnectable={!locked}
-								className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
+								className="border-background! bg-muted-foreground/40! h-2! w-2! border-2!"
 							/>
 							{!locked ? (
 								<>
@@ -234,12 +238,12 @@ export function AutomationNode({ data }: NodeProps) {
 												? "Output connected"
 												: "Add node or drag to connect"
 										}
-										className={`${d.hasOutgoingControlEdge ? "h-2! w-2! bg-muted-foreground/50!" : "border! h-7! w-7! border-border! bg-background! shadow-sm transition-colors hover:border-primary!"} border-2! border-background!`}
+										className={`${d.hasOutgoingControlEdge ? "bg-muted-foreground/50! h-2! w-2!" : "border-border! bg-background! hover:border-primary! h-7! w-7! border! shadow-sm transition-colors"} border-background! border-2!`}
 									/>
 									{!d.hasOutgoingControlEdge && (
 										<span
 											data-tour="add-step"
-											className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-0 z-10 flex h-7 w-7 translate-x-1/2 items-center justify-center text-muted-foreground"
+											className="text-muted-foreground pointer-events-none absolute top-1/2 right-0 z-10 flex h-7 w-7 translate-x-1/2 -translate-y-1/2 items-center justify-center"
 										>
 											<Plus className="h-4 w-4" />
 										</span>
@@ -251,7 +255,7 @@ export function AutomationNode({ data }: NodeProps) {
 									type="source"
 									position={Position.Right}
 									isConnectable={false}
-									className="h-2! w-2! border-2! border-background! bg-muted-foreground/40!"
+									className="border-background! bg-muted-foreground/40! h-2! w-2! border-2!"
 								/>
 							)}
 						</>
@@ -314,9 +318,17 @@ export function AutomationNode({ data }: NodeProps) {
 					)}
 
 					{/* Output var pill */}
+					{apiCallOff && (
+						<div className="mt-1.5 flex pl-12">
+							<span className="bg-warning/15 text-warning inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
+								<PowerOff className="size-3" aria-hidden />
+								API call off
+							</span>
+						</div>
+					)}
 					{step.outputVar && (
 						<div className="mt-1.5 flex pl-12">
-							<span className="rounded-full bg-muted px-2 py-0.5 font-mono text-muted-foreground text-xs">
+							<span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-mono text-xs">
 								{step.outputVar}
 							</span>
 						</div>

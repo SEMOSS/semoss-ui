@@ -9,6 +9,7 @@ import {
 	getRunNodeDataSource,
 	getRunNodeOccurrenceKey,
 	getVisibleRunNodeContentView,
+	isApiCallSkipped,
 	mapSavedResultPage,
 	RUN_NODE_VIEW_LABELS,
 	RUN_RESULTS_LAYOUT_CLASSES,
@@ -142,5 +143,37 @@ describe("run node viewer states and invariants", () => {
 		expect(RUN_RESULTS_LAYOUT_CLASSES.scrollRegion).toContain(
 			"focus-visible:outline",
 		);
+	});
+});
+
+describe("isApiCallSkipped", () => {
+	const stub = JSON.stringify({ status: 200, body: "", skipped: true });
+	const result = (
+		preview: string | null,
+		status: AutomationNodeResult["STATUS"] = "SUCCESS",
+	) => ({
+		STATUS: status,
+		OUTPUT_PREVIEW: preview,
+	});
+
+	it("recognises a skipped API request by its marker", () => {
+		expect(isApiCallSkipped(result(stub), "api.request")).toBe(true);
+	});
+
+	it("ignores real responses, other nodes, failures and unreadable output", () => {
+		expect(
+			isApiCallSkipped(
+				result('{"status":200,"body":"ok"}'),
+				"api.request",
+			),
+		).toBe(false);
+		expect(isApiCallSkipped(result(stub), "function.execute")).toBe(false);
+		expect(isApiCallSkipped(result(stub, "FAILED"), "api.request")).toBe(
+			false,
+		);
+		expect(isApiCallSkipped(result('{"skipped":tru'), "api.request")).toBe(
+			false,
+		);
+		expect(isApiCallSkipped(result(null), "api.request")).toBe(false);
 	});
 });

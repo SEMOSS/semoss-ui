@@ -1,5 +1,5 @@
-import { ExternalLink, Plus, RefreshCw, Send } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ExternalLink, Plus, PowerOff, RefreshCw, Send } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
 	Alert,
 	AlertDescription,
@@ -7,12 +7,13 @@ import {
 	Button,
 	Input,
 	Small,
+	Switch,
+	toast,
 } from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
 import {
 	type ApiTestResponse,
-	getRestEngineInfo,
 	type RestEngineInfo,
 	testAutomationRequest,
 } from "../../../api";
@@ -26,6 +27,8 @@ import { ApiResponseView } from "./api-response-view";
 import { EnginePickerField } from "./engine-picker-field";
 import { parameterDisplayValue, parameterValue } from "./parameter-values";
 import { BoundInput } from "./pill-input";
+import { TokenLoginSection } from "./token-login-section";
+import { useRestEngineInfo } from "./use-rest-engine-info";
 
 function authLabel(authType: RestEngineInfo["authType"]): string {
 	switch (authType) {
@@ -52,6 +55,8 @@ export interface ApiRequestFormProps {
 	onChange: (config: ApiRequestConfig) => void;
 	/** Automation project that owns the node; required to send a test request. */
 	projectId: string;
+	/** Shows developer-only controls, such as turning the node's API call off. */
+	devMode?: boolean;
 	readOnly?: boolean;
 }
 
@@ -64,10 +69,9 @@ export function ApiRequestForm({
 	upstreamVars,
 	onChange,
 	projectId,
+	devMode = false,
 	readOnly = false,
 }: ApiRequestFormProps) {
-	const [info, setInfo] = useState<RestEngineInfo | null>(null);
-	const [infoError, setInfoError] = useState<string | null>(null);
 	const [infoKey, setInfoKey] = useState(0);
 	const [refreshKey, setRefreshKey] = useState(0);
 	const [samples, setSamples] = useState<Record<string, string>>({});
@@ -77,27 +81,10 @@ export function ApiRequestForm({
 	const [sendError, setSendError] = useState<string | null>(null);
 
 	// Show the engine's call and parameters (never its secret); reload after an edit.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: infoKey forces a reload after the engine is edited
-	useEffect(() => {
-		setInfo(null);
-		setInfoError(null);
-		if (!config.engineId) return;
-		let cancelled = false;
-		getRestEngineInfo(config.engineId)
-			.then((next) => {
-				if (!cancelled) setInfo(next);
-			})
-			.catch((error) => {
-				if (!cancelled) {
-					setInfoError(
-						error instanceof Error ? error.message : String(error),
-					);
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [config.engineId, infoKey]);
+	const { info, error: infoError } = useRestEngineInfo(
+		config.engineId,
+		infoKey,
+	);
 
 	const values = useMemo(
 		() => parameterObject(config.params),
@@ -116,6 +103,22 @@ export function ApiRequestForm({
 				? JSON.stringify(next, null, 2)
 				: "",
 		});
+	};
+
+	const skipRequest = config.skipRequest === true;
+
+	const setSkipRequest = (skip: boolean) => {
+		const { skipRequest: _previous, ...rest } = config;
+		onChange(skip ? { ...rest, skipRequest: true } : rest);
+		if (skip) {
+			toast.warning(
+				"API call turned off. This node returns an empty response when the automation runs.",
+			);
+		} else {
+			toast.success(
+				"API call turned on. This node makes its request again.",
+			);
+		}
 	};
 
 	const send = async () => {
@@ -154,6 +157,7 @@ export function ApiRequestForm({
 	);
 	const sendDisabled =
 		readOnly ||
+		skipRequest ||
 		sending ||
 		!projectId ||
 		!config.engineId ||
@@ -164,6 +168,36 @@ export function ApiRequestForm({
 
 	return (
 		<div className="flex flex-col gap-4">
+			{devMode && (
+				<div className="border-border bg-muted/30 flex items-center gap-3 rounded-md border p-3">
+					<Switch
+						checked={skipRequest}
+						disabled={readOnly}
+						onCheckedChange={setSkipRequest}
+						aria-label="Turn off API call"
+					/>
+					<div>
+						<p className="text-sm font-medium">Turn off API call</p>
+						<Small className="text-muted-foreground">
+							Developer only. Runs return an empty response marked
+							skipped and never reach the service.
+						</Small>
+					</div>
+				</div>
+			)}
+			{skipRequest && (
+				<Alert>
+					<PowerOff className="size-4" />
+					<AlertTitle>API call is turned off</AlertTitle>
+					<AlertDescription>
+						This node makes no request. It returns an empty body
+						with skipped set to true
+						{devMode
+							? "."
+							: ". Switch the canvas to developer mode to turn it back on."}
+					</AlertDescription>
+				</Alert>
+			)}
 			<div className="flex flex-col gap-1">
 				<div className="flex items-end gap-2">
 					<div className="min-w-0 flex-1">
@@ -253,8 +287,8 @@ export function ApiRequestForm({
 			</div>
 
 			{info && values !== null && info.parameters.length > 0 && (
-				<div className="flex flex-col gap-3 rounded-md border border-border bg-muted/30 p-3">
-					<p className="font-medium text-sm">Parameters</p>
+				<div className="border-border bg-muted/30 flex flex-col gap-3 rounded-md border p-3">
+					<p className="text-sm font-medium">Parameters</p>
 					{info.parameters.map((parameter) => (
 						<BoundInput
 							key={parameter.name}
@@ -303,9 +337,22 @@ export function ApiRequestForm({
 				</Alert>
 			)}
 
+			<TokenLoginSection
+				config={config}
+				upstreamVars={upstreamVars}
+				onChange={onChange}
+				refreshKey={refreshKey}
+				reloadKey={infoKey}
+				onRefresh={() => {
+					setRefreshKey((key) => key + 1);
+					setInfoKey((key) => key + 1);
+				}}
+				readOnly={readOnly}
+			/>
+
 			{references.length > 0 && (
-				<div className="rounded-md border border-border bg-muted/30 p-3">
-					<p className="font-medium text-sm">
+				<div className="border-border bg-muted/30 rounded-md border p-3">
+					<p className="text-sm font-medium">
 						Sample values for testing
 					</p>
 					<Small className="text-muted-foreground">
@@ -359,7 +406,11 @@ export function ApiRequestForm({
 					<AlertDescription>
 						<p>
 							This calls the service now, with the engine's
-							credentials, and may change data.
+							credentials
+							{config.tokenEngineId
+								? " and a token from the login engine"
+								: ""}
+							, and may change data.
 						</p>
 						<div className="mt-2 flex gap-2">
 							<Button type="button" size="sm" onClick={send}>

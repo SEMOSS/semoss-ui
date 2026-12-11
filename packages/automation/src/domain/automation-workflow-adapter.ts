@@ -7,6 +7,11 @@ import type {
 	JevDecisionConfig,
 	NodeConfig,
 } from "./automation.types";
+import {
+	DEFAULT_TOKEN_HEADER_NAME,
+	DEFAULT_TOKEN_PATH,
+	DEFAULT_TOKEN_TTL_SECONDS,
+} from "./automation.types";
 import { getAutomationNodeDefinition } from "./automation-node-catalog";
 import type {
 	AutomationBranchClause,
@@ -503,7 +508,25 @@ function defaultCanvasConfig(
 		};
 	}
 	if (type === "api.request") {
-		return { engineId, params: jsonObjectValue(config.arguments) };
+		const tokenEngineId = stringValue(config.tokenEngineId);
+		return {
+			engineId,
+			params: jsonObjectValue(config.arguments),
+			...(config.skipRequest === true && { skipRequest: true }),
+			...(tokenEngineId.trim() && {
+				tokenEngineId,
+				tokenParams: jsonObjectValue(config.tokenArguments),
+				tokenPath: stringValue(config.tokenPath) || DEFAULT_TOKEN_PATH,
+				tokenHeaderName:
+					stringValue(config.tokenHeaderName) ||
+					DEFAULT_TOKEN_HEADER_NAME,
+				tokenHeaderPrefix: stringValue(config.tokenHeaderPrefix),
+				tokenTtlSeconds: numberValue(
+					config.tokenTtlSeconds,
+					DEFAULT_TOKEN_TTL_SECONDS,
+				),
+			}),
+		};
 	}
 	if (type === "agent.run") {
 		return {
@@ -658,6 +681,51 @@ function getConfigValue(
 		: undefined;
 }
 
+const API_TOKEN_KEYS = [
+	"tokenEngineId",
+	"tokenArguments",
+	"tokenPath",
+	"tokenHeaderName",
+	"tokenHeaderPrefix",
+	"tokenTtlSeconds",
+] as const;
+
+/** Writes an API Request node's token login, or removes every token setting when no engine is chosen. */
+function mergeApiTokenConfig(
+	config: NodeConfig,
+	next: AutomationWorkflowNodeConfig,
+): void {
+	const tokenEngineId = getConfigValue(config, "tokenEngineId");
+	if (typeof tokenEngineId !== "string" || !tokenEngineId.trim()) {
+		for (const key of API_TOKEN_KEYS) delete next[key];
+		return;
+	}
+	const tokenParams = getConfigValue(config, "tokenParams");
+	const tokenPath = getConfigValue(config, "tokenPath");
+	const tokenHeaderName = getConfigValue(config, "tokenHeaderName");
+	const tokenHeaderPrefix = getConfigValue(config, "tokenHeaderPrefix");
+	const tokenTtlSeconds = getConfigValue(config, "tokenTtlSeconds");
+	next.tokenEngineId = tokenEngineId;
+	next.tokenArguments =
+		typeof tokenParams === "string" && tokenParams.trim()
+			? (parsedJsonValue(tokenParams) ?? tokenParams)
+			: {};
+	next.tokenPath =
+		typeof tokenPath === "string" && tokenPath.trim()
+			? tokenPath.trim()
+			: DEFAULT_TOKEN_PATH;
+	next.tokenHeaderName =
+		typeof tokenHeaderName === "string" && tokenHeaderName.trim()
+			? tokenHeaderName.trim()
+			: DEFAULT_TOKEN_HEADER_NAME;
+	next.tokenHeaderPrefix =
+		typeof tokenHeaderPrefix === "string" ? tokenHeaderPrefix : "";
+	next.tokenTtlSeconds =
+		typeof tokenTtlSeconds === "number"
+			? tokenTtlSeconds
+			: DEFAULT_TOKEN_TTL_SECONDS;
+}
+
 function mergeCanvasConfig(
 	type: AutomationWorkflowNodeType,
 	config: NodeConfig,
@@ -804,6 +872,12 @@ function mergeCanvasConfig(
 				? (parsedJsonValue(params) ?? params)
 				: {};
 		}
+		if (getConfigValue(config, "skipRequest") === true) {
+			next.skipRequest = true;
+		} else {
+			delete next.skipRequest;
+		}
+		mergeApiTokenConfig(config, next);
 	}
 	if (type === "function.execute") {
 		const params = getConfigValue(config, "params");
