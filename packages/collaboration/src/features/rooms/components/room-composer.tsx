@@ -215,8 +215,8 @@ const EMPTY_COMMANDS: readonly RoomSlashCommand[] = [];
 const EMPTY_PROMPTS: readonly ComposerPrompt[] = [];
 
 const MAX_CHARACTERS = COMPOSER_MAX_CHARACTERS;
-const MAX_FILES = 5;
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+// total size of one message's attachments; there is no file-count limit
+const MAX_TOTAL_FILE_SIZE = 30 * 1024 * 1024;
 
 const CHAT_THEME = {
 	...EMAIL_THEME,
@@ -401,12 +401,12 @@ export function RoomComposer({
 						`${file.name}-${file.size}-${file.lastModified}`,
 					),
 			);
-			if (unique.some((file) => file.size > MAX_FILE_SIZE)) {
-				setFileError("Each attachment must be 10 MiB or smaller.");
-				return current;
-			}
-			if (current.length + unique.length > MAX_FILES) {
-				setFileError("You can attach up to five files.");
+			const totalSize = [...current, ...unique].reduce(
+				(sum, file) => sum + file.size,
+				0,
+			);
+			if (totalSize > MAX_TOTAL_FILE_SIZE) {
+				setFileError("Attachments must total 30 MiB or less.");
 				return current;
 			}
 			setFileError("");

@@ -1,4 +1,4 @@
-import { RefreshCwIcon, SaveIcon } from "lucide-react";
+import { DownloadIcon, RefreshCwIcon, SaveIcon } from "lucide-react";
 import type { FC } from "react";
 import {
 	Select,
@@ -19,7 +19,7 @@ import type { FileViewControls } from "../types/file-view.types";
 import { MetadataHelpDialog } from "./mcp";
 
 /**
- * Refresh, save, and an optional view switch, for every file panel.
+ * Refresh, save, download, and an optional view switch, for every file panel.
  *
  * One control for all of them: a view publishes what it can do and this draws
  * exactly that, so the image viewer gets a refresh, the code editor gets a
@@ -80,6 +80,15 @@ export const FileViewControl: FC<WorkbenchPanelProps> = ({ id }) => {
 					tooltip="Save"
 					disabled={value.isBusy}
 					onClick={value.save}
+				/>
+			) : null}
+			{value.canDownload && value.download ? (
+				<WorkbenchChromeButton
+					icon={DownloadIcon}
+					label="Download file"
+					tooltip="Download"
+					disabled={value.isBusy}
+					onClick={() => void value.download?.()}
 				/>
 			) : null}
 		</>
