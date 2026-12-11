@@ -86,6 +86,9 @@ const AUTO_NAME_MAX_LENGTH = 60;
 /** Delay between streaming polls while a run is in flight. */
 const POLL_INTERVAL_MS = 300;
 
+/** Below this dock width, show an explicitly requested tool in the maximized work area. */
+const MIN_TOOL_DOCK_WIDTH = 320;
+
 /** Permission mode forwarded to the agent harness for each run. */
 export type AssistantPermissionMode =
 	| "default"
@@ -301,13 +304,12 @@ export interface AssistantState {
 		actionId: string,
 		decision: "approve" | "reject",
 	) => Promise<void>;
-	/**
-	 * Answer the pending RequestUserInput action `actionId` on run
-	 * `runId` with answers keyed by question id, then reconcile the run.
-	 * Resolves when the response has been applied.
-	 */
-	/** Open a call in the main work area; identity includes the root conversation and owning run. */
-	openToolPanel: (runId: string, toolCallId: string) => void;
+	/** Reveal a call in the work area. Manual opens can expand a dock squeezed by the sidebars. */
+	openToolPanel: (
+		runId: string,
+		toolCallId: string,
+		source?: "manual" | "automatic",
+	) => void;
 	/** Submit an embedded result without executing the tool again. */
 	respondTool: (
 		runId: string,
@@ -320,6 +322,11 @@ export interface AssistantState {
 		toolCallId: string,
 		result: AssistantToolResult,
 	) => Promise<void>;
+	/**
+	 * Answer the pending RequestUserInput action `actionId` on run
+	 * `runId` with answers keyed by question id, then reconcile the run.
+	 * Resolves when the response has been applied.
+	 */
 	respondUserInput: (
 		runId: string,
 		actionId: string,
@@ -529,7 +536,7 @@ export const createAssistantStore = (
 						decidedActions.has(key)
 					)
 						continue;
-					state.openToolPanel(run.runId, tool.id);
+					state.openToolPanel(run.runId, tool.id, "automatic");
 				}
 			}
 		};
@@ -717,7 +724,11 @@ export const createAssistantStore = (
 								)
 									continue;
 								openedTools.add(key);
-								assistant.openToolPanel(runId, tool.id);
+								assistant.openToolPanel(
+									runId,
+									tool.id,
+									"automatic",
+								);
 							}
 						}
 						if (run && assistant.onToolCompleted) {
@@ -1353,7 +1364,7 @@ export const createAssistantStore = (
 				}
 			},
 
-			openToolPanel: (runId, toolCallId) => {
+			openToolPanel: (runId, toolCallId, source = "manual") => {
 				const state = get();
 				const run = state.runs[runId];
 				const tool =
@@ -1368,7 +1379,7 @@ export const createAssistantStore = (
 				);
 				if (action?.actionId)
 					openedApprovalActions.add(`${runId}:${action.actionId}`);
-				workbench.getState().layout.actions.selectPanel(
+				const panelId = workbench.getState().layout.actions.selectPanel(
 					ASSISTANT_TOOL_PANEL_TYPE,
 					{
 						conversationId: state.roomId,
@@ -1377,6 +1388,21 @@ export const createAssistantStore = (
 					},
 					{ name: displayToolName(getPresentedTool(run, tool)) },
 				);
+				const layout = workbench.getState().layout;
+				if (
+					source === "automatic" ||
+					layout.isMobileLayout ||
+					layout.maximizedTabsetId
+				)
+					return;
+				const dock = layout.tabsets.find(
+					(tabset) => tabset.activeId === panelId,
+				);
+				if (!dock) return;
+				const bounds = layout.slotRects[dock.id];
+				if (bounds && bounds.width < MIN_TOOL_DOCK_WIDTH) {
+					layout.actions.toggleMaximize(dock.id);
+				}
 			},
 
 			decideAction: (runId, actionId, decision) =>
