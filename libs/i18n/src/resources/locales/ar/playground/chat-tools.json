@@ -53,10 +53,14 @@
 			"folder_edit": "تعديل ملف",
 			"folder_create_directory": "إنشاء مجلد",
 			"folder_move": "نقل أو إعادة تسمية",
-			"folder_delete": "حذف"
+			"folder_delete": "حذف",
+			"office_inspect": "قراءة مستند Office",
+			"office_add_comments": "التعليق على مستند Office"
 		}
 	},
 	"card": {
+		"updateExisting": "سيؤدي هذا إلى تحديث المستند الحالي في ملفات الغرفة. احفظ أي تعديلات غير محفوظة قبل السماح بذلك.",
+		"comments": "التعليقات",
 		"status": {
 			"waiting": "بحاجة إلى موافقة",
 			"queued": "في قائمة الانتظار",

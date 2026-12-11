@@ -53,10 +53,14 @@
 			"folder_edit": "Bestand bewerken",
 			"folder_create_directory": "Map maken",
 			"folder_move": "Verplaatsen of hernoemen",
-			"folder_delete": "Verwijderen"
+			"folder_delete": "Verwijderen",
+			"office_inspect": "Office-document Lezen",
+			"office_add_comments": "Op Office-document Reageren"
 		}
 	},
 	"card": {
+		"updateExisting": "Dit werkt het bestaande document in de kamerbestanden bij. Sla niet-opgeslagen wijzigingen op voordat je dit toestaat.",
+		"comments": "Opmerkingen",
 		"status": {
 			"waiting": "Goedkeuring nodig",
 			"queued": "In wachtrij",
