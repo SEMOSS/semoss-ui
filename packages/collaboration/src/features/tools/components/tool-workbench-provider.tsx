@@ -24,6 +24,7 @@ import { NOTE_DETAIL_PANEL } from "@/features/notes/notes.constants";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { TOOL_WORKBENCH_COMPONENTS } from "../tool-workbench.components";
 import {
+	AGENT_FILES_PATH,
 	createToolWorkbenchLayout,
 	RUN_PANEL_TYPE,
 	TOOL_PANEL_TYPE,
@@ -63,10 +64,6 @@ interface ToolWorkbenchProviderProps {
 	onRejectTool: (approval: PendingToolApproval) => Promise<void>;
 	children: ReactNode;
 }
-
-// The folder of an agent's project that holds its own files: the one part a chat reads, and that the people
-// the agent is shared with may read.
-const AGENT_FILES_PATH = "/public";
 
 /** One room's persistent store and the snapshot identity used to hydrate it. */
 interface RoomToolWorkbench {
@@ -483,6 +480,7 @@ export function ToolWorkbenchProvider({
 			snapshot,
 			roomId,
 			insightId,
+			agentId,
 			openRun,
 			tools,
 			toolCreatedAt,
@@ -506,6 +504,7 @@ export function ToolWorkbenchProvider({
 			snapshot,
 			roomId,
 			insightId,
+			agentId,
 			openRun,
 			tools,
 			toolCreatedAt,
