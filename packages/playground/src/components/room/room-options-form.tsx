@@ -1,8 +1,18 @@
-import { Bot, ChevronDown, PlusIcon } from "lucide-react";
+import {
+	BlocksIcon,
+	Bot,
+	ChevronDown,
+	PlusIcon,
+	TrashIcon,
+} from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { EngineSelect, EngineSubtypeIcon } from "@semoss/shared";
+import {
+	EngineSelect,
+	EngineSubtypeIcon,
+	type SkillConfig,
+} from "@semoss/shared";
 import {
 	Button,
 	Field,
@@ -84,7 +94,7 @@ export const RoomOptionsForm = observer(
 			resolver: zodResolver(instructionsSchema),
 		});
 		const [overlay, setOverlay] = useState<{
-			type: "AGENT" | "KNOWLEDGE" | "TOOLBOX";
+			type: "AGENT" | "KNOWLEDGE" | "TOOLBOX" | "SKILL";
 			isOpen: boolean;
 		}>({ type: "KNOWLEDGE", isOpen: false });
 		const { knowledge, toolbox: toolboxes } = splitMcpByType(options.mcp);
@@ -255,6 +265,110 @@ export const RoomOptionsForm = observer(
 							/>
 						</Field>
 					)}
+					{root.theme.featureFlags?.enableRoomSkills && (
+						<Field>
+							<FieldLabel
+								onClick={(
+									event: MouseEvent<HTMLLabelElement>,
+								) => {
+									event.preventDefault();
+									event.stopPropagation();
+									setOverlay({ type: "SKILL", isOpen: true });
+								}}
+							>
+								<div className="flex-1">
+									{t("room:form.skillsLabel")}
+								</div>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={(event) => {
+												event.preventDefault();
+												event.stopPropagation();
+												setOverlay({
+													type: "SKILL",
+													isOpen: true,
+												});
+											}}
+										>
+											<PlusIcon />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent>
+										{t("room:menuSkill.addSkill")}
+									</TooltipContent>
+								</Tooltip>
+							</FieldLabel>
+							<div className="space-y-2">
+								{(options.skills ?? []).length ? (
+									(options.skills ?? []).map(
+										(s: SkillConfig) => (
+											<div
+												key={s.id}
+												className={`group border-border bg-card text-card-foreground flex h-10 items-center justify-between gap-2 rounded-md border px-3 py-2 ${s.fromWorkspace ? "" : "hover:bg-muted/50"}`}
+											>
+												<BlocksIcon className="size-4" />
+												<span className="flex-1 truncate text-sm">
+													{s.name}
+												</span>
+												{s.fromWorkspace ? (
+													<Badge
+														variant="outline"
+														className="border-primary text-primary me-2 border text-xs"
+													>
+														{t(
+															"common:badges.fromAgent",
+														)}
+													</Badge>
+												) : (
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon-sm"
+														className="invisible group-hover:visible"
+														onClick={() =>
+															onOptionsChange({
+																skills: (
+																	options.skills ??
+																	[]
+																).filter(
+																	(
+																		x: SkillConfig,
+																	) =>
+																		x.id !==
+																		s.id,
+																),
+															})
+														}
+													>
+														<TrashIcon className="text-destructive" />
+													</Button>
+												)}
+											</div>
+										),
+									)
+								) : (
+									<button
+										type="button"
+										className="border-border bg-card text-card-foreground w-full cursor-pointer rounded-md border py-4 text-center"
+										onClick={() =>
+											setOverlay({
+												type: "SKILL",
+												isOpen: true,
+											})
+										}
+									>
+										<span className="text-muted-foreground text-xs">
+											{t("room:menuSkill.noSkillsFound")}
+										</span>
+									</button>
+								)}
+							</div>
+						</Field>
+					)}
 				</fieldset>
 				{/* outside the fieldset, so its sections still open and explain
 				    themselves while a response runs; its edits lock on their own */}
@@ -328,16 +442,20 @@ export const RoomOptionsForm = observer(
 					}
 					defaultTab={overlay.type}
 					values={options.mcp}
+					skills={options.skills ?? []}
+					skillsEnabled={!!root.theme.featureFlags?.enableRoomSkills}
 					workspace={options.workspace ?? null}
 					agentEditable={agentEditable}
 					onClose={(next) => {
 						if (next && !disabled) {
-							onOptionsChange({
+							const updates: Partial<RoomStore["options"]> = {
 								mcp: next.mcp,
 								...(agentEditable && "workspace" in next
 									? { workspace: next.workspace ?? undefined }
 									: {}),
-							});
+							};
+							if (next.skills) updates.skills = next.skills;
+							onOptionsChange(updates);
 							if (
 								onDefaultAgentChange &&
 								next.isDefaultAgent !== undefined
