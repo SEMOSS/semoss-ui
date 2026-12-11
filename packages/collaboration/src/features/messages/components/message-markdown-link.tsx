@@ -1,6 +1,8 @@
-import { type ComponentProps, useContext, useId } from "react";
-import { Button, cn } from "@semoss/ui/next";
+import { DownloadIcon, FileTextIcon } from "lucide-react";
+import { type ComponentProps, useContext, useId, useState } from "react";
+import { Button, cn, toast } from "@semoss/ui/next";
 import { ToolWorkbenchContext } from "@/features/tools/tool-workbench.context";
+import { downloadRoomFile } from "../utils/download-room-file";
 import {
 	parseAgentFileLink,
 	parseNoteLink,
@@ -9,6 +11,72 @@ import {
 
 const LINK_CLASS_NAME =
 	"inline h-auto max-w-full whitespace-normal p-0 text-left text-[length:inherit] leading-[inherit] underline";
+
+/** A room file as a small card: its name opens the dock, and the button beside it downloads. */
+function RoomFileCard({
+	children,
+	file,
+	insightId,
+	openFile,
+	title,
+}: {
+	children: ComponentProps<"a">["children"];
+	file: { path: string; name: string };
+	insightId: string;
+	openFile: (path: string, name: string) => void;
+	title?: string;
+}) {
+	const id = useId();
+	const [isDownloading, setIsDownloading] = useState(false);
+	const download = async () => {
+		if (isDownloading) return;
+		setIsDownloading(true);
+		try {
+			await downloadRoomFile(insightId, file.path);
+		} catch (cause) {
+			toast.error(
+				cause instanceof Error
+					? cause.message
+					: "Could not download this file.",
+			);
+		} finally {
+			setIsDownloading(false);
+		}
+	};
+	return (
+		<span className="border-border bg-muted/40 my-0.5 inline-flex max-w-full items-center gap-1 rounded-md border py-0.5 pr-0.5 pl-2 align-middle">
+			<FileTextIcon
+				aria-hidden="true"
+				className="text-muted-foreground size-4 shrink-0"
+			/>
+			<Button
+				id={id}
+				type="button"
+				data-testid="message-markdown-link-room-file"
+				variant="link"
+				className="h-auto min-w-0 p-0 text-left text-[length:inherit] leading-[inherit] break-all whitespace-normal"
+				title={title ?? `Open room file: ${file.name}`}
+				onClick={() => openFile(file.path, file.name)}
+			>
+				{children}
+				<span className="sr-only"> (open room file)</span>
+			</Button>
+			<Button
+				type="button"
+				data-testid="message-markdown-link-room-file-download"
+				variant="ghost"
+				size="icon"
+				className="size-6 shrink-0"
+				title={`Download ${file.name}`}
+				aria-label={`Download ${file.name}`}
+				disabled={isDownloading}
+				onClick={() => void download()}
+			>
+				<DownloadIcon aria-hidden="true" className="size-3.5" />
+			</Button>
+		</span>
+	);
+}
 
 /**
  * Open room files, and the agent's own files, in the current room's dock;
@@ -71,18 +139,14 @@ export function MessageMarkdownLink({
 	if (file) {
 		if (!workbench) return <span>{children}</span>;
 		return (
-			<Button
-				id={id}
-				type="button"
-				data-testid="message-markdown-link-room-file"
-				variant="link"
-				className={LINK_CLASS_NAME}
-				title={props.title ?? `Open room file: ${file.name}`}
-				onClick={() => workbench.openFile(file.path, file.name)}
+			<RoomFileCard
+				file={file}
+				insightId={workbench.insightId}
+				openFile={workbench.openFile}
+				title={props.title}
 			>
 				{children}
-				<span className="sr-only"> (open room file)</span>
-			</Button>
+			</RoomFileCard>
 		);
 	}
 	if (!href) return <span>{children}</span>;
