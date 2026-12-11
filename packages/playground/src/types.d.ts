@@ -262,6 +262,12 @@ export interface PixelMessageToolCallPart {
 		// (e.g. web_search). Server tools lack the MCP `_meta`
 		// block and their TOOL_RESULT lands in the same response message.
 		server_tool?: boolean;
+		// Short present-tense phrase written by the model for this specific call
+		// (e.g. "Searching March invoices"). Persisted messages use snake_case
+		// (ToolActivityDescription.FIELD); live agent-run stream items use
+		// camelCase. Check both — see response-message-tool.tsx.
+		activity_description?: string;
+		activityDescription?: string;
 		// Optional in practice, not just in MCP: platform-synthesized tools (e.g.
 		// SpawnSubAgent/CheckSubAgentStatus/WaitForSubAgent) don't get the usual
 		// MCP-project metadata enrichment, so their persisted TOOL_CALL omits it

@@ -35,6 +35,38 @@ import { RoomInlineTool } from "../room/room-inline-tool";
 import { ResponseMessageToolMenu } from "./response-message-tool-menu";
 import { ResponseMessageToolStreaming } from "./response-message-tool-streaming";
 
+export const ING_TO_PAST: Record<string, string> = {
+	running: "ran",
+	reading: "read",
+	writing: "wrote",
+	getting: "got",
+	sending: "sent",
+	building: "built",
+	making: "made",
+	finding: "found",
+	putting: "put",
+	setting: "set",
+};
+
+/** Convert a present-participle activity description to past tense on success. */
+export const toPastTense = (description: string): string => {
+	const spaceIdx = description.indexOf(" ");
+	const firstWord =
+		spaceIdx === -1 ? description : description.slice(0, spaceIdx);
+	const rest = spaceIdx === -1 ? "" : description.slice(spaceIdx);
+	const lower = firstWord.toLowerCase();
+	const irregular = ING_TO_PAST[lower];
+	if (irregular) {
+		return irregular.charAt(0).toUpperCase() + irregular.slice(1) + rest;
+	}
+	if (lower.endsWith("ing")) {
+		const stem = lower.slice(0, -3);
+		const past = stem + "ed";
+		return past.charAt(0).toUpperCase() + past.slice(1) + rest;
+	}
+	return description;
+};
+
 interface ResponseMessageToolProps {
 	/** Tool activity to display and open. */
 	tool: ToolStore;
@@ -130,6 +162,13 @@ export const ResponseMessageTool = observer(
 			: opensInSidebar
 				? t("actions.openInSidebar")
 				: t("actions.openInline");
+		const rawDesc =
+			tool.json.activity_description ?? tool.json.activityDescription;
+		const activityLabel = rawDesc
+			? succeeded
+				? toPastTense(rawDesc)
+				: rawDesc
+			: tool.displayName;
 		const sidebarAction = isOpenInSidebar
 			? t("actions.openInline")
 			: t("actions.openInSidebar");
@@ -185,7 +224,7 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"min-w-0 rounded-lg bg-accent/60 transition-colors hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50",
+					"bg-accent/60 hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50 min-w-0 rounded-lg transition-colors",
 					isLarge && "border",
 					isActive &&
 						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
@@ -196,14 +235,14 @@ export const ResponseMessageTool = observer(
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-1 text-start hover:bg-transparent dark:hover:bg-transparent"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
-						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
+						aria-label={`${activityLabel}: ${status}. ${openAction}`}
 					>
 						<span
 							aria-hidden="true"
 							className={cn(
-								"shrink-0 text-muted-foreground",
+								"text-muted-foreground shrink-0",
 								succeeded && "text-success",
 								failed && "text-destructive/60",
 							)}
@@ -219,18 +258,29 @@ export const ResponseMessageTool = observer(
 							)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-							<span className="min-w-0 max-w-full break-words text-sm">
-								{tool.displayName}
+							<span className="max-w-full min-w-0 text-sm break-words">
+								{activityLabel}
 							</span>
-							<span className="min-w-0 max-w-full break-words font-normal text-muted-foreground text-xs">
-								{status}
-							</span>
+							{(tool.json.activity_description ??
+							tool.json.activityDescription) ? (
+								<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
+									{tool.displayName}
+									<span className="mx-1 text-sm font-semibold">
+										·
+									</span>
+									{status}
+								</span>
+							) : (
+								<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
+									{status}
+								</span>
+							)}
 						</span>
 						{!opensInSidebar && (
 							<ChevronDownIcon
 								aria-hidden="true"
 								className={cn(
-									"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+									"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 									isExpanded && "rotate-180",
 								)}
 							/>
@@ -243,7 +293,7 @@ export const ResponseMessageTool = observer(
 									type="button"
 									variant="ghost"
 									size="icon-sm"
-									className="shrink-0 text-muted-foreground"
+									className="text-muted-foreground shrink-0"
 									aria-label={sidebarAction}
 									aria-pressed={isOpenInSidebar}
 									onClick={handleSidebar}
