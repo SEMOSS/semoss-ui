@@ -29,13 +29,17 @@ export function parseRoomFileLink(url: string): RoomFileLink | null {
 // Image types a message may show inline; SVG stays out because it is markup, not pixels.
 const INLINE_IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp"]);
 
-/** Decode a link to a room image the chat may show inline, or null for any other file. */
-export function parseRoomImageLink(url: string): RoomFileLink | null {
-	const link = parseRoomFileLink(url);
+// A file the chat may show inline: the link when its name ends in one of those types, else null.
+function inlineImageOrNull(link: RoomFileLink | null): RoomFileLink | null {
 	if (!link) return null;
 	const dot = link.name.lastIndexOf(".");
 	const extension = dot > 0 ? link.name.slice(dot + 1).toLowerCase() : "";
 	return INLINE_IMAGE_EXTENSIONS.has(extension) ? link : null;
+}
+
+/** Decode a link to a room image the chat may show inline, or null for any other file. */
+export function parseRoomImageLink(url: string): RoomFileLink | null {
+	return inlineImageOrNull(parseRoomFileLink(url));
 }
 
 /**
@@ -48,6 +52,11 @@ export function parseAgentFileLink(url: string): RoomFileLink | null {
 	return parseRelativePath(
 		url.slice(AGENT_FILE_SCHEME.length).replace(/^\/+/, ""),
 	);
+}
+
+/** Decode a link to an image in the agent's own files that the chat may show inline, or null for any other file. */
+export function parseAgentImageLink(url: string): RoomFileLink | null {
+	return inlineImageOrNull(parseAgentFileLink(url));
 }
 
 /** One percent-encoded relative path as a file, refusing traversal and another scope. */
@@ -98,7 +107,8 @@ export function messageMarkdownUrlTransform(
 		return parseRoomFileLink(url) ? url : "";
 	}
 	if (url.startsWith(AGENT_FILE_SCHEME)) {
-		if (key === "src") return undefined;
+		// only an agent image may be an image source; the chat reads its bytes itself
+		if (key === "src") return parseAgentImageLink(url) ? url : undefined;
 		return parseAgentFileLink(url) ? url : "";
 	}
 	if (url.startsWith(NOTE_SCHEME)) {

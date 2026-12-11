@@ -16,6 +16,8 @@ export interface ToolWorkbenchContextValue {
 	snapshot: WorkbenchSnapshot;
 	roomId: string;
 	insightId: string;
+	/** The room's agent, whose own files an answer may show inline; left out for a room with none. */
+	agentId?: string;
 	openRun: (runId: string) => void;
 	tools: Record<string, ConversationTool>;
 	/** Presentation metadata from each tool's original message. */

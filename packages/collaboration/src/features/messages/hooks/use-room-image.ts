@@ -13,13 +13,16 @@ export type RoomImageState =
  * between mounts, so an image the agent has rewritten is read afresh.
  *
  * @param insightId - The room's insight, or undefined when there is no room.
- * @param path - The room-relative image path, or undefined when there is none.
+ * @param path - The image path, or undefined when there is none.
+ * @param agentId - Read from this agent's project instead of the room's folder.
  */
 export function useRoomImage(
 	insightId: string | undefined,
 	path: string | undefined,
+	agentId?: string,
 ): RoomImageState {
-	const key = insightId && path ? `${insightId}\n${path}` : "";
+	const key =
+		insightId && path ? `${insightId}\n${agentId ?? ""}\n${path}` : "";
 	const [loaded, setLoaded] = useState<{
 		key: string;
 		data: string | null;
@@ -28,7 +31,7 @@ export function useRoomImage(
 	useEffect(() => {
 		if (!insightId || !path) return;
 		let ignore = false;
-		readRoomImage(insightId, path).then(
+		readRoomImage(insightId, path, agentId).then(
 			(data) => {
 				if (!ignore) setLoaded({ key, data });
 			},
@@ -39,7 +42,7 @@ export function useRoomImage(
 		return () => {
 			ignore = true;
 		};
-	}, [insightId, path, key]);
+	}, [insightId, path, agentId, key]);
 
 	if (!key) return { status: "idle" };
 	if (loaded?.key !== key) return { status: "loading" };
