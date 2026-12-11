@@ -1,9 +1,12 @@
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
+import { getPlatformThemeLogo } from "@semoss/shared";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { cn } from "@semoss/ui/utils";
 import appImage from "@/assets/img/app.svg";
+import appDarkImage from "@/assets/img/app-dark.svg";
 import logoImage from "@/assets/img/logo.svg";
+import logoDarkImage from "@/assets/img/logo-dark.svg";
 import { useRoot } from "@/hooks/use-root";
 
 interface AppLogoProps {
@@ -13,23 +16,28 @@ interface AppLogoProps {
 	full: boolean;
 }
 
-/** Renders the configured branding with a theme-aware default logo. */
+/**
+ * Renders the theme's brand logo, or the bundled SEMOSS artwork (the full wordmark when `full`)
+ * in the design board's light or dark colour.
+ */
 export const AppLogo: React.FC<AppLogoProps> = observer(({ full = false }) => {
 	const { t } = useTranslation("common");
 	const { root } = useRoot();
 	const { resolvedTheme } = useTheme();
 	const isDarkMode = resolvedTheme === "dark";
 
-	const customLightSrc = full
-		? root.theme.images.app
-		: root.theme.images.logo;
-	const lightSrc = customLightSrc || (full ? appImage : logoImage);
-	const darkSrc = full
-		? root.theme.images.appDark
-		: root.theme.images.logoDark;
-	const src = isDarkMode && darkSrc ? darkSrc : lightSrc;
-	// The bundled artwork is monochrome; keep custom brand colors intact.
-	const shouldInvert = isDarkMode && !darkSrc && !customLightSrc;
+	const bundled = isDarkMode
+		? full
+			? appDarkImage
+			: logoDarkImage
+		: full
+			? appImage
+			: logoImage;
+	const custom = getPlatformThemeLogo(
+		root.theme.brand,
+		isDarkMode ? "dark" : "light",
+	);
+	const src = custom || bundled;
 
 	return (
 		<div
@@ -38,11 +46,7 @@ export const AppLogo: React.FC<AppLogoProps> = observer(({ full = false }) => {
 				!full && "justify-center",
 			)}
 		>
-			<img
-				alt={t("images.logoAlt")}
-				src={src}
-				className={cn(shouldInvert && "invert")}
-			/>
+			<img alt={t("images.logoAlt")} src={src} />
 		</div>
 	);
 });

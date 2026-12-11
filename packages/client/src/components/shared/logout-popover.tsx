@@ -9,6 +9,7 @@ import {
 import type React from "react";
 import { useState } from "react";
 import { useConfig, useSession } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
 import { Button } from "@semoss/ui/button";
 import {
@@ -21,8 +22,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { Spinner } from "@semoss/ui/spinner";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { isRecord } from "@semoss/utility/object";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 
 interface LogoutPopoverProps {
 	/** Content to popover */
@@ -39,7 +38,6 @@ interface LogoutPopoverProps {
 export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 	const { children, onOpenChange } = props;
 
-	const appTheme = usePlatformTheme();
 	const version = useConfig(
 		(state) => state.config?.version ?? { version: "", datetime: "" },
 	);
@@ -49,9 +47,8 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 	const { theme, setTheme } = useTheme();
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [open, setOpen] = useState(false);
-	const featureFlags = appTheme.featureFlags;
 	const darkModeEnabled =
-		!isRecord(featureFlags) || featureFlags.enableDarkMode !== false;
+		usePlatformTheme("client").featureFlags.enableDarkMode;
 
 	const handleOpenChange = (next: boolean) => {
 		setOpen(next);
@@ -157,12 +154,6 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 												? "System"
 												: "Light"}
 									</span>
-									{(theme === "dark" ||
-										theme === "system") && (
-										<span className="ms-1 self-center rounded border px-1 py-0.5 text-xs leading-none font-medium">
-											BETA
-										</span>
-									)}
 									<ChevronRight className="ml-auto size-4 opacity-70" />
 								</DropdownMenuTrigger>
 								<DropdownMenuContent
@@ -185,9 +176,6 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 									>
 										<Moon className="size-4" />
 										Dark
-										<span className="ms-auto self-center rounded border px-1 py-0.5 text-xs leading-none font-medium">
-											BETA
-										</span>
 									</DropdownMenuCheckboxItem>
 									<DropdownMenuCheckboxItem
 										checked={theme === "system"}
@@ -197,9 +185,6 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 									>
 										<Monitor className="size-4" />
 										System
-										<span className="ms-auto self-center rounded border px-1 py-0.5 text-xs leading-none font-medium">
-											BETA
-										</span>
 									</DropdownMenuCheckboxItem>
 								</DropdownMenuContent>
 							</DropdownMenu>

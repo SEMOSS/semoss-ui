@@ -38,7 +38,16 @@ vi.mock("@/hooks/use-chat", () => ({
 	useChat: () => ({ chat: { editWorkspace: mocks.editWorkspace } }),
 }));
 vi.mock("@/hooks/use-root", () => ({
-	useRoot: () => ({ root: { theme: { featureFlags: {} } } }),
+	useRoot: () => ({
+		root: {
+			theme: {
+				featureFlags: {},
+				html: {},
+				chat: { agentMode: "off" },
+				knowledge: { defaultEmbedderId: "" },
+			},
+		},
+	}),
 }));
 vi.mock("@semoss/sdk", async (original) => ({
 	...(await original<typeof import("@semoss/sdk")>()),

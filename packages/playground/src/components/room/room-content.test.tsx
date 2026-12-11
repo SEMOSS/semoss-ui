@@ -113,7 +113,12 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 		latestResponseMessage: response,
 		agentGreeting: null,
 		error: null,
-		theme: { featureFlags: {} },
+		theme: {
+			featureFlags: {},
+			html: {},
+			chat: { agentMode: "off" },
+			knowledge: { defaultEmbedderId: "" },
+		},
 		options: { predefinedPrompts: [], mcp: [] },
 		model: null,
 		mode: "ask",

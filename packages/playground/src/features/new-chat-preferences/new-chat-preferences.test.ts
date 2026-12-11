@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { withPlaygroundDefaults } from "@/stores/root/playground-theme";
+import { parsePlatformThemeSection } from "@semoss/shared";
 import {
 	forgetSessionNewChat,
 	NEW_CHAT_PREFERENCE_KEYS,
@@ -89,21 +89,24 @@ describe("session new chat", () => {
 
 describe("readDeploymentNewChatDefaults", () => {
 	test("reads the theme's defaults for a new room", () => {
-		const theme = withPlaygroundDefaults(null);
+		const theme = parsePlatformThemeSection("playground", {});
 
 		expect(
-			readDeploymentNewChatDefaults({
-				...theme,
-				defaultRoomSettings: {
-					model: {
-						engine_id: "model-a",
-						engine_name: "A",
-						engine_type: "MODEL",
+			readDeploymentNewChatDefaults(
+				parsePlatformThemeSection("playground", {
+					chat: {
+						defaults: {
+							model: {
+								engine_id: "model-a",
+								engine_name: "A",
+								engine_type: "MODEL",
+							},
+							mode: "agent",
+							agentId: "agent-1",
+						},
 					},
-					mode: "agent",
-					agentId: "agent-1",
-				},
-			}),
+				}),
+			),
 		).toEqual({ modelId: "model-a", mode: "agent", agentId: "agent-1" });
 		expect(readDeploymentNewChatDefaults(theme)).toEqual(NONE);
 	});

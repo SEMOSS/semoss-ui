@@ -134,7 +134,7 @@ export const GlobalNav = observer(
 		const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
 		const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
 		const { chat } = useChat();
-		const hideChatHistory = !!root.theme.featureFlags?.hideChatHistory;
+		const hideChatHistory = !!root.theme.featureFlags.hideChatHistory;
 		// True when the drawer is on screen: pinned, or the overlay is open. The
 		// overlay mounts its content only while open, so infinite scroll waits
 		// until then.
@@ -421,7 +421,7 @@ export const GlobalNav = observer(
 					}
 					footer={
 						<SidebarMenu>
-							{root.theme.sidebar.footerItems.length > 0 && (
+							{root.theme.navigation.footerItems.length > 0 && (
 								<SidebarMenuItem
 									className="relative"
 									onMouseEnter={() => setHelpOpen(true)}
@@ -439,7 +439,7 @@ export const GlobalNav = observer(
 									{helpOpen && (
 										<div className="bg-popover absolute start-0 bottom-full z-50 w-full rounded-md border p-1 shadow-md">
 											<SidebarMenu>
-												{root.theme.sidebar.footerItems.map(
+												{root.theme.navigation.footerItems.map(
 													(item) => (
 														<GlobalNavItem
 															key={item.path}
@@ -468,7 +468,7 @@ export const GlobalNav = observer(
 						</SidebarMenu>
 					}
 				>
-					{root.theme.featureFlags?.hideToolsInIframe &&
+					{root.theme.featureFlags.hideToolsInIframe &&
 					isIframed ? null : (
 						<>
 							<SidebarGroup>
@@ -496,7 +496,7 @@ export const GlobalNav = observer(
 										</SidebarMenuButton>
 									</SidebarMenuItem>
 
-									{root.theme.featureFlags?.enableAgent && (
+									{root.theme.featureFlags.enableAgent && (
 										<SidebarMenuItem>
 											<SidebarMenuButton
 												isActive={
@@ -523,7 +523,7 @@ export const GlobalNav = observer(
 										</SidebarMenuItem>
 									)}
 
-									{root.theme.sidebar.headerItems.map(
+									{root.theme.navigation.headerItems.map(
 										(item, index) => (
 											<GlobalNavItem
 												// biome-ignore lint/suspicious/noArrayIndexKey: theme header items repeat names, so the index keeps keys unique
@@ -733,7 +733,8 @@ export const GlobalNav = observer(
 															const roomId =
 																room.ROOM_ID;
 															const date = root
-																.theme.sidebar
+																.theme
+																.navigation
 																.chatHistoryDate
 																? parseTimestampWithUtcDefault(
 																		getRoomDate(

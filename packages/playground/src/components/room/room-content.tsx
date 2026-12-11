@@ -582,7 +582,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									}
 								/>
 							</div>
-							{room.theme.featureFlags?.enableSuggestions && (
+							{room.theme.featureFlags.enableSuggestions && (
 								<RoomSuggestions room={room} />
 							)}
 						</div>

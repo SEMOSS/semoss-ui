@@ -4,9 +4,9 @@ import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { RootStore } from "@/stores/root/root.store";
 
 /**
- * Provide the playground's theme, read from the SDK's `Config`, to the views
- * that still read it through `useRoot()`. Its colors are not applied to the
- * page: every look comes from `@semoss/ui`.
+ * Provide the playground's platform theme, read from the SDK's `Config`, to the
+ * views that still read it through `useRoot()`. Its tokens, background, title
+ * and favicon reach the page through `PlatformTheme` in `App`, not here.
  */
 export const RootLayout = ({ children }: PropsWithChildren) => {
 	const theme = usePlaygroundTheme();

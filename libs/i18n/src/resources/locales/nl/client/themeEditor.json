@@ -1,0 +1,335 @@
+{
+	"apps": {
+		"client": "Client",
+		"playground": "Playground",
+		"collaboration": "Samenwerking"
+	},
+	"picker": {
+		"label": "Thema",
+		"none": "Geen Thema",
+		"new": "Nieuw thema"
+	},
+	"actions": {
+		"new": "Nieuw thema",
+		"save": "Opslaan",
+		"activate": "Activeren",
+		"delete": "Verwijderen",
+		"cancel": "Annuleren",
+		"turnOff": "Actief thema uitzetten"
+	},
+	"name": {
+		"label": "Themanaam",
+		"placeholder": "Voer een naam in"
+	},
+	"reset": "Dit thema is opgeslagen vóór het huidige themaformaat en toont daarom de standaardwaarden. Sla het op om het nieuwe formaat te behouden.",
+	"none": {
+		"title": "Geen thema",
+		"description": "Elke app toont zijn standaardweergave. Activeer Geen Thema om het actieve thema uit te zetten."
+	},
+	"delete": {
+		"title": "Thema verwijderen?",
+		"description": "{{name}} wordt verwijderd. Dit kan niet ongedaan worden gemaakt."
+	},
+	"toasts": {
+		"saved": "Thema opgeslagen",
+		"activated": "Thema geactiveerd",
+		"deleted": "Thema verwijderd",
+		"deactivated": "Er is geen thema actief"
+	},
+	"errors": {
+		"load": "Thema’s konden niet worden geladen",
+		"save": "Het thema kon niet worden opgeslagen",
+		"activate": "Het thema kon niet worden geactiveerd",
+		"delete": "Het thema kon niet worden verwijderd",
+		"nameRequired": "Voer een naam in voor het thema",
+		"deactivate": "Het actieve thema kon niet worden uitgezet",
+		"invalidJson": "Voer geldige JSON in of laat het leeg",
+		"invalidTemperature": "Voer een getal van 0 tot 1 in",
+		"invalidLimit": "Voer een geheel getal van 0 of meer in"
+	},
+	"image": {
+		"placeholder": "https://… or /path/on/server",
+		"reset": "Herstellen"
+	},
+	"tokens": {
+		"empty": "Er worden geen tokens overschreven.",
+		"add": "Een token overschrijven",
+		"light": "{{name}} op lichte pagina’s",
+		"dark": "{{name}} op donkere pagina’s",
+		"remove": "De overschrijving van {{name}} verwijderen"
+	},
+	"featureFlags": {
+		"enableDarkMode": {
+			"label": "Donkere modus inschakelen",
+			"description": "Laat gebruikers overschakelen naar de donkere modus. Uit houdt iedereen in de lichte modus."
+		},
+		"showNameWithLogo": {
+			"label": "Naam met logo tonen",
+			"description": "Toon de naam naast het logo in de navigatie en bij het inloggen."
+		},
+		"enableModelSelect": {
+			"label": "Modelkeuze inschakelen",
+			"description": "Laat gebruikers het model voor een chat kiezen."
+		},
+		"enableAgent": {
+			"label": "Agent inschakelen",
+			"description": "Toon de link Agents in de zijbalk."
+		},
+		"enableSuggestions": {
+			"label": "Suggesties inschakelen",
+			"description": "Toon voorgestelde prompts in een nieuwe chat."
+		},
+		"enableRewrite": {
+			"label": "Herschrijven inschakelen",
+			"description": "Laat gebruikers vragen een antwoord te herschrijven."
+		},
+		"enablePromptOptimizer": {
+			"label": "Promptoptimalisatie inschakelen",
+			"description": "Bied aan een prompt te verbeteren voordat deze wordt verzonden."
+		},
+		"hideToolsInIframe": {
+			"label": "Tools verbergen in iframe",
+			"description": "Verberg tools wanneer de app in een iframe is ingesloten."
+		},
+		"hideChatHistory": {
+			"label": "Chatgeschiedenis verbergen",
+			"description": "Verberg eerdere chats in de zijbalk en op de pagina Alle chats."
+		},
+		"enableKnowledgeMCP": {
+			"label": "Knowledge-MCP inschakelen",
+			"description": "Maak een MCP-server voor elke nieuwe kennisbron."
+		},
+		"allowEmbeddingOptions": {
+			"label": "Embedding-opties toestaan",
+			"description": "Laat gebruikers het embeddingmodel voor nieuwe kennis kiezen."
+		},
+		"showActivityLog": {
+			"label": "Activiteitenlogboek tonen",
+			"description": "Toon het activiteitenlogboek in het kamermenu."
+		},
+		"showPlatformLinks": {
+			"label": "Platformlinks tonen",
+			"description": "Toon links naar het SEMOSS-platform."
+		},
+		"enableFeedbackText": {
+			"label": "Feedbacktekst inschakelen",
+			"description": "Laat gebruikers een opmerking toevoegen wanneer ze een antwoord beoordelen."
+		},
+		"enableTableExport": {
+			"label": "Tabelexport inschakelen",
+			"description": "Toon een exportknop op tabellen in antwoorden."
+		},
+		"enableTemperature": {
+			"label": "Temperatuur inschakelen",
+			"description": "Toon de temperatuurschuif in de kamerinstellingen."
+		},
+		"showSystemSkills": {
+			"label": "Systeemvaardigheden tonen",
+			"description": "Toon vaardigheden met het label SYSTEM in de vaardigheidskiezer."
+		},
+		"showSystemTools": {
+			"label": "Systeemtools tonen",
+			"description": "Toon tools met het label SYSTEM in de toolkiezer."
+		}
+	},
+	"sections": {
+		"brand": {
+			"title": "Merk",
+			"description": "De naam, logo’s en tabbladpictogram die deze app toont."
+		},
+		"signIn": {
+			"title": "Inloggen",
+			"description": "Wat de inlogpagina toevoegt rond het inlogformulier."
+		},
+		"label": "Secties",
+		"jump": "Naar een sectie gaan",
+		"appearance": {
+			"title": "Weergave",
+			"description": "Donkere modus, de achtergrond en kleuroverschrijvingen."
+		},
+		"banner": {
+			"title": "Banner",
+			"description": "Een bericht bovenaan de app."
+		},
+		"help": {
+			"title": "Helpmenu",
+			"description": "De links in het helpmenu, in menuvolgorde."
+		},
+		"legal": {
+			"title": "Juridisch en privacy",
+			"description": "Voorwaarden, cookietoestemming en verklaringspagina’s."
+		},
+		"home": {
+			"title": "Startpagina",
+			"description": "Wat de landingspagina toont, en een aankondiging die één keer wordt getoond."
+		},
+		"navigation": {
+			"title": "Navigatie",
+			"description": "Wat de zijbalk toont, de extra links en de rondleiding."
+		},
+		"chat": {
+			"title": "Chat",
+			"description": "De opties, standaardwaarden, bestanden en foutmeldingen van de chatinvoer."
+		},
+		"agents": {
+			"title": "Agents en tools",
+			"description": "Agentmodus, de standaardwaarden van een nieuwe chat en tools."
+		},
+		"knowledge": {
+			"title": "Kennis",
+			"description": "Hoe nieuwe kennis wordt ingesteld."
+		},
+		"email": {
+			"title": "E-mail",
+			"description": "Waar opgestelde e-mails worden opgeslagen."
+		}
+	},
+	"fields": {
+		"brand": {
+			"name": "Naam",
+			"logo": "Logo",
+			"logoDark": "Logo voor donkere modus",
+			"logoDarkHint": "Getoond op donkere pagina’s. Leeg gebruikt het logo.",
+			"favicon": "Favicon",
+			"description": "Beschrijving",
+			"descriptionHint": "Onder de naam in de app.",
+			"navName": "Navigatienaam",
+			"navNameHint": "Getoond in de navigatie. Leeg gebruikt de naam.",
+			"nameAccent": "Naamaccent",
+			"nameAccentHint": "Het deel van de naam dat in de accentkleur wordt getoond. Het moet deel uitmaken van de naam.",
+			"faviconHint": "Het pictogram van het browsertabblad. Leeg gebruikt het standaardpictogram."
+		},
+		"appearance": {
+			"image": "Achtergrondafbeelding",
+			"imageDark": "Achtergrondafbeelding voor donkere modus",
+			"imageDarkHint": "Getoond op donkere pagina’s. Leeg gebruikt de achtergrondafbeelding.",
+			"tokens": "Tokens",
+			"tokensHint": "Overschrijf ontwerptokens voor lichte en donkere pagina’s. Standaard wordt er geen overschreven.",
+			"imageHint": "De afbeelding achter de glazen vlakken. Leeg behoudt de ingebouwde scène.",
+			"illustrations": {
+				"landing": "Illustratie landingspagina",
+				"landingDark": "Illustratie landingspagina voor donkere modus",
+				"workspace": "Illustratie werkruimte",
+				"workspaceDark": "Illustratie werkruimte voor donkere modus",
+				"error": "Illustratie fout",
+				"errorDark": "Illustratie fout voor donkere modus"
+			}
+		},
+		"signIn": {
+			"title": "Kop",
+			"message": "Bericht"
+		},
+		"banner": "Banner",
+		"legal": {
+			"cookieBanner": "Cookiebanner",
+			"cookieModalHeader": "Kop van cookievoorkeuren",
+			"cookieModalBody": "Tekst van cookievoorkeuren",
+			"cookieNoticePage": "Pagina met cookieverklaring",
+			"privacyNoticePage": "Pagina met privacyverklaring",
+			"termsHeader": "Kop van voorwaarden",
+			"terms": "Voorwaarden",
+			"termsHint": "Voorwaarden die gebruikers één keer per aanmelding accepteren. Leeg slaat het dialoogvenster over.",
+			"policies": "Cookiebeleid",
+			"policyName": "Naam beleid",
+			"policyHtml": "Beleid",
+			"addPolicy": "Beleid toevoegen"
+		},
+		"home": {
+			"landing": "Landingspagina",
+			"altLanding": "Alternatieve landingspagina",
+			"footer": "Voettekst",
+			"altLandingKey": "Sleutel alternatieve landingspagina",
+			"altLandingKeyHint": "De URL-parameter die in plaats daarvan de alternatieve landingspagina toont.",
+			"announcement": "Aankondiging",
+			"announcementKey": "Sleutel aankondiging",
+			"announcementKeyHint": "Elke gebruiker ziet een aankondiging één keer. Wijzig de sleutel om haar opnieuw te tonen; leeg toont er geen.",
+			"announcementTitle": "Titel aankondiging",
+			"announcementContent": "Inhoud aankondiging"
+		},
+		"chat": {
+			"fileDragDisclaimer": "Disclaimer bij slepen van bestanden",
+			"model": "Standaardmodel",
+			"modelHint": "Het model waarmee een nieuwe chat begint, als JSON. Leeg gebruikt het eerste model.",
+			"temperature": "Standaardtemperatuur",
+			"temperatureHint": "Van 0 tot 1. Leeg gebruikt die van het model zelf.",
+			"allowedFileTypes": "Toegestane bestandstypen",
+			"allowedFileTypesHint": "Kommagescheiden, zoals .pdf, .docx. Leeg staat elk type toe.",
+			"allowedUrlPrefixes": "Toegestane URL-voorvoegsels",
+			"allowedUrlPrefixesHint": "Kommagescheiden. Links die met een van deze beginnen, kunnen aan een chat worden toegevoegd.",
+			"gracefulErrors": "Vriendelijke foutmeldingen",
+			"gracefulErrorsHint": "Een JSON-lijst van { \"pattern\", \"text\" } die overeenkomende fouten vervangt."
+		},
+		"bannerHint": "Links openen in een nieuw tabblad. Leeg toont geen banner.",
+		"help": {
+			"label": "Label",
+			"url": "URL",
+			"disabled": "Uitgeschakeld",
+			"add": "Link toevoegen"
+		},
+		"navigation": {
+			"expandedByDefault": "Standaard uitgevouwen",
+			"expandedByDefaultHint": "Open de zijbalk wanneer de app wordt geladen.",
+			"chatHistoryDate": "Chatdatums tonen",
+			"chatHistoryDateHint": "Groepeer eerdere chats op datum in de zijbalk.",
+			"headerItems": "Bovenste links",
+			"footerItems": "Onderste links",
+			"item": {
+				"name": "Naam",
+				"tooltip": "Tooltip",
+				"path": "Pad",
+				"url": "URL",
+				"icon": "Pictogram",
+				"iconDark": "Pictogram voor donkere modus",
+				"embed": "Openen in de app",
+				"add": "Link toevoegen"
+			},
+			"tour": "Rondleiding",
+			"tourHint": "De instellingen van de rondleiding als JSON. Leeg gebruikt de ingebouwde rondleiding."
+		},
+		"agents": {
+			"agentMode": "Agentmodus",
+			"agentModeHint": "Of chats als agent kunnen worden uitgevoerd, en wie dat bepaalt.",
+			"agentModes": {
+				"off": "Uit",
+				"choice": "Gebruikers kiezen",
+				"followsAgent": "Volgt de agent",
+				"agentOnly": "Alleen agent"
+			},
+			"defaultMode": "Standaardmodus",
+			"defaultModes": {
+				"default": "App-standaard",
+				"chat": "Chat",
+				"agent": "Agent"
+			},
+			"agentId": "Standaardagent",
+			"agentIdHint": "De id van de agent waarmee een nieuwe chat begint. Leeg gebruikt er geen.",
+			"defaultTools": "Standaardtools",
+			"defaultToolsHint": "Een JSON-lijst van de tools waarmee een nieuwe chat begint.",
+			"toolAutoExecutionLimit": "Limiet automatisch uitvoeren van tools",
+			"toolAutoExecutionLimitHint": "Hoeveel toolaanroepen zonder te vragen worden uitgevoerd. Leeg heeft geen limiet.",
+			"compactionStrategy": "Contextcompressie",
+			"compactionStrategies": {
+				"AUTO": "Automatisch",
+				"TOOL_PRUNE": "Toolresultaten inkorten",
+				"SUMMARY": "Samenvatten"
+			}
+		},
+		"knowledge": {
+			"defaultEmbedderId": "Standaard-embeddingmodel",
+			"defaultEmbedderIdHint": "De id van het embeddingmodel dat nieuwe kennis gebruikt."
+		},
+		"email": {
+			"draftFolderName": "Map voor concepten",
+			"draftFolderNameHint": "De mailboxmap waarin opgestelde e-mails worden opgeslagen."
+		}
+	},
+	"status": {
+		"active": "Actief",
+		"unsaved": "Niet-opgeslagen wijzigingen"
+	},
+	"rows": {
+		"moveUp": "Omhoog",
+		"moveDown": "Omlaag",
+		"remove": "Verwijderen"
+	}
+}

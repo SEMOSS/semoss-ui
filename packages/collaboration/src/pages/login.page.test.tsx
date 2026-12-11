@@ -2,11 +2,18 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, it, vi } from "vitest";
+import {
+	type CollaborationTheme,
+	parsePlatformThemeSection,
+} from "@semoss/shared";
 import { LoginPage } from "./login.page";
 
 type Status = "INITIALIZING" | "UNAUTHENTICATED" | "AUTHENTICATED" | "ERROR";
 
-const mocks = vi.hoisted(() => ({ status: "INITIALIZING" as Status }));
+const mocks = vi.hoisted(() => ({
+	status: "INITIALIZING" as Status,
+	theme: null as CollaborationTheme | null,
+}));
 
 // the page reads only the session's status
 vi.mock("@semoss/sdk/react", () => ({
@@ -14,8 +21,16 @@ vi.mock("@semoss/sdk/react", () => ({
 		selector({ status: mocks.status }),
 }));
 
-// the form has its own tests in @semoss/shared
-vi.mock("@semoss/shared", () => ({ LoginForm: () => <p>Login form</p> }));
+// the form has its own tests in @semoss/shared; the theme is each test's, the defaults until set
+vi.mock("@semoss/shared", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/shared")>();
+	return {
+		...actual,
+		LoginForm: () => <p>Login form</p>,
+		usePlatformTheme: () =>
+			mocks.theme ?? actual.DEFAULT_PLATFORM_THEME.collaboration,
+	};
+});
 
 /** Render the login page as reached from `/work`. */
 function renderLogin() {
@@ -34,7 +49,10 @@ function renderLogin() {
 	return router;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	mocks.theme = null;
+});
 
 it("waits for the session's config before showing the form", () => {
 	mocks.status = "INITIALIZING";
@@ -64,4 +82,34 @@ it("returns a signed in user to where they were going", async () => {
 
 	expect(await screen.findByText("Work page")).toBeInTheDocument();
 	expect(router.state.location.pathname).toBe("/work");
+});
+
+it("shows the theme's sign-in heading and message in the card above the form", () => {
+	mocks.status = "UNAUTHENTICATED";
+	mocks.theme = parsePlatformThemeSection("collaboration", {
+		brand: { name: "Acme.Work" },
+		login: {
+			title: "Welcome to Acme",
+			message: "<p>Use your Acme account.</p>",
+		},
+	});
+	render(
+		<RouterProvider
+			router={createMemoryRouter([{ path: "/", element: <LoginPage /> }])}
+		/>,
+	);
+
+	expect(
+		screen.getByRole("heading", { level: 2, name: "Acme.Work" }),
+	).toBeInTheDocument();
+	const title = screen.getByRole("heading", { name: "Welcome to Acme" });
+	const message = screen.getByText("Use your Acme account.");
+	const form = screen.getByText("Login form");
+	// heading, then message, then the form, all in the card
+	const card = form.closest('[data-slot="card"]');
+	expect(card).toContainElement(title);
+	expect(card).toContainElement(message);
+	expect(
+		title.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy();
 });

@@ -8,12 +8,12 @@ import {
 	useSession,
 	useSessionPixel,
 } from "@semoss/sdk/react";
+import { PlatformThemeBanner } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { toast } from "@semoss/ui/toast";
 import { H2, Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { RoomGreeting } from "@/components/room/room-greeting";
@@ -72,7 +72,9 @@ export const NewRoomPage = observer(() => {
 		(colorMode === "system" &&
 			window.matchMedia("(prefers-color-scheme: dark)").matches);
 
-	const landingSrc = isDark ? theme.images.landingDark : theme.images.landing;
+	const landingSrc = isDark
+		? theme.background.illustrations.landingDark
+		: theme.background.illustrations.landing;
 
 	const { chat } = useChat();
 	const navigate = useNavigate();
@@ -120,21 +122,6 @@ export const NewRoomPage = observer(() => {
 		}
 		manualMcpRef.current = next;
 	}, [newRoom.options.mcp]);
-	const bannerRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		if (!bannerRef.current) return;
-		// The url stripping here is primarily due to a BE theme bug where single quote apostrophes get serial added when saving
-		const urls = (theme.banner ?? "").match(/https?:\/\/[^\s'"<>]+/g) ?? [];
-		bannerRef.current
-			.querySelectorAll("a")
-			.forEach((a: HTMLAnchorElement, i: number) => {
-				a.target = "_blank";
-				a.rel = "noopener noreferrer";
-				if (urls[i]) a.setAttribute("href", urls[i]);
-			});
-	}, [theme.banner]);
-
 	const [isLoading, setIsLoading] = useState(false);
 	const submittedRef = useRef(false);
 	const greetingRoomStartedForRef = useRef<string>("");
@@ -150,7 +137,7 @@ export const NewRoomPage = observer(() => {
 			session,
 			preferences,
 			deployment,
-			newChatModes(theme.featureFlags),
+			newChatModes(theme.chat.agentMode),
 		);
 		return {
 			mode: initialMode,
@@ -170,12 +157,11 @@ export const NewRoomPage = observer(() => {
 	// The agent the defaults picked: one the user can no longer open is
 	// dropped quietly, for Default Agent, rather than shown as an error.
 	const defaultAgentIdRef = useRef(initialChat.agentId);
-	// With modeFollowsAgent the agent picker decides the mode: a saved agent
-	// or Default Agent runs in agent mode, No Agent in chat mode. agentModeOnly
-	// is the same without No Agent, so every chat runs in agent mode.
-	const agentModeOnly = isAgentModeOnly(theme.featureFlags);
-	const modeFollowsAgent =
-		!agentModeOnly && !!theme.featureFlags?.modeFollowsAgent;
+	// With followsAgent the agent picker decides the mode: a saved agent or
+	// Default Agent runs in agent mode, No Agent in chat mode. agentOnly is the
+	// same without No Agent, so every chat runs in agent mode.
+	const agentModeOnly = isAgentModeOnly(theme.chat.agentMode);
+	const modeFollowsAgent = theme.chat.agentMode === "followsAgent";
 	const mode: "chat" | "agent" =
 		agentModeOnly || (modeFollowsAgent && selectedWorkspaceId)
 			? "agent"
@@ -269,11 +255,11 @@ export const NewRoomPage = observer(() => {
 	useEffect(() => {
 		newRoom.setOptions({
 			instructions: "",
-			mcp: [...(theme.defaultTools || [])],
+			mcp: [...(theme.chat.defaultTools || [])],
 			workspace: undefined,
 			predefinedPrompts: [],
-			temperature: theme.featureFlags?.enableTemperature
-				? (theme.defaultRoomSettings?.temperature ?? 0)
+			temperature: theme.featureFlags.enableTemperature
+				? (theme.chat.defaults?.temperature ?? 0)
 				: undefined,
 		});
 	}, [newRoom, theme]);
@@ -785,24 +771,7 @@ export const NewRoomPage = observer(() => {
 
 	return (
 		<div className="flex h-full w-full flex-col overflow-hidden">
-			{theme.banner ? (
-				<div
-					ref={bannerRef}
-					// an admin's colors apply when set; otherwise the banner is a graphite `primary` strip
-					className={cn(
-						"w-full shrink-0 px-4 py-2 text-center text-sm [&_a]:underline",
-						!theme.bannerBackgroundColor &&
-							"bg-primary text-primary-foreground",
-					)}
-					style={{
-						backgroundColor:
-							theme.bannerBackgroundColor || undefined,
-						color: theme.bannerTextColor || undefined,
-					}}
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
-					dangerouslySetInnerHTML={{ __html: theme.banner }}
-				/>
-			) : null}
+			<PlatformThemeBanner banner={theme.html.banner} />
 			<div className="min-h-0 flex-1">
 				<RoomLayout
 					isWorkbenchOpen={workbenchRoom.sidebar.isOpen}
@@ -897,19 +866,19 @@ export const NewRoomPage = observer(() => {
 						)}
 						<DropHighlight className="relative flex h-full flex-col items-center gap-5 overflow-auto px-4 pt-8 pb-16 sm:px-6 lg:px-24">
 							<div className="relative z-10 mx-auto my-auto flex w-full max-w-3xl flex-col gap-5 py-6">
-								{theme.landing ? (
+								{theme.html.landing ? (
 									<div
 										className="mx-auto flex max-w-xl"
 										// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
 										dangerouslySetInnerHTML={{
 											__html:
-												theme?.altLandingKey &&
+												theme.home.altLandingKey &&
 												searchParams.has(
-													theme.altLandingKey,
+													theme.home.altLandingKey,
 												) &&
-												theme.altLanding
-													? theme.altLanding
-													: theme.landing,
+												theme.html.altLanding
+													? theme.html.altLanding
+													: theme.html.landing,
 										}}
 									/>
 								) : (
@@ -919,9 +888,9 @@ export const NewRoomPage = observer(() => {
 												name: userName,
 											})}
 										</H2>
-										{theme.description ? (
+										{theme.html.description ? (
 											<Muted className="text-center">
-												{theme.description}
+												{theme.html.description}
 											</Muted>
 										) : null}
 									</div>
@@ -973,7 +942,7 @@ export const NewRoomPage = observer(() => {
 										onPrompt={createRoom}
 										excludeCommandIds={
 											canChooseAgentMode(
-												theme.featureFlags,
+												theme.chat.agentMode,
 											)
 												? []
 												: ["agent-harness", "chat-mode"]

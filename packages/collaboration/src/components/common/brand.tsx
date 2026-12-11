@@ -1,26 +1,15 @@
-import { useEffect } from "react";
+import { getPlatformThemeLogo, usePlatformTheme } from "@semoss/shared";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { cn } from "@semoss/ui/utils";
-import { applyBrand, cacheBrand, useBrand } from "@/lib/brand";
 
-/** Keeps the page's colors, title and tab icon in step with the server's theme. */
-export function BrandSync() {
-	const brand = useBrand();
-	useEffect(() => {
-		applyBrand(brand);
-		cacheBrand(brand);
-	}, [brand]);
-	return null;
-}
-
-/** The SEMOSS mark, in the brand color unless the class says otherwise. */
-export function SemossMark({ className }: { className?: string }) {
+/** The SEMOSS mark, the app's bundled mark, in the `primary` colour unless the class says otherwise. */
+function SemossMark({ className }: { className?: string }) {
 	return (
 		<svg
 			viewBox="0 0 24 28"
 			fill="currentColor"
 			aria-hidden="true"
-			className={cn("text-brand h-6 w-auto shrink-0", className)}
+			className={cn("text-primary h-6 w-auto shrink-0", className)}
 		>
 			<path d="M3.97336 10.9854V15.5672H6.53422V10.9854C8.81394 10.4185 10.5076 8.37632 10.5076 5.94985C10.5076 3.08761 8.15077 0.758606 5.25322 0.758606C2.35568 0.758606 0 3.08761 0 5.94985C0 8.37632 1.69364 10.4185 3.97336 10.9854Z" />
 			<path d="M12.4517 16.3816L9.15403 18.5739C8.19158 17.5209 6.80062 16.8577 5.25436 16.8577C2.35681 16.8577 0 19.1867 0 22.0501C0 24.9123 2.35681 27.2413 5.25322 27.2413C8.14964 27.2413 10.5064 24.9123 10.5064 22.0501C10.5064 21.6277 10.4543 21.2177 10.3568 20.8234L13.8892 18.4753L12.4517 16.3816Z" />
@@ -29,43 +18,24 @@ export function SemossMark({ className }: { className?: string }) {
 	);
 }
 
-/** The brand's mark for the current color mode, or the SEMOSS mark when the theme has none. */
-export function BrandMark({ className }: { className?: string }) {
-	const { images } = useBrand();
-	const { resolvedTheme } = useTheme();
-	const src =
-		resolvedTheme === "dark" && images.markDark
-			? images.markDark
-			: images.mark;
-	if (!src) return <SemossMark className={className} />;
-	return (
-		<img
-			src={src}
-			alt=""
-			width={24}
-			height={28}
-			className={cn("h-6 w-auto shrink-0", className)}
-		/>
-	);
-}
-
 interface BrandNameProps {
 	className?: string;
-	/** Styles the accent character, which takes the brand color by default. */
+	/** Styles the accent character, which takes the `primary` colour by default. */
 	accentClassName?: string;
 }
 
-/** The app's name as plain text, for a sentence. */
+/** The app's name from the platform theme as plain text, for a sentence. */
 export function AppName() {
-	return <>{useBrand().name}</>;
+	return <>{usePlatformTheme("collaboration").brand.name}</>;
 }
 
-/** The app's name, with its accent character in the brand color. */
+/** The app's name, with the theme's accent character (`brand.nameAccent`) in the `primary` colour. */
 export function BrandName({
 	className,
-	accentClassName = "text-brand",
+	accentClassName = "text-primary",
 }: BrandNameProps) {
-	const { name, nameAccent } = useBrand();
+	const { brand } = usePlatformTheme("collaboration");
+	const { name, nameAccent } = brand;
 	const at = nameAccent ? name.indexOf(nameAccent) : -1;
 	if (at < 0) return <span className={className}>{name}</span>;
 	return (
@@ -77,14 +47,17 @@ export function BrandName({
 	);
 }
 
-/** The sign-in page's logo: the theme's wordmark, or the SEMOSS mark beside the name. */
+/**
+ * The sign-in page's logo: the theme's logo for the colour mode, or, since the app bundles no
+ * wordmark, the SEMOSS mark beside the name.
+ */
 export function BrandLogo({ className }: { className?: string }) {
-	const { images, name } = useBrand();
+	const { brand } = usePlatformTheme("collaboration");
 	const { resolvedTheme } = useTheme();
-	const src =
-		resolvedTheme === "dark" && images.logoDark
-			? images.logoDark
-			: images.logo;
+	const src = getPlatformThemeLogo(
+		brand,
+		resolvedTheme === "dark" ? "dark" : "light",
+	);
 	if (src) {
 		return (
 			<img
@@ -100,8 +73,10 @@ export function BrandLogo({ className }: { className?: string }) {
 			aria-hidden="true"
 			className={cn("flex items-center gap-2", className)}
 		>
-			<BrandMark className="h-full" />
-			<span className="text-2xl font-bold tracking-tight">{name}</span>
+			<SemossMark className="h-full" />
+			<span className="text-2xl font-bold tracking-tight">
+				{brand.name}
+			</span>
 		</span>
 	);
 }

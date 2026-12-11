@@ -1,7 +1,7 @@
 import { runInAction } from "mobx";
 import { beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
-import type { ThemeMap } from "@semoss/shared";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { ToolStore } from "@/stores/tool/tool.store";
 import { RoomStore } from "./room.store";
@@ -15,7 +15,7 @@ vi.mock("@semoss/sdk/react", () => ({
 	uploadInsight: vi.fn(),
 }));
 
-const THEME = {} as ThemeMap["playground"];
+const THEME = DEFAULT_PLATFORM_THEME.playground;
 
 /**
  * A room built the way the app builds one. The blueprints are load-bearing:

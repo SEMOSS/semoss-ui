@@ -20,7 +20,9 @@ in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui
 - **Each app owns its backdrop**: a dusk scene in light and a night scene in dark, painted behind
   every page by a rule in the app's own `src/index.css` from its own `src/assets/backdrops/`, so
   an app can change its scene without touching another. An app without one shows the flat
-  `background`.
+  `background`. An admin theme can replace an app's scene and override its tokens at runtime
+  (`<PlatformTheme app="…" />` in `@semoss/shared`, edited at Settings → Theme in the client);
+  that is theme data, not a design change, so the values here stay the defaults.
 - **Components come from `@semoss/ui`, one path per file**: `@semoss/ui/button`,
   `@semoss/ui/form`, `@semoss/ui/flow`. There is no root entry and no `@semoss/ui/next`
   (the Radix set is removed). Tokens make a screen theme-compatible, not consistent;

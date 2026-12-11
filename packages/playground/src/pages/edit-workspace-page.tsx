@@ -207,12 +207,12 @@ export const EditWorkspacePage = observer(() => {
 					defaultTools={getWorkspace.data.default_tools ?? []}
 					workspaceId={workspaceId}
 					links={getPlaygroundAgentLinks(
-						featureFlags?.showPlatformLinks,
+						featureFlags.showPlatformLinks,
 					)}
 					showName
-					enableKnowledgeMCP={featureFlags?.enableKnowledgeMCP}
-					showSystemTools={featureFlags?.showSystemTools}
-					showSystemSkills={featureFlags?.showSystemSkills}
+					enableKnowledgeMCP={featureFlags.enableKnowledgeMCP}
+					showSystemTools={featureFlags.showSystemTools}
+					showSystemSkills={featureFlags.showSystemSkills}
 					className="p-0"
 				/>
 

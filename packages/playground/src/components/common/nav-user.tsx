@@ -108,7 +108,7 @@ export const NavUser = ({ onOpenChange }: NavUserProps) => {
 						</DropdownMenuSubContent>
 					</DropdownMenuPortal>
 				</DropdownMenuSub>
-				{theme.tour?.show !== false ? (
+				{theme.navigation.tour?.show !== false ? (
 					<DropdownMenuItem
 						onClick={() => {
 							navigate("/new");

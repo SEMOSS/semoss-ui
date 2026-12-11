@@ -1,5 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import type { JSX } from "react";
+import { usePlatformTheme } from "@semoss/shared";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -7,9 +8,7 @@ import {
 	DropdownMenuTrigger,
 } from "@semoss/ui/dropdown-menu";
 import { SidebarMenuButton, SidebarMenuItem } from "@semoss/ui/sidebar";
-import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 
 interface HelpProps {
 	/** Classes for the sidebar button that opens the menu */
@@ -25,9 +24,9 @@ interface HelpProps {
 export const Help = (props: HelpProps): JSX.Element | null => {
 	const { className, onOpenChange } = props;
 
-	const { helpBannerOrder, helpBannerValues } = usePlatformTheme();
+	const { links } = usePlatformTheme("client").help;
 
-	if (helpBannerOrder.length === 0) {
+	if (links.length === 0) {
 		return null;
 	}
 
@@ -48,39 +47,24 @@ export const Help = (props: HelpProps): JSX.Element | null => {
 					<span className="flex-1 truncate text-left">Help</span>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="right" align="end" sideOffset={8}>
-					{helpBannerOrder
-						.filter((key) => key !== "tutorials")
-						.map((key) => {
-							const link = helpBannerValues[key];
-
-							if (isRecord(link)) {
-								return (
-									<DropdownMenuItem
-										key={key}
-										disabled={Boolean(link.disabled)}
-										render={
-											<a
-												href={
-													typeof link.src === "string"
-														? link.src
-														: undefined
-												}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="text-foreground no-underline"
-											/>
-										}
-										nativeButton={false}
-									>
-										{typeof link.label === "string"
-											? link.label
-											: key}
-									</DropdownMenuItem>
-								);
+					{links.map((link, index) => (
+						<DropdownMenuItem
+							// biome-ignore lint/suspicious/noArrayIndexKey: links are a fixed ordered list
+							key={`${link.label}-${index}`}
+							disabled={link.disabled}
+							render={
+								<a
+									href={link.url}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="text-foreground no-underline"
+								/>
 							}
-
-							return null;
-						})}
+							nativeButton={false}
+						>
+							{link.label}
+						</DropdownMenuItem>
+					))}
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</SidebarMenuItem>

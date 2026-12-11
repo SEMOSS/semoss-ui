@@ -34,7 +34,12 @@ vi.mock("@/hooks", () => ({
 		},
 	}),
 	useRoot: () => ({
-		root: { theme: { featureFlags: {}, defaultEmbedderId: "embedder" } },
+		root: {
+			theme: {
+				featureFlags: {},
+				knowledge: { defaultEmbedderId: "embedder" },
+			},
+		},
 	}),
 }));
 vi.mock("@/hooks/use-chat", () => ({
@@ -47,7 +52,12 @@ vi.mock("@/hooks/use-chat", () => ({
 }));
 vi.mock("@/hooks/use-root", () => ({
 	useRoot: () => ({
-		root: { theme: { featureFlags: {}, defaultEmbedderId: "embedder" } },
+		root: {
+			theme: {
+				featureFlags: {},
+				knowledge: { defaultEmbedderId: "embedder" },
+			},
+		},
 	}),
 }));
 vi.mock("@semoss/sdk/react", async (original) => ({

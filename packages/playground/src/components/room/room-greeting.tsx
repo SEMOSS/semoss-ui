@@ -31,14 +31,15 @@ export const RoomGreeting: React.FC<RoomGreetingProps> = observer(
 				createMarkdownComponents(
 					room,
 					false,
-					!!root.theme.featureFlags?.enableTableExport,
+					!!root.theme.featureFlags.enableTableExport,
 				),
-			[room, root.theme.featureFlags?.enableTableExport],
+			[room, root.theme.featureFlags.enableTableExport],
 		);
 
 		const urlTransform = useMemo(
-			() => createMarkdownUrlTransform(root.theme.allowedUrlPrefixes),
-			[root.theme.allowedUrlPrefixes],
+			() =>
+				createMarkdownUrlTransform(root.theme.chat.allowedUrlPrefixes),
+			[root.theme.chat.allowedUrlPrefixes],
 		);
 
 		return (

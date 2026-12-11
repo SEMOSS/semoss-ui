@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { ThemeProvider } from "@semoss/ui/theme-provider";
-import { withPlaygroundDefaults } from "@/stores/root/playground-theme";
 import { AuthenticatedLayout } from "./authenticated-layout";
 import { ErrorPage } from "./error-page";
 
@@ -30,7 +30,7 @@ vi.mock("@/hooks/use-playground-theme", () => ({
 }));
 
 beforeEach(() => {
-	mocks.theme = withPlaygroundDefaults(null);
+	mocks.theme = DEFAULT_PLATFORM_THEME.playground;
 	mocks.session.status = "ERROR";
 	mocks.session.refresh.mockResolvedValue(undefined);
 	vi.stubGlobal(
@@ -125,13 +125,16 @@ test("renders the root route error boundary with home and refresh", async () => 
 test.each(["light", "dark"] as const)(
 	"preserves custom %s branding for inner errors, leaving navigation to the app bar",
 	async (theme) => {
-		const defaults = withPlaygroundDefaults(null);
+		const defaults = DEFAULT_PLATFORM_THEME.playground;
 		mocks.theme = {
 			...defaults,
-			images: {
-				...defaults.images,
-				error: "/error-light.png",
-				errorDark: "/error-dark.png",
+			background: {
+				...defaults.background,
+				illustrations: {
+					...defaults.background.illustrations,
+					error: "/error-light.png",
+					errorDark: "/error-dark.png",
+				},
 			},
 		};
 		const router = createMemoryRouter([

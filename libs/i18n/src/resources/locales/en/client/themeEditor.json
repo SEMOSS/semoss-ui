@@ -1,0 +1,335 @@
+{
+	"apps": {
+		"client": "Client",
+		"playground": "Playground",
+		"collaboration": "Collaboration"
+	},
+	"picker": {
+		"label": "Theme",
+		"none": "No Theme",
+		"new": "New Theme"
+	},
+	"actions": {
+		"new": "New Theme",
+		"save": "Save",
+		"activate": "Activate",
+		"delete": "Delete",
+		"cancel": "Cancel",
+		"turnOff": "Turn Off Active Theme"
+	},
+	"name": {
+		"label": "Theme Name",
+		"placeholder": "Enter a name"
+	},
+	"reset": "This theme was saved before the current theme format, so it shows the defaults. Save it to keep the new format.",
+	"none": {
+		"title": "No theme",
+		"description": "Every app shows its default look. Activate No Theme to turn off the active theme."
+	},
+	"delete": {
+		"title": "Delete Theme?",
+		"description": "{{name}} will be deleted. This cannot be undone."
+	},
+	"toasts": {
+		"saved": "Theme saved",
+		"activated": "Theme activated",
+		"deleted": "Theme deleted",
+		"deactivated": "No theme is active"
+	},
+	"errors": {
+		"load": "Themes could not be loaded",
+		"save": "The theme could not be saved",
+		"activate": "The theme could not be activated",
+		"delete": "The theme could not be deleted",
+		"nameRequired": "Enter a name for the theme",
+		"deactivate": "The active theme could not be turned off",
+		"invalidJson": "Enter valid JSON, or leave it empty",
+		"invalidTemperature": "Enter a number from 0 to 1",
+		"invalidLimit": "Enter a whole number of 0 or more"
+	},
+	"image": {
+		"placeholder": "https://… or /path/on/server",
+		"reset": "Reset"
+	},
+	"tokens": {
+		"empty": "No tokens are overridden.",
+		"add": "Override a token",
+		"light": "{{name}} on light pages",
+		"dark": "{{name}} on dark pages",
+		"remove": "Remove the {{name}} override"
+	},
+	"featureFlags": {
+		"enableDarkMode": {
+			"label": "Enable Dark Mode",
+			"description": "Let users switch to dark mode. Off keeps everyone on light."
+		},
+		"showNameWithLogo": {
+			"label": "Show Name With Logo",
+			"description": "Show the name beside the logo in the navigation and on sign in."
+		},
+		"enableModelSelect": {
+			"label": "Enable Model Select",
+			"description": "Let users pick the model for a chat."
+		},
+		"enableAgent": {
+			"label": "Enable Agent",
+			"description": "Show the Agents link in the sidebar."
+		},
+		"enableSuggestions": {
+			"label": "Enable Suggestions",
+			"description": "Show suggested prompts in a new chat."
+		},
+		"enableRewrite": {
+			"label": "Enable Rewrite",
+			"description": "Let users ask for a response to be rewritten."
+		},
+		"enablePromptOptimizer": {
+			"label": "Enable Prompt Optimizer",
+			"description": "Offer to improve a prompt before it is sent."
+		},
+		"hideToolsInIframe": {
+			"label": "Hide Tools in Iframe",
+			"description": "Hide tools when the app is embedded in an iframe."
+		},
+		"hideChatHistory": {
+			"label": "Hide Chat History",
+			"description": "Hide past chats in the sidebar and the All Chats page."
+		},
+		"enableKnowledgeMCP": {
+			"label": "Enable Knowledge MCP",
+			"description": "Make an MCP server for each new knowledge source."
+		},
+		"allowEmbeddingOptions": {
+			"label": "Allow Embedding Options",
+			"description": "Let users pick the embedding model for new knowledge."
+		},
+		"showActivityLog": {
+			"label": "Show Activity Log",
+			"description": "Show the Activity Log in the room menu."
+		},
+		"showPlatformLinks": {
+			"label": "Show Platform Links",
+			"description": "Show links out to the SEMOSS platform."
+		},
+		"enableFeedbackText": {
+			"label": "Enable Feedback Text",
+			"description": "Let users add a comment when they rate a response."
+		},
+		"enableTableExport": {
+			"label": "Enable Table Export",
+			"description": "Show an export button on tables in responses."
+		},
+		"enableTemperature": {
+			"label": "Enable Temperature",
+			"description": "Show the temperature slider in room settings."
+		},
+		"showSystemSkills": {
+			"label": "Show System Skills",
+			"description": "List skills tagged SYSTEM in the skill picker."
+		},
+		"showSystemTools": {
+			"label": "Show System Tools",
+			"description": "List tools tagged SYSTEM in the tool picker."
+		}
+	},
+	"sections": {
+		"brand": {
+			"title": "Brand",
+			"description": "The name, logos and tab icon this app shows."
+		},
+		"signIn": {
+			"title": "Sign In",
+			"description": "What the sign-in page adds around the sign-in form."
+		},
+		"label": "Sections",
+		"jump": "Jump to a section",
+		"appearance": {
+			"title": "Appearance",
+			"description": "Dark mode, the background and colour overrides."
+		},
+		"banner": {
+			"title": "Banner",
+			"description": "A message across the top of the app."
+		},
+		"help": {
+			"title": "Help Menu",
+			"description": "The links in the help menu, in menu order."
+		},
+		"legal": {
+			"title": "Legal & Privacy",
+			"description": "Terms, cookie consent and notice pages."
+		},
+		"home": {
+			"title": "Home Page",
+			"description": "What the landing page shows, and an announcement shown once."
+		},
+		"navigation": {
+			"title": "Navigation",
+			"description": "What the sidebar shows, its extra links and the tour."
+		},
+		"chat": {
+			"title": "Chat",
+			"description": "The chat input's options, defaults, files and error messages."
+		},
+		"agents": {
+			"title": "Agents & Tools",
+			"description": "Agent mode, the new chat's defaults and tools."
+		},
+		"knowledge": {
+			"title": "Knowledge",
+			"description": "How new knowledge is set up."
+		},
+		"email": {
+			"title": "Email",
+			"description": "Where drafted emails are saved."
+		}
+	},
+	"fields": {
+		"brand": {
+			"name": "Name",
+			"logo": "Logo",
+			"logoDark": "Dark Mode Logo",
+			"logoDarkHint": "Shown on dark pages. Empty uses the logo.",
+			"favicon": "Favicon",
+			"description": "Description",
+			"descriptionHint": "Under the name in the app.",
+			"navName": "Navigation Name",
+			"navNameHint": "Shown in the navigation. Empty uses the name.",
+			"nameAccent": "Name Accent",
+			"nameAccentHint": "The part of the name shown in the accent colour. It must be part of the name.",
+			"faviconHint": "The browser tab icon. Empty uses the default icon."
+		},
+		"appearance": {
+			"image": "Background Image",
+			"imageDark": "Dark Mode Background Image",
+			"imageDarkHint": "Shown on dark pages. Empty uses the background image.",
+			"tokens": "Tokens",
+			"tokensHint": "Override design tokens for light and dark pages. None are overridden by default.",
+			"imageHint": "The image behind the glass surfaces. Empty keeps the built-in scene.",
+			"illustrations": {
+				"landing": "Landing Illustration",
+				"landingDark": "Dark Mode Landing Illustration",
+				"workspace": "Workspace Illustration",
+				"workspaceDark": "Dark Mode Workspace Illustration",
+				"error": "Error Illustration",
+				"errorDark": "Dark Mode Error Illustration"
+			}
+		},
+		"signIn": {
+			"title": "Heading",
+			"message": "Message"
+		},
+		"banner": "Banner",
+		"legal": {
+			"cookieBanner": "Cookie Banner",
+			"cookieModalHeader": "Cookie Preferences Heading",
+			"cookieModalBody": "Cookie Preferences Body",
+			"cookieNoticePage": "Cookie Notice Page",
+			"privacyNoticePage": "Privacy Notice Page",
+			"termsHeader": "Terms Heading",
+			"terms": "Terms",
+			"termsHint": "Terms users accept once per sign in. Empty skips the dialog.",
+			"policies": "Cookie Policies",
+			"policyName": "Policy Name",
+			"policyHtml": "Policy",
+			"addPolicy": "Add Policy"
+		},
+		"home": {
+			"landing": "Landing",
+			"altLanding": "Alternate Landing",
+			"footer": "Footer",
+			"altLandingKey": "Alternate Landing Key",
+			"altLandingKeyHint": "The URL parameter that shows the alternate landing instead.",
+			"announcement": "Announcement",
+			"announcementKey": "Announcement Key",
+			"announcementKeyHint": "Each user sees an announcement once. Change the key to show it again; empty shows none.",
+			"announcementTitle": "Announcement Title",
+			"announcementContent": "Announcement Content"
+		},
+		"chat": {
+			"fileDragDisclaimer": "File Drag Disclaimer",
+			"model": "Default Model",
+			"modelHint": "The model a new chat starts with, as JSON. Empty uses the first model.",
+			"temperature": "Default Temperature",
+			"temperatureHint": "From 0 to 1. Empty uses the model's own.",
+			"allowedFileTypes": "Allowed File Types",
+			"allowedFileTypesHint": "Comma-separated, such as .pdf, .docx. Empty allows every type.",
+			"allowedUrlPrefixes": "Allowed URL Prefixes",
+			"allowedUrlPrefixesHint": "Comma-separated. Links that start with one of these can be added to a chat.",
+			"gracefulErrors": "Friendly Error Messages",
+			"gracefulErrorsHint": "A JSON list of { \"pattern\", \"text\" } that replaces matching errors."
+		},
+		"bannerHint": "Links open in a new tab. Empty shows no banner.",
+		"help": {
+			"label": "Label",
+			"url": "URL",
+			"disabled": "Disabled",
+			"add": "Add Link"
+		},
+		"navigation": {
+			"expandedByDefault": "Expanded by Default",
+			"expandedByDefaultHint": "Open the sidebar when the app loads.",
+			"chatHistoryDate": "Show Chat Dates",
+			"chatHistoryDateHint": "Group past chats by date in the sidebar.",
+			"headerItems": "Top Links",
+			"footerItems": "Bottom Links",
+			"item": {
+				"name": "Name",
+				"tooltip": "Tooltip",
+				"path": "Path",
+				"url": "URL",
+				"icon": "Icon",
+				"iconDark": "Dark Mode Icon",
+				"embed": "Open Inside the App",
+				"add": "Add Link"
+			},
+			"tour": "Tour",
+			"tourHint": "The tour's settings as JSON. Empty uses the built-in tour."
+		},
+		"agents": {
+			"agentMode": "Agent Mode",
+			"agentModeHint": "Whether chats can run as an agent, and who decides.",
+			"agentModes": {
+				"off": "Off",
+				"choice": "Users Choose",
+				"followsAgent": "Follows the Agent",
+				"agentOnly": "Agent Only"
+			},
+			"defaultMode": "Default Mode",
+			"defaultModes": {
+				"default": "App Default",
+				"chat": "Chat",
+				"agent": "Agent"
+			},
+			"agentId": "Default Agent",
+			"agentIdHint": "The id of the agent a new chat starts with. Empty uses none.",
+			"defaultTools": "Default Tools",
+			"defaultToolsHint": "A JSON list of the tools a new chat starts with.",
+			"toolAutoExecutionLimit": "Tool Auto Run Limit",
+			"toolAutoExecutionLimitHint": "How many tool calls run without asking. Empty has no limit.",
+			"compactionStrategy": "Context Compaction",
+			"compactionStrategies": {
+				"AUTO": "Automatic",
+				"TOOL_PRUNE": "Prune Tool Results",
+				"SUMMARY": "Summarize"
+			}
+		},
+		"knowledge": {
+			"defaultEmbedderId": "Default Embedding Model",
+			"defaultEmbedderIdHint": "The id of the embedding model new knowledge uses."
+		},
+		"email": {
+			"draftFolderName": "Drafts Folder",
+			"draftFolderNameHint": "The mailbox folder drafted emails are saved to."
+		}
+	},
+	"status": {
+		"active": "Active",
+		"unsaved": "Unsaved changes"
+	},
+	"rows": {
+		"moveUp": "Move Up",
+		"moveDown": "Move Down",
+		"remove": "Remove"
+	}
+}

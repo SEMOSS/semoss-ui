@@ -156,7 +156,7 @@ export const RoomOptionsForm = observer(
 							</Button>
 						</Field>
 					)}
-					{root.theme.featureFlags?.enableModelSelect && (
+					{root.theme.featureFlags.enableModelSelect && (
 						<Field>
 							<FieldLabel htmlFor={`${id}-model`}>
 								{t("room:form.modelLabel")}
@@ -223,7 +223,7 @@ export const RoomOptionsForm = observer(
 						}
 						onRemove={handleRemove}
 					/>
-					{root.theme.featureFlags?.enableTemperature && (
+					{root.theme.featureFlags.enableTemperature && (
 						<Field>
 							<FieldLabel htmlFor={`${id}-temperature`}>
 								{t("room:form.temperatureLabel")} (
@@ -310,7 +310,7 @@ export const RoomOptionsForm = observer(
 					open={overlay.isOpen}
 					disabled={disabled}
 					allowDefaultAgent={offersDefaultAgent(
-						root.theme.featureFlags,
+						root.theme.chat.agentMode,
 					)}
 					isDefaultAgent={
 						onDefaultAgentChange

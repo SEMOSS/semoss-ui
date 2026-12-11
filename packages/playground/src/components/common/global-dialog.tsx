@@ -16,12 +16,13 @@ export const GlobalDialog: React.FC<{ onAcknowledge?: () => void }> = observer(
 	({ onAcknowledge }) => {
 		const { t } = useTranslation("common");
 		const { root } = useRoot();
+		const { announcement } = root.theme;
 		const [visible, setVisible] = useCacheState(
 			true,
-			`global-dialog--${root.theme.dialog?.key}`,
+			`global-dialog--${announcement.key}`,
 		);
 
-		if (!root.theme.dialog || !visible) {
+		if (!announcement.key || !visible) {
 			return null;
 		}
 
@@ -32,13 +33,13 @@ export const GlobalDialog: React.FC<{ onAcknowledge?: () => void }> = observer(
 					showCloseButton={false}
 				>
 					<DialogHeader>
-						<DialogTitle>{root.theme.dialog.title}</DialogTitle>
+						<DialogTitle>{announcement.title}</DialogTitle>
 					</DialogHeader>
 					<div
 						className="overflow-y-auto"
 						// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
 						dangerouslySetInnerHTML={{
-							__html: root.theme.dialog.content,
+							__html: announcement.content,
 						}}
 					/>
 					<DialogFooter>

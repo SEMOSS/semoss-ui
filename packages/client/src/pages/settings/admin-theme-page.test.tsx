@@ -1,96 +1,287 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
+import en from "../../../../../libs/i18n/src/resources/locales/en/client/themeEditor.json";
 import { AdminThemePage } from "./admin-theme-page";
 
-const themes = vi.hoisted(() => ({
-	status: "SUCCESS",
-	data: [
-		{
-			ID: "theme-1",
-			THEME_NAME: "Theme",
-			IS_ACTIVE: true,
-			THEME_MAP: {
-				playground: {
-					featureFlags: {
-						enableAgentHarness: false,
-						modeFollowsAgent: false,
-					},
-				},
-			},
-		},
-	],
-	refresh: vi.fn(),
-}));
-
-vi.mock("@/hooks", () => ({
-	useAPI: () => themes,
-	useSettings: () => ({ adminMode: true }),
-}));
-vi.mock("@/api/theme", () => ({
+const mocks = vi.hoisted(() => ({
+	getAdminThemes: vi.fn(),
+	editAdminTheme: vi.fn(),
 	createAdminTheme: vi.fn(),
 	deleteAdminTheme: vi.fn(),
-	editAdminTheme: vi.fn(),
-	getAdminThemes: vi.fn(),
+	deactivateAdminTheme: vi.fn(),
+	refreshPlatformTheme: vi.fn(),
+	setPlatformThemePreview: vi.fn(),
+}));
+
+// the English copy, so the test reads the labels admins see; one `t`, as react-i18next keeps it
+vi.mock("@semoss/i18n", () => {
+	const t = (key: string, values: Record<string, string> = {}) => {
+		const text = key
+			.split(".")
+			.reduce<unknown>(
+				(node, part) => (node as Record<string, unknown>)?.[part],
+				en,
+			);
+		return typeof text === "string"
+			? text.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name] ?? "")
+			: key;
+	};
+	return { useTranslation: () => ({ t }) };
+});
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	refreshPlatformTheme: mocks.refreshPlatformTheme,
+	setPlatformThemePreview: mocks.setPlatformThemePreview,
+}));
+vi.mock("@/hooks", () => ({ useSettings: () => ({ adminMode: true }) }));
+vi.mock("@/api/theme", () => ({
+	createAdminTheme: mocks.createAdminTheme,
+	deactivateAdminTheme: mocks.deactivateAdminTheme,
+	deleteAdminTheme: mocks.deleteAdminTheme,
+	editAdminTheme: mocks.editAdminTheme,
+	getAdminThemes: mocks.getAdminThemes,
 	setActiveAdminTheme: vi.fn(),
 }));
-vi.mock("@semoss/ui/code-editor", () => ({
-	CodeEditor: () => null,
-}));
 
-const harnessSwitch = () =>
-	screen.getByRole("switch", { name: "Enable Agent Harness" });
-
-test("Mode Follows Agent shows Enable Agent Harness as included without saving it", async () => {
-	render(
-		<MemoryRouter>
-			<AdminThemePage />
-		</MemoryRouter>,
-	);
-	fireEvent.click(await screen.findByRole("tab", { name: "Playground" }));
-	expect(harnessSwitch()).not.toBeChecked();
-	expect(harnessSwitch()).not.toHaveAttribute("aria-disabled", "true");
-
-	fireEvent.click(screen.getByRole("switch", { name: "Mode Follows Agent" }));
-	expect(harnessSwitch()).toBeChecked();
-	expect(harnessSwitch()).toHaveAttribute("aria-disabled", "true");
-	expect(
-		screen.getByText(/Included in Mode Follows Agent\./),
-	).toBeInTheDocument();
-
-	// turning it off shows the harness flag's own saved value again
-	fireEvent.click(screen.getByRole("switch", { name: "Mode Follows Agent" }));
-	expect(harnessSwitch()).not.toBeChecked();
-	expect(harnessSwitch()).not.toHaveAttribute("aria-disabled", "true");
+beforeEach(async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	vi.clearAllMocks();
+	Element.prototype.scrollIntoView = vi.fn();
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "theme-1",
+			name: "Theme",
+			isActive: true,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+		},
+	]);
 });
 
-test("Agent Mode Only turns on and off, and shows Mode Follows Agent and Enable Agent Harness as included while on", async () => {
+/** Open the page and wait for the active theme to load. */
+const renderPage = async () => {
 	render(
 		<MemoryRouter>
 			<AdminThemePage />
 		</MemoryRouter>,
 	);
-	fireEvent.click(await screen.findByRole("tab", { name: "Playground" }));
-	const agentModeOnly = () =>
-		screen.getByRole("switch", { name: "Agent Mode Only" });
-	expect(agentModeOnly()).not.toBeChecked();
+	await screen.findByLabelText("Theme Name");
+};
 
-	fireEvent.click(agentModeOnly());
-	expect(agentModeOnly()).toBeChecked();
-	expect(harnessSwitch()).toBeChecked();
-	expect(harnessSwitch()).toHaveAttribute("aria-disabled", "true");
-	const followsAgent = () =>
-		screen.getByRole("switch", { name: "Mode Follows Agent" });
-	expect(followsAgent()).toBeChecked();
-	expect(followsAgent()).toHaveAttribute("aria-disabled", "true");
-	expect(screen.getAllByText(/Included in Agent Mode Only\./)).toHaveLength(
-		2,
+/** Pick an option of an open Base UI select; it picks on the full press, not a bare click. */
+const pick = async (name: string) => {
+	const option = await screen.findByRole("option", { name });
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
+
+const save = () =>
+	fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+test("previews the client section live, and saving applies the theme without a reload", async () => {
+	await renderPage();
+	expect(screen.getByText("Active")).toBeInTheDocument();
+	expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+	fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+		target: { value: "Acme" },
+	});
+	expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+
+	await waitFor(() =>
+		expect(mocks.setPlatformThemePreview).toHaveBeenLastCalledWith(
+			"client",
+			expect.objectContaining({
+				brand: expect.objectContaining({ name: "Acme" }),
+			}),
+		),
 	);
 
-	fireEvent.click(agentModeOnly());
-	expect(agentModeOnly()).not.toBeChecked();
-	expect(followsAgent()).not.toBeChecked();
-	expect(followsAgent()).not.toHaveAttribute("aria-disabled", "true");
-	expect(harnessSwitch()).not.toBeChecked();
-	expect(harnessSwitch()).not.toHaveAttribute("aria-disabled", "true");
+	save();
+	await waitFor(() => expect(mocks.refreshPlatformTheme).toHaveBeenCalled());
+	expect(mocks.editAdminTheme).toHaveBeenCalledWith(
+		"theme-1",
+		"Theme",
+		expect.objectContaining({
+			version: 2,
+			client: expect.objectContaining({
+				brand: expect.objectContaining({ name: "Acme" }),
+			}),
+		}),
+		true,
+	);
+});
+
+test("the top bar reads picker, New Theme, then Activate, Delete, Save", async () => {
+	await renderPage();
+	const names = screen
+		.getAllByRole("button")
+		.map((button) => button.textContent)
+		.filter((name) =>
+			["New Theme", "Activate", "Delete", "Save"].includes(name ?? ""),
+		);
+	expect(names).toEqual(["New Theme", "Activate", "Delete", "Save"]);
+});
+
+test("the section list jumps to a section", async () => {
+	await renderPage();
+	fireEvent.click(screen.getByRole("button", { name: "Help Menu" }));
+	expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+	expect(
+		vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0],
+	).toHaveAttribute("id", "theme-client-help");
+});
+
+test("help links save as a list", async () => {
+	await renderPage();
+	fireEvent.click(screen.getByRole("button", { name: "Add Link" }));
+	fireEvent.change(screen.getByRole("textbox", { name: "Label" }), {
+		target: { value: "Docs" },
+	});
+	fireEvent.change(screen.getByRole("textbox", { name: "URL" }), {
+		target: { value: "https://docs.test" },
+	});
+	save();
+	await waitFor(() => expect(mocks.editAdminTheme).toHaveBeenCalled());
+	expect(mocks.editAdminTheme.mock.calls[0][2].client.help.links).toEqual([
+		{ label: "Docs", url: "https://docs.test/", disabled: false },
+	]);
+});
+
+test("the default temperature shows only while Temperature is on", async () => {
+	await renderPage();
+	fireEvent.click(screen.getByRole("tab", { name: "Playground" }));
+	expect(screen.queryByLabelText("Default Temperature")).toBeNull();
+	fireEvent.click(screen.getByRole("switch", { name: "Enable Temperature" }));
+	expect(screen.getByLabelText("Default Temperature")).toBeInTheDocument();
+});
+
+test("agent mode saves as one choice", async () => {
+	await renderPage();
+	fireEvent.click(screen.getByRole("tab", { name: "Playground" }));
+	fireEvent.click(screen.getByRole("combobox", { name: "Agent Mode" }));
+	await pick("Users Choose");
+	save();
+	await waitFor(() => expect(mocks.editAdminTheme).toHaveBeenCalled());
+	expect(
+		mocks.editAdminTheme.mock.calls[0][2].playground.chat.agentMode,
+	).toBe("choice");
+});
+
+test("invalid JSON shows in its field and blocks Save", async () => {
+	await renderPage();
+	fireEvent.click(screen.getByRole("tab", { name: "Playground" }));
+	fireEvent.change(screen.getByRole("textbox", { name: "Tour" }), {
+		target: { value: "{ nope" },
+	});
+	save();
+	expect(
+		await screen.findByText("Enter valid JSON, or leave it empty"),
+	).toBeInTheDocument();
+	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
+});
+
+test("opens on No Theme when no theme is active, and previews the defaults", async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "theme-1",
+			name: "Theme",
+			isActive: false,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+			themeMap: "{}",
+		},
+	]);
+	render(
+		<MemoryRouter>
+			<AdminThemePage />
+		</MemoryRouter>,
+	);
+
+	expect(await screen.findByText(en.none.description)).toBeInTheDocument();
+	expect(screen.queryByLabelText("Theme Name")).not.toBeInTheDocument();
+	expect(
+		screen.getByRole("button", { name: "Turn Off Active Theme" }),
+	).toBeDisabled();
+	expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+	expect(mocks.setPlatformThemePreview).toHaveBeenLastCalledWith(
+		"client",
+		DEFAULT_PLATFORM_THEME.client,
+	);
+});
+
+test("turning off the active theme does not rewrite it", async () => {
+	await renderPage();
+	mocks.deactivateAdminTheme.mockResolvedValue(undefined);
+	fireEvent.click(screen.getByRole("combobox", { name: "Theme" }));
+	await pick("No Theme");
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Turn Off Active Theme" }),
+	);
+
+	await waitFor(() =>
+		expect(mocks.deactivateAdminTheme).toHaveBeenCalledWith(
+			expect.objectContaining({ id: "theme-1" }),
+		),
+	);
+	await waitFor(() => expect(mocks.refreshPlatformTheme).toHaveBeenCalled());
+	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
+});
+
+test("a new theme needs a name before Save creates it", async () => {
+	await renderPage();
+	fireEvent.click(screen.getByRole("button", { name: "New Theme" }));
+	expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+
+	expect(await screen.findByLabelText("Theme Name")).toHaveValue("");
+	expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+	save();
+	expect(
+		await screen.findByText("Enter a name for the theme"),
+	).toBeInTheDocument();
+	expect(mocks.createAdminTheme).not.toHaveBeenCalled();
+
+	fireEvent.change(screen.getByLabelText("Theme Name"), {
+		target: { value: "Fresh" },
+	});
+	save();
+	await waitFor(() =>
+		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
+			"Fresh",
+			expect.objectContaining({ version: 2 }),
+		),
+	);
+});
+
+test("a failed save keeps the edits and shows the error", async () => {
+	await renderPage();
+	mocks.editAdminTheme.mockRejectedValue(new Error("Server down"));
+	fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+		target: { value: "Acme" },
+	});
+	save();
+	expect(await screen.findByText("Server down")).toBeInTheDocument();
+	expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Acme");
+});
+
+test("Delete asks first", async () => {
+	await renderPage();
+	mocks.deleteAdminTheme.mockResolvedValue(undefined);
+	fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+	const dialog = await screen.findByRole("alertdialog");
+	expect(mocks.deleteAdminTheme).not.toHaveBeenCalled();
+	fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+	await waitFor(() =>
+		expect(mocks.deleteAdminTheme).toHaveBeenCalledWith("theme-1"),
+	);
 });

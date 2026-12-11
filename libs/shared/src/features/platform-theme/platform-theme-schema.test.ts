@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import {
+	DEFAULT_PLATFORM_THEME,
+	PLAYGROUND_DEFAULT_FEATURE_FLAGS,
+	parsePlatformTheme,
+	parsePlatformThemeSection,
+} from "./platform-theme-schema";
+
+describe("parsePlatformTheme", () => {
+	it("resets anything that is not a version 2 theme to the defaults", () => {
+		const old = {
+			playground: { name: "Old", featureFlags: { enableAgent: false } },
+		};
+		expect(parsePlatformTheme(old)).toBe(DEFAULT_PLATFORM_THEME);
+		expect(DEFAULT_PLATFORM_THEME.client.brand.name).toBe("SEMOSS");
+		expect(DEFAULT_PLATFORM_THEME.playground.featureFlags).toEqual(
+			PLAYGROUND_DEFAULT_FEATURE_FLAGS,
+		);
+		expect(DEFAULT_PLATFORM_THEME.client.tokens).toEqual({
+			light: {},
+			dark: {},
+		});
+	});
+
+	it("keeps each app's section isolated", () => {
+		const theme = parsePlatformTheme({
+			version: 2,
+			client: { brand: { name: "Acme" } },
+			playground: { featureFlags: { enableAgent: false } },
+		});
+		expect(theme.client.brand.name).toBe("Acme");
+		expect(theme.playground.brand.name).toBe("Playground");
+		expect(theme.playground.featureFlags.enableAgent).toBe(false);
+		expect(theme.collaboration.featureFlags.enableDarkMode).toBe(true);
+	});
+
+	it("returns the same object for the same input", () => {
+		const raw = { version: 2, client: {} };
+		expect(parsePlatformTheme(raw)).toBe(parsePlatformTheme(raw));
+	});
+
+	it("drops unsafe colours, images, unknown tokens and unknown flags", () => {
+		const section = parsePlatformThemeSection("client", {
+			brand: {
+				logo: "javascript:alert(1)",
+				favicon: "https://x.test/a.png",
+			},
+			background: { image: 'https://x.test/a.png")}body{' },
+			tokens: {
+				light: { primary: "#ff0000", ring: "red;}", nope: "#000" },
+				dark: { primary: "url(x)" },
+			},
+			featureFlags: {
+				enableDarkMode: false,
+				madeUp: true,
+				showNameWithLogo: "yes",
+			},
+		});
+		expect(section.brand.logo).toBe("");
+		expect(section.brand.favicon).toBe("https://x.test/a.png");
+		expect(section.background.image).toBe("");
+		expect(section.tokens).toEqual({
+			light: { primary: "#ff0000" },
+			dark: {},
+		});
+		expect(section.featureFlags).toEqual({
+			enableDarkMode: false,
+			showNameWithLogo: true,
+		});
+	});
+});
+
+describe("app groups", () => {
+	it("reads the client's brand, help links and cookie policies as ordered lists", () => {
+		const section = parsePlatformThemeSection("client", {
+			brand: { navName: "Acme Home" },
+			help: {
+				links: [
+					{ label: "Docs", url: "https://docs.test", disabled: true },
+					{ label: "Bad", url: "javascript:alert(1)" },
+					{ label: "", url: "/help" },
+					{ label: "Support", url: "/support" },
+				],
+			},
+			cookies: {
+				policies: [
+					{ name: "Strict", html: "<p>Needed</p>" },
+					{ html: "x" },
+				],
+			},
+		});
+		expect(section.brand.navName).toBe("Acme Home");
+		expect(section.help.links).toEqual([
+			{ label: "Docs", url: "https://docs.test/", disabled: true },
+			{ label: "Support", url: "/support", disabled: false },
+		]);
+		expect(section.cookies.policies).toEqual([
+			{ name: "Strict", html: "<p>Needed</p>" },
+		]);
+	});
+
+	it("reads the playground's chat group, with agent mode off by default", () => {
+		expect(DEFAULT_PLATFORM_THEME.playground.chat.agentMode).toBe("off");
+		const section = parsePlatformThemeSection("playground", {
+			chat: {
+				agentMode: "followsAgent",
+				defaults: { temperature: 4, mode: "robot" },
+				toolAutoExecutionLimit: -1,
+				compactionStrategy: "SUMMARY",
+			},
+			home: { altLandingKey: "partner" },
+			announcement: { key: " v1 ", title: "Hi" },
+		});
+		expect(section.chat.agentMode).toBe("followsAgent");
+		expect(section.chat.defaults).toEqual({ temperature: 1 });
+		expect(section.chat.toolAutoExecutionLimit).toBeNull();
+		expect(section.chat.compactionStrategy).toBe("SUMMARY");
+		expect(section.home.altLandingKey).toBe("partner");
+		expect(section.announcement).toEqual({
+			key: "v1",
+			title: "Hi",
+			content: "",
+		});
+		expect(
+			parsePlatformThemeSection("playground", {
+				chat: { agentMode: "x" },
+			}).chat.agentMode,
+		).toBe("off");
+	});
+
+	it("keeps the collaboration name accent only when the name contains it", () => {
+		const kept = parsePlatformThemeSection("collaboration", {
+			brand: { name: "Acme.Work", nameAccent: "." },
+		});
+		const dropped = parsePlatformThemeSection("collaboration", {
+			brand: { name: "Acme", nameAccent: "!" },
+		});
+		expect(kept.brand.nameAccent).toBe(".");
+		expect(kept.email.draftFolderName).toBe("Acme.Work drafts");
+		expect(dropped.brand.nameAccent).toBe("");
+	});
+});

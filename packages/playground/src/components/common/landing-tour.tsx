@@ -127,10 +127,12 @@ export const LandingTour: React.FC = observer(() => {
 	const [rect, setRect] = useState<DOMRect | null>(null);
 
 	const allSteps = useMemo<TourStep[]>(() => {
-		const excluded = new Set(root.theme.tour?.excludedSteps ?? []);
-		const custom = root.theme.tour?.customSteps ?? [];
-		const trailing = root.theme.tour?.trailingCustomSteps ?? [];
-		const overrides = root.theme.tour?.stepOverrides ?? {};
+		const excluded = new Set(
+			root.theme.navigation.tour?.excludedSteps ?? [],
+		);
+		const custom = root.theme.navigation.tour?.customSteps ?? [];
+		const trailing = root.theme.navigation.tour?.trailingCustomSteps ?? [];
+		const overrides = root.theme.navigation.tour?.stepOverrides ?? {};
 		// Theme overrides are keyed by the step target (or "welcome").
 		// Translation keys live under `steps.<key>.title|content`.
 		const base = TOUR_STEP_DEFS.filter((s) => {
@@ -172,10 +174,10 @@ export const LandingTour: React.FC = observer(() => {
 		];
 	}, [
 		t,
-		root.theme.tour?.excludedSteps,
-		root.theme.tour?.customSteps,
-		root.theme.tour?.trailingCustomSteps,
-		root.theme.tour?.stepOverrides,
+		root.theme.navigation.tour?.excludedSteps,
+		root.theme.navigation.tour?.customSteps,
+		root.theme.navigation.tour?.trailingCustomSteps,
+		root.theme.navigation.tour?.stepOverrides,
 	]);
 
 	const currentStep = allSteps[step] ?? allSteps[0];
@@ -208,7 +210,8 @@ export const LandingTour: React.FC = observer(() => {
 		};
 	}, [isOpen, currentStep?.target]);
 
-	if (root.theme.tour?.show === false || !isOpen || !currentStep) return null;
+	if (root.theme.navigation.tour?.show === false || !isOpen || !currentStep)
+		return null;
 
 	const cardStyle = getCardStyle(rect, currentStep.placement);
 

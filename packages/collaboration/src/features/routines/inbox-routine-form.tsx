@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
 import {
 	Field,
@@ -21,7 +22,6 @@ import {
 } from "@semoss/ui/form";
 import { SelectItem } from "@semoss/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { useBrand } from "@/lib/brand";
 import {
 	INBOX_PRIORITY_LIMIT,
 	INBOX_SECTION_LABELS,
@@ -143,7 +143,7 @@ export function InboxRoutineForm({
 	onSave,
 	onRunNow,
 }: InboxRoutineFormProps) {
-	const { draftFolderName } = useBrand();
+	const { draftFolderName } = usePlatformTheme("collaboration").email;
 	const id = useId();
 	const form = useForm<RoutineFormValues>({
 		resolver: zodResolver(formSchema),

@@ -94,7 +94,7 @@ export const SlashCommandPlugin: React.FC<{
 	const { commands } = useSlashCommands();
 	const isBusy = Boolean(isLoading || hasTools);
 
-	if (root.theme.featureFlags?.hideToolsInIframe && isIframed) return null;
+	if (root.theme.featureFlags.hideToolsInIframe && isIframed) return null;
 
 	/**
 	 * Runs a picked command, unless it is locked while busy.

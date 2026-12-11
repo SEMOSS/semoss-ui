@@ -6,7 +6,8 @@ import {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
-	type ThemeMap,
+	type PlaygroundSidebarItem,
+	type PlaygroundTheme,
 } from "@semoss/shared";
 import { toast } from "@semoss/ui/toast";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
@@ -90,18 +91,14 @@ interface ChatStoreInterface {
 	 * Preloaded embedded paths
 	 * path -> url
 	 */
-	embeddedPageMap: Record<
-		string,
-		| ThemeMap["playground"]["sidebar"]["headerItems"][number]
-		| ThemeMap["playground"]["sidebar"]["footerItems"][number]
-	>;
+	embeddedPageMap: Record<string, PlaygroundSidebarItem>;
 }
 
 /**
  * Manage the chat
  */
 export class ChatStore {
-	private _theme: ThemeMap["playground"];
+	private _theme: PlaygroundTheme;
 	private _panelComponents: Record<string, WorkbenchPanelConfigAny>;
 	private _store: ChatStoreInterface = {
 		isInitialized: false,
@@ -119,7 +116,7 @@ export class ChatStore {
 	};
 
 	constructor(
-		theme: ThemeMap["playground"],
+		theme: PlaygroundTheme,
 		/**
 		 * The sidebar blueprints every room it creates is built with. Passed
 		 * through rather than imported: they live in `@/components`, which
@@ -130,8 +127,8 @@ export class ChatStore {
 		this._theme = theme;
 		this._panelComponents = panelComponents;
 		this._store.embeddedPageMap = [
-			...theme.sidebar.headerItems,
-			...theme.sidebar.footerItems,
+			...theme.navigation.headerItems,
+			...theme.navigation.footerItems,
 		]
 			.filter((item) => item.embed && item.url)
 			.reduce(
@@ -139,11 +136,7 @@ export class ChatStore {
 					acc[item.path] = item;
 					return acc;
 				},
-				{} as Record<
-					string,
-					| ThemeMap["playground"]["sidebar"]["headerItems"][number]
-					| ThemeMap["playground"]["sidebar"]["footerItems"][number]
-				>,
+				{} as Record<string, PlaygroundSidebarItem>,
 			);
 
 		// make it observable
@@ -538,7 +531,7 @@ export class ChatStore {
 			throw new Error("No conversation content to download");
 		}
 
-		const appName = this._theme.name || "Chat";
+		const appName = this._theme.brand.name || "Chat";
 		const pixelCommand =
 			format === "word"
 				? `ToDocx(markdown=["<encode>${formattedMessages}</encode>"], fileName="${appName} Room Export");`
@@ -789,7 +782,7 @@ export class ChatStore {
 	 * model selection is off, since the deployment's model is always used.
 	 */
 	selectNewChatDefaultModel = (): void => {
-		if (!this._theme.featureFlags?.enableModelSelect) return;
+		if (!this._theme.featureFlags.enableModelSelect) return;
 		const model = this.findNewChatDefaultModel();
 		if (
 			model &&
@@ -806,13 +799,12 @@ export class ChatStore {
 	 */
 	private getDefaultModel = async (): Promise<void> => {
 		// model selection is not enabled, set it to the default
-		if (!this._theme.featureFlags?.enableModelSelect) {
+		if (!this._theme.featureFlags.enableModelSelect) {
 			this.setSelectedModel({
 				engine_id: this.deploymentDefaultModelId,
 				engine_name:
-					this._theme.defaultRoomSettings?.model
-						?.engine_display_name ||
-					this._theme.defaultRoomSettings?.model?.engine_name ||
+					this._theme.chat.defaults?.model?.engine_display_name ||
+					this._theme.chat.defaults?.model?.engine_name ||
 					DEFAUlT_MODEL_NAME,
 				engine_type: "MODEL",
 			});

@@ -1,9 +1,7 @@
 import { Link, useLocation } from "react-router";
-import { LayoutAppBrand } from "@semoss/shared";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { LayoutAppBrand, usePlatformTheme } from "@semoss/shared";
 import semossMark from "@/assets/img/semoss-mark-green.svg";
 import { BrandName } from "@/components/common/brand";
-import { useBrand } from "@/lib/brand";
 
 interface CollaborationNavigationHeaderProps {
 	/** Hides the name below `sm`, as the top bar does. */
@@ -13,8 +11,8 @@ interface CollaborationNavigationHeaderProps {
 }
 
 /**
- * The shared `LayoutAppBrand` with the admin theme's mark and name (the SEMOSS mark and
- * "Collaboration" when the theme sets none), as the drawer's brand row and the top bar show it.
+ * The shared `LayoutAppBrand` with the app's bundled SEMOSS mark (a platform theme carries no mark)
+ * and the theme's name, as the drawer's brand row and the top bar show it.
  * It is the way home to Today, which has no link of its own.
  */
 export function CollaborationNavigationHeader({
@@ -22,12 +20,7 @@ export function CollaborationNavigationHeader({
 	onNavigate,
 }: CollaborationNavigationHeaderProps) {
 	const { pathname } = useLocation();
-	const { name, images } = useBrand();
-	const { resolvedTheme } = useTheme();
-	const mark =
-		(resolvedTheme === "dark" && images.markDark) ||
-		images.mark ||
-		semossMark;
+	const { name } = usePlatformTheme("collaboration").brand;
 	return (
 		<Link
 			to="/"
@@ -37,8 +30,8 @@ export function CollaborationNavigationHeader({
 			className="focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center rounded-xl focus-visible:outline-2 pointer-coarse:min-h-11"
 		>
 			<LayoutAppBrand
-				name={<BrandName accentClassName="text-brand" />}
-				logo={mark}
+				name={<BrandName />}
+				logo={semossMark}
 				compact={compact}
 			/>
 		</Link>

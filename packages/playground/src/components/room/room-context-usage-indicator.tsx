@@ -174,7 +174,7 @@ export const RoomContextUsageIndicator = observer(
 		const [open, setOpen] = useState(false);
 		const [compactionStrategy, setCompactionStrategy] =
 			useState<CompactionStrategy>(
-				root.theme.defaultCompactionStrategy ?? "AUTO",
+				root.theme.chat.compactionStrategy ?? "AUTO",
 			);
 		const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 		const isHovering = useRef(false);

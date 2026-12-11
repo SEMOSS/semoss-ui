@@ -4,9 +4,9 @@ import {
 	playgroundResources,
 } from "@semoss/i18n";
 import { Env } from "@semoss/sdk/react";
+import { PlatformTheme } from "@semoss/shared";
 import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { Toaster } from "@semoss/ui/toast";
-import { BrandSync } from "./components/common/brand";
 import { Router } from "./pages/router";
 
 // The server writes MODULE into index.html (semoss-env tag, read when the SDK
@@ -24,11 +24,8 @@ const i18nBuilder = new I18nBuilder(playgroundResources);
  */
 export const App = () => (
 	<I18nextProvider i18n={i18nBuilder.i18n}>
-		<ThemeProvider
-			defaultTheme="light"
-			storageKey="smss-ui-theme-collaboration"
-		>
-			<BrandSync />
+		<ThemeProvider storageKey="smss-ui-theme-collaboration">
+			<PlatformTheme app="collaboration" />
 			<div className="min-h-screen">
 				<Router />
 			</div>

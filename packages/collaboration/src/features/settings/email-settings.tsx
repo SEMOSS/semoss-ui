@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Card } from "@semoss/ui/card";
@@ -27,7 +28,6 @@ import { H2, H3, P } from "@semoss/ui/typography";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { SignatureFrame } from "@/features/connectors/components/draft-look";
 import { sanitizeDraftHtml } from "@/features/email/email-html";
-import { useBrand } from "@/lib/brand";
 import { personaPath } from "@/lib/workspace-paths";
 import {
 	createDraftFolder,
@@ -498,7 +498,7 @@ function NewFolderDialog({
 	onCreated: (folder: DraftFolder) => void;
 }) {
 	const { actions } = useInsight();
-	const { draftFolderName } = useBrand();
+	const { draftFolderName } = usePlatformTheme("collaboration").email;
 	const fieldId = useId();
 	const [isOpen, setIsOpen] = useState(false);
 	const [name, setName] = useState(draftFolderName);

@@ -8,7 +8,11 @@ import {
 } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Env } from "@semoss/sdk/react";
-import { LayoutAppMenuButton } from "@semoss/shared";
+import {
+	LayoutAppMenuButton,
+	PlatformThemeBanner,
+	usePlatformTheme,
+} from "@semoss/shared";
 import { cn } from "@semoss/ui/utils";
 import { useDashboard } from "@/features/dashboard/dashboard.context";
 import { DashboardSourceDialog } from "@/features/dashboard/dashboard-source-dialog";
@@ -47,12 +51,14 @@ function isDesktopViewport(): boolean {
 
 /**
  * The app's shell, shared with every SEMOSS app: the navigation drawer (pinned beside the page, or
- * over it from the bar's menu button), then a column of the top bar and the page. One drawer follows
- * the person from their day into a conversation.
+ * over it from the bar's menu button), then a column of the top bar and the page, with the platform
+ * theme's banner above the bar on Today. One drawer follows the person from their day into a
+ * conversation.
  */
 export function CollaborationFrame() {
 	const { isSearchOpen } = useDashboard();
 	const { state } = useCollaborationSession();
+	const { banner } = usePlatformTheme("collaboration").html;
 	const {
 		// saved as collapsed since the drawer was a rail: collapsed is unpinned
 		isCollapsed: isUnpinned,
@@ -185,6 +191,8 @@ export function CollaborationFrame() {
 					hasHero && "overflow-y-auto",
 				)}
 			>
+				{/* the theme's strip tops the app's home, Today, above its bar */}
+				{pathname === "/" && <PlatformThemeBanner banner={banner} />}
 				<CollaborationHeaderContext.Provider value={headerControls}>
 					<CollaborationHeader
 						roomControlsRef={setHeaderControls}

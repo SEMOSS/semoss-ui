@@ -27,7 +27,9 @@ export const ErrorPage = ({
 	const theme = usePlaygroundTheme();
 	const { resolvedTheme } = useTheme();
 	const src =
-		resolvedTheme === "dark" ? theme.images.errorDark : theme.images.error;
+		resolvedTheme === "dark"
+			? theme.background.illustrations.errorDark
+			: theme.background.illustrations.error;
 
 	return (
 		<div

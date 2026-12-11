@@ -8,6 +8,7 @@ import {
 	useParams,
 } from "react-router";
 import { useSession } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -24,7 +25,6 @@ import { PrivacyPreferenceCenterModal } from "@/components/cookies/privacy-prefe
 import { SettingsContext } from "@/contexts/settings-context";
 import { TeamHeader } from "@/features/team-details/team-header";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import {
 	ADMIN_MODE_STORAGE_KEY,
 	getStoredAdminMode,
@@ -40,11 +40,7 @@ import { SETTINGS_ROUTES } from "./settings.constants";
  * admin mode to the pages through the `SettingsContext`.
  */
 export const SettingsLayout = () => {
-	const {
-		cookiePolicyOrderReact,
-		cookiePoliciesReact,
-		cookiePolicyModalBodyReact,
-	} = usePlatformTheme();
+	const { html, cookies } = usePlatformTheme("client");
 	const isAdmin = useSession((state) => state.user?.isAdmin === true);
 	const { id, type } = useParams();
 	const { pathname } = useLocation();
@@ -74,9 +70,7 @@ export const SettingsLayout = () => {
 	}, [pathname]);
 	const isSettingsIndexRoute = matchedRoute?.path === "";
 	const hasPrivacyCenterThemeContent =
-		(cookiePolicyOrderReact.length > 0 &&
-			Object.keys(cookiePoliciesReact).length > 0) ||
-		cookiePolicyModalBodyReact.trim().length > 0;
+		cookies.policies.length > 0 || html.cookieModalBody.trim().length > 0;
 	const showPrivacyCenter =
 		isSettingsIndexRoute && hasPrivacyCenterThemeContent;
 

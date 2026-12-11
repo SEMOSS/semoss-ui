@@ -150,13 +150,13 @@ export const NewWorkspacePage = observer(() => {
 						}
 						defaultTools={formOptions.data?.default_tools ?? []}
 						links={getPlaygroundAgentLinks(
-							featureFlags?.showPlatformLinks,
+							featureFlags.showPlatformLinks,
 						)}
 						showName
 						nameError={nameError}
-						enableKnowledgeMCP={featureFlags?.enableKnowledgeMCP}
-						showSystemTools={featureFlags?.showSystemTools}
-						showSystemSkills={featureFlags?.showSystemSkills}
+						enableKnowledgeMCP={featureFlags.enableKnowledgeMCP}
+						showSystemTools={featureFlags.showSystemTools}
+						showSystemSkills={featureFlags.showSystemSkills}
 						className="p-0"
 					/>
 				)}

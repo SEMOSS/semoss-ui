@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { Variable } from "@semoss/renderer";
 import { STATE_VERSION } from "@semoss/renderer/version";
 import { useSession } from "@semoss/sdk/react";
+import { PlatformThemeBanner, usePlatformTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { H3, P } from "@semoss/ui/typography";
 import BI from "@/assets/img/BI.png";
@@ -30,7 +31,7 @@ import { NavbarHeader } from "../components/shared/navbar-header";
 import { NavbarLeft } from "../components/shared/navbar-left";
 
 /**
- * The home page: the Playground banner, the ways to start building an app for
+ * The home page: the theme's banner when it sets one, the Playground banner, the ways to start building an app for
  * users who can add projects, and the system apps.
  */
 export const LandingPage: React.FC = () => {
@@ -43,6 +44,7 @@ export const LandingPage: React.FC = () => {
 	const canPerform = useSession((state) => state.canPerform);
 	const navigate = useNavigate();
 	const adminMode = useAdminMode();
+	const { banner } = usePlatformTheme("client").html;
 
 	const [newAppOptions, setNewAppOptions] = useState<
 		React.ComponentProps<typeof NewAppModal>["options"] | null
@@ -58,6 +60,7 @@ export const LandingPage: React.FC = () => {
 				<NavbarHeader />
 			</NavbarLeft>
 			<div className="flex w-full flex-col gap-5 pb-8">
+				<PlatformThemeBanner banner={banner} className="rounded-lg" />
 				<BannerSection
 					tagline={"Experiment with AI in the Playground"}
 					description={

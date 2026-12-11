@@ -6,7 +6,7 @@ import { useRoot } from "@/hooks";
 export const GlobalFooter: React.FC = observer(() => {
 	const { root } = useRoot();
 
-	if (!root.theme.footer) {
+	if (!root.theme.html.footer) {
 		return null;
 	}
 
@@ -15,7 +15,7 @@ export const GlobalFooter: React.FC = observer(() => {
 			className="text-muted-foreground flex min-h-10 w-full shrink-0 flex-wrap items-center px-4 py-2 text-xs"
 			// biome-ignore lint/security/noDangerouslySetInnerHtml: read from theme db we control
 			dangerouslySetInnerHTML={{
-				__html: root.theme.footer,
+				__html: root.theme.html.footer,
 			}}
 		></footer>
 	);

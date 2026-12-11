@@ -50,9 +50,9 @@ export const NewChatSettings = observer(() => {
 	const modeLabelId = useId();
 	const agentId = useId();
 
-	const canSelectModel = Boolean(theme.featureFlags?.enableModelSelect);
-	const canUseAgentMode = offersAgentMode(theme.featureFlags);
-	const modes = newChatModes(theme.featureFlags);
+	const canSelectModel = Boolean(theme.featureFlags.enableModelSelect);
+	const canUseAgentMode = offersAgentMode(theme.chat.agentMode);
+	const modes = newChatModes(theme.chat.agentMode);
 	// the mode a new chat would start in, which the agent row follows
 	const startMode = resolveNewChatMode(
 		null,

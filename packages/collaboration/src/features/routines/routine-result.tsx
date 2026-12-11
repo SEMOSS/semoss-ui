@@ -3,6 +3,7 @@ import { Eye, FileText, RotateCw, Square } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { Badge } from "@semoss/ui/badge";
 import { Button, buttonVariants } from "@semoss/ui/button";
@@ -14,7 +15,6 @@ import { H3, Muted, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { EmailBody } from "@/features/email/email-body";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
-import { useBrand } from "@/lib/brand";
 import { roomPath } from "@/lib/workspace-paths";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { ROUTINE_RUNS_CHANGED } from "./api/list-recent-routine-runs";
@@ -168,7 +168,7 @@ export function RoutineResult({
 	showTitle = true,
 	onRunNow,
 }: RoutineResultProps) {
-	const { name: appName } = useBrand();
+	const appName = usePlatformTheme("collaboration").brand.name;
 	// only a routine that is on can run; the server refuses the rest
 	const runAgain = routine.enabled ? onRunNow : undefined;
 	const headingId = useId();

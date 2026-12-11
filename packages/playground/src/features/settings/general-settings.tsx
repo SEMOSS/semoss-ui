@@ -48,11 +48,10 @@ export const GeneralSettings = () => {
 				<h3 id={headingId} className="text-base font-semibold">
 					{t("settings.general.appearance")}
 				</h3>
-				{theme.featureFlags?.enableDarkMode ? (
+				{theme.featureFlags.enableDarkMode ? (
 					<SettingsRow
 						label={t("settings.general.theme")}
 						labelId={themeLabelId}
-						description={t("settings.general.themeDescription")}
 					>
 						<ToggleGroup
 							variant="outline"

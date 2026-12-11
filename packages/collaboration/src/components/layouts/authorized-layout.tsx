@@ -4,14 +4,13 @@ import {
 	useSession,
 	useSessionRetry,
 } from "@semoss/sdk/react";
-import { InsightReadyGate } from "@semoss/shared";
+import { InsightReadyGate, usePlatformTheme } from "@semoss/shared";
 import { Spinner } from "@semoss/ui/spinner";
-import { useBrand } from "@/lib/brand";
 import { ErrorPage } from "@/pages/error.page";
 
 /** Shown while the session, then the app's insight, is read. */
 function Loading() {
-	const { name } = useBrand();
+	const { name } = usePlatformTheme("collaboration").brand;
 	return (
 		<div className="flex h-full w-full items-center justify-center py-4">
 			<Spinner aria-label={`Loading ${name}`} />

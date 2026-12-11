@@ -207,7 +207,7 @@ export const ResponseMessage = observer(
 		}
 
 		const feedbackTextEnabled =
-			!!root.theme.featureFlags?.enableFeedbackText;
+			!!root.theme.featureFlags.enableFeedbackText;
 
 		/**
 		 * Record the feedback
@@ -611,7 +611,7 @@ export const ResponseMessage = observer(
 				<MessageActions
 					isDialogOpen={isDownloadDialogOpen || isFeedbackTextOpen}
 				>
-					{root.theme.featureFlags?.enableRewrite &&
+					{root.theme.featureFlags.enableRewrite &&
 						parentHasContent && (
 							<Tooltip>
 								<TooltipTrigger

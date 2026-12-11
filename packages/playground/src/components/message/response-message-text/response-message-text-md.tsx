@@ -59,19 +59,20 @@ export const ResponseMessageTextMd: React.FC<ResponseMessageTextMdProps> =
 				createMarkdownComponents(
 					message.room,
 					isPreviewLoading,
-					!!root.theme.featureFlags?.enableTableExport,
+					!!root.theme.featureFlags.enableTableExport,
 				),
 			[
 				message.room,
 				isPreviewLoading,
-				root.theme.featureFlags?.enableTableExport,
+				root.theme.featureFlags.enableTableExport,
 			],
 		);
 
 		// ── URL transform ─────────────────────────────────────────────────────────
 		const urlTransform = useMemo(
-			() => createMarkdownUrlTransform(root.theme.allowedUrlPrefixes),
-			[root.theme.allowedUrlPrefixes],
+			() =>
+				createMarkdownUrlTransform(root.theme.chat.allowedUrlPrefixes),
+			[root.theme.chat.allowedUrlPrefixes],
 		);
 
 		// ── Effects ───────────────────────────────────────────────────────────────

@@ -255,7 +255,7 @@ ${context ? `context=["<encode>${context}</encode>"],` : `context=[],`}
 ${media.length ? `media=${JSON.stringify(media)},` : "media=[],"}
 ${this.id ? `parentMessageId=["${this.id}"],` : ""}
 paramValues=[${JSON.stringify({
-				...(room.theme.featureFlags?.enableTemperature &&
+				...(room.theme.featureFlags.enableTemperature &&
 				room.options.temperature !== undefined
 					? { temperature: room.options.temperature }
 					: {}),
@@ -444,7 +444,7 @@ paramValues=[${JSON.stringify({
 
 		let pixelCommand: string;
 
-		const appName = this.room.theme.name || "Chat";
+		const appName = this.room.theme.brand.name || "Chat";
 		const fileName = `${appName} Response Export`;
 		if (format === "word") {
 			pixelCommand = `ToDocx(markdown=["<encode>${text}</encode>"], fileName="${fileName}");`;
@@ -610,7 +610,7 @@ paramValues=[${JSON.stringify({
 		});
 
 		// Check how many tools can be run. If toolLimit is false-y, then limit to 5
-		const toolLimit = this.room.theme.toolAutoExecutionLimit || 5;
+		const toolLimit = this.room.theme.chat.toolAutoExecutionLimit || 5;
 		const numToolsToRun = toolLimit - numRunningTools;
 		if (numToolsToRun > 0) {
 			toolsToRun.slice(0, numToolsToRun).forEach((tool) => {

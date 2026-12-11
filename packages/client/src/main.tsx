@@ -1,7 +1,9 @@
 import { createRoot } from "react-dom/client";
 import { Env, Session, waitForEmbedAuth } from "@semoss/sdk/react";
+import { setPlatformThemeBuildDefault } from "@semoss/shared";
 import { App, i18nReady } from "./app";
 import { ErrorBoundary } from "./components/common/error-boundary";
+import { THEME } from "./constants";
 import "./index.css";
 
 const container = document.getElementById("root");
@@ -15,6 +17,9 @@ const root = createRoot(container);
 Env.update({
 	MODULE: Env.MODULE || import.meta.env.MODULE || "/Monolith",
 });
+
+// the build's name (`VITE_THEME_TITLE`) until an admin theme names the client
+setPlatformThemeBuildDefault("client", { brand: { name: THEME.name } });
 
 const mount = async () => {
 	// Wait for the active language's translations before the first render so

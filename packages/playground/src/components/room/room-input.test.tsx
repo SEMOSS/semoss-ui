@@ -88,9 +88,20 @@ vi.mock("@/contexts", async (importOriginal) => ({
 	useFileDrag: () => ({ openFilePicker }),
 }));
 const featureFlags: Record<string, boolean> = {};
+/** The theme's chat group, changed by the tests that need agent mode. */
+const chat: { agentMode: string; compactionStrategy: string } = {
+	agentMode: "off",
+	compactionStrategy: "AUTO",
+};
 vi.mock("@/hooks/use-root", () => ({
 	useRoot: () => ({
-		root: { theme: { featureFlags, defaultCompactionStrategy: "AUTO" } },
+		root: {
+			theme: {
+				featureFlags,
+				html: {},
+				chat,
+			},
+		},
 	}),
 }));
 vi.mock("@/hooks/use-graceful-errors", () => ({
@@ -108,7 +119,13 @@ vi.mock("@/hooks/use-sidebar-panel-active", () => ({
 vi.mock("@/hooks", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/hooks")>()),
 	useRoot: () => ({
-		root: { theme: { featureFlags, defaultCompactionStrategy: "AUTO" } },
+		root: {
+			theme: {
+				featureFlags,
+				html: {},
+				chat,
+			},
+		},
 	}),
 	useChat: () => ({ chat: { models: { contextWindow: 0 } } }),
 }));
@@ -313,6 +330,7 @@ beforeEach(() => {
 	fakeEditorText = "";
 	triggerOnChange = null;
 	for (const flag of Object.keys(featureFlags)) delete featureFlags[flag];
+	chat.agentMode = "off";
 });
 
 // ---------------------------------------------------------------------------
@@ -616,7 +634,7 @@ test("locks mutating menu actions during a turn", async () => {
 });
 
 test("new chats choose execution mode separately from the saved agent", async () => {
-	featureFlags.enableAgentHarness = true;
+	chat.agentMode = "choice";
 	const user = userEvent.setup();
 	const onWorkspaceChange = vi.fn();
 	const onSwitchToAgentHarness = vi.fn();
@@ -674,9 +692,9 @@ test("new chats choose execution mode separately from the saved agent", async ()
 });
 
 test.each([true, false])(
-	"saving an agent only changes its profile with the harness flag %s",
-	async (enableAgentHarness) => {
-		featureFlags.enableAgentHarness = enableAgentHarness;
+	"saving an agent only changes its profile when agent mode is offered: %s",
+	async (offersAgentMode) => {
+		chat.agentMode = offersAgentMode ? "choice" : "off";
 		const user = userEvent.setup();
 		const onWorkspaceChange = vi.fn();
 		const onSwitchToAgentHarness = vi.fn();
@@ -697,7 +715,7 @@ test.each([true, false])(
 		);
 		await screen.findByRole("menu");
 		expect(screen.queryAllByRole("menuitemradio")).toHaveLength(
-			enableAgentHarness ? 2 : 0,
+			offersAgentMode ? 2 : 0,
 		);
 		await user.click(
 			await screen.findByRole("menuitem", {
@@ -717,8 +735,7 @@ test.each([true, false])(
 );
 
 test("when the agent decides the mode, new chats pick a saved agent, Default Agent, or No Agent", async () => {
-	featureFlags.enableAgentHarness = true;
-	featureFlags.modeFollowsAgent = true;
+	chat.agentMode = "followsAgent";
 	const user = userEvent.setup();
 	const onWorkspaceChange = vi.fn();
 	const onDefaultAgentChange = vi.fn();

@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { NavLink } from "react-router";
+import { usePlatformTheme } from "@semoss/shared";
 import { buttonVariants } from "@semoss/ui/button";
 import { cn } from "@semoss/ui/utils";
 import { threadNeedsTopic } from "@/features/collaboration/state/collaboration.selectors";
@@ -21,6 +22,8 @@ const SETUP_DESTINATIONS: {
 	startsGroup?: boolean;
 	/** Only shown when Brain pre-ingestion & Topics are enabled. */
 	brainOnly?: boolean;
+	/** Only shown when the platform theme lets users choose dark mode. */
+	darkModeOnly?: boolean;
 }[] = [
 	{ to: "/settings/about-you", label: "About you" },
 	{ to: "/brain/sources", label: "Connections" },
@@ -48,11 +51,20 @@ const SETUP_DESTINATIONS: {
 	{ to: "/settings/wiki", label: "Notes" },
 	{ to: "/settings/skills", label: "Skills" },
 	{ to: "/settings/rules", label: "Rules" },
-	{ to: "/settings/appearance", label: "Appearance", startsGroup: true },
+	{
+		to: "/settings/appearance",
+		label: "Appearance",
+		startsGroup: true,
+		darkModeOnly: true,
+	},
 	{ to: "/settings/data", label: "Data" },
 ];
 
-/** Everything the owner sets up once, in one tab bar shared by Settings and the setup pages. */
+/**
+ * Everything the owner sets up once, in one tab bar shared by Settings and the setup pages.
+ * Appearance only offers the colour mode, so it is left out when the platform theme turns dark
+ * mode off.
+ */
 function SettingsNavigation({
 	onNavigate,
 }: {
@@ -61,15 +73,21 @@ function SettingsNavigation({
 }) {
 	const { state } = useCollaborationSession();
 	const brainEnabled = isBrainEnabled(state.settings);
-	const destinations = brainEnabled
-		? SETUP_DESTINATIONS
-		: SETUP_DESTINATIONS.filter((item) => !item.brainOnly);
+	const { enableDarkMode } = usePlatformTheme("collaboration").featureFlags;
+	const destinations = SETUP_DESTINATIONS.filter(
+		(item) =>
+			(brainEnabled || !item.brainOnly) &&
+			(enableDarkMode || !item.darkModeOnly),
+	);
 	return (
 		<nav aria-label="Settings" className="flex flex-wrap gap-1">
 			{destinations.map(({ to, label, count, startsGroup }) => {
 				const total = count?.(state) ?? 0;
 				const showDivider =
-					startsGroup || (!brainEnabled && to === "/brain/memory");
+					startsGroup ||
+					(!brainEnabled && to === "/brain/memory") ||
+					// Data opens the app's group when Appearance is hidden
+					(!enableDarkMode && to === "/settings/data");
 				return (
 					<Fragment key={to}>
 						{showDivider && (

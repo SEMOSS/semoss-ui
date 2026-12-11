@@ -1,8 +1,5 @@
 import { configure } from "mobx";
-import {
-	type PlaygroundTheme,
-	withPlaygroundDefaults,
-} from "./playground-theme";
+import { getPlatformTheme, type PlaygroundTheme } from "@semoss/shared";
 
 // The playground's remaining MobX stores (chat, room, message, tool) mutate
 // state only inside actions.
@@ -22,9 +19,9 @@ export class RootStore {
 
 	/**
 	 * @param theme - The complete theme, as `usePlaygroundTheme()` returns it;
-	 * the defaults and the build's theme when left out.
+	 * the current platform theme when left out.
 	 */
-	constructor(theme: PlaygroundTheme = withPlaygroundDefaults(null)) {
+	constructor(theme: PlaygroundTheme = getPlatformTheme("playground")) {
 		this._theme = theme;
 	}
 

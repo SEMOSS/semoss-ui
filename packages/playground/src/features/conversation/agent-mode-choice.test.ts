@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { PlaygroundAgentMode } from "@semoss/shared";
 import {
 	canChooseAgentMode,
 	isAgentModeOnly,
@@ -8,39 +9,51 @@ import {
 } from "./agent-mode-choice";
 
 describe("agent mode choice", () => {
-	test("offers chat alone without an agent mode flag", () => {
-		const flags = {};
-		expect(newChatModes(flags)).toEqual(["chat"]);
-		expect(offersAgentMode(flags)).toBe(false);
-		expect(canChooseAgentMode(flags)).toBe(false);
-		expect(offersDefaultAgent(flags)).toBe(false);
-	});
-
-	test("lets users choose the mode with the agent harness", () => {
-		const flags = { enableAgentHarness: true };
-		expect(newChatModes(flags)).toEqual(["chat", "agent"]);
-		expect(canChooseAgentMode(flags)).toBe(true);
-		expect(offersDefaultAgent(flags)).toBe(true);
-	});
-
-	test("lets the agent picker decide the mode, with No Agent for chat", () => {
-		const flags = { enableAgentHarness: true, modeFollowsAgent: true };
-		expect(newChatModes(flags)).toEqual(["chat", "agent"]);
-		expect(canChooseAgentMode(flags)).toBe(false);
-		expect(offersDefaultAgent(flags)).toBe(false);
-	});
-
-	test("offers agent mode alone, with Default Agent, where every chat runs in it", () => {
-		for (const flags of [
-			{ agentModeOnly: true },
-			{ agentModeOnly: true, enableAgentHarness: true },
-			{ agentModeOnly: true, modeFollowsAgent: true },
-		]) {
-			expect(isAgentModeOnly(flags)).toBe(true);
-			expect(newChatModes(flags)).toEqual(["agent"]);
-			expect(offersAgentMode(flags)).toBe(true);
-			expect(canChooseAgentMode(flags)).toBe(false);
-			expect(offersDefaultAgent(flags)).toBe(true);
-		}
+	it.each<{
+		mode: PlaygroundAgentMode;
+		modes: string[];
+		offers: boolean;
+		choose: boolean;
+		only: boolean;
+		defaultAgent: boolean;
+	}>([
+		{
+			mode: "off",
+			modes: ["chat"],
+			offers: false,
+			choose: false,
+			only: false,
+			defaultAgent: false,
+		},
+		{
+			mode: "choice",
+			modes: ["chat", "agent"],
+			offers: true,
+			choose: true,
+			only: false,
+			defaultAgent: true,
+		},
+		{
+			mode: "followsAgent",
+			modes: ["chat", "agent"],
+			offers: true,
+			choose: false,
+			only: false,
+			defaultAgent: false,
+		},
+		{
+			mode: "agentOnly",
+			modes: ["agent"],
+			offers: true,
+			choose: false,
+			only: true,
+			defaultAgent: true,
+		},
+	])("$mode", ({ mode, modes, offers, choose, only, defaultAgent }) => {
+		expect(newChatModes(mode)).toEqual(modes);
+		expect(offersAgentMode(mode)).toBe(offers);
+		expect(canChooseAgentMode(mode)).toBe(choose);
+		expect(isAgentModeOnly(mode)).toBe(only);
+		expect(offersDefaultAgent(mode)).toBe(defaultAgent);
 	});
 });

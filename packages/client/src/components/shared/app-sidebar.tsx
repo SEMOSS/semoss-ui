@@ -18,7 +18,11 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, matchPath, useLocation } from "react-router";
 import { useConfig, useSession } from "@semoss/sdk/react";
-import { LayoutAppBrand, LayoutAppDrawer } from "@semoss/shared";
+import {
+	LayoutAppBrand,
+	LayoutAppDrawer,
+	usePlatformTheme,
+} from "@semoss/shared";
 import { Badge } from "@semoss/ui/badge";
 import {
 	SidebarGroup,
@@ -31,7 +35,6 @@ import {
 import { formatToDataTestId } from "@semoss/utility/text";
 import { Help } from "@/components/help/help";
 import { usePage } from "@/hooks/use-page";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { useThemeLogo } from "@/hooks/use-theme-logo";
 import { LogoutPopover } from "./logout-popover";
 
@@ -99,7 +102,7 @@ const CATALOG_ROUTES = [
  * owns pinning, the overlay, and closing on pointer leave; the client's page store holds the state.
  */
 export const Sidebar: React.FC = () => {
-	const themeName = usePlatformTheme().name;
+	const themeName = usePlatformTheme("client").brand.name;
 	const themeLogo = useThemeLogo() || undefined;
 	const adminOnlyViewMenuBarFlag = useConfig(
 		(state) => state.config?.adminOnlyViewMenuBarFlag ?? false,

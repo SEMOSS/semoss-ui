@@ -1,12 +1,12 @@
 import { Navigate } from "react-router";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
+import { usePlatformTheme } from "@semoss/shared";
 
 /**
  * The platform's privacy notice, from its theme. Without one, it goes to the
  * home page.
  */
 export const PrivacyNoticePage = () => {
-	const html = usePlatformTheme().privacyNoticePage;
+	const html = usePlatformTheme("client").html.privacyNoticePage;
 
 	if (!html) {
 		return <Navigate to="/" replace />;

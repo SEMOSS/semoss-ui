@@ -18,7 +18,6 @@ import {
 import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { cn } from "@semoss/ui/utils";
-import { setFavicon } from "@semoss/utility/browser";
 import { GlobalDialog } from "@/components/common/global-dialog";
 import { GlobalFooter } from "@/components/common/global-footer";
 import { GlobalNav } from "@/components/common/global-nav";
@@ -35,7 +34,6 @@ import {
 import { useNavigationBrand } from "@/features/navigation/use-navigation-brand";
 import { SettingsDialogProvider } from "@/features/settings/settings-dialog-provider";
 import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
-import { useThemeTitle } from "@/hooks/use-theme-title";
 import { ChatStore } from "@/stores/chat/chat.store";
 
 /**
@@ -48,8 +46,6 @@ export const MainLayout = observer(() => {
 	const theme = usePlaygroundTheme();
 	const brand = useNavigationBrand();
 	const isMobile = useIsMobile();
-	// React freezes DOM style props in development; keep the observable theme mutable.
-	const layoutStyle = { ...theme.overrides["main-layout"] };
 	const { pathname, key: locationKey } = useLocation();
 	const [isTourOpen, setIsTourOpen] = useState(false);
 	const [pendingTour, setPendingTour] = useState(false);
@@ -90,7 +86,7 @@ export const MainLayout = observer(() => {
 	);
 
 	const [isPinnedPreferred, setIsPinnedPreferred] = useCacheState(
-		theme.sidebar.expandedByDefault,
+		theme.navigation.expandedByDefault,
 		"sidebar--isPinned",
 	);
 	// an open Workspace folds the pinned drawer away without changing the saved preference
@@ -138,13 +134,6 @@ export const MainLayout = observer(() => {
 		}
 		return map;
 	}, [chatStore.embeddedPageMap]);
-
-	useThemeTitle(theme);
-
-	useEffect(() => {
-		const icon = theme?.images?.tabIcon;
-		if (icon) setFavicon(icon);
-	}, [theme?.images?.tabIcon]);
 
 	// When parent pathname changes to an embed route, tell the iframe where to go
 	useEffect(() => {
@@ -199,20 +188,20 @@ export const MainLayout = observer(() => {
 	// Auto-show tour for first-time users (resets when cookies are cleared).
 	// If the welcome dialog is visible, defer until it is acknowledged.
 	useEffect(() => {
-		if (theme.tour?.show === false) return;
+		if (theme.navigation.tour?.show === false) return;
 		const hasSeen = document.cookie
 			.split("; ")
 			.find((c) => c.startsWith("hasSeenTour="));
 		if (!hasSeen) {
 			// biome-ignore lint/suspicious/noDocumentCookie: TODO: why not use localStorage?
 			document.cookie = "hasSeenTour=true; path=/; max-age=31536000"; // 1 year
-			if (theme.dialog) {
+			if (theme.announcement.key) {
 				setPendingTour(true);
 			} else {
 				setIsTourOpen(true);
 			}
 		}
-	}, [theme.tour?.show, theme.dialog]);
+	}, [theme.navigation.tour?.show, theme.announcement.key]);
 
 	return (
 		<ChatContext.Provider
@@ -253,7 +242,6 @@ export const MainLayout = observer(() => {
 								<main
 									data-testid="main-layout"
 									className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden"
-									style={layoutStyle}
 								>
 									<LayoutAppBar
 										// over a registered column the bar leaves the rest of the row, so a room's

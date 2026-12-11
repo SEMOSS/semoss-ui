@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Card } from "@semoss/ui/card";
 import { Label } from "@semoss/ui/label";
@@ -6,11 +7,16 @@ import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { H2, P } from "@semoss/ui/typography";
 import { AppName } from "@/components/common/brand";
-/** Uses the app's existing persisted theme, including the system preference. */
+/**
+ * Uses the app's existing persisted theme, including the system preference. Renders nothing when
+ * the platform theme turns dark mode off, since `PlatformTheme` then holds every user on light.
+ */
 export function AppearanceSettings() {
 	const { theme, setTheme } = useTheme();
 	const [error, setError] = useState("");
 	const id = useId();
+	const { enableDarkMode } = usePlatformTheme("collaboration").featureFlags;
+	if (!enableDarkMode) return null;
 	return (
 		<section className="min-w-0" aria-labelledby={`${id}-title`}>
 			<Card className="gap-0 p-5 shadow-none">

@@ -31,10 +31,7 @@ export const App = () => {
 
 	return (
 		<I18nextProvider i18n={i18n}>
-			<ThemeProvider
-				defaultTheme="light"
-				storageKey="smss-ui-theme-client"
-			>
+			<ThemeProvider storageKey="smss-ui-theme-client">
 				<AppWrapper />
 				<Toaster />
 			</ThemeProvider>

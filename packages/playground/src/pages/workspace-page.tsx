@@ -166,8 +166,8 @@ export const WorkspacePage = observer(() => {
 			window.matchMedia("(prefers-color-scheme: dark)").matches);
 
 	const src = isDark
-		? root.theme.images.workspaceDark
-		: root.theme.images.workspace;
+		? root.theme.background.illustrations.workspaceDark
+		: root.theme.background.illustrations.workspace;
 
 	return (
 		<div

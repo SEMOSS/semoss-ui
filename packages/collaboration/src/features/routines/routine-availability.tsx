@@ -1,8 +1,8 @@
 import { Link } from "react-router";
+import { usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { buttonVariants } from "@semoss/ui/button";
 import { cn } from "@semoss/ui/utils";
-import { useBrand } from "@/lib/brand";
 import type { RoutineStatus } from "./routine-schema";
 
 interface RoutineAvailabilityProps {
@@ -20,7 +20,7 @@ export function RoutineAvailability({
 	isAvailable,
 	className,
 }: RoutineAvailabilityProps) {
-	const { name: appName } = useBrand();
+	const appName = usePlatformTheme("collaboration").brand.name;
 	return (
 		<>
 			{!isAvailable && (

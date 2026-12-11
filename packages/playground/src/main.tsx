@@ -1,7 +1,18 @@
 import { createRoot } from "react-dom/client";
 import { Session, waitForEmbedAuth } from "@semoss/sdk/react";
+import { setPlatformThemeBuildDefault } from "@semoss/shared";
 import { App, i18nReady } from "./app";
+import { readPlaygroundBuildTheme } from "./stores/root/playground-build-theme";
 import "./index.css";
+
+// The deployment's theme shows until the server has a current one; an admin theme replaces it.
+setPlatformThemeBuildDefault(
+	"playground",
+	readPlaygroundBuildTheme(
+		import.meta.env.VITE_NAME || "",
+		import.meta.env.VITE_THEME || "{}",
+	),
+);
 
 const container = document.getElementById("root");
 if (!container) {

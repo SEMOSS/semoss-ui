@@ -1,17 +1,21 @@
 import { type Location, Navigate, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { LoginForm } from "@semoss/shared";
+import {
+	LoginForm,
+	PlatformThemeLoginMessage,
+	usePlatformTheme,
+} from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { useThemeLogo } from "@/hooks/use-theme-logo";
 
 /**
  * The client's `/login` route: the theme's logo (and name, when the theme shows it) top-left, then
- * the shared `LoginForm` in a card centered at `max-w-sm`. It draws no fill or image, so the
- * backdrop scene shows. A signed in user goes on to where they were headed.
+ * the shared `LoginForm` in a card centered at `max-w-sm`, under the theme's sign-in heading and
+ * message. The backdrop scene shows unless the theme gives the sign-in page its own image. A
+ * signed in user goes on to where they were headed.
  */
 export const LoginPage = () => {
-	const theme = usePlatformTheme();
+	const { brand, featureFlags, login } = usePlatformTheme("client");
 	const themeLogo = useThemeLogo();
 	const status = useSession((state) => state.status);
 	const location = useLocation();
@@ -22,18 +26,18 @@ export const LoginPage = () => {
 		return <Navigate to={path} replace />;
 	}
 
-	const showName = theme.includeNameWithLogo && !!theme.name;
+	const showName = featureFlags.showNameWithLogo && !!brand.name;
 
 	return (
 		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
 			<div className="flex justify-center md:justify-start">
 				<div className="flex items-center gap-2 font-medium">
 					{themeLogo ? (
-						<img src={themeLogo} alt={theme.name || "Logo"} />
+						<img src={themeLogo} alt={brand.name || "Logo"} />
 					) : null}
 					{showName ? (
 						<span className="text-xl font-semibold">
-							{theme.name}
+							{brand.name}
 						</span>
 					) : null}
 				</div>
@@ -41,6 +45,7 @@ export const LoginPage = () => {
 			<div className="flex flex-1 items-center justify-center">
 				<Card className="w-full max-w-sm">
 					<CardContent>
+						<PlatformThemeLoginMessage login={login} />
 						<LoginForm />
 					</CardContent>
 				</Card>

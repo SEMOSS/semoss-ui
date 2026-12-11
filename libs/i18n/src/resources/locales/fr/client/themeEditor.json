@@ -1,0 +1,335 @@
+{
+	"apps": {
+		"client": "Client",
+		"playground": "Playground",
+		"collaboration": "Collaboration"
+	},
+	"picker": {
+		"label": "Thème",
+		"none": "Aucun Thème",
+		"new": "Nouveau thème"
+	},
+	"actions": {
+		"new": "Nouveau thème",
+		"save": "Enregistrer",
+		"activate": "Activer",
+		"delete": "Supprimer",
+		"cancel": "Annuler",
+		"turnOff": "Désactiver le thème actif"
+	},
+	"name": {
+		"label": "Nom du thème",
+		"placeholder": "Saisissez un nom"
+	},
+	"reset": "Ce thème a été enregistré avant le format de thème actuel ; il affiche donc les valeurs par défaut. Enregistrez-le pour conserver le nouveau format.",
+	"none": {
+		"title": "Aucun thème",
+		"description": "Chaque application affiche son apparence par défaut. Activez Aucun Thème pour désactiver le thème actif."
+	},
+	"delete": {
+		"title": "Supprimer le thème ?",
+		"description": "{{name}} sera supprimé. Cette action est irréversible."
+	},
+	"toasts": {
+		"saved": "Thème enregistré",
+		"activated": "Thème activé",
+		"deleted": "Thème supprimé",
+		"deactivated": "Aucun thème n’est actif"
+	},
+	"errors": {
+		"load": "Impossible de charger les thèmes",
+		"save": "Impossible d’enregistrer le thème",
+		"activate": "Impossible d’activer le thème",
+		"delete": "Impossible de supprimer le thème",
+		"nameRequired": "Saisissez un nom pour le thème",
+		"deactivate": "Le thème actif n’a pas pu être désactivé",
+		"invalidJson": "Saisissez un JSON valide ou laissez le champ vide",
+		"invalidTemperature": "Saisissez un nombre entre 0 et 1",
+		"invalidLimit": "Saisissez un nombre entier supérieur ou égal à 0"
+	},
+	"image": {
+		"placeholder": "https://… or /path/on/server",
+		"reset": "Réinitialiser"
+	},
+	"tokens": {
+		"empty": "Aucun jeton n’est remplacé.",
+		"add": "Remplacer un jeton",
+		"light": "{{name}} sur les pages claires",
+		"dark": "{{name}} sur les pages sombres",
+		"remove": "Supprimer le remplacement de {{name}}"
+	},
+	"featureFlags": {
+		"enableDarkMode": {
+			"label": "Activer le mode sombre",
+			"description": "Permet aux utilisateurs de passer en mode sombre. Désactivé, tout le monde reste en mode clair."
+		},
+		"showNameWithLogo": {
+			"label": "Afficher le nom avec le logo",
+			"description": "Affiche le nom à côté du logo dans la navigation et à la connexion."
+		},
+		"enableModelSelect": {
+			"label": "Activer la sélection du modèle",
+			"description": "Permet aux utilisateurs de choisir le modèle d’une conversation."
+		},
+		"enableAgent": {
+			"label": "Activer l’agent",
+			"description": "Affiche le lien Agents dans la barre latérale."
+		},
+		"enableSuggestions": {
+			"label": "Activer les suggestions",
+			"description": "Affiche des invites suggérées dans une nouvelle conversation."
+		},
+		"enableRewrite": {
+			"label": "Activer la reformulation",
+			"description": "Permet aux utilisateurs de demander la reformulation d’une réponse."
+		},
+		"enablePromptOptimizer": {
+			"label": "Activer l’optimiseur d’invite",
+			"description": "Propose d’améliorer une invite avant son envoi."
+		},
+		"hideToolsInIframe": {
+			"label": "Masquer les outils dans l’iframe",
+			"description": "Masque les outils lorsque l’application est intégrée dans un iframe."
+		},
+		"hideChatHistory": {
+			"label": "Masquer l’historique des conversations",
+			"description": "Masque les conversations passées dans la barre latérale et sur la page Toutes les conversations."
+		},
+		"enableKnowledgeMCP": {
+			"label": "Activer le MCP de connaissances",
+			"description": "Crée un serveur MCP pour chaque nouvelle source de connaissances."
+		},
+		"allowEmbeddingOptions": {
+			"label": "Autoriser les options d’embedding",
+			"description": "Permet aux utilisateurs de choisir le modèle d’embedding pour les nouvelles connaissances."
+		},
+		"showActivityLog": {
+			"label": "Afficher le journal d’activité",
+			"description": "Affiche le journal d’activité dans le menu de la salle."
+		},
+		"showPlatformLinks": {
+			"label": "Afficher les liens de la plateforme",
+			"description": "Affiche des liens vers la plateforme SEMOSS."
+		},
+		"enableFeedbackText": {
+			"label": "Activer le texte de commentaire",
+			"description": "Permet aux utilisateurs d’ajouter un commentaire lorsqu’ils évaluent une réponse."
+		},
+		"enableTableExport": {
+			"label": "Activer l’export des tableaux",
+			"description": "Affiche un bouton d’export sur les tableaux des réponses."
+		},
+		"enableTemperature": {
+			"label": "Activer la température",
+			"description": "Affiche le curseur de température dans les paramètres de la salle."
+		},
+		"showSystemSkills": {
+			"label": "Afficher les compétences système",
+			"description": "Liste les compétences marquées SYSTEM dans le sélecteur de compétences."
+		},
+		"showSystemTools": {
+			"label": "Afficher les outils système",
+			"description": "Liste les outils marqués SYSTEM dans le sélecteur d’outils."
+		}
+	},
+	"sections": {
+		"brand": {
+			"title": "Marque",
+			"description": "Le nom, les logos et l’icône d’onglet affichés par cette application."
+		},
+		"signIn": {
+			"title": "Connexion",
+			"description": "Ce que la page de connexion ajoute autour du formulaire de connexion."
+		},
+		"label": "Sections",
+		"jump": "Accéder à une section",
+		"appearance": {
+			"title": "Apparence",
+			"description": "Mode sombre, arrière-plan et remplacements de couleurs."
+		},
+		"banner": {
+			"title": "Bannière",
+			"description": "Un message en haut de l’application."
+		},
+		"help": {
+			"title": "Menu d’aide",
+			"description": "Les liens du menu d’aide, dans l’ordre du menu."
+		},
+		"legal": {
+			"title": "Mentions légales et confidentialité",
+			"description": "Conditions, consentement aux cookies et pages d’avis."
+		},
+		"home": {
+			"title": "Page d’accueil",
+			"description": "Ce qu’affiche la page d’accueil, et une annonce affichée une seule fois."
+		},
+		"navigation": {
+			"title": "Navigation",
+			"description": "Ce qu’affiche la barre latérale, ses liens supplémentaires et la visite guidée."
+		},
+		"chat": {
+			"title": "Conversation",
+			"description": "Les options, valeurs par défaut, fichiers et messages d’erreur de la zone de saisie de conversation."
+		},
+		"agents": {
+			"title": "Agents et outils",
+			"description": "Le mode agent, les valeurs par défaut d’une nouvelle conversation et les outils."
+		},
+		"knowledge": {
+			"title": "Connaissances",
+			"description": "Comment les nouvelles connaissances sont configurées."
+		},
+		"email": {
+			"title": "E-mail",
+			"description": "L’emplacement où les brouillons d’e-mails sont enregistrés."
+		}
+	},
+	"fields": {
+		"brand": {
+			"name": "Nom",
+			"logo": "Logo",
+			"logoDark": "Logo du mode sombre",
+			"logoDarkHint": "Affiché sur les pages sombres. Si vide, le logo est utilisé.",
+			"favicon": "Favicon",
+			"description": "Description",
+			"descriptionHint": "Sous le nom dans l’application.",
+			"navName": "Nom dans la navigation",
+			"navNameHint": "Affiché dans la navigation. Si vide, le nom est utilisé.",
+			"nameAccent": "Accent du nom",
+			"nameAccentHint": "La partie du nom affichée dans la couleur d’accent. Elle doit faire partie du nom.",
+			"faviconHint": "L’icône de l’onglet du navigateur. Si vide, l’icône par défaut est utilisée."
+		},
+		"appearance": {
+			"image": "Image d’arrière-plan",
+			"imageDark": "Image d’arrière-plan du mode sombre",
+			"imageDarkHint": "Affichée sur les pages sombres. Si vide, l’image d’arrière-plan est utilisée.",
+			"tokens": "Jetons",
+			"tokensHint": "Remplace les jetons de conception pour les pages claires et sombres. Aucun n’est remplacé par défaut.",
+			"imageHint": "L’image derrière les surfaces en verre. Si vide, la scène intégrée est conservée.",
+			"illustrations": {
+				"landing": "Illustration de l’accueil",
+				"landingDark": "Illustration de l’accueil du mode sombre",
+				"workspace": "Illustration de l’espace de travail",
+				"workspaceDark": "Illustration de l’espace de travail du mode sombre",
+				"error": "Illustration d’erreur",
+				"errorDark": "Illustration d’erreur du mode sombre"
+			}
+		},
+		"signIn": {
+			"title": "Titre",
+			"message": "Message"
+		},
+		"banner": "Bannière",
+		"legal": {
+			"cookieBanner": "Bannière de cookies",
+			"cookieModalHeader": "Titre des préférences de cookies",
+			"cookieModalBody": "Corps des préférences de cookies",
+			"cookieNoticePage": "Page d’avis sur les cookies",
+			"privacyNoticePage": "Page d’avis de confidentialité",
+			"termsHeader": "Titre des conditions",
+			"terms": "Conditions",
+			"termsHint": "Conditions que les utilisateurs acceptent une fois par connexion. Si vide, la boîte de dialogue est ignorée.",
+			"policies": "Politiques de cookies",
+			"policyName": "Nom de la politique",
+			"policyHtml": "Politique",
+			"addPolicy": "Ajouter une politique"
+		},
+		"home": {
+			"landing": "Accueil",
+			"altLanding": "Accueil alternatif",
+			"footer": "Pied de page",
+			"altLandingKey": "Clé de l’accueil alternatif",
+			"altLandingKeyHint": "Le paramètre d’URL qui affiche l’accueil alternatif à la place.",
+			"announcement": "Annonce",
+			"announcementKey": "Clé de l’annonce",
+			"announcementKeyHint": "Chaque utilisateur voit une annonce une seule fois. Modifiez la clé pour l’afficher de nouveau ; si vide, aucune n’est affichée.",
+			"announcementTitle": "Titre de l’annonce",
+			"announcementContent": "Contenu de l’annonce"
+		},
+		"chat": {
+			"fileDragDisclaimer": "Avertissement de glisser-déposer de fichier",
+			"model": "Modèle par défaut",
+			"modelHint": "Le modèle avec lequel démarre une nouvelle conversation, au format JSON. Si vide, le premier modèle est utilisé.",
+			"temperature": "Température par défaut",
+			"temperatureHint": "De 0 à 1. Si vide, la valeur propre au modèle est utilisée.",
+			"allowedFileTypes": "Types de fichiers autorisés",
+			"allowedFileTypesHint": "Séparés par des virgules, par exemple .pdf, .docx. Si vide, tous les types sont autorisés.",
+			"allowedUrlPrefixes": "Préfixes d’URL autorisés",
+			"allowedUrlPrefixesHint": "Séparés par des virgules. Les liens qui commencent par l’un d’eux peuvent être ajoutés à une conversation.",
+			"gracefulErrors": "Messages d’erreur conviviaux",
+			"gracefulErrorsHint": "Une liste JSON de { \"pattern\", \"text\" } qui remplace les erreurs correspondantes."
+		},
+		"bannerHint": "Les liens s’ouvrent dans un nouvel onglet. Si vide, aucune bannière n’est affichée.",
+		"help": {
+			"label": "Libellé",
+			"url": "URL",
+			"disabled": "Désactivé",
+			"add": "Ajouter un lien"
+		},
+		"navigation": {
+			"expandedByDefault": "Développée par défaut",
+			"expandedByDefaultHint": "Ouvrir la barre latérale au chargement de l’application.",
+			"chatHistoryDate": "Afficher les dates des conversations",
+			"chatHistoryDateHint": "Regrouper les conversations passées par date dans la barre latérale.",
+			"headerItems": "Liens du haut",
+			"footerItems": "Liens du bas",
+			"item": {
+				"name": "Nom",
+				"tooltip": "Info-bulle",
+				"path": "Chemin",
+				"url": "URL",
+				"icon": "Icône",
+				"iconDark": "Icône du mode sombre",
+				"embed": "Ouvrir dans l’application",
+				"add": "Ajouter un lien"
+			},
+			"tour": "Visite guidée",
+			"tourHint": "Les paramètres de la visite guidée au format JSON. Si vide, la visite intégrée est utilisée."
+		},
+		"agents": {
+			"agentMode": "Mode agent",
+			"agentModeHint": "Indique si les conversations peuvent s’exécuter en tant qu’agent, et qui en décide.",
+			"agentModes": {
+				"off": "Désactivé",
+				"choice": "Au choix des utilisateurs",
+				"followsAgent": "Suit l’agent",
+				"agentOnly": "Agent uniquement"
+			},
+			"defaultMode": "Mode par défaut",
+			"defaultModes": {
+				"default": "Par défaut de l’application",
+				"chat": "Conversation",
+				"agent": "Agent"
+			},
+			"agentId": "Agent par défaut",
+			"agentIdHint": "L’id de l’agent avec lequel démarre une nouvelle conversation. Si vide, aucun n’est utilisé.",
+			"defaultTools": "Outils par défaut",
+			"defaultToolsHint": "Une liste JSON des outils avec lesquels démarre une nouvelle conversation.",
+			"toolAutoExecutionLimit": "Limite d’exécution automatique des outils",
+			"toolAutoExecutionLimitHint": "Nombre d’appels d’outils exécutés sans confirmation. Si vide, il n’y a pas de limite.",
+			"compactionStrategy": "Compactage du contexte",
+			"compactionStrategies": {
+				"AUTO": "Automatique",
+				"TOOL_PRUNE": "Élaguer les résultats d’outils",
+				"SUMMARY": "Résumer"
+			}
+		},
+		"knowledge": {
+			"defaultEmbedderId": "Modèle d’embedding par défaut",
+			"defaultEmbedderIdHint": "L’id du modèle d’embedding utilisé par les nouvelles connaissances."
+		},
+		"email": {
+			"draftFolderName": "Dossier des brouillons",
+			"draftFolderNameHint": "Le dossier de la boîte aux lettres où les brouillons d’e-mails sont enregistrés."
+		}
+	},
+	"status": {
+		"active": "Actif",
+		"unsaved": "Modifications non enregistrées"
+	},
+	"rows": {
+		"moveUp": "Monter",
+		"moveDown": "Descendre",
+		"remove": "Retirer"
+	}
+}

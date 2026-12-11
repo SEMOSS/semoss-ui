@@ -13,6 +13,10 @@ import {
 	Outlet,
 	RouterProvider,
 } from "react-router";
+import {
+	type CollaborationTheme,
+	parsePlatformThemeSection,
+} from "@semoss/shared";
 import { SidebarProvider } from "@semoss/ui/sidebar";
 import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { CollaborationSettingsLink } from "@/features/collaboration/components/collaboration-settings-link";
@@ -34,6 +38,19 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useInsight: () => insight,
 }));
+// the platform theme is each test's, the defaults until set
+const platformTheme = vi.hoisted(() => ({
+	current: null as CollaborationTheme | null,
+}));
+vi.mock("@semoss/shared", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/shared")>();
+	return {
+		...actual,
+		usePlatformTheme: () =>
+			platformTheme.current ??
+			actual.DEFAULT_PLATFORM_THEME.collaboration,
+	};
+});
 vi.mock("@/features/collaboration/live/use-style-learning", () => ({
 	useStyleLearning: () => ({
 		isLearning: false,
@@ -311,6 +328,25 @@ it("reports failed theme storage without changing the selected theme", async () 
 		"Your theme could not be saved",
 	);
 	expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+});
+
+it("hides Appearance when the platform theme turns dark mode off", () => {
+	platformTheme.current = parsePlatformThemeSection("collaboration", {
+		featureFlags: { enableDarkMode: false },
+	});
+	try {
+		renderSettings("/settings/appearance");
+		const nav = screen.getByRole("navigation", { name: "Settings" });
+		expect(
+			within(nav).queryByRole("link", { name: "Appearance" }),
+		).not.toBeInTheDocument();
+		expect(within(nav).getByRole("link", { name: "Data" })).toBeVisible();
+		expect(
+			screen.queryByRole("radio", { name: "Dark" }),
+		).not.toBeInTheDocument();
+	} finally {
+		platformTheme.current = null;
+	}
 });
 
 it("requires reset confirmation, prevents duplicate writes, and allows cancellation before submitting", async () => {

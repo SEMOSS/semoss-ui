@@ -1,27 +1,43 @@
 import { Env, get, post } from "@semoss/sdk/react";
-import type { ThemeMap } from "@semoss/shared";
+import {
+	isPlatformTheme,
+	type PlatformThemeMap,
+	parsePlatformTheme,
+} from "@semoss/shared";
+import { tryParseJson } from "@semoss/utility/json";
+
+/** A saved admin theme, mapped from the server's row. */
+export interface AdminTheme {
+	id: string;
+	name: string;
+	isActive: boolean;
+	/** The theme, parsed; an older or broken `THEME_MAP` reads as the defaults. */
+	theme: PlatformThemeMap;
+	/** False when the saved `THEME_MAP` is from before the current shape and was reset. */
+	isCurrentShape: boolean;
+	/** The `THEME_MAP` exactly as saved, so turning the theme off never rewrites it. */
+	themeMap: string;
+}
 
 /**
- * Post process the ThemeMap string from the API and turn into an object
- * @param themeMapString
- * @returns
+ * Read a `THEME_MAP` string, which some servers encode twice.
+ *
+ * @param themeMap - The saved string.
+ * @returns The parsed value, or null.
  */
-const processThemeMap = (
-	themeMapString: string,
-): ThemeMap | Record<string, never> => {
-	try {
-		return JSON.parse(themeMapString) as ThemeMap;
-	} catch (e) {
-		console.warn("Failed to parse ThemeMap", e);
-	}
-
-	return {};
+const readThemeMap = (themeMap: unknown): unknown => {
+	if (typeof themeMap !== "string") return null;
+	const value = tryParseJson(themeMap);
+	return typeof value === "string" ? tryParseJson(value) : value;
 };
 
 /**
- * Get all admin themes with pagination
+ * List every admin theme.
+ *
+ * @returns The themes, each parsed into the current shape.
+ * @throws When the server cannot list them.
  */
-export const getAdminThemes = async (offset: number, limit: number) => {
+export const getAdminThemes = async (): Promise<AdminTheme[]> => {
 	const response = await get<
 		{
 			ID: string;
@@ -29,75 +45,112 @@ export const getAdminThemes = async (offset: number, limit: number) => {
 			THEME_MAP: string;
 			THEME_NAME: string;
 		}[]
-	>(
-		`${Env.MODULE}/api/themes/getAdminThemes?limit=${limit}&offset=${offset}`,
-	);
+	>(`${Env.MODULE}/api/themes/getAdminThemes?limit=-1&offset=0`);
 
-	return response.data.map((theme) => ({
-		ID: theme.ID,
-		IS_ACTIVE: theme.IS_ACTIVE,
-		THEME_NAME: theme.THEME_NAME,
-		THEME_MAP: processThemeMap(theme.THEME_MAP),
-	}));
+	if (!Array.isArray(response.data)) {
+		throw new Error("The server did not return a list of themes");
+	}
+
+	return response.data.map((row) => {
+		const raw = readThemeMap(row.THEME_MAP);
+		return {
+			id: String(row.ID),
+			name: String(row.THEME_NAME ?? ""),
+			isActive: row.IS_ACTIVE === true,
+			theme: parsePlatformTheme(raw),
+			isCurrentShape: isPlatformTheme(raw),
+			themeMap: typeof row.THEME_MAP === "string" ? row.THEME_MAP : "",
+		};
+	});
 };
 
 /**
- * Create a new admin theme
+ * Create an admin theme.
+ *
+ * @param name - The theme's name.
+ * @param theme - The theme.
+ * @throws When the server refuses it.
  */
 export const createAdminTheme = async (
 	name: string,
-	theme: ThemeMap,
-	isActive: boolean,
-) => {
+	theme: PlatformThemeMap,
+): Promise<void> => {
 	const response = await post(`${Env.MODULE}/api/themes/createAdminTheme`, {
-		name: name,
+		name,
 		json: JSON.stringify(theme),
-		isActive: isActive,
+		isActive: false,
 	});
-
-	return response.data;
+	if (!response.data) throw new Error("The server did not create the theme");
 };
 
 /**
- * Edit an existing admin theme
+ * Save an admin theme over the stored one.
+ *
+ * @param id - The theme's id.
+ * @param name - The theme's name.
+ * @param theme - The theme.
+ * @param isActive - Whether it stays the active theme.
+ * @throws When the server refuses it.
  */
 export const editAdminTheme = async (
 	id: string,
 	name: string,
-	theme: ThemeMap,
+	theme: PlatformThemeMap,
 	isActive: boolean,
-) => {
+): Promise<void> => {
 	const response = await post(`${Env.MODULE}/api/themes/editAdminTheme`, {
-		id: id,
-		name: name,
+		id,
+		name,
 		json: JSON.stringify(theme),
-		isActive: isActive,
+		isActive,
 	});
-
-	return response.data;
+	if (!response.data) throw new Error("The server did not save the theme");
 };
 
 /**
- * Delete an admin theme
+ * Turn the active theme off, so every app shows its defaults. The theme is sent back exactly as
+ * saved, so a theme from before the current shape keeps its data.
+ *
+ * @param theme - The active theme.
+ * @throws When the server refuses it.
  */
-export const deleteAdminTheme = async (id: string) => {
+export const deactivateAdminTheme = async (
+	theme: AdminTheme,
+): Promise<void> => {
+	const response = await post(`${Env.MODULE}/api/themes/editAdminTheme`, {
+		id: theme.id,
+		name: theme.name,
+		json: theme.themeMap,
+		isActive: false,
+	});
+	if (!response.data)
+		throw new Error("The server did not turn the theme off");
+};
+
+/**
+ * Delete an admin theme.
+ *
+ * @param id - The theme's id.
+ * @throws When the server refuses it.
+ */
+export const deleteAdminTheme = async (id: string): Promise<void> => {
 	const response = await post(`${Env.MODULE}/api/themes/deleteAdminTheme`, {
-		id: id,
+		id,
 	});
-
-	return response.data;
+	if (!response.data) throw new Error("The server did not delete the theme");
 };
 
 /**
- * Set an admin theme as active
+ * Make an admin theme the one every app shows.
+ *
+ * @param id - The theme's id.
+ * @throws When the server refuses it.
  */
-export const setActiveAdminTheme = async (id: string) => {
+export const setActiveAdminTheme = async (id: string): Promise<void> => {
 	const response = await post(
 		`${Env.MODULE}/api/themes/setActiveAdminTheme`,
-		{
-			id: id,
-		},
+		{ id },
 	);
-
-	return response.data;
+	if (!response.data)
+		throw new Error("The server did not activate the theme");
 };

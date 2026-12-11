@@ -1,11 +1,22 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type ClientTheme, parsePlatformThemeSection } from "@semoss/shared";
 import { LoginPage } from "./login.page";
+
+/**
+ * The client's theme with some parts set, over the defaults.
+ *
+ * @param section - The raw parts to set.
+ * @returns The parsed client theme.
+ */
+function themeWith(section: Record<string, unknown>) {
+	return parsePlatformThemeSection("client", section);
+}
 
 const mocks = vi.hoisted(() => ({
 	status: "UNAUTHENTICATED" as "UNAUTHENTICATED" | "AUTHENTICATED",
-	theme: { name: "SEMOSS", includeNameWithLogo: true },
+	theme: null as unknown as ClientTheme,
 	logo: "/logo.svg",
 }));
 
@@ -15,11 +26,9 @@ vi.mock("@semoss/sdk/react", () => ({
 }));
 
 // the shared form has its own tests; this checks the page around it
-vi.mock("@semoss/shared", () => ({
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
 	LoginForm: () => <div data-testid="login-form" />,
-}));
-
-vi.mock("@/hooks/use-platform-theme", () => ({
 	usePlatformTheme: () => mocks.theme,
 }));
 
@@ -49,10 +58,13 @@ const renderLogin = () =>
 	);
 
 describe("LoginPage", () => {
+	beforeEach(() => {
+		mocks.theme = themeWith({});
+	});
+
 	afterEach(() => {
 		cleanup();
 		mocks.status = "UNAUTHENTICATED";
-		mocks.theme = { name: "SEMOSS", includeNameWithLogo: true };
 	});
 
 	it("shows the shared sign in screen with the theme's logo and name", () => {
@@ -66,11 +78,26 @@ describe("LoginPage", () => {
 	});
 
 	it("leaves the name out when the theme hides it", () => {
-		mocks.theme = { name: "SEMOSS", includeNameWithLogo: false };
+		mocks.theme = themeWith({ featureFlags: { showNameWithLogo: false } });
 		renderLogin();
 
 		expect(screen.getByRole("img", { name: "SEMOSS" })).toBeTruthy();
 		expect(screen.queryByText("SEMOSS")).toBeNull();
+	});
+
+	it("shows the theme's sign-in heading and message", () => {
+		mocks.theme = themeWith({
+			login: {
+				title: "Welcome back",
+				message: "<p>Use your work account</p>",
+			},
+		});
+		renderLogin();
+
+		expect(
+			screen.getByRole("heading", { name: "Welcome back" }),
+		).toBeTruthy();
+		expect(screen.getByText("Use your work account")).toBeTruthy();
 	});
 
 	it("sends a signed in user back to where they came from", () => {

@@ -1,0 +1,335 @@
+{
+	"apps": {
+		"client": "クライアント",
+		"playground": "プレイグラウンド",
+		"collaboration": "コラボレーション"
+	},
+	"picker": {
+		"label": "テーマ",
+		"none": "テーマなし",
+		"new": "新しいテーマ"
+	},
+	"actions": {
+		"new": "新しいテーマ",
+		"save": "保存",
+		"activate": "有効化",
+		"delete": "削除",
+		"cancel": "キャンセル",
+		"turnOff": "有効なテーマをオフにする"
+	},
+	"name": {
+		"label": "テーマ名",
+		"placeholder": "名前を入力"
+	},
+	"reset": "このテーマは現在のテーマ形式より前に保存されたため、デフォルトが表示されています。新しい形式を維持するには保存してください。",
+	"none": {
+		"title": "テーマなし",
+		"description": "各アプリは既定の外観で表示されます。有効なテーマをオフにするには「テーマなし」を有効にします。"
+	},
+	"delete": {
+		"title": "テーマを削除しますか?",
+		"description": "{{name}} を削除します。この操作は元に戻せません。"
+	},
+	"toasts": {
+		"saved": "テーマを保存しました",
+		"activated": "テーマを有効化しました",
+		"deleted": "テーマを削除しました",
+		"deactivated": "有効なテーマはありません"
+	},
+	"errors": {
+		"load": "テーマを読み込めませんでした",
+		"save": "テーマを保存できませんでした",
+		"activate": "テーマを有効化できませんでした",
+		"delete": "テーマを削除できませんでした",
+		"nameRequired": "テーマの名前を入力してください",
+		"deactivate": "有効なテーマをオフにできませんでした",
+		"invalidJson": "有効な JSON を入力するか、空のままにしてください",
+		"invalidTemperature": "0 から 1 の数値を入力してください",
+		"invalidLimit": "0 以上の整数を入力してください"
+	},
+	"image": {
+		"placeholder": "https://… or /path/on/server",
+		"reset": "リセット"
+	},
+	"tokens": {
+		"empty": "上書きされているトークンはありません。",
+		"add": "トークンを上書き",
+		"light": "ライトなページでの {{name}}",
+		"dark": "ダークなページでの {{name}}",
+		"remove": "{{name}} の上書きを削除"
+	},
+	"featureFlags": {
+		"enableDarkMode": {
+			"label": "ダークモードを有効にする",
+			"description": "ユーザーがダークモードに切り替えられるようにします。オフの場合は全員がライトモードのままです。"
+		},
+		"showNameWithLogo": {
+			"label": "ロゴと名前を表示",
+			"description": "ナビゲーションとサインイン時にロゴの横に名前を表示します。"
+		},
+		"enableModelSelect": {
+			"label": "モデル選択を有効にする",
+			"description": "ユーザーがチャットのモデルを選べるようにします。"
+		},
+		"enableAgent": {
+			"label": "エージェントを有効にする",
+			"description": "サイドバーにエージェントへのリンクを表示します。"
+		},
+		"enableSuggestions": {
+			"label": "候補を有効にする",
+			"description": "新しいチャットに候補のプロンプトを表示します。"
+		},
+		"enableRewrite": {
+			"label": "書き直しを有効にする",
+			"description": "ユーザーが回答の書き直しを依頼できるようにします。"
+		},
+		"enablePromptOptimizer": {
+			"label": "プロンプト最適化を有効にする",
+			"description": "送信前にプロンプトの改善を提案します。"
+		},
+		"hideToolsInIframe": {
+			"label": "iframe でツールを非表示",
+			"description": "アプリが iframe に埋め込まれている場合、ツールを非表示にします。"
+		},
+		"hideChatHistory": {
+			"label": "チャット履歴を非表示",
+			"description": "サイドバーとすべてのチャットページで過去のチャットを非表示にします。"
+		},
+		"enableKnowledgeMCP": {
+			"label": "ナレッジ MCP を有効にする",
+			"description": "新しいナレッジソースごとに MCP サーバーを作成します。"
+		},
+		"allowEmbeddingOptions": {
+			"label": "埋め込みオプションを許可",
+			"description": "ユーザーが新しいナレッジの埋め込みモデルを選べるようにします。"
+		},
+		"showActivityLog": {
+			"label": "アクティビティログを表示",
+			"description": "ルームメニューにアクティビティログを表示します。"
+		},
+		"showPlatformLinks": {
+			"label": "プラットフォームリンクを表示",
+			"description": "SEMOSS プラットフォームへのリンクを表示します。"
+		},
+		"enableFeedbackText": {
+			"label": "フィードバックテキストを有効にする",
+			"description": "回答を評価するときにコメントを追加できるようにします。"
+		},
+		"enableTableExport": {
+			"label": "テーブルのエクスポートを有効にする",
+			"description": "回答内のテーブルにエクスポートボタンを表示します。"
+		},
+		"enableTemperature": {
+			"label": "温度を有効にする",
+			"description": "ルーム設定に温度スライダーを表示します。"
+		},
+		"showSystemSkills": {
+			"label": "システムスキルを表示",
+			"description": "SYSTEM タグが付いたスキルをスキルピッカーに表示します。"
+		},
+		"showSystemTools": {
+			"label": "システムツールを表示",
+			"description": "SYSTEM タグが付いたツールをツールピッカーに表示します。"
+		}
+	},
+	"sections": {
+		"brand": {
+			"title": "ブランド",
+			"description": "このアプリに表示される名前、ロゴ、タブアイコン。"
+		},
+		"signIn": {
+			"title": "サインイン",
+			"description": "サインインフォームの周囲にサインインページが追加する内容。"
+		},
+		"label": "セクション",
+		"jump": "セクションへ移動",
+		"appearance": {
+			"title": "外観",
+			"description": "ダークモード、背景、色の上書き。"
+		},
+		"banner": {
+			"title": "バナー",
+			"description": "アプリ上部に表示されるメッセージ。"
+		},
+		"help": {
+			"title": "ヘルプメニュー",
+			"description": "ヘルプメニューのリンク(メニューの表示順)。"
+		},
+		"legal": {
+			"title": "法務とプライバシー",
+			"description": "利用規約、Cookie の同意、通知ページ。"
+		},
+		"home": {
+			"title": "ホームページ",
+			"description": "ランディングページに表示する内容と、一度だけ表示するお知らせ。"
+		},
+		"navigation": {
+			"title": "ナビゲーション",
+			"description": "サイドバーに表示する内容、追加リンク、ツアー。"
+		},
+		"chat": {
+			"title": "チャット",
+			"description": "チャット入力のオプション、デフォルト、ファイル、エラーメッセージ。"
+		},
+		"agents": {
+			"title": "エージェントとツール",
+			"description": "エージェントモード、新しいチャットのデフォルト、ツール。"
+		},
+		"knowledge": {
+			"title": "ナレッジ",
+			"description": "新しいナレッジの設定方法。"
+		},
+		"email": {
+			"title": "メール",
+			"description": "作成したメールの下書きの保存先。"
+		}
+	},
+	"fields": {
+		"brand": {
+			"name": "名前",
+			"logo": "ロゴ",
+			"logoDark": "ダークモード用ロゴ",
+			"logoDarkHint": "ダークなページに表示されます。空の場合はロゴを使用します。",
+			"favicon": "ファビコン",
+			"description": "説明",
+			"descriptionHint": "アプリ内の名前の下。",
+			"navName": "ナビゲーション名",
+			"navNameHint": "ナビゲーションに表示されます。空の場合は名前を使用します。",
+			"nameAccent": "名前のアクセント",
+			"nameAccentHint": "名前のうちアクセントカラーで表示する部分。名前の一部である必要があります。",
+			"faviconHint": "ブラウザーのタブアイコン。空の場合はデフォルトのアイコンを使用します。"
+		},
+		"appearance": {
+			"image": "背景画像",
+			"imageDark": "ダークモード用背景画像",
+			"imageDarkHint": "ダークなページに表示されます。空の場合は背景画像を使用します。",
+			"tokens": "トークン",
+			"tokensHint": "ライトおよびダークなページのデザイントークンを上書きします。デフォルトでは何も上書きされません。",
+			"imageHint": "ガラス面の背後に表示される画像。空の場合は組み込みのシーンを使用します。",
+			"illustrations": {
+				"landing": "ランディングのイラスト",
+				"landingDark": "ダークモード用ランディングのイラスト",
+				"workspace": "ワークスペースのイラスト",
+				"workspaceDark": "ダークモード用ワークスペースのイラスト",
+				"error": "エラーのイラスト",
+				"errorDark": "ダークモード用エラーのイラスト"
+			}
+		},
+		"signIn": {
+			"title": "見出し",
+			"message": "メッセージ"
+		},
+		"banner": "バナー",
+		"legal": {
+			"cookieBanner": "Cookie バナー",
+			"cookieModalHeader": "Cookie 設定の見出し",
+			"cookieModalBody": "Cookie 設定の本文",
+			"cookieNoticePage": "Cookie 通知ページ",
+			"privacyNoticePage": "プライバシー通知ページ",
+			"termsHeader": "利用規約の見出し",
+			"terms": "利用規約",
+			"termsHint": "ユーザーがサインインごとに一度同意する規約。空の場合はダイアログを表示しません。",
+			"policies": "Cookie ポリシー",
+			"policyName": "ポリシー名",
+			"policyHtml": "ポリシー",
+			"addPolicy": "ポリシーを追加"
+		},
+		"home": {
+			"landing": "ランディング",
+			"altLanding": "代替ランディング",
+			"footer": "フッター",
+			"altLandingKey": "代替ランディングのキー",
+			"altLandingKeyHint": "代わりに代替ランディングを表示する URL パラメーター。",
+			"announcement": "お知らせ",
+			"announcementKey": "お知らせのキー",
+			"announcementKeyHint": "各ユーザーにはお知らせが一度だけ表示されます。再表示するにはキーを変更してください。空の場合は表示しません。",
+			"announcementTitle": "お知らせのタイトル",
+			"announcementContent": "お知らせの内容"
+		},
+		"chat": {
+			"fileDragDisclaimer": "ファイルドラッグの注意書き",
+			"model": "デフォルトのモデル",
+			"modelHint": "新しいチャットで最初に使うモデル(JSON)。空の場合は最初のモデルを使用します。",
+			"temperature": "デフォルトの温度",
+			"temperatureHint": "0 から 1。空の場合はモデル自体の値を使用します。",
+			"allowedFileTypes": "許可するファイル形式",
+			"allowedFileTypesHint": "カンマ区切り(例: .pdf, .docx)。空の場合はすべての形式を許可します。",
+			"allowedUrlPrefixes": "許可する URL プレフィックス",
+			"allowedUrlPrefixesHint": "カンマ区切り。これらのいずれかで始まるリンクをチャットに追加できます。",
+			"gracefulErrors": "わかりやすいエラーメッセージ",
+			"gracefulErrorsHint": "一致するエラーを置き換える { \"pattern\", \"text\" } の JSON リスト。"
+		},
+		"bannerHint": "リンクは新しいタブで開きます。空の場合はバナーを表示しません。",
+		"help": {
+			"label": "ラベル",
+			"url": "URL",
+			"disabled": "無効",
+			"add": "リンクを追加"
+		},
+		"navigation": {
+			"expandedByDefault": "デフォルトで展開",
+			"expandedByDefaultHint": "アプリの読み込み時にサイドバーを開きます。",
+			"chatHistoryDate": "チャットの日付を表示",
+			"chatHistoryDateHint": "サイドバーで過去のチャットを日付ごとにまとめます。",
+			"headerItems": "上部のリンク",
+			"footerItems": "下部のリンク",
+			"item": {
+				"name": "名前",
+				"tooltip": "ツールチップ",
+				"path": "パス",
+				"url": "URL",
+				"icon": "アイコン",
+				"iconDark": "ダークモード用アイコン",
+				"embed": "アプリ内で開く",
+				"add": "リンクを追加"
+			},
+			"tour": "ツアー",
+			"tourHint": "ツアーの設定(JSON)。空の場合は組み込みのツアーを使用します。"
+		},
+		"agents": {
+			"agentMode": "エージェントモード",
+			"agentModeHint": "チャットをエージェントとして実行できるかどうかと、誰が決めるか。",
+			"agentModes": {
+				"off": "オフ",
+				"choice": "ユーザーが選択",
+				"followsAgent": "エージェントに従う",
+				"agentOnly": "エージェントのみ"
+			},
+			"defaultMode": "デフォルトのモード",
+			"defaultModes": {
+				"default": "アプリのデフォルト",
+				"chat": "チャット",
+				"agent": "エージェント"
+			},
+			"agentId": "デフォルトのエージェント",
+			"agentIdHint": "新しいチャットで最初に使うエージェントの id。空の場合は使用しません。",
+			"defaultTools": "デフォルトのツール",
+			"defaultToolsHint": "新しいチャットで最初に使うツールの JSON リスト。",
+			"toolAutoExecutionLimit": "ツールの自動実行上限",
+			"toolAutoExecutionLimitHint": "確認なしで実行するツール呼び出しの回数。空の場合は上限なし。",
+			"compactionStrategy": "コンテキストの圧縮",
+			"compactionStrategies": {
+				"AUTO": "自動",
+				"TOOL_PRUNE": "ツール結果を削減",
+				"SUMMARY": "要約"
+			}
+		},
+		"knowledge": {
+			"defaultEmbedderId": "デフォルトの埋め込みモデル",
+			"defaultEmbedderIdHint": "新しいナレッジで使用する埋め込みモデルの id。"
+		},
+		"email": {
+			"draftFolderName": "下書きフォルダー",
+			"draftFolderNameHint": "作成したメールの下書きを保存するメールボックスのフォルダー。"
+		}
+	},
+	"status": {
+		"active": "有効",
+		"unsaved": "未保存の変更"
+	},
+	"rows": {
+		"moveUp": "上へ移動",
+		"moveDown": "下へ移動",
+		"remove": "削除"
+	}
+}

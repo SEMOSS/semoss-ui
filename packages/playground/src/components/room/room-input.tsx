@@ -263,7 +263,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		const [isScrollable, setIsScrollable] = useState(false);
 		const [inputText, setInputText] = useState("");
 		const { root } = useRoot();
-		const canChooseMode = canChooseAgentMode(root.theme.featureFlags);
+		const canChooseMode = canChooseAgentMode(root.theme.chat.agentMode);
 		// connectors switched on or off in settings reach this chat at once
 		useUserConnectorsSync(room.connectors);
 		const afterMenuClose = useRef<(() => void) | null>(null);
@@ -653,9 +653,12 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								// Need pb-1 for scroll bar
 								<div className="max-h-24 shrink-0 overflow-y-auto ps-3.5 pe-3 pt-3 pb-1">
 									{files.length > 0 &&
-										root.theme.fileDragDisclaimer && (
+										root.theme.html.fileDragDisclaimer && (
 											<P className="text-muted-foreground -mt-1 pb-2 text-xs">
-												{root.theme.fileDragDisclaimer}
+												{
+													root.theme.html
+														.fileDragDisclaimer
+												}
 											</P>
 										)}
 									<FilePreviewGrid
@@ -671,7 +674,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							)}
 							<div className="flex min-h-0 min-w-0 flex-1 items-stretch overflow-hidden">
 								{root.theme.featureFlags
-									?.enablePromptOptimizer && (
+									.enablePromptOptimizer && (
 									<div
 										className={cn(
 											"shrink-0 ps-3.5",
@@ -713,7 +716,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													className={cn(
 														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 ps-3.5 pe-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
 														root.theme.featureFlags
-															?.enablePromptOptimizer &&
+															.enablePromptOptimizer &&
 															"ps-2.5",
 														hasAttachments
 															? "pt-0"
@@ -814,7 +817,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 															"text-muted-foreground pointer-events-none col-start-1 row-start-1 ps-3.5 pe-3 text-base select-none",
 															root.theme
 																.featureFlags
-																?.enablePromptOptimizer &&
+																.enablePromptOptimizer &&
 																"ps-2.5",
 															hasAttachments
 																? "pt-0"
@@ -844,7 +847,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								<div className="flex max-w-full min-w-0 items-center gap-1.5">
 									{!(
 										root.theme.featureFlags
-											?.hideToolsInIframe && isIframed
+											.hideToolsInIframe && isIframed
 									) && (
 										<DropdownMenu
 											open={menuOpen}
@@ -1053,7 +1056,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</Tooltip>
 									</div>
 									{root.theme.featureFlags
-										?.enableModelSelect && (
+										.enableModelSelect && (
 										<Tooltip>
 											<TooltipTrigger
 												render={
@@ -1197,7 +1200,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						workspace={agentChipWorkspace}
 						agentEditable={!!onWorkspaceChange}
 						allowDefaultAgent={offersDefaultAgent(
-							root.theme.featureFlags,
+							root.theme.chat.agentMode,
 						)}
 						isDefaultAgent={
 							onDefaultAgentChange ? isDefaultAgent : undefined

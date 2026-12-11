@@ -16,7 +16,16 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("@semoss/sdk/react", () => ({ useSessionPixel: () => query }));
 vi.mock("@/hooks/use-root", () => ({
-	useRoot: () => ({ root: { theme: { featureFlags: {} } } }),
+	useRoot: () => ({
+		root: {
+			theme: {
+				featureFlags: {},
+				html: {},
+				chat: { agentMode: "off" },
+				knowledge: { defaultEmbedderId: "" },
+			},
+		},
+	}),
 }));
 vi.mock("@semoss/shared", () => ({
 	MCPSelector: ({ values }: { values: MCPConfig[] }) => (

@@ -334,7 +334,10 @@ test("the cog leaves out Favorite where the chat history is hidden", async () =>
 	const user = userEvent.setup();
 	const room = createRoom();
 	runInAction(() => {
-		room.theme.featureFlags = { hideChatHistory: true };
+		room.theme.featureFlags = {
+			...room.theme.featureFlags,
+			hideChatHistory: true,
+		};
 	});
 	render(withActions(room, <RoomWorkbenchRail room={room} side="right" />));
 

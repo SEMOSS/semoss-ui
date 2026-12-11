@@ -56,9 +56,9 @@ export const NewKnowledgeFormBody = observer(
 		]);
 
 		const showEmbeddingOptions =
-			root.theme.featureFlags?.allowEmbeddingOptions;
-		const defaultEmbedderId = root.theme.defaultEmbedderId ?? "";
-		const runMCP = root.theme.featureFlags?.enableKnowledgeMCP;
+			root.theme.featureFlags.allowEmbeddingOptions;
+		const defaultEmbedderId = root.theme.knowledge.defaultEmbedderId ?? "";
+		const runMCP = root.theme.featureFlags.enableKnowledgeMCP;
 
 		const id = useId();
 		const form = useForm({

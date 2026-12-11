@@ -1,6 +1,7 @@
 import { observer } from "mobx-react-lite";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -9,7 +10,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { PrivacyPreferenceCenterModal } from "./privacy-preference-center-modal";
 
 interface CookieWrapperProps {
@@ -26,7 +26,8 @@ const cookieName = `smss-optional-cookie`;
  */
 export const CookieWrapper = observer((props: CookieWrapperProps) => {
 	const { children } = props;
-	const cookiePolicyBannerReact = usePlatformTheme().cookiePolicyBannerReact;
+	const cookiePolicyBannerReact =
+		usePlatformTheme("client").html.cookieBanner;
 
 	const [visible, setVisible] = useState(false);
 	const [viewCookiePolicy, setViewCookiePolicy] = useState(false);

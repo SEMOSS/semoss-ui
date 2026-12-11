@@ -389,11 +389,11 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 										autoFocus
 										enableKnowledgeMCP={
 											root.theme.featureFlags
-												?.enableKnowledgeMCP
+												.enableKnowledgeMCP
 										}
 										getPlatformUrl={
 											root.theme.featureFlags
-												?.showPlatformLinks
+												.showPlatformLinks
 												? mcpToPlatformUrl
 												: undefined
 										}
@@ -413,15 +413,15 @@ export const MCPOverlay: React.FC<MCPOverlayProps> = ({
 										autoFocus
 										enableKnowledgeMCP={
 											root.theme.featureFlags
-												?.enableKnowledgeMCP
+												.enableKnowledgeMCP
 										}
 										showSystemTools={
 											root.theme.featureFlags
-												?.showSystemTools
+												.showSystemTools
 										}
 										getPlatformUrl={
 											root.theme.featureFlags
-												?.showPlatformLinks
+												.showPlatformLinks
 												? mcpToPlatformUrl
 												: undefined
 										}

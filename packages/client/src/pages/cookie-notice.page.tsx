@@ -1,12 +1,12 @@
 import { Navigate } from "react-router";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
+import { usePlatformTheme } from "@semoss/shared";
 
 /**
  * The platform's cookie policy notice, from its theme. Without one, it goes to
  * the home page.
  */
 export const CookieNoticePage = () => {
-	const html = usePlatformTheme().cookiePolicyNoticePage;
+	const html = usePlatformTheme("client").html.cookieNoticePage;
 
 	if (!html) {
 		return <Navigate to="/" replace />;

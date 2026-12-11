@@ -29,7 +29,12 @@ const room = {
 	roomId: "r1",
 	metadata: { name: "Quarterly plan", dateCreated: "" },
 	options: { instructions: "", mcp: [] },
-	theme: { featureFlags: {} },
+	theme: {
+		featureFlags: {},
+		html: {},
+		chat: { agentMode: "off" },
+		knowledge: { defaultEmbedderId: "" },
+	},
 } as unknown as RoomStore;
 
 beforeEach(() => {

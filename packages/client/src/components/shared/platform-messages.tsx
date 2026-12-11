@@ -1,6 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useSession } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -11,7 +12,6 @@ import {
 } from "@semoss/ui/dialog";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
-import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { RawHtml } from "./raw-html";
 
 /**
@@ -49,13 +49,13 @@ const readAcceptedTerms = (key: string): boolean => {
  * them. The answer is kept in local storage for the current sign in.
  */
 export const PlatformMessages: React.FC = () => {
-	const { termsHeaderReact, termsReact } = usePlatformTheme();
+	const { termsHeader, terms: termsText } = usePlatformTheme("client").html;
 	const userEpoch = useSession((state) => state.user?.userEpoch ?? "");
 	const [acceptedTerms, setAcceptedTerms] = useState<boolean | null>(null);
 
 	const terms = {
-		header: termsHeaderReact,
-		text: termsReact,
+		header: termsHeader,
+		text: termsText,
 	};
 
 	useEffect(() => {

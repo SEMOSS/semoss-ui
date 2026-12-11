@@ -124,7 +124,7 @@ export const useWorkbenchPanels = (
 			onOpen: open({ kind: "settings" }, room.chatTools.openRoomSettings),
 		},
 	];
-	if (room.theme.featureFlags?.showActivityLog !== false) {
+	if (room.theme.featureFlags.showActivityLog !== false) {
 		panels.push({
 			kind: "room",
 			id: "activity",

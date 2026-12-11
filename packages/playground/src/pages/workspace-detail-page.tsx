@@ -214,7 +214,7 @@ export const WorkspaceDetailPage = observer(() => {
 						<AgentDefinition
 							workspace={definition}
 							{...getPlaygroundAgentLinks(
-								root.theme.featureFlags?.showPlatformLinks,
+								root.theme.featureFlags.showPlatformLinks,
 							)}
 						/>
 					</section>

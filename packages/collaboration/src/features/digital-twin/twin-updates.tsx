@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Progress } from "@semoss/ui/progress";
@@ -25,7 +26,6 @@ import {
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import type { VisibleResource } from "@/features/dashboard/use-visible-resource";
-import { useBrand } from "@/lib/brand";
 import {
 	applyTwinUpdate,
 	checkTwinUpdates,
@@ -160,7 +160,7 @@ interface TwinUpdatesProps {
  * often the server checks by itself.
  */
 export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
-	const { name: appName } = useBrand();
+	const appName = usePlatformTheme("collaboration").brand.name;
 	const { actions, insightId } = useInsight();
 	const session = useOptionalCollaborationSession();
 	const id = useId();
