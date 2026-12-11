@@ -20,7 +20,7 @@ export const TWIN_SOURCES = {
 		label: "Outlook",
 		icon: OutlookIcon,
 		description:
-			"Your mailbox. Save an email to add its whole conversation to this persona.",
+			"Save an email to add its whole conversation, or check subfolders to review their conversations together.",
 	},
 	calendar: {
 		label: "Calendar",

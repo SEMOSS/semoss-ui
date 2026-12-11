@@ -4,9 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runConnectorPixel } from "../core/connector-pixel";
 import { type MailFolders, useMailFolders } from "./use-mail-folders";
 
-vi.mock("@semoss/sdk/react", () => ({
-	useInsight: () => ({ insightId: "origin" }),
-}));
+const insight = vi.hoisted(() => ({ insightId: "origin" }));
+vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
 vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -18,16 +17,16 @@ const read = vi.mocked(runConnectorPixel);
 let snapshot: MailFolders | undefined;
 let root: Root;
 let container: HTMLDivElement;
-const Harness = () => {
-	snapshot = useMailFolders("microsoft");
+const Harness = ({ parentId }: { parentId?: string }) => {
+	snapshot = useMailFolders("microsoft", parentId);
 	return null;
 };
 const current = (): MailFolders => {
 	if (!snapshot) throw new Error("Hook has not rendered");
 	return snapshot;
 };
-const render = async () => {
-	await act(async () => root.render(<Harness />));
+const render = async (parentId?: string) => {
+	await act(async () => root.render(<Harness parentId={parentId} />));
 };
 /** A batch of top level folders as the server lists it, named by their ids. */
 const batch = (ids: string[], hasMore: boolean, count = ids.length) => ({
@@ -47,6 +46,7 @@ const deferred = () => {
 	return { promise, resolve, reject };
 };
 beforeEach(() => {
+	insight.insightId = "origin";
 	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 	read.mockReset();
 	snapshot = undefined;
@@ -163,3 +163,85 @@ it("ends the listing at a batch that holds nothing though more is said to follow
 	expect(ids()).toEqual(["a"]);
 	expect(current().more).toBeUndefined();
 });
+
+const children = (parentId: string, ids: string[], hasMore = false) => ({
+	parentId,
+	hasMore,
+	folders: ids.map((id) => ({
+		id,
+		name: id,
+		depth: 1,
+		parentId,
+		childFolderCount: 0,
+	})),
+});
+
+it("pages the current folder's immediate children, keeping their metadata and excluding the synthetic Inbox", async () => {
+	const parent = "archive:projects";
+	const first = children(parent, ["archive:planning"], true);
+	const next = children(parent, ["archive:planning", "archive:travel"]);
+	read.mockResolvedValueOnce(first).mockResolvedValueOnce(next);
+	await render(parent);
+	expect(current().folders).toMatchObject(first.folders);
+	await act(async () => current().more?.load());
+	expect(read.mock.calls).toEqual([
+		[
+			'MicrosoftOutlookListMailFolders(limit=[500], parentId=["archive:projects"]);',
+			"origin",
+		],
+		[
+			'MicrosoftOutlookListMailFolders(limit=[500], offset=[1], parentId=["archive:projects"]);',
+			"origin",
+		],
+	]);
+	expect(current().folders).toMatchObject(next.folders);
+	expect(current().more).toBeUndefined();
+});
+
+it("rejects an older server's unscoped first page", async () => {
+	read.mockResolvedValueOnce(batch(["unrelated"], false));
+	await render("projects");
+	expect(current().status).toBe("error");
+	expect(current().folders).toEqual([]);
+	expect(current().more).toBeUndefined();
+});
+
+it("rejects an unscoped continuation, keeping the valid children available for retry", async () => {
+	read.mockResolvedValueOnce(children("parent", ["one"], true))
+		.mockResolvedValueOnce(batch(["unrelated"], false))
+		.mockResolvedValueOnce(children("parent", ["two"]));
+	await render("parent");
+	await act(async () => current().more?.load());
+	expect(ids()).toEqual(["one"]);
+	expect(current().more?.error?.kind).toBe("other");
+	await act(async () => current().more?.load());
+	expect(ids()).toEqual(["one", "two"]);
+});
+
+it.each(["parent", "insight"])(
+	"keeps a late continuation isolated after switching %s",
+	async (change) => {
+		const stale = deferred();
+		const fresh = deferred();
+		const parent = change === "parent" ? "new-parent" : "original";
+		read.mockResolvedValueOnce(children("original", ["old"], true))
+			.mockReturnValueOnce(stale.promise)
+			.mockReturnValueOnce(fresh.promise)
+			.mockResolvedValueOnce(children(parent, ["second"]));
+		await render("original");
+		await act(async () => current().more?.load());
+		if (change === "insight") insight.insightId = "new-insight";
+		await render(parent);
+		expect(current().status).toBe("loading");
+		expect(current().folders).toEqual([]);
+		await act(async () => fresh.resolve(children(parent, ["first"], true)));
+		await act(async () => current().more?.load());
+		await act(async () => stale.resolve(children("original", ["stale"])));
+		expect(read).toHaveBeenLastCalledWith(
+			`MicrosoftOutlookListMailFolders(limit=[500], offset=[1], parentId=["${parent}"]);`,
+			insight.insightId,
+		);
+		expect(ids()).toEqual(["first", "second"]);
+		expect(current().more).toBeUndefined();
+	},
+);

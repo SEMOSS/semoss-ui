@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import type { ConnectorAccount } from "../core/connector.types";
@@ -29,9 +29,8 @@ export interface MailFoldersMore {
 /** A mailbox's folder listing, and its folders in the order a mail app shows them. */
 export interface MailFolders extends ConnectorQuery<MailFolder[]> {
 	/**
-	 * The inbox first, under its well known name and followed by the folders
-	 * inside it, then every other folder, each right after the one it sits in.
-	 * Only the inbox until the listing is read.
+	 * A mailbox tree starts with the inbox under its well known name.
+	 * A scoped listing contains only the immediate children Outlook returned.
 	 */
 	folders: MailFolder[];
 	/**
@@ -65,16 +64,26 @@ const NO_LATER_BATCHES: LaterBatches = {
  *
  * @param provider - The account whose mailbox is read, or null to read none
  * yet, which leaves the listing idle.
+ * @param parentId - Read only the immediate children of this Outlook folder.
  * @return The listing and the ordered folders.
  */
 export const useMailFolders = (
 	provider: ConnectorAccount | null,
+	parentId?: string,
 ): MailFolders => {
 	const { t } = useTranslation("connectors");
 	const { insightId } = useInsight();
+	const pixels =
+		provider && (parentId === undefined || provider === "microsoft")
+			? MAIL_APPS[provider].pixels
+			: null;
+	const parsePage = useCallback(
+		(raw: unknown) => parseMailFolderPage(raw, parentId),
+		[parentId],
+	);
 	const query = useConnectorQuery(
-		provider ? MAIL_APPS[provider].pixels.listFolders() : null,
-		parseMailFolderPage,
+		pixels?.listFolders(0, parentId) ?? null,
+		parsePage,
 	);
 	const first = query.data;
 	const [laterBatches, setLaterBatches] = useState(NO_LATER_BATCHES);
@@ -99,17 +108,14 @@ export const useMailFolders = (
 	const data = first ? [...read.values()] : null;
 
 	const load = (): void => {
-		if (!provider || !insightId || !first || reading.current === first) {
+		if (!pixels || !insightId || !first || reading.current === first) {
 			return;
 		}
 		reading.current = first;
 		const offset = pages.reduce((sum, page) => sum + page.rawCount, 0);
 		setLaterBatches({ ...later, first, isLoading: true, error: null });
-		runConnectorPixel(
-			MAIL_APPS[provider].pixels.listFolders(offset),
-			insightId,
-		)
-			.then(parseMailFolderPage)
+		runConnectorPixel(pixels.listFolders(offset, parentId), insightId)
+			.then(parsePage)
 			.then(
 				(page) => ({ added: [page], error: null }),
 				(error: unknown) => ({
@@ -137,7 +143,10 @@ export const useMailFolders = (
 	return {
 		...query,
 		data,
-		folders: orderMailFolders(data ?? [], t("mail.inbox")),
+		folders:
+			parentId === undefined
+				? orderMailFolders(data ?? [], t("mail.inbox"))
+				: (data ?? []),
 		// a batch that holds nothing ends the listing whatever it says of
 		// more: asking again would never stop
 		more:
