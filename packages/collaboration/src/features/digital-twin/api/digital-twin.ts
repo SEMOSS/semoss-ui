@@ -924,6 +924,50 @@ export function readTwinHoldings(
 	});
 }
 
+/**
+ * The documents a twin shares, for someone it is shared with. Reads only the
+ * twin's public folder, which a viewer may read, so unlike
+ * {@link readTwinHoldings} it never touches the owner's records.
+ *
+ * @returns Each file's name and the agent:/ path a chat reads it by, by path.
+ */
+export async function listSharedTwinFiles(
+	actions: InsightActions,
+	twinId: string,
+): Promise<{ name: string; agentPath: string }[]> {
+	const found = await callPixel(
+		actions,
+		pixel("SearchAppAssets", {
+			project: twinId,
+			filePath: TWIN_FILES_PATH,
+			search: ".",
+			options: ["regex"],
+		}),
+		z.array(z.object({ path: z.string(), type: z.string().optional() })),
+	);
+	const files: { name: string; agentPath: string }[] = [];
+	for (const item of found) {
+		const fullPath = `/${item.path.replace(/^\/+/, "")}`;
+		if (
+			item.type === "directory" ||
+			!fullPath.startsWith(`${TWIN_FILES_PATH}/`)
+		)
+			continue;
+		const path = fullPath.slice(TWIN_FILES_PATH.length);
+		const name = path.slice(path.lastIndexOf("/") + 1);
+		// the names the runtime's AgentFilesIndex leaves out of a chat's list
+		if (
+			!name ||
+			path.includes("/.") ||
+			name === "placeholder.txt" ||
+			path === "/agent-files-index.json"
+		)
+			continue;
+		files.push({ name, agentPath: `agent:${path}` });
+	}
+	return files.sort((a, b) => a.agentPath.localeCompare(b.agentPath));
+}
+
 const twinIndexSchema = z.object({
 	described: z.number(),
 	remaining: z.number(),

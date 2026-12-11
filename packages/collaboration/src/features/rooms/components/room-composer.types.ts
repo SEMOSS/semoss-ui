@@ -25,6 +25,14 @@ export interface ComposerPanelAction {
 	onSelect: () => void;
 }
 /** A saved prompt inserts editable text; it never submits automatically. */
+/** A file the conversation's agent holds, offered from the + menu to ask about. */
+export interface ComposerSharedFile {
+	/** The file's name, as shown in the menu. */
+	name: string;
+	/** Where the agent reads it, such as agent:/files/Travel plan.pdf. */
+	agentPath: string;
+}
+
 export interface ComposerPrompt {
 	id: string;
 	title: string;

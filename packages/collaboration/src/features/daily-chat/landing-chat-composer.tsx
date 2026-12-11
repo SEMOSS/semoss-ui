@@ -1,5 +1,8 @@
 import { useLocation } from "react-router";
-import type { ComposerPrompt } from "@/features/rooms/components/room-composer.types";
+import type {
+	ComposerPrompt,
+	ComposerSharedFile,
+} from "@/features/rooms/components/room-composer.types";
 import { NewChatWorkbenchProvider } from "./new-chat-workbench-provider";
 import { NewChatWorkspace } from "./new-chat-workspace";
 import { useNewChatController } from "./use-new-chat-controller";
@@ -18,6 +21,8 @@ interface LandingChatComposerProps {
 	isAgentLocked?: boolean;
 	/** Suggested first messages the user can edit before sending. */
 	starterPrompts?: readonly ComposerPrompt[];
+	/** Files the agent holds, offered from the + menu. */
+	sharedFiles?: readonly ComposerSharedFile[];
 }
 
 /** Start a conversation in place without opening a room yet. */
@@ -27,6 +32,7 @@ export function LandingChatComposer({
 	isHero,
 	isAgentLocked,
 	starterPrompts,
+	sharedFiles,
 }: LandingChatComposerProps) {
 	const location = useLocation();
 	const controller = useNewChatController(location.state, topicId, taskId);
@@ -51,6 +57,7 @@ export function LandingChatComposer({
 				isAgentLocked={isAgentLocked}
 				isFocused={isFocused}
 				starterPrompts={starterPrompts}
+				sharedFiles={sharedFiles}
 			/>
 		</NewChatWorkbenchProvider>
 	);

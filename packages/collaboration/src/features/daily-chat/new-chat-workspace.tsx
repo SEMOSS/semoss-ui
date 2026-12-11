@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import { connectorPanelActions } from "@/features/room-connectors/connector-panel-actions";
 import { useRoomConnectors } from "@/features/room-connectors/room-connectors.context";
-import type { ComposerPrompt } from "@/features/rooms/components/room-composer.types";
+import type {
+	ComposerPrompt,
+	ComposerSharedFile,
+} from "@/features/rooms/components/room-composer.types";
 import { ROOM_SETTINGS_PANEL_TYPE } from "@/features/rooms/components/room-settings-panel";
 import { useShowCurrentChat } from "@/features/rooms/current-chat";
 import type {
@@ -38,6 +41,8 @@ interface NewChatWorkspaceProps {
 	isFocused?: boolean;
 	/** Suggested first messages for the empty composer. */
 	starterPrompts?: readonly ComposerPrompt[];
+	/** Files the agent holds, offered from the + menu. */
+	sharedFiles?: readonly ComposerSharedFile[];
 }
 
 /** Compact overview composer with its tools available without leaving the page. */
@@ -54,6 +59,7 @@ export function NewChatWorkspace({
 	isAgentLocked,
 	isFocused,
 	starterPrompts,
+	sharedFiles,
 }: NewChatWorkspaceProps) {
 	useShowCurrentChat(session);
 	const workbench = useToolWorkbench();
@@ -124,6 +130,7 @@ export function NewChatWorkspace({
 				isAgentLocked={isAgentLocked}
 				isFocused={isFocused}
 				starterPrompts={starterPrompts}
+				sharedFiles={sharedFiles}
 				panelActions={[
 					{
 						id: "settings",
@@ -177,7 +184,7 @@ export function NewChatWorkspace({
 				<aside
 					hidden={!isOpen}
 					aria-label="Workbench"
-					className="relative h-128 min-h-0 min-w-0 bg-background"
+					className="bg-background relative h-128 min-h-0 min-w-0"
 				>
 					<ToolWorkbench />
 				</aside>
