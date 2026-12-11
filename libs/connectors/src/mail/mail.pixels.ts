@@ -56,12 +56,13 @@ const FOLDER_LIMIT = 500;
 /** The pixel for each mail operation a viewer runs, against one mailbox. */
 export interface MailPixels {
 	/**
-	 * One batch of the places the mailbox files mail, nested ones included.
+	 * One batch of the mailbox's folders, or just one Outlook folder's direct children.
 	 *
 	 * @param offset - How many folders the batches before it held; the first batch when left out.
+	 * @param parentId - The Outlook folder whose direct children to list.
 	 * @return The pixel.
 	 */
-	listFolders: (offset?: number) => string;
+	listFolders: (offset?: number, parentId?: string) => string;
 	/**
 	 * The newest emails in a folder, without their bodies.
 	 *
@@ -180,11 +181,12 @@ const outgoingKeys = (mail: OutgoingMail) => ({
  * @return The pixels.
  */
 export const mailPixels = (prefix: string): MailPixels => ({
-	listFolders: (offset) =>
+	listFolders: (offset, parentId) =>
 		call(`${prefix}ListMailFolders`, {
 			limit: FOLDER_LIMIT,
 			// left out for the first batch, so its pixel reads as it always has
 			offset: offset || undefined,
+			parentId: id(parentId),
 		}),
 	listMail: (options) =>
 		call(`${prefix}ListMail`, {
