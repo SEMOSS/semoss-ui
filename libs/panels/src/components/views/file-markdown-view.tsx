@@ -53,6 +53,7 @@ export const FileMarkdownView = ({
 		<div className="bg-background relative size-full overflow-hidden">
 			{viewMode === "raw" ? (
 				<CodeEditor
+					frameClassName="rounded-none border-0"
 					className="size-full"
 					code={buffer.content}
 					disabled={panel.readOnly}

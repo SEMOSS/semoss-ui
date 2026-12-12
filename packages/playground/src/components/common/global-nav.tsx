@@ -670,10 +670,10 @@ export const GlobalNav = observer(
 											}
 										>
 											{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
-											<div className="bg-sidebar sticky top-0 z-10">
+											<div className="sticky top-0 z-10 rounded-xl">
 												<SidebarGroupLabel
 													render={
-														<CollapsibleTrigger className="hover:text-sidebar-foreground w-full gap-2" />
+														<CollapsibleTrigger className="w-full gap-2" />
 													}
 												>
 													<span className="flex min-w-0 items-center gap-2 truncate">

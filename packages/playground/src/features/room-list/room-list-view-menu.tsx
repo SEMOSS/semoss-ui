@@ -4,6 +4,7 @@ import { Button } from "@semoss/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
@@ -120,39 +121,43 @@ export const RoomListViewMenu = ({
 				<TooltipContent side="bottom">{label}</TooltipContent>
 			</Tooltip>
 			<DropdownMenuContent align="end" className="w-44">
-				<DropdownMenuLabel className="text-muted-foreground text-xs">
-					{t("view.sortBy")}
-				</DropdownMenuLabel>
-				<DropdownMenuRadioGroup
-					value={sortValue}
-					onValueChange={handleSortChange}
-				>
-					{SORT_OPTIONS.map((option) => (
-						<DropdownMenuRadioItem
-							key={option.value}
-							value={option.value}
-						>
-							{t(option.labelKey)}
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="text-muted-foreground text-xs">
+						{t("view.sortBy")}
+					</DropdownMenuLabel>
+					<DropdownMenuRadioGroup
+						value={sortValue}
+						onValueChange={handleSortChange}
+					>
+						{SORT_OPTIONS.map((option) => (
+							<DropdownMenuRadioItem
+								key={option.value}
+								value={option.value}
+							>
+								{t(option.labelKey)}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="text-muted-foreground text-xs">
-					{t("view.groupBy")}
-				</DropdownMenuLabel>
-				<DropdownMenuRadioGroup
-					value={view.groupBy}
-					onValueChange={handleGroupChange}
-				>
-					{GROUP_OPTIONS.map((option) => (
-						<DropdownMenuRadioItem
-							key={option.value}
-							value={option.value}
-						>
-							{t(option.labelKey)}
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="text-muted-foreground text-xs">
+						{t("view.groupBy")}
+					</DropdownMenuLabel>
+					<DropdownMenuRadioGroup
+						value={view.groupBy}
+						onValueChange={handleGroupChange}
+					>
+						{GROUP_OPTIONS.map((option) => (
+							<DropdownMenuRadioItem
+								key={option.value}
+								value={option.value}
+							>
+								{t(option.labelKey)}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

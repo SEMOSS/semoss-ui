@@ -72,6 +72,7 @@ export const FileDownloadView = ({ config, onControls }: FileViewProps) => {
 	return (
 		<div className="relative size-full">
 			<CodeEditor
+				frameClassName="rounded-none border-0"
 				className="size-full"
 				code={panel.read.data}
 				disabled

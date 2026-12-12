@@ -84,11 +84,12 @@ export const MCPRawJsonEditor = ({
 
 			<section
 				aria-label="Raw MCP JSON"
-				className={`min-h-0 flex-1 rounded-xl ${
+				className={`min-h-0 flex-1 ${
 					error ? "ring-destructive ring-1" : ""
 				}`}
 			>
 				<CodeEditor
+					frameClassName="rounded-none border-0"
 					code={value}
 					language="json"
 					disabled={readOnly}

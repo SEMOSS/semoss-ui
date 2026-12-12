@@ -125,7 +125,7 @@ export const WorkbenchTabset: FC<WorkbenchTabsetProps> = ({ node }) => {
 						data-tabstrip={node.id}
 						role="tablist"
 						aria-label="Panels"
-						className="border-border flex min-w-0 flex-none items-center gap-1 border-b px-1.5 py-1.5"
+						className="border-border flex min-w-0 flex-none items-center justify-between gap-1 border-b px-1.5 py-1.5"
 					>
 						<WorkbenchTabStrip
 							panelIds={node.panelIds}

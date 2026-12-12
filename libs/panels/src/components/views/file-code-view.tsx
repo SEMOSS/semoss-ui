@@ -31,6 +31,7 @@ export const FileCodeView = ({ config, rename, onControls }: FileViewProps) => {
 		<div className="relative size-full">
 			<CodeEditor
 				className="size-full"
+				frameClassName="rounded-none border-none"
 				code={buffer.content}
 				disabled={panel.readOnly}
 				language={getCodeEditorLanguage(config.path)}

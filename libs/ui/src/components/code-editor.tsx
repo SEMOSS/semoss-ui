@@ -35,6 +35,8 @@ export type { CodeEditorMenuItem };
 export interface CodeEditorProps {
 	/** Classes for Monaco's own wrapper inside the frame. */
 	className?: string;
+	/** Classes for Monaco's frame wrapper inside the component. */
+	frameClassName?: string;
 	/** Editor contents (Monaco's `value`). */
 	code: string;
 	/** Renders the editor read-only (Monaco's `options.readOnly`). */
@@ -280,6 +282,7 @@ export const CodeEditor = React.forwardRef<
 	(
 		{
 			className,
+			frameClassName,
 			code,
 			disabled = false,
 			onChange,
@@ -358,6 +361,7 @@ export const CodeEditor = React.forwardRef<
 						className={cn(
 							CODE_EDITOR_FRAME_CLASS,
 							"text-muted-foreground flex items-center justify-center",
+							frameClassName,
 						)}
 					>
 						<Spinner />
@@ -369,7 +373,7 @@ export const CodeEditor = React.forwardRef<
 					<ContextMenuTrigger
 						ref={frameRef}
 						data-slot="code-editor"
-						className={CODE_EDITOR_FRAME_CLASS}
+						className={cn(CODE_EDITOR_FRAME_CLASS, frameClassName)}
 					>
 						<LazyMonacoEditor
 							className={className}

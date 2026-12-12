@@ -128,6 +128,7 @@ export const FileNotebookView = ({
 	const body =
 		viewMode === "raw" ? (
 			<CodeEditor
+				frameClassName="rounded-none border-0"
 				className="size-full"
 				code={buffer.content}
 				disabled={panel.readOnly}
