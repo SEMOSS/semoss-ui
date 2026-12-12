@@ -8,7 +8,14 @@ import {
 	Table,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+	type MouseEvent,
+	memo,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { TableInterface } from "@semoss/sdk";
 import { DataTypeIcon } from "@semoss/shared";
@@ -56,6 +63,42 @@ import {
 } from "./database-script-templates";
 import { DatabaseUploadFile } from "./database-upload-file";
 
+/** Tables open by default only while the whole tree stays small. */
+const EXPAND_BY_DEFAULT_MAX_COLUMNS = 500;
+
+/** What a right-click landed on: a table, or one of its columns. */
+interface MenuTarget {
+	table: string;
+	column?: string;
+}
+
+/**
+ * One column of a table. It has no menu of its own; the tree's single menu
+ * reads the table and column off the row that was right-clicked.
+ */
+const DatabaseColumnRow = memo(function DatabaseColumnRow({
+	table,
+	column,
+	type,
+}: {
+	table: string;
+	column: string;
+	type: string;
+}) {
+	return (
+		<div
+			className="hover:bg-muted/50 flex items-center gap-2 rounded-sm px-2 py-1.5"
+			title="Right-click for column actions"
+			data-menu-table={table}
+			data-menu-column={column}
+			data-testid={`database-columns--column-${table}-${column}`}
+		>
+			<DataTypeIcon type={type} />
+			<span className="truncate text-sm">{column}</span>
+		</div>
+	);
+});
+
 function getActionKey(action: { label: string }): string {
 	return action.label
 		.toLowerCase()
@@ -94,6 +137,19 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 	>({});
 	const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 	const [uploadTargetTable, setUploadTargetTable] = useState("");
+	const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+
+	// a large database starts collapsed, so its columns are not all drawn at once
+	const expandByDefault = useMemo(
+		() =>
+			structure.reduce(
+				(total, table) => total + table.columns.length,
+				0,
+			) <= EXPAND_BY_DEFAULT_MAX_COLUMNS,
+		[structure],
+	);
+	// a search shows the matching columns of every table it finds
+	const isSearching = searchTerm !== "";
 
 	// Sync expanded state when the structure changes — new tables default to expanded,
 	// and tables no longer in the structure are dropped from state.
@@ -101,11 +157,11 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 		setExpandedTables((prev) => {
 			const next: Record<string, boolean> = {};
 			for (const table of structure) {
-				next[table.table] = prev[table.table] ?? true;
+				next[table.table] = prev[table.table] ?? expandByDefault;
 			}
 			return next;
 		});
-	}, [structure]);
+	}, [structure, expandByDefault]);
 
 	// Filter structure by search term, matching against table names and column names.
 	// Spaces in the search term are treated as underscores to match database naming conventions.
@@ -154,7 +210,9 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 
 	const allExpanded =
 		searchedStructure.length > 0 &&
-		searchedStructure.every((t) => !!expandedTables[t.table]);
+		searchedStructure.every(
+			(t) => expandedTables[t.table] ?? expandByDefault,
+		);
 
 	// Toggles all currently visible (searched) tables between expanded and collapsed.
 	const toggleAllTables = () => {
@@ -204,6 +262,23 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 		setUploadTargetTable(tableName);
 		setUploadDialogOpen(true);
 	};
+
+	// Records what was right-clicked, for the tree's single menu to act on. A
+	// click on anything but a table or a column opens no menu.
+	const handleContextMenu = useCallback((event: MouseEvent<HTMLElement>) => {
+		const row = (event.target as HTMLElement).closest<HTMLElement>(
+			"[data-menu-table]",
+		);
+		if (!row?.dataset.menuTable) {
+			setMenuTarget(null);
+			event.preventDefault();
+			return;
+		}
+		setMenuTarget({
+			table: row.dataset.menuTable,
+			column: row.dataset.menuColumn,
+		});
+	}, []);
 
 	// Updates the expanded/collapsed state for a single table.
 	const handleTableOpenChange = useCallback(
@@ -307,36 +382,43 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 					)}
 
 					{!isLoading && !error && (
-						<div className="space-y-1 px-2 pb-2">
-							{searchedStructure.length > 0 && (
-								<div className="space-y-2">
-									{searchedStructure.map((table) => (
-										<Collapsible
-											key={table.table}
-											open={
-												expandedTables[table.table] ??
-												true
-											}
-											onOpenChange={(open) =>
-												handleTableOpenChange(
-													table.table,
-													open,
-												)
-											}
-										>
-											<div
-												className="border-border bg-background overflow-hidden rounded-md border shadow-sm"
-												data-testid={`database-columns--table-${table.table}`}
-											>
-												<ContextMenu>
-													{/* Keep the tooltip root outside the asChild chain so handlers reach the button. */}
-													<Tooltip
-														disableHoverableContent={
-															false
-														}
+						// One menu for the whole tree. A menu for every table and
+						// column puts a document key listener on the page for each,
+						// which is thousands on a large database and runs on every key
+						// typed anywhere, the query editor included.
+						<ContextMenu>
+							<ContextMenuTrigger
+								asChild
+								onContextMenu={handleContextMenu}
+							>
+								<div className="space-y-1 px-2 pb-2">
+									{searchedStructure.length > 0 && (
+										<div className="space-y-2">
+											{searchedStructure.map((table) => (
+												<Collapsible
+													key={table.table}
+													open={
+														isSearching ||
+														(expandedTables[
+															table.table
+														] ??
+															expandByDefault)
+													}
+													onOpenChange={(open) =>
+														handleTableOpenChange(
+															table.table,
+															open,
+														)
+													}
+												>
+													<div
+														className="border-border bg-background overflow-hidden rounded-md border shadow-sm"
+														data-testid={`database-columns--table-${table.table}`}
 													>
-														<ContextMenuTrigger
-															asChild
+														<Tooltip
+															disableHoverableContent={
+																false
+															}
 														>
 															<CollapsibleTrigger
 																asChild
@@ -347,6 +429,9 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																	<Button
 																		variant="secondary"
 																		className="w-full justify-between rounded-none has-[>svg]:px-3"
+																		data-menu-table={
+																			table.table
+																		}
 																		data-testid={`database-columns--table-header-${table.table}`}
 																	>
 																		<span className="flex min-w-0 items-center gap-2">
@@ -372,10 +457,12 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																				aria-hidden="true"
 																				className={cn(
 																					"text-muted-foreground size-4 transition-transform",
-																					expandedTables[
-																						table
-																							.table
-																					] &&
+																					(isSearching ||
+																						(expandedTables[
+																							table
+																								.table
+																						] ??
+																							expandByDefault)) &&
 																						"rotate-180",
 																				)}
 																			/>
@@ -383,205 +470,182 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																	</Button>
 																</TooltipTrigger>
 															</CollapsibleTrigger>
-														</ContextMenuTrigger>
-														<TooltipContent
-															sideOffset={4}
-															className="max-w-xs break-words"
-														>
-															{
-																"Right-click for table actions"
-															}
-														</TooltipContent>
-													</Tooltip>
-													<ContextMenuContent
-														data-testid={`database-columns--table-menu-${table.table}`}
-													>
-														{canUpload && (
-															<>
-																<ContextMenuItem
-																	title={t(
-																		"columns.uploadDescription",
-																	)}
-																	onSelect={() =>
-																		openUpload(
-																			table.table,
-																		)
-																	}
-																	data-testid={`database-columns--table-action-${table.table}-upload-file`}
-																>
-																	{t(
-																		"columns.upload",
-																	)}
-																</ContextMenuItem>
-																<ContextMenuSeparator />
-															</>
-														)}
-														{tableActionGroups.map(
-															(group) => (
-																<ContextMenuSub
-																	key={`${table.table}-${group.label}`}
-																>
-																	<ContextMenuSubTrigger>
-																		{
-																			group.label
-																		}
-																	</ContextMenuSubTrigger>
-																	<ContextMenuSubContent>
-																		{group.actions.map(
-																			(
-																				action,
-																			) => (
-																				<ContextMenuItem
-																					key={
-																						action.label
-																					}
-																					variant={
-																						group.label ===
-																						"Destructive"
-																							? "destructive"
-																							: "default"
-																					}
-																					title={
-																						action.description
-																					}
-																					onSelect={() =>
-																						handleTableAction(
-																							table.table,
-																							action,
-																						)
-																					}
-																					data-testid={`database-columns--table-action-${table.table}-${getActionKey(action)}`}
-																				>
-																					{
-																						action.label
-																					}
-																				</ContextMenuItem>
-																			),
-																		)}
-																	</ContextMenuSubContent>
-																</ContextMenuSub>
-															),
-														)}
-													</ContextMenuContent>
-												</ContextMenu>
+															<TooltipContent
+																sideOffset={4}
+																className="max-w-xs break-words"
+															>
+																{
+																	"Right-click for table actions"
+																}
+															</TooltipContent>
+														</Tooltip>
 
-												<CollapsibleContent>
-													<div className="border-border space-y-1 border-t px-2 py-2">
-														{table.columns.map(
-															(column) => (
-																<ContextMenu
-																	key={`${table.table}-${column.column}`}
-																>
-																	<ContextMenuTrigger
-																		asChild
-																	>
-																		<div
-																			className="hover:bg-muted/50 flex items-center gap-2 rounded-sm px-2 py-1.5"
-																			title="Right-click for column actions"
-																			data-testid={`database-columns--column-${table.table}-${column.column}`}
-																		>
-																			<DataTypeIcon
-																				type={
-																					column.type
-																				}
-																			/>
-																			<span className="truncate text-sm">
-																				{
-																					column.column
-																				}
-																			</span>
-																		</div>
-																	</ContextMenuTrigger>
-																	<ContextMenuContent
-																		data-testid={`database-columns--column-menu-${table.table}-${column.column}`}
-																	>
-																		{columnActionGroups.map(
-																			(
-																				group,
-																			) => (
-																				<ContextMenuSub
-																					key={`${table.table}-${column.column}-${group.label}`}
-																				>
-																					<ContextMenuSubTrigger>
-																						{
-																							group.label
-																						}
-																					</ContextMenuSubTrigger>
-																					<ContextMenuSubContent>
-																						{group.actions.map(
-																							(
-																								action,
-																							) => (
-																								<ContextMenuItem
-																									key={
-																										action.label
-																									}
-																									variant={
-																										group.label ===
-																										"Destructive"
-																											? "destructive"
-																											: "default"
-																									}
-																									title={
-																										action.description
-																									}
-																									onSelect={() =>
-																										handleColumnAction(
-																											table.table,
-																											column.column,
-																											action,
-																										)
-																									}
-																									data-testid={`database-columns--column-action-${table.table}-${column.column}-${getActionKey(action)}`}
-																								>
-																									{
-																										action.label
-																									}
-																								</ContextMenuItem>
-																							),
-																						)}
-																					</ContextMenuSubContent>
-																				</ContextMenuSub>
-																			),
-																		)}
-																	</ContextMenuContent>
-																</ContextMenu>
-															),
-														)}
+														<CollapsibleContent>
+															<div className="border-border space-y-1 border-t px-2 py-2">
+																{table.columns.map(
+																	(
+																		column,
+																	) => (
+																		<DatabaseColumnRow
+																			key={`${table.table}-${column.column}`}
+																			table={
+																				table.table
+																			}
+																			column={
+																				column.column
+																			}
+																			type={
+																				column.type
+																			}
+																		/>
+																	),
+																)}
+															</div>
+														</CollapsibleContent>
 													</div>
-												</CollapsibleContent>
-											</div>
-										</Collapsible>
-									))}
-								</div>
-							)}
+												</Collapsible>
+											))}
+										</div>
+									)}
 
-							{structure.length === 0 ? (
-								<div
-									className="flex w-full flex-col items-center gap-3 px-2 py-6 text-center"
-									data-testid="database-columns--empty"
-								>
-									<Muted>{t("columns.empty")}</Muted>
-									{canUpload && (
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={() => openUpload("")}
-											data-testid="database-columns--empty-new-table-btn"
+									{structure.length === 0 ? (
+										<div
+											className="flex w-full flex-col items-center gap-3 px-2 py-6 text-center"
+											data-testid="database-columns--empty"
 										>
-											<FileUp />
-											{t("columns.newTable")}
-										</Button>
+											<Muted>{t("columns.empty")}</Muted>
+											{canUpload && (
+												<Button
+													variant="outline"
+													size="sm"
+													onClick={() =>
+														openUpload("")
+													}
+													data-testid="database-columns--empty-new-table-btn"
+												>
+													<FileUp />
+													{t("columns.newTable")}
+												</Button>
+											)}
+										</div>
+									) : (
+										searchedStructure.length === 0 && (
+											<div className="w-full px-2 py-4 text-center">
+												<Muted>
+													{t("columns.noResults")}
+												</Muted>
+											</div>
+										)
 									)}
 								</div>
-							) : (
-								searchedStructure.length === 0 && (
-									<div className="w-full px-2 py-4 text-center">
-										<Muted>{t("columns.noResults")}</Muted>
-									</div>
-								)
-							)}
-						</div>
+							</ContextMenuTrigger>
+							<ContextMenuContent
+								data-testid={
+									menuTarget?.column === undefined
+										? `database-columns--table-menu-${menuTarget?.table}`
+										: `database-columns--column-menu-${menuTarget.table}-${menuTarget.column}`
+								}
+							>
+								{menuTarget &&
+									menuTarget.column === undefined && (
+										<>
+											{canUpload && (
+												<>
+													<ContextMenuItem
+														title={t(
+															"columns.uploadDescription",
+														)}
+														onSelect={() =>
+															openUpload(
+																menuTarget.table,
+															)
+														}
+														data-testid={`database-columns--table-action-${menuTarget.table}-upload-file`}
+													>
+														{t("columns.upload")}
+													</ContextMenuItem>
+													<ContextMenuSeparator />
+												</>
+											)}
+											{tableActionGroups.map((group) => (
+												<ContextMenuSub
+													key={group.label}
+												>
+													<ContextMenuSubTrigger>
+														{group.label}
+													</ContextMenuSubTrigger>
+													<ContextMenuSubContent>
+														{group.actions.map(
+															(action) => (
+																<ContextMenuItem
+																	key={
+																		action.label
+																	}
+																	variant={
+																		group.label ===
+																		"Destructive"
+																			? "destructive"
+																			: "default"
+																	}
+																	title={
+																		action.description
+																	}
+																	onSelect={() =>
+																		handleTableAction(
+																			menuTarget.table,
+																			action,
+																		)
+																	}
+																	data-testid={`database-columns--table-action-${menuTarget.table}-${getActionKey(action)}`}
+																>
+																	{
+																		action.label
+																	}
+																</ContextMenuItem>
+															),
+														)}
+													</ContextMenuSubContent>
+												</ContextMenuSub>
+											))}
+										</>
+									)}
+								{menuTarget &&
+									menuTarget.column !== undefined &&
+									columnActionGroups.map((group) => (
+										<ContextMenuSub key={group.label}>
+											<ContextMenuSubTrigger>
+												{group.label}
+											</ContextMenuSubTrigger>
+											<ContextMenuSubContent>
+												{group.actions.map((action) => (
+													<ContextMenuItem
+														key={action.label}
+														variant={
+															group.label ===
+															"Destructive"
+																? "destructive"
+																: "default"
+														}
+														title={
+															action.description
+														}
+														onSelect={() =>
+															handleColumnAction(
+																menuTarget.table,
+																menuTarget.column as string,
+																action,
+															)
+														}
+														data-testid={`database-columns--column-action-${menuTarget.table}-${menuTarget.column}-${getActionKey(action)}`}
+													>
+														{action.label}
+													</ContextMenuItem>
+												))}
+											</ContextMenuSubContent>
+										</ContextMenuSub>
+									))}
+							</ContextMenuContent>
+						</ContextMenu>
 					)}
 				</div>
 			</div>
