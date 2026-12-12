@@ -27,7 +27,7 @@ import { AppName, BrandName } from "@/components/common/brand";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { type InsightActions, pixel } from "@/lib/pixel";
 import { personaInterviewPath, personaPath } from "@/lib/workspace-paths";
-import { finishSetup, getSetupState } from "./onboarding-api";
+import { finishSetup, getSetupState, startNotesSetup } from "./onboarding-api";
 import { rememberSetupEnded } from "./use-needs-onboarding";
 
 type Row = Record<string, unknown>;
@@ -60,6 +60,7 @@ export function LiveOnboarding({
 	);
 	const [isConnecting, setIsConnecting] = useState(false);
 	const [isFinishing, setIsFinishing] = useState(false);
+	const [notesStarted, setNotesStarted] = useState(false);
 	const [error, setError] = useState("");
 
 	// About you fields
@@ -106,6 +107,20 @@ export function LiveOnboarding({
 			active = false;
 		};
 	}, [actions, profileLoaded, stage]);
+
+	// the owner's first notes are written in the background while they set up; the server starts it once
+	useEffect(() => {
+		if (!microsoftSignedIn || notesStarted) return;
+		let active = true;
+		void startNotesSetup(actions)
+			.then((started) => {
+				if (active && started) setNotesStarted(true);
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [actions, microsoftSignedIn, notesStarted]);
 
 	const handleConnectMicrosoft = async (): Promise<void> => {
 		setIsConnecting(true);
@@ -305,6 +320,14 @@ export function LiveOnboarding({
 									</Button>
 								)}
 							</div>
+
+							{notesStarted && (
+								<P className="text-muted-foreground text-xs">
+									Your first notes are being written in the
+									background from your recent mail, chats,
+									calendar, and files. You can keep going.
+								</P>
+							)}
 
 							<div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
 								<Button
