@@ -160,7 +160,7 @@ export function CollaborationFrame() {
 		setIsUnpinned(!next);
 	}
 	return (
-		<div className="collaboration-frame text-foreground relative -m-4 flex h-dvh min-h-0 w-auto flex-row overflow-hidden">
+		<div className="collaboration-frame text-foreground relative flex h-dvh min-h-0 w-auto flex-row overflow-hidden">
 			<a
 				href={`#${mainId}`}
 				className="focus:bg-background sr-only focus:not-sr-only focus:absolute focus:z-30 focus:p-3"

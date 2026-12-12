@@ -115,8 +115,8 @@ export function WhatNeedsMeCard({
 		<Card
 			className={
 				compact
-					? "min-w-0 gap-3 overflow-hidden p-4 shadow-none"
-					: "min-w-0 gap-4 overflow-hidden p-5 shadow-none"
+					? "min-w-0 overflow-hidden px-4"
+					: "min-w-0 gap-4 overflow-hidden px-(--card-spacing)"
 			}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">

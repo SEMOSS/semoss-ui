@@ -42,12 +42,7 @@ import {
 import { Input } from "@semoss/ui/input";
 import { Separator } from "@semoss/ui/separator";
 import { toast } from "@semoss/ui/toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { TreeView, TreeViewItem } from "@semoss/ui/tree-view";
 import { H3 } from "@semoss/ui/typography";
 import { useWorkbench } from "@semoss/workbench";
@@ -756,50 +751,48 @@ export const LayersPanel = observer((): JSX.Element => {
 										autoFocus
 									/>
 								</div>
-								<TooltipProvider>
-									<Tooltip>
-										<TooltipTrigger
-											render={
-												<span
-													className="inline-flex"
-													tabIndex={
-														rename ? 0 : undefined
-													}
-												/>
-											}
-										>
-											<Button
-												aria-label="Save layer name"
-												disabled={rename}
-												size="icon"
-												onMouseDown={(e) =>
-													e.stopPropagation()
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<span
+												className="inline-flex"
+												tabIndex={
+													rename ? 0 : undefined
 												}
-												className="h-6 w-6 bg-transparent p-0"
-												onClick={(e) => {
-													e.stopPropagation();
-													handleRename(block.id);
-													setRename(true);
-													setEditingBlockId(null);
-												}}
-												variant="secondary"
-											>
-												<CircleCheck
-													className={`h-4 w-4 ${
-														rename
-															? "text-muted-foreground"
-															: "text-primary"
-													}`}
-												/>
-											</Button>
-										</TooltipTrigger>
-										{rename && (
-											<TooltipContent side="top">
-												Block name already exists
-											</TooltipContent>
-										)}
-									</Tooltip>
-								</TooltipProvider>
+											/>
+										}
+									>
+										<Button
+											aria-label="Save layer name"
+											disabled={rename}
+											size="icon"
+											onMouseDown={(e) =>
+												e.stopPropagation()
+											}
+											className="h-6 w-6 bg-transparent p-0"
+											onClick={(e) => {
+												e.stopPropagation();
+												handleRename(block.id);
+												setRename(true);
+												setEditingBlockId(null);
+											}}
+											variant="secondary"
+										>
+											<CircleCheck
+												className={`h-4 w-4 ${
+													rename
+														? "text-muted-foreground"
+														: "text-primary"
+												}`}
+											/>
+										</Button>
+									</TooltipTrigger>
+									{rename && (
+										<TooltipContent side="top">
+											Block name already exists
+										</TooltipContent>
+									)}
+								</Tooltip>
 							</div>
 						) : (
 							<span className="text-muted-foreground block truncate text-xs leading-4">

@@ -62,7 +62,7 @@ export function OrgChartPerson({
 		<Button
 			type="button"
 			variant="outline"
-			className={cn(layout, "bg-card shadow-none")}
+			className={cn(layout, "bg-card")}
 			disabled={disabled}
 			aria-label={`Show org chart for ${[person.name, person.title, candidate && person.email].filter(Boolean).join(", ")}`}
 			onClick={() => onNavigate(target)}

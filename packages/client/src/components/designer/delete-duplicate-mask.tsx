@@ -20,12 +20,7 @@ import {
 } from "@semoss/renderer";
 import { useSession } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import DuplicateIcon from "@/assets/img/Duplicate.svg";
 import { useDesigner } from "@/hooks/useDesigner";
 import {
@@ -399,126 +394,123 @@ export const DeleteDuplicateMask = observer(
 					...getStyle(),
 				}}
 			>
-				<TooltipProvider>
-					<div
-						className="border-border bg-popover flex rounded border"
-						style={{
-							boxShadow:
-								"0px 5px 22px 0px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
-						}}
-					>
-						{isIterationOrContainer && (
-							<>
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<button
-												aria-label={
-													isChangeable
-														? "Swap Child Block"
-														: "Add Block to Content"
-												}
-												type="button"
-												className={iconButtonClass}
-												onClick={(e) => {
-													if (isForm) {
-														window.dispatchEvent(
-															new CustomEvent(
-																"FORM_MENU_OPEN",
-																{
-																	detail: {
-																		formId: block.id,
-																	},
-																},
-															),
-														);
-													} else {
-														setAnchorEl(
-															e.currentTarget as HTMLElement,
-														);
-													}
-												}}
-											/>
-										}
-									>
-										{isChangeable ? (
-											<ArrowLeftRight className="size-4" />
-										) : (
-											<Plus className="size-4" />
-										)}
-									</TooltipTrigger>
-									<TooltipContent>
-										{isChangeable
-											? "Swap Child Block"
-											: "Add Block to Content"}
-									</TooltipContent>
-								</Tooltip>
-
-								{anchorEl && showQuickMenu && (
-									<QuickMenu
-										parentId={block.id}
-										anchorEl={anchorEl}
-										quickMenu={quickMenu}
-										onClose={() => setAnchorEl(null)}
-										onSelect={addBlock}
-									/>
-								)}
-							</>
-						)}
-						{isAdmin && (
+				<div
+					className="border-border bg-popover flex rounded border"
+					style={{
+						boxShadow:
+							"0px 5px 22px 0px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
+					}}
+				>
+					{isIterationOrContainer && (
+						<>
 							<Tooltip>
 								<TooltipTrigger
 									render={
 										<button
-											aria-label={"Add to client"}
+											aria-label={
+												isChangeable
+													? "Swap Child Block"
+													: "Add Block to Content"
+											}
 											type="button"
 											className={iconButtonClass}
-											onClick={() => setOpenModal(true)}
+											onClick={(e) => {
+												if (isForm) {
+													window.dispatchEvent(
+														new CustomEvent(
+															"FORM_MENU_OPEN",
+															{
+																detail: {
+																	formId: block.id,
+																},
+															},
+														),
+													);
+												} else {
+													setAnchorEl(
+														e.currentTarget as HTMLElement,
+													);
+												}
+											}}
 										/>
 									}
 								>
-									<SquarePlus className="size-4" />
+									{isChangeable ? (
+										<ArrowLeftRight className="size-4" />
+									) : (
+										<Plus className="size-4" />
+									)}
 								</TooltipTrigger>
-								<TooltipContent>Add to client</TooltipContent>
+								<TooltipContent>
+									{isChangeable
+										? "Swap Child Block"
+										: "Add Block to Content"}
+								</TooltipContent>
 							</Tooltip>
-						)}
+
+							{anchorEl && showQuickMenu && (
+								<QuickMenu
+									parentId={block.id}
+									anchorEl={anchorEl}
+									quickMenu={quickMenu}
+									onClose={() => setAnchorEl(null)}
+									onSelect={addBlock}
+								/>
+							)}
+						</>
+					)}
+					{isAdmin && (
 						<Tooltip>
 							<TooltipTrigger
 								render={
 									<button
-										aria-label={"Duplicate"}
+										aria-label={"Add to client"}
 										type="button"
 										className={iconButtonClass}
-										onClick={onDuplicate}
+										onClick={() => setOpenModal(true)}
 									/>
 								}
 							>
-								<img src={DuplicateIcon} alt="Duplicate Icon" />
+								<SquarePlus className="size-4" />
 							</TooltipTrigger>
-							<TooltipContent>Duplicate</TooltipContent>
+							<TooltipContent>Add to client</TooltipContent>
 						</Tooltip>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<button
-										aria-label={"Delete"}
-										type="button"
-										className={iconButtonClass}
-										onClick={
-											designer.rendered ===
-											designer.selected
-												? onClear
-												: onDelete
-										}
-									/>
-								}
-							>
-								<Trash2 className="size-4" />
-							</TooltipTrigger>
-							<TooltipContent>Delete</TooltipContent>
-						</Tooltip>
-					</div>
-				</TooltipProvider>
+					)}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<button
+									aria-label={"Duplicate"}
+									type="button"
+									className={iconButtonClass}
+									onClick={onDuplicate}
+								/>
+							}
+						>
+							<img src={DuplicateIcon} alt="Duplicate Icon" />
+						</TooltipTrigger>
+						<TooltipContent>Duplicate</TooltipContent>
+					</Tooltip>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<button
+									aria-label={"Delete"}
+									type="button"
+									className={iconButtonClass}
+									onClick={
+										designer.rendered === designer.selected
+											? onClear
+											: onDelete
+									}
+								/>
+							}
+						>
+							<Trash2 className="size-4" />
+						</TooltipTrigger>
+						<TooltipContent>Delete</TooltipContent>
+					</Tooltip>
+				</div>
 				<AddClientBlockModal
 					isOpen={openModal}
 					onClose={() => setOpenModal(false)}

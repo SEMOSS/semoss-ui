@@ -4,12 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActionMessages, INPUT_BLOCK_TYPES, useBlocks } from "@semoss/renderer";
 import { useSession } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { useDesigner } from "@/hooks/useDesigner";
 import type {
 	BlockLocalStorageData,
@@ -232,36 +227,30 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 			>
 				{item.name}
 				{item.recentChanges && (
-					<TooltipProvider>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<span className="inline-flex items-center" />
-								}
-							>
-								<Info className="text-info size-4" />
-							</TooltipTrigger>
-							<TooltipContent>
-								{item.recentChanges}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span className="inline-flex items-center" />
+							}
+						>
+							<Info className="text-info size-4" />
+						</TooltipTrigger>
+						<TooltipContent>{item.recentChanges}</TooltipContent>
+					</Tooltip>
 				)}
 				{item.isBeta && (
-					<TooltipProvider>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<span className="inline-flex items-center" />
-								}
-							>
-								<AlertTriangle className="text-warning size-4" />
-							</TooltipTrigger>
-							<TooltipContent>
-								This block is currently in beta
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span className="inline-flex items-center" />
+							}
+						>
+							<AlertTriangle className="text-warning size-4" />
+						</TooltipTrigger>
+						<TooltipContent>
+							This block is currently in beta
+						</TooltipContent>
+					</Tooltip>
 				)}
 			</div>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: drag container — keyboard drag not applicable */}
@@ -310,27 +299,23 @@ export const AddBlocksMenuCard = observer((props: AddBlocksMenuItemProps) => {
 						borderColor: hovered ? "var(--ring)" : "var(--border)",
 					}}
 				>
-					<TooltipProvider>
-						<Tooltip>
-							<TooltipTrigger render={<div />}>
-								<BlockCardContent
-									image={
-										isCommunity
-											? undefined
-											: item.activeImage
-									}
-									name={item.name}
-									width={addBlocksCardWidth}
-									height={addBlocksCardHeight}
-									paddingX={0.75}
-									paddingY={1}
-								/>
-							</TooltipTrigger>
-							<TooltipContent>
-								{item.helperText ?? item.name}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger render={<div />}>
+							<BlockCardContent
+								image={
+									isCommunity ? undefined : item.activeImage
+								}
+								name={item.name}
+								width={addBlocksCardWidth}
+								height={addBlocksCardHeight}
+								paddingX={0.75}
+								paddingY={1}
+							/>
+						</TooltipTrigger>
+						<TooltipContent>
+							{item.helperText ?? item.name}
+						</TooltipContent>
+					</Tooltip>
 				</div>
 			</div>
 		</div>

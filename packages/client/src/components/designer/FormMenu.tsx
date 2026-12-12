@@ -11,12 +11,7 @@ import {
 import { Separator } from "@semoss/ui/separator";
 import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { DesignerMenuItem } from "../blocks-workspace/menus/menu-types";
 import { BlockCardContent, blockCardWidth } from "./BlockMenuCardContent";
 
@@ -53,28 +48,24 @@ const FormMenuBlockCard: React.FC<FormMenuCardProps> = ({
 				<div className="flex flex-wrap items-center justify-center gap-1">
 					{item.name}
 					{item.recentChanges && (
-						<TooltipProvider>
-							<Tooltip>
-								<TooltipTrigger render={<span />}>
-									<Info className="text-info size-4" />
-								</TooltipTrigger>
-								<TooltipContent>
-									{item.recentChanges}
-								</TooltipContent>
-							</Tooltip>
-						</TooltipProvider>
+						<Tooltip>
+							<TooltipTrigger render={<span />}>
+								<Info className="text-info size-4" />
+							</TooltipTrigger>
+							<TooltipContent>
+								{item.recentChanges}
+							</TooltipContent>
+						</Tooltip>
 					)}
 					{item.isBeta && (
-						<TooltipProvider>
-							<Tooltip>
-								<TooltipTrigger render={<span />}>
-									<AlertTriangle className="text-warning size-4" />
-								</TooltipTrigger>
-								<TooltipContent>
-									This block is currently in beta
-								</TooltipContent>
-							</Tooltip>
-						</TooltipProvider>
+						<Tooltip>
+							<TooltipTrigger render={<span />}>
+								<AlertTriangle className="text-warning size-4" />
+							</TooltipTrigger>
+							<TooltipContent>
+								This block is currently in beta
+							</TooltipContent>
+						</Tooltip>
 					)}
 				</div>
 			</div>
@@ -91,19 +82,14 @@ const FormMenuBlockCard: React.FC<FormMenuCardProps> = ({
 						borderColor: hovered ? "var(--ring)" : "var(--border)",
 					}}
 				>
-					<TooltipProvider>
-						<Tooltip>
-							<TooltipTrigger render={<div />}>
-								<BlockCardContent
-									image={image}
-									name={item.name}
-								/>
-							</TooltipTrigger>
-							<TooltipContent>
-								{item.helperText ?? item.name}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
+					<Tooltip>
+						<TooltipTrigger render={<div />}>
+							<BlockCardContent image={image} name={item.name} />
+						</TooltipTrigger>
+						<TooltipContent>
+							{item.helperText ?? item.name}
+						</TooltipContent>
+					</Tooltip>
 				</div>
 			</div>
 		</div>

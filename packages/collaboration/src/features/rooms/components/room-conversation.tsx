@@ -29,8 +29,6 @@ interface RoomConversationProps {
 	headerTopics?: ReactNode;
 	/** Who the chat is with, under its title. */
 	headerAgentLine?: ReactNode;
-	/** That line in full and what the agent can reach, in the title's details. */
-	headerAgentDetails?: ReactNode;
 	transcriptActions?: ReactNode;
 	status: ReactNode;
 	composer: ReactNode;
@@ -57,7 +55,6 @@ export function RoomConversation({
 	headerActions,
 	headerTopics,
 	headerAgentLine,
-	headerAgentDetails,
 	transcriptActions,
 	status,
 	composer,
@@ -89,7 +86,6 @@ export function RoomConversation({
 					agentImage={agentImage}
 					title={title}
 					agentLine={headerAgentLine}
-					agentDetails={headerAgentDetails}
 					isToolWorkbenchOpen={isToolWorkbenchOpen}
 					showToolWorkbench={showToolWorkbench}
 					workbenchTriggerId={roomWorkbenchTriggerId(conversationId)}

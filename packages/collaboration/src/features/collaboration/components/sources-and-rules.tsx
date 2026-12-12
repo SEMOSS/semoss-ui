@@ -44,7 +44,7 @@ export function SourcesAndRules() {
 						open={isPickerOpen}
 						onOpenChange={setIsPickerOpen}
 					>
-						<Card className="gap-0 p-5 shadow-none">
+						<Card className="gap-0 px-(--card-spacing)">
 							<CollapsibleTrigger
 								type="button"
 								className="focus-visible:outline-ring flex w-full items-start gap-3 text-left focus-visible:outline-2"

@@ -21,12 +21,7 @@ import {
 	SelectValue,
 } from "@semoss/ui/select";
 import { toast } from "@semoss/ui/toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { isRecord } from "@semoss/utility/object";
 import { getBlockElement } from "@/stores/designer/designer.utility";
 import { SECTION_ORDER } from "../blocks-workspace/menus/default-menu";
@@ -501,25 +496,23 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 							}}
 						/>
 						{!isEdit && (
-							<TooltipProvider>
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<button
-												type="button"
-												className="text-primary inline-flex items-center gap-2 self-start text-sm font-medium hover:underline"
-												onClick={handleCanvasPreview}
-											/>
-										}
-									>
-										<Eye className="size-4" />
-										Preview Block
-									</TooltipTrigger>
-									<TooltipContent>
-										Preview your block
-									</TooltipContent>
-								</Tooltip>
-							</TooltipProvider>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<button
+											type="button"
+											className="text-primary inline-flex items-center gap-2 self-start text-sm font-medium hover:underline"
+											onClick={handleCanvasPreview}
+										/>
+									}
+								>
+									<Eye className="size-4" />
+									Preview Block
+								</TooltipTrigger>
+								<TooltipContent>
+									Preview your block
+								</TooltipContent>
+							</Tooltip>
 						)}
 					</div>
 
@@ -572,29 +565,27 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 
 					<div className="flex flex-col gap-4 pt-2">
 						{imagePreview && (
-							<TooltipProvider>
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<img
-												src={imagePreview}
-												alt="Canvas Preview"
-												style={{
-													width: imageDimensions.width,
-													height: imageDimensions.height,
-													border: "1px solid #ccc",
-													borderRadius: 8,
-													overflow: "auto",
-													cursor: "pointer",
-												}}
-											/>
-										}
-									/>
-									<TooltipContent>
-										{localBlockItem?.helperText || ""}
-									</TooltipContent>
-								</Tooltip>
-							</TooltipProvider>
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<img
+											src={imagePreview}
+											alt="Canvas Preview"
+											style={{
+												width: imageDimensions.width,
+												height: imageDimensions.height,
+												border: "1px solid #ccc",
+												borderRadius: 8,
+												overflow: "auto",
+												cursor: "pointer",
+											}}
+										/>
+									}
+								/>
+								<TooltipContent>
+									{localBlockItem?.helperText || ""}
+								</TooltipContent>
+							</Tooltip>
 						)}
 					</div>
 

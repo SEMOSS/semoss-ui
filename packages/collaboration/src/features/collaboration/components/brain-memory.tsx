@@ -166,7 +166,7 @@ export function BrainMemory() {
 			}
 			asideTitle="Memory settings"
 		>
-			<Card className="gap-0 p-0 shadow-none">
+			<Card className="gap-0 p-0">
 				<div className="space-y-4 border-b p-4 md:px-6">
 					<NewMemoryForm />
 				</div>

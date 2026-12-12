@@ -410,13 +410,6 @@ export function RoomWorkspace({
 								about={aboutAgent}
 							/>
 						}
-						headerAgentDetails={
-							<RoomAgentLine
-								name={agent.name}
-								about={aboutAgent}
-								part="details"
-							/>
-						}
 						thread={thread}
 						isLoadingHistory={isLoadingHistory}
 						resumeSignal={resumeSignal}

@@ -24,12 +24,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@semoss/ui/table";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { P } from "@semoss/ui/typography";
 import { ColumnEditModal } from "./column-edit-modal";
 
@@ -395,48 +390,46 @@ export const DataSelection = ({
 															data-testid={`table-cell-datatype-${fileIdx}-${index}`}
 														>
 															<div className="flex items-center justify-center gap-1">
-																<TooltipProvider>
-																	<Tooltip>
-																		<TooltipTrigger
-																			render={
-																				<span
-																					className={
-																						!rowEditableStateList[
-																							fileIdx
-																						]?.[
-																							index
-																						]
-																							? "opacity-50"
-																							: ""
-																					}
-																					data-testid={`column-datatype-${fileIdx}-${index}`}
-																				/>
-																			}
-																		>
-																			<DataTypeIcon
-																				type={
-																					columnMetadataList[
+																<Tooltip>
+																	<TooltipTrigger
+																		render={
+																			<span
+																				className={
+																					!rowEditableStateList[
 																						fileIdx
 																					]?.[
-																						column
+																						index
 																					]
-																						?.dataType ||
-																					"STRING"
+																						? "opacity-50"
+																						: ""
 																				}
-																				className="size-3.5"
+																				data-testid={`column-datatype-${fileIdx}-${index}`}
 																			/>
-																		</TooltipTrigger>
-																		<TooltipContent>
-																			{columnMetadataList[
-																				fileIdx
-																			]?.[
-																				column
-																			]
-																				?.dataType ||
-																				"STRING"}
-																		</TooltipContent>
-																	</Tooltip>
-																</TooltipProvider>
+																		}
+																	>
+																		<DataTypeIcon
+																			type={
+																				columnMetadataList[
+																					fileIdx
+																				]?.[
+																					column
+																				]
+																					?.dataType ||
+																				"STRING"
+																			}
+																			className="size-3.5"
+																		/>
+																	</TooltipTrigger>
+																	<TooltipContent>
+																		{columnMetadataList[
+																			fileIdx
+																		]?.[
+																			column
+																		]
+																			?.dataType ||
+																			"STRING"}
+																	</TooltipContent>
+																</Tooltip>
 																<Button
 																	variant="ghost"
 																	size="icon"

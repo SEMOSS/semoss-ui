@@ -2,12 +2,7 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 import { useEffect, useRef, useState } from "react";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@semoss/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { Storage } from "./storage-import.constants";
 
 interface StorageTileCardProps {
@@ -56,27 +51,25 @@ export const StorageTitleCard: React.FC<StorageTileCardProps> = ({
 			</div>
 
 			<div className="flex w-full flex-col gap-1">
-				<TooltipProvider>
-					<Tooltip>
-						<TooltipTrigger
-							delay={300}
-							render={
-								<p
-									ref={textRef}
-									data-testid={`storage-name-${storage.id}`}
-									className="text-foreground overflow-hidden text-sm font-medium text-ellipsis whitespace-nowrap"
-								/>
-							}
-						>
-							{storage.name}
-						</TooltipTrigger>
-						{isTruncated && (
-							<TooltipContent side="top" className="max-w-xs">
-								<p className="text-sm">{storage.name}</p>
-							</TooltipContent>
-						)}
-					</Tooltip>
-				</TooltipProvider>
+				<Tooltip>
+					<TooltipTrigger
+						delay={300}
+						render={
+							<p
+								ref={textRef}
+								data-testid={`storage-name-${storage.id}`}
+								className="text-foreground overflow-hidden text-sm font-medium text-ellipsis whitespace-nowrap"
+							/>
+						}
+					>
+						{storage.name}
+					</TooltipTrigger>
+					{isTruncated && (
+						<TooltipContent side="top" className="max-w-xs">
+							<p className="text-sm">{storage.name}</p>
+						</TooltipContent>
+					)}
+				</Tooltip>
 				<p className="text-muted-foreground line-clamp-2 text-xs">
 					{storage.description || "Connect to storage service"}
 				</p>

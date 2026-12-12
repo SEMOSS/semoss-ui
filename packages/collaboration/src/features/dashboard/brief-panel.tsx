@@ -1,6 +1,12 @@
 import { type ReactNode, useId } from "react";
 import { Badge } from "@semoss/ui/badge";
-import { Card } from "@semoss/ui/card";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@semoss/ui/card";
 import { H3 } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 
@@ -27,43 +33,62 @@ export function BriefPanel({
 	children: ReactNode;
 }) {
 	const titleId = useId();
-	const body = (
+	const heading = (
 		<>
-			<header
-				className={cn(
-					"flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2",
-					hideHeader && "sr-only",
-				)}
-			>
-				<div className="flex items-center gap-2">
-					<H3 id={titleId} className="text-base font-medium">
-						{title}
-					</H3>
-					{count !== undefined && (
-						<Badge variant="secondary" className="tabular-nums">
-							{count}
-						</Badge>
-					)}
-				</div>
-				{detail !== undefined && detail !== null && (
-					<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
-						{detail}
-					</span>
-				)}
-			</header>
-			{children}
+			<H3 id={titleId} className="text-base font-medium">
+				{title}
+			</H3>
+			{count !== undefined && (
+				<Badge variant="secondary" className="tabular-nums">
+					{count}
+				</Badge>
+			)}
 		</>
 	);
+	const detailNode =
+		detail !== undefined && detail !== null ? (
+			<span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+				{detail}
+			</span>
+		) : null;
 	return (
 		// as tall as its row, so the cards beside it end on one line
 		<section aria-labelledby={titleId} className="h-full min-w-0">
 			{plain ? (
 				<div className="flex h-full min-w-0 flex-col gap-3 overflow-hidden px-2 py-1">
-					{body}
+					<header
+						className={cn(
+							"flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2",
+							hideHeader && "sr-only",
+						)}
+					>
+						<div className="flex items-center gap-2">{heading}</div>
+						{detailNode}
+					</header>
+					{children}
 				</div>
 			) : (
-				<Card className={cn("h-full min-w-0", dense && "gap-2")}>
-					{body}
+				<Card
+					size={dense ? "sm" : "default"}
+					className="h-full min-w-0"
+				>
+					<CardHeader className={cn(hideHeader && "sr-only")}>
+						<CardTitle id={titleId}>{title}</CardTitle>
+						{(count !== undefined || detailNode) && (
+							<CardAction className="flex items-center gap-2">
+								{detailNode}
+								{count !== undefined && (
+									<Badge
+										variant="secondary"
+										className="tabular-nums"
+									>
+										{count}
+									</Badge>
+								)}
+							</CardAction>
+						)}
+					</CardHeader>
+					<CardContent>{children}</CardContent>
 				</Card>
 			)}
 		</section>

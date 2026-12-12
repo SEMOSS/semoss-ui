@@ -122,7 +122,7 @@ export function RoutineHistory({
 		timeZone: timezone,
 	});
 	return (
-		<Card className="min-w-0 gap-3">
+		<Card className="min-w-0 px-(--card-spacing)">
 			<div className="flex items-center justify-between gap-3">
 				<P className="text-muted-foreground text-sm">
 					{runs.length

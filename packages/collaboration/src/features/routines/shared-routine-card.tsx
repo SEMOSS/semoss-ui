@@ -66,7 +66,7 @@ export function SharedRoutineCard({
 		<Card
 			role="group"
 			aria-labelledby={titleId}
-			className={cn("gap-4 p-6 shadow-none", isAdded && "bg-primary/10")}
+			className={cn("gap-4 px-6", isAdded && "bg-primary/10")}
 		>
 			<div className="flex items-start gap-4">
 				<div className="size-12 shrink-0">

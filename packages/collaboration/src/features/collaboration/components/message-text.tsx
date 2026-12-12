@@ -4,7 +4,7 @@ import { linkLabel, textParts } from "../message-text";
 // plain text; only http(s) links become anchors
 export function MessageText({ text }: { text: string }) {
 	return (
-		<P className="leading-relaxed break-words whitespace-pre-wrap">
+		<P className="break-words whitespace-pre-wrap">
 			{textParts(text).map((part, index) =>
 				part.kind === "link" ? (
 					<a

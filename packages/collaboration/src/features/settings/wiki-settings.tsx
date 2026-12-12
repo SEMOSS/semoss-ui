@@ -234,7 +234,7 @@ export function WikiSettings() {
 
 	return (
 		<section className="min-w-0" aria-labelledby={titleId}>
-			<Card className="gap-5 p-5 shadow-none">
+			<Card className="px-(--card-spacing)">
 				<header className="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
 					<div className="min-w-0 space-y-1">
 						<H2 id={titleId} className="text-xl font-medium">

@@ -96,7 +96,7 @@ export function BriefWork({
 				<div data-glide-track className="relative">
 					<span
 						aria-hidden="true"
-						className="work-glide bg-accent rounded-xl"
+						className="bg-accent pointer-events-none absolute -inset-x-2 top-0 h-(--glide-h,0px) translate-y-(--glide-y,0px) rounded-xl opacity-0 transition-opacity duration-200 ease-out in-data-glide:opacity-100 in-data-glide:transition-[opacity,translate,height] in-data-glide:duration-350 in-data-glide:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:in-data-glide:transition-opacity"
 					/>
 					<ol
 						aria-label="Your work items"

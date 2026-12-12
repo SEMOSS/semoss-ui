@@ -17,6 +17,7 @@ import { MessagePart } from "./message-part";
 import { MessageTaskOutcome } from "./message-task-outcome";
 import { MessageTimestamp } from "./message-timestamp";
 import { MessageToolActivity } from "./message-tool-activity";
+import { MessageUserEntry } from "./message-user-entry";
 
 /** The tinted bubble around the person's own message; any other message is left as it is. */
 function Bubbled({
@@ -28,7 +29,9 @@ function Bubbled({
 }) {
 	if (!isTinted) return children;
 	return (
-		<Bubble variant="tinted" align="end">
+		// The article is `w-fit`, so its width comes from this bubble. The default `max-w-4/5`
+		// would cap the bubble at 80% of that content-derived width and wrap short text per letter.
+		<Bubble variant="tinted" align="end" className="max-w-full">
 			<BubbleContent>{children}</BubbleContent>
 		</Bubble>
 	);
@@ -65,6 +68,16 @@ export function MessageTimelineEntry({
 	const reply = message.delegationReply;
 	const request = message.delegationRequest;
 	const isDelegation = !!(reply || request);
+	// the person's own words get their own playground-style message, not this agent-side shell
+	if (isUser && !isFlat && !isDelegation)
+		return (
+			<MessageUserEntry
+				message={message}
+				parts={parts}
+				createdAt={createdAt}
+				layout={isBubble ? "bubbles" : "chat"}
+			/>
+		);
 	// only the agent's side: the person's own messages never show a picture
 	const portrait = { name: agent.name, avatar: agentImage };
 	const outcomes = new Map<string, ConversationMessage["taskOutcome"]>();

@@ -4,17 +4,13 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { popupMotion } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
-/** Shares tooltip timing across a subtree; `delay` defaults to 0 so tooltips open at once. */
-function TooltipProvider({
-	delay = 0,
-	...props
-}: TooltipPrimitive.Provider.Props) {
+/**
+ * Groups tooltips in a subtree so neighbours open at once after the first. `delay` is left to
+ * Base UI's own default (600ms), the same as a tooltip with no provider.
+ */
+function TooltipProvider(props: TooltipPrimitive.Provider.Props) {
 	return (
-		<TooltipPrimitive.Provider
-			data-slot="tooltip-provider"
-			delay={delay}
-			{...props}
-		/>
+		<TooltipPrimitive.Provider data-slot="tooltip-provider" {...props} />
 	);
 }
 
@@ -34,7 +30,7 @@ function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
  * `Kbd` inside shows as a 70% shortcut hint.
  */
 function TooltipContent({
-	className,
+	className = "",
 	side = "top",
 	sideOffset = 8,
 	align = "center",

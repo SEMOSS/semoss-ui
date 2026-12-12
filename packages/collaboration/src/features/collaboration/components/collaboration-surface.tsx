@@ -69,7 +69,7 @@ export function CollaborationSurface({
 						</div>
 					)}
 					{/* Keep row labels positioned within their content as the page scrolls. */}
-					<Card className="relative min-w-0 gap-0 overflow-hidden p-0 shadow-none">
+					<Card className="relative min-w-0 gap-0 overflow-hidden p-0">
 						{children}
 					</Card>
 				</div>

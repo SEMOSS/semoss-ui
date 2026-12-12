@@ -113,7 +113,7 @@ export function ThreadMessage({
 					</Small>
 				)}
 				{isBodyEmpty ? (
-					<P className="text-muted-foreground leading-relaxed">
+					<P className="text-muted-foreground">
 						Nothing to read here: an invite, an image, or only a
 						quoted reply.
 					</P>

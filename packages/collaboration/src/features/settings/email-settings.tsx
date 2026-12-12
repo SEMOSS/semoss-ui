@@ -4,7 +4,13 @@ import { useInsight } from "@semoss/sdk/react";
 import { usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@semoss/ui/card";
 import {
 	Dialog,
 	DialogContent,
@@ -24,7 +30,7 @@ import {
 	SelectValue,
 } from "@semoss/ui/select";
 import { Switch } from "@semoss/ui/switch";
-import { H2, H3, P } from "@semoss/ui/typography";
+import { H3, P } from "@semoss/ui/typography";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { SignatureFrame } from "@/features/connectors/components/draft-look";
 import { sanitizeDraftHtml } from "@/features/email/email-html";
@@ -91,12 +97,10 @@ export function EmailSettings() {
 	const chosenListed = folders.some((folder) => folder.id === draftFolderId);
 	return (
 		<section className="min-w-0" aria-labelledby={`${fieldId}-title`}>
-			<Card className="gap-5 p-5 shadow-none">
-				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${fieldId}-title`} className="text-xl font-medium">
-						Email
-					</H2>
-					<P className="text-muted-foreground text-base">
+			<Card>
+				<CardHeader className="border-b">
+					<CardTitle id={`${fieldId}-title`}>Email</CardTitle>
+					<CardDescription>
 						How drafts look and where they are left in Outlook.
 						Nothing is sent until you send it. How you write is
 						under{" "}
@@ -107,103 +111,113 @@ export function EmailSettings() {
 							Your Style
 						</Link>
 						.
-					</P>
-				</header>
-				<DraftLook isLive={isLive} />
-				<div className="border-border space-y-2 border-t pt-5">
-					<Label htmlFor={`${fieldId}-folder`}>Draft folder</Label>
-					<Select
-						value={draftFolderId || DEFAULT_FOLDER}
-						items={[
-							{
-								value: DEFAULT_FOLDER,
-								label: "Drafts (Outlook default)",
-							},
-							...(draftFolderId && !chosenListed
-								? [
-										{
-											value: draftFolderId,
-											label:
-												draftFolderName ||
-												"Chosen folder",
-										},
-									]
-								: []),
-							...folders.map((folder) => ({
-								value: folder.id,
-								label: folder.path,
-							})),
-						]}
-						disabled={!isLive}
-						onValueChange={(value) =>
-							choose(
-								value === DEFAULT_FOLDER
-									? null
-									: (folders.find(
-											(folder) => folder.id === value,
-										) ?? null),
-							)
-						}
-					>
-						<SelectTrigger
-							id={`${fieldId}-folder`}
-							className="max-w-md"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value={DEFAULT_FOLDER}>
-								Drafts (Outlook default)
-							</SelectItem>
-							{draftFolderId && !chosenListed && (
-								<SelectItem value={draftFolderId}>
-									{draftFolderName || "Chosen folder"}
-								</SelectItem>
-							)}
-							{folders.map((folder) => (
-								<SelectItem key={folder.id} value={folder.id}>
-									{folder.path}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					{!isLive && (
-						<P className="text-muted-foreground text-sm">
-							Connect your Microsoft account to choose a folder.
-						</P>
-					)}
-					<div className="flex flex-wrap gap-2 pt-1">
-						<NewFolderDialog
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<DraftLook isLive={isLive} />
+					<div className="border-border space-y-2 border-t pt-5">
+						<Label htmlFor={`${fieldId}-folder`}>
+							Draft folder
+						</Label>
+						<Select
+							value={draftFolderId || DEFAULT_FOLDER}
+							items={[
+								{
+									value: DEFAULT_FOLDER,
+									label: "Drafts (Outlook default)",
+								},
+								...(draftFolderId && !chosenListed
+									? [
+											{
+												value: draftFolderId,
+												label:
+													draftFolderName ||
+													"Chosen folder",
+											},
+										]
+									: []),
+								...folders.map((folder) => ({
+									value: folder.id,
+									label: folder.path,
+								})),
+							]}
 							disabled={!isLive}
-							onCreated={(folder) => {
-								setFolders((current) =>
-									current.some((f) => f.id === folder.id)
-										? current
-										: [...current, folder],
-								);
-								choose(folder);
-							}}
-						/>
-						<Button
-							type="button"
-							variant="ghost"
-							disabled={!isLive || isLoading}
-							onClick={() => void load()}
+							onValueChange={(value) =>
+								choose(
+									value === DEFAULT_FOLDER
+										? null
+										: (folders.find(
+												(folder) => folder.id === value,
+											) ?? null),
+								)
+							}
 						>
-							{isLoading ? "Refreshing..." : "Refresh folders"}
-						</Button>
+							<SelectTrigger
+								id={`${fieldId}-folder`}
+								className="max-w-md"
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value={DEFAULT_FOLDER}>
+									Drafts (Outlook default)
+								</SelectItem>
+								{draftFolderId && !chosenListed && (
+									<SelectItem value={draftFolderId}>
+										{draftFolderName || "Chosen folder"}
+									</SelectItem>
+								)}
+								{folders.map((folder) => (
+									<SelectItem
+										key={folder.id}
+										value={folder.id}
+									>
+										{folder.path}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{!isLive && (
+							<P className="text-muted-foreground text-sm">
+								Connect your Microsoft account to choose a
+								folder.
+							</P>
+						)}
+						<div className="flex flex-wrap gap-2 pt-1">
+							<NewFolderDialog
+								disabled={!isLive}
+								onCreated={(folder) => {
+									setFolders((current) =>
+										current.some((f) => f.id === folder.id)
+											? current
+											: [...current, folder],
+									);
+									choose(folder);
+								}}
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								disabled={!isLive || isLoading}
+								onClick={() => void load()}
+							>
+								{isLoading
+									? "Refreshing..."
+									: "Refresh folders"}
+							</Button>
+						</div>
 					</div>
-				</div>
-				{error && (
-					<Alert variant="destructive">
-						<AlertDescription>{error}</AlertDescription>
-					</Alert>
-				)}
-				<P className="text-muted-foreground text-sm">
-					New drafts, replies and forwards are moved there when they
-					are saved. If the folder is deleted in Outlook, drafts stay
-					in Drafts.
-				</P>
+					{error && (
+						<Alert variant="destructive">
+							<AlertDescription>{error}</AlertDescription>
+						</Alert>
+					)}
+					<P className="text-muted-foreground text-sm">
+						New drafts, replies and forwards are moved there when
+						they are saved. If the folder is deleted in Outlook,
+						drafts stay in Drafts.
+					</P>
+				</CardContent>
 			</Card>
 		</section>
 	);

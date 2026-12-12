@@ -1,4 +1,5 @@
-import { type PropsWithChildren, useMemo } from "react";
+import { useMemo } from "react";
+import { Outlet } from "react-router";
 import { RootContext } from "@/contexts/root-context";
 import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { RootStore } from "@/stores/root/root.store";
@@ -8,13 +9,15 @@ import { RootStore } from "@/stores/root/root.store";
  * views that still read it through `useRoot()`. Its tokens, background, title
  * and favicon reach the page through `PlatformTheme` in `App`, not here.
  */
-export const RootLayout = ({ children }: PropsWithChildren) => {
+export const RootLayout = () => {
 	const theme = usePlaygroundTheme();
 
 	// the deprecated adapter for useRoot(); rebuilt when the theme changes
 	const value = useMemo(() => ({ root: new RootStore(theme) }), [theme]);
 
 	return (
-		<RootContext.Provider value={value}>{children}</RootContext.Provider>
+		<RootContext.Provider value={value}>
+			<Outlet />
+		</RootContext.Provider>
 	);
 };

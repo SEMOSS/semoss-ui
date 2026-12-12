@@ -74,7 +74,7 @@ const MEMBERSHIPS = [
 	{ state: "removed", title: "Removed", action: "Restore", next: "member" },
 ] as const;
 
-const cardClassName = "min-w-0 gap-0 overflow-hidden p-0 shadow-none";
+const cardClassName = "min-w-0 gap-0 overflow-hidden p-0";
 // the context column is plain sections on the page, ruled apart; only the work list is boxed
 const asideHeaderClassName =
 	"flex min-w-0 flex-wrap items-center justify-between gap-3 pb-3";

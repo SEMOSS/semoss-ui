@@ -217,7 +217,7 @@ export function LiveOnboarding({
 							</div>
 
 							<div className="grid gap-3 sm:grid-cols-3">
-								<Card className="gap-2 p-4 shadow-none">
+								<Card size="sm">
 									<FileText
 										aria-hidden="true"
 										className="text-primary size-5"
@@ -231,7 +231,7 @@ export function LiveOnboarding({
 										OneDrive sync.
 									</P>
 								</Card>
-								<Card className="gap-2 p-4 shadow-none">
+								<Card size="sm">
 									<Mail
 										aria-hidden="true"
 										className="text-chart-2 size-5"
@@ -246,7 +246,7 @@ export function LiveOnboarding({
 										triage.
 									</P>
 								</Card>
-								<Card className="gap-2 p-4 shadow-none">
+								<Card size="sm">
 									<UsersRound
 										aria-hidden="true"
 										className="text-chart-5 size-5"
