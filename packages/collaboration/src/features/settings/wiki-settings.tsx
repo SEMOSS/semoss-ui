@@ -248,7 +248,7 @@ export function WikiSettings() {
 					{bundle?.exists && (
 						<Badge variant="secondary" className="tabular-nums">
 							{bundle.wikiVersion
-								? `v${bundle.wikiVersion} · `
+								? `v${bundle.wikiVersion} - `
 								: ""}
 							{bundle.pageCount}{" "}
 							{bundle.pageCount === 1 ? "page" : "pages"}

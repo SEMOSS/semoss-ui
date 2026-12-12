@@ -6,7 +6,7 @@ import {
 	Mail,
 	UsersRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
 	Alert,
@@ -61,6 +61,7 @@ export function LiveOnboarding({
 	const [isConnecting, setIsConnecting] = useState(false);
 	const [isFinishing, setIsFinishing] = useState(false);
 	const [notesStarted, setNotesStarted] = useState(false);
+	const notesAttempted = useRef(false);
 	const [error, setError] = useState("");
 
 	// About you fields
@@ -110,17 +111,12 @@ export function LiveOnboarding({
 
 	// the owner's first notes are written in the background while they set up; the server starts it once
 	useEffect(() => {
-		if (!microsoftSignedIn || notesStarted) return;
-		let active = true;
+		if (!microsoftSignedIn || notesAttempted.current) return;
+		notesAttempted.current = true;
 		void startNotesSetup(actions)
-			.then((started) => {
-				if (active && started) setNotesStarted(true);
-			})
+			.then((started) => setNotesStarted(started))
 			.catch(() => undefined);
-		return () => {
-			active = false;
-		};
-	}, [actions, microsoftSignedIn, notesStarted]);
+	}, [actions, microsoftSignedIn]);
 
 	const handleConnectMicrosoft = async (): Promise<void> => {
 		setIsConnecting(true);

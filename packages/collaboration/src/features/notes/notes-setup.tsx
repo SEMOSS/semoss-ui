@@ -18,7 +18,7 @@ const options = {
 	],
 	build: [
 		"Build starter notes",
-		"Create an editable work overview from your saved profile, workstreams, important people and confirmed facts. If you’re starting fresh, you’ll get a few questions to fill in. No email scan or AI request.",
+		"Create an editable work overview from your saved profile, workstreams and important people. If you're starting fresh, you'll get a few questions to fill in. No email scan or AI request.",
 	],
 } as const;
 
@@ -79,7 +79,7 @@ export function NotesSetup({
 						: action === "build"
 							? "Your first note"
 							: action === "upgrade"
-								? `Notes update available · v${bundle.wikiVersion} → v${bundle.latestWikiVersion}`
+								? `Notes update available - v${bundle.wikiVersion} to v${bundle.latestWikiVersion}`
 								: "Notes setup is incomplete"}
 				</P>
 				<P className="text-muted-foreground max-w-prose text-sm">
