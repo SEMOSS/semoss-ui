@@ -56,6 +56,9 @@ import {
 } from "./database-script-templates";
 import { DatabaseUploadFile } from "./database-upload-file";
 
+/** Tables open by default only while the whole tree stays small. */
+const EXPAND_BY_DEFAULT_MAX_COLUMNS = 500;
+
 function getActionKey(action: { label: string }): string {
 	return action.label
 		.toLowerCase()
@@ -95,17 +98,29 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 	const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 	const [uploadTargetTable, setUploadTargetTable] = useState("");
 
-	// Sync expanded state when the structure changes — new tables default to expanded,
+	// a large database starts collapsed, so its columns are not all drawn at once
+	const expandByDefault = useMemo(
+		() =>
+			structure.reduce(
+				(total, table) => total + table.columns.length,
+				0,
+			) <= EXPAND_BY_DEFAULT_MAX_COLUMNS,
+		[structure],
+	);
+	// a search shows the matching columns of every table it finds
+	const isSearching = searchTerm !== "";
+
+	// Sync expanded state when the structure changes — new tables default to expanded while the database is small,
 	// and tables no longer in the structure are dropped from state.
 	useEffect(() => {
 		setExpandedTables((prev) => {
 			const next: Record<string, boolean> = {};
 			for (const table of structure) {
-				next[table.table] = prev[table.table] ?? true;
+				next[table.table] = prev[table.table] ?? expandByDefault;
 			}
 			return next;
 		});
-	}, [structure]);
+	}, [structure, expandByDefault]);
 
 	// Filter structure by search term, matching against table names and column names.
 	// Spaces in the search term are treated as underscores to match database naming conventions.
@@ -154,7 +169,9 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 
 	const allExpanded =
 		searchedStructure.length > 0 &&
-		searchedStructure.every((t) => !!expandedTables[t.table]);
+		searchedStructure.every(
+			(t) => expandedTables[t.table] ?? expandByDefault,
+		);
 
 	// Toggles all currently visible (searched) tables between expanded and collapsed.
 	const toggleAllTables = () => {
@@ -314,8 +331,9 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 										<Collapsible
 											key={table.table}
 											open={
-												expandedTables[table.table] ??
-												true
+												isSearching ||
+												(expandedTables[table.table] ??
+													expandByDefault)
 											}
 											onOpenChange={(open) =>
 												handleTableOpenChange(
@@ -372,10 +390,12 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																				aria-hidden="true"
 																				className={cn(
 																					"text-muted-foreground size-4 transition-transform",
-																					expandedTables[
-																						table
-																							.table
-																					] &&
+																					(isSearching ||
+																						(expandedTables[
+																							table
+																								.table
+																						] ??
+																							expandByDefault)) &&
 																						"rotate-180",
 																				)}
 																			/>
