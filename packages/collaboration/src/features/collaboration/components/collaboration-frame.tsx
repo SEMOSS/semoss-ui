@@ -2,6 +2,7 @@ import {
 	useEffect,
 	useId,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 	useSyncExternalStore,
@@ -29,7 +30,6 @@ import {
 	CollaborationHeaderLayoutContext,
 } from "./collaboration-header.context";
 import { CollaborationNavigation } from "./collaboration-navigation";
-import { CollaborationNavigationHeader } from "./collaboration-navigation-header";
 import { CollaborationSearch } from "./collaboration-search";
 import { useNavigationPreferences } from "./use-navigation-preferences";
 
@@ -73,8 +73,14 @@ export function CollaborationFrame() {
 		state.profile.email || state.profile.id,
 		`${window.location.origin}${Env.MODULE}${window.location.pathname}`,
 	);
-	const [headerControls, setHeaderControls] = useState<HTMLDivElement | null>(
-		null,
+	const [headerMain, setHeaderMain] = useState<HTMLDivElement | null>(null);
+	const [headerEnd, setHeaderEnd] = useState<HTMLDivElement | null>(null);
+	const headerTargets = useMemo(
+		() =>
+			headerMain && headerEnd
+				? { main: headerMain, end: headerEnd }
+				: null,
+		[headerMain, headerEnd],
 	);
 	const [conversationColumn, setConversationColumn] =
 		useState<HTMLElement | null>(null);
@@ -193,9 +199,10 @@ export function CollaborationFrame() {
 			>
 				{/* the theme's strip tops the app's home, Today, above its bar */}
 				{pathname === "/" && <PlatformThemeBanner banner={banner} />}
-				<CollaborationHeaderContext.Provider value={headerControls}>
+				<CollaborationHeaderContext.Provider value={headerTargets}>
 					<CollaborationHeader
-						roomControlsRef={setHeaderControls}
+						roomMainRef={setHeaderMain}
+						roomEndRef={setHeaderEnd}
 						conversationWidth={conversationWidth}
 						isOverPage={hasHero}
 						start={
@@ -203,14 +210,7 @@ export function CollaborationFrame() {
 								<LayoutAppMenuButton
 									onOpen={() => setIsDrawerOpen(true)}
 									label="Open navigation"
-								>
-									{/* a room's own title takes the brand's place */}
-									{!pathname.startsWith("/thread/") && (
-										<CollaborationNavigationHeader
-											compact
-										/>
-									)}
-								</LayoutAppMenuButton>
+								/>
 							)
 						}
 					/>

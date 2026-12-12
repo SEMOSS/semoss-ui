@@ -74,10 +74,6 @@ export function RoomThread({
 
 	return (
 		<div className="relative min-h-0 flex-1 overflow-hidden">
-			<div
-				aria-hidden="true"
-				className="from-background pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b to-transparent"
-			/>
 			<section
 				className="focus-visible:outline-ring size-full overflow-y-auto px-4 pt-5 pb-4 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-5 lg:px-7"
 				ref={scroll.viewportRef}

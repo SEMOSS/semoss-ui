@@ -799,7 +799,7 @@ export const GlobalNav = observer(
 																	className={
 																		isEditing
 																			? "h-8 max-w-none flex-1"
-																			: "min-w-0 flex-1 text-sm leading-tight font-medium"
+																			: "min-w-0 flex-1 text-sm leading-tight"
 																	}
 																/>
 															);

@@ -18,7 +18,6 @@ import {
 	ResizablePanel,
 	ResizablePanelGroup,
 } from "@semoss/ui/resizable";
-import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
 import { cn } from "@semoss/ui/utils";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
@@ -628,22 +627,11 @@ export function RoomWorkspace({
 										: undefined
 								}
 								className={cn(
-									"min-h-0 min-w-0 py-2 pe-2",
+									"min-h-0 min-w-0",
 									!isToolWorkbenchOpen && "hidden",
 								)}
 							>
-								<aside
-									hidden={!isToolWorkbenchOpen}
-									aria-label="Tool workbench"
-									className={cn(
-										surfaceVariants({ material: "card" }),
-										"relative size-full min-h-0 overflow-hidden rounded-3xl",
-									)}
-								>
-									<ToolWorkbench
-										isSidebarOnly={isSidebarOnly}
-									/>
-								</aside>
+								<ToolWorkbench isSidebarOnly={isSidebarOnly} />
 							</ResizablePanel>
 						</>
 					)}

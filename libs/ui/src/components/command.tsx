@@ -202,7 +202,7 @@ function CommandSeparator({
 }
 
 /**
- * A palette item, as a menu item: h-7, `rounded-xl`, `muted` when selected, a trailing check when
+ * A palette item, as a menu item: `rounded-xl`, `muted` when selected, a trailing check when
  * `data-checked`. cmdk writes `data-selected` and `data-disabled` as "true"/"false", so states
  * match the value, not the bare attribute; that is why it does not use the `menuItem` recipe,
  * whose bare `data-disabled:` would grey every item.
@@ -216,7 +216,7 @@ function CommandItem({
 		<CommandPrimitive.Item
 			data-slot="command-item"
 			className={cn(
-				"group/command-item data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex h-7 cursor-default items-center gap-2 rounded-xl px-2 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"group/command-item data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-xl px-2 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}

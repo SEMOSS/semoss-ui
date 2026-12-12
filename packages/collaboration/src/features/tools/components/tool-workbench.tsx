@@ -76,6 +76,7 @@ export function ToolWorkbench({ isSidebarOnly = false }: ToolWorkbenchProps) {
 							<Workbench
 								layoutMode={isCompact ? "compact" : "auto"}
 								snapshot={snapshot}
+								mobileTopBorder="toolbar"
 								borderSlots={{
 									left: {
 										after: ({ onNavigate }) => (

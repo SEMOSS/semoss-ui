@@ -6,6 +6,11 @@ export interface LayoutAppBarProps
 	extends Omit<ComponentProps<"header">, "children"> {
 	/** The bar's start: the menu button and brand, or a page's breadcrumb or title. */
 	start?: ReactNode;
+	/**
+	 * The bar's centre, such as a page title. With it, start and end share the remaining width
+	 * equally so it sits in the middle of the bar; without it the bar lays out as before.
+	 */
+	main?: ReactNode;
 	/** The bar's end: search, notifications, and page actions. */
 	end?: ReactNode;
 	/** Extra props for the start and end slots, such as the ids a page portals into. */
@@ -21,6 +26,7 @@ export interface LayoutAppBarProps
  */
 export function LayoutAppBar({
 	start,
+	main,
 	end,
 	slotProps,
 	className,
@@ -37,20 +43,30 @@ export function LayoutAppBar({
 					{...slotProps?.start}
 					className={cn(
 						"flex min-w-6 flex-1 flex-row items-center justify-start gap-2 overflow-hidden",
+						main && "basis-0",
 						slotProps?.start?.className,
 					)}
 				>
 					{start}
 				</div>
-				<div
-					{...slotProps?.end}
-					className={cn(
-						"flex flex-row items-center justify-end gap-0.5",
-						slotProps?.end?.className,
-					)}
-				>
-					{end}
-				</div>
+				{main && (
+					<div className="flex max-w-full min-w-0 shrink flex-row items-center justify-center gap-2">
+						{main}
+					</div>
+				)}
+				{/* an empty end adds no slot, so the row's gap leaves no dead space */}
+				{(end || main || slotProps?.end) && (
+					<div
+						{...slotProps?.end}
+						className={cn(
+							"flex flex-row items-center justify-end gap-0.5",
+							main && "min-w-6 flex-1 basis-0",
+							slotProps?.end?.className,
+						)}
+					>
+						{end}
+					</div>
+				)}
 			</div>
 		</header>
 	);

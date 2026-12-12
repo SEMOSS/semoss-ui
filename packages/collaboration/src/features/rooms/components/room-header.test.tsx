@@ -1,11 +1,4 @@
-import {
-	act,
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-	within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { roomWorkbenchTriggerId } from "../room-workbench-trigger-id";
@@ -39,43 +32,7 @@ it("keeps a room-specific focus destination when the workbench closes", () => {
 	expect(roomWorkbenchTriggerId("another-room")).not.toBe(id);
 });
 
-it("shows the agent's own image, and its initials when it has none or the image does not load", () => {
-	const props = {
-		agent,
-		title: "Room",
-		isToolWorkbenchOpen: false,
-		onToggleToolWorkbench: vi.fn(),
-	};
-	const view = render(<RoomHeader {...props} />);
-	const heading = screen.getByRole("heading", { level: 2, name: /Room/ });
-	expect(heading.querySelector("img")).toBeNull();
-	expect(heading).toHaveTextContent("RA");
-
-	view.rerender(<RoomHeader {...props} agentImage="/twin.png" />);
-	const image = heading.querySelector("img");
-	expect(image).toHaveAttribute("src", "/twin.png");
-	// decorative: the heading already names the conversation
-	expect(image).toHaveAttribute("alt", "");
-	if (image) fireEvent.error(image);
-	expect(heading.querySelector("img")).toBeNull();
-	expect(heading).toHaveTextContent("RA");
-});
-
-it("takes initials from the name, not from its possessive", () => {
-	render(
-		<RoomHeader
-			agent={{ ...agent, name: "Ryan's Digital Twin" }}
-			title="Room"
-			isToolWorkbenchOpen={false}
-			onToggleToolWorkbench={vi.fn()}
-		/>,
-	);
-	const heading = screen.getByRole("heading", { level: 2 });
-	expect(heading).toHaveTextContent("RD");
-	expect(heading).not.toHaveTextContent("RS");
-});
-
-it("says who the chat is with under its title, without a details popover", () => {
+it("shows only the centred title, with no agent avatar or name", () => {
 	render(
 		<RoomHeader
 			agent={{ ...agent, name: "Renewals Twin" }}
@@ -86,17 +43,9 @@ it("says who the chat is with under its title, without a details popover", () =>
 		/>,
 	);
 	const heading = screen.getByRole("heading", { level: 2 });
-	expect(
-		within(heading).getByText("Renewals Twin · Shared by Dana"),
-	).toBeVisible();
-	// the board puts the title first and the agent's mark before the line that names it
-	expect(heading).toHaveTextContent(
-		/^Renewal questionsRTRenewals Twin · Shared by Dana$/,
-	);
-	// the title is plain text: nothing in it opens a popover
-	expect(
-		screen.queryByRole("button", { name: /Conversation details/ }),
-	).toBeNull();
+	expect(heading).toHaveTextContent(/^Renewal questions$/);
+	expect(heading).toHaveClass("justify-center");
+	expect(heading.querySelector("img")).toBeNull();
 });
 
 it("preserves contextual and workbench actions without workspace navigation controls", async () => {
