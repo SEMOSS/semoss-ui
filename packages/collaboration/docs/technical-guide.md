@@ -128,7 +128,9 @@ the same source share a pending import; later opens create fresh rooms. Failed i
 Shared session (`state/collaboration-session.context.tsx`, `live/live-session.tsx`) backed by existing `Brain*` and `Work*`
 reactors (e.g. `BrainSaveTopic`, `BrainListPeople`, `BrainImportMail`, `BrainGetThreadMessages`, `BrainSaveMemory`,
 `BrainStartTopicReview`, `WorkItemsList`, `WorkUpdateItem`, `WorkSummarizeThread`, `WorkSearch`, routine reactors
-`Work{Get,Save}{Inbox,Agenda,Expense}Routine`, `WorkOpenRoutineRoom`). Connected edits sync to backend; sample records stay local.
+`Work{Get,Save}{Inbox,Agenda,Expense}Routine`, `WorkOpenRoutineRoom`, routine sharing
+`Work{ListCustomRoutineShares,ShareCustomRoutine,UnshareCustomRoutine,ListSharedRoutines,AddSharedRoutine,RemoveSharedRoutine}`).
+Connected edits sync to backend; sample records stay local.
 Providers: thread history, thread insights, work updates (refresh summaries/actions without remounting readers).
 
 ### 5.5 Microsoft connectors (`features/connectors`, `room-connectors`, `room-email`, `email`)
@@ -150,6 +152,11 @@ Email tools (`ComposeEmail`, `SendEmail`) produce room-owned editable drafts; re
 `features/routines` + PRODUCT.md: opt-in scheduled briefs (run time, days, lookback 1h–30d, default 1d) executed through
 SEMOSS scheduler/agent-run infra; apply Brain exclusions; completed briefs appear in Routines. Types: inbox, agenda,
 expense, custom, my-skills.
+Sharing a custom routine (`routine-share-dialog.tsx`, `use-routine-share-source.ts`, `shared-routines-tab.tsx`,
+`api/routine-shares.ts`): the owner names people who have an account (shared `MembersTable`, always `userId` + `userType`)
+and ticks whether its reference documents go along. Each person finds it under **Shared with me** and adds it as their
+own copy: turned off, in their time zone, without the skills, tools or agent they cannot use. Nothing is linked afterwards.
+The shell reads the list once (`useRoutineShares` in `dashboard.context.ts`), so the menu's count and the tab agree.
 
 ### 5.8 Search (⌘/Ctrl K)
 Server chat-name/message search + loaded Work/Brain records + calendar week + Outlook sender/subject + pinned apps;

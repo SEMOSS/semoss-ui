@@ -19,6 +19,7 @@ import { isBrainEnabled } from "@/features/collaboration/state/collaboration.typ
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { ChatHistoryList } from "@/features/dashboard/chat-history-list";
 import {
+	useRoutineShares,
 	useTwinShares,
 	useTwinUpdates,
 } from "@/features/dashboard/dashboard.context";
@@ -78,6 +79,9 @@ export function CollaborationNavigation({
 	const productivityId = useId();
 	const twinUpdates = useTwinUpdates();
 	const twinShares = useTwinShares();
+	const newRoutineShares =
+		useRoutineShares().data?.filter((routine) => routine.addedAt === null)
+			.length ?? 0;
 	const brainEnabled = isBrainEnabled(
 		useOptionalCollaborationSession()?.state.settings,
 	);
@@ -145,8 +149,11 @@ export function CollaborationNavigation({
 			label: "Routines",
 			icon: CalendarClock,
 			iconClassName: "fill-success/15 text-success",
-			count: 0,
+			// the routines other people shared with them that they have not added
+			count: newRoutineShares,
 			isActive: pathname === "/routines",
+			// room for the recent runs' arrow, which lies over the row's end
+			className: "pe-9 pointer-coarse:pe-12",
 		},
 	];
 	// a chat or a run's room is one of the group's own, though no link of it is lit for one
@@ -160,6 +167,7 @@ export function CollaborationNavigation({
 		iconClassName,
 		count,
 		isActive,
+		className,
 	}: (typeof productivity)[number]) => (
 		// a fresh tooltip per rail state: hovered while expanded (no label drawn) it never closes, so collapsing would
 		// show every label hovered before
@@ -173,7 +181,7 @@ export function CollaborationNavigation({
 					className={cn(
 						ROW_CLASS,
 						"aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium",
-						isCollapsed && "justify-center px-0",
+						isCollapsed ? "justify-center px-0" : className,
 					)}
 				>
 					<Icon
@@ -272,6 +280,18 @@ export function CollaborationNavigation({
 								)}
 							/>
 							Productivity
+							{/* folded, the Routines row and its count are hidden, so the group carries it */}
+							{!isOpen && newRoutineShares > 0 && (
+								<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
+									{/* one whole phrase for a screen reader; the bare number is for the eye */}
+									<span className="sr-only">
+										{`, routines shared with you: ${newRoutineShares}`}
+									</span>
+									<span aria-hidden="true">
+										{newRoutineShares}
+									</span>
+								</span>
+							)}
 						</button>
 						{/* in from the left as far as the group's name, as the runs and chats below are */}
 						<div

@@ -71,13 +71,20 @@ function persistedPartToConversationPart(
 			return part.thinking.trim()
 				? { type: "thinking", text: part.thinking }
 				: null;
-		case "MEDIA":
+		case "MEDIA": {
+			const { fileName, fileLocation, mimeType, base64Data } =
+				part.mediaInfo;
 			return {
 				type: "media",
-				fileName: part.mediaInfo.fileName,
-				fileLocation: part.mediaInfo.fileLocation ?? undefined,
-				mimeType: part.mediaInfo.mimeType ?? undefined,
+				fileName,
+				fileLocation: fileLocation ?? undefined,
+				mimeType: mimeType ?? undefined,
+				// only an image's bytes are kept: any other file shows as a card, which needs none
+				...(base64Data && mimeType?.startsWith("image/")
+					? { image: `data:${mimeType};base64,${base64Data}` }
+					: {}),
 			};
+		}
 		case "TOOL_CALL": {
 			const result = toolResults.get(part.toolCall.id);
 			return {
@@ -248,6 +255,8 @@ export function optimisticUserMessage(
 				type: "media" as const,
 				fileName: file.name,
 				mimeType: file.type || undefined,
+				// an image shows at once, from the file itself, until the saved message brings its bytes
+				...(file.type.startsWith("image/") ? { image: file } : {}),
 			})),
 		],
 		createdAt: new Date().toISOString(),

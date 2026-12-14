@@ -1,5 +1,6 @@
 import { Env } from "../env";
 import type {
+	PermissionLogin,
 	PostUser,
 	Role,
 	User,
@@ -234,13 +235,13 @@ export const editEngineUserPermissions = async (
 /**
  * Remove user permissions from a project
  * @param projectId - The project ID
- * @param userIds - Array of user IDs to remove
+ * @param people - The people to remove, each by user id and login type
  * @param admin - Whether to use admin endpoint
  * @returns Whether the operation was successful
  */
 export const removeProjectUserPermissions = async (
 	projectId: string,
-	userIds: string[],
+	people: PermissionLogin[],
 	admin = false,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
@@ -253,7 +254,7 @@ export const removeProjectUserPermissions = async (
 		url,
 		{
 			projectId,
-			ids: userIds,
+			ids: people.map(({ id, type }) => ({ id, type: type ?? null })),
 		},
 		{},
 	);
@@ -264,13 +265,13 @@ export const removeProjectUserPermissions = async (
 /**
  * Remove user permissions from an engine
  * @param engineId - The engine ID
- * @param userIds - Array of user IDs to remove
+ * @param people - The people to remove, each by user id and login type
  * @param admin - Whether to use admin endpoint
  * @returns Whether the operation was successful
  */
 export const removeEngineUserPermissions = async (
 	engineId: string,
-	userIds: string[],
+	people: PermissionLogin[],
 	admin = false,
 ): Promise<boolean> => {
 	let url = `${Env.MODULE}/api/auth/`;
@@ -283,7 +284,7 @@ export const removeEngineUserPermissions = async (
 		url,
 		{
 			engineId,
-			ids: userIds,
+			ids: people.map(({ id, type }) => ({ id, type: type ?? null })),
 		},
 		{},
 	);

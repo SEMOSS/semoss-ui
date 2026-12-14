@@ -81,6 +81,8 @@ export type ConversationMessagePart = {
 			fileName: string;
 			fileLocation?: string;
 			mimeType?: string;
+			/** An image, shown in place of its file card: its saved bytes as a `data:` address, or the file itself while its message is still being sent. */
+			image?: string | File;
 	  }
 );
 

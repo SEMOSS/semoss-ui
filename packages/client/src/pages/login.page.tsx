@@ -1,12 +1,14 @@
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { type Location, Navigate, useLocation } from "react-router";
+import { type Location, Navigate, useHref, useLocation } from "react-router";
 import { useConfig, useSession } from "@semoss/sdk/react";
 import {
 	getLoginProviderInitials,
 	getLoginProviderKey,
+	isButtonLoginProvider,
 	loadLoginProviderLogos,
+	SAML_LOGIN_PROVIDER,
 } from "@semoss/shared";
 import {
 	Alert,
@@ -69,8 +71,9 @@ const LOGIN_TYPE_LABELS: Record<LoginPasswordResetType, string> = {
 
 /**
  * The login page: username and password logins (native, LDAP and LinOTP with
- * its one-time code), OAuth providers, registration when the server allows it,
- * and password reset. A signed in user goes on to where they were headed.
+ * its one-time code), OAuth and SAML providers, registration when the server
+ * allows it, and password reset. A signed in user goes on to where they were
+ * headed.
  */
 export const LoginPage = () => {
 	const theme = usePlatformTheme();
@@ -87,6 +90,8 @@ export const LoginPage = () => {
 	const { resolvedTheme } = useTheme();
 	const themeLogo = useThemeLogo();
 	const location = useLocation();
+	const path = (location.state as { from: Location })?.from?.pathname || "/";
+	const returnUrl = useHref(path);
 	const uid = useId();
 
 	const [forgotPassword, setForgotPassword] = useState(false);
@@ -104,9 +109,9 @@ export const LoginPage = () => {
 	const [resetPasswordSuccess, setResetPasswordSuccess] = useState("");
 	const [isResetPasswordSubmitting, setIsResetPasswordSubmitting] =
 		useState(false);
-	const [oauthProviderLogos, setOauthProviderLogos] = useState<
-		Record<string, string>
-	>({});
+	const [providerLogos, setProviderLogos] = useState<Record<string, string>>(
+		{},
+	);
 	const [heroImage, setHeroImage] = useState<string>(loginHero);
 	const customLightHeroImage = theme.loginHeroImage.trim();
 	const customDarkHeroImage = theme.loginHeroImageDark.trim();
@@ -176,11 +181,12 @@ export const LoginPage = () => {
 		return acc;
 	}, {});
 
-	const hasOAuth = availableProviders.some((val) => val.isOauth);
+	const buttonProviders = availableProviders.filter(isButtonLoginProvider);
+	const hasButtons = buttonProviders.length > 0;
 
-	const oauthProvidersSignature = useMemo(() => {
+	const buttonProvidersSignature = useMemo(() => {
 		return availableProviders
-			.filter((provider) => provider.isOauth)
+			.filter(isButtonLoginProvider)
 			.map((provider) => provider.provider.trim().toLowerCase())
 			.join("|");
 	}, [availableProviders]);
@@ -216,9 +222,9 @@ export const LoginPage = () => {
 	}, [isNative, isLdap, isLinOTP]);
 
 	useEffect(() => {
-		if (!oauthProvidersSignature) return;
+		if (!buttonProvidersSignature) return;
 
-		const providers = oauthProvidersSignature.split("|").filter(Boolean);
+		const providers = buttonProvidersSignature.split("|").filter(Boolean);
 
 		if (providers.length === 0) return;
 
@@ -229,7 +235,7 @@ export const LoginPage = () => {
 
 			if (!isMounted) return;
 
-			setOauthProviderLogos((previous) => {
+			setProviderLogos((previous) => {
 				let hasChanged = false;
 				const next = { ...previous };
 
@@ -249,7 +255,7 @@ export const LoginPage = () => {
 		return () => {
 			isMounted = false;
 		};
-	}, [oauthProvidersSignature]);
+	}, [buttonProvidersSignature]);
 
 	useEffect(() => {
 		if (isDarkMode || customLightHeroImage) return;
@@ -384,11 +390,15 @@ export const LoginPage = () => {
 		},
 	);
 
-	const oauth = async (provider: string) => {
+	const signInWithProvider = async (provider: string) => {
 		setIsLoading(true);
 
-		// straight from the click: the sign in opens a popup
-		await sessionLogin({ type: "oauth", provider: provider })
+		// straight from the click: an OAuth sign in opens a popup
+		await sessionLogin(
+			provider === SAML_LOGIN_PROVIDER
+				? { type: "saml", returnUrl: returnUrl }
+				: { type: "oauth", provider: provider },
+		)
 			.then((isAuthenticated) => {
 				setIsLoading(false);
 				if (isAuthenticated) {
@@ -466,8 +476,6 @@ export const LoginPage = () => {
 		}
 	};
 
-	const path = (location.state as { from: Location })?.from?.pathname || "/";
-
 	if (status === "AUTHENTICATED") {
 		return <Navigate to={path} replace />;
 	}
@@ -505,10 +513,10 @@ export const LoginPage = () => {
 					}
 				}
 			`}</style>
-			<div className="semoss-login-page login-grid relative grid min-h-screen w-full bg-background">
+			<div className="semoss-login-page login-grid bg-background relative grid min-h-screen w-full">
 				<div className="relative flex min-h-screen w-full flex-col overflow-hidden">
 					<div className="relative z-10 flex w-full flex-1 items-center justify-center overflow-y-auto px-6 pt-4 pb-4 md:px-10 md:pt-8 md:pb-6">
-						<div className="relative w-full max-w-[520px] overflow-hidden rounded-2xl p-6 md:p-8 dark:bg-background/95 dark:shadow-sm">
+						<div className="dark:bg-background/95 relative w-full max-w-[520px] overflow-hidden rounded-2xl p-6 md:p-8 dark:shadow-sm">
 							<div className="mb-6">
 								<div className="mb-2 flex flex-row items-center gap-2">
 									{themeLogo ? (
@@ -518,17 +526,17 @@ export const LoginPage = () => {
 										/>
 									) : null}
 									{includeNameWithLogo ? (
-										<span className="font-bold text-xl">
+										<span className="text-xl font-bold">
 											{theme.name}
 										</span>
 									) : null}
 								</div>
-								<h4 className="mb-2 min-h-[2.2rem] scroll-m-20 font-semibold text-2xl tracking-tight md:min-h-[2.6rem] md:text-3xl">
+								<h4 className="mb-2 min-h-[2.2rem] scroll-m-20 text-2xl font-semibold tracking-tight md:min-h-[2.6rem] md:text-3xl">
 									{register
 										? "Create your account"
 										: "Welcome back"}
 								</h4>
-								<p className="min-h-[1.25rem] text-muted-foreground text-sm md:text-base">
+								<p className="text-muted-foreground min-h-[1.25rem] text-sm md:text-base">
 									{register
 										? "Register to access your workspace."
 										: "Sign in to continue to your workspace."}
@@ -542,26 +550,22 @@ export const LoginPage = () => {
 							)}
 
 							{success && (
-								<div className="rounded-lg border border-green-500 bg-green-50 px-4 py-3 text-green-700 text-sm dark:bg-green-950/30 dark:text-green-400">
+								<div className="rounded-lg border border-green-500 bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950/30 dark:text-green-400">
 									{success}
 								</div>
 							)}
 
 							<form>
-								<div className="flex flex-col gap-4 [&_input]:border-input [&_input]:bg-background [&_input]:text-foreground [&_input]:shadow-none [&_input]:focus-visible:border-primary [&_input]:focus-visible:ring-primary/30 [&_label]:font-medium [&_label]:text-foreground">
-									{!register && hasOAuth && (
+								<div className="[&_input]:border-input [&_input]:bg-background [&_input]:text-foreground [&_input]:focus-visible:border-primary [&_input]:focus-visible:ring-primary/30 [&_label]:text-foreground flex flex-col gap-4 [&_input]:shadow-none [&_label]:font-medium">
+									{!register && hasButtons && (
 										<>
-											{availableProviders.map((p) => {
-												if (!p.isOauth) return null;
-
+											{buttonProviders.map((p) => {
 												const providerKey =
 													getLoginProviderKey(
 														p.provider,
 													);
 												const providerLogo =
-													oauthProviderLogos[
-														providerKey
-													];
+													providerLogos[providerKey];
 												const providerInitials =
 													getLoginProviderInitials(
 														p.name || p.provider,
@@ -574,7 +578,9 @@ export const LoginPage = () => {
 														variant="outline"
 														className="w-full gap-2"
 														onClick={() =>
-															oauth(p.provider)
+															signInWithProvider(
+																p.provider,
+															)
 														}
 													>
 														{providerLogo ? (
@@ -589,7 +595,7 @@ export const LoginPage = () => {
 																decoding="async"
 															/>
 														) : (
-															<span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border/70 bg-muted/60 font-semibold text-[9px] text-muted-foreground">
+															<span className="border-border/70 bg-muted/60 text-muted-foreground inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[9px] font-semibold">
 																{
 																	providerInitials
 																}
@@ -602,7 +608,7 @@ export const LoginPage = () => {
 											{hasUsernamePassword && (
 												<div className="flex items-center gap-4 py-1">
 													<Separator className="flex-1" />
-													<span className="font-medium text-muted-foreground text-sm">
+													<span className="text-muted-foreground text-sm font-medium">
 														or
 													</span>
 													<Separator className="flex-1" />
@@ -615,7 +621,7 @@ export const LoginPage = () => {
 										<>
 											{!register &&
 												hasMoreThanOneUserNamePassword && (
-													<div className="flex overflow-hidden rounded-md border border-input">
+													<div className="border-input flex overflow-hidden rounded-md border">
 														{isNative && (
 															<button
 																type="button"
@@ -631,7 +637,7 @@ export const LoginPage = () => {
 																	);
 																}}
 																className={cn(
-																	"flex-1 px-4 py-2 font-medium text-sm transition-colors",
+																	"flex-1 px-4 py-2 text-sm font-medium transition-colors",
 																	loginType ===
 																		"native"
 																		? "bg-primary text-primary-foreground"
@@ -659,7 +665,7 @@ export const LoginPage = () => {
 																	);
 																}}
 																className={cn(
-																	"flex-1 px-4 py-2 font-medium text-sm transition-colors",
+																	"flex-1 px-4 py-2 text-sm font-medium transition-colors",
 																	loginType ===
 																		"ldap"
 																		? "bg-primary text-primary-foreground"
@@ -687,7 +693,7 @@ export const LoginPage = () => {
 																	);
 																}}
 																className={cn(
-																	"flex-1 px-4 py-2 font-medium text-sm transition-colors",
+																	"flex-1 px-4 py-2 text-sm font-medium transition-colors",
 																	loginType ===
 																		"linotp"
 																		? "bg-primary text-primary-foreground"
@@ -1347,7 +1353,7 @@ export const LoginPage = () => {
 																		type="button"
 																		variant="ghost"
 																		size="icon-sm"
-																		className="-translate-y-1/2 absolute top-1/2 right-1 h-8 w-8 text-muted-foreground hover:text-foreground"
+																		className="text-muted-foreground hover:text-foreground absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2"
 																		onClick={() =>
 																			setShowPassword(
 																				(
@@ -1480,9 +1486,9 @@ export const LoginPage = () => {
 									aria-hidden
 									className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
 								>
-									<div className="absolute inset-0 bg-white/35 dark:bg-background/25" />
+									<div className="dark:bg-background/25 absolute inset-0 bg-white/35" />
 									<div
-										className="-left-1/3 -skew-x-12 absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/80 to-transparent"
+										className="absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/80 to-transparent"
 										style={{
 											animation:
 												"loginCardShimmer 1200ms ease-out infinite",
@@ -1503,7 +1509,7 @@ export const LoginPage = () => {
 					/>
 					<div
 						aria-hidden
-						className="pointer-events-none absolute inset-y-0 left-0 z-10 w-96 bg-gradient-to-r from-white to-transparent dark:from-background"
+						className="dark:from-background pointer-events-none absolute inset-y-0 left-0 z-10 w-96 bg-gradient-to-r from-white to-transparent"
 					/>
 				</aside>
 			</div>
@@ -1521,7 +1527,7 @@ export const LoginPage = () => {
 			>
 				<DialogContent aria-describedby={undefined}>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Forgot your password?
 						</DialogTitle>
 					</DialogHeader>
@@ -1553,7 +1559,7 @@ export const LoginPage = () => {
 							</Alert>
 						) : null}
 						{resetPasswordSuccess ? (
-							<div className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
+							<div className="border-success/30 bg-success/10 text-success rounded-md border px-3 py-2 text-sm">
 								{resetPasswordSuccess}
 							</div>
 						) : null}

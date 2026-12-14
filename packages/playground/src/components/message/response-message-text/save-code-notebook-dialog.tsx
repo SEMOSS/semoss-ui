@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { useDebouncedValue, usePixel } from "@semoss/sdk/react";
+import { usePixel } from "@semoss/sdk/react";
 import {
 	createCodeCellFromExecution,
 	type FileItem,
@@ -29,6 +29,7 @@ import {
 	PopoverTrigger,
 	Spinner,
 	toast,
+	useDebouncedValue,
 } from "@semoss/ui/next";
 import type { RoomStore } from "@/stores";
 
@@ -248,7 +249,7 @@ export const SaveCodeNotebookDialog = ({
 								role="combobox"
 								aria-expanded={popoverOpen}
 								aria-label="Select or create a notebook"
-								className="w-full justify-between font-normal hover:bg-transparent hover:text-foreground"
+								className="hover:text-foreground w-full justify-between font-normal hover:bg-transparent"
 							>
 								<span
 									className={cn(

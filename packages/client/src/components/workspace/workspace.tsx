@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { runPixel, useInsight } from "@semoss/sdk/react";
 import { Spinner, toast } from "@semoss/ui/next";
 import { WorkspaceContext } from "@/contexts";
-import { useCatalogDependencyWarning } from "@/features/catalog/dependencies/use-catalog-dependency-warning";
 import { useNavigate } from "@/hooks/useNavigate";
 
 const BlocksWorkbench = lazy(() =>
@@ -52,9 +51,6 @@ export const Workspace: React.FC = () => {
 				navigate("/");
 			});
 	}, [project.project_id, insight.isReady, insight.insightId, navigate]);
-
-	// check the dependencies
-	useCatalogDependencyWarning({ catalogId: project.project_id });
 
 	if (!insight.isReady || !workspace) {
 		return <WorkspaceLoadingState />;

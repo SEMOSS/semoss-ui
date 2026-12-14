@@ -27,6 +27,7 @@ import {
 	zodResolver,
 } from "@semoss/ui/next";
 import { sleep } from "@semoss/utility/async";
+import { stringifyJsonWithSortedKeys } from "@semoss/utility/json";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
@@ -46,6 +47,12 @@ import {
 	twinSetupSteps,
 } from "./api/digital-twin";
 import { TwinBirthScene } from "./twin-birth-scene";
+import {
+	clearTwinCreateDraft,
+	type KeptTwinCreateDraft,
+	readTwinCreateDraft,
+	saveTwinCreateDraft,
+} from "./twin-create-draft";
 import { TwinKnowledgeStep } from "./twin-knowledge-step";
 import { TwinProfileFields } from "./twin-profile-fields";
 import {
@@ -122,9 +129,35 @@ const STEP_PAUSE_MS = 700;
 // the orbit has room for this many chosen items beside the steps; the count says how the rest are doing
 const MAX_ORBITING_ITEMS = 8;
 
+// what came back of a persona left part-way through: a file does not outlive the page it was chosen on
+function keptDraftNote({
+	isImageLost,
+	lostKnowledge,
+	twinId,
+}: KeptTwinCreateDraft): string {
+	const lost = [
+		isImageLost && "its image",
+		lostKnowledge === 1 && "the item you chose for it to know",
+		lostKnowledge > 1 &&
+			`the ${lostKnowledge} items you chose for it to know`,
+	].filter(Boolean);
+	return [
+		"You started this persona earlier, and what you entered is back",
+		lost.length
+			? `, except ${lost.join(" and ")}, which you can choose again.`
+			: ".",
+		twinId &&
+			" It has been created, and its setup is still to finish on the last step.",
+	]
+		.filter(Boolean)
+		.join("");
+}
+
 interface TwinCreateWizardProps {
 	/** The owner as a new twin's instructions name them. */
 	ownerName: string;
+	/** The owner, whose draft this browser keeps: their email, or their id without one. */
+	person: string;
 	/** The owner's skill catalog; the twin can follow any of them. */
 	skills: CatalogSkill[];
 	/** Whether the owner has a persona, which the new twin uses unless they switch it off here. */
@@ -140,35 +173,49 @@ interface TwinCreateWizardProps {
  * chose for it to know waits in the page's files until then. A create that
  * makes the twin and then fails says which part, keeps what was entered, and
  * finishes on the next try instead of creating a duplicate or copying anything twice.
+ * What is entered is kept in the browser as the owner goes, so leaving the page
+ * part-way does not lose it: it is back, with a way to start over, when they return.
  */
 export function TwinCreateWizard({
 	ownerName,
+	person,
 	skills,
 	hasPersona,
 	onOpenSettings,
 }: TwinCreateWizardProps) {
-	const { actions } = useInsight();
+	const { actions, insightId } = useInsight();
 	const [createdSkills, setCreatedSkills] = useState<CatalogSkill[]>([]);
 	const availableSkills = [...skills, ...createdSkills];
 	const id = useId();
+	// read once, as the page opens: what an untouched persona holds, and the one the owner left part-way through
+	const [start] = useState(() => {
+		const blank = newTwinProfile(ownerName, hasPersona);
+		return {
+			blank,
+			blankText: stringifyJsonWithSortedKeys(blank),
+			kept: readTwinCreateDraft(person, insightId),
+		};
+	});
 	const form = useForm<TwinProfile>({
 		resolver: zodResolver(twinProfileSchema),
-		defaultValues: newTwinProfile(ownerName, hasPersona),
+		defaultValues: start.kept?.profile ?? start.blank,
 	});
 	const { errors, isSubmitting } = form.formState;
 	const values = form.watch();
 	const preview = useImagePreview(values.image);
-	const [step, setStep] = useState(0);
+	const [step, setStep] = useState(
+		Math.min(start.kept?.step ?? 0, LAST_STEP),
+	);
 	// the furthest step opened: the knowledge step reads the owner's mailbox, so it waits until it is asked for
-	const [reached, setReached] = useState(0);
+	const [reached, setReached] = useState(step);
 	// which way the last move went, for the step's entrance; none until the owner moves, so the page does not open on one
 	const [travel, setTravel] = useState<"none" | "forward" | "back">("none");
 	// what the owner chose for the twin to know, and which of it a create has already copied in
 	const [knowledge, setKnowledge] = useState<
 		{ source: TwinSource; isCopied: boolean }[]
-	>([]);
+	>(start.kept?.knowledge ?? []);
 	// set by a create that made the twin, even one whose later steps failed
-	const [twinId, setTwinId] = useState<string>();
+	const [twinId, setTwinId] = useState(start.kept?.twinId);
 	// what each copy holds is described for the twin's chats a moment after the twin exists
 	const requestIndex = useTwinIndex(twinId);
 	// what the server is doing, and how far it is, while the twin is made; null while the steps show
@@ -176,6 +223,40 @@ export function TwinCreateWizard({
 		steps: (TwinSetupStep | "finish")[];
 		done: number;
 	} | null>(null);
+	// said above the steps until the owner starts over: what came back, and what could not
+	const [restored, setRestored] = useState(start.kept);
+	// false once the browser will not keep the draft, as one with its storage full or switched off will not
+	const [isDraftKept, setIsDraftKept] = useState(true);
+	const isCreating = setup !== null;
+	useEffect(() => {
+		const keep = (profile: TwinProfile): void => {
+			// a persona being made, or made, is no draft any more: kept, it would come back to be created a
+			// second time. Nor is one that nothing has been entered for.
+			if (
+				isCreating ||
+				(!twinId &&
+					knowledge.length === 0 &&
+					stringifyJsonWithSortedKeys(profile) === start.blankText)
+			) {
+				clearTwinCreateDraft(person);
+				setIsDraftKept(true);
+			} else
+				setIsDraftKept(
+					saveTwinCreateDraft(person, insightId, {
+						profile,
+						step,
+						knowledge,
+						twinId,
+					}),
+				);
+		};
+		keep(form.getValues());
+		// what is typed is kept as it is typed
+		return form.subscribe({
+			formState: { values: true },
+			callback: ({ values }) => keep(values),
+		});
+	}, [form, person, insightId, step, knowledge, twinId, isCreating, start]);
 	const headings = useRef<(HTMLHeadingElement | null)[]>([]);
 	useEffect(() => {
 		// a new step, or the review again after a create that failed, starts at its title
@@ -282,6 +363,14 @@ export function TwinCreateWizard({
 		setSetup(
 			(current) => current && { ...current, done: current.steps.length },
 		);
+	};
+	const handleStartOver = (): void => {
+		form.reset(start.blank);
+		clearTwinCreateDraft(person);
+		setKnowledge([]);
+		setTwinId(undefined);
+		setRestored(null);
+		goTo(0);
 	};
 	// a problem on a step the owner is not looking at would leave the button doing nothing
 	const handleInvalid = (
@@ -594,6 +683,22 @@ export function TwinCreateWizard({
 				</ol>
 				{/* a card around every step and the buttons under them */}
 				<div className="bg-card flex min-w-0 flex-col gap-6 overflow-hidden rounded-xl border p-4 sm:p-6">
+					{restored && (
+						<Alert>
+							<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+								{keptDraftNote(restored)}
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="pointer-coarse:min-h-11"
+									onClick={handleStartOver}
+								>
+									Start Over
+								</Button>
+							</AlertDescription>
+						</Alert>
+					)}
 					{/* above the step, not by the buttons: a create that fails comes back at the step's title, and a long review would leave the reason below the fold */}
 					{errors.root?.server?.message && (
 						<Alert variant="destructive">
@@ -743,6 +848,19 @@ export function TwinCreateWizard({
 						</Button>
 					</div>
 				</div>
+				<output
+					aria-label="Save status"
+					className={cn(
+						"text-xs",
+						isDraftKept
+							? "text-muted-foreground"
+							: "text-destructive",
+					)}
+				>
+					{isDraftKept
+						? "Your draft is saved in this browser as you go."
+						: "Your draft could not be saved in this browser. Stay on this page until you create the persona."}
+				</output>
 			</div>
 		</>
 	);

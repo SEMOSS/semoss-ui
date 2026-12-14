@@ -1,5 +1,6 @@
 import type { AgentRunStatusValue } from "@semoss/sdk";
 
+/** Canonical catalog metadata for a Playground engine. */
 export interface Engine {
 	engine_id: string;
 	engine_name: string;
@@ -21,19 +22,6 @@ export interface Engine {
 	engine_cost?: string;
 	low_engine_name?: string;
 	description?: string;
-
-	/** @deprecated legacy keys from MyEngines */
-	app_id?: string;
-	/** @deprecated legacy keys from MyEngines */
-	app_name?: string;
-	/** @deprecated legacy keys from MyEngines */
-	app_type?:
-		| "MODEL"
-		| "STORAGE"
-		| "DATABASE"
-		| "FUNCTION"
-		| "VECTOR"
-		| "GUARDRAIL";
 }
 
 export interface App {
