@@ -4,7 +4,6 @@ import {
 	buildEditWorkspacePixel,
 	type FileItem,
 	getFileExplorerAdapter,
-	getWorkspaceSaveWarning,
 	type MCPConfig,
 	toAgentFormValues,
 } from "@semoss/shared";
@@ -417,7 +416,7 @@ async function saveWorkspaceChanges(
 			saved.needsDisplayName = true;
 		}
 		try {
-			const output = await callPixel(
+			await callPixel(
 				actions,
 				buildEditWorkspacePixel(twinId, {
 					...current,
@@ -432,10 +431,8 @@ async function saveWorkspaceChanges(
 				}),
 				z.unknown(),
 			);
-			const warning = getWorkspaceSaveWarning(output);
-			if (warning) throw new Error(warning);
 		} catch (cause) {
-			// A lost reply or a partial CONFIG_JSON write may already have applied any attempted field.
+			// A lost reply may already have applied any attempted field.
 			saved.profile = { ...previous };
 			for (const key of changed) delete saved.profile[key];
 			throw cause;

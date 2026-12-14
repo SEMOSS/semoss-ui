@@ -62,6 +62,44 @@ function linePath(
 	return path;
 }
 
+/** Closed area paths under each contiguous line segment, down to the bottom baseline. */
+function areaPath(
+	points: readonly ServingGpuPoint[],
+	domain: readonly [number, number],
+	timeDomain: readonly [number, number],
+	stepSeconds: number,
+): string {
+	const baseline = HEIGHT - PAD;
+	let path = "";
+	let segStart: { x: number; y: number } | null = null;
+	let segPrev: { x: number; y: number } | null = null;
+	let previousTime: number | null = null;
+
+	const closeSegment = () => {
+		if (segStart && segPrev && segPrev.x > segStart.x) {
+			path += `L${segPrev.x.toFixed(2)} ${baseline.toFixed(2)}L${segStart.x.toFixed(2)} ${baseline.toFixed(2)}Z`;
+		}
+	};
+
+	for (const point of points) {
+		const pos = position(point, domain, timeDomain);
+		const isGap =
+			previousTime === null ||
+			point[0] - previousTime > stepSeconds * 1.5;
+		if (isGap) {
+			closeSegment();
+			segStart = pos;
+			path += `M${pos.x.toFixed(2)} ${pos.y.toFixed(2)}`;
+		} else {
+			path += `L${pos.x.toFixed(2)} ${pos.y.toFixed(2)}`;
+		}
+		segPrev = pos;
+		previousTime = point[0];
+	}
+	closeSegment();
+	return path;
+}
+
 /** The point nearest a time */
 function nearest(
 	points: readonly ServingGpuPoint[],
@@ -115,11 +153,11 @@ export function Sparkline({
 	};
 
 	return (
-		<div className={cn("flex min-w-0 flex-col gap-1", className)}>
+		<div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
 			<div
 				role="img"
 				aria-label={label}
-				className="relative h-8 w-full touch-pan-y"
+				className="border-border/60 bg-muted/30 relative h-9 w-full touch-pan-y rounded-md border"
 				onPointerMove={points.length > 0 ? handlePointer : undefined}
 				onPointerDown={points.length > 0 ? handlePointer : undefined}
 				onPointerLeave={() => setActive(null)}
@@ -130,8 +168,27 @@ export function Sparkline({
 							aria-hidden="true"
 							viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 							preserveAspectRatio="none"
-							className="absolute inset-0 size-full overflow-visible"
+							className="absolute inset-0 size-full overflow-hidden rounded-[5px]"
 						>
+							<line
+								x1={0}
+								x2={WIDTH}
+								y1={HEIGHT / 2}
+								y2={HEIGHT / 2}
+								className="stroke-border/60"
+								strokeWidth={1}
+								strokeDasharray="2 2"
+								vectorEffect="non-scaling-stroke"
+							/>
+							<path
+								d={areaPath(
+									points,
+									domain,
+									timeDomain,
+									stepSeconds,
+								)}
+								className="fill-primary/10 stroke-none"
+							/>
 							<path
 								d={linePath(
 									points,

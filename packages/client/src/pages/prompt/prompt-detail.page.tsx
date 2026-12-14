@@ -80,7 +80,6 @@ const formatTimeAgo = (dateString: string) => {
 interface LlmModelOption {
 	id: string;
 	label: string;
-	appType?: string;
 }
 
 const normalizeModelOption = (value: unknown): LlmModelOption | null => {
@@ -89,22 +88,19 @@ const normalizeModelOption = (value: unknown): LlmModelOption | null => {
 	}
 
 	const candidate = value as Record<string, unknown>;
-	const id = typeof candidate.app_id === "string" ? candidate.app_id : "";
+	const id =
+		typeof candidate.engine_id === "string" ? candidate.engine_id : "";
 	const label =
-		typeof candidate.app_name === "string" ? candidate.app_name : id;
+		(typeof candidate.engine_display_name === "string" &&
+			candidate.engine_display_name) ||
+		(typeof candidate.engine_name === "string" && candidate.engine_name) ||
+		id;
 
 	if (!id) {
 		return null;
 	}
 
-	return {
-		id,
-		label,
-		appType:
-			typeof candidate.app_type === "string"
-				? candidate.app_type
-				: undefined,
-	};
+	return { id, label };
 };
 
 /**

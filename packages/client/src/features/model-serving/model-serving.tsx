@@ -1,4 +1,4 @@
-import { Plus, RefreshCw, TriangleAlert } from "lucide-react";
+import { Plus, RefreshCw, Server, TriangleAlert } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -40,6 +40,10 @@ import { ServedModelsTable } from "./served-models-table";
 import { ServingCapacitySummary } from "./serving-capacity-summary";
 import { ServingCatalogTable } from "./serving-catalog-table";
 import { ServingGpuCard } from "./serving-gpu-card";
+import {
+	isKserveDisabledError,
+	ServingNotEnabledCard,
+} from "./serving-not-enabled-card";
 import { useServedModelActions } from "./use-served-model-actions";
 import {
 	findMissingModels,
@@ -70,12 +74,23 @@ function summarizeStates(models: readonly ServedModel[]): string {
 		.join(", ");
 }
 
+const KSERVE_CONFIG_SNIPPET = [
+	"KSERVE_ENABLED=true",
+	"KSERVE_NAMESPACE=semoss",
+].join("\n");
+
+export interface ModelServingProps {
+	onSwitchToRunai?: () => void;
+}
+
 /**
  * Model Serving: the models SEMOSS serves on KServe, with the GPU and memory
  * they share, their state and actions, and the catalog of models admins
  * approved for serving. Admins only, like the reactors behind it.
  */
-export function ModelServing(): ReactElement {
+export function ModelServing({
+	onSwitchToRunai,
+}: ModelServingProps = {}): ReactElement {
 	const navigate = useNavigate();
 	const {
 		list,
@@ -243,6 +258,29 @@ export function ModelServing(): ReactElement {
 				return;
 		}
 	};
+
+	if (!isLoading && !list && isKserveDisabledError(error)) {
+		return (
+			<div className="flex w-full min-w-0 flex-col pb-8">
+				<ServingNotEnabledCard
+					icon={<Server className="size-5" aria-hidden />}
+					title="KServe is not enabled"
+					description="Connect SEMOSS to a Kubernetes cluster running KServe to deploy InferenceServices, manage the approved model catalog, and monitor cluster GPUs."
+					configSnippet={KSERVE_CONFIG_SNIPPET}
+					footnote="Restart SEMOSS after updating RDF_Map.prop or container environment variables."
+					isChecking={isReading}
+					onRecheck={() => {
+						refresh();
+						engines.refresh();
+					}}
+					switchLabel={
+						onSwitchToRunai ? "Switch to NVIDIA Run:ai" : undefined
+					}
+					onSwitchPlatform={onSwitchToRunai}
+				/>
+			</div>
+		);
+	}
 
 	return (
 		<div className="flex w-full min-w-0 flex-col gap-6 pb-8">

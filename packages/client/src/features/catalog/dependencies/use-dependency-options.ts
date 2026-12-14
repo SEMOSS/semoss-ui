@@ -1,5 +1,6 @@
-import { useDebouncedValue, useIteratorPixel } from "@semoss/sdk/react";
+import { useIteratorPixel } from "@semoss/sdk/react";
 import type { CatalogType, Engine, Project } from "@semoss/shared";
+import { useDebouncedValue } from "@semoss/ui/next";
 import { ALL_ENGINE_TYPES } from "@/utility/catalog";
 import { getHighestAccessLevel } from "./catalog-dependency";
 import type { DependencyOption } from "./catalog-dependency-draft";
@@ -61,10 +62,7 @@ export const useDependencyOptions = ({
 	source,
 	typeFilter,
 }: UseDependencyOptionsInput): UseDependencyOptionsResult => {
-	// Coalesce to "" so the initial undefined -> "" debounce transition doesn't
-	// reset the iterator (which clears its data but can't refetch an unchanged
-	// query), which would blank the list until the source is toggled.
-	const debouncedSearch = useDebouncedValue(search) ?? "";
+	const debouncedSearch = useDebouncedValue(search);
 	const filterClause = debouncedSearch
 		? `filterWord=${JSON.stringify(debouncedSearch)}, `
 		: "";

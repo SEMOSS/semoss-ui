@@ -25,6 +25,7 @@ import {
 } from "./serving-gpu-format";
 import { ServingGpuHistoryTable } from "./serving-gpu-history-table";
 import { ServingGpuPanel } from "./serving-gpu-panel";
+import { isKserveDisabledError } from "./serving-not-enabled-card";
 import { useServingGpuStatus } from "./use-serving-gpu-status";
 
 /** GetServingGpuStatus's history has this many steps */
@@ -86,7 +87,10 @@ export function ServingGpuCard(): ReactElement | null {
 		);
 	}
 	if (!status) {
-		return error ? (
+		if (!error || isKserveDisabledError(error)) {
+			return null;
+		}
+		return (
 			<P className="text-muted-foreground flex items-start gap-2 text-sm">
 				<TriangleAlert
 					className="text-warning mt-0.5 size-4 shrink-0"
@@ -94,7 +98,7 @@ export function ServingGpuCard(): ReactElement | null {
 				/>
 				<span>The GPU status could not be read: {error}</span>
 			</P>
-		) : null;
+		);
 	}
 
 	const hasMetrics = status.metrics === "prometheus";

@@ -1,6 +1,7 @@
 import { Env } from "../env";
 import { CSRF, get, post } from "../utility";
 import { HttpError } from "../utility/error";
+import { leavePage } from "../utility/leave-page";
 
 /**
  * Allow the user to login
@@ -94,7 +95,29 @@ export const confirmOTP = async (otp: string): Promise<boolean> => {
 };
 
 /**
- * Allow the user to logout
+ * Sign in with SAML. The page leaves for the login server, which brings the
+ * browser back signed in, so nothing is known to have succeeded here.
+ *
+ * @param returnUrl - Where to come back to, relative to the page when not
+ * absolute. Defaults to the page's own address. The backend keeps to addresses
+ * it allows, and otherwise uses its own.
+ * @throws Error outside a browser.
+ */
+export const loginSAML = (returnUrl?: string): void => {
+	if (typeof window === "undefined") {
+		throw new Error("Signing in needs a browser");
+	}
+	const { href } = window.location;
+	const target = returnUrl ? new URL(returnUrl, href).href : href;
+	window.location.assign(
+		`${Env.MODULE}/SpSSOServlet?redirect=${encodeURIComponent(target)}`,
+	);
+};
+
+/**
+ * Allow the user to logout. The backend can name the page a user ends on, such
+ * as the SAML login server's, so they are signed out there too; the page then
+ * leaves for it.
  *
  * @returns true if successful
  */
@@ -102,8 +125,17 @@ export const logout = async (): Promise<boolean> => {
 	// we need to disableRedirect because fetch.ts doesn't allow a 302
 	// and even if we bypass the 302 for logout then it requires the payload
 	// to always be valid json
-	await get(`${Env.MODULE}/api/auth/logout/all?disableRedirect=true`);
+	const { data } = await get<{ redirectUrl?: string } | null>(
+		`${Env.MODULE}/api/auth/logout/all?disableRedirect=true`,
+	);
 	CSRF.token = "";
+	// the session has already ended. For a SAML login this is the login
+	// server's logout, which signs the user out there too and sends the
+	// browser back to the backend's /saml/logout, then on to the logout or
+	// login page
+	if (data?.redirectUrl) {
+		leavePage(data.redirectUrl);
+	}
 	return true;
 };
 

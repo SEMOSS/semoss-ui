@@ -166,6 +166,14 @@ Dependencies point inward, toward stable policy. Inner code never imports outer 
 - **Page or stream large results**; never hold unbounded lists in client state.
 - **Classify failures:** programmer errors throw; expected failures (not found, refused, signed
   out) are typed results the UI renders; nothing falls back silently.
+- **Write each pixel value with `JSON.stringify`**, for text, numbers, lists and maps alike:
+  `name=[${JSON.stringify(name)}]`. The backend reads a quoted pixel value the way JSON does, so
+  the reactor gets the text exactly as typed, with its quotes, backslashes and line breaks. A
+  value that is one whole encode block is read as a block on purpose: text a user types as
+  `<encode>hi</encode>` reaches the reactor as `hi`. Never wrap a value in `<encode>` tags in
+  code: a block passes its text through as written, so in
+  `` JSON.stringify(`<encode>${text}</encode>`) `` a typed `"` reaches the reactor as `\"` and a
+  line break as `\n`. Never quote a value by hand (`"${text}"`).
 
 ## Scope and Deprecations
 

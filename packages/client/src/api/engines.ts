@@ -244,7 +244,7 @@ export const setEngineDisplayName = async (
 	name: string,
 ): Promise<void> => {
 	const response = await runPixel<[boolean]>(
-		`SetEngineDisplayName(engine=[${JSON.stringify(engineId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		`SetEngineDisplayName(engine=[${JSON.stringify(engineId)}], name=[${JSON.stringify(name)}]);`,
 		insightId,
 	);
 	assertPixelSuccess(response.errors);

@@ -10,15 +10,16 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type {
 	CalendarAgendaViewProps,
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
 	MailboxViewProps,
-	MailListedThread,
+	MailSelectAll,
 } from "@semoss/connectors";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
@@ -33,13 +34,13 @@ const insight = vi.hoisted(() => ({
 // saving a found item reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 const saveAttachments = vi.hoisted(() => vi.fn());
-// the whole folder the mailbox hands over when its Select All is pressed
+// the selection the mailbox hands over for review
 const folder = vi.hoisted(() => ({
-	found: { folderName: "Project X", threads: [], isCapped: false } as {
-		folderName: string;
-		threads: MailListedThread[];
-		isCapped: boolean;
-	},
+	found: {
+		folderName: "Project X",
+		threads: [],
+		isCapped: false,
+	} as MailSelectAll,
 }));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -93,7 +94,9 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 						type="button"
 						onClick={() => onSelectAll(folder.found)}
 					>
-						Select All
+						{folder.found.wholeFolders
+							? "Review folders"
+							: "Select All"}
 					</button>
 				)}
 				{/* the calendar's one meeting, marked where the host marks it, and opened: the host says more about it */}
@@ -242,6 +245,9 @@ function renderContents(
 	return { router, user: userEvent.setup() };
 }
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answers = {
 		MyProjects: [{ project_id: "twin-1", project_name: "Robin Twin" }],
@@ -1053,6 +1059,156 @@ it("takes a whole Outlook folder after a go-ahead: skips what is held, copies ea
 		'Every conversation in "Project X" is already in this persona.',
 	);
 	expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("reviews checked folders together and adds their subfolders only after confirmation", async () => {
+	offerFolder();
+	const readWithSubfolders = vi.fn().mockResolvedValue({
+		isCapped: false,
+		threads: [
+			{ conversationId: "c-held" },
+			{ conversationId: "direct" },
+			{ conversationId: "nested" },
+		],
+	});
+	folder.found = {
+		folderName: "Projects and Finance",
+		wholeFolders: true,
+		threads: [{ conversationId: "direct" }],
+		isCapped: false,
+		readWithSubfolders,
+	};
+	const { user } = renderContents("outlook");
+	await user.click(
+		await screen.findByRole("button", { name: "Review folders" }),
+	);
+	const panel = await screen.findByRole("dialog");
+	const dialog = within(panel);
+	expect(panel).toHaveAccessibleDescription(
+		"All conversations in Projects and Finance, regardless of mail filters.",
+	);
+	expect(dialog.getByRole("button", { name: "Add 1" })).toBeEnabled();
+	const include = dialog.getByRole("checkbox", {
+		name: "Include subfolders",
+	});
+	expect(include).not.toBeChecked();
+	expect(readWithSubfolders).not.toHaveBeenCalled();
+	await user.click(include);
+	const add = await dialog.findByRole("button", { name: "Add 2" });
+	expect(panel).toHaveAccessibleDescription(
+		"All conversations in Projects and Finance and their subfolders, regardless of mail filters.",
+	);
+	expect(saveItem).not.toHaveBeenCalled();
+	await user.click(add);
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"direct",
+		"nested",
+	]);
+});
+
+it.each([
+	{ parent: "empty", threads: [] },
+	{ parent: "already held", threads: [{ conversationId: "c-held" }] },
+])(
+	"can add from subfolders when the parent is $parent",
+	async ({ threads }) => {
+		offerFolder();
+		const readWithSubfolders = vi.fn().mockResolvedValue({
+			threads: [
+				{ conversationId: "c-held" },
+				{ conversationId: "nested" },
+			],
+			isCapped: false,
+		});
+		folder.found = { ...folder.found, threads, readWithSubfolders };
+		const { user } = renderContents("outlook");
+		await user.click(
+			await screen.findByRole("button", { name: "Select All" }),
+		);
+		const dialog = within(await screen.findByRole("dialog"));
+		const include = dialog.getByRole("checkbox", {
+			name: "Include subfolders",
+		});
+		expect(include).not.toBeChecked();
+		expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+		expect(readWithSubfolders).not.toHaveBeenCalled();
+
+		await user.click(include);
+		expect(
+			await dialog.findByText(
+				"1 more is already in this persona and is skipped.",
+			),
+		).toBeVisible();
+		expect(saveItem).not.toHaveBeenCalled();
+		await user.click(await dialog.findByRole("button", { name: "Add 1" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
+			kind: "email",
+			conversationId: "nested",
+		});
+		expect(copies()).toHaveLength(1);
+	},
+);
+
+it("aborts a pending subfolder preview when its dialog closes", async () => {
+	offerFolder();
+	let finish: () => void;
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	const readWithSubfolders = vi.fn(async (_signal: AbortSignal) => {
+		await pending;
+		return { threads: [{ conversationId: "stale" }], isCapped: false };
+	});
+	folder.found.readWithSubfolders = readWithSubfolders;
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+	const dialog = within(await screen.findByRole("dialog"));
+	await user.click(
+		dialog.getByRole("checkbox", { name: "Include subfolders" }),
+	);
+	expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+	await user.click(dialog.getByRole("button", { name: "Cancel" }));
+	expect(readWithSubfolders.mock.calls[0][0].aborted).toBe(true);
+
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	await act(async () => finish());
+	expect(
+		screen.getByRole("checkbox", { name: "Include subfolders" }),
+	).not.toBeChecked();
+	expect(screen.getByRole("button", { name: "Add 3" })).toBeEnabled();
+	expect(saveItem).not.toHaveBeenCalled();
+});
+
+it("retries a failed subfolder preview and can switch back to the parent before adding", async () => {
+	offerFolder();
+	const readWithSubfolders = vi
+		.fn()
+		.mockRejectedValueOnce(new Error("Folder unavailable"))
+		.mockResolvedValueOnce({
+			threads: [...folder.found.threads, { conversationId: "nested" }],
+			isCapped: false,
+		});
+	folder.found.readWithSubfolders = readWithSubfolders;
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+	const dialog = within(await screen.findByRole("dialog"));
+	const include = dialog.getByRole("checkbox", {
+		name: "Include subfolders",
+	});
+	await user.click(include);
+	expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+	await user.click(await dialog.findByRole("button", { name: "Try Again" }));
+	expect(await dialog.findByRole("button", { name: "Add 4" })).toBeEnabled();
+	await user.click(include);
+	await user.click(dialog.getByRole("button", { name: "Add 3" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"c-1",
+		"c-2",
+		"c-3",
+	]);
 });
 
 it("takes a folder of the Online Archive one email at a time, each by its own id", async () => {

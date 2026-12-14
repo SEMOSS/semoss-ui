@@ -1,29 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import {
+	type ConnectorErrorInfo,
 	type ConnectorSavedFile,
 	classifyConnectorError,
 	type MailListedThread,
 	type MailSelectAll,
+	type MailThreadListing,
 	microsoftItemKey,
 	saveMicrosoftItem,
 } from "@semoss/connectors";
 import { useInsight } from "@semoss/sdk/react";
 import { toast } from "@semoss/ui/next";
 
-/** A whole Outlook folder, waiting for its owner's go-ahead. */
-export interface TwinFolderSelection {
-	/** The folder's name as the mailbox shows it. */
-	folderName: string;
-	/**
-	 * The conversations a go-ahead takes: the folder's, without the ones already held. In a folder of
-	 * the Online Archive each is one email, since mail there is not put together into conversations.
-	 */
-	threads: MailListedThread[];
-	/** How many of the folder's conversations were left out for being held already. */
+/** The Outlook conversations to add from the selected folder scope. */
+export interface TwinFolderSelection
+	extends MailThreadListing,
+		Pick<MailSelectAll, "folderName" | "wholeFolders"> {
+	/** How many conversations in this scope the persona already holds. */
 	held: number;
-	/** Whether the folder holds more conversations than were read. */
-	isCapped: boolean;
 }
+
+interface FolderOffer {
+	folder: TwinFolderSelection;
+	readWithSubfolders?: (signal: AbortSignal) => Promise<TwinFolderSelection>;
+}
+
+type SubfolderPreview =
+	| { status: "loading" }
+	| { status: "error"; error: ConnectorErrorInfo }
+	| { status: "ready"; selection: TwinFolderSelection };
 
 /** How far a run is. */
 export interface TwinFolderProgress {
@@ -79,13 +84,19 @@ interface TwinFolderAddOptions {
 export interface TwinFolderAdd {
 	/** The folder that waits for a go-ahead, or that a run is going through; null when none does. */
 	selection: TwinFolderSelection | null;
+	/** Whether Outlook can look for conversations below the selected folder. */
+	canIncludeSubfolders: boolean;
+	/** The expanded preview, or null while only the current folder is selected. */
+	subfolders: SubfolderPreview | null;
+	/** Preview the requested scope before anything is saved. */
+	setIncludeSubfolders: (include: boolean) => Promise<void>;
 	/** How far the run is; null until one starts. */
 	progress: TwinFolderProgress | null;
 	/** How this host's runs are worded. */
 	words: ReturnType<typeof folderAddWords>;
 	/**
 	 * Take what the mail viewer's Select All handed over. It then waits for a
-	 * go-ahead, unless the host holds all of it already.
+	 * go-ahead when there are conversations to take or subfolders to include.
 	 *
 	 * @param isHeld - Whether the host holds a conversation, by its saved file's key.
 	 */
@@ -119,15 +130,20 @@ export function useTwinFolderAdd({
 	onAdded,
 }: TwinFolderAddOptions = {}): TwinFolderAdd {
 	const { insightId } = useInsight();
-	const [selection, setSelection] = useState<TwinFolderSelection | null>(
-		null,
-	);
+	const [offered, setOffered] = useState<FolderOffer | null>(null);
+	const [subfolders, setSubfolders] = useState<SubfolderPreview | null>(null);
+	const previewRead = useRef<AbortController | null>(null);
+	const selection =
+		subfolders?.status === "ready"
+			? subfolders.selection
+			: (offered?.folder ?? null);
 	const [progress, setProgress] = useState<TwinFolderProgress | null>(null);
 	// read by the run between two conversations: its owner's Stop, or the page going away
 	const isStopped = useRef(false);
 	useEffect(
 		() => () => {
 			isStopped.current = true;
+			previewRead.current?.abort();
 		},
 		[],
 	);
@@ -135,10 +151,24 @@ export function useTwinFolderAdd({
 
 	const offer: TwinFolderAdd["offer"] = (found, isHeld) => {
 		if (progress) return;
-		const threads = found.threads.filter(
-			(thread) => !isHeld(keyOf(thread)),
-		);
-		if (threads.length === 0) {
+		previewRead.current?.abort();
+		setSubfolders(null);
+		const preview = (listing: MailThreadListing): TwinFolderSelection => {
+			const threads = listing.threads.filter(
+				(thread) => !isHeld(keyOf(thread)),
+			);
+			return {
+				folderName: found.folderName,
+				wholeFolders: found.wholeFolders,
+				threads,
+				held: listing.threads.length - threads.length,
+				isCapped: listing.isCapped,
+			};
+		};
+		const folder = preview(found);
+		const { readWithSubfolders } = found;
+		if (!folder.threads.length && !readWithSubfolders) {
+			setOffered(null);
 			toast.info(
 				found.threads.length === 0
 					? `"${found.folderName}" holds no conversations to take.`
@@ -146,16 +176,48 @@ export function useTwinFolderAdd({
 			);
 			return;
 		}
-		setSelection({
-			folderName: found.folderName,
-			threads,
-			held: found.threads.length - threads.length,
-			isCapped: found.isCapped,
+		setOffered({
+			folder,
+			readWithSubfolders:
+				readWithSubfolders &&
+				(async (signal) => preview(await readWithSubfolders(signal))),
 		});
 	};
 
+	const setIncludeSubfolders: TwinFolderAdd["setIncludeSubfolders"] = async (
+		include,
+	) => {
+		if (progress) return;
+		previewRead.current?.abort();
+		if (!include || !offered?.readWithSubfolders) {
+			setSubfolders(null);
+			return;
+		}
+		const controller = new AbortController();
+		previewRead.current = controller;
+		setSubfolders({ status: "loading" });
+		try {
+			const selection = await offered.readWithSubfolders(
+				controller.signal,
+			);
+			if (!controller.signal.aborted)
+				setSubfolders({ status: "ready", selection });
+		} catch (cause) {
+			if (!controller.signal.aborted)
+				setSubfolders({
+					status: "error",
+					error: classifyConnectorError(cause),
+				});
+		}
+	};
+
 	const start: TwinFolderAdd["start"] = async (add) => {
-		if (!selection || progress) return;
+		if (
+			!selection?.threads.length ||
+			progress ||
+			(subfolders && subfolders.status !== "ready")
+		)
+			return;
 		const { threads } = selection;
 		isStopped.current = false;
 		let done = 0;
@@ -189,7 +251,8 @@ export function useTwinFolderAdd({
 			done += 1;
 		}
 		setProgress(null);
-		setSelection(null);
+		setOffered(null);
+		setSubfolders(null);
 		if (added > 0) onAdded?.();
 		const notes = [
 			done < threads.length &&
@@ -216,6 +279,9 @@ export function useTwinFolderAdd({
 
 	return {
 		selection,
+		canIncludeSubfolders: !!offered?.readWithSubfolders,
+		subfolders,
+		setIncludeSubfolders,
 		progress,
 		words,
 		offer,
@@ -227,7 +293,10 @@ export function useTwinFolderAdd({
 			);
 		},
 		cancel: () => {
-			if (!progress) setSelection(null);
+			if (progress) return;
+			previewRead.current?.abort();
+			setOffered(null);
+			setSubfolders(null);
 		},
 	};
 }

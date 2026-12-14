@@ -76,6 +76,8 @@ function renderSettings(search = "") {
 }
 
 beforeEach(() => {
+	// the create steps keep a draft in the browser, which one test must not hand the next
+	localStorage.clear();
 	answers = {
 		MyProjects: [{ project_id: "twin-1", project_name: "Robin Twin" }],
 		GetWorkspace: TWIN,

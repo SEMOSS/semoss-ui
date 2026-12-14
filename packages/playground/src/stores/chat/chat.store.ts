@@ -6,7 +6,6 @@ import {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
-	getWorkspaceSaveWarning,
 	type ThemeMap,
 } from "@semoss/shared";
 import { toast } from "@semoss/ui/next";
@@ -694,15 +693,13 @@ export class ChatStore {
 	 * basics, so everything else is saved with a follow-up EditWorkspace when
 	 * the form sets any of it.
 	 *
-	 * Resolves with the new agent's id, EditWorkspace's partial-save warning
-	 * (when there is one), and whether the follow-up save failed - the agent
-	 * exists either way.
+	 * Resolves with the new agent's id and whether the follow-up save failed -
+	 * the agent exists either way.
 	 */
 	createAgent = async (
 		values: AgentFormValues,
 	): Promise<{
 		workspaceId: string;
-		warning?: string;
 		settingsFailed?: boolean;
 	}> => {
 		const { pixelReturn } = await this.run<[string]>(
@@ -716,8 +713,8 @@ export class ChatStore {
 			return { workspaceId };
 		}
 		try {
-			const warning = await this.editWorkspace(workspaceId, values);
-			return { workspaceId, warning };
+			await this.editWorkspace(workspaceId, values);
+			return { workspaceId };
 		} catch (e) {
 			console.error(e);
 			return { workspaceId, settingsFailed: true };
@@ -726,20 +723,17 @@ export class ChatStore {
 
 	/**
 	 * Saves an agent's full configuration from the shared agent form.
-	 * Resolves with EditWorkspace's partial-save warning, when there is one.
 	 */
 	editWorkspace = async (
 		workspaceId: string,
 		values: AgentFormValues,
-	): Promise<string | undefined> => {
+	): Promise<void> => {
 		const { pixelReturn } = await this.run<[unknown]>(
 			buildEditWorkspacePixel(workspaceId, values),
 		);
-		const output = pixelReturn[0]?.output;
-		if (!output) {
+		if (!pixelReturn[0]?.output) {
 			throw new Error();
 		}
-		return getWorkspaceSaveWarning(output);
 	};
 
 	deleteWorkspace = async (workspaceId: string) => {
