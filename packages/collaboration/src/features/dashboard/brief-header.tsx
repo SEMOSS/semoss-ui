@@ -2,6 +2,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import { CollaborationHeroHeader } from "@/features/collaboration/components/collaboration-hero-header";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -82,7 +83,7 @@ export function BriefHeader() {
 		<CollaborationHeroHeader
 			eyebrow={
 				<span className="text-xs font-medium tracking-widest uppercase">
-					Welcome to Teamwork
+					Welcome to <AppName />
 				</span>
 			}
 			title={`${greeting}${name ? `, ${name}` : ""}.`}

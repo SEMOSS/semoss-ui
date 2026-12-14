@@ -1,5 +1,6 @@
 import { Env } from "../env";
 import { HttpError, UnauthorizedError } from "./error";
+import { isLeavingPage } from "./leave-page";
 
 export const CSRF = {
 	isEnabled: false,
@@ -83,6 +84,13 @@ const isHtmlResponse = (response: Response): boolean => {
 	return contentType.toLowerCase().includes("text/html");
 };
 
+/** Follow the backend to another page, unless a sign out is taking this one away. */
+const moveTo = (url: string): void => {
+	if (!isLeavingPage()) {
+		window.location.replace(url);
+	}
+};
+
 const handleHeaderRedirect = (response: Response): boolean => {
 	if (typeof window === "undefined") {
 		return false;
@@ -95,14 +103,14 @@ const handleHeaderRedirect = (response: Response): boolean => {
 	if (redirectHeader) {
 		const redirectUrl = getAbsoluteUrl(redirectHeader);
 		if (redirectUrl) {
-			window.location.replace(Env.REDIRECT_URL || redirectUrl);
+			moveTo(Env.REDIRECT_URL || redirectUrl);
 			return true;
 		}
 	}
 
 	// fetch follows redirects for API calls; this catches a final redirected HTML page.
 	if (response.redirected && response.url && isHtmlResponse(response)) {
-		window.location.replace(response.url);
+		moveTo(response.url);
 		return true;
 	}
 

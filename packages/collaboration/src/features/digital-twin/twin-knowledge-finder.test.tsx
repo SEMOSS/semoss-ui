@@ -142,7 +142,9 @@ beforeEach(() => {
 			service: "onedrive",
 			itemKey:
 				item.kind === "email"
-					? `conversation:${item.conversationId}`
+					? "conversationId" in item
+						? `conversation:${item.conversationId}`
+						: `message:${item.messageId}`
 					: item.kind === "chat"
 						? item.chatId
 						: item.itemId,
@@ -310,7 +312,9 @@ it("adds all that are left one after another, and says which one could not be ad
 				service: "onedrive",
 				itemKey:
 					item.kind === "email"
-						? `conversation:${item.conversationId}`
+						? "conversationId" in item
+							? `conversation:${item.conversationId}`
+							: `message:${item.messageId}`
 						: item.itemId,
 			};
 		},

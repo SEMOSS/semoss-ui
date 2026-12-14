@@ -11,6 +11,7 @@ import {
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import { SYSTEM_NOTE_FILES } from "./notes.constants";
+import { NotesSetup } from "./notes-setup";
 import { useNotes } from "./use-notes";
 
 // a source descriptor is titled with the file it stands for
@@ -67,12 +68,17 @@ export function NotesBrowserPanel(_props: WorkbenchPanelProps) {
 				</Alert>
 			)}
 			<div className="min-h-0 flex-1 overflow-y-auto">
+				{bundle && !query && !error && (
+					<NotesSetup bundle={bundle} onComplete={reload} />
+				)}
 				{isLoading ? (
 					<div className="space-y-2">
 						<Skeleton className="h-10 w-full" />
 						<Skeleton className="h-10 w-full" />
 					</div>
-				) : pages.length === 0 ? (
+				) : pages.length === 0 &&
+					!query &&
+					bundle?.setupState ? null : pages.length === 0 ? (
 					<P className="text-muted-foreground text-sm">
 						{bundle?.exists && !query
 							? "No notes yet. Ask for something to be saved to your notes and it will show up here."

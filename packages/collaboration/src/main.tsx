@@ -3,9 +3,12 @@ import { createRoot } from "react-dom/client";
 import { Session } from "@semoss/sdk/react";
 import "./index.css";
 import { App } from "./app";
+import { applyBrand, readCachedBrand } from "./lib/brand";
 import { applyTypeface } from "./lib/typeface";
 
-// before the first paint so the page does not flash in the other font
+// before the first paint so the page does not flash in the default colors and font; BrandSync
+// replaces the saved brand once the server's config is read
+applyBrand(readCachedBrand());
 applyTypeface();
 
 // read the config, then the user; the routes wait on the session's status.

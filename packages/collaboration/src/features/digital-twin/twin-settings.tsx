@@ -212,6 +212,7 @@ export function TwinSettings() {
 								state.profile.name.trim(),
 						) || "the person who made you"
 					}
+					person={state.profile.email || state.profile.id}
 					skills={catalog.skills}
 					hasPersona={hasPersona}
 					// the new twin stays on its own scene until the owner moves on from it

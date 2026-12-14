@@ -80,6 +80,7 @@ export function PersonaSectionReader({
 	const [isEditing, setIsEditing] = useState(false);
 	const id = useId();
 	const currentText = sections[section.key];
+	const isSingleBox = section.key === "short";
 	const points = parsePersonaPoints(currentText);
 	const form = useForm<PointFields>({
 		resolver: zodResolver(pointsSchema),
@@ -90,7 +91,14 @@ export function PersonaSectionReader({
 		name: "points",
 	});
 	const { isSubmitting, errors } = form.formState;
+	const validationError = errors.root?.validation?.message;
 	const { setFocus } = form;
+	useEffect(() => {
+		const subscription = form.watch(() =>
+			form.clearErrors("root.validation"),
+		);
+		return () => subscription.unsubscribe();
+	}, [form]);
 	const editButton = useRef<HTMLButtonElement>(null);
 	const addButton = useRef<HTMLButtonElement>(null);
 	const returnFocus = useRef<"edit" | "add" | null>(null);
@@ -114,7 +122,10 @@ export function PersonaSectionReader({
 	}, [isEditing, fields, setFocus]);
 
 	const startEditing = (action: "edit" | "add"): void => {
-		const draft = points.map(({ text, prefix }) => ({ text, prefix }));
+		// "In short" is one box holding the whole text, so editing never splits it into points.
+		const draft = isSingleBox
+			? [{ text: currentText, prefix: "" }]
+			: points.map(({ text, prefix }) => ({ text, prefix }));
 		if (!draft.length || action === "add") {
 			draft.push({ text: "", prefix: draft.length ? "- " : "" });
 		}
@@ -137,16 +148,12 @@ export function PersonaSectionReader({
 				value.trim(),
 			)
 		) {
-			form.setError(
-				"points.0.text",
-				{
-					type: "validate",
-					message: parsed.success
-						? "Write at least one section first."
-						: parsed.error.issues[0].message,
-				},
-				{ shouldFocus: true },
-			);
+			form.setError("root.validation", {
+				type: "validate",
+				message: parsed.success
+					? "Write at least one section first."
+					: parsed.error.issues[0].message,
+			});
 			return;
 		}
 		try {
@@ -303,11 +310,15 @@ export function PersonaSectionReader({
 													? section.label
 													: `${section.label} point ${index + 1}`
 											}
-											aria-describedby={
-												errors.root?.server
-													? `${id}-hint ${id}-error`
-													: `${id}-hint`
-											}
+											aria-describedby={[
+												`${id}-hint`,
+												validationError &&
+													`${id}-validation`,
+												errors.root?.server &&
+													`${id}-error`,
+											]
+												.filter(Boolean)
+												.join(" ")}
 											className={cn(
 												"min-w-0 flex-1",
 												fields.length === 1 &&
@@ -330,24 +341,26 @@ export function PersonaSectionReader({
 									</div>
 								))}
 							</div>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								className="self-start pointer-coarse:min-h-11"
-								disabled={isSubmitting}
-								onClick={() =>
-									append(
-										{ text: "", prefix: "- " },
-										{
-											focusName: `points.${fields.length}.text`,
-										},
-									)
-								}
-							>
-								<Plus aria-hidden="true" />
-								Add point
-							</Button>
+							{!isSingleBox && (
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									className="self-start pointer-coarse:min-h-11"
+									disabled={isSubmitting}
+									onClick={() =>
+										append(
+											{ text: "", prefix: "- " },
+											{
+												focusName: `points.${fields.length}.text`,
+											},
+										)
+									}
+								>
+									<Plus aria-hidden="true" />
+									Add point
+								</Button>
+							)}
 							{errors.root?.server?.message && (
 								<Alert variant="destructive">
 									<AlertDescription id={`${id}-error`}>
@@ -355,12 +368,25 @@ export function PersonaSectionReader({
 									</AlertDescription>
 								</Alert>
 							)}
-							<FormActions
-								isSubmitting={isSubmitting}
-								submitLabel={isSubmitting ? "Saving…" : "Save"}
-								onCancel={() => setIsEditing(false)}
-								className="flex-wrap pointer-coarse:[&_button]:min-h-11"
-							/>
+							<div className="flex flex-wrap items-center gap-3">
+								{validationError && (
+									<P
+										id={`${id}-validation`}
+										role="alert"
+										className="text-destructive min-w-0 text-sm"
+									>
+										{validationError}
+									</P>
+								)}
+								<FormActions
+									isSubmitting={isSubmitting}
+									submitLabel={
+										isSubmitting ? "Saving…" : "Save"
+									}
+									onCancel={() => setIsEditing(false)}
+									className="ml-auto flex-wrap pointer-coarse:[&_button]:min-h-11"
+								/>
+							</div>
 						</Form>
 					) : (
 						<>
@@ -406,7 +432,7 @@ export function PersonaSectionReader({
 									</Button>
 								</div>
 							)}
-							{points.length > 0 && (
+							{points.length > 0 && !isSingleBox && (
 								<Button
 									ref={addButton}
 									type="button"

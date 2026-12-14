@@ -71,6 +71,7 @@ export { type MailFolders, useMailFolders } from "./mail/use-mail-folders";
 export {
 	type MailListedThread,
 	type MailPages,
+	type MailThreadListing,
 	useMailPages,
 } from "./mail/use-mail-pages";
 export {

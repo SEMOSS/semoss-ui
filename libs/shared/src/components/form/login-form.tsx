@@ -16,12 +16,15 @@ import {
 	TabsTrigger,
 	toast,
 } from "@semoss/ui/next";
+import {
+	isButtonLoginProvider,
+	SAML_LOGIN_PROVIDER,
+} from "../../constants/login-providers.constants";
 import { LoginProviderIcon } from "../login-provider-icon";
 
 /**
  * Username / password providers, in the order they are offered to the user.
- * Anything else the backend reports as a non oauth provider is ignored because
- * it needs its own flow.
+ * The rest sign in with a button, when `isButtonLoginProvider` knows how.
  */
 const CREDENTIAL_PROVIDERS = [
 	{ provider: "native", label: "Native" },
@@ -42,13 +45,22 @@ type LoginProvider = Awaited<
 /** The providers while the config is unread, one array so the memo below holds */
 const NO_PROVIDERS: LoginProvider[] = [];
 
+/** What the sign in form needs from its page. */
+export interface LoginFormProps {
+	/**
+	 * Where a sign in that leaves the page comes back to, relative to the page
+	 * when not absolute. Defaults to the page's own address.
+	 */
+	returnUrl?: string;
+}
+
 /**
- * The shared sign in form: the username / password providers and the OAuth
- * providers the server's config turns on. It signs in through the SDK's
- * `Session`, so the host must call `Session.initialize()` at start up and gate
- * its app on `useSession((state) => state.status)`.
+ * The shared sign in form: the username / password providers, and a button for
+ * each OAuth or SAML provider, that the server's config turns on. It signs in
+ * through the SDK's `Session`, so the host must call `Session.initialize()` at
+ * start up and gate its app on `useSession((state) => state.status)`.
  */
-export function LoginForm() {
+export function LoginForm({ returnUrl }: LoginFormProps) {
 	const usernameId = useId();
 	const passwordId = useId();
 	const otpId = useId();
@@ -88,7 +100,8 @@ export function LoginForm() {
 		}));
 	}, [availableProviders]);
 
-	const hasOAuth = availableProviders.some((val) => val.isOauth);
+	const buttonProviders = availableProviders.filter(isButtonLoginProvider);
+	const hasButtons = buttonProviders.length > 0;
 	const hasCredentials = credentialProviders.length > 0;
 
 	const [loginType, setLoginType] = useState<CredentialProvider | "">(
@@ -186,8 +199,8 @@ export function LoginForm() {
 		>
 			<FieldGroup>
 				<div className="flex flex-col items-center gap-1 text-center">
-					<h1 className="font-bold text-2xl">Sign In</h1>
-					<p className="text-balance text-muted-foreground text-sm">
+					<h1 className="text-2xl font-bold">Sign In</h1>
+					<p className="text-muted-foreground text-sm text-balance">
 						Log in to unlock your access
 					</p>
 				</div>
@@ -289,17 +302,12 @@ export function LoginForm() {
 						</Field>
 					</>
 				)}
-				{hasCredentials && hasOAuth && !showOTPField && (
+				{hasCredentials && hasButtons && !showOTPField && (
 					<FieldSeparator>or</FieldSeparator>
 				)}
 
 				{!showOTPField &&
-					availableProviders.map((p) => {
-						// skip ones that aren't oauth
-						if (!p.isOauth) {
-							return null;
-						}
-
+					buttonProviders.map((p) => {
 						return (
 							<Field key={p.provider}>
 								<Button
@@ -310,14 +318,22 @@ export function LoginForm() {
 									onClick={async () => {
 										setLoadingProvider(p.provider);
 
-										await login({
-											type: "oauth",
-											provider: p.provider,
-										})
+										await login(
+											p.provider === SAML_LOGIN_PROVIDER
+												? {
+														type: "saml",
+														returnUrl: returnUrl,
+													}
+												: {
+														type: "oauth",
+														provider: p.provider,
+													},
+										)
 											.then((isLoggedIn) => {
 												setLoadingProvider(null);
 
-												// false: the backend kept no session to sign in to
+												// false: the backend kept no session to sign in to, or
+												// the page is leaving to sign in
 												if (isLoggedIn) {
 													toast.success(
 														`Successfully logged in`,

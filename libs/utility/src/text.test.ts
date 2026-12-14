@@ -8,6 +8,7 @@ import {
 	decodeHtmlEntities,
 	formatTextByteSize,
 	hashString,
+	isWholeNumberText,
 	readNonBlankString,
 	splitMessageLines,
 	stripAnsiStyleCodes,
@@ -75,5 +76,31 @@ describe("text contracts", () => {
 		expect(stripAnsiStyleCodes("\u001b[31mred\u001b[0m\u001b[2J")).toBe(
 			"red\u001b[2J",
 		);
+	});
+
+	it("accepts digits alone as whole number text", () => {
+		for (const value of ["0", "15", "007", "10080"]) {
+			expect(isWholeNumberText(value), value).toBe(true);
+		}
+	});
+
+	it("refuses empty text, signs, decimals, exponents, spaces and words", () => {
+		for (const value of [
+			"",
+			"-5",
+			"+5",
+			"1.5",
+			"1.",
+			"1e3",
+			"0x10",
+			" 15",
+			"15 ",
+			"1 000",
+			"1,000",
+			"Infinity",
+			"abc",
+		]) {
+			expect(isWholeNumberText(value), value).toBe(false);
+		}
 	});
 });
