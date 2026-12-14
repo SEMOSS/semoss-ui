@@ -1,13 +1,16 @@
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { ImportHeader, ImportSection } from "@semoss/shared";
+import {
+	ImportActions,
+	ImportGrid,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
 import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import { FieldLegend, FieldSet } from "@semoss/ui/field";
 import {
 	Form,
-	FormActions,
 	FormInput,
 	FormSelect,
 	FormSelectItem,
@@ -15,9 +18,7 @@ import {
 	z,
 	zodResolver,
 } from "@semoss/ui/form";
-import { Separator } from "@semoss/ui/separator";
 import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { createGuardrailEngine } from "@/api/guardrails";
 import {
@@ -177,7 +178,7 @@ export const toSqlQueryGuardrailDetails = (
 interface SqlQueryGuardrailFormProps {
 	/** The guardrail type's logo, shown beside the form's title. */
 	icon?: string;
-	/** Called with the new guardrail's id once it is created, or with none on cancel. */
+	/** Called with the new guardrail's id once it is created; the breadcrumb is the way back. */
 	onSubmit: (id?: string) => void;
 }
 
@@ -317,7 +318,7 @@ export const SqlQueryGuardrailForm = ({
 			>
 				<FormInput
 					name={CATALOG_NAME_KEY}
-					label="Catalog name"
+					label="Catalog Name"
 					description="Name used to identify this guardrail in the catalog."
 					disabled={isSubmitting}
 					autoFocus
@@ -326,307 +327,269 @@ export const SqlQueryGuardrailForm = ({
 			</ImportSection>
 
 			<ImportSection
-				title="Settings"
-				description="Configure how SQL is parsed and which database-aware policies are enforced."
+				title="Parser Behavior"
+				description="Select the database syntax profile and how unsupported or stacked statements are handled."
 			>
-				<FieldSet>
-					<FieldLegend>Parser behavior</FieldLegend>
-					<Muted>
-						Select the database syntax profile and how unsupported
-						or stacked statements are handled.
-					</Muted>
-					<div className="grid gap-4 md:grid-cols-2">
-						<FormSelect
-							items={[
-								{
-									value: "GENERIC",
-									label: "Generic",
-								},
-								{
-									value: "POSTGRESQL",
-									label: "PostgreSQL",
-								},
-								{
-									value: "SQL_SERVER",
-									label: "SQL Server",
-								},
-								{ value: "MYSQL", label: "MySQL" },
-								{
-									value: "MARIADB",
-									label: "MariaDB",
-								},
-								{
-									value: "ORACLE",
-									label: "Oracle",
-								},
-							]}
-							name="SQL_DIALECT"
-							label="SQL dialect"
-							description="Selects built-in safety rules for identifiers not matched by your configured policies."
-							disabled={isSubmitting}
-						>
-							<FormSelectItem value="GENERIC">
-								Generic
+				<ImportGrid>
+					<FormSelect
+						items={[
+							{
+								value: "GENERIC",
+								label: "Generic",
+							},
+							{
+								value: "POSTGRESQL",
+								label: "PostgreSQL",
+							},
+							{
+								value: "SQL_SERVER",
+								label: "SQL Server",
+							},
+							{ value: "MYSQL", label: "MySQL" },
+							{
+								value: "MARIADB",
+								label: "MariaDB",
+							},
+							{
+								value: "ORACLE",
+								label: "Oracle",
+							},
+						]}
+						name="SQL_DIALECT"
+						label="SQL dialect"
+						description="Selects built-in safety rules for identifiers not matched by your configured policies."
+						disabled={isSubmitting}
+					>
+						<FormSelectItem value="GENERIC">Generic</FormSelectItem>
+						<FormSelectItem value="POSTGRESQL">
+							PostgreSQL
+						</FormSelectItem>
+						<FormSelectItem value="SQL_SERVER">
+							SQL Server
+						</FormSelectItem>
+						<FormSelectItem value="MYSQL">MySQL</FormSelectItem>
+						<FormSelectItem value="MARIADB">MariaDB</FormSelectItem>
+						<FormSelectItem value="ORACLE">Oracle</FormSelectItem>
+					</FormSelect>
+					<FormSelect
+						items={[
+							{ value: "AUTO", label: "Auto" },
+							{
+								value: "ENABLED",
+								label: "Enabled",
+							},
+							{
+								value: "DISABLED",
+								label: "Disabled",
+							},
+						]}
+						name="SQUARE_BRACKET_QUOTATION"
+						label="Square-bracket quotation"
+						description="AUTO enables brackets for SQL Server only."
+						disabled={isSubmitting}
+					>
+						<FormSelectItem value="AUTO">Auto</FormSelectItem>
+						<FormSelectItem value="ENABLED">Enabled</FormSelectItem>
+						<FormSelectItem value="DISABLED">
+							Disabled
+						</FormSelectItem>
+					</FormSelect>
+					<FormSelect
+						items={REQUIREMENT_OPTIONS}
+						name="PARSER_FAILURE_POLICY"
+						label="Parser failure policy"
+						description="DENY is recommended for unrecognized vendor syntax."
+						disabled={isSubmitting}
+					>
+						{REQUIREMENT_OPTIONS.map((option) => (
+							<FormSelectItem
+								key={option.value}
+								value={option.value}
+							>
+								{option.label}
 							</FormSelectItem>
-							<FormSelectItem value="POSTGRESQL">
-								PostgreSQL
+						))}
+					</FormSelect>
+					<FormSelect
+						items={REQUIREMENT_OPTIONS}
+						name="MULTI_STATEMENT_POLICY"
+						label="Multiple-statement policy"
+						description="Controls raw multi-statement SQL passed to one engine call. SqlQuery batches are AST-split and checked statement by statement."
+						disabled={isSubmitting}
+					>
+						{REQUIREMENT_OPTIONS.map((option) => (
+							<FormSelectItem
+								key={option.value}
+								value={option.value}
+							>
+								{option.label}
 							</FormSelectItem>
-							<FormSelectItem value="SQL_SERVER">
-								SQL Server
-							</FormSelectItem>
-							<FormSelectItem value="MYSQL">MySQL</FormSelectItem>
-							<FormSelectItem value="MARIADB">
-								MariaDB
-							</FormSelectItem>
-							<FormSelectItem value="ORACLE">
-								Oracle
-							</FormSelectItem>
-						</FormSelect>
-						<FormSelect
-							items={[
-								{ value: "AUTO", label: "Auto" },
-								{
-									value: "ENABLED",
-									label: "Enabled",
-								},
-								{
-									value: "DISABLED",
-									label: "Disabled",
-								},
-							]}
-							name="SQUARE_BRACKET_QUOTATION"
-							label="Square-bracket quotation"
-							description="AUTO enables brackets for SQL Server only."
-							disabled={isSubmitting}
-						>
-							<FormSelectItem value="AUTO">Auto</FormSelectItem>
-							<FormSelectItem value="ENABLED">
-								Enabled
-							</FormSelectItem>
-							<FormSelectItem value="DISABLED">
-								Disabled
-							</FormSelectItem>
-						</FormSelect>
-						<FormSelect
-							items={REQUIREMENT_OPTIONS}
-							name="PARSER_FAILURE_POLICY"
-							label="Parser failure policy"
-							description="DENY is recommended for unrecognized vendor syntax."
-							disabled={isSubmitting}
-						>
-							{REQUIREMENT_OPTIONS.map((option) => (
-								<FormSelectItem
-									key={option.value}
-									value={option.value}
-								>
-									{option.label}
-								</FormSelectItem>
-							))}
-						</FormSelect>
-						<FormSelect
-							items={REQUIREMENT_OPTIONS}
-							name="MULTI_STATEMENT_POLICY"
-							label="Multiple-statement policy"
-							description="Controls raw multi-statement SQL passed to one engine call. SqlQuery batches are AST-split and checked statement by statement."
-							disabled={isSubmitting}
-						>
-							{REQUIREMENT_OPTIONS.map((option) => (
-								<FormSelectItem
-									key={option.value}
-									value={option.value}
-								>
-									{option.label}
-								</FormSelectItem>
-							))}
-						</FormSelect>
-					</div>
-				</FieldSet>
-
-				<Separator />
-
+						))}
+					</FormSelect>
+				</ImportGrid>
+			</ImportSection>
+			<ImportSection
+				title="Operation Access"
+				description="Restrictions on top of platform permissions. A rule applies to every operation, a group of operations, or one operation, and the most specific rule wins: one operation, then its group, then every operation. With no rule, an operation follows normal engine permissions; give one operation Follow engine permissions to exempt it from a broader rule. No access level grants or upgrades access: reads still need view access, and changes still need edit access."
+			>
 				<SqlPolicyRulesField
 					name="OPERATION_POLICY"
 					matchKind="operation"
 					label="Operation access"
+					hideHeading
 					description="Restrictions on top of platform permissions. A rule applies to every operation, a group of operations, or one operation, and the most specific rule wins: one operation, then its group, then every operation. With no rule, an operation follows normal engine permissions; give one operation Follow engine permissions to exempt it from a broader rule. No access level grants or upgrades access: reads still need view access, and changes still need edit access."
 					disabled={isSubmitting}
 				/>
-
-				<Separator />
-
-				<FieldSet>
-					<FieldLegend>Identifier policies</FieldLegend>
-					<Muted>
-						Rules for the names the SQL uses, one list for each
-						kind. Each list starts with the guardrail's built-in
-						rules for the chosen SQL dialect: remove one to stop
-						applying it, change its access, or add your own. A name
-						can end in * to cover everything it starts with, and a
-						rule of * alone decides every name of its kind. Exact
-						names win over patterns, and longer patterns over
-						shorter ones.
-					</Muted>
-					{/* always there, so the loading message is announced */}
-					<output className="text-muted-foreground block text-sm empty:hidden">
-						{areBuiltInsLoading
-							? "Loading the built-in rules for this dialect..."
-							: ""}
-					</output>
-					{policyBuiltIns.status === "ERROR" && (
-						<Alert variant="destructive">
-							<AlertTitle>Built-in rules not listed</AlertTitle>
-							<AlertDescription>
-								The built-in rules for this dialect could not be
-								read. The guardrail still applies them.
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									onClick={policyBuiltIns.refresh}
-								>
-									Try again
-								</Button>
-							</AlertDescription>
-						</Alert>
-					)}
-					<div className="flex flex-col gap-6">
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="-ml-2 self-start"
-							onClick={handleEveryPolicyToggle}
-							aria-label={
-								isEveryPolicyOpen
-									? "Collapse all identifier policies"
-									: "Expand all identifier policies"
-							}
-						>
-							{isEveryPolicyOpen ? (
-								<ChevronsDownUp aria-hidden />
-							) : (
-								<ChevronsUpDown aria-hidden />
-							)}
-							{isEveryPolicyOpen ? "Collapse all" : "Expand all"}
-						</Button>
-						<SqlPolicyRulesField
-							name="FUNCTION_POLICY"
-							matchKind="name"
-							builtIns={builtIns.FUNCTION_POLICY}
-							open={openPolicies.includes("FUNCTION_POLICY")}
-							onOpenChange={handlePolicyOpenChange(
-								"FUNCTION_POLICY",
-							)}
-							label="Functions"
-							description="Functions the SQL calls, such as PG_SLEEP or CURRENT_DATABASE."
-							placeholder="PG_SLEEP*"
-							disabled={isSubmitting || areBuiltInsLoading}
-						/>
-						<SqlPolicyRulesField
-							name="VARIABLE_POLICY"
-							matchKind="name"
-							builtIns={builtIns.VARIABLE_POLICY}
-							open={openPolicies.includes("VARIABLE_POLICY")}
-							onOpenChange={handlePolicyOpenChange(
-								"VARIABLE_POLICY",
-							)}
-							label="Variables"
-							description="Session and system variables, such as @@VERSION; @@* covers every system variable."
-							placeholder="@@*"
-							disabled={isSubmitting || areBuiltInsLoading}
-						/>
-						<SqlPolicyRulesField
-							name="KEYWORD_POLICY"
-							matchKind="name"
-							builtIns={builtIns.KEYWORD_POLICY}
-							open={openPolicies.includes("KEYWORD_POLICY")}
-							onOpenChange={handlePolicyOpenChange(
-								"KEYWORD_POLICY",
-							)}
-							label="Keywords"
-							description="Keywords that read the session, such as CURRENT_USER."
-							placeholder="CURRENT_USER"
-							disabled={isSubmitting || areBuiltInsLoading}
-						/>
-						<SqlPolicyRulesField
-							name="RELATION_POLICY"
-							matchKind="name"
-							builtIns={builtIns.RELATION_POLICY}
-							open={openPolicies.includes("RELATION_POLICY")}
-							onOpenChange={handlePolicyOpenChange(
-								"RELATION_POLICY",
-							)}
-							label="Tables and views"
-							description="Tables and views as SCHEMA.NAME; INFORMATION_SCHEMA.* covers every table in that schema."
-							placeholder="PG_CATALOG.*"
-							disabled={isSubmitting || areBuiltInsLoading}
-						/>
-						<SqlPolicyRulesField
-							name="ROUTINE_POLICY"
-							matchKind="name"
-							builtIns={builtIns.ROUTINE_POLICY}
-							open={openPolicies.includes("ROUTINE_POLICY")}
-							onOpenChange={handlePolicyOpenChange(
-								"ROUTINE_POLICY",
-							)}
-							label="Routines"
-							description="Procedures the SQL calls, such as XP_CMDSHELL; APP.* covers a schema's routines."
-							placeholder="XP_*"
-							disabled={isSubmitting || areBuiltInsLoading}
-						/>
-					</div>
-				</FieldSet>
-
-				<Separator />
-
-				<FieldSet>
-					<FieldLegend>Query structure</FieldLegend>
-					<Muted>
-						Apply additional requirements to destructive or
-						potentially expensive AST structures.
-					</Muted>
-					<div className="grid gap-4 md:grid-cols-2">
-						{QUERY_STRUCTURE_POLICIES.map(
-							([name, label, description]) => (
-								<FormSelect
-									items={REQUIREMENT_OPTIONS}
-									key={name}
-									name={name}
-									label={label}
-									description={description}
-									disabled={isSubmitting}
-								>
-									{REQUIREMENT_OPTIONS.map((option) => (
-										<FormSelectItem
-											key={option.value}
-											value={option.value}
-										>
-											{option.label}
-										</FormSelectItem>
-									))}
-								</FormSelect>
-							),
+			</ImportSection>
+			<ImportSection
+				title="Identifier Policies"
+				description="Rules for the names the SQL uses, one list for each kind. Each list starts with the guardrail's built-in rules for the chosen SQL dialect: remove one to stop applying it, change its access, or add your own. A name can end in * to cover everything it starts with, and a rule of * alone decides every name of its kind. Exact names win over patterns, and longer patterns over shorter ones."
+			>
+				{/* always there, so the loading message is announced */}
+				<output className="text-muted-foreground block text-sm empty:hidden">
+					{areBuiltInsLoading
+						? "Loading the built-in rules for this dialect..."
+						: ""}
+				</output>
+				{policyBuiltIns.status === "ERROR" && (
+					<Alert variant="destructive">
+						<AlertTitle>Built-in rules not listed</AlertTitle>
+						<AlertDescription>
+							The built-in rules for this dialect could not be
+							read. The guardrail still applies them.
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={policyBuiltIns.refresh}
+							>
+								Try again
+							</Button>
+						</AlertDescription>
+					</Alert>
+				)}
+				<div className="flex flex-col gap-6">
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="-ml-2 self-start"
+						onClick={handleEveryPolicyToggle}
+						aria-label={
+							isEveryPolicyOpen
+								? "Collapse all identifier policies"
+								: "Expand all identifier policies"
+						}
+					>
+						{isEveryPolicyOpen ? (
+							<ChevronsDownUp aria-hidden />
+						) : (
+							<ChevronsUpDown aria-hidden />
 						)}
-						<FormInput
-							name="MAX_JOINS"
-							type="number"
-							min={0}
-							step={1}
-							label="Maximum joins"
-							description="Set to 0 to disable the join-count limit."
-							disabled={isSubmitting}
-						/>
-						<FormInput
-							name="MAX_QUERY_LENGTH"
-							type="number"
-							min={0}
-							step={1}
-							label="Maximum query length"
-							description="Maximum SQL characters; set to 0 for no application limit."
-							disabled={isSubmitting}
-						/>
-					</div>
-				</FieldSet>
+						{isEveryPolicyOpen ? "Collapse all" : "Expand all"}
+					</Button>
+					<SqlPolicyRulesField
+						name="FUNCTION_POLICY"
+						matchKind="name"
+						builtIns={builtIns.FUNCTION_POLICY}
+						open={openPolicies.includes("FUNCTION_POLICY")}
+						onOpenChange={handlePolicyOpenChange("FUNCTION_POLICY")}
+						label="Functions"
+						description="Functions the SQL calls, such as PG_SLEEP or CURRENT_DATABASE."
+						placeholder="PG_SLEEP*"
+						disabled={isSubmitting || areBuiltInsLoading}
+					/>
+					<SqlPolicyRulesField
+						name="VARIABLE_POLICY"
+						matchKind="name"
+						builtIns={builtIns.VARIABLE_POLICY}
+						open={openPolicies.includes("VARIABLE_POLICY")}
+						onOpenChange={handlePolicyOpenChange("VARIABLE_POLICY")}
+						label="Variables"
+						description="Session and system variables, such as @@VERSION; @@* covers every system variable."
+						placeholder="@@*"
+						disabled={isSubmitting || areBuiltInsLoading}
+					/>
+					<SqlPolicyRulesField
+						name="KEYWORD_POLICY"
+						matchKind="name"
+						builtIns={builtIns.KEYWORD_POLICY}
+						open={openPolicies.includes("KEYWORD_POLICY")}
+						onOpenChange={handlePolicyOpenChange("KEYWORD_POLICY")}
+						label="Keywords"
+						description="Keywords that read the session, such as CURRENT_USER."
+						placeholder="CURRENT_USER"
+						disabled={isSubmitting || areBuiltInsLoading}
+					/>
+					<SqlPolicyRulesField
+						name="RELATION_POLICY"
+						matchKind="name"
+						builtIns={builtIns.RELATION_POLICY}
+						open={openPolicies.includes("RELATION_POLICY")}
+						onOpenChange={handlePolicyOpenChange("RELATION_POLICY")}
+						label="Tables and views"
+						description="Tables and views as SCHEMA.NAME; INFORMATION_SCHEMA.* covers every table in that schema."
+						placeholder="PG_CATALOG.*"
+						disabled={isSubmitting || areBuiltInsLoading}
+					/>
+					<SqlPolicyRulesField
+						name="ROUTINE_POLICY"
+						matchKind="name"
+						builtIns={builtIns.ROUTINE_POLICY}
+						open={openPolicies.includes("ROUTINE_POLICY")}
+						onOpenChange={handlePolicyOpenChange("ROUTINE_POLICY")}
+						label="Routines"
+						description="Procedures the SQL calls, such as XP_CMDSHELL; APP.* covers a schema's routines."
+						placeholder="XP_*"
+						disabled={isSubmitting || areBuiltInsLoading}
+					/>
+				</div>
+			</ImportSection>
+			<ImportSection
+				title="Query Structure"
+				description="Apply additional requirements to destructive or potentially expensive AST structures."
+			>
+				<ImportGrid>
+					{QUERY_STRUCTURE_POLICIES.map(
+						([name, label, description]) => (
+							<FormSelect
+								items={REQUIREMENT_OPTIONS}
+								key={name}
+								name={name}
+								label={label}
+								description={description}
+								disabled={isSubmitting}
+							>
+								{REQUIREMENT_OPTIONS.map((option) => (
+									<FormSelectItem
+										key={option.value}
+										value={option.value}
+									>
+										{option.label}
+									</FormSelectItem>
+								))}
+							</FormSelect>
+						),
+					)}
+					<FormInput
+						name="MAX_JOINS"
+						type="number"
+						min={0}
+						step={1}
+						label="Maximum joins"
+						description="Set to 0 to disable the join-count limit."
+						disabled={isSubmitting}
+					/>
+					<FormInput
+						name="MAX_QUERY_LENGTH"
+						type="number"
+						min={0}
+						step={1}
+						label="Maximum query length"
+						description="Maximum SQL characters; set to 0 for no application limit."
+						disabled={isSubmitting}
+					/>
+				</ImportGrid>
 			</ImportSection>
 
 			{errors.root?.server?.message && (
@@ -636,11 +599,11 @@ export const SqlQueryGuardrailForm = ({
 					</AlertDescription>
 				</Alert>
 			)}
-			<FormActions
-				isSubmitting={isSubmitting}
-				onCancel={() => onSubmit()}
-				submitLabel="Create guardrail"
-			/>
+			<ImportActions>
+				<Button type="submit" disabled={isSubmitting}>
+					Connect
+				</Button>
+			</ImportActions>
 		</Form>
 	);
 };

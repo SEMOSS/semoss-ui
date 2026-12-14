@@ -25,13 +25,13 @@ import {
 import { Switch } from "@semoss/ui/switch";
 import { InlineCode, Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
-import { ImportSection } from "../import";
 import type { AgentFormValues } from "./agent.types";
 import {
 	disableAllDefaultTools,
 	filterDefaultTools,
 	toggleDefaultTool,
 } from "./agent-form-model";
+import { AgentToolsGroup } from "./agent-tools-group";
 
 /** Show the tool search once the catalog is long enough to need it. */
 const SEARCH_THRESHOLD = 6;
@@ -50,8 +50,8 @@ interface AgentDefaultToolsFieldProps {
 }
 
 /**
- * The built-in tools section: a master switch in the section header that gates the list, and a collapsible, searchable
- * set of per-tool switches. A tool is stored as disabled, so a new backend tool defaults to on.
+ * The Built-in group of the agent form's Tools section: a master switch in the group header that gates the list, and
+ * a collapsible, searchable set of per-tool switches. A tool is stored as disabled, so a new backend tool defaults to on.
  */
 export const AgentDefaultToolsField = ({
 	control,
@@ -74,9 +74,9 @@ export const AgentDefaultToolsField = ({
 				const isMasterEnabled = field.value !== false;
 				const togglesDisabled = disabled || !isMasterEnabled;
 				return (
-					<ImportSection
-						title={t("sections.builtInTools.title")}
-						description={t("sections.builtInTools.description")}
+					<AgentToolsGroup
+						title={t("toolGroups.builtIn")}
+						count={tools.length}
 						action={
 							<Switch
 								aria-label={t("form.builtInTools.enable")}
@@ -352,7 +352,7 @@ export const AgentDefaultToolsField = ({
 								);
 							}}
 						/>
-					</ImportSection>
+					</AgentToolsGroup>
 				);
 			}}
 		/>

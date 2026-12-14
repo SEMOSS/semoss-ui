@@ -1,16 +1,8 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@semoss/ui/dialog";
 import { ImportEmpty, ImportSection } from "../import";
+import { AgentPickerDialog } from "./agent-picker-dialog";
 import {
 	AgentResourceList,
 	type AgentResourceListItem,
@@ -54,9 +46,7 @@ export interface AgentAttachmentSectionProps<T extends readonly unknown[]> {
  * the shared glass section: the attached rows, an empty state with the add button when there are
  * none, and the add button in the header once there are. Every attachment reads and adds the same
  * way, so adding one is never a small button under plain text. It also owns the picker dialog, so
- * each field supplies only its selector. Edits apply on "Done"; "Cancel" or dismissing leaves the
- * committed selection untouched. The dialog is the board's picker: 480px wide, the selector's
- * search and checkbox rows in the body, and "Done" naming how many are picked.
+ * each field supplies only its selector (see `AgentPickerDialog`).
  */
 export const AgentAttachmentSection = <T extends readonly unknown[]>({
 	title,
@@ -73,15 +63,7 @@ export const AgentAttachmentSection = <T extends readonly unknown[]>({
 	onApply,
 	children,
 }: AgentAttachmentSectionProps<T>) => {
-	const { t } = useTranslation("agent");
 	const [open, setOpen] = useState(false);
-	const [draft, setDraft] = useState<T>(value);
-
-	// Seed the draft from the committed selection on each open; Cancel or dismissing drops it
-	const handleOpenChange = (next: boolean) => {
-		if (next) setDraft(value);
-		setOpen(next);
-	};
 
 	const addButton = (
 		<Button
@@ -89,7 +71,7 @@ export const AgentAttachmentSection = <T extends readonly unknown[]>({
 			variant="secondary"
 			size="sm"
 			disabled={disabled}
-			onClick={() => handleOpenChange(true)}
+			onClick={() => setOpen(true)}
 		>
 			<Plus aria-hidden="true" />
 			{addLabel}
@@ -116,41 +98,16 @@ export const AgentAttachmentSection = <T extends readonly unknown[]>({
 					action={addButton}
 				/>
 			)}
-			<Dialog open={open && !disabled} onOpenChange={handleOpenChange}>
-				<DialogContent className="h-155 gap-0 overflow-hidden p-0 sm:max-w-120">
-					<DialogHeader className="gap-1 px-6 pe-12 pt-5 pb-3">
-						<DialogTitle>{title}</DialogTitle>
-						<DialogDescription>
-							{pickerDescription}
-						</DialogDescription>
-					</DialogHeader>
-					<div className="flex min-h-0 flex-1 flex-col px-6 pb-2">
-						{children(draft, setDraft)}
-					</div>
-					<DialogFooter className="px-6 pt-2 pb-6">
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => setOpen(false)}
-						>
-							{t("form.picker.cancel")}
-						</Button>
-						<Button
-							type="button"
-							onClick={() => {
-								onApply(draft);
-								setOpen(false);
-							}}
-						>
-							{draft.length > 0
-								? t("form.picker.doneCount", {
-										count: draft.length,
-									})
-								: t("form.picker.done")}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<AgentPickerDialog
+				open={open && !disabled}
+				onOpenChange={setOpen}
+				title={title}
+				description={pickerDescription}
+				value={value}
+				onApply={onApply}
+			>
+				{children}
+			</AgentPickerDialog>
 		</ImportSection>
 	);
 };

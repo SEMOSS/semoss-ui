@@ -35,6 +35,10 @@
 		"hooks": {
 			"title": "Hooks",
 			"description": "Comportement personnalisé exécuté à certaines étapes du cycle de vie de l'agent."
+		},
+		"tools": {
+			"title": "Outils",
+			"description": "Outils intégrés et boîtes à outils que l'agent peut appeler."
 		}
 	},
 	"about": {
@@ -366,5 +370,8 @@
 	"new": {
 		"title": "Nouvel Agent",
 		"subtitle": "Configurez un agent avec des connaissances, des outils, des compétences et des consignes."
+	},
+	"toolGroups": {
+		"builtIn": "Intégrés"
 	}
 }

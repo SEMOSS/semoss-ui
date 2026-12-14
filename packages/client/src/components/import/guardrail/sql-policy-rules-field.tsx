@@ -45,6 +45,11 @@ interface SqlPolicyRulesFieldProps {
 	open?: boolean;
 	/** Called when the label is selected to show or fold away the rules. */
 	onOpenChange?: (open: boolean) => void;
+	/**
+	 * Keeps the heading and description for screen readers only, for a policy
+	 * that is the whole of a form section whose card already shows them.
+	 */
+	hideHeading?: boolean;
 }
 
 /**
@@ -66,6 +71,7 @@ export const SqlPolicyRulesField = ({
 	disabled = false,
 	open = true,
 	onOpenChange,
+	hideHeading = false,
 }: SqlPolicyRulesFieldProps) => {
 	const { control, formState, setFocus, watch } =
 		useFormContext<PolicyFormValues>();
@@ -105,7 +111,10 @@ export const SqlPolicyRulesField = ({
 			open={open}
 			onOpenChange={onOpenChange}
 		>
-			<FieldLegend variant="label">
+			<FieldLegend
+				variant="label"
+				className={hideHeading ? "sr-only" : undefined}
+			>
 				{onOpenChange ? (
 					<CollapsibleTrigger
 						render={
@@ -141,7 +150,10 @@ export const SqlPolicyRulesField = ({
 					label
 				)}
 			</FieldLegend>
-			<FieldDescription id={descriptionId}>
+			<FieldDescription
+				id={descriptionId}
+				className={hideHeading ? "sr-only" : undefined}
+			>
 				{description}
 			</FieldDescription>
 			<CollapsibleContent className="flex flex-col gap-6">

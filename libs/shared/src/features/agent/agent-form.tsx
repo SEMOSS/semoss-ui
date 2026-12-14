@@ -9,7 +9,6 @@ import { cn } from "@semoss/ui/utils";
 import { ImportField, ImportSection } from "../import";
 import type { AgentDefaultTool, AgentLinks } from "./agent.types";
 import { AGENT_MAX_GREETING_LENGTH, type AgentFormValues } from "./agent.types";
-import { AgentDefaultToolsField } from "./agent-default-tools-field";
 import { AgentExecutionLimitsFields } from "./agent-execution-limits-fields";
 import { AgentHooksField } from "./agent-hooks-field";
 import { AgentMcpField } from "./agent-mcp-field";
@@ -17,6 +16,7 @@ import { AgentModelField } from "./agent-model-field";
 import { AgentPromptsField } from "./agent-prompts-field";
 import { AgentSkillsField } from "./agent-skills-field";
 import { AgentSubagentsField } from "./agent-subagents-field";
+import { AgentToolsField } from "./agent-tools-field";
 
 /** Props for the `AgentForm` component. */
 export interface AgentFormProps {
@@ -215,12 +215,6 @@ export const AgentForm = ({
 					<AgentModelField control={control} disabled={disabled} />
 				</ImportSection>
 
-				<AgentDefaultToolsField
-					control={control}
-					tools={defaultTools}
-					disabled={disabled}
-				/>
-
 				<AgentMcpField
 					control={control}
 					type="KNOWLEDGE"
@@ -229,9 +223,10 @@ export const AgentForm = ({
 					enableKnowledgeMCP={enableKnowledgeMCP}
 				/>
 
-				<AgentMcpField
+				<AgentToolsField
 					control={control}
-					type="TOOLBOX"
+					defaultTools={defaultTools}
+					disabled={disabled}
 					workspaceId={workspaceId}
 					getMcpUrl={links?.getMcpUrl}
 					enableKnowledgeMCP={enableKnowledgeMCP}

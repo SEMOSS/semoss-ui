@@ -35,6 +35,10 @@
 		"hooks": {
 			"title": "Hooks",
 			"description": "Aangepast gedrag dat op momenten in de levenscyclus van de agent wordt uitgevoerd."
+		},
+		"tools": {
+			"title": "Tools",
+			"description": "Ingebouwde tools en toolboxen die de agent kan aanroepen."
 		}
 	},
 	"about": {
@@ -366,5 +370,8 @@
 	"new": {
 		"title": "Nieuwe Agent",
 		"subtitle": "Configureer een agent met kennis, tools, vaardigheden en richtlijnen."
+	},
+	"toolGroups": {
+		"builtIn": "Ingebouwd"
 	}
 }

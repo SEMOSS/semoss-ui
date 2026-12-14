@@ -229,6 +229,14 @@
 		"zipFile": "Zip ファイル",
 		"dropFile": "ここにファイルをドロップするか、クリックして選択",
 		"zipOnly": "ZIP ファイルのみ対応",
-		"uploadZip": "ZIP ファイルをアップロード"
+		"uploadZip": "ZIP ファイルをアップロード",
+		"newSkill": "新しいスキル",
+		"newSkillSubtitle": "タスクが一致したときにエージェントが読み込む再利用可能な指示を作成します。",
+		"newNotebook": "新しいノートブック",
+		"newNotebookSubtitle": "データ処理と分析のための再利用可能なノートブックを作成します。",
+		"newAutomation": "新しい自動化",
+		"newAutomationSubtitle": "データ、ツール、モデル、アプリケーションをつなぐ管理されたワークフローを作成します。",
+		"removeTag": "{{tag}} を削除",
+		"image": "画像"
 	}
 }

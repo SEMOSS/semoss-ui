@@ -35,6 +35,10 @@
 		"hooks": {
 			"title": "Hooks",
 			"description": "Custom behavior that runs at agent lifecycle points."
+		},
+		"tools": {
+			"title": "Tools",
+			"description": "Built-in tools and toolboxes the agent can call."
 		}
 	},
 	"about": {
@@ -366,5 +370,8 @@
 	"new": {
 		"title": "New Agent",
 		"subtitle": "Configure an agent with knowledge, tools, skills and guidance."
+	},
+	"toolGroups": {
+		"builtIn": "Built-in"
 	}
 }

@@ -22,6 +22,10 @@ export { AgentHooksField } from "./agent-hooks-field";
 export { AgentMcpField, type AgentMcpFieldProps } from "./agent-mcp-field";
 export { AgentModelField } from "./agent-model-field";
 export {
+	AgentPickerDialog,
+	type AgentPickerDialogProps,
+} from "./agent-picker-dialog";
+export {
 	AgentPromptsField,
 	type AgentPromptsFieldProps,
 } from "./agent-prompts-field";
@@ -32,6 +36,14 @@ export {
 	type AgentSkillsFieldProps,
 } from "./agent-skills-field";
 export { AgentSubagentsField } from "./agent-subagents-field";
+export {
+	AgentToolsField,
+	type AgentToolsFieldProps,
+} from "./agent-tools-field";
+export {
+	AgentToolsGroup,
+	type AgentToolsGroupProps,
+} from "./agent-tools-group";
 export * from "./agent-user-input-card";
 export {
 	getAgentHookIcon,
