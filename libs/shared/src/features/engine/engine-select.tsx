@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIteratorPixel } from "@semoss/sdk/react";
@@ -308,9 +307,6 @@ export const EngineSelect = ({
 		<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
 			{triggerIcon}
 			<span className="min-w-0 truncate">{name || "Select"}</span>
-			{isGhost ? (
-				<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
-			) : null}
 		</div>
 	);
 	const triggerProps = {

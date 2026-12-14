@@ -1076,6 +1076,9 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												<EngineSelect
 													id={modelSelectId}
 													triggerVariant="ghost"
+													// Fixed width so a longer or shorter model name never moves the
+													// microphone, which sits left of this select in a right-aligned row.
+													className="w-44"
 													name={modelName}
 													value={
 														model?.engine_id || ""
