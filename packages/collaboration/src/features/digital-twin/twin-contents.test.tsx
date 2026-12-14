@@ -361,7 +361,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 		// no count beside it while nothing waits
 		"Updates",
 		"Find with AI",
-		"Add from my Wiki",
+		"Add from my notes",
 		"Outlook",
 		"Calendar",
 		"Teams chats",
@@ -582,6 +582,64 @@ it("finds what to add from a description, copies an added suggestion into the tw
 	);
 	expect(question()).toHaveValue("The Apollo cutover");
 	expect(found()).toHaveTextContent("Sets the cutover date");
+});
+
+it("searches only Teams files, then copies a suggestion and records its channel drive", async () => {
+	answers.WorkSuggestTwinKnowledge = {
+		suggestions: [
+			{
+				kind: "file",
+				source: "teams-files",
+				id: "budget-review",
+				driveId: "team-drive",
+				title: "Budget review.md",
+				from: "Sam Lee",
+				date: "2026-11-03T09:00:00Z",
+				preview: "General",
+				reason: "Covers the budget",
+			},
+		],
+		notes: [],
+	};
+	answers.Copy = { targetFilePath: "public/files/Budget review.md" };
+	saveItem.mockResolvedValue({
+		path: "Budget review.md",
+		name: "Budget review.md",
+		service: "teams-files",
+		itemKey: "budget-review",
+		driveId: "team-drive",
+	});
+	const { user } = renderContents("find");
+	for (const name of ["Emails", "Teams Chats", "OneDrive"]) {
+		await user.click(await screen.findByRole("checkbox", { name }));
+	}
+	await user.type(
+		screen.getByRole("textbox", { name: "What Should This Persona Know?" }),
+		"Budget",
+	);
+	await user.click(screen.getByRole("button", { name: "Find suggestions" }));
+	const teams = await screen.findByRole("region", {
+		name: /^Teams Channel Files\s*1$/,
+	});
+	expect(ran()).toContain(
+		'WorkSuggestTwinKnowledge(prompt=["Budget"], kinds=["teams-files"]);',
+	);
+	await user.click(
+		within(teams).getByRole("button", { name: "Add Budget review.md" }),
+	);
+	expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
+		kind: "teams-files",
+		itemId: "budget-review",
+		driveId: "team-drive",
+		name: "Budget review.md",
+	});
+	expect(await within(teams).findByText("In This Persona")).toBeVisible();
+	expect(ran()).toContain(
+		'Copy(sourceType=["INSIGHT"], sourceFilePath=["Budget review.md"], target=["twin-1"], targetType=["PROJECT"], targetFilePath=["public/files/Budget review.md"]);',
+	);
+	expect(
+		ran().find((statement) => statement.startsWith("SaveAppAssets(")),
+	).toContain('"drive:budget-review":"team-drive"');
 });
 
 it("marks what the twin already holds when the page opens, and offers a copy the owner deleted again", async () => {

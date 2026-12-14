@@ -1,23 +1,16 @@
-import { useId } from "react";
 import {
 	Card,
 	CardContent,
-	Field,
 	FieldDescription,
-	FieldError,
 	FieldGroup,
-	FieldLabel,
 	Form,
 	FormCheckbox,
-	FormField,
 	FormInput,
 	FormSelect,
 	FormSwitch,
 	FormTextarea,
 	SelectItem,
 	Separator,
-	ToggleGroup,
-	ToggleGroupItem,
 	useForm,
 	z,
 	zodResolver,
@@ -32,20 +25,13 @@ import {
 	inboxRoutineSettingsSchema,
 } from "./inbox-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
-import { RoutineAvailability } from "./routine-availability";
 import { RoutineCardHeader } from "./routine-card-header";
 import { INBOX_RESULT_COPY } from "./routine-copy";
 import { RoutineFlowSection } from "./routine-flow-section";
-import { RoutineNextRun } from "./routine-next-run";
 import { RoutineResult } from "./routine-result";
-import { RoutineRunNowButton } from "./routine-run-now-button";
 import { RoutineSaveStatus } from "./routine-save-status";
-import {
-	ROUTINE_DAY_NAMES,
-	ROUTINE_DAYS,
-	ROUTINE_PREFERENCES_LIMIT,
-} from "./routine-schema";
-import { RoutineTimeFields } from "./routine-time-fields";
+import { RoutineScheduleFields } from "./routine-schedule-fields";
+import { ROUTINE_PREFERENCES_LIMIT } from "./routine-schema";
 import { useRoutineAutosave } from "./use-routine-autosave";
 
 const formSchema = inboxRoutineSettingsSchema
@@ -145,7 +131,6 @@ export function InboxRoutineForm({
 	onRunNow,
 }: InboxRoutineFormProps) {
 	const { draftFolderName } = useBrand();
-	const id = useId();
 	const form = useForm<RoutineFormValues>({
 		resolver: zodResolver(formSchema),
 		defaultValues: formValues(routine),
@@ -219,85 +204,13 @@ export function InboxRoutineForm({
 					/>
 					<CardContent className="grid min-w-0 gap-8 py-6 lg:grid-cols-2">
 						<FieldGroup className="min-w-0">
-							<FormSwitch
-								name="enabled"
-								label="Enable daily brief"
-								aria-describedby={`${id}-opt-in`}
-								description={
-									<span
-										id={`${id}-opt-in`}
-										className="flex flex-col gap-2"
-									>
-										<RoutineNextRun routine={routine} />
-										<span>
-											Changes save automatically. Briefs
-											are emailed only to you.
-										</span>
-									</span>
-								}
-							/>
-							<RoutineRunNowButton
+							<RoutineScheduleFields
+								isAvailable={isAvailable}
 								routine={routine}
+								label="Enable daily brief"
+								hint="Changes save automatically. Briefs are emailed only to you."
 								onRunNow={handleRunNow}
 							/>
-							<Separator />
-							<FormField
-								control={form.control}
-								name="days"
-								render={({ field, fieldState }) => (
-									<Field
-										data-invalid={Boolean(fieldState.error)}
-									>
-										<FieldLabel id={`${id}-days-label`}>
-											Run on (required)
-										</FieldLabel>
-										<ToggleGroup
-											type="multiple"
-											variant="outline"
-											spacing={1}
-											className="flex-wrap"
-											value={field.value}
-											onValueChange={field.onChange}
-											onBlur={field.onBlur}
-											aria-labelledby={`${id}-days-label`}
-											aria-describedby={
-												fieldState.error
-													? `${id}-days-error`
-													: undefined
-											}
-											aria-invalid={Boolean(
-												fieldState.error,
-											)}
-										>
-											{ROUTINE_DAYS.map((day, index) => (
-												<ToggleGroupItem
-													key={day}
-													value={day}
-													aria-label={
-														ROUTINE_DAY_NAMES[day]
-													}
-													ref={
-														index === 0
-															? field.ref
-															: undefined
-													}
-													className="min-h-11 min-w-11"
-												>
-													{ROUTINE_DAY_NAMES[
-														day
-													].slice(0, 3)}
-												</ToggleGroupItem>
-											))}
-										</ToggleGroup>
-										{fieldState.error && (
-											<FieldError id={`${id}-days-error`}>
-												{fieldState.error.message}
-											</FieldError>
-										)}
-									</Field>
-								)}
-							/>
-							<RoutineTimeFields />
 							<FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
 								<FormInput
 									name="lookbackAmount"
@@ -363,14 +276,12 @@ export function InboxRoutineForm({
 							<RoutineResult
 								routine={routine}
 								copy={INBOX_RESULT_COPY}
-								onRunNow={handleRunNow}
+								onRunNow={
+									isAvailable ? handleRunNow : undefined
+								}
 							/>
 						</div>
 					</CardContent>
-					<RoutineAvailability
-						routine={routine}
-						isAvailable={isAvailable}
-					/>
 				</Form>
 			</Card>
 			<RoutineFlowSection

@@ -16,6 +16,12 @@ export type WikiPageSummary = z.infer<typeof wikiPageSummarySchema>;
 export const wikiBundleSchema = z.object({
 	exists: z.boolean().default(false),
 	pageCount: z.number().default(0),
+	wikiVersion: z.number().optional(),
+	latestWikiVersion: z.number().optional(),
+	activePageCount: z.number().optional(),
+	setupState: z
+		.enum(["initialize", "repair", "upgrade", "ready", "unsupported"])
+		.optional(),
 	pages: z.array(wikiPageSummarySchema).default([]),
 	recentLog: z.array(z.string()).default([]),
 });
@@ -102,5 +108,16 @@ export function addWikiToTwin(
 		actions,
 		pixel("WorkAddWikiToTwin", { twinId, paths }),
 		wikiAddToTwinResultSchema,
+	);
+}
+
+export function setupNotes(
+	actions: InsightActions,
+	action: "initialize" | "repair" | "upgrade" | "build",
+) {
+	return callPixel(
+		actions,
+		pixel("WorkSetupNotes", { action }),
+		z.object({ changed: z.boolean() }),
 	);
 }

@@ -169,5 +169,29 @@
 			"newest": "Más recientes",
 			"edited": "Editados recientemente"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "Puedes guardar la programación aunque la rutina esté desactivada.",
+		"pauseToEdit": "Pausa esta rutina para guardar los cambios en la programación mientras la configuración esté incompleta."
+	},
+	"executiveEmail": {
+		"title": "Asistente ejecutivo de correo",
+		"description": "Revisa el correo de Outlook de las últimas 24 horas y comprueba los elementos enviados. Solo redacta respuestas con tu estilo para los mensajes que aún requieren tu atención.",
+		"enable": "Activar el asistente ejecutivo de correo",
+		"hint": "Los cambios se guardan automáticamente. Las respuestas quedan en Borradores de Outlook con el hilo original. No se envía nada.",
+		"unavailable": "Conecta tu bandeja de entrada y comprueba la disponibilidad del servicio antes de activar esta rutina.",
+		"report": "Último informe",
+		"empty": "Tu primer informe aparecerá aquí",
+		"scheduled": "Después de cada revisión verás qué mensajes requerían respuesta, qué borradores se guardaron y qué mensajes se omitieron.",
+		"disabled": "Elige un horario y activa el asistente para empezar a revisar tu bandeja de entrada.",
+		"running": "Revisando tu bandeja de entrada y preparando borradores de respuesta.",
+		"failed": "No se pudo completar la revisión de la bandeja de entrada"
+	},
+	"personaSearch": {
+		"description": "Describe lo que debe saber esta persona. Busca en Outlook, los chats de Teams, OneDrive y los archivos de Teams, y elige qué resultados añadir.",
+		"signIn": "Inicia sesión en Microsoft 365 para buscar en las fuentes seleccionadas.",
+		"searching": "Buscando en {{source}}",
+		"messageFrom": "Mensaje de",
+		"lastChangedBy": "Última modificación por"
 	}
 }

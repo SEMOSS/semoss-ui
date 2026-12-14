@@ -21,6 +21,7 @@ import {
 	microsoftItemKey,
 	saveMicrosoftItem,
 } from "@semoss/connectors";
+import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
 import { getFileIconComponent } from "@semoss/shared";
 import {
@@ -54,21 +55,18 @@ import {
 } from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
-import {
-	OneDriveIcon,
-	OutlookIcon,
-	TeamsChatsIcon,
-} from "@/components/common/app-icons";
 import { connectorPersonPhotoUrl } from "@/features/collaboration/api/person-photo";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import {
 	suggestTwinKnowledge,
+	TWIN_SEARCH_SOURCES,
 	TWIN_SUGGESTION_PROMPT_MAX,
 	type TwinSuggestion,
 	type TwinSuggestions,
 	toMicrosoftItem,
 } from "./api/twin-suggestions";
 import { TwinKnowledgeSearchScene } from "./twin-knowledge-search-scene";
+import { useTwinSearchSources } from "./use-twin-search-sources";
 
 // how far back a search can be kept to, in days; 0 is any time
 const WHEN = [
@@ -90,7 +88,7 @@ const finderSchema = z.object({
 		),
 	// the two filters; as they start, everything is searched
 	kinds: z
-		.array(z.enum(["email", "chat", "file"]))
+		.array(z.enum(TWIN_SEARCH_SOURCES))
 		.min(1, "Choose at least one place to look in."),
 	sinceDays: z.enum(["0", "7", "30", "90", "365"]),
 });
@@ -100,32 +98,6 @@ type Kind = FinderValues["kinds"][number];
 /** The kinds to look for once one of them is ticked or unticked. */
 const withKind = (chosen: Kind[], kind: Kind, isOn: boolean): Kind[] =>
 	isOn ? [...chosen, kind] : chosen.filter((entry) => entry !== kind);
-
-// the kinds in the order they are listed, named as the rest of the page names them, the place each is searched for
-// in, and how each says who it is from
-const KINDS = [
-	{
-		kind: "email",
-		label: "Emails",
-		place: "Outlook",
-		icon: OutlookIcon,
-		by: "From",
-	},
-	{
-		kind: "chat",
-		label: "Teams chats",
-		place: "Teams chats",
-		icon: TeamsChatsIcon,
-		by: "Message from",
-	},
-	{
-		kind: "file",
-		label: "Files",
-		place: "OneDrive",
-		icon: OneDriveIcon,
-		by: "Last changed by",
-	},
-] as const;
 
 const UUID_RE =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,9 +141,9 @@ interface TwinKnowledgeFinderProps {
 
 /**
  * Finds what a Digital Twin could know from one description: the server
- * searches the owner's own Outlook, Teams chats and OneDrive for it and lists
+ * searches Outlook, Teams chats, OneDrive and Teams files and lists
  * the emails, chats and files that fit, each with the reason. The owner can
- * keep a search to some of the three, and to a stretch of time. Nothing is
+ * narrow the search by source and date. Nothing is
  * added until the owner adds it, one at a time or all at once; an added item
  * is saved into the page's files the way its own viewer saves it, so the
  * viewers' lists mark it too.
@@ -185,11 +157,13 @@ export function TwinKnowledgeFinder({
 }: TwinKnowledgeFinderProps) {
 	const { actions, insightId } = useInsight();
 	const id = useId();
+	const sources = useTwinSearchSources();
+	const { t, i18n } = useTranslation("workspace");
 	const form = useForm<FinderValues>({
 		resolver: zodResolver(finderSchema),
 		defaultValues: {
 			prompt: "",
-			kinds: KINDS.map((entry) => entry.kind),
+			kinds: [...TWIN_SEARCH_SOURCES],
 			sinceDays: "0",
 		},
 	});
@@ -197,7 +171,8 @@ export function TwinKnowledgeFinder({
 	// as the filters stand: they cannot change while a search runs
 	const kinds = form.watch("kinds");
 	const sinceDays = form.watch("sinceDays");
-	const isNarrowed = kinds.length < KINDS.length || sinceDays !== "0";
+	const isNarrowed =
+		kinds.length < TWIN_SEARCH_SOURCES.length || sinceDays !== "0";
 	const [isFindingNew, setIsFindingNew] = useState(false);
 	const isSearching = isSubmitting || isFindingNew;
 	const [found, setFound] = useState<TwinSuggestions | null>(null);
@@ -231,7 +206,7 @@ export function TwinKnowledgeFinder({
 			try {
 				next = await suggestTwinKnowledge(actions, prompt, {
 					kinds:
-						selectedKinds.length < KINDS.length
+						selectedKinds.length < TWIN_SEARCH_SOURCES.length
 							? selectedKinds
 							: undefined,
 					sinceDays: Number(selectedSinceDays) || undefined,
@@ -248,14 +223,14 @@ export function TwinKnowledgeFinder({
 				form.setError("root.server", {
 					type: "server",
 					message: isSignIn
-						? "Sign in to Microsoft 365 to search your Outlook, Teams chats and OneDrive."
+						? t("personaSearch.signIn")
 						: reason || "The search did not work. Try again.",
 				});
 				return;
 			}
 			setFound(next);
 		},
-		[actions, form, twinId],
+		[actions, form, t, twinId],
 	);
 
 	const handleSubmit = async ({
@@ -268,6 +243,9 @@ export function TwinKnowledgeFinder({
 
 	const handleFindNewMaterial = useCallback(async (): Promise<void> => {
 		if (!twinId || isSearching) return;
+		// An empty list means all sources on the server. Check this field even
+		// when the persona supplies the prompt for Find new material.
+		if (!(await form.trigger("kinds"))) return;
 		setIsFindingNew(true);
 		try {
 			await runSuggest(
@@ -343,12 +321,15 @@ export function TwinKnowledgeFinder({
 		setIsAddingAll(false);
 	};
 	const count = `${suggestions.length} ${suggestions.length === 1 ? "suggestion" : "suggestions"}`;
-	const groups = KINDS.map((entry) => ({
-		...entry,
-		rows: suggestions.filter(
-			(suggestion) => suggestion.kind === entry.kind,
-		),
-	})).filter((group) => group.rows.length > 0);
+	const groups = sources
+		.map((entry) => ({
+			...entry,
+			rows: suggestions.filter(
+				(suggestion) =>
+					(suggestion.source ?? suggestion.kind) === entry.kind,
+			),
+		}))
+		.filter((group) => group.rows.length > 0);
 
 	const renderRow = (
 		row: TwinSuggestion,
@@ -515,7 +496,7 @@ export function TwinKnowledgeFinder({
 									Look in
 								</FieldLegend>
 								<div className="flex flex-wrap gap-2">
-									{KINDS.map(
+									{sources.map(
 										({ kind, label, icon: Icon }) => (
 											// a chip that holds its own checkbox, so one that is on shows a filled check, a border and a fill
 											<FieldLabel
@@ -643,13 +624,17 @@ export function TwinKnowledgeFinder({
 				{/* said as it changes; the scene and the list show it to someone looking */}
 				<output className="sr-only">
 					{isSearching
-						? `Searching your ${new Intl.ListFormat("en", {
-								type: "conjunction",
-							}).format(
-								KINDS.filter((entry) =>
-									kinds.includes(entry.kind),
-								).map((entry) => entry.place),
-							)}…`
+						? `${t("personaSearch.searching", {
+								source: new Intl.ListFormat(i18n.language, {
+									type: "conjunction",
+								}).format(
+									sources
+										.filter((entry) =>
+											kinds.includes(entry.kind),
+										)
+										.map((entry) => entry.place),
+								),
+							})}…`
 						: found && `Found ${count}.`}
 				</output>
 				{isSearching || !found ? (

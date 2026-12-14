@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isAdminUser, login, logout } from "../../api/auth";
+import { isAdminUser, login, loginSAML, logout } from "../../api/auth";
 import { getSystemConfig, runPixel } from "../../api/base";
 import { getUserInfo, setUserMetadata } from "../../api/user";
 import { Env } from "../../env";
 import { UnauthorizedError } from "../../utility/error";
 import { onUnauthorized } from "../../utility/fetch";
+import { isLeavingPage } from "../../utility/leave-page";
 import { ConfigStore } from "../config/config.store";
 import { LoginsStore } from "../logins/logins.store";
 import { SessionStore } from "./session.store";
@@ -13,6 +14,7 @@ vi.mock("../../api/auth", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../api/auth")>()),
 	isAdminUser: vi.fn(),
 	login: vi.fn(),
+	loginSAML: vi.fn(),
 	logout: vi.fn(),
 }));
 vi.mock("../../api/base", async (importOriginal) => ({
@@ -32,6 +34,10 @@ vi.mock("../../api/permissions", () => ({
 vi.mock("../../utility/fetch", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../utility/fetch")>()),
 	onUnauthorized: vi.fn(),
+}));
+vi.mock("../../utility/leave-page", () => ({
+	isLeavingPage: vi.fn(() => false),
+	leavePage: vi.fn(),
 }));
 
 const mockGetSystemConfig = vi.mocked(getSystemConfig);
@@ -283,6 +289,23 @@ describe("SessionStore", () => {
 		expect(session.getSnapshot().user?.name).toBe("Ada");
 	});
 
+	it("leaves the page to sign in with SAML, reading nothing meanwhile", async () => {
+		mockGetSystemConfig.mockResolvedValue(backendConfig());
+		const { session } = createSession();
+		await session.initialize();
+
+		await expect(
+			session.login({ type: "saml", returnUrl: "#/app" }),
+		).resolves.toBe(false);
+
+		expect(loginSAML).toHaveBeenCalledWith("#/app");
+		expect(session.getSnapshot()).toMatchObject({
+			status: "UNAUTHENTICATED",
+			isChecking: false,
+		});
+		expect(mockGetSystemConfig).toHaveBeenCalledTimes(1);
+	});
+
 	it("throws a refused login and stays signed out", async () => {
 		mockGetSystemConfig.mockResolvedValue(backendConfig());
 		mockLogin.mockRejectedValue(new Error("Invalid credentials"));
@@ -368,6 +391,20 @@ describe("SessionStore", () => {
 
 		// nothing of the old user's logins is left to show
 		expect(session.config.getSnapshot().config).toBeNull();
+	});
+
+	it("forgets the config without reading it when a sign out leaves the page", async () => {
+		mockGetSystemConfig.mockResolvedValue(backendConfig({ NATIVE: "Ada" }));
+		mockLogout.mockResolvedValue(true);
+		const { session } = createSession();
+		await session.initialize();
+
+		vi.mocked(isLeavingPage).mockReturnValueOnce(true);
+		await session.logout();
+
+		expect(session.getSnapshot().status).toBe("UNAUTHENTICATED");
+		expect(session.config.getSnapshot().config).toBeNull();
+		expect(mockGetSystemConfig).toHaveBeenCalledTimes(1);
 	});
 
 	it("does not hear 302s until the page uses the session", async () => {
