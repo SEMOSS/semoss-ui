@@ -1,5 +1,6 @@
-import type { DayOfWeekDef, Frequencies, MonthsDef } from "./job.types";
+import type { Frequencies } from "@/features/job-cron/job-cron";
 
+/** The time zones a job's schedule can be read in. */
 export const timezones = [
 	"Africa/Abidjan",
 	"Africa/Accra",
@@ -634,105 +635,12 @@ export const timezones = [
 	"VST",
 ];
 
-export const DaysOfWeek: Array<DayOfWeekDef> = [
-	{
-		day: "Sunday",
-		value: 0,
-	},
-	{
-		day: "Monday",
-		value: 1,
-	},
-	{
-		day: "Tuesday",
-		value: 2,
-	},
-	{
-		day: "Wednesday",
-		value: 3,
-	},
-	{
-		day: "Thursday",
-		value: 4,
-	},
-	{
-		day: "Friday",
-		value: 5,
-	},
-	{
-		day: "Saturday",
-		value: 6,
-	},
-];
-
-export const Months: Array<MonthsDef> = [
-	{
-		month: "January",
-		value: 1,
-		days: 31,
-	},
-	{
-		month: "February",
-		value: 2,
-		days: 29,
-	},
-	{
-		month: "March",
-		value: 3,
-		days: 31,
-	},
-	{
-		month: "April",
-		value: 4,
-		days: 30,
-	},
-	{
-		month: "May",
-		value: 5,
-		days: 31,
-	},
-	{
-		month: "June",
-		value: 6,
-		days: 30,
-	},
-	{
-		month: "July",
-		value: 7,
-		days: 31,
-	},
-	{
-		month: "August",
-		value: 8,
-		days: 31,
-	},
-	{
-		month: "September",
-		value: 9,
-		days: 30,
-	},
-	{
-		month: "October",
-		value: 10,
-		days: 31,
-	},
-	{
-		month: "November",
-		value: 11,
-		days: 30,
-	},
-	{
-		month: "December",
-		value: 12,
-		days: 31,
-	},
-];
-
 const FrequencyDaily = "Daily";
 const FrequencyWeekly = "Weekly";
 const FrequencyMonthly = "Monthly";
 const FrequencyYearly = "Yearly";
 
+/** The frequencies a Standard schedule offers. */
 export const FrequencyOptions: Frequencies[] = [
 	FrequencyDaily,
 	FrequencyWeekly,

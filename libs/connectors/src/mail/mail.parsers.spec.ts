@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	parseMailFolders,
+	parseMailFolderPage,
 	parseMailMessageDetail,
 	parseMailPage,
 	readMailSavedPath,
@@ -124,7 +124,7 @@ describe("mail", () => {
 
 	it("reads folders and labels the same way", () => {
 		expect(
-			parseMailFolders({
+			parseMailFolderPage({
 				folders: [
 					{
 						id: "INBOX",
@@ -143,7 +143,7 @@ describe("mail", () => {
 					},
 					{ name: "missing id" },
 				],
-			}),
+			}).folders,
 		).toEqual([
 			{
 				id: "INBOX",
@@ -270,26 +270,45 @@ describe("mail", () => {
 	});
 
 	it("reads the name the mailbox knows a folder by, in lower case", () => {
-		const [inbox, other] = parseMailFolders({
+		const [inbox, other] = parseMailFolderPage({
 			folders: [
 				{ id: "AAMk1", name: "Posteingang", wellKnownName: "Inbox" },
 				{ id: "AAMk2", name: "Projekte", wellKnownName: "  " },
 			],
-		});
+		}).folders;
 		expect(inbox.wellKnownName).toBe("inbox");
 		expect(other.wellKnownName).toBeUndefined();
 	});
 
 	it("reads a malformed folder depth as the top of the mailbox", () => {
 		expect(
-			parseMailFolders({
+			parseMailFolderPage({
 				folders: [
 					{ id: "a", name: "A", depth: -1 },
 					{ id: "b", name: "B", depth: 1.5 },
 					{ id: "c", name: "C", depth: "2" },
 				],
-			}).map((folder) => folder.depth),
+			}).folders.map((folder) => folder.depth),
 		).toEqual([0, 0, 0]);
+	});
+
+	it("reads a batch of folders with what the next batch skips and whether one follows", () => {
+		expect(
+			parseMailFolderPage({
+				offset: 500,
+				count: 3,
+				hasMore: true,
+				folders: [{ id: "a", name: "A" }, {}, null],
+			}),
+		).toEqual({
+			rawCount: 3,
+			hasMore: true,
+			folders: [expect.objectContaining({ id: "a", name: "A" })],
+		});
+		// a server that says nothing of more has no more, and one that gives no count is counted by what it listed
+		expect(
+			parseMailFolderPage({ folders: [{ id: "a", name: "A" }, {}] }),
+		).toMatchObject({ rawCount: 2, hasMore: false });
 	});
 
 	it("reads where an attachment was saved", () => {

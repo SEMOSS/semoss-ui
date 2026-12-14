@@ -62,6 +62,8 @@ interface ModelCatalogMatchProps {
 	pickedKey: string | null;
 	onPick: (catalogKey: string | null) => void;
 	messages?: CatalogMatchMessages;
+	/** Set true inside a modal Dialog so the catalog browser list scrolls cleanly. */
+	modal?: boolean;
 }
 
 /** How many ranked suggestions to offer before falling back to the full list. */
@@ -79,7 +81,7 @@ const describeSuggestion = (suggestion: CatalogMatchSuggestion) => {
  * saved as CATALOG_MODEL_KEY.
  */
 export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
-	const { state, pickedKey, onPick, messages } = props;
+	const { state, pickedKey, onPick, messages, modal = false } = props;
 	const [browserOpen, setBrowserOpen] = useState(false);
 
 	if (!state) {
@@ -87,7 +89,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 	}
 
 	const catalogBrowser = (label: string) => (
-		<Popover open={browserOpen} onOpenChange={setBrowserOpen}>
+		<Popover modal={modal} open={browserOpen} onOpenChange={setBrowserOpen}>
 			<PopoverTrigger asChild>
 				<Button
 					type="button"
@@ -145,7 +147,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 					{messages?.picked ?? (
 						<>
 							Using catalog entry{" "}
-							<span className="font-mono text-foreground">
+							<span className="text-foreground font-mono">
 								{pickedKey}
 							</span>
 							. Its metadata has been filled in below and saved
@@ -201,7 +203,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 					{messages?.matched ?? (
 						<>
 							Recognized as{" "}
-							<span className="font-mono text-foreground">
+							<span className="text-foreground font-mono">
 								{state.exactMatch}
 							</span>
 							. The metadata below was filled in from the catalog.
@@ -221,7 +223,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 			<Muted className="text-sm">
 				{messages?.unmatched ?? (
 					<>
-						<span className="font-mono text-foreground">
+						<span className="text-foreground font-mono">
 							{state.modelId}
 						</span>{" "}
 						is not in the model catalog. Pick the entry it
@@ -250,7 +252,7 @@ export const ModelCatalogMatch = (props: ModelCatalogMatchProps) => {
 										{suggestion.key}
 									</span>
 									{describeSuggestion(suggestion) && (
-										<span className="font-normal text-[11px] text-muted-foreground">
+										<span className="text-muted-foreground text-[11px] font-normal">
 											{describeSuggestion(suggestion)}
 										</span>
 									)}

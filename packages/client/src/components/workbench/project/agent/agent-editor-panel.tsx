@@ -6,7 +6,6 @@ import {
 	type AgentFormValues,
 	type AgentWorkspace,
 	buildEditWorkspacePixel,
-	getWorkspaceSaveWarning,
 	toAgentFormValues,
 	toAgentPromptTitles,
 } from "@semoss/shared";
@@ -38,7 +37,7 @@ export interface AgentEditorSaveValue {
 const AgentEditorPanel: WorkbenchComponent = ({ id }) => {
 	const { setValue } = useWorkbenchPanel(id);
 
-	const { project, permission, refreshDependencies } = useProject();
+	const { project, permission, refresh } = useProject();
 	const insight = useInsight();
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
 	// The insight's id resolves asynchronously after mount - fetching before
@@ -65,19 +64,14 @@ const AgentEditorPanel: WorkbenchComponent = ({ id }) => {
 		if (readOnly || !formValues) return;
 		try {
 			setIsLoading(true);
-			const { pixelReturn } = await insight.actions.run<[unknown]>(
+			await insight.actions.run<[unknown]>(
 				buildEditWorkspacePixel(project.project_id, formValues),
 			);
-			const warning = getWorkspaceSaveWarning(pixelReturn[0]?.output);
 			// the backend records the agent's model, subagents, skills,
-			// toolboxes and knowledge as dependencies on save; read them again
-			// so the dependency warning follows the saved configuration
-			refreshDependencies();
-			if (warning) {
-				toast.warning(warning);
-			} else {
-				toast.success("Agent saved");
-			}
+			// toolboxes and knowledge as dependencies on save; read the project
+			// again so its dependencies and the access warning follow the save
+			refresh();
+			toast.success("Agent saved");
 		} catch (e) {
 			console.error(e);
 			toast.error(
@@ -87,13 +81,7 @@ const AgentEditorPanel: WorkbenchComponent = ({ id }) => {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [
-		readOnly,
-		formValues,
-		insight,
-		project.project_id,
-		refreshDependencies,
-	]);
+	}, [readOnly, formValues, insight, project.project_id, refresh]);
 
 	useWorkbenchControl(id, AgentEditorSaveControl);
 

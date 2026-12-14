@@ -698,10 +698,10 @@ describe("saving a twin", () => {
 		]);
 	});
 
-	it("restores the original values even after a partially applied edit or a lost reply", async () => {
+	it("restores the original values even after a lost reply", async () => {
 		const answers: Record<string, unknown> = {
 			GetWorkspace: WORKSPACE,
-			EditWorkspace: { warning: "CONFIG_JSON locked" },
+			EditWorkspace: new Error("lost reply"),
 		};
 		const { actions, ran } = transport(answers);
 		const saved: TwinProfileCheckpoint = {
@@ -717,7 +717,7 @@ describe("saving a twin", () => {
 		};
 		await expect(
 			saveTwinChanges(actions, "twin-1", changed, saved),
-		).rejects.toThrow("CONFIG_JSON locked");
+		).rejects.toThrow("lost reply");
 		delete answers.EditWorkspace;
 		answers.WorkSetTwinPersona = new Error("lost reply");
 		await expect(
@@ -781,19 +781,6 @@ describe("saving a twin", () => {
 		const [, edit, ...rest] = ran();
 		expect(edit).toContain('greeting="", greetingEnabled=false);');
 		expect(rest).toEqual([]);
-	});
-
-	it("treats a save the server only half made as a failure", async () => {
-		const { actions } = transport({
-			GetWorkspace: WORKSPACE,
-			EditWorkspace: {
-				success: true,
-				warning: "Workspace saved but CONFIG_JSON sync failed: locked",
-			},
-		});
-		await expect(
-			saveTwinProfile(actions, "twin-1", PROFILE),
-		).rejects.toThrow("CONFIG_JSON sync failed");
 	});
 
 	it("uploads a newly chosen image after the profile, and says when only the upload failed", async () => {

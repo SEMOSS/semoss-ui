@@ -10,7 +10,7 @@ const Message = ({ children }: { children: React.ReactNode }) => (
 );
 
 const Bold = ({ children }: { children: React.ReactNode }) => (
-	<span className="inline font-bold text-sm leading-[1.43] tracking-[0.17px]">
+	<span className="inline text-sm leading-[1.43] font-bold tracking-[0.17px]">
 		{children}
 	</span>
 );
@@ -21,12 +21,19 @@ const isSafe = (v?: string | null) => (v === null || v === undefined ? "" : v);
 
 export const getNotificationMessage = (
 	n: NotificationRecord,
-	loggedInUser?: string,
+	isCurrentLogin: (
+		type: string | null | undefined,
+		id: string | null | undefined,
+	) => boolean,
 ) => {
 	const type = (n.notification_type || "").trim() as NotificationType;
-	const isSelf = !!loggedInUser && loggedInUser === n.recipient_user_id;
-	const isAuthor =
-		!!loggedInUser && loggedInUser === n.notification_createdby;
+	// the signed in user is the person a notification is about, or its author,
+	// when one of the session's logins is that person's id and login type
+	const isSelf = isCurrentLogin(n.notification_usertype, n.recipient_user_id);
+	const isAuthor = isCurrentLogin(
+		n.notification_createdby_type,
+		n.notification_createdby,
+	);
 	const user = <Bold>{isSafe(n.recipient_user_name)}</Bold>;
 	const member = <Bold>{isSafe(n.recipient_user_name)}'s</Bold>;
 

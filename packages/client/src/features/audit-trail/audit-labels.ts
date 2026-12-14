@@ -5,6 +5,7 @@ const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
 	LOGIN: "Signed In",
 	LOGOUT: "Signed Out",
 	LOGIN_FAILED: "Sign In Failed",
+	USER_FIRST_LOGIN: "First Sign In",
 	AUTHORIZATION_DENIED: "Access Denied",
 	PERMISSION_ADD: "Access Given",
 	PERMISSION_UPDATE: "Access Changed",

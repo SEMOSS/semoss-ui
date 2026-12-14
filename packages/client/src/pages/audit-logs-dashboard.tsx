@@ -99,6 +99,7 @@ export const AuditLogsDashboard = ({
 		engineTypes: [],
 		accessReasons: [],
 		filterUserId: "",
+		filterUserType: "",
 		roomId: "",
 		searchTerm: "",
 	});

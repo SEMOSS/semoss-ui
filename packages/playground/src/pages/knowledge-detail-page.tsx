@@ -80,6 +80,8 @@ type VectorDocument = {
 
 type EngineUser = {
 	id: string;
+	/** Login type; a person is listed once for each login with access */
+	type: string;
 	name: string;
 	email: string;
 	permission: string;
@@ -96,12 +98,12 @@ type SearchUser = {
 const getFileIcon = (fileName: string) => {
 	const ext = getFileExtension(fileName);
 	if (ext === "pdf")
-		return <FileTextIcon className="h-4 w-4 shrink-0 text-primary" />;
+		return <FileTextIcon className="text-primary h-4 w-4 shrink-0" />;
 	if (ext === "doc" || ext === "docx")
-		return <FileTextIcon className="h-4 w-4 shrink-0 text-primary" />;
+		return <FileTextIcon className="text-primary h-4 w-4 shrink-0" />;
 	if (ext === "xls" || ext === "xlsx" || ext === "csv")
 		return (
-			<FileSpreadsheetIcon className="h-4 w-4 shrink-0 text-primary" />
+			<FileSpreadsheetIcon className="text-primary h-4 w-4 shrink-0" />
 		);
 	if (
 		ext === "png" ||
@@ -111,8 +113,8 @@ const getFileIcon = (fileName: string) => {
 		ext === "webp" ||
 		ext === "svg"
 	)
-		return <FileImageIcon className="h-4 w-4 shrink-0 text-primary" />;
-	return <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />;
+		return <FileImageIcon className="text-primary h-4 w-4 shrink-0" />;
+	return <FileIcon className="text-muted-foreground h-4 w-4 shrink-0" />;
 };
 
 const parseSizeBytes = (fileSize: string | number): number => {
@@ -313,20 +315,24 @@ export const KnowledgeDetailPage = observer(() => {
 		setUserSource("existing");
 	};
 
-	const handleRoleChange = async (userId: string, newRole: string) => {
+	const handleRoleChange = async (member: EngineUser, newRole: string) => {
 		await editEngineUserPermissions(knowledgeId, [
-			{ userid: userId, permission: newRole },
+			{ userid: member.id, type: member.type, permission: newRole },
 		] as unknown as PostUser[]);
 		setMembers((prev) =>
 			prev.map((m) =>
-				m.id === userId ? { ...m, permission: newRole } : m,
+				m.id === member.id && m.type === member.type
+					? { ...m, permission: newRole }
+					: m,
 			),
 		);
 	};
 
 	const handleRemoveConfirmed = async () => {
 		if (!removeTarget) return;
-		await removeEngineUserPermissions(knowledgeId, [removeTarget.id]);
+		await removeEngineUserPermissions(knowledgeId, [
+			{ id: removeTarget.id, type: removeTarget.type },
+		]);
 		setRemoveTarget(null);
 		void loadMembers();
 	};
@@ -441,7 +447,7 @@ export const KnowledgeDetailPage = observer(() => {
 					</Button>
 
 					<div className="min-w-0 flex-1 space-y-2">
-						<h1 className="break-words font-semibold text-2xl leading-tight">
+						<h1 className="text-2xl leading-tight font-semibold break-words">
 							{knowledge?.engine_display_name ||
 								knowledge?.engine_name ||
 								t("knowledge:detail.knowledge")}
@@ -519,7 +525,7 @@ export const KnowledgeDetailPage = observer(() => {
 						</TabsTrigger>
 					</TabsList>
 					<TabsContent value="files">
-						<Card className="rounded-xl border-border bg-card shadow-none">
+						<Card className="border-border bg-card rounded-xl shadow-none">
 							<CardHeader>
 								<CardTitle>
 									{t("knowledge:documents.title")}
@@ -536,19 +542,19 @@ export const KnowledgeDetailPage = observer(() => {
 							</CardHeader>
 							<CardContent className="px-0 pb-0">
 								{getDocuments.status === "LOADING" ? (
-									<div className="px-6 pb-6 text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-6 pb-6 text-sm">
 										{t(
 											"knowledge:messages.loadingDocuments",
 										)}
 									</div>
 								) : getDocuments.status === "ERROR" ? (
-									<div className="px-6 pb-6 text-destructive text-sm">
+									<div className="text-destructive px-6 pb-6 text-sm">
 										{t(
 											"knowledge:detail.failedToLoadDocuments",
 										)}
 									</div>
 								) : getDocuments.data.length === 0 ? (
-									<div className="px-6 pb-6 text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-6 pb-6 text-sm">
 										{t("knowledge:messages.noDocuments")}
 									</div>
 								) : (
@@ -563,11 +569,11 @@ export const KnowledgeDetailPage = observer(() => {
 										>
 											<table className="w-full min-w-160 table-fixed text-sm">
 												<thead>
-													<tr className="border-b text-muted-foreground text-xs">
+													<tr className="text-muted-foreground border-b text-xs">
 														<th className="px-6 pb-2 text-start font-medium">
 															<button
 																type="button"
-																className="flex items-center gap-1 hover:text-foreground"
+																className="hover:text-foreground flex items-center gap-1"
 																onClick={() =>
 																	toggleSort(
 																		"name",
@@ -591,7 +597,7 @@ export const KnowledgeDetailPage = observer(() => {
 														<th className="w-44 px-4 pb-2 text-start font-medium">
 															<button
 																type="button"
-																className="flex items-center gap-1 hover:text-foreground"
+																className="hover:text-foreground flex items-center gap-1"
 																onClick={() =>
 																	toggleSort(
 																		"date",
@@ -615,7 +621,7 @@ export const KnowledgeDetailPage = observer(() => {
 														<th className="w-28 px-6 pb-2 text-end font-medium">
 															<button
 																type="button"
-																className="flex items-center justify-end gap-1 hover:text-foreground"
+																className="hover:text-foreground flex items-center justify-end gap-1"
 																onClick={() =>
 																	toggleSort(
 																		"size",
@@ -644,7 +650,7 @@ export const KnowledgeDetailPage = observer(() => {
 														(d) => (
 															<tr
 																key={`${d.fileName}-${d.lastModified}`}
-																className="border-b transition last:border-0 hover:bg-accent"
+																className="hover:bg-accent border-b transition last:border-0"
 															>
 																<td className="px-6 py-2">
 																	<div className="flex min-w-0 items-center gap-2">
@@ -653,7 +659,7 @@ export const KnowledgeDetailPage = observer(() => {
 																		)}
 																		<button
 																			type="button"
-																			className="cursor-pointer break-all text-start font-medium text-sm hover:underline"
+																			className="cursor-pointer text-start text-sm font-medium break-all hover:underline"
 																			onClick={() =>
 																				setPreviewDoc(
 																					d,
@@ -666,12 +672,12 @@ export const KnowledgeDetailPage = observer(() => {
 																		</button>
 																	</div>
 																</td>
-																<td className="w-44 px-4 py-2 text-muted-foreground text-xs tabular-nums">
+																<td className="text-muted-foreground w-44 px-4 py-2 text-xs tabular-nums">
 																	{formatDateTime(
 																		d.lastModified,
 																	)}
 																</td>
-																<td className="w-28 px-6 py-2 text-end text-muted-foreground text-xs tabular-nums">
+																<td className="text-muted-foreground w-28 px-6 py-2 text-end text-xs tabular-nums">
 																	{formatFileSize(
 																		d.fileSize,
 																	)}
@@ -705,7 +711,7 @@ export const KnowledgeDetailPage = observer(() => {
 						</Card>
 					</TabsContent>
 					<TabsContent value="permissions">
-						<Card className="rounded-xl border-border bg-card shadow-none">
+						<Card className="border-border bg-card rounded-xl shadow-none">
 							<CardHeader>
 								<div className="flex items-center justify-between">
 									<CardTitle>
@@ -725,13 +731,13 @@ export const KnowledgeDetailPage = observer(() => {
 										<Spinner />
 									</div>
 								) : members.length === 0 ? (
-									<div className="px-6 py-4 text-muted-foreground text-sm">
+									<div className="text-muted-foreground px-6 py-4 text-sm">
 										{t("knowledge:studio.noUsers")}
 									</div>
 								) : (
 									<table className="w-full min-w-128 text-sm">
 										<thead>
-											<tr className="border-b text-muted-foreground text-xs">
+											<tr className="text-muted-foreground border-b text-xs">
 												<th className="px-6 pb-2 text-start font-medium">
 													{t("knowledge:studio.user")}
 												</th>
@@ -744,8 +750,8 @@ export const KnowledgeDetailPage = observer(() => {
 										<tbody>
 											{members.map((m) => (
 												<tr
-													key={m.id}
-													className="border-b transition last:border-0 hover:bg-accent"
+													key={`${m.type}-${m.id}`}
+													className="hover:bg-accent border-b transition last:border-0"
 												>
 													<td className="px-6 py-2">
 														<p className="font-medium">
@@ -762,7 +768,7 @@ export const KnowledgeDetailPage = observer(() => {
 																v,
 															) =>
 																handleRoleChange(
-																	m.id,
+																	m,
 																	v,
 																)
 															}
@@ -796,7 +802,7 @@ export const KnowledgeDetailPage = observer(() => {
 														<Button
 															variant="ghost"
 															size="sm"
-															className="text-destructive text-xs hover:text-destructive"
+															className="text-destructive hover:text-destructive text-xs"
 															onClick={() =>
 																setRemoveTarget(
 																	m,
@@ -865,7 +871,7 @@ export const KnowledgeDetailPage = observer(() => {
 									className="overflow-y-auto"
 									style={{ maxHeight: "70vh" }}
 								>
-									<pre className="whitespace-pre-wrap p-6 text-xs">
+									<pre className="p-6 text-xs whitespace-pre-wrap">
 										{previewText}
 									</pre>
 								</div>
@@ -912,7 +918,7 @@ export const KnowledgeDetailPage = observer(() => {
 							)}
 							<Input
 								aria-label={t("knowledge:studio.searchUsers")}
-								className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+								className="border-input placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none"
 								placeholder={t("knowledge:studio.searchUsers")}
 								value={userSearch}
 								onChange={(e) => setUserSearch(e.target.value)}
@@ -929,7 +935,7 @@ export const KnowledgeDetailPage = observer(() => {
 											key={u.id}
 											type="button"
 											className={cn(
-												"w-full px-3 py-2 text-start text-sm transition-colors hover:bg-muted",
+												"hover:bg-muted w-full px-3 py-2 text-start text-sm transition-colors",
 												selectedUser?.id === u.id &&
 													"bg-muted font-medium",
 											)}
@@ -942,7 +948,7 @@ export const KnowledgeDetailPage = observer(() => {
 												{u.name || u.email || u.id}
 											</span>
 											{u.email && (
-												<span className="ms-2 text-muted-foreground">
+												<span className="text-muted-foreground ms-2">
 													{u.email}
 												</span>
 											)}
@@ -953,7 +959,7 @@ export const KnowledgeDetailPage = observer(() => {
 							{userSearch &&
 								!searchLoading &&
 								searchResults.length === 0 && (
-									<p className="py-2 text-center text-muted-foreground text-sm">
+									<p className="text-muted-foreground py-2 text-center text-sm">
 										{t("knowledge:studio.noUsers")}
 									</p>
 								)}
