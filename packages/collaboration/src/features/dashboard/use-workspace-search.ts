@@ -6,15 +6,15 @@ import type { MailSearchFilters } from "@/features/connectors/types";
 import { listRoomsPage } from "@/features/rooms/api/list-rooms";
 import { searchRoomMessages } from "@/features/rooms/api/search-room-messages";
 import type { InsightActions } from "@/lib/pixel";
-import { threadPath } from "@/lib/workspace-paths";
+import { threadPath, topicPath } from "@/lib/workspace-paths";
 
 export interface WorkspaceSearchResult {
 	id: string;
 	label: string;
 	detail: string;
 	group:
+		| "Threads"
 		| "Chats"
-		| "Actions"
 		| "People"
 		| "Topics"
 		| "Calendar"
@@ -31,50 +31,44 @@ export interface WorkspaceSearchResult {
 export function searchWorkspaceRecords(
 	state: CollaborationState,
 	query: string,
+	includeSaved = true,
 ): WorkspaceSearchResult[] {
 	const term = query.trim().toLocaleLowerCase();
 	if (!term) return [];
 	return [
-		...state.items
-			.filter(
-				(item) => item.status === "open" || item.status === "waiting",
-			)
+		...state.people
+			.filter((row) => includeSaved || row.isSample)
 			.map(
-				(item): WorkspaceSearchResult => ({
-					id: `action:${item.id}`,
-					label: item.title,
-					detail: item.priority || "Action",
-					group: "Actions",
-					path: threadPath(item.threadId),
+				(person): WorkspaceSearchResult => ({
+					id: `person:${person.id}`,
+					label: person.name,
+					detail: person.email || "Person",
+					group: "People",
+					path: `/brain/people/${encodeURIComponent(person.id)}`,
 				}),
 			),
-		...state.people.map(
-			(person): WorkspaceSearchResult => ({
-				id: `person:${person.id}`,
-				label: person.name,
-				detail: person.email || "Person",
-				group: "People",
-				path: `/brain/people/${encodeURIComponent(person.id)}`,
-			}),
-		),
-		...state.topics.map(
-			(topic): WorkspaceSearchResult => ({
-				id: `topic:${topic.id}`,
-				label: topic.name,
-				detail: topic.description || "Topic",
-				group: "Topics",
-				path: `/brain/topics/${encodeURIComponent(topic.id)}`,
-			}),
-		),
-		...state.threads.map(
-			(thread): WorkspaceSearchResult => ({
-				id: `thread:${thread.id}`,
-				label: thread.subject,
-				detail: thread.summary || "Connected conversation",
-				group: thread.channel === "email" ? "Email" : "Chats",
-				path: threadPath(thread.id),
-			}),
-		),
+		...state.topics
+			.filter((row) => includeSaved || row.isSample)
+			.map(
+				(topic): WorkspaceSearchResult => ({
+					id: `topic:${topic.id}`,
+					label: topic.name,
+					detail: topic.description || "Topic",
+					group: "Topics",
+					path: topicPath(topic.id),
+				}),
+			),
+		...state.threads
+			.filter((row) => includeSaved || row.isSample)
+			.map(
+				(thread): WorkspaceSearchResult => ({
+					id: `thread:${thread.id}`,
+					label: thread.subject,
+					detail: thread.summary || "Connected conversation",
+					group: thread.channel === "email" ? "Email" : "Chats",
+					path: threadPath(thread.id),
+				}),
+			),
 	].filter((entry) =>
 		`${entry.label} ${entry.detail}`.toLocaleLowerCase().includes(term),
 	);

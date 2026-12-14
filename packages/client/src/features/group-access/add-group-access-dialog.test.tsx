@@ -15,6 +15,9 @@ import {
 	type GroupManager,
 	getAvailableGroupsForResource,
 	getGroupManagers,
+	getTeamUsers,
+	getTeamUsersCount,
+	type TeamMember,
 } from "@/api/teams";
 import { AddGroupAccessDialog } from "./add-group-access-dialog";
 
@@ -22,6 +25,10 @@ vi.mock("@/api/teams", () => ({
 	addGroupResourceAccess: vi.fn(),
 	getAvailableGroupsForResource: vi.fn(),
 	getGroupManagers: vi.fn(),
+	getTeamUsers: vi.fn(),
+	getTeamUsersCount: vi.fn(),
+	// the members are read as they come back, so the test returns them shaped
+	toTeamMembers: (data: unknown) => data,
 }));
 
 /** The part of the config store the team type names read */
@@ -36,7 +43,8 @@ interface ConfigState {
 	};
 }
 
-vi.mock("@/hooks", () => ({
+vi.mock("@semoss/sdk/react", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useConfig: (selector: (state: ConfigState) => unknown) =>
 		selector({
 			config: {
@@ -71,6 +79,14 @@ const ADA: GroupManager = {
 	userid: "ada",
 	type: "NATIVE",
 	name: "Ada Lovelace",
+};
+const GRACE: TeamMember = {
+	userId: "grace",
+	type: "NATIVE",
+	name: "Grace Hopper",
+	email: null,
+	username: null,
+	dateAdded: null,
 };
 
 /** A promise the test settles by hand */
@@ -114,6 +130,8 @@ describe("AddGroupAccessDialog", () => {
 			.mockReset()
 			.mockResolvedValue([SALES, ENGINEERING]);
 		vi.mocked(getGroupManagers).mockReset();
+		vi.mocked(getTeamUsers).mockReset();
+		vi.mocked(getTeamUsersCount).mockReset();
 		vi.mocked(addGroupResourceAccess).mockReset();
 		Element.prototype.scrollIntoView = vi.fn();
 		vi.stubGlobal(
@@ -184,6 +202,39 @@ describe("AddGroupAccessDialog", () => {
 		},
 	);
 
+	it("shows a custom team's managers and members before it is authorized", async () => {
+		vi.mocked(getGroupManagers).mockResolvedValue([ADA]);
+		vi.mocked(getTeamUsers).mockResolvedValue([GRACE]);
+		vi.mocked(getTeamUsersCount).mockResolvedValue(1);
+		renderDialog();
+
+		fireEvent.click(await findTeam("Sales"));
+		fireEvent.click(
+			await screen.findByRole("button", {
+				name: "See Managers and Members",
+			}),
+		);
+
+		expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Managers" }),
+		).toBeInTheDocument();
+		expect(getTeamUsers).toHaveBeenCalledWith("Sales", 25, 0, "", false, {
+			resource: "PROJECT",
+			resourceId: "project-1",
+		});
+		expect(getAuthorize()).toBeEnabled();
+
+		fireEvent.click(screen.getByRole("button", { name: "All Teams" }));
+
+		expect(
+			screen.queryByRole("heading", { name: "Members" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "See Managers and Members" }),
+		).toBeInTheDocument();
+	});
+
 	it("offers Try Again when the managers cannot be read, and stays unauthorized", async () => {
 		vi.mocked(getGroupManagers)
 			.mockRejectedValueOnce(new Error("Forbidden"))
@@ -230,6 +281,115 @@ describe("AddGroupAccessDialog", () => {
 			"EDIT",
 		);
 		expect(getGroupManagers).not.toHaveBeenCalled();
+	});
+
+	it("keeps Authorize enabled for an incomplete team limit, and shows why only when it is pressed", async () => {
+		vi.mocked(addGroupResourceAccess).mockResolvedValue({
+			response: {} as Response,
+			data: { success: true },
+		});
+		const onClose = vi.fn();
+		render(
+			<AddGroupAccessDialog
+				open
+				resource="ENGINE"
+				resourceId="model-1"
+				onClose={onClose}
+				model={{
+					isPublic: false,
+					isCostAvailable: true,
+					canChangeLimit: true,
+				}}
+			/>,
+		);
+
+		fireEvent.click(await findTeam("Engineering"));
+		// the editor's words are its translation keys here
+		fireEvent.click(
+			screen.getByRole("radio", { name: "usageLimit.modes.rules" }),
+		);
+
+		const amount = screen.getByRole("textbox", {
+			name: "usageLimit.rule.amount",
+		});
+		expect(amount).toHaveAttribute("aria-invalid", "false");
+		expect(
+			screen.queryByText("Enter an amount above 0"),
+		).not.toBeInTheDocument();
+		expect(getAuthorize()).toBeEnabled();
+
+		fireEvent.click(getAuthorize());
+
+		expect(addGroupResourceAccess).not.toHaveBeenCalled();
+		expect(amount).toHaveAttribute("aria-invalid", "true");
+		expect(amount).toHaveAccessibleDescription("Enter an amount above 0");
+		expect(amount).toHaveFocus();
+		expect(onClose).not.toHaveBeenCalled();
+
+		fireEvent.change(amount, { target: { value: "5000" } });
+
+		expect(amount).toHaveAttribute("aria-invalid", "false");
+		expect(
+			screen.queryByText("Enter an amount above 0"),
+		).not.toBeInTheDocument();
+
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(addGroupResourceAccess).toHaveBeenCalledExactlyOnceWith(
+			"ENGINE",
+			"model-1",
+			ENGINEERING,
+			"READ_ONLY",
+			{
+				unlimited: false,
+				rules: [
+					{
+						metric: "TOKENS",
+						amount: 5000,
+						window: "DAY",
+						counts: "SHARED",
+					},
+				],
+			},
+		);
+	});
+
+	it("gives a team no limit from a user who is not one of the model's owners", async () => {
+		vi.mocked(addGroupResourceAccess).mockResolvedValue({
+			response: {} as Response,
+			data: { success: true },
+		});
+		const onClose = vi.fn();
+		render(
+			<AddGroupAccessDialog
+				open
+				resource="ENGINE"
+				resourceId="model-1"
+				onClose={onClose}
+				model={{ isPublic: false, isCostAvailable: true }}
+			/>,
+		);
+
+		fireEvent.click(await findTeam("Engineering"));
+
+		expect(
+			screen.queryByRole("radio", { name: "usageLimit.modes.rules" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByText(/Only owners can set usage limits/),
+		).toBeInTheDocument();
+
+		fireEvent.click(getAuthorize());
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledWith(true));
+		expect(addGroupResourceAccess).toHaveBeenCalledExactlyOnceWith(
+			"ENGINE",
+			"model-1",
+			ENGINEERING,
+			"READ_ONLY",
+			null,
+		);
 	});
 
 	it("shows why access was not given and stays open", async () => {

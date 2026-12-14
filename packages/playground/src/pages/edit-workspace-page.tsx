@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { useInsight, usePixel } from "@semoss/sdk/react";
+import { useConfig, useSessionPixel } from "@semoss/sdk/react";
 import {
 	AgentForm,
 	type AgentFormValues,
@@ -38,8 +38,9 @@ interface AgentFormSeed {
  */
 export const EditWorkspacePage = observer(() => {
 	const { t } = useTranslation(["workspace", "common", "notifications"]);
-	const { system } = useInsight();
-	const isDirectoryAvailable = system?.config.msGraphLookup === true;
+	const isDirectoryAvailable = useConfig(
+		(state) => state.config?.msGraphLookup === true,
+	);
 	const { workspaceId } = useParams<{ workspaceId: string }>();
 	const navigate = useNavigate();
 	const { chat } = useChat();
@@ -52,19 +53,18 @@ export const EditWorkspacePage = observer(() => {
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const seededWorkspace = useRef<string | null>(null);
 
-	const getWorkspace = usePixel<AgentWorkspace & { workspace_id: string }>(
-		workspaceId ? `GetWorkspace(workspaceId=["${workspaceId}"]);` : "",
-		{
-			data: null,
-			onError: (_d, e) => {
-				toast.error(
-					t("workspace:edit.failedToLoad", {
-						error: getErrorMessage(e, "Unknown error"),
-					}),
-				);
-			},
+	const getWorkspace = useSessionPixel<
+		AgentWorkspace & { workspace_id: string }
+	>(workspaceId ? `GetWorkspace(workspaceId=["${workspaceId}"]);` : "", {
+		data: null,
+		onError: (_d, e) => {
+			toast.error(
+				t("workspace:edit.failedToLoad", {
+					error: getErrorMessage(e, "Unknown error"),
+				}),
+			);
 		},
-	);
+	});
 
 	// AgentForm reads its values once on mount, so it is seeded once per
 	// agent: a refetch never overwrites unsaved edits, and a different agent
@@ -107,11 +107,11 @@ export const EditWorkspacePage = observer(() => {
 	) {
 		return (
 			<div className="@container relative h-full w-full overflow-hidden">
-				<div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-8 @3xl:px-12 @md:px-6 px-4 pt-8 pb-4">
-					<h1 className="font-semibold text-2xl">
+				<div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-8 px-4 pt-8 pb-4 @md:px-6 @3xl:px-12">
+					<h1 className="text-2xl font-semibold">
 						{t("workspace:edit.errorTitle")}
 					</h1>
-					<p className="text-base text-muted-foreground">
+					<p className="text-muted-foreground text-base">
 						{t("workspace:edit.errorDescription")}
 					</p>
 				</div>
@@ -139,11 +139,10 @@ export const EditWorkspacePage = observer(() => {
 		setIsSaving(true);
 		setSaveError(null);
 		try {
-			const warning = await chat.editWorkspace(workspaceId, {
+			await chat.editWorkspace(workspaceId, {
 				...formValues,
 				name,
 			});
-			if (warning) toast.warning(warning);
 			navigate(`/agent/${workspaceId}`);
 		} catch (err) {
 			// The form keeps its values, so a retry sends the same edits
@@ -161,9 +160,9 @@ export const EditWorkspacePage = observer(() => {
 		<div className="@container h-full w-full overflow-y-auto">
 			<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
 				{/* Sticky header so Save/Cancel stay reachable while scrolling */}
-				<div className="-mx-4 -mt-6 sm:-mx-6 sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b bg-background px-4 py-4 sm:px-6">
+				<div className="bg-background sticky top-0 z-20 -mx-4 -mt-6 flex flex-wrap items-center gap-3 border-b px-4 py-4 sm:-mx-6 sm:px-6">
 					<div className="min-w-0 flex-1">
-						<div className="font-semibold text-2xl text-foreground leading-tight">
+						<div className="text-foreground text-2xl leading-tight font-semibold">
 							{t("workspace:edit.title")}
 						</div>
 						<div className="text-muted-foreground text-sm">
@@ -220,7 +219,7 @@ export const EditWorkspacePage = observer(() => {
 
 				{/* Members (saved per action, not with the form) */}
 				<section className="flex flex-col gap-3">
-					<h2 className="flex items-center gap-2 font-semibold text-foreground text-lg">
+					<h2 className="text-foreground flex items-center gap-2 text-lg font-semibold">
 						<UsersRound className="size-5" />
 						{t("workspace:detail.tabs.members")}
 					</h2>

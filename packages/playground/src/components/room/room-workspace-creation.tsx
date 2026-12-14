@@ -1,7 +1,6 @@
-import { PackagePlus } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { getResourceNameError } from "@semoss/sdk";
 import {
 	Alert,
 	AlertDescription,
@@ -12,14 +11,10 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 	Form,
 	FormInput,
 	FormTextarea,
 	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
 	toast,
 	useForm,
 	z,
@@ -34,17 +29,32 @@ interface SaveWorkspaceDialogProps {
 	systemPrompt: string;
 	/** MCPs to include in the saved agent. */
 	mcps: MCPConfig[];
+	/** Whether the dialog is open; Publish as Agent opens it. */
+	open: boolean;
+	/** Called as the dialog opens or closes. */
+	onOpenChange: (open: boolean) => void;
 }
 
+/** Publishes the room's instructions and tools as a new agent. */
 export const SaveWorkspaceDialog = observer(
-	({ systemPrompt, mcps }: SaveWorkspaceDialogProps) => {
+	({ systemPrompt, mcps, open, onOpenChange }: SaveWorkspaceDialogProps) => {
 		const { chat } = useChat();
 		const { t } = useTranslation("room");
-		const [isOpen, setIsOpen] = useState(false);
 		const form = useForm({
 			resolver: zodResolver(
 				z.object({
-					name: z.string().trim().min(1, t("workspace.nameRequired")),
+					name: z
+						.string()
+						.trim()
+						.min(1, t("workspace.nameRequired"))
+						// a new agent's name follows the backend's name rule
+						.superRefine((name, ctx) => {
+							const message = name
+								? getResourceNameError(name)
+								: null;
+							if (message)
+								ctx.addIssue({ code: "custom", message });
+						}),
 					description: z.string(),
 				}),
 			),
@@ -53,7 +63,7 @@ export const SaveWorkspaceDialog = observer(
 		const isLoading = form.formState.isSubmitting;
 		const close = () => {
 			if (isLoading) return;
-			setIsOpen(false);
+			onOpenChange(false);
 			form.reset();
 		};
 		const save = async ({
@@ -82,34 +92,17 @@ export const SaveWorkspaceDialog = observer(
 				return;
 			}
 			toast.success(t("workspace.publishSuccess"));
-			setIsOpen(false);
+			onOpenChange(false);
 			form.reset();
 		};
 		return (
 			<Dialog
-				open={isOpen}
-				onOpenChange={(open) => {
-					if (open) setIsOpen(true);
-					else close();
+				open={open}
+				onOpenChange={(next) => {
+					// nothing in the dialog opens it; only closing comes back
+					if (!next) close();
 				}}
 			>
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<DialogTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label={t("workspace.publishTooltip")}
-							>
-								<PackagePlus aria-hidden="true" />
-							</Button>
-						</DialogTrigger>
-					</TooltipTrigger>
-					<TooltipContent>
-						{t("workspace.publishTooltip")}
-					</TooltipContent>
-				</Tooltip>
 				<DialogContent
 					className="max-h-[90dvh] overflow-y-auto"
 					showCloseButton={!isLoading}

@@ -1,12 +1,11 @@
-import {
-	FolderOpen,
-	PanelRightClose,
-	PanelRightOpen,
-	Settings2,
-} from "lucide-react";
+import { FolderOpen, PanelRightClose, Settings2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, Button } from "@semoss/ui/next";
+import { connectorPanelActions } from "@/features/room-connectors/connector-panel-actions";
+import { useRoomConnectors } from "@/features/room-connectors/room-connectors.context";
+import type { ComposerPrompt } from "@/features/rooms/components/room-composer.types";
 import { ROOM_SETTINGS_PANEL_TYPE } from "@/features/rooms/components/room-settings-panel";
+import { useShowCurrentChat } from "@/features/rooms/current-chat";
 import type {
 	RoomSession,
 	RoomSessionSnapshot,
@@ -31,6 +30,14 @@ interface NewChatWorkspaceProps {
 	onSend: (submission: ComposerSubmission) => Promise<void>;
 	onSaveSettings: (settings: RoomSettings) => Promise<void>;
 	onSelectAgent: (agentId: string) => Promise<void>;
+	/** Today's ask box, drawn over the hero photo. */
+	isHero?: boolean;
+	/** The page is one agent's own, such as a Digital Twin's, so the agent cannot be changed. */
+	isAgentLocked?: boolean;
+	/** The page was opened to ask something, so the ask box takes the focus. */
+	isFocused?: boolean;
+	/** Suggested first messages for the empty composer. */
+	starterPrompts?: readonly ComposerPrompt[];
 }
 
 /** Compact overview composer with its tools available without leaving the page. */
@@ -43,9 +50,15 @@ export function NewChatWorkspace({
 	onSend,
 	onSaveSettings,
 	onSelectAgent,
+	isHero,
+	isAgentLocked,
+	isFocused,
+	starterPrompts,
 }: NewChatWorkspaceProps) {
+	useShowCurrentChat(session);
 	const workbench = useToolWorkbench();
 	const { isOpen, openWorkbench, closeWorkbench, store } = workbench;
+	const { returnToBrowser } = useRoomConnectors();
 	const [hasOpenedWorkbench, setHasOpenedWorkbench] = useState(false);
 	const active = useRef(true);
 	const [filesError, setFilesError] = useState("");
@@ -107,6 +120,10 @@ export function NewChatWorkspace({
 				onSaveSettings={onSaveSettings}
 				onSelectAgent={onSelectAgent}
 				isCompact
+				isHero={isHero}
+				isAgentLocked={isAgentLocked}
+				isFocused={isFocused}
+				starterPrompts={starterPrompts}
 				panelActions={[
 					{
 						id: "settings",
@@ -116,22 +133,25 @@ export function NewChatWorkspace({
 					},
 					{
 						id: "files",
-						label: "Show chat files",
+						label: "Open Files",
 						icon: FolderOpen,
 						onSelect: () => {
 							openWorkbench(undefined, actionsTriggerId);
 							void openRequestedFiles();
 						},
 					},
-					{
-						id: "workbench",
-						label: isOpen ? "Hide workbench" : "Open workbench",
-						icon: isOpen ? PanelRightClose : PanelRightOpen,
-						onSelect: () =>
-							isOpen
-								? closeWorkbench()
-								: openWorkbench(undefined, actionsTriggerId),
-					},
+					...connectorPanelActions(returnToBrowser, actionsTriggerId),
+					// The landing composer has no separate desktop workbench toggle.
+					...(isOpen
+						? [
+								{
+									id: "hide-workbench",
+									label: "Hide workbench",
+									icon: PanelRightClose,
+									onSelect: closeWorkbench,
+								},
+							]
+						: []),
 				]}
 			/>
 			{filesError && (
@@ -159,14 +179,7 @@ export function NewChatWorkspace({
 					aria-label="Workbench"
 					className="relative h-128 min-h-0 min-w-0 bg-background"
 				>
-					<ToolWorkbench
-						onOpenSettings={openSettings}
-						onOpenFiles={openFiles}
-						isOpeningFiles={snapshot.isPreparing}
-						filesDisabled={
-							!snapshot.isReady || snapshot.isCreationUncertain
-						}
-					/>
+					<ToolWorkbench />
 				</aside>
 			)}
 		</section>

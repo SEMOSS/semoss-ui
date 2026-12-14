@@ -7,6 +7,9 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
+import { runBatch } from "@/features/collaboration/live/live-state";
+import { useRecordIds } from "@/features/collaboration/live/work-updates.context";
+import { linkRoomTopic } from "@/features/rooms/api/room-topics";
 import type {
 	RoomSession,
 	RoomSessionSnapshot,
@@ -15,15 +18,17 @@ import type {
 	ComposerSubmission,
 	RoomSettings,
 } from "@/features/rooms/types/room";
+import { pixel } from "@/lib/pixel";
 import { roomPath } from "@/lib/workspace-paths";
 import {
 	getHistoryChatDraft,
 	getNewChatDraftVersion,
 	markNewChatDraftStarted,
+	setNewChatDraftSubmission,
 	subscribeNewChatDrafts,
 } from "./new-chat-drafts";
 
-export interface NewChatController {
+interface NewChatController {
 	draftId: string;
 	session: RoomSession;
 	snapshot: RoomSessionSnapshot;
@@ -34,9 +39,11 @@ export interface NewChatController {
 	onSelectAgent: (agentId: string) => Promise<void>;
 }
 
-/** Own the overview draft and its first-send transaction. */
+/** Own a page's draft and its first-send transaction. */
 export function useNewChatController(
 	navigationState: unknown,
+	topicId?: string,
+	taskId?: string,
 ): NewChatController {
 	const request =
 		typeof navigationState === "object" && navigationState !== null
@@ -51,6 +58,7 @@ export function useNewChatController(
 			? request.prompt
 			: "";
 	const { insightId: scope } = useInsight();
+	const { serverId } = useRecordIds();
 	const location = useLocation();
 	const navigate = useNavigate();
 	// Allocation can finish after returning to this same history entry. Observe the
@@ -67,6 +75,7 @@ export function useNewChatController(
 		requestedId,
 		prompt,
 		location.search,
+		topicId,
 	);
 	const { session } = draft;
 	const snapshot = useSyncExternalStore(
@@ -102,18 +111,43 @@ export function useNewChatController(
 	}, [entryToken, initialize, session]);
 	const handleSend = (submission: ComposerSubmission): Promise<void> => {
 		if (draft.pendingSubmission) return draft.pendingSubmission;
+		const submittedDraft = session.captureSubmission(submission);
 		const release = session.retain();
 		const sending = (async () => {
 			const roomId = await session.create("New chat");
-			const submitted = session.send(submission);
+			if (topicId) {
+				// a topic made on this page is known to the server by another id
+				const serverTopicId = await serverId(topicId);
+				const topics = await linkRoomTopic(
+					session.insight.actions,
+					roomId,
+					serverTopicId,
+				);
+				if (
+					!topics.some(
+						(topic) =>
+							topic.topicId === serverTopicId &&
+							topic.state === "linked",
+					)
+				)
+					throw new Error(
+						"Could not attach this chat to the topic. Try sending again.",
+					);
+			}
+			// a chat opened from a work item: its assistant sees the item every turn
+			if (taskId)
+				await runBatch(session.insight.actions, [
+					pixel("WorkLinkRoomItem", { taskId, roomId }),
+				]);
+			const submitted = session.send(submission, {}, submittedDraft);
 			if (active.current === entryToken) void navigate(roomPath(roomId));
 			markNewChatDraftStarted(scope, draft, roomId);
 			await submitted;
 		})().finally(() => {
-			draft.pendingSubmission = null;
+			setNewChatDraftSubmission(draft, null);
 			release();
 		});
-		draft.pendingSubmission = sending;
+		setNewChatDraftSubmission(draft, sending);
 		return sending;
 	};
 	const handleSaveSettings = (values: RoomSettings): Promise<void> =>
@@ -142,7 +176,9 @@ export function useNewChatController(
 	return {
 		draftId: draft.id,
 		session,
-		snapshot,
+		snapshot: draft.pendingSubmission
+			? { ...snapshot, isPreparing: true }
+			: snapshot,
 		agentError,
 		onInitialize: initialize,
 		onSend: handleSend,

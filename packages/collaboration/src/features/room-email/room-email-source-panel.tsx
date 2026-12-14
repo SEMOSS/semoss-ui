@@ -1,25 +1,14 @@
-import { Mail } from "lucide-react";
-import { createElement, useEffect, useId } from "react";
-import {
-	Alert,
-	AlertDescription,
-	Button,
-	Label,
-	P,
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@semoss/ui/next";
+import { createElement, useEffect } from "react";
+import { P } from "@semoss/ui/next";
 import {
 	useWorkbenchPanel,
 	type WorkbenchPanelConfig,
 	type WorkbenchPanelProps,
 } from "@semoss/workbench";
-import { dateLabel } from "@/features/collaboration/date-label";
+import { OutlookIcon } from "@/components/common/app-icons";
+import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { useRoomEmail } from "./room-email.context";
-import { RoomSourceEmail } from "./room-source-email";
+import { RoomEmailReader, shownEmail } from "./room-email-reader";
 
 export const ROOM_EMAIL_SOURCE_PANEL_TYPE = "collaboration-email-source";
 
@@ -41,7 +30,7 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 		replyToSource,
 		selectSourceMessage,
 	} = useRoomEmail();
-	const selectorId = useId();
+	const profile = useOptionalCollaborationSession()?.state.liveProfile;
 	const allowedIds = new Set(source?.messages.map((message) => message.id));
 	const messages = sourceMessages.filter(
 		(message) =>
@@ -49,9 +38,7 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 			allowedIds.has(message.id) &&
 			!message.excluded,
 	);
-	const message =
-		messages.find((item) => item.id === config.messageId) ??
-		messages.at(-1);
+	const message = shownEmail(messages, config.messageId, profile);
 	const messageId = message?.id;
 	useEffect(() => {
 		if (messageId) selectSourceMessage(messageId);
@@ -59,73 +46,25 @@ export function RoomEmailSourcePanel({ id }: WorkbenchPanelProps) {
 	if (source?.channel !== "email")
 		return <P className="p-4">This room does not have a source email.</P>;
 	return (
-		<section
-			aria-label="Source email"
-			aria-busy={isSourceLoading}
-			className="flex size-full min-h-0 min-w-0 flex-col gap-4 overflow-y-auto bg-background p-4"
-		>
-			{messages.length > 1 && (
-				<div className="flex min-w-0 flex-col gap-2">
-					<Label htmlFor={selectorId}>Email</Label>
-					<Select
-						value={message?.id}
-						onValueChange={(messageId) => setConfig({ messageId })}
-					>
-						<SelectTrigger
-							id={selectorId}
-							className="pointer-coarse:min-h-11 w-full min-w-0"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{messages.map((item) => (
-								<SelectItem key={item.id} value={item.id}>
-									{item.fromName ||
-										item.fromAddress ||
-										"Email"}{" "}
-									· {dateLabel(item.at)}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
-			)}
-			{isSourceLoading && <output>Loading email…</output>}
-			{sourceError && (
-				<Alert variant="destructive">
-					<AlertDescription className="space-y-2">
-						<P>{sourceError}</P>
-						<Button
-							type="button"
-							variant="outline"
-							className="pointer-coarse:min-h-11"
-							disabled={isSourceLoading}
-							onClick={reloadSource}
-						>
-							Try again
-						</Button>
-					</AlertDescription>
-				</Alert>
-			)}
-			{message ? (
-				<RoomSourceEmail
-					source={source}
-					message={message}
-					isLoading={isSourceLoading}
-					onReply={replyToSource}
-				/>
-			) : !isSourceLoading && !sourceError ? (
-				<P>No included email is available in this room.</P>
-			) : null}
-		</section>
+		<RoomEmailReader
+			label="Source email"
+			source={source}
+			messages={messages}
+			message={message}
+			onSelect={(messageId) => setConfig({ messageId })}
+			isLoading={isSourceLoading}
+			error={sourceError}
+			onRetry={reloadSource}
+			emptyText="No included email is available in this room."
+			onReply={replyToSource}
+		/>
 	);
 }
 
 const ROOM_EMAIL_SOURCE_PANEL: WorkbenchPanelConfig<RoomEmailSourcePanelConfig> =
 	{
 		name: "Email",
-		icon: ({ className }) =>
-			createElement(Mail, { className, "aria-hidden": true }),
+		icon: ({ className }) => createElement(OutlookIcon, { className }),
 		content: RoomEmailSourcePanel,
 		mount: "keepAlive",
 		canRename: false,

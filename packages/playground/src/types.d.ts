@@ -1,5 +1,6 @@
 import type { AgentRunStatusValue } from "@semoss/sdk";
 
+/** Canonical catalog metadata for a Playground engine. */
 export interface Engine {
 	engine_id: string;
 	engine_name: string;
@@ -21,19 +22,6 @@ export interface Engine {
 	engine_cost?: string;
 	low_engine_name?: string;
 	description?: string;
-
-	/** @deprecated legacy keys from MyEngines */
-	app_id?: string;
-	/** @deprecated legacy keys from MyEngines */
-	app_name?: string;
-	/** @deprecated legacy keys from MyEngines */
-	app_type?:
-		| "MODEL"
-		| "STORAGE"
-		| "DATABASE"
-		| "FUNCTION"
-		| "VECTOR"
-		| "GUARDRAIL";
 }
 
 export interface App {
@@ -60,6 +48,8 @@ export interface App {
 export interface Workspace {
 	workspace_id: string;
 	name: string;
+	/** Catalog display name for user-facing labels, when available. */
+	display_name?: string;
 	date_created: string; // ISO string
 	description: string;
 	system_prompt: string;
@@ -121,6 +111,37 @@ export interface AgentRunMessageContext {
 	childStatus?: string;
 }
 
+/** Request-local routing evidence returned by the backend, without credentials. */
+export interface RoutingTrace {
+	trace_id?: string;
+	routing_mode?: string;
+	selection_source?: string;
+	classifier_status?: string;
+	classifier_engine_id?: string;
+	classifier_engine_name?: string;
+	classifier_kind?: string;
+	classifier_model?: string;
+	classifier_choice?: string;
+	classifier_duration_ms?: number;
+	classifier_error?: string;
+	classifier_request?: unknown;
+	classifier_response?: unknown;
+	selected_engine_id?: string;
+	selected_route_name?: string;
+	fallback_used?: boolean;
+	attempts?: { engine_id: string; engine_name?: string; status: string }[];
+	downstream?: RoutingTrace;
+}
+
+/** Per-response attribution supplied by the model router after a successful call. */
+export interface ModelRouting {
+	router_engine_id?: string;
+	routed_engine_id: string;
+	routed_engine_name?: string;
+	routed_route_name?: string;
+	trace?: RoutingTrace;
+}
+
 export interface AbstractPixelMessage {
 	io: "INPUT" | "OUTPUT";
 	messageId: string;
@@ -143,9 +164,15 @@ export interface AbstractPixelMessage {
 	agentRun?: AgentRunMessageContext;
 	ornaments: {
 		modelName?: string;
+		/** Successful destination, separate from the selected router modelId. */
+		routing?: ModelRouting;
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	pruneToolsAbove: boolean;
 }
@@ -172,9 +199,15 @@ export interface ResponsePixelMessage extends AbstractPixelMessage {
 	)[];
 	ornaments: {
 		modelName?: string;
+		/** Successful destination, separate from the selected router modelId. */
+		routing?: ModelRouting;
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	feedback?: {
 		rating: boolean;
@@ -350,26 +383,4 @@ export interface User {
 	id: string;
 	type: string;
 	email: string;
-}
-
-export interface ProjectDependency {
-	engine_type:
-		| "PROJECT"
-		| "STORAGE"
-		| "DATABASE"
-		| "FUNCTION"
-		| "MODEL"
-		| "VECTOR";
-	engine_id: string;
-	engine_name: string;
-	engine_subtype?: string;
-	description?: string;
-	engine_discoverable?: boolean;
-	permission_name?: "READ_ONLY" | "EDIT" | "OWNER";
-	engine_global?: boolean;
-	access_permission?: number; // The permission level the user has requested, if any
-	tags?: string; // comma separated tags
-	can_view_dependencies?: boolean;
-	engine_date_created?: string;
-	dependencies?: string[]; // Array of dependency engine IDs
 }

@@ -1,11 +1,14 @@
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
+import { safeHttpsUrl } from "@semoss/utility/browser";
 import { ConnectorActionBar } from "../components/connector-action-bar";
 import { ConnectorDetailView } from "../components/connector-detail-view";
 import { ConnectorTextBody } from "../components/connector-text-body";
 import { ConnectorViewerStatus } from "../components/connector-viewer-status";
-import { formatFullDate } from "../core/connector.format";
+import type { ConnectorViewerProps } from "../core/connector.types";
 import { runConnectorPixel } from "../core/connector-pixel";
+import { useConnectorControls } from "../core/use-connector-controls";
 import { useConnectorQuery } from "../core/use-connector-query";
 import type {
 	ConnectorSaveRequest,
@@ -13,13 +16,22 @@ import type {
 } from "../core/use-connector-saver";
 import { mailMessageFileName, mailMessageToMarkdown } from "./mail.markdown";
 import { parseMailMessageDetail } from "./mail.parsers";
+import { mailSaveKey } from "./mail.threads";
 import type { MailMessage } from "./mail.types";
 import type { MailApp } from "./mail-apps";
 import { MailAttachmentList } from "./mail-attachment-list";
+import { hasMailHtmlPictures } from "./mail-html";
+import { MailHtmlBody } from "./mail-html-body";
+import { MailMessageHeader } from "./mail-message-header";
+import { MailPicturesMenu } from "./mail-pictures-menu";
 import { readConversation, threadSaveRequest } from "./mail-thread-view";
+import { useMailEmbeddedImagesReader } from "./use-mail-embedded-images-reader";
 
 /** Props for {@link MailMessageView}. */
-export interface MailMessageViewProps {
+interface MailMessageViewProps
+	extends Pick<ConnectorViewerProps, "isVisible" | "onControlsChange"> {
+	/** Re-focuses the heading when a retained detail is explicitly reopened. */
+	focusRequestId?: number;
 	/** The mailbox the email is in. */
 	app: MailApp;
 	/** The email as the list showed it, until the full one is read. */
@@ -41,8 +53,10 @@ export interface MailMessageViewProps {
 }
 
 /**
- * One email: who sent it and to whom, its text, and its attachments, each of
- * which can be added to the conversation or saved into the insight's files.
+ * One email, laid out the way a mail app shows it: who sent it, to whom, and
+ * when, its attachments, each of which can be added to the conversation or
+ * saved into the insight's files, and its body with its own formatting, or its
+ * text when it has none.
  */
 export const MailMessageView = ({
 	app,
@@ -52,16 +66,33 @@ export const MailMessageView = ({
 	onBack,
 	onSignIn,
 	isSummaryComplete = false,
+	isVisible = true,
+	onControlsChange,
+	focusRequestId,
 }: MailMessageViewProps) => {
-	const { t, i18n } = useTranslation("connectors");
+	const { t } = useTranslation("connectors");
 	const { insightId } = useInsight();
 	const query = useConnectorQuery(
-		app.pixels.getMail(summary.id),
+		app.pixels.getMail(summary.id, { includeDisplayBody: true }),
 		parseMailMessageDetail,
 	);
-	const message = query.data ?? (isSummaryComplete ? summary : null);
+	const readEmbeddedImages = useMailEmbeddedImagesReader(app, summary.id);
+	const message =
+		query.data?.id === summary.id
+			? query.data
+			: isSummaryComplete
+				? summary
+				: null;
+	const displayBody = message?.displayBody;
+	const hasPictures = useMemo(
+		() => hasMailHtmlPictures(displayBody),
+		[displayBody],
+	);
+	const webUrl = safeHttpsUrl(message?.webLink);
 	const serviceName = t(app.nameKey);
 	const title = (message ?? summary).subject || t("common.noSubject");
+	const noInsightMessage = t("errors.noInsight");
+	const { addToContext } = saver;
 
 	/**
 	 * How to save the email: its whole thread, read from every folder, when it
@@ -70,35 +101,72 @@ export const MailMessageView = ({
 	 * @param full - The email, read in full.
 	 * @return The save request.
 	 */
-	const messageRequest = (full: MailMessage): ConnectorSaveRequest => {
-		const conversationId = full.conversationId;
-		if (conversationId) {
-			return threadSaveRequest(app, full.id, title, full.subject, () => {
-				if (!insightId) {
-					throw new Error(t("errors.noInsight"));
-				}
-				return readConversation(
+	// the key the email's row in the list saves under, so the two are saving, and held, together
+	const saveKey = mailSaveKey(summary);
+	const messageRequest = useCallback(
+		(full: MailMessage): ConnectorSaveRequest => {
+			const conversationId = full.conversationId;
+			if (conversationId) {
+				return threadSaveRequest(
 					app,
-					(pixel) => runConnectorPixel(pixel, insightId),
-					conversationId,
+					saveKey,
+					title,
+					full.subject,
+					() => {
+						if (!insightId) {
+							throw new Error(noInsightMessage);
+						}
+						return readConversation(
+							app,
+							(pixel) => runConnectorPixel(pixel, insightId),
+							conversationId,
+						);
+					},
 				);
-			});
-		}
-		return {
-			key: full.id,
-			name: title,
-			source: {
-				kind: "text",
-				fileName: mailMessageFileName(full),
-				getContent: () => mailMessageToMarkdown(app, full),
-			},
-		};
-	};
+			}
+			return {
+				key: saveKey,
+				name: title,
+				source: {
+					kind: "text",
+					fileName: mailMessageFileName(full),
+					getContent: () => mailMessageToMarkdown(app, full),
+				},
+			};
+		},
+		[app, insightId, noInsightMessage, saveKey, title],
+	);
+	const handleAddToContext = useCallback(() => {
+		if (message) addToContext?.(messageRequest(message));
+	}, [addToContext, message, messageRequest]);
 
-	const isMessageBusy = saver.isBusy(summary.id);
+	const isMessageBusy = saver.isBusy(saveKey);
+	useConnectorControls(
+		{
+			openIn: webUrl
+				? {
+						href: webUrl,
+						label: t("actions.openIn", {
+							service: t(app.appNameKey),
+						}),
+					}
+				: undefined,
+			addToContext:
+				message && addToContext
+					? {
+							onAddToContext: handleAddToContext,
+							isBusy: isMessageBusy,
+						}
+					: undefined,
+		},
+		onControlsChange,
+		isVisible,
+	);
 
 	return (
 		<ConnectorDetailView
+			isVisible={isVisible}
+			focusRequestId={focusRequestId}
 			title={title}
 			backLabel={
 				folderName
@@ -106,44 +174,17 @@ export const MailMessageView = ({
 					: undefined
 			}
 			onBack={onBack}
-			fields={
-				message
-					? [
-							{
-								label: t("mail.from"),
-								value: message.from ?? t("mail.unknownSender"),
-							},
-							{
-								label: t("mail.to"),
-								value: message.to.join(", "),
-							},
-							{
-								label: t("mail.cc"),
-								value: message.cc.join(", "),
-							},
-							{
-								label: t("mail.received"),
-								value: formatFullDate(
-									message.receivedDate ?? message.sentDate,
-									i18n.language,
-								),
-							},
-						]
-					: []
-			}
 			actions={
 				message ? (
 					<ConnectorActionBar
 						serviceName={t(app.appNameKey)}
-						webUrl={message.webLink}
+						webUrl={onControlsChange ? undefined : webUrl}
 						saveLabel={saver.saveLabel}
+						savedLabel={saver.savedLabel(saveKey)}
 						isBusy={isMessageBusy}
 						onAddToContext={
-							saver.addToContext
-								? () =>
-										saver.addToContext?.(
-											messageRequest(message),
-										)
+							!onControlsChange && addToContext
+								? handleAddToContext
 								: undefined
 						}
 						onSave={() => saver.save(messageRequest(message))}
@@ -153,10 +194,9 @@ export const MailMessageView = ({
 		>
 			{message ? (
 				<>
-					<ConnectorTextBody
-						text={message.body}
-						isTruncated={message.isBodyTruncated}
-						emptyText={t("mail.noText")}
+					<MailMessageHeader
+						message={message}
+						actions={hasPictures ? <MailPicturesMenu /> : undefined}
 					/>
 					<MailAttachmentList
 						app={app}
@@ -164,6 +204,31 @@ export const MailMessageView = ({
 						attachments={message.attachments}
 						saver={saver}
 					/>
+					{message.displayBody?.contentType === "html" ? (
+						<MailHtmlBody
+							html={message.displayBody.content}
+							title={t("mail.htmlFrame", {
+								from:
+									message.fromName ??
+									message.from ??
+									t("mail.unknownSender"),
+							})}
+							fallback={
+								<ConnectorTextBody
+									text={message.body}
+									isTruncated={message.isBodyTruncated}
+									emptyText={t("mail.noText")}
+								/>
+							}
+							onLoadEmbeddedImages={readEmbeddedImages}
+						/>
+					) : (
+						<ConnectorTextBody
+							text={message.body}
+							isTruncated={message.isBodyTruncated}
+							emptyText={t("mail.noText")}
+						/>
+					)}
 				</>
 			) : (
 				<ConnectorViewerStatus

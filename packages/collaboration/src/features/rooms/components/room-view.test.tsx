@@ -1,10 +1,25 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ConversationTool } from "@/features/messages/types/message";
+import { deferred } from "@/features/onboarding/topic-review.test-fixtures";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import type { RoomViewProps } from "../types/room";
 import { pendingSession } from "../utils/session-from-room";
 import { RoomView } from "./room-view";
 
+const refreshTopic = vi.fn();
+vi.mock("@/features/collaboration/live/work-updates.context", () => ({
+	useWorkUpdates: () => ({ refreshTopic }),
+}));
+// one stable insight; the room's task read finds no work item for it
+const insight = vi.hoisted(() => ({
+	actions: {
+		run: vi.fn().mockResolvedValue({ pixelReturn: [{ output: {} }] }),
+	},
+}));
+vi.mock("@semoss/sdk/react", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
+	useInsight: () => insight,
+}));
 vi.mock("@semoss/ui/next", async (original) => ({
 	...(await original<typeof import("@semoss/ui/next")>()),
 	useIsMobile: () => false,
@@ -28,6 +43,44 @@ vi.mock("./room-workspace", () => ({
 					onClick={() => workbench.openWorkbench("saved-tool")}
 				>
 					Review tool
+				</button>
+				<button
+					type="button"
+					onClick={() =>
+						void workbench.onApproveTool(
+							{
+								toolId: "new-topic",
+								parentMessageId: "assistant-message",
+								toolName: "EditTopic",
+								arguments: {},
+							},
+							// the model leaves the arguments it does not use blank
+							{
+								topicId: "",
+								topic: "",
+								name: "Uber Trip Receipts",
+								addEmails: ["AQMk-receipt"],
+							},
+						)
+					}
+				>
+					Approve new topic
+				</button>
+				<button
+					type="button"
+					onClick={() =>
+						void workbench.onApproveTool(
+							{
+								toolId: "send-email",
+								parentMessageId: "assistant-message",
+								toolName: "SendEmail",
+								arguments: {},
+							},
+							{ openEmailId: "draft-one", name: "Not a topic" },
+						)
+					}
+				>
+					Approve send
 				</button>
 			</>
 		);
@@ -88,8 +141,31 @@ const props: RoomViewProps = {
 	onOpenRooms: vi.fn(),
 };
 
-it("keeps the workbench closed when entering a room with restored tools and approvals", () => {
+it("shows a topic the assistant made once its approval settles, and nothing for other tools", async () => {
+	refreshTopic.mockClear();
+	const approval = deferred<void>();
+	const approve = vi.fn().mockReturnValue(approval.promise);
+	render(<RoomView {...props} onApproveTool={approve} />);
+	fireEvent.click(screen.getByRole("button", { name: "Approve new topic" }));
+	expect(refreshTopic).not.toHaveBeenCalled();
+	await act(async () => approval.resolve());
+	expect(refreshTopic).toHaveBeenCalledExactlyOnceWith({
+		topicId: undefined,
+		topic: "Uber Trip Receipts",
+	});
+
+	approve.mockResolvedValue(undefined);
+	await act(async () => {
+		fireEvent.click(screen.getByRole("button", { name: "Approve send" }));
+	});
+	expect(approve).toHaveBeenCalledTimes(2);
+	expect(refreshTopic).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the workbench closed when entering a room with restored tools and approvals", async () => {
 	const { rerender } = render(<RoomView {...props} />);
+	// the room's task read settles first
+	await act(async () => undefined);
 	expect(screen.getByLabelText("Dock visibility")).toHaveTextContent(
 		"closed",
 	);

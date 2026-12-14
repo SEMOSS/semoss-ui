@@ -2,7 +2,7 @@ import { z } from "@semoss/ui/next";
 import type { SourceAttachment } from "@/features/connectors/types";
 import { readDisplayBody } from "@/features/email/message-body";
 import type { InsightActions } from "@/lib/pixel";
-import { PixelError, pixel } from "@/lib/pixel";
+import { callPixel, PixelError, pixel } from "@/lib/pixel";
 import {
 	setThreadAgent,
 	type ThreadAgent,
@@ -10,19 +10,23 @@ import {
 import { createEmptyWorkspace } from "../state/collaboration.reducer";
 import type {
 	Account,
-	CollaborationCommand,
 	CollaborationState,
+	MainTwin,
 	Memory,
 	MemoryRef,
 	Person,
 	Profile,
+	ProfileStyle,
 	ReviewEntry,
 	Rule,
 	Settings,
 	SourceStatus,
+	StyleAudience,
+	StyleVariant,
 	Thread,
 	ThreadWorkspace,
 	Topic,
+	TopicFile,
 	WorkItem,
 	WorkspaceMessage,
 	WorkspaceStep,
@@ -100,17 +104,64 @@ function mapProfile(row: Row, selfId: string | undefined): Profile {
 					? `${str(hours.start)} - ${str(hours.end)}`
 					: "",
 		vips: list<string>(row.vips),
-		style: {
-			summary: str(style.summary),
-			source: style.source === "you" ? "you" : "learned",
-			confirmed: style.confirmed === true,
-			examples: list<string>(style.examples),
-		},
+		style: mapStyle(style),
+	};
+}
+
+const AUDIENCES: StyleAudience[] = ["internal", "external"];
+
+const strings = (value: unknown): string[] =>
+	list(value).filter((item): item is string => typeof item === "string");
+
+function mapVariants(
+	value: unknown,
+): Partial<Record<StyleAudience, StyleVariant>> {
+	const row = (value ?? {}) as Row;
+	const variants: Partial<Record<StyleAudience, StyleVariant>> = {};
+	for (const audience of AUDIENCES) {
+		const variant = row[audience] as Row | undefined;
+		if (variant && str(variant.summary).trim())
+			variants[audience] = {
+				summary: str(variant.summary),
+				examples: strings(variant.examples),
+			};
+	}
+	return variants;
+}
+
+/** The profile's writing style, with the agreed variants and any proposal still to review. */
+export function mapStyle(style: Row): ProfileStyle {
+	const pending = style.pending as Row | undefined;
+	const sample = pending?.sample as Row | undefined;
+	return {
+		summary: str(style.summary),
+		source: style.source === "you" ? "you" : "learned",
+		confirmed: style.confirmed === true,
+		examples: strings(style.examples),
+		variants: mapVariants(style.variants),
+		pending:
+			pending && str(pending.summary).trim()
+				? {
+						summary: str(pending.summary),
+						examples: strings(pending.examples),
+						variants: mapVariants(pending.variants),
+						learnedAt: opt(pending.learnedAt),
+						sample: sample
+							? {
+									emails: Number(sample.emails ?? 0),
+									chats: Number(sample.chats ?? 0),
+									windowDays: Number(sample.windowDays ?? 0),
+								}
+							: undefined,
+					}
+				: null,
+		learnedAt: opt(style.learnedAt),
 	};
 }
 
 function mapSettings(row: Row): Settings {
 	return {
+		brainEnabled: row.brainEnabled !== false,
 		classifierEngineId: str(row.classifierEngineId),
 		fileAt: Number(row.fileAt ?? 85),
 		askAt: Number(row.askAt ?? 40),
@@ -119,6 +170,22 @@ function mapSettings(row: Row): Settings {
 			use: (row.memory as Row | undefined)?.use !== false,
 			learn: (row.memory as Row | undefined)?.learn !== false,
 		},
+		draftFolderId: str(row.draftFolderId),
+		draftFolderName: str(row.draftFolderName),
+		draftFont: str(row.draftFont) || "Aptos",
+		draftFontSize: Number(row.draftFontSize ?? 12),
+		draftSignatureHtml: str(row.draftSignatureHtml),
+		draftSignatureOn: row.draftSignatureOn !== false,
+		// older servers send none and sync every 15 minutes
+		syncEveryMinutes: Number(row.syncEveryMinutes ?? 15),
+		// older servers send none and cannot make avatars
+		avatarGeneration: row.avatarGeneration === true,
+		// older servers send none and offer no transcripts
+		meetingTranscripts: row.meetingTranscripts === true,
+		newTopicsEveryHours: Number(row.newTopicsEveryHours ?? 24),
+		closeAcrossThreads: row.closeAcrossThreads !== false,
+		// older servers send none and check no twins
+		twinCheckEveryHours: Number(row.twinCheckEveryHours ?? 24),
 		version: Number(row.version ?? 0),
 	};
 }
@@ -186,6 +253,29 @@ function mapThreadAgent(value: unknown): ThreadAgent | null {
 		: null;
 }
 
+/**
+ * The person's own Digital Twin as `BrainGetSettings` sends it and as a save
+ * answers: a name, and a picture only once they chose one.
+ *
+ * @param agentId - The seeded agent's id, which the settings send beside it.
+ * @returns The twin, or undefined from a server that predates it.
+ */
+export function mapMainTwin(
+	value: unknown,
+	agentId: string,
+): MainTwin | undefined {
+	const row = (value ?? {}) as Row;
+	const name = str(row.name).trim();
+	if (!name) return undefined;
+	const image = str(row.image);
+	return {
+		name,
+		// sent as bare base64: its address is built once here, not on each render
+		avatar: image ? `data:image/png;base64,${image}` : "",
+		agentId,
+	};
+}
+
 // no source-connection reactor yet (SRC-06): show what settings turns on
 function mapSources(settings: Settings): SourceStatus[] {
 	const labels: [string, string, string][] = [
@@ -206,7 +296,18 @@ function mapSources(settings: Settings): SourceStatus[] {
 	}));
 }
 
-function mapTopic(row: Row): Topic {
+/** A topic's linked files, as BrainGetTopic and BrainLinkTopicFile answer them. */
+export function mapTopicFiles(rows: unknown): TopicFile[] {
+	return list<Row>(rows).map((file) => ({
+		itemId: str(file.itemId),
+		driveId: opt(file.driveId),
+		name: str(file.name, "Untitled file"),
+		source: file.source === "teams" ? "teams" : "onedrive",
+		webUrl: opt(file.webUrl),
+	}));
+}
+
+export function mapTopic(row: Row): Topic {
 	const stats = (row.stats ?? {}) as Row;
 	return {
 		id: str(row.id),
@@ -218,7 +319,6 @@ function mapTopic(row: Row): Topic {
 		status: (row.status as Topic["status"]) ?? "active",
 		description: str(row.description),
 		keywords: list<string>(row.keywords),
-		goals: list(row.goals),
 		people: list<Row>(row.people).map((person) => ({
 			personId: str(person.personId),
 			role: str(person.role),
@@ -231,8 +331,15 @@ function mapTopic(row: Row): Topic {
 			origin:
 				(person.origin as Topic["people"][number]["origin"]) ?? "brain",
 			reason: opt(person.reason),
+			vip: person.vip === true,
 		})),
 		calendarSeries: list<string>(row.calendarSeries),
+		folders: list<Row>(row.folders).map((folder) => ({
+			id: str(folder.id),
+			path: str(folder.path),
+			origin: opt(folder.origin),
+		})),
+		files: mapTopicFiles(row.files),
 		stats: {
 			threads: Number(stats.threads ?? 0),
 			openItems: Number(stats.openItems ?? 0),
@@ -242,7 +349,7 @@ function mapTopic(row: Row): Topic {
 	};
 }
 
-function mapPerson(row: Row): Person {
+export function mapPerson(row: Row): Person {
 	const channels = (row.channels ?? {}) as Row;
 	const name = str(row.name, str(row.email, "Unknown"));
 	return {
@@ -284,7 +391,7 @@ const SOURCE_KINDS: Record<string, NonNullable<Thread["source"]>["kind"]> = {
 	calendar: "calendar",
 };
 
-function mapThread(row: Row): Thread {
+export function mapThread(row: Row): Thread {
 	const channel = (row.channel as Thread["channel"]) ?? "email";
 	// Brain ids are internal ids. Only expose a source target when the server supplies its native id.
 	const nativeId =
@@ -332,6 +439,7 @@ function mapThread(row: Row): Thread {
 		})),
 		muted: row.muted === true,
 		automated: row.automated === true ? true : undefined,
+		notAutomated: row.notAutomated === true ? true : undefined,
 		messageCount: Number(row.messageCount ?? 0),
 		lastAt: str(row.lastAt),
 		roomId: opt(row.roomId) ?? null,
@@ -344,7 +452,7 @@ function mapThread(row: Row): Thread {
 	};
 }
 
-function mapItem(row: Row): WorkItem {
+export function mapItem(row: Row): WorkItem {
 	return {
 		id: str(row.id),
 		threadId: str(row.threadId),
@@ -386,6 +494,10 @@ function mapReview(row: Row, topics: Topic[]): ReviewEntry {
 		actions: list<string>(row.actions),
 		resolvedAt: opt(row.resolvedAt),
 		topicId: kind === "add_person" ? opt(data.suggestedTopic) : undefined,
+		candidates:
+			kind === "topic_choice"
+				? list<string>(data.candidates).map(String)
+				: undefined,
 		candidate:
 			kind === "new_topic"
 				? {
@@ -396,13 +508,50 @@ function mapReview(row: Row, topics: Topic[]): ReviewEntry {
 	};
 }
 
-/** Loads everything the Work and Brain screens read, in two requests. */
+/** Loads Collaboration state. Checks `BrainGetSettings` first so live mode (`brainEnabled === false`) runs only 4 small calls. */
 export async function loadLiveState(
 	actions: InsightActions,
 ): Promise<CollaborationState> {
+	const [settingsRow] = (await runBatch(actions, [
+		pixel("BrainGetSettings"),
+	])) as [Row];
+	const settings = mapSettings(settingsRow);
+	const threadAgent = mapThreadAgent(settingsRow.assistantAgent);
+	setThreadAgent(threadAgent);
+	const mainTwin = mapMainTwin(settingsRow.mainTwin, threadAgent?.id ?? "");
+
+	if (settings.brainEnabled === false) {
+		const [profileRow, rulesPage, memoriesPage] = (await runBatch(actions, [
+			pixel("BrainGetProfile"),
+			pixel("BrainListRules"),
+			LISTED_MEMORIES,
+		])) as [Row, Page, Page];
+		const profile = mapProfile(profileRow, undefined);
+		return {
+			today: new Date().toISOString().slice(0, 10),
+			topics: [],
+			people: [],
+			threads: [],
+			items: [],
+			reviews: [],
+			accounts: [],
+			profile,
+			liveProfile: profile,
+			mainTwin,
+			settings,
+			rules: rulesPage.items.map(
+				(row) => ({ ...row, isSample: false }) as unknown as Rule,
+			),
+			sources: mapSources(settings),
+			workspaces: {},
+			memories: memoriesPage.items.map(mapMemory),
+			openThreadIds: [],
+			sequence: 1,
+		};
+	}
+
 	const [
 		profileRow,
-		settingsRow,
 		accountsPage,
 		topicsPage,
 		peoplePage,
@@ -417,7 +566,6 @@ export async function loadLiveState(
 		memoriesPage,
 	] = (await runBatch(actions, [
 		pixel("BrainGetProfile"),
-		pixel("BrainGetSettings"),
 		pixel("BrainListAccounts", { limit: 1000 }),
 		pixel("BrainListTopics", { limit: 1000 }),
 		pixel("BrainListPeople", { limit: 5000 }),
@@ -431,7 +579,6 @@ export async function loadLiveState(
 		pixel("WorkListWorkspaces"),
 		LISTED_MEMORIES,
 	])) as [
-		Row,
 		Row,
 		Page,
 		Page,
@@ -451,7 +598,7 @@ export async function loadLiveState(
 	const topicIds = [
 		...new Set(topicsPage.items.map((topic) => str(topic.id))),
 	];
-	// topic goals and people come from the detail call; topic notes are memories
+	// topic people come from the detail call; topic notes are memories
 	const topicRows = (await runBatch(
 		actions,
 		topicIds.map((topicId) => pixel("BrainGetTopic", { topicId })),
@@ -460,8 +607,6 @@ export async function loadLiveState(
 	const people = peoplePage.items.map(mapPerson);
 	const self = people.find((person) => person.relationship === "self");
 	const profile = mapProfile(profileRow, self?.id);
-	const settings = mapSettings(settingsRow);
-	setThreadAgent(mapThreadAgent(settingsRow.assistantAgent));
 
 	return {
 		today: new Date().toISOString().slice(0, 10),
@@ -477,6 +622,7 @@ export async function loadLiveState(
 		accounts: accountsPage.items as unknown as Account[],
 		profile,
 		liveProfile: profile,
+		mainTwin,
 		settings,
 		rules: rulesPage.items.map(
 			(row) => ({ ...row, isSample: false }) as unknown as Rule,
@@ -490,9 +636,19 @@ export async function loadLiveState(
 }
 
 // a due day is saved as midnight UTC; as a plain date it shows on that day in every time zone
-function dueDay(value: unknown): string | null {
+export function dueDay(value: unknown): string | null {
 	const due = opt(value);
-	return due?.endsWith("T00:00:00Z") ? due.slice(0, 10) : (due ?? null);
+	// a due is a day: the server stores it at noon UTC (older rows at midnight), which is the next day east of
+	// UTC+11 when read as an instant
+	return due && /T(00|12):00:00(\.0+)?Z$/.test(due)
+		? due.slice(0, 10)
+		: (due ?? null);
+}
+
+/** A due to read in local time: a plain due day becomes its local midnight, so it shows on that day. */
+export function localDue(value: unknown): string | null {
+	const day = dueDay(value);
+	return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00` : day;
 }
 
 function mapStep(step: Row): WorkspaceStep {
@@ -509,14 +665,13 @@ function mapStep(step: Row): WorkspaceStep {
 	};
 }
 
-// saved goal and steps; messages load when the thread opens, and a thread's facts are memories
-function mapWorkspaces(page: Page): Record<string, ThreadWorkspace> {
+// saved steps; messages load when the thread opens, and a thread's facts are memories
+export function mapWorkspaces(page: Page): Record<string, ThreadWorkspace> {
 	return Object.fromEntries(
 		page.items.map((row) => [
 			str(row.threadId),
 			{
 				...createEmptyWorkspace(),
-				goal: str(row.goal),
 				steps: list<Row>(row.steps).map(mapStep),
 			},
 		]),
@@ -567,6 +722,7 @@ function recipientNames(value: unknown): string[] | undefined {
 
 const threadPageSchema = z.object({
 	threadId: z.string().optional(),
+	source: z.string().optional(),
 	messages: z.array(z.record(z.string(), z.unknown())),
 	hasMore: z.boolean().optional(),
 	nextCursor: z.string().min(1).optional(),
@@ -575,6 +731,8 @@ const threadPageSchema = z.object({
 });
 
 export interface ThreadMessagePage {
+	/** Where Brain got the thread: "email", "teams", or "calendar". */
+	source?: string;
 	messages: WorkspaceMessage[];
 	hasMore: boolean;
 	nextCursor?: string;
@@ -587,6 +745,8 @@ export async function readThreadMessagesPage(
 	actions: InsightActions,
 	threadId: string,
 	cursor?: string,
+	// first read the mailbox for mail Brain does not hold yet; the server throttles it
+	refresh = false,
 ): Promise<ThreadMessagePage> {
 	const [raw] = (await runBatch(actions, [
 		pixel("BrainGetThreadMessages", {
@@ -595,6 +755,7 @@ export async function readThreadMessagesPage(
 			includeDisplayBody: true,
 			includeAttachments: true,
 			cursor,
+			refresh: refresh || undefined,
 		}),
 	])) as [Row];
 	const out = threadPageSchema.parse(raw);
@@ -621,26 +782,13 @@ export async function readThreadMessagesPage(
 		attachments: mapAttachments(message.attachments, str(message.id)),
 	}));
 	return {
+		source: out.source,
 		messages,
 		hasMore: out.hasMore ?? false,
 		nextCursor: out.nextCursor,
 		hiddenCount: out.hiddenCount ?? 0,
 		unavailableCount: out.unavailableCount ?? 0,
 	};
-}
-
-/** Legacy refresh callers attach the first page to the current owning thread. */
-export async function loadThreadMessages(
-	actions: InsightActions,
-	threadId: string,
-): Promise<(thread: Thread) => CollaborationCommand> {
-	const { messages } = await readThreadMessagesPage(actions, threadId);
-	return (thread) => ({
-		type: "source.import",
-		thread,
-		people: [],
-		workspace: { messages },
-	});
 }
 
 const threadInsightsSchema = z.object({
@@ -742,6 +890,20 @@ export async function readWorkUpdates(actions: InsightActions): Promise<
 	};
 }
 
+/** Read one topic in full after an assistant creates or changes it, by id or by a name that picks one. */
+export async function readTopic(
+	actions: InsightActions,
+	topic: { topicId?: string; topic?: string },
+): Promise<Topic> {
+	return mapTopic(
+		await callPixel(
+			actions,
+			pixel("BrainListTopics", topic),
+			z.object({ id: z.string().min(1) }).passthrough(),
+		),
+	);
+}
+
 /** What the thread's assistant gets from memory: BrainRecallMemories. */
 export interface ThreadRecall {
 	enabled: boolean;
@@ -774,6 +936,8 @@ export interface MailCheck {
 	/** When it finished, or started while still running. */
 	at: string;
 	error: string;
+	/** Thread summaries from the sync still being written. */
+	insightsPending: number;
 }
 
 function mapMailCheck(output: unknown): MailCheck | null {
@@ -785,7 +949,18 @@ function mapMailCheck(output: unknown): MailCheck | null {
 		status,
 		at: str(job.finishedAt) || str(job.startedAt),
 		error: str(job.error),
+		insightsPending: Number(job.insightsPending) || 0,
 	};
+}
+
+/** Only the newest sync and its pending summaries: cheap enough to poll while they finish. */
+export async function readMailCheck(
+	actions: InsightActions,
+): Promise<MailCheck | null> {
+	const [job] = await runBatch(actions, [
+		pixel("BrainGetJob", { kind: "sync" }),
+	]);
+	return mapMailCheck(job);
 }
 
 export type SyncOutcome = "new" | "updated" | "cleared" | "automated" | "quiet";

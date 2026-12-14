@@ -7,6 +7,10 @@ import OPEN_SEARCH from "@/assets/img/OPEN_SEARCH.png";
 import PINECONE from "@/assets/img/PINECONE.png";
 import POSTGRES from "@/assets/img/POSTGRES.svg";
 import WEVIATE from "@/assets/img/WEVIATE.png";
+import {
+	CATALOG_NAME_KEY,
+	CATALOG_NAME_PATTERN_RULE,
+} from "@/components/import/shared/import-form.constants";
 
 export const VECTOR_CONNECTIONS = {
 	description: {
@@ -27,18 +31,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://learn.microsoft.com/en-us/azure/search/",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -58,21 +58,37 @@ export const VECTOR_CONNECTIONS = {
 					category: "General",
 				},
 				{
+					key: "DESCRIPTION",
+					label: "Description",
+					value: "",
+					type: "text",
+					disabled: false,
+					required: false,
+					category: "General",
+				},
+				{
+					key: "TAGS",
+					label: "Tags",
+					value: "",
+					type: "tags",
+					disabled: false,
+					required: false,
+					category: "General",
+				},
+				{
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
 					helperText:
 						"The registered model engine responsible for converting input strings into fixed-size vectors, known as embeddings, capturing semantic information for downstream machine learning and natural language processing tasks.",
-					category: "General",
+					category: "Settings",
 				},
 				{
 					key: "HOSTNAME",
@@ -318,18 +334,14 @@ export const VECTOR_CONNECTIONS = {
 				"An open-source vector database designed for building and querying AI/LLM embeddings.",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -397,12 +409,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -541,18 +551,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://www.elastic.co/docs/solutions/search",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -638,12 +644,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -846,18 +850,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://faiss.ai/",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -898,12 +898,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					options: [],
-					type: "select",
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -1039,18 +1037,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://milvus.io/docs",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1129,12 +1123,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -1309,18 +1301,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://docs.opensearch.org/latest/about/",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1388,12 +1376,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -1606,18 +1592,14 @@ export const VECTOR_CONNECTIONS = {
 					category: "General",
 				},
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1712,12 +1694,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -1905,18 +1885,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://docs.pinecone.io/guides/get-started/overview",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -1983,13 +1959,11 @@ export const VECTOR_CONNECTIONS = {
 				{
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
-					type: "select",
+					type: "engine",
 					value: "",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,
@@ -2132,18 +2106,14 @@ export const VECTOR_CONNECTIONS = {
 			link: "https://docs.weaviate.io/weaviate",
 			fields: [
 				{
-					key: "NAME",
+					key: CATALOG_NAME_KEY,
 					label: "Catalog Name",
 					value: "",
 					type: "text",
 					disabled: false,
 					required: true,
 					rules: {
-						pattern: {
-							value: /^[\w\-\s]+$/,
-							message:
-								"Catalog names can only contain alphanumeric characters and dashes.",
-						},
+						pattern: CATALOG_NAME_PATTERN_RULE,
 						custom: {
 							value: 'CheckEngineName ( "[VALUE]") ;',
 							message:
@@ -2250,12 +2220,10 @@ export const VECTOR_CONNECTIONS = {
 					key: "EMBEDDER_ENGINE_ID",
 					label: "Embedder",
 					value: "",
-					type: "select",
-					options: [],
-					optionRule: {
-						pixel: `MyEngines ( metaKeys = [] , metaFilters = [{ "tag" : "embeddings" }] , engineTypes = [ 'MODEL' ] ) ;`,
-						optionDisplay: "engine_name",
-						optionValue: "engine_id",
+					type: "engine",
+					engineRule: {
+						engineTypes: ["MODEL"],
+						metaFilters: [{ tag: "embeddings" }],
 					},
 					disabled: false,
 					required: true,

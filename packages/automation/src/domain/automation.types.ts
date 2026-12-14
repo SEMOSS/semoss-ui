@@ -1,10 +1,12 @@
 import type {
 	AutomationBranchClause,
 	AutomationDataType,
+	AutomationJevQuestion,
 	AutomationJevRoute,
 	AutomationNodeCodeMode,
 	AutomationWorkflowNodeConfig,
 	AutomationWorkflowNodeType,
+	TemplatePptxConfig,
 } from "./automation-workflow.types";
 
 // ─── node types ───────────────────────────────────────────────────────────────
@@ -20,7 +22,8 @@ export type AutomationNodeType =
 	| "app"
 	| "branch"
 	| "loop"
-	| "wait";
+	| "wait"
+	| "export.template_pptx";
 
 // ─── shared form types ────────────────────────────────────────────────────────
 
@@ -44,6 +47,8 @@ export interface DatabaseEngineConfig {
 	engineName?: string;
 	operation: "query" | "write";
 	expression: string;
+	/** JSON array of values bound to positional query parameters. */
+	parameters: string;
 	limit: number;
 	commit: boolean;
 }
@@ -97,7 +102,7 @@ export interface ModelEngineConfig {
 	engineId: string;
 	engineName?: string;
 	engineSubtype?: string;
-	operation: "llm" | "embeddings" | "vision" | "ner";
+	operation: "llm" | "embeddings" | "vision";
 	command: string;
 	context: string;
 	paramValues: string;
@@ -105,8 +110,6 @@ export interface ModelEngineConfig {
 	image: string;
 	urls: string;
 	prompt: string;
-	entities: string;
-	maskEntities: string;
 }
 
 export interface FunctionEngineConfig {
@@ -168,10 +171,8 @@ export interface JevDecisionConfig {
 	engineId: string;
 	engineName?: string;
 	state: string;
-	question: string;
-	questionType: "choice" | "noul";
+	questions: AutomationJevQuestion[];
 	clauses: AutomationJevRoute[];
-	confidenceThreshold: number;
 	paramValues: string;
 }
 
@@ -190,7 +191,8 @@ export type NodeConfig =
 	| BranchConfig
 	| JevDecisionConfig
 	| LoopConfig
-	| WaitConfig;
+	| WaitConfig
+	| TemplatePptxConfig;
 
 /** Canvas projection of the nested graph owned by a container node. */
 export interface AutomationNodeBody {
@@ -291,6 +293,27 @@ export interface AutomationRunSummary {
 	DEFINITION_HASH?: string;
 }
 
+export type AutomationRunImplementationView =
+	| {
+			viewKind: "PYTHON";
+			legacyPython: boolean;
+			nodeType: "developer.python";
+			sourceIdentity:
+				| "developer.python"
+				| "developer.python.compatibility";
+			sourceNodeId: string;
+			historicalNodeType?: string;
+			source: string;
+	  }
+	| {
+			viewKind: "IMPLEMENTATION";
+			legacyPython: false;
+			nodeType: string;
+			config: Record<string, unknown>;
+			implementationId: string;
+			definitionHash: string;
+	  };
+
 /** Immutable definition metadata captured when an automation run starts. */
 export interface AutomationExecutedDefinition {
 	version?: number;
@@ -326,11 +349,43 @@ export interface AutomationNodeResult {
 	iterations?: AutomationNodeIteration[];
 }
 
+export interface AutomationSavedResultReference {
+	RESULT_ID: string;
+	NODE_ID: string;
+	PARENT_NODE_ID?: string | null;
+	ITERATION_INDEX?: number | null;
+	RESULT_KIND: "VALUE" | "TABLE" | "FILE";
+	ROW_COUNT?: number;
+	BYTE_COUNT: number;
+	CHECKSUM: string;
+	RETAIN_UNTIL: string;
+	CAPTURE_STATE: "RETAINED";
+	RESULT_ROLE?: string;
+	LOGICAL_NAME?: string;
+}
+
+export interface AutomationSavedTableColumn {
+	name: string;
+	type: string;
+}
+
+export interface AutomationSavedResultPage
+	extends AutomationSavedResultReference {
+	schema?: AutomationSavedTableColumn[];
+	rows?: unknown[][];
+	offset?: number;
+	nextOffset?: number;
+	hasMore?: boolean;
+	value?: unknown;
+	manifest?: unknown;
+}
+
 export interface AutomationRunDetail extends AutomationRunSummary {
 	DEFINITION_SNAPSHOT?: string;
 	/** Temporary workspace for an active or recently completed run on this server. */
 	executionInsightId?: string;
 	nodeResults: AutomationNodeResult[];
+	savedResults?: AutomationSavedResultReference[];
 }
 
 export interface AutomationToolContext {

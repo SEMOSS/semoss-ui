@@ -32,6 +32,7 @@ const stagedThreadAttachmentSchema = z.object({
 	textPath: z.string().min(1).optional(),
 	textTruncated: z.boolean().optional(),
 	textError: z.string().optional(),
+	alreadyInChat: z.boolean().optional(),
 });
 
 /**
@@ -97,7 +98,9 @@ export async function stageThreadAttachment(
 	includeText: boolean,
 ): Promise<StagedSourceAttachment> {
 	if (!insightId)
-		throw new Error("A ready workspace is required to open an attachment.");
+		throw new Error(
+			"Still connecting. Try opening the attachment again in a moment.",
+		);
 	if (!attachment.messageId)
 		throw new Error("This attachment is not on an email in this thread.");
 	const fileName = uniqueAttachmentName(attachment.name);
@@ -112,11 +115,12 @@ export async function stageThreadAttachment(
 		}),
 		stagedThreadAttachmentSchema,
 	);
+	// a file the chat already holds comes back under the name it was first staged with
 	if (
 		receipt.threadId !== threadId ||
 		receipt.messageId !== attachment.messageId ||
 		receipt.attachmentId !== attachment.id ||
-		receipt.filePath !== fileName
+		(receipt.filePath !== fileName && !receipt.alreadyInChat)
 	)
 		throw new Error(
 			"The attachment receipt does not match the selected file.",

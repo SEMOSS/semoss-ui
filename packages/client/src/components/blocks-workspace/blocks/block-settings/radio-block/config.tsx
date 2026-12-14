@@ -65,9 +65,12 @@ const SettingAutocomplete = <D extends BlockDef>({
 	initialValue?: string;
 }) => {
 	const { data, setData } = useBlockSettings<D>(id);
-	const [selectedValue, setSelectedValue] = useState(
-		data[path] || initialValue,
-	);
+	const [selectedValue, setSelectedValue] = useState(() => {
+		const value = data[path] || initialValue;
+		if (typeof value === "string") return value;
+		if (value === undefined) return undefined;
+		throw new Error(`Expected a string for block setting ${path}`);
+	});
 	const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
 
 	const setBlockData = (newValue: string | undefined) => {
@@ -305,12 +308,12 @@ export const config: BlockSettingsConfig = {
 								{/* Headers */}
 								<div className="mb-2 flex gap-2">
 									<div className="flex-1">
-										<p className="font-medium text-xs">
+										<p className="text-xs font-medium">
 											Label
 										</p>
 									</div>
 									<div className="flex-1">
-										<p className="font-medium text-xs">
+										<p className="text-xs font-medium">
 											Value
 										</p>
 									</div>

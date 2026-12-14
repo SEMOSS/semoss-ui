@@ -1,3 +1,7 @@
+import {
+	getToolComponent,
+	TOOL_COMPONENTS,
+} from "@/features/tools/utils/tool-components";
 import { getToolDisplayLocation } from "@/features/tools/utils/tool-metadata";
 import type {
 	ConversationMessage,
@@ -5,6 +9,7 @@ import type {
 	ConversationTool,
 } from "../types/message";
 import { messageCalendarDay } from "./message-metadata";
+import { hasVisibleTaskOutcome } from "./task-outcome";
 
 /** A rendered part keeps the identity and metadata of its original message. */
 export interface OwnedMessagePart {
@@ -14,7 +19,7 @@ export interface OwnedMessagePart {
 }
 
 /** Consecutive assistant messages share a shell without changing their owners. */
-export interface MessagePresentation {
+interface MessagePresentation {
 	message: ConversationMessage;
 	parts: OwnedMessagePart[];
 	/** First valid source timestamp, independent of the stable response identity. */
@@ -79,12 +84,17 @@ export function presentMessages(
 	for (const message of messages) {
 		if (message.visible === false) continue;
 		const parts = ownedMessageParts(message, tools);
+		const outcomeOnly =
+			message.role === "assistant" &&
+			!parts.length &&
+			hasVisibleTaskOutcome(message.taskOutcome);
 		const isDelegation = !!(
 			message.delegationReply || message.delegationRequest
 		);
 		const day = messageCalendarDay(message.createdAt);
 		if (
 			message.role === "user" ||
+			outcomeOnly ||
 			isDelegation ||
 			(day && currentDay && day !== currentDay)
 		)
@@ -112,6 +122,8 @@ export function presentMessages(
 	const visible = entries.filter(
 		({ message, parts }) =>
 			parts.length > 0 ||
+			(message.role === "assistant" &&
+				hasVisibleTaskOutcome(message.taskOutcome)) ||
 			message.delegationReply ||
 			message.delegationRequest,
 	);
@@ -124,25 +136,32 @@ export function presentMessages(
 	return visible;
 }
 
-export type MessagePartBlock =
+type MessagePartBlock =
 	| { type: "part"; key: string; item: OwnedMessagePart }
 	| { type: "tools"; key: string; items: OwnedMessagePart[] };
 
-/** Only adjacent tool parts share an activity section; prose never moves. */
+/** Adjacent tool parts share an activity section; prose never moves. */
 export function messagePartBlocks(
 	parts: OwnedMessagePart[],
 ): MessagePartBlock[] {
 	const blocks: MessagePartBlock[] = [];
-	for (const item of parts) {
+	parts.forEach((item, index) => {
 		const previous = blocks.at(-1);
-		if (item.part.type !== "tool") {
-			blocks.push({ type: "part", key: item.key, item });
-		} else if (previous?.type === "tools") {
+		if (item.part.type === "tool") {
+			if (previous?.type === "tools") previous.items.push(item);
+			else blocks.push({ type: "tools", key: item.key, items: [item] });
+		} else if (
+			item.part.type === "thinking" &&
+			previous?.type === "tools" &&
+			parts.slice(index + 1).find(({ part }) => part.type !== "thinking")
+				?.part.type === "tool"
+		) {
+			// thinking between tool calls stays with them, so a turn folds into one summary
 			previous.items.push(item);
 		} else {
-			blocks.push({ type: "tools", key: item.key, items: [item] });
+			blocks.push({ type: "part", key: item.key, item });
 		}
-	}
+	});
 	return blocks;
 }
 
@@ -154,15 +173,19 @@ export function completedToolGroups(
 	const groups: OwnedMessagePart[][] = [];
 	let current: OwnedMessagePart[] = [];
 	const flush = (): void => {
-		if (current.length > 1) groups.push(current);
+		if (current.filter(({ part }) => part.type === "tool").length > 1)
+			groups.push(current);
 		current = [];
 	};
 	for (const item of items) {
 		if (
-			item.part.type === "tool" &&
-			(item.part.tool.status === "COMPLETED" ||
-				item.part.tool.status === "FAILED") &&
-			!pinnedIds.has(item.part.tool.id)
+			// thinking between finished tools folds with them
+			item.part.type === "thinking" ||
+			(item.part.type === "tool" &&
+				(item.part.tool.status === "COMPLETED" ||
+					item.part.tool.status === "FAILED") &&
+				getToolComponent(item.part.tool) !== TOOL_COMPONENTS.orgChart &&
+				!pinnedIds.has(item.part.tool.id))
 		) {
 			current.push(item);
 		} else flush();

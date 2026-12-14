@@ -1,4 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
+import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
+import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import type { InsightActions } from "@/lib/pixel";
 import { createRoomSourceAssociations } from "./room-source-associations";
 import { RoomSourceAssociationsContext } from "./room-source-associations.context";
@@ -17,8 +19,16 @@ export function RoomSourceAssociationsProvider({
 }: RoomSourceAssociationsProviderProps) {
 	const actionsRef = useRef(actions);
 	actionsRef.current = actions;
+	const brainEnabled = isBrainEnabled(
+		useOptionalCollaborationSession()?.state.settings,
+	);
+	const brainEnabledRef = useRef(brainEnabled);
+	brainEnabledRef.current = brainEnabled;
 	const [associations] = useState(() =>
-		createRoomSourceAssociations(() => actionsRef.current),
+		createRoomSourceAssociations(
+			() => actionsRef.current,
+			() => brainEnabledRef.current,
+		),
 	);
 	return (
 		<RoomSourceAssociationsContext.Provider value={associations}>

@@ -10,7 +10,6 @@ import {
 	$createParagraphNode,
 	$createTextNode,
 	$getRoot,
-	$isElementNode,
 	type LexicalEditor,
 } from "lexical";
 import {
@@ -25,14 +24,12 @@ import { observer } from "mobx-react-lite";
 import type React from "react";
 import {
 	useCallback,
-	useContext,
 	useEffect,
 	useId,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
-import type { ConnectorViewerService } from "@semoss/connectors";
 import { useTranslation } from "@semoss/i18n";
 import { EngineSelect } from "@semoss/shared";
 import {
@@ -56,11 +53,7 @@ import { BackspacePlugin } from "@/components/common/lexical/backspace-plugin";
 import { EnterPlugin } from "@/components/common/lexical/enter-plugin";
 import { FocusPlugin } from "@/components/common/lexical/focus-plugin";
 import { SlashCommandProvider } from "@/components/common/lexical/slash-command/context";
-import {
-	$isSlashCommandNode,
-	SlashCommandNode,
-} from "@/components/common/lexical/slash-command/node";
-import { SlashMentionPlugin } from "@/components/common/lexical/slash-command/plugin";
+import { SlashCommandPlugin } from "@/components/common/lexical/slash-command/plugin";
 import { MCPOverlay } from "@/components/mcp/mcp-overlay";
 import {
 	PromptLibraryDialog,
@@ -69,8 +62,11 @@ import {
 import { useFileDrag } from "@/contexts/file-drag-context";
 import { ConnectorSignInNotice } from "@/features/connectors/components/connector-sign-in-notice";
 import { useUserConnectorsSync } from "@/features/connectors/use-user-connectors-sync";
+import {
+	canChooseAgentMode,
+	offersDefaultAgent,
+} from "@/features/conversation/agent-mode-choice";
 import { ContextItems } from "@/features/conversation/context-items";
-import { ConversationWorkspaceActionsContext } from "@/features/conversation/conversation-workspace-actions.context";
 import {
 	getPromptHistory,
 	RESET_PROMPT_HISTORY_COMMAND,
@@ -80,6 +76,8 @@ import {
 	RoomComposerMenu,
 	type RoomComposerMenuProps,
 } from "@/features/conversation/room-composer-menu";
+import { useRoomSlashCommands } from "@/features/conversation/use-room-slash-commands";
+import type { NewRoomWorkbenchPanels } from "@/features/workbench/use-workbench-panels";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
 import { useRoot } from "@/hooks/use-root";
 import { AGENT_HARNESS_TYPE } from "@/stores/message/agent-harness";
@@ -102,8 +100,6 @@ try {
 // Constants & Helper Functions
 // ============================================================================
 
-const noop = () => {};
-
 // ============================================================================
 // TypeScript Interfaces
 // ============================================================================
@@ -121,8 +117,6 @@ const noop = () => {};
 export type SendButtonState = "send" | "stop" | "loading";
 
 interface RoomInputProps {
-	/** Drafts prepare a file-capable room before opening a connector viewer. */
-	onOpenSource?: (service: ConnectorViewerService) => void;
 	/** Classes to override */
 	className?: string;
 
@@ -152,10 +146,7 @@ interface RoomInputProps {
 	 * this prop is the signal that the caller supports agent selection
 	 * (today: new-room flow only).
 	 */
-	onWorkspaceChange?: (
-		next: WorkspaceRef | null,
-		activateAgentMode?: boolean,
-	) => void;
+	onWorkspaceChange?: (next: WorkspaceRef | null) => void;
 
 	/** Room options containing MCP configurations for slash menu */
 	options: RoomStore["options"];
@@ -188,8 +179,14 @@ interface RoomInputProps {
 	/** Command IDs to suppress from the slash menu */
 	excludeCommandIds?: string[];
 
-	/** Callback to open the room settings/configuration panel */
-	onOpenSettings?: () => void;
+	/**
+	 * Where the slash menu's Workspace panels open: a new chat's prepared or
+	 * new room and its own panel actions. Defaults to `room`.
+	 */
+	workbenchPanels?: {
+		room: RoomStore;
+		newRoomPanels?: NewRoomWorkbenchPanels;
+	};
 
 	/**
 	 * Callback for the /agent-harness slash command. Defaults to switching
@@ -199,11 +196,18 @@ interface RoomInputProps {
 	onSwitchToAgentHarness?: () => void;
 
 	/**
-	 * Legacy callback retained for callers; mode switching now lives in the + menu.
-	 * Only passed on the new-room page — once a room exists its harness type
-	 * is a persisted, committed choice, not something to back out of inline.
+	 * Switches back to chat mode, from the + menu and the slash menu. Only
+	 * passed on the new-room page — once a room exists its harness type is a
+	 * persisted, committed choice, not something to back out of inline.
 	 */
 	onExitAgentHarness?: () => void;
+
+	/**
+	 * Offers Default Agent beside No Agent in the agent picker, and is called
+	 * with whether Default Agent is picked. Only the new chat page passes it,
+	 * when the theme lets the agent choice decide the mode.
+	 */
+	onDefaultAgentChange?: (isDefaultAgent: boolean) => void;
 }
 
 // ============================================================================
@@ -241,10 +245,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		room,
 		onCompact,
 		excludeCommandIds,
-		onOpenSettings,
+		workbenchPanels,
 		onSwitchToAgentHarness,
 		onExitAgentHarness,
-		onOpenSource,
+		onDefaultAgentChange,
 	}) => {
 		// ========================================================================
 		// Hooks & State
@@ -260,23 +264,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		const [isScrollable, setIsScrollable] = useState(false);
 		const [inputText, setInputText] = useState("");
 		const { root } = useRoot();
+		const canChooseMode = canChooseAgentMode(root.theme.featureFlags);
 		// connectors switched on or off in settings reach this chat at once
 		useUserConnectorsSync(room.connectors);
-		const openWorkspace =
-			useContext(ConversationWorkspaceActionsContext) ??
-			(() => room.openSidebar());
 		const afterMenuClose = useRef<(() => void) | null>(null);
-		const handleOpenWorkspace = () => {
-			afterMenuClose.current = openWorkspace;
-			setMenuOpen(false);
-		};
-		const handleOpenSource = (service: ConnectorViewerService) => {
-			afterMenuClose.current = () => {
-				if (onOpenSource) onOpenSource(service);
-				else room.connectors.openSourcePanel(service);
-			};
-			setMenuOpen(false);
-		};
 
 		// MCP overlay state — managed here so the overlay renders outside the DropdownMenu's React subtree
 		const [mcpOverlay, setMcpOverlay] = useState<{
@@ -319,9 +310,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			});
 
 		const agentChipWorkspace = options.workspace ?? null;
+		// agent mode with no saved agent runs the default agent
+		const isDefaultAgent = room.mode === "agent" && !agentChipWorkspace;
 		const agentName =
-			agentChipWorkspace?.name || agentChipWorkspace?.workspace_id || "";
-		const modelName = model?.engine_display_name || model?.app_name || "";
+			agentChipWorkspace?.name ||
+			agentChipWorkspace?.workspace_id ||
+			(isDefaultAgent ? t("modes.defaultAgent") : "");
+		const modelName =
+			model?.engine_display_name || model?.engine_name || "";
 		const history = room.history;
 		const historyEntries = useMemo(
 			() => getPromptHistory(history),
@@ -390,6 +386,20 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			}
 		};
 		const recognitionRef = useRef<SpeechRecognition | null>(null);
+
+		const slashCommands = useRoomSlashCommands({
+			room: room,
+			workbenchRoom: workbenchPanels?.room,
+			newRoomPanels: workbenchPanels?.newRoomPanels,
+			onOpenMcpOverlay: handleOpenMcpOverlay,
+			onAttachFiles: openFilePicker,
+			onCompact: onCompact,
+			onSwitchToAgent: handleSwitchToAgentHarness,
+			onSwitchToChat: onExitAgentHarness,
+			canChooseAgent: Boolean(onWorkspaceChange),
+			prompts: predefinedPrompts,
+			onRunPrompt: (prompt) => void runPredefinedPrompt(prompt.context),
+		});
 
 		// Whether the latest response has unfinished tools — compaction can't
 		// touch a response until all tool calls have resolved
@@ -510,25 +520,12 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		 */
 		const promptModel = async () => {
 			if (isSubmittingRef.current) return;
-			// Extract current text from Lexical editor, converting slash command
-			// chips to their plain-text label so they're included in the message.
+			// Extract current text from Lexical editor, one line per paragraph.
 			let userInput = "";
 			editorRef.current?.getEditorState().read(() => {
-				const root = $getRoot();
-				userInput = root
+				userInput = $getRoot()
 					.getChildren()
-					.map((paragraph) => {
-						if (!$isElementNode(paragraph))
-							return paragraph.getTextContent();
-						return paragraph
-							.getChildren()
-							.map((node) =>
-								$isSlashCommandNode(node)
-									? node.getLabel()
-									: node.getTextContent(),
-							)
-							.join("");
-					})
+					.map((paragraph) => paragraph.getTextContent())
 					.join("\n");
 			});
 
@@ -624,18 +621,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		return (
 			<div className="relative w-full" ref={ref} data-tour="tour-input">
 				<SlashCommandProvider
-					onOpenMcpOverlay={handleOpenMcpOverlay}
-					onCompact={onCompact ?? noop}
-					onAttachDocument={openFilePicker}
-					onOpenSettings={onOpenSettings ?? noop}
-					onSwitchToAgentHarness={handleSwitchToAgentHarness}
+					commands={slashCommands}
 					excludeCommandIds={excludeCommandIds}
 				>
 					<LexicalComposer
 						initialConfig={{
 							namespace: "RoomInput",
 							theme: {},
-							nodes: [SlashCommandNode],
 							onError: (error) => {
 								console.error(error);
 							},
@@ -643,7 +635,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					>
 						<div
 							className={cn(
-								"flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
+								"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 flex w-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-colors focus-within:ring-2",
 								className,
 							)}
 						>
@@ -654,10 +646,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							</div>
 							{hasAttachments && (
 								// Need pb-1 for scroll bar
-								<div className="max-h-24 shrink-0 overflow-y-auto bg-card p-3 pb-1">
+								<div className="bg-card max-h-24 shrink-0 overflow-y-auto p-3 pb-1">
 									{files.length > 0 &&
 										root.theme.fileDragDisclaimer && (
-											<P className="-mt-1 pb-2 text-muted-foreground text-xs">
+											<P className="text-muted-foreground -mt-1 pb-2 text-xs">
 												{root.theme.fileDragDisclaimer}
 											</P>
 										)}
@@ -686,9 +678,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											setInput={setInputFromOptimizer}
 											disabled={isBusy}
 											modelId={
-												model?.engine_id ||
-												model?.app_id ||
-												undefined
+												model?.engine_id || undefined
 											}
 											room={room}
 										/>
@@ -699,7 +689,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										<ScrollArea
 											type="always"
 											className={cn(
-												"flex min-h-0 min-w-0 flex-1 flex-col bg-card *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
+												"bg-card flex min-h-0 min-w-0 flex-1 flex-col *:data-[slot=scroll-area-viewport]:min-h-0 *:data-[slot=scroll-area-viewport]:flex-1",
 												isScrollable && "me-1",
 											)}
 											onClick={() =>
@@ -717,7 +707,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												<ContentEditable
 													ref={contentEditableRef}
 													className={cn(
-														"col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+														"aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 col-start-1 row-start-1 min-h-16 px-4 pb-3 text-base leading-relaxed outline-none disabled:cursor-not-allowed disabled:opacity-50",
 														root.theme.featureFlags
 															?.enablePromptOptimizer &&
 															"ps-2",
@@ -817,7 +807,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												{isEmpty && (
 													<div
 														className={cn(
-															"pointer-events-none col-start-1 row-start-1 select-none px-4 pb-3 text-base text-muted-foreground",
+															"text-muted-foreground pointer-events-none col-start-1 row-start-1 px-4 pb-3 text-base select-none",
 															root.theme
 																.featureFlags
 																?.enablePromptOptimizer &&
@@ -847,7 +837,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 								entries={historyEntries}
 							/>
 							<div className="flex shrink-0 flex-wrap items-center gap-1 p-2">
-								<div className="flex min-w-0 max-w-full items-center gap-1">
+								<div className="flex max-w-full min-w-0 items-center gap-1">
 									{!(
 										root.theme.featureFlags
 											?.hideToolsInIframe && isIframed
@@ -869,7 +859,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 															size="icon-sm"
 															className="shrink-0 rounded-full"
 															aria-label={t(
-																"input.openSettings",
+																"input.addToChat",
 															)}
 															data-tour="tour-input-menu"
 														>
@@ -878,7 +868,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													</DropdownMenuTrigger>
 												</TooltipTrigger>
 												<TooltipContent>
-													{t("input.openSettings")}
+													{t("input.addToChat")}
 												</TooltipContent>
 											</Tooltip>
 											<DropdownMenuContent
@@ -895,26 +885,23 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												}}
 											>
 												<MenuComponent
-													room={room}
-													onOpenSource={
-														handleOpenSource
-													}
-													isOpen={menuOpen}
 													options={options}
 													disabled={isBusy}
-													onOpenWorkspace={
-														handleOpenWorkspace
-													}
 													mode={room.mode}
 													onSelectChat={
 														onExitAgentHarness
 													}
+													onSelectAgent={
+														handleSwitchToAgentHarness
+													}
 													agentEditable={
 														!!onWorkspaceChange
 													}
-													enableAgentHarness={
-														root.theme.featureFlags
-															?.enableAgentHarness
+													canChooseMode={
+														canChooseMode
+													}
+													isDefaultAgent={
+														isDefaultAgent
 													}
 													onOpenChange={setMenuOpen}
 													onOpenMcpOverlay={
@@ -924,7 +911,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											</DropdownMenuContent>
 										</DropdownMenu>
 									)}
-									{agentChipWorkspace && (
+									{(agentChipWorkspace || isDefaultAgent) && (
 										<Tooltip
 											disableHoverableContent={false}
 										>
@@ -934,7 +921,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														type="button"
 														variant="outline"
 														size="sm"
-														className="min-w-0 max-w-48 gap-2 rounded-full"
+														className="max-w-48 min-w-0 gap-2 rounded-full"
 														disabled={isBusy}
 														onClick={() =>
 															handleOpenMcpOverlay(
@@ -956,7 +943,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 														variant="outline"
 														size="sm"
 														aria-disabled="true"
-														className="inline-flex h-8 min-w-0 max-w-48 items-center gap-2 rounded-full px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+														className="focus-visible:ring-ring inline-flex h-8 max-w-48 min-w-0 items-center gap-2 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
 													>
 														<Bot
 															aria-hidden="true"
@@ -974,7 +961,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 										</Tooltip>
 									)}
 								</div>
-								<div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
+								<div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
 									<div
 										className="flex items-center gap-1"
 										data-tour="tour-input-more"
@@ -1080,10 +1067,11 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 													</Label>
 													<EngineSelect
 														id={modelSelectId}
-														className="h-8 w-auto max-w-32 gap-1 rounded-full border-none bg-transparent px-2 text-xs shadow-none hover:bg-accent"
+														className="hover:bg-accent h-8 w-auto max-w-44 gap-1 rounded-full border-none bg-transparent px-2 text-[11px] shadow-none"
 														name={modelName}
 														value={
-															model?.app_id || ""
+															model?.engine_id ||
+															""
 														}
 														engineTypes={["MODEL"]}
 														metaFilters={[
@@ -1147,18 +1135,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 
 									// Track empty state to disable send button
 									const text = root.getTextContent();
-									const hasSlashCommands = root
-										.getChildren()
-										.some(
-											(p) =>
-												$isElementNode(p) &&
-												p
-													.getChildren()
-													.some($isSlashCommandNode),
-										);
-									setIsEmpty(
-										text.length === 0 && !hasSlashCommands,
-									);
+									setIsEmpty(text.length === 0);
 									setInputText(text);
 
 									// Check if content is scrollable
@@ -1194,7 +1171,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						<AutoScrollOnPastePlugin
 							scrollContainerRef={scrollViewportRef}
 						/>
-						<SlashMentionPlugin
+						<SlashCommandPlugin
 							isLoading={isLoading}
 							hasTools={latestResponseHasTools}
 						/>
@@ -1216,8 +1193,11 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						values={options.mcp}
 						workspace={agentChipWorkspace}
 						agentEditable={!!onWorkspaceChange}
-						allowDefaultAgent={
-							!!root.theme.featureFlags?.enableAgentHarness
+						allowDefaultAgent={offersDefaultAgent(
+							root.theme.featureFlags,
+						)}
+						isDefaultAgent={
+							onDefaultAgentChange ? isDefaultAgent : undefined
 						}
 						disabled={isBusy}
 						onClose={(next) => {
@@ -1226,13 +1206,13 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 							if (!next || isBusy) return;
 							onMcpChange(next.mcp);
 							if (onWorkspaceChange && "workspace" in next) {
-								onWorkspaceChange(
-									next.workspace ?? null,
-									next.agentModeSelected ||
-										mcpOverlay.defaultTab === "AGENT" ||
-										next.workspace?.workspace_id !==
-											options.workspace?.workspace_id,
-								);
+								onWorkspaceChange(next.workspace ?? null);
+							}
+							if (
+								onDefaultAgentChange &&
+								next.isDefaultAgent !== undefined
+							) {
+								onDefaultAgentChange(next.isDefaultAgent);
 							}
 						}}
 					/>

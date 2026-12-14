@@ -1,39 +1,35 @@
 # AGENTS.md - @semoss/utility
 
-Inherits the [root guide](../../AGENTS.md) and
-[React/TypeScript standard](../../skills/react-standard.skill.md).
+> **Inherits from:** [root AGENTS.md](../../AGENTS.md): non-negotiables, task skills, and [standards](../../docs/README.md#standards).
 
 ## Purpose
 
-`@semoss/utility` provides small, reusable, framework-independent helpers shared
-across SEMOSS libraries and applications. UI behavior and domain-specific logic
-belong in their owning packages.
+Small, reusable, framework-independent helpers shared across SEMOSS libraries and applications.
+UI behavior and domain logic belong in their owning packages. Search for an existing helper before
+adding one; categories and import examples are in the [README](./README.md).
 
-## Organization
+## Boundaries
 
-Helpers live in flat files under `src/`, grouped by function. Import from the
-matching category, such as `@semoss/utility/text` or `@semoss/utility/date`.
-Reuse existing helpers before adding new ones, and keep abstractions simple.
+- **Runtime-independent.** `@semoss/sdk` bundles the categories it imports into its published
+  build, so every helper stays free of framework imports.
+- **React lives only in `src/react/`.** Nothing outside it imports `react` or `src/react/`, and the
+  root does not export it, so every category stays usable without React and in Node. One hook per
+  file with its own `exports` entry, no `index.ts`, and no SEMOSS, SDK, or UI knowledge. The SDK
+  bundles these into its React entry and keeps `react` external.
+- Import the defining category, not a compatibility re-export.
 
-This package is source-only; consuming applications compile it. The root also
-exports the public helpers. See the [README](./README.md) for import examples.
+## StoreState
 
-## Available utilities
+`StoreState` ([`src/store.ts`](./src/store.ts)) is the basis for shared application state across
+the repo. The [state standard](../../docs/standards/react.md#state) owns how stores are built on
+it, and [`store.test.ts`](./src/store.test.ts) pins what it guarantees. A change to the class is a
+change to every store built on it: add a test for each behavior you rely on or alter, and keep it
+free of external dependencies.
 
-| Category | Purpose |
-| --- | --- |
-| `text` | Text transforms, initials, hashing, counting, and HTML character references |
-| `identifier` | Identifier labels, slugs, validation, and unique names |
-| `date` | Date/time formatting, durations, local dates, and date buckets |
-| `array` | Array comparison |
-| `object` | Object checks and copying |
-| `json` | JSON parsing and formatting, key-sorted serialization, tabular detection, and error locations |
-| `file` | File extensions and filename sanitization |
-| `encoding` | Base64 encoding and decoding |
-| `browser` | Favicons and file downloads |
-| `clipboard` | Copying text to the clipboard |
-| `csv` | CSV cell escaping |
-| `async` | Timing helpers |
-| `error` | Error-message extraction |
-| `image` | Image MIME types and inline-image parsing |
-| `markdown` | Markdown/HTML detection and text normalization |
+## Validation
+
+```bash
+pnpm --filter @semoss/utility test
+pnpm --filter @semoss/utility type-check   # several tests assert what must not compile
+pnpm check
+```

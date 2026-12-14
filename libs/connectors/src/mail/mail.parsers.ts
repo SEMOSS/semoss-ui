@@ -10,7 +10,10 @@ import {
 } from "../core/connector-parse";
 import type {
 	MailAttachment,
+	MailDisplayBody,
 	MailFolder,
+	MailFolderPage,
+	MailInlineImage,
 	MailMessage,
 	MailPage,
 	MailReceipt,
@@ -29,23 +32,82 @@ const parseMailFolder = (entry: unknown): MailFolder | null => {
 	if (!id) {
 		return null;
 	}
+	const depth = readNumber(entry.depth);
 	return {
 		id: id,
 		name: readNonBlankString(entry.name) ?? id,
 		kind: readNonBlankString(entry.kind),
+		parentId: readNonBlankString(entry.parentId),
+		path: readNonBlankString(entry.path),
+		depth:
+			depth !== undefined && Number.isSafeInteger(depth) && depth > 0
+				? depth
+				: 0,
+		wellKnownName: readNonBlankString(entry.wellKnownName)?.toLowerCase(),
+		childFolderCount: readNumber(entry.childFolderCount),
 		totalCount: readNumber(entry.totalCount),
 		unreadCount: readNumber(entry.unreadCount),
 	};
 };
 
 /**
- * The places a mailbox files mail, from `ListMailFolders`.
+ * How many entries the server counted on a page, which the page after it
+ * skips past: the server's own count, or what it listed when it gave none.
+ *
+ * @param raw - The reactor's output.
+ * @param listed - How many entries the page lists.
+ * @return The count.
+ */
+const readPageCount = (raw: unknown, listed: number): number => {
+	const count = isRecord(raw) ? readNumber(raw.count) : undefined;
+	return count !== undefined && Number.isSafeInteger(count) && count >= 0
+		? count
+		: listed;
+};
+
+/**
+ * One batch of the places a mailbox files mail, from `ListMailFolders`.
  *
  * @param raw - The reactor's output, `{ offset, count, hasMore, folders }`.
- * @return The folders.
+ * @param parentId - When provided, require a complete page of this Outlook folder's direct children.
+ * @return The folders, each right after the one it sits in, and whether the
+ * mailbox holds more after them.
  */
-export const parseMailFolders = (raw: unknown): MailFolder[] =>
-	parseEach(requireList(raw, "folders", "any folders"), parseMailFolder);
+export const parseMailFolderPage = (
+	raw: unknown,
+	parentId?: string,
+): MailFolderPage => {
+	// Older Outlook reactors ignore the requested parent and return the global picker tree.
+	if (
+		parentId !== undefined &&
+		(!isRecord(raw) || raw.parentId !== parentId)
+	) {
+		throw new Error("Outlook could not list this folder's subfolders.");
+	}
+	const folders = requireList(raw, "folders", "any folders");
+	const page = {
+		folders: parseEach(folders, parseMailFolder),
+		rawCount: readPageCount(raw, folders.length),
+		hasMore: isRecord(raw) && raw.hasMore === true,
+	};
+	if (parentId !== undefined) {
+		if (page.folders.some((folder) => folder.parentId !== parentId)) {
+			throw new Error(
+				"Outlook returned folders outside the selected folder.",
+			);
+		}
+		if (
+			page.folders.length !== folders.length ||
+			folders.length !== page.rawCount ||
+			(page.hasMore && page.rawCount === 0)
+		) {
+			throw new Error(
+				"Outlook returned an incomplete list of subfolders.",
+			);
+		}
+	}
+	return page;
+};
 
 const parseMailAttachment = (entry: unknown): MailAttachment | null => {
 	if (!isRecord(entry)) {
@@ -62,6 +124,72 @@ const parseMailAttachment = (entry: unknown): MailAttachment | null => {
 		size: readNumber(entry.size),
 		isInline: entry.isInline === true,
 		kind: readNonBlankString(entry.kind) ?? "file",
+	};
+};
+
+/** A media type a browser shows as a picture, as the backend writes it. */
+const IMAGE_TYPE = /^image\/[a-z0-9.+-]+$/;
+
+/**
+ * The letters of standard base64 with its padding. A picture runs to millions
+ * of them, so the check is one plain run, which no length can overflow, with
+ * the padded length checked apart.
+ */
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/**
+ * Whether text is standard padded base64, the way the backend encodes a
+ * picture.
+ *
+ * @param value - The text.
+ * @return True when it is.
+ */
+const isBase64 = (value: string): boolean =>
+	value.length % 4 === 0 && BASE64.test(value);
+
+const parseMailInlineImage = (entry: unknown): MailInlineImage | null => {
+	if (!isRecord(entry)) {
+		return null;
+	}
+	const contentId = readNonBlankString(entry.contentId);
+	const contentType = readNonBlankString(entry.contentType);
+	const data = entry.data;
+	if (
+		!contentId ||
+		!contentType ||
+		!IMAGE_TYPE.test(contentType) ||
+		typeof data !== "string" ||
+		data === "" ||
+		!isBase64(data)
+	) {
+		return null;
+	}
+	return { contentId: contentId, contentType: contentType, data: data };
+};
+
+const parseMailDisplayBody = (entry: unknown): MailDisplayBody | undefined => {
+	if (
+		!isRecord(entry) ||
+		(entry.contentType !== "html" && entry.contentType !== "text") ||
+		typeof entry.content !== "string" ||
+		entry.content.trim() === ""
+	) {
+		return undefined;
+	}
+	const omitted = readNumber(entry.inlineImagesOmitted);
+	return {
+		contentType: entry.contentType,
+		content: entry.content,
+		isTruncated: entry.isTruncated === true,
+		inlineImages: Array.isArray(entry.inlineImages)
+			? parseEach(entry.inlineImages, parseMailInlineImage)
+			: undefined,
+		inlineImagesOmitted:
+			omitted !== undefined &&
+			Number.isSafeInteger(omitted) &&
+			omitted > 0
+				? omitted
+				: 0,
 	};
 };
 
@@ -85,6 +213,7 @@ const parseMailMessage = (entry: unknown): MailMessage | null => {
 		sentDate: readNonBlankString(entry.sentDate),
 		isUnread: entry.unread === true,
 		hasAttachments: entry.hasAttachments === true,
+		...(entry.isDraft === true && { isDraft: true }),
 		body: readBody(entry.body, entry.bodyTruncated === true),
 		uniqueBody: readBody(
 			entry.uniqueBody,
@@ -93,6 +222,7 @@ const parseMailMessage = (entry: unknown): MailMessage | null => {
 		isBodyTruncated: entry.bodyTruncated === true,
 		isUniqueBodyTruncated: entry.uniqueBodyTruncated === true,
 		attachments: parseEach(entry.attachments, parseMailAttachment),
+		displayBody: parseMailDisplayBody(entry.displayBody),
 		webLink: readNonBlankString(entry.webLink),
 	};
 };
@@ -103,13 +233,14 @@ const parseMailMessage = (entry: unknown): MailMessage | null => {
  * @param raw - The reactor's output, `{ folder, offset, count, hasMore, messages }`.
  * @return The emails, newest first, and whether there are more.
  */
-export const parseMailPage = (raw: unknown): MailPage => ({
-	messages: parseEach(
-		requireList(raw, "messages", "any messages"),
-		parseMailMessage,
-	),
-	hasMore: isRecord(raw) && raw.hasMore === true,
-});
+export const parseMailPage = (raw: unknown): MailPage => {
+	const messages = requireList(raw, "messages", "any messages");
+	return {
+		messages: parseEach(messages, parseMailMessage),
+		rawCount: readPageCount(raw, messages.length),
+		hasMore: isRecord(raw) && raw.hasMore === true,
+	};
+};
 
 /**
  * One email, from `GetMail`.

@@ -4,7 +4,7 @@ import { EnginePickerField } from "./engine-picker-field";
 import { BoundInput } from "./pill-input";
 import { StringListInput } from "./string-list-input";
 
-export interface ModelEngineFormProps {
+interface ModelEngineFormProps {
 	/** Current node config */
 	config: ModelEngineConfig;
 	/** Output variable names produced by upstream nodes, offered as autocomplete */
@@ -184,41 +184,6 @@ export function ModelEngineForm({
 							mono
 						/>
 					)}
-				</>
-			)}
-			{config.operation === "ner" && (
-				<>
-					<BoundInput
-						label="Text to Analyze"
-						required
-						value={config.command}
-						placeholder="${text}"
-						onChange={(v) => onChange({ ...config, command: v })}
-						upstreamVars={upstreamVars}
-						readOnly={readOnly}
-						mono
-					/>
-					<BoundInput
-						label="Mask Entities (JSON, optional)"
-						value={config.maskEntities}
-						placeholder='["PERSON"]'
-						onChange={(v) =>
-							onChange({ ...config, maskEntities: v })
-						}
-						upstreamVars={upstreamVars}
-						readOnly={readOnly}
-						mono
-					/>
-					<BoundInput
-						label="Entities (JSON)"
-						required
-						value={config.entities}
-						placeholder='["PERSON", "ORG", "DATE"]'
-						onChange={(v) => onChange({ ...config, entities: v })}
-						upstreamVars={upstreamVars}
-						readOnly={readOnly}
-						mono
-					/>
 				</>
 			)}
 		</div>

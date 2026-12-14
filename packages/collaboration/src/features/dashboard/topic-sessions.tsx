@@ -14,18 +14,18 @@ import { useDashboard } from "./dashboard.context";
 import { useTopicSessions } from "./use-topic-sessions";
 
 interface TopicSessionsProps {
-	/** The topic whose current source threads identify linked conversations. */
+	/** The topic whose linked chats and source threads identify conversations. */
 	topicId: string;
 }
 
-/** Saved conversations with explicit links to this topic's source threads. */
+/** Saved conversations linked to this topic directly or through its threads. */
 export function TopicSessions({ topicId }: TopicSessionsProps) {
 	const { history, openRoom, openingRoom } = useDashboard();
 	const sessions = useTopicSessions(topicId);
 	return (
 		<section aria-label="Topic sessions" className="space-y-4 p-4 md:p-6">
 			<P className="text-muted-foreground text-sm">
-				Conversations opened from this topic's threads.
+				Chats started here or from this topic’s threads.
 			</P>
 			{sessions.rooms.length > 0 && (
 				<ul className="divide-y divide-border">
@@ -107,6 +107,26 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 					</AlertDescription>
 				</Alert>
 			)}
+			{sessions.linkedError && (
+				<Alert variant="destructive">
+					<AlertDescription className="space-y-2">
+						<P className="text-sm">
+							Could not load this topic's chats. Ones outside your
+							recent chats may be missing.
+						</P>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							className="pointer-coarse:min-h-11"
+							disabled={sessions.isLoading}
+							onClick={sessions.retry}
+						>
+							Retry topic chats
+						</Button>
+					</AlertDescription>
+				</Alert>
+			)}
 			{history.error && (
 				<Alert variant="destructive">
 					<AlertDescription className="space-y-2">
@@ -125,10 +145,12 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 			)}
 			{!sessions.isLoading &&
 				!sessions.errorCount &&
+				!sessions.linkedError &&
 				!history.error &&
 				!sessions.rooms.length && (
 					<P className="text-muted-foreground text-sm">
-						No linked sessions in loaded history.
+						No linked chats in the history loaded so far. Ask your
+						Digital Twin above to start one.
 					</P>
 				)}
 			{sessions.checkedCount > 0 && (

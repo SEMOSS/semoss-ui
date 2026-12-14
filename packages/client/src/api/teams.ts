@@ -1,4 +1,4 @@
-import type { Role } from "@semoss/sdk";
+import type { ModelUsageLimit, Role } from "@semoss/sdk";
 import { Env, get, post } from "@semoss/sdk/react";
 import { isRecord } from "@semoss/utility/object";
 import { decodeHtmlEntities, readNonBlankString } from "@semoss/utility/text";
@@ -108,11 +108,12 @@ const parseCount = (value: unknown) => {
 	return 0;
 };
 
-export const getNumProjectsForGroup = async (
+const getNumProjectsForGroup = async (
 	groupId: string,
 	groupType: string,
 	searchTerm?: string,
 	admin = true,
+	projectTypes?: string[],
 ) => {
 	let url = `${Env.MODULE}/api/auth/${admin ? "admin/" : ""}`;
 	url += "group/getNumProjectsForGroup";
@@ -120,6 +121,9 @@ export const getNumProjectsForGroup = async (
 	if (groupId) params.set("groupId", groupId);
 	if (groupType) params.set("groupType", groupType);
 	if (searchTerm) params.set("searchTerm", searchTerm);
+	for (const projectType of projectTypes ?? []) {
+		params.append("projectTypes", projectType);
+	}
 	const query = params.toString();
 	if (query) {
 		url += `?${query}`;
@@ -131,7 +135,7 @@ export const getNumProjectsForGroup = async (
 	return parseCount(response.data);
 };
 
-export const getNumEnginesForGroup = async (
+const getNumEnginesForGroup = async (
 	groupId: string,
 	groupType: string,
 	searchTerm?: string,
@@ -218,17 +222,30 @@ export const deleteTeam = async (groupid: string, type?: string) => {
 	await postTeamChange(url, postData, "The team was not deleted");
 };
 
+/**
+ * Get the members of a custom team
+ * @param groupId - The team
+ * @param limit - Page size
+ * @param offset - Number of members already loaded
+ * @param searchTerm - Text to search for
+ * @param admin - Whether to use the admin endpoint; the team's managers use the
+ * other one
+ * @param target - A project or engine the signed in user owns or edits, to
+ * read the members through; see {@link GroupAccessTarget}
+ */
 export const getTeamUsers = async (
 	groupId: string,
 	limit: number,
 	offset: number,
 	searchTerm: string,
 	admin = true,
+	target?: GroupAccessTarget,
 ) => {
 	let url = `${Env.MODULE}/api/auth/${admin ? "admin/" : ""}`;
 	url += "group/getGroupMembers";
 	const params = new URLSearchParams();
 	if (groupId) params.set("groupId", groupId);
+	setAccessTarget(params, target);
 	if (limit) params.set("limit", String(limit));
 	if (offset) params.set("offset", String(offset));
 	if (searchTerm) params.set("searchTerm", searchTerm);
@@ -244,15 +261,24 @@ export const getTeamUsers = async (
 	return response.data;
 };
 
+/**
+ * Count the members of a custom team
+ * @param groupId - The team
+ * @param searchTerm - Text to search for
+ * @param admin - Whether to use the admin endpoint
+ * @param target - As for getTeamUsers
+ */
 export const getTeamUsersCount = async (
 	groupId: string,
 	searchTerm?: string,
 	admin = true,
+	target?: GroupAccessTarget,
 ) => {
 	let url = `${Env.MODULE}/api/auth/${admin ? "admin/" : ""}`;
 	url += "group/getNumMembersInGroup";
 	const params = new URLSearchParams();
 	if (groupId) params.set("groupId", groupId);
+	setAccessTarget(params, target);
 	if (searchTerm) params.set("searchTerm", searchTerm);
 	const query = params.toString();
 	if (query) {
@@ -368,9 +394,8 @@ const getTeamProjects = async (
 	limit: number,
 	offset: number,
 	searchTerm: string,
-	onlyApps: boolean,
-	type?: string,
 	admin = true,
+	projectTypes?: string[],
 ) => {
 	let url = `${Env.MODULE}/api/auth/${admin ? "admin/" : ""}`;
 	url += "group/getProjectsForGroup";
@@ -380,8 +405,9 @@ const getTeamProjects = async (
 	if (limit) params.set("limit", String(limit));
 	if (offset) params.set("offset", String(offset));
 	if (searchTerm) params.set("searchTerm", searchTerm);
-	if (onlyApps) params.set("onlyApps", String(onlyApps));
-	if (type) params.set("type", type);
+	for (const projectType of projectTypes ?? []) {
+		params.append("projectTypes", projectType);
+	}
 	const query = params.toString();
 	if (query) {
 		url += `?${query}`;
@@ -401,6 +427,7 @@ const getUnassignedTeamProjects = async (
 	limit: number,
 	offset: number,
 	searchTerm: string,
+	projectTypes?: string[],
 ) => {
 	let url = `${Env.MODULE}/api/auth/admin/`;
 	url += "group/getAvailableProjectsForGroup";
@@ -410,6 +437,9 @@ const getUnassignedTeamProjects = async (
 	if (limit) params.set("limit", String(limit));
 	if (offset) params.set("offset", String(offset));
 	if (searchTerm) params.set("searchTerm", searchTerm);
+	for (const projectType of projectTypes ?? []) {
+		params.append("projectTypes", projectType);
+	}
 	const query = params.toString();
 	if (query) {
 		url += `?${query}`;
@@ -527,7 +557,11 @@ export interface GroupManager {
 	email?: string | null;
 }
 
-/** A project or engine whose owner is about to give a team access to it */
+/**
+ * A project or engine a custom team's managers and members are read through:
+ * its owners can read them even before the team has access to it, such as when
+ * giving the team access, and its editors once the team has access
+ */
 export interface GroupAccessTarget {
 	/** Project or engine */
 	resource: GroupAccessResource;
@@ -536,12 +570,29 @@ export interface GroupAccessTarget {
 }
 
 /**
+ * Adds the project or engine a team's people are read through to a request
+ * @param params - The request's parameters
+ * @param target - The project or engine, if any
+ */
+const setAccessTarget = (
+	params: URLSearchParams,
+	target?: GroupAccessTarget,
+): void => {
+	if (target) {
+		params.set(
+			target.resource === "PROJECT" ? "projectId" : "engineId",
+			target.resourceId,
+		);
+	}
+};
+
+/**
  * Get the managers of a custom team
  * @param groupId - The team
  * @param admin - Whether to use the admin endpoint; the team's managers use the
  * other one
- * @param target - The project or engine the signed in user owns and is giving
- * the team access to, so they can see who manages it first
+ * @param target - A project or engine the signed in user owns or edits, to
+ * read the managers through; see {@link GroupAccessTarget}
  * @returns The managers. Entries without a user id are left out.
  */
 export const getGroupManagers = async (
@@ -550,12 +601,7 @@ export const getGroupManagers = async (
 	target?: GroupAccessTarget,
 ): Promise<GroupManager[]> => {
 	const params = new URLSearchParams({ groupId });
-	if (target) {
-		params.set(
-			target.resource === "PROJECT" ? "projectId" : "engineId",
-			target.resourceId,
-		);
-	}
+	setAccessTarget(params, target);
 	const url = `${Env.MODULE}/api/auth/${admin ? "admin/" : ""}group/getGroupManagers?${params.toString()}`;
 	const response = await get<unknown>(url);
 	if (!response || !Array.isArray(response.data)) {
@@ -633,8 +679,8 @@ const groupAccessUrl = (resource: GroupAccessResource): string =>
 	`${Env.MODULE}/api/auth/group/${resource === "PROJECT" ? "project" : "engine"}`;
 
 /**
- * Get the teams that do not have access to a project or engine yet. Owners and
- * admins only.
+ * Get the teams that do not have access to a project or engine yet. Its owners
+ * only; admins act in admin mode.
  * @param resource - Project or engine
  * @param resourceId - Its id
  * @param searchTerm - Text matched against the team name
@@ -682,17 +728,21 @@ export const getAvailableGroupsForResource = async (
 };
 
 /**
- * Give a team access to a project or engine. Owners and admins only.
+ * Give a team access to a project or engine. Its owners only; admins act in
+ * admin mode.
  * @param resource - Project or engine
  * @param resourceId - Its id
  * @param group - The team
  * @param permission - The access everyone in the team gets
+ * @param usageLimit - On a model, the team limit, with shared and each-member
+ * rules; left out or null for no limit defined
  */
 export const addGroupResourceAccess = async (
 	resource: GroupAccessResource,
 	resourceId: string,
 	group: GroupKey,
 	permission: Role,
+	usageLimit?: ModelUsageLimit | null,
 ) =>
 	post<{ success: boolean }>(
 		`${groupAccessUrl(resource)}/${resource === "PROJECT" ? "addGroupProjectPermission" : "addGroupEnginePermission"}`,
@@ -701,12 +751,15 @@ export const addGroupResourceAccess = async (
 			type: group.type,
 			[resource === "PROJECT" ? "projectId" : "engineId"]: resourceId,
 			permission,
+			// sent as JSON in the usageLimit form field
+			...(usageLimit ? { usageLimit } : {}),
 		},
 		{},
 	);
 
 /**
- * Change the access a team has to a project or engine. Owners and admins only.
+ * Change the access a team has to a project or engine. Its owners only; admins
+ * act in admin mode.
  * @param resource - Project or engine
  * @param resourceId - Its id
  * @param group - The team
@@ -731,7 +784,8 @@ export const editGroupResourceAccess = async (
 	);
 
 /**
- * Take a team's access to a project or engine away. Owners and admins only.
+ * Take a team's access to a project or engine away. Its owners only; admins act
+ * in admin mode.
  * @param resource - Project or engine
  * @param resourceId - Its id
  * @param group - The team
@@ -910,6 +964,7 @@ const toTeamResources = (
  * @param limit - Page size
  * @param offset - Rows to skip
  * @param admin - Whether to use the admin endpoint; a team's managers use the other
+ * @param projectTypes - Keep only the projects of these types; every type when empty. Engines ignore it
  */
 export const getTeamResources = async (
 	kind: GroupAccessResource,
@@ -918,6 +973,7 @@ export const getTeamResources = async (
 	limit: number,
 	offset: number,
 	admin = true,
+	projectTypes?: string[],
 ): Promise<TeamResource[]> =>
 	toTeamResources(
 		kind,
@@ -928,9 +984,8 @@ export const getTeamResources = async (
 					limit,
 					offset,
 					searchTerm,
-					false,
-					undefined,
 					admin,
+					projectTypes,
 				)
 			: await getTeamEngines(
 					group.id,
@@ -949,12 +1004,14 @@ export const getTeamResources = async (
  * @param group - The team
  * @param searchTerm - Text matched against the name or id
  * @param admin - Whether to use the admin endpoint; a team's managers use the other
+ * @param projectTypes - Count only the projects of these types; every type when empty. Engines ignore it
  */
 export const getTeamResourceCount = async (
 	kind: GroupAccessResource,
 	group: GroupKey,
 	searchTerm: string,
 	admin = true,
+	projectTypes?: string[],
 ): Promise<number> =>
 	kind === "PROJECT"
 		? getNumProjectsForGroup(
@@ -962,6 +1019,7 @@ export const getTeamResourceCount = async (
 				group.type,
 				searchTerm || undefined,
 				admin,
+				projectTypes,
 			)
 		: getNumEnginesForGroup(
 				group.id,
@@ -977,6 +1035,7 @@ export const getTeamResourceCount = async (
  * @param searchTerm - Text matched against the name or id
  * @param limit - Page size
  * @param offset - Rows to skip
+ * @param projectTypes - Keep only the projects of these types; every type when empty. Engines ignore it
  */
 export const getAvailableTeamResources = async (
 	kind: GroupAccessResource,
@@ -984,6 +1043,7 @@ export const getAvailableTeamResources = async (
 	searchTerm: string,
 	limit: number,
 	offset: number,
+	projectTypes?: string[],
 ): Promise<TeamResource[]> =>
 	toTeamResources(
 		kind,
@@ -994,6 +1054,7 @@ export const getAvailableTeamResources = async (
 					limit,
 					offset,
 					searchTerm,
+					projectTypes,
 				)
 			: await getUnassignedTeamEngines(
 					group.id,

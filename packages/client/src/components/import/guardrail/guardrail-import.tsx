@@ -5,6 +5,7 @@
 import { ChevronRight, SearchIcon, UploadIcon } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSessionInsight } from "@semoss/sdk/react";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -27,12 +28,13 @@ import {
 	TabsTrigger,
 	toast,
 } from "@semoss/ui/next";
-import { NavbarHeader, NavbarLeft } from "@/components/shared";
-import { useSession } from "@/hooks";
+import { NavbarHeader } from "@/components/shared/navbar-header";
+import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
 import { GUARDRAIL_CONNECTION } from "./guardrail-import.constants";
 import { GuardrailForm } from "./guardrail-import-form";
 import { GuardrailTitleCard } from "./guardrail-title-card";
+import { JevPolicyGuardrailForm } from "./jev-policy-guardrail-form";
 import { SqlQueryGuardrailForm } from "./sql-query-guardrail-form";
 
 interface GuardrailOption {
@@ -42,13 +44,24 @@ interface GuardrailOption {
 	icon: string;
 	disable: boolean;
 	notice?: string;
-	form?: "sql-query-policy";
+	/** A guardrail type with a form of its own, instead of the generic one. */
+	form?: "sql-query-policy" | "jev-policy";
 }
 
-export const GuardrailImport: React.FC<{ name: string }> = ({ name }) => {
+interface GuardrailImportProps {
+	/** The catalog the page opened from, named in the first breadcrumb, such as "Guardrail". */
+	name: string;
+}
+
+/**
+ * The Connect to Guardrail page: the guardrail types to add, by tab when there
+ * are several, and the chosen one's form. The SQL query and Jev policy
+ * guardrails have forms of their own; the rest share the generic one. An
+ * exported guardrail can also be uploaded as a zip.
+ */
+export const GuardrailImport: React.FC<GuardrailImportProps> = ({ name }) => {
 	const navigate = useNavigate();
-	const runPixel = useSession((state) => state.runPixel);
-	const upload = useSession((state) => state.upload);
+	const { run: runPixel, upload } = useSessionInsight();
 	const [loading, setLoading] = useState(false);
 	const [search, setSearch] = useState("");
 	const [selectedTab, setSelectedTab] = useState("");
@@ -56,7 +69,7 @@ export const GuardrailImport: React.FC<{ name: string }> = ({ name }) => {
 		useState<GuardrailOption | null>(null);
 
 	const [isFileUploadModalOpen, setIsFileUploadModalOpen] = useState(false);
-	const [filedata, setFiledata] = useState(null);
+	const [filedata, setFiledata] = useState<File | null>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	const GuardrailOptions = GUARDRAIL_CONNECTION;
@@ -85,7 +98,7 @@ export const GuardrailImport: React.FC<{ name: string }> = ({ name }) => {
 		}
 	}, [tabLabels]);
 
-	const onSubmit = async (data) => {
+	const onSubmit = async (data: File) => {
 		setLoading(true);
 		try {
 			const uploadedFiles = await upload([data]);
@@ -234,6 +247,45 @@ export const GuardrailImport: React.FC<{ name: string }> = ({ name }) => {
 		setIsFileUploadModalOpen(flag);
 	};
 
+	// a form of its own opens the new guardrail, or goes back to the list on cancel
+	const handleGuardrailFormSubmit = (engineId?: string) => {
+		if (engineId) {
+			navigate(`/guardrail/${engineId}`);
+			return;
+		}
+		setSelectedDatabase(null);
+	};
+
+	const renderGuardrailForm = (option: GuardrailOption) => {
+		if (option.form === "sql-query-policy") {
+			return (
+				<SqlQueryGuardrailForm
+					icon={option.icon}
+					onSubmit={handleGuardrailFormSubmit}
+				/>
+			);
+		}
+		if (option.form === "jev-policy") {
+			return (
+				<JevPolicyGuardrailForm
+					icon={option.icon}
+					onSubmit={handleGuardrailFormSubmit}
+				/>
+			);
+		}
+		return (
+			<GuardrailForm
+				title={option.name}
+				description={`Fill out ${option.name} details in order to add guardrail to catalog`}
+				notice={option.notice}
+				icon={option.icon}
+				fields={option.fields}
+				advanced={option.advanced}
+				categoryDescription={CategoryDescription}
+			/>
+		);
+	};
+
 	if (loading) {
 		return (
 			<div className="flex min-h-screen items-center justify-center">
@@ -329,29 +381,7 @@ export const GuardrailImport: React.FC<{ name: string }> = ({ name }) => {
 			</Dialog>
 			{selectedDatabase ? (
 				<div data-testid="guardrail-form-wrapper">
-					{selectedDatabase.form === "sql-query-policy" ? (
-						<SqlQueryGuardrailForm
-							icon={selectedDatabase.icon}
-							onSubmit={(engineId) => {
-								if (engineId) {
-									navigate(`/guardrail/${engineId}`);
-									return;
-								}
-								setSelectedDatabase(null);
-							}}
-						/>
-					) : (
-						<GuardrailForm
-							//selectedTab={tabLabels[selectedTab]}
-							title={selectedDatabase.name}
-							description={`Fill out ${selectedDatabase.name} details in order to add guardrail to catalog`}
-							notice={selectedDatabase.notice}
-							icon={(selectedDatabase as { icon?: string }).icon}
-							fields={selectedDatabase.fields}
-							advanced={selectedDatabase.advanced}
-							categoryDescription={CategoryDescription}
-						/>
-					)}
+					{renderGuardrailForm(selectedDatabase)}
 				</div>
 			) : (
 				<div

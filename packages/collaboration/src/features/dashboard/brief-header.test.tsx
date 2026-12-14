@@ -1,83 +1,126 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
+import type { CalendarEvent } from "@/features/connectors/api/microsoft-schemas";
 import { BriefHeader } from "./brief-header";
+
+const dashboard = vi.hoisted(() => ({
+	events: [] as CalendarEvent[],
+	due: 0,
+	// the twin each copy that waits for the owner is in
+	twinUpdates: [] as { twinId: string }[],
+}));
+
+vi.mock("./use-due-today", () => ({ useDueToday: () => dashboard.due }));
 
 vi.mock("./dashboard.context", () => ({
 	useDashboard: () => ({
-		calendar: { data: [], checkedAt: null, isLoading: false },
-		mail: { checkedAt: null, isLoading: false },
+		calendar: { data: dashboard.events, checkedAt: null, isLoading: false },
 		refreshSources: vi.fn(),
+	}),
+	useTwinUpdates: () => ({
+		data: { updates: dashboard.twinUpdates, lastCheck: null },
 	}),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	dashboard.events = [];
+	dashboard.due = 0;
+	dashboard.twinUpdates = [];
+	vi.useRealTimers();
+});
 
-/** Header counts use real selectors; external source snapshots remain empty. */
-function renderHeader(withItems = false) {
+/** The headline says the count of the work items due today, the same number the sidebar badge shows. */
+function renderHeader(due = 0) {
+	dashboard.due = due;
 	const state = createInitialCollaborationState();
-	const item = state.items[0];
-	if (!item) throw new Error("Missing sample item");
-	state.threads = [];
-	state.items = withItems
-		? [
-				{ ...item, id: "done", status: "done", topicIds: ["one"] },
-				{
-					...item,
-					id: "waiting",
-					status: "waiting",
-					topicIds: ["two"],
-				},
-			]
-		: [];
 	const router = createMemoryRouter([
-		{
-			path: "/",
-			element: <BriefHeader />,
-		},
-		{ path: "/work/all", element: <h1>All work</h1> },
-		{ path: "/work/done", element: <h1>Handled work</h1> },
-		{ path: "/work/waiting", element: <h1>Waiting work</h1> },
+		{ path: "/", element: <BriefHeader /> },
 	]);
 	render(
 		<CollaborationSessionProvider initialState={state}>
 			<RouterProvider router={router} />
 		</CollaborationSessionProvider>,
 	);
-	return router;
 }
 
-it.each([
-	["0 open", "/work/all", "All work"],
-	["0 handled", "/work/done", "Handled work"],
-	["0 waiting on others", "/work/waiting", "Waiting work"],
-])(
-	"keeps %s navigable when the queue is empty",
-	async (name, path, heading) => {
-		const user = userEvent.setup();
-		const router = renderHeader();
-		const link = screen.getByRole("link", { name });
-		expect(link).toHaveAttribute("href", path);
-		link.focus();
-		await user.keyboard("{Enter}");
-		expect(router.state.location.pathname).toBe(path);
-		expect(screen.getByRole("heading", { name: heading })).toBeVisible();
-	},
-);
+it("says nothing is due when no work item is due today", () => {
+	renderHeader(0);
+	expect(screen.getByText("Nothing is due today.")).toBeVisible();
+});
 
-it("counts all topics and links to the corresponding global work lists", () => {
-	renderHeader(true);
-	expect(screen.getByRole("link", { name: "1 handled" })).toHaveAttribute(
-		"href",
-		"/work/done",
-	);
+it("says how many work items are due today", () => {
+	renderHeader(2);
+	expect(screen.getByText("2 things are due today.")).toBeVisible();
+	for (const name of [/open$/, /handled$/, /waiting on others$/]) {
+		expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+	}
 	expect(
-		screen.getByRole("link", { name: "1 waiting on others" }),
-	).toHaveAttribute("href", "/work/waiting");
+		screen.getByRole("button", { name: "Check for new mail" }),
+	).toBeInTheDocument();
+});
+
+it("links to the copies that wait in the twins the owner shares, and says nothing when none do", () => {
+	renderHeader();
 	expect(
-		screen.queryByRole("combobox", { name: "Topic scope" }),
+		screen.queryByRole("link", { name: /you share/ }),
 	).not.toBeInTheDocument();
+	cleanup();
+	// all in one twin: straight to its Updates
+	dashboard.twinUpdates = [{ twinId: "twin-1" }, { twinId: "twin-1" }];
+	renderHeader();
+	expect(
+		screen.getByRole("link", { name: "2 updates in a persona you share" }),
+	).toHaveAttribute("href", "/twins/mine/contents?twinId=twin-1&in=updates");
+	cleanup();
+	// in several: to the twins, whose cards each say how many
+	dashboard.twinUpdates = [{ twinId: "twin-1" }, { twinId: "twin-2" }];
+	renderHeader();
+	expect(
+		screen.getByRole("link", { name: "2 updates in personas you share" }),
+	).toHaveAttribute("href", "/twins");
+	cleanup();
+	dashboard.twinUpdates = [{ twinId: "twin-2" }];
+	renderHeader();
+	expect(
+		screen.getByRole("link", { name: "1 update in a persona you share" }),
+	).toBeVisible();
+});
+
+it("leaves whole day events out of the next meeting, so tomorrow's holiday is not a 7 PM meeting", () => {
+	// 10 AM in the sample profile's New York
+	vi.useFakeTimers({
+		toFake: ["Date"],
+		now: new Date("2026-11-05T15:00:00Z"),
+	});
+	dashboard.events = [
+		{
+			id: "holiday",
+			subject: "Holiday",
+			start: "2026-11-06",
+			attendees: [],
+		},
+		{
+			id: "pto",
+			subject: "Out of office",
+			start: "2026-11-05",
+			attendees: [],
+		},
+	];
+	renderHeader();
+	expect(screen.queryByText(/next meeting/)).not.toBeInTheDocument();
+	cleanup();
+	dashboard.events.push({
+		id: "sync",
+		subject: "Team sync",
+		start: "2026-11-05T20:00:00Z",
+		attendees: [],
+	});
+	renderHeader();
+	expect(
+		screen.getByText(/Your next meeting is at 3:00\sPM\.$/),
+	).toBeVisible();
 });

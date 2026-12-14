@@ -16,10 +16,15 @@ const openEmailId = z.string().trim().min(1).optional();
 const attachments = z.array(emailAttachmentSchema).max(10).optional();
 const attachmentError = z.string().optional();
 const addresses = z.string().trim().max(4000);
+// Server-confirmed sources let topic chats reply without importing one thread.
+const sourceMessage = z
+	.object({ id: z.string().trim().min(1), subject: z.string() })
+	.optional();
 // a reply's to and cc replace the native lists when given; a forward's to is required to save
 const replySchema = z.object({
 	mode: z.enum(["reply", "forward"]),
 	sourceMessageId: z.string().trim().min(1),
+	sourceMessage,
 	to: addresses.optional(),
 	cc: addresses.optional(),
 	bcc: addresses.optional(),
@@ -50,8 +55,8 @@ const proposalSchema = z
 			("mode" in proposal && proposal.mode === "forward"),
 	);
 
-export type ThreadDraftProposal = z.infer<typeof proposalSchema>;
-export type SourcedDraftProposal = z.infer<typeof replySchema>;
+type ThreadDraftProposal = z.infer<typeof proposalSchema>;
+type SourcedDraftProposal = z.infer<typeof replySchema>;
 
 /** A reply or forward of an email in the thread, rather than a new email. */
 export function isSourcedProposal(
@@ -59,17 +64,6 @@ export function isSourcedProposal(
 ): proposal is SourcedDraftProposal {
 	return "sourceMessageId" in proposal;
 }
-
-/**
- * Draft rules sent with rooms created before the backend prompt owned them (Semoss
- * CollaborationPrompts DRAFTS); kept verbatim so those rooms are still recognized.
- */
-export const LEGACY_DRAFT_PROPOSAL_INSTRUCTIONS = [
-	"When asked to draft or revise an email reply, produce a local proposal for review, never call an email save, reply, forward, or send tool.",
-	'Put exactly one JSON object in a fenced semoss-email-draft block: {"sourceMessageId":"the included source email id","body":"the complete reply as plain text with newline escapes"}.',
-	"Use selectedSourceMessageId when the request specifies it; otherwise use an included source email identity from the Work context. Never invent an identity, use excluded sources, include quoted source history in the body, or claim the draft is saved. If there is insufficient information, ask a question instead.",
-	"When emailDraft is present in the request context, revise its current body using the user's instructions. Return the complete replacement body, preserving facts and intent unless asked to change them. The user reviews it in the same reply editor and chooses Save to Outlook. Never save it with a tool.",
-].join("\n");
 
 // ComposeEmail (Semoss WorkComposeEmailReactor) names the body "message", the
 // email it answers "replyTo" and the email it forwards "forward"
@@ -79,7 +73,6 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 		typeof value === "string" ? value : undefined;
 	const replyTo = text(args.replyTo)?.trim();
 	const forward = text(args.forward)?.trim();
-	const source = replyTo || forward;
 	const authoredBody = text(args.message);
 	const editorId = text(args.openEmailId)?.trim() || undefined;
 	let prepared: unknown;
@@ -88,6 +81,45 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 	} catch {
 		prepared = null;
 	}
+	const operation = z
+		.object({
+			shown: z.literal(true),
+			mode: z.enum(["reply", "forward", "new", "edit"]).optional(),
+			replyTo: z.string().trim().min(1).optional(),
+			forward: z.string().trim().min(1).optional(),
+			sourceMessage,
+		})
+		.safeParse(prepared);
+	if (!operation.success || (replyTo && forward)) return null;
+	const mode = replyTo
+		? "reply"
+		: forward
+			? "forward"
+			: editorId
+				? "edit"
+				: "new";
+	const resolved = operation.data;
+	const hasOperation =
+		resolved.mode !== undefined ||
+		resolved.replyTo !== undefined ||
+		resolved.forward !== undefined;
+	if (
+		hasOperation &&
+		(resolved.mode !== mode ||
+			(mode === "reply") !== Boolean(resolved.replyTo) ||
+			(mode === "forward") !== Boolean(resolved.forward))
+	)
+		return null;
+	// Older successful calls carry native IDs only in their arguments.
+	const source = hasOperation
+		? resolved.replyTo || resolved.forward
+		: replyTo || forward;
+	if (source?.toLowerCase() === "selected") return null;
+	if (
+		resolved.sourceMessage &&
+		(!hasOperation || resolved.sourceMessage.id !== source)
+	)
+		return null;
 	const requested = Array.isArray(args.attachments)
 		? args.attachments.length
 		: 0;
@@ -103,7 +135,7 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 			? { attachments: resultFiles.data.attachments }
 			: {
 					attachmentError:
-						"The assistant's attachments could not be confirmed. Ask it to attach them again.",
+						"The attachments could not be confirmed. Ask in the chat to attach them again.",
 				}
 		: {};
 
@@ -113,6 +145,7 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 					...fileFields,
 					mode: replyTo ? "reply" : "forward",
 					sourceMessageId: source,
+					sourceMessage: resolved.sourceMessage,
 					to: text(args.to),
 					cc: text(args.cc),
 					bcc: text(args.bcc),

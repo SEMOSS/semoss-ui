@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Env } from "../env";
 import { UnauthorizedError } from "./error";
-import { CSRF, get, post } from "./fetch";
+import { CSRF, get, getCsrfHeaders, post } from "./fetch";
+import { isLeavingPage } from "./leave-page";
+
+vi.mock("./leave-page", () => ({ isLeavingPage: vi.fn(() => false) }));
 
 const createJsonResponse = (
 	data: unknown,
@@ -72,7 +75,8 @@ describe("fetch utility", () => {
 		const [, requestInit] = fetchMock.mock.calls[0];
 		expect(requestInit?.method).toBe("GET");
 		expect(
-			(requestInit?.headers as Record<string, string>).authorization,
+			(requestInit?.headers as Record<string, string> | undefined)
+				?.authorization,
 		).toBe(`Basic ${btoa("abc:xyz")}`);
 	});
 
@@ -107,12 +111,100 @@ describe("fetch utility", () => {
 
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		const [, requestInit] = fetchMock.mock.calls[0];
-		const headers = requestInit?.headers as Record<string, string>;
+		const headers = new Headers(requestInit?.headers);
 		expect(requestInit?.method).toBe("POST");
-		expect(headers["Content-Type"]).toBe(
+		expect(headers.get("Content-Type")).toBe(
 			"application/x-www-form-urlencoded",
 		);
 		expect(requestInit?.body).toBe("name=test%20user&count=2");
+	});
+
+	it.each<{ name: string; headers: HeadersInit }>([
+		{
+			name: "lowercase record",
+			headers: {
+				"content-type": "application/x-www-form-urlencoded",
+				"X-Request-ID": "request-1",
+			},
+		},
+		{
+			name: "mixed-case record",
+			headers: {
+				"content-type": "application/x-www-form-urlencoded",
+				"Content-Type": "application/x-www-form-urlencoded",
+				"X-Request-ID": "request-1",
+			},
+		},
+		{
+			name: "Headers instance",
+			headers: new Headers({
+				"Content-Type": "application/json",
+				"X-Request-ID": "request-1",
+			}),
+		},
+		{
+			name: "tuple list",
+			headers: [
+				["content-type", "application/json"],
+				["Content-Type", "application/x-www-form-urlencoded"],
+				["X-Request-ID", "request-1"],
+			],
+		},
+	])(
+		"normalizes POST headers from a $name without changing the input",
+		async ({ headers: callerHeaders }) => {
+			const originalHeaders = Array.from(new Headers(callerHeaders));
+			Env.update({ BEARER_TOKEN: "token-123" });
+			CSRF.isEnabled = true;
+			CSRF.token = "csrf-token-1";
+
+			const fetchMock = vi.mocked(fetch);
+			fetchMock.mockResolvedValueOnce(
+				createJsonResponse({ created: true }),
+			);
+
+			await post(
+				"/api/create",
+				{ name: "test user" },
+				{
+					headers: callerHeaders,
+				},
+			);
+
+			const request = new Request(
+				"https://semoss.example/api/create",
+				fetchMock.mock.calls[0][1],
+			);
+			expect(request.headers.get("Content-Type")).toBe(
+				"application/x-www-form-urlencoded",
+			);
+			expect(request.headers.get("X-Request-ID")).toBe("request-1");
+			expect(request.headers.get("Authorization")).toBe(
+				"Bearer token-123",
+			);
+			expect(request.headers.get("X-CSRF-Token")).toBe("csrf-token-1");
+			expect(Array.from(new Headers(callerHeaders))).toEqual(
+				originalHeaders,
+			);
+		},
+	);
+
+	it("lets Fetch generate the multipart boundary for FormData", async () => {
+		const form = new FormData();
+		form.append("name", "test user");
+		const fetchMock = vi.mocked(fetch);
+		fetchMock.mockResolvedValueOnce(createJsonResponse({ created: true }));
+
+		await post("/api/upload", form);
+
+		const request = new Request(
+			"https://semoss.example/api/upload",
+			fetchMock.mock.calls[0][1],
+		);
+		expect(request.headers.get("Content-Type")).toMatch(
+			/^multipart\/form-data; boundary=/,
+		);
+		expect((await request.formData()).get("name")).toBe("test user");
 	});
 
 	it("checks if interceptors are working properly in POST operation", async () => {
@@ -162,8 +254,62 @@ describe("fetch utility", () => {
 		expect(fetchMock.mock.calls[0][0]).toBe("/module/api/config/fetchCsrf");
 		const postRequest = fetchMock.mock.calls[1][1];
 		expect(
-			(postRequest?.headers as Record<string, string>)["X-CSRF-Token"],
+			(postRequest?.headers as Record<string, string> | undefined)?.[
+				"X-CSRF-Token"
+			],
 		).toBe("csrf-token-1");
+	});
+
+	it("sends no CSRF token on GET when enabled", async () => {
+		CSRF.isEnabled = true;
+
+		const fetchMock = vi.mocked(fetch);
+		fetchMock.mockResolvedValueOnce(createJsonResponse({ ok: true }));
+
+		await get("/api/read");
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(
+			(
+				fetchMock.mock.calls[0][1]?.headers as
+					| Record<string, string>
+					| undefined
+			)?.["X-CSRF-Token"],
+		).toBeUndefined();
+	});
+
+	it("gives no CSRF headers, without asking the server, when CSRF is off", async () => {
+		await expect(getCsrfHeaders()).resolves.toEqual({});
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it("reads the CSRF token once and reuses it for later headers", async () => {
+		Env.update({ CSRF: true, MODULE: "/module" });
+
+		const fetchMock = vi.mocked(fetch);
+		fetchMock.mockResolvedValueOnce(
+			createJsonResponse(
+				{},
+				{ headers: { "X-CSRF-Token": "csrf-token-2" } },
+			),
+		);
+
+		await expect(getCsrfHeaders()).resolves.toEqual({
+			"X-CSRF-Token": "csrf-token-2",
+		});
+		await expect(getCsrfHeaders()).resolves.toEqual({
+			"X-CSRF-Token": "csrf-token-2",
+		});
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock.mock.calls[0][0]).toBe("/module/api/config/fetchCsrf");
+		expect(
+			(
+				fetchMock.mock.calls[0][1]?.headers as
+					| Record<string, string>
+					| undefined
+			)?.["X-CSRF-Token"],
+		).toBe("fetch");
 	});
 
 	it("throws UnauthorizedError when backend responds with redirect header", async () => {
@@ -182,5 +328,25 @@ describe("fetch utility", () => {
 		await expect(get("/api/private")).rejects.toBeInstanceOf(
 			UnauthorizedError,
 		);
+	});
+
+	it.each([
+		{ name: "follows the backend to sign in", leaving: false, moves: 1 },
+		{ name: "lets a sign out take the page", leaving: true, moves: 0 },
+	])("$name", async ({ leaving, moves }) => {
+		const replace = vi.fn();
+		vi.stubGlobal("window", {
+			location: { origin: "https://semoss.example", replace: replace },
+		});
+		vi.mocked(isLeavingPage).mockReturnValueOnce(leaving);
+		vi.mocked(fetch).mockResolvedValueOnce(
+			createJsonResponse({}, { headers: { redirect: "/login" } }),
+		);
+
+		await expect(get("/api/private")).rejects.toBeInstanceOf(
+			UnauthorizedError,
+		);
+
+		expect(replace).toHaveBeenCalledTimes(moves);
 	});
 });

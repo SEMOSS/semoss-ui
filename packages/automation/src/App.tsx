@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toResourceName } from "@semoss/sdk";
 import { useTheme } from "@semoss/ui/next";
 import { AgentRunDialog } from "./components/agent-run";
 import { AutomationCanvas } from "./components/canvas-editor/automation-canvas-loader";
@@ -26,7 +27,7 @@ function useQueryParams(): URLSearchParams {
  * its companion tabs (`InspectorTab`, `RunsTab`) directly as a normal package import instead of
  * iframing this app — see that package's `automation-workbench.tsx`.
  */
-export default function App() {
+export function App() {
 	const params = useQueryParams();
 	const rawMode = params.get("mode");
 	const parentOrigin = params.get("parentOrigin") || window.location.origin;
@@ -88,18 +89,17 @@ export default function App() {
 			| string
 			| undefined;
 		if (!projectName?.trim()) return;
-		// Validate before injecting into the pixel string — only letters, numbers, spaces; must start with a letter.
-		const cleanName = projectName.trim().replace(/[^a-zA-Z0-9 ]/g, "");
-		if (!cleanName || !/^[a-zA-Z]/.test(cleanName)) {
-			setCreateError(
-				"Project name must start with a letter and contain only letters, numbers, and spaces.",
-			);
+		// the name comes from the tool call as written, so it becomes a name the
+		// backend accepts for a new project, the way it builds default names
+		const cleanName = toResourceName(projectName);
+		if (!cleanName) {
+			setCreateError("Project name must contain a letter.");
 			return;
 		}
 		setCreating(true);
 		void insight.actions
 			.run(
-				`CreateAutomation(projectName=${JSON.stringify([cleanName])});`,
+				`CreateAutomation(catalogName=${JSON.stringify([cleanName])});`,
 			)
 			.then((result) => {
 				const projectId = (
@@ -156,7 +156,7 @@ export default function App() {
 		(creating || (!createdProjectId && !createError))
 	) {
 		return (
-			<div className="flex h-full items-center justify-center gap-2 text-muted-foreground text-sm">
+			<div className="text-muted-foreground flex h-full items-center justify-center gap-2 text-sm">
 				<Loader2 className="h-5 w-5 animate-spin" />
 				Creating automation…
 			</div>
@@ -165,7 +165,7 @@ export default function App() {
 
 	if (mcpMode === "create" && createError) {
 		return (
-			<div className="flex h-full items-center justify-center px-6 text-center text-destructive text-sm">
+			<div className="text-destructive flex h-full items-center justify-center px-6 text-center text-sm">
 				{createError}
 			</div>
 		);
@@ -173,7 +173,7 @@ export default function App() {
 
 	if (!appId) {
 		return (
-			<div className="flex h-full items-center justify-center px-6 text-center text-muted-foreground text-sm">
+			<div className="text-muted-foreground flex h-full items-center justify-center px-6 text-center text-sm">
 				No automation app was specified.
 			</div>
 		);
@@ -205,7 +205,7 @@ export default function App() {
 
 	return (
 		<div className="flex h-full items-center justify-center">
-			<Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+			<Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
 		</div>
 	);
 }

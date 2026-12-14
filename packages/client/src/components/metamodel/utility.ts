@@ -1,5 +1,13 @@
 import { type InternalNode, Position, type XYPosition } from "@xyflow/react";
 
+// a node's size as React Flow knows it: measured once drawn, otherwise the
+// size it was given, so a link to a node that is off screen and not drawn
+// still meets its border
+const getNodeSize = (node: InternalNode) => ({
+	width: node.measured?.width ?? node.width ?? node.initialWidth ?? 0,
+	height: node.measured?.height ?? node.height ?? node.initialHeight ?? 0,
+});
+
 // this helper function returns the intersection point
 // of the line between the center of the intersectionNode and the target node
 const getNodeIntersection = (
@@ -8,7 +16,8 @@ const getNodeIntersection = (
 ) => {
 	// https://math.stackexchange.com/questions/1724792/an-algorithm-for-finding-the-intersection-point-between-a-center-of-vision-and-a
 	const { width: intersectionNodeWidth, height: intersectionNodeHeight } =
-		intersectionNode.measured;
+		getNodeSize(intersectionNode);
+	const targetSize = getNodeSize(targetNode);
 	const intersectionNodePosition =
 		intersectionNode.internals.positionAbsolute;
 	const targetPosition = targetNode.internals.positionAbsolute;
@@ -18,8 +27,14 @@ const getNodeIntersection = (
 
 	const x2 = intersectionNodePosition.x + w;
 	const y2 = intersectionNodePosition.y + h;
-	const x1 = targetPosition.x + w;
-	const y1 = targetPosition.y + h;
+	const x1 = targetPosition.x + targetSize.width / 2;
+	const y1 = targetPosition.y + targetSize.height / 2;
+
+	// a node without a size, or one centered on the other, has no border to
+	// meet: the line starts at its center
+	if (w === 0 || h === 0 || (x1 === x2 && y1 === y2)) {
+		return { x: x2, y: y2 };
+	}
 
 	const xx1 = (x1 - x2) / (2 * w) - (y1 - y2) / (2 * h);
 	const yy1 = (x1 - x2) / (2 * w) + (y1 - y2) / (2 * h);
@@ -32,24 +47,24 @@ const getNodeIntersection = (
 	return { x, y };
 };
 
-// returns the position (top,right,bottom or right) passed node compared to the intersection point
+// returns the side of the node (top, right, bottom or left) the intersection point is on
 const getEdgePosition = (node: InternalNode, intersectionPoint: XYPosition) => {
-	const n = { ...node.internals.positionAbsolute, ...node };
-	const nx = Math.round(n.x);
-	const ny = Math.round(n.y);
+	const { width, height } = getNodeSize(node);
+	const nx = Math.round(node.internals.positionAbsolute.x);
+	const ny = Math.round(node.internals.positionAbsolute.y);
 	const px = Math.round(intersectionPoint.x);
 	const py = Math.round(intersectionPoint.y);
 
 	if (px <= nx + 1) {
 		return Position.Left;
 	}
-	if (px >= nx + n.width - 1) {
+	if (px >= nx + width - 1) {
 		return Position.Right;
 	}
 	if (py <= ny + 1) {
 		return Position.Top;
 	}
-	if (py >= n.y + n.height - 1) {
+	if (py >= ny + height - 1) {
 		return Position.Bottom;
 	}
 

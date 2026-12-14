@@ -1,48 +1,100 @@
-import { Link } from "react-router";
-import { cn, Small } from "@semoss/ui/next";
-import semossLogo from "@/assets/img/semoss-logo.svg";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import type { Ref } from "react";
+import { Link, useLocation } from "react-router";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
+import { BrandMark, BrandName } from "@/components/common/brand";
+import { useBrand } from "@/lib/brand";
 
-interface CollaborationNavigationHeaderProps {
-	/** Shows only the workspace logo in compact navigation. */
-	isCollapsed: boolean;
-	/** Closes mobile navigation after returning to For you. */
-	onNavigate?: () => void;
+/** The desktop shell's collapse button; mobile navigation has none. */
+export interface NavigationToggle {
+	ref?: Ref<HTMLButtonElement>;
+	/** Id of the region the button shows and hides. */
+	controls: string;
+	onToggle: () => void;
 }
 
-/** Workspace identity stays separate from the sidebar rail control. */
+interface CollaborationNavigationHeaderProps {
+	/** Shows the SEMOSS mark alone in compact navigation. */
+	isCollapsed: boolean;
+	/** Closes mobile navigation after returning home. */
+	onNavigate?: () => void;
+	toggle?: NavigationToggle;
+}
+
+/** The SEMOSS mark and app name link home beside the sidebar toggle. */
 export function CollaborationNavigationHeader({
 	isCollapsed,
 	onNavigate,
+	toggle,
 }: CollaborationNavigationHeaderProps) {
+	const { pathname } = useLocation();
+	const { name } = useBrand();
+	const toggleLabel = isCollapsed
+		? "Expand navigation"
+		: "Collapse navigation";
+	const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
 	return (
 		<div
 			className={cn(
-				"flex min-h-8 items-center gap-2 pl-2",
-				isCollapsed && "justify-center pl-0",
+				"flex min-h-8 items-center gap-2",
+				isCollapsed && "flex-col justify-center gap-1",
 			)}
 		>
-			<Link
-				to="/"
-				onClick={onNavigate}
-				aria-label="Collaboration"
-				className={cn(
-					"flex min-h-8 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
-					isCollapsed && "justify-center",
+			{/* a fresh tooltip per rail state, as the navigation's links have */}
+			<Tooltip key={String(isCollapsed)} disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Link
+						to="/"
+						onClick={onNavigate}
+						aria-label={name}
+						aria-current={pathname === "/" ? "page" : undefined}
+						className={cn(
+							"focus-visible:outline-ring flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-0.5 focus-visible:outline-2 pointer-coarse:min-h-11",
+							isCollapsed && "justify-center self-stretch px-0",
+						)}
+					>
+						<BrandMark />
+						{!isCollapsed && (
+							<BrandName
+								className="text-xl leading-none font-bold tracking-tight"
+								accentClassName="text-brand text-3xl leading-0 font-black"
+							/>
+						)}
+					</Link>
+				</TooltipTrigger>
+				{isCollapsed && (
+					<TooltipContent side="right">{name}</TooltipContent>
 				)}
-			>
-				<img
-					src={semossLogo}
-					alt=""
-					width={24}
-					height={28}
-					className="h-7 w-6 shrink-0 dark:invert"
-				/>
-				{!isCollapsed && (
-					<Small className="truncate font-medium text-sm">
-						Collaboration
-					</Small>
-				)}
-			</Link>
+			</Tooltip>
+			{toggle && (
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							ref={toggle.ref}
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="text-muted-foreground shrink-0 pointer-coarse:size-11"
+							aria-label={toggleLabel}
+							aria-expanded={!isCollapsed}
+							aria-controls={toggle.controls}
+							onClick={toggle.onToggle}
+						>
+							<ToggleIcon
+								aria-hidden="true"
+								className="fill-primary/15 text-primary dark:brightness-125"
+							/>
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent side="bottom">{toggleLabel}</TooltipContent>
+				</Tooltip>
+			)}
 		</div>
 	);
 }

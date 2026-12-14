@@ -1,5 +1,7 @@
 import { Env } from "../env";
 import { CSRF, get, post } from "../utility";
+import { HttpError } from "../utility/error";
+import { leavePage } from "../utility/leave-page";
 
 /**
  * Allow the user to login
@@ -49,19 +51,32 @@ export const loginLDAP = async (
  *
  * @param username - username to login with
  * @param pin - pin to login with
- * @returns true if the challenge was accepted
+ * @returns True if the challenge was accepted, or false when a password change is required.
  */
 export const loginOTP = async (
 	username: string,
 	pin: string,
 ): Promise<boolean> => {
-	await post(`${Env.MODULE}/api/auth/loginLinOTP`, {
-		username: username,
-		pin: pin,
-		disableRedirect: true,
-	});
-
-	return true;
+	try {
+		await post(`${Env.MODULE}/api/auth/loginLinOTP`, {
+			username: username,
+			pin: pin,
+			disableRedirect: true,
+		});
+		return true;
+	} catch (error) {
+		if (
+			error instanceof HttpError &&
+			error.status === 401 &&
+			typeof error.data === "object" &&
+			error.data !== null &&
+			"requirePwdChange" in error.data &&
+			error.data.requirePwdChange === true
+		) {
+			return false;
+		}
+		throw error;
+	}
 };
 
 /**
@@ -80,7 +95,29 @@ export const confirmOTP = async (otp: string): Promise<boolean> => {
 };
 
 /**
- * Allow the user to logout
+ * Sign in with SAML. The page leaves for the login server, which brings the
+ * browser back signed in, so nothing is known to have succeeded here.
+ *
+ * @param returnUrl - Where to come back to, relative to the page when not
+ * absolute. Defaults to the page's own address. The backend keeps to addresses
+ * it allows, and otherwise uses its own.
+ * @throws Error outside a browser.
+ */
+export const loginSAML = (returnUrl?: string): void => {
+	if (typeof window === "undefined") {
+		throw new Error("Signing in needs a browser");
+	}
+	const { href } = window.location;
+	const target = returnUrl ? new URL(returnUrl, href).href : href;
+	window.location.assign(
+		`${Env.MODULE}/SpSSOServlet?redirect=${encodeURIComponent(target)}`,
+	);
+};
+
+/**
+ * Allow the user to logout. The backend can name the page a user ends on, such
+ * as the SAML login server's, so they are signed out there too; the page then
+ * leaves for it.
  *
  * @returns true if successful
  */
@@ -88,8 +125,17 @@ export const logout = async (): Promise<boolean> => {
 	// we need to disableRedirect because fetch.ts doesn't allow a 302
 	// and even if we bypass the 302 for logout then it requires the payload
 	// to always be valid json
-	await get(`${Env.MODULE}/api/auth/logout/all?disableRedirect=true`);
+	const { data } = await get<{ redirectUrl?: string } | null>(
+		`${Env.MODULE}/api/auth/logout/all?disableRedirect=true`,
+	);
 	CSRF.token = "";
+	// the session has already ended. For a SAML login this is the login
+	// server's logout, which signs the user out there too and sends the
+	// browser back to the backend's /saml/logout, then on to the logout or
+	// login page
+	if (data?.redirectUrl) {
+		leavePage(data.redirectUrl);
+	}
 	return true;
 };
 
@@ -393,4 +439,45 @@ export const oauth = async (
 		return true;
 	}
 	throw new Error("Unable to login");
+};
+
+/**
+ * Whether the signed in user is an admin. The backend answers a signed in
+ * non admin with false rather than refusing.
+ *
+ * @returns True for an admin.
+ * @throws When the backend cannot say, such as when no one is signed in: the
+ * call needs a session, so the backend then sends the request away to sign
+ * in.
+ */
+export const isAdminUser = async (): Promise<boolean> => {
+	const response = await get<boolean>(
+		`${Env.MODULE}/api/auth/admin/user/isAdminUser`,
+	);
+	return response.data === true;
+};
+
+/**
+ * Create a native account. It does not sign the person in. Needs no session.
+ *
+ * @param details - What the person signs up with, sent as the backend's form
+ * fields.
+ * @returns True once the account is created.
+ * @throws When the backend refuses the account: native login or registration
+ * is off, the user name or email is taken, or the password breaks a rule. The
+ * error carries the backend's message.
+ */
+export const registerUser = async (details: {
+	/** The person's display name. */
+	name: string;
+	/** The name they sign in with; it also becomes their id. */
+	username: string;
+	email: string;
+	password: string;
+	phone: string;
+	phoneextension: string;
+	countrycode: string;
+}): Promise<boolean> => {
+	await post(`${Env.MODULE}/api/auth/createUser`, { ...details });
+	return true;
 };

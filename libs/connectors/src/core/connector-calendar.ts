@@ -1,8 +1,17 @@
+import type { ComponentType } from "react";
 import {
 	addLocalDays,
 	formatLocalDateKey,
 	startOfLocalDay,
 } from "@semoss/utility/date";
+
+/** What a host marks an event with, such as a meeting that has a transcript. */
+export interface ConnectorEventMark {
+	/** What the mark means: read out with the event, and shown on hover. */
+	label: string;
+	/** Drawn before the event's title. */
+	icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+}
 
 /** One calendar day and the events shown under it. */
 export interface ConnectorCalendarDay<T> {

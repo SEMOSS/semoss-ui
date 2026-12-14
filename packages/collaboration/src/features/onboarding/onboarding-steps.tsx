@@ -16,7 +16,14 @@ import {
 	X,
 	Zap,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import {
 	Badge,
 	Button,
@@ -27,6 +34,7 @@ import {
 	Progress,
 	Switch,
 } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import { PersonAvatar } from "../collaboration/components/person-avatar";
 import {
 	type AccountSuggestion,
@@ -39,6 +47,7 @@ import {
 	type OnboardingPerson,
 	type RuleKind,
 	saveAccounts,
+	saveContacts,
 	savePeople,
 	saveRules,
 	startClassify,
@@ -59,7 +68,9 @@ import {
 	StepHeader,
 } from "./onboarding-ui";
 import { TeamsImportNotice } from "./teams-import-notice";
+import { useFinishSetup } from "./use-finish-setup";
 import { useJob } from "./use-job";
+import { WorkContextCard } from "./work-context-card";
 
 type StepProps = OnboardingStepProps;
 
@@ -94,28 +105,42 @@ function Next({
 	);
 }
 
-/** Before anything is read: what setup does, and a button to start it. */
-export function WelcomeStep({ onStart }: { onStart: () => void }) {
+/** Before anything is read: what setup does, and buttons to start or skip it. */
+export function WelcomeStep({
+	actions,
+	onStart,
+}: Pick<StepProps, "actions"> & { onStart: () => void }) {
+	const { isFinishing, finish } = useFinishSetup(actions);
 	return (
 		<>
 			<StepHeader
 				eyebrow="Before you start"
 				title="Set up with your mail"
 			>
-				Set up Collaboration with your recent mail. Choose what to
+				Set up <AppName /> with your recent mail. Choose what to
 				exclude, review your people and topics, and find conversations
 				that need your attention. Nothing is read until you start.
 			</StepHeader>
-			<ul className="space-y-2 text-muted-foreground text-sm">
+			<ul className="text-muted-foreground space-y-2 text-sm">
 				<li>Choose how much recent mail to include.</li>
 				<li>
-					Exclude senders and domains you do not want in
-					Collaboration.
+					Exclude senders and domains you do not want in <AppName />.
 				</li>
 				<li>Review the people and topics suggested for you.</li>
 			</ul>
 			<StepActions>
-				<Next onClick={onStart}>Start setup</Next>
+				<Button
+					variant="ghost"
+					onClick={() => {
+						void finish();
+					}}
+					disabled={isFinishing}
+				>
+					Skip for now
+				</Button>
+				<Next onClick={onStart} disabled={isFinishing}>
+					Start setup
+				</Next>
 			</StepActions>
 		</>
 	);
@@ -170,18 +195,19 @@ export function MailboxStep({
 					<div className="flex items-center gap-4">
 						<PersonAvatar
 							name={overview.name || overview.address}
-							className="size-14 text-base ring-4 ring-primary/10"
+							email={overview.address}
+							className="ring-primary/10 size-14 text-base ring-4"
 						/>
 						<div className="min-w-0">
-							<div className="truncate font-semibold text-lg">
+							<div className="truncate text-lg font-semibold">
 								{overview.name || overview.address}
 							</div>
-							<div className="flex items-center gap-2 text-muted-foreground text-sm">
+							<div className="text-muted-foreground flex items-center gap-2 text-sm">
 								<span className="truncate">
 									{overview.address}
 								</span>
-								<span className="inline-flex items-center gap-1.5 rounded-full bg-chart-2/10 px-2 py-0.5 font-medium text-chart-2 text-xs">
-									<span className="size-1.5 rounded-full bg-chart-2" />
+								<span className="bg-chart-2/10 text-chart-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium">
+									<span className="bg-chart-2 size-1.5 rounded-full" />
 									Connected
 								</span>
 							</div>
@@ -225,7 +251,7 @@ export function MailboxStep({
 					</div>
 					<div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
 						<fieldset className="space-y-3">
-							<legend className="mb-3 font-medium text-sm">
+							<legend className="mb-3 text-sm font-medium">
 								How far back should we look?
 							</legend>
 							{WINDOWS.map((w) => {
@@ -241,9 +267,9 @@ export function MailboxStep({
 										aria-pressed={selected}
 										onClick={() => onDays(w.days)}
 										className={cn(
-											"flex w-full items-center gap-4 rounded-2xl p-4 text-left ring-1 ring-border/70 transition-all hover:ring-border",
+											"ring-border/70 hover:ring-border flex w-full items-center gap-4 rounded-2xl p-4 text-left ring-1 transition-all",
 											selected &&
-												"bg-primary/[0.05] ring-2 ring-primary/70",
+												"bg-primary/[0.05] ring-primary/70 ring-2",
 										)}
 									>
 										<span
@@ -255,11 +281,11 @@ export function MailboxStep({
 											)}
 										>
 											{selected && (
-												<span className="size-2 rounded-full bg-primary" />
+												<span className="bg-primary size-2 rounded-full" />
 											)}
 										</span>
 										<span className="flex-1">
-											<span className="block font-medium text-sm">
+											<span className="block text-sm font-medium">
 												{w.label}
 											</span>
 											<span
@@ -277,7 +303,7 @@ export function MailboxStep({
 											<span className="block font-semibold tabular-nums">
 												{formatCount(count)}
 											</span>
-											<span className="block text-muted-foreground text-xs">
+											<span className="text-muted-foreground block text-xs">
 												messages
 											</span>
 										</span>
@@ -286,14 +312,14 @@ export function MailboxStep({
 							})}
 						</fieldset>
 						<div className="space-y-3">
-							<h2 className="font-medium text-sm">
+							<h2 className="text-sm font-medium">
 								People who write to you most
 							</h2>
 							<p className="text-muted-foreground text-xs">
 								Colleagues and people you wrote to;
 								notifications and receipts are left out.
 							</p>
-							<ul className="divide-y rounded-2xl ring-1 ring-border/70">
+							<ul className="ring-border/70 divide-y rounded-2xl ring-1">
 								{senders.map((s) => (
 									<li
 										key={s.address}
@@ -301,13 +327,14 @@ export function MailboxStep({
 									>
 										<PersonAvatar
 											name={s.name || s.address}
+											email={s.address}
 											className="size-7"
 										/>
 										<span className="min-w-0 flex-1 truncate text-sm">
 											{s.name || s.address}
 										</span>
 										{s.youWrote && (
-											<span className="shrink-0 text-muted-foreground text-xs">
+											<span className="text-muted-foreground shrink-0 text-xs">
 												you wrote to them
 											</span>
 										)}
@@ -317,7 +344,7 @@ export function MailboxStep({
 									</li>
 								))}
 								{senders.length === 0 && (
-									<li className="px-3 py-2 text-muted-foreground text-sm">
+									<li className="text-muted-foreground px-3 py-2 text-sm">
 										No people yet in this window.
 									</li>
 								)}
@@ -418,8 +445,8 @@ export function KeepOutStep({
 				eyebrow={eyebrow}
 				title="Keep the noise out"
 				aside={
-					<div className="rounded-2xl bg-primary/[0.07] px-4 py-3 text-right ring-1 ring-primary/20">
-						<div className="font-semibold text-2xl tabular-nums">
+					<div className="bg-primary/[0.07] ring-primary/20 rounded-2xl px-4 py-3 text-right ring-1">
+						<div className="text-2xl font-semibold tabular-nums">
 							{formatCount(keptMessages)}
 						</div>
 						<div className="text-muted-foreground text-xs">
@@ -465,18 +492,18 @@ export function KeepOutStep({
 								<Icon className="size-4" aria-hidden="true" />
 							</span>
 							<span className="min-w-0">
-								<span className="block truncate font-medium text-sm">
+								<span className="block truncate text-sm font-medium">
 									{s.kind === "never_domain"
 										? `@${s.value}`
 										: title}
 								</span>
 								{s.kind !== "never_domain" &&
 									title !== s.value && (
-										<span className="block truncate text-muted-foreground text-xs">
+										<span className="text-muted-foreground block truncate text-xs">
 											{s.value}
 										</span>
 									)}
-								<span className="mt-1 block text-muted-foreground text-xs">
+								<span className="text-muted-foreground mt-1 block text-xs">
 									{s.alreadyKeptOut
 										? "Already kept out"
 										: covered.length
@@ -489,13 +516,13 @@ export function KeepOutStep({
 				})}
 			</div>
 			<div className="space-y-3 rounded-2xl border border-dashed p-4">
-				<div className="font-medium text-sm">Add your own</div>
+				<div className="text-sm font-medium">Add your own</div>
 				{added.length > 0 && (
 					<div className="flex flex-wrap gap-2">
 						{added.map((a) => (
 							<span
 								key={`${a.kind}:${a.value}`}
-								className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-1 pr-1 pl-3 text-primary text-sm"
+								className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-sm"
 							>
 								{a.kind === "never_keyword" && (
 									<Hash
@@ -507,7 +534,7 @@ export function KeepOutStep({
 								<button
 									type="button"
 									aria-label={`Remove ${a.value}`}
-									className="rounded-full p-0.5 hover:bg-primary/15"
+									className="hover:bg-primary/15 rounded-full p-0.5"
 									onClick={() =>
 										setAdded((list) =>
 											list.filter((x) => x !== a),
@@ -537,7 +564,7 @@ export function KeepOutStep({
 						setValue("");
 					}}
 				>
-					<div className="inline-flex rounded-lg bg-muted p-0.5">
+					<div className="bg-muted inline-flex rounded-lg p-0.5">
 						{KINDS.map((k) => (
 							<button
 								key={k.kind}
@@ -545,7 +572,7 @@ export function KeepOutStep({
 								aria-pressed={k.kind === kind}
 								onClick={() => setKind(k.kind)}
 								className={cn(
-									"rounded-md px-3 py-1 font-medium text-xs transition-colors",
+									"rounded-md px-3 py-1 text-xs font-medium transition-colors",
 									k.kind === kind
 										? "bg-card text-foreground shadow-sm"
 										: "text-muted-foreground hover:text-foreground",
@@ -580,6 +607,10 @@ export function KeepOutStep({
 // what the import is doing, in the owner's words; importing runs once for mail and once for Teams
 function importLabel(step: string, mailReady: boolean): string {
 	switch (step) {
+		case "reading folders":
+			return "Reading your Outlook folders";
+		case "reading mail":
+			return "Reading your mail";
 		case "reading inbox":
 			return "Reading your Inbox";
 		case "reading sentitems":
@@ -620,7 +651,7 @@ function named(value: unknown): { name: string; detail: string }[] {
 function FoundRow({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div className="grid gap-1 md:grid-cols-[11rem_minmax(0,1fr)] md:items-start">
-			<P className="pt-0.5 text-muted-foreground text-xs">{label}</P>
+			<P className="text-muted-foreground pt-0.5 text-xs">{label}</P>
 			<div className="flex flex-wrap gap-1.5">{children}</div>
 		</div>
 	);
@@ -689,7 +720,7 @@ export function ImportStep({
 				eyebrow={eyebrow}
 				title={`Bring in the last ${days} days`}
 			>
-				Add recent email conversations to Collaboration. Include Teams
+				Add recent email conversations to <AppName />. Include Teams
 				chats if you want them in Work. Your exclusions still apply.
 			</StepHeader>
 			{active ? (
@@ -712,16 +743,16 @@ export function ImportStep({
 					)}
 				</div>
 			) : (
-				<div className="flex flex-col items-center gap-4 rounded-2xl bg-muted/40 px-6 py-10 text-center">
-					<span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+				<div className="bg-muted/40 flex flex-col items-center gap-4 rounded-2xl px-6 py-10 text-center">
+					<span className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
 						<Mail className="size-6" aria-hidden="true" />
 					</span>
-					<p className="max-w-sm text-muted-foreground text-sm">
+					<p className="text-muted-foreground max-w-sm text-sm">
 						{done
 							? "You imported before. Importing again picks up anything new and skips what is already here."
 							: "Import your recent conversations to get started."}
 					</p>
-					<div className="flex items-center gap-3 rounded-xl bg-card px-4 py-3 text-left ring-1 ring-border/70">
+					<div className="bg-card ring-border/70 flex items-center gap-3 rounded-xl px-4 py-3 text-left ring-1">
 						<Switch
 							id={teamsId}
 							checked={teams}
@@ -729,7 +760,7 @@ export function ImportStep({
 						/>
 						<Label htmlFor={teamsId} className="text-sm">
 							Include Teams chats
-							<span className="block font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground block text-xs font-normal">
 								1:1, group and meeting chats from the same days
 							</span>
 						</Label>
@@ -742,10 +773,10 @@ export function ImportStep({
 						].map((chip) => (
 							<span
 								key={chip}
-								className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs ring-1 ring-border/70"
+								className="bg-card ring-border/70 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ring-1"
 							>
 								<Check
-									className="size-3 text-primary"
+									className="text-primary size-3"
 									strokeWidth={3}
 									aria-hidden="true"
 								/>
@@ -791,7 +822,7 @@ export function ImportStep({
 						aria-label="Found so far"
 						className="flex flex-col gap-3 rounded-lg border p-4"
 					>
-						<P className="font-medium text-sm">Found so far</P>
+						<P className="text-sm font-medium">Found so far</P>
 						{managerName && (
 							<FoundRow label="Your manager">
 								<Badge variant="secondary">{managerName}</Badge>
@@ -834,16 +865,28 @@ export function ImportStep({
 			{(startError || error) && (
 				<Failure error={startError || error || ""} />
 			)}
+			<WorkContextCard actions={actions} />
 			<StepActions
-				onBack={running ? undefined : onBack}
+				onBack={running || starting ? undefined : onBack}
 				note={
 					running && mailReady
 						? "Teams chats keep importing while you go on."
 						: undefined
 				}
 			>
+				{done && (
+					<Button
+						variant="outline"
+						size="lg"
+						onClick={start}
+						disabled={starting}
+					>
+						{starting ? "Starting import..." : "Import again"}
+					</Button>
+				)}
 				{(done || (running && mailReady)) && (
 					<Next
+						disabled={starting}
 						onClick={onNext}
 						variant={startedHere ? "default" : "outline"}
 					>
@@ -905,7 +948,7 @@ function PersonCard({
 	return (
 		<div
 			className={cn(
-				"relative flex h-full items-center gap-3 rounded-2xl ring-1 ring-border/70 transition-all",
+				"ring-border/70 relative flex h-full items-center gap-3 rounded-2xl ring-1 transition-all",
 				featured
 					? "flex-col p-4 pt-5 text-center"
 					: "min-w-0 flex-wrap p-3",
@@ -915,22 +958,23 @@ function PersonCard({
 		>
 			<PersonAvatar
 				name={person.name}
+				email={person.email}
 				className={featured ? "size-14 text-base" : "size-9"}
 			/>
 			<div className={cn("min-w-0", featured ? "w-full" : "flex-1")}>
-				<div className="truncate font-medium text-sm">
+				<div className="truncate text-sm font-medium">
 					{person.name}
 				</div>
-				<div className="truncate text-muted-foreground text-xs">
+				<div className="text-muted-foreground truncate text-xs">
 					{subtitle}
 				</div>
 				{vip && vipReason && (
-					<div className="truncate text-chart-4 text-xs">
+					<div className="text-chart-4 truncate text-xs">
 						Maybe a VIP: {vipReason}
 					</div>
 				)}
 				{person.follow === "suggested" && person.followReason && (
-					<div className="truncate text-muted-foreground text-xs">
+					<div className="text-muted-foreground truncate text-xs">
 						{person.followReason}
 					</div>
 				)}
@@ -1003,16 +1047,21 @@ export function PeopleStep({
 	// follow someone Brain did not suggest
 	const [query, setQuery] = useState("");
 	const [found, setFound] = useState<OnboardingPerson[]>([]);
+	// setup resumed after a reload skips the mailbox step, so the owner's address comes from their own record
+	const [savedSelf, setSavedSelf] = useState("");
+	const self = (selfEmail || savedSelf).toLowerCase();
 	useEffect(() => {
-		const self = selfEmail.toLowerCase();
-		const mine = (p: OnboardingPerson) =>
-			p.email.toLowerCase() !== self && !p.automated;
 		Promise.all([
 			listPeople(actions, { follow: "following" }),
 			listPeople(actions, { follow: "suggested" }),
 			listPeople(actions, { relationship: "automated" }),
+			selfEmail ? [] : listPeople(actions, { relationship: "self" }),
 		])
-			.then(async ([following, suggested, bots]) => {
+			.then(async ([following, suggested, bots, [owner]]) => {
+				const address = (selfEmail || owner?.email || "").toLowerCase();
+				const mine = (p: OnboardingPerson) =>
+					p.email.toLowerCase() !== address && !p.automated;
+				setSavedSelf(owner?.email ?? "");
 				let list = [...following, ...suggested].filter(mine);
 				// data from before follow suggestions: the strongest contacts instead
 				if (!list.length)
@@ -1067,23 +1116,29 @@ export function PeopleStep({
 			setFound([]);
 			return;
 		}
+		let isCurrent = true;
 		const timer = setTimeout(() => {
 			listPeople(actions, { query: q })
-				.then((list) =>
-					setFound(
-						list.filter(
-							(p) =>
-								!p.automated &&
-								p.email.toLowerCase() !==
-									selfEmail.toLowerCase() &&
-								!people?.some((known) => known.id === p.id),
-						),
-					),
-				)
-				.catch(() => setFound([]));
+				.then((list) => {
+					if (isCurrent)
+						setFound(
+							list.filter(
+								(p) =>
+									!p.automated &&
+									p.email.toLowerCase() !== self &&
+									!people?.some((known) => known.id === p.id),
+							),
+						);
+				})
+				.catch(() => {
+					if (isCurrent) setFound([]);
+				});
 		}, 250);
-		return () => clearTimeout(timer);
-	}, [actions, query, people, selfEmail]);
+		return () => {
+			isCurrent = false;
+			clearTimeout(timer);
+		};
+	}, [actions, query, people, self]);
 
 	const add = (person: OnboardingPerson) => {
 		setPeople((prev) => [...(prev ?? []), person]);
@@ -1094,7 +1149,7 @@ export function PeopleStep({
 	const rescue = async (person: OnboardingPerson) => {
 		setError(null);
 		try {
-			const mine = selfEmail.split("@")[1]?.toLowerCase();
+			const mine = self.split("@")[1];
 			await markPerson(
 				actions,
 				person.id,
@@ -1169,9 +1224,9 @@ export function PeopleStep({
 				eyebrow={eyebrow}
 				title="Who you follow"
 				aside={
-					<div className="flex items-center gap-2 rounded-full bg-chart-4/15 px-3 py-1.5 font-medium text-sm">
+					<div className="bg-chart-4/15 flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium">
 						<Star
-							className="size-4 fill-chart-4 text-chart-4"
+							className="fill-chart-4 text-chart-4 size-4"
 							aria-hidden="true"
 						/>
 						{following} following - {vips.size} VIPs
@@ -1183,7 +1238,7 @@ export function PeopleStep({
 				Other mail can still appear in Work.
 			</StepHeader>
 			<P className="text-muted-foreground text-sm">
-				<strong className="font-medium text-foreground">
+				<strong className="text-foreground font-medium">
 					Automated and mailing-list senders are ignored by default.
 				</strong>{" "}
 				They are not followed or suggested as VIPs. Conversations
@@ -1201,7 +1256,7 @@ export function PeopleStep({
 			{people && people.length > 0 && (
 				<>
 					<section className="space-y-3">
-						<h2 className="font-medium text-sm">
+						<h2 className="text-sm font-medium">
 							Your inner circle
 						</h2>
 						<ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -1212,7 +1267,7 @@ export function PeopleStep({
 					</section>
 					{people.length > 4 && (
 						<section className="space-y-3">
-							<h2 className="font-medium text-sm">
+							<h2 className="text-sm font-medium">
 								Also suggested
 							</h2>
 							<ul className="grid gap-2 sm:grid-cols-2">
@@ -1236,7 +1291,7 @@ export function PeopleStep({
 				</>
 			)}
 			<section className="space-y-2">
-				<h2 className="font-medium text-sm">Follow someone else</h2>
+				<h2 className="text-sm font-medium">Follow someone else</h2>
 				<Input
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
@@ -1249,17 +1304,18 @@ export function PeopleStep({
 						{found.map((p) => (
 							<li
 								key={p.id}
-								className="flex items-center gap-3 rounded-2xl p-2.5 ring-1 ring-border/70"
+								className="ring-border/70 flex items-center gap-3 rounded-2xl p-2.5 ring-1"
 							>
 								<PersonAvatar
 									name={p.name}
+									email={p.email}
 									className="size-9"
 								/>
 								<div className="min-w-0 flex-1">
-									<div className="truncate font-medium text-sm">
+									<div className="truncate text-sm font-medium">
 										{p.name}
 									</div>
-									<div className="truncate text-muted-foreground text-xs">
+									<div className="text-muted-foreground truncate text-xs">
 										{p.title || p.email}
 									</div>
 								</div>
@@ -1280,7 +1336,7 @@ export function PeopleStep({
 					<Button
 						variant="ghost"
 						size="sm"
-						className="-ml-3 text-muted-foreground"
+						className="text-muted-foreground -ml-3"
 						aria-expanded={showAutomated}
 						aria-controls={automatedId}
 						onClick={() => setShowAutomated((value) => !value)}
@@ -1303,17 +1359,18 @@ export function PeopleStep({
 							{automated.map((p) => (
 								<li
 									key={p.id}
-									className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg p-3 ring-1 ring-border/70"
+									className="ring-border/70 flex min-w-0 flex-wrap items-center gap-3 rounded-lg p-3 ring-1"
 								>
 									<PersonAvatar
 										name={p.name}
+										email={p.email}
 										className="size-9"
 									/>
 									<div className="min-w-0 flex-1">
-										<div className="wrap-anywhere font-medium text-sm">
+										<div className="text-sm font-medium wrap-anywhere">
 											{p.name}
 										</div>
-										<div className="break-all text-muted-foreground text-xs">
+										<div className="text-muted-foreground text-xs break-all">
 											{p.email}
 										</div>
 										<Badge
@@ -1367,7 +1424,7 @@ function AccountCard({
 		>
 			<span
 				className={cn(
-					"flex size-10 shrink-0 items-center justify-center rounded-xl font-semibold text-sm text-white",
+					"flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-white",
 					dotColor(index),
 				)}
 			>
@@ -1377,18 +1434,18 @@ function AccountCard({
 			</span>
 			<span className="min-w-0">
 				<span
-					className="block break-words font-medium"
+					className="block font-medium break-words"
 					title={account.name}
 				>
 					{account.name}
 				</span>
 				<span
-					className="block break-all text-muted-foreground text-xs"
+					className="text-muted-foreground block text-xs break-all"
 					title={account.domain}
 				>
 					{account.domain}
 				</span>
-				<span className="mt-1 block text-muted-foreground text-xs">
+				<span className="text-muted-foreground mt-1 block text-xs">
 					{account.people} {plural(account.people, "person")} -{" "}
 					{account.threads} {plural(account.threads, "thread")}
 					{account.twoWayThreads > 0 &&
@@ -1403,8 +1460,14 @@ function AccountCard({
 export function OutsideStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 	const [accounts, setAccounts] = useState<AccountSuggestion[] | null>(null);
 	const [picked, setPicked] = useState<Set<string>>(new Set());
+	// outside people kept by exact email; picked holds their ids beside the domains
+	const [contacts, setContacts] = useState<OnboardingPerson[]>([]);
+	const [email, setEmail] = useState("");
+	const [addError, setAddError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// contacts an earlier attempt already kept; their organization must not be made again on a retry
+	const kept = useRef(new Set<string>());
 	useEffect(() => {
 		suggestAccounts(actions)
 			.then((list) => {
@@ -1423,15 +1486,56 @@ export function OutsideStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 		setBusy(true);
 		setError(null);
 		try {
+			// safe to send again: the server returns the account it already has for a domain
 			await saveAccounts(
 				actions,
 				accounts.filter((a) => picked.has(a.domain)),
 			);
+			for (const contact of contacts) {
+				if (!picked.has(contact.id) || kept.current.has(contact.id))
+					continue;
+				await saveContacts(actions, [contact]);
+				kept.current.add(contact.id);
+			}
 			onNext();
 		} catch (cause) {
 			setError(message(cause));
 		} finally {
 			setBusy(false);
+		}
+	};
+
+	const addContact = async () => {
+		const wanted = email.trim().toLowerCase();
+		if (!wanted.includes("@")) {
+			setAddError("Enter a full email address.");
+			return;
+		}
+		setAddError(null);
+		try {
+			const match = (await listPeople(actions, { query: wanted })).find(
+				(p) => p.email.toLowerCase() === wanted,
+			);
+			if (!match) {
+				setAddError(`No one with ${wanted} in your imported mail.`);
+			} else if (
+				match.relationship === "colleague" ||
+				match.relationship === "self"
+			) {
+				setAddError(
+					`${match.email} is in your organization; follow colleagues on the People step.`,
+				);
+			} else {
+				setContacts((prev) =>
+					prev.some((c) => c.id === match.id)
+						? prev
+						: [...prev, match],
+				);
+				setPicked((prev) => new Set(prev).add(match.id));
+				setEmail("");
+			}
+		} catch (cause) {
+			setAddError(message(cause));
 		}
 	};
 
@@ -1468,7 +1572,7 @@ export function OutsideStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 			)}
 			{weak.length > 0 && (
 				<section className="space-y-3">
-					<h2 className="font-medium text-sm">Also seen</h2>
+					<h2 className="text-sm font-medium">Also seen</h2>
 					<p className="text-muted-foreground text-xs">
 						Other organizations found in your mail. Select any you
 						work with.
@@ -1478,6 +1582,66 @@ export function OutsideStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 					</div>
 				</section>
 			)}
+			<section className="space-y-3">
+				<h2 className="text-sm font-medium">Add a specific person</h2>
+				<p className="text-muted-foreground text-xs">
+					Keep one outside contact by email instead of their whole
+					organization, such as a client on a personal address.
+				</p>
+				{contacts.length > 0 && (
+					<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+						{contacts.map((c) => (
+							<SelectCard
+								key={c.id}
+								label={`Keep ${c.name}`}
+								selected={picked.has(c.id)}
+								onToggle={() =>
+									setPicked((prev) => toggled(prev, c.id))
+								}
+							>
+								<PersonAvatar
+									name={c.name}
+									email={c.email}
+									className="size-10"
+								/>
+								<span className="min-w-0">
+									<span className="block font-medium break-words">
+										{c.name}
+									</span>
+									<span className="text-muted-foreground block text-xs break-all">
+										{c.email}
+									</span>
+								</span>
+							</SelectCard>
+						))}
+					</div>
+				)}
+				<form
+					className="flex max-w-md items-center gap-2"
+					noValidate
+					onSubmit={(event) => {
+						event.preventDefault();
+						void addContact();
+					}}
+				>
+					<Input
+						type="email"
+						className="h-9 flex-1"
+						value={email}
+						placeholder="name@example.com"
+						aria-label="Outside email to keep"
+						onChange={(event) => setEmail(event.target.value)}
+					/>
+					<Button type="submit" variant="outline">
+						<Plus aria-hidden="true" /> Add
+					</Button>
+				</form>
+				{addError && (
+					<P className="text-destructive text-xs" role="alert">
+						{addError}
+					</P>
+				)}
+			</section>
 			{error && <Failure error={error} />}
 			<StepActions onBack={onBack}>
 				<Next onClick={save} disabled={busy || !accounts}>
@@ -1541,12 +1705,9 @@ export function WorkStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 	const running = job?.status === "running";
 	// the sort itself, not the topic filing that may come after it
 	const failures = Number(job?.counts.errors ?? 0);
+	// a few threads that failed to sort do not hold up onboarding; they can be retried here
 	const done =
-		!error &&
-		!isLoading &&
-		job?.status === "done" &&
-		job.mode !== "topics" &&
-		failures === 0;
+		!error && !isLoading && job?.status === "done" && job.mode !== "topics";
 	const summary = useMemo(() => {
 		const counts = job?.counts ?? {};
 		return {
@@ -1569,25 +1730,22 @@ export function WorkStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 		}
 	};
 
-	const finish = () => {
-		window.location.hash = "#/work";
-		window.location.reload();
-	};
+	const { isFinishing, finish } = useFinishSetup(actions);
 
 	return (
 		<>
 			{done ? (
 				<div className="flex flex-col items-center gap-3 text-center">
-					<span className="zoom-in-50 flex size-16 animate-in items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-chart-2 text-white shadow-lg shadow-primary/30 duration-500">
+					<span className="zoom-in-50 animate-in from-primary to-chart-2 shadow-primary/30 flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br text-white shadow-lg duration-500">
 						<Sparkles className="size-7" aria-hidden="true" />
 					</span>
-					<p className="font-medium text-primary text-xs uppercase tracking-widest">
+					<p className="text-primary text-xs font-medium tracking-widest uppercase">
 						Sorted
 					</p>
-					<h1 className="font-semibold text-2xl tracking-tight md:text-3xl">
+					<h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
 						Your mail is sorted
 					</h1>
-					<p className="max-w-md text-muted-foreground text-sm">
+					<p className="text-muted-foreground max-w-md text-sm">
 						{formatCount(summary.work.automated ?? 0)} automated
 						threads set aside. Next, choose the topics you want to
 						track.
@@ -1652,7 +1810,7 @@ export function WorkStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 			)}
 			{job?.status === "done" && failures > 0 && (
 				<Failure
-					error={`${failures} threads could not be sorted. Retry to finish sorting them.`}
+					error={`${formatCount(failures)} ${failures === 1 ? "thread" : "threads"} could not be sorted. You can continue, or retry ${failures === 1 ? "it" : "them"}.`}
 					onRetry={starting ? undefined : start}
 				/>
 			)}
@@ -1663,8 +1821,12 @@ export function WorkStep({ actions, onNext, onBack, eyebrow }: StepProps) {
 				{!done && (
 					<Button
 						variant="ghost"
-						onClick={finish}
-						disabled={running || starting || isLoading}
+						onClick={() => {
+							void finish();
+						}}
+						disabled={
+							running || starting || isLoading || isFinishing
+						}
 					>
 						Skip for now
 					</Button>

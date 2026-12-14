@@ -7,7 +7,6 @@ export type AutomationWorkflowNodeType =
 	| "model.chat"
 	| "model.embeddings"
 	| "model.vision"
-	| "model.ner"
 	| "storage.list"
 	| "storage.read"
 	| "storage.upload"
@@ -24,7 +23,8 @@ export type AutomationWorkflowNodeType =
 	| "control.if"
 	| "control.jev"
 	| "control.loop"
-	| "developer.python";
+	| "developer.python"
+	| "export.template_pptx";
 
 export type AutomationPortKind = "control" | "data";
 export type AutomationDataType =
@@ -72,6 +72,7 @@ export interface AutomationWorkflowNodeConfig
 		string,
 		| AutomationJsonValue
 		| AutomationBranchClause[]
+		| AutomationJevQuestion[]
 		| AutomationJevRoute[]
 		| AutomationGlobalVariable[]
 		| undefined
@@ -95,10 +96,46 @@ export interface AutomationBranchClause {
 	condition: string;
 }
 
-/** A named route exposed by a `control.jev` decision node. */
+export type AutomationJevQuestionType = "choice" | "score" | "noul";
+
+/** One named typed question evaluated within a `control.jev` request. */
+export interface AutomationJevQuestion {
+	key: string;
+	type: AutomationJevQuestionType;
+	instructions: string;
+	criteria?: Record<string, string> | string[];
+}
+
+export type AutomationJevRouteMatch = "all" | "any";
+export type AutomationJevRouteField =
+	| "choice"
+	| "score"
+	| "noul"
+	| "confidence"
+	| "probability";
+export type AutomationJevRouteOperator =
+	| "equals"
+	| "notEquals"
+	| "greaterThan"
+	| "greaterThanOrEqual"
+	| "lessThan"
+	| "lessThanOrEqual";
+
+/** One threshold or value comparison used by a JEV route. */
+export interface AutomationJevRouteCondition {
+	questionKey: string;
+	field: AutomationJevRouteField;
+	operator: AutomationJevRouteOperator;
+	value: string | number;
+	option?: string;
+}
+
+/** A named ordered route exposed by a `control.jev` decision node. */
 export interface AutomationJevRoute {
 	id: string;
 	description: string;
+	match?: AutomationJevRouteMatch;
+	conditions?: AutomationJevRouteCondition[];
 	/** Explicit outcome represented by this route for a Noul Yes/No question. */
 	answer?: boolean;
 }
@@ -124,7 +161,7 @@ export interface AutomationWorkflowNode<
 	body?: AutomationWorkflowGraph;
 }
 
-export type AutomationWorkflowGraphNode = AutomationWorkflowNode;
+type AutomationWorkflowGraphNode = AutomationWorkflowNode;
 
 export interface AutomationControlEdge {
 	id: string;
@@ -229,4 +266,35 @@ export interface AutomationNodeDefinition {
 export interface AutomationNodeCatalog {
 	schemaVersion: number;
 	nodes: readonly AutomationNodeDefinition[];
+}
+
+export interface PptxChartSeries {
+	name: string;
+	/** Numeric values or an exact variable reference resolved at runtime. */
+	values: number[] | string;
+}
+
+export type TemplatePptxReplacement =
+	| { shapeName: string; type: "text"; value: string }
+	| { shapeName: string; type: "image"; value: string }
+	| {
+			shapeName: string;
+			type: "chart";
+			/** Category labels or an exact variable reference resolved at runtime. */
+			categories: string[] | string;
+			/**
+			 * The series, or one exact variable reference to the whole list. The
+			 * form only writes lists, but the server takes the reference too.
+			 */
+			series: PptxChartSeries[] | string;
+	  };
+
+export interface TemplatePptxConfig {
+	templateFile: string;
+	replacements: TemplatePptxReplacement[];
+	/**
+	 * Name of the generated file, without its extension. The server adds a
+	 * timestamp and `.pptx`, and uses `SEMOSS_Export` when this is omitted.
+	 */
+	outputFileName?: string;
 }

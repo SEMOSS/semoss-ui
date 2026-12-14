@@ -113,6 +113,7 @@ export interface Job {
 	progress: number;
 	counts: Record<string, unknown>;
 	error: string;
+	startedAt?: string;
 	finishedAt: string;
 	/** "topics" for the filing pass after onboarding keeps topics. */
 	mode: string;
@@ -133,6 +134,7 @@ export function mapJob(out: Row): Job {
 		progress: num(out.progress),
 		counts: (out.counts ?? {}) as Record<string, unknown>,
 		error: str(out.error),
+		startedAt: str(out.startedAt),
 		finishedAt: str(out.finishedAt),
 		mode: str((out.params as Row | undefined)?.mode),
 		reviewId: str((out.params as Row | undefined)?.reviewId),
@@ -143,7 +145,14 @@ export function mapJob(out: Row): Job {
 	};
 }
 
-export type JobKind = "import" | "classify" | "topic_map";
+export type JobKind =
+	| "import"
+	| "classify"
+	| "topic_map"
+	| "topic_match"
+	| "topic_resort"
+	| "style"
+	| "persona";
 
 export async function getJob(
 	actions: InsightActions,
@@ -173,16 +182,6 @@ export async function startClassify(actions: InsightActions) {
 	);
 }
 
-/** After topics are kept: file the sorted real mail under them, as a classify job. */
-export async function startTopicFiling(actions: InsightActions) {
-	return mapJob(
-		await run(
-			actions,
-			pixel("BrainClassifyThreads", { topics: true, async: true }),
-		),
-	);
-}
-
 export interface OnboardingPerson {
 	id: string;
 	name: string;
@@ -194,6 +193,8 @@ export interface OnboardingPerson {
 	automated: boolean;
 	follow: "following" | "suggested" | "declined" | null;
 	followReason: string;
+	/** Set when the owner linked them to an account. */
+	accountId: string;
 }
 
 /** Strongest first, filtered by relationship ("automated"), follow state, or a name/email search. */
@@ -228,6 +229,7 @@ export async function listPeople(
 				? p.follow
 				: null,
 		followReason: str(p.followReason),
+		accountId: str(p.accountId),
 	}));
 }
 
@@ -294,124 +296,85 @@ export async function saveAccounts(
 		);
 }
 
-export interface TopicSuggestion {
-	id: string;
-	name: string;
-	kind: string;
-	accountId: string;
-	reason: string;
-	threads: number;
-	members: number;
-	sampleSubjects: string[];
-	/** Threads the owner wrote on, and threads with a VIP. */
-	youWrote: number;
-	vipThreads: number;
-	/** Pre-checked: the owner took part, or a VIP is on it. */
-	suggested: boolean;
-	/** The topic model's one line on what the topic covers. */
-	about: string;
-	/** Key people and the outside domains on half its threads or more. */
-	people: { id: string; name: string }[];
-	domains: string[];
-}
-
-export interface TopicSuggestions {
-	topics: TopicSuggestion[];
-	/** Set when no topic model is configured or it failed; topics is then empty. */
-	modelError?: string;
-}
-
-const pendingTopicSuggestions = new WeakMap<
-	InsightActions,
-	Promise<TopicSuggestions>
->();
-
-/** Share only a running generation in this insight; later visits generate afresh. */
-export function suggestTopics(
+/** One outside person kept by email: their own account (no domain, so it claims no one else), external, followed. */
+export async function saveContacts(
 	actions: InsightActions,
-): Promise<TopicSuggestions> {
-	const pending = pendingTopicSuggestions.get(actions);
-	if (pending) return pending;
-
-	// Generation writes suggestions, so overlapping calls must not race each other.
-	const request = requestTopicSuggestions(actions).finally(() => {
-		pendingTopicSuggestions.delete(actions);
-	});
-	pendingTopicSuggestions.set(actions, request);
-	return request;
-}
-
-async function requestTopicSuggestions(
-	actions: InsightActions,
-): Promise<TopicSuggestions> {
-	const out = await run(actions, pixel("BrainSuggestTopics"));
-	return {
-		modelError: out.modelError ? str(out.modelError) : undefined,
-		topics: rows(out.topics).map((t) => ({
-			id: str(t.id),
-			name: str(t.name),
-			kind: str(t.kind),
-			accountId: str(t.accountId),
-			reason: str(t.reason),
-			threads: rows(t.threadIds).length,
-			members: rows(t.memberIds).length,
-			sampleSubjects: rows(t.sampleSubjects).map((x) => str(x)),
-			youWrote: num(t.youWrote),
-			vipThreads: num(t.vipThreads),
-			suggested: t.suggested === true,
-			about: str(t.about),
-			people: rows(t.people).map((p) => ({
-				id: str(p.id),
-				name: str(p.name),
-			})),
-			domains: rows(t.domains).map((d) => str(d)),
-		})),
-	};
-}
-
-export interface KeptTopic {
-	/** Absent for a topic the owner added. */
-	id?: string;
-	name: string;
-	/** Sent only when the owner wrote or changed it. */
-	description?: string;
-	/** Key people the owner took off the topic. */
-	removedPeople?: string[];
-}
-
-/** Accepted and added topics go active under the owner's name; skipped ones are deleted. */
-export async function saveTopics(
-	actions: InsightActions,
-	accepted: KeptTopic[],
-	skipped: string[],
+	people: OnboardingPerson[],
 ) {
-	for (const t of accepted) {
-		const saved = await run(
+	for (const p of people) {
+		const accountId =
+			p.accountId ||
+			str(
+				(
+					await run(
+						actions,
+						pixel("BrainSaveAccount", {
+							account: { name: p.name, kind: "client" },
+						}),
+					)
+				).id,
+			);
+		await run(
 			actions,
-			pixel("BrainSaveTopic", {
-				topic: {
-					...(t.id ? { id: t.id } : {}),
-					name: t.name,
-					...(t.description !== undefined
-						? { description: t.description }
-						: {}),
-					status: "active",
+			pixel("BrainSavePerson", {
+				person: {
+					id: p.id,
+					accountId,
+					relationship: "external",
+					follow: "following",
 				},
 			}),
 		);
-		const topicId = t.id ?? str(saved.id);
-		for (const personId of t.removedPeople ?? [])
-			await run(
-				actions,
-				pixel("BrainSetTopicPerson", {
-					topicId,
-					personId,
-					state: "removed",
-				}),
-			);
 	}
-	for (const id of skipped)
-		await run(actions, pixel("BrainDeleteTopic", { topicId: id }));
+}
+
+/** The connection's setup flags; either is absent on an older server. */
+/** What the owner wrote about their work, one area per line; their topics start from it. */
+export async function getWorkContext(actions: InsightActions): Promise<string> {
+	return str((await run(actions, pixel("BrainGetProfile"))).workContext);
+}
+
+/** Saves it as the server keeps it: trimmed lines, blank ones dropped; empty leaves it to the assistant. */
+export async function saveWorkContext(
+	actions: InsightActions,
+	text: string,
+): Promise<string> {
+	const out = await run(
+		actions,
+		pixel("BrainSaveProfile", { profile: { workContext: text } }),
+	);
+	return str(out.workContext);
+}
+
+export async function getSetupState(actions: InsightActions): Promise<{
+	imported?: boolean;
+	setupDone?: boolean;
+	brainEnabled?: boolean;
+	microsoftSignedIn?: boolean;
+}> {
+	const out = await run(actions, pixel("BrainGetConnection"));
+	const flag = (value: unknown) =>
+		typeof value === "boolean" ? value : undefined;
+	const ms = out.microsoft as Row | undefined;
+	return {
+		imported: flag(out.imported),
+		setupDone: flag(out.setupDone),
+		brainEnabled: flag(out.brainEnabled),
+		microsoftSignedIn: flag(ms?.signedIn),
+	};
+}
+
+/** Setup is over, finished at Open Work or skipped, so Today stops sending the owner back to it. */
+export async function finishSetup(actions: InsightActions): Promise<void> {
+	await run(actions, pixel("BrainFinishSetup"));
+}
+
+/** Starts, once per owner, the background agent that writes their first notes. Never blocks setup. */
+export async function startNotesSetup(
+	actions: InsightActions,
+): Promise<boolean> {
+	const out = await run(actions, pixel("WorkStartNotesSetup"));
+	return out.started === true;
 }
 
 // deletes everything this owner has in Collaboration except the Microsoft link

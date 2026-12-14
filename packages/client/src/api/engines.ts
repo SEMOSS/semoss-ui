@@ -1,5 +1,6 @@
 import { Env, get, post, runPixel } from "@semoss/sdk/react";
 
+/** @public Called by name through `useAPI`. */
 export const getEngines = async (
 	admin: boolean,
 	search: string,
@@ -243,7 +244,7 @@ export const setEngineDisplayName = async (
 	name: string,
 ): Promise<void> => {
 	const response = await runPixel<[boolean]>(
-		`SetEngineDisplayName(engine=[${JSON.stringify(engineId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		`SetEngineDisplayName(engine=[${JSON.stringify(engineId)}], name=[${JSON.stringify(name)}]);`,
 		insightId,
 	);
 	assertPixelSuccess(response.errors);

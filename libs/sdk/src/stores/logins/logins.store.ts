@@ -1,3 +1,4 @@
+import { StoreState } from "@semoss/utility/store";
 import {
 	connectLogin,
 	getLogins,
@@ -19,6 +20,12 @@ export interface LoginsSnapshot {
 	 * upper case (`NATIVE`, `MICROSOFT`, `GOOGLE`, ...).
 	 */
 	logins: Record<string, string>;
+	/**
+	 * The user id of each login the session holds, keyed by provider in upper
+	 * case, as the system config's `loginDetails` names them. A login signed in
+	 * to after the config was read has none until the config is read again.
+	 */
+	accountIds: Record<string, string>;
 	/** The login the session belongs to, such as `NATIVE`, or null when not known. */
 	primaryLogin: string | null;
 	/**
@@ -29,17 +36,18 @@ export interface LoginsSnapshot {
 	connectorAccess: unknown;
 	/** The sign ins this server offers, as the config's `availableProviders` lists them. */
 	availableProviders: { provider: string; isOauth: boolean }[];
-	/** `loading` until the logins are known, `error` when the last read failed. */
-	status: "loading" | "ready" | "error";
+	/** `LOADING` until the logins are known, `ERROR` when the last read failed. */
+	status: "LOADING" | "READY" | "ERROR";
 }
 
 /** What is known before the session's config is read. */
 const EMPTY_SNAPSHOT: LoginsSnapshot = {
 	logins: {},
+	accountIds: {},
 	primaryLogin: null,
 	connectorAccess: null,
 	availableProviders: [],
-	status: "loading",
+	status: "LOADING",
 };
 
 /** The config's offered sign ins, keeping only well formed entries. */
@@ -56,6 +64,36 @@ const normalizeProviders = (
 		: [];
 
 /**
+ * The user id of each login in the config's `loginDetails`, keyed by provider
+ * in upper case. Entries without an id are left out.
+ */
+const parseAccountIds = (value: unknown): Record<string, string> => {
+	const accountIds: Record<string, string> = {};
+	if (typeof value !== "object" || value === null) {
+		return accountIds;
+	}
+	for (const [provider, details] of Object.entries(value)) {
+		const id =
+			typeof details === "object" && details !== null && "id" in details
+				? details.id
+				: null;
+		if (typeof id === "string" && id) {
+			accountIds[provider.toUpperCase()] = id;
+		}
+	}
+	return accountIds;
+};
+
+/** The account ids of the logins the session still holds. */
+const keepHeldAccounts = (
+	accountIds: Record<string, string>,
+	logins: Record<string, string>,
+): Record<string, string> =>
+	Object.fromEntries(
+		Object.entries(accountIds).filter(([provider]) => provider in logins),
+	);
+
+/**
  * What the session is signed in to, for the whole page: every insight, view,
  * and app reads the same logins, so a sign in or out made anywhere shows up
  * everywhere. The insight store fills it from the system config when the page
@@ -63,7 +101,11 @@ const normalizeProviders = (
  * when they show sign in state, sharing one read.
  */
 export class LoginsStore {
-	private snapshot: LoginsSnapshot = EMPTY_SNAPSHOT;
+	/**
+	 * The logins, held privately so the store's public types do not depend on
+	 * how they are kept.
+	 */
+	private readonly state = new StoreState<LoginsSnapshot>(EMPTY_SNAPSHOT);
 
 	/** When the logins were last read, to reuse a recent read. */
 	private readAt = 0;
@@ -79,10 +121,8 @@ export class LoginsStore {
 	 */
 	private sessionVersion = 0;
 
-	private readonly listeners = new Set<() => void>();
-
 	/** The current logins. The same object until they change. */
-	getSnapshot = (): LoginsSnapshot => this.snapshot;
+	getSnapshot = (): LoginsSnapshot => this.state.getSnapshot();
 
 	/**
 	 * Hear about every change to the logins.
@@ -90,23 +130,22 @@ export class LoginsStore {
 	 * @param listener - Called after each change.
 	 * @returns Stops listening.
 	 */
-	subscribe = (listener: () => void): (() => void) => {
-		this.listeners.add(listener);
-		return () => {
-			this.listeners.delete(listener);
-		};
-	};
+	subscribe = (listener: () => void): (() => void) =>
+		this.state.subscribe(listener);
 
 	/**
-	 * Take what the system config says about the session. Its logins are only
-	 * taken while none have been read, since the config is read once per page
-	 * and a later read is newer; its login settings do not change while the
-	 * session lasts.
+	 * Take what the system config says about the session. Its logins and their
+	 * account ids are taken while none have been read, since the config is read
+	 * once per page and a later read is newer; its login settings do not change
+	 * while the session lasts. Once logins are known, a config only adds the
+	 * account id of a login that has none, and only when it names that login the
+	 * same way, so a copy cached for an earlier session never replaces them.
 	 *
 	 * @param config - The system config.
 	 */
 	seed = (config: {
 		logins?: unknown;
+		loginDetails?: unknown;
 		primaryLogin?: unknown;
 		connectorAccess?: unknown;
 		availableProviders?: unknown;
@@ -119,23 +158,45 @@ export class LoginsStore {
 			connectorAccess: config.connectorAccess ?? null,
 			availableProviders: normalizeProviders(config.availableProviders),
 		};
-		if (this.snapshot.status === "loading") {
+		if (this.getSnapshot().status === "LOADING") {
+			const logins = parseLogins(config.logins);
 			this.readAt = Date.now();
-			this.set({
+			this.state.set({
 				...settings,
-				logins: parseLogins(config.logins),
-				status: "ready",
+				logins,
+				accountIds: keepHeldAccounts(
+					parseAccountIds(config.loginDetails),
+					logins,
+				),
+				status: "READY",
 			});
 			return;
 		}
-		const current = this.snapshot;
+		const current = this.getSnapshot();
+		// the config is the only place the account ids come from
+		const configLogins = parseLogins(config.logins);
+		const accountIds = { ...current.accountIds };
+		for (const [provider, id] of Object.entries(
+			keepHeldAccounts(
+				parseAccountIds(config.loginDetails),
+				current.logins,
+			),
+		)) {
+			if (
+				!(provider in accountIds) &&
+				configLogins[provider] === current.logins[provider]
+			) {
+				accountIds[provider] = id;
+			}
+		}
 		if (
 			current.primaryLogin !== settings.primaryLogin ||
 			current.connectorAccess !== settings.connectorAccess ||
 			JSON.stringify(current.availableProviders) !==
-				JSON.stringify(settings.availableProviders)
+				JSON.stringify(settings.availableProviders) ||
+			JSON.stringify(current.accountIds) !== JSON.stringify(accountIds)
 		) {
-			this.set({ ...current, ...settings });
+			this.state.set({ ...current, ...settings, accountIds });
 		}
 	};
 
@@ -149,7 +210,7 @@ export class LoginsStore {
 		this.sessionVersion++;
 		this.request = null;
 		this.readAt = 0;
-		this.set(EMPTY_SNAPSHOT);
+		this.state.set(EMPTY_SNAPSHOT);
 	};
 
 	/**
@@ -166,10 +227,10 @@ export class LoginsStore {
 		maxAgeMs?: number;
 	} = {}): Promise<Record<string, string>> => {
 		if (
-			this.snapshot.status === "ready" &&
+			this.getSnapshot().status === "READY" &&
 			Date.now() - this.readAt < maxAgeMs
 		) {
-			return Promise.resolve(this.snapshot.logins);
+			return Promise.resolve(this.getSnapshot().logins);
 		}
 		if (!this.request) {
 			const sessionVersion = this.sessionVersion;
@@ -180,16 +241,24 @@ export class LoginsStore {
 							return logins;
 						}
 						this.readAt = Date.now();
-						this.set({
-							...this.snapshot,
+						this.state.set({
+							...this.getSnapshot(),
 							logins: logins,
-							status: "ready",
+							// a login signed out of loses its account id
+							accountIds: keepHeldAccounts(
+								this.getSnapshot().accountIds,
+								logins,
+							),
+							status: "READY",
 						});
 						return logins;
 					},
 					(error: unknown) => {
 						if (sessionVersion === this.sessionVersion) {
-							this.set({ ...this.snapshot, status: "error" });
+							this.state.set({
+								...this.getSnapshot(),
+								status: "ERROR",
+							});
 						}
 						throw error;
 					},
@@ -222,7 +291,7 @@ export class LoginsStore {
 		connectLogin({
 			provider: provider,
 			loginPath: loginPath,
-			primaryLogin: this.snapshot.primaryLogin,
+			primaryLogin: this.getSnapshot().primaryLogin,
 		}).finally(() => this.refresh({ maxAgeMs: 0 }).catch(() => undefined));
 
 	/**
@@ -238,7 +307,7 @@ export class LoginsStore {
 	disconnect = async (provider: string): Promise<void> => {
 		// the backend signs out by the upper case key, so compare it that way
 		const loginKey = provider.toUpperCase();
-		const { primaryLogin } = this.snapshot;
+		const { primaryLogin } = this.getSnapshot();
 		if (primaryLogin === null || primaryLogin === loginKey) {
 			throw new SessionLoginDisconnectError();
 		}
@@ -248,14 +317,4 @@ export class LoginsStore {
 			await this.refresh({ maxAgeMs: 0 }).catch(() => undefined);
 		}
 	};
-
-	private set = (next: LoginsSnapshot): void => {
-		this.snapshot = next;
-		for (const listener of this.listeners) {
-			listener();
-		}
-	};
 }
-
-/** The page's logins, shared by every insight and view. */
-export const Logins = new LoginsStore();

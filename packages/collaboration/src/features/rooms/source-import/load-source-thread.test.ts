@@ -58,14 +58,16 @@ it("loads all Brain pages, deduplicates, sorts and excludes restricted source co
 		"source-one",
 	);
 	expect(run).toHaveBeenCalledTimes(2);
+	expect(run.mock.calls[0]?.[0]).toContain("refresh=[true]");
 	expect(run.mock.calls[1]?.[0]).toContain('cursor=["older"]');
+	expect(run.mock.calls[1]?.[0]).not.toContain("refresh=");
 	expect(document.messages.map((message) => message.id)).toEqual([
 		"oldest",
 		"latest",
 	]);
 	expect(sourceThreadMarkdown(document)).not.toContain("Secret");
 	expect(document.limitations).toContain(
-		"Messages excluded from assistant context are not included.",
+		"Excluded messages are not included.",
 	);
 });
 

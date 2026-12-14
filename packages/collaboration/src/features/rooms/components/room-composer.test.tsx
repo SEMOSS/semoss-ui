@@ -221,6 +221,109 @@ describe("RoomComposer", () => {
 		).toBeInTheDocument();
 	});
 
+	it("fills an editable starting point, retains attachments, and waits for Send", async () => {
+		const onSend = vi.fn(async () => undefined);
+		const onDraftChange = vi.fn();
+		const file = new File(["notes"], "notes.txt");
+		renderComposer({
+			starterPrompts: [
+				{
+					id: "summary",
+					title: "Summarize",
+					context: "Summarize the included email thread.",
+				},
+			],
+			initialDraft: { text: "", document: null, files: [file] },
+			onSend,
+			onDraftChange,
+			hideEmptyOptimization: true,
+		});
+		expect(
+			screen.queryByRole("button", { name: "Optimize prompt" }),
+		).toBeNull();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Summarize" }),
+		);
+		const editor = screen.getByRole("textbox", {
+			name: "Message Research agent",
+		});
+		await waitFor(() => expect(editor).toHaveFocus());
+		expect(editor).toHaveTextContent(
+			"Summarize the included email thread.",
+		);
+		expect(
+			screen.queryByRole("group", { name: "Choose a starting point" }),
+		).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Optimize prompt" }),
+		).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Remove notes.txt" }),
+		).toBeVisible();
+		await waitFor(() =>
+			expect(onDraftChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					text: "Summarize the included email thread.",
+					files: [file],
+				}),
+			),
+		);
+		expect(onSend).not.toHaveBeenCalled();
+		await userEvent.click(
+			screen.getByRole("button", {
+				name: "Send message to Research agent",
+			}),
+		);
+		await waitFor(() =>
+			expect(onSend).toHaveBeenCalledExactlyOnceWith({
+				text: "Summarize the included email thread.",
+				files: [file],
+			}),
+		);
+	});
+
+	it("keeps starting points out of the way of an existing draft", async () => {
+		renderComposer({
+			starterPrompts: [
+				{ id: "summary", title: "Summarize", context: "Replace this" },
+			],
+			initialDraft: {
+				text: "My own question",
+				document: null,
+				files: [],
+			},
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByRole("textbox", { name: "Message Research agent" }),
+			).toHaveTextContent("My own question"),
+		);
+		expect(screen.queryByRole("button", { name: "Summarize" })).toBeNull();
+	});
+
+	it.each([
+		{ isSubmitting: true },
+		{ isRunning: true },
+		{ isSendDisabled: true },
+	])(
+		"disables starting points while the conversation is unavailable: %j",
+		(blocked) => {
+			renderComposer({
+				...blocked,
+				starterPrompts: [
+					{
+						id: "summary",
+						title: "Summarize",
+						context: "Summarize this",
+					},
+				],
+			});
+			expect(
+				screen.getByRole("button", { name: "Summarize" }),
+			).toBeDisabled();
+		},
+	);
+
 	it("connects host-owned actions to the retained attachment picker", async () => {
 		renderComposer({
 			actionsTriggerId: "chat-actions",
@@ -387,6 +490,35 @@ describe("RoomComposer", () => {
 			else await waitFor(() => expect(actions).toHaveFocus());
 		},
 	);
+
+	it("lets the session retain a draft when a resolved send was cancelled before submission", async () => {
+		const user = userEvent.setup();
+		const file = new File(["notes"], "notes.txt", { type: "text/plain" });
+		const onSend = vi.fn(async () => undefined);
+		renderComposer({
+			initialDraft: {
+				document: null,
+				text: "Keep for retry",
+				files: [file],
+			},
+			retainUntilSent: true,
+			clearOnSent: false,
+			onSend,
+		});
+		const editor = screen.getByRole("textbox", {
+			name: "Message Research agent",
+		});
+		await user.click(editor);
+		await user.keyboard("{Enter}");
+		expect(onSend).toHaveBeenCalledExactlyOnceWith({
+			text: "Keep for retry",
+			files: [file],
+		});
+		expect(editor).toHaveTextContent("Keep for retry");
+		expect(
+			screen.getByRole("button", { name: "Remove notes.txt" }),
+		).toBeVisible();
+	});
 
 	it("preserves focus claimed by the panel opened from the composer menu", async () => {
 		const user = userEvent.setup();
@@ -809,6 +941,98 @@ describe("RoomComposer", () => {
 		);
 	});
 
+	it("keeps a table paste notice when an error is dismissed and sends the rich draft", async () => {
+		const user = userEvent.setup();
+		const onSend = vi.fn(async () => undefined);
+		renderComposer({ submissionError: "Previous send failed", onSend });
+		const editor = screen.getByRole("textbox", {
+			name: "Message Research agent",
+		});
+		await user.click(editor);
+		fireEvent.paste(editor, {
+			clipboardData: {
+				items: [],
+				types: ["text/html", "text/plain"],
+				getData: (type: string) =>
+					type === "text/html"
+						? '<table><tr><td>Quarter</td><td>100 + %20</td></tr></table><img src="preview.png">'
+						: "Quarter\t100 + %20",
+			},
+		});
+		await waitFor(() =>
+			expect(screen.getByRole("cell", { name: "Quarter" })).toBeVisible(),
+		);
+		const notice = screen.getByText(
+			/Pasted the table; embedded images and resources were omitted/,
+		);
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Previous send failed",
+		);
+		await user.click(screen.getByRole("button", { name: "Dismiss error" }));
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(notice).toBeVisible();
+		expect(screen.getByRole("cell", { name: "100 + %20" })).toBeVisible();
+		await user.click(
+			screen.getByRole("button", {
+				name: "Send message to Research agent",
+			}),
+		);
+		await waitFor(() => expect(onSend).toHaveBeenCalledOnce());
+		expect(onSend).toHaveBeenCalledWith(
+			expect.objectContaining({
+				userContentFormat: "html-v1",
+				userContent: expect.stringContaining("<table>"),
+				files: [],
+			}),
+		);
+	});
+
+	it.each([
+		{
+			name: "a table that cannot be kept as plain text, with the reason",
+			html: "<table><tr><td><table><tr><td>Sales</td><td>100</td></tr></table></td></tr></table>",
+			plain: "Sales\t100",
+			text: "Sales\t100",
+			notice: "Pasted as plain text. Nested tables cannot be pasted. Attach the source document instead.",
+		},
+		{
+			name: "a single spreadsheet cell as text",
+			html: "<table><tr><td>1200</td></tr></table>",
+			plain: "1200",
+			text: "1200",
+			notice: "",
+		},
+		{
+			name: "nothing from a table over the message limit",
+			html: `<table><tr><td>${"a".repeat(8001)}</td><td>b</td></tr></table>`,
+			plain: `${"a".repeat(8001)}\tb`,
+			text: "",
+			notice: "This table exceeds the message limit. Attach the source document instead.",
+		},
+	])("pastes $name", async ({ html, plain, text, notice }) => {
+		const user = userEvent.setup();
+		renderComposer();
+		const editor = screen.getByRole("textbox", {
+			name: "Message Research agent",
+		});
+		await user.click(editor);
+		fireEvent.paste(editor, {
+			clipboardData: {
+				items: [],
+				types: ["text/html", "text/plain"],
+				getData: (type: string) =>
+					type === "text/html" ? html : plain,
+			},
+		});
+		await waitFor(() => {
+			expect(editor.textContent).toBe(text);
+			expect(
+				screen.queryByText(/^(Pasted|This table)/)?.textContent ?? "",
+			).toBe(notice);
+		});
+		expect(screen.queryByRole("table")).toBeNull();
+	});
+
 	it("requires text, prevents duplicate submissions, and restores a failed draft", async () => {
 		const user = userEvent.setup();
 		let rejectSend: (cause: Error) => void = () => undefined;
@@ -847,6 +1071,78 @@ describe("RoomComposer", () => {
 		).toBeInTheDocument();
 		expect(screen.getByRole("alert")).toHaveTextContent("Upload failed");
 	});
+
+	it.each([false, true])(
+		"retains later files and editor changes after a pending send (changed text: %s)",
+		async (shouldEditText) => {
+			const user = userEvent.setup();
+			let finishSend: () => void = () => undefined;
+			const onSend = vi.fn(
+				() =>
+					new Promise<void>((resolve) => {
+						finishSend = resolve;
+					}),
+			);
+			const onDraftChange = vi.fn();
+			const onSent = vi.fn();
+			renderComposer({
+				retainUntilSent: true,
+				onSend,
+				onDraftChange,
+				onSent,
+			});
+			const editor = screen.getByRole("textbox", {
+				name: "Message Research agent",
+			});
+			const first = new File(["first"], "first.txt", {
+				type: "text/plain",
+			});
+			const later = new File(["later"], "later.txt", {
+				type: "text/plain",
+			});
+			fireEvent.change(screen.getByLabelText("Choose attachments"), {
+				target: { files: [first] },
+			});
+			await user.click(editor);
+			pasteText(editor, "First request");
+			await user.keyboard("{Enter}");
+			expect(onSend).toHaveBeenCalledExactlyOnceWith({
+				text: "First request",
+				files: [first],
+			});
+			fireEvent.drop(
+				screen.getByRole("group", {
+					name: "Message composer drop area",
+				}),
+				{
+					dataTransfer: { files: [later] },
+				},
+			);
+			if (shouldEditText) {
+				await user.click(editor);
+				pasteText(editor, "Next request");
+				await waitFor(() =>
+					expect(editor).toHaveTextContent("Next request"),
+				);
+			}
+			const expectedText = shouldEditText ? editor.textContent : "";
+			await act(async () => finishSend());
+			await waitFor(() => expect(onSent).toHaveBeenCalledOnce());
+			expect(
+				screen.queryByRole("button", { name: "Remove first.txt" }),
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Remove later.txt" }),
+			).toBeVisible();
+			expect(editor.textContent).toBe(expectedText);
+			expect(onDraftChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					text: expectedText,
+					files: [later],
+				}),
+			);
+		},
+	);
 
 	it("requires a selected model before enabling Send", async () => {
 		const user = userEvent.setup();
@@ -950,15 +1246,17 @@ describe("RoomComposer", () => {
 			await screen.findByRole("button", { name: "Remove notes.pdf" }),
 		).toBeInTheDocument();
 
+		const clipboard = new File(["clipboard"], "clipboard.txt", {
+			type: "text/plain",
+		});
 		fireEvent.paste(editor, {
 			clipboardData: {
+				types: ["Files"],
+				files: [clipboard],
 				items: [
 					{
 						kind: "file",
-						getAsFile: () =>
-							new File(["clipboard"], "clipboard.txt", {
-								type: "text/plain",
-							}),
+						getAsFile: () => clipboard,
 					},
 				],
 				getData: () => "",

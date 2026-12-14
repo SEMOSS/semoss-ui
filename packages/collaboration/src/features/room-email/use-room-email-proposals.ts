@@ -69,7 +69,7 @@ function readyEmailMessages(turn: AgentTurnSnapshot): ConversationMessage[] {
 	];
 }
 
-/** Restore completed email tools into retained editors without opening any panels. */
+/** Restore completed email tools into retained editors; a draft from the run that just finished opens. */
 export function useRoomEmailProposals({
 	thread,
 	composer,
@@ -77,16 +77,21 @@ export function useRoomEmailProposals({
 	allowedSources,
 	isReady,
 	loadAttachment,
+	onOpen,
 }: {
-	thread: Pick<Thread, "id" | "subject" | "source">;
+	thread: Pick<Thread, "subject" | "source">;
 	composer: EmailEditorStore;
 	snapshot: { turn: AgentTurnSnapshot };
 	allowedSources: Set<string>;
 	isReady: boolean;
 	loadAttachment?: (file: AgentEmailAttachment) => Promise<File>;
+	onOpen?: (draftId: string) => void;
 }): string {
+	const onOpenRef = useRef(onOpen);
+	onOpenRef.current = onOpen;
 	const observedRun = useRef(false);
 	const baseline = useRef<number | null>(null);
+	const hasNewCompletion = useRef(false);
 	const [error, setError] = useState("");
 	useEffect(() => {
 		if (!isReady) return;
@@ -107,6 +112,7 @@ export function useRoomEmailProposals({
 			observedRun.current &&
 			snapshot.turn.phase === "completed" &&
 			snapshot.turn.settlementVersion > baseline.current;
+		hasNewCompletion.current = isNewCompletion;
 		baseline.current = snapshot.turn.settlementVersion;
 		if (!isRunning) observedRun.current = false;
 		// Ordinary generation waits for settlement; a paused send must review its
@@ -128,6 +134,8 @@ export function useRoomEmailProposals({
 		);
 		let selectedSource: string | undefined;
 		let openEmail: SubmittedThreadContext["openEmail"];
+		// only a draft written after the owner's latest message opens; replays stay closed
+		let toOpen: string | undefined;
 		for (const [index, message] of messages.entries()) {
 			if (message.role === "user") {
 				selectedSource = undefined;
@@ -135,9 +143,9 @@ export function useRoomEmailProposals({
 				for (const part of message.parts) {
 					const command =
 						part.type === "text"
-							? readThreadCommand(part.text)
+							? readThreadCommand(part.command ?? part.text)
 							: null;
-					if (command?.context.threadId === thread.id) {
+					if (command) {
 						selectedSource =
 							command.context.selectedSourceMessageId;
 						openEmail = command.context.openEmail;
@@ -156,6 +164,16 @@ export function useRoomEmailProposals({
 						)
 				: undefined;
 			if (target) {
+				if (
+					isSourcedProposal(proposal) &&
+					(target.seed.mode !== proposal.mode ||
+						target.seed.sourceUid !== proposal.sourceMessageId)
+				) {
+					setError(
+						"This change is for a different email or a different kind of draft. Your open draft was kept. Ask in the chat for a separate draft.",
+					);
+					continue;
+				}
 				if (composer.claimProposalRevision(id)) {
 					const state = target.getSnapshot();
 					if (
@@ -165,7 +183,7 @@ export function useRoomEmailProposals({
 						state.bodyRevision !== openEmail.bodyRevision
 					) {
 						setError(
-							"You edited the email while the assistant was writing, so your edits were kept. Ask again to apply the change.",
+							"You edited the email while the change was being written, so your edits were kept. Ask again to apply the change.",
 						);
 					} else {
 						// a reply or forward keeps its thread's subject and has no bcc
@@ -196,6 +214,8 @@ export function useRoomEmailProposals({
 				.emailDrafts.some((draft) => draft.seed.id === id);
 			// a new email needs no source, so any thread or session can open one
 			if (!isSourcedProposal(proposal)) {
+				if (!isOpen && isNewCompletion && index > lastUserIndex)
+					toOpen = id;
 				if (!isOpen)
 					composer.requestEmailDraft(
 						{
@@ -213,25 +233,27 @@ export function useRoomEmailProposals({
 				continue;
 			}
 			if (
-				thread.source?.kind !== "outlook" ||
-				!allowedSources.has(proposal.sourceMessageId) ||
+				(!proposal.sourceMessage &&
+					(thread.source?.kind !== "outlook" ||
+						!allowedSources.has(proposal.sourceMessageId))) ||
 				(selectedSource !== undefined &&
 					proposal.sourceMessageId !== selectedSource)
 			) {
 				if (isNewCompletion && index > lastUserIndex)
 					setError(
-						"This draft does not match the selected, included email. Ask the assistant to try again; nothing was saved.",
+						"This draft does not match the selected, included email. Ask in the chat to try again; nothing was saved.",
 					);
 				continue;
 			}
 			if (isOpen) continue;
+			if (isNewCompletion && index > lastUserIndex) toOpen = id;
 			composer.requestEmailDraft(
 				{
 					id,
 					assistantMessageId: message.runId || message.id,
 					mode: proposal.mode,
 					sourceUid: proposal.sourceMessageId,
-					subject: thread.subject,
+					subject: proposal.sourceMessage?.subject ?? thread.subject,
 					body: proposal.body ?? "",
 					to: proposal.to,
 					cc: proposal.cc,
@@ -239,10 +261,26 @@ export function useRoomEmailProposals({
 				false,
 			);
 		}
+		if (toOpen) onOpenRef.current?.(toOpen);
 	}, [allowedSources, composer, isReady, snapshot.turn, thread]);
 	useEffect(() => {
-		if (!isReady) return;
-		const messages = readyEmailMessages(snapshot.turn);
+		// only the run the effect above (which runs first) saw finish, or one paused to review a send; never history
+		if (
+			!isReady ||
+			(!hasNewCompletion.current &&
+				snapshot.turn.phase !== "awaiting_approval")
+		)
+			return;
+		const lastUser = snapshot.turn.messages.reduce(
+			(last, message, index) => (message.role === "user" ? index : last),
+			-1,
+		);
+		const thisRun = new Set(
+			snapshot.turn.messages.slice(lastUser + 1).map(({ id }) => id),
+		);
+		const messages = readyEmailMessages(snapshot.turn).filter((message) =>
+			thisRun.has(message.id),
+		);
 		for (const message of messages) {
 			for (const part of message.parts) {
 				const proposal = readDraftProposal({
@@ -261,10 +299,16 @@ export function useRoomEmailProposals({
 					.emailDrafts.find((draft) => draft.seed.id === id);
 				if (!target) {
 					setError(
-						"The email for these attachments is no longer open. Ask the assistant to attach them to the current email.",
+						"The email for these attachments is no longer open. Ask in the chat to attach them to the current email.",
 					);
 					continue;
 				}
+				if (
+					isSourcedProposal(proposal) &&
+					(target.seed.mode !== proposal.mode ||
+						target.seed.sourceUid !== proposal.sourceMessageId)
+				)
+					continue;
 				void target.addAgentAttachments(
 					proposal.toolId,
 					proposal.attachments ?? [],

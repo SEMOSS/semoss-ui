@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { useInsight } from "@semoss/sdk/react";
+import { type getSystemConfig, useConfig, useSession } from "@semoss/sdk/react";
 import {
 	Alert,
 	AlertDescription,
@@ -16,12 +16,15 @@ import {
 	TabsTrigger,
 	toast,
 } from "@semoss/ui/next";
+import {
+	isButtonLoginProvider,
+	SAML_LOGIN_PROVIDER,
+} from "../../constants/login-providers.constants";
 import { LoginProviderIcon } from "../login-provider-icon";
 
 /**
  * Username / password providers, in the order they are offered to the user.
- * Anything else the backend reports as a non oauth provider is ignored because
- * it needs its own flow.
+ * The rest sign in with a button, when `isButtonLoginProvider` knows how.
  */
 const CREDENTIAL_PROVIDERS = [
 	{ provider: "native", label: "Native" },
@@ -35,12 +38,37 @@ type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number]["provider"];
 const UNABLE_TO_LOGIN =
 	"Unable to login. Check your credentials and try again.";
 
-export function LoginForm() {
+type LoginProvider = Awaited<
+	ReturnType<typeof getSystemConfig>
+>["availableProviders"][number];
+
+/** The providers while the config is unread, one array so the memo below holds */
+const NO_PROVIDERS: LoginProvider[] = [];
+
+/** What the sign in form needs from its page. */
+export interface LoginFormProps {
+	/**
+	 * Where a sign in that leaves the page comes back to, relative to the page
+	 * when not absolute. Defaults to the page's own address.
+	 */
+	returnUrl?: string;
+}
+
+/**
+ * The shared sign in form: the username / password providers, and a button for
+ * each OAuth or SAML provider, that the server's config turns on. It signs in
+ * through the SDK's `Session`, so the host must call `Session.initialize()` at
+ * start up and gate its app on `useSession((state) => state.status)`.
+ */
+export function LoginForm({ returnUrl }: LoginFormProps) {
 	const usernameId = useId();
 	const passwordId = useId();
 	const otpId = useId();
 
-	const { system, actions } = useInsight();
+	const availableProviders =
+		useConfig((state) => state.config?.availableProviders) ?? NO_PROVIDERS;
+	const login = useSession((state) => state.login);
+	const requestOTP = useSession((state) => state.requestOTP);
 
 	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
@@ -52,8 +80,6 @@ export function LoginForm() {
 	const [error, setError] = useState("");
 	const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
 	const isLoading = loadingProvider !== null;
-
-	const availableProviders = system.config.availableProviders;
 
 	// the username / password providers the backend has turned on
 	const credentialProviders = useMemo(() => {
@@ -74,7 +100,8 @@ export function LoginForm() {
 		}));
 	}, [availableProviders]);
 
-	const hasOAuth = availableProviders.some((val) => val.isOauth);
+	const buttonProviders = availableProviders.filter(isButtonLoginProvider);
+	const hasButtons = buttonProviders.length > 0;
 	const hasCredentials = credentialProviders.length > 0;
 
 	const [loginType, setLoginType] = useState<CredentialProvider | "">(
@@ -122,7 +149,7 @@ export function LoginForm() {
 			if (loginType === "linotp") {
 				// step one, verify the pin and trigger the otp challenge
 				if (!showOTPField) {
-					if (await actions.requestOTP(username, password)) {
+					if (await requestOTP(username, password)) {
 						setShowOTPField(true);
 					} else {
 						setError(UNABLE_TO_LOGIN);
@@ -132,7 +159,7 @@ export function LoginForm() {
 				}
 
 				// step two, confirm the otp to create the session
-				if (!(await actions.login({ type: "linotp", otp: otp }))) {
+				if (!(await login({ type: "linotp", otp: otp }))) {
 					setError(UNABLE_TO_LOGIN);
 				}
 
@@ -141,12 +168,12 @@ export function LoginForm() {
 
 			const loggedIn =
 				loginType === "ldap"
-					? await actions.login({
+					? await login({
 							type: "ldap",
 							username: username,
 							password: password,
 						})
-					: await actions.login({
+					: await login({
 							type: "native",
 							username: username,
 							password: password,
@@ -172,8 +199,8 @@ export function LoginForm() {
 		>
 			<FieldGroup>
 				<div className="flex flex-col items-center gap-1 text-center">
-					<h1 className="font-bold text-2xl">Sign In</h1>
-					<p className="text-balance text-muted-foreground text-sm">
+					<h1 className="text-2xl font-bold">Sign In</h1>
+					<p className="text-muted-foreground text-sm text-balance">
 						Log in to unlock your access
 					</p>
 				</div>
@@ -275,17 +302,12 @@ export function LoginForm() {
 						</Field>
 					</>
 				)}
-				{hasCredentials && hasOAuth && !showOTPField && (
+				{hasCredentials && hasButtons && !showOTPField && (
 					<FieldSeparator>or</FieldSeparator>
 				)}
 
 				{!showOTPField &&
-					availableProviders.map((p) => {
-						// skip ones that aren't oauth
-						if (!p.isOauth) {
-							return null;
-						}
-
+					buttonProviders.map((p) => {
 						return (
 							<Field key={p.provider}>
 								<Button
@@ -296,17 +318,27 @@ export function LoginForm() {
 									onClick={async () => {
 										setLoadingProvider(p.provider);
 
-										await actions
-											.login({
-												type: "oauth",
-												provider: p.provider,
-											})
-											.then(() => {
+										await login(
+											p.provider === SAML_LOGIN_PROVIDER
+												? {
+														type: "saml",
+														returnUrl: returnUrl,
+													}
+												: {
+														type: "oauth",
+														provider: p.provider,
+													},
+										)
+											.then((isLoggedIn) => {
 												setLoadingProvider(null);
 
-												toast.success(
-													`Successfully logged in`,
-												);
+												// false: the backend kept no session to sign in to, or
+												// the page is leaving to sign in
+												if (isLoggedIn) {
+													toast.success(
+														`Successfully logged in`,
+													);
+												}
 											})
 											.catch((e) => {
 												setLoadingProvider(null);

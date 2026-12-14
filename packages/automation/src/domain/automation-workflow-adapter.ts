@@ -3,12 +3,15 @@ import type {
 	AutomationEdge,
 	AutomationNode,
 	AutomationNodeType,
+	JevDecisionConfig,
 	NodeConfig,
 } from "./automation.types";
 import { getAutomationNodeDefinition } from "./automation-node-catalog";
 import type {
 	AutomationBranchClause,
+	AutomationJevQuestion,
 	AutomationJevRoute,
+	AutomationJevRouteCondition,
 	AutomationJsonValue,
 	AutomationNodeDefinition,
 	AutomationNodeGroup,
@@ -17,6 +20,8 @@ import type {
 	AutomationWorkflowNode,
 	AutomationWorkflowNodeConfig,
 	AutomationWorkflowNodeType,
+	TemplatePptxConfig,
+	TemplatePptxReplacement,
 	TriggerBinding,
 } from "./automation-workflow.types";
 
@@ -32,13 +37,6 @@ export type AutomationNodeSources = Record<string, string>;
 
 const MANUAL_TRIGGER: TriggerBinding = { id: "manual", type: "manual" };
 const PYTHON_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-/** DatabaseEngine method per write node. Reads go through execQuery instead. */
-const DATABASE_WRITE_METHODS: Record<string, string | undefined> = {
-	"database.insert": "insertData",
-	"database.update": "updateData",
-	"database.delete": "removeData",
-};
 
 // Drops unfinished "Add input" rows so a blank name never reaches the backend save validator.
 function sanitizeTriggerGlobals(value: unknown): AutomationJsonValue {
@@ -137,10 +135,6 @@ function numberValue(value: unknown, fallback: number): number {
 		: fallback;
 }
 
-function pythonLiteral(value: unknown): string {
-	return JSON.stringify(value ?? "");
-}
-
 function branchClauses(value: unknown): AutomationBranchClause[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((clause) => {
@@ -153,19 +147,123 @@ function branchClauses(value: unknown): AutomationBranchClause[] {
 	});
 }
 
+function jevQuestions(value: unknown): AutomationJevQuestion[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap<AutomationJevQuestion>((question) => {
+		if (!isRecord(question)) return [];
+		const key = question.key;
+		const type = question.type;
+		const instructions = question.instructions;
+		if (
+			typeof key !== "string" ||
+			(type !== "choice" && type !== "score" && type !== "noul") ||
+			typeof instructions !== "string"
+		) {
+			return [];
+		}
+		if (type === "choice") {
+			const criteria = isRecord(question.criteria)
+				? Object.fromEntries(
+						Object.entries(question.criteria).filter(
+							(entry): entry is [string, string] =>
+								typeof entry[1] === "string",
+						),
+					)
+				: {};
+			return [{ key, type, instructions, criteria }];
+		}
+		if (type === "score") {
+			const criteria = Array.isArray(question.criteria)
+				? question.criteria.filter(
+						(level): level is string => typeof level === "string",
+					)
+				: [];
+			return [{ key, type, instructions, criteria }];
+		}
+		const criteria = isRecord(question.criteria)
+			? Object.fromEntries(
+					Object.entries(question.criteria).filter(
+						(entry): entry is [string, string] =>
+							(entry[0] === "true" || entry[0] === "false") &&
+							typeof entry[1] === "string",
+					),
+				)
+			: undefined;
+		return [
+			{
+				key,
+				type,
+				instructions,
+				...(criteria ? { criteria } : {}),
+			},
+		];
+	});
+}
+
+function jevRouteConditions(value: unknown): AutomationJevRouteCondition[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((condition) => {
+		if (!isRecord(condition)) return [];
+		const {
+			questionKey,
+			field,
+			operator,
+			value: expected,
+			option,
+		} = condition;
+		if (
+			typeof questionKey !== "string" ||
+			!["choice", "score", "noul", "confidence", "probability"].includes(
+				String(field),
+			) ||
+			![
+				"equals",
+				"notEquals",
+				"greaterThan",
+				"greaterThanOrEqual",
+				"lessThan",
+				"lessThanOrEqual",
+			].includes(String(operator)) ||
+			(typeof expected !== "string" && typeof expected !== "number")
+		) {
+			return [];
+		}
+		return [
+			{
+				questionKey,
+				field: field as AutomationJevRouteCondition["field"],
+				operator: operator as AutomationJevRouteCondition["operator"],
+				value: expected,
+				...(typeof option === "string" ? { option } : {}),
+			},
+		];
+	});
+}
+
 function jevRoutes(value: unknown): AutomationJevRoute[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((route) => {
-		if (!route || typeof route !== "object") return [];
-		const candidate = route as Partial<AutomationJevRoute>;
-		return typeof candidate.id === "string" &&
-			typeof candidate.description === "string"
+		if (!isRecord(route)) return [];
+		return typeof route.id === "string" &&
+			typeof route.description === "string"
 			? [
 					{
-						id: candidate.id,
-						description: candidate.description,
-						...(typeof candidate.answer === "boolean"
-							? { answer: candidate.answer }
+						id: route.id,
+						description: route.description,
+						...(route.match === "any"
+							? { match: "any" as const }
+							: route.match === "all"
+								? { match: "all" as const }
+								: {}),
+						...(Array.isArray(route.conditions)
+							? {
+									conditions: jevRouteConditions(
+										route.conditions,
+									),
+								}
+							: {}),
+						...(typeof route.answer === "boolean"
+							? { answer: route.answer }
 							: {}),
 					},
 				]
@@ -173,157 +271,89 @@ function jevRoutes(value: unknown): AutomationJevRoute[] {
 	});
 }
 
-function isRoutingWorkflowType(type: AutomationWorkflowNodeType): boolean {
-	return type === "control.if" || type === "control.jev";
+function legacyJevQuestions(
+	config: AutomationWorkflowNodeConfig,
+): AutomationJevQuestion[] {
+	const type = config.questionType === "noul" ? "noul" : "choice";
+	const routes = jevRoutes(config.clauses);
+	return [
+		{
+			key: "route",
+			type,
+			instructions: stringValue(config.question),
+			...(type === "choice"
+				? {
+						criteria: Object.fromEntries(
+							routes.map((route) => [
+								route.id,
+								route.description,
+							]),
+						),
+					}
+				: {}),
+		},
+	];
 }
 
-/**
- * Shows the direct SDK implementation before the server has persisted its canonical copy.
- * Saving a generated node always replaces this preview with the authoritative backend renderer.
- */
-export function getGeneratedPythonPreview(step: AutomationNode): string {
-	const type = step.workflowType;
-	const config = type
-		? mergeCanvasConfig(type, step.config, step.workflowConfig ?? {})
-		: {};
-	const category = type
-		? getWorkflowNodeDefinition(type)?.category
-		: undefined;
-	// Byte-for-byte the server's AutomationSourceRenderer.triggerSource. The save path
-	// compares the persisted trigger source against that template to decide whether the
-	// node is still generated, so drift here would mark every untouched trigger custom.
-	if (type === "trigger.start") {
-		return `# Declare globals in trigger.start config.globals.
-# Define optional setup here; return a map only for additional runtime values.
-def run(scope):
-    return {}
-`;
-	}
-	if (category === "database") {
-		// execQuery only runs reads. Each write operation has its own method, the same
-		// mapping AutomationSourceRenderer.databaseWriteSource applies server side.
-		const writeMethod = DATABASE_WRITE_METHODS[type ?? ""];
-		if (writeMethod) {
-			return `from ai_server import DatabaseEngine
-
-ENGINE_ID = ${pythonLiteral(config.engineId)}
-QUERY = ${pythonLiteral(config.query)}
-
-def run(scope):
-    database = DatabaseEngine(engine_id=scope.resolve(ENGINE_ID))
-    return database.${writeMethod}(query=scope.resolve(QUERY))
-`;
+function legacyJevRoutes(
+	config: AutomationWorkflowNodeConfig,
+): AutomationJevRoute[] {
+	const type = config.questionType === "noul" ? "noul" : "choice";
+	const threshold = numberValue(
+		config.confidenceThreshold,
+		type === "noul" ? 0.5 : 0,
+	);
+	return jevRoutes(config.clauses).map((route) => {
+		if (type === "choice") {
+			return {
+				id: route.id,
+				description: route.description,
+				match: "all",
+				conditions: [
+					{
+						questionKey: "route",
+						field: "choice",
+						operator: "equals",
+						value: route.id,
+					},
+					...(threshold > 0
+						? [
+								{
+									questionKey: "route",
+									field: "confidence" as const,
+									operator: "greaterThanOrEqual" as const,
+									value: threshold,
+								},
+							]
+						: []),
+				],
+			};
 		}
-		return `from ai_server import DatabaseEngine
+		const isYes = route.answer === true;
+		return {
+			id: route.id,
+			description: route.description,
+			match: "all",
+			conditions: [
+				{
+					questionKey: "route",
+					field: "noul",
+					operator: isYes ? "greaterThanOrEqual" : "lessThan",
+					value: 0.5,
+				},
+				{
+					questionKey: "route",
+					field: "noul",
+					operator: isYes ? "greaterThanOrEqual" : "lessThanOrEqual",
+					value: isYes ? threshold : 1 - threshold,
+				},
+			],
+		};
+	});
+}
 
-ENGINE_ID = ${pythonLiteral(config.engineId)}
-QUERY = ${pythonLiteral(config.query)}
-
-def run(scope):
-    database = DatabaseEngine(engine_id=scope.resolve(ENGINE_ID))
-    return database.execQuery(query=scope.resolve(QUERY), return_pandas=False)
-`;
-	}
-	if (category === "model") {
-		return `from ai_server import ModelEngine
-
-ENGINE_ID = ${pythonLiteral(config.engineId)}
-PROMPT = ${pythonLiteral(config.prompt ?? config.text)}
-
-def run(scope):
-    model = ModelEngine(engine_id=scope.resolve(ENGINE_ID))
-    return model.ask(command=scope.resolve(PROMPT))
-`;
-	}
-	if (category === "storage") {
-		return `from ai_server import StorageEngine
-
-ENGINE_ID = ${pythonLiteral(config.engineId)}
-STORAGE_PATH = ${pythonLiteral(config.path)}
-
-def run(scope):
-    storage = StorageEngine(engine_id=scope.resolve(ENGINE_ID))
-    return storage.list(scope.resolve(STORAGE_PATH))
-`;
-	}
-	if (category === "data") {
-		return `SOURCE = ${pythonLiteral(config.source)}
-PATH = ${pythonLiteral(config.path)}
-
-def run(scope):
-    return extract_data_element(scope.resolve(SOURCE), scope.resolve(PATH))
-`;
-	}
-	if (category === "vector") {
-		return `from ai_server import VectorEngine
-
-ENGINE_ID = ${pythonLiteral(config.engineId)}
-QUERY = ${pythonLiteral(config.value)}
-
-def run(scope):
-    vector = VectorEngine(engine_id=scope.resolve(ENGINE_ID))
-    return vector.nearestNeighbor(search_statement=scope.resolve(QUERY), limit=5)
-`;
-	}
-	if (type === "function.execute") {
-		return `from ai_server import FunctionEngine
-import json
-
-ENGINE_ID = ${pythonLiteral(config.engineId)}
-ARGUMENTS = ${pythonLiteral(config.arguments)}
-
-def run(scope):
-    function = FunctionEngine(engine_id=scope.resolve(ENGINE_ID))
-    return function.execute(parameterMap=json.loads(scope.resolve(ARGUMENTS)))
-`;
-	}
-	if (type === "app.pixel") {
-		return `from semoss import Insight
-import json
-
-APP_ID = ${pythonLiteral(config.appId)}
-PIXEL = ${pythonLiteral(config.pixel)}
-
-def run(scope):
-    app_id = scope.resolve(APP_ID)
-    pixel = scope.resolve(PIXEL)
-    if app_id:
-        pixel = "LoadApp(project=" + json.dumps(app_id) + "); " + pixel
-    return Insight().run_pixel(pixel, raw=False)
-`;
-	}
-	if (type === "control.wait") {
-		return `import time
-
-SECONDS = ${pythonLiteral(config.durationSeconds)}
-
-def run(scope):
-    seconds = float(SECONDS)
-    time.sleep(seconds)
-    return {"waitedSeconds": seconds}
-`;
-	}
-	if (type === "control.if") {
-		const clauses = branchClauses(config.clauses);
-		return `CLAUSES = ${pythonLiteral(clauses)}
-
-def run(scope):
-	for clause in CLAUSES:
-		if bool(eval(scope.resolve(clause["condition"]))):
-			return {"branch": "case:" + clause["id"], "value": True}
-	return {"branch": "else", "value": False}
-`;
-	}
-	if (type === "control.jev") {
-		return "# Jev decisions execute through the server-owned TypeSafe engine.\n";
-	}
-	return `# Write arbitrary Python for this automation node here.
-# scope is a read-only, run-local mapping: inputs, globals, metadata, and prior outputs by outputVar.
-# Read required values with scope["outputVar"] and optional values with scope.get("outputVar").
-# Return a JSON-shaped value to pass data to the next node.
-def run(scope):
-    return {}
-`;
+function isRoutingWorkflowType(type: AutomationWorkflowNodeType): boolean {
+	return type === "control.if" || type === "control.jev";
 }
 
 /**
@@ -355,6 +385,7 @@ function canvasTypeForWorkflow(
 	if (type === "control.wait") return "wait";
 	if (type === "control.loop") return "loop";
 	if (isRoutingWorkflowType(type)) return "branch";
+	if (type === "export.template_pptx") return "export.template_pptx";
 	return "app";
 }
 
@@ -370,6 +401,7 @@ function defaultCanvasConfig(
 			engineId,
 			operation: type === "database.query" ? "query" : "write",
 			expression: stringValue(config.query),
+			parameters: jsonArrayValue(config.parameters),
 			limit: numberValue(config.limit, 50),
 			commit: config.commit !== false,
 		};
@@ -380,9 +412,7 @@ function defaultCanvasConfig(
 				? "embeddings"
 				: type === "model.vision"
 					? "vision"
-					: type === "model.ner"
-						? "ner"
-						: "llm";
+					: "llm";
 		return {
 			engineId,
 			operation,
@@ -393,8 +423,6 @@ function defaultCanvasConfig(
 			image: stringValue(config.image),
 			urls: jsonArrayValue(config.urls),
 			prompt: stringValue(config.prompt),
-			entities: jsonArrayValue(config.entities),
-			maskEntities: jsonArrayValue(config.maskEntities),
 		};
 	}
 	if (category === "storage") {
@@ -521,14 +549,28 @@ function defaultCanvasConfig(
 		return { clauses: branchClauses(config.clauses) };
 	}
 	if (type === "control.jev") {
+		const questions = jevQuestions(config.questions);
+		const routes = jevRoutes(config.clauses);
+		const hasRuleRoutes = routes.some(
+			(route) => (route.conditions?.length ?? 0) > 0,
+		);
 		return {
 			engineId,
 			state: stringValue(config.state),
-			question: stringValue(config.question),
-			questionType: config.questionType === "noul" ? "noul" : "choice",
-			clauses: jevRoutes(config.clauses),
-			confidenceThreshold: numberValue(config.confidenceThreshold, 0),
+			questions:
+				questions.length > 0 ? questions : legacyJevQuestions(config),
+			clauses: hasRuleRoutes ? routes : legacyJevRoutes(config),
 			paramValues: jsonObjectValue(config.paramValues),
+		};
+	}
+	if (type === "export.template_pptx") {
+		const outputFileName = stringValue(config.outputFileName);
+		return {
+			templateFile: stringValue(config.templateFile),
+			replacements: Array.isArray(config.replacements)
+				? (config.replacements as unknown as TemplatePptxReplacement[])
+				: [],
+			...(outputFileName ? { outputFileName } : {}),
 		};
 	}
 	return {
@@ -537,11 +579,25 @@ function defaultCanvasConfig(
 	};
 }
 
+/**
+ * Projects both current and legacy persisted JEV configuration into the canvas contract.
+ * Kept public because local drafts created before the multi-question editor may bypass the
+ * workflow-document adapter when the editor restores them.
+ */
+export function normalizeJevDecisionConfig(
+	config: AutomationWorkflowNodeConfig,
+): JevDecisionConfig {
+	return defaultCanvasConfig("control.jev", config) as JevDecisionConfig;
+}
+
 function withPythonSource(
 	type: AutomationWorkflowNodeType,
 	config: AutomationWorkflowNodeConfig,
 ): AutomationWorkflowNodeConfig {
-	if (type === "trigger.start") return config;
+	if (type !== "developer.python") {
+		const { pythonSource: _pythonSource, ...typedConfig } = config;
+		return typedConfig;
+	}
 	const pythonSource = stringValue(config.pythonSource);
 	return pythonSource ? { ...config, pythonSource } : config;
 }
@@ -578,6 +634,8 @@ function canvasTypeToWorkflow(
 			return "control.if";
 		case "app":
 			return "app.pixel";
+		case "export.template_pptx":
+			return "export.template_pptx";
 	}
 }
 
@@ -605,8 +663,14 @@ function mergeCanvasConfig(
 
 	if (category === "database") {
 		const expression = getConfigValue(config, "expression");
+		const parameters = getConfigValue(config, "parameters");
 		const limit = getConfigValue(config, "limit");
 		if (typeof expression === "string") next.query = expression;
+		if (typeof parameters === "string") {
+			next.parameters = parameters.trim()
+				? (parsedJsonValue(parameters) ?? parameters)
+				: [];
+		}
 		if (type === "database.query") {
 			if (typeof limit === "number") next.limit = limit;
 		}
@@ -618,8 +682,6 @@ function mergeCanvasConfig(
 		const image = getConfigValue(config, "image");
 		const urls = getConfigValue(config, "urls");
 		const paramValues = getConfigValue(config, "paramValues");
-		const entities = getConfigValue(config, "entities");
-		const maskEntities = getConfigValue(config, "maskEntities");
 		if (typeof command === "string") {
 			if (type === "model.embeddings") next.text = command;
 			else next.prompt = command;
@@ -638,14 +700,6 @@ function mergeCanvasConfig(
 			} else {
 				delete next.paramValues;
 			}
-		}
-		if (type === "model.ner" && typeof entities === "string") {
-			next.entities = parsedJsonValue(entities) ?? entities;
-		}
-		if (type === "model.ner" && typeof maskEntities === "string") {
-			next.maskEntities = maskEntities.trim()
-				? (parsedJsonValue(maskEntities) ?? maskEntities)
-				: [];
 		}
 	}
 	if (category === "storage") {
@@ -798,29 +852,33 @@ function mergeCanvasConfig(
 	}
 	if (type === "control.jev") {
 		const state = getConfigValue(config, "state");
-		const question = getConfigValue(config, "question");
-		const questionType = getConfigValue(config, "questionType");
-		const confidenceThreshold = getConfigValue(
-			config,
-			"confidenceThreshold",
-		);
 		const paramValues = getConfigValue(config, "paramValues");
 		if (typeof state === "string") next.state = state;
-		if (typeof question === "string") next.question = question;
-		if (questionType === "choice" || questionType === "noul") {
-			next.questionType = questionType;
-		}
-		if (typeof confidenceThreshold === "number") {
-			next.confidenceThreshold = confidenceThreshold;
-		}
 		if (typeof paramValues === "string") {
 			next.paramValues = paramValues.trim()
 				? (parsedJsonValue(paramValues) ?? paramValues)
 				: {};
 		}
-		next.clauses = (
-			config as Extract<NodeConfig, { clauses: unknown }>
-		).clauses;
+		const jevConfig = config as Extract<
+			NodeConfig,
+			{ questions: unknown; clauses: unknown }
+		>;
+		next.questions = jevConfig.questions;
+		next.clauses = jevConfig.clauses;
+		delete next.question;
+		delete next.questionType;
+		delete next.confidenceThreshold;
+	}
+	if (type === "export.template_pptx") {
+		const pptxConfig = config as TemplatePptxConfig;
+		next.templateFile = pptxConfig.templateFile;
+		next.replacements =
+			pptxConfig.replacements as unknown as AutomationWorkflowNodeConfig["replacements"];
+		if (pptxConfig.outputFileName) {
+			next.outputFileName = pptxConfig.outputFileName;
+		} else {
+			delete next.outputFileName;
+		}
 	}
 	return next;
 }
@@ -864,7 +922,7 @@ function canvasNodeFromWorkflow(
 		structuredClone(normalizeWorkflowConfig(node.config)),
 	);
 	const workflowConfig =
-		node.type === "trigger.start" ||
+		node.type !== "developer.python" ||
 		typeof nodeSources[node.id] !== "string"
 			? persistedConfig
 			: { ...persistedConfig, pythonSource: nodeSources[node.id] };
@@ -1003,11 +1061,7 @@ export function getCanvasNodeSources(
 				? Object.entries(getCanvasNodeSources(step.body.nodes))
 				: [];
 			const type = step.workflowType ?? canvasTypeToWorkflow(step.type);
-			if (
-				type === "trigger.start" ||
-				isRoutingWorkflowType(type) ||
-				step.workflowCodeMode !== "custom"
-			) {
+			if (type !== "developer.python") {
 				return bodySources;
 			}
 			const source = step.workflowConfig?.pythonSource;
@@ -1028,18 +1082,13 @@ function canvasNodeToWorkflow(step: AutomationNode): AutomationWorkflowNode {
 		step.config,
 		step.workflowConfig ?? structuredClone(definition.defaultConfig),
 	);
-	// Every other node's Python is persisted as its own file under automation-nodes/,
-	// so carrying a copy in the config would duplicate it. The trigger has no such
-	// file: AutomationRuntime.triggerSource reads its optional setup source straight
-	// out of this config, making this the only place it can live.
-	const { pythonSource, ...persistedConfig } = config;
+	// Explicit Python is persisted as its own file under automation-nodes/.
+	const persistedConfig = { ...config };
+	delete persistedConfig.pythonSource;
 	if (type === "trigger.start") {
 		persistedConfig.globals = sanitizeTriggerGlobals(
 			persistedConfig.globals,
 		);
-		if (typeof pythonSource === "string" && pythonSource.trim() !== "") {
-			persistedConfig.pythonSource = pythonSource;
-		}
 	}
 	return {
 		id: step.id,
@@ -1050,9 +1099,7 @@ function canvasNodeToWorkflow(step: AutomationNode): AutomationWorkflowNode {
 			: { outputVar: step.outputVar }),
 		position: step.position,
 		config: persistedConfig,
-		codeMode: isRoutingWorkflowType(type)
-			? "generated"
-			: (step.workflowCodeMode ?? definition.defaultCodeMode),
+		codeMode: type === "developer.python" ? "custom" : "generated",
 		...(step.body
 			? {
 					body: canvasGraphToWorkflow(
@@ -1203,13 +1250,7 @@ export function validateCanvasWorkflowNode(
 			errors.push("A media path or media URL is required");
 		}
 	}
-	// Source is only rejected once written: an untouched node saves with no source and the
-	// server persists its generated scaffold instead.
-	if (
-		type !== "trigger.start" &&
-		!isRoutingWorkflowType(type) &&
-		node.workflowCodeMode === "custom"
-	) {
+	if (type === "developer.python") {
 		const source = stringValue(config.pythonSource);
 		if (source.trim() !== "" && !definesRunEntryPoint(source)) {
 			errors.push("a top-level run(scope) function");
@@ -1224,32 +1265,151 @@ export function validateCanvasWorkflowNode(
 		}
 	}
 	if (type === "control.jev") {
+		const questions = jevQuestions(config.questions);
 		const routes = jevRoutes(config.clauses);
-		const questionType = config.questionType === "noul" ? "noul" : "choice";
+		const questionKeys = new Set<string>();
+		const questionsByKey = new Map<string, AutomationJevQuestion>();
+		if (questions.length === 0) {
+			errors.push("At least one Jev question is required");
+		}
+		for (const question of questions) {
+			if (!PYTHON_IDENTIFIER_PATTERN.test(question.key)) {
+				errors.push(
+					"Each Jev response key must start with a letter or underscore and contain only letters, numbers, and underscores",
+				);
+			}
+			if (questionKeys.has(question.key)) {
+				errors.push("Jev response keys must be unique");
+			}
+			questionKeys.add(question.key);
+			questionsByKey.set(question.key, question);
+			if (!question.instructions.trim()) {
+				errors.push(`Question "${question.key}" needs instructions`);
+			}
+			if (
+				question.type === "choice" &&
+				(!question.criteria ||
+					Array.isArray(question.criteria) ||
+					Object.keys(question.criteria).length === 0)
+			) {
+				errors.push(
+					`Question "${question.key}" needs at least one choice`,
+				);
+			} else if (
+				question.type === "choice" &&
+				question.criteria &&
+				!Array.isArray(question.criteria) &&
+				Object.entries(question.criteria).some(
+					([key, description]) =>
+						key.trim() === "" || description.trim() === "",
+				)
+			) {
+				errors.push(
+					`Question "${question.key}" needs a key and description for every choice`,
+				);
+			}
+			if (
+				question.type === "score" &&
+				(!Array.isArray(question.criteria) ||
+					question.criteria.length < 2)
+			) {
+				errors.push(
+					`Question "${question.key}" needs at least two rubric levels`,
+				);
+			} else if (
+				question.type === "score" &&
+				Array.isArray(question.criteria) &&
+				question.criteria.some((level) => level.trim() === "")
+			) {
+				errors.push(
+					`Question "${question.key}" needs a description for every rubric level`,
+				);
+			}
+			if (
+				question.type === "noul" &&
+				(!question.criteria ||
+					Array.isArray(question.criteria) ||
+					Object.keys(question.criteria).length !== 2 ||
+					!("true" in question.criteria) ||
+					!("false" in question.criteria) ||
+					question.criteria.true.trim() === "" ||
+					question.criteria.false.trim() === "")
+			) {
+				errors.push(
+					`Question "${question.key}" needs descriptions for Yes and No`,
+				);
+			}
+		}
 		if (routes.length === 0) {
 			errors.push("At least one route is required");
 		} else if (routes.some((route) => route.description.trim() === "")) {
 			errors.push("Each route description is required");
 		}
-		if (
-			questionType === "noul" &&
-			(routes.length !== 2 ||
-				routes.filter((route) => route.answer === true).length !== 1 ||
-				routes.filter((route) => route.answer === false).length !== 1)
-		) {
-			errors.push(
-				"Yes / No decisions require one Yes path and one No path",
-			);
-		}
-		const minimumConfidence = questionType === "noul" ? 0.5 : 0;
-		if (
-			typeof config.confidenceThreshold !== "number" ||
-			config.confidenceThreshold < minimumConfidence ||
-			config.confidenceThreshold > 1
-		) {
-			errors.push(
-				`Minimum confidence must be from ${minimumConfidence} through 1`,
-			);
+		for (const route of routes) {
+			if (!route.conditions?.length) {
+				errors.push(
+					`Route "${route.description || route.id}" needs a rule`,
+				);
+				continue;
+			}
+			for (const condition of route.conditions) {
+				const question = questionsByKey.get(condition.questionKey);
+				if (!question) {
+					errors.push(
+						`Route "${route.description || route.id}" references an unknown question`,
+					);
+					continue;
+				}
+				const fields =
+					question.type === "choice"
+						? ["choice", "confidence", "probability"]
+						: question.type === "score"
+							? ["score", "confidence", "probability"]
+							: ["noul"];
+				if (!fields.includes(condition.field)) {
+					errors.push(
+						`Route "${route.description || route.id}" uses an answer measure that does not match question "${question.key}"`,
+					);
+				}
+				if (
+					condition.field === "choice" &&
+					(question.type !== "choice" ||
+						!question.criteria ||
+						Array.isArray(question.criteria) ||
+						!(String(condition.value) in question.criteria))
+				) {
+					errors.push(
+						`Route "${route.description || route.id}" must use a configured choice`,
+					);
+				}
+				if (condition.field === "probability") {
+					const validOptions =
+						question.type === "choice" &&
+						question.criteria &&
+						!Array.isArray(question.criteria)
+							? Object.keys(question.criteria)
+							: question.type === "score" &&
+									Array.isArray(question.criteria)
+								? question.criteria.map((_, index) =>
+										String(index),
+									)
+								: [];
+					if (
+						!condition.option ||
+						!validOptions.includes(condition.option)
+					) {
+						errors.push(
+							`Route "${route.description || route.id}" must use a configured probability option`,
+						);
+					}
+				}
+				if (
+					typeof condition.value === "number" &&
+					(condition.value < 0 || condition.value > 1)
+				) {
+					errors.push("Jev thresholds must be from 0 through 1");
+				}
+			}
 		}
 	}
 	if (type === "control.loop") {
@@ -1363,7 +1523,7 @@ export function validateCanvasWorkflowConnections(
 		? []
 		: [
 				type === "control.jev"
-					? "Every route and the low-confidence path must be connected"
+					? "Every route and the fallback path must be connected"
 					: "Every condition and the Else path must be connected",
 			];
 }

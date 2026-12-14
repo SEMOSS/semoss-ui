@@ -2,16 +2,17 @@ import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import {
 	type AutomationWorkflowDocument,
+	buildAutomationImportSaveAggregate,
 	downloadAutomationExport,
 	downloadN8nExport,
 	parseAutomationImportFileAsync,
 } from "@semoss/automation";
-import { usePixel } from "@semoss/sdk/react";
+import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
 import {
 	Button,
 	Card,
-	CardContent,
+	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
@@ -21,7 +22,6 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	H3,
 	P,
 	Select,
 	SelectContent,
@@ -33,9 +33,9 @@ import {
 } from "@semoss/ui/next";
 import { encodeTextToBase64 } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
-import { useSession } from "@/hooks";
 
 interface AutomationImportExportCardProps {
+	/** The automation project whose workflow is imported and exported */
 	project: Project;
 }
 
@@ -66,10 +66,16 @@ function isSavedAutomation(value: unknown): value is SavedAutomation {
 	);
 }
 
+/**
+ * Import and export an automation's workflow: export it as an automation file
+ * or for n8n, and import a file, choosing a model engine for the model steps
+ * that have none and a replacement for each database engine the user cannot
+ * use before it is saved.
+ */
 export const AutomationImportExportCard = ({
 	project,
 }: AutomationImportExportCardProps) => {
-	const runPixel = useSession((state) => state.runPixel);
+	const { run: runPixel } = useSessionInsight();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [isExporting, setIsExporting] = useState(false);
 	const [isImporting, setIsImporting] = useState(false);
@@ -264,8 +270,12 @@ export const AutomationImportExportCard = ({
 					}),
 				},
 			};
+			const aggregate = buildAutomationImportSaveAggregate(
+				pendingImport,
+				document,
+			);
 			const response = await runPixel(
-				`SaveAutomation(project=${JSON.stringify([project.project_id])}, json=${JSON.stringify([encodeTextToBase64(JSON.stringify(document))])}, nodeSources=${JSON.stringify([encodeTextToBase64(JSON.stringify(pendingImport.nodeSources))])});`,
+				`SaveAutomation(project=${JSON.stringify([project.project_id])}, json=${JSON.stringify([encodeTextToBase64(aggregate.definitionJson)])}, nodeSources=${JSON.stringify([encodeTextToBase64(aggregate.nodeSourcesJson)])});`,
 			);
 			if (response.errors.length > 0) {
 				throw new Error(response.errors.join("\n"));
@@ -293,62 +303,68 @@ export const AutomationImportExportCard = ({
 
 	return (
 		<>
-			<Card className="gap-1 p-4">
-				<CardHeader className="px-0">
-					<CardTitle>
-						<H3>Automation Workflow</H3>
-					</CardTitle>
+			<Card>
+				<CardHeader>
+					<CardTitle>Automation Workflow</CardTitle>
 					<CardDescription>
 						Importing replaces the current workflow. Exporting here
 						only downloads the automation definition, not the full
 						project.
 					</CardDescription>
+					<CardAction className="flex flex-col gap-2 self-center sm:flex-row">
+						<input
+							ref={fileInputRef}
+							type="file"
+							accept=".json,application/json"
+							className="sr-only"
+							tabIndex={-1}
+							aria-hidden="true"
+							onChange={(event) => {
+								const file = event.target.files?.[0];
+								event.target.value = "";
+								if (file) void selectImportFile(file);
+							}}
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isExporting}
+							onClick={() => fileInputRef.current?.click()}
+						>
+							{isImporting ? (
+								<Spinner className="size-4" />
+							) : (
+								<UploadIcon aria-hidden />
+							)}
+							Import Workflow
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isExporting}
+							onClick={() => void exportAutomation("native")}
+						>
+							{isExporting ? (
+								<Spinner className="size-4" />
+							) : (
+								<DownloadIcon aria-hidden />
+							)}
+							Export SEMOSS
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isExporting}
+							onClick={() => void exportAutomation("n8n")}
+						>
+							<DownloadIcon aria-hidden />
+							Export n8n
+						</Button>
+					</CardAction>
 				</CardHeader>
-				<CardContent className="flex flex-wrap gap-2 px-0">
-					<input
-						ref={fileInputRef}
-						type="file"
-						accept=".json,application/json"
-						className="sr-only"
-						onChange={(event) => {
-							const file = event.target.files?.[0];
-							event.target.value = "";
-							if (file) void selectImportFile(file);
-						}}
-					/>
-					<Button
-						variant="outline"
-						disabled={isImporting || isExporting}
-						onClick={() => fileInputRef.current?.click()}
-					>
-						{isImporting ? (
-							<Spinner className="size-4" />
-						) : (
-							<UploadIcon className="size-4" />
-						)}
-						Import workflow
-					</Button>
-					<Button
-						variant="outline"
-						disabled={isImporting || isExporting}
-						onClick={() => void exportAutomation("native")}
-					>
-						{isExporting ? (
-							<Spinner className="size-4" />
-						) : (
-							<DownloadIcon className="size-4" />
-						)}
-						Export SEMOSS
-					</Button>
-					<Button
-						variant="outline"
-						disabled={isImporting || isExporting}
-						onClick={() => void exportAutomation("n8n")}
-					>
-						<DownloadIcon className="size-4" />
-						Export n8n
-					</Button>
-				</CardContent>
 			</Card>
 			<Dialog
 				open={pendingImport !== null}

@@ -30,6 +30,10 @@ export const PromptBuilderContextStep = (props: {
 	setBuilderValue: (builderStepKey: string, value: string | string[]) => void;
 }) => {
 	const baseId = useId();
+	const title = props.builder.title.value;
+	if (title !== undefined && typeof title !== "string") {
+		throw new Error("Prompt title must be a string");
+	}
 	const [cfgLibraryModels, setCfgLibraryModels] = useState(
 		InitialCfgLibraryEngineState,
 	);
@@ -64,8 +68,8 @@ export const PromptBuilderContextStep = (props: {
 	return (
 		<StyledStepPaper>
 			<div>
-				<h2 className="font-semibold text-lg">Create Prompt</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<h2 className="text-lg font-semibold">Create Prompt</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
 					Construct your prompt by providing the context and inputs.
 					The context provides supplementary information so the model
 					can better understand the ask and generate a more tailored
@@ -73,13 +77,13 @@ export const PromptBuilderContextStep = (props: {
 				</p>
 			</div>
 			<div className="mt-6 grid grid-cols-[1fr_2fr] gap-4">
-				<p className="pt-1 font-medium text-sm">Prompt Details</p>
+				<p className="pt-1 text-sm font-medium">Prompt Details</p>
 				<div className="flex flex-col gap-3">
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor={`${baseId}-name`}>Name</Label>
 						<Input
 							id={`${baseId}-name`}
-							value={props.builder.title.value ?? ""}
+							value={typeof title === "string" ? title : ""}
 							onChange={(e) =>
 								props.setBuilderValue("title", e.target.value)
 							}
@@ -138,7 +142,7 @@ export const PromptBuilderContextStep = (props: {
 			</div>
 			<div className="mt-4 flex flex-col gap-2">
 				<div className="flex items-center justify-between pb-1">
-					<p className="font-medium text-sm">Prompt Context</p>
+					<p className="text-sm font-medium">Prompt Context</p>
 					<PromptBuilderContextTestDialogButton
 						disabled={isPromptContextTestDisabled}
 						llm={props.builder.model.value as string}

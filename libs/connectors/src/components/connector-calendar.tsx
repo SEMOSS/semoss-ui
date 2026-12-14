@@ -4,7 +4,14 @@ import {
 	ChevronRightIcon,
 	ListIcon,
 } from "lucide-react";
-import { type ReactNode, type Ref, useId, useState } from "react";
+import {
+	type ReactNode,
+	type Ref,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	Button,
@@ -28,6 +35,7 @@ import type {
 	ConnectorCalendarDay as CalendarDay,
 	CalendarEventSchedule,
 	CalendarView,
+	ConnectorEventMark,
 } from "../core/connector-calendar";
 import type { CalendarWindow } from "../core/use-calendar-window";
 import type { ConnectorQuery } from "../core/use-connector-query";
@@ -41,22 +49,29 @@ const isCalendarView = (value: string): value is CalendarView =>
 	VIEWS.some((view) => view === value);
 
 /** Calendar canvas and agenda, shared by providers. */
-export interface ConnectorCalendarProps<T> {
+interface ConnectorCalendarProps<T> {
 	calendar: CalendarWindow;
 	query: ConnectorQuery<CalendarDay<T>[]>;
 	serviceName: string;
 	account?: ConnectorAccount;
 	onSignIn?: () => Promise<boolean>;
-	focusRef?: Ref<HTMLDivElement>;
+	/** The agenda list, for row and missing-row focus restoration. */
+	focusRef?: Ref<HTMLUListElement>;
 	limitNote?: string;
 	getTitle: (event: T) => string;
 	getEventKey: (event: T) => string;
 	getEventLabel?: (event: T) => string;
 	getSchedule?: (event: T) => CalendarEventSchedule;
+	/** The host's mark on an event in the canvas, or nothing for an event without one. */
+	getEventMark?: (event: T) => ConnectorEventMark | undefined;
 	onOpenEvent: (event: T, itemKey: string) => void;
 	renderEvent: (event: T, day: Date) => ReactNode;
 	/** Buttons at the end of the toolbar, such as refresh. */
 	actions?: ReactNode;
+	/** A host may keep a rail in agenda mode or request a responsive full calendar. */
+	presentation?: "default" | "agenda" | "calendar";
+	/** Opens the host's full calendar independently of external calendar links. */
+	onOpenCalendar?: () => void;
 }
 
 /** Switch date spans and toggle between the calendar canvas and list view. */
@@ -72,12 +87,34 @@ export const ConnectorCalendar = <T,>({
 	getEventKey,
 	getEventLabel,
 	getSchedule,
+	getEventMark,
 	onOpenEvent,
 	renderEvent,
 	actions,
+	presentation = "default",
+	onOpenCalendar,
 }: ConnectorCalendarProps<T>) => {
 	const { t, i18n } = useTranslation("connectors");
-	const [isGridOpen, setIsGridOpen] = useState(true);
+	const [isGridRequested, setIsGridRequested] = useState(true);
+	const [isNarrow, setIsNarrow] = useState(false);
+	const containerRef = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const element = containerRef.current;
+		if (presentation !== "calendar" || !element) return;
+		const measure = () => {
+			const width = element.getBoundingClientRect().width;
+			// Retained hidden panels report zero until their slot is visible.
+			if (width > 0) setIsNarrow(width < 640);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [presentation]);
+	const isGridOpen =
+		presentation !== "agenda" &&
+		isGridRequested &&
+		!(presentation === "calendar" && isNarrow);
 	const gridId = useId();
 	const days = query.data ?? [];
 	const titles = new Map(
@@ -123,12 +160,12 @@ export const ConnectorCalendar = <T,>({
 		isGridOpen && calendar.view !== "month" && isCanvasAvailable;
 	return (
 		<div
-			ref={focusRef}
+			ref={containerRef}
 			dir={i18n.dir()}
-			className="@container/calendar flex min-h-0 flex-1 flex-col"
+			className="@container/calendar flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
 		>
-			<div className="flex shrink-0 flex-wrap items-center gap-x-2 border-border border-b bg-muted/10 px-2">
-				<div className="flex min-w-0 flex-1 @lg/calendar:basis-0 basis-full items-center gap-1 py-1">
+			<div className="border-border bg-muted/10 flex shrink-0 flex-wrap items-center gap-x-2 border-b px-2">
+				<div className="flex min-w-0 flex-1 basis-full items-center gap-1 py-1 @lg/calendar:basis-0">
 					<ConnectorIconButton
 						icon={ChevronLeftIcon}
 						isDirectional
@@ -138,7 +175,7 @@ export const ConnectorCalendar = <T,>({
 					<span
 						title={label}
 						aria-live="polite"
-						className="min-w-0 flex-1 truncate text-center font-medium text-sm"
+						className="min-w-0 flex-1 truncate text-center text-sm font-medium"
 					>
 						{label}
 					</span>
@@ -158,57 +195,76 @@ export const ConnectorCalendar = <T,>({
 					</Button>
 				</div>
 				<div className="ms-auto flex flex-wrap items-center justify-end gap-1 py-1">
-					<Select
-						value={calendar.view}
-						onValueChange={(value) => {
-							if (isCalendarView(value)) calendar.setView(value);
-						}}
-						dir={i18n.dir()}
-					>
-						<SelectTrigger
-							size="sm"
-							aria-label={t("calendar.view")}
-							className="h-8 w-auto min-w-24 gap-2 bg-background text-xs shadow-none"
+					{presentation !== "agenda" ? (
+						<Select
+							value={calendar.view}
+							onValueChange={(value) => {
+								if (isCalendarView(value))
+									calendar.setView(value);
+							}}
+							dir={i18n.dir()}
 						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							{VIEWS.map((view) => (
-								<SelectItem key={view} value={view}>
-									{t(`calendar.${view}`)}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						className="min-w-32 text-xs shadow-none"
-						aria-expanded={isGridOpen}
-						aria-controls={
-							isGridOpen && isCanvasAvailable ? gridId : undefined
-						}
-						onClick={() => setIsGridOpen((open) => !open)}
-					>
-						{isGridOpen ? (
-							<ListIcon aria-hidden />
-						) : (
+							<SelectTrigger
+								size="sm"
+								aria-label={t("calendar.view")}
+								className="bg-background h-8 w-auto min-w-24 gap-2 text-xs shadow-none"
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{VIEWS.map((view) => (
+									<SelectItem key={view} value={view}>
+										{t(`calendar.${view}`)}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					) : null}
+					{presentation !== "agenda" &&
+					!(presentation === "calendar" && isNarrow) ? (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							className="min-w-32 text-xs shadow-none"
+							aria-expanded={isGridOpen}
+							aria-controls={
+								isGridOpen && isCanvasAvailable
+									? gridId
+									: undefined
+							}
+							onClick={() => setIsGridRequested((open) => !open)}
+						>
+							{isGridOpen ? (
+								<ListIcon aria-hidden />
+							) : (
+								<CalendarDaysIcon aria-hidden />
+							)}
+							{t(
+								isGridOpen
+									? "calendar.listView"
+									: "calendar.calendarView",
+							)}
+						</Button>
+					) : null}
+					{onOpenCalendar ? (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={onOpenCalendar}
+						>
 							<CalendarDaysIcon aria-hidden />
-						)}
-						{t(
-							isGridOpen
-								? "calendar.listView"
-								: "calendar.calendarView",
-						)}
-					</Button>
+							{t("calendar.openCalendar")}
+						</Button>
+					) : null}
 					{actions}
 				</div>
 			</div>
 			{limitNote && query.status === "ready" ? (
 				<Muted
 					aria-live="polite"
-					className="shrink-0 border-border border-b bg-muted/30 px-3 py-2 text-xs"
+					className="border-border bg-muted/30 shrink-0 border-b px-3 py-2 text-xs"
 				>
 					{limitNote}
 				</Muted>
@@ -225,7 +281,7 @@ export const ConnectorCalendar = <T,>({
 						</Muted>
 					) : null}
 					{query.status === "loading" ? (
-						<output className="px-3 py-1 text-muted-foreground text-xs">
+						<output className="text-muted-foreground px-3 py-1 text-xs">
 							{t("common.loading")}
 						</output>
 					) : null}
@@ -236,11 +292,12 @@ export const ConnectorCalendar = <T,>({
 						getEventKey={getEventKey}
 						getEventLabel={getEventLabel}
 						getSchedule={getSchedule}
+						getEventMark={getEventMark}
 						onOpenEvent={onOpenEvent}
 					/>
 				</div>
 			) : (
-				<ScrollArea className="[&>div>div]:block! min-h-0 flex-1">
+				<ScrollArea className="min-h-0 flex-1 [&>div>div]:block!">
 					{isGridOpen && isCanvasAvailable ? (
 						<div id={gridId}>
 							<ConnectorCalendarMonth
@@ -259,14 +316,19 @@ export const ConnectorCalendar = <T,>({
 					) : (
 						<>
 							{!isGridOpen ? (
-								<H4 className="border-border border-b bg-muted px-3 py-2 font-medium text-xs">
+								<H4 className="border-border bg-muted border-b px-3 py-2 text-xs font-medium">
 									{t("calendar.agenda")}
 								</H4>
 							) : null}
-							<ul>
+							<ul
+								ref={focusRef}
+								tabIndex={-1}
+								aria-label={t("calendar.agenda")}
+								className="focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2"
+							>
 								{shownDays.map(({ day, events }) => (
 									<li key={formatLocalDateKey(day)}>
-										<H4 className="sticky top-0 z-10 border-border border-b bg-muted px-3 py-2 font-medium text-xs">
+										<H4 className="border-border bg-muted sticky top-0 z-10 border-b px-3 py-2 text-xs font-medium">
 											{formatDayHeading(
 												day,
 												i18n.language,
@@ -289,16 +351,18 @@ export const ConnectorCalendar = <T,>({
 										)}
 									</li>
 								))}
+								{shownDays.length === 0 ? (
+									<li>
+										<Muted className="px-3 py-8 text-center">
+											{t(
+												limitNote
+													? "calendar.noLoadedEvents"
+													: "calendar.emptyRange",
+											)}
+										</Muted>
+									</li>
+								) : null}
 							</ul>
-							{shownDays.length === 0 ? (
-								<Muted className="px-3 py-8 text-center">
-									{t(
-										limitNote
-											? "calendar.noLoadedEvents"
-											: "calendar.emptyRange",
-									)}
-								</Muted>
-							) : null}
 						</>
 					)}
 				</ScrollArea>

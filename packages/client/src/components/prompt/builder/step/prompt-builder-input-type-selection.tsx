@@ -12,6 +12,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@semoss/ui/next";
+import { isRecord } from "@semoss/utility/object";
 import {
 	INPUT_TYPE_DATABASE,
 	INPUT_TYPE_DISPLAY,
@@ -47,15 +48,33 @@ export const PromptBuilderInputTypeSelection = (props: {
 	const [newOption, setNewOption] = useState<string>("");
 
 	useEffect(() => {
-		if (
-			props.inputType === INPUT_TYPE_SELECT &&
-			props.inputTypeMeta?.options
-		) {
-			setSelectOptions(props.inputTypeMeta.options);
-		} else if (props.inputType === INPUT_TYPE_SELECT) {
-			setSelectOptions([]);
+		if (props.inputType === INPUT_TYPE_SELECT) {
+			const meta = props.inputTypeMeta;
+			if (meta == null || (isRecord(meta) && meta.options == null)) {
+				setSelectOptions([]);
+			} else if (
+				isRecord(meta) &&
+				Array.isArray(meta.options) &&
+				meta.options.every((option) => typeof option === "string")
+			) {
+				setSelectOptions(meta.options);
+			} else {
+				throw new Error("Invalid prompt select options");
+			}
 		}
 	}, [props.inputType, props.inputTypeMeta]);
+
+	const selectedMeta = props.inputTypeMeta;
+	if (
+		(props.inputType === INPUT_TYPE_VECTOR ||
+			props.inputType === INPUT_TYPE_DATABASE) &&
+		selectedMeta != null &&
+		typeof selectedMeta !== "string"
+	) {
+		throw new Error("Invalid prompt input selection");
+	}
+	const selectedMetaValue =
+		typeof selectedMeta === "string" ? selectedMeta : "";
 
 	const showMetaSelector =
 		props.inputType === INPUT_TYPE_VECTOR ||
@@ -186,7 +205,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 							{INPUT_TYPE_HELP_TEXT[props.inputType] && (
 								<Tooltip disableHoverableContent={false}>
 									<TooltipTrigger asChild>
-										<Info className="h-3.5 w-3.5 cursor-pointer text-muted-foreground" />
+										<Info className="text-muted-foreground h-3.5 w-3.5 cursor-pointer" />
 									</TooltipTrigger>
 									<TooltipContent className="max-w-xs">
 										<p>
@@ -234,7 +253,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 										{selectOptions.map((option) => (
 											<span
 												key={option}
-												className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary text-xs"
+												className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
 											>
 												{option}
 												<button
@@ -242,7 +261,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 													onClick={() =>
 														removeOption(option)
 													}
-													className="ml-0.5 rounded-full hover:bg-primary/20"
+													className="hover:bg-primary/20 ml-0.5 rounded-full"
 												>
 													<X className="h-3 w-3" />
 												</button>
@@ -253,7 +272,7 @@ export const PromptBuilderInputTypeSelection = (props: {
 							</>
 						) : (
 							<Select
-								value={(props.inputTypeMeta as string) ?? ""}
+								value={selectedMetaValue}
 								onValueChange={(val) =>
 									props.setInputType(
 										props.inputToken.index,
@@ -267,10 +286,10 @@ export const PromptBuilderInputTypeSelection = (props: {
 									<SelectValue
 										placeholder={`Select ${getMetaSelectorLabel()}`}
 									>
-										{(props.inputTypeMeta as string)
+										{selectedMetaValue
 											? getMetaSelectorDisplay(
-													props.inputTypeMeta as string,
-												) || props.inputTypeMeta
+													selectedMetaValue,
+												) || selectedMetaValue
 											: undefined}
 									</SelectValue>
 								</SelectTrigger>

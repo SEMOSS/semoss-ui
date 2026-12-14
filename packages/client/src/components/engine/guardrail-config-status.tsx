@@ -10,7 +10,7 @@ import {
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { GuardrailFileStatus } from "./engine-guardrail-settings.constants";
 
-export interface GuardrailConfigStatusProps {
+interface GuardrailConfigStatusProps {
 	/** State of the stored pipeline file, as reported by the backend. */
 	status: GuardrailFileStatus;
 
@@ -74,7 +74,7 @@ export const GuardrailConfigStatus = ({
 						Guardrails are not enabled yet.
 					</span>{" "}
 					This engine has no pipeline file, so every request and
-					response reaches the model unchecked. {savingHint}
+					response reaches it unchecked. {savingHint}
 				</GuardrailNotice>
 			)}
 

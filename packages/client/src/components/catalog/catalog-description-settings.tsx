@@ -36,7 +36,7 @@ const toForm = (
 	...(showAbout ? { markdown: String(metadata.markdown || "") } : {}),
 });
 
-export interface CatalogDescriptionSettingsProps {
+interface CatalogDescriptionSettingsProps {
 	/** The entry's current metadata (an engine or project record). */
 	metadata: Record<string, unknown>;
 	/** User's permission for the entry. */
@@ -178,7 +178,8 @@ export const CatalogDescriptionSettings = ({
 							disabled={isSaving}
 							data-testid={`${testIdPrefix}--save-btn`}
 						>
-							{isSaving ? <Spinner className="size-4" /> : "Save"}
+							{isSaving ? <Spinner className="size-4" /> : null}
+							{isSaving ? "Saving..." : "Save"}
 						</Button>
 					</CardAction>
 				)}

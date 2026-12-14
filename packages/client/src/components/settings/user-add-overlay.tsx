@@ -1,10 +1,17 @@
 import { Download, Shield, Upload } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import type { UserSearchResult } from "@semoss/sdk";
+import type { ModelUsageLimit, UserSearchResult } from "@semoss/sdk";
+import { useConfig } from "@semoss/sdk/react";
 import {
-	Avatar,
-	AvatarFallback,
+	findModelUsageLimitProblem,
+	ModelUsageLimitEditor,
+	type ModelUsageLimitEditorHandle,
+	PersonIdentity,
+	toExplicitUsageLimit,
+	UsageLimitGuideButton,
+} from "@semoss/shared";
+import {
 	Button,
 	Dialog,
 	DialogContent,
@@ -15,9 +22,6 @@ import {
 	Item,
 	ItemActions,
 	ItemContent,
-	ItemDescription,
-	ItemMedia,
-	ItemTitle,
 	Label,
 	Select,
 	SelectContent,
@@ -29,13 +33,13 @@ import {
 	ToggleGroupItem,
 	toast,
 } from "@semoss/ui/next";
-import { createUser, editMemberInfo } from "@/api";
+import { createUser, editMemberInfo } from "@/api/auth";
 import {
 	DirectoryPersonSearch,
 	getPersonLabel,
 } from "@/features/directory-person-search/directory-person-search";
-import { useConfig, useSettings } from "@/hooks";
-import type { ApiResponse } from "@/types";
+import { useSettings } from "@/hooks/useSettings";
+import type { ApiResponse } from "@/types/types";
 
 interface User {
 	id: string;
@@ -48,11 +52,8 @@ interface User {
 	phone?: string;
 	phoneextension?: string;
 	username?: string;
-	model_usage_restriction?: string;
-	model_usage_frequency?: string;
-	model_max_tokens?: number;
-	model_max_response_time?: number;
-	unit?: string;
+	/** The person's default for all models, or null for no limit defined */
+	model_usage_limit?: ModelUsageLimit | null;
 }
 
 interface EditUserForm {
@@ -71,11 +72,6 @@ interface EditUserForm {
 	exporter: boolean;
 	publisher: boolean;
 	type: string;
-	model_usage_restriction?: string;
-	model_usage_frequency?: string;
-	model_max_tokens?: number;
-	model_max_response_time?: number;
-	unit?: string;
 }
 
 const passwordValidate = (password: string) => {
@@ -134,9 +130,7 @@ const isEntryMode = (value: string): value is EntryMode =>
 	value === "directory" || value === "manual";
 
 /** Values the form starts from for a new member */
-const NEW_USER_VALUES: Partial<EditUserForm> = {
-	model_usage_restriction: "null",
-};
+const NEW_USER_VALUES: Partial<EditUserForm> = {};
 
 /** Lets a toggle label wrap instead of overflowing a narrow dialog */
 const ENTRY_MODE_ITEM_CLASS = "h-auto min-h-9 flex-1 whitespace-normal py-1.5";
@@ -160,17 +154,22 @@ interface UserAddOverlayProps {
 	onClose: (success: boolean) => void;
 }
 
+/**
+ * Adds a member, or edits one, in a dialog: their sign in and contact details,
+ * their User's Total Model Limit and their platform permissions. A new member
+ * can be found in the organization's directory when it is available.
+ */
 export const UserAddOverlay = (props: UserAddOverlayProps) => {
 	const { open = false, user = null, onClose = () => null } = props;
 
 	const availableProviders = useConfig(
-		(state) => state.config.availableProviders,
+		(state) => state.config?.availableProviders ?? [],
 	);
 	const { adminMode } = useSettings();
 
 	const isNewUser = user === null;
 	const isDirectoryAvailable = useConfig(
-		(state) => state.config.msGraphLookup === true,
+		(state) => state.config?.msGraphLookup === true,
 	);
 	const [entryMode, setEntryMode] = useState<EntryMode>("directory");
 	const [selectedPerson, setSelectedPerson] =
@@ -181,13 +180,26 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 	const canFindInDirectory = isNewUser && isDirectoryAvailable;
 	const isFindingInDirectory =
 		canFindInDirectory && entryMode === "directory";
+	// the default for all models, kept beside the form; a new key starts its editor again
+	const [usageLimit, setUsageLimit] = useState<ModelUsageLimit | null>(
+		user?.model_usage_limit ?? null,
+	);
+	const [limitKey, setLimitKey] = useState(0);
+	const limitProblem = findModelUsageLimitProblem(usageLimit, {
+		source: "ALL_MODELS",
+		isCostAvailable: true,
+	});
+	// the limit's problems show from the first save they stop
+	const [shouldShowLimitProblems, setShouldShowLimitProblems] =
+		useState(false);
+	const limitEditorRef = useRef<ModelUsageLimitEditorHandle>(null);
 
 	const {
 		control,
 		reset,
 		handleSubmit,
 		watch,
-		formState: { errors },
+		formState: { errors, isSubmitting },
 	} = useForm<EditUserForm>({
 		defaultValues: {
 			id: user?.id,
@@ -200,32 +212,26 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 			exporter: user?.exporter,
 			publisher: user?.exporter,
 			type: user?.type,
-			model_usage_restriction: user?.model_usage_restriction
-				? user?.model_usage_restriction
-				: "null",
-			model_usage_frequency: user?.model_usage_frequency,
-			model_max_tokens: user?.model_max_tokens,
-			model_max_response_time: user?.model_max_response_time,
 		},
 	});
 
 	useEffect(() => {
 		// reset on open or close
-		reset({
-			...(user || {}),
-			model_usage_restriction: user?.model_usage_restriction ?? "null", // always set default for new user
-		});
+		reset({ ...(user || {}) });
+		setUsageLimit(user?.model_usage_limit ?? null);
+		setLimitKey((key) => key + 1);
+		setShouldShowLimitProblems(false);
 	}, [user, reset]);
 
 	const type = watch("type", "");
-	const limitType = watch("model_usage_restriction", "");
 	const email = watch("email");
 	const userId = watch("id", "");
 	const userName = watch("name", "");
 	const isSaveDisabled =
 		!userId?.trim() ||
 		!userName?.trim() ||
-		(isFindingInDirectory && !selectedPerson);
+		(isFindingInDirectory && !selectedPerson) ||
+		isSubmitting;
 
 	/**
 	 * Closes the overlay, clearing the directory choice and, for a new member,
@@ -234,8 +240,11 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 	const handleClose = (success: boolean) => {
 		setEntryMode("directory");
 		setSelectedPerson(null);
+		setShouldShowLimitProblems(false);
 		if (isNewUser) {
 			reset(NEW_USER_VALUES);
+			setUsageLimit(null);
+			setLimitKey((key) => key + 1);
 		}
 		onClose(success);
 	};
@@ -271,25 +280,17 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 		}
 	};
 
-	const usageRestritctionTypes: Record<string, string> = {
-		null: "None",
-		token: "Token",
-		compute: "Compute time",
-	};
-	const frequencyTypes: Record<string, string> = {
-		DAY: "Daily",
-		WEEK: "Weekly",
-		MONTH: "Monthly",
-		YEAR: "Yearly",
-		ALL_TIME: "All time",
-	};
-	const unitTypes: string[] = ["milliseconds"];
-
 	/**
 	 * Create / edit the user
 	 */
 	const editUser = handleSubmit(
 		async (data: EditUserForm) => {
+			// a limit that cannot be saved stops the save and shows why
+			if (limitProblem) {
+				setShouldShowLimitProblems(true);
+				limitEditorRef.current?.focusFirstProblem();
+				return;
+			}
 			if (email !== user?.email) {
 				data.newEmail = email;
 			}
@@ -304,24 +305,11 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 					  }
 					| null = null;
 
-				if (data.model_usage_restriction === "token") {
-					data.model_max_response_time = null;
-				}
-				if (data.model_usage_restriction === "compute") {
-					data.model_max_tokens = null;
-				}
-				if (data.model_usage_restriction === "null") {
-					data.model_usage_restriction = null;
-					data.model_max_response_time = null;
-					data.model_max_tokens = null;
-					data.model_usage_frequency = null;
-				}
-
 				if (isNewUser) {
-					response = await createUser(
-						adminMode,
-						data as unknown as Record<string, unknown>,
-					);
+					response = await createUser(adminMode, {
+						...data,
+						model_usage_limit: usageLimit,
+					});
 				} else {
 					if (
 						data.exporter === undefined ||
@@ -336,7 +324,13 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 							data.exporter = false;
 						}
 					}
-					response = await editMemberInfo(adminMode, data);
+					response = await editMemberInfo(adminMode, {
+						...data,
+						exporter: data.exporter,
+						publisher: data.publisher,
+						// an empty limit says no limit defined, which clears a limit the member has
+						model_usage_limit: toExplicitUsageLimit(usageLimit),
+					});
 				}
 
 				if (!response) {
@@ -366,6 +360,10 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 		},
 		(e) => {
 			console.warn(e);
+			// the limit's problems show beside the fields' errors
+			if (limitProblem) {
+				setShouldShowLimitProblems(true);
+			}
 
 			const errorMessages = [];
 			for (const error in e) {
@@ -396,7 +394,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 				className="max-h-[85vh] max-w-3xl overflow-y-auto"
 			>
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{isNewUser ? "Add Member" : "Edit Member"}
 					</DialogTitle>
 				</DialogHeader>
@@ -405,7 +403,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 						<section className="space-y-3">
 							<p
 								id={entryModeLabelId}
-								className="font-medium text-sm"
+								className="text-sm font-medium"
 							>
 								How do you want to add this person?
 							</p>
@@ -444,26 +442,18 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 
 					{isFindingInDirectory ? (
 						<section className="space-y-3">
-							<p className="font-medium text-sm">Person</p>
+							<p className="text-sm font-medium">Person</p>
 							{selectedPerson ? (
 								<Item variant="outline" size="sm">
-									<ItemMedia>
-										<Avatar className="size-8">
-											<AvatarFallback className="text-muted-foreground text-sm">
-												{getPersonLabel(selectedPerson)
-													.charAt(0)
-													.toUpperCase()}
-											</AvatarFallback>
-										</Avatar>
-									</ItemMedia>
 									<ItemContent className="min-w-0">
-										<ItemTitle className="block w-full truncate">
-											{getPersonLabel(selectedPerson)}
-										</ItemTitle>
-										<ItemDescription className="truncate">
-											{selectedPerson.email ??
-												"Microsoft account"}
-										</ItemDescription>
+										<PersonIdentity
+											name={getPersonLabel(
+												selectedPerson,
+											)}
+											type={selectedPerson.type ?? ""}
+											id={selectedPerson.id}
+											email={selectedPerson.email}
+										/>
 									</ItemContent>
 									<ItemActions>
 										<Button
@@ -488,12 +478,12 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 						className="space-y-3"
 						hidden={isFindingInDirectory}
 					>
-						<p className="font-medium text-sm">Credentials</p>
+						<p className="text-sm font-medium">Credentials</p>
 						<div className="grid gap-4">
 							<Controller
 								name="type"
 								control={control}
-								rules={{}}
+								rules={{ required: isNewUser }}
 								render={({ field }) => {
 									const availableTypeLabels =
 										availableProviders.map(
@@ -509,7 +499,9 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 
 									return (
 										<div className="grid gap-1.5">
-											<Label>Type</Label>
+											<Label>
+												{isNewUser ? "Type *" : "Type"}
+											</Label>
 											<Select
 												disabled={!isNewUser}
 												value={
@@ -526,13 +518,13 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 												</SelectTrigger>
 												<SelectContent>
 													{availableProviders.map(
-														(option, i) => {
+														(option) => {
 															return (
 																<SelectItem
 																	value={
 																		option.label
 																	}
-																	key={`type-${option.label}-${i}`}
+																	key={`type-${option.label}`}
 																>
 																	{
 																		option.label
@@ -621,7 +613,8 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 									name="password"
 									control={control}
 									rules={{
-										required: false,
+										// a new native user signs in with the password the admin sets here
+										required: isNewUser,
 										minLength: 8,
 										validate: (value) =>
 											passwordValidate(value),
@@ -629,7 +622,11 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 									render={({ field }) => {
 										return (
 											<div className="grid gap-1.5">
-												<Label>Password</Label>
+												<Label>
+													{isNewUser
+														? "Password *"
+														: "Password"}
+												</Label>
 												<Input
 													type="password"
 													value={
@@ -664,7 +661,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 						className="space-y-3"
 						hidden={isFindingInDirectory}
 					>
-						<p className="font-medium text-sm">Details</p>
+						<p className="text-sm font-medium">Details</p>
 						<div className="grid gap-4">
 							<Controller
 								name="name"
@@ -808,221 +805,39 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 						className="space-y-3"
 						hidden={isFindingInDirectory && !selectedPerson}
 					>
-						<p className="font-medium text-sm">
-							Model Limit Restrictions
+						<p className="text-sm font-medium">
+							User's Total Model Limit
 						</p>
-						<div className="grid gap-4">
-							<Controller
-								name="model_usage_restriction"
-								defaultValue={"null"}
-								control={control}
-								rules={{ required: true }}
-								render={({ field }) => {
-									return (
-										<div className="grid gap-1.5">
-											<Label>Limit Type</Label>
-											<Select
-												value={
-													field.value
-														? field.value
-														: ""
-												}
-												onValueChange={(value) => {
-													field.onChange(value);
-												}}
-												data-testid="model-usage-restriction"
-											>
-												<SelectTrigger>
-													<SelectValue placeholder="Select limit type" />
-												</SelectTrigger>
-												<SelectContent>
-													{Object.entries(
-														usageRestritctionTypes,
-													).map((option, _i) => {
-														return (
-															<SelectItem
-																value={
-																	option[0]
-																}
-																key={`LimitType-${option[0]}`}
-															>
-																{option[1]}
-															</SelectItem>
-														);
-													})}
-												</SelectContent>
-											</Select>
-										</div>
-									);
-								}}
-							/>
-							{limitType === "token" && (
-								<Controller
-									name="model_max_tokens"
-									control={control}
-									rules={{ required: true }}
-									render={({ field }) => {
-										return (
-											<div className="grid gap-1.5">
-												<Label>Max Tokens</Label>
-												<Input
-													type="number"
-													value={
-														field.value
-															? field.value
-															: ""
-													}
-													onChange={(e) => {
-														field.onChange(
-															Number(
-																e.target.value,
-															),
-														);
-													}}
-													data-testid="model-max-tokens"
-												/>
-											</div>
-										);
-									}}
-								/>
-							)}
-							{limitType === "compute" && (
-								<div className="grid gap-4 md:grid-cols-[2fr_1fr]">
-									<Controller
-										name="model_max_response_time"
-										control={control}
-										rules={{ required: true }}
-										render={({ field }) => {
-											return (
-												<div className="grid gap-1.5">
-													<Label>
-														Max Response Time
-													</Label>
-													<Input
-														type="number"
-														value={
-															field.value
-																? field.value
-																: ""
-														}
-														onChange={(e) => {
-															field.onChange(
-																Number(
-																	e.target
-																		.value,
-																),
-															);
-														}}
-														data-testid="model-max-response-time"
-													/>
-												</div>
-											);
-										}}
-									/>
-									<Controller
-										name="unit"
-										control={control}
-										rules={{}}
-										render={() => {
-											return (
-												<div className="grid gap-1.5">
-													<Label>Unit</Label>
-													<Select
-														value={unitTypes[0]}
-														data-testid="unit-select"
-													>
-														<SelectTrigger>
-															<SelectValue />
-														</SelectTrigger>
-														<SelectContent>
-															{unitTypes.map(
-																(
-																	option,
-																	_i,
-																) => {
-																	return (
-																		<SelectItem
-																			value={
-																				option
-																			}
-																			key={`UnitType-${option}`}
-																			data-testid={`unit-select-${option}`}
-																		>
-																			{
-																				option
-																			}
-																		</SelectItem>
-																	);
-																},
-															)}
-														</SelectContent>
-													</Select>
-												</div>
-											);
-										}}
-									/>
-								</div>
-							)}
-							{limitType !== "null" && (
-								<Controller
-									name="model_usage_frequency"
-									control={control}
-									rules={{}}
-									render={({ field }) => {
-										return (
-											<div className="grid gap-1.5">
-												<Label>Frequency</Label>
-												<Select
-													value={
-														field.value
-															? field.value
-															: ""
-													}
-													onValueChange={(value) => {
-														field.onChange(value);
-													}}
-													data-testid="model-usage-frequency"
-												>
-													<SelectTrigger>
-														<SelectValue placeholder="Select frequency" />
-													</SelectTrigger>
-													<SelectContent>
-														{Object.entries(
-															frequencyTypes,
-														).map((option, _i) => {
-															return (
-																<SelectItem
-																	value={
-																		option[0]
-																	}
-																	key={`FrequencyType-${option[0]}`}
-																	data-testid={`frequency-select-${option[0]}`}
-																>
-																	{option[1]}
-																</SelectItem>
-															);
-														})}
-													</SelectContent>
-												</Select>
-											</div>
-										);
-									}}
-								/>
-							)}
-						</div>
+						<p className="text-muted-foreground text-xs">
+							This member's limit on any model where nothing more
+							specific applies: a Direct Limit, a Team Limit or
+							the Public Use Limit. Cost rules do not count models
+							without known prices.
+						</p>
+						<ModelUsageLimitEditor
+							key={limitKey}
+							ref={limitEditorRef}
+							defaultValue={usageLimit}
+							onChange={setUsageLimit}
+							source="ALL_MODELS"
+							label="Usage Limit"
+							shouldShowProblems={shouldShowLimitProblems}
+							disabled={isSubmitting}
+						/>
+						<UsageLimitGuideButton viewer={{ isAdminMode: true }} />
 					</section>
 
 					<section
 						className="space-y-3"
 						hidden={isFindingInDirectory && !selectedPerson}
 					>
-						<p className="font-medium text-sm">Permissions</p>
+						<p className="text-sm font-medium">Permissions</p>
 						<div className="space-y-2">
-							<div className="flex items-start justify-between gap-4 rounded-md border border-border/60 p-3">
+							<div className="border-border/60 flex items-start justify-between gap-4 rounded-md border p-3">
 								<div className="flex items-start gap-3">
-									<Shield className="mt-0.5 size-4 text-muted-foreground" />
+									<Shield className="text-muted-foreground mt-0.5 size-4" />
 									<div>
-										<p className="font-medium text-sm">
+										<p className="text-sm font-medium">
 											Admin
 										</p>
 										<p className="text-muted-foreground text-sm">
@@ -1047,11 +862,11 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 								/>
 							</div>
 
-							<div className="flex items-start justify-between gap-4 rounded-md border border-border/60 p-3">
+							<div className="border-border/60 flex items-start justify-between gap-4 rounded-md border p-3">
 								<div className="flex items-start gap-3">
-									<Upload className="mt-0.5 size-4 text-muted-foreground" />
+									<Upload className="text-muted-foreground mt-0.5 size-4" />
 									<div>
-										<p className="font-medium text-sm">
+										<p className="text-sm font-medium">
 											Publisher
 										</p>
 										<p className="text-muted-foreground text-sm">
@@ -1076,11 +891,11 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 								/>
 							</div>
 
-							<div className="flex items-start justify-between gap-4 rounded-md border border-border/60 p-3">
+							<div className="border-border/60 flex items-start justify-between gap-4 rounded-md border p-3">
 								<div className="flex items-start gap-3">
-									<Download className="mt-0.5 size-4 text-muted-foreground" />
+									<Download className="text-muted-foreground mt-0.5 size-4" />
 									<div>
-										<p className="font-medium text-sm">
+										<p className="text-sm font-medium">
 											Exporter
 										</p>
 										<p className="text-muted-foreground text-sm">

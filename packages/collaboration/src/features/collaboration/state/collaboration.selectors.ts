@@ -2,11 +2,65 @@ import type {
 	CollaborationState,
 	ContextMessage,
 	Person,
+	ReviewEntry,
 	Rule,
 	Thread,
 	ThreadContext,
 	WorkItem,
 } from "./collaboration.types";
+import { agreedStyle } from "./profile-style";
+
+/** Imported conversations stay discoverable until their topic is confirmed. */
+export function threadNeedsTopic(thread: Thread): boolean {
+	return (
+		thread.needsTopicChoice === true ||
+		!thread.topicLinks.some((link) => link.source !== "suggested")
+	);
+}
+
+/** The other people on a conversation, by name: who a step from it can be handed to. */
+export function threadPeople(
+	state: CollaborationState,
+	threadId: string | undefined,
+): { id: string; name: string }[] {
+	const thread = threadId
+		? state.threads.find((candidate) => candidate.id === threadId)
+		: undefined;
+	if (!thread) return [];
+	return thread.participants.flatMap((participant) => {
+		const person = state.people.find(
+			(candidate) => candidate.id === participant.personId,
+		);
+		const name = person?.name ?? participant.name;
+		return person?.relationship === "self" || !name
+			? []
+			: [{ id: participant.personId, name }];
+	});
+}
+
+/** The topics a topic choice asks about; older reviews without candidates fall back to the thread's suggestions. */
+export function topicChoiceCandidates(
+	review: ReviewEntry,
+	thread: Thread,
+): string[] {
+	const linked = new Set(thread.topicLinks.map((link) => link.topicId));
+	return review.candidates?.length
+		? review.candidates.filter((topicId) => linked.has(topicId))
+		: thread.topicLinks
+				.filter((link) => link.source === "suggested")
+				.map((link) => link.topicId);
+}
+
+/** A topic's ignore list: its active exclude_topic rules, one person each. */
+export function selectTopicIgnores(rules: Rule[], topicId: string): Rule[] {
+	return rules.filter(
+		(rule) =>
+			!rule.disabledAt &&
+			rule.kind === "exclude_topic" &&
+			Boolean(rule.personId) &&
+			(rule.topicId ?? rule.value) === topicId,
+	);
+}
 
 /** Work filters never mix sample and connected items implicitly. */
 export function selectWorkItems(
@@ -134,7 +188,11 @@ function revisionOf(value: string): string {
 
 /** Exact assistant context uses allowed messages and the owner's confirmed profile only; memories come from the server. */
 export function selectThreadContext(
-	state: CollaborationState,
+	state: Pick<
+		CollaborationState,
+		"threads" | "workspaces" | "rules" | "people" | "topics" | "accounts"
+	> &
+		Partial<Pick<CollaborationState, "profile" | "liveProfile">>,
 	threadId: string,
 ): ThreadContext | null {
 	const thread = state.threads.find((candidate) => candidate.id === threadId);
@@ -237,7 +295,6 @@ export function selectThreadContext(
 							id: topic.id,
 							name: topic.name,
 							description: topic.description,
-							goals: topic.goals,
 							...(account
 								? {
 										account: {
@@ -258,7 +315,7 @@ export function selectThreadContext(
 						? profile.role
 						: { value: "", source: "you" as const },
 				style: profile.style.confirmed
-					? profile.style
+					? agreedStyle(profile.style)
 					: {
 							summary: "",
 							source: "you" as const,
@@ -277,7 +334,6 @@ export function selectThreadContext(
 				}
 			: {}),
 		isSample: thread.isSample,
-		goal: workspace?.goal ?? "",
 		profile: confirmedProfile,
 		topics,
 		participants,

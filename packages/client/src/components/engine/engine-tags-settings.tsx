@@ -1,7 +1,7 @@
 import type { Role } from "@semoss/sdk";
+import { useConfig, useSessionInsight } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { CatalogTagsSettings } from "@/components/catalog";
-import { useConfig, useSession } from "@/hooks";
+import { CatalogTagsSettings } from "@/components/catalog/catalog-tags-settings";
 
 interface EngineTagsSettingsProps {
 	/** Current engine */
@@ -9,6 +9,9 @@ interface EngineTagsSettingsProps {
 
 	/** User's permission for the engine */
 	permission: Role;
+
+	/** What the catalog calls this kind of engine, such as "Database" */
+	catalogName: string;
 
 	/** Called after a successful save so the parent can refresh engine data */
 	onUpdated?: () => void;
@@ -22,12 +25,13 @@ interface EngineTagsSettingsProps {
 export const EngineTagsSettings = ({
 	engine,
 	permission,
+	catalogName,
 	onUpdated,
 }: EngineTagsSettingsProps) => {
 	const databaseMetaKeys = useConfig(
-		(state) => state.config.databaseMetaKeys,
+		(state) => state.config?.databaseMetaKeys ?? [],
 	);
-	const runPixel = useSession((state) => state.runPixel);
+	const { run: runPixel } = useSessionInsight();
 
 	return (
 		<CatalogTagsSettings
@@ -50,7 +54,7 @@ export const EngineTagsSettings = ({
 				}
 			}}
 			onUpdated={onUpdated}
-			description="Organize and classify this model across the catalog."
+			description={`Organize and classify this ${catalogName.toLowerCase()} across the catalog.`}
 			testIdPrefix="engine-tags-settings"
 		/>
 	);

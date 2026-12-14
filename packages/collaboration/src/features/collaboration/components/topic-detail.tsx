@@ -1,11 +1,29 @@
-import { useId, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import {
+	ArrowLeft,
+	ChevronDown,
+	ListChecks,
+	LockKeyhole,
+	Plus,
+	Search,
+	X,
+} from "lucide-react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
 	Badge,
 	Button,
-	Checkbox,
+	Card,
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+	cn,
+	H2,
+	H3,
 	Label,
 	P,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	Select,
 	SelectContent,
 	SelectItem,
@@ -17,596 +35,959 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@semoss/ui/next";
-import { threadPath } from "@/lib/workspace-paths";
-import { dateLabel } from "../date-label";
+import { TopicSessions } from "@/features/dashboard/topic-sessions";
+import { lexicon } from "@/lib/lexicon";
+import { givenFirst } from "@/lib/person-name";
+import { topicContentsPath } from "@/lib/workspace-paths";
+import { useWorkUpdates } from "../live/work-updates.context";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { memoriesAbout } from "../state/memory";
+import { topicTone } from "../topic-tone";
+import { CollaborationPage } from "./collaboration-page";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
 import { collaborationTabsStyles } from "./collaboration-tabs.styles";
 import { MemoryList } from "./memory-list";
 import { PersonAvatar } from "./person-avatar";
-import { Section } from "./section";
+import { PersonGlobalBadges } from "./person-global-badges";
 import { TextEntryForm } from "./text-entry-form";
-import { ThreadMenu } from "./thread-menu";
 import { TopicActions } from "./topic-actions";
-import { TopicChip } from "./topic-chip";
 import { TopicEditor } from "./topic-editor";
+import { TopicFiles } from "./topic-files";
+import { TopicFolders } from "./topic-folders";
+import { TopicIgnoredPeople } from "./topic-ignored-people";
+import { TopicMatchesDialog } from "./topic-matches-dialog";
+import { TopicPeoplePopover } from "./topic-people-popover";
+import { TopicPersonMenu } from "./topic-person-menu";
+import { TopicThreadRow } from "./topic-thread-row";
+import { WorkItems } from "./work-items-list";
 
-/** Topic threads, people, notes, and signals share one coherent local record. */
+const LandingChatComposer = lazy(() =>
+	import("@/features/daily-chat/landing-chat-composer").then((module) => ({
+		default: module.LandingChatComposer,
+	})),
+);
+
+// people groups in reading order, with the one action each membership allows
+const MEMBERSHIPS = [
+	{
+		state: "member",
+		title: "In this topic",
+		action: "Remove",
+		next: "removed",
+	},
+	{ state: "suggested", title: "Suggested", action: "Add", next: "member" },
+	{ state: "removed", title: "Removed", action: "Restore", next: "member" },
+] as const;
+
+const cardClassName = "min-w-0 gap-0 overflow-hidden p-0 shadow-none";
+// the context column is plain sections on the page, ruled apart; only the work list is boxed
+const asideHeaderClassName =
+	"flex min-w-0 flex-wrap items-center justify-between gap-3 pb-3";
+const contextHeadingClassName = "font-display font-semibold text-base";
+// suggested people past this many sit behind "Show more"
+const SUGGESTED_PREVIEW = 3;
+const hintClassName =
+	"block font-normal text-muted-foreground text-xs leading-5";
+// a member row's controls stay out of the way until the row is hovered or focused
+const memberControlClassName =
+	"text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-focus-within/person:opacity-100 pointer-fine:group-hover/person:opacity-100";
+
+/** The tab a link back to the topic asks for in its state; Work items otherwise. */
+function returnTab(state: unknown): string {
+	return typeof state === "object" &&
+		state !== null &&
+		"tab" in state &&
+		(state.tab === "threads" ||
+			state.tab === "sessions" ||
+			state.tab === "files")
+		? state.tab
+		: "work";
+}
+
+/** One topic workspace for actions, threads, sessions, linked files, and editable context. */
 export function TopicDetail() {
 	const { topicId } = useParams();
 	const fieldId = useId();
 	const { state, dispatch } = useCollaborationSession();
 	const [isEditing, setIsEditing] = useState(false);
+	const navigate = useNavigate();
+	const location = useLocation();
+	// the add-or-remove page comes back to the tab it was opened from
+	const [tab, setTab] = useState(() => returnTab(location.state));
+	const [isMatchReviewOpen, setIsMatchReviewOpen] = useState(false);
+	const [isResortOpen, setIsResortOpen] = useState(false);
+	const updates = useWorkUpdates();
 	const editButtonRef = useRef<HTMLButtonElement>(null);
-	const [personToAdd, setPersonToAdd] = useState("");
+	// the button that opened the review, for focus on close; a click does not focus it in Safari
+	const matchTriggerRef = useRef<HTMLElement | null>(null);
+	const [showAllSuggested, setShowAllSuggested] = useState(false);
 	const topic = state.topics.find((candidate) => candidate.id === topicId);
+	const canStartAssistant =
+		topic?.status === "active" || topic?.status === "dormant";
+	const topicMemories = memoriesAbout(state.memories, {
+		type: "topic",
+		id: topicId ?? "",
+	});
+	const [areNotesOpen, setAreNotesOpen] = useState(topicMemories.length > 0);
 	if (!topic)
 		return (
 			<CollaborationSurface
-				header={<CollaborationPageHeader title="Topic" />}
+				header={<CollaborationPageHeader title="Topic unavailable" />}
 			>
-				<P className="p-6 text-muted-foreground">
-					Topic not found in this session.
-				</P>
+				<div className="flex flex-col items-start gap-4 p-6">
+					<P className="text-muted-foreground">
+						This topic is not available.
+					</P>
+					<Button asChild variant="outline">
+						<Link to="/work/topics">All topics</Link>
+					</Button>
+				</div>
 			</CollaborationSurface>
 		);
 	const threads = state.threads.filter((thread) =>
 		thread.topicLinks.some((link) => link.topicId === topic.id),
 	);
-	const availablePeople = state.people.filter(
-		(person) =>
-			person.isSample === topic.isSample &&
-			!topic.people.some(
-				(member) =>
-					member.personId === person.id && member.state === "member",
-			),
-	);
 	const members = topic.people.filter((person) => person.state === "member");
-	const workItems = state.items.filter(
-		(item) =>
-			(item.status === "open" || item.status === "waiting") &&
-			threads.some(
-				(thread) => thread.id === item.threadId && !thread.muted,
-			),
-	);
-	return (
-		<CollaborationSurface
-			header={
-				<CollaborationPageHeader
-					title={topic.name}
-					description={
-						topic.description ||
-						"Add a description to explain this topic."
-					}
-					actions={
-						<>
-							<Button
-								ref={editButtonRef}
-								variant="outline"
-								size="sm"
-								onClick={() => setIsEditing(true)}
-							>
-								Edit topic
-							</Button>
-							<TopicActions
-								topic={topic}
-								threadCount={threads.length}
-							/>
-						</>
-					}
-				>
-					<div className="flex flex-wrap items-center gap-3">
-						<Small className="font-normal text-muted-foreground text-sm">
-							{state.accounts.find(
-								(account) => account.id === topic.accountId,
-							)?.name || "No account"}{" "}
-							· {topic.kind} · {threads.length} threads ·{" "}
-							{members.length} people
-						</Small>
-						<TopicChip topic={topic} />
-						<Label
-							htmlFor={`${fieldId}-topic-status`}
-							className="sr-only"
-						>
-							Topic status
-						</Label>
-						<Select
-							value={topic.status}
-							onValueChange={(status) => {
-								if (
-									status === "active" ||
-									status === "dormant" ||
-									status === "archived"
-								)
-									dispatch({
-										type: "topic.save",
-										topic: { id: topic.id, status },
-									});
-							}}
-						>
-							<SelectTrigger
-								id={`${fieldId}-topic-status`}
-								className="h-8 w-auto text-xs"
-							>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="active">Active</SelectItem>
-								<SelectItem value="dormant">Dormant</SelectItem>
-								<SelectItem value="archived">
-									Archived
-								</SelectItem>
-								{topic.status === "suggested" && (
-									<SelectItem value="suggested">
-										Suggested
-									</SelectItem>
-								)}
-							</SelectContent>
-						</Select>
-					</div>
-				</CollaborationPageHeader>
-			}
-			aside={
-				<>
-					<Section
-						title="In Work now"
-						variant="card"
-						action={
-							<Link
-								className="inline-flex min-h-6 items-center text-primary text-xs hover:underline"
-								to={`/work/topic/${encodeURIComponent(topic.id)}`}
-							>
-								Open feed
-							</Link>
-						}
-					>
-						{workItems.slice(0, 5).map((item) => (
-							<div
-								key={item.id}
-								className="space-y-1 border-b pb-3 last:border-0 last:pb-0"
-							>
-								<Link
-									className="break-words text-sm hover:underline"
-									to={threadPath(item.threadId)}
-								>
-									{item.title}
-								</Link>
-								<Small className="font-normal text-muted-foreground text-xs">
-									{item.status === "waiting"
-										? "Waiting on others"
-										: "For you"}
-									{item.due
-										? ` · due ${dateLabel(item.due)}`
-										: ""}
-								</Small>
-							</div>
-						))}
-						{!workItems.length && (
-							<Small className="font-normal text-muted-foreground text-xs">
-								Nothing open for this topic.
-							</Small>
-						)}
-					</Section>
-					<Section title="People in this topic" variant="card">
-						{members.slice(0, 4).map((member) => {
-							const person = state.people.find(
-								(candidate) => candidate.id === member.personId,
-							);
-							return (
-								person && (
-									<div
-										key={person.id}
-										className="flex items-center gap-3"
-									>
-										<PersonAvatar
-											name={person.name}
-											initials={person.initials}
-										/>
-										<div className="min-w-0">
-											<Link
-												className="break-words font-medium text-sm hover:underline"
-												to={`/brain/people/${encodeURIComponent(person.id)}`}
-											>
-												{person.name}
-											</Link>
-											<Small className="font-normal text-muted-foreground text-xs">
-												{member.role}
-											</Small>
-										</div>
-									</div>
-								)
-							);
-						})}
-						{!members.length && (
-							<Small className="font-normal text-muted-foreground text-xs">
-								No confirmed members yet.
-							</Small>
-						)}
-					</Section>
-					<Section title="Topic context" variant="card">
-						<P className="text-muted-foreground text-xs leading-5">
-							Confirmed goals and notes are available to the
-							assistant when this topic is confirmed on a thread.
-						</P>
-					</Section>
-				</>
-			}
-			asideTitle="Topic context"
+	const accountName =
+		state.accounts.find((account) => account.id === topic.accountId)
+			?.name || "No account";
+	// the server scores active and dormant topics; samples and isolated pages have no server to ask
+	const canFindConversations =
+		Boolean(updates) && !topic.isSample && canStartAssistant;
+	// the server only links a chat to a saved topic that is active or dormant
+	const canManageChats = !topic.isSample && canStartAssistant;
+	// the server keeps a saved topic's file links
+	const canManageFiles = !topic.isSample;
+	const files = topic.files ?? [];
+	// the menu returns focus to its own trigger; a button passes itself
+	const openMatchReview = (trigger?: HTMLElement) => {
+		matchTriggerRef.current = trigger ?? null;
+		setIsMatchReviewOpen(true);
+	};
+	// the full page for adding and removing by hand, opened on the mailbox, the chats or OneDrive
+	const manageButton = (label: string, place?: string) => (
+		<Button
+			asChild
+			variant="outline"
+			size="sm"
+			className="pointer-coarse:min-h-11"
 		>
-			<Tabs defaultValue="threads" key={topic.id} className="gap-0">
-				<div className="border-b p-4 md:px-6">
-					<TabsList className={collaborationTabsStyles.list}>
-						<TabsTrigger
-							value="threads"
-							className={collaborationTabsStyles.trigger}
-						>
-							Threads
-						</TabsTrigger>
-						<TabsTrigger
-							value="people"
-							className={collaborationTabsStyles.trigger}
-						>
-							People
-						</TabsTrigger>
-						<TabsTrigger
-							value="notes"
-							className={collaborationTabsStyles.trigger}
-						>
-							Goals and notes
-						</TabsTrigger>
-						<TabsTrigger
-							value="signals"
-							className={collaborationTabsStyles.trigger}
-						>
-							Signals
-						</TabsTrigger>
-					</TabsList>
-				</div>
-				<TabsContent value="threads" className="mt-0">
-					{threads.map((thread) => (
-						<ThreadMenu key={thread.id} thread={thread}>
-							{(menu) => (
-								<div className="flex flex-wrap items-center gap-3 border-b px-4 py-3 hover:bg-muted/30 md:px-6">
-									<Badge variant="outline">
-										{thread.channel}
-									</Badge>
-									<div className="min-w-0 flex-1">
-										<Link
-											className="break-words font-medium text-sm hover:underline"
-											to={`/brain/threads/${encodeURIComponent(thread.id)}`}
-										>
-											{thread.subject}
-										</Link>
-										<Small className="mt-0.5 font-normal text-muted-foreground text-xs">
-											{dateLabel(thread.lastAt)} ·{" "}
-											{thread.messageCount} messages
-											{thread.topicLinks.some(
-												(link) =>
-													link.topicId === topic.id &&
-													link.primary,
-											)
-												? " · main topic"
-												: ""}
-										</Small>
-									</div>
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={() =>
-											dispatch({
-												type: "thread.link",
-												threadId: thread.id,
-												topicId: topic.id,
-												operation: "remove",
-											})
-										}
-									>
-										Remove from topic
-									</Button>
-									{menu}
-								</div>
+			<Link to={topicContentsPath(topic.id, place)}>
+				<ListChecks aria-hidden="true" />
+				{label}
+			</Link>
+		</Button>
+	);
+
+	return (
+		<CollaborationPage>
+			<Link
+				to="/work/topics"
+				className="mb-4 inline-flex items-center gap-1.5 rounded-sm text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+			>
+				<ArrowLeft aria-hidden="true" className="size-4" />
+				Topics
+			</Link>
+			<CollaborationPageHeader
+				titleClassName="font-bold"
+				layoutClassName="flex-col md:flex-row"
+				title={
+					<span className="flex min-w-0 items-center gap-3">
+						<span
+							aria-hidden="true"
+							className={cn(
+								"mt-2.5 size-3 shrink-0 self-start rounded-full",
+								topicTone(topic.id),
 							)}
-						</ThreadMenu>
-					))}
-					{!threads.length && (
-						<P className="p-6 text-muted-foreground">
-							No threads in this topic yet. Add it from a thread's
-							details.
-						</P>
-					)}
-				</TabsContent>
-				<TabsContent value="people" className="mt-0">
-					<div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 md:px-6">
-						<Label
-							htmlFor={`${fieldId}-topic-person`}
-							className="sr-only"
-						>
-							Add someone
-						</Label>
-						<Select
-							value={personToAdd}
-							onValueChange={setPersonToAdd}
-						>
-							<SelectTrigger
-								id={`${fieldId}-topic-person`}
-								className="h-9 w-full sm:w-auto"
-							>
-								<SelectValue placeholder="Add someone to this topic" />
-							</SelectTrigger>
-							<SelectContent>
-								{availablePeople.map((person) => (
-									<SelectItem
-										key={person.id}
-										value={person.id}
-									>
-										{person.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+						/>
+						<span className="min-w-0 break-words">
+							{topic.name}
+						</span>
+					</span>
+				}
+				description={
+					topic.description ? (
 						<Button
-							variant="outline"
-							size="sm"
-							disabled={
-								!availablePeople.some(
-									(person) => person.id === personToAdd,
-								)
-							}
-							onClick={() => {
-								dispatch({
-									type: "topic.person",
-									topicId: topic.id,
-									personId: personToAdd,
-									state: "member",
-								});
-								setPersonToAdd("");
+							ref={editButtonRef}
+							variant="ghost"
+							aria-label={`${topic.description}: Edit topic`}
+							className="h-auto min-h-6 max-w-full justify-start whitespace-normal p-0 pl-6 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+							onClick={(event) => {
+								editButtonRef.current = event.currentTarget;
+								setIsEditing(true);
 							}}
 						>
-							Add person
+							<span className="line-clamp-2">
+								{topic.description}
+							</span>
 						</Button>
-					</div>
-					{(["member", "suggested", "removed"] as const).map(
-						(membership) => (
-							<Section
-								key={membership}
-								className="space-y-3 border-b px-4 py-4 md:px-6"
-								title={
-									membership === "member"
-										? "In this topic"
-										: membership === "suggested"
-											? "Suggested"
-											: "Removed"
+					) : undefined
+				}
+				actions={
+					<>
+						{/* a topic with no threads yet starts by finding the conversations that fit it */}
+						{canFindConversations && threads.length === 0 && (
+							<Button
+								type="button"
+								className="pointer-coarse:min-h-11"
+								onClick={(event) =>
+									openMatchReview(event.currentTarget)
 								}
 							>
-								{topic.people
-									.filter(
-										(person) => person.state === membership,
-									)
-									.map((member) => {
-										const person = state.people.find(
-											(candidate) =>
-												candidate.id ===
-												member.personId,
-										);
-										return (
-											person && (
-												<div
-													key={person.id}
-													className="flex items-center gap-3 py-1"
-												>
-													<PersonAvatar
-														name={person.name}
-														initials={
-															person.initials
-														}
-													/>
-													<div className="min-w-0 flex-1">
-														<Link
-															className="break-words font-medium text-sm hover:underline"
-															to={`/brain/people/${encodeURIComponent(person.id)}`}
-														>
-															{person.name}
-														</Link>
-														<Small className="mt-0.5 font-normal text-muted-foreground text-xs leading-5">
-															{member.role}
-															{member.reason
-																? ` · ${member.reason}`
-																: ""}
-														</Small>
-													</div>
-													<Button
-														variant="ghost"
-														size="sm"
-														onClick={() =>
-															dispatch({
-																type: "topic.person",
-																topicId:
-																	topic.id,
-																personId:
-																	person.id,
-																state:
-																	membership ===
-																	"member"
-																		? "removed"
-																		: "member",
-															})
-														}
-													>
-														{membership === "member"
-															? "Remove"
-															: membership ===
-																	"suggested"
-																? "Add"
-																: "Restore"}
-													</Button>
-												</div>
+								<Search aria-hidden="true" />
+								Find conversations
+							</Button>
+						)}
+						<TopicActions
+							topic={topic}
+							threadCount={threads.length}
+							onEdit={() => {
+								editButtonRef.current = null;
+								setIsEditing(true);
+							}}
+							onManageThreads={() =>
+								navigate(topicContentsPath(topic.id))
+							}
+							onManageChats={
+								canManageChats
+									? () =>
+											navigate(
+												topicContentsPath(
+													topic.id,
+													"chats",
+												),
 											)
-										);
-									})}
-							</Section>
-						),
-					)}
-					<P className="px-4 py-4 text-muted-foreground text-xs leading-5 md:px-6">
-						Membership is separate from including a person's
-						messages in assistant context.
-					</P>
-				</TabsContent>
-				<TabsContent value="notes" className="mt-0">
-					<Section
-						title="Goals"
-						className="space-y-3 border-b px-4 py-4 md:px-6"
-						action={
-							<Small className="font-normal text-muted-foreground text-xs">
-								{
-									topic.goals.filter(
-										(goal) => goal.status !== "done",
-									).length
-								}{" "}
-								open
-							</Small>
-						}
-					>
-						{topic.goals.map((goal) => (
-							<div
-								key={goal.noteId}
-								className="flex items-start gap-3 py-1"
-							>
-								<Checkbox
-									id={`${fieldId}-${goal.noteId}`}
-									checked={goal.status === "done"}
-									onCheckedChange={(checked) =>
-										dispatch({
-											type: "topic.note",
-											topicId: topic.id,
-											kind: "goal",
-											operation: "save",
-											noteId: goal.noteId,
-											status:
-												checked === true
-													? "done"
-													: "open",
-										})
+									: undefined
+							}
+							onManageFiles={
+								canManageFiles
+									? () =>
+											navigate(
+												topicContentsPath(
+													topic.id,
+													"onedrive",
+												),
+											)
+									: undefined
+							}
+							onResort={
+								canFindConversations && threads.length > 0
+									? () => {
+											matchTriggerRef.current = null;
+											setIsResortOpen(true);
+										}
+									: undefined
+							}
+							onFindConversations={
+								canFindConversations
+									? () => openMatchReview()
+									: undefined
+							}
+						/>
+					</>
+				}
+			>
+				{(topic.isSample || topic.status !== "active") && (
+					<div className="ml-6 flex flex-wrap items-center gap-2">
+						{topic.status !== "active" && (
+							<Badge variant="outline" className="capitalize">
+								{topic.status}
+							</Badge>
+						)}
+						{topic.isSample && (
+							<Badge variant="secondary">Sample</Badge>
+						)}
+					</div>
+				)}
+			</CollaborationPageHeader>
+			<div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-3">
+				<div className="min-w-0 space-y-6 xl:col-span-2">
+					<Card className={cardClassName}>
+						<Tabs
+							value={tab}
+							onValueChange={setTab}
+							className="gap-0"
+						>
+							<div className="flex flex-wrap items-center gap-3 border-b px-4 py-3 md:px-5">
+								<TabsList
+									aria-label="Topic sections"
+									className={collaborationTabsStyles.list}
+								>
+									<TabsTrigger
+										value="work"
+										className={
+											collaborationTabsStyles.trigger
+										}
+									>
+										Work items
+									</TabsTrigger>
+									<TabsTrigger
+										value="threads"
+										className={
+											collaborationTabsStyles.trigger
+										}
+									>
+										Threads
+									</TabsTrigger>
+									<TabsTrigger
+										value="sessions"
+										className={
+											collaborationTabsStyles.trigger
+										}
+									>
+										{lexicon.chats}
+									</TabsTrigger>
+									<TabsTrigger
+										value="files"
+										className={
+											collaborationTabsStyles.trigger
+										}
+									>
+										Files
+									</TabsTrigger>
+								</TabsList>
+								{tab === "threads" && threads.length > 0 && (
+									<div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+										{canFindConversations && (
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												className="pointer-coarse:min-h-11"
+												onClick={(event) =>
+													openMatchReview(
+														event.currentTarget,
+													)
+												}
+											>
+												<Search aria-hidden="true" />
+												Find conversations
+											</Button>
+										)}
+										{manageButton("Add or remove")}
+									</div>
+								)}
+								{tab === "sessions" && canManageChats && (
+									<div className="ml-auto">
+										{manageButton("Add or remove", "chats")}
+									</div>
+								)}
+								{tab === "files" &&
+									canManageFiles &&
+									files.length > 0 && (
+										<div className="ml-auto">
+											{manageButton(
+												"Add or remove",
+												"onedrive",
+											)}
+										</div>
+									)}
+							</div>
+							<TabsContent value="work" className="mt-0 p-3">
+								<WorkItems topicId={topic.id} />
+							</TabsContent>
+							<TabsContent value="threads" className="mt-0">
+								{/* the tab already says Threads; this line only counts them */}
+								{threads.length > 0 && (
+									<P className="px-4 py-3 text-muted-foreground text-sm tabular-nums md:px-5">
+										{threads.length}{" "}
+										{threads.length === 1
+											? "thread"
+											: "threads"}
+									</P>
+								)}
+								{threads.length ? (
+									<ul
+										aria-label="Topic threads"
+										className="divide-y divide-border border-t"
+									>
+										{threads.map((thread) => (
+											<TopicThreadRow
+												key={thread.id}
+												thread={thread}
+												topicId={topic.id}
+											/>
+										))}
+									</ul>
+								) : (
+									<div className="flex flex-col items-start gap-3 px-5 py-4">
+										<P className="text-muted-foreground text-sm">
+											{canFindConversations
+												? "No threads in this topic yet. Let Brain find the conversations that fit it, or pick them yourself."
+												: "No threads in this topic yet. Pick the conversations that belong here."}
+										</P>
+										<div className="flex flex-wrap gap-2">
+											{canFindConversations && (
+												<Button
+													type="button"
+													variant="outline"
+													size="sm"
+													className="pointer-coarse:min-h-11"
+													onClick={(event) =>
+														openMatchReview(
+															event.currentTarget,
+														)
+													}
+												>
+													<Search aria-hidden="true" />
+													Find conversations
+												</Button>
+											)}
+											{manageButton("Add threads")}
+										</div>
+									</div>
+								)}
+							</TabsContent>
+							<TabsContent value="sessions" className="mt-0">
+								{tab === "sessions" && (
+									<TopicSessions topicId={topic.id} />
+								)}
+							</TabsContent>
+							<TabsContent value="files" className="mt-0">
+								<TopicFiles
+									files={files}
+									emptyAction={
+										canManageFiles
+											? manageButton(
+													"Add files",
+													"onedrive",
+												)
+											: undefined
 									}
 								/>
-								<Label
-									htmlFor={`${fieldId}-${goal.noteId}`}
-									className={
-										goal.status === "done"
-											? "font-normal text-muted-foreground line-through"
-											: "font-normal"
-									}
-								>
-									{goal.text}
-								</Label>
+							</TabsContent>
+						</Tabs>
+					</Card>
+					<section
+						aria-label="Ask Your Digital Twin About This Topic"
+						className="space-y-3"
+					>
+						<div className="space-y-1">
+							<H2 className="font-display font-semibold text-base">
+								Ask about this topic
+							</H2>
+							<P className="text-muted-foreground text-sm">
+								{canStartAssistant
+									? "Ask about this topic's work, people, and emails."
+									: "Set this topic to Active or Dormant to start a chat."}
+							</P>
+						</div>
+						{canStartAssistant && (
+							<Suspense
+								fallback={
+									<output>
+										Loading your Digital Twin...
+									</output>
+								}
+							>
+								<LandingChatComposer topicId={topic.id} />
+							</Suspense>
+						)}
+					</section>
+				</div>
+				<aside
+					aria-label="Topic context"
+					className="min-w-0 divide-y divide-border xl:pt-1 [&>section:first-of-type]:pt-0 [&>section]:py-6"
+				>
+					<section aria-labelledby={`${fieldId}-people`}>
+						<div>
+							<div className={asideHeaderClassName}>
+								<div className="flex items-center gap-3">
+									<H2
+										id={`${fieldId}-people`}
+										className={contextHeadingClassName}
+									>
+										People
+									</H2>
+									<Small className="font-normal text-muted-foreground tabular-nums">
+										{members.length}
+									</Small>
+								</div>
+								<TopicPeoplePopover topic={topic} />
 							</div>
-						))}
-						<TextEntryForm
-							label="New goal"
-							onSave={(text) =>
-								dispatch({
-									type: "topic.note",
-									topicId: topic.id,
-									kind: "goal",
-									operation: "save",
-									text,
-									status: "open",
-								})
-							}
-						/>
-					</Section>
-					<Section
-						title="Notes for the assistant"
-						className="space-y-3 border-b px-4 py-4 md:px-6"
-					>
-						<MemoryList
-							memories={memoriesAbout(state.memories, {
-								type: "topic",
-								id: topic.id,
-							})}
-							emptyText="Notes here are memories. The assistant uses them on this topic's threads."
-							addLabel="New note"
-							about={{ type: "topic", id: topic.id }}
-							isSample={topic.isSample}
-						/>
-					</Section>
-				</TabsContent>
-				<TabsContent value="signals" className="mt-0">
-					<Section
-						title="Keywords"
-						className="space-y-3 border-b px-4 py-4 md:px-6"
-					>
-						<div className="flex flex-wrap gap-2">
-							{topic.keywords.map((word) => (
-								<Button
-									key={word}
-									variant="outline"
-									size="sm"
-									aria-label={`Remove keyword ${word}`}
-									onClick={() =>
+							<div className="space-y-4">
+								{MEMBERSHIPS.map(
+									({
+										state: membership,
+										title,
+										action,
+										next,
+									}) => {
+										const rows = topic.people.filter(
+											(person) =>
+												person.state === membership,
+										);
+										const hidden =
+											membership === "suggested" &&
+											!showAllSuggested
+												? rows.length -
+													SUGGESTED_PREVIEW
+												: 0;
+										if (
+											!rows.length &&
+											membership !== "member"
+										)
+											return null;
+										return (
+											<section
+												key={membership}
+												className="space-y-3"
+											>
+												<H3
+													className={
+														membership === "member"
+															? "sr-only"
+															: "font-medium text-sm"
+													}
+												>
+													{title}
+												</H3>
+												<div>
+													{rows
+														.slice(
+															0,
+															hidden > 0
+																? SUGGESTED_PREVIEW
+																: undefined,
+														)
+														.map((member) => {
+															const personThreads =
+																threads.filter(
+																	(thread) =>
+																		thread.participants.some(
+																			(
+																				participant,
+																			) =>
+																				participant.personId ===
+																				member.personId,
+																		),
+																).length;
+															const person =
+																state.people.find(
+																	(
+																		candidate,
+																	) =>
+																		candidate.id ===
+																		member.personId,
+																);
+															return (
+																person && (
+																	<div
+																		key={
+																			person.id
+																		}
+																		className="group/person flex items-center gap-3 py-1"
+																	>
+																		<PersonAvatar
+																			name={
+																				person.name
+																			}
+																			initials={
+																				person.initials
+																			}
+																			email={
+																				person.email
+																			}
+																		/>
+																		<div className="min-w-0 flex-1">
+																			<Link
+																				className="break-words font-medium text-sm hover:underline"
+																				to={`/brain/people/${encodeURIComponent(person.id)}`}
+																			>
+																				{givenFirst(
+																					person.name,
+																				)}
+																			</Link>
+																			{member.vip && (
+																				<Badge
+																					variant="secondary"
+																					className="ml-2"
+																				>
+																					Topic
+																					VIP
+																				</Badge>
+																			)}
+																			<PersonGlobalBadges
+																				person={
+																					person
+																				}
+																			/>
+																			<Small className="block font-normal text-muted-foreground text-xs leading-5">
+																				{(membership ===
+																					"suggested" &&
+																					member.reason) ||
+																					`On ${personThreads} ${personThreads === 1 ? "thread" : "threads"}`}
+																				<span>
+																					{member.role
+																						? ` \u00b7 ${member.role}`
+																						: ""}
+																				</span>
+																			</Small>
+																		</div>
+																		{membership ===
+																			"member" && (
+																			<TopicPersonMenu
+																				topic={
+																					topic
+																				}
+																				personId={
+																					person.id
+																				}
+																				name={givenFirst(
+																					person.name,
+																				)}
+																				className={cn(
+																					memberControlClassName,
+																					"pointer-fine:data-[state=open]:opacity-100",
+																				)}
+																			/>
+																		)}
+																		<Button
+																			variant="ghost"
+																			size="sm"
+																			className={cn(
+																				"font-normal",
+																				// Remove stays out of the way until the row is hovered; Add and Restore are the decision
+																				membership ===
+																					"member" &&
+																					memberControlClassName,
+																			)}
+																			onClick={() =>
+																				dispatch(
+																					{
+																						type: "topic.person",
+																						topicId:
+																							topic.id,
+																						personId:
+																							person.id,
+																						state: next,
+																					},
+																				)
+																			}
+																		>
+																			{
+																				action
+																			}
+																		</Button>
+																	</div>
+																)
+															);
+														})}
+													{!rows.length && (
+														<Small className="font-normal text-muted-foreground text-xs">
+															No one added yet.
+														</Small>
+													)}
+													{hidden > 0 && (
+														<Button
+															variant="ghost"
+															size="sm"
+															className="-ml-2 mt-1 font-normal text-muted-foreground"
+															onClick={() =>
+																setShowAllSuggested(
+																	true,
+																)
+															}
+														>
+															Show {hidden} more
+														</Button>
+													)}
+												</div>
+											</section>
+										);
+									},
+								)}
+								<TopicIgnoredPeople topic={topic} />
+							</div>
+						</div>
+					</section>
+					<section aria-labelledby={`${fieldId}-assistant-context`}>
+						<div>
+							<div className={asideHeaderClassName}>
+								<H2
+									id={`${fieldId}-assistant-context`}
+									className={contextHeadingClassName}
+								>
+									Your Digital Twin
+								</H2>
+							</div>
+							<div className="space-y-3">
+								<div className="flex items-center justify-between gap-2">
+									<H3 className="font-medium text-sm">
+										Keywords
+									</H3>
+									<Popover>
+										<PopoverTrigger asChild>
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												aria-label="Add keyword"
+												className="text-muted-foreground"
+											>
+												<Plus aria-hidden="true" />
+											</Button>
+										</PopoverTrigger>
+										<PopoverContent
+											align="end"
+											aria-label="Add keyword"
+										>
+											<TextEntryForm
+												label="Add keyword"
+												onSave={(text) =>
+													dispatch({
+														type: "topic.save",
+														topic: {
+															id: topic.id,
+															keywords: [
+																...new Set([
+																	...topic.keywords,
+																	text,
+																]),
+															],
+														},
+													})
+												}
+											/>
+										</PopoverContent>
+									</Popover>
+								</div>
+								{topic.keywords.length > 0 && (
+									<div className="flex flex-wrap gap-2">
+										{topic.keywords.map((word) => (
+											<Badge
+												key={word}
+												variant="outline"
+												className="max-w-full gap-1 whitespace-normal break-all pr-1 font-normal"
+											>
+												{word}
+												<Button
+													type="button"
+													aria-label={`Remove keyword ${word}`}
+													onClick={() =>
+														dispatch({
+															type: "topic.save",
+															topic: {
+																id: topic.id,
+																keywords:
+																	topic.keywords.filter(
+																		(
+																			item,
+																		) =>
+																			item !==
+																			word,
+																	),
+															},
+														})
+													}
+													variant="ghost"
+													size="icon-sm"
+													className="size-6 rounded-full text-muted-foreground"
+												>
+													<X
+														className="size-3"
+														aria-hidden="true"
+													/>
+												</Button>
+											</Badge>
+										))}
+									</div>
+								)}
+								<P className="text-muted-foreground text-sm leading-relaxed">
+									{topic.keywords.length
+										? "New threads that match are filed here."
+										: "Add keywords so new threads are filed here on their own."}
+								</P>
+								{topic.calendarSeries.length > 0 && (
+									<div className="space-y-1 border-t pt-3">
+										<Small className={hintClassName}>
+											Calendar series
+										</Small>
+										{topic.calendarSeries.map((series) => (
+											<P
+												key={series}
+												className="break-words text-sm"
+											>
+												{series}
+											</P>
+										))}
+									</div>
+								)}
+								<TopicFolders
+									topicId={topic.id}
+									folders={topic.folders ?? []}
+									isSample={topic.isSample}
+								/>
+								<Collapsible
+									open={areNotesOpen}
+									onOpenChange={setAreNotesOpen}
+									className="border-t pt-3"
+								>
+									<CollapsibleTrigger asChild>
+										<Button
+											variant="ghost"
+											size="sm"
+											className="group -ml-2 font-medium"
+										>
+											<ChevronDown
+												aria-hidden="true"
+												className="-rotate-90 group-data-[state=open]:rotate-0"
+											/>
+											Notes for Your Digital Twin
+										</Button>
+									</CollapsibleTrigger>
+									<CollapsibleContent
+										forceMount
+										hidden={!areNotesOpen}
+										className="space-y-3 pt-2"
+									>
+										<MemoryList
+											memories={topicMemories}
+											emptyText="Notes here help your Digital Twin with this topic and its threads."
+											addLabel="New note"
+											about={{
+												type: "topic",
+												id: topic.id,
+											}}
+											isSample={topic.isSample}
+										/>
+										<Small className={hintClassName}>
+											Notes are used in chats and threads
+											linked to this topic.
+										</Small>
+									</CollapsibleContent>
+								</Collapsible>
+							</div>
+						</div>
+					</section>
+					<section aria-labelledby={`${fieldId}-settings`}>
+						<H2
+							id={`${fieldId}-settings`}
+							className={cn(contextHeadingClassName, "pb-3")}
+						>
+							Topic settings
+						</H2>
+						<div className="flex flex-wrap items-center gap-1">
+							<Label
+								htmlFor={`${fieldId}-topic-status`}
+								className="sr-only"
+							>
+								Topic status
+							</Label>
+							<Select
+								value={topic.status}
+								onValueChange={(status) => {
+									if (
+										status === "active" ||
+										status === "dormant" ||
+										status === "archived"
+									)
 										dispatch({
 											type: "topic.save",
-											topic: {
-												id: topic.id,
-												keywords: topic.keywords.filter(
-													(item) => item !== word,
-												),
-											},
-										})
-									}
+											topic: { id: topic.id, status },
+										});
+								}}
+							>
+								<SelectTrigger
+									id={`${fieldId}-topic-status`}
+									className="h-8 w-auto gap-2 border-0 bg-transparent px-2 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground dark:bg-transparent"
 								>
-									{word} ×
-								</Button>
-							))}
+									<span
+										aria-hidden="true"
+										className={cn(
+											"size-2 shrink-0 rounded-full",
+											topic.status === "active"
+												? "bg-success"
+												: topic.status === "suggested"
+													? "bg-warning"
+													: "bg-muted-foreground",
+										)}
+									/>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="active">
+										Active
+									</SelectItem>
+									<SelectItem value="dormant">
+										Dormant
+									</SelectItem>
+									<SelectItem value="archived">
+										Archived
+									</SelectItem>
+									{topic.status === "suggested" && (
+										<SelectItem value="suggested">
+											Suggested
+										</SelectItem>
+									)}
+								</SelectContent>
+							</Select>
+							<Button
+								variant="ghost"
+								size="sm"
+								aria-label={`${topic.kind} \u00b7 ${accountName}: Edit topic kind and account`}
+								className="h-auto min-h-8 max-w-full font-normal text-muted-foreground"
+								onClick={(event) => {
+									editButtonRef.current = event.currentTarget;
+									setIsEditing(true);
+								}}
+							>
+								<LockKeyhole
+									aria-hidden="true"
+									className="shrink-0 text-muted-foreground"
+								/>
+								<span className="min-w-0 whitespace-normal break-words text-left">
+									<span className="capitalize">
+										{topic.kind}
+									</span>{" "}
+									{"\u00b7"} {accountName}
+								</span>
+								<ChevronDown
+									aria-hidden="true"
+									className="shrink-0 text-muted-foreground"
+								/>
+							</Button>
 						</div>
-						<TextEntryForm
-							label="Add keyword"
-							onSave={(text) =>
-								dispatch({
-									type: "topic.save",
-									topic: {
-										id: topic.id,
-										keywords: [
-											...new Set([
-												...topic.keywords,
-												text,
-											]),
-										],
-									},
-								})
-							}
-						/>
-						<Small className="font-normal text-muted-foreground text-xs leading-5">
-							Signals are stored in this session. Automatic
-							classification is not connected.
-						</Small>
-					</Section>
-					<Section
-						title="Calendar series"
-						className="space-y-3 border-b px-4 py-4 md:px-6"
-					>
-						{topic.calendarSeries.length ? (
-							topic.calendarSeries.map((series) => (
-								<P key={series} className="text-sm">
-									{series}
-								</P>
-							))
-						) : (
-							<P className="text-muted-foreground text-sm">
-								No linked series.
-							</P>
-						)}
-					</Section>
-				</TabsContent>
-			</Tabs>
+					</section>
+				</aside>
+			</div>
 			{isEditing && (
 				<TopicEditor
 					returnFocusRef={editButtonRef}
 					topic={topic}
 					onClose={() => setIsEditing(false)}
+					onFindConversations={
+						canFindConversations
+							? () => openMatchReview()
+							: undefined
+					}
 				/>
 			)}
-		</CollaborationSurface>
+			{updates && canFindConversations && (
+				<TopicMatchesDialog
+					// an edit to what Brain matches on starts the review over
+					key={`${topic.name}\n${topic.description}\n${topic.accountId ?? ""}`}
+					topic={topic}
+					updates={updates}
+					open={isMatchReviewOpen}
+					onOpenChange={setIsMatchReviewOpen}
+					returnFocusRef={matchTriggerRef}
+				/>
+			)}
+			{updates && canFindConversations && (
+				<TopicMatchesDialog
+					key={`resort
+${topic.name}
+${topic.description}
+${topic.accountId ?? ""}`}
+					mode="resort"
+					topic={topic}
+					updates={updates}
+					open={isResortOpen}
+					onOpenChange={setIsResortOpen}
+					returnFocusRef={matchTriggerRef}
+				/>
+			)}
+		</CollaborationPage>
 	);
 }

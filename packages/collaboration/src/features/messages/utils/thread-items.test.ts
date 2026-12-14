@@ -18,9 +18,62 @@ describe("optimisticUserMessage", () => {
 			{ type: "media", fileName: "brief.txt", mimeType: "text/plain" },
 		]);
 	});
+
+	it("carries an image file itself, so it shows before it is saved", () => {
+		const logo = new File(["png"], "logo.png", { type: "image/png" });
+		expect(optimisticUserMessage("Look", [logo]).parts[1]).toEqual({
+			type: "media",
+			fileName: "logo.png",
+			mimeType: "image/png",
+			image: logo,
+		});
+	});
 });
 
 describe("threadFromMessages", () => {
+	it("keeps a saved image's bytes as an address, and no other file's", () => {
+		const [message] = threadFromMessages([
+			roomMessageSchema.parse({
+				messageId: "user-1",
+				io: "INPUT",
+				parts: [
+					{
+						type: "MEDIA",
+						mediaInfo: {
+							fileName: "logo.png",
+							fileLocation: "logo.png",
+							mimeType: "image/png",
+							base64Data: "AAAA",
+						},
+					},
+					{
+						type: "MEDIA",
+						mediaInfo: {
+							fileName: "brief.pdf",
+							mimeType: "application/pdf",
+							base64Data: "BBBB",
+						},
+					},
+				],
+			}),
+		]);
+		expect(message.parts).toEqual([
+			{
+				type: "media",
+				fileName: "logo.png",
+				fileLocation: "logo.png",
+				mimeType: "image/png",
+				image: "data:image/png;base64,AAAA",
+			},
+			{
+				type: "media",
+				fileName: "brief.pdf",
+				fileLocation: undefined,
+				mimeType: "application/pdf",
+			},
+		]);
+	});
+
 	it("preserves parents and joins persisted tool results", () => {
 		const messages = [
 			roomMessageSchema.parse({
@@ -69,7 +122,7 @@ describe("threadFromMessages", () => {
 		expect(thread[0]?.parentMessageId).toBe("user-1");
 		expect(toolsFromMessages(thread)["tool-1"]).toMatchObject({
 			parentMessageId: "assistant-1",
-			title: "Search documents",
+			title: "Search Documents",
 			status: "COMPLETED",
 			output: "Found 3 documents",
 		});
@@ -111,7 +164,7 @@ describe("threadFromMessages", () => {
 		};
 		const tool = toolsFromMessages([], [approval])["tool-2"];
 		expect(tool).toMatchObject({
-			title: "Send email",
+			title: "Send Email",
 			status: "INPUT_REQUIRED",
 		});
 
@@ -182,6 +235,42 @@ describe("mergeTranscript", () => {
 			"a1",
 			"u2",
 		]);
+	});
+
+	it("puts an earlier run's card after the saved message it names, which the turn does not hold", () => {
+		const history = [
+			message("u1", "user"),
+			message("a1"),
+			message("u2", "user"),
+			message("a2"),
+		];
+		const card: ConversationMessage = {
+			id: "child-run:c1",
+			role: "assistant",
+			parentMessageId: "a1",
+			parts: [
+				{
+					type: "run",
+					run: {
+						runId: "c1",
+						status: "COMPLETED",
+						pendingActions: [],
+					},
+				},
+			],
+		};
+		// a message the room has not saved yet stays with the turn, whatever its parent
+		const reply = { ...message("u3", "user"), parentMessageId: "a1" };
+		expect(
+			ids(
+				mergeTranscript(history, [
+					message("u2", "user"),
+					message("a2"),
+					card,
+					reply,
+				]),
+			),
+		).toEqual(["u1", "a1", "child-run:c1", "u2", "a2", "u3"]);
 	});
 
 	it("uses the turn's copy of a saved message in its saved position", () => {

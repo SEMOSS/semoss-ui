@@ -2,7 +2,6 @@ import {
 	Button,
 	Form,
 	FormInput,
-	FormTextarea,
 	Small,
 	useForm,
 	z,
@@ -22,10 +21,9 @@ const schema = z.object({
 		}
 	}, "Enter a valid time zone, such as America/New_York."),
 	workingHours: z.string(),
-	style: z.string(),
 });
 
-/** Explicit profile save prevents drafts from becoming context before confirmation. */
+/** Role, time zone, and working hours; how you write is reviewed and confirmed in StyleSettings. */
 export function ProfileForm({
 	profile,
 	target,
@@ -40,7 +38,6 @@ export function ProfileForm({
 			role: profile.role.value,
 			timezone: profile.timezone,
 			workingHours: profile.workingHours,
-			style: profile.style.summary,
 		},
 		resetOptions: { keepDirtyValues: true },
 	});
@@ -56,26 +53,27 @@ export function ProfileForm({
 						role: { value: values.role, source: "you" },
 						timezone: values.timezone,
 						workingHours: values.workingHours,
-						style: {
-							...profile.style,
-							summary: values.style,
-							source: "you",
-							confirmed: true,
-						},
 					},
 				});
-				form.reset(values);
+				form.reset(values, { keepDirtyValues: false });
 			}}
 		>
-			<FormInput name="role" label="Role" />
-			<FormInput name="timezone" label="Time zone" />
-			<FormInput name="workingHours" label="Working hours" />
-			<FormTextarea
-				name="style"
-				label="How you write"
-				description="Your confirmed writing preferences can be used when drafting."
+			<FormInput
+				name="role"
+				label="Role"
+				placeholder="e.g. Engineering Lead"
 			/>
-			<Button type="submit">Save profile for this session</Button>
+			<FormInput
+				name="timezone"
+				label="Time zone"
+				placeholder="e.g. America/New_York"
+			/>
+			<FormInput
+				name="workingHours"
+				label="Working hours"
+				placeholder="e.g. 9:00 AM – 5:30 PM"
+			/>
+			<Button type="submit">Save profile</Button>
 			{Object.keys(form.formState.dirtyFields).length > 0 && (
 				<Small className="text-muted-foreground">
 					Unsaved profile edits

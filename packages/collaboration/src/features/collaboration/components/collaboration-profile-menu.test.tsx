@@ -7,13 +7,16 @@ import { createInitialCollaborationState } from "../state/collaboration.fixtures
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";
 import { CollaborationProfileMenu } from "./collaboration-profile-menu";
 
-const logout = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+const logout = vi.hoisted(() => vi.fn<() => Promise<void>>());
+// the menu signs out the page's session, which the login gate reads
 vi.mock("@semoss/sdk/react", () => ({
-	useInsight: () => ({ actions: { logout } }),
+	useSession: <T,>(selector: (state: { logout: typeof logout }) => T) =>
+		selector({ logout }),
 }));
 
 /** Render account actions with real menu and routing behavior. */
 function renderMenu() {
+	const onNavigate = vi.fn();
 	const state = createInitialCollaborationState();
 	state.profile.name = "Stored name";
 	state.liveProfile = {
@@ -22,7 +25,10 @@ function renderMenu() {
 		email: "taylor@example.invalid",
 	};
 	const router = createMemoryRouter([
-		{ path: "*", element: <CollaborationProfileMenu /> },
+		{
+			path: "*",
+			element: <CollaborationProfileMenu onNavigate={onNavigate} />,
+		},
 		{ path: "/login", element: <p>Signed out</p> },
 	]);
 	render(
@@ -30,21 +36,21 @@ function renderMenu() {
 			<RouterProvider router={router} />
 		</CollaborationSessionProvider>,
 	);
-	return { router, user: userEvent.setup() };
+	return { router, onNavigate, user: userEvent.setup() };
 }
 
 beforeEach(() => {
 	logout.mockReset();
-	logout.mockResolvedValue(true);
+	logout.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
 it("shows the current account and supports keyboard dismissal and Settings navigation", async () => {
-	const { router, user } = renderMenu();
+	const { router, onNavigate, user } = renderMenu();
 	const trigger = screen.getByRole("button", {
 		name: "Account menu for Taylor Morgan",
 	});
-	expect(trigger).not.toHaveTextContent("Taylor Morgan");
+	expect(trigger).toHaveTextContent("Taylor Morgan");
 	act(() => trigger.focus());
 	await user.keyboard("{Enter}");
 	expect(screen.getByText("taylor@example.invalid")).toBeVisible();
@@ -57,15 +63,16 @@ it("shows the current account and supports keyboard dismissal and Settings navig
 	await user.click(trigger);
 	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
 	expect(router.state.location.pathname).toBe("/settings");
+	expect(onNavigate).toHaveBeenCalledOnce();
 	expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 	expect(logout).not.toHaveBeenCalled();
 });
 
 it("waits for logout success and prevents repeated submissions", async () => {
-	let finishLogout: (value: boolean) => void = () => {
+	let finishLogout: () => void = () => {
 		throw new Error("Logout promise not initialized");
 	};
-	const pending = new Promise<boolean>((resolve) => {
+	const pending = new Promise<void>((resolve) => {
 		finishLogout = resolve;
 	});
 	logout.mockReturnValue(pending);
@@ -78,27 +85,21 @@ it("waits for logout success and prevents repeated submissions", async () => {
 	expect(logout).toHaveBeenCalledOnce();
 	await user.click(screen.getByRole("menuitem", { name: "Settings" }));
 	expect(router.state.location.pathname).toBe("/");
-	await act(async () => finishLogout(true));
+	await act(async () => finishLogout());
 	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
 	expect(router.state.historyAction).toBe("REPLACE");
 });
 
-it.each(["false", "rejection"])(
-	"retains the session and allows retry after a %s result",
-	async (failure) => {
-		if (failure === "false") logout.mockResolvedValueOnce(false);
-		else logout.mockRejectedValueOnce(new Error("Offline"));
-		const { router, user } = renderMenu();
-		await user.click(screen.getByRole("button", { name: /Account menu/ }));
-		await user.click(screen.getByRole("menuitem", { name: "Log out" }));
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"Could not log out. Please try again.",
-		);
-		expect(router.state.location.pathname).toBe("/");
-		await user.click(screen.getByRole("menuitem", { name: "Log out" }));
-		await waitFor(() =>
-			expect(router.state.location.pathname).toBe("/login"),
-		);
-		expect(logout).toHaveBeenCalledTimes(2);
-	},
-);
+it("retains the session and allows retry after a refused logout", async () => {
+	logout.mockRejectedValueOnce(new Error("Offline"));
+	const { router, user } = renderMenu();
+	await user.click(screen.getByRole("button", { name: /Account menu/ }));
+	await user.click(screen.getByRole("menuitem", { name: "Log out" }));
+	expect(await screen.findByRole("alert")).toHaveTextContent(
+		"Could not log out. Please try again.",
+	);
+	expect(router.state.location.pathname).toBe("/");
+	await user.click(screen.getByRole("menuitem", { name: "Log out" }));
+	await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+	expect(logout).toHaveBeenCalledTimes(2);
+});

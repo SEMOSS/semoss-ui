@@ -3,7 +3,7 @@ import type { ReviewTopic, TopicDraft } from "./topic-review-api";
 // a middle dot, kept out of the source as a literal
 export const DOT = String.fromCharCode(183);
 
-export interface TopicPerson {
+interface TopicPerson {
 	id: string;
 	name: string;
 }
@@ -54,6 +54,9 @@ export function topicSummary(
 			: "",
 		names.length
 			? `with ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`
+			: "",
+		evidence?.folders.length
+			? `mostly in your folder${evidence.folders.length > 1 ? "s" : ""} ${evidence.folders.join(", ")}`
 			: "",
 	]
 		.filter(Boolean)

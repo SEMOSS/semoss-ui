@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
 	type Block,
 	type BlockDef,
+	type EchartVisualizationBlockDef,
 	getValueByPath,
 	type Paths,
 	type PathValue,
@@ -18,7 +19,8 @@ interface JsonSettingsProps<D extends BlockDef = BlockDef> {
 
 export const EditXAxisStackChart = observer(
 	<D extends BlockDef = BlockDef>({ id, path }: JsonSettingsProps<D>) => {
-		const { data, setData } = useBlockSettings<D>(id);
+		const { data, setData } =
+			useBlockSettings<EchartVisualizationBlockDef>(id);
 		const [showXaxis, setShowXaxis] = useState(true);
 		const [value, setValue] = useState("");
 		const [showXaxisTitle, setShowXaxisTitle] = useState(true);
@@ -153,7 +155,7 @@ export const EditXAxisStackChart = observer(
 			setData(path, option as PathValue<D["data"], typeof path>);
 		};
 
-		const Reset = () => {
+		const handleReset = () => {
 			const option = JSON.parse(value);
 			setShowXaxis(option.reset.axis.xaxis.show);
 			setShowXaxisTitle(true);
@@ -262,7 +264,7 @@ export const EditXAxisStackChart = observer(
 					<span className="pl-2.5 text-sm">Show Axis Line Ticks</span>
 				</div>
 				<div className="flex justify-end p-2">
-					<Button onClick={Reset}>Reset</Button>
+					<Button onClick={handleReset}>Reset</Button>
 				</div>
 			</div>
 		);

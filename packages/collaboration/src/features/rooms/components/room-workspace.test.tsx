@@ -1,6 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { createWorkbenchStore } from "@semoss/workbench";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
+import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import {
 	CollaborationSessionProvider,
@@ -8,28 +16,66 @@ import {
 } from "@/features/collaboration/state/collaboration-session.context";
 import type { ConversationMessage } from "@/features/messages/types/message";
 import type { Session } from "@/types/session";
+import { showFileOnOpen } from "../room-file-to-show";
 import { RoomSession } from "../room-session";
 import { RoomWorkspace } from "./room-workspace";
 
 // what the mocked composer sends
 const composerText = vi.hoisted(() => ({ value: "" }));
 
+// one actions object, as the provider gives; the room reads through it what its agent is
+const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
+vi.mock("@semoss/sdk/react", async (original) => ({
+	...(await original<typeof import("@semoss/sdk/react")>()),
+	useInsight: () => insight,
+}));
+
+vi.mock("@semoss/i18n", async (original) => ({
+	...(await original<typeof import("@semoss/i18n")>()),
+	useTranslation: () => ({
+		t: (key: string, values?: { name?: string }) =>
+			key === "contextItems.remove"
+				? `Remove ${values?.name} from your next message`
+				: key,
+	}),
+}));
+
 const workbenchState = vi.hoisted(() => ({
+	insightId: "room-insight",
 	isOpen: true,
 	activeToolId: null as string | null,
 	openWorkbench: vi.fn(),
 	closeWorkbench: vi.fn(),
 	selectPanel: vi.fn(),
+	updatePanel: vi.fn(),
 	openFile: vi.fn(),
+	returnToBrowser: vi.fn(),
+}));
+
+const layoutStore = createWorkbenchStore({
+	components: { preview: { name: "Preview" }, files: { name: "Files" } },
+});
+
+vi.mock("@/features/room-connectors/room-connectors.context", () => ({
+	useRoomConnectors: () => ({
+		returnToBrowser: workbenchState.returnToBrowser,
+	}),
 }));
 
 vi.mock("@/features/tools/tool-workbench.context", () => ({
 	useToolWorkbench: () => ({
 		...workbenchState,
 		store: {
+			subscribe: layoutStore.subscribe,
 			getState: () => ({
 				layout: {
-					actions: { selectPanel: workbenchState.selectPanel },
+					...layoutStore.getState().layout,
+					actions: {
+						selectPanel: workbenchState.selectPanel,
+						updatePanel: workbenchState.updatePanel,
+						resizeBorder:
+							layoutStore.getState().layout.actions.resizeBorder,
+					},
 				},
 			}),
 		},
@@ -45,20 +91,32 @@ vi.mock("@/features/tools/components/tool-workbench", () => ({
 	),
 }));
 
+// the header and the thread show what the room hands them about its agent
 vi.mock("./room-header", () => ({
 	RoomHeader: ({
 		onToggleToolWorkbench,
-	}: {
-		onToggleToolWorkbench: () => void;
-	}) => (
-		<button type="button" onClick={onToggleToolWorkbench}>
-			Toggle workbench
-		</button>
+		agentImage,
+		agentLine,
+		agentDetails,
+	}: ComponentProps<typeof import("./room-header")["RoomHeader"]>) => (
+		<>
+			<button type="button" onClick={onToggleToolWorkbench}>
+				Toggle workbench
+			</button>
+			<output aria-label="Header picture">{agentImage}</output>
+			<output aria-label="Header line">{agentLine}</output>
+			<output aria-label="Header details">{agentDetails}</output>
+		</>
 	),
 }));
 
 vi.mock("./room-thread", () => ({
-	RoomThread: () => <div>Thread</div>,
+	RoomThread: ({ agentImage }: { agentImage?: string }) => (
+		<>
+			<div>Thread</div>
+			<output aria-label="Message picture">{agentImage}</output>
+		</>
+	),
 }));
 
 vi.mock("./room-run-status", () => ({
@@ -71,10 +129,15 @@ vi.mock("./room-composer", () => ({
 		attachmentSummary,
 		panelActions,
 		extraCommands,
+		starterPrompts,
 		onSend,
 	}: ComponentProps<typeof import("./room-composer")["RoomComposer"]>) => (
 		<div className={className}>
 			Composer{attachmentSummary}
+			<input aria-label="Message draft" defaultValue="" />
+			{starterPrompts?.map((prompt) => (
+				<span key={prompt.id}>{prompt.title}</span>
+			))}
 			{panelActions?.map((action) => (
 				<button key={action.id} type="button" onClick={action.onSelect}>
 					{action.label}
@@ -144,6 +207,26 @@ const defaultProps: ComponentProps<typeof RoomWorkspace> = {
 
 // jsdom has no matchMedia; useIsMobile reads it to keep auto-opened decks off phones
 beforeEach(() => {
+	// the read of what the agent is stays out unless a test answers it
+	insight.actions.run.mockReset();
+	insight.actions.run.mockReturnValue(new Promise(() => undefined));
+	layoutStore.getState().layout.actions.loadSnapshot({
+		tree: {
+			type: "tabset",
+			id: "main",
+			size: 1,
+			panelIds: ["preview"],
+			activeId: "preview",
+			enableDeleteWhenEmpty: false,
+		},
+		panels: {
+			preview: { id: "preview", type: "preview", name: "Preview" },
+			files: { id: "files", type: "files", name: "Files" },
+		},
+		borders: {
+			left: { panelIds: ["files"], activeId: "files", size: 300 },
+		},
+	});
 	vi.stubGlobal("matchMedia", () => ({
 		matches: false,
 		addEventListener: () => undefined,
@@ -158,6 +241,78 @@ const panelSizes = (container: HTMLElement): number[] =>
 		),
 	).map((panel) => Number(panel.style.flexGrow));
 
+it("offers source starting points only before the first turn with the source still queued", () => {
+	const owner = new RoomSession("starter-test");
+	const file = { fileLocation: "source.md", fileName: "Source-email.md" };
+	const snapshot = {
+		...owner.getSnapshot(),
+		source: {
+			version: 1 as const,
+			threadId: "source",
+			title: "Source email",
+			channel: "email" as const,
+			kind: "brain" as const,
+			file,
+			messages: [],
+		},
+		contextFiles: [file],
+	};
+	const { rerender } = render(
+		<RoomWorkspace
+			{...defaultProps}
+			roomSession={owner}
+			roomSnapshot={snapshot}
+		/>,
+	);
+	expect(screen.getByText("Summarize")).toBeVisible();
+	expect(screen.getByText("Next steps")).toBeVisible();
+	expect(screen.getByText("Draft reply")).toBeVisible();
+	rerender(
+		<RoomWorkspace
+			{...defaultProps}
+			roomSession={owner}
+			roomSnapshot={{
+				...snapshot,
+				source: { ...snapshot.source, channel: "calendar" },
+			}}
+		/>,
+	);
+	expect(screen.queryByText("Draft reply")).toBeNull();
+	rerender(
+		<RoomWorkspace
+			{...defaultProps}
+			roomSession={owner}
+			roomSnapshot={{ ...snapshot, contextFiles: [] }}
+		/>,
+	);
+	expect(screen.queryByText("Summarize")).toBeNull();
+	rerender(
+		<RoomWorkspace
+			{...defaultProps}
+			roomSession={owner}
+			roomSnapshot={snapshot}
+			isLoadingHistory
+		/>,
+	);
+	expect(screen.queryByText("Summarize")).toBeNull();
+	rerender(
+		<RoomWorkspace
+			{...defaultProps}
+			roomSession={owner}
+			roomSnapshot={snapshot}
+			thread={[
+				{
+					id: "existing",
+					role: "user",
+					parts: [{ type: "text", text: "Existing question" }],
+				},
+			]}
+		/>,
+	);
+	expect(screen.queryByText("Summarize")).toBeNull();
+	owner.dispose();
+});
+
 describe("RoomWorkspace", () => {
 	beforeEach(() => {
 		localStorage.clear();
@@ -166,7 +321,9 @@ describe("RoomWorkspace", () => {
 		workbenchState.openWorkbench.mockClear();
 		workbenchState.closeWorkbench.mockClear();
 		workbenchState.selectPanel.mockClear();
+		workbenchState.updatePanel.mockClear();
 		workbenchState.openFile.mockClear();
+		workbenchState.returnToBrowser.mockClear();
 	});
 
 	it("opens a PowerPoint linked by a reply it watched live, but not one from history", () => {
@@ -217,6 +374,24 @@ describe("RoomWorkspace", () => {
 		);
 	});
 
+	it("shows the file a room was opened for, once, when the room comes on screen", () => {
+		showFileOnOpen("another-room", {
+			path: "other.docx",
+			name: "other.docx",
+		});
+		showFileOnOpen(session.id, {
+			path: "Q1 Review.pptx",
+			name: "Q1 Review.pptx",
+		});
+		const { rerender } = render(<RoomWorkspace {...defaultProps} />);
+		rerender(<RoomWorkspace {...defaultProps} thread={[]} />);
+		expect(workbenchState.openFile).toHaveBeenCalledTimes(1);
+		expect(workbenchState.openFile).toHaveBeenCalledWith(
+			"Q1 Review.pptx",
+			"Q1 Review.pptx",
+		);
+	});
+
 	it("opens without an active tool", () => {
 		workbenchState.isOpen = false;
 		render(<RoomWorkspace {...defaultProps} />);
@@ -227,7 +402,7 @@ describe("RoomWorkspace", () => {
 		expect(workbenchState.openWorkbench).toHaveBeenCalledWith();
 	});
 
-	it("opens Settings as a selected panel and allows opening an empty workbench from the composer", () => {
+	it("opens Settings, Files, and the Microsoft 365 browsers from the composer", () => {
 		workbenchState.isOpen = false;
 		render(<RoomWorkspace {...defaultProps} />);
 		fireEvent.click(screen.getByRole("button", { name: "Settings" }));
@@ -240,8 +415,39 @@ describe("RoomWorkspace", () => {
 			expect.any(String),
 		);
 		workbenchState.selectPanel.mockClear();
-		fireEvent.click(screen.getByRole("button", { name: "Open workbench" }));
-		expect(workbenchState.selectPanel).not.toHaveBeenCalled();
+		workbenchState.openWorkbench.mockClear();
+		fireEvent.click(screen.getByRole("button", { name: "Open Files" }));
+		expect(workbenchState.selectPanel).toHaveBeenCalledWith(
+			"file-explorer",
+			{ mode: { type: "INSIGHT", insightId: "room-insight" } },
+			{
+				name: "Files",
+				target: { kind: "border", side: "left", index: 0 },
+			},
+		);
+		expect(workbenchState.openWorkbench).toHaveBeenCalledWith(
+			undefined,
+			expect.any(String),
+		);
+		for (const [label, browser] of [
+			["Open Emails", "mail"],
+			["Open Calendar", "calendar"],
+			["Open OneDrive", "onedrive"],
+			["Open Teams Chats", "teams-chats"],
+			["Open Teams Channels", "teams-channels"],
+			["Open Teams Files", "teams-files"],
+		]) {
+			fireEvent.click(screen.getByRole("button", { name: label }));
+			expect(workbenchState.returnToBrowser).toHaveBeenLastCalledWith(
+				browser,
+				"microsoft",
+				undefined,
+				expect.any(String),
+			);
+		}
+		expect(
+			screen.queryByRole("button", { name: "Open workbench" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("retains unsaved panel state while the workbench is hidden", () => {
@@ -261,6 +467,25 @@ describe("RoomWorkspace", () => {
 		).toHaveValue("Keep these settings");
 	});
 
+	it("keeps the chat and its unsent message while a viewer opens and closes", () => {
+		workbenchState.isOpen = false;
+		const { rerender } = render(<RoomWorkspace {...defaultProps} />);
+		const draft = screen.getByRole("textbox", { name: "Message draft" });
+		fireEvent.change(draft, { target: { value: "Thanks Amanda, I will" } });
+		const thread = screen.getByText("Thread");
+		workbenchState.isOpen = true;
+		rerender(<RoomWorkspace {...defaultProps} />);
+		workbenchState.isOpen = false;
+		rerender(<RoomWorkspace {...defaultProps} />);
+		// the same nodes: nothing remounted, so typed text and scroll position stay
+		expect(screen.getByRole("textbox", { name: "Message draft" })).toBe(
+			draft,
+		);
+		expect(draft).toHaveValue("Thanks Amanda, I will");
+		expect(screen.getByText("Thread")).toBe(thread);
+		workbenchState.isOpen = true;
+	});
+
 	it("aligns the composer with the message column", () => {
 		render(<RoomWorkspace {...defaultProps} />);
 
@@ -268,7 +493,7 @@ describe("RoomWorkspace", () => {
 		expect(composer.parentElement).toHaveClass(
 			"mx-auto",
 			"w-full",
-			"max-w-3xl",
+			"max-w-4xl",
 		);
 		expect(composer.parentElement?.parentElement).toHaveClass(
 			"px-4",
@@ -302,6 +527,124 @@ describe("RoomWorkspace", () => {
 
 		expect(panelSizes(container)).toEqual([30, 70]);
 	});
+
+	it("fits the browser when the preview closes and restores the saved split without remounting drafts", () => {
+		const { container } = render(<RoomWorkspace {...defaultProps} />);
+		fireEvent.keyDown(
+			screen.getByRole("separator", { name: "Resize tool workbench" }),
+			{ key: "ArrowLeft" },
+		);
+		const draft = screen.getByRole("textbox", { name: "Panel draft" });
+		fireEvent.change(draft, {
+			target: { value: "Keep the browser state" },
+		});
+		const dock = container.querySelector<HTMLElement>(
+			'[data-panel-id="collaboration-room-tool-workbench"]',
+		);
+		const actions = layoutStore.getState().layout.actions;
+		act(() => actions.closePanel("preview"));
+		expect(dock).toHaveStyle({ flexGrow: "0", flexBasis: "364px" });
+		expect(
+			screen.getByRole("separator", { name: "Resize tool workbench" }),
+		).toHaveAttribute("data-panel-resize-handle-enabled", "false");
+		act(() => actions.resizeBorder("left", 400));
+		expect(dock).toHaveStyle({ flexBasis: "464px" });
+		act(() => actions.selectPanel("preview"));
+		expect(panelSizes(container)).toEqual([30, 70]);
+		expect(dock).toHaveStyle({ flexBasis: "0px" });
+		expect(screen.getByRole("textbox", { name: "Panel draft" })).toBe(
+			draft,
+		);
+		expect(draft).toHaveValue("Keep the browser state");
+	});
+
+	it("resizes the fitted browser from the room handle within the sidebar's limits and keeps the saved split", () => {
+		const { container } = render(<RoomWorkspace {...defaultProps} />);
+		const savedSplit = panelSizes(container);
+		const handle = screen.getByRole("separator", {
+			name: "Resize tool workbench",
+		});
+		const dock = container.querySelector<HTMLElement>(
+			'[data-panel-id="collaboration-room-tool-workbench"]',
+		);
+		const actions = layoutStore.getState().layout.actions;
+		act(() => actions.closePanel("preview"));
+		fireEvent.keyDown(handle, { key: "ArrowLeft" });
+		expect(dock).toHaveStyle({ flexBasis: "384px" });
+		fireEvent.keyDown(handle, { key: "ArrowRight" });
+		fireEvent.keyDown(handle, { key: "ArrowRight" });
+		expect(dock).toHaveStyle({ flexBasis: "344px" });
+		act(() => actions.resizeBorder("left", 630));
+		fireEvent.keyDown(handle, { key: "ArrowLeft" });
+		expect(layoutStore.getState().layout.borders.left.size).toBe(640);
+		act(() => actions.resizeBorder("left", 150));
+		fireEvent.keyDown(handle, { key: "ArrowRight" });
+		expect(layoutStore.getState().layout.borders.left.size).toBe(140);
+		act(() => actions.selectPanel("preview"));
+		expect(panelSizes(container)).toEqual(savedSplit);
+	});
+
+	it("keeps room controls wide enough as the shared workspace resizes without losing a panel draft", () => {
+		let workspaceWidth = 800;
+		let resizeWorkspace: () => void = () => undefined;
+		const originalRect = HTMLElement.prototype.getBoundingClientRect;
+		const geometry = vi
+			.spyOn(HTMLElement.prototype, "getBoundingClientRect")
+			.mockImplementation(function (this: HTMLElement) {
+				return this.firstElementChild?.getAttribute("data-slot") ===
+					"resizable-panel-group"
+					? new DOMRect(0, 0, workspaceWidth, 800)
+					: originalRect.call(this);
+			});
+		const OriginalResizeObserver = globalThis.ResizeObserver;
+		vi.stubGlobal(
+			"ResizeObserver",
+			class implements ResizeObserver {
+				constructor(callback: ResizeObserverCallback) {
+					resizeWorkspace = () => callback([], this);
+				}
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+		try {
+			const { container } = render(
+				<CollaborationHeaderLayoutContext.Provider value={vi.fn()}>
+					<RoomWorkspace {...defaultProps} />
+				</CollaborationHeaderLayoutContext.Provider>,
+			);
+			expect(panelSizes(container)).toEqual([40, 60]);
+			const draft = screen.getByRole("textbox", { name: "Panel draft" });
+			fireEvent.change(draft, {
+				target: { value: "Keep these settings while resizing" },
+			});
+			const handle = screen.getByRole("separator", {
+				name: "Resize tool workbench",
+			});
+			fireEvent.keyDown(handle, { key: "Home" });
+			expect(panelSizes(container)).toEqual([40, 60]);
+
+			act(() => {
+				workspaceWidth = 640;
+				resizeWorkspace();
+			});
+			expect(panelSizes(container)).toEqual([50, 50]);
+			act(() => {
+				workspaceWidth = 1600;
+				resizeWorkspace();
+			});
+			fireEvent.keyDown(handle, { key: "Home" });
+			expect(panelSizes(container)).toEqual([20, 80]);
+			expect(screen.getByRole("textbox", { name: "Panel draft" })).toBe(
+				draft,
+			);
+			expect(draft).toHaveValue("Keep these settings while resizing");
+		} finally {
+			vi.stubGlobal("ResizeObserver", OriginalResizeObserver);
+			geometry.mockRestore();
+		}
+	});
 });
 
 it("visibly queues the imported source file and allows removal before the first message", () => {
@@ -325,7 +668,7 @@ it("visibly queues the imported source file and allows removal before the first 
 	).not.toBeInTheDocument();
 	fireEvent.click(
 		screen.getByRole("button", {
-			name: "Remove Project-email.md from context",
+			name: "Remove Project-email.md from your next message",
 		}),
 	);
 	expect(remove).toHaveBeenCalledWith(file.fileLocation);
@@ -401,4 +744,195 @@ it("keeps reconnect available for an unconfirmed send even when the run has fail
 	fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
 	expect(reconnect).toHaveBeenCalledOnce();
 	owner.dispose();
+});
+
+describe("who the room is with", () => {
+	const TWIN_ROW =
+		'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["agent-1"], limit=[1]);';
+	const MINE_ROW =
+		'MyProjects(projectType=["WORKSPACE"], metaFilters=[{"digital_twin":["true"]}], noMeta=[true], project=["agent-1"], limit=[1], createdByMe=[true]);';
+	/** Answer the two reads that tell what the room's agent is. */
+	const answerTwinRead = (rows: Record<string, unknown[]>) =>
+		insight.actions.run.mockImplementation(async (pixel: string) => ({
+			pixelReturn: [
+				{ output: rows[pixel] ?? [], operationType: ["OPERATION"] },
+			],
+		}));
+	const row = (owner?: string) => ({
+		project_id: "agent-1",
+		project_name: "Renewals Twin",
+		digital_twin_owner_name: owner ?? null,
+	});
+	const withTwin = (name: string, avatar: string) => ({
+		...createInitialCollaborationState(),
+		mainTwin: { name, avatar, agentId: "collaboration-agent" },
+	});
+
+	it.each(["", "collaboration-agent"])(
+		"shows the person's own twin for a room the seeded agent runs (agent id %j), with no read",
+		async (agentId) => {
+			render(
+				<CollaborationSessionProvider
+					initialState={withTwin(
+						"Robin's Digital Twin",
+						"data:image/png;base64,AAAA",
+					)}
+				>
+					<RoomWorkspace
+						{...defaultProps}
+						// the room session names the agent as the chat does
+						agent={{ ...agent, name: "Robin's Digital Twin" }}
+						session={{ ...session, agentId }}
+					/>
+				</CollaborationSessionProvider>,
+			);
+			expect(screen.getByLabelText("Header picture")).toHaveTextContent(
+				"data:image/png;base64,AAAA",
+			);
+			expect(screen.getByLabelText("Message picture")).toHaveTextContent(
+				"data:image/png;base64,AAAA",
+			);
+			expect(screen.getByLabelText("Header line")).toHaveTextContent(
+				"Robin's Digital Twin · Private to you",
+			);
+			// its sentence opens with "Private to you", so its name stands alone over it
+			expect(screen.getByLabelText("Header details")).toHaveTextContent(
+				/^Robin's Digital TwinPrivate to you\. Works with your mail, Teams, calendar, files, work and routines\.$/,
+			);
+			// the read that had nothing to ask settles on its own
+			await act(async () => undefined);
+			expect(insight.actions.run).not.toHaveBeenCalled();
+		},
+	);
+
+	it("keeps another agent's own image and no message picture, and says what it is once one read has told", async () => {
+		answerTwinRead({ [TWIN_ROW]: [row("Dana Ortiz")] });
+		render(
+			<CollaborationSessionProvider
+				initialState={withTwin("Robin's Digital Twin", "")}
+			>
+				<RoomWorkspace
+					{...defaultProps}
+					agent={{ ...agent, name: "Renewals Twin" }}
+				/>
+			</CollaborationSessionProvider>,
+		);
+		expect(screen.getByLabelText("Header picture")).toHaveTextContent(
+			"project-agent-1/projectImage/download",
+		);
+		expect(screen.getByLabelText("Message picture")).toBeEmptyDOMElement();
+		// until the read lands it is an AI agent, and no more is said
+		expect(screen.getByLabelText("Header line")).toHaveTextContent(
+			"Renewals Twin · AI agent",
+		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Renewals Twin · AI agent$/,
+		);
+		await waitFor(() =>
+			expect(screen.getByLabelText("Header line")).toHaveTextContent(
+				"Renewals Twin · Shared by Dana Ortiz",
+			),
+		);
+		// the details say the line in full, then what the twin can reach
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Renewals Twin · Shared by Dana OrtizIt answers only from what its owner shared with it\./,
+		);
+		expect(
+			insight.actions.run.mock.calls.map(([pixel]) => pixel).sort(),
+		).toEqual([TWIN_ROW, MINE_ROW].sort());
+	});
+
+	it("says a twin the person shares is theirs, and any other agent what it can use", async () => {
+		answerTwinRead({ [TWIN_ROW]: [row()], [MINE_ROW]: [row()] });
+		const { unmount } = render(<RoomWorkspace {...defaultProps} />);
+		await waitFor(() =>
+			expect(screen.getByLabelText("Header line")).toHaveTextContent(
+				"Research agent · A persona you share",
+			),
+		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			"It answers only from the copies you gave it.",
+		);
+		unmount();
+
+		answerTwinRead({});
+		render(<RoomWorkspace {...defaultProps} />);
+		await waitFor(() =>
+			expect(screen.getByLabelText("Header details")).toHaveTextContent(
+				"It can use your mail, Teams, calendar, files and work in this chat.",
+			),
+		);
+		expect(screen.getByLabelText("Header line")).toHaveTextContent(
+			"Research agent · AI agent",
+		);
+	});
+
+	it("says nothing of the agent before it while a room's new agent is still being read", async () => {
+		answerTwinRead({ [TWIN_ROW]: [row("Dana Ortiz")] });
+		const view = render(<RoomWorkspace {...defaultProps} />);
+		await waitFor(() =>
+			expect(screen.getByLabelText("Header line")).toHaveTextContent(
+				"Research agent · Shared by Dana Ortiz",
+			),
+		);
+		// the room is given another agent, whose read stays out
+		insight.actions.run.mockReturnValue(new Promise(() => undefined));
+		view.rerender(
+			<RoomWorkspace
+				{...defaultProps}
+				agent={{ ...agent, name: "Planning agent" }}
+				session={{ ...session, agentId: "agent-2" }}
+			/>,
+		);
+		expect(screen.getByLabelText("Header line")).toHaveTextContent(
+			"Planning agent · AI agent",
+		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Planning agent · AI agent$/,
+		);
+	});
+
+	it("says only that it is an AI agent when the read fails, and in a delegated task's room", async () => {
+		insight.actions.run.mockRejectedValue(new Error("Offline"));
+		const { unmount } = render(<RoomWorkspace {...defaultProps} />);
+		await waitFor(() =>
+			expect(insight.actions.run).toHaveBeenCalledTimes(2),
+		);
+		await act(async () => undefined);
+		expect(screen.getByLabelText("Header line")).toHaveTextContent(
+			"Research agent · AI agent",
+		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Research agent · AI agent$/,
+		);
+		unmount();
+
+		// the seeded agent runs it, yet a delegated task is not a chat with the person's own twin
+		insight.actions.run.mockClear();
+		const owner = new RoomSession("delegation-test", "room-1");
+		render(
+			<RoomWorkspace
+				{...defaultProps}
+				session={{ ...session, agentId: "" }}
+				roomSnapshot={{
+					...owner.getSnapshot(),
+					options: {
+						...owner.getSnapshot().options,
+						delegation_action_id: "action-1",
+					} as never,
+				}}
+			/>,
+		);
+		expect(screen.getByLabelText("Header line")).toHaveTextContent(
+			"Research agent · AI agent",
+		);
+		expect(screen.getByLabelText("Header picture")).toBeEmptyDOMElement();
+		expect(screen.getByLabelText("Message picture")).toBeEmptyDOMElement();
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Research agent · AI agent$/,
+		);
+		await act(async () => undefined);
+		expect(insight.actions.run).not.toHaveBeenCalled();
+		owner.dispose();
+	});
 });

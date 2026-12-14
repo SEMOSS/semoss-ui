@@ -1,5 +1,5 @@
 import { Settings2 } from "lucide-react";
-import { NavLink } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
 	Button,
 	cn,
@@ -15,13 +15,17 @@ interface CollaborationSettingsLinkProps {
 	onNavigate?: () => void;
 }
 
-/** One entry point for personal preferences and workspace configuration. */
+/** One entry point for preferences and setup (filing, people, memory, sources). */
 export function CollaborationSettingsLink({
 	isCollapsed,
 	onNavigate,
 }: CollaborationSettingsLinkProps) {
+	const { pathname } = useLocation();
+	const isActive =
+		pathname.startsWith("/settings") || pathname.startsWith("/brain");
 	return (
-		<Tooltip disableHoverableContent={false}>
+		// fresh per rail state, as the navigation links: a label hovered while expanded would show on collapse
+		<Tooltip key={String(isCollapsed)} disableHoverableContent={false}>
 			<TooltipTrigger asChild>
 				<Button
 					asChild
@@ -32,15 +36,16 @@ export function CollaborationSettingsLink({
 						isCollapsed && "justify-center px-0 has-[>svg]:px-0",
 					)}
 				>
-					<NavLink
+					<Link
 						to="/settings"
 						onClick={onNavigate}
 						aria-label="Settings"
+						aria-current={isActive ? "page" : undefined}
 						className="text-muted-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
 					>
 						<Settings2 aria-hidden="true" />
 						{!isCollapsed && "Settings"}
-					</NavLink>
+					</Link>
 				</Button>
 			</TooltipTrigger>
 			{isCollapsed && (

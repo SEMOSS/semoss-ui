@@ -60,7 +60,10 @@ export type ConversationMessagePart = {
 } & (
 	| {
 			type: "text";
+			contentFormat?: "html-v1";
 			text: string;
+			/** What the model received, when it differs from what the user typed. */
+			command?: string;
 			state?: ConversationPartState;
 	  }
 	| {
@@ -78,6 +81,8 @@ export type ConversationMessagePart = {
 			fileName: string;
 			fileLocation?: string;
 			mimeType?: string;
+			/** An image, shown in place of its file card: its saved bytes as a `data:` address, or the file itself while its message is still being sent. */
+			image?: string | File;
 	  }
 );
 
@@ -112,6 +117,8 @@ export interface ConversationMessage {
 	runId?: string;
 	/** Durable run outcome, when supplied by the run controller. */
 	runStatus?: AgentRun["status"];
+	/** Task fulfillment is separate from execution completion; absent means unknown. */
+	taskOutcome?: AgentRun["taskOutcome"];
 	parentMessageId?: string;
 	visible?: boolean;
 	delegationReply?: DelegationReply;
@@ -119,5 +126,7 @@ export interface ConversationMessage {
 	live?: {
 		phase: PlaygroundTurnPhase;
 		hasObservationIssue: boolean;
+		/** Harness activity takes precedence over stale per-call events. */
+		activity?: string;
 	};
 }

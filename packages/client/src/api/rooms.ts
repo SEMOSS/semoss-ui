@@ -3,14 +3,9 @@ import {
 	getPixelJobStreaming,
 	runPixel,
 	runPixelAsync,
+	Session,
 } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-
-/** One login-provider entry in the GetUserInfo response. */
-interface UserInfoProvider {
-	/** Profile metadata map (e.g. "text-generation-model"). */
-	meta?: Record<string, unknown>;
-}
 
 /** MCP server reference persisted on a room's options. */
 export type RoomMcpEntry = {
@@ -23,6 +18,16 @@ export type RoomMcpEntry = {
 	[key: string]: unknown;
 };
 
+/** Native skill project reference consumed by RunAgent. */
+export interface RoomSkillReference {
+	/** Accessible skill project id. */
+	skill_id: string;
+	/** Optional display name retained for settings. */
+	name?: string;
+	/** Preserve an existing native pin without exposing version controls. */
+	pinned_version?: string;
+}
+
 /** Free-form options map persisted for a room via UpdateRoomOptions. */
 export type RoomOptionsMap = {
 	/** System prompt applied to the room's agent runs. */
@@ -31,6 +36,8 @@ export type RoomOptionsMap = {
 	overrideSystemPrompt?: boolean;
 	/** MCP servers exposed to the room's agent runs. */
 	mcp?: RoomMcpEntry[];
+	/** Native room skill additions. */
+	skills?: RoomSkillReference[];
 	/** Suggested prompts surfaced in the room's UI. */
 	predefinedPrompts?: unknown[];
 	/** Engine id of the model persisted for the room. */
@@ -67,6 +74,8 @@ export type PlaygroundMessagePart = {
 	uiText?: string;
 	/** Reasoning content for THINKING parts. */
 	thinking?: string;
+	/** Provider field that supplied a THINKING part, when needed for replay. */
+	source?: string;
 	/** Attached file details for MEDIA parts. */
 	mediaInfo?: {
 		fileName: string;
@@ -133,13 +142,17 @@ export type PlaygroundMessage = {
 		/** Legacy agent-run attribution; read-only fallback for existing rooms. */
 		agentRunId?: string;
 		agentRunRole?: string;
+		/** How the agent run ended, on the reply that closes a stopped or failed run's turn. */
+		agentRunStatus?: "CANCELLED" | "FAILED";
+		/** Whether that reply holds text the run wrote before it stopped. */
+		agentRunPartialText?: boolean;
 	};
 	/** Ordered content parts of the message. */
 	parts?: PlaygroundMessagePart[];
 };
 
 /** Result row returned by CompactRoomMessages. */
-export type CompactRoomResult = {
+type CompactRoomResult = {
 	/** Compaction step the row describes. */
 	type: string;
 	/** Whether the step succeeded. */
@@ -171,27 +184,6 @@ const assertPixelSuccess = (errors: string[]): void => {
 	if (errors.length > 0) {
 		throw new Error(errors.join(""));
 	}
-};
-
-/**
- * Extract a profile metadata string that may be returned as an array.
- *
- * @name getProfileMetadataValue
- * @param value - Raw metadata value: a string, an array of strings, or
- * anything else.
- * @return The string value (first array element when wrapped), or an empty
- * string when the value is not a string.
- */
-export const getProfileMetadataValue = (value: unknown): string => {
-	if (typeof value === "string") {
-		return value;
-	}
-
-	if (Array.isArray(value) && typeof value[0] === "string") {
-		return value[0];
-	}
-
-	return "";
 };
 
 /**
@@ -233,7 +225,7 @@ export const resolveWorkbenchAssistantModel = async (
  * @return The first available engine, or null when the user can access no
  * text-generation models at all.
  */
-export const getFirstWorkbenchAssistantModel = async (
+const getFirstWorkbenchAssistantModel = async (
 	insightId: string,
 ): Promise<Engine | null> => {
 	const modelsResponse = await runPixel<[Engine[]]>(
@@ -246,8 +238,8 @@ export const getFirstWorkbenchAssistantModel = async (
 };
 
 /**
- * Resolve the user's configured default text-generation model by reading the
- * "text-generation-model" entry from their profile metadata. When no default
+ * Resolve the user's configured default text-generation model, the
+ * session's `user.defaultModels.textGeneration`. When no default
  * is configured — or the configured model no longer resolves (deleted or no
  * longer visible) — falls back to the first text-generation model available
  * to the user.
@@ -261,18 +253,10 @@ export const getFirstWorkbenchAssistantModel = async (
 export const getDefaultWorkbenchAssistantModel = async (
 	insightId: string,
 ): Promise<Engine | null> => {
-	const userResponse = await runPixel<[Record<string, UserInfoProvider>]>(
-		"META | GetUserInfo();",
-		insightId,
-	);
-	assertPixelSuccess(userResponse.errors);
-
-	const provider = Object.values(
-		userResponse.pixelReturn[0]?.output ?? {},
-	)[0];
-	const modelId = getProfileMetadataValue(
-		provider?.meta?.["text-generation-model"],
-	);
+	// the session reads the user's metadata from the database, and keeps it
+	// current after the user's own `setMetadata`
+	const modelId =
+		Session.getSnapshot().user?.defaultModels.textGeneration ?? "";
 
 	const configured = await resolveWorkbenchAssistantModel(insightId, modelId);
 	if (configured) {
@@ -347,14 +331,10 @@ export const createRoom = async (
 ): Promise<string> => {
 	const args: string[] = [];
 	if (options.name) {
-		args.push(
-			`name=[${JSON.stringify(`<encode>${options.name}</encode>`)}]`,
-		);
+		args.push(`name=[${JSON.stringify(options.name)}]`);
 	}
 	if (options.context) {
-		args.push(
-			`context=[${JSON.stringify(`<encode>${options.context}</encode>`)}]`,
-		);
+		args.push(`context=[${JSON.stringify(options.context)}]`);
 	}
 
 	const response = await runPixel<[{ roomId: string }]>(
@@ -458,7 +438,7 @@ export const getRoomOptions = async (
 };
 
 /** Paging, name search, and date direction for a conversation-list query. */
-export interface ConversationRoomQuery {
+interface ConversationRoomQuery {
 	/** Term matched against each room's name (LIKE). */
 	nameSearch?: string;
 	/**
@@ -495,9 +475,7 @@ export const getUserConversationRooms = async (
 		`sort=[${JSON.stringify(query.sort ?? "DESC")}]`,
 	];
 	if (query.nameSearch) {
-		args.push(
-			`search=[${JSON.stringify(`<encode>${query.nameSearch}</encode>`)}]`,
-		);
+		args.push(`search=[${JSON.stringify(query.nameSearch)}]`);
 	}
 	// The backend only applies paging when both are present.
 	if (query.limit !== undefined && query.offset !== undefined) {
@@ -557,7 +535,7 @@ export const renameRoom = async (
 	name: string,
 ): Promise<void> => {
 	const response = await runPixel<[boolean]>(
-		`META | RenameRoom(roomId=[${JSON.stringify(roomId)}], name=[${JSON.stringify(`<encode>${name}</encode>`)}]);`,
+		`META | RenameRoom(roomId=[${JSON.stringify(roomId)}], name=[${JSON.stringify(name)}]);`,
 		insightId,
 	);
 	assertPixelSuccess(response.errors);
@@ -745,7 +723,7 @@ const buildAskRoomParams = (request: AskRoomRequest): string => {
 	const params = [
 		`engine=[${JSON.stringify(request.engineId)}]`,
 		`roomId=[${JSON.stringify(request.roomId)}]`,
-		`command=[${JSON.stringify(`<encode>${request.command}</encode>`)}]`,
+		`command=[${JSON.stringify(request.command)}]`,
 	];
 
 	// AskRoom and AskPlayground read uploaded file paths from `media`.
@@ -905,7 +883,7 @@ export const commitCancelledTurn = async (
 	const response = await runPixel<[AskRoomResult]>(
 		`AskRoom(${buildAskRoomParams(request)}, responseParts=${JSON.stringify(
 			responseParts,
-		)}, hiddenMessage=[${JSON.stringify(`<encode>${note}</encode>`)}]);`,
+		)}, hiddenMessage=[${JSON.stringify(note)}]);`,
 		insightId,
 	);
 	assertPixelSuccess(response.errors);

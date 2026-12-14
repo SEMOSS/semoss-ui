@@ -17,6 +17,15 @@ import {
 	TooltipTrigger,
 	toast,
 } from "@semoss/ui/next";
+import { describeLoggedBilledTo } from "../model-usage-limit/usage-limit-labels";
+import {
+	type AccessDetail,
+	isAccessLevel,
+	isAccessReason,
+	isAccessRule,
+	isAccessVia,
+	readAccessDetails,
+} from "./access-reason";
 import { TimeDateFormatter } from "./common";
 
 interface JSONTreeViewProps {
@@ -165,12 +174,12 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 			{label}
 		</span>
 		<span
-			className={`font-medium text-foreground text-sm leading-[1.43] ${
-				mono ? "break-all font-mono" : ""
+			className={`text-foreground text-sm leading-[1.43] font-medium ${
+				mono ? "font-mono break-all" : ""
 			}`}
 		>
 			{value === null || value === undefined || value === ""
-				? "—"
+				? "-"
 				: value}
 		</span>
 	</div>
@@ -186,6 +195,30 @@ const DetailField = ({ label, value, mono = false }: DetailFieldProps) => (
 export const AuditLogsDetailDrawer = (props) => {
 	const { logDetails } = props;
 	const { t } = useTranslation("auditlog");
+
+	/**
+	 * A detail behind the access reason in words: a level, how the call was made
+	 * and the platform's rule are named, and ids, names and counts are shown as
+	 * they are.
+	 *
+	 * @param detail - the detail
+	 * @returns the words
+	 */
+	const describeAccessDetail = ({ key, value }: AccessDetail): string => {
+		if (
+			(key === "level" || key === "levelNeeded") &&
+			isAccessLevel(value)
+		) {
+			return t(`accessLevels.${value}`);
+		}
+		if (key === "via" && isAccessVia(value)) {
+			return t(`accessVia.${value}`);
+		}
+		if (key === "rule" && isAccessRule(value)) {
+			return t(`accessRules.${value}`);
+		}
+		return value;
+	};
 	const [_width, setWidth] = useState(500);
 	const [promptExpandAll, setPromptExpandAll] = useState<boolean | undefined>(
 		undefined,
@@ -284,17 +317,17 @@ export const AuditLogsDetailDrawer = (props) => {
 	//if no logs, then display no details available
 	if (!logDetails)
 		return (
-			<span className="font-normal text-sm leading-[1.43] tracking-normal">
+			<span className="text-sm leading-[1.43] font-normal tracking-normal">
 				{t("detail.noDetails")}
 			</span>
 		);
 	return (
 		<div
 			ref={drawerRef}
-			className="end-0 top-20 flex h-full min-w-[500px] flex-col bg-card"
+			className="bg-card end-0 top-20 flex h-full min-w-[500px] flex-col"
 		>
-			<div className="flex items-center justify-between gap-2 border-b bg-muted/60 py-2 ps-3 pe-12">
-				<span className="font-normal text-base text-primary leading-normal">
+			<div className="bg-muted/60 flex items-center justify-between gap-2 border-b py-2 ps-3 pe-12">
+				<span className="text-primary text-base leading-normal font-normal">
 					{t("detail.title")}
 				</span>
 				<Tooltip disableHoverableContent={false}>
@@ -319,11 +352,11 @@ export const AuditLogsDetailDrawer = (props) => {
 			</div>
 
 			{logDetails && (
-				<div className="flex-1 overflow-y-auto bg-card">
+				<div className="bg-card flex-1 overflow-y-auto">
 					{/* Title + status badge */}
 					<div className="flex items-start justify-between gap-3 border-b px-4 py-3">
 						<div className="flex min-w-0 flex-col">
-							<span className="break-all font-semibold text-base text-foreground leading-snug">
+							<span className="text-foreground text-base leading-snug font-semibold break-all">
 								{logDetails.methodName ||
 									logDetails.engineName ||
 									t("common.event")}
@@ -336,7 +369,7 @@ export const AuditLogsDetailDrawer = (props) => {
 							</span>
 						</div>
 						<span
-							className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium text-xs ${
+							className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
 								isSuccessStatus(logDetails.status)
 									? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
 									: "bg-destructive/10 text-destructive"
@@ -380,6 +413,14 @@ export const AuditLogsDetailDrawer = (props) => {
 							value={logDetails.cacheCreationTokens}
 						/>
 						<DetailField
+							label={t("detail.fields.billedTo")}
+							value={describeLoggedBilledTo(
+								logDetails.billedSourceType,
+								logDetails.billedSubjectId,
+								logDetails.billedSubjectType,
+							)}
+						/>
+						<DetailField
 							label={t("detail.fields.user")}
 							value={logDetails.userName}
 						/>
@@ -400,6 +441,28 @@ export const AuditLogsDetailDrawer = (props) => {
 							value={`${TimeDateFormatter(logDetails.logTimestamp).date} ${TimeDateFormatter(logDetails.logTimestamp).time}`}
 						/>
 					</div>
+
+					{/* Why the access check let the call through, and the details behind it */}
+					{isAccessReason(logDetails.accessReason) ? (
+						<div className="grid grid-cols-2 gap-x-4 gap-y-3 border-b px-4 py-3">
+							<DetailField
+								label={t("detail.fields.access")}
+								value={t(
+									`accessReasons.${logDetails.accessReason}`,
+								)}
+							/>
+							{readAccessDetails(logDetails.accessDetails).map(
+								(detail) => (
+									<DetailField
+										key={detail.key}
+										label={t(`accessDetails.${detail.key}`)}
+										value={describeAccessDetail(detail)}
+										mono={detail.key.endsWith("Id")}
+									/>
+								),
+							)}
+						</div>
+					) : null}
 
 					{/* Trace identifiers (full width, monospace for easy comparison) */}
 					<div className="flex flex-col gap-3 border-b px-4 py-3">
@@ -423,7 +486,7 @@ export const AuditLogsDetailDrawer = (props) => {
 					{/* Request / Response payloads */}
 					<div className="px-4 py-3">
 						<div className="mb-1.5 flex items-center justify-between">
-							<span className="font-semibold text-foreground">
+							<span className="text-foreground font-semibold">
 								{t("detail.fields.request")}
 							</span>
 							{showPromptExpandButton && (
@@ -443,22 +506,22 @@ export const AuditLogsDetailDrawer = (props) => {
 								</Button>
 							)}
 						</div>
-						<div className="mb-4 rounded-md border border-border">
+						<div className="border-border mb-4 rounded-md border">
 							{promptData ? (
-								<div className="overflow-x-auto rounded p-2 font-[inter] text-foreground text-sm leading-[1.4]">
+								<div className="text-foreground overflow-x-auto rounded p-2 font-[inter] text-sm leading-[1.4]">
 									<JSONTreeView
 										data={promptData}
 										expandAll={promptExpandAll}
 									/>
 								</div>
 							) : (
-								<div className="whitespace-pre-wrap break-words p-2 text-foreground text-sm leading-relaxed">
+								<div className="text-foreground p-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
 									{logDetails.request}
 								</div>
 							)}
 						</div>
 						<div className="mb-1.5 flex items-center justify-between">
-							<span className="font-semibold text-foreground">
+							<span className="text-foreground font-semibold">
 								{t("detail.fields.response")}
 							</span>
 							{showResponseExpandButton && (
@@ -478,16 +541,16 @@ export const AuditLogsDetailDrawer = (props) => {
 								</Button>
 							)}
 						</div>
-						<div className="rounded-md border border-border bg-muted/30">
+						<div className="border-border bg-muted/30 rounded-md border">
 							{responseData ? (
-								<div className="overflow-x-auto rounded p-2 font-[inter] text-foreground text-sm leading-[1.4]">
+								<div className="text-foreground overflow-x-auto rounded p-2 font-[inter] text-sm leading-[1.4]">
 									<JSONTreeView
 										data={responseData}
 										expandAll={responseExpandAll}
 									/>
 								</div>
 							) : (
-								<div className="whitespace-pre-wrap break-words p-2 text-foreground text-sm leading-relaxed">
+								<div className="text-foreground p-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
 									{logDetails.response}
 								</div>
 							)}

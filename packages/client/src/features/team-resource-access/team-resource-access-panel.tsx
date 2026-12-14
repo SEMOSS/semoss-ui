@@ -34,6 +34,9 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
 	toast,
 	useDebouncedValue,
 } from "@semoss/ui/next";
@@ -47,6 +50,7 @@ import {
 	removeTeamResourceAccess,
 	type TeamResource,
 } from "@/api/teams";
+import { ResourceId } from "@/components/shared/resource-id";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import {
 	GROUP_ACCESS_LEVELS,
@@ -54,9 +58,10 @@ import {
 } from "@/features/group-access/group-access-levels";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { AddTeamResourceAccessDialog } from "./add-team-resource-access-dialog";
+import { TeamResourceName } from "./team-resource-name";
 import { TEAM_RESOURCE_NOUNS } from "./team-resource-nouns";
 
-export interface TeamResourceAccessPanelProps {
+interface TeamResourceAccessPanelProps {
 	/** Projects or engines */
 	kind: GroupAccessResource;
 	/** The team. Keep the object stable, such as with useMemo, so it does not reload. */
@@ -246,12 +251,12 @@ export const TeamResourceAccessPanel = ({
 					{!readOnly && selectedRows.length > 0 ? (
 						<Button
 							variant="outline"
-							className="text-destructive"
+							className="text-destructive hover:bg-destructive/10 hover:text-destructive"
 							disabled={isChanging}
 							onClick={() => setRemoveTargets(selectedRows)}
 						>
 							<Trash2 className="size-4" aria-hidden />
-							Remove {selectedRows.length}
+							Remove Access ({selectedRows.length})
 						</Button>
 					) : null}
 				</div>
@@ -360,13 +365,18 @@ export const TeamResourceAccessPanel = ({
 															/>
 														)}
 														<div className="min-w-0">
-															<p className="truncate font-medium">
-																{resource.name}
-															</p>
-															<p className="truncate text-muted-foreground text-xs">
-																id:{" "}
-																{resource.id}
-															</p>
+															<TeamResourceName
+																kind={kind}
+																resource={
+																	resource
+																}
+															/>
+															<ResourceId
+																id={resource.id}
+																name={
+																	resource.name
+																}
+															/>
 														</div>
 													</div>
 												</TableCell>
@@ -435,24 +445,35 @@ export const TeamResourceAccessPanel = ({
 												</TableCell>
 												{readOnly ? null : (
 													<TableCell className="w-12 pr-4 text-right">
-														<Button
-															variant="ghost"
-															size="icon-sm"
-															disabled={
-																isChanging
-															}
-															aria-label={`Remove access to ${resource.name}`}
-															onClick={() =>
-																setRemoveTargets(
-																	[resource],
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
-															/>
-														</Button>
+														<Tooltip>
+															<TooltipTrigger
+																asChild
+															>
+																<Button
+																	variant="ghost"
+																	size="icon-sm"
+																	disabled={
+																		isChanging
+																	}
+																	aria-label={`Remove access to ${resource.name}`}
+																	onClick={() =>
+																		setRemoveTargets(
+																			[
+																				resource,
+																			],
+																		)
+																	}
+																>
+																	<Trash2
+																		className="size-4"
+																		aria-hidden
+																	/>
+																</Button>
+															</TooltipTrigger>
+															<TooltipContent>
+																Remove Access
+															</TooltipContent>
+														</Tooltip>
 													</TableCell>
 												)}
 											</TableRow>
@@ -465,17 +486,17 @@ export const TeamResourceAccessPanel = ({
 											className="h-40"
 										>
 											{isLoading ? (
-												<p className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
+												<p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
 													<Spinner />
 													Loading {nouns.plural}...
 												</p>
 											) : error ? null : (
 												<div className="flex flex-col items-center gap-2 text-center">
 													<Boxes
-														className="size-5 text-muted-foreground"
+														className="text-muted-foreground size-5"
 														aria-hidden
 													/>
-													<p className="font-medium">
+													<p>
 														{hasSearch
 															? `No ${nouns.plural} match that search`
 															: `This team cannot use any ${nouns.plural} yet`}
@@ -553,14 +574,14 @@ export const TeamResourceAccessPanel = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Remove Access
 						</DialogTitle>
 						<DialogDescription>
 							{removeTargets.length === 1 && firstRemoveTarget ? (
 								<>
 									The team loses its access to{" "}
-									<span className="font-medium text-foreground">
+									<span className="text-foreground font-medium">
 										{firstRemoveTarget.name}
 									</span>
 									.

@@ -1,3 +1,4 @@
+import { topicChoiceCandidates } from "./collaboration.selectors";
 import type {
 	CollaborationCommand,
 	CollaborationState,
@@ -14,7 +15,6 @@ import { dropTopicMemories, moveTopicMemories } from "./memory";
 /** New workspaces contain no inferred source bodies or assistant history. */
 export function createEmptyWorkspace(): ThreadWorkspace {
 	return {
-		goal: "",
 		messages: [],
 		steps: [],
 		assets: [],
@@ -164,7 +164,6 @@ function newTopic(
 		status: "active",
 		description: "",
 		keywords: [],
-		goals: [],
 		people: [],
 		calendarSeries: [],
 		stats: { threads: 0, openItems: 0, lastActivity: now },
@@ -184,12 +183,6 @@ function mergeTopics(
 	const source = state.topics.find((topic) => topic.id === sourceId);
 	const target = state.topics.find((topic) => topic.id === targetId);
 	if (!source || !target || source.isSample !== target.isSample) return;
-	target.goals.push(
-		...source.goals.filter(
-			(goal) =>
-				!target.goals.some((other) => other.noteId === goal.noteId),
-		),
-	);
 	target.people.push(
 		...source.people.filter(
 			(person) =>
@@ -201,6 +194,14 @@ function mergeTopics(
 	target.keywords = [...new Set([...target.keywords, ...source.keywords])];
 	target.calendarSeries = [
 		...new Set([...target.calendarSeries, ...source.calendarSeries]),
+	];
+	// a file on both stays linked once, as the server leaves it
+	const targetFiles = target.files ?? [];
+	target.files = [
+		...targetFiles,
+		...(source.files ?? []).filter(
+			(file) => !targetFiles.some((kept) => kept.itemId === file.itemId),
+		),
 	];
 	for (const thread of state.threads) {
 		const sourceLink = thread.topicLinks.find(
@@ -359,16 +360,34 @@ export function collaborationReducer(
 ): CollaborationState {
 	const state = structuredClone(previous);
 	switch (command.type) {
+		case "records.loaded": {
+			for (const item of command.items)
+				if (!state.items.some((row) => row.id === item.id))
+					state.items.push(item);
+			for (const memory of command.memories)
+				if (!state.memories.some((row) => row.id === memory.id))
+					state.memories.push(memory);
+			// Append only missing records: a delayed read must not overwrite local edits.
+			for (const topic of command.topics)
+				if (!state.topics.some((row) => row.id === topic.id))
+					state.topics.push(topic);
+			for (const person of command.people)
+				if (!state.people.some((row) => row.id === person.id))
+					state.people.push(person);
+			for (const thread of command.threads)
+				if (!state.threads.some((row) => row.id === thread.id))
+					state.threads.push(thread);
+			for (const [id, workspace] of Object.entries(command.workspaces))
+				if (!state.workspaces[id]) state.workspaces[id] = workspace;
+			break;
+		}
+
 		case "topic.save": {
 			const topic = state.topics.find(
 				(candidate) => candidate.id === command.topic.id,
 			);
 			if (topic) {
-				const {
-					goals: _goals,
-					people: _people,
-					...patch
-				} = command.topic;
+				const { people: _people, ...patch } = command.topic;
 				Object.assign(topic, patch, {
 					id: topic.id,
 					isSample: topic.isSample,
@@ -377,6 +396,11 @@ export function collaborationReducer(
 				state.topics.push(newTopic(state, command.topic, now));
 			break;
 		}
+		case "topic.server":
+			// the page's own copy wins, so open editors keep what the owner typed
+			if (!state.topics.some((topic) => topic.id === command.topic.id))
+				state.topics.push(command.topic);
+			break;
 		case "topic.merge":
 			mergeTopics(state, command.sourceId, command.targetId);
 			break;
@@ -394,6 +418,10 @@ export function collaborationReducer(
 			const membership = topic.people.find(
 				(candidate) => candidate.personId === person.id,
 			);
+			// only a member is a VIP in the topic, as on the server
+			const vip =
+				command.state === "member" &&
+				(command.vip ?? membership?.vip ?? false);
 			if (membership) {
 				const origin =
 					membership.state === "suggested" &&
@@ -404,6 +432,7 @@ export function collaborationReducer(
 					state: command.state,
 					origin,
 					role: command.role ?? membership.role,
+					vip,
 				});
 			} else
 				topic.people.push({
@@ -412,39 +441,8 @@ export function collaborationReducer(
 					engagement: null,
 					state: command.state,
 					origin: "you",
+					vip,
 				});
-			break;
-		}
-		case "topic.note": {
-			const topic = state.topics.find(
-				(candidate) => candidate.id === command.topicId,
-			);
-			if (!topic) break;
-			if (command.operation === "remove") {
-				topic.goals = topic.goals.filter(
-					(goal) => goal.noteId !== command.noteId,
-				);
-				break;
-			}
-			const existing = topic.goals.find(
-				(goal) => goal.noteId === command.noteId,
-			);
-			const text = (command.text ?? existing?.text)?.trim();
-			if (!text) break;
-			const noteId = command.noteId ?? `local-note-${state.sequence++}`;
-			const goal = {
-				noteId,
-				text,
-				status:
-					(command.status ?? existing?.status) === "done"
-						? ("done" as const)
-						: ("open" as const),
-			};
-			topic.goals = existing
-				? topic.goals.map((item) =>
-						item.noteId === noteId ? goal : item,
-					)
-				: [...topic.goals, goal];
 			break;
 		}
 		case "thread.link": {
@@ -472,7 +470,10 @@ export function collaborationReducer(
 					});
 				else if (
 					command.operation === "confirm" ||
-					command.operation === "add"
+					command.operation === "add" ||
+					// live sync never saves a suggested link, so starring one confirms it
+					(command.operation === "primary" &&
+						existing.source === "suggested")
 				)
 					existing.source = "confirmed";
 				if (command.operation === "primary")
@@ -512,11 +513,14 @@ export function collaborationReducer(
 			if (thread) thread.muted = command.muted;
 			break;
 		}
-		case "thread.goal": {
-			if (!state.threads.some((thread) => thread.id === command.threadId))
-				break;
-			state.workspaces[command.threadId] ??= createEmptyWorkspace();
-			state.workspaces[command.threadId].goal = command.goal;
+		case "thread.notAutomated": {
+			const thread = state.threads.find(
+				(candidate) => candidate.id === command.threadId,
+			);
+			if (thread) {
+				thread.notAutomated = command.notAutomated || undefined;
+				if (command.notAutomated) thread.automated = undefined;
+			}
 			break;
 		}
 		case "person.save": {
@@ -602,6 +606,23 @@ export function collaborationReducer(
 			if (command.decision === "dismiss") {
 				review.status = "dismissed";
 				review.resolvedAt = now;
+				// "Neither" / "Not this topic": the suggested candidates come off, so the thread is not left half-filed
+				const thread =
+					review.kind === "topic_choice"
+						? state.threads.find(
+								(candidate) => candidate.id === review.refId,
+							)
+						: undefined;
+				if (thread) {
+					const candidates = topicChoiceCandidates(review, thread);
+					thread.topicLinks = thread.topicLinks.filter(
+						(link) =>
+							link.source !== "suggested" ||
+							!candidates.includes(link.topicId),
+					);
+					thread.needsTopicChoice = false;
+					syncThreadItems(state, thread.id);
+				}
 				break;
 			}
 			if (review.kind === "new_topic") {
@@ -611,7 +632,8 @@ export function collaborationReducer(
 					!state.topics.some(
 						(topic) =>
 							topic.id === command.targetTopicId &&
-							topic.isSample,
+							topic.id !== review.refId &&
+							topic.status === "active",
 					)
 				)
 					break;
@@ -631,7 +653,8 @@ export function collaborationReducer(
 									)?.kind === "internal"
 										? "internal"
 										: "client",
-								isSample: true,
+								// sample data only where there is no live mailbox
+								isSample: !state.liveProfile,
 							},
 							now,
 						),
@@ -643,25 +666,23 @@ export function collaborationReducer(
 					(candidate) => candidate.id === review.refId,
 				);
 				if (!thread) break;
+				// only the topics this review asks about change; the thread's other links stay as they are
+				const candidates = topicChoiceCandidates(review, thread);
 				if (command.decision === "both")
-					thread.topicLinks = thread.topicLinks.map((link) => ({
-						...link,
-						source: "confirmed",
-					}));
+					thread.topicLinks = thread.topicLinks.map((link) =>
+						candidates.includes(link.topicId)
+							? { ...link, source: "confirmed" }
+							: link,
+					);
 				else {
 					const topicId = command.targetTopicId;
-					if (
-						!topicId ||
-						!thread.topicLinks.some(
-							(link) => link.topicId === topicId,
-						)
-					)
-						break;
+					if (!topicId || !candidates.includes(topicId)) break;
 					thread.topicLinks = thread.topicLinks
 						.filter(
 							(link) =>
 								link.source !== "suggested" ||
-								link.topicId === topicId,
+								link.topicId === topicId ||
+								!candidates.includes(link.topicId),
 						)
 						.map((link) => ({
 							...link,
@@ -687,6 +708,28 @@ export function collaborationReducer(
 			}
 			review.status = "accepted";
 			review.resolvedAt = now;
+			break;
+		}
+		case "review.reopen": {
+			const review = state.reviews.find(
+				(candidate) => candidate.id === command.reviewId,
+			);
+			// a new topic's answer cannot be taken back: a no removed the topic, a yes made it a real one
+			if (
+				!review ||
+				review.status === "open" ||
+				review.kind === "new_topic"
+			)
+				break;
+			review.status = "open";
+			review.resolvedAt = undefined;
+			const thread =
+				review.kind === "topic_choice"
+					? state.threads.find(
+							(candidate) => candidate.id === review.refId,
+						)
+					: undefined;
+			if (thread) thread.needsTopicChoice = true;
 			break;
 		}
 		case "profile.save": {
@@ -728,7 +771,8 @@ export function collaborationReducer(
 			break;
 		}
 		case "rule.add": {
-			if (!command.rule.value.trim()) break;
+			// a person rule, such as a topic ignore, needs no value
+			if (!command.rule.value.trim() && !command.rule.personId) break;
 			state.rules.push({
 				...command.rule,
 				value: command.rule.value.trim(),
@@ -1061,7 +1105,6 @@ export function collaborationReducer(
 				).filter(
 					(message) => !state.deletedSourceIds?.includes(message.id),
 				),
-				goal: workspace.goal || command.workspace?.goal || "",
 				steps: workspace.steps,
 				drafts: workspace.drafts,
 			};
@@ -1144,6 +1187,12 @@ export function collaborationReducer(
 				),
 				command.source,
 			];
+			break;
+		case "profile.style.server":
+			if (state.liveProfile) state.liveProfile.style = command.style;
+			break;
+		case "main-twin.server":
+			state.mainTwin = command.mainTwin;
 			break;
 		case "live-profile.set":
 			// a profile loaded from the server (its own id) outranks the signed-in placeholder

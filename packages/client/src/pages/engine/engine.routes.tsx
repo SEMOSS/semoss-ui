@@ -4,23 +4,22 @@ import { FunctionImport } from "@/components/import/function/function-import";
 import { GuardrailImport } from "@/components/import/guardrail/guardrail-import";
 import { StorageImport } from "@/components/import/storage/storage-import";
 import { VectorImport } from "@/components/import/vector/vector-import";
-import { ImportLayout, ModelImportPage } from "../import";
+import { ImportLayout } from "../import/import-layout";
+import { ModelImportPage } from "../import/model-import.page";
 import { DatabaseWorkbenchPage } from "./database-workbench-page";
+import { EngineLayout } from "./engine.layout";
 import { EngineActivityPage } from "./engine-activity-page";
-import { EngineDescriptionSettingsPage } from "./engine-description-settings-page";
-import { EngineGuardrailSettingsPage } from "./engine-guardrail-settings-page";
-import { EngineImageSettingsPage } from "./engine-image-settings-page";
-import { EngineIndexPage } from "./engine-index-page";
-import { EngineLayout } from "./engine-layout";
-import { EngineMcpUsagePage } from "./engine-mcp-usage-page";
-import { EngineMetadataPage } from "./engine-metadata-page";
-import { EngineModelSettingsPage } from "./engine-model-settings-page";
+import { EngineAuditPage } from "./engine-audit.page";
+import { EngineDependenciesPage } from "./engine-dependencies.page";
+import { EngineIndexPage } from "./engine-index.page";
+import { EngineMcpUsagePage } from "./engine-mcp-usage.page";
+import { EngineMetadataPage } from "./engine-metadata.page";
 import { EngineOverviewPage } from "./engine-overview-page";
+import { EngineSettingsPage } from "./engine-settings.page";
 import { EngineSettingsLayout } from "./engine-settings-layout";
-import { EngineSettingsPage } from "./engine-settings-page";
+import { ENGINE_SETTINGS_SECTIONS } from "./engine-settings-sections";
 import { EngineSmssPage } from "./engine-smss-page";
-import { EngineTabsLayout } from "./engine-tabs-layout";
-import { EngineTagsSettingsPage } from "./engine-tags-settings-page";
+import { EngineTabsLayout } from "./engine-tabs.layout";
 import { EngineUsagePage } from "./engine-usage-page";
 import { FunctionWorkbenchPage } from "./function-workbench-page";
 import { GuardrailWorkbenchPage } from "./guardrail-workbench-page";
@@ -28,7 +27,8 @@ import { ModelWorkbenchPage } from "./model-workbench-page";
 import { StorageWorkbenchPage } from "./storage-workbench-page";
 import { VectorWorkbenchPage } from "./vector-workbench-page";
 
-export const ENGINE_ROUTES: {
+/** One engine route. */
+interface EngineRoute {
 	/** Name of the specific path (omitted for pathless layout routes) */
 	path: string;
 
@@ -36,8 +36,33 @@ export const ENGINE_ROUTES: {
 	element: React.ReactNode;
 
 	/** Child routes */
-	children?: (typeof ENGINE_ROUTES)[number][];
-}[] = [
+	children?: EngineRoute[];
+}
+
+/**
+ * The Settings tab every engine type shares: each section at its own path, in
+ * the left-menu layout, which shows the sections the viewer has on the engine
+ * and sends any other path, the tab's own included, to the first of them.
+ *
+ * @returns The route.
+ */
+const buildEngineSettingsRoute = (): EngineRoute => ({
+	path: "settings",
+	element: <EngineSettingsLayout />,
+	children: [
+		...ENGINE_SETTINGS_SECTIONS.map(({ path, element }) => ({
+			path,
+			element,
+		})),
+		{ path: "*", element: null },
+	],
+});
+
+/**
+ * Every engine type's routes: its catalog, its import page, and each engine's
+ * workbench and tabs.
+ */
+export const ENGINE_ROUTES: EngineRoute[] = [
 	// FUNCTION
 	{
 		path: "function",
@@ -98,6 +123,15 @@ export const ENGINE_ROUTES: {
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
 										restrict: [
@@ -121,6 +155,11 @@ export const ENGINE_ROUTES: {
 										restrict: ["EDIT", "OWNER"],
 									},
 									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
 										name: "Settings",
 										path: "settings",
 										restrict: ["OWNER", "EDIT"],
@@ -137,6 +176,21 @@ export const ENGINE_ROUTES: {
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
 							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
 							},
@@ -149,9 +203,19 @@ export const ENGINE_ROUTES: {
 								element: <EngineSettingsPage />,
 							},
 							{
-								path: "settings",
-								element: <EngineImageSettingsPage />,
+								path: "access-control/bulk-access-management",
+								element: (
+									<EngineSettingsPage view="BULK_ACCESS_MANAGEMENT" />
+								),
 							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<EngineSettingsPage view="EFFECTIVE" />
+								),
+							},
+							buildEngineSettingsRoute(),
+							{ path: "audit", element: <EngineAuditPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -225,6 +289,15 @@ export const ENGINE_ROUTES: {
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
 										restrict: [
@@ -248,6 +321,11 @@ export const ENGINE_ROUTES: {
 										restrict: ["EDIT", "OWNER"],
 									},
 									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
 										name: "Settings",
 										path: "settings",
 										restrict: ["EDIT", "OWNER"],
@@ -264,6 +342,21 @@ export const ENGINE_ROUTES: {
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
 							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
 							},
@@ -276,47 +369,19 @@ export const ENGINE_ROUTES: {
 								element: <EngineSettingsPage />,
 							},
 							{
-								path: "settings",
-								element: <EngineSettingsLayout />,
-								children: [
-									{
-										path: "",
-										element: (
-											<Navigate to="model" replace />
-										),
-									},
-									{
-										path: "image",
-										element: <EngineImageSettingsPage />,
-									},
-									{
-										path: "model",
-										element: <EngineModelSettingsPage />,
-									},
-									{
-										path: "tags",
-										element: <EngineTagsSettingsPage />,
-									},
-									{
-										path: "description",
-										element: (
-											<EngineDescriptionSettingsPage />
-										),
-									},
-									{
-										path: "guardrails",
-										element: (
-											<EngineGuardrailSettingsPage />
-										),
-									},
-									{
-										path: "*",
-										element: (
-											<Navigate to="model" replace />
-										),
-									},
-								],
+								path: "access-control/bulk-access-management",
+								element: (
+									<EngineSettingsPage view="BULK_ACCESS_MANAGEMENT" />
+								),
 							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<EngineSettingsPage view="EFFECTIVE" />
+								),
+							},
+							buildEngineSettingsRoute(),
+							{ path: "audit", element: <EngineAuditPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -386,6 +451,15 @@ export const ENGINE_ROUTES: {
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
 										restrict: [
@@ -418,6 +492,11 @@ export const ENGINE_ROUTES: {
 										restrict: ["EDIT", "OWNER"],
 									},
 									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
 										name: "Settings",
 										path: "settings",
 										restrict: ["OWNER", "EDIT"],
@@ -433,6 +512,21 @@ export const ENGINE_ROUTES: {
 						children: [
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
+							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
 							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
@@ -450,9 +544,19 @@ export const ENGINE_ROUTES: {
 								element: <EngineSettingsPage />,
 							},
 							{
-								path: "settings",
-								element: <EngineImageSettingsPage />,
+								path: "access-control/bulk-access-management",
+								element: (
+									<EngineSettingsPage view="BULK_ACCESS_MANAGEMENT" />
+								),
 							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<EngineSettingsPage view="EFFECTIVE" />
+								),
+							},
+							buildEngineSettingsRoute(),
+							{ path: "audit", element: <EngineAuditPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -522,6 +626,15 @@ export const ENGINE_ROUTES: {
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
 										restrict: [
@@ -545,6 +658,11 @@ export const ENGINE_ROUTES: {
 										restrict: ["EDIT", "OWNER"],
 									},
 									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
 										name: "Settings",
 										path: "settings",
 										restrict: ["OWNER", "EDIT"],
@@ -561,6 +679,21 @@ export const ENGINE_ROUTES: {
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
 							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
 							},
@@ -573,9 +706,19 @@ export const ENGINE_ROUTES: {
 								element: <EngineSettingsPage />,
 							},
 							{
-								path: "settings",
-								element: <EngineImageSettingsPage />,
+								path: "access-control/bulk-access-management",
+								element: (
+									<EngineSettingsPage view="BULK_ACCESS_MANAGEMENT" />
+								),
 							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<EngineSettingsPage view="EFFECTIVE" />
+								),
+							},
+							buildEngineSettingsRoute(),
+							{ path: "audit", element: <EngineAuditPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -645,6 +788,15 @@ export const ENGINE_ROUTES: {
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "MCP",
 										path: "mcp-usage",
 										restrict: [
@@ -668,6 +820,11 @@ export const ENGINE_ROUTES: {
 										restrict: ["EDIT", "OWNER"],
 									},
 									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
+									},
+									{
 										name: "Settings",
 										path: "settings",
 										restrict: ["OWNER", "EDIT"],
@@ -684,6 +841,21 @@ export const ENGINE_ROUTES: {
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
 							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								path: "mcp-usage",
 								element: <EngineMcpUsagePage />,
 							},
@@ -696,9 +868,19 @@ export const ENGINE_ROUTES: {
 								element: <EngineSettingsPage />,
 							},
 							{
-								path: "settings",
-								element: <EngineImageSettingsPage />,
+								path: "access-control/bulk-access-management",
+								element: (
+									<EngineSettingsPage view="BULK_ACCESS_MANAGEMENT" />
+								),
 							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<EngineSettingsPage view="EFFECTIVE" />
+								),
+							},
+							buildEngineSettingsRoute(),
+							{ path: "audit", element: <EngineAuditPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
@@ -768,6 +950,15 @@ export const ENGINE_ROUTES: {
 										],
 									},
 									{
+										name: "Ontology",
+										path: "ontology",
+										restrict: [
+											"READ_ONLY",
+											"EDIT",
+											"OWNER",
+										],
+									},
+									{
 										name: "Activity Log",
 										path: "activity",
 										restrict: [
@@ -780,6 +971,11 @@ export const ENGINE_ROUTES: {
 										name: "Access Control",
 										path: "access-control",
 										restrict: ["EDIT", "OWNER"],
+									},
+									{
+										name: "Audit Trail",
+										path: "audit",
+										restrict: ["OWNER"],
 									},
 									{
 										name: "Settings",
@@ -798,6 +994,21 @@ export const ENGINE_ROUTES: {
 							{ path: "", element: <EngineOverviewPage /> },
 							{ path: "usage", element: <EngineUsagePage /> },
 							{
+								path: "ontology",
+								element: <EngineDependenciesPage />,
+							},
+							// the tab was at dependencies; old links still land on it
+							{
+								path: "dependencies",
+								element: (
+									<Navigate
+										to="../ontology"
+										relative="path"
+										replace
+									/>
+								),
+							},
+							{
 								path: "activity",
 								element: <EngineActivityPage />,
 							},
@@ -806,9 +1017,19 @@ export const ENGINE_ROUTES: {
 								element: <EngineSettingsPage />,
 							},
 							{
-								path: "settings",
-								element: <EngineImageSettingsPage />,
+								path: "access-control/bulk-access-management",
+								element: (
+									<EngineSettingsPage view="BULK_ACCESS_MANAGEMENT" />
+								),
 							},
+							{
+								path: "access-control/effective-permissions",
+								element: (
+									<EngineSettingsPage view="EFFECTIVE" />
+								),
+							},
+							buildEngineSettingsRoute(),
+							{ path: "audit", element: <EngineAuditPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],

@@ -40,6 +40,7 @@ import {
 	attachConnectionsToNodes,
 	createPayloadsFromFlowStates,
 	deepClone,
+	getInitialConnections,
 	transformMetaToParsed,
 } from "./metamodel-utils";
 import { PortalModal } from "./portal";
@@ -59,6 +60,11 @@ export const MetaModelConnections = observer(
 			edges: [],
 		});
 		const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
+		// the table list checks each of its thousands of rows against this
+		const selectedNodeIdSet = useMemo(
+			() => new Set(selectedNodeIds),
+			[selectedNodeIds],
+		);
 		const [anchorNodesMenu, setAnchorNodesMenu] = useState(false);
 		const [showFullScreenModal, setShowFullScreenModal] = useState(false);
 		const [metaModelSearchTerm, setMetaModelSearchTerm] = useState("");
@@ -190,7 +196,7 @@ export const MetaModelConnections = observer(
 		};
 
 		const handleToggleSelectNode = (nodeId: string) => {
-			const isSelected = selectedNodeIds.includes(nodeId);
+			const isSelected = selectedNodeIdSet.has(nodeId);
 			const nextSelected = isSelected
 				? selectedNodeIds.filter((id) => id !== nodeId)
 				: [...selectedNodeIds, nodeId];
@@ -241,20 +247,6 @@ export const MetaModelConnections = observer(
 				`${sourceId}_${targetId}`?.replace(/\s+/g, "_"),
 			[],
 		);
-
-		const getInitialConnections = () => {
-			return edgesForMetamodel.map((e) => {
-				const sourceNode = flow.nodes.find((n) => n.id === e.source);
-				const targetNode = flow.nodes.find((n) => n.id === e.target);
-				const parentTable = sourceNode?.data?.name ?? e.source;
-				const childTable = targetNode?.data?.name ?? e.target;
-				return {
-					id: e.id,
-					parentTable,
-					childTable,
-				};
-			});
-		};
 
 		const handleCreateConnection = ({
 			parentTable,
@@ -372,6 +364,15 @@ export const MetaModelConnections = observer(
 			);
 		}, [flow?.edges, selectedNodeIds]);
 
+		// the connection dialog's list, worked out only while it is open
+		const initialConnections = useMemo(
+			() =>
+				openCreateConnectionModal
+					? getInitialConnections(edgesForMetamodel, flow.nodes)
+					: [],
+			[openCreateConnectionModal, edgesForMetamodel, flow.nodes],
+		);
+
 		const handleMetaModelUpdate = (snapshot: MetamodelNode[]) => {
 			try {
 				const nodesCopy = JSON.parse(
@@ -438,15 +439,15 @@ export const MetaModelConnections = observer(
 
 		return (
 			<div className="h-full w-full">
-				<P className="mt-4 font-semibold text-xl">Define Metamodel</P>
-				<P className="mt-2 mb-4 font-normal text-muted-foreground">
+				<P className="mt-4 text-xl font-semibold">Define Metamodel</P>
+				<P className="text-muted-foreground mt-2 mb-4 font-normal">
 					Review and adjust the suggested metamodel for your database.
 					You can rename nodes, add or remove relationships, and
 					reorganize the graph before importing.
 				</P>
 				<div ref={portalHostRef}>
 					<div
-						className={`relative flex-1 overflow-visible rounded-2xl border border-border bg-card transition-all duration-200 ease-in ${
+						className={`border-border bg-card relative flex-1 overflow-visible rounded-2xl border transition-all duration-200 ease-in ${
 							showFullScreenModal ? "h-screen" : "h-auto"
 						}`}
 					>
@@ -568,7 +569,7 @@ export const MetaModelConnections = observer(
 													>
 														<Checkbox
 															id={`node-${n.id}`}
-															checked={selectedNodeIds.includes(
+															checked={selectedNodeIdSet.has(
 																n.id,
 															)}
 															onCheckedChange={() =>
@@ -629,7 +630,7 @@ export const MetaModelConnections = observer(
 							onClose={() => setopenCreateConnectionModal(false)}
 							onCreateConnection={handleCreateConnection}
 							nodes={createConnectionNodes}
-							initialConnections={getInitialConnections()}
+							initialConnections={initialConnections}
 							onEditConnection={handleEditConnection}
 							onDeleteConnection={handleDeleteConnection}
 						/>
@@ -641,7 +642,7 @@ export const MetaModelConnections = observer(
 					contentId={portalContentId}
 				/>
 				{!showFullScreenModal && (
-					<div className="mt-4 flex justify-end gap-3 border-border border-t pt-4 pb-6">
+					<div className="border-border mt-4 flex justify-end gap-3 border-t pt-4 pb-6">
 						<Button variant="outline" onClick={onCancel}>
 							Cancel
 						</Button>

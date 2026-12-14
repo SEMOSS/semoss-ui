@@ -2,12 +2,14 @@ import {
 	AlertCircleIcon,
 	ChevronDown,
 	ChevronsUpDown,
+	FileUp,
 	NetworkIcon,
 	SearchIcon,
 	Table,
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import type { TableInterface } from "@semoss/sdk";
 import { DataTypeIcon } from "@semoss/shared";
 import {
@@ -52,7 +54,7 @@ import {
 	getColumnActionGroups,
 	getTableActionGroups,
 } from "./database-script-templates";
-import { DatabaseUploadCsv } from "./database-upload-file";
+import { DatabaseUploadFile } from "./database-upload-file";
 
 function getActionKey(action: { label: string }): string {
 	return action.label
@@ -62,6 +64,7 @@ function getActionKey(action: { label: string }): string {
 }
 
 const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
+	const { t } = useTranslation("databaseWorkbench");
 	const { permission } = useEngine();
 	const mode = useDatabaseWorkbench((state) => state.mode);
 	const structure = useDatabaseWorkbench((state) => state.structure.data);
@@ -83,6 +86,8 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 	useWorkbenchControl(id, DatabaseColumnsRefreshControl);
 
 	const readOnly = !(permission === "OWNER" || permission === "EDIT");
+	// ToDatabase loads relational databases only, and needs edit access
+	const canUpload = mode !== "SPARQL" && !readOnly;
 	const [searchTerm, setSearchTerm] = useState("");
 	const [expandedTables, setExpandedTables] = useState<
 		Record<string, boolean>
@@ -194,6 +199,12 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 		[onCreateQueryPanel],
 	);
 
+	// Opens the upload dialog on a table, or on a new table when none is given.
+	const openUpload = (tableName: string) => {
+		setUploadTargetTable(tableName);
+		setUploadDialogOpen(true);
+	};
+
 	// Updates the expanded/collapsed state for a single table.
 	const handleTableOpenChange = useCallback(
 		(tableName: string, open: boolean) => {
@@ -208,13 +219,13 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 	return (
 		<>
 			<div
-				className="flex h-full flex-col overflow-hidden bg-card text-card-foreground"
+				className="bg-card text-card-foreground flex h-full flex-col overflow-hidden"
 				data-testid="database-columns--browser"
 			>
 				<div className="flex w-full shrink-0 flex-row gap-2 p-2">
-					<InputGroup className="flex-1 bg-background">
+					<InputGroup className="bg-background flex-1">
 						<InputGroupAddon>
-							<SearchIcon className="size-4 text-muted-foreground" />
+							<SearchIcon className="text-muted-foreground size-4" />
 						</InputGroupAddon>
 						<InputGroupInput
 							placeholder={"Search columns"}
@@ -237,6 +248,24 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 						)}
 					</InputGroup>
 					<div className="flex flex-row items-center gap-1">
+						{canUpload && (
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										onClick={() => openUpload("")}
+										aria-label={t("columns.newTable")}
+										data-testid="database-columns--new-table-btn"
+									>
+										<FileUp className="size-3" />
+									</Button>
+								</TooltipTrigger>
+								<TooltipContent>
+									{t("columns.newTable")}
+								</TooltipContent>
+							</Tooltip>
+						)}
 						<Tooltip disableHoverableContent={false}>
 							<TooltipTrigger asChild>
 								<Button
@@ -296,7 +325,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 											}
 										>
 											<div
-												className="overflow-hidden rounded-md border border-border bg-background shadow-sm"
+												className="border-border bg-background overflow-hidden rounded-md border shadow-sm"
 												data-testid={`database-columns--table-${table.table}`}
 											>
 												<ContextMenu>
@@ -323,9 +352,9 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																		<span className="flex min-w-0 items-center gap-2">
 																			<Table
 																				aria-hidden="true"
-																				className="size-4 text-muted-foreground"
+																				className="text-muted-foreground size-4"
 																			/>
-																			<span className="truncate font-medium text-sm">
+																			<span className="truncate text-sm font-medium">
 																				{
 																					table.table
 																				}
@@ -342,7 +371,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																			<ChevronDown
 																				aria-hidden="true"
 																				className={cn(
-																					"size-4 text-muted-foreground transition-transform",
+																					"text-muted-foreground size-4 transition-transform",
 																					expandedTables[
 																						table
 																							.table
@@ -367,28 +396,26 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 													<ContextMenuContent
 														data-testid={`database-columns--table-menu-${table.table}`}
 													>
-														{mode !== "SPARQL" &&
-															!readOnly && (
-																<>
-																	<ContextMenuItem
-																		title={
-																			"Upload CSV"
-																		}
-																		onSelect={() => {
-																			setUploadTargetTable(
-																				table.table,
-																			);
-																			setUploadDialogOpen(
-																				true,
-																			);
-																		}}
-																		data-testid={`database-columns--table-action-${table.table}-upload-csv}`}
-																	>
-																		Upload
-																	</ContextMenuItem>
-																	<ContextMenuSeparator />
-																</>
-															)}
+														{canUpload && (
+															<>
+																<ContextMenuItem
+																	title={t(
+																		"columns.uploadDescription",
+																	)}
+																	onSelect={() =>
+																		openUpload(
+																			table.table,
+																		)
+																	}
+																	data-testid={`database-columns--table-action-${table.table}-upload-file`}
+																>
+																	{t(
+																		"columns.upload",
+																	)}
+																</ContextMenuItem>
+																<ContextMenuSeparator />
+															</>
+														)}
 														{tableActionGroups.map(
 															(group) => (
 																<ContextMenuSub
@@ -439,7 +466,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 												</ContextMenu>
 
 												<CollapsibleContent>
-													<div className="space-y-1 border-border border-t px-2 py-2">
+													<div className="border-border space-y-1 border-t px-2 py-2">
 														{table.columns.map(
 															(column) => (
 																<ContextMenu
@@ -449,7 +476,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																		asChild
 																	>
 																		<div
-																			className="flex items-center gap-2 rounded-sm px-2 py-1.5 hover:bg-muted/50"
+																			className="hover:bg-muted/50 flex items-center gap-2 rounded-sm px-2 py-1.5"
 																			title="Right-click for column actions"
 																			data-testid={`database-columns--column-${table.table}-${column.column}`}
 																		>
@@ -529,17 +556,37 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 								</div>
 							)}
 
-							{searchedStructure.length === 0 && !isLoading && (
-								<div className="w-full px-2 py-4 text-center">
-									<Muted>No results found</Muted>
+							{structure.length === 0 ? (
+								<div
+									className="flex w-full flex-col items-center gap-3 px-2 py-6 text-center"
+									data-testid="database-columns--empty"
+								>
+									<Muted>{t("columns.empty")}</Muted>
+									{canUpload && (
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={() => openUpload("")}
+											data-testid="database-columns--empty-new-table-btn"
+										>
+											<FileUp />
+											{t("columns.newTable")}
+										</Button>
+									)}
 								</div>
+							) : (
+								searchedStructure.length === 0 && (
+									<div className="w-full px-2 py-4 text-center">
+										<Muted>{t("columns.noResults")}</Muted>
+									</div>
+								)
 							)}
 						</div>
 					)}
 				</div>
 			</div>
 
-			<DatabaseUploadCsv
+			<DatabaseUploadFile
 				structure={structure}
 				table={uploadTargetTable}
 				open={uploadDialogOpen}

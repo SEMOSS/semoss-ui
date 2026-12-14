@@ -1,6 +1,6 @@
 import { createContext } from "react";
 import type { Role } from "@semoss/sdk";
-import type { Project, ProjectDependency } from "@semoss/shared";
+import type { CatalogDependencyRow, Project } from "@semoss/shared";
 
 export type ProjectContextType = {
 	/** Type of the project */
@@ -17,7 +17,12 @@ export type ProjectContextType = {
 
 	project: Project;
 	permission: Role;
-	dependencies: ProjectDependency[];
+	/**
+	 * The project's direct dependencies, automatic and manual, one row per
+	 * target and role (see `useCatalogItem`)
+	 */
+	dependencies: CatalogDependencyRow[];
+	/** Reads everything again under the loading overlay; the page stays mounted */
 	refresh: () => void;
 
 	/** Merges fields into the loaded project without reloading it */

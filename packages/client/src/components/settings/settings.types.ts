@@ -1,3 +1,5 @@
+import type { ModelUsageLimit } from "@semoss/sdk";
+
 export type SETTINGS_ROLE = "Author" | "Editor" | "Read-Only";
 
 /**
@@ -18,11 +20,27 @@ export interface SETTINGS_MEMBER {
 	phone?: string;
 	phoneextension?: string;
 	countrycode?: string;
-	model_usage_restriction?: string;
-	model_usage_frequency?: string;
-	model_max_tokens?: number;
-	model_max_response_time?: number;
-	unit?: string;
+	/**
+	 * The person's default for all models: their limit wherever nothing more
+	 * specific applies, Unlimited to exempt them from the platform default, or
+	 * null for no limit defined
+	 */
+	model_usage_limit?: ModelUsageLimit | null;
+	/**
+	 * The id of the person who made the account for them, such as the admin who
+	 * added them, or null when they made it themselves
+	 */
+	created_by?: string | null;
+	/** The login type of the person who made the account, beside `created_by` */
+	created_by_type?: string | null;
+	/** The name of the person who made the account, beside `created_by` */
+	created_by_name?: string | null;
+	/** The email of the person who made the account, beside `created_by` */
+	created_by_email?: string | null;
+	/** True until the person signs in for the first time */
+	awaiting_first_login?: boolean | null;
+	/** When the person first signed in, or null when they have not */
+	first_login?: string | null;
 }
 
 export type SETTINGS_PENDING_USER = {

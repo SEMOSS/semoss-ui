@@ -6,7 +6,6 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { toast } from "@semoss/ui/next";
 import { EditWorkspacePage } from "@/pages/edit-workspace-page";
 import { WorkspaceDetailPage } from "@/pages/workspace-detail-page";
 
@@ -15,6 +14,10 @@ const mocks = vi.hoisted(() => ({
 	workspace: {} as Record<string, unknown>,
 	editWorkspace: vi.fn(),
 	navigate: vi.fn(),
+}));
+const mockPixel = vi.hoisted(() => (pixel: string) => ({
+	status: "SUCCESS",
+	data: pixel.startsWith("GetWorkspace") ? mocks.workspace : [],
 }));
 // Query snapshots are supplied through rerender instead of an SDK subscription.
 vi.mock("mobx-react-lite", () => ({
@@ -43,10 +46,8 @@ vi.mock("@semoss/sdk", async (original) => ({
 }));
 vi.mock("@semoss/sdk/react", async (original) => ({
 	...(await original<typeof import("@semoss/sdk/react")>()),
-	usePixel: (pixel: string) => ({
-		status: "SUCCESS",
-		data: pixel.startsWith("GetWorkspace") ? mocks.workspace : [],
-	}),
+	usePixel: mockPixel,
+	useSessionPixel: mockPixel,
 	useIteratorPixel: () => ({
 		data: [],
 		next: vi.fn(),
@@ -186,10 +187,7 @@ test("the existing editor saves all agent settings, retains failed edits, and re
 });
 
 test("refreshes preserve dirty edits while switching agents resets the full configuration", async () => {
-	const warning = vi
-		.spyOn(toast, "warning")
-		.mockImplementation(() => "warning");
-	mocks.editWorkspace.mockResolvedValue("Some resources were skipped");
+	mocks.editWorkspace.mockResolvedValue(undefined);
 	const view = render(<EditWorkspacePage />);
 	fireEvent.change(screen.getByLabelText("form.name"), {
 		target: { value: "Unsaved name" },
@@ -225,8 +223,6 @@ test("refreshes preserve dirty edits while switching agents resets the full conf
 			}),
 		),
 	);
-	expect(warning).toHaveBeenCalledWith("Some resources were skipped");
-	warning.mockRestore();
 });
 
 test("the detail view shows the shared agent definition with its attached resources", async () => {

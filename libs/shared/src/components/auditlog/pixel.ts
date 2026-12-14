@@ -17,6 +17,8 @@ export interface AuditLogScope {
 export interface AuditLogSearch {
 	methodName?: string[];
 	engineType?: string[];
+	/** Why the access check let the call through, such as DIRECT or REFUSED */
+	accessReason?: string[];
 }
 
 export interface AuditLogReportParams {
@@ -26,6 +28,8 @@ export interface AuditLogReportParams {
 	roomId?: string;
 	//Owner-only; the backend ignores it (and forces the caller's own id) for non-owners.
 	filterUserId?: string;
+	//Owner-only; the login type of filterUserId. Without it the id is matched under any type.
+	filterUserType?: string;
 	//Date params are optional — omit them entirely to let the backend apply no date
 	//window (e.g. the room activity log sends only the scope).
 	dateRangeType?: AuditLogDateRangeType;
@@ -40,6 +44,7 @@ export interface AuditLogReportParams {
 export type AuditLogFilterName =
 	| "methodName"
 	| "engineType"
+	| "accessReason"
 	| "user"
 	| "roomId";
 
@@ -57,6 +62,7 @@ export interface AuditLogFilterOptionParams {
 	scope: AuditLogScope;
 	engineType?: string; //optional extra scope (e.g. method names for one engine type)
 	filterUserId?: string; //owner-only
+	filterUserType?: string; //owner-only, the login type of filterUserId
 	search?: string; //type-ahead, narrows by display value
 	//Pass the SAME date params used for the table so the dropdowns match the rows.
 	date?: AuditLogDateParams;
@@ -71,7 +77,11 @@ export interface AuditLogFilterValue {
 	customDateRange: { from: Date | null; to: Date | null };
 	methodNames: string[];
 	engineTypes: string[];
+	/** The access reasons to keep, such as DELEGATED or REFUSED */
+	accessReasons: string[];
 	filterUserId: string;
+	/** The login type of filterUserId, such as NATIVE; empty when no user is picked */
+	filterUserType: string;
 	roomId: string;
 	searchTerm: string;
 }
@@ -133,6 +143,8 @@ const buildReportParamValues = (
 	if (params.sessionId) paramValues.sessionId = params.sessionId;
 	if (params.roomId) paramValues.roomId = params.roomId;
 	if (params.filterUserId) paramValues.filterUserId = params.filterUserId;
+	if (params.filterUserId && params.filterUserType)
+		paramValues.filterUserType = params.filterUserType;
 
 	//Only send date params when a range is set; omitting them entirely means no
 	//date filter (the room activity log relies on this).
@@ -148,6 +160,8 @@ const buildReportParamValues = (
 	const nestedSearch: AuditLogSearch = {};
 	if (search?.methodName?.length) nestedSearch.methodName = search.methodName;
 	if (search?.engineType?.length) nestedSearch.engineType = search.engineType;
+	if (search?.accessReason?.length)
+		nestedSearch.accessReason = search.accessReason;
 	if (Object.keys(nestedSearch).length > 0) paramValues.search = nestedSearch;
 
 	const trimmedTerm = params.searchTerm?.trim();
@@ -191,6 +205,8 @@ export const buildFilterOptionListPixel = (
 
 	if (params.engineType) paramValues.engineType = params.engineType;
 	if (params.filterUserId) paramValues.filterUserId = params.filterUserId;
+	if (params.filterUserId && params.filterUserType)
+		paramValues.filterUserType = params.filterUserType;
 	const trimmedSearch = params.search?.trim();
 	if (trimmedSearch) paramValues.search = trimmedSearch;
 
@@ -213,6 +229,7 @@ export const filterValueToReportParams = (
 		search: {
 			methodName: value.methodNames,
 			engineType: value.engineTypes,
+			accessReason: value.accessReasons,
 		},
 		searchTerm: value.searchTerm,
 	};
@@ -230,6 +247,8 @@ export const filterValueToReportParams = (
 	}
 
 	if (value.filterUserId) params.filterUserId = value.filterUserId;
+	if (value.filterUserId && value.filterUserType)
+		params.filterUserType = value.filterUserType;
 	if (value.roomId?.trim()) params.roomId = value.roomId.trim();
 
 	return params;
@@ -242,7 +261,7 @@ export interface AuditLogUserOption {
 	userType: string;
 }
 
-//methodName / engineType rows are single-column: ["<value>"].
+//methodName / engineType / accessReason rows are single-column: ["<value>"].
 export const parseSimpleFilterOptions = (output: unknown): string[] => {
 	if (!Array.isArray(output)) return [];
 	return output

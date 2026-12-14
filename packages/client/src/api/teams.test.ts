@@ -8,6 +8,7 @@ import {
 	deleteTeamUser,
 	editTeam,
 	getAvailableGroupsForResource,
+	getAvailableTeamResources,
 	getGroupDetails,
 	getGroupManagers,
 	getGroupsWithAccessToEngine,
@@ -16,6 +17,7 @@ import {
 	getTeamResources,
 	getTeams,
 	getTeamUsers,
+	getTeamUsersCount,
 	readTeamDescription,
 	removeGroupManager,
 	toTeamMembers,
@@ -255,6 +257,41 @@ describe("getGroupManagers", () => {
 	});
 });
 
+describe("getTeamUsers and getTeamUsersCount", () => {
+	it("reads a team's members for its managers without a resource", async () => {
+		vi.mocked(get).mockResolvedValue(respond([]));
+
+		await getTeamUsers("Sales", 25, 50, "ada", false);
+		expect(get).toHaveBeenCalledExactlyOnceWith(
+			"/Monolith/api/auth/group/getGroupMembers?groupId=Sales&limit=25&offset=50&searchTerm=ada",
+		);
+	});
+
+	it.each([
+		["PROJECT", "projectId"],
+		["ENGINE", "engineId"],
+	] as const)(
+		"names the %s an owner or editor reads a team's members through",
+		async (resource, param) => {
+			vi.mocked(get).mockResolvedValue(respond(3));
+			const target = { resource, resourceId: "resource-1" };
+
+			await getTeamUsers("Sales", 25, 0, "", false, target);
+			await expect(
+				getTeamUsersCount("Sales", undefined, false, target),
+			).resolves.toBe(3);
+			expect(get).toHaveBeenNthCalledWith(
+				1,
+				`/Monolith/api/auth/group/getGroupMembers?groupId=Sales&${param}=resource-1&limit=25`,
+			);
+			expect(get).toHaveBeenNthCalledWith(
+				2,
+				`/Monolith/api/auth/group/getNumMembersInGroup?groupId=Sales&${param}=resource-1`,
+			);
+		},
+	);
+});
+
 describe("getGroupsWithAccessToEngine and getGroupsWithAccessToProject", () => {
 	it("encodes the engine id and pages only when asked", async () => {
 		vi.mocked(get).mockResolvedValue(respond(["Sales"]));
@@ -460,6 +497,36 @@ describe("getTeamResources and getTeamResourceCount", () => {
 
 		expect(get).toHaveBeenCalledWith(
 			"/Monolith/api/auth/admin/group/getNumEnginesForGroup?groupId=Sales&groupType=CUSTOM",
+		);
+	});
+
+	it("sends each project type to filter a team's projects", async () => {
+		vi.mocked(get).mockResolvedValue(respond([]));
+
+		await getTeamResources("PROJECT", team, "", 50, 0, true, [
+			"CODE",
+			"BLOCKS",
+		]);
+		await getAvailableTeamResources("PROJECT", team, "", 50, 0, ["CODE"]);
+
+		expect(get).toHaveBeenNthCalledWith(
+			1,
+			"/Monolith/api/auth/admin/group/getProjectsForGroup?groupId=Sales&groupType=CUSTOM&limit=50&projectTypes=CODE&projectTypes=BLOCKS",
+		);
+		expect(get).toHaveBeenNthCalledWith(
+			2,
+			"/Monolith/api/auth/admin/group/getAvailableProjectsForGroup?groupId=Sales&groupType=CUSTOM&limit=50&projectTypes=CODE",
+		);
+	});
+
+	it("counts only the projects of the types asked for", async () => {
+		vi.mocked(get).mockResolvedValue(respond(1));
+
+		expect(
+			await getTeamResourceCount("PROJECT", team, "", false, ["CODE"]),
+		).toBe(1);
+		expect(get).toHaveBeenCalledWith(
+			"/Monolith/api/auth/group/getNumProjectsForGroup?groupId=Sales&groupType=CUSTOM&projectTypes=CODE",
 		);
 	});
 });

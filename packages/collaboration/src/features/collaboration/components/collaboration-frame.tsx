@@ -1,5 +1,5 @@
 import { Menu, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Env } from "@semoss/sdk/react";
 import {
@@ -12,19 +12,23 @@ import {
 	SheetTitle,
 	SheetTrigger,
 	SidebarProvider,
-	SidebarRail,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
 } from "@semoss/ui/next";
 import { useDashboard } from "@/features/dashboard/dashboard.context";
 import { DashboardSourceDialog } from "@/features/dashboard/dashboard-source-dialog";
+import {
+	isHeroPath,
+	personaInterviewPath,
+	twinContentsPath,
+	twinPersonaInterviewPath,
+} from "@/lib/workspace-paths";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { CollaborationHeader } from "./collaboration-header";
-import { CollaborationHeaderContext } from "./collaboration-header.context";
+import {
+	CollaborationHeaderContext,
+	CollaborationHeaderLayoutContext,
+} from "./collaboration-header.context";
 import { CollaborationNavigation } from "./collaboration-navigation";
 import { CollaborationSearch } from "./collaboration-search";
-import { TopicEditor } from "./topic-editor";
 import { useNavigationPreferences } from "./use-navigation-preferences";
 
 // Keep responsive focus behavior aligned with the shell's lg breakpoint.
@@ -37,10 +41,12 @@ export function CollaborationFrame() {
 	const {
 		isCollapsed: isNavigationCollapsed,
 		setIsCollapsed: setIsNavigationCollapsed,
-		isTopicsOpen,
-		setIsTopicsOpen,
-		isSessionsOpen,
-		setIsSessionsOpen,
+		isChatsOpen,
+		setIsChatsOpen,
+		isRoutinesOpen,
+		setIsRoutinesOpen,
+		isProductivityOpen,
+		setIsProductivityOpen,
 	} = useNavigationPreferences(
 		state.profile.email || state.profile.id,
 		`${window.location.origin}${Env.MODULE}${window.location.pathname}`,
@@ -49,7 +55,23 @@ export function CollaborationFrame() {
 	const [headerControls, setHeaderControls] = useState<HTMLDivElement | null>(
 		null,
 	);
-	const [isCreatingTopic, setIsCreatingTopic] = useState(false);
+	const [conversationColumn, setConversationColumn] =
+		useState<HTMLElement | null>(null);
+	const [conversationWidth, setConversationWidth] = useState<number>();
+	useLayoutEffect(() => {
+		if (!conversationColumn) {
+			setConversationWidth(undefined);
+			return;
+		}
+		const measure = () => {
+			const width = conversationColumn.getBoundingClientRect().width;
+			setConversationWidth(width > 0 ? width : undefined);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(conversationColumn);
+		return () => observer.disconnect();
+	}, [conversationColumn]);
 	const { pathname } = useLocation();
 	const [navigationOverride, setNavigationOverride] = useState<{
 		pathname: string;
@@ -59,18 +81,32 @@ export function CollaborationFrame() {
 		// An explicit expansion applies only until the user opens another page.
 		setNavigationOverride(null);
 	}
-	const isRoom = pathname.startsWith("/thread/");
+	// a room, a topic's contents page and a twin's are workbenches, and a persona's interview is one thing at a
+	// time, whichever door it was opened from: they get the navigation's width
+	const isRoom =
+		pathname.startsWith("/thread/") ||
+		/^\/topics\/[^/]+\/contents$/.test(pathname) ||
+		pathname === twinContentsPath() ||
+		pathname === twinPersonaInterviewPath() ||
+		pathname === personaInterviewPath();
+	// a hero page scrolls with the header as one, so its photo can run up behind the search box
+	const hasHero = isHeroPath(pathname);
 	const isCollapsed =
 		navigationOverride?.pathname === pathname
 			? navigationOverride.isCollapsed
 			: isRoom || isNavigationCollapsed;
 	const mainId = useId();
 	const navigationId = useId();
+	const contentRef = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		// the column keeps its scroll offset from one page to the next, even across pages that scroll themselves; a hero page opens at its top
+		if (isHeroPath(pathname) && contentRef.current)
+			contentRef.current.scrollTop = 0;
+	}, [pathname]);
 	const mainRef = useRef<HTMLElement>(null);
 	const desktopNavigationRef = useRef<HTMLElement>(null);
-	const navigationRailRef = useRef<HTMLButtonElement>(null);
+	const navigationToggleRef = useRef<HTMLButtonElement>(null);
 	const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-	const newTopicReturnFocusRef = useRef<HTMLButtonElement>(null);
 	const isNavigating = useRef(false);
 	useEffect(() => {
 		if (
@@ -93,14 +129,14 @@ export function CollaborationFrame() {
 				setIsNavOpen(false);
 				if (document.activeElement === mobileTriggerRef.current)
 					(
-						navigationRailRef.current ??
+						navigationToggleRef.current ??
 						desktopNavigationRef.current?.querySelector("button")
 					)?.focus();
 			} else if (
 				desktopNavigationRef.current?.contains(
 					document.activeElement,
 				) ||
-				document.activeElement === navigationRailRef.current
+				document.activeElement === navigationToggleRef.current
 			) {
 				mobileTriggerRef.current?.focus();
 			}
@@ -108,48 +144,27 @@ export function CollaborationFrame() {
 		media.addEventListener("change", handleChange);
 		return () => media.removeEventListener("change", handleChange);
 	}, []);
-	function handleNewTopic(trigger: HTMLButtonElement): void {
-		newTopicReturnFocusRef.current = trigger;
-		setIsCreatingTopic(true);
-	}
 	function handleNavigationOpenChange(isOpen: boolean): void {
 		if (
 			desktopNavigationRef.current?.contains(document.activeElement) ||
-			document.activeElement === navigationRailRef.current
+			document.activeElement === navigationToggleRef.current
 		)
-			navigationRailRef.current?.focus();
+			navigationToggleRef.current?.focus();
 		if (isRoom) {
 			setNavigationOverride({ pathname, isCollapsed: !isOpen });
 			return;
 		}
 		setIsNavigationCollapsed(!isOpen);
 	}
-	function handleCloseTopic(): void {
-		if (!newTopicReturnFocusRef.current?.getClientRects().length) {
-			newTopicReturnFocusRef.current = window.matchMedia?.(
-				DESKTOP_NAVIGATION_QUERY,
-			).matches
-				? isCollapsed
-					? navigationRailRef.current
-					: (desktopNavigationRef.current?.querySelector<HTMLButtonElement>(
-							'button[aria-label="New topic"]',
-						) ?? navigationRailRef.current)
-				: mobileTriggerRef.current;
-		}
-		setIsCreatingTopic(false);
-	}
-	const navigationLabel = isCollapsed
-		? "Expand navigation"
-		: "Collapse navigation";
 	return (
 		<SidebarProvider
 			open={!isCollapsed}
 			onOpenChange={handleNavigationOpenChange}
-			className="-m-4 collaboration-frame relative h-dvh min-h-0 w-auto overflow-hidden bg-muted/20 text-foreground"
+			className="collaboration-frame bg-muted/20 text-foreground relative -m-4 h-dvh min-h-0 w-auto overflow-hidden"
 		>
 			<a
 				href={`#${mainId}`}
-				className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-background focus:p-3"
+				className="focus:bg-background sr-only focus:not-sr-only focus:absolute focus:z-30 focus:p-3"
 				onClick={(event) => {
 					event.preventDefault();
 					mainRef.current?.focus();
@@ -159,48 +174,45 @@ export function CollaborationFrame() {
 			</a>
 			<aside
 				ref={desktopNavigationRef}
-				aria-label="Workspace navigation"
+				aria-label="Navigation"
 				data-side="left"
 				data-state={isCollapsed ? "collapsed" : "expanded"}
 				className={cn(
-					"relative hidden shrink-0 flex-col border-sidebar-border border-r bg-background lg:flex",
+					"border-sidebar-border bg-sidebar text-sidebar-foreground relative hidden shrink-0 flex-col border-r lg:flex",
 					isCollapsed ? "w-16" : "w-64",
 				)}
 			>
 				<div id={navigationId} className="h-full min-h-0">
 					<CollaborationNavigation
 						isCollapsed={isCollapsed}
-						isTopicsOpen={isTopicsOpen}
-						onTopicsOpenChange={setIsTopicsOpen}
-						isSessionsOpen={isSessionsOpen}
-						onSessionsOpenChange={setIsSessionsOpen}
-						onNewTopic={handleNewTopic}
+						isProductivityOpen={isProductivityOpen}
+						onProductivityOpenChange={setIsProductivityOpen}
+						isRoutinesOpen={isRoutinesOpen}
+						onRoutinesOpenChange={setIsRoutinesOpen}
+						isSessionsOpen={isChatsOpen}
+						onSessionsOpenChange={setIsChatsOpen}
+						toggle={{
+							ref: navigationToggleRef,
+							controls: navigationId,
+							onToggle: () =>
+								handleNavigationOpenChange(isCollapsed),
+						}}
 					/>
 				</div>
-				<Tooltip disableHoverableContent={false}>
-					<TooltipTrigger asChild>
-						<SidebarRail
-							ref={navigationRailRef}
-							type="button"
-							tabIndex={0}
-							aria-label={navigationLabel}
-							aria-expanded={!isCollapsed}
-							aria-controls={navigationId}
-							title={undefined}
-							onClick={() =>
-								handleNavigationOpenChange(isCollapsed)
-							}
-							className="-right-3 w-6 translate-x-0 after:rounded-full hover:after:bg-muted-foreground focus-visible:outline-none focus-visible:after:bg-ring motion-reduce:transition-none"
-						/>
-					</TooltipTrigger>
-					<TooltipContent side="right">
-						{navigationLabel}
-					</TooltipContent>
-				</Tooltip>
 			</aside>
-			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+			<div
+				ref={contentRef}
+				className={cn(
+					"relative flex min-h-0 min-w-0 flex-1 flex-col",
+					hasHero && "overflow-y-auto",
+				)}
+			>
 				<CollaborationHeaderContext.Provider value={headerControls}>
-					<CollaborationHeader roomControlsRef={setHeaderControls}>
+					<CollaborationHeader
+						roomControlsRef={setHeaderControls}
+						conversationWidth={conversationWidth}
+						isOverPage={hasHero}
+					>
 						<Sheet
 							open={isNavOpen}
 							onOpenChange={(open) => {
@@ -222,12 +234,10 @@ export function CollaborationFrame() {
 							<SheetContent
 								side="left"
 								showCloseButton={false}
-								className="flex w-72 flex-col gap-0 bg-background p-0 pt-12 motion-reduce:animate-none"
+								className="border-sidebar-border bg-sidebar text-sidebar-foreground flex w-72 flex-col gap-0 p-0 pt-12 motion-reduce:animate-none"
 								aria-describedby={undefined}
 								onCloseAutoFocus={(event) => {
-									if (isCreatingTopic) {
-										event.preventDefault();
-									} else if (
+									if (
 										window.matchMedia?.(
 											DESKTOP_NAVIGATION_QUERY,
 										).matches
@@ -235,7 +245,7 @@ export function CollaborationFrame() {
 										event.preventDefault();
 										if (!isSearchOpen)
 											(
-												navigationRailRef.current ??
+												navigationToggleRef.current ??
 												desktopNavigationRef.current?.querySelector(
 													"button",
 												)
@@ -248,9 +258,7 @@ export function CollaborationFrame() {
 								}}
 							>
 								<SheetHeader className="sr-only">
-									<SheetTitle>
-										Workspace navigation
-									</SheetTitle>
+									<SheetTitle>Navigation</SheetTitle>
 								</SheetHeader>
 								<SheetClose asChild>
 									<Button
@@ -264,11 +272,14 @@ export function CollaborationFrame() {
 									</Button>
 								</SheetClose>
 								<CollaborationNavigation
-									isTopicsOpen={isTopicsOpen}
-									onTopicsOpenChange={setIsTopicsOpen}
-									isSessionsOpen={isSessionsOpen}
-									onSessionsOpenChange={setIsSessionsOpen}
-									onNewTopic={handleNewTopic}
+									isProductivityOpen={isProductivityOpen}
+									onProductivityOpenChange={
+										setIsProductivityOpen
+									}
+									isRoutinesOpen={isRoutinesOpen}
+									onRoutinesOpenChange={setIsRoutinesOpen}
+									isSessionsOpen={isChatsOpen}
+									onSessionsOpenChange={setIsChatsOpen}
 									onNavigate={() => {
 										isNavigating.current = true;
 										setIsNavOpen(false);
@@ -281,20 +292,22 @@ export function CollaborationFrame() {
 						ref={mainRef}
 						id={mainId}
 						tabIndex={-1}
-						className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
+						className={cn(
+							"flex min-w-0 flex-col outline-none",
+							// as tall as its content when the column around it scrolls
+							hasHero ? "flex-none" : "min-h-0 flex-1",
+						)}
 					>
-						<Outlet />
+						<CollaborationHeaderLayoutContext.Provider
+							value={setConversationColumn}
+						>
+							<Outlet />
+						</CollaborationHeaderLayoutContext.Provider>
 					</main>
 				</CollaborationHeaderContext.Provider>
 			</div>
 			<CollaborationSearch paletteOnly />
 			<DashboardSourceDialog />
-			{isCreatingTopic && (
-				<TopicEditor
-					returnFocusRef={newTopicReturnFocusRef}
-					onClose={handleCloseTopic}
-				/>
-			)}
 		</SidebarProvider>
 	);
 }

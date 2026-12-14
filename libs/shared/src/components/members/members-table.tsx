@@ -1,22 +1,22 @@
 import { Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	editEngineUserPermissions,
 	editProjectUserPermissions,
 	getUserEnginePermission,
 	getUserProjectPermission,
+	type ModelUsageLimit,
 	type PostUser,
-	runPixel,
+	type Role,
 } from "@semoss/sdk";
+import { useSession } from "@semoss/sdk/react";
 import {
-	Avatar,
 	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
-	Input,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
@@ -29,13 +29,24 @@ import {
 	toast,
 	useDebouncedValue,
 } from "@semoss/ui/next";
-import { AddMembersOverlay, type AddMembersPeopleSource } from "./add-members";
-import { formatNum, parseNum } from "./common";
+import { useCostLimitsAvailable } from "../../hooks/use-cost-limits-available";
+import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
+import { findModelUsageLimitProblem } from "../model-usage-limit/model-usage-limit-checks";
 import {
+	ModelUsageLimitEditor,
+	type ModelUsageLimitEditorHandle,
+} from "../model-usage-limit/model-usage-limit-editor";
+import { toExplicitUsageLimit } from "../model-usage-limit/model-usage-limit-format";
+import { UsageLimitGuideButton } from "../model-usage-limit/usage-limit-guide-button";
+import { OWNERS_ONLY_LIMIT_REASON } from "../model-usage-limit/usage-limit-labels";
+import { AddMembersOverlay, type AddMembersPeopleSource } from "./add-members";
+import {
+	getAccessLevelLabel,
 	MembersList,
 	type MembersListSource,
 	type MemberUser,
 } from "./members-list";
+import { PersonIdentity } from "./person-identity";
 
 /**
  * Where the table reads, removes and adds members, for a host whose members are
@@ -49,7 +60,8 @@ export interface MembersSource extends MembersListSource {
 	addLabel?: string;
 }
 
-interface MembersProps {
+/** Props for {@link MembersTable}. */
+export interface MembersTableProps {
 	/** Id of the project or engine; unused with `source` */
 	id?: string;
 	/** Kind of resource; unused with `source` */
@@ -63,9 +75,13 @@ interface MembersProps {
 		| "FUNCTION"
 		| "WORKSPACE"
 		| "GUARDRAIL";
+	/** Called after the viewer changes their own access level, which can change what they may do */
 	onChange?: () => void;
+	/** Whether the viewer is an owner; the table also reads the viewer's access level itself */
 	isOwner?: boolean;
+	/** Whether to use the admin endpoints, where the viewer can change anyone */
 	adminMode?: boolean;
+	/** The signed in user's id; the table reads it itself when left out */
 	currentUserId?: string;
 	/**
 	 * Read-only mode:
@@ -88,6 +104,14 @@ interface MembersProps {
 	source?: MembersSource;
 }
 
+/** The access levels the edit dialog offers */
+const ACCESS_LEVELS: readonly Role[] = ["READ_ONLY", "EDIT", "OWNER"];
+
+/**
+ * A searchable table of a project's or engine's members, or of a host's
+ * `source`, with buttons to add, edit and remove them as the viewer may. On a
+ * model, the edit dialog and the add dialog set each person's usage limit.
+ */
 export const MembersTable = ({
 	id,
 	type,
@@ -98,30 +122,23 @@ export const MembersTable = ({
 	readOnly = false,
 	isDirectoryAvailable = false,
 	source,
-}: MembersProps) => {
+}: MembersTableProps) => {
 	const [openAddMembers, setOpenAddMembers] = useState<boolean>(false);
 	const [listRefreshKey, setListRefreshKey] = useState<number>(0);
 	const [searchKey, setSearchKey] = useState<string>("");
 	const debouncedValue = useDebouncedValue(searchKey, 300);
 
-	// Self-fetch current user's ID and permission
-	const [myUserId, setMyUserId] = useState<string>("");
+	// the signed in user, and their permission on the resource
+	const myUserId = useSession((state) => state.user?.id) ?? "";
 	const [myPermission, setMyPermission] = useState<string>("");
 	const effectiveIsOwner = isOwner || myPermission === "OWNER";
 	const effectiveCurrentUserId = currentUserId ?? myUserId;
-
-	useEffect(() => {
-		runPixel<[Record<string, { id: string; name: string; email: string }>]>(
-			"META | GetUserInfo();",
-		)
-			.then((result) => {
-				if (!result) return;
-				const output = result.pixelReturn[0]?.output ?? {};
-				const providerData = output[Object.keys(output)[0]];
-				if (providerData?.id) setMyUserId(providerData.id);
-			})
-			.catch(() => undefined);
-	}, []);
+	const isCurrentLogin = useIsCurrentLogin();
+	const isModel = !source && type === "MODEL";
+	const isCostAvailable = useCostLimitsAvailable(
+		isModel && id ? id : null,
+		adminMode,
+	);
 
 	useEffect(() => {
 		// a host's members have no project or engine permission to read
@@ -139,60 +156,62 @@ export const MembersTable = ({
 
 	// Edit dialog state
 	const [editUser, setEditUser] = useState<MemberUser | null>(null);
-	const [editPermission, setEditPermission] = useState<string>("READ_ONLY");
-	const [editRestriction, setEditRestriction] = useState<string>("null");
-	const [editMaxTokens, setEditMaxTokens] = useState<string>("");
-	const [editMaxTime, setEditMaxTime] = useState<string>("");
-	const [editFrequency, setEditFrequency] = useState<string>("DAY");
+	const [editPermission, setEditPermission] = useState<Role>("READ_ONLY");
+	const [editLimit, setEditLimit] = useState<ModelUsageLimit | null>(null);
+	// the limit's problems show from the first save they stop
+	const [shouldShowLimitProblems, setShouldShowLimitProblems] =
+		useState(false);
+	const [isSavingEdit, setIsSavingEdit] = useState(false);
+	const limitEditorRef = useRef<ModelUsageLimitEditorHandle>(null);
+	// only owners, and admins in admin mode, set usage limits; an editor still
+	// changes levels, and the limit is sent back as it is
+	const canChangeEditLimit = adminMode || effectiveIsOwner;
+	const editLimitProblem =
+		isModel && canChangeEditLimit
+			? findModelUsageLimitProblem(editLimit, {
+					source: "DIRECT",
+					isCostAvailable,
+				})
+			: null;
 
 	const openEditDialog = (user: MemberUser) => {
 		setEditUser(user);
-		setEditPermission(user.permission ?? "READ_ONLY");
-		setEditRestriction(user.usage_restriction?.toLowerCase() ?? "null");
-		setEditMaxTokens(user.max_tokens?.toString() ?? "");
-		setEditMaxTime(user.max_response_time?.toString() ?? "");
-		setEditFrequency(user.usage_frequency ?? "DAY");
+		setEditPermission(
+			ACCESS_LEVELS.find((level) => level === user.permission) ??
+				"READ_ONLY",
+		);
+		setEditLimit(user.usage_limit ?? null);
+		setShouldShowLimitProblems(false);
 	};
 
 	const saveUserEdit = async () => {
 		if (!editUser || !id) return;
+		if (editLimitProblem) {
+			setShouldShowLimitProblems(true);
+			limitEditorRef.current?.focusFirstProblem();
+			return;
+		}
 		const isProject = type === "PROJECT" || type === "WORKSPACE";
-
-		const payload: Record<string, unknown> = {
+		// a limit the viewer may not change is sent back as it was
+		const limit = canChangeEditLimit
+			? editLimit
+			: (editUser.usage_limit ?? null);
+		const payload: PostUser = {
 			userid: editUser.id,
+			type: editUser.type,
 			permission: editPermission,
+			...(isModel ? { usageLimit: toExplicitUsageLimit(limit) } : {}),
 		};
 
-		if (type === "MODEL") {
-			if (editRestriction !== "null") {
-				payload.usageRestriction = editRestriction;
-			}
-			if (editRestriction === "token") {
-				payload.maxTokens = Number(editMaxTokens);
-			}
-			if (editRestriction === "compute") {
-				payload.maxResponseTime = Number(editMaxTime);
-			}
-			if (editRestriction !== "null") {
-				payload.usageFrequency = editFrequency;
-			}
-		}
-
+		setIsSavingEdit(true);
 		const success = await (isProject
-			? editProjectUserPermissions(
-					id,
-					[payload] as unknown as PostUser[],
-					adminMode,
-				)
-			: editEngineUserPermissions(
-					id,
-					[payload] as unknown as PostUser[],
-					adminMode,
-				)
+			? editProjectUserPermissions(id, [payload], adminMode)
+			: editEngineUserPermissions(id, [payload], adminMode)
 		).catch((error: Error) => {
 			toast.error(error?.message || "Error updating user.");
 			return false;
 		});
+		setIsSavingEdit(false);
 
 		if (success) {
 			toast.success("User updated successfully.");
@@ -211,10 +230,11 @@ export const MembersTable = ({
 	return (
 		<div className="w-full">
 			{/* Header Section */}
-			<div className="flex flex-column gap-2.5 rounded-xl rounded-ee-none rounded-es-none border-border border-b bg-muted p-4 align-start">
-				<div className="flex h-9 w-full flex-column gap-2">
-					<InputGroup className="flex h-auto gap-1 self-stretch bg-background px-2 py-1 align-center">
+			<div className="flex-column border-border bg-muted align-start flex gap-2.5 rounded-xl rounded-ee-none rounded-es-none border-b p-4">
+				<div className="flex-column flex h-9 w-full gap-2">
+					<InputGroup className="bg-background align-center flex h-auto gap-1 self-stretch px-2 py-1">
 						<InputGroupInput
+							aria-label="Search"
 							placeholder="Search"
 							value={searchKey}
 							onChange={(e) => setSearchKey(e.target.value)}
@@ -231,10 +251,10 @@ export const MembersTable = ({
 							<Button
 								type="button"
 								size="sm"
-								className="flex h-auto flex-column gap-2 align-center"
+								className="flex-column align-center flex h-auto gap-2"
 								onClick={() => setOpenAddMembers(true)}
 							>
-								<div className="flex flex-column items-center gap-2">
+								<div className="flex-column flex items-center gap-2">
 									<Plus />
 									<span>
 										{source?.addLabel ?? "Add Members"}
@@ -277,171 +297,104 @@ export const MembersTable = ({
 				adminMode={adminMode}
 				isDirectoryAvailable={isDirectoryAvailable}
 				people={source?.people}
+				isCostAvailable={isCostAvailable}
 			/>
 
 			{/* Edit member dialog: rendered here, outside the table */}
 			{editUser && (
 				<Dialog open onOpenChange={() => setEditUser(null)}>
-					<DialogContent>
-						<DialogTitle className="font-medium text-base leading-6">
+					<DialogContent className="sm:max-w-2xl">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Edit Member
 						</DialogTitle>
 						<DialogDescription>
-							Update this member's permission level for the
-							resource.
+							{isModel
+								? "Update this member's permission level and usage limit for the model."
+								: "Update this member's permission level for the resource."}
 						</DialogDescription>
 						<div className="flex flex-col gap-4 py-2">
 							{/* User card */}
-							<div className="flex items-center gap-3 rounded-md border bg-muted/40 px-3 py-2.5">
-								<Avatar className="h-9 w-9 items-center justify-center bg-muted text-muted-foreground text-sm">
-									{editUser.name.charAt(0).toUpperCase()}
-								</Avatar>
-								<div className="flex flex-col">
-									<span className="font-medium text-sm">
-										{editUser.name}
-									</span>
-									<span className="text-muted-foreground text-xs">
-										id: {editUser.id}
-									</span>
-									<span className="text-muted-foreground text-xs">
-										email: {editUser.email}
-									</span>
-								</div>
+							<div className="bg-muted/40 rounded-md border px-3 py-2.5">
+								<PersonIdentity
+									name={editUser.name}
+									type={editUser.type}
+									id={editUser.id}
+									email={editUser.email}
+									isCurrentLogin={isCurrentLogin(
+										editUser.type,
+										editUser.id,
+									)}
+								/>
 							</div>
 
 							<div className="flex flex-col gap-1.5">
 								<Label>Permission</Label>
 								<Select
 									value={editPermission}
-									onValueChange={setEditPermission}
+									onValueChange={(value) => {
+										const level = ACCESS_LEVELS.find(
+											(option) => option === value,
+										);
+										if (level) {
+											setEditPermission(level);
+										}
+									}}
 								>
 									<SelectTrigger className="w-full">
-										<SelectValue />
+										<SelectValue>
+											{getAccessLevelLabel(
+												editPermission,
+											)}
+										</SelectValue>
 									</SelectTrigger>
 									<SelectContent className="w-full">
 										<SelectItem value="READ_ONLY">
-											Viewer
+											Read-Only
 										</SelectItem>
 										<SelectItem value="EDIT">
 											Editor
 										</SelectItem>
 										{(effectiveIsOwner || adminMode) && (
 											<SelectItem value="OWNER">
-												Owner
+												Author
 											</SelectItem>
 										)}
 									</SelectContent>
 								</Select>
 							</div>
 
-							{type === "MODEL" && (
-								<>
-									<div className="flex flex-col gap-1.5">
-										<Label>Usage Limit Type</Label>
-										<Select
-											value={editRestriction}
-											onValueChange={(val) => {
-												setEditRestriction(val);
-												setEditMaxTokens("");
-												setEditMaxTime("");
-											}}
-										>
-											<SelectTrigger className="w-full">
-												<SelectValue />
-											</SelectTrigger>
-											<SelectContent>
-												<SelectItem value="null">
-													None
-												</SelectItem>
-												<SelectItem value="token">
-													Token
-												</SelectItem>
-												<SelectItem value="compute">
-													Compute time
-												</SelectItem>
-											</SelectContent>
-										</Select>
-									</div>
-
-									{editRestriction === "token" && (
-										<div className="flex flex-col gap-1.5">
-											<Label>Max Tokens</Label>
-											<Input
-												type="text"
-												inputMode="numeric"
-												value={formatNum(editMaxTokens)}
-												onChange={(e) =>
-													setEditMaxTokens(
-														parseNum(
-															e.target.value,
-														),
-													)
-												}
-											/>
-										</div>
-									)}
-
-									{editRestriction === "compute" && (
-										<div className="flex gap-3">
-											<div className="flex flex-1 flex-col gap-1.5">
-												<Label>Max Response Time</Label>
-												<Input
-													type="text"
-													inputMode="numeric"
-													value={formatNum(
-														editMaxTime,
-													)}
-													onChange={(e) =>
-														setEditMaxTime(
-															parseNum(
-																e.target.value,
-															),
-														)
-													}
-												/>
-											</div>
-											<div className="flex w-36 flex-col gap-1.5">
-												<Label>Unit</Label>
-												<Input
-													value="milliseconds"
-													readOnly
-												/>
-											</div>
-										</div>
-									)}
-
-									{editRestriction !== "null" && (
-										<div className="flex flex-col gap-1.5">
-											<Label>Frequency</Label>
-											<Select
-												value={editFrequency}
-												onValueChange={setEditFrequency}
-											>
-												<SelectTrigger className="w-full">
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value="DAY">
-														Daily
-													</SelectItem>
-													<SelectItem value="WEEK">
-														Weekly
-													</SelectItem>
-													<SelectItem value="MONTH">
-														Monthly
-													</SelectItem>
-													<SelectItem value="YEAR">
-														Yearly
-													</SelectItem>
-													<SelectItem value="ALL_TIME">
-														All time
-													</SelectItem>
-												</SelectContent>
-											</Select>
-										</div>
-									)}
-								</>
-							)}
+							{isModel ? (
+								<div className="flex flex-col gap-1">
+									<ModelUsageLimitEditor
+										key={editUser.id}
+										ref={limitEditorRef}
+										defaultValue={
+											editUser.usage_limit ?? null
+										}
+										onChange={setEditLimit}
+										source="DIRECT"
+										isCostAvailable={isCostAvailable}
+										readOnlyReason={
+											canChangeEditLimit
+												? null
+												: OWNERS_ONLY_LIMIT_REASON
+										}
+										shouldShowProblems={
+											shouldShowLimitProblems
+										}
+										disabled={isSavingEdit}
+									/>
+									<UsageLimitGuideButton
+										className="self-start"
+										section="modes"
+										viewer={{
+											canSetModelLimits:
+												canChangeEditLimit,
+											isAdminMode: adminMode,
+										}}
+									/>
+								</div>
+							) : null}
 						</div>
 						<DialogFooter>
 							<Button
@@ -450,7 +403,12 @@ export const MembersTable = ({
 							>
 								Cancel
 							</Button>
-							<Button onClick={saveUserEdit}>Save</Button>
+							<Button
+								onClick={saveUserEdit}
+								disabled={isSavingEdit}
+							>
+								{isSavingEdit ? "Saving..." : "Save"}
+							</Button>
 						</DialogFooter>
 					</DialogContent>
 				</Dialog>

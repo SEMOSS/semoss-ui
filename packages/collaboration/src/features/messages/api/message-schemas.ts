@@ -19,6 +19,8 @@ const mediaPartSchema = z.object({
 		fileName: z.string(),
 		fileLocation: z.string().nullish(),
 		mimeType: z.string().nullish(),
+		// the file's bytes, which the server sends with every saved message
+		base64Data: z.string().nullish(),
 	}),
 });
 
@@ -128,6 +130,7 @@ const normalizeRoomMessage = (value: unknown) => {
 		modelId: raw.modelId ?? raw.MODEL_ID,
 		tokens: raw.tokens ?? raw.TOKENS,
 		parts,
+		ornaments: raw.ornaments ?? raw.ORNAMENTS,
 	};
 
 	if (typeof text === "string" && typeof type === "string") {

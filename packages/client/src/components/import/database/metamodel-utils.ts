@@ -169,17 +169,19 @@ export const getInitialConnections = (
 	edges: Edge[],
 	nodes: (MetamodelNode | FlowNode)[],
 ): Array<{ id: string; parentTable: string; childTable: string }> => {
-	return edges.map((e) => {
-		const sourceNode = nodes.find((n) => n.id === e.source);
-		const targetNode = nodes.find((n) => n.id === e.target);
-		const parentTable = sourceNode?.data?.name ?? e.source;
-		const childTable = targetNode?.data?.name ?? e.target;
-		return {
-			id: e.id,
-			parentTable,
-			childTable,
-		};
-	});
+	// each table's name by its id, read once rather than once per edge end,
+	// keeping the first table of an id as a search from the start would
+	const names = new Map<string, string | undefined>();
+	for (const node of nodes) {
+		if (!names.has(node.id)) {
+			names.set(node.id, node.data?.name);
+		}
+	}
+	return edges.map((e) => ({
+		id: e.id,
+		parentTable: names.get(e.source) ?? e.source,
+		childTable: names.get(e.target) ?? e.target,
+	}));
 };
 
 /**

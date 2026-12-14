@@ -32,7 +32,7 @@ import { MemberProfileForm } from "./member-profile-form";
 import { MemberResourceAccess } from "./member-resource-access";
 import type { SETTINGS_MEMBER } from "./settings.types";
 
-type VIEW = "PROFILE" | "APP" | "ENGINE" | "INSIGHT";
+type VIEW = "PROFILE" | "PROJECT" | "ENGINE" | "INSIGHT";
 
 /** Page size for the Insights app combobox. */
 const APP_PAGE_SIZE = 25;
@@ -122,7 +122,7 @@ export const MemberAccessPanel = ({
 
 	// A muted "label: value" line with a ghost copy button (mirrors user-popover).
 	const copyableField = (label: string, value: string) => (
-		<div className="flex min-w-0 items-center gap-1 text-muted-foreground text-sm">
+		<div className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
 			<span className="shrink-0">{label}:</span>
 			<span className="truncate">{value}</span>
 			<Button
@@ -170,7 +170,7 @@ export const MemberAccessPanel = ({
 					</AvatarFallback>
 				</Avatar>
 				<div className="flex min-w-0 flex-col leading-tight">
-					<span className="truncate font-semibold text-base">
+					<span className="truncate text-base font-semibold">
 						{displayName}
 					</span>
 					{copyableField("id", member.id)}
@@ -183,7 +183,7 @@ export const MemberAccessPanel = ({
 					<div className="flex items-center gap-2">
 						<Lock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
 						<div className="flex flex-col">
-							<span className="font-medium text-sm">
+							<span className="text-sm font-medium">
 								This user is locked
 							</span>
 							<span className="text-muted-foreground text-xs">
@@ -209,7 +209,7 @@ export const MemberAccessPanel = ({
 			>
 				<TabsList className="w-fit max-w-full flex-wrap">
 					<TabsTrigger value="PROFILE">Profile</TabsTrigger>
-					<TabsTrigger value="APP">Apps</TabsTrigger>
+					<TabsTrigger value="PROJECT">Projects</TabsTrigger>
 					<TabsTrigger value="ENGINE">Engines</TabsTrigger>
 					<TabsTrigger value="INSIGHT">Insights</TabsTrigger>
 				</TabsList>
@@ -228,19 +228,27 @@ export const MemberAccessPanel = ({
 					</div>
 				) : null}
 
-				{view === "APP" ? (
-					<MemberResourceAccess kind="APP" userId={member.id} />
+				{view === "PROJECT" ? (
+					<MemberResourceAccess
+						kind="PROJECT"
+						userId={member.id}
+						userType={member.type}
+					/>
 				) : null}
 
 				{view === "ENGINE" ? (
-					<MemberResourceAccess kind="ENGINE" userId={member.id} />
+					<MemberResourceAccess
+						kind="ENGINE"
+						userId={member.id}
+						userType={member.type}
+					/>
 				) : null}
 
 				{view === "INSIGHT" ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3">
 						<div className="flex shrink-0 flex-col gap-1.5">
 							<Label className="text-muted-foreground text-sm">
-								App
+								Project
 							</Label>
 							<Popover
 								open={appOpen}
@@ -266,15 +274,15 @@ export const MemberAccessPanel = ({
 													<span className="truncate font-medium">
 														{selectedApp.name}
 													</span>
-													<span className="truncate text-muted-foreground text-xs">
+													<span className="text-muted-foreground truncate text-xs">
 														id: {selectedApp.id}
 													</span>
 												</div>
 												<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
 											</div>
 										) : (
-											<span className="flex w-full items-center text-muted-foreground">
-												Select an app to manage its
+											<span className="text-muted-foreground flex w-full items-center">
+												Select a project to manage its
 												insights
 												<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
 											</span>
@@ -287,7 +295,7 @@ export const MemberAccessPanel = ({
 								>
 									<Command shouldFilter={false}>
 										<CommandInput
-											placeholder="Search apps"
+											placeholder="Search projects"
 											value={appSearch}
 											onValueChange={setAppSearch}
 										/>
@@ -300,7 +308,7 @@ export const MemberAccessPanel = ({
 														<Spinner />
 													</div>
 												) : (
-													"No apps found"
+													"No projects found"
 												)}
 											</CommandEmpty>
 											<CommandGroup>
@@ -349,7 +357,7 @@ export const MemberAccessPanel = ({
 																	<span className="truncate font-medium">
 																		{name}
 																	</span>
-																	<span className="truncate text-muted-foreground text-xs">
+																	<span className="text-muted-foreground truncate text-xs">
 																		id:{" "}
 																		{
 																			project.project_id
@@ -387,11 +395,12 @@ export const MemberAccessPanel = ({
 							<MemberResourceAccess
 								kind="INSIGHT"
 								userId={member.id}
+								userType={member.type}
 								projectId={insightProjectId}
 							/>
 						) : (
-							<div className="flex h-24 items-center justify-center text-muted-foreground text-sm">
-								Select an app to view and edit its insight
+							<div className="text-muted-foreground flex h-24 items-center justify-center text-sm">
+								Select a project to view and edit its insight
 								access
 							</div>
 						)}

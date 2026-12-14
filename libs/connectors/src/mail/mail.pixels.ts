@@ -47,10 +47,22 @@ export interface MailForward {
 	attachments: readonly string[];
 }
 
+/**
+ * How many folders one read of the folder listing asks for, which is the most
+ * the server gives at once. A mailbox with more is read a batch at a time.
+ */
+const FOLDER_LIMIT = 500;
+
 /** The pixel for each mail operation a viewer runs, against one mailbox. */
 export interface MailPixels {
-	/** @return The pixel for the places the mailbox files mail. */
-	listFolders: () => string;
+	/**
+	 * One batch of the mailbox's folders, or just one Outlook folder's direct children.
+	 *
+	 * @param offset - How many folders the batches before it held; the first batch when left out.
+	 * @param parentId - The Outlook folder whose direct children to list.
+	 * @return The pixel.
+	 */
+	listFolders: (offset?: number, parentId?: string) => string;
 	/**
 	 * The newest emails in a folder, without their bodies.
 	 *
@@ -60,7 +72,17 @@ export interface MailPixels {
 	listMail: (options: {
 		folder: string;
 		limit: number;
-		subject?: string;
+		offset?: number;
+		/**
+		 * A search as a person types it: words match the sender, subject, or
+		 * body, and `from:`, `to:`, `cc:`, `subject:`, or `body:` narrow the
+		 * word or quoted phrase after them.
+		 */
+		search?: string;
+		/** Words the sender's name or address has to contain. */
+		from?: string;
+		/** How many days back to read; every email in the folder when left out. */
+		sinceDays?: number;
 		unreadOnly?: boolean;
 	}) => string;
 	/**
@@ -78,9 +100,21 @@ export interface MailPixels {
 	 * One email with its body and attachments. Reading it does not mark it read.
 	 *
 	 * @param messageId - The email.
+	 * @param options - Whether its original formatted body comes too, for
+	 * showing it the way its mail app does.
 	 * @return The pixel.
 	 */
-	getMail: (messageId: string) => string;
+	getMail: (
+		messageId: string,
+		options?: {
+			includeDisplayBody?: boolean;
+			/**
+			 * Whether the formatted body also carries the pictures it shows by
+			 * content id, read from the mailbox.
+			 */
+			includeInlineImages?: boolean;
+		},
+	) => string;
 	/**
 	 * Save an email's attachment into the insight's folder.
 	 *
@@ -147,12 +181,21 @@ const outgoingKeys = (mail: OutgoingMail) => ({
  * @return The pixels.
  */
 export const mailPixels = (prefix: string): MailPixels => ({
-	listFolders: () => call(`${prefix}ListMailFolders`),
+	listFolders: (offset, parentId) =>
+		call(`${prefix}ListMailFolders`, {
+			limit: FOLDER_LIMIT,
+			// left out for the first batch, so its pixel reads as it always has
+			offset: offset || undefined,
+			parentId: id(parentId),
+		}),
 	listMail: (options) =>
 		call(`${prefix}ListMail`, {
 			folder: id(options.folder),
 			limit: options.limit,
-			subject: text(options.subject),
+			offset: options.offset,
+			search: text(options.search),
+			from: text(options.from),
+			sinceDays: options.sinceDays,
 			unreadOnly: options.unreadOnly || undefined,
 			includeBody: false,
 		}),
@@ -162,10 +205,14 @@ export const mailPixels = (prefix: string): MailPixels => ({
 			limit: options.limit,
 			includeBody: true,
 		}),
-	getMail: (messageId) =>
+	getMail: (messageId, options) =>
 		call(`${prefix}GetMail`, {
 			id: id(messageId),
 			includeAttachments: true,
+			includeDisplayBody: options?.includeDisplayBody || undefined,
+			includeInlineImages:
+				(options?.includeDisplayBody && options.includeInlineImages) ||
+				undefined,
 		}),
 	downloadAttachment: (options) =>
 		call(`${prefix}DownloadAttachment`, {

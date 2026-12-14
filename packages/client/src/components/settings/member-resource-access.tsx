@@ -27,21 +27,17 @@ import {
 	type UserInsightAccess,
 	type UserResourceAccess,
 } from "@/api";
+import { CatalogTypeIcon } from "@/components/shared/catalog-type-icon";
 import { useAPI, useSettings } from "@/hooks";
+import {
+	ALL_ENGINE_TYPES,
+	ALL_PROJECT_TYPES,
+	getEngineLabel,
+	getProjectLabel,
+} from "@/utility/catalog";
 import type { GrantCandidate } from "./user-access-grant-overlay";
 import { UserAccessGrantOverlay } from "./user-access-grant-overlay";
 import { UserAccessTable } from "./user-access-table";
-
-const ENGINE_TYPE_OPTIONS = [
-	"DATABASE",
-	"MODEL",
-	"VECTOR",
-	"STORAGE",
-	"FUNCTION",
-	"GUARDRAIL",
-];
-
-const PROJECT_TYPE_OPTIONS = ["CODE", "BLOCKS", "SKILL", "WORKSPACE"];
 
 /** Page size for the infinite-scroll lists. */
 const PAGE_SIZE = 25;
@@ -49,26 +45,30 @@ const PAGE_SIZE = 25;
 /** Wire permission values that count as "has access". */
 const HAS_ACCESS = new Set<string>(["OWNER", "EDIT", "READ_ONLY"]);
 
-export interface MemberResourceAccessProps {
-	/** The user whose access is being managed */
+interface MemberResourceAccessProps {
+	/** The user id of the login whose access is being managed */
 	userId: string;
+	/** The login type of that login, such as NATIVE */
+	userType: string;
 	/** Which kind of resource this section manages */
 	kind: AccessKind;
-	/** Selected project — required (and only used) when kind is INSIGHT */
+	/** Selected project; required (and only used) when kind is INSIGHT */
 	projectId?: string;
 }
 
 /**
- * A self-contained section that lists and edits a single user's access to one
- * kind of resource (apps, engines, or a project's insights).
+ * A self-contained section that lists and edits the access of one login of a
+ * user (id and login type) to one kind of resource (projects, engines, or a
+ * project's insights).
  *
- * Apps and engines are paginated + infinite-scrolled (server-side search and
- * type filter) via useIteratorApi — the catalogs are large enough that
+ * Projects and engines are paginated + infinite-scrolled (server-side search and
+ * type filter) via useIteratorApi; the catalogs are large enough that
  * unbounded fetches were crashing the backend. Insights are project-scoped and
  * bounded, so they stay on the simpler useAPI path.
  */
 export const MemberResourceAccess = ({
 	userId,
+	userType,
 	kind,
 	projectId,
 }: MemberResourceAccessProps) => {
@@ -76,7 +76,16 @@ export const MemberResourceAccess = ({
 
 	const isInsight = kind === "INSIGHT";
 	const isEngine = kind === "ENGINE";
-	const typeOptions = isEngine ? ENGINE_TYPE_OPTIONS : PROJECT_TYPE_OPTIONS;
+	// every type, insights and notebooks included, named as the catalogs name them
+	const typeOptions: readonly { value: string; label: string }[] = isEngine
+		? ALL_ENGINE_TYPES.map((type) => ({
+				value: type,
+				label: getEngineLabel(type),
+			}))
+		: ALL_PROJECT_TYPES.map((type) => ({
+				value: type,
+				label: getProjectLabel(type),
+			}));
 
 	const [busy, setBusy] = useState(false);
 	const [grantOpen, setGrantOpen] = useState(false);
@@ -87,20 +96,27 @@ export const MemberResourceAccess = ({
 	const [tableType, setTableType] = useState<string>("ALL");
 	const [grantType, setGrantType] = useState<string>("ALL");
 
-	// Insights are bounded and project-scoped — keep them on useAPI. Only the
-	// active INSIGHT section fires a request (empty tuple ⇒ idle).
+	// Insights are bounded and project-scoped, so they stay on useAPI. Only the
+	// active INSIGHT section fires a request (an empty tuple stays idle).
 	const insightsApi = useAPI(
 		(isInsight && projectId
-			? ["getAllProjectInsightUsers", adminMode, projectId, userId]
+			? [
+					"getAllProjectInsightUsers",
+					adminMode,
+					projectId,
+					userId,
+					userType,
+				]
 			: []) as unknown as [
 			"getAllProjectInsightUsers",
 			boolean,
 			string,
 			string,
+			string,
 		],
 	);
 
-	// Current access (apps/engines) — paginated, type-filtered, infinite scroll.
+	// Current access (projects/engines): paginated, type-filtered, infinite scroll.
 	const tableIterator = useIteratorApi<UserResourceAccess>(
 		(limit, offset) => {
 			const options: UserAccessPageOptions = {
@@ -109,14 +125,14 @@ export const MemberResourceAccess = ({
 				offset,
 			};
 			return isEngine
-				? getAllUserEngines(adminMode, userId, options)
-				: getAllUserProjects(adminMode, userId, options);
+				? getAllUserEngines(adminMode, userId, userType, options)
+				: getAllUserProjects(adminMode, userId, userType, options);
 		},
 		{ enabled: !isInsight, limit: PAGE_SIZE },
-		[kind, adminMode, userId, tableType],
+		[kind, adminMode, userId, userType, tableType],
 	);
 
-	// Grant catalog (apps/engines the user lacks) — paginated, searchable.
+	// Grant catalog (projects/engines the user lacks): paginated, searchable.
 	const grantIterator = useIteratorApi<GrantCandidate>(
 		(limit, offset) => {
 			const options: UserAccessPageOptions = {
@@ -126,11 +142,21 @@ export const MemberResourceAccess = ({
 				offset,
 			};
 			return isEngine
-				? getUserEnginesNoCredentials(adminMode, userId, options)
-				: getUserProjectsNoCredentials(adminMode, userId, options);
+				? getUserEnginesNoCredentials(
+						adminMode,
+						userId,
+						userType,
+						options,
+					)
+				: getUserProjectsNoCredentials(
+						adminMode,
+						userId,
+						userType,
+						options,
+					);
 		},
 		{ enabled: grantOpen && !isInsight, limit: PAGE_SIZE },
-		[kind, adminMode, userId, grantType, debouncedGrantSearch],
+		[kind, adminMode, userId, userType, grantType, debouncedGrantSearch],
 	);
 
 	// Stable onNext refs so useInfiniteScroll doesn't tear down its listener each
@@ -161,7 +187,7 @@ export const MemberResourceAccess = ({
 		onNext: handleGrantNext,
 	});
 
-	// Rows / candidates: insights come from useAPI, apps/engines from iterators.
+	// Rows / candidates: insights come from useAPI, projects/engines from iterators.
 	const insights = (insightsApi.data as UserInsightAccess[]) ?? [];
 	const insightsLoading =
 		insightsApi.status === "INITIAL" || insightsApi.status === "LOADING";
@@ -243,8 +269,8 @@ export const MemberResourceAccess = ({
 		}
 	};
 
-	// Patch a single loaded row in place after a confirmed mutation — no refetch,
-	// so the list does not jump back to the top. Insights live in useAPI; apps
+	// Patch a single loaded row in place after a confirmed mutation: no refetch,
+	// so the list does not jump back to the top. Insights live in useAPI; projects
 	// and engines live in the paginated iterator.
 	const patchRow = (
 		id: string,
@@ -279,7 +305,7 @@ export const MemberResourceAccess = ({
 				editUserAccess(
 					kind,
 					adminMode,
-					{ resourceId: row.id, userId, projectId },
+					{ resourceId: row.id, userId, userType, projectId },
 					permission,
 				),
 			"Permission updated",
@@ -293,6 +319,7 @@ export const MemberResourceAccess = ({
 				revokeUserAccess(kind, adminMode, {
 					resourceId: row.id,
 					userId,
+					userType,
 					projectId,
 				}),
 			"Access removed",
@@ -311,7 +338,12 @@ export const MemberResourceAccess = ({
 					grantUserAccess(
 						kind,
 						adminMode,
-						{ resourceId: candidate.id, userId, projectId },
+						{
+							resourceId: candidate.id,
+							userId,
+							userType,
+							projectId,
+						},
 						permission,
 					).catch(() => false),
 				),
@@ -340,7 +372,7 @@ export const MemberResourceAccess = ({
 		? "Grant Insight Access"
 		: isEngine
 			? "Grant Engine Access"
-			: "Grant App Access";
+			: "Grant Project Access";
 
 	const renderResourceIcon = (resource: {
 		id?: string;
@@ -373,10 +405,18 @@ export const MemberResourceAccess = ({
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
-				<SelectItem value="ALL">All types</SelectItem>
-				{typeOptions.map((type) => (
-					<SelectItem key={type} value={type}>
-						{type}
+				<SelectItem value="ALL">
+					<span className="flex items-center gap-2">
+						<CatalogTypeIcon type="ALL" />
+						All Types
+					</span>
+				</SelectItem>
+				{typeOptions.map((option) => (
+					<SelectItem key={option.value} value={option.value}>
+						<span className="flex items-center gap-2">
+							<CatalogTypeIcon type={option.value} />
+							{option.label}
+						</span>
 					</SelectItem>
 				))}
 			</SelectContent>
@@ -409,7 +449,7 @@ export const MemberResourceAccess = ({
 				onRemove={handleRemove}
 				emptyMessage={
 					isInsight
-						? "This user has no insight access in the selected app"
+						? "This user has no insight access in the selected project"
 						: "This user has no access yet"
 				}
 			/>

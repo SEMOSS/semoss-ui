@@ -31,7 +31,9 @@ const SortableItems = ({
 	children,
 }: {
 	id: string;
-	children: React.ReactElement;
+	children: React.ReactElement<{
+		dragHandleProps?: React.HTMLAttributes<HTMLElement>;
+	}>;
 }) => {
 	const {
 		attributes,
@@ -59,7 +61,7 @@ const SortableItems = ({
 				<div
 					{...attributes}
 					{...listeners}
-					className="my-1 flex w-full cursor-grabbing items-center gap-2 rounded-sm border border-primary border-dashed bg-primary/5 px-3 py-1.5 text-muted-foreground text-xs shadow-sm"
+					className="border-primary bg-primary/5 text-muted-foreground my-1 flex w-full cursor-grabbing items-center gap-2 rounded-sm border border-dashed px-3 py-1.5 text-xs shadow-sm"
 				>
 					<span className="font-mono">Moving cell {id}</span>
 				</div>
@@ -115,8 +117,8 @@ export const Notebook = observer((props: NotebookProps): JSX.Element => {
 	}
 
 	return (
-		<div className="flex h-full w-full flex-1 flex-col overflow-hidden bg-background">
-			<div className="flex shrink-0 items-center justify-end gap-2 border-border border-b px-2 py-1">
+		<div className="bg-background flex h-full w-full flex-1 flex-col overflow-hidden">
+			<div className="border-border flex shrink-0 items-center justify-end gap-2 border-b px-2 py-1">
 				<Tooltip disableHoverableContent={false}>
 					<TooltipTrigger asChild>
 						<span

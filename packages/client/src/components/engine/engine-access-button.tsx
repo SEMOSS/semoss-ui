@@ -1,229 +1,112 @@
-import { Eye, LockKeyhole, Pencil, Plus, User } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
-import type { Role } from "@semoss/sdk";
-import {
-	Button,
-	Card,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	Label,
-	RadioGroup,
-	RadioGroupItem,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
-import { PERMISSION_DESCRIPTION_MAP } from "@/constants";
-import { useEngine, useSession } from "@/hooks";
+import { LockKeyhole, Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Button } from "@semoss/ui/next";
+import type { MyAccessRequest } from "@/api/user-access";
+import { CatalogAccessRequestDialog } from "@/features/catalog/dependencies/catalog-access-request-dialog";
+import { useEngine } from "@/hooks/useEngine";
 
-type EngineAccessButtonProps = {
+/** Props for {@link EngineAccessButton}. */
+export interface EngineAccessButtonProps {
+	/**
+	 * Whether the button is shown from an app: an outline button and a Submit
+	 * action, shown to owners too
+	 */
 	fromApp?: boolean;
-};
+	/** The user's own request that waits for a decision, or null */
+	request: MyAccessRequest | null;
+	/** Whether the user's request is still being read */
+	isRequestLoading: boolean;
+	/** Whether the request dialog is open */
+	open: boolean;
+	/** Opens or closes the request dialog; a stable setter, such as a state setter */
+	onOpenChange: (open: boolean) => void;
+	/** Called after the user asks for access, or changes what they asked for */
+	onSuccess: () => void;
+}
 
-const PermissionCard = ({
-	icon,
-	title,
-	description,
-	value,
-}: {
-	icon: ReactNode;
-	title: string;
-	description: string;
-	value: string;
-}) => {
-	return (
-		<Card className="rounded-xl p-2">
-			<CardHeader className="px-3 py-2">
-				<div className="flex items-start justify-between gap-4">
-					<div className="flex items-start gap-3">
-						<div className="mt-0.5 flex h-6 w-6 items-center justify-center text-muted-foreground">
-							{icon}
-						</div>
-						<div className="space-y-1">
-							<CardTitle className="text-base">{title}</CardTitle>
-							<CardDescription className="text-sm">
-								{description}
-							</CardDescription>
-						</div>
-					</div>
-					<RadioGroupItem value={value} />
-				</div>
-			</CardHeader>
-		</Card>
-	);
-};
+/**
+ * Requests access to the current engine, or a change to the viewer's access,
+ * along with any dependencies they're missing. A waiting request is changed.
+ */
+export const EngineAccessButton = ({
+	fromApp,
+	request,
+	isRequestLoading,
+	open,
+	onOpenChange,
+	onSuccess,
+}: EngineAccessButtonProps) => {
+	const { type, catalog, engine, permission } = useEngine();
 
-export const EngineAccessButton = ({ fromApp }: EngineAccessButtonProps) => {
-	const { type, engine, permission } = useEngine();
-
-	const runPixel = useSession((state) => state.runPixel);
-
-	const [open, setOpen] = useState(false);
-	const [requestedRole, setRequestedRole] = useState<Role>("READ_ONLY");
-	const [comment, setComment] = useState<string>("");
 	const previousEngineId = useRef(engine.engine_id);
 
 	// close when the id changes
 	useEffect(() => {
 		if (previousEngineId.current !== engine.engine_id) {
 			previousEngineId.current = engine.engine_id;
-			setOpen(false);
+			onOpenChange(false);
 		}
-	}, [engine.engine_id]);
-
-	const handleOpen = () => {
-		setRequestedRole("READ_ONLY");
-		setComment(
-			`I am requesting access to ${engine.engine_display_name || "this engine"} for [please provide a reason]`,
-		);
-		setOpen(true);
-	};
-
-	/**
-	 * Request the new access
-	 */
-	const requestAccess = async () => {
-		try {
-			const response = await runPixel(
-				`META | RequestEngine(engine=['${
-					engine.engine_id
-				}'], permission=['${requestedRole}']${
-					comment && `, comment=['${comment}']`
-				})`,
-			);
-
-			const { operationType, output } = response.pixelReturn[0];
-
-			if (operationType.indexOf("ERROR") > -1) {
-				toast.error(String(output));
-
-				return;
-			}
-
-			toast.success(String(output));
-
-			setOpen(false);
-		} catch (e) {
-			console.log(e);
-		}
-	};
+	}, [engine.engine_id, onOpenChange]);
 
 	// cannot request access if the owner
 	if (permission === "OWNER" && !fromApp) {
 		return null;
 	}
+	const handleOpen = () => onOpenChange(true);
+	const isAsking = permission === "DISCOVERABLE" || !permission;
 	return (
 		<>
 			{fromApp ? (
-				<Button variant="outline" onClick={handleOpen}>
-					{permission === "DISCOVERABLE" || !permission
-						? "Request Access"
-						: "Change Access"}
+				<Button
+					variant="outline"
+					disabled={isRequestLoading}
+					onClick={handleOpen}
+				>
+					{request
+						? "Change Request"
+						: isAsking
+							? "Request Access"
+							: "Change Access"}
 				</Button>
-			) : permission === "DISCOVERABLE" || !permission ? (
+			) : isAsking && !request ? (
 				<Button
 					variant="default"
 					className="gap-2"
+					disabled={isRequestLoading}
 					onClick={handleOpen}
 				>
 					<LockKeyhole className="size-4" />
 					Request Access
 				</Button>
 			) : (
-				<Button variant="outline" onClick={handleOpen}>
+				<Button
+					variant="outline"
+					disabled={isRequestLoading}
+					onClick={handleOpen}
+				>
 					<Plus className="size-4" />
-					Change Access
+					{request ? "Change Request" : "Change Access"}
 				</Button>
 			)}
 
-			<Dialog
-				open={open}
-				onOpenChange={(isOpen) => {
-					setOpen(isOpen);
-				}}
-			>
-				<DialogContent
-					aria-describedby={undefined}
-					className="max-h-[90vh] overflow-auto sm:max-w-2xl"
-				>
-					<DialogHeader>
-						<DialogTitle className="font-medium text-base leading-6">
-							{permission === "DISCOVERABLE"
-								? "Request Access"
-								: "Change Access"}
-						</DialogTitle>
-					</DialogHeader>
-					<div className="space-y-4">
-						<RadioGroup
-							value={requestedRole}
-							onValueChange={(value) => {
-								setRequestedRole(value as Role);
-							}}
-							className="space-y-2"
-						>
-							<PermissionCard
-								icon={<User className="size-4" />}
-								title="Author"
-								description={
-									PERMISSION_DESCRIPTION_MAP[type].author
-								}
-								value="OWNER"
-							/>
-							<PermissionCard
-								icon={<Pencil className="size-4" />}
-								title="Editor"
-								description={
-									PERMISSION_DESCRIPTION_MAP[type].editor
-								}
-								value="EDIT"
-							/>
-							<PermissionCard
-								icon={<Eye className="size-4" />}
-								title="Read-Only"
-								description={
-									PERMISSION_DESCRIPTION_MAP[type].readonly
-								}
-								value="READ_ONLY"
-							/>
-						</RadioGroup>
-
-						<div className="space-y-2">
-							<Label>Reason For Access</Label>
-							<Textarea
-								value={comment}
-								onChange={(e) => setComment(e.target.value)}
-								rows={3}
-							/>
-						</div>
-					</div>
-					<DialogFooter>
-						<Button
-							variant="outline"
-							onClick={() => {
-								setOpen(false);
-							}}
-						>
-							Cancel
-						</Button>
-						<Button
-							disabled={
-								!requestedRole || requestedRole === permission
-							}
-							onClick={() => {
-								requestAccess();
-							}}
-						>
-							{fromApp ? "Submit" : "Request"}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			{open ? (
+				<CatalogAccessRequestDialog
+					owner={{
+						id: engine.engine_id,
+						kind: "ENGINE",
+						type,
+						name: engine.engine_display_name || engine.engine_name,
+						label: catalog.name,
+					}}
+					ownerAccess={{ permission, request }}
+					onClose={(success) => {
+						onOpenChange(false);
+						if (success) {
+							onSuccess();
+						}
+					}}
+				/>
+			) : null}
 		</>
 	);
 };

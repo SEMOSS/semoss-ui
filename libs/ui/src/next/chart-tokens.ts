@@ -5,7 +5,21 @@ export interface ChartTokens {
 	muted: string;
 	border: string;
 	background: string;
+	/**
+	 * The color of the card a chart sits on, for marks drawn against it, such
+	 * as a ring that parts stacked bars.
+	 */
+	card: string;
 	primary: string;
+	/**
+	 * The status colors, for a series that is itself a status, such as runs
+	 * that succeeded or failed; a chart pairs each with its label.
+	 */
+	status: {
+		success: string;
+		warning: string;
+		destructive: string;
+	};
 	fontFamily: string;
 }
 
@@ -20,7 +34,13 @@ export function readChartTokens(element: HTMLElement): ChartTokens {
 		muted: token("muted-foreground"),
 		border: token("border"),
 		background: token("popover"),
+		card: token("card"),
 		primary: token("primary"),
+		status: {
+			success: token("success"),
+			warning: token("warning"),
+			destructive: token("destructive"),
+		},
 		fontFamily: style.fontFamily,
 	};
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { RunStore } from "./assistant.runs";
-import { applyStreamBatch, mergeDurableRun, startRun } from "./assistant.runs";
+import {
+	applyStreamBatch,
+	attachDurableMessages,
+	createBuildRunFromRecord,
+	mergeDurableRun,
+	startRun,
+} from "./assistant.runs";
 
 /** A store seeded with one freshly submitted run. */
 const seedStore = (): RunStore =>
@@ -70,5 +76,63 @@ describe("applyStreamBatch", () => {
 
 		expect(store.runs["run-1"].dateCreated).toBe(before);
 		expect(store.runs["run-1"].status).toBe("RUNNING");
+	});
+});
+
+describe("attachDurableMessages", () => {
+	it("shows a stopped reply's display text, not the note its model reads", () => {
+		const run = createBuildRunFromRecord({
+			runId: "run",
+			roomId: "room",
+			status: "CANCELLED",
+		});
+		attachDurableMessages({ run }, [
+			{
+				messageId: "reply",
+				io: "OUTPUT",
+				agentRun: { runId: "run", role: "final_output" },
+				ornaments: {
+					agentRunStatus: "CANCELLED",
+					agentRunPartialText: true,
+				},
+				parts: [
+					{
+						type: "TEXT",
+						text: "Partial answer\n\n[The response was stopped.]",
+						uiText: "Partial answer",
+					},
+				],
+			},
+		]);
+		expect(run.messages.map((message) => message.text)).toEqual([
+			"Partial answer",
+		]);
+	});
+
+	it("leaves out the stand-in line of a run stopped before it wrote text", () => {
+		const run = createBuildRunFromRecord({
+			runId: "run",
+			roomId: "room",
+			status: "CANCELLED",
+		});
+		attachDurableMessages({ run }, [
+			{
+				messageId: "reply",
+				io: "OUTPUT",
+				agentRun: { runId: "run", role: "final_output" },
+				ornaments: {
+					agentRunStatus: "CANCELLED",
+					agentRunPartialText: false,
+				},
+				parts: [
+					{
+						type: "TEXT",
+						text: "[The response was stopped.]",
+						uiText: "Response stopped.",
+					},
+				],
+			},
+		]);
+		expect(run.messages).toEqual([]);
 	});
 });

@@ -1,4 +1,5 @@
 import {
+	type AccessLevel,
 	addEngineUserPermissions,
 	addProjectUserPermissions,
 	editEngineUserPermissions,
@@ -7,7 +8,8 @@ import {
 	removeEngineUserPermissions,
 	removeProjectUserPermissions,
 } from "@semoss/sdk";
-import { Env, get, post } from "@semoss/sdk/react";
+import { Env, get, post, runPixel } from "@semoss/sdk/react";
+import { isRecord } from "@semoss/utility/object";
 import {
 	addInsightUserPermissions,
 	editInsightUserPermissions,
@@ -18,14 +20,17 @@ import {
  * User-centric access APIs.
  *
  * The rest of the app is resource-centric (given an engine/project, list its
- * users). These wrappers are the inverse — given a user, list the resources
+ * users). These wrappers are the inverse: given a user, list the resources
  * they can access:
- *   - project/getAllUserProjects        (GET: userId, projectTypes, searchTerm, limit, offset)
- *   - engine/getAllUserEngines          (GET: userId, engineTypes, searchTerm, limit, offset)
- *   - insight/getAllProjectInsightUsers (POST: projectId, userId)
+ *   - project/getAllUserProjects        (GET: userId, userType, projectTypes, searchTerm, limit, offset)
+ *   - engine/getAllUserEngines          (GET: userId, userType, engineTypes, searchTerm, limit, offset)
+ *   - insight/getAllProjectInsightUsers (POST: projectId, userId, userType)
+ *
+ * A user is their id and their login type; with no login type, the backend
+ * reads the grants of every login of the id.
  *
  * The catalog lists are paginated (limit/offset) and drive infinite scroll via
- * useIteratorApi — unbounded fetches here were crashing the backend containers
+ * useIteratorApi; unbounded fetches here were crashing the backend containers
  * on large-catalog tenants.
  *
  * Backend field names vary (app_, project_ and insight_ prefixed keys), so
@@ -52,7 +57,7 @@ export interface UserResourceAccess {
 	name: string;
 	/** Engine type (DATABASE, MODEL, ...) when applicable */
 	type?: string;
-	/** Engine subtype (e.g. specific vendor) — drives the engine icon */
+	/** Engine subtype (e.g. specific vendor); drives the engine icon */
 	subtype?: string;
 	/** The selected user's permission on this resource */
 	permission: Role;
@@ -86,10 +91,14 @@ const authBase = (admin: boolean): string =>
  */
 const accessQuery = (
 	userId: string,
+	userType: string | null,
 	typesParam: "engineTypes" | "projectTypes",
 	{ types, searchTerm, limit, offset }: UserAccessPageOptions,
 ): string => {
 	const params = new URLSearchParams({ userId });
+	if (userType) {
+		params.set("userType", userType);
+	}
 	if (searchTerm) {
 		params.set("searchTerm", searchTerm);
 	}
@@ -108,17 +117,20 @@ const accessQuery = (
 };
 
 /**
- * List a page of the projects (apps) a given user can access, with their
- * permission and project type. Paginated via `limit`/`offset`.
+ * List a page of the projects (apps) one login of a user can access, with
+ * their permission and project type. Paginated via `limit`/`offset`. A null
+ * `userType` reads the user id under any login.
  */
 export const getAllUserProjects = async (
 	admin: boolean,
 	userId: string,
+	userType: string | null,
 	options: UserAccessPageOptions = {},
 ): Promise<UserResourceAccess[]> => {
 	const response = await get<Record<string, unknown>[]>(
 		`${authBase(admin)}project/getAllUserProjects?${accessQuery(
 			userId,
+			userType,
 			"projectTypes",
 			options,
 		)}`,
@@ -141,18 +153,20 @@ export const getAllUserProjects = async (
 };
 
 /**
- * List a page of the engines (databases, models, vectors, ...) a given user can
- * access, with their permission, engine type and subtype. Paginated via
- * `limit`/`offset`.
+ * List a page of the engines (databases, models, vectors, ...) one login of a
+ * user can access, with their permission, engine type and subtype. Paginated
+ * via `limit`/`offset`. A null `userType` reads the user id under any login.
  */
 export const getAllUserEngines = async (
 	admin: boolean,
 	userId: string,
+	userType: string | null,
 	options: UserAccessPageOptions = {},
 ): Promise<UserResourceAccess[]> => {
 	const response = await get<Record<string, unknown>[]>(
 		`${authBase(admin)}engine/getAllUserEngines?${accessQuery(
 			userId,
+			userType,
 			"engineTypes",
 			options,
 		)}`,
@@ -184,18 +198,21 @@ export const getAllUserEngines = async (
 };
 
 /**
- * List a page of the engines a given user does NOT have access to (inverse of
- * getAllUserEngines). Used by admins to grant new engine access — the backend
- * excludes engines the user already has, so no client-side diff is needed.
+ * List a page of the engines one login of a user does NOT have access to
+ * (inverse of getAllUserEngines). Used by admins to grant new engine access:
+ * the backend excludes engines the login already has, so no client-side diff
+ * is needed. A null `userType` reads the user id under any login.
  */
 export const getUserEnginesNoCredentials = async (
 	admin: boolean,
 	userId: string,
+	userType: string | null,
 	options: UserAccessPageOptions = {},
 ): Promise<{ id: string; name: string; type?: string; subtype?: string }[]> => {
 	const response = await get<Record<string, unknown>[]>(
 		`${authBase(admin)}engine/getUserEnginesNoCredentials?${accessQuery(
 			userId,
+			userType,
 			"engineTypes",
 			options,
 		)}`,
@@ -225,18 +242,21 @@ export const getUserEnginesNoCredentials = async (
 
 /**
  * List a page of the projects (apps) a given user does NOT have access to
- * (inverse of getAllUserProjects). Used by admins to grant new app access — the
- * backend excludes projects the user already has, so no client-side diff is
- * needed. Returns the project type so the grant list can badge it.
+ * (inverse of getAllUserProjects). Used by admins to grant new app access: the
+ * backend excludes projects the login already has, so no client-side diff is
+ * needed. Returns the project type so the grant list can badge it. A null
+ * `userType` reads the user id under any login.
  */
 export const getUserProjectsNoCredentials = async (
 	admin: boolean,
 	userId: string,
+	userType: string | null,
 	options: UserAccessPageOptions = {},
 ): Promise<{ id: string; name: string; type?: string }[]> => {
 	const response = await get<Record<string, unknown>[]>(
 		`${authBase(admin)}project/getUserProjectsNoCredentials?${accessQuery(
 			userId,
+			userType,
 			"projectTypes",
 			options,
 		)}`,
@@ -256,16 +276,19 @@ export const getUserProjectsNoCredentials = async (
 };
 
 /**
- * List the insights within a project along with a given user's permission.
+ * List the insights within a project along with the permission of one login
+ * of a user. A null `userType` reads the user id under any login.
+ * @public Called by name through `useAPI`.
  */
 export const getAllProjectInsightUsers = async (
 	admin: boolean,
 	projectId: string,
 	userId: string,
+	userType: string | null,
 ): Promise<UserInsightAccess[]> => {
 	const response = await post<Record<string, unknown>[]>(
 		`${authBase(admin)}insight/getAllProjectInsightUsers`,
-		{ projectId, userId },
+		{ projectId, userId, ...(userType ? { userType } : {}) },
 		{},
 	).catch((error) => {
 		throw Error(error);
@@ -286,7 +309,7 @@ export const getAllProjectInsightUsers = async (
 };
 
 /** The kinds of resource a user's access can be managed for. */
-export type AccessKind = "APP" | "ENGINE" | "INSIGHT";
+export type AccessKind = "PROJECT" | "ENGINE" | "INSIGHT";
 
 /** The permission subset the project permission APIs accept. */
 type ProjectRole = "OWNER" | "EDIT" | "READ_ONLY";
@@ -296,7 +319,9 @@ interface AccessMutationArgs {
 	resourceId: string;
 	/** The user being granted/edited/revoked */
 	userId: string;
-	/** Owning project id — required for INSIGHT */
+	/** The user's login type, such as NATIVE; null uses the id's sole login */
+	userType: string | null;
+	/** Owning project id; required for INSIGHT */
 	projectId?: string;
 }
 
@@ -319,16 +344,22 @@ const succeeded = (result: unknown): boolean => {
 export const grantUserAccess = async (
 	kind: AccessKind,
 	admin: boolean,
-	{ resourceId, userId, projectId }: AccessMutationArgs,
+	{ resourceId, userId, userType, projectId }: AccessMutationArgs,
 	permission: Role,
 ): Promise<boolean> => {
-	const users = [{ userid: userId, permission }];
+	const users = [{ userid: userId, type: userType, permission }];
 	switch (kind) {
-		case "APP":
+		case "PROJECT":
 			return succeeded(
 				await addProjectUserPermissions(
 					resourceId,
-					[{ userid: userId, permission: permission as ProjectRole }],
+					[
+						{
+							userid: userId,
+							type: userType,
+							permission: permission as ProjectRole,
+						},
+					],
 					admin,
 				),
 			);
@@ -352,16 +383,22 @@ export const grantUserAccess = async (
 export const editUserAccess = async (
 	kind: AccessKind,
 	admin: boolean,
-	{ resourceId, userId, projectId }: AccessMutationArgs,
+	{ resourceId, userId, userType, projectId }: AccessMutationArgs,
 	permission: Role,
 ): Promise<boolean> => {
-	const users = [{ userid: userId, permission }];
+	const users = [{ userid: userId, type: userType, permission }];
 	switch (kind) {
-		case "APP":
+		case "PROJECT":
 			return succeeded(
 				await editProjectUserPermissions(
 					resourceId,
-					[{ userid: userId, permission: permission as ProjectRole }],
+					[
+						{
+							userid: userId,
+							type: userType,
+							permission: permission as ProjectRole,
+						},
+					],
 					admin,
 				),
 			);
@@ -385,25 +422,187 @@ export const editUserAccess = async (
 export const revokeUserAccess = async (
 	kind: AccessKind,
 	admin: boolean,
-	{ resourceId, userId, projectId }: AccessMutationArgs,
+	{ resourceId, userId, userType, projectId }: AccessMutationArgs,
 ): Promise<boolean> => {
+	const people = [{ id: userId, type: userType }];
 	switch (kind) {
-		case "APP":
+		case "PROJECT":
 			return succeeded(
-				await removeProjectUserPermissions(resourceId, [userId], admin),
+				await removeProjectUserPermissions(resourceId, people, admin),
 			);
 		case "ENGINE":
 			return succeeded(
-				await removeEngineUserPermissions(resourceId, [userId], admin),
+				await removeEngineUserPermissions(resourceId, people, admin),
 			);
 		case "INSIGHT":
 			return succeeded(
 				await removeInsightUserPermissions(
 					admin,
 					resourceId,
-					[userId],
+					people,
 					projectId ?? "",
 				),
 			);
 	}
+};
+
+/** What a user asks for access to */
+export type AccessRequestTarget = "ENGINE" | "PROJECT";
+
+/** The signed in user's own access request that waits for an owner's decision */
+export interface MyAccessRequest {
+	/** The request's id */
+	id: string;
+	/** The level asked for */
+	permission: AccessLevel;
+	/** The reason given, or null */
+	comment: string | null;
+	/** When it was asked, in UTC (ISO 8601), or null */
+	requestedAt: string | null;
+}
+
+/** The pixels that read and withdraw a user's own request, and their key */
+const MY_REQUEST_PIXELS: Record<
+	AccessRequestTarget,
+	{ read: string; withdraw: string; key: string }
+> = {
+	ENGINE: {
+		read: "GetMyEngineAccessRequest",
+		withdraw: "WithdrawMyEngineAccessRequest",
+		key: "engine",
+	},
+	PROJECT: {
+		read: "GetMyProjectAccessRequest",
+		withdraw: "WithdrawMyProjectAccessRequest",
+		key: "project",
+	},
+};
+
+/** The levels a request can ask for */
+const REQUESTABLE_LEVELS: readonly AccessLevel[] = [
+	"OWNER",
+	"EDIT",
+	"READ_ONLY",
+];
+
+/**
+ * Reads a waiting request from what the backend returned.
+ *
+ * @param value - the pixel's output
+ * @returns the request, or null when there is none or it cannot be read
+ */
+const readMyAccessRequest = (value: unknown): MyAccessRequest | null => {
+	if (!isRecord(value) || typeof value.id !== "string") {
+		return null;
+	}
+	const permission = REQUESTABLE_LEVELS.find(
+		(level) => level === value.permission,
+	);
+	if (!permission) {
+		return null;
+	}
+	return {
+		id: value.id,
+		permission,
+		comment: typeof value.comment === "string" ? value.comment : null,
+		requestedAt:
+			typeof value.requestedAt === "string" ? value.requestedAt : null,
+	};
+};
+
+/**
+ * Reads the signed in user's own access request on an engine or a project
+ * that waits for a decision.
+ *
+ * @param insightId - the insight the pixel runs in
+ * @param target - whether the id is an engine's or a project's
+ * @param id - the engine or project id
+ * @returns the request, or null when the user has none waiting
+ * @throws Error with the backend's reason when it cannot be read
+ */
+export const getMyAccessRequest = async (
+	insightId: string,
+	target: AccessRequestTarget,
+	id: string,
+): Promise<MyAccessRequest | null> => {
+	const { read, key } = MY_REQUEST_PIXELS[target];
+	const response = await runPixel<[unknown]>(
+		`${read}(${key}=[${JSON.stringify(id)}]);`,
+		insightId,
+	);
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+	return readMyAccessRequest(response.pixelReturn[0]?.output);
+};
+
+/**
+ * Withdraws the signed in user's own access request on an engine or a project
+ * that waits for a decision.
+ *
+ * @param insightId - the insight the pixel runs in
+ * @param target - whether the id is an engine's or a project's
+ * @param id - the engine or project id
+ * @throws Error with the backend's reason, such as no request waiting
+ */
+export const withdrawMyAccessRequest = async (
+	insightId: string,
+	target: AccessRequestTarget,
+	id: string,
+): Promise<void> => {
+	const { withdraw, key } = MY_REQUEST_PIXELS[target];
+	const response = await runPixel<[boolean]>(
+		`${withdraw}(${key}=[${JSON.stringify(id)}]);`,
+		insightId,
+	);
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+};
+
+/** The pixels that ask for access to an engine or a project, and their key */
+const REQUEST_PIXELS: Record<
+	AccessRequestTarget,
+	{ pixel: string; key: string }
+> = {
+	ENGINE: { pixel: "RequestEngine", key: "engine" },
+	PROJECT: { pixel: "RequestProject", key: "project" },
+};
+
+/**
+ * Asks the owners of an engine or a project for access at a level. The
+ * backend refuses an item that is neither discoverable nor shared with the
+ * user, a level they already hold, and a level they already asked for.
+ *
+ * @param insightId - the insight the pixel runs in
+ * @param target - whether the id is an engine's or a project's
+ * @param id - the engine or project id
+ * @param level - the level asked for
+ * @param comment - the reason, sent encoded; left out when empty
+ * @returns the backend's confirmation
+ * @throws Error with the backend's reason when the request is refused
+ */
+export const requestCatalogAccess = async (
+	insightId: string,
+	target: AccessRequestTarget,
+	id: string,
+	level: AccessLevel,
+	comment: string,
+): Promise<string> => {
+	const { pixel, key } = REQUEST_PIXELS[target];
+	const reason = comment.trim();
+	const response = await runPixel<[unknown]>(
+		`META | ${pixel}(${key}=[${JSON.stringify(id)}], permission=[${JSON.stringify(level)}]${
+			reason ? `, comment=["<encode>${reason}</encode>"]` : ""
+		});`,
+		insightId,
+	);
+	if (response.errors.length > 0) {
+		throw new Error(response.errors.join(""));
+	}
+	const result = response.pixelReturn[0];
+	if (!result) {
+		throw new Error("The request was not sent");
+	}
+	return String(result.output);
 };

@@ -4,7 +4,7 @@ import type { Role } from "@semoss/sdk";
 import { DATABASE_COLUMNS_PANEL } from "./database-columns-panel";
 import type { DatabaseType } from "./database-script-templates";
 
-const { database, engine, uploadCsv } = vi.hoisted(() => ({
+const { database, engine, uploadFile } = vi.hoisted(() => ({
 	database: {
 		mode: "SQL" as DatabaseType,
 		structure: {
@@ -24,9 +24,15 @@ const { database, engine, uploadCsv } = vi.hoisted(() => ({
 		addQueryPanel: vi.fn(),
 	},
 	engine: { permission: "OWNER" as Role },
-	uploadCsv: vi.fn(() => null),
+	uploadFile: vi.fn(() => null),
 }));
 
+/** The tables the panel starts each test with. */
+const TABLES = database.structure.data;
+
+vi.mock("@semoss/i18n", () => ({
+	useTranslation: () => ({ t: (key: string) => key }),
+}));
 vi.mock("@/hooks/useEngine", () => ({
 	useEngine: () => engine,
 }));
@@ -39,7 +45,7 @@ vi.mock("@semoss/workbench", () => ({ useWorkbenchControl: vi.fn() }));
 vi.mock("./database-columns-refresh-control", () => ({
 	DatabaseColumnsRefreshControl: () => null,
 }));
-vi.mock("./database-upload-file", () => ({ DatabaseUploadCsv: uploadCsv }));
+vi.mock("./database-upload-file", () => ({ DatabaseUploadFile: uploadFile }));
 
 /** Render the panel registered with the workbench using the real UI primitives. */
 function renderColumnsPanel() {
@@ -54,6 +60,7 @@ function renderColumnsPanel() {
 beforeEach(() => {
 	engine.permission = "OWNER";
 	database.mode = "SQL";
+	database.structure.data = TABLES;
 });
 
 afterEach(() => {
@@ -103,7 +110,7 @@ describe("database table interactions", () => {
 			);
 			fireEvent.click(screen.getByRole("menuitem", { name: "Upload" }));
 
-			expect(uploadCsv).toHaveBeenLastCalledWith(
+			expect(uploadFile).toHaveBeenLastCalledWith(
 				expect.objectContaining({
 					open: true,
 					table: "ORDERS",
@@ -151,7 +158,7 @@ describe("database table interactions", () => {
 		expect(screen.queryByRole("menuitem", { name: "Modify" })).toBeNull();
 	});
 
-	test("SPARQL tables retain their query actions without CSV upload", async () => {
+	test("SPARQL tables retain their query actions without file upload", async () => {
 		database.mode = "SPARQL";
 		renderColumnsPanel();
 		fireEvent.contextMenu(
@@ -164,5 +171,78 @@ describe("database table interactions", () => {
 		expect(
 			await screen.findByRole("menuitem", { name: "Select Instances" }),
 		).toBeVisible();
+	});
+});
+
+describe("new table from a file", () => {
+	test.each(["OWNER", "EDIT"] as const)(
+		"%s opens upload on a new table from the toolbar",
+		(permission) => {
+			engine.permission = permission;
+			renderColumnsPanel();
+			fireEvent.click(
+				screen.getByTestId("database-columns--new-table-btn"),
+			);
+
+			expect(uploadFile).toHaveBeenLastCalledWith(
+				expect.objectContaining({ open: true, table: "" }),
+				undefined,
+			);
+		},
+	);
+
+	test("read-only users cannot create a table", () => {
+		engine.permission = "READ_ONLY";
+		renderColumnsPanel();
+
+		expect(
+			screen.queryByTestId("database-columns--new-table-btn"),
+		).toBeNull();
+	});
+
+	test("SPARQL databases cannot create a table", () => {
+		database.mode = "SPARQL";
+		renderColumnsPanel();
+
+		expect(
+			screen.queryByTestId("database-columns--new-table-btn"),
+		).toBeNull();
+	});
+
+	test("a database without tables offers to create the first one", () => {
+		database.structure.data = [];
+		renderColumnsPanel();
+
+		expect(screen.getByText("columns.empty")).toBeVisible();
+		expect(screen.queryByText("columns.noResults")).toBeNull();
+		fireEvent.click(
+			screen.getByTestId("database-columns--empty-new-table-btn"),
+		);
+
+		expect(uploadFile).toHaveBeenLastCalledWith(
+			expect.objectContaining({ open: true, table: "" }),
+			undefined,
+		);
+	});
+
+	test("a read-only database without tables only says it has none", () => {
+		database.structure.data = [];
+		engine.permission = "READ_ONLY";
+		renderColumnsPanel();
+
+		expect(screen.getByText("columns.empty")).toBeVisible();
+		expect(
+			screen.queryByTestId("database-columns--empty-new-table-btn"),
+		).toBeNull();
+	});
+
+	test("a search that matches nothing says so", () => {
+		renderColumnsPanel();
+		fireEvent.change(screen.getByTestId("database-columns--search-input"), {
+			target: { value: "missing" },
+		});
+
+		expect(screen.getByText("columns.noResults")).toBeVisible();
+		expect(screen.queryByTestId("database-columns--empty")).toBeNull();
 	});
 });

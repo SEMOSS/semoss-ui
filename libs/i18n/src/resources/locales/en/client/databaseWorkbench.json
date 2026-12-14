@@ -1,0 +1,125 @@
+{
+	"columns": {
+		"newTable": "New Table From File",
+		"upload": "Upload File",
+		"uploadDescription": "Append or replace this table's rows from a csv, tsv, txt or excel file.",
+		"empty": "This database has no tables yet.",
+		"noResults": "No results found"
+	},
+	"query": {
+		"options": {
+			"title": "Run Options",
+			"button": "Run Options",
+			"buttonChanged": "Run Options (Changed)",
+			"apply": "Apply",
+			"oneTransactionBadge": "One Transaction",
+			"commit": {
+				"label": "Commit",
+				"each": "Each Statement",
+				"eachDescription": "Each statement commits on its own as it runs.",
+				"one": "One Transaction",
+				"oneDescription": "All statements commit together, or none do."
+			},
+			"timeout": {
+				"label": "Timeout (Seconds)",
+				"placeholder": "No limit",
+				"problems": {
+					"invalid": "Use 1 or more whole seconds, or leave it blank."
+				}
+			},
+			"rowLimit": {
+				"label": "Row Limit",
+				"description": "The most rows each statement returns.",
+				"problems": {
+					"invalid": "Use a whole number of rows, 1 or more.",
+					"tooHigh": "That row limit is too high. Use a smaller one."
+				}
+			},
+			"raw": {
+				"label": "Raw Values",
+				"description": "Show each value as the database stores it, such as full URIs, instead of its short name."
+			}
+		}
+	},
+	"upload": {
+		"titles": {
+			"upload": "Upload File",
+			"sheet": "Choose a Sheet and Range",
+			"preview": "Preview and Choose a Table",
+			"create": "Create Table",
+			"append": "Append Rows",
+			"replace": "Replace Table"
+		},
+		"descriptions": {
+			"upload": "Choose a csv, tsv, txt or excel file to preview its first rows.",
+			"sheet": "Choose the sheet, then the table on it or the range of cells to read.",
+			"preview": "Check the first rows, then choose the table to load them into.",
+			"loading": "This window can close once the rows finish loading.",
+			"loadFailed": "Go back to choose another table, or close this window."
+		},
+		"fields": {
+			"file": "File",
+			"delimiter": "Delimiter",
+			"delimiters": {
+				"comma": "Comma",
+				"tab": "Tab",
+				"semicolon": "Semicolon",
+				"pipe": "Pipe",
+				"other": "Other"
+			},
+			"otherDelimiter": "Other Delimiter",
+			"workbookNext": "The sheet and range to read are chosen next.",
+			"sheet": "Sheet",
+			"sheetPlaceholder": "Select a sheet",
+			"range": "Range",
+			"noTables": "No table was found on this sheet. Enter the range to read.",
+			"customRange": "Custom Range",
+			"customRangeDescription": "Enter the cells to read, header row first, such as A1:F100.",
+			"customRangeInput": "Cells to Read",
+			"customRangePlaceholder": "A1:F100",
+			"preview": "Preview",
+			"targetTable": "Target Table",
+			"targetPlaceholder": "Select a table or create a new one",
+			"newTableOption": "New Table",
+			"newTableName": "New Table Name",
+			"newTableNamePlaceholder": "Enter a table name",
+			"savedAs": "The table will be named {{table}}.",
+			"mode": "Mode",
+			"append": "Append Rows",
+			"replace": "Replace Table",
+			"replaceDescription": "Deletes the table and creates it again from this file's columns."
+		},
+		"problems": {
+			"fileMissing": "Choose a file to upload.",
+			"delimiterMissing": "Enter the character that separates the values.",
+			"sheetMissing": "Choose the sheet to read.",
+			"rangeMissing": "Choose a table, or enter the range to read.",
+			"rangeInvalid": "Enter a range from one cell to another, such as A1:F100.",
+			"nameMissing": "Enter a name for the new table, using letters, numbers or underscores.",
+			"nameTaken": "A table named {{table}} already exists.",
+			"tableMissing": "Choose a table, or create a new one."
+		},
+		"progress": {
+			"create": "Creating {{table}}",
+			"append": "Appending rows to {{table}}",
+			"replace": "Replacing {{table}}",
+			"log": "Upload Log",
+			"waiting": "Waiting for the first log line...",
+			"noLines": "No log lines were written.",
+			"failed": "Upload Failed",
+			"failedDescription": "The rows could not be loaded."
+		},
+		"buttons": {
+			"next": "Next"
+		},
+		"toasts": {
+			"create": "Created table {{table}}.",
+			"append": "Appended rows to {{table}}.",
+			"replace": "Replaced table {{table}}.",
+			"uploadFailed": "The file could not be uploaded.",
+			"previewFailed": "The file could not be previewed.",
+			"workbookFailed": "The workbook's sheets could not be read."
+		},
+		"noData": "No data"
+	}
+}

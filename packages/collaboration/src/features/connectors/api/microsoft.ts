@@ -1,5 +1,7 @@
 import { download, oauth } from "@semoss/sdk";
 import { z } from "@semoss/ui/next";
+import { safeHttpsUrl } from "@semoss/utility/browser";
+import { hashString } from "@semoss/utility/text";
 import { draftText, sanitizeDraftHtml } from "@/features/email/email-html";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import {
@@ -20,21 +22,15 @@ import {
 	mailListSchema,
 	mailSchema,
 	newDraftReceiptSchema,
+	type RecentFile,
+	recentFilesSchema,
 	replyDraftReceiptSchema,
 	stagedAttachmentSchema,
 } from "./microsoft-schemas";
 import { sameRecipientAddresses } from "./reply-recipients";
 
 /** Only an HTTPS provider URL may become a clickable external link. */
-export function safeSourceUrl(value: string | undefined): string | undefined {
-	if (!value) return undefined;
-	try {
-		const url = new URL(value);
-		return url.protocol === "https:" ? url.href : undefined;
-	} catch {
-		return undefined;
-	}
-}
+export const safeSourceUrl = safeHttpsUrl;
 
 /** Split a reviewable recipient list without accepting empty or malformed addresses. */
 export function parseAddresses(value: string): string[] {
@@ -133,6 +129,19 @@ export function listCalendarEvents(actions: InsightActions) {
 		}),
 		eventsSchema,
 	);
+}
+
+/** The files changed most recently in the owner's own OneDrive this week, newest first. */
+export async function listRecentFiles(
+	actions: InsightActions,
+	limit: number,
+): Promise<RecentFile[]> {
+	const { files } = await callPixel(
+		actions,
+		pixel("MicrosoftOneDriveListRecentFiles", { limit }),
+		recentFilesSchema,
+	);
+	return files;
 }
 
 /** Fetch a selected event, whose times come back in UTC. */
@@ -263,32 +272,43 @@ export async function saveEmailDraft(
 	}
 }
 
-/** Stage one file attachment into the same insight used by the caller's room. */
+/**
+ * Stage one file attachment into the same insight used by the caller's room.
+ *
+ * @param includeText - Also write a plain-text copy of an Office or mail file.
+ */
 export async function stageMailAttachment(
 	actions: InsightActions,
 	insightId: string,
 	uid: string,
 	attachmentId: string,
 	originalName: string,
+	includeText = false,
 ): Promise<StagedSourceAttachment> {
 	if (!insightId)
 		throw new Error(
-			"A ready workspace is required to download an attachment.",
+			"Still connecting. Try the download again in a moment.",
 		);
 	const basename =
 		originalName
 			.split(/[\\/]/)
 			.pop()
 			?.replace(/[^\p{L}\p{N}._-]/gu, "_") || "attachment";
-	const fileName = `${crypto.randomUUID()}-${basename}`;
+	// one name per attachment, so a retry overwrites it; shortcut: 31-bit hash, same-named files could rarely collide
+	const fileName = `${hashString(JSON.stringify([uid, attachmentId])).toString(36)}-${basename}`;
 	const receipt = await callPixel(
 		actions,
 		pixel("MicrosoftOutlookDownloadAttachment", {
 			id: uid,
 			attachmentId,
 			fileName,
+			includeText,
 		}),
-		stagedAttachmentSchema,
+		stagedAttachmentSchema.extend({
+			textPath: z.string().min(1).optional(),
+			textTruncated: z.boolean().optional(),
+			textError: z.string().optional(),
+		}),
 	);
 	if (
 		receipt.id !== uid ||
@@ -305,6 +325,9 @@ export async function stageMailAttachment(
 		size: receipt.size,
 		attachmentId: receipt.attachmentId,
 		sourceUid: uid,
+		...(receipt.textPath ? { textPath: receipt.textPath } : {}),
+		...(receipt.textTruncated ? { isTextTruncated: true } : {}),
+		...(receipt.textError ? { textError: receipt.textError } : {}),
 	};
 }
 
