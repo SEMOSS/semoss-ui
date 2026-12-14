@@ -8,7 +8,7 @@ import {
 	EmptyTitle,
 } from "@semoss/ui/empty";
 
-export interface ImportFormEmptyProps {
+export interface ImportEmptyProps {
 	/** Icon for the media tile. */
 	icon: ReactNode;
 	/** What is empty, such as "No toolboxes." */
@@ -23,12 +23,12 @@ export interface ImportFormEmptyProps {
  * The dashed empty state a form section shows with nothing attached: a media tile, a title and
  * one add action, so "how do I add one" is never left to a small button under plain text.
  */
-export const ImportFormEmpty = ({
+export const ImportEmpty = ({
 	icon,
 	title,
 	description,
 	action,
-}: ImportFormEmptyProps) => (
+}: ImportEmptyProps) => (
 	<Empty variant="border">
 		<EmptyHeader>
 			<EmptyMedia variant="icon">{icon}</EmptyMedia>

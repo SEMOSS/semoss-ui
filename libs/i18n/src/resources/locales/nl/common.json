@@ -222,5 +222,13 @@
 		"lines_other": "{{count}} regels",
 		"images_one": "{{count}} afbeelding",
 		"images_other": "{{count}} afbeeldingen"
+	},
+	"import": {
+		"advancedSettings": "Geavanceerde Instellingen",
+		"toggleAdvanced": "Geavanceerde instellingen tonen of verbergen",
+		"zipFile": "Zipbestand",
+		"dropFile": "Sleep je bestand hierheen of klik om te bladeren",
+		"zipOnly": "Alleen ZIP-bestanden",
+		"uploadZip": "Een ZIP-bestand uploaden"
 	}
 }

@@ -2,17 +2,21 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import { ChevronDown, ChevronUp, Info, X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
+import {
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
 import {
 	Field,
 	FieldDescription,
@@ -37,16 +41,18 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
 import { Spinner } from "@semoss/ui/spinner";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
-import { H4, Muted } from "@semoss/ui/typography";
+import { Muted } from "@semoss/ui/typography";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
 import type { FormField as FormFieldConfig } from "../shared/import-form.types";
-import { computeVisibility } from "../shared/import-form.utils";
+import {
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 
 // Builds a per-field zod schema from the dynamic field config driving this form.
 type FunctionFormFieldConfig = {
@@ -197,7 +203,6 @@ export const FunctionForm = ({
 	advanced,
 	categoryDescription,
 }: FunctionFormProps) => {
-	const [openAdvanced, setOpenAdvanced] = useState(false);
 	const [resolvedFields, setResolvedFields] = useState(fields);
 	const [isValidDatabaseName, setIsValidDatabaseName] =
 		useState<boolean>(false);
@@ -254,6 +259,7 @@ export const FunctionForm = ({
 	}, [watchedValues, allFormFields]);
 	const { run: runPixel, upload } = useSessionInsight();
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
 	const categoryDescriptions = categoryDescription;
@@ -1123,108 +1129,79 @@ export const FunctionForm = ({
 
 	return (
 		<Form form={form} onSubmit={handleSubmit} data-testid="function-form">
-			<EngineFormHeader
-				testIdPrefix="function"
-				icon={icon}
-				title={title}
-				description={description}
-			/>
-			{notice && (
-				<Alert className="mt-4" data-testid="function-form-notice">
-					<Info />
-					<AlertDescription>{notice}</AlertDescription>
-				</Alert>
-			)}
-			<div className="mt-8 mb-8" data-testid="function-form-box">
-				<div className="flex flex-col gap-4">
-					{Object.keys(grouped).map((category) => (
-						<div
-							key={category}
-							className="mb-4 flex flex-col gap-4"
-						>
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-								<div className="flex flex-1 flex-col gap-1">
-									<H4
-										className="text-base font-semibold tracking-tight"
-										data-testid="function-importForm-category-title"
+			<div
+				className="flex flex-col gap-4"
+				data-testid="function-form-box"
+			>
+				<ImportHeader
+					testIdPrefix="function"
+					icon={icon}
+					initials={getImportInitials(title)}
+					title={title}
+					description={description}
+				/>
+				{notice && (
+					<Alert data-testid="function-form-notice">
+						<Info />
+						<AlertDescription>{notice}</AlertDescription>
+					</Alert>
+				)}
+				{Object.keys(grouped).map((category) => (
+					<ImportSection
+						key={category}
+						title={
+							<span data-testid="function-importForm-category-title">
+								{category}
+							</span>
+						}
+						description={
+							categoryDescriptions[category] ??
+							"No description available."
+						}
+						descriptionTestId="model-importForm-category-description"
+					>
+						<ImportGrid>
+							{grouped[category].map((f) => (
+								<ImportGridItem
+									key={f.key}
+									wide={isWideImportField(f)}
+									hidden={
+										!computeVisibility(f, watchedValues)
+									}
+								>
+									{renderControllerField(f)}
+								</ImportGridItem>
+							))}
+						</ImportGrid>
+					</ImportSection>
+				))}
+				{advancedFields?.length ? (
+					<ImportAdvanced
+						title={t("import.advancedSettings")}
+						description="Add advanced settings here"
+						toggleLabel={t("import.toggleAdvanced")}
+						testIdPrefix="function"
+					>
+						<ImportGrid>
+							{advancedFields.map((val) => (
+								<ImportGridItem
+									key={val.key}
+									wide={isWideImportField(val)}
+									hidden={
+										!computeVisibility(val, watchedValues)
+									}
+								>
+									<div
+										data-testid={`function-form-field-${val.key}`}
 									>
-										{category}
-									</H4>
-									<Muted
-										className="text-muted-foreground text-sm leading-6"
-										data-testid="model-importForm-category-description"
-									>
-										{categoryDescriptions[category] ??
-											"No description available."}
-									</Muted>
-								</div>
-								<div className="flex flex-2 flex-col gap-2">
-									{grouped[category].map((f) =>
-										renderControllerField(f),
-									)}
-								</div>
-							</div>
-							<Separator />
-						</div>
-					))}
-					{advancedFields?.length ? (
-						<div className="mt-4">
-							<Collapsible
-								open={openAdvanced}
-								onOpenChange={setOpenAdvanced}
-							>
-								<div className="flex flex-row items-center justify-between gap-2 py-2">
-									<H4 data-testid="function-form-advanced-header">
-										ADVANCED SETTINGS
-									</H4>
-									<CollapsibleTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon"
-												data-testid="function-form-advanced-toggle"
-											/>
-										}
-									>
-										{openAdvanced ? (
-											<ChevronUp className="size-4" />
-										) : (
-											<ChevronDown className="size-4" />
-										)}
-									</CollapsibleTrigger>
-								</div>
-								<CollapsibleContent>
-									<div className="mb-4 flex flex-col gap-4">
-										<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-											<div className="flex flex-1 flex-col gap-1">
-												<Muted>
-													Add advanced settings here
-												</Muted>
-											</div>
-											<div className="flex flex-2 flex-col gap-2">
-												{advancedFields.map((val) => (
-													<div
-														key={val.key}
-														data-testid={`function-form-field-${val.key}`}
-													>
-														{renderControllerField(
-															val,
-														)}
-													</div>
-												))}
-											</div>
-										</div>
+										{renderControllerField(val)}
 									</div>
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
-					) : null}
-				</div>
-
-				<div
-					className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-end"
-					data-testid="function-form-actions"
-				>
+								</ImportGridItem>
+							))}
+						</ImportGrid>
+					</ImportAdvanced>
+				) : null}
+				<ImportActions>
 					<Button
 						type="submit"
 						variant="default"
@@ -1232,11 +1209,10 @@ export const FunctionForm = ({
 						disabled={
 							!form.formState.isValid || isValidDatabaseName
 						}
-						className="w-full min-w-32 capitalize sm:w-auto"
 					>
 						Connect
 					</Button>
-				</div>
+				</ImportActions>
 			</div>
 		</Form>
 	);

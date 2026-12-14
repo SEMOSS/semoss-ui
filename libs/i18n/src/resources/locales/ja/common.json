@@ -222,5 +222,13 @@
 		"lines_other": "{{count}} 行",
 		"images_one": "{{count}} 件の画像",
 		"images_other": "{{count}} 件の画像"
+	},
+	"import": {
+		"advancedSettings": "詳細設定",
+		"toggleAdvanced": "詳細設定の表示を切り替え",
+		"zipFile": "Zip ファイル",
+		"dropFile": "ここにファイルをドロップするか、クリックして選択",
+		"zipOnly": "ZIP ファイルのみ対応",
+		"uploadZip": "ZIP ファイルをアップロード"
 	}
 }

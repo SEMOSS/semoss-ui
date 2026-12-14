@@ -25,7 +25,7 @@ import {
 import { Switch } from "@semoss/ui/switch";
 import { InlineCode, Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
-import { ImportFormSection } from "../import";
+import { ImportSection } from "../import";
 import type { AgentFormValues } from "./agent.types";
 import {
 	disableAllDefaultTools,
@@ -74,7 +74,7 @@ export const AgentDefaultToolsField = ({
 				const isMasterEnabled = field.value !== false;
 				const togglesDisabled = disabled || !isMasterEnabled;
 				return (
-					<ImportFormSection
+					<ImportSection
 						title={t("sections.builtInTools.title")}
 						description={t("sections.builtInTools.description")}
 						action={
@@ -352,7 +352,7 @@ export const AgentDefaultToolsField = ({
 								);
 							}}
 						/>
-					</ImportFormSection>
+					</ImportSection>
 				);
 			}}
 		/>

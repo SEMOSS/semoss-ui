@@ -14,7 +14,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@semoss/ui/item";
 import { Switch } from "@semoss/ui/switch";
 import { Textarea } from "@semoss/ui/textarea";
 import { Small } from "@semoss/ui/typography";
-import { ImportFormEmpty, ImportFormSection } from "../import";
+import { ImportEmpty, ImportSection } from "../import";
 import type { AgentFormValues } from "./agent.types";
 import { PIXEL_HOOK_EVENTS, PIXEL_HOOK_KIND } from "./agent.types";
 import { createAgentHook, getAddableHookKinds } from "./agent-form-model";
@@ -92,7 +92,7 @@ export const AgentHooksField = ({
 	);
 
 	return (
-		<ImportFormSection
+		<ImportSection
 			title={t("sections.hooks.title")}
 			description={t("sections.hooks.description")}
 			action={hookFields.length > 0 ? addMenu : undefined}
@@ -236,13 +236,13 @@ export const AgentHooksField = ({
 				</ul>
 			)}
 			{hookFields.length === 0 && (
-				<ImportFormEmpty
+				<ImportEmpty
 					icon={<Webhook />}
 					title={t("empty.hooks")}
 					description={t("emptyHint.hooks")}
 					action={addMenu}
 				/>
 			)}
-		</ImportFormSection>
+		</ImportSection>
 	);
 };

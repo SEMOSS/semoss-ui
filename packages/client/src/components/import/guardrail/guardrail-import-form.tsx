@@ -2,25 +2,22 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import {
-	CheckCircle2,
-	ChevronDown,
-	ChevronUp,
-	Copy,
-	Info,
-	X,
-} from "lucide-react";
+import { CheckCircle2, Copy, Info, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
+import {
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import { Input } from "@semoss/ui/input";
 import { Label } from "@semoss/ui/label";
@@ -32,18 +29,20 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, Muted, P } from "@semoss/ui/typography";
+import { Muted, P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { createGuardrailEngine } from "@/api/guardrails";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
 import { ImportEngineSelect } from "../shared/import-engine-select";
-import { computeVisibility } from "../shared/import-form.utils";
+import {
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 
 const LOCAL_PYTHON_GUARDRAIL_RETURN_STRUCTURE = `{
   "pass": true,
@@ -88,7 +87,7 @@ export const GuardrailForm = ({
 	advanced,
 	categoryDescription,
 }: GuardrailFormProps) => {
-	const [openAdvanced, setOpenAdvanced] = useState(false);
+	const { t } = useTranslation();
 	const [resolvedFields, setResolvedFields] = useState(fields);
 	const [isValidDatabaseName, setIsValidDatabaseName] =
 		useState<boolean>(false);
@@ -1506,108 +1505,80 @@ export const GuardrailForm = ({
 		<form
 			onSubmit={handleSubmit(onFormSubmit)}
 			data-testid="guardrail-form"
-			className="my-4"
+			className="flex flex-col gap-4"
 		>
-			<EngineFormHeader
+			<ImportHeader
 				testIdPrefix="guardrail"
 				icon={icon}
+				initials={getImportInitials(title)}
 				title={title}
 				description={description}
 			/>
 			{notice && (
-				<Alert className="mt-4" data-testid="guardrail-form-notice">
+				<Alert data-testid="guardrail-form-notice">
 					<Info />
 					<AlertDescription>{notice}</AlertDescription>
 				</Alert>
 			)}
-
-			<div className="mt-4 mb-8" data-testid="guardrail-form-box">
-				<div className="flex flex-col gap-4">
-					{Object.keys(grouped).map((category) => (
-						<div
-							key={category}
-							className="mb-4 flex flex-col gap-4"
-						>
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-								<div className="flex flex-1 flex-col gap-1">
-									<H4
-										className="text-base font-semibold tracking-tight"
-										data-testid="guardrail-importForm-category-title"
-									>
-										{category}
-									</H4>
-									<Muted
-										className="text-muted-foreground text-sm leading-6"
-										data-testid="model-importForm-category-description"
-									>
-										{categoryDescriptions[category] ??
-											"No description available."}
-									</Muted>
-								</div>
-								<div className="flex flex-2 flex-col gap-2">
-									{grouped[category].map((f) =>
-										renderControllerField(f),
-									)}
-								</div>
-							</div>
-							<Separator />
-						</div>
-					))}
-					{advancedFields?.length ? (
-						<div className="mt-4">
-							<Collapsible
-								open={openAdvanced}
-								onOpenChange={setOpenAdvanced}
-							>
-								<div className="flex w-full items-center justify-between py-4">
-									<H4 data-testid="guardrail-form-advanced-header">
-										ADVANCED SETTINGS
-									</H4>
-									<CollapsibleTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon"
-												data-testid="guardrail-form-advanced-toggle"
-											/>
-										}
-									>
-										{openAdvanced ? (
-											<ChevronUp className="size-4" />
-										) : (
-											<ChevronDown className="size-4" />
-										)}
-									</CollapsibleTrigger>
-								</div>
-								<CollapsibleContent>
-									{advancedFields?.map((val) => (
-										<div
-											key={val.key}
-											data-testid={`guardrail-form-field-${val.key}`}
-										>
-											{renderControllerField(val)}
-										</div>
-									))}
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
-					) : null}
-				</div>
-
-				<div
-					className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end"
-					data-testid="guardrail-form-actions"
+			{Object.keys(grouped).map((category) => (
+				<ImportSection
+					key={category}
+					title={
+						<span data-testid="guardrail-importForm-category-title">
+							{category}
+						</span>
+					}
+					description={
+						categoryDescriptions[category] ??
+						"No description available."
+					}
+					descriptionTestId="model-importForm-category-description"
 				>
-					<Button
-						type="submit"
-						data-testid="guardrail-form-submit"
-						disabled={!formState.isValid || isValidDatabaseName}
-						className="w-full min-w-32 capitalize sm:w-auto"
-					>
-						Connect
-					</Button>
-				</div>
-			</div>
+					<ImportGrid>
+						{grouped[category].map((f) => (
+							<ImportGridItem
+								key={f.key}
+								wide={isWideImportField(f)}
+								hidden={!computeVisibility(f, {})}
+							>
+								{renderControllerField(f)}
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportSection>
+			))}
+			{advancedFields?.length ? (
+				<ImportAdvanced
+					title={t("import.advancedSettings")}
+					toggleLabel={t("import.toggleAdvanced")}
+					testIdPrefix="guardrail"
+				>
+					<ImportGrid>
+						{advancedFields.map((val) => (
+							<ImportGridItem
+								key={val.key}
+								wide={isWideImportField(val)}
+								hidden={!computeVisibility(val, {})}
+							>
+								<div
+									data-testid={`guardrail-form-field-${val.key}`}
+								>
+									{renderControllerField(val)}
+								</div>
+							</ImportGridItem>
+						))}
+					</ImportGrid>
+				</ImportAdvanced>
+			) : null}
+			<ImportActions>
+				<Button
+					type="submit"
+					data-testid="guardrail-form-submit"
+					disabled={!formState.isValid || isValidDatabaseName}
+				>
+					Connect
+				</Button>
+			</ImportActions>
 		</form>
 	);
 };

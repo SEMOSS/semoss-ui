@@ -9,7 +9,7 @@ import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { EngineSubtypeIcon } from "../../components/engine-subtype-icon";
 import type { Engine, Project } from "../../types";
-import { ImportFormSection } from "../import";
+import { ImportSection } from "../import";
 import { getMcpTypeIcon } from "../mcp/mcp-utils";
 import {
 	type AgentLinks,
@@ -95,7 +95,7 @@ export const AgentDefinition = ({
 	);
 
 	const sections = [
-		<ImportFormSection
+		<ImportSection
 			key="about"
 			title={t("sections.about.title")}
 			description={t("sections.about.description")}
@@ -154,8 +154,8 @@ export const AgentDefinition = ({
 					t("about.roomModel")
 				)}
 			</AgentReadOnlyValue>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="builtInTools"
 			title={t("sections.builtInTools.title")}
 			description={t("sections.builtInTools.description")}
@@ -167,8 +167,8 @@ export const AgentDefinition = ({
 					config.tool_policy?.default_tools?.disabled ?? []
 				}
 			/>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="knowledge"
 			title={t("sections.knowledge.title")}
 			description={t("sections.knowledge.description")}
@@ -184,8 +184,8 @@ export const AgentDefinition = ({
 					href: getMcpUrl?.(m),
 				}))}
 			/>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="toolboxes"
 			title={t("sections.toolboxes.title")}
 			description={t("sections.toolboxes.description")}
@@ -204,8 +204,8 @@ export const AgentDefinition = ({
 					href: getMcpUrl?.(m),
 				}))}
 			/>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="skills"
 			title={t("sections.skills.title")}
 			description={t("sections.skills.description")}
@@ -220,8 +220,8 @@ export const AgentDefinition = ({
 					href: getSkillUrl?.(s.id),
 				}))}
 			/>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="prompts"
 			title={t("sections.prompts.title")}
 			description={t("sections.prompts.description")}
@@ -235,8 +235,8 @@ export const AgentDefinition = ({
 					href: getPromptUrl?.(p.id),
 				}))}
 			/>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="subagents"
 			title={t("sections.subagents.title")}
 			description={t("sections.subagents.description")}
@@ -258,8 +258,8 @@ export const AgentDefinition = ({
 					};
 				})}
 			/>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="executionLimits"
 			title={t("sections.executionLimits.title")}
 			description={t("sections.executionLimits.description")}
@@ -292,8 +292,8 @@ export const AgentDefinition = ({
 					</div>
 				</FieldSet>
 			</div>
-		</ImportFormSection>,
-		<ImportFormSection
+		</ImportSection>,
+		<ImportSection
 			key="hooks"
 			title={t("sections.hooks.title")}
 			description={t("sections.hooks.description")}
@@ -341,7 +341,7 @@ export const AgentDefinition = ({
 					))}
 				</ul>
 			)}
-		</ImportFormSection>,
+		</ImportSection>,
 	];
 
 	return (

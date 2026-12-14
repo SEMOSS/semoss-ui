@@ -362,5 +362,9 @@
 			"dev": "Dev",
 			"devHint": "Dev-modus: Python-broncode-editors"
 		}
+	},
+	"new": {
+		"title": "Nieuwe Agent",
+		"subtitle": "Configureer een agent met kennis, tools, vaardigheden en richtlijnen."
 	}
 }

@@ -19,7 +19,7 @@ vi.mock("@/hooks/use-root", () => ({
 			theme: {
 				featureFlags: {},
 				html: {},
-				chat: { agentMode: "off" },
+				chat: { agentMode: "choice" },
 				knowledge: { defaultEmbedderId: "" },
 			},
 		},
@@ -28,6 +28,49 @@ vi.mock("@/hooks/use-root", () => ({
 vi.mock("@semoss/shared", async (original) => ({
 	...(await original<typeof import("@semoss/shared")>()),
 	EngineSelect: () => null,
+	// a plain list of the choices the real picker offers, with the shown name
+	ProjectSelect: ({
+		name,
+		value,
+		noneOption,
+		extraOptions,
+		onChange,
+	}: {
+		name: string;
+		value: string;
+		noneOption?: { label: string; onSelect: () => void };
+		extraOptions?: { label: string; onSelect: () => void }[];
+		onChange: (project: {
+			project_id: string;
+			project_name: string;
+		}) => void;
+	}) => (
+		<fieldset aria-label="agent" data-value={value}>
+			<span>{name}</span>
+			{[noneOption, ...(extraOptions ?? [])].map((option) =>
+				option ? (
+					<button
+						key={option.label}
+						type="button"
+						onClick={option.onSelect}
+					>
+						{option.label}
+					</button>
+				) : null,
+			)}
+			<button
+				type="button"
+				onClick={() =>
+					onChange({ project_id: "agent-2", project_name: "Analyst" })
+				}
+			>
+				Pick Analyst
+			</button>
+		</fieldset>
+	),
+}));
+vi.mock("@semoss/sdk/react", () => ({
+	useSessionPixel: () => ({ status: "LOADING", data: null }),
 }));
 vi.mock("@/components/mcp/mcp-overlay", () => ({
 	MCPOverlay: ({
@@ -139,9 +182,12 @@ function Settings({
 
 test("lists separate selected resources and removes only the chosen local selection", () => {
 	render(<Settings />);
-	const knowledge = screen.getByRole("region", {
-		name: /^room:form\.knowledgeLabel\s*2$/,
-	});
+	// the Knowledge card: its title carries the count
+	const knowledge = screen
+		.getByText("room:form.knowledgeLabel")
+		.closest<HTMLElement>("[data-slot=card]");
+	if (!knowledge) throw new Error("no Knowledge card");
+	expect(within(knowledge).getByText("2")).toBeVisible();
 	const toolboxes = screen.getByRole("region", {
 		name: "sections.toolboxes.title",
 	});
@@ -235,7 +281,6 @@ test("running chats keep selections visible and disable all edits", () => {
 		"tools.titles.folder_list",
 		/^Calculator/,
 		/^Agent search/,
-		"sections.about room:settings.toolsTitle",
 	])
 		expect(screen.getByRole("button", { name: name })).toBeEnabled();
 });
@@ -362,7 +407,7 @@ test("the Connectors section's Refresh and Sign In never submit the form", () =>
 	expect(onOptionsChange).not.toHaveBeenCalled();
 });
 
-test("a new chat's Settings reports Default Agent and names it once picked", () => {
+test("a new chat's Settings picks an agent, Default Agent, or No Agent", () => {
 	const onDefaultAgentChange = vi.fn();
 	const onOptionsChange = vi.fn();
 	const props = {
@@ -374,21 +419,27 @@ test("a new chat's Settings reports Default Agent and names it once picked", () 
 		onDefaultAgentChange,
 	};
 	const { rerender } = render(<RoomOptionsForm {...props} />);
-	const agent = screen.getByRole("button", { name: "room:form.agentLabel" });
-	expect(agent).toHaveTextContent("room:menuWorkspace.selectAgent");
-	fireEvent.click(agent);
-	expect(screen.getByRole("dialog", { name: "AGENT" })).toHaveAttribute(
-		"data-default-agent",
-		"false",
-	);
-	fireEvent.click(screen.getByRole("button", { name: "Save Default Agent" }));
-	expect(onOptionsChange).toHaveBeenCalledWith({
-		mcp: options.mcp,
+	const agent = screen.getByRole("group", { name: "agent" });
+	// the agent's own tools leave with the previous agent
+	const withoutAgentTools = options.mcp.filter((item) => !item.fromWorkspace);
+	fireEvent.click(within(agent).getByText("room:modes.defaultAgent"));
+	expect(onOptionsChange).toHaveBeenLastCalledWith({
+		mcp: withoutAgentTools,
 		workspace: undefined,
 	});
-	expect(onDefaultAgentChange).toHaveBeenCalledExactlyOnceWith(true);
+	expect(onDefaultAgentChange).toHaveBeenLastCalledWith(true);
+	fireEvent.click(within(agent).getByText("room:modes.noAgent"));
+	expect(onDefaultAgentChange).toHaveBeenLastCalledWith(false);
+	fireEvent.click(within(agent).getByText("Pick Analyst"));
+	expect(onOptionsChange).toHaveBeenLastCalledWith({
+		mcp: withoutAgentTools,
+		workspace: { workspace_id: "agent-2", name: "Analyst" },
+	});
+	expect(onDefaultAgentChange).toHaveBeenLastCalledWith(false);
 	rerender(<RoomOptionsForm {...props} isAgentMode />);
 	expect(
-		screen.getByRole("button", { name: "room:form.agentLabel" }),
-	).toHaveTextContent("room:modes.defaultAgent");
+		within(screen.getByRole("group", { name: "agent" })).getAllByText(
+			"room:modes.defaultAgent",
+		),
+	).toHaveLength(2);
 });

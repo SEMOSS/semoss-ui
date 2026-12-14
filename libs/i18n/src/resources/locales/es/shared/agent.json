@@ -362,5 +362,9 @@
 			"dev": "Desarrollo",
 			"devHint": "Modo de desarrollo: editores de código Python"
 		}
+	},
+	"new": {
+		"title": "Nuevo Agente",
+		"subtitle": "Configura un agente con conocimiento, herramientas, habilidades e instrucciones."
 	}
 }

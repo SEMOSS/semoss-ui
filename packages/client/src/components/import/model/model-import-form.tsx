@@ -1,17 +1,20 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: legacy click handlers */
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: legacy click handlers */
 
-import { ChevronDown, ChevronUp, TriangleAlert, X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
+import {
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportSection,
+} from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import { Controller, useForm } from "@semoss/ui/form";
 import { Input } from "@semoss/ui/input";
@@ -22,11 +25,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
 import { Switch } from "@semoss/ui/switch";
 import { Textarea } from "@semoss/ui/textarea";
 import { toast } from "@semoss/ui/toast";
-import { H4, Muted, P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/typography";
 import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
 import {
@@ -38,6 +40,7 @@ import type {
 	ReasoningConfig,
 } from "@/components/engine/engine-metadata-display";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
+import { isWideImportField } from "@/components/import/shared/import-form.utils";
 import { useNavigate } from "@/hooks/useNavigate";
 import { useStepper } from "@/hooks/useStepper";
 import type { CatalogMatchState } from "./model-catalog-match";
@@ -188,9 +191,9 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 
 	const { run: runPixel, upload } = useSessionInsight();
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const { isLoading, setIsLoading } = useStepper();
 
-	const [advancedOpen, setAdvancedOpen] = useState(false);
 	const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 	const debounceTimeoutsRef = useRef<
 		Record<string, ReturnType<typeof setTimeout>>
@@ -1372,98 +1375,65 @@ export const ModelImportForm = (props: ModelImportFormProps) => {
 		);
 	};
 
+	// A hidden field still mounts its Controller, but its cell is hidden so it leaves no gap.
+	const renderGridItem = (f: FieldDefinition) => (
+		<ImportGridItem
+			key={f.key}
+			wide={isWideImportField(f)}
+			hidden={f.type === "hidden"}
+		>
+			{renderField(f)}
+		</ImportGridItem>
+	);
+
 	return (
 		<form
 			onSubmit={handleSubmit(onSubmit)}
-			className="my-4"
+			className="flex flex-col gap-4"
 			autoComplete="off"
 		>
 			{Object.keys(grouped).map((category) => (
-				<div key={category} className="mb-4 flex flex-col gap-4">
-					<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-						{/* Left: Category title + description */}
-						<div className="flex flex-1 flex-col gap-1">
-							<H4
-								className="text-base font-semibold tracking-tight"
-								data-testid={`model-importForm-category-title`}
-							>
-								{category}
-							</H4>
-							<Muted
-								className="text-muted-foreground text-sm leading-6"
-								data-testid={`model-importForm-category-description`}
-							>
-								{importableModelsCategory[selectedProvider]?.[
-									category
-								] ?? "No description available."}
-							</Muted>
-						</div>
-
-						{/* Right: Fields under this category */}
-						<div className="flex flex-2 flex-col gap-2">
-							{grouped[category].map((f) => renderField(f))}
-						</div>
-					</div>
-					<Separator />
-				</div>
+				<ImportSection
+					key={category}
+					title={
+						<span data-testid="model-importForm-category-title">
+							{category}
+						</span>
+					}
+					description={
+						importableModelsCategory[selectedProvider]?.[
+							category
+						] ?? "No description available."
+					}
+					descriptionTestId="model-importForm-category-description"
+				>
+					<ImportGrid>
+						{grouped[category].map((f) => renderGridItem(f))}
+					</ImportGrid>
+				</ImportSection>
 			))}
 			{advanced.length > 0 && (
-				<div className="mt-4">
-					<Collapsible
-						open={advancedOpen}
-						onOpenChange={setAdvancedOpen}
-					>
-						<div className="flex flex-row items-center justify-between gap-2">
-							<H4 data-testid="model-advanced-settings-title">
-								Advanced Settings
-							</H4>
-							<CollapsibleTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon"
-										data-testid="model-advanced-settings-toggle"
-									/>
-								}
-							>
-								{advancedOpen ? (
-									<ChevronUp className="size-4" />
-								) : (
-									<ChevronDown className="size-4" />
-								)}
-							</CollapsibleTrigger>
-						</div>
-						<CollapsibleContent>
-							<div className="mb-4 flex flex-col gap-4">
-								<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-									{/* Left: Category title + description */}
-									<div className="flex flex-1 flex-col gap-1">
-										<Muted data-testid="model-advanced-settings-description">
-											Add advanced settings here
-										</Muted>
-									</div>
-
-									{/* Right: Fields under this category */}
-									<div className="flex flex-2 flex-col gap-2">
-										{advanced.map((f) => renderField(f))}
-									</div>
-								</div>
-							</div>
-						</CollapsibleContent>
-					</Collapsible>
-				</div>
+				<ImportAdvanced
+					title={t("import.advancedSettings")}
+					description="Add advanced settings here"
+					toggleLabel={t("import.toggleAdvanced")}
+					defaultOpen
+					testIdPrefix="model"
+				>
+					<ImportGrid>
+						{advanced.map((f) => renderGridItem(f))}
+					</ImportGrid>
+				</ImportAdvanced>
 			)}
-			<div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+			<ImportActions>
 				<Button
 					data-testid="model-importForm-connect-button"
-					variant="default"
-					className="flex w-full items-center justify-center gap-2 px-4 py-2 sm:w-[147px]"
 					type="submit"
 					disabled={isLoading || !isValid || isValidDatabaseName}
 				>
 					Connect
 				</Button>
-			</div>
+			</ImportActions>
 		</form>
 	);
 };

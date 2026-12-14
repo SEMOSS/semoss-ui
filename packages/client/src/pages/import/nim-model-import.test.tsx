@@ -81,7 +81,7 @@ const openNimForm = async () => {
 		</MemoryRouter>,
 	);
 	fireEvent.click(
-		await screen.findByRole("button", { name: /^Other NVIDIA NIM Model / }),
+		await screen.findByRole("button", { name: /^Other NVIDIA NIM Model$/ }),
 	);
 	await screen.findByLabelText("Model Name", { exact: false });
 };

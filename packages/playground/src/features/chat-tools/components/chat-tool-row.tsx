@@ -15,7 +15,7 @@ import { ChatToolDetails } from "./chat-tool-details";
  * clips its rows to its rounded border.
  */
 export const ROW_TRIGGER_CLASS_NAME =
-	"group flex w-full min-w-0 items-center gap-3 px-3 py-2 text-start hover:bg-accent focus-visible:outline-none focus-visible:inset-ring-[3px] focus-visible:inset-ring-ring/50";
+	"group flex w-full min-w-0 items-center gap-2.5 px-3 py-2.5 text-start hover:bg-accent focus-visible:outline-none focus-visible:inset-ring-[3px] focus-visible:inset-ring-ring/50";
 
 /** The chevron that turns when its row opens. */
 export const ROW_CHEVRON = (
@@ -41,6 +41,8 @@ interface ChatToolRowProps {
 	 * control with. Without it the column shows how the tool runs.
 	 */
 	renderMode?: (titleId: string) => ReactNode;
+	/** An icon for the row's media tile, shown before the title. */
+	icon?: ReactNode;
 }
 
 /**
@@ -50,7 +52,7 @@ interface ChatToolRowProps {
  * it shows the name the model calls, what the model is told the tool does,
  * and the arguments it takes.
  */
-export const ChatToolRow = ({ tool, renderMode }: ChatToolRowProps) => {
+export const ChatToolRow = ({ tool, renderMode, icon }: ChatToolRowProps) => {
 	const { t } = useTranslation("chatTools");
 	const titleId = useId();
 
@@ -65,6 +67,7 @@ export const ChatToolRow = ({ tool, renderMode }: ChatToolRowProps) => {
 						render={
 							<button
 								type="button"
+								aria-labelledby={titleId}
 								className={cn(ROW_TRIGGER_CLASS_NAME, "flex-1")}
 							/>
 						}
@@ -72,11 +75,23 @@ export const ChatToolRow = ({ tool, renderMode }: ChatToolRowProps) => {
 						{ROW_CHEVRON}
 						{/* wraps rather than truncates: a truncated title is as
 							    wide as its text, which widens the whole panel */}
-						<span
-							id={titleId}
-							className="min-w-0 flex-1 text-sm break-words"
-						>
-							{tool.title}
+						{icon ? (
+							<span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-4">
+								{icon}
+							</span>
+						) : null}
+						<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+							<span
+								id={titleId}
+								className="min-w-0 text-sm font-medium break-words"
+							>
+								{tool.title}
+							</span>
+							{icon && tool.description ? (
+								<span className="text-muted-foreground line-clamp-1 text-xs">
+									{tool.description}
+								</span>
+							) : null}
 						</span>
 					</CollapsibleTrigger>
 					<div className="flex shrink-0 items-center pe-3">

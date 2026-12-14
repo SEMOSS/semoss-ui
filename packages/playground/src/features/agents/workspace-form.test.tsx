@@ -134,7 +134,7 @@ test("agent creation retains all settings on failure and retries with the full c
 	);
 	await waitFor(() => expect(name).toBeDisabled());
 	expect(
-		screen.getByRole("button", { name: "common:buttons.cancel" }),
+		screen.getByRole("button", { name: "workspace:actions.create" }),
 	).toBeDisabled();
 	rejectSave(new Error("Unavailable"));
 	await screen.findByRole("alert");

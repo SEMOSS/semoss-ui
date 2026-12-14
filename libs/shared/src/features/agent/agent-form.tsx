@@ -6,7 +6,7 @@ import { Input } from "@semoss/ui/input";
 import { Switch } from "@semoss/ui/switch";
 import { Textarea } from "@semoss/ui/textarea";
 import { cn } from "@semoss/ui/utils";
-import { ImportFormField, ImportFormSection } from "../import";
+import { ImportField, ImportSection } from "../import";
 import type { AgentDefaultTool, AgentLinks } from "./agent.types";
 import { AGENT_MAX_GREETING_LENGTH, type AgentFormValues } from "./agent.types";
 import { AgentDefaultToolsField } from "./agent-default-tools-field";
@@ -109,7 +109,7 @@ export const AgentForm = ({
 			    input/textarea/select/button, rather than threading a prop
 			    through every field. `contents` keeps it out of the layout. */}
 			<fieldset disabled={disabled} className="contents">
-				<ImportFormSection
+				<ImportSection
 					title={t("sections.about.title")}
 					description={t("sections.about.description")}
 				>
@@ -118,7 +118,7 @@ export const AgentForm = ({
 							name="name"
 							control={control}
 							render={({ field }) => (
-								<ImportFormField
+								<ImportField
 									htmlFor={nameId}
 									label={t("form.name")}
 									error={nameError}
@@ -134,7 +134,7 @@ export const AgentForm = ({
 										}
 										{...field}
 									/>
-								</ImportFormField>
+								</ImportField>
 							)}
 						/>
 					)}
@@ -213,7 +213,7 @@ export const AgentForm = ({
 						</FieldDescription>
 					</Field>
 					<AgentModelField control={control} disabled={disabled} />
-				</ImportFormSection>
+				</ImportSection>
 
 				<AgentDefaultToolsField
 					control={control}
@@ -257,12 +257,12 @@ export const AgentForm = ({
 					disabled={disabled}
 				/>
 
-				<ImportFormSection
+				<ImportSection
 					title={t("sections.executionLimits.title")}
 					description={t("sections.executionLimits.description")}
 				>
 					<AgentExecutionLimitsFields control={control} />
-				</ImportFormSection>
+				</ImportSection>
 
 				<AgentHooksField
 					control={control}

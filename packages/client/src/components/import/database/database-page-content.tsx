@@ -1,11 +1,16 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
-/** biome-ignore-all lint/a11y/useKeyWithClickEvents: TODO */
-/** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
 
-import { GitCompare, Search, Upload } from "lucide-react";
+import { GitCompare, Upload } from "lucide-react";
 import type React from "react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
+import {
+	ImportGrid,
+	ImportHeader,
+	ImportSearch,
+	ImportUploadDialog,
+} from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -13,12 +18,9 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
-import { H4, P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/typography";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -50,6 +52,7 @@ interface DatabasePageContentProps {
 export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 	name,
 }) => {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { run: runPixel, upload } = useSessionInsight();
 	const [loading, setLoading] = useState(false);
@@ -58,8 +61,6 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 	const [selectedEngine, setSelectedEngine] = useState<database | null>(null);
 
 	const [isFileUploadModalOpen, setIsFileUploadModalOpen] = useState(false);
-	const [filedata, setFiledata] = useState<File | null>(null);
-	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	const DatabaseOptions = DATABASE_CONNECTION;
 	const CategoryDescription = CATEGORY_DESCRIPTIONS;
@@ -101,7 +102,6 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 					type: "error",
 					title: "Upload failed or returned invalid response.",
 				});
-				setFiledata(null);
 				return;
 			}
 			const pixelExpressions = uploadedFiles.map(
@@ -113,7 +113,6 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
 					toast.add({ type: "error", title: output as string });
-					setFiledata(null);
 					return;
 				}
 				toast.add({
@@ -129,31 +128,9 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 				type: "error",
 				title: "Upload failed or returned invalid response.",
 			});
-			setFiledata(null);
 		} finally {
 			setLoading(false);
 			setIsFileUploadModalOpen(false);
-		}
-	};
-
-	const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const files = e.target.files;
-		if (files && files.length > 0) {
-			setFiledata(files[0]);
-		}
-	};
-
-	const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-		e.preventDefault();
-		e.stopPropagation();
-	};
-
-	const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-		e.preventDefault();
-		e.stopPropagation();
-		const files = e.dataTransfer.files;
-		if (files && files.length > 0) {
-			setFiledata(files[0]);
 		}
 	};
 
@@ -212,10 +189,7 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 	);
 
 	const renderDatabaseGrid = (Databases: database[]) => (
-		<div
-			className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
-			data-testid="database-grid"
-		>
+		<ImportGrid variant="tiles">
 			{Databases.filter((v) =>
 				v.name.toLowerCase().includes(search.toLowerCase()),
 			).map((v) => (
@@ -225,91 +199,24 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 					onSelect={() => setSelectedEngine(v)}
 				/>
 			))}
-		</div>
+		</ImportGrid>
 	);
-
-	const handleFileUpload = (flag: boolean) => {
-		setIsFileUploadModalOpen(flag);
-	};
 
 	return (
 		<div className="mx-auto w-full">
 			{renderBreadcrumbs()}
-			<Dialog
+			<ImportUploadDialog
 				open={isFileUploadModalOpen}
 				onOpenChange={setIsFileUploadModalOpen}
-			>
-				<DialogContent
-					aria-describedby={undefined}
-					className="sm:max-w-xl"
-					data-testid="database-zip-upload-modal"
-				>
-					<div className="flex h-full w-full flex-col gap-4">
-						<DialogTitle
-							className="text-base"
-							data-testid="database-zip-upload-title"
-						>
-							Zip File
-						</DialogTitle>
-						<div
-							className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
-							onClick={() => fileInputRef.current?.click()}
-							onDragOver={handleDragOver}
-							onDrop={handleDrop}
-						>
-							<input
-								ref={fileInputRef}
-								type="file"
-								accept=".zip"
-								className="hidden"
-								onChange={handleFileChange}
-								multiple={false}
-							/>
-							{filedata ? (
-								<div className="text-center">
-									<P className="text-foreground font-medium">
-										{filedata.name}
-									</P>
-									<P className="text-muted-foreground text-sm">
-										Click or drag to replace
-									</P>
-								</div>
-							) : (
-								<div className="text-center">
-									<Upload className="text-muted-foreground mb-2 h-12 w-12" />
-									<P className="text-foreground font-medium">
-										Drop your file here or click to browse
-									</P>
-									<P className="text-muted-foreground text-sm">
-										Supports ZIP files only
-									</P>
-								</div>
-							)}
-						</div>
-						<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-							<Button
-								size="sm"
-								variant="ghost"
-								onClick={() => setIsFileUploadModalOpen(false)}
-								data-testid="database-upload-close-button"
-								className="w-full rounded-xl sm:w-auto"
-							>
-								Close
-							</Button>
-							<Button
-								size="sm"
-								variant="default"
-								disabled={!filedata}
-								onClick={() => onSubmit(filedata)}
-								data-testid="database-upload-submit-button"
-								className="w-full rounded-xl sm:w-auto"
-							>
-								Upload
-							</Button>
-						</div>
-					</div>
-				</DialogContent>
-			</Dialog>
+				onUpload={(file) => onSubmit(file)}
+				loading={loading}
+				title={t("import.zipFile")}
+				dropLabel={t("import.dropFile")}
+				dropHint={t("import.zipOnly")}
+				closeLabel={t("buttons.close")}
+				uploadLabel={t("buttons.upload")}
+				testIdPrefix="database"
+			/>
 			{selectedEngine ? (
 				<div data-testid="database-form-wrapper">
 					<DatabaseForm
@@ -327,89 +234,57 @@ export const DatabasePageContent: React.FC<DatabasePageContentProps> = ({
 					className="flex flex-col gap-6"
 					data-testid="database-page"
 				>
-					<div className="flex flex-col gap-3">
-						<H4
-							className="text-foreground font-semibold tracking-tight"
-							data-testid="page-title"
-						>
-							{pageTitle}
-						</H4>
-						<P
-							className="text-muted-foreground max-w-5xl text-base leading-relaxed"
-							data-testid="page-description"
-						>
-							{pageDescription}
-						</P>
-					</div>
-
-					<div className="flex w-full flex-col items-start gap-6">
-						<div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-							<div className="relative flex-1">
-								<Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-								<Input
-									type="text"
-									placeholder="Search"
-									value={search}
-									onChange={(e) => setSearch(e.target.value)}
-									className="h-10 w-full pl-10"
-									data-testid="search-box"
-								/>
-							</div>
-							<Button
-								size="lg"
-								variant="outline"
-								onClick={() => handleFileUpload(true)}
-								data-testid="database-upload-file-button"
-								className="h-10 w-full rounded-lg leading-[0.75] sm:w-auto"
+					<ImportHeader
+						title={pageTitle}
+						description={pageDescription}
+					/>
+					<ImportSearch
+						value={search}
+						onValueChange={setSearch}
+						placeholder={t("buttons.search")}
+						onUpload={() => setIsFileUploadModalOpen(true)}
+						uploadLabel={t("import.uploadZip")}
+						testIdPrefix="database"
+					/>
+					<Tabs
+						value={selectedTab.toString()}
+						onValueChange={(value) => setSelectedTab(Number(value))}
+						className="gap-6"
+						data-testid="tabs"
+					>
+						<TabsList>
+							{tabLabels.map((label, index) => (
+								<TabsTrigger
+									key={label}
+									value={index.toString()}
+									data-testid={`tab-${label.toLowerCase()}`}
+								>
+									{index === 0 && (
+										<GitCompare
+											className="h-4 w-4"
+											aria-hidden="true"
+										/>
+									)}
+									{index === 1 && (
+										<Upload
+											className="h-4 w-4"
+											aria-hidden="true"
+										/>
+									)}
+									{label}
+								</TabsTrigger>
+							))}
+						</TabsList>
+						{tabLabels.map((label, index) => (
+							<TabsContent
+								key={label}
+								value={index.toString()}
+								className="mt-0"
 							>
-								<Upload className="size-5" />
-							</Button>
-						</div>
-
-						<div className="w-full">
-							<Tabs
-								value={selectedTab.toString()}
-								onValueChange={(value) =>
-									setSelectedTab(Number(value))
-								}
-								className="gap-6"
-								data-testid="tabs"
-							>
-								<TabsList>
-									{tabLabels.map((label, index) => (
-										<TabsTrigger
-											key={label}
-											value={index.toString()}
-											data-testid={`tab-${label.toLowerCase()}`}
-										>
-											{index === 0 && (
-												<GitCompare
-													className="h-4 w-4"
-													aria-hidden="true"
-												/>
-											)}
-											{index === 1 && (
-												<Upload
-													className="h-4 w-4"
-													aria-hidden="true"
-												/>
-											)}
-											{label}
-										</TabsTrigger>
-									))}
-								</TabsList>
-								{tabLabels.map((label, index) => (
-									<TabsContent
-										key={label}
-										value={index.toString()}
-										className="mt-0"
-									>
-										{renderDatabaseGrid(DatabasesForTab)}
-									</TabsContent>
-								))}
-							</Tabs>
-						</div>
-					</div>
+								{renderDatabaseGrid(DatabasesForTab)}
+							</TabsContent>
+						))}
+					</Tabs>
 				</div>
 			)}
 		</div>

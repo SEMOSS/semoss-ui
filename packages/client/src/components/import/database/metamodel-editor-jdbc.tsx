@@ -10,6 +10,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { ImportActions, ImportHeader } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
 import {
@@ -43,6 +44,10 @@ import {
 } from "./metamodel-utils";
 import { PortalModal } from "./portal";
 
+/**
+ * The Define Metamodel step for a JDBC connection: the shared import header, the editable graph
+ * of the selected tables and their relationships, then Cancel or Import.
+ */
 export const MetaModelConnections = observer(
 	({ parsedData, onCancel, onImportConnections }: MetaModelTypeProps) => {
 		const parsed = parsedData?.[0];
@@ -436,13 +441,11 @@ export const MetaModelConnections = observer(
 		}, [flow, nodes]);
 
 		return (
-			<div className="h-full w-full">
-				<P className="mt-4 text-xl font-semibold">Define Metamodel</P>
-				<P className="text-muted-foreground mt-2 mb-4 font-normal">
-					Review and adjust the suggested metamodel for your database.
-					You can rename nodes, add or remove relationships, and
-					reorganize the graph before importing.
-				</P>
+			<div className="flex h-full w-full flex-col gap-4">
+				<ImportHeader
+					title="Define Metamodel"
+					description="Review and adjust the suggested metamodel for your database. You can rename nodes, add or remove relationships, and reorganize the graph before importing."
+				/>
 				<div ref={portalHostRef}>
 					<div
 						className={`border-border bg-card relative flex-1 overflow-visible rounded-2xl border transition-all duration-200 ease-in ${
@@ -638,17 +641,14 @@ export const MetaModelConnections = observer(
 					contentId={portalContentId}
 				/>
 				{!showFullScreenModal && (
-					<div className="border-border mt-4 flex justify-end gap-3 border-t pt-4 pb-6">
-						<Button variant="outline" onClick={onCancel}>
+					<ImportActions className="pb-6">
+						<Button variant="ghost" onClick={onCancel}>
 							Cancel
 						</Button>
-						<Button
-							variant="default"
-							onClick={handleImportConnections}
-						>
+						<Button onClick={handleImportConnections}>
 							Import
 						</Button>
-					</div>
+					</ImportActions>
 				)}
 			</div>
 		);

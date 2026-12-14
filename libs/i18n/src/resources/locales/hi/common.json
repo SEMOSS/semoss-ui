@@ -222,5 +222,13 @@
 		"lines_other": "{{count}} पंक्तियाँ",
 		"images_one": "{{count}} छवि",
 		"images_other": "{{count}} छवियाँ"
+	},
+	"import": {
+		"advancedSettings": "उन्नत सेटिंग्स",
+		"toggleAdvanced": "उन्नत सेटिंग्स दिखाएँ या छिपाएँ",
+		"zipFile": "ज़िप फ़ाइल",
+		"dropFile": "अपनी फ़ाइल यहाँ छोड़ें या ब्राउज़ करने के लिए क्लिक करें",
+		"zipOnly": "केवल ZIP फ़ाइलें समर्थित हैं",
+		"uploadZip": "ZIP फ़ाइल अपलोड करें"
 	}
 }

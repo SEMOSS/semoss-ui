@@ -1,7 +1,6 @@
-/** biome-ignore-all lint/a11y/useKeyWithClickEvents: TODO */
-/** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
-
-import { useEffect, useRef, useState } from "react";
+import { ImportTile } from "@semoss/shared";
+import { Badge } from "@semoss/ui/badge";
+import { getImportInitials } from "../shared/import-form.utils";
 
 interface DatabaseCardProps {
 	/** The database type: its name, its logo, and whether it can be picked yet. */
@@ -11,68 +10,23 @@ interface DatabaseCardProps {
 }
 
 /**
- * A database type on the Connect to Database page. A disabled type reads
- * Coming Soon, and a name too long for the card shows in full on hover.
+ * A database type on the Connect to Database page, drawn as the shared import tile with the
+ * type's logo, or its initials when it has none. A disabled type reads Coming Soon and cannot be opened.
  */
-export const DatabaseCard = ({ database, onSelect }: DatabaseCardProps) => {
-	const textRef = useRef<HTMLParagraphElement>(null);
-	const [isTruncated, setIsTruncated] = useState(false);
-
-	useEffect(() => {
-		if (textRef.current) {
-			setIsTruncated(
-				textRef.current.scrollWidth > textRef.current.clientWidth,
-			);
+export const DatabaseCard = ({ database, onSelect }: DatabaseCardProps) => (
+	<ImportTile
+		title={database.name}
+		icon={database.icon || undefined}
+		initials={getImportInitials(database.name)}
+		badge={
+			database.disable ? (
+				<Badge variant="secondary" className="ms-auto">
+					Coming Soon
+				</Badge>
+			) : undefined
 		}
-	}, []);
-
-	const cardContent = (
-		<div
-			data-testid={`database-card-${database.name}`}
-			className={`border-border bg-card flex w-full flex-col items-start justify-start gap-2 rounded-lg border p-4 transition-all sm:w-[215px] ${
-				database.disable
-					? "cursor-auto opacity-60"
-					: "hover:border-primary hover:bg-accent/50 cursor-pointer hover:border-[1.5px]"
-			}
-            `}
-			onClick={!database.disable ? onSelect : undefined}
-		>
-			{database.disable ? (
-				<div className="flex w-full flex-row items-center gap-2">
-					<img
-						src={database.icon}
-						alt={database.name}
-						className="h-[30px] w-[30px] rounded-lg object-cover"
-					/>
-					<span className="bg-muted text-muted-foreground ml-auto rounded-2xl px-2.5 py-1 text-sm whitespace-nowrap">
-						Coming Soon
-					</span>
-				</div>
-			) : (
-				<img
-					src={database.icon}
-					alt={database.name}
-					className="h-[30px] w-[30px] rounded-lg object-cover"
-				/>
-			)}
-			<p
-				ref={textRef}
-				data-testid={`database-name-${database.name}`}
-				className="text-card-foreground m-0 overflow-hidden text-sm text-ellipsis whitespace-nowrap"
-			>
-				{database.name}
-			</p>
-		</div>
-	);
-
-	return isTruncated ? (
-		<div className="group relative block w-full sm:w-[215px]">
-			{cardContent}
-			<div className="bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-0 mb-2 hidden rounded-md px-3 py-1.5 text-sm shadow-md group-hover:block">
-				{database.name}
-			</div>
-		</div>
-	) : (
-		cardContent
-	);
-};
+		onSelect={onSelect}
+		disabled={database.disable}
+		testId={`database-card-${database.name}`}
+	/>
+);

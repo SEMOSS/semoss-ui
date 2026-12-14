@@ -222,5 +222,13 @@
 		"lines_other": "{{count}} أسطر",
 		"images_one": "{{count}} صورة",
 		"images_other": "{{count}} صور"
+	},
+	"import": {
+		"advancedSettings": "الإعدادات المتقدمة",
+		"toggleAdvanced": "إظهار الإعدادات المتقدمة أو إخفاؤها",
+		"zipFile": "ملف Zip",
+		"dropFile": "أفلت ملفك هنا أو انقر للاستعراض",
+		"zipOnly": "ملفات ZIP فقط",
+		"uploadZip": "رفع ملف ZIP"
 	}
 }

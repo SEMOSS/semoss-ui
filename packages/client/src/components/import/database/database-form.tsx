@@ -4,10 +4,19 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslation } from "@semoss/i18n";
 import {
 	console as getPixelConsole,
 	useSessionInsight,
 } from "@semoss/sdk/react";
+import {
+	ImportActions,
+	ImportAdvanced,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+} from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Checkbox } from "@semoss/ui/checkbox";
 import {
@@ -28,14 +37,17 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
 import { toast } from "@semoss/ui/toast";
 import { H4, Muted, P } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import { EngineFormHeader } from "../shared/engine-form-header";
-import { computeOptions, computeVisibility } from "../shared/import-form.utils";
+import {
+	computeOptions,
+	computeVisibility,
+	getImportInitials,
+	isWideImportField,
+} from "../shared/import-form.utils";
 import {
 	type DatabasePairedFileRow,
 	DatabasePairedFileUpload,
@@ -109,7 +121,6 @@ export const DatabaseForm = ({
 	const [step, setStep] = useState<
 		"fileUpload" | "table" | "metaModel" | "connections"
 	>("fileUpload");
-	const [openAdvanced, setOpenAdvanced] = useState(false);
 	const [resolvedFields, setResolvedFields] = useState(fields);
 	const [parsedData, setParsedData] = useState<ParsedResult[]>([]);
 	const [excelfileName, setExcelFileName] = useState<string[]>([]);
@@ -164,6 +175,7 @@ export const DatabaseForm = ({
 		Record<string, ReturnType<typeof setTimeout>>
 	>({});
 	const { run: runPixel, upload, insightId } = useSessionInsight();
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
@@ -817,7 +829,7 @@ export const DatabaseForm = ({
 				tag: formValues.DATABASE_TAG,
 			}),
 		};
-		pixel += `SetDatabaseMetadata(database=["${formValues[CATALOG_NAME_KEY]}"],meta=[${JSON.stringify(meta)}])`;
+		pixel += `SetDatabaseMetadata(database=[newDbInfo],meta=[${JSON.stringify(meta)}])`;
 
 		try {
 			const response = await runPixelWithConsole(pixel);
@@ -1736,43 +1748,45 @@ export const DatabaseForm = ({
 				<form
 					onSubmit={handleSubmit(onFormSubmit)}
 					data-testid="database-form"
-					className="my-4"
+					className="flex flex-col gap-4"
 					autoComplete="off"
 				>
-					<EngineFormHeader
+					<ImportHeader
 						testIdPrefix="database"
 						icon={icon}
+						initials={getImportInitials(title)}
 						title={title}
 						description={description}
 					/>
-
 					{Object.keys(grouped).map((category) => (
-						<div
+						<ImportSection
 							key={category}
-							className="mb-4 flex flex-col gap-4"
+							title={
+								<span data-testid="database-importForm-category-title">
+									{category}
+								</span>
+							}
+							description={
+								categoryDescriptions[category] ??
+								"No description available."
+							}
+							descriptionTestId="database-importForm-category-description"
 						>
-							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-								<div className="flex flex-1 flex-col gap-1">
-									<H4
-										className="text-base font-semibold tracking-tight"
-										data-testid="database-importForm-category-title"
+							<ImportGrid>
+								{grouped[category].map((f) => (
+									<ImportGridItem
+										key={f.key}
+										wide={isWideImportField(f)}
+										hidden={
+											!computeVisibility(f, watchedValues)
+										}
 									>
-										{category}
-									</H4>
-									<Muted
-										className="text-muted-foreground text-sm leading-6"
-										data-testid="database-importForm-category-description"
-									>
-										{categoryDescriptions[category] ??
-											"No description available."}
-									</Muted>
-								</div>
-								<div className="flex min-w-0 flex-2 flex-col gap-2 py-2">
-									{grouped[category].map((f) =>
-										renderControllerField(f),
-									)}
-									{category === "File Upload" &&
-										metamodelType === "fromPropFile" && (
+										{renderControllerField(f)}
+									</ImportGridItem>
+								))}
+								{category === "File Upload" &&
+									metamodelType === "fromPropFile" && (
+										<ImportGridItem wide>
 											<DatabasePairedFileUpload
 												columns={[
 													{
@@ -1800,68 +1814,37 @@ export const DatabaseForm = ({
 												value={pairedFiles}
 												onChange={setPairedFiles}
 											/>
-										)}
-								</div>
-							</div>
-							<Separator />
-						</div>
+										</ImportGridItem>
+									)}
+							</ImportGrid>
+						</ImportSection>
 					))}
-
 					{advancedFields?.length > 0 && (
-						<div className="mt-4">
-							<Collapsible
-								open={openAdvanced}
-								onOpenChange={setOpenAdvanced}
-							>
-								<div className="flex flex-row items-center justify-between gap-2">
-									<H4 data-testid="database-advanced-settings-title">
-										Advanced Settings
-									</H4>
-									<CollapsibleTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon"
-												data-testid="database-advanced-settings-toggle"
-											/>
+						<ImportAdvanced
+							title={t("import.advancedSettings")}
+							description="Configure advanced database settings"
+							toggleLabel={t("import.toggleAdvanced")}
+							testIdPrefix="database"
+						>
+							<ImportGrid>
+								{advancedFields.map((f) => (
+									<ImportGridItem
+										key={f.key}
+										wide={isWideImportField(f)}
+										hidden={
+											!computeVisibility(f, watchedValues)
 										}
 									>
-										{openAdvanced ? (
-											<ChevronUp className="size-4" />
-										) : (
-											<ChevronDown className="size-4" />
-										)}
-									</CollapsibleTrigger>
-								</div>
-								<CollapsibleContent>
-									<div className="mb-4 flex flex-col gap-4">
-										<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-											<div className="flex flex-1 flex-col gap-1">
-												<Muted
-													data-testid="database-advanced-settings-description"
-													className="text-base"
-												>
-													Configure advanced database
-													settings
-												</Muted>
-											</div>
-											<div className="flex min-w-0 flex-2 flex-col gap-2">
-												{advancedFields.map((f) =>
-													renderControllerField(f),
-												)}
-											</div>
-										</div>
-									</div>
-								</CollapsibleContent>
-							</Collapsible>
-						</div>
+										{renderControllerField(f)}
+									</ImportGridItem>
+								))}
+							</ImportGrid>
+						</ImportAdvanced>
 					)}
-
-					<div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+					<ImportActions>
 						<Button
 							data-testid="database-form-connect-button"
 							type="submit"
-							className="w-full sm:w-auto"
 							disabled={
 								loading ||
 								!formState.isValid ||
@@ -1870,7 +1853,7 @@ export const DatabaseForm = ({
 						>
 							Connect
 						</Button>
-					</div>
+					</ImportActions>
 				</form>
 			)}
 

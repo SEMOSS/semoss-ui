@@ -362,5 +362,9 @@
 			"dev": "Dev",
 			"devHint": "Dev mode: Python source editors"
 		}
+	},
+	"new": {
+		"title": "New Agent",
+		"subtitle": "Configure an agent with knowledge, tools, skills and guidance."
 	}
 }

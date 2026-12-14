@@ -4,7 +4,7 @@ import { Badge } from "@semoss/ui/badge";
 import { Button } from "@semoss/ui/button";
 import { Input } from "@semoss/ui/input";
 
-export interface ImportFormTagsFieldProps {
+export interface ImportTagsFieldProps {
 	/** Id of the input, so a label names it. */
 	id?: string;
 	/** Tags added so far. */
@@ -20,14 +20,14 @@ export interface ImportFormTagsFieldProps {
 }
 
 /** Adds free-text tags on Enter and lists them as secondary Badges with a remove action. */
-export const ImportFormTagsField = ({
+export const ImportTagsField = ({
 	id,
 	value,
 	onChange,
 	placeholder,
 	removeLabel,
 	disabled,
-}: ImportFormTagsFieldProps) => {
+}: ImportTagsFieldProps) => {
 	const [draft, setDraft] = useState("");
 
 	const commit = () => {

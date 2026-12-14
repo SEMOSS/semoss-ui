@@ -10,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@semoss/ui/dialog";
-import { ImportFormEmpty, ImportFormSection } from "../import";
+import { ImportEmpty, ImportSection } from "../import";
 import {
 	AgentResourceList,
 	type AgentResourceListItem,
@@ -97,7 +97,7 @@ export const AgentAttachmentSection = <T extends readonly unknown[]>({
 	);
 
 	return (
-		<ImportFormSection
+		<ImportSection
 			title={title}
 			description={description}
 			action={items.length > 0 ? addButton : undefined}
@@ -109,7 +109,7 @@ export const AgentAttachmentSection = <T extends readonly unknown[]>({
 					onRemove={onRemove}
 				/>
 			) : (
-				<ImportFormEmpty
+				<ImportEmpty
 					icon={emptyIcon}
 					title={emptyLabel}
 					description={emptyDescription}
@@ -151,6 +151,6 @@ export const AgentAttachmentSection = <T extends readonly unknown[]>({
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-		</ImportFormSection>
+		</ImportSection>
 	);
 };

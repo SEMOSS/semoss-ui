@@ -222,5 +222,13 @@
 		"lines_other": "{{count}} lignes",
 		"images_one": "{{count}} image",
 		"images_other": "{{count}} images"
+	},
+	"import": {
+		"advancedSettings": "Paramètres Avancés",
+		"toggleAdvanced": "Afficher ou masquer les paramètres avancés",
+		"zipFile": "Fichier Zip",
+		"dropFile": "Déposez votre fichier ici ou cliquez pour parcourir",
+		"zipOnly": "Fichiers ZIP uniquement",
+		"uploadZip": "Importer un fichier ZIP"
 	}
 }

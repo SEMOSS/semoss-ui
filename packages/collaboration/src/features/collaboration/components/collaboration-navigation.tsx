@@ -281,7 +281,8 @@ export function CollaborationNavigation({
 								<SidebarMenuItem>
 									<SidebarMenuButton
 										// reads as a group label with its chevron in the gutter, like the other drawers
-										className="text-muted-foreground relative text-xs font-medium"
+										// overflow-visible: the button clips by default, which would hide the chevron in the gutter
+										className="text-muted-foreground relative overflow-visible text-xs font-medium"
 										aria-expanded={isOpen}
 										aria-controls={`${productivityId}-links ${productivityId}-lists`}
 										// closed over the page that is open: the group is where the person is
@@ -335,7 +336,8 @@ export function CollaborationNavigation({
 					<div
 						id={`${productivityId}-lists`}
 						className={cn(
-							"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-1.5 pr-1",
+							// ps-2 matches the group above and leaves the Chats chevron its gutter inside the scroller
+							"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto ps-2 pe-1 pt-1.5",
 							!isOpen && "hidden",
 						)}
 					>

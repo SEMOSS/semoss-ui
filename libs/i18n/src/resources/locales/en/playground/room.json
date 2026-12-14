@@ -141,7 +141,6 @@
 		"chat": "Chat",
 		"workspace": "Workspace",
 		"toolsLocked": "Tools cannot be changed while a response is running.",
-		"toolsHint": "Selections apply to your next message.",
 		"moreActions": "More actions",
 		"prompts": "Prompts",
 		"removeFile": "Remove {{name}}",

@@ -6,7 +6,7 @@ import {
 	FieldLabel,
 } from "@semoss/ui/field";
 
-export interface ImportFormFieldProps {
+export interface ImportFieldProps {
 	/** Id of the control, so the label names it. */
 	htmlFor: string;
 	/** Visible label. */
@@ -25,14 +25,14 @@ export interface ImportFormFieldProps {
  * A labelled form field with the shared required mark, helper text and error. The error takes the
  * helper's place, and `data-invalid` lets the control's own `aria-invalid` ring follow.
  */
-export const ImportFormField = ({
+export const ImportField = ({
 	htmlFor,
 	label,
 	required,
 	description,
 	error,
 	children,
-}: ImportFormFieldProps) => (
+}: ImportFieldProps) => (
 	<Field data-invalid={error ? true : undefined}>
 		<FieldLabel htmlFor={htmlFor}>
 			{label}

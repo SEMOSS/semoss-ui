@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@semoss/ui/card";
 import { Spinner } from "@semoss/ui/spinner";
 
-export interface ImportFormLoadingProps {
+export interface ImportLoadingProps {
 	/** What is happening, such as "Connecting to PostgreSQL". */
 	title: string;
 	/** A second line, such as the current step. */
@@ -9,10 +9,7 @@ export interface ImportFormLoadingProps {
 }
 
 /** The centred card a form shows while it connects, uploads or imports. */
-export const ImportFormLoading = ({
-	title,
-	description,
-}: ImportFormLoadingProps) => (
+export const ImportLoading = ({ title, description }: ImportLoadingProps) => (
 	<Card role="status">
 		<CardContent className="items-center gap-2.5 py-2 text-center">
 			<Spinner size="lg" />
