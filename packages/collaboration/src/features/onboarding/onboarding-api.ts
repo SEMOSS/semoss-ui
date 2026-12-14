@@ -369,6 +369,14 @@ export async function finishSetup(actions: InsightActions): Promise<void> {
 	await run(actions, pixel("BrainFinishSetup"));
 }
 
+/** Starts, once per owner, the background agent that writes their first notes. Never blocks setup. */
+export async function startNotesSetup(
+	actions: InsightActions,
+): Promise<boolean> {
+	const out = await run(actions, pixel("WorkStartNotesSetup"));
+	return out.started === true;
+}
+
 // deletes everything this owner has in Collaboration except the Microsoft link
 export async function resetMyData(actions: InsightActions): Promise<number> {
 	const out = await run(

@@ -32,7 +32,9 @@ import {
 	Textarea,
 	toast,
 } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import { NotePageView } from "@/features/notes/note-page-view";
+import { NotesSetup } from "@/features/notes/notes-setup";
 import {
 	deleteWikiPage,
 	getWikiPage,
@@ -238,19 +240,31 @@ export function WikiSettings() {
 							Notes
 						</H2>
 						<P className="text-muted-foreground text-base">
-							What you have asked Teamwork to keep for later
+							What you have asked <AppName /> to keep for later
 							chats: trackers, rosters, decisions, and documents.
 							Just say "save this" in a chat.
 						</P>
 					</div>
 					{bundle?.exists && (
 						<Badge variant="secondary" className="tabular-nums">
+							{bundle.wikiVersion
+								? `v${bundle.wikiVersion} - `
+								: ""}
 							{bundle.pageCount}{" "}
 							{bundle.pageCount === 1 ? "page" : "pages"}
 						</Badge>
 					)}
 				</header>
 
+				{bundle && !loadError && !isEditing && !isLoading && (
+					<NotesSetup
+						bundle={bundle}
+						onComplete={(path) => {
+							void loadBundle(path);
+							if (path === selectedPath) void loadDetail(path);
+						}}
+					/>
+				)}
 				{loadError && (
 					<Alert variant="destructive">
 						<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
@@ -272,7 +286,9 @@ export function WikiSettings() {
 						<Skeleton className="h-9 w-full" />
 						<Skeleton className="h-48 w-full" />
 					</div>
-				) : !bundle?.exists || bundle.pages.length === 0 ? (
+				) : bundle?.setupState &&
+					!bundle.exists ? null : !bundle?.exists ||
+					bundle.pages.length === 0 ? (
 					<div className="bg-muted/30 flex flex-col items-start gap-3 rounded-lg border p-5">
 						<BookOpen
 							aria-hidden="true"
@@ -283,7 +299,7 @@ export function WikiSettings() {
 								No notes yet
 							</H3>
 							<P className="text-muted-foreground max-w-prose text-sm">
-								Ask Teamwork to "save this" or "keep track of
+								Ask <AppName /> to "save this" or "keep track of
 								this" in a chat: a tracker, a roster, a
 								decision, or a document you will need again. It
 								may offer when a result looks worth keeping.

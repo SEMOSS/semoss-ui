@@ -20,6 +20,7 @@ import {
 } from "@semoss/ui/next";
 import { EmailBody } from "@/features/email/email-body";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
+import { useBrand } from "@/lib/brand";
 import { roomPath } from "@/lib/workspace-paths";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { ROUTINE_RUNS_CHANGED } from "./api/list-recent-routine-runs";
@@ -168,6 +169,7 @@ export function RoutineResult({
 	showTitle = true,
 	onRunNow,
 }: RoutineResultProps) {
+	const { name: appName } = useBrand();
 	// only a routine that is on can run; the server refuses the rest
 	const runAgain = routine.enabled ? onRunNow : undefined;
 	const headingId = useId();
@@ -301,7 +303,7 @@ export function RoutineResult({
 											</AlertTitle>
 											<AlertDescription>
 												{run.error ||
-													"Check your inbox connection and Teamwork model configuration before the next scheduled run."}
+													`Check your inbox connection and ${appName} model configuration before the next scheduled run.`}
 												<div className="flex flex-wrap gap-2">
 													{runAgain && (
 														<RunAgainButton

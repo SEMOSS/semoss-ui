@@ -69,6 +69,9 @@ export interface MemberUser {
 	usage_limit?: ModelUsageLimit | null;
 }
 
+/** Keys a member row by its login: a person is listed once for each login with access */
+const memberKey = (user: MemberUser): string => `${user.type}:${user.id}`;
+
 /** What the list calls each access level */
 const ACCESS_LEVEL_LABELS: Readonly<Record<string, string>> = {
 	OWNER: "Author",
@@ -178,7 +181,7 @@ export const MembersList = ({
 	const [userDataLoading, setUserDataLoading] = useState<boolean>(false);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [isDeleting, setIsDeleting] = useState(false);
-	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
 	const membersListId = `members-table-list-container-${isAddMember ? "add-member" : "default"}`;
 	const apiCallTriggerId = `triggerAPICall-${isAddMember ? "add-member" : "default"}`;
 	const isFetchingRef = useRef(false);
@@ -197,7 +200,7 @@ export const MembersList = ({
 		setOffset(0);
 		setUserData([]);
 		setTotalMembers(0);
-		setSelectedIds(new Set());
+		setSelectedKeys(new Set());
 		canLoadMoreRef.current = false;
 		isFetchingRef.current = false;
 	}, [id, type, search, refreshData, source]);
@@ -312,6 +315,7 @@ export const MembersList = ({
 		// a level change keeps a model member's limit as it is
 		const payload: PostUser = {
 			userid: user.id,
+			type: user.type,
 			permission,
 			...(type === "MODEL"
 				? { usageLimit: toExplicitUsageLimit(user.usage_limit ?? null) }
@@ -326,7 +330,9 @@ export const MembersList = ({
 		});
 		if (success) {
 			setUserData((prev) =>
-				prev.map((u) => (u.id === user.id ? { ...u, permission } : u)),
+				prev.map((u) =>
+					memberKey(u) === memberKey(user) ? { ...u, permission } : u,
+				),
 			);
 			toast.success("User permission updated successfully.");
 		}
@@ -334,21 +340,21 @@ export const MembersList = ({
 
 	const resetSelectedMembers = () => {
 		setUsersToDelete([]);
-		setSelectedIds(new Set());
+		setSelectedKeys(new Set());
 		setRefreshData((prev) => prev + 1);
 	};
 
 	const deleteSelectedMembers = () => {
 		if (isDeleting) return;
 		const isProjectDel = type === "PROJECT" || type === "WORKSPACE";
-		const userIds = usersToDelete.map((u) => u.id);
+		const people = usersToDelete.map((u) => ({ id: u.id, type: u.type }));
 		setIsDeleting(true);
 
 		(source
 			? source.remove(usersToDelete)
 			: isProjectDel
-				? removeProjectUserPermissions(id ?? "", userIds, adminMode)
-				: removeEngineUserPermissions(id ?? "", userIds, adminMode)
+				? removeProjectUserPermissions(id ?? "", people, adminMode)
+				: removeEngineUserPermissions(id ?? "", people, adminMode)
 		)
 			.then(() => {
 				toast.success(
@@ -398,8 +404,10 @@ export const MembersList = ({
 	const selectableUsers = userDataFiltered.filter(canRemove);
 	const allSelected =
 		selectableUsers.length > 0 &&
-		selectableUsers.every((u) => selectedIds.has(u.id));
-	const someSelected = selectableUsers.some((u) => selectedIds.has(u.id));
+		selectableUsers.every((u) => selectedKeys.has(memberKey(u)));
+	const someSelected = selectableUsers.some((u) =>
+		selectedKeys.has(memberKey(u)),
+	);
 	const showSelectionAndActions = !isAddMember && !readOnly;
 	const colCount =
 		(type === "MODEL" ? 4 : 3) -
@@ -409,17 +417,18 @@ export const MembersList = ({
 
 	function toggleSelectAll() {
 		if (allSelected) {
-			setSelectedIds(new Set());
+			setSelectedKeys(new Set());
 		} else {
-			setSelectedIds(new Set(selectableUsers.map((u) => u.id)));
+			setSelectedKeys(new Set(selectableUsers.map(memberKey)));
 		}
 	}
 
 	function toggleSelectUser(user: MemberUser) {
-		setSelectedIds((prev) => {
+		setSelectedKeys((prev) => {
 			const next = new Set(prev);
-			if (next.has(user.id)) next.delete(user.id);
-			else next.add(user.id);
+			const key = memberKey(user);
+			if (next.has(key)) next.delete(key);
+			else next.add(key);
 			return next;
 		});
 	}
@@ -427,11 +436,11 @@ export const MembersList = ({
 	return (
 		<>
 			<div className="flex h-full w-full flex-col" id={membersListId}>
-				{showSelectionAndActions && selectedIds.size > 0 && (
-					<div className="flex items-center justify-between border border-destructive/30 bg-destructive/5 px-3 py-2">
-						<span className="font-medium text-sm">
-							{selectedIds.size} user
-							{selectedIds.size !== 1 ? "s" : ""} selected
+				{showSelectionAndActions && selectedKeys.size > 0 && (
+					<div className="border-destructive/30 bg-destructive/5 flex items-center justify-between border px-3 py-2">
+						<span className="text-sm font-medium">
+							{selectedKeys.size} user
+							{selectedKeys.size !== 1 ? "s" : ""} selected
 						</span>
 						<Button
 							type="button"
@@ -439,7 +448,7 @@ export const MembersList = ({
 							size="sm"
 							onClick={() => {
 								const users = userDataFiltered.filter((u) =>
-									selectedIds.has(u.id),
+									selectedKeys.has(memberKey(u)),
 								);
 								setUsersToDelete(users);
 							}}
@@ -451,7 +460,7 @@ export const MembersList = ({
 				)}
 				<div className="max-h-[400px] w-full overflow-y-auto">
 					<Table wrapperClassName="overflow-x-auto">
-						<TableHeader className="sticky top-0 z-10 bg-background">
+						<TableHeader className="bg-background sticky top-0 z-10">
 							<TableRow>
 								{showSelectionAndActions && (
 									<TableHead className="w-10">
@@ -494,7 +503,7 @@ export const MembersList = ({
 									<TableRow
 										key={`members-row-${user.type}-${user.id}`}
 										data-state={
-											selectedIds.has(user.id)
+											selectedKeys.has(memberKey(user))
 												? "selected"
 												: undefined
 										}
@@ -509,8 +518,8 @@ export const MembersList = ({
 										{showSelectionAndActions && (
 											<TableCell className="w-10">
 												<Checkbox
-													checked={selectedIds.has(
-														user.id,
+													checked={selectedKeys.has(
+														memberKey(user),
 													)}
 													disabled={!canRemove(user)}
 													onCheckedChange={() =>
@@ -649,7 +658,7 @@ export const MembersList = ({
 											</TableCell>
 										)}
 										{type === "MODEL" && (
-											<TableCell className="min-w-52 whitespace-normal text-sm">
+											<TableCell className="min-w-52 text-sm whitespace-normal">
 												<ModelUsageLimitRules
 													limit={user.usage_limit}
 													source="DIRECT"
@@ -763,11 +772,11 @@ export const MembersList = ({
 					</Table>
 				</div>
 				{hasLimitedMembersToKeep ? (
-					<p className="mt-2 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mt-2 text-xs">
 						{OWNERS_END_LIMITED_ACCESS_REASON}.
 					</p>
 				) : null}
-				<p className="mt-2 text-end text-muted-foreground text-sm">
+				<p className="text-muted-foreground mt-2 text-end text-sm">
 					{userData.length} of {totalMembers}{" "}
 					{memberLabel.toLowerCase()}
 					{totalMembers === 1 ? "" : "s"}
@@ -780,7 +789,7 @@ export const MembersList = ({
 				}}
 			>
 				<DialogContent className="w-full max-w-md">
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						{usersToDelete.length === 1
 							? `Delete ${memberLabel}`
 							: `Delete ${usersToDelete.length} ${memberLabel}s`}
@@ -794,7 +803,7 @@ export const MembersList = ({
 						{usersToDelete.map((u) => (
 							<div
 								key={`${u.type}-${u.id}`}
-								className="rounded-md border bg-muted/40 px-3 py-2.5"
+								className="bg-muted/40 rounded-md border px-3 py-2.5"
 							>
 								<PersonIdentity
 									name={u.name}

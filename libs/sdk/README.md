@@ -4,6 +4,12 @@
 bindings. Import core APIs from `@semoss/sdk`; import React hooks and providers
 from `@semoss/sdk/react`.
 
+The React entry no longer exports `debounced`, `useDebouncedCallback`, or
+`useDebouncedValue`. Import `useDebouncedCallback` (also the replacement for
+`debounced`) or `useDebouncedValue` from `@semoss/ui/next`. The UI value hook
+returns the initial value immediately rather than `undefined`; subsequent changes
+use a 300 ms delay by default instead of 500 ms. Pass a delay to override it.
+
 ## Getting Started:
 
 Install the SDK using a package manager:
@@ -193,7 +199,12 @@ await Session.login({ type: "native", username, password });
 await Session.login({ type: "ldap", username, password });
 await Session.login({ type: "oauth", provider }); // from a click: opens a popup
 
-await Session.logout(); // forgets the user, their logins and permissions
+// leaves the page for the login server, which brings the browser back signed in
+await Session.login({ type: "saml", returnUrl: window.location.href });
+
+// forgets the user, their logins and permissions, and goes to the page the
+// server names to end on, such as the SAML login server's
+await Session.logout();
 ```
 
 `login` reads the new session, config included, once it succeeds, so

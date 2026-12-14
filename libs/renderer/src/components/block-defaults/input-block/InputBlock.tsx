@@ -1,7 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useId } from "react";
-import { debounced } from "@semoss/sdk/react";
-import { cn, Input, Spinner } from "@semoss/ui/next";
+import { cn, Input, Spinner, useDebouncedCallback } from "@semoss/ui/next";
 import { useBlock } from "../../../hooks/useBlock";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -44,7 +43,7 @@ export const InputBlock: BlockComponent = observer(({ id }) => {
 		}
 	}, []);
 
-	const debouncedCallback = debounced(() => {
+	const debouncedCallback = useDebouncedCallback(() => {
 		listeners.onChange();
 	}, 500);
 
@@ -54,18 +53,18 @@ export const InputBlock: BlockComponent = observer(({ id }) => {
 		// design-lint-disable-next-line inline-visual-style -- user-configured block appearance
 		<div className="flex flex-col gap-1.5" {...attrs} style={data.style}>
 			{data.label && (
-				<label htmlFor={inputId} className="font-medium text-sm">
+				<label htmlFor={inputId} className="text-sm font-medium">
 					{typeof data.label !== "string"
 						? JSON.stringify(data.label)
 						: data.label}
 					{data.required && (
-						<span className="ml-0.5 text-destructive">*</span>
+						<span className="text-destructive ml-0.5">*</span>
 					)}
 				</label>
 			)}
 			<div className="relative">
 				{data?.loading && (
-					<Spinner className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
+					<Spinner className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 				)}
 				{isMultiline ? (
 					<textarea
@@ -80,7 +79,7 @@ export const InputBlock: BlockComponent = observer(({ id }) => {
 						required={Boolean(data.required)}
 						disabled={Boolean(data?.disabled || data?.loading)}
 						className={cn(
-							"flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+							"border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
 							data.loading && "pl-9",
 						)}
 						onChange={(e) => {

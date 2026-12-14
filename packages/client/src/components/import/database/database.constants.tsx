@@ -5,7 +5,6 @@ import CASSANDRA from "@/assets/img/CASSANDRA.svg";
 import CLICKHOUSE from "@/assets/img/CLICKHOUSE.svg";
 import CSV from "@/assets/img/CSV.svg";
 import DATABRICKS from "@/assets/img/DATABRICKS.svg";
-import DATASTAX from "@/assets/img/DATASTAX.png";
 import DB2 from "@/assets/img/DB2.png";
 import DERBY from "@/assets/img/DERBY.png";
 import ELASTIC_SEARCH from "@/assets/img/ELASTIC_SEARCH.svg";
@@ -15,7 +14,6 @@ import HIVE from "@/assets/img/HIVE.svg";
 import IMPALA from "@/assets/img/IMPALA.svg";
 import MARIA_DB from "@/assets/img/MARIA_DB.svg";
 import MYSQL from "@/assets/img/MYSQL.svg";
-import NEO4J from "@/assets/img/NEO4J.svg";
 import OPEN_SEARCH from "@/assets/img/OPEN_SEARCH.png";
 import ORACLE from "@/assets/img/ORACLE.svg";
 import PHOENIX from "@/assets/img/PHOENIX.png";
@@ -448,12 +446,6 @@ export const DATABASE_CONNECTION = {
 			],
 		},
 		{
-			name: "Neo4J",
-			disable: true,
-			icon: NEO4J,
-			fields: [],
-		},
-		{
 			name: "Tinker",
 			disable: true,
 			icon: TINKER,
@@ -825,63 +817,6 @@ export const DATABASE_CONNECTION = {
 				},
 			],
 			advanced: COMMON_JDBC_ADVANCED,
-		},
-		// -----------------------------------------------------------------------
-		// Non-standard: DataStax (no advanced section)
-		// -----------------------------------------------------------------------
-		{
-			name: "DataStax",
-			disable: false,
-			icon: DATASTAX,
-			fields: [
-				dbDriverField("DATASTAX"),
-				...COMMON_JDBC_GENERAL_FIELDS,
-				{
-					key: "hostname",
-					label: "Host Name",
-					value: "",
-					type: "text",
-					disabled: false,
-					required: true,
-					category: "Settings",
-				},
-				{
-					key: "port",
-					label: "Port",
-					value: "",
-					type: "number",
-					disabled: false,
-					rules: { min: 0 },
-					category: "Settings",
-				},
-				{
-					key: "graph",
-					label: "GRAPH",
-					value: "",
-					type: "text",
-					disabled: false,
-					required: true,
-					category: "Settings",
-				},
-				{
-					key: "USERNAME",
-					label: "Username",
-					value: "token",
-					type: "text",
-					disabled: false,
-					required: false,
-					category: "Credentials",
-				},
-				{
-					key: "PASSWORD",
-					label: "Password",
-					value: "token",
-					type: "password",
-					disabled: false,
-					required: false,
-					category: "Credentials",
-				},
-			],
 		},
 		{
 			name: "DB2",

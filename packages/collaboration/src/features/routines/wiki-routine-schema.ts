@@ -16,6 +16,7 @@ export const wikiRoutineSettingsSchema = z.object({
 	days: z.array(routineDaySchema).length(1, "Choose a day."),
 	timezone,
 	preferences: routinePreferencesSchema,
+	emailReport: z.boolean().optional(),
 });
 
 /** Validated server state and availability for the Wiki Maintenance routine. */
@@ -23,6 +24,7 @@ export const wikiRoutineSchema = routineScheduleSchema
 	.extend({
 		days: z.array(routineDaySchema).length(1),
 		preferences: routinePreferencesSchema.default(""),
+		emailReport: z.boolean().optional(),
 	})
 	.extend(routineStatusSchema.shape)
 	.extend({

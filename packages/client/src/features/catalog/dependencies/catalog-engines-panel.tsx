@@ -38,8 +38,7 @@ const EXTRA_CATEGORIES: readonly Engine["engine_type"][] = [
  * on the backend.
  */
 const CatalogEnginesPanel = () => {
-	const { project, dependencies, permission, refreshDependencies } =
-		useProject();
+	const { project, dependencies, permission, refresh } = useProject();
 	const [manageCategory, setManageCategory] = useState<
 		Engine["engine_type"] | null
 	>(null);
@@ -79,7 +78,7 @@ const CatalogEnginesPanel = () => {
 					.map(toCatalogDependencyPayload),
 			);
 			toast.success(`Removed ${getDependencyDisplayName(engine)}`);
-			refreshDependencies();
+			refresh();
 		} catch (error) {
 			toast.error(getErrorMessage(error, "Couldn't remove the engine"));
 		} finally {
@@ -119,7 +118,7 @@ const CatalogEnginesPanel = () => {
 					catalogId={project.project_id}
 					dependencies={dependencies}
 					onClose={(didSave) => {
-						if (didSave) refreshDependencies();
+						if (didSave) refresh();
 						setManageCategory(null);
 					}}
 				/>
