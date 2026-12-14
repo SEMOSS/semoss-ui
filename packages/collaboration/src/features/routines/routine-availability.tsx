@@ -16,6 +16,8 @@ interface RoutineAvailabilityProps {
 	isAvailable: boolean;
 	/** Replaces the card-bottom padding, such as for a place near the top. */
 	className?: string;
+	/** Connect the affected switch to the reason it cannot be enabled. */
+	descriptionId?: string;
 }
 
 /** Keep connection and scheduler warnings visible beside an autosaving form. */
@@ -23,6 +25,7 @@ export function RoutineAvailability({
 	routine,
 	isAvailable,
 	className,
+	descriptionId,
 }: RoutineAvailabilityProps) {
 	const { name: appName } = useBrand();
 	return (
@@ -31,7 +34,7 @@ export function RoutineAvailability({
 				<div className={cn("px-6 pb-6", className)}>
 					<Alert>
 						<AlertTitle>Setup needs attention</AlertTitle>
-						<AlertDescription>
+						<AlertDescription id={descriptionId}>
 							{routine.availabilityMessage?.replace(
 								/\bBrain\b/g,
 								"Settings",
