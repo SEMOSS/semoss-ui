@@ -101,7 +101,7 @@ function DropdownMenuLabel({
 }
 
 /**
- * A menu action: h-7, `rounded-xl`, highlighted on `muted`. `variant="destructive"` turns its text
+ * A menu action: at least h-7 (it grows for a two-line item), `rounded-xl`, highlighted on `muted`. `variant="destructive"` turns its text
  * and icon `destructive` with a destructive tint on highlight; `inset` leaves room for an indicator.
  */
 function DropdownMenuItem({

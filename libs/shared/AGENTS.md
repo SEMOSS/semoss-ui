@@ -23,8 +23,8 @@ parts, tool views, the activity log. **Check here first** before building a doma
 ## Invariants
 
 - **Features live in `src/features/<feature>/`** with an `index.ts` barrel and `<feature>-<what>`
-  file names: `layout/` (the app shell as `layout-app-*`, and `layout-entity-header`), `login/`,
-  `engine/`. Older domains still sit in `components/`; move one into `features/` when you touch it.
+  file names: `agent/` (the agent form and viewer), `layout/` (the app shell as `layout-app-*`, and `layout-entity-header`), `login/`,
+  `mcp/` (`MCPSelector`, its `MCPListItem` picker rows and `MCPCard` grid, and the MCP mappers in `mcp-utils`), `engine/`, `import/` (glass form helpers: `ImportFormSection`, `ImportFormField`, `ImportFormEmpty`, `ImportFormHeader`, `ImportFormActions`, `ImportFormTagsField`, `ImportFormAdvanced`, `ImportFormLoading`, `ImportFormCatalogTile`; the agent form uses them and the database and skill forms port onto them, so Knip may flag the not-yet-used exports). Older domains still sit in `components/`; move one into `features/` when you touch it.
 - **Sign in is the session's, never an insight's.** A host calls `Session.initialize()` once (after
   `Env.update` and any `waitForEmbedAuth()`) and mounts its `InsightProvider` after sign in.
 - **Components, not pages.** Export components such as `LoginForm` and the app shell parts; each

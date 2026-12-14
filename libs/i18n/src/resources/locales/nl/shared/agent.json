@@ -70,6 +70,14 @@
 		"subagents": "Geen subagents.",
 		"hooks": "Geen hooks."
 	},
+	"emptyHint": {
+		"knowledge": "Koppel een documentset of database zodat de agent kan antwoorden vanuit je gegevens.",
+		"toolboxes": "Koppel een API of MCP-server om de agent tools te geven.",
+		"skills": "Koppel herbruikbare instructies die de agent laadt wanneer een taak overeenkomt.",
+		"prompts": "Voeg opgeslagen prompts toe zodat mensen met één klik een chat starten.",
+		"subagents": "Voeg agents toe waaraan deze agent werk kan overdragen.",
+		"hooks": "Voer een opdracht uit voor of na een toolaanroep, zoals een budgetcontrole."
+	},
 	"resource": {
 		"open": "{{name}} openen",
 		"openTooltip": "Openen in catalogus",
@@ -176,7 +184,16 @@
 		"everyEvent": "Elke gebeurtenis",
 		"noPixel": "Geen pixel-expressie",
 		"remove": "Hook {{label}} verwijderen",
-		"removeTooltip": "Verwijderen"
+		"removeTooltip": "Verwijderen",
+		"events": {
+			"onRoomCreation": "Wanneer een ruimte wordt gemaakt.",
+			"beforeRun": "Voordat elke run begint.",
+			"afterAgentInit": "Nadat de agent is opgestart.",
+			"beforeTool": "Voor elke toolaanroep.",
+			"afterTool": "Na elke toolaanroep.",
+			"afterRun": "Nadat elke run is afgelopen.",
+			"beforeAgentDeInit": "Voordat de agent afsluit."
+		}
 	},
 	"form": {
 		"name": "Naam",
@@ -191,29 +208,31 @@
 		"modelHelp": "Laat leeg om het model van de ruimte te gebruiken.",
 		"picker": {
 			"cancel": "Annuleren",
-			"done": "Gereed"
+			"done": "Gereed",
+			"doneCount": "Gereed ({{count}})"
 		},
 		"knowledge": {
 			"add": "Kennis toevoegen",
-			"description": "Selecteer de kennisbronnen die deze agent kan doorzoeken. Klik op een bron om die toe te voegen of te verwijderen."
+			"description": "Kies de documentsets en databases die deze agent kan doorzoeken."
 		},
 		"toolboxes": {
-			"add": "Toolboxen toevoegen",
-			"description": "Selecteer de toolboxen die deze agent kan aanroepen. Klik op een toolbox om die toe te voegen of te verwijderen."
+			"add": "Toolbox toevoegen",
+			"description": "Kies de API's en MCP-servers die deze agent kan gebruiken."
 		},
 		"skills": {
-			"add": "Vaardigheden toevoegen",
-			"description": "Selecteer de herbruikbare vaardigheden die deze agent kan laden. Klik op een vaardigheid om die toe te voegen of te verwijderen."
+			"add": "Vaardigheid toevoegen",
+			"description": "Kies de herbruikbare instructies die deze agent kan laden."
 		},
 		"prompts": {
-			"add": "Prompts toevoegen",
-			"description": "Selecteer de vooraf ingestelde prompts die deze agent aanbiedt. Vink een prompt aan om die toe te voegen."
+			"add": "Prompt toevoegen",
+			"description": "Kies de startprompts die mensen zien als ze met deze agent chatten."
 		},
 		"subagents": {
 			"add": "Subagent toevoegen",
 			"searchPlaceholder": "Agents zoeken...",
 			"noneToAdd": "Geen andere agents om toe te voegen.",
-			"noMatch": "Geen agents komen overeen met je zoekopdracht."
+			"noMatch": "Geen agents komen overeen met je zoekopdracht.",
+			"description": "Kies de agents waaraan deze agent werk kan overdragen."
 		},
 		"builtInTools": {
 			"enable": "Ingebouwde agenttools inschakelen",

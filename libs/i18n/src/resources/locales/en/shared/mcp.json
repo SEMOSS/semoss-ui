@@ -11,7 +11,9 @@
 		"loadError": "Unable to load the catalog.",
 		"retry": "Try again",
 		"added": "Added",
-		"available": "Available"
+		"available": "Available",
+		"noMatchHint": "Try a different name, or clear the search.",
+		"clearSearch": "Clear search"
 	},
 	"permission": {
 		"owner": "Owner",

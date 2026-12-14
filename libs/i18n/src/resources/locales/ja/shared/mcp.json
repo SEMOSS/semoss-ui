@@ -11,7 +11,9 @@
 		"loadError": "カタログを読み込めませんでした。",
 		"retry": "再試行",
 		"added": "追加済み",
-		"available": "利用可能"
+		"available": "利用可能",
+		"noMatchHint": "別の名前を試すか、検索をクリアしてください。",
+		"clearSearch": "検索をクリア"
 	},
 	"permission": {
 		"owner": "Owner",

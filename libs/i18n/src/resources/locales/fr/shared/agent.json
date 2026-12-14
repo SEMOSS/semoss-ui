@@ -70,6 +70,14 @@
 		"subagents": "Aucun sous-agent.",
 		"hooks": "Aucun hook."
 	},
+	"emptyHint": {
+		"knowledge": "Joignez un ensemble de documents ou une base de données pour que l'agent réponde à partir de vos données.",
+		"toolboxes": "Joignez une API ou un serveur MCP pour donner des outils à l'agent.",
+		"skills": "Joignez des instructions réutilisables que l'agent charge quand une tâche correspond.",
+		"prompts": "Ajoutez des prompts enregistrés pour démarrer une conversation en un clic.",
+		"subagents": "Ajoutez des agents auxquels cet agent peut confier du travail.",
+		"hooks": "Exécutez une commande avant ou après un appel d'outil, par exemple une vérification de budget."
+	},
 	"resource": {
 		"open": "Ouvrir {{name}}",
 		"openTooltip": "Ouvrir dans le catalogue",
@@ -176,7 +184,16 @@
 		"everyEvent": "Tous les événements",
 		"noPixel": "Aucune expression pixel",
 		"remove": "Retirer le hook {{label}}",
-		"removeTooltip": "Retirer"
+		"removeTooltip": "Retirer",
+		"events": {
+			"onRoomCreation": "Quand une salle est créée.",
+			"beforeRun": "Avant le début de chaque exécution.",
+			"afterAgentInit": "Après le démarrage de l'agent.",
+			"beforeTool": "Avant chaque appel d'outil.",
+			"afterTool": "Après chaque appel d'outil.",
+			"afterRun": "Après la fin de chaque exécution.",
+			"beforeAgentDeInit": "Avant l'arrêt de l'agent."
+		}
 	},
 	"form": {
 		"name": "Nom",
@@ -191,29 +208,31 @@
 		"modelHelp": "Laissez vide pour utiliser le modèle de la salle.",
 		"picker": {
 			"cancel": "Annuler",
-			"done": "Terminé"
+			"done": "Terminé",
+			"doneCount": "Terminé ({{count}})"
 		},
 		"knowledge": {
 			"add": "Ajouter des connaissances",
-			"description": "Sélectionnez les sources de connaissances que cet agent peut interroger. Cliquez sur une source pour l'ajouter ou la retirer."
+			"description": "Choisissez les ensembles de documents et bases de données que cet agent peut consulter."
 		},
 		"toolboxes": {
-			"add": "Ajouter des boîtes à outils",
-			"description": "Sélectionnez les boîtes à outils que cet agent peut appeler. Cliquez sur une boîte à outils pour l'ajouter ou la retirer."
+			"add": "Ajouter une boîte à outils",
+			"description": "Choisissez les API et serveurs MCP que cet agent peut utiliser."
 		},
 		"skills": {
-			"add": "Ajouter des compétences",
-			"description": "Sélectionnez les compétences réutilisables que cet agent peut charger. Cliquez sur une compétence pour l'ajouter ou la retirer."
+			"add": "Ajouter une compétence",
+			"description": "Choisissez les instructions réutilisables que cet agent peut charger."
 		},
 		"prompts": {
-			"add": "Ajouter des prompts",
-			"description": "Sélectionnez les prompts préconfigurés proposés par cet agent. Cochez un prompt pour l'ajouter."
+			"add": "Ajouter un prompt",
+			"description": "Choisissez les prompts de départ proposés aux personnes qui discutent avec cet agent."
 		},
 		"subagents": {
 			"add": "Ajouter un sous-agent",
 			"searchPlaceholder": "Rechercher des agents...",
 			"noneToAdd": "Aucun autre agent à ajouter.",
-			"noMatch": "Aucun agent ne correspond à votre recherche."
+			"noMatch": "Aucun agent ne correspond à votre recherche.",
+			"description": "Choisissez les agents auxquels cet agent peut confier du travail."
 		},
 		"builtInTools": {
 			"enable": "Activer les outils intégrés de l'agent",

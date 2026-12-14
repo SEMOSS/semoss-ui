@@ -63,12 +63,20 @@
 		"noMatch": "No tools match \"{{query}}\"."
 	},
 	"empty": {
-		"knowledge": "No knowledge sources.",
-		"toolboxes": "No toolboxes.",
-		"skills": "No skills.",
-		"prompts": "No prompts.",
-		"subagents": "No subagents.",
-		"hooks": "No hooks."
+		"knowledge": "No knowledge sources yet",
+		"toolboxes": "No toolboxes yet",
+		"skills": "No skills yet",
+		"prompts": "No prompts attached",
+		"subagents": "No subagents yet",
+		"hooks": "No hooks yet"
+	},
+	"emptyHint": {
+		"knowledge": "Attach a document set or database so the agent can answer from your data.",
+		"toolboxes": "Attach an API or MCP server to give the agent tools.",
+		"skills": "Attach reusable instructions the agent loads when a task matches.",
+		"prompts": "Add saved prompts so people can start a chat in one click.",
+		"subagents": "Add agents this agent can hand work to.",
+		"hooks": "Run a command before or after a tool call, such as a budget check."
 	},
 	"resource": {
 		"open": "Open {{name}}",
@@ -176,7 +184,16 @@
 		"everyEvent": "Every event",
 		"noPixel": "No pixel expression",
 		"remove": "Remove {{label}} hook",
-		"removeTooltip": "Remove"
+		"removeTooltip": "Remove",
+		"events": {
+			"onRoomCreation": "When a room is created.",
+			"beforeRun": "Before each run starts.",
+			"afterAgentInit": "After the agent starts up.",
+			"beforeTool": "Before each tool call.",
+			"afterTool": "After each tool call.",
+			"afterRun": "After each run ends.",
+			"beforeAgentDeInit": "Before the agent shuts down."
+		}
 	},
 	"form": {
 		"name": "Name",
@@ -191,29 +208,31 @@
 		"modelHelp": "Leave unset to use the room's model.",
 		"picker": {
 			"cancel": "Cancel",
-			"done": "Done"
+			"done": "Done",
+			"doneCount": "Done ({{count}})"
 		},
 		"knowledge": {
 			"add": "Add knowledge",
-			"description": "Select the knowledge sources this agent can search. Click a source to add or remove it."
+			"description": "Choose the document sets and databases this agent can search."
 		},
 		"toolboxes": {
-			"add": "Add toolboxes",
-			"description": "Select the toolboxes this agent can call. Click a toolbox to add or remove it."
+			"add": "Add toolbox",
+			"description": "Choose the APIs and MCP servers this agent can use."
 		},
 		"skills": {
-			"add": "Add skills",
-			"description": "Select the reusable skills this agent can load. Click a skill to add or remove it."
+			"add": "Add skill",
+			"description": "Choose the reusable instructions this agent can load."
 		},
 		"prompts": {
-			"add": "Add prompts",
-			"description": "Select the pre-configured prompts this agent offers. Check a prompt to add it."
+			"add": "Add prompt",
+			"description": "Choose the starter prompts people see when chatting with this agent."
 		},
 		"subagents": {
 			"add": "Add subagent",
 			"searchPlaceholder": "Search agents...",
 			"noneToAdd": "No other agents to add.",
-			"noMatch": "No agents match your search."
+			"noMatch": "No agents match your search.",
+			"description": "Choose the agents this agent can hand work to."
 		},
 		"builtInTools": {
 			"enable": "Enable built-in agent tools",

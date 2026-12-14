@@ -59,6 +59,38 @@ function ComboboxTrigger({
 	);
 }
 
+/**
+ * A button that opens a combobox whose search field sits inside the popup, dressed as the
+ * `SelectTrigger` (h-8 pill, `sm` h-7; glass Input shell; trailing chevron that turns while open).
+ * Use it where a field shows only the chosen value and the list needs searching, such as an
+ * async picker; `ComboboxInput` is for typing in the field itself.
+ */
+function ComboboxSelectTrigger({
+	className,
+	children,
+	size = "default",
+	...props
+}: ComboboxPrimitive.Trigger.Props & { size?: "sm" | "default" }) {
+	return (
+		<ComboboxPrimitive.Trigger
+			data-slot="combobox-select-trigger"
+			data-size={size}
+			className={cn(
+				fieldShell,
+				"group/combobox-trigger data-popup-open:border-ring data-popup-open:ring-ring/25 flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				className,
+			)}
+			{...props}
+		>
+			{children}
+			<ChevronDownIcon
+				data-slot="combobox-trigger-icon"
+				className="text-muted-foreground pointer-events-none size-4 transition-transform group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none"
+			/>
+		</ComboboxPrimitive.Trigger>
+	);
+}
+
 /** A ghost icon button that clears the value; replaces the chevron while it shows. */
 function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
 	return (
@@ -172,7 +204,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
 }
 
 /**
- * One option: the board's h-7 `rounded-xl` menu item, highlighted on `muted`; a check marks the
+ * One option: the board's min-h-7 `rounded-xl` menu item, highlighted on `muted`; a check marks the
  * selected option.
  */
 function ComboboxItem({
@@ -370,6 +402,7 @@ export {
 	ComboboxItem,
 	ComboboxLabel,
 	ComboboxList,
+	ComboboxSelectTrigger,
 	ComboboxSeparator,
 	ComboboxTrigger,
 	ComboboxValue,

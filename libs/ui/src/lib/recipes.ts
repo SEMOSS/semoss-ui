@@ -40,12 +40,13 @@ export const popupMotion =
 	"origin-(--transform-origin) transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0";
 
 /**
- * A Base UI menu or select item: h-7, `rounded-xl`, px-2, highlighted on `muted`. Not for cmdk:
+ * A Base UI menu or select item: at least h-7 (`py-1` lets a two-line item, such as a label over
+ * a description, grow instead of overlapping the next), `rounded-xl`, px-2, highlighted on `muted`. Not for cmdk:
  * cmdk writes `data-disabled="false"` on enabled items, which the bare `data-disabled:` variant
  * matches, so CommandItem spells the same look with `data-[disabled=true]:`.
  */
 export const menuItem =
-	"relative flex h-7 cursor-default items-center gap-2 rounded-xl px-2 text-sm outline-hidden select-none data-highlighted:bg-muted data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground";
+	"relative flex min-h-7 cursor-default items-center gap-2 rounded-xl px-2 py-1 text-sm outline-hidden select-none data-highlighted:bg-muted data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground";
 
 /** A popup group label: 12px medium muted. */
 export const groupLabel =

@@ -11,7 +11,9 @@
 		"loadError": "No se pudo cargar el catálogo.",
 		"retry": "Reintentar",
 		"added": "Añadidos",
-		"available": "Disponibles"
+		"available": "Disponibles",
+		"noMatchHint": "Prueba con otro nombre o borra la búsqueda.",
+		"clearSearch": "Borrar búsqueda"
 	},
 	"permission": {
 		"owner": "Owner",

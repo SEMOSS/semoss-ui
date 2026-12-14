@@ -11,7 +11,9 @@
 		"loadError": "تعذّر تحميل الكتالوج.",
 		"retry": "حاول مرة أخرى",
 		"added": "تمت الإضافة",
-		"available": "متاح"
+		"available": "متاح",
+		"noMatchHint": "جرّب اسمًا آخر، أو امسح البحث.",
+		"clearSearch": "مسح البحث"
 	},
 	"permission": {
 		"owner": "Owner",

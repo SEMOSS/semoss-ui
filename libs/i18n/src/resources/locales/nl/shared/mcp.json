@@ -11,7 +11,9 @@
 		"loadError": "De catalogus kon niet worden geladen.",
 		"retry": "Opnieuw proberen",
 		"added": "Toegevoegd",
-		"available": "Beschikbaar"
+		"available": "Beschikbaar",
+		"noMatchHint": "Probeer een andere naam of wis de zoekopdracht.",
+		"clearSearch": "Zoekopdracht wissen"
 	},
 	"permission": {
 		"owner": "Eigenaar",

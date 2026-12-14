@@ -1,4 +1,9 @@
-import { SearchIcon, SquareArrowOutUpRightIcon, XIcon } from "lucide-react";
+import {
+	MessageSquareText,
+	SearchIcon,
+	SquareArrowOutUpRightIcon,
+	XIcon,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useIteratorPixel } from "@semoss/sdk/react";
@@ -26,6 +31,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import type { Prompt } from "../../types";
+import { CatalogPickerEmpty } from "../catalog-picker-empty";
+import { CatalogPickerItem } from "../catalog-picker-item";
 import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 
 interface PromptSelectorProps {
@@ -50,6 +57,15 @@ interface PromptSelectorProps {
 	 * When provided, an external link icon is shown next to each prompt.
 	 */
 	getPlatformUrl?: (prompt: Prompt) => string;
+
+	/**
+	 * `list` is the picker dialog's flat checkbox list (`CatalogPickerItem` rows, no chip tray);
+	 * `cards` (default) keeps the two-column grid.
+	 */
+	presentation?: "cards" | "list";
+
+	/** Autofocus the search input on mount (list only). */
+	autoFocus?: boolean;
 }
 
 /**
@@ -61,6 +77,8 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 	onChange,
 	className,
 	getPlatformUrl,
+	presentation = "cards",
+	autoFocus = false,
 }) => {
 	const { t } = useTranslation("prompts");
 	const [search, setSearch] = useState<string>("");
@@ -136,6 +154,65 @@ export const PromptSelector: React.FC<PromptSelectorProps> = ({
 			emitChange([...values, prompt.id]);
 		}
 	};
+
+	if (presentation === "list") {
+		return (
+			<div
+				className={cn("flex h-full min-h-0 flex-col gap-2", className)}
+			>
+				<InputGroup>
+					<InputGroupInput
+						autoFocus={autoFocus}
+						aria-label={t("selector.searchPlaceholder")}
+						placeholder={t("selector.searchPlaceholder")}
+						value={search}
+						disabled={disabled}
+						onChange={(e) => setSearch(e.target.value)}
+					/>
+					<InputGroupAddon>
+						<SearchIcon aria-hidden="true" />
+					</InputGroupAddon>
+				</InputGroup>
+				<ScrollArea className="-mx-1 min-h-0 flex-1" ref={scrollRef}>
+					<div className="flex flex-col gap-2 p-1">
+						{getPrompts.data.map((prompt) => (
+							<CatalogPickerItem
+								key={prompt.id}
+								title={prompt.title}
+								description={prompt.context}
+								media={
+									<span className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-lg">
+										<MessageSquareText
+											aria-hidden="true"
+											className="size-4"
+										/>
+									</span>
+								}
+								checked={selected.has(prompt.id)}
+								disabled={disabled}
+								onCheckedChange={() => onSelect(prompt)}
+								href={getPlatformUrl?.(prompt) || undefined}
+								openLabel={t("selector.viewDetails")}
+							/>
+						))}
+						{getPrompts.isLoading && (
+							<div className="flex justify-center p-4">
+								<Spinner />
+							</div>
+						)}
+						{!getPrompts.isLoading &&
+							getPrompts.data.length === 0 && (
+								<CatalogPickerEmpty
+									title={t("selector.noPrompts")}
+									search={search}
+									onClearSearch={() => setSearch("")}
+								/>
+							)}
+					</div>
+				</ScrollArea>
+			</div>
+		);
+	}
 
 	const isEmpty =
 		!getPrompts.isLoading &&

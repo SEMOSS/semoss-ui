@@ -11,7 +11,9 @@
 		"loadError": "कैटलॉग लोड नहीं हो सका।",
 		"retry": "फिर प्रयास करें",
 		"added": "जोड़े गए",
-		"available": "उपलब्ध"
+		"available": "उपलब्ध",
+		"noMatchHint": "कोई दूसरा नाम आज़माएँ, या खोज साफ़ करें।",
+		"clearSearch": "खोज साफ़ करें"
 	},
 	"permission": {
 		"owner": "Owner",

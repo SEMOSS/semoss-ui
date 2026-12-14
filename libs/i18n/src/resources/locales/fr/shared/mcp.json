@@ -11,7 +11,9 @@
 		"loadError": "Impossible de charger le catalogue.",
 		"retry": "Réessayer",
 		"added": "Ajoutés",
-		"available": "Disponibles"
+		"available": "Disponibles",
+		"noMatchHint": "Essayez un autre nom ou effacez la recherche.",
+		"clearSearch": "Effacer la recherche"
 	},
 	"permission": {
 		"owner": "Owner",

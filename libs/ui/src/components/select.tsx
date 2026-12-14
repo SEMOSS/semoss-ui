@@ -142,7 +142,7 @@ function SelectLabel({
 }
 
 /**
- * One option: the board's h-7 `rounded-xl` menu item, highlighted on `muted`; the selected item
+ * One option: the board's min-h-7 `rounded-xl` menu item, highlighted on `muted`; the selected item
  * shows a check at the end.
  */
 function SelectItem({

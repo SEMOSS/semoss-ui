@@ -1,19 +1,20 @@
-import { CheckIcon, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIteratorPixel } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
 import {
-	Command,
-	CommandEmpty,
-	CommandGroup,
-	CommandInput,
-	CommandItem,
-	CommandList,
-} from "@semoss/ui/command";
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+	ComboboxSelectTrigger,
+	ComboboxTrigger,
+} from "@semoss/ui/combobox";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
 import { Spinner } from "@semoss/ui/spinner";
 import { cn } from "@semoss/ui/utils";
 import type { Engine } from "../../types";
@@ -22,6 +23,9 @@ import { EngineOption } from "./engine-option";
 // ============================================================================
 // TypeScript Interfaces
 // ============================================================================
+
+/** Stands in for "no engine" in the list, so the none choice is an item like the others. */
+const NONE_ENGINE = { engine_id: "" } as Engine;
 
 /** Props for {@link EngineSelect}. */
 export interface EngineSelectProps {
@@ -66,8 +70,12 @@ export interface EngineSelectProps {
 	 */
 	triggerVariant?: "field" | "ghost";
 
-	/** Props forwarded to the PopoverContent component */
-	popoverContentProps?: React.ComponentProps<typeof PopoverContent>;
+	/** Where the list opens from the trigger, and any extra class for it. */
+	popoverContentProps?: {
+		align?: "start" | "center" | "end";
+		side?: "top" | "bottom" | "left" | "right";
+		className?: string;
+	};
 
 	/** Show the engine ID under the engine name instead of the description */
 	showEngineId?: boolean;
@@ -289,166 +297,181 @@ export const EngineSelect = ({
 	// Render
 	// ========================================================================
 
+	const isGhost = triggerVariant === "ghost";
+	const triggerClassName = cn(
+		isGhost
+			? "max-w-44 min-w-0 justify-start overflow-hidden"
+			: "w-full min-w-0 overflow-hidden",
+		className,
+	);
+	const triggerBody = (
+		<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
+			{triggerIcon}
+			<span className="min-w-0 truncate">{name || "Select"}</span>
+			{isGhost ? (
+				<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
+			) : null}
+		</div>
+	);
+	const triggerProps = {
+		ref,
+		id,
+		role: "combobox" as const,
+		"aria-describedby": ariaDescribedBy,
+		"aria-invalid": ariaInvalid,
+		disabled,
+	};
+
+	// the list is searched by the pixel or here, so Combobox does no filtering of its own
+	const toStub = (engineId: string): Engine =>
+		listedEngines.find((e) => e.engine_id === engineId) ??
+		({
+			engine_id: engineId,
+			engine_display_name: name,
+			engine_name: name,
+		} as Engine);
+	const toLabel = (engine: Engine) =>
+		engine.engine_display_name || engine.engine_name || "";
+	const selectedValue = selectedIds
+		? selectedIds.map(toStub)
+		: value
+			? toStub(value)
+			: null;
+
+	const handleValueChange = (next: Engine | Engine[] | null) => {
+		if (selectedIds) {
+			// several picks: the one added or taken off is the one handed on
+			const nextIds = (next as Engine[]).map((e) => e.engine_id);
+			const changed = [
+				...nextIds.filter((i) => !selectedIds.includes(i)),
+				...selectedIds.filter((i) => !nextIds.includes(i)),
+			][0];
+			const engine = (next as Engine[]).find(
+				(e) => e.engine_id === changed,
+			);
+			onChange(engine ?? toStub(changed));
+			return;
+		}
+		if (next) {
+			onChange(next as Engine);
+		}
+	};
+
 	return (
-		<Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
-			<PopoverTrigger
-				render={
-					<Button
-						ref={ref}
-						id={id}
-						type="button"
-						variant={
-							triggerVariant === "ghost" ? "ghost" : "outline"
-						}
-						size={triggerVariant === "ghost" ? "sm" : "default"}
-						role="combobox"
-						aria-expanded={open && !disabled}
-						aria-describedby={ariaDescribedBy}
-						aria-invalid={ariaInvalid}
-						disabled={disabled}
-						className={cn(
-							triggerVariant === "ghost"
-								? "max-w-44 min-w-0 justify-start overflow-hidden"
-								: "border-input w-full min-w-0 justify-start overflow-hidden bg-transparent px-3 py-2",
-							className,
-						)}
-					/>
+		<Combobox<Engine, boolean>
+			multiple={!!selectedIds}
+			value={selectedValue as never}
+			onValueChange={handleValueChange as never}
+			open={open && !disabled}
+			onOpenChange={(next, details) => {
+				// a multi pick keeps the list open
+				if (!next && selectedIds && details.reason === "item-press") {
+					return;
 				}
-			>
-				<div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
-					{triggerIcon}
-					<span className="min-w-0 truncate">{name || "Select"}</span>
-					<ChevronDown className="ms-auto inline-block! size-4 shrink-0 opacity-70" />
-				</div>
-			</PopoverTrigger>
-			<PopoverContent
-				{...popoverContentProps}
+				setOpen(next);
+			}}
+			inputValue={search}
+			onInputValueChange={(text, details) => {
+				if (details.reason === "input-change") setSearch(text);
+			}}
+			// the listed engines are the items, so the popup knows when it is empty and only then
+			// shows ComboboxEmpty; without them Base UI treats every list as empty
+			items={listedEngines}
+			filter={null}
+			autoComplete="none"
+			itemToStringLabel={toLabel}
+			isItemEqualToValue={(a, b) => a.engine_id === b.engine_id}
+			modal={modal}
+		>
+			{isGhost ? (
+				<ComboboxTrigger
+					{...triggerProps}
+					render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className={triggerClassName}
+						/>
+					}
+				>
+					{triggerBody}
+				</ComboboxTrigger>
+			) : (
+				<ComboboxSelectTrigger
+					{...triggerProps}
+					type="button"
+					className={triggerClassName}
+				>
+					{triggerBody}
+				</ComboboxSelectTrigger>
+			)}
+			<ComboboxContent
+				align={popoverContentProps.align}
+				side={popoverContentProps.side}
 				className={cn(
-					"w-[var(--anchor-width)] max-w-[var(--anchor-width)] min-w-64 p-0",
-					popoverContentProps?.className,
+					"w-[var(--anchor-width)] max-w-[var(--anchor-width)] min-w-64",
+					popoverContentProps.className,
 				)}
 			>
-				<Command shouldFilter={false}>
-					<CommandInput
-						placeholder="Search"
-						value={search}
-						onValueChange={setSearch}
-					/>
-					{/* Attach infinite scroll to list container */}
-					<CommandList ref={listRef}>
-						<CommandEmpty>
-							{/* Show spinner during initial load, otherwise "Not Found" */}
-							{isLoadingEngines && listedEngines.length === 0 ? (
-								<div className="flex items-center justify-center py-4">
-									<Spinner />
-								</div>
-							) : (
-								"Not Found"
-							)}
-						</CommandEmpty>
-						<CommandGroup>
-							{noneOption && !query && (
-								<CommandItem
-									value="__none__"
-									onSelect={() => {
-										noneOption.onSelect();
-										setOpen(false);
-									}}
-									className={cn(
-										!value &&
-											"bg-ring/10 data-[selected=true]:bg-ring/15",
-									)}
-								>
-									<span className="flex-1 truncate">
-										{noneOption.label}
-									</span>
-									{!value && (
-										<CheckIcon
-											aria-hidden
-											className="text-foreground ms-2 size-4 shrink-0"
-										/>
-									)}
-								</CommandItem>
-							)}
-							{unavailable &&
-								unavailable.engine.engine_id === value &&
-								!query && (
-									<CommandItem value={value} disabled>
-										<EngineOption
-											engineId={value}
-											name={
-												unavailable.engine
-													.engine_display_name ||
-												unavailable.engine.engine_name
-											}
-											engineType={
-												unavailable.engine.engine_type
-											}
-											engineSubtype={
-												unavailable.engine
-													.engine_subtype
-											}
-											description={unavailable.note}
-											showEngineIcon={showEngineIcon}
-											isSelected
-										/>
-									</CommandItem>
-								)}
-							{listedEngines.map((engine) => {
-								// Prefer display name over internal name
-								const displayName =
-									engine.engine_display_name ||
-									engine.engine_name;
-								const engineId = engine.engine_id;
-								const isPicked = selectedIds
-									? selectedIds.includes(engineId)
-									: value === engineId;
-
-								return (
-									<CommandItem
-										key={engineId}
-										value={engineId}
-										onSelect={() => {
-											onChange(engine);
-											if (!selectedIds) {
-												setOpen(false);
-											}
-										}}
-										className={cn(
-											isPicked &&
-												"bg-ring/10 data-[selected=true]:bg-ring/15",
-										)}
-									>
-										<EngineOption
-											engineId={engineId}
-											name={displayName}
-											engineType={engine.engine_type}
-											engineSubtype={
-												engine.engine_subtype
-											}
-											description={engine.description}
-											showEngineId={showEngineId}
-											showEngineIcon={showEngineIcon}
-											isSelected={isPicked}
-										/>
-										{selectedIds && isPicked ? (
-											<span className="sr-only">
-												, picked
-											</span>
-										) : null}
-									</CommandItem>
-								);
-							})}
-							{/* Loading spinner shown at bottom while fetching next page */}
-							{isLoadingEngines && listedEngines.length > 0 && (
-								<div className="flex items-center justify-center py-2">
-									<Spinner className="size-4" />
-								</div>
-							)}
-						</CommandGroup>
-					</CommandList>
-				</Command>
-			</PopoverContent>
-		</Popover>
+				<ComboboxInput placeholder="Search" showTrigger={false} />
+				<ComboboxList ref={listRef}>
+					<ComboboxEmpty>
+						{isLoadingEngines && listedEngines.length === 0 ? (
+							<Spinner />
+						) : (
+							"Not Found"
+						)}
+					</ComboboxEmpty>
+					{noneOption && !query && (
+						<ComboboxItem
+							value={NONE_ENGINE}
+							onClick={() => {
+								noneOption.onSelect();
+								setOpen(false);
+							}}
+						>
+							<span className="flex-1 truncate">
+								{noneOption.label}
+							</span>
+						</ComboboxItem>
+					)}
+					{unavailable &&
+						unavailable.engine.engine_id === value &&
+						!query && (
+							<ComboboxItem value={unavailable.engine} disabled>
+								<EngineOption
+									engineId={value}
+									name={toLabel(unavailable.engine)}
+									engineType={unavailable.engine.engine_type}
+									engineSubtype={
+										unavailable.engine.engine_subtype
+									}
+									description={unavailable.note}
+									showEngineIcon={showEngineIcon}
+								/>
+							</ComboboxItem>
+						)}
+					{listedEngines.map((engine) => (
+						<ComboboxItem key={engine.engine_id} value={engine}>
+							<EngineOption
+								engineId={engine.engine_id}
+								name={toLabel(engine)}
+								engineType={engine.engine_type}
+								engineSubtype={engine.engine_subtype}
+								description={engine.description}
+								showEngineId={showEngineId}
+								showEngineIcon={showEngineIcon}
+							/>
+						</ComboboxItem>
+					))}
+					{isLoadingEngines && listedEngines.length > 0 && (
+						<div className="flex items-center justify-center py-2">
+							<Spinner className="size-4" />
+						</div>
+					)}
+				</ComboboxList>
+			</ComboboxContent>
+		</Combobox>
 	);
 };

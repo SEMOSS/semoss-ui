@@ -70,6 +70,14 @@
 		"subagents": "No hay subagentes.",
 		"hooks": "No hay hooks."
 	},
+	"emptyHint": {
+		"knowledge": "Adjunta un conjunto de documentos o una base de datos para que el agente responda con tus datos.",
+		"toolboxes": "Adjunta una API o un servidor MCP para darle herramientas al agente.",
+		"skills": "Adjunta instrucciones reutilizables que el agente carga cuando una tarea coincide.",
+		"prompts": "Agrega prompts guardados para que las personas inicien un chat con un clic.",
+		"subagents": "Agrega agentes a los que este agente pueda delegar trabajo.",
+		"hooks": "Ejecuta un comando antes o después de una llamada a herramienta, como una comprobación de presupuesto."
+	},
 	"resource": {
 		"open": "Abrir {{name}}",
 		"openTooltip": "Abrir en el catálogo",
@@ -176,7 +184,16 @@
 		"everyEvent": "Todos los eventos",
 		"noPixel": "Sin expresión pixel",
 		"remove": "Quitar el hook {{label}}",
-		"removeTooltip": "Quitar"
+		"removeTooltip": "Quitar",
+		"events": {
+			"onRoomCreation": "Cuando se crea una sala.",
+			"beforeRun": "Antes de que empiece cada ejecución.",
+			"afterAgentInit": "Después de que el agente se inicie.",
+			"beforeTool": "Antes de cada llamada a herramienta.",
+			"afterTool": "Después de cada llamada a herramienta.",
+			"afterRun": "Después de que termine cada ejecución.",
+			"beforeAgentDeInit": "Antes de que el agente se cierre."
+		}
 	},
 	"form": {
 		"name": "Nombre",
@@ -191,29 +208,31 @@
 		"modelHelp": "Déjalo sin definir para usar el modelo de la sala.",
 		"picker": {
 			"cancel": "Cancelar",
-			"done": "Listo"
+			"done": "Listo",
+			"doneCount": "Listo ({{count}})"
 		},
 		"knowledge": {
 			"add": "Agregar conocimiento",
-			"description": "Selecciona las fuentes de conocimiento que este agente puede consultar. Haz clic en una fuente para agregarla o quitarla."
+			"description": "Elige los conjuntos de documentos y bases de datos que este agente puede consultar."
 		},
 		"toolboxes": {
-			"add": "Agregar cajas de herramientas",
-			"description": "Selecciona las cajas de herramientas que este agente puede usar. Haz clic en una para agregarla o quitarla."
+			"add": "Agregar caja de herramientas",
+			"description": "Elige las API y los servidores MCP que este agente puede usar."
 		},
 		"skills": {
-			"add": "Agregar habilidades",
-			"description": "Selecciona las habilidades reutilizables que este agente puede cargar. Haz clic en una habilidad para agregarla o quitarla."
+			"add": "Agregar habilidad",
+			"description": "Elige las instrucciones reutilizables que este agente puede cargar."
 		},
 		"prompts": {
-			"add": "Agregar prompts",
-			"description": "Selecciona los prompts preconfigurados que ofrece este agente. Marca un prompt para agregarlo."
+			"add": "Agregar prompt",
+			"description": "Elige los prompts iniciales que verán las personas al chatear con este agente."
 		},
 		"subagents": {
 			"add": "Agregar subagente",
 			"searchPlaceholder": "Buscar agentes...",
 			"noneToAdd": "No hay otros agentes para agregar.",
-			"noMatch": "Ningún agente coincide con tu búsqueda."
+			"noMatch": "Ningún agente coincide con tu búsqueda.",
+			"description": "Elige los agentes a los que este agente puede delegar trabajo."
 		},
 		"builtInTools": {
 			"enable": "Activar herramientas integradas del agente",
