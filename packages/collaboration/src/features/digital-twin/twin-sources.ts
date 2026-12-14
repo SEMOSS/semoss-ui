@@ -1,4 +1,5 @@
 import { File } from "lucide-react";
+import { getI18n } from "@semoss/i18n";
 import {
 	type AppIcon,
 	OneDriveIcon,
@@ -59,8 +60,10 @@ export const TWIN_FINDER = {
 	id: "find",
 	label: "Find with AI",
 	icon: TwinFinderIcon,
-	description:
-		"Describe what this persona should know. Your Outlook, Teams chats and OneDrive are searched, and the emails, chats and files that fit are suggested for you to add.",
+	// The wizard and the contents page share this entry before translation resources have loaded.
+	get description() {
+		return getI18n().t("workspace:personaSearch.description");
+	},
 } as const;
 
 // The mail viewer knows an email by its thread, or by itself when it has none, and a file attached to one by

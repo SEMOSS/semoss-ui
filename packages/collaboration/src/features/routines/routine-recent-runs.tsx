@@ -14,7 +14,7 @@ import {
 import { openRoutineRoom } from "./api/open-routine-room";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineRunMenu } from "./routine-run-menu";
-import { findSystemRoutine } from "./system-routines";
+import { useRoutineName } from "./use-routine-name";
 
 // scheduled runs start and finish without anything on this page asking; runs started here re-read at once
 const POLL_MS = 30_000;
@@ -40,6 +40,7 @@ interface RoutineRecentRunsProps {
  */
 export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 	const { actions } = useInsight();
+	const getName = useRoutineName();
 	const navigate = useNavigate();
 	const load = useCallback(() => listRecentRoutineRuns(actions), [actions]);
 	const recent = useVisibleResource(load, true, POLL_MS);
@@ -119,9 +120,7 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 			className={cn(SIDEBAR_SPOT, "flex-col gap-0.5 ps-8")}
 		>
 			{recent.data.map((routine) => {
-				const system = findSystemRoutine(routine.routineId);
-				const name =
-					system?.name ?? (routine.name || "Untitled routine");
+				const name = getName(routine.routineId, routine.name);
 				const routinePath = `/routines?${new URLSearchParams({ routine: routine.routineId })}`;
 				return (
 					<li key={routine.routineId} className="flex flex-col">
