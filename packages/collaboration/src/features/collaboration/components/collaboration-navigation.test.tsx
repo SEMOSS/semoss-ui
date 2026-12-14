@@ -1,6 +1,7 @@
 import {
 	act,
 	cleanup,
+	fireEvent,
 	render,
 	screen,
 	waitFor,
@@ -218,9 +219,10 @@ describe("CollaborationNavigation", () => {
 		renderNavigation("/");
 
 		expect(
-			within(screen.getByRole("link", { name: "Personas" })).getByText(
-				"5",
-			),
+			within(
+				screen.getByRole("link", { name: "Personas" })
+					.parentElement as HTMLElement,
+			).getByText("5"),
 		).toBeVisible();
 		expect(screen.queryByText(/^0$/)).not.toBeInTheDocument();
 		cleanup();
@@ -241,9 +243,10 @@ describe("CollaborationNavigation", () => {
 		const { user } = renderNavigation("/");
 
 		expect(
-			within(screen.getByRole("link", { name: "Routines" })).getByText(
-				"2",
-			),
+			within(
+				screen.getByRole("link", { name: "Routines" })
+					.parentElement as HTMLElement,
+			).getByText("2"),
 		).toBeVisible();
 		const group = screen.getByRole("button", { name: "Productivity" });
 		expect(group).toHaveTextContent(/^Productivity$/);
@@ -350,7 +353,7 @@ describe("CollaborationNavigation", () => {
 		).toBeTruthy();
 		await user.click(
 			within(recent).getByRole("link", {
-				name: "Inbox daily brief agent",
+				name: /^Inbox daily brief agent/,
 			}),
 		);
 		expect(router.state.location.pathname).toBe("/routines");
@@ -497,6 +500,23 @@ describe("CollaborationNavigation", () => {
 		);
 	});
 
+	it("closes the overlay drawer when the pointer leaves it", async () => {
+		const { user } = renderNavigation();
+		await user.click(
+			screen.getByRole("button", { name: "Unpin navigation" }),
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Open navigation fixture" }),
+		);
+		await screen.findByRole("dialog", { name: "Navigation" });
+		fireEvent.mouseLeave(screen.getByTestId("sidebar"));
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("dialog", { name: "Navigation" }),
+			).not.toBeInTheDocument(),
+		);
+	});
+
 	it("keeps Settings and account in the sidebar while leaving Search in the header", async () => {
 		const { user, onNavigate, router } = renderNavigation();
 		expect(
@@ -539,7 +559,8 @@ describe("CollaborationNavigation", () => {
 		).not.toBeInTheDocument();
 		expect(
 			within(
-				within(main).getByRole("link", { name: "Personas" }),
+				within(main).getByRole("link", { name: "Personas" })
+					.parentElement as HTMLElement,
 			).getByText("1"),
 		).toBeVisible();
 	});

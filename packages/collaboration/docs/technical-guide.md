@@ -168,7 +168,7 @@ Code in `features/collaboration/components/collaboration-search.tsx`, `features/
 - Reuse `@semoss/ui` components, semantic tokens, Geist typography; no new theme/palette (see repo `DESIGN.md`).
 - Shell: the shared app shell ([DESIGN.md: App Shell](../../../DESIGN.md#app-shell)), composed in
   `CollaborationFrame`. `CollaborationHeader` is the `LayoutAppBar` (52px, no fill or blur);
-  `CollaborationNavigation` puts the app's groups in the 288px `LayoutAppDrawer`. There is no
+  `CollaborationNavigation` puts the app's groups in its own 288px drawer, built from the libs/ui `Sidebar` parts. There is no
   floating sidebar and no thread icon rail.
 - Pinning: from 1024px the drawer pins beside the page, per account (`useNavigationPreferences`,
   saved under its rail-era `isCollapsed` name); below that it always opens over the page from the

@@ -50,8 +50,11 @@ import {
 	SidebarGroup,
 	SidebarGroupLabel,
 	SidebarMenu,
+	SidebarMenuAction,
+	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	SidebarPinButton,
 	SidebarProvider,
 	SidebarSeparator,
 	SidebarTrigger,
@@ -483,6 +486,78 @@ describe("DirectionProvider", () => {
 });
 
 describe("Sidebar", () => {
+	it("shows what the pin control will do and reports the new state", () => {
+		const onPinnedChange = vi.fn();
+		const labels = { pin: "Pin sidebar", unpin: "Unpin sidebar" };
+		const { rerender } = render(
+			<SidebarPinButton
+				pinned={false}
+				labels={labels}
+				onPinnedChange={onPinnedChange}
+			/>,
+		);
+		const floating = screen.getByRole("button", { name: "Pin sidebar" });
+		expect(floating.getAttribute("aria-pressed")).toBe("false");
+		fireEvent.click(floating);
+		expect(onPinnedChange).toHaveBeenCalledWith(true);
+		rerender(
+			<SidebarPinButton
+				pinned
+				labels={labels}
+				onPinnedChange={onPinnedChange}
+			/>,
+		);
+		const pinned = screen.getByRole("button", { name: "Unpin sidebar" });
+		expect(pinned.getAttribute("aria-pressed")).toBe("true");
+		// pinned, the control is a close button: an X, not a pin
+		expect(pinned.querySelector("svg")?.getAttribute("class")).toContain(
+			"lucide-x",
+		);
+	});
+
+	it("keeps a row's action and count on the shared right edge, and makes room for the action", () => {
+		render(
+			<SidebarProvider>
+				<Sidebar variant="floating">
+					<SidebarContent>
+						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton>Routines</SidebarMenuButton>
+								<SidebarMenuBadge>2</SidebarMenuBadge>
+								<SidebarMenuAction aria-label="Recent routines" />
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarContent>
+				</Sidebar>
+			</SidebarProvider>,
+		);
+		const action = screen.getByRole("button", { name: "Recent routines" });
+		expect(action.className).toContain("size-6");
+		expect(action.className).toContain("end-1");
+		// the count steps in beside the action instead of lying under it
+		expect(screen.getByText("2").className).toContain(
+			"group-has-data-[sidebar=menu-action]/menu-item:end-8",
+		);
+	});
+
+	it("hangs an expandable group label's chevron in the gutter, beside its text", () => {
+		render(
+			<SidebarGroupLabel
+				expandable
+				render={<button type="button" aria-expanded="true" />}
+			>
+				Favorites
+			</SidebarGroupLabel>,
+		);
+		const label = screen.getByRole("button", { name: "Favorites" });
+		const chevron = label.querySelector(
+			'[data-slot="sidebar-group-chevron"]',
+		);
+		expect(chevron).not.toBeNull();
+		expect(chevron?.getAttribute("aria-hidden")).toBe("true");
+		expect(label.className).toContain("relative");
+	});
+
 	it("toggles its state from the trigger and marks the active item", () => {
 		render(
 			<SidebarProvider>

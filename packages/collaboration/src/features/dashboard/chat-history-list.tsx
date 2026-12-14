@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "@semoss/ui/button";
@@ -7,7 +6,7 @@ import {
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@semoss/ui/collapsible";
-import { SidebarMenuButton } from "@semoss/ui/sidebar";
+import { SidebarGroupLabel, SidebarMenuButton } from "@semoss/ui/sidebar";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { Muted, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
@@ -143,24 +142,18 @@ export function ChatHistoryList({
 				/>
 			}
 		>
-			<div className="shrink-0 px-2">
-				<CollapsibleTrigger
+			<div className="shrink-0">
+				<SidebarGroupLabel
+					expandable
 					render={
-						<Button
+						<CollapsibleTrigger
 							ref={disclosureRef}
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="text-muted-foreground w-full justify-start gap-2 px-2 text-xs font-normal has-[>svg]:px-2 pointer-coarse:min-h-11"
+							className="w-full text-start pointer-coarse:min-h-11"
 						/>
 					}
 				>
-					<ChevronRight
-						aria-hidden="true"
-						className={cn("size-4", isExpanded && "rotate-90")}
-					/>
 					{lexicon.chats}
-				</CollapsibleTrigger>
+				</SidebarGroupLabel>
 			</div>
 			{/* Keep the list mounted while removing folded sessions from focus and accessibility navigation. */}
 			<CollapsibleContent

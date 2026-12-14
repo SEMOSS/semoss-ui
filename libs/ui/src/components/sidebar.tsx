@@ -1,7 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import { PanelLeftIcon } from "lucide-react";
+import { ChevronRightIcon, PanelLeftIcon, PinIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
@@ -411,7 +411,10 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-/** A `sidebar-border` rule between sidebar blocks, inset 8px from each side. */
+/**
+ * A `sidebar-border` rule between sidebar blocks, inset 8px from each side. The app drawers no
+ * longer use it: Liquid Glass separates groups by space, labels and the scroll edge fade.
+ */
 function SidebarSeparator({
 	className,
 	...props
@@ -429,14 +432,17 @@ function SidebarSeparator({
 	);
 }
 
-/** The scrolling middle of the sidebar that holds the groups. */
+/**
+ * The scrolling middle of the sidebar that holds the groups. Its bottom edge fades out (the scroll
+ * edge effect) so rows dissolve before the pinned footer, which replaces a divider line there.
+ */
 function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="sidebar-content"
 			data-sidebar="content"
 			className={cn(
-				"no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+				"no-scrollbar flex min-h-0 flex-1 flex-col overflow-auto mask-b-from-95% group-data-[collapsible=icon]:overflow-hidden",
 				className,
 			)}
 			{...props}
@@ -444,14 +450,14 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-/** A labelled section of the nav, `py-2.5` as on the board's side panel. */
+/** A labelled section of the nav, `py-2` so two groups sit 16px apart with no rule between. */
 function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="sidebar-group"
 			data-sidebar="group"
 			className={cn(
-				"relative flex w-full min-w-0 flex-col px-2 py-2.5",
+				"relative flex w-full min-w-0 flex-col px-2 py-2",
 				className,
 			)}
 			{...props}
@@ -459,19 +465,61 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-/** A group's heading: 12px medium `muted-foreground`, hidden at icon width. */
+/**
+ * The disclosure chevron that hangs in the gutter left of a group heading, so the heading text
+ * keeps the edge of the rows below it. It turns down when the element it sits in reports
+ * `aria-expanded` or `data-panel-open`; the heading must be `relative`.
+ */
+function SidebarGroupChevron({
+	className,
+	...props
+}: React.ComponentProps<typeof ChevronRightIcon>) {
+	return (
+		<ChevronRightIcon
+			aria-hidden="true"
+			data-slot="sidebar-group-chevron"
+			className={cn(
+				"text-muted-foreground/60 absolute -start-1.5 top-1/2 size-3! -translate-y-1/2 transition-transform in-aria-expanded:rotate-90 in-data-panel-open:rotate-90",
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
+
+/**
+ * A group's heading: 12px medium `muted-foreground`, hidden at icon width.
+ *
+ * With `expandable`, the heading is the group's disclosure control: a chevron hangs in the gutter
+ * to the left of the text, so the text stays on the same edge as the rows below it. The chevron
+ * turns down when the element it sits in reports `aria-expanded` or `data-panel-open` (a Base UI
+ * `CollapsibleTrigger` or a button), so render the label as that element. The gutter lies outside
+ * the label, so the parent must not clip it: give a scroll container `-ms-2 ps-2`.
+ */
 function SidebarGroupLabel({
 	className,
 	render,
+	expandable,
+	children,
 	...props
-}: useRender.ComponentProps<"div"> & React.ComponentProps<"div">) {
+}: useRender.ComponentProps<"div"> &
+	React.ComponentProps<"div"> & { expandable?: boolean }) {
 	return useRender({
 		defaultTagName: "div",
 		props: mergeProps<"div">(
 			{
 				className: cn(
 					"text-muted-foreground ring-ring/25 flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-3 [&>svg]:size-4 [&>svg]:shrink-0",
+					expandable && "relative gap-2",
 					className,
+				),
+				children: expandable ? (
+					<>
+						{children}
+						<SidebarGroupChevron />
+					</>
+				) : (
+					children
 				),
 			},
 			props,
@@ -482,6 +530,46 @@ function SidebarGroupLabel({
 			sidebar: "group-label",
 		},
 	});
+}
+
+/**
+ * The drawer's pin control: a 28px round button that shows what pressing it does. A pin while the
+ * drawer floats pins it; an X while it is pinned closes it and unpins it. A tooltip says which. The
+ * apps keep the pinned state and translate the two labels.
+ */
+function SidebarPinButton({
+	pinned,
+	onPinnedChange,
+	labels,
+	className,
+	...props
+}: Omit<React.ComponentProps<typeof Button>, "children" | "onClick"> & {
+	pinned: boolean;
+	onPinnedChange: (pinned: boolean) => void;
+	labels: { pin: string; unpin: string };
+}) {
+	const label = pinned ? labels.unpin : labels.pin;
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className={cn("rounded-full", className)}
+						aria-label={label}
+						aria-pressed={pinned}
+						onClick={() => onPinnedChange(!pinned)}
+						{...props}
+					/>
+				}
+			>
+				{pinned ? <XIcon /> : <PinIcon />}
+			</TooltipTrigger>
+			<TooltipContent side="bottom">{label}</TooltipContent>
+		</Tooltip>
+	);
 }
 
 /** A small icon action in a group's header, for example "add". */
@@ -635,7 +723,11 @@ function SidebarMenuButton({
 	);
 }
 
-/** An icon action at a nav item's end; `showOnHover` reveals it on hover or focus only. */
+/**
+ * An icon action at a nav item's end: a 24px round cell on the drawer's shared right edge, so every
+ * trailing control (a row's menu, a disclosure) lines up. `showOnHover` reveals it on hover or focus
+ * with a mouse and keeps it visible on touch screens, whatever the width.
+ */
 function SidebarMenuAction({
 	className,
 	render,
@@ -650,9 +742,9 @@ function SidebarMenuAction({
 		props: mergeProps<"button">(
 			{
 				className: cn(
-					"text-sidebar-foreground ring-ring/25 peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-1 top-1.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 focus-visible:ring-3 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+					"text-sidebar-foreground ring-ring/25 peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 focus-visible:ring-3 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
 					showOnHover &&
-						"peer-data-active/menu-button:text-sidebar-accent-foreground group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100 md:opacity-0",
+						"peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/menu-item:opacity-100 pointer-fine:group-hover/menu-item:opacity-100",
 					className,
 				),
 			},
@@ -666,7 +758,10 @@ function SidebarMenuAction({
 	});
 }
 
-/** A count at a nav item's end, in `font-medium` tabular figures. */
+/**
+ * A count at a nav item's end, muted, in tabular figures, vertically centered on the row.
+ * It steps in to leave room for a `SidebarMenuAction` on the same item.
+ */
 function SidebarMenuBadge({
 	className,
 	...props
@@ -676,7 +771,7 @@ function SidebarMenuBadge({
 			data-slot="sidebar-menu-badge"
 			data-sidebar="menu-badge"
 			className={cn(
-				"text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground pointer-events-none absolute end-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1",
+				"text-muted-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground pointer-events-none absolute end-2 top-1/2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-md px-1 text-xs tabular-nums select-none group-has-data-[sidebar=menu-action]/menu-item:end-8 group-data-[collapsible=icon]:hidden",
 				className,
 			)}
 			{...props}
@@ -795,6 +890,7 @@ export {
 	SidebarFooter,
 	SidebarGroup,
 	SidebarGroupAction,
+	SidebarGroupChevron,
 	SidebarGroupContent,
 	SidebarGroupLabel,
 	SidebarHeader,
@@ -809,6 +905,7 @@ export {
 	SidebarMenuSub,
 	SidebarMenuSubButton,
 	SidebarMenuSubItem,
+	SidebarPinButton,
 	SidebarProvider,
 	SidebarRail,
 	SidebarSeparator,

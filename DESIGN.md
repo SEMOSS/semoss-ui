@@ -295,8 +295,10 @@ navigation, labels, and pinned or open state; the shell supplies the look.
 - **Menu button** (`LayoutAppMenuButton`): a round `secondary` icon button at the bar's start
   while the drawer is not pinned, followed by the brand (`LayoutAppBrand`: logo, then name). Click
   and hover both open the drawer.
-- **Drawer** (`LayoutAppDrawer`): a 288px libs/ui `Sidebar` (`collapsible="none"`) with a brand row
-  and pin button, the app's navigation groups, and a footer (Help, then the account row). Pinned,
+- **Drawer** (each app draws its own from libs/ui `Sidebar` parts, the same markup in `GlobalNav`, `CollaborationNavigation` and the client `Sidebar`): a 288px libs/ui `Sidebar` (`collapsible="none"`) with a brand row
+  and pin button (`SidebarPinButton`: a pin while the drawer floats, an X that closes and unpins it while pinned, with a tooltip naming its action), the app's navigation groups, and a footer (Help, then the account row). Groups
+  sit 16px apart under their muted labels and the drawer draws no rules between them; the scroll
+  list fades at its bottom edge instead (the Liquid Glass scroll edge effect). Every trailing control is a 24px cell on one right edge: `SidebarMenuAction` for a row's menu or disclosure (hover-only with a mouse, always on touch) and `SidebarMenuBadge` for a count; a group heading takes `SidebarGroupLabel expandable`, whose chevron hangs in the gutter. Apps add no spacing or wrapper spans of their own. Pinned,
   it is an aside in the page's row (only on wide screens); otherwise it opens over the page in a `Sheet` with no scrim
   and closes when the pointer leaves it, unless one of its menus is open. Closing returns focus to
   the menu button, unless something outside the drawer (search) has taken it. There is no

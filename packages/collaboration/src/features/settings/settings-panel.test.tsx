@@ -70,7 +70,7 @@ const mediaListeners = new Set<(event: { matches: boolean }) => void>();
 function SettingsTestShell() {
 	return (
 		<SidebarProvider>
-			<CollaborationSettingsLink isCollapsed={false} />
+			<CollaborationSettingsLink />
 			<Outlet />
 		</SidebarProvider>
 	);

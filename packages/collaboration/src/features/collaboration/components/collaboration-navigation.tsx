@@ -6,18 +6,23 @@ import {
 	Tags,
 	UsersRound,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { type CSSProperties, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { LayoutAppDrawer } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
 import {
+	SidebarContent,
+	SidebarFooter,
 	SidebarGroup,
+	SidebarGroupChevron,
+	SidebarHeader,
 	SidebarMenu,
+	SidebarMenuAction,
+	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	SidebarMenuSub,
-	SidebarMenuSubItem,
-	SidebarSeparator,
+	SidebarPinButton,
+	SidebarProvider,
+	Sidebar as SidebarRoot,
 } from "@semoss/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { cn } from "@semoss/ui/utils";
@@ -35,6 +40,9 @@ import { personaPath } from "@/lib/workspace-paths";
 import { CollaborationNavigationHeader } from "./collaboration-navigation-header";
 import { CollaborationProfileMenu } from "./collaboration-profile-menu";
 import { CollaborationSettingsLink } from "./collaboration-settings-link";
+
+/** The drawer is 288px wide, set on its provider. */
+const DRAWER_STYLE = { "--sidebar-width": "18rem" } as CSSProperties;
 
 interface CollaborationNavigationProps {
 	/** Whether the drawer is pinned beside the page instead of opening over it. */
@@ -62,7 +70,7 @@ interface CollaborationNavigationProps {
 }
 
 /**
- * The app's navigation in the shared `LayoutAppDrawer`, which owns pinning, the overlay, and closing
+ * The app's navigation in its own drawer, which owns pinning, the overlay, and closing
  * on pointer leave. The brand leads home, then the person's own Digital Twin and the personas they
  * share or were given, then Productivity: a group that folds away the work, the routines with their
  * recent runs, and the chats. The recent runs and the chats each start folded and open on their own.
@@ -160,14 +168,13 @@ export function CollaborationNavigation({
 			// the routines other people shared with them that they have not added
 			count: newRoutineShares,
 			isActive: pathname === "/routines",
-			// room for the recent runs' arrow, which lies over the row's end
-			className: "pe-9 pointer-coarse:pe-12",
 		},
 	];
 	// a chat or a run's room is one of the group's own, though no link of it is lit for one
 	const isInProductivity =
 		productivity.some((link) => link.isActive) ||
 		pathname.startsWith("/thread/");
+	// a row and its count; the count steps in for the toggle that may follow it
 	const renderLink = ({
 		to,
 		label,
@@ -175,172 +182,242 @@ export function CollaborationNavigation({
 		iconClassName,
 		count,
 		isActive,
-		className,
 	}: (typeof productivity)[number]) => (
-		<SidebarMenuButton
-			isActive={isActive}
-			render={
-				<Link
-					to={to}
-					aria-current={isActive ? "page" : undefined}
-					onClick={onNavigate}
-					aria-label={label}
-					className={className}
-				>
-					<Icon
-						className={cn("shrink-0", iconClassName)}
-						aria-hidden="true"
-					/>
-					<span className="truncate">{label}</span>
-					{count > 0 && (
-						<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
-							{count}
-						</span>
-					)}
-				</Link>
-			}
-		/>
+		<>
+			<SidebarMenuButton
+				isActive={isActive}
+				render={
+					<Link
+						to={to}
+						aria-current={isActive ? "page" : undefined}
+						onClick={onNavigate}
+						aria-label={label}
+					>
+						<Icon className={iconClassName} aria-hidden="true" />
+						<span>{label}</span>
+					</Link>
+				}
+			/>
+			{count > 0 && <SidebarMenuBadge>{count}</SidebarMenuBadge>}
+		</>
 	);
 	// at the end of the Routines row, which itself still opens the Routines page
 	const runsToggle = (
 		<Tooltip>
 			<TooltipTrigger
 				render={
-					<Button
+					<SidebarMenuAction
 						type="button"
-						variant="ghost"
-						size="icon-sm"
 						aria-label="Recent routines"
 						aria-expanded={areRunsOpen}
 						aria-controls={`${productivityId}-runs`}
-						className="text-muted-foreground absolute inset-y-0 end-0 my-auto pointer-coarse:size-11"
 						onClick={() =>
 							(onRoutinesOpenChange ?? setAreLocalRunsOpen)(
 								!areRunsOpen,
 							)
 						}
-					>
-						<ChevronRight
-							aria-hidden="true"
-							className={cn(areRunsOpen && "rotate-90")}
-						/>
-					</Button>
+					/>
 				}
-			/>
+			>
+				<ChevronRight
+					aria-hidden="true"
+					className={cn(areRunsOpen && "rotate-90")}
+				/>
+			</TooltipTrigger>
 			<TooltipContent side="right">Recent routines</TooltipContent>
 		</Tooltip>
 	);
-	return (
-		<LayoutAppDrawer
-			pinned={pinned}
-			open={open}
-			onOpenChange={onOpenChange}
-			onPinnedChange={onPinnedChange}
-			holdOpen={isAccountMenuOpen}
-			labels={{
-				pin: "Pin navigation",
-				unpin: "Unpin navigation",
-				title: "Navigation",
-			}}
-			brand={<CollaborationNavigationHeader onNavigate={onNavigate} />}
-			footer={
-				<>
-					<CollaborationSettingsLink
-						isCollapsed={false}
-						onNavigate={onNavigate}
-					/>
-					<CollaborationProfileMenu
-						onNavigate={onNavigate}
-						onOpenChange={setIsAccountMenuOpen}
-					/>
-				</>
-			}
+	const overlay = useRef<HTMLDivElement>(null);
+	const holdOpen = isAccountMenuOpen;
+	const labels = {
+		pin: "Pin navigation",
+		unpin: "Unpin navigation",
+		title: "Navigation",
+	};
+	const close = () => {
+		if (pinned || holdOpen) return;
+		onOpenChange(false);
+	};
+	const drawer = (
+		<SidebarProvider
+			defaultOpen
+			className="h-full min-h-0 w-full"
+			style={DRAWER_STYLE}
 		>
-			<nav aria-label="Main" className="shrink-0">
-				<SidebarGroup className="gap-1 pt-0 pb-0.5">
-					<SidebarMenu>
-						{links.map((link) => (
-							<SidebarMenuItem key={link.to}>
-								{renderLink(link)}
-							</SidebarMenuItem>
-						))}
-						<SidebarMenuItem>
-							<SidebarMenuButton
-								aria-expanded={isOpen}
-								aria-controls={`${productivityId}-links ${productivityId}-lists`}
-								// closed over the page that is open: the group is where the person is
-								isActive={!isOpen && isInProductivity}
-								aria-current={
-									!isOpen && isInProductivity
-										? "true"
-										: undefined
-								}
-								onClick={() =>
-									(
-										onProductivityOpenChange ??
-										setIsLocalOpen
-									)(!isOpen)
-								}
-							>
-								<ChevronRight
-									aria-hidden="true"
-									className={cn(isOpen && "rotate-90")}
-								/>
-								Productivity
-								{/* folded, the Routines row and its count are hidden, so the group carries it */}
-								{!isOpen && newRoutineShares > 0 && (
-									<span className="text-muted-foreground ml-auto shrink-0 text-xs font-normal tabular-nums">
-										{/* one whole phrase for a screen reader; the bare number is for the eye */}
-										<span className="sr-only">
-											{`, routines shared with you: ${newRoutineShares}`}
-										</span>
-										<span aria-hidden="true">
-											{newRoutineShares}
-										</span>
-									</span>
-								)}
-							</SidebarMenuButton>
-							<SidebarMenuSub
-								id={`${productivityId}-links`}
-								hidden={!isOpen}
-								className="mx-0 mt-0.5 translate-x-0 border-s-0 ps-6 pe-0"
-							>
-								{productivity.map((link) => (
-									<SidebarMenuSubItem key={link.to}>
-										{renderLink(link)}
-										{link.to === "/routines" && runsToggle}
-									</SidebarMenuSubItem>
-								))}
-							</SidebarMenuSub>
-						</SidebarMenuItem>
-					</SidebarMenu>
-				</SidebarGroup>
-			</nav>
-			<SidebarSeparator />
-			{/* the lists scroll on their own, so a long list never pushes the links or the footer away; kept
-			    mounted while folded, so a chat list read once is not read again */}
-			<div
-				id={`${productivityId}-lists`}
-				className={cn(
-					"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto ps-6 pt-1.5 pr-1",
-					!isOpen && "hidden",
-				)}
+			<SidebarRoot
+				collapsible="none"
+				className="h-full gap-1 p-3"
+				onMouseLeave={close}
+				data-testid="sidebar"
 			>
-				{/* under Routines, the last link, but scrolling with Chats; read while folded, so unfolding shows
+				<SidebarHeader data-testid="sidebar-header">
+					<div className="flex w-full items-center gap-3">
+						{
+							<CollaborationNavigationHeader
+								onNavigate={onNavigate}
+							/>
+						}
+						<SidebarPinButton
+							pinned={pinned}
+							labels={labels}
+							onPinnedChange={(next) => {
+								onPinnedChange(next);
+								// unpinning drops the drawer back to closed, unless a menu holds it
+								if (!next && !holdOpen) onOpenChange(false);
+							}}
+							data-testid="sidebar-pin-btn"
+						/>
+					</div>
+				</SidebarHeader>
+				<SidebarContent data-testid="sidebar-content">
+					<nav aria-label="Main" className="shrink-0">
+						<SidebarGroup className="gap-1 pt-0 pb-0.5">
+							<SidebarMenu>
+								{links.map((link) => (
+									<SidebarMenuItem key={link.to}>
+										{renderLink(link)}
+									</SidebarMenuItem>
+								))}
+								<SidebarMenuItem>
+									<SidebarMenuButton
+										// reads as a group label with its chevron in the gutter, like the other drawers
+										className="text-muted-foreground relative text-xs font-medium"
+										aria-expanded={isOpen}
+										aria-controls={`${productivityId}-links ${productivityId}-lists`}
+										// closed over the page that is open: the group is where the person is
+										isActive={!isOpen && isInProductivity}
+										aria-current={
+											!isOpen && isInProductivity
+												? "true"
+												: undefined
+										}
+										onClick={() =>
+											(
+												onProductivityOpenChange ??
+												setIsLocalOpen
+											)(!isOpen)
+										}
+									>
+										<SidebarGroupChevron />
+										Productivity
+										{/* one whole phrase for a screen reader; the bare number is the badge's, for the eye */}
+										{!isOpen && newRoutineShares > 0 && (
+											<span className="sr-only">
+												{`, routines shared with you: ${newRoutineShares}`}
+											</span>
+										)}
+									</SidebarMenuButton>
+									{/* folded, the Routines row and its count are hidden, so the group carries it */}
+									{!isOpen && newRoutineShares > 0 && (
+										<SidebarMenuBadge aria-hidden="true">
+											{newRoutineShares}
+										</SidebarMenuBadge>
+									)}
+									<SidebarMenu
+										id={`${productivityId}-links`}
+										hidden={!isOpen}
+										className="mt-0.5"
+									>
+										{productivity.map((link) => (
+											<SidebarMenuItem key={link.to}>
+												{renderLink(link)}
+												{link.to === "/routines" &&
+													runsToggle}
+											</SidebarMenuItem>
+										))}
+									</SidebarMenu>
+								</SidebarMenuItem>
+							</SidebarMenu>
+						</SidebarGroup>
+					</nav>
+					{/* the lists scroll on their own, so a long list never pushes the links or the footer away; kept
+			    mounted while folded, so a chat list read once is not read again */}
+					<div
+						id={`${productivityId}-lists`}
+						className={cn(
+							"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-1.5 pr-1",
+							!isOpen && "hidden",
+						)}
+					>
+						{/* under Routines, the last link, but scrolling with Chats; read while folded, so unfolding shows
 				    the runs at once */}
-				<div
-					id={`${productivityId}-runs`}
-					hidden={!areRunsOpen}
-					className="shrink-0"
-				>
-					<RoutineRecentRuns onNavigate={onNavigate} />
-				</div>
-				<ChatHistoryList
-					isOpen={isSessionsOpen}
-					onOpenChange={onSessionsOpenChange}
-					onNavigate={onNavigate}
-				/>
-			</div>
-		</LayoutAppDrawer>
+						<div
+							id={`${productivityId}-runs`}
+							hidden={!areRunsOpen}
+							className="shrink-0"
+						>
+							<RoutineRecentRuns onNavigate={onNavigate} />
+						</div>
+						<ChatHistoryList
+							isOpen={isSessionsOpen}
+							onOpenChange={onSessionsOpenChange}
+							onNavigate={onNavigate}
+						/>
+					</div>
+				</SidebarContent>
+				<SidebarFooter data-testid="sidebar-footer">
+					{
+						<>
+							<CollaborationSettingsLink
+								onNavigate={onNavigate}
+							/>
+							<CollaborationProfileMenu
+								onNavigate={onNavigate}
+								onOpenChange={setIsAccountMenuOpen}
+							/>
+						</>
+					}
+				</SidebarFooter>
+			</SidebarRoot>
+		</SidebarProvider>
 	);
+	// pinned, the drawer sits in the page; otherwise it opens over the page with no scrim and closes
+	// when the pointer leaves it, unless a menu of its own is open
+	const shell = pinned ? (
+		<aside
+			className="relative z-10 flex h-full w-72 shrink-0 flex-col"
+			data-testid="sidebar-pinned"
+		>
+			{drawer}
+		</aside>
+	) : (
+		<Sheet
+			open={open}
+			onOpenChange={(next) => {
+				if (next) onOpenChange(true);
+				else close();
+			}}
+		>
+			<SheetContent
+				aria-describedby={undefined}
+				side="left"
+				scrim={false}
+				bare
+				showCloseButton={false}
+				ref={overlay}
+				// Controlled, so Base UI has no trigger to return focus to: hand it back to the menu
+				// button, unless something outside the drawer (search opening over it) already took it.
+				finalFocus={() => {
+					const active = document.activeElement;
+					if (
+						active &&
+						active !== document.body &&
+						!overlay.current?.contains(active)
+					)
+						return false;
+					return (
+						document.querySelector<HTMLElement>(
+							"[data-slot=layout-app-menu-button]",
+						) ?? true
+					);
+				}}
+				className="w-72 max-w-none gap-0 p-0 data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
+				data-testid="sidebar-overlay"
+			>
+				<SheetTitle className="sr-only">{labels.title}</SheetTitle>
+				{drawer}
+			</SheetContent>
+		</Sheet>
+	);
+	return shell;
 }

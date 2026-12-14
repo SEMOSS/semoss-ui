@@ -7,22 +7,19 @@ import {
 } from "@semoss/ui/sidebar";
 
 interface CollaborationSettingsLinkProps {
-	/** Compact navigation shows only the settings icon. */
-	isCollapsed: boolean;
 	/** Closes the mobile navigation after selecting a destination. */
 	onNavigate?: () => void;
 }
 
 /** One entry point for preferences and setup (filing, people, memory, sources). */
 export function CollaborationSettingsLink({
-	isCollapsed,
 	onNavigate,
 }: CollaborationSettingsLinkProps) {
 	const { pathname } = useLocation();
 	const isActive =
 		pathname.startsWith("/settings") || pathname.startsWith("/brain");
 	return (
-		<SidebarMenu className={isCollapsed ? "items-center" : undefined}>
+		<SidebarMenu>
 			<SidebarMenuItem>
 				<SidebarMenuButton
 					isActive={isActive}
@@ -38,7 +35,7 @@ export function CollaborationSettingsLink({
 					}
 				>
 					<Settings2 aria-hidden="true" />
-					{!isCollapsed && <span>Settings</span>}
+					<span>Settings</span>
 				</SidebarMenuButton>
 			</SidebarMenuItem>
 		</SidebarMenu>

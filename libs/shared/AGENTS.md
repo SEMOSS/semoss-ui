@@ -32,9 +32,9 @@ parts, tool views, the activity log. **Check here first** before building a doma
   takes Retry from `useSessionRetry()`) in the one layout ([DESIGN.md: Sign In](../../DESIGN.md#sign-in)).
 - **The login form's strings are the shared `login` namespace.** Every app that can show it lists
   `login` in its loader map's `ns`, since it renders before anything else loads.
-- **One app shell.** Every app's top bar, menu button, brand, and navigation drawer come from
-  `features/layout/` ([DESIGN.md: App Shell](../../DESIGN.md#app-shell)). The app owns the
-  pinned and open state, its persistence, and the translated labels. The drawer hands focus back
+- **One app shell.** Every app's top bar, menu button, and brand come from
+  `features/layout/`; each app draws its own navigation drawer from libs/ui `Sidebar` parts ([DESIGN.md: App Shell](../../DESIGN.md#app-shell)). The app owns the
+  pinned and open state, its persistence, and the translated labels. The apps' drawers hand focus back
   to the element with `data-slot="layout-app-menu-button"`, so an app renders one
   `LayoutAppMenuButton` at a time.
 - **`PersonIdentity` is the only way to show a person.** Extend it; do not build another row or

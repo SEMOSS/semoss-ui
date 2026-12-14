@@ -24,7 +24,7 @@ connectors, and agents.
 
 | Part | Name in code |
 |---|---|
-| Navigation drawer | **`GlobalNav`**, the shared `LayoutAppDrawer`; `MainLayout` caches the pin preference (`sidebar--isPinned`) |
+| Navigation drawer | **`GlobalNav`**, the app's own libs/ui drawer; `MainLayout` caches the pin preference (`sidebar--isPinned`) |
 | Top bar | **`LayoutAppBar`** in `MainLayout`; a room fills its slots through `PageHeaderContext` |
 | Right-hand dock | **Workbench** (`RoomWorkbench`); "Workspace" in UI copy; `RoomStore` still says `sidebar` on purpose |
 | Messages and composer | **conversation** (`RoomContent`); "Chat" is the mode |
