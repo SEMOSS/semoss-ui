@@ -7,21 +7,23 @@ import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
  * holds, with the same login type and id. It reads the SDK's logins as they
  * are, without reading them again, so every row of a long list can use it.
  *
- * @returns A check taking a person's login type, such as NATIVE, and id.
+ * @returns A check taking a person's login type, such as NATIVE, and their id.
  */
 export const useIsCurrentLogin = (): ((
-	type: string,
-	id: string,
+	type: string | null | undefined,
+	id: string | null | undefined,
 ) => boolean) => {
 	const accountIds = useStoreSelector(
 		Session.logins,
 		(snapshot) => snapshot.accountIds,
 	);
 	return useCallback(
-		(type: string, id: string) =>
-			Boolean(type) &&
-			Boolean(id) &&
-			accountIds[type.toUpperCase()] === id,
+		(type: string | null | undefined, id: string | null | undefined) => {
+			if (!id || !type) {
+				return false;
+			}
+			return accountIds[type.toUpperCase()] === id;
+		},
 		[accountIds],
 	);
 };

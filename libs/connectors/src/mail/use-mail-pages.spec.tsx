@@ -223,13 +223,14 @@ const listing = { ...defaults, from: "ada", sinceDays: 30, search: "budget" };
 
 it("reads a whole listing page after page as one entry a thread, with the filters it is given", async () => {
 	read.mockResolvedValueOnce(threadPage(["a", "a", "b"], true));
-	// an email that belongs to no conversation cannot be read as a thread
+	// an email that belongs to no conversation cannot be read as a thread: it is taken by itself
 	read.mockResolvedValueOnce(threadPage(["b", undefined, "c"], false));
 	await expect(readMailThreads("origin", listing)).resolves.toEqual({
 		// the first email a listing gives of a thread is its newest
 		threads: [
 			{ conversationId: "a", subject: "Subject a 0" },
 			{ conversationId: "b", subject: "Subject b 2" },
+			{ messageId: "alone-1" },
 			{ conversationId: "c", subject: "Subject c 2" },
 		],
 		isCapped: false,
@@ -245,6 +246,28 @@ it("reads a whole listing page after page as one entry a thread, with the filter
 	}
 	// by what the server counted, not by what could be read
 	expect(read.mock.calls[1]?.[0]).toContain("offset=[3]");
+});
+
+it("takes every email of a listing that holds no conversations, as an Online Archive folder does, once each", async () => {
+	// the archive's emails come without a conversation, under ids of their own
+	const archived = (ids: string[], hasMore: boolean) => ({
+		count: ids.length,
+		hasMore,
+		messages: ids.map((id) => ({ id, subject: `Subject ${id}` })),
+	});
+	read.mockResolvedValueOnce(archived(["archive:1", "archive:2"], true));
+	// a mailbox that changed between two pages lists an email again
+	read.mockResolvedValueOnce(archived(["archive:2", "archive:3"], false));
+	await expect(
+		readMailThreads("origin", { ...defaults, folder: "archive:f-1" }),
+	).resolves.toEqual({
+		threads: [
+			{ messageId: "archive:1" },
+			{ messageId: "archive:2" },
+			{ messageId: "archive:3" },
+		],
+		isCapped: false,
+	});
 });
 
 it("stops at its thread limit and says whether more may follow", async () => {

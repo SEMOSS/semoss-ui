@@ -1,3 +1,4 @@
+import type { PermissionLogin } from "@semoss/sdk";
 import {
 	Env,
 	get,
@@ -132,10 +133,19 @@ export const editInsightUserPermissions = async (
 	return response;
 };
 
+/**
+ * Takes people's access to an insight away.
+ *
+ * @param admin - Whether to use the admin endpoint
+ * @param id - The insight
+ * @param people - The people, each by user id and login type
+ * @param projectId - The project the insight belongs to
+ * @returns The server's answer
+ */
 export const removeInsightUserPermissions = async (
 	admin: boolean,
 	id: string,
-	userIds: string[],
+	people: PermissionLogin[],
 	projectId: string,
 ) => {
 	let url = `${Env.MODULE}/api/auth/`;
@@ -147,7 +157,10 @@ export const removeInsightUserPermissions = async (
 	const postData = {
 		projectId: projectId,
 		insightId: id,
-		ids: userIds,
+		ids: people.map(({ id: userId, type }) => ({
+			id: userId,
+			type: type ?? null,
+		})),
 	};
 
 	const response = await post<{

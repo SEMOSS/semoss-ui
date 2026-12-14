@@ -5,6 +5,7 @@ import {
 } from "@semoss/i18n";
 import { Env } from "@semoss/sdk/react";
 import { ThemeProvider, Toaster } from "@semoss/ui/next";
+import { BrandSync } from "./components/common/brand";
 import { Router } from "./pages/router";
 
 // The server writes MODULE into index.html (semoss-env tag, read when the SDK
@@ -26,6 +27,7 @@ export const App = () => (
 			defaultTheme="light"
 			storageKey="smss-ui-theme-collaboration"
 		>
+			<BrandSync />
 			<div className="min-h-screen">
 				<Router />
 			</div>

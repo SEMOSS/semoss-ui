@@ -17,9 +17,51 @@ const filterValue = (
 	engineTypes: [],
 	accessReasons: [],
 	filterUserId: "",
+	filterUserType: "",
 	roomId: "",
 	searchTerm: "",
 	...overrides,
+});
+
+describe("the user filter", () => {
+	it("sends the picked person's id and login type", () => {
+		const pixel = buildAuditLogReportPixel(
+			filterValueToReportParams(
+				filterValue({
+					filterUserId: "ada",
+					filterUserType: "MICROSOFT",
+				}),
+			),
+			50,
+			0,
+		);
+
+		expect(pixel).toContain('"filterUserId":"ada"');
+		expect(pixel).toContain('"filterUserType":"MICROSOFT"');
+	});
+
+	it("sends no login type without a person", () => {
+		const pixel = buildAuditLogReportPixel(
+			filterValueToReportParams(
+				filterValue({ filterUserType: "MICROSOFT" }),
+			),
+			50,
+			0,
+		);
+
+		expect(pixel).not.toContain('"filterUserType"');
+	});
+
+	it("scopes the option lists to the picked person's login", () => {
+		const pixel = buildFilterOptionListPixel({
+			filterName: "methodName",
+			scope: { engineId: "orders-model" },
+			filterUserId: "ada",
+			filterUserType: "MICROSOFT",
+		});
+
+		expect(pixel).toContain('"filterUserType":"MICROSOFT"');
+	});
 });
 
 describe("the access reason filter", () => {

@@ -25,7 +25,10 @@ interface ToolsDefaultViewProps {
 	/** Room */
 	room: RoomStore;
 
-	/** Id of the app */
+	/**
+	 * Id of the project or engine that holds the tool, or empty for a platform
+	 * tool, such as ReadFile, which belongs to neither
+	 */
 	app: string;
 
 	/** Id of the message */
@@ -56,6 +59,12 @@ export const ToolsDefaultView = observer(
 		/*
 		 * Library hooks
 		 */
+		// The schema comes from the tool list of the project or engine that holds
+		// the tool, read the way ToolsView reads its info. A platform tool has
+		// neither, so nothing is read for it.
+		const engineType = tool.json._meta?.SMSS_ENGINE_TYPE;
+		const owner =
+			!engineType || engineType === "PROJECT" ? "project" : "engine";
 		const getMCP = usePixel<{
 			tools: {
 				name: string;
@@ -66,7 +75,7 @@ export const ToolsDefaultView = observer(
 					required?: string[];
 				};
 			}[];
-		}>(`GetMCPTools(project=["${app}"]);`, {
+		}>(app ? `GetMCPTools(${owner}=${JSON.stringify([app])});` : "", {
 			data: {
 				tools: [
 					{
@@ -154,6 +163,9 @@ export const ToolsDefaultView = observer(
 		// The call is over (succeeded or not), so the form is no longer actionable
 		// and the arguments it ran with become part of the record to display.
 		const hasExecuted = showResponse || toolFailed;
+		// A platform tool has no schema to build a form from, so it shows the
+		// arguments it was called with, as a finished call does.
+		const showsInputForm = !hasExecuted && Boolean(app);
 
 		/*
 		 * Functions
@@ -338,12 +350,12 @@ export const ToolsDefaultView = observer(
 					description={foundTool?.description}
 					inputSchema={foundTool?.inputSchema}
 					inputContent={
-						!hasExecuted ? (
+						showsInputForm ? (
 							<div className="h-full overflow-auto px-1 pb-2">
 								{getMCP.status === "ERROR" ||
 								(getMCP.status === "SUCCESS" && !foundTool) ? (
 									<div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-										<p className="font-semibold text-destructive text-lg">
+										<p className="text-destructive text-lg font-semibold">
 											{t("form.schemaLoadFailed")}
 										</p>
 										<p className="text-muted-foreground text-sm">
@@ -361,7 +373,7 @@ export const ToolsDefaultView = observer(
 											{Object.keys(properties).length ===
 												0 &&
 												!scriptForBrowserAutomation && (
-													<p className="py-8 text-center text-muted-foreground text-sm">
+													<p className="text-muted-foreground py-8 text-center text-sm">
 														{t("form.noParameters")}
 													</p>
 												)}
@@ -369,8 +381,8 @@ export const ToolsDefaultView = observer(
 											{renderFields(requiredFields, true)}
 
 											{scriptForBrowserAutomation && (
-												<div className="space-y-3 rounded-md border bg-muted/50 p-4">
-													<h3 className="font-semibold text-base">
+												<div className="bg-muted/50 space-y-3 rounded-md border p-4">
+													<h3 className="text-base font-semibold">
 														{t(
 															"playwright.details",
 														)}
@@ -383,7 +395,7 @@ export const ToolsDefaultView = observer(
 																)}
 																:
 															</span>
-															<span className="ms-2 text-muted-foreground">
+															<span className="text-muted-foreground ms-2">
 																{app}
 															</span>
 														</div>
@@ -394,7 +406,7 @@ export const ToolsDefaultView = observer(
 																)}
 																:
 															</span>
-															<span className="ms-2 text-muted-foreground">
+															<span className="text-muted-foreground ms-2">
 																{
 																	scriptForBrowserAutomation
 																}
@@ -460,7 +472,7 @@ export const ToolsDefaultView = observer(
 									</div>
 								) : (
 									<div className="flex flex-col items-center justify-center gap-2 py-12">
-										<Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+										<Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
 										<p className="text-muted-foreground text-sm">
 											{t("form.schemaLoading")}
 										</p>
@@ -479,7 +491,7 @@ export const ToolsDefaultView = observer(
 					<DialogContent>
 						<DialogHeader>
 							<DialogTitle className="flex items-center gap-2">
-								<AlertCircle className="h-5 w-5 text-warning" />
+								<AlertCircle className="text-warning h-5 w-5" />
 								{t("extension.required")}
 							</DialogTitle>
 							<DialogDescription>
@@ -487,10 +499,10 @@ export const ToolsDefaultView = observer(
 							</DialogDescription>
 						</DialogHeader>
 						<div className="space-y-3 py-4">
-							<p className="font-medium text-sm">
+							<p className="text-sm font-medium">
 								{t("extension.stepsTitle")}
 							</p>
-							{/* biome-ignore lint/nursery/useSortedClasses: order is correct */}
+							{/* biome-ignore lint/nursery/useTailwindSortedClasses: order is correct */}
 							<ol className="ms-2 list-inside list-decimal space-y-2 text-sm text-muted-foreground">
 								<li>{t("extension.step1")}</li>
 								<li>{t("extension.step2")}</li>

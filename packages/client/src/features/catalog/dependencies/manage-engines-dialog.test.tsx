@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@semoss/sdk/react", () => ({
 	runPixel: mocks.runPixel,
-	useDebouncedValue: (value: string) => value,
 	useIteratorPixel: (
 		_pixel: unknown,
 		_next: unknown,

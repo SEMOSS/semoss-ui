@@ -196,6 +196,28 @@ describe("LoginForm", () => {
 		);
 	});
 
+	it.each([
+		{ name: "the page it is given", returnUrl: "#/app" },
+		{ name: "its own page when given none", returnUrl: undefined },
+	])("signs in with SAML, coming back to $name", async ({ returnUrl }) => {
+		mocks.providers = [
+			{ provider: "saml", name: "SAML", label: "SAML", isOauth: false },
+		];
+		mocks.login.mockResolvedValue(false);
+		render(<LoginForm returnUrl={returnUrl} />);
+
+		fireEvent.click(screen.getByRole("button", { name: "SAML" }));
+
+		await waitFor(() =>
+			expect(mocks.login).toHaveBeenCalledWith({
+				type: "saml",
+				returnUrl: returnUrl,
+			}),
+		);
+		expect(mocks.toastSuccess).not.toHaveBeenCalled();
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
 	it("shows a refused OAuth sign in", async () => {
 		mocks.login.mockRejectedValue(new Error("Popup blocked"));
 		render(<LoginForm />);

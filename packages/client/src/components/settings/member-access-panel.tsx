@@ -122,7 +122,7 @@ export const MemberAccessPanel = ({
 
 	// A muted "label: value" line with a ghost copy button (mirrors user-popover).
 	const copyableField = (label: string, value: string) => (
-		<div className="flex min-w-0 items-center gap-1 text-muted-foreground text-sm">
+		<div className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
 			<span className="shrink-0">{label}:</span>
 			<span className="truncate">{value}</span>
 			<Button
@@ -170,7 +170,7 @@ export const MemberAccessPanel = ({
 					</AvatarFallback>
 				</Avatar>
 				<div className="flex min-w-0 flex-col leading-tight">
-					<span className="truncate font-semibold text-base">
+					<span className="truncate text-base font-semibold">
 						{displayName}
 					</span>
 					{copyableField("id", member.id)}
@@ -183,7 +183,7 @@ export const MemberAccessPanel = ({
 					<div className="flex items-center gap-2">
 						<Lock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
 						<div className="flex flex-col">
-							<span className="font-medium text-sm">
+							<span className="text-sm font-medium">
 								This user is locked
 							</span>
 							<span className="text-muted-foreground text-xs">
@@ -229,11 +229,19 @@ export const MemberAccessPanel = ({
 				) : null}
 
 				{view === "PROJECT" ? (
-					<MemberResourceAccess kind="PROJECT" userId={member.id} />
+					<MemberResourceAccess
+						kind="PROJECT"
+						userId={member.id}
+						userType={member.type}
+					/>
 				) : null}
 
 				{view === "ENGINE" ? (
-					<MemberResourceAccess kind="ENGINE" userId={member.id} />
+					<MemberResourceAccess
+						kind="ENGINE"
+						userId={member.id}
+						userType={member.type}
+					/>
 				) : null}
 
 				{view === "INSIGHT" ? (
@@ -266,14 +274,14 @@ export const MemberAccessPanel = ({
 													<span className="truncate font-medium">
 														{selectedApp.name}
 													</span>
-													<span className="truncate text-muted-foreground text-xs">
+													<span className="text-muted-foreground truncate text-xs">
 														id: {selectedApp.id}
 													</span>
 												</div>
 												<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
 											</div>
 										) : (
-											<span className="flex w-full items-center text-muted-foreground">
+											<span className="text-muted-foreground flex w-full items-center">
 												Select a project to manage its
 												insights
 												<ChevronDown className="ms-auto size-4 shrink-0 opacity-70" />
@@ -349,7 +357,7 @@ export const MemberAccessPanel = ({
 																	<span className="truncate font-medium">
 																		{name}
 																	</span>
-																	<span className="truncate text-muted-foreground text-xs">
+																	<span className="text-muted-foreground truncate text-xs">
 																		id:{" "}
 																		{
 																			project.project_id
@@ -387,10 +395,11 @@ export const MemberAccessPanel = ({
 							<MemberResourceAccess
 								kind="INSIGHT"
 								userId={member.id}
+								userType={member.type}
 								projectId={insightProjectId}
 							/>
 						) : (
-							<div className="flex h-24 items-center justify-center text-muted-foreground text-sm">
+							<div className="text-muted-foreground flex h-24 items-center justify-center text-sm">
 								Select a project to view and edit its insight
 								access
 							</div>

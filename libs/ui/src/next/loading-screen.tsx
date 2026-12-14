@@ -24,6 +24,11 @@ const LoadingScreenContext = createContext<
 	LoadingScreenContextType | undefined
 >(undefined);
 
+/**
+ * Reads the nearest `LoadingScreen`: whether it shows, and `start`/`stop` to
+ * count a piece of work in and out (it shows while any is counted) or `set`
+ * to show or clear it outright.
+ */
 export function useLoadingScreen() {
 	const ctx = useContext(LoadingScreenContext);
 	if (!ctx)
@@ -72,7 +77,7 @@ function LoadingScreenRoot({ relative = false, children }: LoadingScreenProps) {
 			{loading && (
 				<div
 					className={cn(
-						"z-[1501] flex items-center justify-center bg-white/50",
+						"bg-background/50 z-[1501] flex items-center justify-center",
 						relative ? "absolute inset-0" : "fixed inset-0",
 					)}
 				>
@@ -97,6 +102,7 @@ interface TriggerProps {
 	description?: React.ReactNode;
 }
 
+/** Shows the nearest `LoadingScreen` while rendered, with an optional message. */
 function LoadingScreenTrigger({ message, description }: TriggerProps) {
 	const { set } = useLoadingScreen();
 
@@ -108,6 +114,12 @@ function LoadingScreenTrigger({ message, description }: TriggerProps) {
 	return null;
 }
 
+/**
+ * A loading overlay laid over its children, which stay mounted underneath,
+ * so a refresh never rebuilds what it covers. It covers the viewport, or its
+ * nearest positioned parent with `relative`. `LoadingScreen.Trigger` shows it
+ * for as long as the trigger is rendered.
+ */
 export const LoadingScreen = Object.assign(LoadingScreenRoot, {
 	Trigger: LoadingScreenTrigger,
 });

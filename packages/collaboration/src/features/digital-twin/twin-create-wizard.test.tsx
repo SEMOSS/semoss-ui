@@ -7,14 +7,16 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type {
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
 	MailboxViewProps,
 } from "@semoss/connectors";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
+import { clearTwinCreateDraft } from "./twin-create-draft";
 import { TwinCreateWizard } from "./twin-create-wizard";
 
 // one insight, as the provider gives: a viewer saves into it, and the create copies out of the same one
@@ -27,6 +29,7 @@ const uploadToPage = vi.hoisted(() => vi.fn());
 // saving a found item reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 const saveAttachments = vi.hoisted(() => vi.fn());
+const readWithSubfolders = vi.hoisted(() => vi.fn());
 
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -84,6 +87,7 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 										{ conversationId: "c-2" },
 									],
 									isCapped: false,
+									readWithSubfolders,
 								})
 							}
 						>
@@ -152,6 +156,9 @@ const copies = (): string[] =>
 		.map(([statement]) => String(statement))
 		.filter((statement) => statement.startsWith("Copy("));
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answers = {
 		AddDigitalTwin: "twin-1",
@@ -192,18 +199,25 @@ beforeEach(() => {
 	saveAttachments.mockReset();
 	index.request.mockReset();
 	index.twinId = undefined;
+	// each test starts in a browser that keeps no draft, on the first page
+	clearTwinCreateDraft(OWNER);
+	localStorage.clear();
+	insight.insightId = "insight-1";
 	// jsdom has no object URLs; the preview only needs an address
 	URL.createObjectURL = vi.fn(() => "blob:preview");
 	URL.revokeObjectURL = vi.fn();
 });
 afterEach(cleanup);
 
-function renderWizard(hasPersona = false) {
+const OWNER = "robin@example.com";
+
+function renderWizard(hasPersona = false, person = OWNER) {
 	const onOpenSettings = vi.fn();
 	render(
 		<MemoryRouter>
 			<TwinCreateWizard
 				ownerName="Robin Reyes"
+				person={person}
 				skills={[
 					{
 						id: "skill-1",
@@ -218,6 +232,20 @@ function renderWizard(hasPersona = false) {
 	);
 	return { onOpenSettings, user: userEvent.setup() };
 }
+
+/** Leave the page for another one, which keeps the page's files and a chosen image in hand. */
+const leave = cleanup;
+/** Reload: only what the browser stored is left, on a new page with files of its own. */
+function reload(): void {
+	cleanup();
+	const key = localStorage.key(0) ?? "";
+	const stored = localStorage.getItem(key) ?? "";
+	clearTwinCreateDraft(OWNER);
+	localStorage.setItem(key, stored);
+	insight.insightId = "insight-2";
+}
+const restoredNote = () => screen.queryByRole("alert");
+const saveStatus = () => screen.getByRole("status", { name: "Save status" });
 
 type User = ReturnType<typeof userEvent.setup>;
 const step = (name: string) => screen.getByRole("heading", { level: 2, name });
@@ -987,7 +1015,8 @@ it("keeps instructions an owner wrote whichever way the persona switch is, and s
 	expect(reviewOf("Instructions")).toHaveTextContent("Answer in Dutch.");
 	cleanup();
 
-	const plain = renderWizard();
+	// someone else, in a browser that keeps nothing of the first one's
+	const plain = renderWizard(false, "sam@example.com");
 	await plain.user.type(nameField(), "Robin Twin");
 	await plain.user.click(next("Voice"));
 	expect(screen.queryByRole("switch", { name: "Use My Style" })).toBeNull();
@@ -1001,8 +1030,14 @@ it("keeps instructions an owner wrote whichever way the persona switch is, and s
 	expect(reviewOf("Instructions")).toHaveTextContent("None");
 });
 
-it("chooses a whole Outlook folder for the new persona after a go-ahead, to be copied when it is created", async () => {
+it("chooses an Outlook folder and its subfolders for the new persona, to be copied when it is created", async () => {
 	const said = vi.spyOn(toast, "success").mockImplementation(() => "");
+	readWithSubfolders.mockResolvedValue({
+		threads: ["c-1", "c-2", "nested"].map((conversationId) => ({
+			conversationId,
+		})),
+		isCapped: false,
+	});
 	saveItem.mockImplementation(
 		async (_insightId: string, item: { conversationId: string }) => ({
 			path: `${item.conversationId}.md`,
@@ -1019,15 +1054,159 @@ it("chooses a whole Outlook folder for the new persona after a go-ahead, to be c
 			name: "Choose 2 Conversations for the New Persona?",
 		}),
 	);
+	expect(readWithSubfolders).not.toHaveBeenCalled();
+	await user.click(
+		dialog.getByRole("checkbox", { name: "Include subfolders" }),
+	);
 	expect(saveItem).not.toHaveBeenCalled();
-	await user.click(dialog.getByRole("button", { name: "Choose 2" }));
+	await user.click(await dialog.findByRole("button", { name: "Choose 3" }));
 	await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	// each is in the page's files, waiting with what was picked one by one; nothing is created yet
-	expect(place(/What you chose/)).toHaveTextContent("2");
+	expect(place(/What you chose/)).toHaveTextContent("3");
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"c-1",
+		"c-2",
+		"nested",
+	]);
 	expect(ran()).not.toContain("AddDigitalTwin");
 	expect(said).toHaveBeenCalledExactlyOnceWith(
-		"Chose 2 conversations for the new persona. They are added when the new persona is created.",
+		"Chose 3 conversations for the new persona. They are added when the new persona is created.",
 		{ description: undefined },
 	);
 	said.mockRestore();
+});
+
+it("brings back what was entered and the step when the owner returns, until they start over", async () => {
+	const first = renderWizard();
+	expect(saveStatus()).toHaveTextContent(
+		"Your draft is saved in this browser as you go.",
+	);
+	await first.user.type(nameField(), "Robin Twin");
+	await first.user.click(next("Voice"));
+	await first.user.type(
+		screen.getByLabelText("Greeting"),
+		"Ask me anything.",
+	);
+	leave();
+
+	const { user } = renderWizard();
+	expect(step("How should it answer?")).toBeVisible();
+	expect(nameField()).toHaveValue("Robin Twin");
+	expect(screen.getByLabelText("Greeting")).toHaveValue("Ask me anything.");
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back.",
+	);
+	// nothing was created or read to bring it back
+	expect(insight.actions.run).not.toHaveBeenCalled();
+
+	await user.click(screen.getByRole("button", { name: "Start Over" }));
+	expect(step("Who is the new persona?")).toHaveFocus();
+	expect(nameField()).toHaveValue("");
+	expect(screen.getByLabelText("Greeting")).toHaveValue("");
+	expect(restoredNote()).toBeNull();
+	leave();
+
+	// started over, there is nothing to bring back; nor is there for a page that was only opened
+	renderWizard();
+	expect(step("Who is the new persona?")).toBeVisible();
+	expect(nameField()).toHaveValue("");
+	expect(restoredNote()).toBeNull();
+});
+
+it("keeps the image and what was chosen across a look at another page, and says what a reload could not keep", async () => {
+	const first = renderWizard();
+	await first.user.upload(
+		screen.getByLabelText("Image"),
+		new File(["x"], "robin.png", { type: "image/png" }),
+	);
+	await reachKnowledge(first.user);
+	await first.user.click(
+		screen.getByRole("button", { name: "Save to Persona" }),
+	);
+	await first.user.click(place("Teams chats"));
+	await first.user.click(
+		screen.getByRole("button", { name: "Save to Persona" }),
+	);
+	leave();
+
+	const back = renderWizard();
+	expect(step("What should it know?")).toBeVisible();
+	expect(place(/What you chose/)).toHaveTextContent("2");
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back.",
+	);
+	await back.user.click(next("Review"));
+	expect(reviewOf("Name and image")?.querySelector("img")).toHaveAttribute(
+		"src",
+		"blob:preview",
+	);
+
+	reload();
+	renderWizard();
+	expect(step("Ready to bring it to life?")).toBeVisible();
+	expect(nameField()).toHaveValue("Robin Twin");
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back, except its image and the 2 items you chose for it to know, which you can choose again.",
+	);
+	expect(reviewOf("Name and image")?.querySelector("img")).toBeNull();
+	expect(reviewOf("What it knows")).toHaveTextContent("Nothing yet.");
+});
+
+it("forgets the draft once the persona is made", async () => {
+	const { user } = renderWizard();
+	await reachKnowledge(user);
+	await user.click(next("Review"));
+	await create(user);
+	await screen.findByRole("heading", { level: 1, name: "Meet Robin Twin" });
+	leave();
+
+	renderWizard();
+	expect(nameField()).toHaveValue("");
+	expect(restoredNote()).toBeNull();
+});
+
+it("comes back to finish a persona whose setup failed, not to create it a second time", async () => {
+	answers.EditWorkspace = new Error("The agent is locked");
+	const first = renderWizard();
+	await first.user.type(nameField(), "Robin Twin");
+	await first.user.click(next("Voice"));
+	await first.user.type(
+		screen.getByLabelText("Greeting"),
+		"Ask me anything.",
+	);
+	await first.user.click(next("Abilities"));
+	await first.user.click(next("Knowledge"));
+	await first.user.click(next("Review"));
+	await create(first.user);
+	await screen.findByRole("button", { name: "Finish setting up" });
+	reload();
+
+	delete answers.EditWorkspace;
+	insight.actions.run.mockClear();
+	const { user } = renderWizard();
+	expect(restoredNote()).toHaveTextContent(
+		"You started this persona earlier, and what you entered is back. It has been created, and its setup is still to finish on the last step.",
+	);
+	await user.click(screen.getByRole("button", { name: "Finish setting up" }));
+	expect(
+		await screen.findByRole("heading", {
+			level: 1,
+			name: "Meet Robin Twin",
+		}),
+	).toBeVisible();
+	expect(ran()).toEqual(["GetWorkspace", "EditWorkspace"]);
+});
+
+it("says so when the browser cannot keep the draft", async () => {
+	const full = vi
+		.spyOn(Storage.prototype, "setItem")
+		.mockImplementation(() => {
+			throw new DOMException("The quota has been exceeded.");
+		});
+	const { user } = renderWizard();
+	await user.type(nameField(), "R");
+	expect(saveStatus()).toHaveTextContent(
+		"Your draft could not be saved in this browser. Stay on this page until you create the persona.",
+	);
+	full.mockRestore();
 });

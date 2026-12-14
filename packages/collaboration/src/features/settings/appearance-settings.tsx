@@ -11,6 +11,7 @@ import {
 	RadioGroupItem,
 	useTheme,
 } from "@semoss/ui/next";
+import { AppName } from "@/components/common/brand";
 import {
 	saveTypeface,
 	TYPEFACES,
@@ -45,8 +46,8 @@ export function AppearanceSettings() {
 						Appearance
 					</H2>
 					<P className="text-muted-foreground text-base">
-						Choose how Teamwork looks. Changes apply immediately and
-						are saved in this browser.
+						Choose how <AppName /> looks. Changes apply immediately
+						and are saved in this browser.
 					</P>
 				</header>
 				<RadioGroup
