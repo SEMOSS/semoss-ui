@@ -225,11 +225,18 @@ export type MailListedThread =
 			messageId: string;
 	  };
 
-/** What {@link readMailThreads} read. */
+/** The same key a saved conversation or individual message has in its viewer. */
+export const mailListedThreadKey = (thread: MailListedThread): string =>
+	mailSaveKey(
+		"messageId" in thread
+			? { id: thread.messageId }
+			: { id: "", conversationId: thread.conversationId },
+	);
+
+/** A folder selection, optionally spanning its descendants. */
 export interface MailThreadListing {
 	/**
-	 * One entry a thread, and one an email that belongs to none, in the order
-	 * the listing gives them: newest first.
+	 * One entry per thread or standalone email, in the order first listed.
 	 */
 	threads: MailListedThread[];
 	/** Whether the listing may hold more than was read. */
@@ -256,17 +263,20 @@ const THREAD_PAGE_LIMIT = 20;
  *
  * @param insightId - The insight the listing is read in.
  * @param options - The listing: the same options {@link useMailPages} reads its pages with.
+ * @param signal - Stops a cancelled selection before it requests another page.
  * @return The threads, and whether there may be more.
  * @throws ConnectorSignInError when the account has to sign in, or Error when a page could not be read.
  */
 export const readMailThreads = async (
 	insightId: string,
 	options: Omit<MailPageOptions, "isGrouped">,
+	signal?: AbortSignal,
 ): Promise<MailThreadListing> => {
 	const { provider, folder, search, from, sinceDays, unreadOnly } = options;
 	const threads = new Map<string, MailListedThread>();
 	let offset = 0;
 	for (let page = 0; page < THREAD_PAGE_LIMIT; page += 1) {
+		signal?.throwIfAborted();
 		const { messages, rawCount, hasMore } = parseMailPage(
 			await runConnectorPixel(
 				MAIL_APPS[provider].pixels.listMail({
@@ -281,6 +291,7 @@ export const readMailThreads = async (
 				insightId,
 			),
 		);
+		signal?.throwIfAborted();
 		for (const [index, message] of messages.entries()) {
 			// what a save of the email is known by: its thread, or itself
 			const key = mailSaveKey(message);

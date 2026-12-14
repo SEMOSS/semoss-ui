@@ -21,13 +21,16 @@ import { Spinner } from "@semoss/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
 import { LoginProviderIcon } from "./login-provider-icon";
+import {
+	isButtonLoginProvider,
+	SAML_LOGIN_PROVIDER,
+} from "./login-providers.constants";
 import { LoginRegisterForm } from "./login-register-form";
 import { LoginResetPasswordDialog } from "./login-reset-password-dialog";
 
 /**
  * Username / password providers, in the order they are offered to the user.
- * Anything else the backend reports as a non oauth provider is ignored because
- * it needs its own flow. Each name is translated under `login:providers.<provider>`.
+ * The rest sign in with a button, when `isButtonLoginProvider` knows how. Each name is translated under `login:providers.<provider>`.
  */
 const CREDENTIAL_PROVIDERS = ["native", "ldap", "linotp"] as const;
 
@@ -40,15 +43,24 @@ type LoginProvider = Awaited<
 /** The providers while the config is unread, one array so the memo below holds */
 const NO_PROVIDERS: LoginProvider[] = [];
 
+/** What the sign in form needs from its page. */
+export interface LoginFormProps {
+	/**
+	 * Where a sign in that leaves the page comes back to, relative to the page
+	 * when not absolute. Defaults to the page's own address.
+	 */
+	returnUrl?: string;
+}
+
 /**
- * The shared sign in form: the username / password providers and the OAuth
- * providers the server's config turns on, a password reset link for the
- * username / password logins, and native sign up when the config turns on
+ * The shared sign in form: the username / password providers and a button for
+ * each OAuth or SAML provider the server's config turns on, a password reset
+ * link for the username / password logins, and native sign up when the config turns on
  * `nativeRegistration`. It signs in through the SDK's `Session`, so the host
  * must call `Session.initialize()` at start up and gate its app on
  * `useSession((state) => state.status)`.
  */
-export function LoginForm() {
+export function LoginForm({ returnUrl }: LoginFormProps) {
 	const { t } = useTranslation("login");
 	const usernameId = useId();
 	const passwordId = useId();
@@ -96,7 +108,8 @@ export function LoginForm() {
 		}));
 	}, [availableProviders, t]);
 
-	const hasOAuth = availableProviders.some((val) => val.isOauth);
+	const buttonProviders = availableProviders.filter(isButtonLoginProvider);
+	const hasButtons = buttonProviders.length > 0;
 	const hasCredentials = credentialProviders.length > 0;
 
 	const [loginType, setLoginType] = useState<CredentialProvider | "">(
@@ -388,17 +401,12 @@ export function LoginForm() {
 							)}
 						</>
 					)}
-					{hasCredentials && hasOAuth && !showOTPField && (
+					{hasCredentials && hasButtons && !showOTPField && (
 						<FieldSeparator>{t("separator")}</FieldSeparator>
 					)}
 
 					{!showOTPField &&
-						availableProviders.map((p) => {
-							// skip ones that aren't oauth
-							if (!p.isOauth) {
-								return null;
-							}
-
+						buttonProviders.map((p) => {
 							return (
 								<Field key={p.provider}>
 									<Button
@@ -409,14 +417,25 @@ export function LoginForm() {
 										onClick={async () => {
 											setLoadingProvider(p.provider);
 
-											await login({
-												type: "oauth",
-												provider: p.provider,
-											})
+											await login(
+												p.provider ===
+													SAML_LOGIN_PROVIDER
+													? {
+															type: "saml",
+															returnUrl:
+																returnUrl,
+														}
+													: {
+															type: "oauth",
+															provider:
+																p.provider,
+														},
+											)
 												.then((isLoggedIn) => {
 													setLoadingProvider(null);
 
-													// false: the backend kept no session to sign in to
+													// false: the backend kept no session to sign in to, or
+													// the page is leaving to sign in
 													if (isLoggedIn) {
 														toast.add({
 															type: "success",

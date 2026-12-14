@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useHref, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import {
 	LoginForm,
@@ -24,8 +24,8 @@ function getReturnTarget(state: unknown): string {
 }
 
 /**
- * The platform login: offers whatever the server's config turns on (native, LDAP, OAuth such as
- * Microsoft), then sends the user back to where they were going. The platform theme's sign-in
+ * The platform login: offers whatever the server's config turns on (native, LDAP, SAML, OAuth such
+ * as Microsoft), then sends the user back to where they were going. The platform theme's sign-in
  * background sits in the page, outside the glass card, and its heading and message sit in the card
  * above the form.
  */
@@ -34,6 +34,7 @@ export const LoginPage = () => {
 	const status = useSession((state) => state.status);
 	const { state } = useLocation();
 	const target = getReturnTarget(state);
+	const returnUrl = useHref(target);
 
 	// the providers come from the session's config read; wait for it so the form does not flash empty
 	if (status === "INITIALIZING") {
@@ -61,7 +62,7 @@ export const LoginPage = () => {
 				<Card className="w-full max-w-sm">
 					<CardContent>
 						<PlatformThemeLoginMessage login={theme.login} />
-						<LoginForm />
+						<LoginForm returnUrl={returnUrl} />
 					</CardContent>
 				</Card>
 			</div>

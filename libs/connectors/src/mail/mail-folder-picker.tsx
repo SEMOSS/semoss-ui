@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, type Ref, useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Button } from "@semoss/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
@@ -21,6 +21,8 @@ import type { MailFoldersMore } from "./use-mail-folders";
 
 /** Props for {@link MailFolderPicker}. */
 interface MailFolderPickerProps {
+	/** Focus target after drilling into an inline subfolder. */
+	buttonRef?: Ref<HTMLButtonElement>;
 	/** The mailbox's folders, each right after the one it sits in. */
 	folders: MailFolder[];
 	/** The id of the folder being read. */
@@ -53,6 +55,7 @@ interface MailFolderPickerProps {
  * be read, it says why under the tree and offers to read them again.
  */
 export const MailFolderPicker = ({
+	buttonRef,
 	folders,
 	value,
 	label,
@@ -132,6 +135,7 @@ export const MailFolderPicker = ({
 			<PopoverTrigger
 				render={
 					<Button
+						ref={buttonRef}
 						variant="outline"
 						size="sm"
 						className="h-8 max-w-full min-w-24 flex-1 justify-between gap-2 px-3 font-normal"

@@ -1,4 +1,4 @@
-import { type Location, Navigate, useLocation } from "react-router";
+import { type Location, Navigate, useHref, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import {
 	LoginForm,
@@ -21,6 +21,7 @@ export const LoginPage = () => {
 	const location = useLocation();
 
 	const path = (location.state as { from: Location })?.from?.pathname || "/";
+	const returnUrl = useHref(path);
 
 	if (status === "AUTHENTICATED") {
 		return <Navigate to={path} replace />;
@@ -46,7 +47,7 @@ export const LoginPage = () => {
 				<Card className="w-full max-w-sm">
 					<CardContent>
 						<PlatformThemeLoginMessage login={login} />
-						<LoginForm />
+						<LoginForm returnUrl={returnUrl} />
 					</CardContent>
 				</Card>
 			</div>

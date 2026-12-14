@@ -21,6 +21,8 @@ export interface MailFolder {
 	 * lower case, whatever the folder is called in the user's language.
 	 */
 	wellKnownName?: string;
+	/** The number of direct subfolders when Outlook reports it. */
+	childFolderCount?: number;
 	totalCount?: number;
 	unreadCount?: number;
 }

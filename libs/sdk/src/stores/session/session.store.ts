@@ -6,6 +6,7 @@ import {
 	login,
 	loginLDAP,
 	loginOTP,
+	loginSAML,
 	logout,
 	oauth,
 	registerUser,
@@ -14,6 +15,7 @@ import { getUserInfo, setUserMetadata } from "../../api/user";
 import { Env } from "../../env";
 import { UnauthorizedError } from "../../utility/error";
 import { onUnauthorized } from "../../utility/fetch";
+import { isLeavingPage } from "../../utility/leave-page";
 import { Config, type ConfigStore } from "../config/config.store";
 import { LoginsStore } from "../logins/logins.store";
 import { SessionInsightStore } from "./session-insight.store";
@@ -326,11 +328,14 @@ export class SessionStore {
 
 	/**
 	 * Sign in, then read the new session. An OAuth sign in opens a popup, so
-	 * it must be called straight from a click.
+	 * it must be called straight from a click. A SAML sign in leaves the page
+	 * instead, and the session is read when the browser comes back to it.
 	 *
 	 * @param credentials - How the user signs in. A linotp sign in sends the
-	 * otp that `requestOTP` asked for.
-	 * @returns Whether a user is signed in afterwards.
+	 * otp that `requestOTP` asked for. A SAML sign in comes back to
+	 * `returnUrl`, or to the page's own address without one.
+	 * @returns Whether a user is signed in afterwards; false for a SAML sign
+	 * in, which is only starting.
 	 * @throws When the sign in is refused, the popup is blocked, or the
 	 * session cannot be read after signing in.
 	 */
@@ -339,8 +344,14 @@ export class SessionStore {
 			| { type: "native"; username: string; password: string }
 			| { type: "ldap"; username: string; password: string }
 			| { type: "linotp"; otp: string }
-			| { type: "oauth"; provider: string },
+			| { type: "oauth"; provider: string }
+			| { type: "saml"; returnUrl?: string },
 	): Promise<boolean> => {
+		if (credentials.type === "saml") {
+			loginSAML(credentials.returnUrl);
+			return false;
+		}
+
 		if (credentials.type === "native") {
 			await login(credentials.username, credentials.password);
 		} else if (credentials.type === "ldap") {
@@ -391,7 +402,8 @@ export class SessionStore {
 	 * Sign out. The session forgets the user, their logins and permissions,
 	 * then reads the config again in the background, since the copy read
 	 * while signed in names the old logins, and takes the sign ins it offers.
-	 * The backend drops the session's insights itself.
+	 * The backend drops the session's insights itself. The page leaves when
+	 * the backend names another to end on, such as the SAML login server's.
 	 *
 	 * @throws When the backend refuses the sign out. The session is kept.
 	 */
@@ -557,7 +569,8 @@ export class SessionStore {
 	 * The config names the old session's logins, so a session the page uses
 	 * reads it again in the background and takes the sign ins it offers. When
 	 * that read fails the config is forgotten rather than kept naming the old
-	 * user; the next sign in reads it again.
+	 * user; the next sign in reads it again. A page on its way out only forgets
+	 * it, since reading it could send the page to sign in instead.
 	 */
 	private signOut = (): void => {
 		this.version++;
@@ -566,6 +579,11 @@ export class SessionStore {
 		this.logins.reset();
 		this.permissions.clear();
 		this.state.set(SIGNED_OUT);
+
+		if (isLeavingPage()) {
+			this.config.reset();
+			return;
+		}
 
 		const version = this.version;
 		void this.config

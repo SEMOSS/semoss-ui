@@ -111,6 +111,61 @@ afterEach(() => {
 });
 
 describe("assistant tool panel lifecycle", () => {
+	it.each([
+		{ width: 0, expand: true },
+		{ width: 80, expand: true },
+		{ width: 320, expand: false },
+	])(
+		"reveals the existing Database Maker approval on manual open in a $width px dock",
+		async ({ width, expand }) => {
+			const { store, workbench } = makeStore();
+			const dockId = workbench.getState().layout.tree.id;
+			workbench.setState(({ layout }) => ({
+				layout: {
+					...layout,
+					slotRects: {
+						[dockId]: {
+							left: 400,
+							top: 0,
+							width,
+							height: 600,
+							coordinateMode: "root",
+							radius: "0",
+						},
+					},
+				},
+			}));
+			api.get.mockResolvedValue({
+				...snapshot,
+				pendingActions: [
+					{
+						...action,
+						toolName: "adatabase-maker_create_new_db",
+						toolMeta: {
+							SMSS_ENGINE_ID: "database-maker",
+							SMSS_ENGINE_TYPE: "PROJECT",
+							SMSS_MCP_UI: { resourceURI: "/" },
+						},
+						uiUrl: "/Monolith/public_home/database-maker/portals/?actionId=action",
+					},
+				],
+			});
+			await store.getState().reconcileRun("child");
+			const opened = workbench.getState().layout;
+			expect(opened.openPanelIds).toHaveLength(1);
+			const [panelId] = opened.openPanelIds;
+			expect(opened.panels[panelId].type).toBe(ASSISTANT_TOOL_PANEL_TYPE);
+			expect(opened.maximizedTabsetId).toBeUndefined();
+
+			store.getState().openToolPanel("child", "call");
+			const revealed = workbench.getState().layout;
+			expect(revealed.openPanelIds).toEqual([panelId]);
+			expect(revealed.visiblePanelIds).toContain(panelId);
+			expect(revealed.maximizedTabsetId).toBe(
+				expand ? dockId : undefined,
+			);
+		},
+	);
 	it("opens live ready calls once, respects manual closure, and supports manual reopening", async () => {
 		const { store, workbench } = makeStore();
 		await store.getState().reconcileRun("child");

@@ -1,4 +1,5 @@
 import {
+	ArrowUpIcon,
 	ListChecksIcon,
 	MailIcon,
 	MailsIcon,
@@ -66,12 +67,17 @@ import {
 	mailSaveKey,
 	normalizeMailSubject,
 } from "./mail.threads";
-import type { MailMessage } from "./mail.types";
+import type { MailFolder, MailMessage } from "./mail.types";
 import { MAIL_APPS } from "./mail-apps";
 import { MailCompactRow } from "./mail-compact-row";
 import type { MailSelection } from "./mail-detail-view";
 import { MailFolderPicker } from "./mail-folder-picker";
+import { MailFolderSelectionList } from "./mail-folder-selection-list";
 import { MailMessageView } from "./mail-message-view";
+import {
+	readCheckedMailFolders,
+	readMailThreadsWithSubfolders,
+} from "./mail-subfolder-threads";
 import {
 	MailThreadView,
 	readConversation,
@@ -110,10 +116,14 @@ const RECEIVED_OPTIONS = [
 const PAGE_TOGGLE_CLASS =
 	"border border-input bg-background data-pressed:border-ring data-pressed:bg-muted data-pressed:text-foreground";
 
-/** A whole listing handed to a host by Select All: its threads, and the folder they are in. */
+/** The conversations offered for review, with an optional read of the same scope below the selected folders. */
 export interface MailSelectAll extends MailThreadListing {
-	/** The folder's name as the mailbox shows it. */
+	/** The display name or names of the folders being reviewed. */
 	folderName: string;
+	/** Checked folders include all conversations regardless of the message list filters. */
+	wholeFolders?: boolean;
+	/** Available for Outlook folders that may have children. Resolves to the combined selection. */
+	readWithSubfolders?: (signal: AbortSignal) => Promise<MailThreadListing>;
 }
 
 /** Props for {@link MailboxView}. */
@@ -142,8 +152,7 @@ export interface MailboxViewProps
 	 * presentation. Given, a Select All button sits beside the filters.
 	 * Pressed, it reads every thread the list would show as it is searched
 	 * and narrowed at that moment, not only the pages read so far, and hands
-	 * them over; what happens to them is the host's. Left out, the mailbox
-	 * offers no such thing.
+	 * them over. In Outlook the host can also review whole checked folders.
 	 */
 	onSelectAll?: (selection: MailSelectAll) => void;
 }
@@ -178,7 +187,15 @@ export const MailboxView = (props: MailboxViewProps) => {
 	const { t, i18n } = useTranslation("connectors");
 	const { insightId } = useInsight();
 	const saver = useConnectorSaver(app.service, props);
-	const [folder, setFolder] = useState(INBOX);
+	const mailboxKey = JSON.stringify([provider, insightId]);
+	const [navigation, setNavigation] = useState<{
+		mailbox: string;
+		trail: MailFolder[];
+	}>({ mailbox: mailboxKey, trail: [] });
+	const trail = navigation.mailbox === mailboxKey ? navigation.trail : [];
+	const location = trail.at(-1);
+	const folder = location?.id ?? INBOX;
+	const pickerRef = useRef<HTMLButtonElement>(null);
 	const { text: search, setText: setSearch, searched } = useConnectorSearch();
 	const [isUnreadOnly, setIsUnreadOnly] = useState(false);
 	const [isGrouped, setIsGrouped] = useState(true);
@@ -196,10 +213,9 @@ export const MailboxView = (props: MailboxViewProps) => {
 
 	const foldersQuery = useMailFolders(provider);
 	const { folders } = foldersQuery;
-	const selectedFolder = folders.find((entry) => entry.id === folder);
-	const folderName = selectedFolder
-		? getMailFolderLabel(selectedFolder)
-		: t("mail.inbox");
+	const selectedFolder =
+		folders.find((entry) => entry.id === folder) ?? location ?? folders[0];
+	const folderName = getMailFolderLabel(selectedFolder);
 
 	// what the list shows; a read of the whole listing is of the same
 	const listing = {
@@ -216,7 +232,49 @@ export const MailboxView = (props: MailboxViewProps) => {
 	const query = useMailPages({ ...listing, isGrouped });
 	const emails = query.data ?? [];
 	const [isSelectingAll, setIsSelectingAll] = useState(false);
-	const listingKey = JSON.stringify(listing);
+	const folderSelectionMailbox =
+		isPage &&
+		provider === "microsoft" &&
+		onSelectAll &&
+		foldersQuery.status !== "signedOut" &&
+		query.status !== "signedOut"
+			? insightId
+			: undefined;
+	const children = useMailFolders(
+		folderSelectionMailbox ? "microsoft" : null,
+		folder,
+	);
+	const canIncludeSubfolders =
+		provider === "microsoft" &&
+		(selectedFolder.childFolderCount !== 0 || children.folders.length > 0);
+	// Scoped pages report depth relative to their parent and omit the full path.
+	const childFolders = children.folders.map((child) => ({
+		...child,
+		depth: selectedFolder.depth + 1,
+		path: `${folderName}/${child.name}`,
+	}));
+	const selectionScope =
+		folderSelectionMailbox &&
+		JSON.stringify([folderSelectionMailbox, folder]);
+	const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+	const checkedFolders = childFolders.filter(({ id }) => checkedIds.has(id));
+	const checkedFoldersRead = useRef<AbortController | null>(null);
+	const [isReadingFolders, setIsReadingFolders] = useState(false);
+	useEffect(() => {
+		if (selectionScope) setCheckedIds(new Set());
+	}, [selectionScope]);
+	const visibleFolderSelection =
+		isVisible && openConversation === null ? selectionScope : undefined;
+	useEffect(() => {
+		setIsReadingFolders(false);
+		if (!visibleFolderSelection) return;
+		return () => {
+			checkedFoldersRead.current?.abort();
+			checkedFoldersRead.current = null;
+		};
+	}, [visibleFolderSelection]);
+
+	const listingKey = JSON.stringify([insightId, listing]);
 	// The listing on screen, to tell a whole-listing read that came back for another one, or for a mailbox
 	// that is gone: nothing is on screen once it unmounts.
 	const shownListing = useRef("");
@@ -244,7 +302,14 @@ export const MailboxView = (props: MailboxViewProps) => {
 	const reload = useCallback(() => {
 		query.reload();
 		if (foldersQuery.status !== "ready") foldersQuery.reload();
-	}, [query.reload, foldersQuery.status, foldersQuery.reload]);
+		if (folderSelectionMailbox) children.reload();
+	}, [
+		query.reload,
+		foldersQuery.status,
+		foldersQuery.reload,
+		folderSelectionMailbox,
+		children.reload,
+	]);
 	useConnectorControls(
 		{
 			refresh: {
@@ -317,13 +382,31 @@ export const MailboxView = (props: MailboxViewProps) => {
 
 	/** Read every thread of the listing on screen and hand them to the host. */
 	const handleSelectAll = async (): Promise<void> => {
-		if (!insightId || !onSelectAll) return;
+		if (
+			!insightId ||
+			!onSelectAll ||
+			isSelectingAll ||
+			checkedFoldersRead.current
+		)
+			return;
 		setIsSelectingAll(true);
 		try {
 			const found = await readMailThreads(insightId, listing);
 			// read for a list that has moved on since: not what the person asked to take
 			if (shownListing.current === listingKey) {
-				onSelectAll({ ...found, folderName });
+				onSelectAll({
+					...found,
+					folderName,
+					readWithSubfolders: canIncludeSubfolders
+						? (signal) =>
+								readMailThreadsWithSubfolders(
+									insightId,
+									listing,
+									found,
+									signal,
+								)
+						: undefined,
+				});
 			}
 		} catch (error) {
 			const info = classifyConnectorError(error);
@@ -333,6 +416,60 @@ export const MailboxView = (props: MailboxViewProps) => {
 			});
 		} finally {
 			setIsSelectingAll(false);
+		}
+	};
+
+	const toggleFolder = ({ id }: MailFolder): void => {
+		setCheckedIds((current) => {
+			const next = new Set(current);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	};
+
+	const reviewCheckedFolders = async (): Promise<void> => {
+		if (
+			!folderSelectionMailbox ||
+			!onSelectAll ||
+			checkedFoldersRead.current ||
+			isSelectingAll
+		)
+			return;
+		if (!checkedFolders.length) return;
+		const controller = new AbortController();
+		checkedFoldersRead.current = controller;
+		setIsReadingFolders(true);
+		try {
+			const found = await readCheckedMailFolders(
+				folderSelectionMailbox,
+				checkedFolders,
+				controller.signal,
+			);
+			if (!controller.signal.aborted) {
+				onSelectAll({
+					...found,
+					folderName: new Intl.ListFormat(i18n.language, {
+						style: "short",
+					}).format(checkedFolders.map(getMailFolderLabel)),
+					wholeFolders: true,
+				});
+			}
+		} catch (cause) {
+			if (!controller.signal.aborted) {
+				const error = classifyConnectorError(cause);
+				toast.add({
+					type: "error",
+					title: t(getConnectorErrorKey(error), {
+						message: error.message,
+					}),
+				});
+			}
+		} finally {
+			if (checkedFoldersRead.current === controller) {
+				checkedFoldersRead.current = null;
+				setIsReadingFolders(false);
+			}
 		}
 	};
 
@@ -374,11 +511,38 @@ export const MailboxView = (props: MailboxViewProps) => {
 				<div className="border-border bg-muted/10 flex flex-col gap-1.5 border-b px-3 py-2">
 					{/* the toggles move under the folder when the panel is narrow */}
 					<div className="flex flex-wrap items-center gap-2">
+						{folderSelectionMailbox && trail.length > 1 && (
+							<ConnectorIconButton
+								icon={ArrowUpIcon}
+								label={t("mail.backTo", {
+									folder: getMailFolderLabel(
+										trail[trail.length - 2],
+									),
+								})}
+								onClick={() => {
+									setNavigation({
+										mailbox: mailboxKey,
+										trail: trail.slice(0, -1),
+									});
+									pickerRef.current?.focus();
+								}}
+							/>
+						)}
 						<MailFolderPicker
+							buttonRef={pickerRef}
 							folders={folders}
 							value={folder}
 							label={folderName}
-							onValueChange={setFolder}
+							onValueChange={(id) => {
+								const picked = folders.find(
+									(entry) => entry.id === id,
+								);
+								if (picked && picked.id !== folder)
+									setNavigation({
+										mailbox: mailboxKey,
+										trail: [picked],
+									});
+							}}
 							more={foldersQuery.more}
 							isLoading={
 								foldersQuery.status === "idle" ||
@@ -511,10 +675,12 @@ export const MailboxView = (props: MailboxViewProps) => {
 									size="sm"
 									className="ms-auto h-8 text-xs shadow-none"
 									aria-busy={isSelectingAll}
+									aria-disabled={isSelectingAll || undefined}
 									disabled={
-										isSelectingAll ||
+										isReadingFolders ||
 										query.status !== "ready" ||
-										emails.length === 0
+										(emails.length === 0 &&
+											!canIncludeSubfolders)
 									}
 									onClick={() => void handleSelectAll()}
 								>
@@ -529,6 +695,28 @@ export const MailboxView = (props: MailboxViewProps) => {
 						</div>
 					) : null}
 				</div>
+
+				{folderSelectionMailbox && (
+					<MailFolderSelectionList
+						folders={{ ...children, folders: childFolders }}
+						onBrowse={(child) => {
+							setNavigation({
+								mailbox: mailboxKey,
+								trail: [
+									...trail.slice(0, -1),
+									selectedFolder,
+									child,
+								],
+							});
+							pickerRef.current?.focus();
+						}}
+						selected={new Set(checkedFolders.map(({ id }) => id))}
+						onToggle={toggleFolder}
+						onReview={() => void reviewCheckedFolders()}
+						isReading={isReadingFolders}
+						disabled={isSelectingAll}
+					/>
+				)}
 
 				<ConnectorList
 					query={{ ...conversationsQuery, reload: reload }}

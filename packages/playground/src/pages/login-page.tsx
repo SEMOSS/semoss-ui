@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useHref, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
 import { LoginForm, PlatformThemeLoginMessage } from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
@@ -18,6 +18,7 @@ export const LoginPage = () => {
 
 	// get the path the user is coming from
 	const path = (location.state as { from: Location })?.from?.pathname || "/";
+	const returnUrl = useHref(path);
 
 	// navigate if already logged in
 	if (status === "AUTHENTICATED") {
@@ -35,7 +36,7 @@ export const LoginPage = () => {
 				<Card className="w-full max-w-sm">
 					<CardContent>
 						<PlatformThemeLoginMessage login={theme.login} />
-						<LoginForm />
+						<LoginForm returnUrl={returnUrl} />
 					</CardContent>
 				</Card>
 			</div>

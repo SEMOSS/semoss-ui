@@ -41,6 +41,7 @@ function formValues(routine: WikiRoutine): WikiRoutineSettings {
 			? routine.timezone
 			: Intl.DateTimeFormat().resolvedOptions().timeZone,
 		preferences: routine.preferences,
+		emailReport: routine.emailReport ?? false,
 	};
 }
 
@@ -195,6 +196,11 @@ export function WikiRoutineForm({
 								)}
 							/>
 							<RoutineTimeFields />
+							<FormSwitch
+								name="emailReport"
+								label="Email me the report"
+								description="Off by default. The report is always kept here in Routines; turn this on to also get it by email."
+							/>
 							<FormTextarea
 								name="preferences"
 								label="Preferences (optional)"

@@ -11,10 +11,12 @@ import {
 	parseMailMessageDetail,
 	readMailSavedPath,
 } from "../mail/mail.parsers";
-import { mailSaveKey } from "../mail/mail.threads";
 import { MAIL_APPS } from "../mail/mail-apps";
 import { readConversation } from "../mail/mail-thread-view";
-import type { MailListedThread } from "../mail/use-mail-pages";
+import {
+	type MailListedThread,
+	mailListedThreadKey,
+} from "../mail/use-mail-pages";
 import { teamsChatFileName, teamsChatToMarkdown } from "./microsoft.markdown";
 import {
 	parseChatDetail,
@@ -53,11 +55,7 @@ export type MicrosoftItemRef =
  */
 export const microsoftItemKey = (item: MicrosoftItemRef): string => {
 	if (item.kind === "email") {
-		return mailSaveKey(
-			"messageId" in item
-				? { id: item.messageId }
-				: { id: "", conversationId: item.conversationId },
-		);
+		return mailListedThreadKey(item);
 	}
 	return item.kind === "chat" ? item.chatId : item.itemId;
 };
