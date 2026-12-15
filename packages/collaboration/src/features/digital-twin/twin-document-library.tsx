@@ -18,8 +18,9 @@ import {
 	P,
 	Spinner,
 } from "@semoss/ui/next";
+import { formatByteSize } from "@semoss/utility";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
-import type { DigitalTwin } from "./api/digital-twin";
+import type { DigitalTwin, TwinFile } from "./api/digital-twin";
 import { TwinPageCover } from "./twin-page-cover";
 import { TWIN_FINDER, TWIN_SOURCES } from "./twin-sources";
 
@@ -41,8 +42,8 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 const PAGE_SIZE = 25;
 
 /** Group copies by their actual folder. Drive and uploaded files can share the same folder. */
-function describeDocument(item: FileItem): {
-	item: FileItem;
+function describeDocument(item: TwinFile): {
+	item: TwinFile;
 	folder: Folder;
 	location: string;
 	timestamp: number;
@@ -80,7 +81,7 @@ function describeDocument(item: FileItem): {
 interface TwinDocumentLibraryProps {
 	/** Twin and the files actually present under its public documents root. */
 	twin: DigitalTwin;
-	files: FileItem[];
+	files: TwinFile[];
 	/** Opens a file in this dock's native viewer once its explorer is ready. */
 	onOpen?: (file: FileItem) => void;
 	/** Switches to an existing knowledge source or finder in this persona. */
@@ -134,6 +135,8 @@ export function TwinDocumentLibrary({
 					.toLocaleLowerCase()
 					.includes(search)),
 	);
+	// a column of its own on a wide page once any document has a size, so the dates stay in line where one has none
+	const hasSizes = files.some((file) => file.size !== undefined);
 	const clearFilters = (): void => {
 		setQuery("");
 		setSelected("all");
@@ -146,6 +149,12 @@ export function TwinDocumentLibrary({
 			const modified = Number.isFinite(timestamp)
 				? dateFormat.format(timestamp)
 				: null;
+			// an empty file says so; only one the server did not count says nothing. Its space does not break, so a
+			// narrow row never parts the number from its unit
+			const size =
+				item.size === undefined
+					? null
+					: formatByteSize(item.size).replace(" ", "\u00A0");
 			return (
 				<li key={item.path}>
 					<Button
@@ -174,11 +183,22 @@ export function TwinDocumentLibrary({
 										· {modified}
 									</span>
 								)}
+								{size && (
+									<span className="@lg/twins:hidden">
+										{" "}
+										· {size}
+									</span>
+								)}
 							</span>
 						</span>
 						{modified && (
 							<span className="text-muted-foreground hidden shrink-0 text-xs font-normal tabular-nums @lg/twins:inline">
 								Modified {modified}
+							</span>
+						)}
+						{hasSizes && (
+							<span className="text-muted-foreground hidden min-w-16 shrink-0 text-end text-xs font-normal tabular-nums @lg/twins:inline">
+								{size}
 							</span>
 						)}
 						<ChevronRight
