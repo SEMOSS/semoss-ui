@@ -14,7 +14,6 @@ import {
 import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
 import { ROUTINE_RUNS_CHANGED } from "./api/list-recent-routine-runs";
-import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineRecentRuns } from "./routine-recent-runs";
 
 beforeAll(async () => {
@@ -114,28 +113,25 @@ describe("RoutineRecentRuns", () => {
 		expect(older).toHaveTextContent("Failed");
 	});
 
-	it("draws each routine with the same robot as its own card", async () => {
+	it("shows the task icon for both custom and system routines", async () => {
 		renderRuns();
 		const list = await screen.findByRole("list", {
 			name: "Recent routines",
 		});
-		const tile = (root: Element | null) =>
-			root?.querySelector("svg rect")?.getAttribute("class");
-		const card = render(<RoutineAgentAvatar routineId="custom-1" />);
-		expect(
-			tile(
-				within(list).getByRole("link", {
-					name: "Vendor invoice check",
-				}),
-			),
-		).toBe(tile(card.container));
-		expect(
-			tile(
-				within(list).getByRole("link", {
-					name: "Inbox daily brief agent",
-				}),
-			),
-		).toBe("fill-chart-1");
+		const icon = (name: string) =>
+			within(list).getByRole("link", { name }).querySelector("svg");
+		expect(icon("Vendor invoice check")).toHaveAttribute(
+			"data-routine-icon",
+			"receipt",
+		);
+		expect(icon("Inbox daily brief agent")).toHaveAttribute(
+			"data-routine-icon",
+			"envelope",
+		);
+		expect(icon("Executive Email Assistant")).toHaveAttribute(
+			"data-routine-icon",
+			"draft",
+		);
 	});
 
 	it("opens a finished run's chat and lists the new room in Chats", async () => {
