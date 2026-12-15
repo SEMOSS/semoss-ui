@@ -37,6 +37,8 @@
 		"instructionsLabel": "Instructions",
 		"agentLabel": "Agent",
 		"knowledgeLabel": "Knowledge",
+		"toolboxLabel": "Toolboxes",
+		"skillsLabel": "Skills",
 		"temperatureLabel": "Temperature"
 	},
 	"modes": {
@@ -211,6 +213,10 @@
 				"label": "Add tools",
 				"description": "Add toolboxes the assistant can use"
 			},
+			"skill": {
+				"label": "Add skills",
+				"description": "Attach skills to this room"
+			},
 			"agent": {
 				"label": "Choose agent",
 				"description": "Pick the agent this room runs"
@@ -249,5 +255,9 @@
 				"description": "Save this room's instructions and tools as an agent"
 			}
 		}
+	},
+	"menuSkill": {
+		"addSkill": "Add Skills",
+		"noSkillsFound": "No skills attached"
 	}
 }
