@@ -27,6 +27,17 @@ export const ProjectDescriptionSettingsPage = () => {
 			descriptionHelp={`A short summary shown in the ${noun} catalog and on the Overview tab.`}
 			aboutHelp="Long-form markdown shown on the Overview tab."
 			testIdPrefix="project-description-settings"
+			displayName={project.project_display_name || project.project_name}
+			onSaveDisplayName={async (name) => {
+				const response = await runPixel(
+					`SetProjectDisplayName(project=["${project.project_id}"], name=[${JSON.stringify(
+						name,
+					)}])`,
+				);
+				if (response.errors.length > 0) {
+					throw new Error(response.errors.join(""));
+				}
+			}}
 		/>
 	);
 };

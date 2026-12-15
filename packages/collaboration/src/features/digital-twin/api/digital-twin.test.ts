@@ -1020,6 +1020,8 @@ describe("what a twin holds", () => {
 		'GetAppAssets(filePath=["/twin-sources.json"], project=["twin-1"]);';
 	const LIST =
 		'SearchAppAssets(project=["twin-1"], filePath=["/public"], search=["."], options=["regex"]);';
+	// how full the twin is, asked for with what is at its top
+	const MEASURE = 'WorkMeasureTwinFiles(project=["twin-1"]);';
 	const record = (sources: Record<string, string>): string =>
 		`SaveAppAssets(project=["twin-1"], filePath=["/twin-sources.json"], content=["<encode>${JSON.stringify(sources)}</encode>"]);`;
 	const copyOf = (name: string): string =>
@@ -1206,7 +1208,7 @@ describe("what a twin holds", () => {
 		await copying;
 		expect(holdings.hasFolder).toBe(true);
 		expect([...holdings.itemKeys]).toEqual(["thread-a"]);
-		expect(ran().slice(4)).toEqual([ROOT, READ, LIST]);
+		expect(ran().slice(4)).toEqual([ROOT, MEASURE, READ, LIST]);
 
 		// a second copy of one item, then the owner deletes the first and the only copy of another
 		await copyToTwin(actions, "twin-1", email("A (2).md", "thread-a"));
@@ -1279,7 +1281,7 @@ describe("what a twin holds", () => {
 			files: [],
 			itemKeys: new Set(),
 		});
-		expect(noFolder.ran()).toEqual([ROOT]);
+		expect(noFolder.ran()).toEqual([ROOT, MEASURE]);
 
 		const nothingRecorded = twinServer();
 		nothingRecorded.state.copies.push("public/Plans/Trip.pdf");
@@ -1290,7 +1292,62 @@ describe("what a twin holds", () => {
 			files: [{ path: "/Plans/Trip.pdf", name: "Trip.pdf" }],
 			itemKeys: new Set(),
 		});
-		expect(nothingRecorded.ran()).toEqual([ROOT, LIST]);
+		expect(nothingRecorded.ran()).toEqual([ROOT, MEASURE, LIST]);
+	});
+
+	it("says how full the twin is and how much a copy took where the server tells, and reads the rest all the same where it does not", async () => {
+		const told = transport({
+			[ROOT]: [],
+			[MEASURE]: { used: 5, max: 100 },
+			Copy: { targetFilePath: "public/files/Trip.pdf", size: 2048 },
+		});
+		expect(
+			(await readTwinHoldings(told.actions, "twin-1")).storage,
+		).toEqual({ used: 5, max: 100 });
+		expect(
+			await copyToTwin(told.actions, "twin-1", {
+				path: "Trip.pdf",
+				name: "Trip.pdf",
+			}),
+		).toEqual({ path: "public/files/Trip.pdf", size: 2048 });
+
+		// a server from before the limit, or one that refuses
+		const refused = transport({
+			[ROOT]: [],
+			[MEASURE]: new Error("WorkMeasureTwinFiles is not a reactor"),
+		});
+		expect(await readTwinHoldings(refused.actions, "twin-1")).toEqual({
+			hasFolder: false,
+			files: [],
+			itemKeys: new Set(),
+		});
+	});
+
+	it("says how much each listed document holds, by its path inside the files folder, and nothing for one the server did not count", async () => {
+		const { actions } = transport({
+			[ROOT]: [{ path: "/public/", name: "public", type: "directory" }],
+			[MEASURE]: {
+				used: 7,
+				max: 100,
+				files: { "emails/Kickoff.md": 7 },
+			},
+			[LIST]: [
+				{ path: "/public/emails/Kickoff.md" },
+				{ path: "/public/emails/Later.md" },
+				// a name every object answers to, which is not a size
+				{ path: "/public/constructor" },
+			],
+		});
+		expect(await readTwinHoldings(actions, "twin-1")).toEqual({
+			hasFolder: true,
+			files: [
+				{ name: "Kickoff.md", path: "/emails/Kickoff.md", size: 7 },
+				{ name: "Later.md", path: "/emails/Later.md" },
+				{ name: "constructor", path: "/constructor" },
+			],
+			itemKeys: new Set(),
+			storage: { used: 7, max: 100 },
+		});
 	});
 
 	it("lists visible documents using their explorer paths, and excludes reserved files from the library and saved-item markers", async () => {

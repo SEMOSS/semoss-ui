@@ -11,6 +11,8 @@ import {
 
 // a change to the open email may leave the body out to keep it
 const body = z.string().trim().min(1).max(50000).optional();
+// ComposeEmail's html=true: the body is HTML (a table, a list), not text to escape
+const bodyHtml = z.boolean().optional();
 // the editor the owner had open, when the assistant is changing it
 const openEmailId = z.string().trim().min(1).optional();
 const attachments = z.array(emailAttachmentSchema).max(10).optional();
@@ -30,6 +32,7 @@ const replySchema = z.object({
 	bcc: addresses.optional(),
 	subject: z.string().trim().max(1000).optional(),
 	body,
+	bodyHtml,
 	openEmailId,
 	attachments,
 	attachmentError,
@@ -41,6 +44,7 @@ const newEmailSchema = z.object({
 	bcc: addresses.optional(),
 	subject: z.string().trim().max(1000).optional(),
 	body,
+	bodyHtml,
 	openEmailId,
 	attachments,
 	attachmentError,
@@ -74,6 +78,7 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 	const replyTo = text(args.replyTo)?.trim();
 	const forward = text(args.forward)?.trim();
 	const authoredBody = text(args.message);
+	const isHtml = args.html === true || args.html === "true";
 	const editorId = text(args.openEmailId)?.trim() || undefined;
 	let prepared: unknown;
 	try {
@@ -151,6 +156,7 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 					bcc: text(args.bcc),
 					subject: text(args.subject),
 					body: authoredBody?.trim() ? authoredBody : undefined,
+					bodyHtml: isHtml,
 					openEmailId: editorId,
 				}
 			: {
@@ -160,6 +166,7 @@ function proposalFromTool(tool: ConversationTool): ThreadDraftProposal | null {
 					bcc: text(args.bcc),
 					subject: text(args.subject),
 					body: authoredBody?.trim() ? authoredBody : undefined,
+					bodyHtml: isHtml,
 					openEmailId: editorId,
 				},
 	);
