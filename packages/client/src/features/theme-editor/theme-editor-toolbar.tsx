@@ -1,9 +1,4 @@
-import {
-	ArrowLeftIcon,
-	CircleCheckIcon,
-	SaveIcon,
-	TrashIcon,
-} from "lucide-react";
+import { CircleCheckIcon, SaveIcon, TrashIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { Badge } from "@semoss/ui/badge";
@@ -11,7 +6,7 @@ import { Button } from "@semoss/ui/button";
 import { Spinner } from "@semoss/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import type { AdminTheme } from "@/api/theme";
-import { ThemeEditorDeleteDialog } from "./theme-editor-delete-dialog";
+import { ThemeEditorConfirmDialog } from "./theme-editor-confirm-dialog";
 import type { ThemeEditorState } from "./use-theme-editor";
 
 /** Dims a disabled icon button that stays hoverable for its tooltip. */
@@ -29,8 +24,8 @@ export interface ThemeEditorToolbarProps {
 }
 
 /**
- * The editor's top bar, as icons: Back to the gallery, the theme's name and status, then Activate,
- * Delete (asks first) and Save.
+ * The editor's top bar: the theme's status, then Activate, Delete (asks first) and Save as icons.
+ * The way back to the gallery is the page's breadcrumb, which also names the theme.
  */
 export const ThemeEditorToolbar = ({
 	editor,
@@ -44,23 +39,6 @@ export const ThemeEditorToolbar = ({
 
 	return (
 		<div className="flex items-center gap-2">
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							aria-label={t("actions.back")}
-							onClick={editor.close}
-						/>
-					}
-				>
-					<ArrowLeftIcon />
-				</TooltipTrigger>
-				<TooltipContent>{t("actions.back")}</TooltipContent>
-			</Tooltip>
-			<span className="truncate font-semibold">{theme.name}</span>
 			{isDirty ? (
 				<Badge variant="warning">{t("status.unsaved")}</Badge>
 			) : theme.isActive ? (
@@ -128,8 +106,12 @@ export const ThemeEditorToolbar = ({
 					<TooltipContent>{t("actions.save")}</TooltipContent>
 				</Tooltip>
 			</div>
-			<ThemeEditorDeleteDialog
-				name={confirmDelete ? theme.name : null}
+			<ThemeEditorConfirmDialog
+				open={confirmDelete}
+				title={t("delete.title")}
+				description={t("delete.description", { name: theme.name })}
+				action={t("actions.delete")}
+				destructive
 				onCancel={() => setConfirmDelete(false)}
 				onConfirm={() => {
 					setConfirmDelete(false);

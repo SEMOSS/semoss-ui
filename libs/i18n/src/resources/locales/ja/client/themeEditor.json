@@ -15,12 +15,12 @@
 		"activate": "有効化",
 		"delete": "削除",
 		"cancel": "キャンセル",
-		"back": "戻る",
 		"copy": "コピー",
 		"import": "インポート",
 		"expand": "拡大",
 		"close": "閉じる",
-		"edit": "編集"
+		"edit": "編集",
+		"export": "エクスポート"
 	},
 	"name": {
 		"label": "テーマ名",
@@ -30,6 +30,10 @@
 	"delete": {
 		"title": "テーマを削除しますか?",
 		"description": "{{name}} を削除します。この操作は元に戻せません。"
+	},
+	"activate": {
+		"title": "テーマを有効にしますか?",
+		"description": "今からすべてのアプリで、全員に {{name}} が表示されます。"
 	},
 	"toasts": {
 		"saved": "テーマを保存しました",
@@ -350,5 +354,9 @@
 	},
 	"preview": {
 		"app": "プレビューするアプリ"
+	},
+	"breadcrumb": {
+		"settings": "設定",
+		"gallery": "管理者テーマ"
 	}
 }

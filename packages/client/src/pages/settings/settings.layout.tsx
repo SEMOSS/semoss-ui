@@ -139,7 +139,7 @@ export const SettingsLayout = () => {
 			>
 				<div className="flex flex-1 flex-col gap-2 pb-8">
 					<div className="flex flex-col gap-2">
-						{matchedRoute.path && (
+						{matchedRoute.path && !matchedRoute.ownBreadcrumb && (
 							<NavbarLeft>
 								<Breadcrumb>
 									<BreadcrumbList>

@@ -15,12 +15,12 @@
 		"activate": "Activer",
 		"delete": "Supprimer",
 		"cancel": "Annuler",
-		"back": "Retour",
 		"copy": "Copier",
 		"import": "Importer",
 		"expand": "Agrandir",
 		"close": "Fermer",
-		"edit": "Modifier"
+		"edit": "Modifier",
+		"export": "Exporter"
 	},
 	"name": {
 		"label": "Nom du thème",
@@ -30,6 +30,10 @@
 	"delete": {
 		"title": "Supprimer le thème ?",
 		"description": "{{name}} sera supprimé. Cette action est irréversible."
+	},
+	"activate": {
+		"title": "Activer le thème ?",
+		"description": "Tout le monde verra {{name}} dans chaque application, dès maintenant."
 	},
 	"toasts": {
 		"saved": "Thème enregistré",
@@ -350,5 +354,9 @@
 	},
 	"preview": {
 		"app": "Application à prévisualiser"
+	},
+	"breadcrumb": {
+		"settings": "Paramètres",
+		"gallery": "Thème administrateur"
 	}
 }

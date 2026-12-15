@@ -21,8 +21,8 @@ const openLinksInNewTab = (node: HTMLDivElement | null): void => {
 };
 
 /**
- * Render admin-authored theme HTML, with every link opened in a new tab. The one place theme HTML
- * reaches the page, so banners, sign-in messages and pages all treat links the same way.
+ * Render theme HTML, with every link opened in a new tab, so banners, sign-in messages and pages all
+ * treat links the same way. `parsePlatformTheme` has already removed anything that could run script.
  */
 export const PlatformThemeHtml = ({
 	html,
@@ -38,7 +38,7 @@ export const PlatformThemeHtml = ({
 			ref={openLinksInNewTab}
 			data-slot={slot}
 			className={className}
-			// biome-ignore lint/security/noDangerouslySetInnerHtml: admin-authored theme HTML, saved only through the admin theme endpoints
+			// biome-ignore lint/security/noDangerouslySetInnerHtml: theme HTML, sanitized when the theme is parsed
 			dangerouslySetInnerHTML={{ __html: html }}
 		/>
 	);

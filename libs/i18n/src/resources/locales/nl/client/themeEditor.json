@@ -15,12 +15,12 @@
 		"activate": "Activeren",
 		"delete": "Verwijderen",
 		"cancel": "Annuleren",
-		"back": "Terug",
 		"copy": "Kopiëren",
 		"import": "Importeren",
 		"expand": "Vergroten",
 		"close": "Sluiten",
-		"edit": "Bewerken"
+		"edit": "Bewerken",
+		"export": "Exporteren"
 	},
 	"name": {
 		"label": "Themanaam",
@@ -30,6 +30,10 @@
 	"delete": {
 		"title": "Thema verwijderen?",
 		"description": "{{name}} wordt verwijderd. Dit kan niet ongedaan worden gemaakt."
+	},
+	"activate": {
+		"title": "Thema activeren?",
+		"description": "Iedereen ziet {{name}} vanaf nu in elke app."
 	},
 	"toasts": {
 		"saved": "Thema opgeslagen",
@@ -350,5 +354,9 @@
 	},
 	"preview": {
 		"app": "App om te bekijken"
+	},
+	"breadcrumb": {
+		"settings": "Instellingen",
+		"gallery": "Beheerthema"
 	}
 }

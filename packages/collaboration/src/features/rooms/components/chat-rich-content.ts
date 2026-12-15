@@ -1,12 +1,12 @@
 import { $generateHtmlFromNodes } from "@lexical/html";
 import { $isTableNode } from "@lexical/table";
-import DOMPurify from "dompurify";
 import {
 	$getRoot,
 	$isElementNode,
 	type LexicalEditor,
 	type LexicalNode,
 } from "lexical";
+import { sanitizeHtml } from "@semoss/utility/html";
 
 /** The format tag that marks a message as sanitized HTML. */
 export const CHAT_HTML_FORMAT = "html-v1" as const;
@@ -101,7 +101,7 @@ export function sanitizeChatHtml(
 		throw new Error(
 			"This table is too large. Attach the source document instead.",
 		);
-	const safe = DOMPurify.sanitize(source, {
+	const safe = sanitizeHtml(source, {
 		ALLOWED_TAGS: [...CHAT_HTML_TAGS, "b", "i", "strike", "div", "span"],
 		// Read only white-space semantics during clipboard normalization; all styles
 		// are removed below before the fragment can enter the editor or renderer.

@@ -2,7 +2,6 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { PlatformThemeProvider } from "./platform-theme-app.context";
-import { PlatformThemePreviewStore } from "./platform-theme-preview.store";
 import { parsePlatformAppTheme } from "./platform-theme-schema";
 import { usePlatformTheme } from "./use-platform-theme";
 
@@ -17,11 +16,7 @@ const read = (theme: Record<string, unknown>, mode: "light" | "dark") => {
 	mocks.resolvedTheme = mode;
 	const parsed = parsePlatformAppTheme("playground", theme);
 	const wrapper = ({ children }: { children: ReactNode }) => (
-		<PlatformThemeProvider
-			app="playground"
-			theme={parsed}
-			preview={new PlatformThemePreviewStore()}
-		>
+		<PlatformThemeProvider app="playground" theme={parsed}>
 			{children}
 		</PlatformThemeProvider>
 	);

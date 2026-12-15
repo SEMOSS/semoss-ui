@@ -1,3 +1,4 @@
+import { sanitizeHtml } from "@semoss/utility/html";
 import { isRecord } from "@semoss/utility/object";
 import {
 	sanitizeCssColor,
@@ -69,19 +70,28 @@ const readRecord = (value: unknown): Record<string, unknown> =>
 	isRecord(value) ? value : {};
 
 /**
- * Read every text value of a record, each with a default of empty text.
+ * Read admin-authored HTML, with anything that could run script removed, since every app puts it
+ * into the page as is (banners, notices, the sign-in message, the announcement).
+ *
+ * @param value - Any value.
+ * @returns The sanitized HTML, or empty text.
+ */
+const readHtml = (value: unknown): string => sanitizeHtml(value);
+
+/**
+ * Read every HTML value of a record, each sanitized, with a default of empty text.
  *
  * @param value - Any value.
  * @param keys - The keys to read.
  * @returns A record with every key.
  */
-const readTexts = <K extends string>(
+const readHtmls = <K extends string>(
 	value: unknown,
 	keys: readonly K[],
 ): Record<K, string> => {
 	const record = readRecord(value);
 	return Object.fromEntries(
-		keys.map((key) => [key, readText(record[key])]),
+		keys.map((key) => [key, readHtml(record[key])]),
 	) as Record<K, string>;
 };
 
@@ -176,7 +186,7 @@ const readCookiePolicies = (
 	readList(value).flatMap((item) => {
 		const policy = readRecord(item);
 		const name = readText(policy.name).trim();
-		return name ? [{ name, html: readText(policy.html) }] : [];
+		return name ? [{ name, html: readHtml(policy.html) }] : [];
 	});
 
 /**
@@ -452,7 +462,7 @@ const readLogin = (value: unknown): PlatformAppTheme["login"] => {
 	const login = readRecord(value);
 	return {
 		title: readText(login.title),
-		message: readText(login.message),
+		message: readHtml(login.message),
 	};
 };
 
@@ -547,7 +557,7 @@ const readBase = <A extends PlatformThemeApp>(
 		theme.featureFlags,
 		PLATFORM_THEME_DEFAULT_FEATURE_FLAGS[app],
 	) as PlatformThemeMap[A]["featureFlags"],
-	html: readTexts(
+	html: readHtmls(
 		theme.html,
 		PLATFORM_THEME_HTML_KEYS[app] as readonly string[],
 	) as unknown as PlatformThemeMap[A]["html"],
@@ -608,7 +618,7 @@ const readPlayground = (value: unknown): PlaygroundTheme => {
 		announcement: {
 			key: readText(announcement.key).trim(),
 			title: readText(announcement.title),
-			content: readText(announcement.content),
+			content: readHtml(announcement.content),
 		},
 		navigation: readNavigation(theme.navigation),
 		chat: readChat(theme.chat),
@@ -675,7 +685,8 @@ const NO_THEME: Record<string, unknown> = {};
 /**
  * Read a saved theme. Anything that is not a version 1 platform theme gives the defaults, which is
  * how themes from before the current design are reset. Every value is checked: a colour or image
- * that could carry anything but itself is dropped, and unknown keys are left out.
+ * that could carry anything but itself is dropped, HTML loses anything that could run script, and
+ * unknown keys are left out.
  *
  * @param value - The parsed `THEME_MAP`, or anything else.
  * @returns The theme, with defaults for each app; the same object for the same input.

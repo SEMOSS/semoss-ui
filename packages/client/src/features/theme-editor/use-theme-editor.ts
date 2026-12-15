@@ -4,7 +4,9 @@ import { useTranslation } from "@semoss/i18n";
 import { Session } from "@semoss/sdk/react";
 import { DEFAULT_PLATFORM_THEME, type PlatformThemeMap } from "@semoss/shared";
 import { toast } from "@semoss/ui/toast";
+import { downloadBlob } from "@semoss/utility/browser";
 import { getErrorMessage } from "@semoss/utility/error";
+import { sanitizeFileNameStem } from "@semoss/utility/file";
 import {
 	type AdminTheme,
 	createAdminTheme,
@@ -37,8 +39,6 @@ export interface ThemeEditorState {
 	isBusy: boolean;
 	/** Open a saved theme on its own page, as a new history entry. */
 	open: (id: string) => void;
-	/** Go to the gallery. */
-	close: () => void;
 	/**
 	 * Save the open theme. Rejects on failure, so the form can show the error and keep what was
 	 * typed.
@@ -50,6 +50,8 @@ export interface ThemeEditorState {
 	createBlank: () => Promise<void>;
 	/** Save a theme read from a file, inactive; the gallery stays. Rejects on failure. */
 	importTheme: (name: string, theme: PlatformThemeMap) => Promise<void>;
+	/** Download a saved theme as `<name>.json`, in the format Import reads back. */
+	exportTheme: (id: string) => void;
 	/** Activate a theme; {@link THEME_EDITOR_NONE} turns the active theme off. */
 	activate: (id: string) => Promise<void>;
 	remove: (id: string) => Promise<void>;
@@ -69,14 +71,10 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 	const [status, setStatus] = useState<ThemeEditorState["status"]>("LOADING");
 	const [themes, setThemes] = useState<AdminTheme[]>([]);
 	const navigate = useNavigate();
-	/** Go to a theme's page; null goes to the gallery. */
+	/** Go to a theme's page. */
 	const setOpenId = useCallback(
-		(id: string | null) =>
-			navigate(
-				id
-					? `${THEME_GALLERY_PATH}/${encodeURIComponent(id)}`
-					: THEME_GALLERY_PATH,
-			),
+		(id: string) =>
+			navigate(`${THEME_GALLERY_PATH}/${encodeURIComponent(id)}`),
 		[navigate],
 	);
 	const [isBusy, setIsBusy] = useState(false);
@@ -154,7 +152,6 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 		active,
 		isBusy,
 		open: setOpenId,
-		close: () => setOpenId(null),
 		save: async (name, theme) => {
 			if (!opened) return;
 			await editAdminTheme(opened.id, name, theme, opened.isActive);
@@ -185,6 +182,16 @@ export const useThemeEditor = (openId?: string): ThemeEditorState => {
 			await createAdminTheme(unique, theme);
 			toast.add({ type: "success", title: t("toasts.imported") });
 			await load();
+		},
+		exportTheme: (id) => {
+			const theme = themes.find((item) => item.id === id);
+			if (!theme) return;
+			downloadBlob(
+				new Blob([JSON.stringify(theme.theme, null, 2)], {
+					type: "application/json",
+				}),
+				`${sanitizeFileNameStem(theme.name) || "theme"}.json`,
+			);
 		},
 		activate: async (id) => {
 			if (id === THEME_EDITOR_NONE) {

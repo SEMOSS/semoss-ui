@@ -10,7 +10,6 @@ import { PlatformThemeContext } from "./platform-theme-app.context";
 /**
  * Read the platform theme of the app `<PlatformTheme>` mounted: its brand, background, tokens,
  * feature flags, HTML, sign-in additions and settings, resolved for the current light or dark mode.
- * While the theme editor previews a draft, the draft is returned, so the page shows it live.
  * Name the app in the type (`usePlatformTheme<"client">()`) to get its theme's own fields, and
  * reach a part's shape by indexing the theme type, such as `ClientTheme["brand"]`.
  *

@@ -31,6 +31,8 @@ export const SETTINGS_ROUTES: {
 
 	admin?: boolean;
 	hidden?: boolean;
+	/** The page draws its own breadcrumb, such as one that ends in the open item's name. */
+	ownBreadcrumb?: boolean;
 }[] = [
 	{
 		title: "Settings",
@@ -238,6 +240,7 @@ export const SETTINGS_ROUTES: {
 		description: "Change a theme and preview it on each app.",
 		history: ["admin-theme", "admin-theme/:id"],
 		admin: true,
+		ownBreadcrumb: true,
 	},
 	{
 		title: "GitHub App",

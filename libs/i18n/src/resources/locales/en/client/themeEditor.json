@@ -15,12 +15,12 @@
 		"activate": "Activate",
 		"delete": "Delete",
 		"cancel": "Cancel",
-		"back": "Back",
 		"copy": "Copy",
 		"import": "Import",
 		"expand": "Expand",
 		"close": "Close",
-		"edit": "Edit"
+		"edit": "Edit",
+		"export": "Export"
 	},
 	"name": {
 		"label": "Theme Name",
@@ -30,6 +30,10 @@
 	"delete": {
 		"title": "Delete Theme?",
 		"description": "{{name}} will be deleted. This cannot be undone."
+	},
+	"activate": {
+		"title": "Activate Theme?",
+		"description": "Everyone will see {{name}} in every app, starting now."
 	},
 	"toasts": {
 		"saved": "Theme saved",
@@ -350,5 +354,9 @@
 	},
 	"preview": {
 		"app": "App to preview"
+	},
+	"breadcrumb": {
+		"settings": "Settings",
+		"gallery": "Admin Theme"
 	}
 }

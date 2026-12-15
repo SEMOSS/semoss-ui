@@ -1,4 +1,3 @@
-import DOMPurify from "dompurify";
 import { Eye, FileText, RotateCw, Square } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
@@ -13,6 +12,7 @@ import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
 import { H3, Muted, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
+import { sanitizeHtml } from "@semoss/utility/html";
 import { EmailBody } from "@/features/email/email-body";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
 import { roomPath } from "@/lib/workspace-paths";
@@ -357,13 +357,10 @@ export function RoutineResult({
 												)}
 												components={{ img: () => null }}
 											>
-												{DOMPurify.sanitize(
-													run.summary,
-													{
-														ALLOWED_TAGS: [],
-														ALLOWED_ATTR: [],
-													},
-												)}
+												{sanitizeHtml(run.summary, {
+													ALLOWED_TAGS: [],
+													ALLOWED_ATTR: [],
+												})}
 											</Markdown>
 										) : (
 											<P className="text-muted-foreground p-4 text-sm">

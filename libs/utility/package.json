@@ -20,6 +20,7 @@
 		"./encoding": "./src/encoding.ts",
 		"./error": "./src/error.ts",
 		"./file": "./src/file.ts",
+		"./html": "./src/html.ts",
 		"./identifier": "./src/identifier.ts",
 		"./object": "./src/object.ts",
 		"./sanitize": "./src/sanitize.ts",
@@ -36,7 +37,8 @@
 		"test:watch": "vitest --watch --configLoader runner"
 	},
 	"dependencies": {
-		"dayjs": "^1.11.14"
+		"dayjs": "^1.11.14",
+		"dompurify": "^3.5.0"
 	},
 	"peerDependencies": {
 		"react": "^18.3.1 || ^19.0.0"

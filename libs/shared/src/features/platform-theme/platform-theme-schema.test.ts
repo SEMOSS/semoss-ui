@@ -52,6 +52,37 @@ describe("parsePlatformTheme", () => {
 		expect(theme.brand.logo).toBe(uri);
 	});
 
+	it("removes anything that could run script from every HTML value", () => {
+		const unsafe =
+			'<p>Hi</p><img src="x" onerror="steal()"><script>steal()</script>';
+		const theme = parsePlatformTheme({
+			version: 1,
+			client: {
+				html: { banner: unsafe, terms: unsafe },
+				login: { message: unsafe },
+				cookies: { policies: [{ name: "Required", html: unsafe }] },
+			},
+			playground: {
+				html: { landing: unsafe },
+				announcement: { key: "news", content: unsafe },
+			},
+			collaboration: { html: { banner: unsafe } },
+		});
+		const html = [
+			theme.client.html.banner,
+			theme.client.html.terms,
+			theme.client.login.message,
+			theme.client.cookies.policies[0]?.html,
+			theme.playground.html.landing,
+			theme.playground.announcement.content,
+			theme.collaboration.html.banner,
+		];
+		for (const value of html) {
+			expect(value).toContain("<p>Hi</p>");
+			expect(value).not.toMatch(/onerror|script/);
+		}
+	});
+
 	it("drops unsafe colours, images, unknown tokens and unknown flags", () => {
 		const theme = parsePlatformAppTheme("client", {
 			brand: {

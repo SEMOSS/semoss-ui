@@ -1,10 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlatformTheme } from "./platform-theme";
-import type { CollaborationTheme } from "./platform-theme.types";
-import { parsePlatformAppTheme } from "./platform-theme-schema";
 import { usePlatformTheme } from "./use-platform-theme";
-import { usePlatformThemePreview } from "./use-platform-theme-preview";
 
 type Status = "IDLE" | "LOADING" | "READY" | "ERROR";
 
@@ -43,14 +40,8 @@ const setConfig = (next: Partial<typeof mocks.config>) => {
 	});
 };
 
-/** The preview setter the mounted gate handed out, as the theme editor takes it. */
-let preview: (theme: CollaborationTheme | null) => void = () => {};
-
-/** Read the theme's name, as an app's views do, and keep the gate's preview setter. */
-const Name = () => {
-	preview = usePlatformThemePreview<"collaboration">();
-	return <p>{usePlatformTheme().brand.name}</p>;
-};
+/** Read the theme's name, as an app's views do. */
+const Name = () => <p>{usePlatformTheme().brand.name}</p>;
 
 /** Mount the gate for the collaboration app; `css` reads the stylesheet it added to `<head>`. */
 const mount = () => {
@@ -144,21 +135,6 @@ describe("PlatformTheme", () => {
 		expect(css()).not.toBeNull();
 		unmount();
 		expect(css()).toBeNull();
-	});
-
-	it("shows the editor's preview in place of the server's theme", () => {
-		mocks.config = { status: "READY", config: {}, theme: null };
-		mount();
-		act(() =>
-			preview(
-				parsePlatformAppTheme("collaboration", {
-					brand: { name: "Draft" },
-				}),
-			),
-		);
-		expect(screen.getByText("Draft")).toBeTruthy();
-		act(() => preview(null));
-		expect(screen.getByText("Collaboration")).toBeTruthy();
 	});
 
 	it("leaves a light user alone when dark mode is off", () => {

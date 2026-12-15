@@ -15,12 +15,12 @@
 		"activate": "Activar",
 		"delete": "Eliminar",
 		"cancel": "Cancelar",
-		"back": "Atrás",
 		"copy": "Copiar",
 		"import": "Importar",
 		"expand": "Expandir",
 		"close": "Cerrar",
-		"edit": "Editar"
+		"edit": "Editar",
+		"export": "Exportar"
 	},
 	"name": {
 		"label": "Nombre del tema",
@@ -30,6 +30,10 @@
 	"delete": {
 		"title": "¿Eliminar tema?",
 		"description": "Se eliminará {{name}}. Esta acción no se puede deshacer."
+	},
+	"activate": {
+		"title": "¿Activar tema?",
+		"description": "Todos verán {{name}} en todas las aplicaciones a partir de ahora."
 	},
 	"toasts": {
 		"saved": "Tema guardado",
@@ -350,5 +354,9 @@
 	},
 	"preview": {
 		"app": "Aplicación que se previsualiza"
+	},
+	"breadcrumb": {
+		"settings": "Configuración",
+		"gallery": "Tema de administración"
 	}
 }

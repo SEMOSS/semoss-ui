@@ -1,5 +1,6 @@
 import {
 	CopyIcon,
+	DownloadIcon,
 	Maximize2Icon,
 	PencilIcon,
 	PlusIcon,
@@ -17,8 +18,7 @@ import { Button } from "@semoss/ui/button";
 import { Item } from "@semoss/ui/item";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import type { AdminTheme } from "@/api/theme";
-import { ThemeEditorDeleteDialog } from "./theme-editor-delete-dialog";
+import { ThemeEditorConfirmDialog } from "./theme-editor-confirm-dialog";
 import { ThemeEditorGalleryTile } from "./theme-editor-gallery-tile";
 import { ThemeEditorImportDialog } from "./theme-editor-import-dialog";
 import { ThemeEditorPreviewDialog } from "./theme-editor-preview-dialog";
@@ -31,14 +31,21 @@ export interface ThemeEditorGalleryProps {
 
 /**
  * Every theme as a tile, like a wallpaper picker: Default (the apps' own look), each saved theme,
- * then New and Import. Clicking a tile activates it, and Default turns the active theme off. Each
- * tile's icons expand it to a full-window preview, and on saved themes edit, copy or delete it.
+ * then New and Import. Clicking a tile activates it after a confirm, since every user of every app
+ * sees it at once, and Default turns the active theme off. Each tile's icons expand it to a
+ * full-window preview, and on saved themes edit, copy, export (as a `theme.json` Import reads)
+ * or delete it.
  */
 export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 	const { t } = useTranslation("themeEditor");
 	const { resolvedTheme } = useTheme();
 	const [importing, setImporting] = useState(false);
-	const [deleting, setDeleting] = useState<AdminTheme | null>(null);
+	/** The change waiting on the confirm dialog: activating or deleting the theme with this id. */
+	const [confirming, setConfirming] = useState<{
+		kind: "activate" | "delete";
+		id: string;
+		name: string;
+	} | null>(null);
 	const [expanded, setExpanded] = useState<{
 		name: string;
 		theme: PlatformThemeMap;
@@ -47,7 +54,10 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 	const [previewMode, setPreviewMode] = useState(resolvedTheme);
 	const { themes, active, isBusy } = editor;
 
-	/** A tile's icon buttons; a disabled one stays hoverable, so its tooltip still shows. */
+	/**
+	 * A tile's icon buttons, on the solid card fill so they read over any wallpaper; a disabled one
+	 * stays hoverable, so its tooltip still shows.
+	 */
 	const renderActions = (
 		actions: {
 			label: string;
@@ -66,7 +76,7 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 							size="icon-sm"
 							aria-label={label}
 							focusableWhenDisabled
-							className="data-disabled:cursor-not-allowed data-disabled:opacity-50"
+							className="bg-card-solid hover:bg-card-solid aria-expanded:bg-card-solid shadow-xs data-disabled:cursor-not-allowed data-disabled:opacity-50"
 							disabled={busy && isBusy}
 							onClick={onClick}
 						/>
@@ -87,7 +97,13 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 				isActive={!active}
 				activeLabel={t("status.active")}
 				disabled={isBusy}
-				onSelect={() => void editor.activate(THEME_EDITOR_NONE)}
+				onSelect={() =>
+					setConfirming({
+						kind: "activate",
+						id: THEME_EDITOR_NONE,
+						name: t("gallery.default"),
+					})
+				}
 				actions={renderActions([
 					{
 						label: t("actions.expand"),
@@ -109,7 +125,13 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 					isActive={theme.isActive}
 					activeLabel={t("status.active")}
 					disabled={isBusy}
-					onSelect={() => void editor.activate(theme.id)}
+					onSelect={() =>
+						setConfirming({
+							kind: "activate",
+							id: theme.id,
+							name: theme.name,
+						})
+					}
 					actions={renderActions([
 						{
 							label: t("actions.expand"),
@@ -128,9 +150,19 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 							busy: true,
 						},
 						{
+							label: t("actions.export"),
+							icon: <DownloadIcon />,
+							onClick: () => editor.exportTheme(theme.id),
+						},
+						{
 							label: t("actions.delete"),
 							icon: <TrashIcon />,
-							onClick: () => setDeleting(theme),
+							onClick: () =>
+								setConfirming({
+									kind: "delete",
+									id: theme.id,
+									name: theme.name,
+								}),
 							busy: true,
 						},
 					])}
@@ -173,12 +205,25 @@ export const ThemeEditorGallery = ({ editor }: ThemeEditorGalleryProps) => {
 				onOpenChange={setImporting}
 				onImport={editor.importTheme}
 			/>
-			<ThemeEditorDeleteDialog
-				name={deleting?.name ?? null}
-				onCancel={() => setDeleting(null)}
+			<ThemeEditorConfirmDialog
+				open={confirming !== null}
+				title={t(`${confirming?.kind ?? "activate"}.title`)}
+				description={t(
+					`${confirming?.kind ?? "activate"}.description`,
+					{
+						name: confirming?.name,
+					},
+				)}
+				action={t(`actions.${confirming?.kind ?? "activate"}`)}
+				destructive={confirming?.kind === "delete"}
+				onCancel={() => setConfirming(null)}
 				onConfirm={() => {
-					if (deleting) void editor.remove(deleting.id);
-					setDeleting(null);
+					if (confirming?.kind === "delete") {
+						void editor.remove(confirming.id);
+					} else if (confirming) {
+						void editor.activate(confirming.id);
+					}
+					setConfirming(null);
 				}}
 			/>
 			<ThemeEditorPreviewDialog
