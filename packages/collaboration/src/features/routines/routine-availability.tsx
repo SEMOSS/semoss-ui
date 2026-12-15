@@ -31,17 +31,19 @@ export function RoutineAvailability({
 					<Alert>
 						<AlertTitle>Setup needs attention</AlertTitle>
 						<AlertDescription id={descriptionId}>
-							{routine.availabilityMessage?.replace(
-								/\bBrain\b/g,
-								"Settings",
-							) ||
-								`Your inbox connection, scheduler, or ${appName} model is unavailable. Check your connection or contact your administrator.`}
+							<span className="block">
+								{routine.availabilityMessage?.replace(
+									/\bBrain\b/g,
+									"Settings",
+								) ||
+									`Your inbox connection, scheduler, or ${appName} model is unavailable. Check your connection or contact your administrator.`}
+							</span>
 							{!routine.mailboxAvailable && (
 								<Link
 									to="/brain/sources"
 									className={cn(
 										buttonVariants({ variant: "link" }),
-										"h-auto self-start p-0",
+										"mt-1 h-auto w-fit p-0",
 									)}
 								>
 									Manage inbox connection

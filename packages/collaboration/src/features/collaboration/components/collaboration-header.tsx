@@ -53,7 +53,7 @@ export function CollaborationHeader({
 						type="button"
 						variant="secondary"
 						aria-label="Search"
-						className="text-muted-foreground size-11 shrink-0 gap-2 rounded-full px-0 font-normal @2xl/workspace-header:h-9 @2xl/workspace-header:w-48 @2xl/workspace-header:justify-start @2xl/workspace-header:px-4 @4xl/workspace-header:w-90 pointer-coarse:@2xl/workspace-header:min-h-11"
+						className="text-muted-foreground size-11 shrink-0 gap-2 rounded-full px-0 font-normal @2xl/workspace-header:h-9 @2xl/workspace-header:w-48 @2xl/workspace-header:min-w-0 @2xl/workspace-header:shrink @2xl/workspace-header:justify-start @2xl/workspace-header:px-4 @4xl/workspace-header:w-90 pointer-coarse:@2xl/workspace-header:min-h-11"
 						onClick={(event) => {
 							searchReturnFocus.current = event.currentTarget;
 							setIsSearchOpen(true);
@@ -68,7 +68,7 @@ export function CollaborationHeader({
 							</span>
 						</span>
 						{/* the palette opens on either key; show the one this keyboard has */}
-						<Kbd className="ms-auto hidden @4xl/workspace-header:inline-flex">
+						<Kbd className="ms-auto hidden @6xl/workspace-header:inline-flex">
 							{/Mac|iPhone|iPad/.test(navigator.userAgent)
 								? "⌘K"
 								: "Ctrl K"}
