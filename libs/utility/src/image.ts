@@ -88,3 +88,18 @@ export const IMAGE_MIME_TYPES = [
 	"image/jpeg",
 	"image/gif",
 ] as const;
+
+const imageDataUriPattern =
+	/^data:image\/(?:svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * True when `value` is a base64 image data URI that is safe to place inside a quoted CSS `url("…")`.
+ *
+ * Only the base64 alphabet is accepted, so the value cannot carry a quote, parenthesis, backslash
+ * or whitespace to end the `url()` and inject CSS. Limited to SVG, PNG, JPEG and WebP; SVG is
+ * safe here because browsers do not run scripts in an image used as a CSS background.
+ *
+ * @param value - Any value.
+ */
+export const isImageDataUri = (value: unknown): value is string =>
+	typeof value === "string" && imageDataUriPattern.test(value);

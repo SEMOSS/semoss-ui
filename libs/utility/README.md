@@ -20,7 +20,8 @@ Use the narrowest public category subpath. Hosts compile this source-only packag
 | `/csv` | CSV cell escaping |
 | `/async` | Timer-based sleep |
 | `/error` | Error-message extraction with optional fallback |
-| `/image` | Image MIME lookup and inline-image parsing |
+| `/image` | Image MIME lookup, inline-image parsing and data-URI checks |
+| `/sanitize` | Safe CSS colours and image/link sources (https, server path, image data URI) for values written into style elements, `img` or `href` |
 | `/markdown` | Markdown/HTML detection and Markdown input normalization |
 
 Import helpers by their function category:

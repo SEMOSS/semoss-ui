@@ -1,11 +1,11 @@
 import { RotateCcwIcon } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { sanitizePlatformThemeImage } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import { FormField, useFormContext } from "@semoss/ui/form";
 import { Input } from "@semoss/ui/input";
+import { sanitizeImageSource } from "@semoss/utility/sanitize";
 
 /** Props for {@link ThemeEditorImageField}. */
 export interface ThemeEditorImageFieldProps {
@@ -16,7 +16,7 @@ export interface ThemeEditorImageFieldProps {
 }
 
 /**
- * An image of the theme form: an https URL or server path, with a preview and a reset. A value a
+ * An image of the theme form: an https URL, server path or image data URI, with a preview and a reset. A value a
  * theme cannot carry is cleared when the field loses focus.
  */
 export const ThemeEditorImageField = ({
@@ -59,9 +59,7 @@ export const ThemeEditorImageField = ({
 									field.onChange(event.target.value.trim())
 								}
 								onBlur={() => {
-									field.onChange(
-										sanitizePlatformThemeImage(value),
-									);
+									field.onChange(sanitizeImageSource(value));
 									field.onBlur();
 								}}
 							/>

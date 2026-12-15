@@ -22,6 +22,7 @@
 		"./file": "./src/file.ts",
 		"./identifier": "./src/identifier.ts",
 		"./object": "./src/object.ts",
+		"./sanitize": "./src/sanitize.ts",
 		"./store": "./src/store.ts",
 		"./react/use-store-selector": "./src/react/use-store-selector.ts",
 		"./text": "./src/text.ts"

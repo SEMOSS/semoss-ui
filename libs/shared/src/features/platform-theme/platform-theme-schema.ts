@@ -1,5 +1,8 @@
-import { safeHttpsUrl } from "@semoss/utility/browser";
 import { isRecord } from "@semoss/utility/object";
+import {
+	sanitizeCssColor,
+	sanitizeImageSource,
+} from "@semoss/utility/sanitize";
 import type {
 	ClientTheme,
 	ClientThemeCookiePolicy,
@@ -20,45 +23,6 @@ import type {
 	PlaygroundThemeNavigation,
 } from "./platform-theme.types";
 import { PLATFORM_THEME_TOKEN_NAMES } from "./platform-theme-tokens";
-
-const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
-const FUNCTION_COLOR =
-	/^(?:rgba?|hsla?|oklch|oklab|lab|lch)\(\s*[-0-9.%\s,/a-z]*\)$/i;
-const SERVER_PATH = /^\/(?!\/)[\w\-./~%?=&+]*$/;
-
-/**
- * Keep a colour only when it is a hex or colour-function value, since it is written into a style
- * element and must not carry anything else.
- *
- * @param value - Any value.
- * @returns The trimmed colour, or empty text.
- */
-export const sanitizePlatformThemeColor = (value: unknown): string => {
-	if (typeof value !== "string" || value.length > 64) return "";
-	const color = value.trim();
-	if (HEX_COLOR.test(color)) return color;
-	// a function colour holds only numbers, units and words such as `none` and `deg`
-	if (FUNCTION_COLOR.test(color) && !/url|var|calc|expression/i.test(color)) {
-		return color;
-	}
-	return "";
-};
-
-/**
- * Keep a link or image source only when it is an https URL or a path on this server.
- * Each lands in CSS `url("…")`, an `img` or an `href`, so quotes, backslashes and other schemes
- * are refused.
- *
- * @param value - Any value.
- * @returns The source, or empty text.
- */
-export const sanitizePlatformThemeImage = (value: unknown): string => {
-	if (typeof value !== "string" || !value) return "";
-	if (value.length > 2048) return "";
-	if (SERVER_PATH.test(value)) return value;
-	const url = safeHttpsUrl(value);
-	return url && !/["'\\\s()]/.test(url) ? url : "";
-};
 
 /**
  * Read text, or fall back.
@@ -155,7 +119,7 @@ const readFeatureFlags = <F extends PlatformThemeBaseFeatureFlags>(
 const readTokens = (value: unknown): Record<string, string> => {
 	const tokens: Record<string, string> = {};
 	for (const [name, raw] of Object.entries(readRecord(value))) {
-		const color = sanitizePlatformThemeColor(raw);
+		const color = sanitizeCssColor(raw);
 		if (PLATFORM_THEME_TOKEN_NAMES.has(name) && color) tokens[name] = color;
 	}
 	return tokens;
@@ -185,9 +149,9 @@ const readBrand = (value: unknown, name: string): PlatformThemeBrand => {
 	const brand = readRecord(value);
 	return {
 		name: readText(brand.name).trim() || name,
-		logo: sanitizePlatformThemeImage(brand.logo),
-		logoDark: sanitizePlatformThemeImage(brand.logoDark),
-		favicon: sanitizePlatformThemeImage(brand.favicon),
+		logo: sanitizeImageSource(brand.logo),
+		logoDark: sanitizeImageSource(brand.logoDark),
+		favicon: sanitizeImageSource(brand.favicon),
 	};
 };
 
@@ -201,7 +165,7 @@ const readHelpLinks = (value: unknown): ClientThemeHelpLink[] =>
 	readList<unknown>(value).flatMap((item) => {
 		const link = readRecord(item);
 		const label = readText(link.label).trim();
-		const url = sanitizePlatformThemeImage(link.url);
+		const url = sanitizeImageSource(link.url);
 		return label && url
 			? [{ label, url, disabled: readBoolean(link.disabled, false) }]
 			: [];
@@ -306,8 +270,8 @@ const readNavigation = (value: unknown): PlaygroundThemeNavigation => {
 const readBackground = (value: unknown): PlatformThemeBackground => {
 	const background = readRecord(value);
 	return {
-		image: sanitizePlatformThemeImage(background.image),
-		imageDark: sanitizePlatformThemeImage(background.imageDark),
+		image: sanitizeImageSource(background.image),
+		imageDark: sanitizeImageSource(background.imageDark),
 	};
 };
 
@@ -464,16 +428,12 @@ const readPlayground = (value: unknown): PlaygroundTheme => {
 		background: {
 			...base.background,
 			illustrations: {
-				landing: sanitizePlatformThemeImage(illustrations.landing),
-				landingDark: sanitizePlatformThemeImage(
-					illustrations.landingDark,
-				),
-				workspace: sanitizePlatformThemeImage(illustrations.workspace),
-				workspaceDark: sanitizePlatformThemeImage(
-					illustrations.workspaceDark,
-				),
-				error: sanitizePlatformThemeImage(illustrations.error),
-				errorDark: sanitizePlatformThemeImage(illustrations.errorDark),
+				landing: sanitizeImageSource(illustrations.landing),
+				landingDark: sanitizeImageSource(illustrations.landingDark),
+				workspace: sanitizeImageSource(illustrations.workspace),
+				workspaceDark: sanitizeImageSource(illustrations.workspaceDark),
+				error: sanitizeImageSource(illustrations.error),
+				errorDark: sanitizeImageSource(illustrations.errorDark),
 			},
 		},
 		home: {

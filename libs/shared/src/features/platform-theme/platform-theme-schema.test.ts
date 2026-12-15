@@ -39,6 +39,20 @@ describe("parsePlatformTheme", () => {
 		expect(parsePlatformTheme(raw)).toBe(parsePlatformTheme(raw));
 	});
 
+	it("keeps base64 image data URIs and drops unsafe ones", () => {
+		const uri = "data:image/svg+xml;base64,PHN2Zz4=";
+		const section = parsePlatformThemeSection("client", {
+			brand: { logo: uri },
+			background: {
+				image: uri,
+				imageDark: 'data:image/png;base64,abc")}body{',
+			},
+		});
+		expect(section.background.image).toBe(uri);
+		expect(section.background.imageDark).toBe("");
+		expect(section.brand.logo).toBe(uri);
+	});
+
 	it("drops unsafe colours, images, unknown tokens and unknown flags", () => {
 		const section = parsePlatformThemeSection("client", {
 			brand: {

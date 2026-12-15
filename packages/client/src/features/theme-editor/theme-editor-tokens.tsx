@@ -1,10 +1,6 @@
 import { TrashIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import {
-	PLATFORM_THEME_TOKENS,
-	type PlatformThemeModes,
-	sanitizePlatformThemeColor,
-} from "@semoss/shared";
+import { PLATFORM_THEME_TOKENS, type PlatformThemeModes } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Input } from "@semoss/ui/input";
 import {
@@ -14,6 +10,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@semoss/ui/select";
+import { sanitizeCssColor } from "@semoss/utility/sanitize";
 import {
 	listOverriddenTokens,
 	removeThemeToken,
@@ -49,7 +46,7 @@ const TokenInput = ({
 	onChange,
 	disabled,
 }: TokenInputProps) => {
-	const shown = sanitizePlatformThemeColor(value) || placeholder;
+	const shown = sanitizeCssColor(value) || placeholder;
 	return (
 		<div className="flex min-w-0 flex-1 items-center gap-2">
 			<span
@@ -63,7 +60,7 @@ const TokenInput = ({
 				value={value}
 				placeholder={placeholder}
 				disabled={disabled}
-				aria-invalid={!!value && !sanitizePlatformThemeColor(value)}
+				aria-invalid={!!value && !sanitizeCssColor(value)}
 				onChange={(event) => onChange(event.target.value)}
 			/>
 		</div>
