@@ -12,6 +12,7 @@ import {
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
+	Input,
 	Markdown,
 	Spinner,
 	Textarea,
@@ -55,6 +56,10 @@ interface CatalogDescriptionSettingsProps {
 	aboutHelp?: string;
 	/** Prefix for data-testids, e.g. "engine-description-settings". */
 	testIdPrefix: string;
+	/** Current display name for the catalog entry. */
+	displayName?: string;
+	/** Persists a new display name; throw to report a failure. */
+	onSaveDisplayName?: (name: string) => Promise<void>;
 }
 
 /**
@@ -71,8 +76,11 @@ export const CatalogDescriptionSettings = ({
 	descriptionHelp,
 	aboutHelp,
 	testIdPrefix,
+	displayName: displayNameProp,
+	onSaveDisplayName,
 }: CatalogDescriptionSettingsProps) => {
 	const showAbout = aboutHelp !== undefined;
+	const showDisplayName = onSaveDisplayName !== undefined;
 	const [isSaving, setIsSaving] = useState(false);
 	const [form, setForm] = useState<DescriptionForm>(() =>
 		toForm(metadata, showAbout),
@@ -80,9 +88,15 @@ export const CatalogDescriptionSettings = ({
 	const [initialForm, setInitialForm] = useState<DescriptionForm>(() =>
 		toForm(metadata, showAbout),
 	);
+	const [displayName, setDisplayName] = useState(displayNameProp ?? "");
+	const [initialDisplayName, setInitialDisplayName] = useState(
+		displayNameProp ?? "",
+	);
 
 	const isEditable = permission === "OWNER" || permission === "EDIT";
-	const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+	const isFormDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+	const isNameDirty = showDisplayName && displayName !== initialDisplayName;
+	const isDirty = isFormDirty || isNameDirty;
 
 	// Read through a ref so the resync effect below can check for unsaved work
 	// without re-running on every keystroke.
@@ -101,17 +115,33 @@ export const CatalogDescriptionSettings = ({
 		setInitialForm(nextForm);
 	}, [metadata, showAbout]);
 
+	useEffect(() => {
+		if (isDirtyRef.current) {
+			return;
+		}
+		const next = displayNameProp ?? "";
+		setDisplayName(next);
+		setInitialDisplayName(next);
+	}, [displayNameProp]);
+
 	/** Drop any unsaved edits and go back to the persisted values. */
 	const handleDiscard = () => {
 		setForm(initialForm);
+		setDisplayName(initialDisplayName);
 	};
 
 	/** Persist the edited content and refresh the entry. */
 	const handleSave = async () => {
 		try {
 			setIsSaving(true);
-			await onSave(form);
-			setInitialForm(form);
+			if (isNameDirty && onSaveDisplayName) {
+				await onSaveDisplayName(displayName);
+				setInitialDisplayName(displayName);
+			}
+			if (isFormDirty) {
+				await onSave(form);
+				setInitialForm(form);
+			}
 			toast.success("Successfully updated description");
 			onUpdated?.();
 		} catch (error) {
@@ -157,6 +187,22 @@ export const CatalogDescriptionSettings = ({
 			<CardContent>
 				{isEditable ? (
 					<FieldGroup>
+						{showDisplayName && (
+							<Field>
+								<FieldLabel>Display Name</FieldLabel>
+								<Input
+									value={displayName}
+									onChange={(event) =>
+										setDisplayName(event.target.value)
+									}
+									placeholder="Display name"
+									data-testid={`${testIdPrefix}--display-name`}
+								/>
+								<FieldDescription>
+									The name shown in headers and breadcrumbs.
+								</FieldDescription>
+							</Field>
+						)}
 						<Field>
 							<FieldLabel>Description</FieldLabel>
 							<Textarea
@@ -195,6 +241,17 @@ export const CatalogDescriptionSettings = ({
 					</FieldGroup>
 				) : (
 					<div className="flex flex-col gap-6">
+						{showDisplayName && (
+							<SettingsEntry label="Display Name">
+								{displayName.trim() !== "" ? (
+									<p className="text-muted-foreground text-sm">
+										{displayName}
+									</p>
+								) : (
+									<EmptyValue />
+								)}
+							</SettingsEntry>
+						)}
 						<SettingsEntry label="Description">
 							{form.description.trim() !== "" ? (
 								<p className="text-muted-foreground text-sm">
