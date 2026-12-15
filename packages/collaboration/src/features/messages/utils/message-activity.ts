@@ -2,6 +2,7 @@ import { getToolLoadingMessage } from "@/features/tools/utils/tool-metadata";
 import type { ConversationMessage } from "../types/message";
 import { messageHasVisiblePart } from "./message-presentation";
 import { findStreamingCodeFence } from "./streaming-code";
+import { thinkingStage } from "./thinking-stage";
 import { thoughtHeading } from "./thought-heading";
 
 /** Describe the assistant's current activity without announcing every text update. */
@@ -54,8 +55,10 @@ export function messageActivityLabel(
 			part.state === "active" &&
 			part.text.trim()
 		) {
-			const heading = thoughtHeading(part.text);
-			return heading ? `${heading}\u2026` : "Thinking…";
+			const heading =
+				thoughtHeading(part.text) ??
+				thinkingStage(message.parts, index);
+			return `${heading}\u2026`;
 		}
 		if (
 			part.type === "text" &&
