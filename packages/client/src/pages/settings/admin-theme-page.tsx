@@ -131,6 +131,7 @@ const EMPTY_PLAYGROUND: ThemeMap["playground"] = {
 	name: "",
 	banner: "",
 	description: "",
+	logoLink: "",
 	variables: {
 		backgroundColor: "",
 		primaryColor: "",
@@ -775,7 +776,7 @@ export const AdminThemePage: React.FC = () => {
 			</div>
 
 			{hasNoThemeSelected ? (
-				<div className="flex flex-col items-center justify-center gap-3 rounded-md border border-dashed py-12 text-muted-foreground">
+				<div className="text-muted-foreground flex flex-col items-center justify-center gap-3 rounded-md border border-dashed py-12">
 					<p>No themes yet.</p>
 					<Button onClick={startCreating}>
 						<PlusIcon />
@@ -906,7 +907,7 @@ export const AdminThemePage: React.FC = () => {
 
 							<TabsContent value="json">
 								<div className="flex flex-col gap-2">
-									<div className="h-[60vh] w-full overflow-hidden rounded-md border border-input bg-transparent dark:bg-input/30">
+									<div className="border-input dark:bg-input/30 h-[60vh] w-full overflow-hidden rounded-md border bg-transparent">
 										<Suspense
 											fallback={
 												<div className="flex h-full w-full items-center justify-center">
@@ -949,13 +950,13 @@ export const AdminThemePage: React.FC = () => {
 										</Suspense>
 									</div>
 									{!isValidJson && (
-										<div className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-destructive text-sm">
+										<div className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-2 text-sm">
 											JSON is not parseable. Save is
 											disabled until this is fixed.
 										</div>
 									)}
 									{isValidJson && jsonErrors.length > 0 && (
-										<div className="flex flex-col gap-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-amber-600 text-sm dark:text-amber-400">
+										<div className="flex flex-col gap-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-sm text-amber-600 dark:text-amber-400">
 											{jsonErrors.map((err, i) => (
 												// biome-ignore lint/suspicious/noArrayIndexKey: marker order is stable
 												<span key={i}>{err}</span>
@@ -973,7 +974,7 @@ export const AdminThemePage: React.FC = () => {
 };
 
 const InvalidJsonNotice: React.FC = () => (
-	<div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-destructive text-sm">
+	<div className="border-destructive/40 bg-destructive/5 text-destructive rounded-md border p-4 text-sm">
 		The JSON is invalid — fix it in the JSON tab to use the form editor.
 	</div>
 );
@@ -1198,7 +1199,7 @@ const PlaygroundForm: React.FC<FormProps> = ({
 
 	const sections: PlaygroundFieldSection[] = [
 		{
-			title: "General",
+			title: "Branding",
 			fields: [
 				{
 					type: "text",
@@ -1221,6 +1222,18 @@ const PlaygroundForm: React.FC<FormProps> = ({
 					onChange: (value) =>
 						updateTheme((d) => {
 							ensurePlayground(d).description = value;
+						}),
+				},
+				{
+					type: "text",
+					label: "Logo destination URL",
+					description:
+						"Destination opened when the sidebar logo is selected. Leave empty to return to the Playground home page.",
+					placeholder: "https://example.com or /path",
+					value: pg?.logoLink ?? "",
+					onChange: (value) =>
+						updateTheme((d) => {
+							ensurePlayground(d).logoLink = value;
 						}),
 				},
 			],
@@ -1421,7 +1434,7 @@ const PlaygroundForm: React.FC<FormProps> = ({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="rounded-md border border-dashed p-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
 				Sidebar items, default tools, graceful errors, overrides, and
 				other advanced settings are editable in the JSON tab.
 			</div>
@@ -1488,7 +1501,7 @@ const ClientForm: React.FC<FormProps> = ({ theme, disabled, updateTheme }) => {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="rounded-md border border-dashed p-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
 				Help banner entries and advanced cookie settings are editable in
 				the JSON tab.
 			</div>
@@ -1708,7 +1721,7 @@ const BIForm: React.FC<FormProps> = ({ theme, disabled, updateTheme }) => {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="rounded-md border border-dashed p-3 text-muted-foreground text-sm">
+			<div className="text-muted-foreground rounded-md border border-dashed p-3 text-sm">
 				Material theme overrides, home nav items, help banner entries,
 				cookie policy lists, and home info cards are editable in the
 				JSON tab.
@@ -2090,15 +2103,15 @@ const FormSection: React.FC<{
 				type="button"
 				onClick={() => setOpen((v) => !v)}
 				aria-expanded={open}
-				className="-mx-1 flex items-start gap-2 rounded-md px-1 py-1 text-left hover:bg-muted/40"
+				className="hover:bg-muted/40 -mx-1 flex items-start gap-2 rounded-md px-1 py-1 text-left"
 			>
 				<ChevronDownIcon
-					className={`mt-1 size-4 shrink-0 text-muted-foreground transition-transform ${
+					className={`text-muted-foreground mt-1 size-4 shrink-0 transition-transform ${
 						open ? "" : "-rotate-90"
 					}`}
 				/>
 				<div className="flex flex-col gap-1">
-					<h3 className="font-semibold text-base tracking-tight">
+					<h3 className="text-base font-semibold tracking-tight">
 						{title}
 					</h3>
 					{description && (
@@ -2109,7 +2122,7 @@ const FormSection: React.FC<{
 				</div>
 			</button>
 			{open && (
-				<div className="ml-1 flex flex-col gap-4 border-border border-l pl-3 sm:ml-2 sm:pl-4">
+				<div className="border-border ml-1 flex flex-col gap-4 border-l pl-3 sm:ml-2 sm:pl-4">
 					{children}
 				</div>
 			)}
@@ -2160,10 +2173,10 @@ const HtmlTextareaField: React.FC<{
 								title={`${label} preview`}
 								sandbox=""
 								srcDoc={value}
-								className="h-56 w-full bg-background"
+								className="bg-background h-56 w-full"
 							/>
 						) : (
-							<div className="p-3 text-muted-foreground text-sm">
+							<div className="text-muted-foreground p-3 text-sm">
 								No HTML to preview.
 							</div>
 						)}
@@ -2229,7 +2242,7 @@ const ColorField: React.FC<{
 					disabled={disabled}
 					value={colorForPicker}
 					onChange={(e) => onChange(e.target.value)}
-					className="h-9 w-12 cursor-pointer rounded border border-input bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
+					className="border-input h-9 w-12 cursor-pointer rounded border bg-transparent disabled:cursor-not-allowed disabled:opacity-50"
 					aria-label={`${label} color picker`}
 				/>
 				<Input

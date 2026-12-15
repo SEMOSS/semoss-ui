@@ -12,6 +12,7 @@ const DEFAULT_THEME: PlaygroundTheme = {
 	name: "",
 	banner: "",
 	description: "",
+	logoLink: "",
 	variables: {
 		backgroundColor: "",
 		primaryColor: "",
@@ -124,6 +125,7 @@ export const mergePlaygroundTheme = (
 			theme?.bannerBackgroundColor ?? base.bannerBackgroundColor,
 		bannerTextColor: theme?.bannerTextColor ?? base.bannerTextColor,
 		description: theme?.description || base.description,
+		logoLink: theme?.logoLink ?? base.logoLink,
 		fileDragDisclaimer:
 			theme?.fileDragDisclaimer ?? base.fileDragDisclaimer,
 		variables: {

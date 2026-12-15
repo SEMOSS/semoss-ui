@@ -119,6 +119,9 @@ export interface ThemeMap {
 		/** Description of the app */
 		description: string;
 
+		/** Optional destination opened when the sidebar logo is selected. */
+		logoLink?: string;
+
 		/**
 		 * Optional disclaimer shown in the file drag overlay.
 		 * When omitted, the description is hidden entirely.
