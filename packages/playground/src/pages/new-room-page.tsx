@@ -18,6 +18,7 @@ import {
 	useTheme,
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
+import { normalizePromptContext } from "@/components/prompts/prompt-library-context";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { RoomGreeting } from "@/components/room/room-greeting";
 import { RoomInput } from "@/components/room/room-input";
@@ -651,7 +652,7 @@ export const NewRoomPage = observer(() => {
 			.map((p) => ({
 				id: p.id,
 				title: p.title,
-				context: p.context,
+				context: normalizePromptContext(p.context),
 				tags: p.tags,
 				version: p.version,
 				intent: p.intent,
@@ -882,7 +883,7 @@ export const NewRoomPage = observer(() => {
 							<img
 								src={landingSrc}
 								alt=""
-								className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+								className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
 							/>
 						)}
 						<DropHighlight className="flex h-full flex-col items-center overflow-auto px-4 py-8 sm:px-6">
@@ -994,7 +995,7 @@ export const NewRoomPage = observer(() => {
 													<Button
 														key={prompt.id}
 														variant="outline"
-														className="h-auto min-h-10 max-w-full gap-2 whitespace-normal rounded-xl px-4 py-2 text-start"
+														className="h-auto min-h-10 max-w-full gap-2 rounded-xl px-4 py-2 text-start whitespace-normal"
 														disabled={
 															isLoading ||
 															isPreparing
