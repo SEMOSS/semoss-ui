@@ -43,7 +43,7 @@ export interface AgentAttachmentSectionProps<T extends readonly unknown[]> {
 
 /**
  * One attachment section of the agent form (knowledge, toolboxes, skills, prompts, subagents) on
- * the shared glass section: the attached rows, an empty state with the add button when there are
+ * the shared section: the attached rows, an empty state with the add button when there are
  * none, and the add button in the header once there are. Every attachment reads and adds the same
  * way, so adding one is never a small button under plain text. It also owns the picker dialog, so
  * each field supplies only its selector (see `AgentPickerDialog`).

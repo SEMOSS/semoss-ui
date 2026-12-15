@@ -345,7 +345,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 	};
 
 	return (
-		<Card className="border-border/60 border">
+		<Card className="border-edge border">
 			<CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex flex-wrap items-center gap-3">
 					<CardTitle>Service Accounts</CardTitle>

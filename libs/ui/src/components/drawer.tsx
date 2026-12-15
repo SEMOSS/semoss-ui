@@ -107,7 +107,7 @@ function DrawerSwipeHandle({
 }
 
 /**
- * The Drawer panel on the board's overlay glass, as Sheet, docked to its edge with `rounded-2xl`
+ * The Drawer panel on the board's overlay level, as Sheet, docked to its edge with `rounded-2xl`
  * on the corners away from it. Bottom (`swipeDirection="down"`) is the default.
  */
 function DrawerContent({

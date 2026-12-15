@@ -1,4 +1,3 @@
-import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
@@ -145,7 +144,8 @@ export interface AgentUserInputCardProps {
  *
  * The board's `card` material, `rounded-2xl` with 14px padding; option lists sit on a `rounded-xl`
  * `border` and a skipped question on `muted`, rather than a third translucent layer. Skip is a
- * `ghost` and Submit a `default` button, both `sm` (28px). Every string comes from `labels`.
+ * `ghost` and Submit a text-only `default` button (a spinner while submitting), both `sm` (28px).
+ * Every string comes from `labels`.
  */
 export const AgentUserInputCard = ({
 	request,
@@ -564,11 +564,7 @@ export const AgentUserInputCard = ({
 					aria-busy={submitting || undefined}
 					onClick={() => void submit()}
 				>
-					{submitting ? (
-						<Spinner data-icon="inline-start" />
-					) : (
-						<CheckIcon data-icon="inline-start" />
-					)}
+					{submitting ? <Spinner data-icon="inline-start" /> : null}
 					{labels.submit}
 				</Button>
 			</div>

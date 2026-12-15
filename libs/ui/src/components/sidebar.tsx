@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/skeleton";
 import { surfaceVariants } from "@/components/surface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { glassBlur } from "@/lib/recipes";
+import { surfaceBlur } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
@@ -154,8 +154,9 @@ function SidebarProvider({
 /**
  * The board surface for each `variant`, all on the `sidebar` material:
  * - `sidebar` (default): the app nav, flush to its side at full height, square on that side and
- *   `rounded-3xl` (24px) on the side facing the page
- * - `floating`: held off every edge by the container's `p-2`, `rounded-2xl` with `shadow-sm`
+ *   `rounded-3xl` (24px) on the side facing the page, edged in `sidebar-border`
+ * - `floating`: held off every edge by the container's `p-2`, `rounded-2xl` with `shadow-sm`, edged
+ *   in `sidebar-border`
  * - `inset`: a flush, borderless rail beside a `SidebarInset` card
  */
 function sidebarSurface(
@@ -163,14 +164,15 @@ function sidebarSurface(
 	side: "left" | "right",
 ) {
 	if (variant === "inset")
-		return cn("bg-sidebar text-sidebar-foreground", glassBlur);
+		return cn("bg-sidebar text-sidebar-foreground", surfaceBlur);
 	if (variant === "floating")
 		return cn(
 			surfaceVariants({ material: "sidebar" }),
-			"rounded-2xl shadow-sm",
+			"border-sidebar-border rounded-2xl shadow-sm",
 		);
 	return cn(
 		surfaceVariants({ material: "sidebar" }),
+		"border-sidebar-border",
 		side === "left"
 			? "rounded-r-3xl border-l-0"
 			: "rounded-l-3xl border-r-0",
@@ -372,7 +374,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
 	);
 }
 
-/** A compact search field for the sidebar header, on the board's glass field. */
+/** A compact search field for the sidebar header, on the board's field. */
 function SidebarInput({
 	className,
 	...props
@@ -413,7 +415,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * A `sidebar-border` rule between sidebar blocks, inset 8px from each side. The app drawers no
- * longer use it: Liquid Glass separates groups by space, labels and the scroll edge fade.
+ * longer use it: The board separates groups by space, labels and the scroll edge fade.
  */
 function SidebarSeparator({
 	className,
@@ -509,7 +511,7 @@ function SidebarGroupLabel({
 		props: mergeProps<"div">(
 			{
 				className: cn(
-					"text-muted-foreground ring-ring/25 flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-3 [&>svg]:size-4 [&>svg]:shrink-0",
+					"text-muted-foreground ring-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
 					expandable && "relative gap-2",
 					className,
 				),
@@ -583,7 +585,7 @@ function SidebarGroupAction({
 		props: mergeProps<"button">(
 			{
 				className: cn(
-					"text-sidebar-foreground ring-ring/25 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 focus-visible:ring-3 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+					"text-sidebar-foreground ring-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
 					className,
 				),
 			},
@@ -642,7 +644,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
  * `sidebar-accent` in `font-medium` with a `foreground` icon.
  */
 const sidebarMenuButtonVariants = cva(
-	"peer/menu-button group/menu-button ring-ring/25 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex w-full items-center gap-2 overflow-hidden rounded-xl px-2 text-start text-sm outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pe-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium [&_svg]:size-4 [&_svg]:shrink-0 data-active:[&_svg:not([class*='text-'])]:text-current [&>span:last-child]:truncate",
+	"peer/menu-button group/menu-button ring-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex w-full items-center gap-2 overflow-hidden rounded-xl px-2 text-start text-sm outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pe-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium [&_svg]:size-4 [&_svg]:shrink-0 data-active:[&_svg:not([class*='text-'])]:text-current [&>span:last-child]:truncate",
 	{
 		variants: {
 			variant: {
@@ -742,7 +744,7 @@ function SidebarMenuAction({
 		props: mergeProps<"button">(
 			{
 				className: cn(
-					"text-sidebar-foreground ring-ring/25 peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 focus-visible:ring-3 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+					"text-sidebar-foreground ring-ring peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
 					showOnHover &&
 						"peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/menu-item:opacity-100 pointer-fine:group-hover/menu-item:opacity-100",
 					className,
@@ -868,7 +870,7 @@ function SidebarMenuSubButton({
 		props: mergeProps<"a">(
 			{
 				className: cn(
-					"text-sidebar-foreground ring-ring/25 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-xl px-2 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium data-[size=md]:text-sm data-[size=sm]:text-xs [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+					"text-sidebar-foreground ring-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-xl px-2 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:font-medium data-[size=md]:text-sm data-[size=sm]:text-xs [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
 					className,
 				),
 			},

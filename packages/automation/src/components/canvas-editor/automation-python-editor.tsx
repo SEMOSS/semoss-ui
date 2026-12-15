@@ -5,7 +5,11 @@ import {
 	useImperativeHandle,
 	useRef,
 } from "react";
-import { CodeEditor, type CodeEditorMonaco } from "@semoss/ui/code-editor";
+import {
+	CodeEditor,
+	type CodeEditorMonaco,
+	DEFAULT_CODE_EDITOR_MENU_ITEMS,
+} from "@semoss/ui/code-editor";
 import type { monaco } from "@semoss/ui/monaco-loader";
 import {
 	type AutomationScopeEntry,
@@ -101,7 +105,7 @@ export const AutomationPythonEditor = forwardRef<
 	AutomationPythonEditorHandle,
 	AutomationPythonEditorProps
 >(function AutomationPythonEditor(
-	{ value, onChange, scopeEntries, readOnly = false, fontSize = 13 },
+	{ value, onChange, scopeEntries, readOnly = false, fontSize },
 	ref,
 ) {
 	const entriesRef = useRef(scopeEntries);
@@ -321,6 +325,9 @@ export const AutomationPythonEditor = forwardRef<
 
 	return (
 		<CodeEditor
+			className="h-full"
+			frameClassName="h-full"
+			menuItems={DEFAULT_CODE_EDITOR_MENU_ITEMS}
 			language="python"
 			code={value}
 			onChange={(nextValue) => onChange(nextValue ?? "")}
@@ -328,13 +335,12 @@ export const AutomationPythonEditor = forwardRef<
 			disabled={readOnly}
 			options={{
 				automaticLayout: true,
-				fontSize,
+				...(fontSize ? { fontSize } : {}),
 				lineNumbers: "on",
 				minimap: { enabled: false },
 				folding: true,
 				scrollBeyondLastLine: false,
 				wordWrap: "on",
-				padding: { top: 12, bottom: 12 },
 			}}
 		/>
 	);

@@ -3,7 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { Separator } from "@/components/separator";
-import { glassBlur } from "@/lib/recipes";
+import { surfaceBlur } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -45,18 +45,18 @@ function ItemSeparator({
 
 /**
  * Class recipe for `Item`: `rounded-2xl`, `px-3.5 py-3` (`sm` `px-3 py-2.5`, `xs` `px-2.5 py-2`).
- * `outline` is the board's link card: glass fill and blur with a `glass-edge` border. Items
+ * `outline` is the board's link card: `control` fill and blur with an `edge` border. Items
  * rendered as links get the `accent` hover.
  */
 const itemVariants = cva(
-	"group/item focus-visible:border-ring focus-visible:ring-ring/25 [a]:hover:bg-accent flex w-full flex-wrap items-center rounded-2xl border text-sm transition-colors duration-100 outline-none focus-visible:ring-3 [a]:transition-colors",
+	"group/item focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background [a]:hover:bg-accent flex w-full flex-wrap items-center rounded-2xl border text-sm transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [a]:transition-colors",
 	{
 		variants: {
 			variant: {
 				default: "border-transparent",
 				outline: cn(
-					"border-glass-edge bg-glass text-foreground",
-					glassBlur,
+					"border-edge bg-control text-foreground",
+					surfaceBlur,
 				),
 			},
 			size: {

@@ -9,10 +9,10 @@ type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
 };
 
 /**
- * A browser `<select>` dressed as the board's field shell (h-8 pill, `sm` h-7; glass, `input`
+ * A browser `<select>` dressed as the board's field shell (h-8 pill, `sm` h-7; `control` fill, `input`
  * border) with a `muted-foreground` chevron. For cases where the OS picker is wanted, such as
  * mobile; otherwise use `Select`. `className` lands on the wrapper so width utilities size the
- * whole control.
+ * whole control. Disabled dims the select and its chevron to 50% once each, not the wrapper too.
  */
 function NativeSelect({
 	className,
@@ -21,10 +21,7 @@ function NativeSelect({
 }: NativeSelectProps) {
 	return (
 		<div
-			className={cn(
-				"group/native-select relative w-fit has-[select:disabled]:opacity-50",
-				className,
-			)}
+			className={cn("group/native-select relative w-fit", className)}
 			data-slot="native-select-wrapper"
 			data-size={size}
 		>
@@ -38,7 +35,7 @@ function NativeSelect({
 				{...props}
 			/>
 			<ChevronDownIcon
-				className="text-muted-foreground pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 select-none"
+				className="text-muted-foreground pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 select-none group-has-[select:disabled]/native-select:opacity-50"
 				aria-hidden="true"
 				data-slot="native-select-icon"
 			/>
@@ -48,7 +45,7 @@ function NativeSelect({
 
 /**
  * An `<option>` of a `NativeSelect`. The OS draws the list, so it takes the opaque `popover`
- * colors rather than glass, which the picker cannot show.
+ * colors rather than the translucent fill, which the picker cannot show.
  */
 function NativeSelectOption({
 	className,

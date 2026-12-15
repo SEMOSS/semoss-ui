@@ -29,7 +29,7 @@ export const ModelLimitRow = ({
 	const isTotal = limitType === "MODEL_TOTAL";
 
 	return (
-		<TableRow className="bg-muted/30">
+		<TableRow className="bg-secondary">
 			<TableCell className="pl-6">
 				<AccessIdentity
 					category={isTotal ? "MODEL" : "PUBLIC"}

@@ -124,7 +124,7 @@ export const GovernanceResourceDetails = ({
 				"flex flex-1 flex-col overflow-hidden rounded-3xl",
 			)}
 		>
-			<div className="border-border flex flex-col gap-3 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+			<div className="border-edge flex flex-col gap-3 border-b px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3">
 					<GovernanceResourceIcon
 						entry={entry}
@@ -166,7 +166,7 @@ export const GovernanceResourceDetails = ({
 				onValueChange={handleTabChange}
 				className="flex min-h-0 flex-1 flex-col gap-0"
 			>
-				<div className="border-border overflow-x-auto border-b px-4 py-3">
+				<div className="border-edge overflow-x-auto border-b px-4 py-3">
 					<TabsList size="sm">
 						{tabs.map((option) => (
 							<TabsTrigger

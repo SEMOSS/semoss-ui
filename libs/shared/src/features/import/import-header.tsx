@@ -54,7 +54,7 @@ export const ImportHeader = ({
 				{media || icon || initials ? (
 					<span
 						className={cn(
-							surfaceVariants({ material: "glass" }),
+							surfaceVariants({ material: "control" }),
 							"flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-semibold",
 						)}
 					>

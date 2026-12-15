@@ -158,7 +158,7 @@ export function Sparkline({
 			<div
 				role="img"
 				aria-label={label}
-				className="border-border/60 bg-muted/30 relative h-9 w-full touch-pan-y rounded-md border"
+				className="border-edge bg-secondary relative h-9 w-full touch-pan-y rounded-md border"
 				onPointerMove={points.length > 0 ? handlePointer : undefined}
 				onPointerDown={points.length > 0 ? handlePointer : undefined}
 				onPointerLeave={() => setActive(null)}

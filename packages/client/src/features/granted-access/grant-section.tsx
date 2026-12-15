@@ -180,11 +180,8 @@ export const GrantSection = ({
 				</Alert>
 			) : null}
 
-			<div className="border-border rounded-xl border">
-				<Table
-					className="bg-background rounded-xl"
-					aria-labelledby={headingId}
-				>
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<Table className="rounded-3xl" aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">

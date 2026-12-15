@@ -365,7 +365,7 @@ export const DependencySyncDialog = ({
 								</Button>
 							</div>
 						</div>
-						<div className="border-border/60 max-h-72 overflow-y-auto rounded-md border">
+						<div className="border-edge max-h-72 overflow-y-auto rounded-md border">
 							{shown.length === 0 ? (
 								<p className="text-muted-foreground p-3 text-center text-sm">
 									{choices.length === 0
@@ -384,7 +384,7 @@ export const DependencySyncDialog = ({
 										return (
 											<li
 												key={choice.id}
-												className="border-border/40 hover:bg-accent flex items-center gap-2.5 border-b px-3 py-2 last:border-b-0"
+												className="border-edge hover:bg-accent flex items-center gap-2.5 border-b px-3 py-2 last:border-b-0"
 											>
 												<Checkbox
 													id={checkboxId}

@@ -363,13 +363,13 @@ export const GitHubAppPage = () => {
 				) : null}
 
 				{!isLoading && isForbidden ? (
-					<div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
+					<div className="text-muted-foreground border-input rounded-2xl border border-dashed p-6 text-center text-sm">
 						{t("status.notPermitted")}
 					</div>
 				) : null}
 
 				{!isLoading && !isForbidden && apps.length === 0 ? (
-					<div className="rounded-lg border border-dashed p-8 text-center">
+					<div className="border-input rounded-2xl border border-dashed p-8 text-center">
 						<div className="text-base font-medium">
 							{t("list.emptyTitle")}
 						</div>
@@ -396,11 +396,11 @@ export const GitHubAppPage = () => {
 							return (
 								<div
 									key={appKey}
-									className="bg-card rounded-lg border p-4"
+									className="bg-card border-edge rounded-3xl border p-4 shadow-xs"
 								>
 									<div className="flex flex-wrap items-start justify-between gap-3">
 										<div className="flex min-w-0 items-start gap-3">
-											<div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg border">
+											<div className="bg-secondary flex size-10 shrink-0 items-center justify-center rounded-xl">
 												<Github className="size-5" />
 											</div>
 											<div className="flex min-w-0 flex-col gap-0.5">
@@ -492,7 +492,7 @@ export const GitHubAppPage = () => {
 								<span>{t("projects.loading")}</span>
 							</div>
 						) : projects.length === 0 ? (
-							<div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
+							<div className="text-muted-foreground border-input rounded-2xl border border-dashed p-6 text-center text-sm">
 								{t("projects.empty")}
 							</div>
 						) : (
@@ -500,10 +500,10 @@ export const GitHubAppPage = () => {
 								{projects.map((project) => (
 									<div
 										key={project.projectId}
-										className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+										className="bg-card border-edge flex flex-wrap items-center justify-between gap-3 rounded-3xl border p-4 shadow-xs"
 									>
 										<div className="flex min-w-0 items-start gap-3">
-											<div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg border">
+											<div className="bg-secondary flex size-10 shrink-0 items-center justify-center rounded-xl">
 												<GitBranch className="size-5" />
 											</div>
 											<div className="flex min-w-0 flex-col gap-0.5">

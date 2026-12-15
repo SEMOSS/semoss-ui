@@ -340,6 +340,8 @@ export function InboxRoutineForm({
 											label={
 												INBOX_SECTION_LABELS[section]
 											}
+											// the board's section grid puts the box before its label, not at the row's far end
+											className="flex-row-reverse justify-end gap-2 [&>[data-slot=field-content]]:flex-none"
 										/>
 									))}
 								</div>

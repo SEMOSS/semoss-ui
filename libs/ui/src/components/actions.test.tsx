@@ -529,7 +529,7 @@ describe("actions and feedback", () => {
 		expect(content.querySelector('[data-slot="kbd"]')).not.toBeNull();
 	});
 
-	it("Loading Screen shows its glass panel while work is counted in", () => {
+	it("Loading Screen shows its panel while work is counted in", () => {
 		render(
 			<LoadingScreen>
 				<Work />

@@ -150,7 +150,7 @@ export const GovernanceResourceList = ({
 				"flex h-full min-h-0 flex-col overflow-hidden rounded-3xl",
 			)}
 		>
-			<div className="border-border flex flex-col gap-2 border-b p-3">
+			<div className="border-edge flex flex-col gap-2 border-b p-3">
 				{typeSelect}
 				<div className="flex items-center gap-2">
 					<InputGroup className="flex-1">
@@ -207,7 +207,7 @@ export const GovernanceResourceList = ({
 			</div>
 
 			{resources.length > 0 ? (
-				<div className="border-border flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
+				<div className="border-edge flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
 					<Checkbox
 						id={selectAllId}
 						checked={isAllChecked}
@@ -251,7 +251,7 @@ export const GovernanceResourceList = ({
 								<li
 									key={resource.id}
 									className={cn(
-										"border-border hover:bg-accent has-[button:focus-visible]:bg-accent flex items-center gap-2.5 border-b pl-3",
+										"border-edge hover:bg-accent has-[button:focus-visible]:bg-accent flex items-center gap-2.5 border-b pl-3",
 										isSelected && "bg-accent rounded-xl",
 									)}
 								>

@@ -100,7 +100,7 @@ export function PptxTemplateSelect({
 							role="combobox"
 							aria-expanded={open}
 							disabled={disabled}
-							className="border-input bg-background ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-md border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+							className="border-input bg-control ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-full border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 						/>
 					}
 				>

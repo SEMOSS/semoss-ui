@@ -1,20 +1,14 @@
 # DESIGN.md - SEMOSS Design Rulebook
 
-How SEMOSS screens look and are composed in the **Liquid glass compact** language. Code-level
+How SEMOSS screens look and are composed in the **SEMOSS design aesthetic**: compact, quiet
+surfaces with a light frost over each app's backdrop scene, graphite actions, and colour reserved
+for status and data. Code-level
 rules (tokens in classes, banned patterns, carve-outs, accessibility, responsive, text casing) live
 in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui` are in
 [libs/ui/AGENTS.md](./libs/ui/AGENTS.md).
 
 ## Source of Truth
 
-- **The design board is the reference:** "SEMOSS Client: Design Inventory v2", claude.ai artifact
-  `13488c22-f53e-403c-be05-fdb89bd3e064`
-  ([open](https://claude.ai/artifact/3P7LigDBcQwNHZ7ALm5phy)), read at version
-  `1796879450-3f15`. Its Token map, Tokens, and Typography artboards set the values; the
-  Variants artboards (Actions, Feedback, Inputs, Choice, Overlays, Data, Chat), Components,
-  Components Overlays, Charts, and Flow kit set each component. Values flow one way:
-  **board → [globals.css](./libs/ui/src/styles/globals.css) → this file.** Where this file and
-  the board disagree, the board wins and this file is the bug.
 - **`@semoss/ui` owns the tokens**, light and dark, in `globals.css`. This file gives each
   token's role, never its value.
 - **Each app owns its backdrop**: a dusk scene in light and a night scene in dark, painted behind
@@ -32,27 +26,29 @@ in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui
 
 Names follow shadcn's Base UI theme (`base-vega`) so upstream components read them unedited.
 SEMOSS removed the unused `sidebar-primary` pair and `ring-offset`, and adds `success`,
-`warning`, `info`, `chart-1` to `chart-13`, and the three glass roles (`glass`, `glass-edge`,
-`scrim`). Every token has a light and a dark value; nothing else is a token.
+`warning`, `info`, `chart-1` to `chart-13`, and three surface roles (`control`, `edge`, `scrim`).
+Every token has a light and a dark value; nothing else is a token.
 
 | Token | Role |
 |---|---|
 | `background` | Flat page colour under the scene; the whole page where the scene is absent |
 | `foreground` | Body text on every surface |
 | `muted-foreground` | Secondary text, captions, placeholders, icons, handles |
-| `card` | Content cards, the flow canvas and nodes, framed tools, Menubar and Navigation Menu bars |
-| `popover` | Menus, popups, dialogs, sheets, toasts, and the selected pill in a track |
+| `card` | Content cards, the flow canvas and nodes, framed tools, the Navigation Menu bar |
+| `card-solid` | `card` made opaque: the base under avatar fallbacks, flow handles, and chart hover dots and bar gaps, so overlapping marks never show through |
+| `popover` | Menus, popups, dialogs, sheets, toasts |
 | `sidebar` | The app shell's navigation drawer and the workbench's panels |
-| `glass` | Thin material for fields, chips, button groups, and in-page panels |
-| `glass-edge` | Light border and top highlight on a translucent surface |
+| `control` | Thin translucent fill for fields, chips, button groups, and in-page panels |
+| `edge` | Light border and top highlight on a translucent surface |
 | `border` | Dividers and outlines inside a surface; scrollbar thumbs |
-| `input` | Field and control outlines |
+| `input` | Field and control outlines, dark enough for 3:1 against the surface |
 | `primary` | The one primary action and checked controls (graphite, light in dark) |
-| `secondary` | Secondary buttons and quiet fills |
-| `muted` | Tracks, skeletons, keyboard keys, code backgrounds, menu highlights |
-| `accent` | Highlighted, active, and pressed items; the skeleton shimmer |
+| `secondary` | Secondary buttons, the round menu button, and quiet fills: a flat grey tint |
+| `muted` | Tracks, skeletons, keyboard keys (`font-mono`), code backgrounds, menu highlights |
+| `track` | The Tabs pill track, a step heavier than `muted` so the selected pill reads |
+| `accent` | Highlighted, active, open, and pressed items; the selected pill in a track; the skeleton shimmer |
 | `ring` | Focus and selection only |
-| `scrim` | Dims the page behind a dialog or sheet |
+| `scrim` | Neutral black dim behind a dialog or sheet |
 | `destructive`, `success`, `warning`, `info` | Status: failed, done, waiting, running |
 | `chart-1` to `chart-13` | Data series, flow node tones, and categories |
 | `sidebar-*` | The sidebar's own copy of foreground, accent, border, and ring |
@@ -60,7 +56,7 @@ SEMOSS removed the unused `sidebar-primary` pair and `ring-offset`, and adds `su
 `*-foreground` is the text on its pair. Among the action and status colours only `primary` and
 `destructive` have one, because only they fill a button; `success`, `warning`, and `info` are
 text, icon, or tint colours, never a solid fill. There is no `assistant` token or Button
-variant: AI actions use the ordinary variants. There is no `secondary-background`: use `glass`.
+variant: AI actions use the ordinary variants. There is no `secondary-background`: use `control`.
 
 ### Radius
 
@@ -79,12 +75,13 @@ Tailwind's default scale; there is no custom `--radius`.
 ### Lift
 
 The board calls elevation **lift**; it lives on Tailwind's shadow names. Each step is Tailwind's
-default shadow plus an inset top light. Nothing else casts a shadow.
+default shadow plus an inset top light; `shadow-xs` swaps the drop for a hairline outline and a
+soft blur, so resting controls stay crisp rather than heavy. Nothing else casts a shadow.
 
 | Class | Board | Used for |
 |---|---|---|
 | `shadow-xs` | lift-xs | Outlined controls, fields, cards, flow nodes, the flow canvas, workbench panels |
-| `shadow-sm` | lift-sm | The selected pill in a track, switch thumbs, reaction pills, flow controls |
+| `shadow-sm` | lift-sm | The selected pill in a track, switch thumbs, reaction pills, flow controls, selected and finished flow nodes |
 | `shadow-md` | lift-md | Menus, popovers, toasts, chart tooltips |
 | `shadow-lg` | lift-lg | Dialogs, sheets, the command dialog, a running flow node |
 
@@ -103,36 +100,38 @@ When a mockup conflicts with an existing shell, keep the shell unless a redesign
 redesign keeps navigation destinations, permissions, and capabilities, and establishes one reusable
 pattern, not a one-off.
 
-## Glass Grammar
+## Surface Grammar
 
 SEMOSS is an operational analytics product: quiet, work-focused layouts for scanning, comparison,
-and repeated action. Depth comes from translucent material over the backdrop, not from colour.
+and repeated action. Depth comes from translucent surfaces with a light frost over the backdrop,
+not from colour. The frost stays light on purpose: the scene should still read through a panel.
 
-- **Layers, back to front:** scene → `sidebar` (chrome) → `glass` (thin material) → `card` →
+- **Layers, back to front:** scene → `sidebar` (chrome) → `control` (thin fill) → `card` →
   `popover`.
-- **Two layers deep at most.** A card on the scene, or glass inside a card, is fine; a third
-  translucent layer is not. Nest content with spacing and `border`, not another surface.
-- **Blur lives only in `libs/ui` components.** Features get glass by using a component, or
+- **Two layers deep at most.** A card on the scene, or a `control` surface inside a card, is
+  fine; a third translucent layer is not. Nest content with spacing and `border`, not another
+  surface.
+- **Blur lives only in `libs/ui` components.** Features get a surface by using a component, or
   `surfaceVariants` from `@semoss/ui/surface` for a custom surface; never by copying classes.
-- **`glass-edge`** is the light border and top highlight on any translucent surface. `border` is
-  for dividers inside a surface.
+- **`edge`** is the light border and top highlight on any translucent surface. `border` is for
+  dividers inside a surface.
 - **`scrim`** dims the page behind a dialog or sheet; overlay components apply it.
 
-### Glass Levels
+### Surface Levels
 
 Each level is a fill, a blur, and a lift. The class recipes are in
 [recipes.ts](./libs/ui/src/lib/recipes.ts) and `surfaceVariants`.
 
 | Level | Fill · blur · lift | Used for |
 |---|---|---|
-| Control, field | `glass` · `backdrop-blur-xl` (24px) · `shadow-xs` | Inputs, selects, secondary buttons, button groups |
-| Card | `card` · `backdrop-blur-xl` · `shadow-xs` | Cards, items, alerts, the flow canvas and nodes |
-| Popover | `popover` · `backdrop-blur-2xl` (40px) · `shadow-md` | Menus, popovers, select and combobox popups, toasts |
-| Overlay | `popover` · `backdrop-blur-2xl` · `shadow-lg` | Dialog, Alert Dialog, Sheet, Command Dialog |
-| Sidebar | `sidebar` · `backdrop-blur-xl` · `shadow-xs` | The app shell's navigation drawer |
+| Control, field | `control` · `backdrop-blur-md` · `shadow-xs` | Inputs, selects, button groups |
+| Card | `card` · `backdrop-blur-md` · `shadow-xs` | Cards, items, alerts, the flow canvas and nodes |
+| Popover | `popover` · `backdrop-blur-lg` · `shadow-md` | Menus, popovers, select and combobox popups, toasts |
+| Overlay | `popover` · `backdrop-blur-lg` · `shadow-lg` | Dialog, Alert Dialog, Sheet, Command Dialog |
+| Sidebar | `sidebar` · `backdrop-blur-md` · `shadow-xs` | The app shell's navigation drawer |
 | Panel | `sidebar` · no blur · `shadow-xs` | Workbench rails, open panel bodies, and tabsets |
 
-Every blur adds `backdrop-saturate-150`. The `panel` level has no backdrop filter at all: each
+Every blur adds `backdrop-saturate-140`. The `panel` level has no backdrop filter at all: each
 workbench panel is its own view, so it stays flat rather than frosting what sits behind it.
 
 ### Component Materials
@@ -143,11 +142,13 @@ The material each component uses. Follow it when swapping or adding a component.
 |---|---|
 | `popover` over `scrim` | Dialog, Alert Dialog, Sheet, Drawer, Command Dialog |
 | `popover` | Popover, Hover Card, menus, Select and Combobox popups, Toast, Color Picker panel, Date Picker and Date Range Picker calendars |
-| `card` | Card, Item, Empty, Alert, Code Block, Calendar (flattened inside a popover), Attachment and File Dropzone chips, flow canvas and nodes, Menubar and Navigation Menu bars |
-| `glass` | Input, Input Group, Textarea, Select trigger, Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group, secondary Button, Pagination |
-| `sidebar` | Sidebar, the app shell's drawer |
+| `card` | Card, Item, Empty, Alert, Code Block, Calendar (flattened inside a popover), Attachment and File Dropzone chips, flow canvas and nodes, the Navigation Menu bar |
+| `control` | Input, Input Group, Textarea, Select trigger, Color Picker, Date, Date Range, Time and Date Time Pickers, Password Input, Search Input, File Dropzone and Image Picker wells, Field, Button Group, Pagination |
+| `secondary` (flat, no edge or blur) | secondary Button (an `edge` border on hover and open), secondary Badge, Combobox chips, the file input's button, the app shell's menu button |
+| `sidebar` | Sidebar (`sidebar-border` edge), the app shell's drawer, Menubar (no lift) |
 | `panel` (`sidebar`, unblurred) | Workbench rails, open panel bodies, and tabsets |
-| `muted` | Skeleton, Progress, Slider and Switch tracks, Kbd, inline code, Tabs list and Toggle Group tracks (2px inset) |
+| `muted` | Skeleton, Progress, Slider and Switch tracks, Kbd, inline code, Toggle Group track (`p-0.5` inset) |
+| `track` | Tabs list (`p-0.5` inset) |
 | `primary` | The default Button and checked controls |
 | `foreground` (inverted) | Tooltip |
 | `accent` | Highlighted, active, and pressed items |
@@ -155,9 +156,9 @@ The material each component uses. Follow it when swapping or adding a component.
 | `muted`, `rounded-md` | `tag` Badge: topics and categories, with room for a leading swatch |
 | `border` | Separator, Table, Resizable, scrollbar thumbs |
 
-**Status tints** fill at 10% (hover 20%) in light and 15% (hover 25%) in dark, with a 30% border in
-both. Status icon tiles (flow nodes, run badges) use the same fill.
-Category tints use `chart-N` at 15%.
+**Status tints** are `bg-<status>/10 hover:bg-<status>/20` in light and `dark:bg-<status>/15
+dark:hover:bg-<status>/25` in dark, with `border-<status>/30` in both. Status icon tiles (flow nodes, run badges) use the same fill.
+Category tints are `bg-chart-N/15` (`dark:bg-chart-N/20`).
 
 ## Controls
 
@@ -172,8 +173,9 @@ Icon buttons are squares of the same heights (`icon-xs`, `icon-sm`, `icon`, `ico
 and selects are 32 (`sm` 28); tab tracks are 32 with 28 triggers; menu items are 28. Switch is
 36×20 (`sm` 28×16), Checkbox 16, Badge 20, Avatar 24, 32, and 40.
 
-- **Focus:** `ring-3` in `ring` at 25%. **Invalid:** `aria-invalid` turns the border
-  `destructive` with a `ring-3` at 20% (40% in dark). **Disabled:** `opacity-50`. Components
+- **Focus:** `focusRing` in recipes.ts: `ring-2 ring-ring ring-offset-2 ring-offset-background`,
+  and the border turns `border-ring`. **Invalid:** `aria-invalid` turns the border
+  `border-destructive` with `ring-3 ring-destructive/20` (`dark:ring-destructive/40`). **Disabled:** `opacity-50`. Components
   apply these; features never restyle them.
 - **Loading:** a spinner replaces the button's leading icon and the button sets `aria-busy`.
 - One density per region; never mix `default` and `sm` controls in one toolbar.
@@ -188,8 +190,8 @@ shortcuts. Durations, counts, and table figures use `tabular-nums`.
 
 | Component | Role | Style |
 |---|---|---|
-| `H1` | Display (branded only) | `text-6xl` 600 tight |
-| `H2` | Page title | `text-4xl` 600 tight |
+| `H1` | Display (branded only) | `text-5xl` (48/48) 600 tight |
+| `H2` | Page title | `text-3xl` (30/36) 600 tight |
 | `H3` | Section | `text-xl` 600 tight |
 | `H4` | Card or panel title | `text-base` 500 |
 | `Large` | Emphasis | `text-lg` 500 |
@@ -199,29 +201,32 @@ shortcuts. Durations, counts, and table figures use `tabular-nums`.
 | `Muted` | Captions and meta | `text-xs` 400 muted |
 | `Overline` | Page eyebrow only | `text-xs` 500 uppercase `tracking-wider` muted |
 | `InlineCode` | Inline code and IDs | `text-xs` mono on `muted`, `rounded-md` |
-| `MultilineCode` | Code block | `text-xs` mono, 20px lines, on `muted` |
+| `MultilineCode` | Code block | `text-xs` mono, `leading-5`, on `muted` |
 
-- Nothing smaller than 12px (`text-xs`). Never pick a heading by visual size.
+- Nothing smaller than `text-xs`. Never pick a heading by visual size.
+- Line heights are the text scale's own pairs (`text-xs` through `text-5xl`); override only with a
+  `leading-*` step, never a unitless or arbitrary line height.
 - Muted `text-xs` only on `card` or `popover`, never straight on the scene.
 - Coloured text only for status words; body stays `foreground`.
 
 ## Icons
 
-lucide-react at its default stroke (2 on the 24 grid, drawn 1.33 at 16px); never set a custom
+lucide-react at its default stroke; never set a custom
 stroke width. Icons are `size-4` in controls and rows and `size-5` in empty states and headers,
 `muted-foreground` unless they carry status or a category tone.
 
 ## Colour
 
 - **One graphite `primary`** carries every primary interactive element. There is no brand colour.
-- **`ring` blue** marks focus and selection only, never emphasis or links.
+- **`ring` blue** marks focus and selection only, never emphasis or links. Something under way
+  now (the current meeting, a running step) takes the `info` status tint instead.
 - **Four status roles**: `destructive`, `success`, `warning`, and `info`, always paired with text or
   an icon label. `info` is also the text colour for Running and Editor badges, where `ring` is too
   light for small type.
 - **Categories** use `chart-N`; `chart-1` to `chart-8` are the series order. Each slot keeps one hue
-  in both themes and clears 3:1 on glass, so any slot works as an icon colour, line, or tint. Chart
+  in both themes and clears 3:1 on `control`, so any slot works as an icon colour, line, or tint. Chart
   colours are not text colours: label series in `foreground`.
-- **Every status colour is text-safe on glass** (light 6.1–6.5:1, dark 6.8–7.8:1), so a status word
+- **Every status colour is text-safe on `control` and `card`** (light 6.1–6.5:1, dark 6.8–7.8:1), so a status word
   can take its colour; still pair it with an icon or label, never colour alone.
 
 ## Charts
@@ -234,12 +239,13 @@ code. The theme carries the board's chart rules:
 
 - **Series:** `chart-1` to `chart-8` in order, never cycled; a ninth series folds into Other in
   `muted-foreground`. Red stays `destructive`, never a series colour.
-- **Axes:** one y-axis; `border` gridlines; `foreground` at 30% for baselines and crosshairs; 12px
+- **Axes:** one y-axis; `border` gridlines; `foreground/30` for baselines and crosshairs; `text-xs`
   `muted-foreground` axis text with `tabular-nums`.
-- **Marks:** 2px lines, 4px rounded bar ends, 2px gaps between segments, hover dots with a
+- **Marks:** thin lines, rounded bar ends, and small gaps between segments (the theme sets
+  them), hover dots with a
   `background` stroke.
-- **Legend:** shown from two series up, with a 10px `rounded-sm` swatch.
-- **Tooltip:** the popover level, `rounded-2xl`, 12px title and values in `foreground`, never
+- **Legend:** shown from two series up, with a small `rounded-sm` swatch.
+- **Tooltip:** the popover level, `rounded-2xl`, `text-xs` title and values in `foreground`, never
   the series colour.
 
 ## Flow Kit
@@ -248,21 +254,21 @@ code. The theme carries the board's chart rules:
 imports the flow kit installs it). It is generic: domain node types, palettes, and labels live
 in the app and reach the kit as props.
 
-- **`FlowCanvas`:** the card level (card fill, 24px blur, `glass-edge` border, `shadow-xs`), with
-  no dot grid. `FlowControls` is a glass pill (`p-1`, `gap-1`) of 32px (`icon`) ghost zoom buttons; `FlowMiniMap` is `card`,
+- **`FlowCanvas`:** the card level (`bg-card`, `backdrop-blur-md`, `border-edge`, `shadow-xs`), with
+  no dot grid. `FlowControls` is a `control` pill (`p-0.5`, `gap-1`) of `icon-sm` ghost zoom buttons; `FlowMiniMap` is `card`,
   `rounded-xl`, with a `ring` viewport.
-- **`FlowNode`:** the card level, `rounded-2xl`, 56px tall, with a 36px icon tile tinted from its
-  `tone` (`chart-N` at 15%), a title, and a description. Hover shows `FlowNodeActions` as a
-  popover pill above the node. Selected uses `ring`; on the selected path uses `primary`;
-  running adds `shadow-lg` and a sweeping `ring`; done, failed, and waiting borders use
-  `success`, `destructive`, and `warning`. Dimmed nodes are 25% opacity.
+- **`FlowNode`:** the card level, `rounded-2xl`, `h-14`, with a `size-9` icon tile tinted from its
+  `tone` (`bg-chart-N/15`, `dark:bg-chart-N/20`), a title, and a description. Hover shows `FlowNodeActions` as a
+  popover pill above the node. Selected is `ring-2 ring-ring ring-offset-2` with `shadow-sm`; on the selected path uses `primary`;
+  idle nodes are flat (`shadow-none`); running adds `shadow-lg` and a sweeping `ring`; done, failed,
+  and waiting borders use `success`, `destructive`, and `warning` with `shadow-sm`. Dimmed nodes are `opacity-25`.
 - **`FlowTableNode`:** a muted header and one row per column (mono `text-xs`), each row with its
   own handle; a matching row tints with `ring`.
-- **`FlowEdge`:** `muted-foreground` at 55% and 1.5px by default; selected path `primary` at 2px;
-  running `ring`; status edges in their status colour, all 2px; manual links dashed (6 4).
-- **`FlowHandle`:** an 8px `muted-foreground` dot with a `background` ring.
-- **`FlowGroup`:** collapsed is a dashed `border` on `muted`; expanded is `primary` at 20% on
-  `primary` at 5%, with a popover title pill.
+- **`FlowEdge`:** `muted-foreground/60` by default; selected path `primary` at `stroke-2`;
+  running `ring`; status edges in their status colour; manual links dashed. The kit sets stroke widths.
+- **`FlowHandle`:** a `size-2` `muted-foreground/60` dot on `card-solid` with a `background` ring.
+- **`FlowGroup`:** collapsed is a dashed `border` on `muted`; expanded is `border-primary/20` on
+  `bg-primary/5`, with a popover title pill.
 - **`FlowStatusBadge`:** Waiting, Running, Needs input, Done, Failed, Skipped, and Cancelled on
   `Badge`; Waiting, Skipped, and Cancelled use `secondary`.
 - **Categories:** one `chart-N` tone per node category, shared by every flow editor.
@@ -289,16 +295,16 @@ Every app (client, playground, collaboration) has the same shell, built from
 [`@semoss/shared` layout feature](./libs/shared/src/features/layout/). The app supplies its
 navigation, labels, and pinned or open state; the shell supplies the look.
 
-- **Top bar** (`LayoutAppBar`): 52px (`h-13`), with no fill and no blur at any width, so the scene
+- **Top bar** (`LayoutAppBar`): `h-13`, with no fill and no blur at any width, so the scene
   shows through. Its start holds the menu button and brand, or a page's own title; its end holds
   search, notifications, and page actions. A page that needs a surface draws it below the bar.
 - **Menu button** (`LayoutAppMenuButton`): a round `secondary` icon button at the bar's start
   while the drawer is not pinned, followed by the brand (`LayoutAppBrand`: logo, then name). Click
   and hover both open the drawer.
-- **Drawer** (each app draws its own from libs/ui `Sidebar` parts, the same markup in `GlobalNav`, `CollaborationNavigation` and the client `Sidebar`): a 288px libs/ui `Sidebar` (`collapsible="none"`) with a brand row
+- **Drawer** (each app draws its own from libs/ui `Sidebar` parts, the same markup in `GlobalNav`, `CollaborationNavigation` and the client `Sidebar`): a `w-72` libs/ui `Sidebar` (`collapsible="none"`) with a brand row
   and pin button (`SidebarPinButton`: a pin while the drawer floats, an X that closes and unpins it while pinned, with a tooltip naming its action), the app's navigation groups, and a footer (Help, then the account row). Groups
-  sit 16px apart under their muted labels and the drawer draws no rules between them; the scroll
-  list fades at its bottom edge instead (the Liquid Glass scroll edge effect). Every trailing control is a 24px cell on one right edge: `SidebarMenuAction` for a row's menu or disclosure (hover-only with a mouse, always on touch) and `SidebarMenuBadge` for a count; a group heading takes `SidebarGroupLabel expandable`, whose chevron hangs in the gutter. Apps add no spacing or wrapper spans of their own. Pinned,
+  sit `gap-4` apart under their muted labels and the drawer draws no rules between them; the scroll
+  list fades at its bottom edge instead (`scroll-fade-y`). Every trailing control is a `size-6` cell on one right edge: `SidebarMenuAction` for a row's menu or disclosure (hover-only with a mouse, always on touch) and `SidebarMenuBadge` for a count; a group heading takes `SidebarGroupLabel expandable`, whose chevron hangs in the gutter. Apps add no spacing or wrapper spans of their own. Pinned,
   it is an aside in the page's row (only on wide screens); otherwise it opens over the page in a `Sheet` with no scrim
   and closes when the pointer leaves it, unless one of its menus is open. Closing returns focus to
   the menu button, unless something outside the drawer (search) has taken it. There is no
@@ -322,8 +328,9 @@ the page. Routed apps draw it on `/login`; the terminal, which has no router, dr
 - Spacing groups content: `gap-2` within a control group, `gap-4` within a section, `gap-6` between
   sections. New shells start at `p-4 md:p-6`.
 - Prose uses `max-w-prose`; tables, editors, charts, and work areas use the full width.
-- Popups have board widths: dialog and command 448px, sheet 384, popover and input 288, hover card
-  and color picker 256, menus 192, select 176, toast 356. The components set them.
+- Popups have board widths, set by the components: dialog `sm:max-w-md`, sheet `sm:max-w-sm`,
+  popover `w-72`, hover card and color picker `w-64`; menus and selects size to their trigger
+  (`--anchor-width`).
 
 ### Shape and Density
 
@@ -349,9 +356,9 @@ Which kit part draws a recurring board element:
   variants.
 - **A picker in a toolbar** (the composer's model picker) is `EngineSelect triggerVariant="ghost"`,
   a compact ghost `sm` button; the default `field` trigger is for forms.
-- **An entity's detail header** is `LayoutEntityHeader`: a 72px icon, the title, and the ID as plain
-  12px mono `muted-foreground` text, not `InlineCode`.
-- **Icon tiles** for a flow step or category are `chart-N` at 15% behind the tone's colour, as
+- **An entity's detail header** is `LayoutEntityHeader`: a `size-18` icon, the title, and the ID as plain
+  `text-xs` mono `muted-foreground` text, not `InlineCode`.
+- **Icon tiles** for a flow step or category are `bg-chart-N/15` (`dark:bg-chart-N/20`) behind the tone's colour, as
   `FlowNode` draws them.
 - **The workbench is never wrapped in a card.** Its rails and panels draw their own `panel`
   surface on the scene.
@@ -385,18 +392,18 @@ materials.
   `card` tab. `RoomLayout` in the playground, which is a plain two-pane split, does use `resizable`.
 - **Workbench tabs** (`workbench-tab.tsx`): drag-to-dock, inline rename, pin, close, and tabs
   turned on their side in a rail need their own `role="tab"` elements, so they are not Base UI
-  `Tabs`. They draw the `sm` Tabs look: an h-6 pill on a `muted` track, the selected one the
+  `Tabs`. They draw the `sm` Tabs look: an h-6 pill on the `track`, the selected one the
   `popover` pill.
 - **Connector lists** (`libs/connectors`): rows are `Item`s with `border` dividers inside one list,
   not a `Table`. Mail, calendar, Drive, Docs, and Teams share `ul`/`li` rows (some nested), one
   column of icon, text, and trailing action in a narrow pane; list semantics and the focus
   hand-off between rows matter more there than columns.
 - **Playground composer** (`components/room/room-input.tsx`): a `rounded-3xl` card with the
-  `ring-3` focus ring and a toolbar row, following `InputGroup`, but the editor stays Lexical, since slash commands, mentions, and
+  field focus ring and a toolbar row, following `InputGroup`, but the editor stays Lexical, since slash commands, mentions, and
   prompt history cannot run in a `Textarea`.
 - **Playground Workspace frame**: the room splits conversation and Workspace with `resizable`
   panes (the user can size the Workspace) instead of a fixed `grid-cols-[520px_52px_...]`. Its
-  rail is the dock's 48px side rail, shared with the AppEditor, and the Files tree is the shared
+  rail is the dock's `w-12` side rail, shared with the AppEditor, and the Files tree is the shared
   explorer (nested, renamable, with a context menu), not a flat two-column table.
 - **Automation editor** (`packages/automation`): the Run panel is a dock panel owned by the host
   workbench, so its size follows the dock's layout rather than a fixed 640x336 frame. Step nodes
@@ -411,6 +418,9 @@ materials.
 - `ButtonGroup` for related buttons, `ToggleGroup` for on/off options, `Tabs` to switch the content
   below, menus for related choices. Never a row of unrelated text buttons for a mode or setting.
 - Keep destructive actions away from routine ones; confirm hard-to-reverse operations.
+- A link that looks like a button is `Button` with `render={<a />}`; there is no ButtonLink.
+- A tile that is itself a link or button is `Item` with `render`. `Card` stays static: in the rare
+  case a card leads somewhere, put the link on its title or in its footer, not around the card.
 
 ### Forms
 
@@ -433,17 +443,18 @@ materials.
   | A password | `PasswordInput` | `FormPasswordInput` |
   | A search query | `SearchInput` | none (it is not a form value) |
 
-  Date and time fields are the same 32px glass Input as every other field: a calendar or clock
+  Date and time fields are the same `h-8` Input as every other field: a calendar or clock
   addon at the end, the locale's medium date (`Dec 12, 2026`, a range `Dec 8 – Dec 12, 2026`), and
   `minDate`/`maxDate` to disable days. The calendar opens in a popover. A time zone is an
   optional Select beside the time, stored beside the value. Dropzone and image wells are the
-  dashed `input` border on glass, `ring` while a file is dragged over. A chosen image is an 80px
+  dashed `input` border on `control`, `ring` while a file is dragged over; an empty list that
+  invites adding (knowledge, tools) uses the same dashed well. A chosen image is a `size-20`
   tile (rounded square, or circle for an avatar) with labelled Replace (`outline`) and Remove
   (`ghost`) buttons. A refused file (type or size) becomes the field's error and says which file
   and why. Search fields wait 300ms after typing before they search, clear on Escape, and show a
   shortcut Kbd, a Spinner, or a match count only when relevant.
 - `FormActions` sits right-aligned under the fields: Cancel (`secondary`) then the submit button
-  (`default`), both 32px. While submitting, the submit button shows the spinner, the form is
+  (`default`), both `h-8`. While submitting, the submit button shows the spinner, the form is
   busy, and repeat submits are blocked; an invalid submit focuses the first invalid field.
 - Code rules: [react.md: Forms](./docs/standards/react.md#forms).
 
@@ -453,7 +464,7 @@ materials.
   editor, compact controls below; overflow actions go in a menu, never clipped.
 - Messages from the user are `Bubble variant="tinted" align="end"`; replies are unframed.
   Bubbles never blur.
-- A tool step is a plain row while collapsed; expanded, it is a `rounded-3xl` card with a `glass`
+- A tool step is a plain row while collapsed; expanded, it is a `rounded-3xl` card with a `control`
   header strip. A tool open in the active dock panel keeps an `accent` row highlight.
 - Group consecutive tool steps without crossing assistant text. Active and failed groups expand;
   completed ones collapse; reasoning starts collapsed. Running steps shimmer. Pending approvals
@@ -461,31 +472,18 @@ materials.
 - Keep chat and editors mounted across view switches, resizes, and maximizing; preserve drafts,
   scroll, and unsaved edits. On narrow layouts use `Tabs`, with only the visible pane reachable.
 
-## Open Decisions
+## Accessibility Over the Backdrop
 
-Where the board and the kit disagree, the kit stands until the board owner decides:
-
-- **Bubble tail:** the kit's tail corner is 6px (`rounded-md`); one artboard draws 8px.
-- **24px section heading:** a board heading at 24px has no type role (`H3` is `text-xl`).
-- **Alert actions:** `Alert` has no layout for inline actions beside its text.
-- **ButtonLink:** there is no link styled as a button; links use `Button` with `render`.
-- **Card `render`:** `Card` takes no `render` prop, so a card cannot itself be the link or button.
-- **Current-meeting tint:** the board tints the current meeting with `ring`, while this file
-  reserves `ring` for focus and selection; collaboration's day view follows the board for now.
-- **Field height:** board fields are 36–40px; the kit's are 32px (`sm` 28).
-
-## Glass Accessibility
-
-- **Contrast over the scene:** text and status colours meet their ratio on `glass` and `card` over
+- **Contrast over the scene:** text and status colours meet their ratio on `control` and `card` over
   the brightest part of the backdrop, not over a flat colour
   ([contrast rules](./docs/standards/ui.md#contrast-reflow-and-pointer-targets)).
-- **Reduced transparency:** `globals.css` swaps `glass`, `card`, `sidebar`, and `popover` for
+- **Reduced transparency:** `globals.css` swaps `control`, `card`, `sidebar`, and `popover` for
   opaque colours of the same tone under `prefers-reduced-transparency` and where
   `backdrop-filter` is unsupported; `sidebar` follows `card`. Never rely on blur to separate
   content; the layout must read on the opaque fallback.
 - **Reduced motion:** `shimmer` and popup motion stop under `prefers-reduced-motion`; state never
   depends on animation.
-- **Forced colours:** material and shadow disappear, so every surface keeps a real border and state
+- **Forced colours:** translucency and shadow disappear, so every surface keeps a real border and state
   never depends on tint, blur, or elevation alone.
 
 ## States and Feedback
@@ -495,7 +493,7 @@ Where the board and the kit disagree, the kit stands until the board owner decid
   Disable and label the triggering control.
 - **Empty:** tell empty apart from filtered-empty. Give a title, a useful description, and one next
   action; filtered-empty offers to clear filters.
-- **Error:** an `Alert` near the failed content with a recovery action. `toast` is for transient
+- **Error:** an `Alert` near the failed content with its recovery action in `AlertAction`. `toast` is for transient
   feedback, never the only record of a persistent error.
 - **Forms:** see [Forms](#forms) above and [ui.md](./docs/standards/ui.md#forms-and-status-messages).
 - **Destructive:** explain the consequence, confirm, and return focus to a logical control.

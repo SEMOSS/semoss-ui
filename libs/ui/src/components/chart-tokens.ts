@@ -4,17 +4,18 @@ import { tokenReader } from "@/lib/css-tokens";
 export interface ChartTokens {
 	/** `chart-1` to `chart-8`, in series order. */
 	colors: string[];
+	/** `foreground`: values, legend text, the baseline and the axis pointer (at 30%). */
 	foreground: string;
-	/** `muted-foreground`: axis text, legend text, and the folded "Other" series. */
+	/** `muted-foreground`: axis text and the folded "Other" series. */
 	muted: string;
 	border: string;
 	/** The `popover` fill, kept under this name for existing callers; prefer `popover`. */
 	background: string;
 	/** `popover`: the tooltip fill. */
 	popover: string;
-	/** `glass-edge`: the light border on glass surfaces such as the tooltip. */
-	glassEdge: string;
-	/** The opaque page `background`, used where a stroke must cut through marks. */
+	/** `edge`: the light border on translucent surfaces such as the tooltip. */
+	edge: string;
+	/** The opaque `card-solid`, used where a stroke must cut through marks (hover dots, bar gaps). */
 	canvas: string;
 	primary: string;
 	/**
@@ -45,8 +46,8 @@ export function readChartTokens(element: HTMLElement): ChartTokens {
 		border: token("border"),
 		background: token("popover"),
 		popover: token("popover"),
-		glassEdge: token("glass-edge"),
-		canvas: token("background"),
+		edge: token("edge"),
+		canvas: token("card-solid"),
 		primary: token("primary"),
 		status: {
 			success: token("success"),

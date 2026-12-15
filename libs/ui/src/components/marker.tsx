@@ -5,12 +5,13 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A quiet 12px `muted-foreground` line in a conversation (a date, "Agent joined", a tool step).
+ * A quiet 12px `muted-foreground` line in a conversation (a date, "Agent joined", a tool step),
+ * with 14px icons.
  * `separator` centres it between `border` hairlines; `border` underlines it. Rendered as a link it
  * is underlined and turns `foreground` on hover.
  */
 const markerVariants = cva(
-	"group/marker text-muted-foreground [a]:hover:text-foreground [a]:focus-visible:ring-ring/25 relative flex min-h-4 w-full items-center gap-2 text-start text-xs [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [a]:rounded-sm [a]:underline [a]:underline-offset-3 [a]:transition-colors [a]:outline-none [a]:focus-visible:ring-3",
+	"group/marker text-muted-foreground [a]:hover:text-foreground [a]:focus-visible:ring-ring [a]:focus-visible:ring-offset-background relative flex min-h-4 w-full items-center gap-2 text-start text-xs [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [a]:rounded-sm [a]:underline [a]:underline-offset-3 [a]:transition-colors [a]:outline-none [a]:focus-visible:ring-2 [a]:focus-visible:ring-offset-2",
 	{
 		variants: {
 			variant: {
@@ -46,14 +47,14 @@ function Marker({
 	});
 }
 
-/** A 16px icon at the start of the marker; hidden from assistive tech. */
+/** A 14px icon at the start of the marker; hidden from assistive tech. */
 function MarkerIcon({ className, ...props }: React.ComponentProps<"span">) {
 	return (
 		<span
 			data-slot="marker-icon"
 			aria-hidden="true"
 			className={cn(
-				"size-4 shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"size-3.5 shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
 				className,
 			)}
 			{...props}

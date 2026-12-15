@@ -56,7 +56,7 @@ export const RDFMapPage = () => {
 
 	return (
 		<Card className="mt-6 min-h-[480px] gap-0 py-0">
-			<CardHeader className="bg-muted/60 border-b pt-4 !pb-[1px]">
+			<CardHeader className="bg-secondary border-b pt-4 !pb-[1px]">
 				<CardTitle className="text-sm leading-none">
 					RDF_Map.prop
 				</CardTitle>

@@ -143,7 +143,7 @@ export function SchedulePanel({
 
 	return (
 		<section className="space-y-3" aria-labelledby={scheduleHeadingId}>
-			<div className="bg-muted/20 space-y-3 rounded-lg border p-3">
+			<div className="bg-secondary border-edge space-y-3 rounded-2xl border p-3">
 				<div className="flex items-center justify-between gap-3">
 					<div>
 						<p className="text-sm font-medium">Current Schedules</p>
@@ -173,11 +173,11 @@ export function SchedulePanel({
 						/>
 					</div>
 				) : schedules.length === 0 ? (
-					<p className="bg-background text-muted-foreground rounded-md border border-dashed px-3 py-4 text-center text-xs">
+					<p className="bg-background text-muted-foreground border-edge rounded-xl border border-dashed px-3 py-4 text-center text-xs">
 						No schedules yet.
 					</p>
 				) : (
-					<div className="bg-background divide-y rounded-md border">
+					<div className="bg-background border-edge divide-y rounded-xl border">
 						{schedules.map((schedule) => {
 							const busy = actionJobId === schedule.jobId;
 							return (
@@ -246,7 +246,7 @@ export function SchedulePanel({
 			</div>
 
 			{scheduleToRemove && (
-				<div className="border-destructive/40 bg-destructive/5 space-y-3 rounded-lg border p-3">
+				<div className="border-destructive/40 bg-destructive/5 border-edge space-y-3 rounded-2xl border p-3">
 					<div>
 						<p className="text-sm font-medium">
 							Remove {scheduleToRemove.jobName}?
@@ -279,7 +279,7 @@ export function SchedulePanel({
 				</div>
 			)}
 
-			<div className="space-y-3 rounded-lg border p-3">
+			<div className="border-edge space-y-3 rounded-2xl border p-3">
 				<div>
 					<p className="text-sm font-medium">Add Schedule</p>
 					<p className="text-muted-foreground text-xs">

@@ -248,7 +248,7 @@ export const PermissionBatchList = ({
 			</div>
 
 			{canSelect && selectedEntries.length > 0 ? (
-				<div className="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
+				<div className="border-edge bg-secondary flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
 					<span className="text-sm font-medium">
 						{selectedEntries.length === 1
 							? "1 selected"
@@ -275,8 +275,8 @@ export const PermissionBatchList = ({
 				</div>
 			) : null}
 
-			<div className="border-border bg-background grow overflow-x-auto rounded-xl border">
-				<Table className="bg-background">
+			<div className="bg-card border-edge grow overflow-x-auto rounded-3xl border shadow-xs">
+				<Table>
 					<TableHeader>
 						<TableRow>
 							{canSelect ? (
@@ -322,7 +322,7 @@ export const PermissionBatchList = ({
 									return (
 										<TableRow
 											key={entry.key}
-											className="bg-muted/30"
+											className="bg-secondary"
 										>
 											{canSelect ? <TableCell /> : null}
 											<TableCell

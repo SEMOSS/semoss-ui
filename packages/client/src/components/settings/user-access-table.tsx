@@ -82,10 +82,10 @@ export const UserAccessTable = ({
 			// bare flex-1 would never establish a scroll port and useInfiniteScroll
 			// would cascade-load the entire catalog — the max-h keeps it a bounded
 			// scroll container there.
-			className="border-border/60 max-h-[360px] min-h-0 flex-1 overflow-y-auto rounded-md border lg:max-h-none"
+			className="border-edge max-h-[360px] min-h-0 flex-1 overflow-y-auto rounded-2xl border lg:max-h-none"
 		>
 			<Table className="[&_td]:py-1.5 [&_th]:h-9">
-				<TableHeader className="bg-background sticky top-0 z-10">
+				<TableHeader className="bg-card sticky top-0 z-10">
 					<TableRow>
 						<TableHead>Name</TableHead>
 						{showType ? <TableHead>Type</TableHead> : null}

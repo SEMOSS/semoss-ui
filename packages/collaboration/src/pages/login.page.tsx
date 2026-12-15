@@ -26,7 +26,7 @@ function getReturnTarget(state: unknown): string {
 /**
  * The platform login: offers whatever the server's config turns on (native, LDAP, SAML, OAuth such
  * as Microsoft), then sends the user back to where they were going. The platform theme's sign-in
- * background sits in the page, outside the glass card, and its heading and message sit in the card
+ * background sits in the page, outside the card, and its heading and message sit in the card
  * above the form.
  */
 export const LoginPage = () => {

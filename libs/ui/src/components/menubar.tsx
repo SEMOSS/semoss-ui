@@ -23,14 +23,14 @@ import { surfaceVariants } from "@/components/surface";
 import { focusRing } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
-/** A horizontal menu bar on Base UI `Menubar`: a `card` pill track, 4px inset, holding the menu triggers. */
+/** A horizontal menu bar on Base UI `Menubar`: a flat `sidebar` pill track (no lift), 4px inset, holding the menu triggers. */
 function Menubar({ className, ...props }: MenubarPrimitive.Props) {
 	return (
 		<MenubarPrimitive
 			data-slot="menubar"
 			className={cn(
-				surfaceVariants({ material: "card" }),
-				"flex w-fit items-center gap-0.5 rounded-full p-1",
+				surfaceVariants({ material: "sidebar" }),
+				"flex w-fit items-center gap-0.5 rounded-full p-1 shadow-none",
 				className,
 			)}
 			{...props}
@@ -57,7 +57,7 @@ function MenubarPortal({
 	return <DropdownMenuPortal data-slot="menubar-portal" {...props} />;
 }
 
-/** A Menubar menu button: a 28px medium pill, `muted` on hover, on the `popover` fill while its menu is open. */
+/** A Menubar menu button: a 28px medium pill, `muted` on hover, on `accent` while its menu is open. */
 function MenubarTrigger({
 	className,
 	...props
@@ -67,7 +67,7 @@ function MenubarTrigger({
 			data-slot="menubar-trigger"
 			className={cn(
 				focusRing,
-				"hover:bg-muted data-popup-open:bg-popover flex h-7 items-center rounded-full px-3 text-sm font-medium select-none",
+				"hover:bg-muted data-popup-open:bg-accent flex h-7 items-center rounded-full px-3 text-sm font-medium select-none",
 				className,
 			)}
 			{...props}

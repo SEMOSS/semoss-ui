@@ -54,7 +54,7 @@ const TokenInput = ({
 		<div className="flex min-w-0 flex-1 items-center gap-2">
 			<span
 				aria-hidden
-				className="inset-ring-glass-edge size-6 shrink-0 rounded-md inset-ring"
+				className="inset-ring-edge size-6 shrink-0 rounded-md inset-ring"
 				// the swatch shows an admin-chosen colour, the literal-value carve-out
 				style={{ background: shown }}
 			/>

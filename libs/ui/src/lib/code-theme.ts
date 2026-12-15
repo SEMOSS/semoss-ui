@@ -100,7 +100,7 @@ export function toMonacoColor(value: string, alpha = 1): string | undefined {
 
 /**
  * Builds the Monaco theme from the tokens in effect at `element`: the syntax roles shared with
- * Shiki, an `accent` selection on the `background` frame, `popover` widgets on the glass edge,
+ * Shiki, an `accent` selection on the `background` frame, `popover` widgets on the `edge` border,
  * and the diff washes (`success`/`destructive` at 10% per line, 20% per changed run, a hatched
  * gap). Monaco cannot read CSS variables, so this runs again whenever light/dark changes.
  */
@@ -135,11 +135,11 @@ export function readCodeEditorTheme(
 		["editorLineNumber.activeForeground", role("foreground")],
 		["editorGutter.background", token("background")],
 		["editorWidget.background", token("popover")],
-		["editorWidget.border", token("glass-edge")],
+		["editorWidget.border", token("edge")],
 		["editorHoverWidget.background", token("popover")],
-		["editorHoverWidget.border", token("glass-edge")],
+		["editorHoverWidget.border", token("edge")],
 		["editorSuggestWidget.background", token("popover")],
-		["editorSuggestWidget.border", token("glass-edge")],
+		["editorSuggestWidget.border", token("edge")],
 		["editorSuggestWidget.foreground", role("foreground")],
 		["editorSuggestWidget.selectedBackground", token("accent")],
 		["editorSuggestWidget.highlightForeground", role("foreground")],

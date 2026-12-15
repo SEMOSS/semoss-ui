@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * A command palette on `cmdk`. Inline (in a Popover or on the page) it sits on the board's popover
- * glass, `rounded-2xl`; inside a Dialog it drops its own surface so the Dialog's overlay glass is
+ * level, `rounded-2xl`; inside a Dialog it drops its own surface so the Dialog's overlay level is
  * the only one.
  */
 function Command({
@@ -36,7 +36,7 @@ function Command({
 }
 
 /**
- * A Command in a Dialog (the ⌘K palette): 448px, `rounded-3xl` overlay glass over the scrim, a
+ * A Command in a Dialog (the ⌘K palette): 464px, `rounded-3xl` overlay level over the scrim, a
  * third of the way down. `title` and `description` name it for screen readers only.
  */
 function CommandDialog({
@@ -61,7 +61,7 @@ function CommandDialog({
 			</DialogHeader>
 			<DialogContent
 				className={cn(
-					"top-1/3 translate-y-0 [scrollbar-gutter:auto] gap-0 overflow-hidden p-0",
+					"top-1/3 translate-y-0 [scrollbar-gutter:auto] gap-0 overflow-hidden p-0 sm:max-w-116",
 					className,
 				)}
 				showCloseButton={showCloseButton}
@@ -73,8 +73,9 @@ function CommandDialog({
 }
 
 /**
- * The palette search row: flat, 40px inline and 48px inside a Dialog, with a bottom `border` and
- * a `muted-foreground` search icon. Built on Input Group with its field shell switched off (plain
+ * The palette search row: flat, with a bottom `border` and a `muted-foreground` search icon; 40px
+ * with a 14px icon 8px from the text inline, 48px with a 16px icon 10px from the text in a
+ * Dialog. Built on Input Group with its field shell switched off (plain
  * classes; `cn` lets them win over the shell's), so the row reads as part of the popup.
  */
 function CommandInput({
@@ -95,10 +96,10 @@ function CommandInput({
 					)}
 					{...props}
 				/>
-				<InputGroupAddon className="ps-3 in-data-[slot=dialog-content]:ps-3.5">
+				<InputGroupAddon className="ps-3 in-data-[slot=dialog-content]:ps-3.5 in-data-[slot=dialog-content]:pe-0.5">
 					<SearchIcon
 						aria-hidden="true"
-						className="text-muted-foreground size-4 shrink-0"
+						className="text-muted-foreground size-3.5 shrink-0 in-data-[slot=dialog-content]:size-4"
 					/>
 				</InputGroupAddon>
 			</InputGroup>
@@ -162,7 +163,7 @@ function CommandLoading({
 		>
 			{children ?? (
 				<>
-					<span className="bg-muted shimmer block h-3 w-2/3 rounded-full" />
+					<span className="bg-muted shimmer block h-3 w-7/10 rounded-full" />
 					<span className="bg-muted shimmer block h-3 w-1/2 rounded-full" />
 				</>
 			)}
@@ -202,8 +203,8 @@ function CommandSeparator({
 }
 
 /**
- * A palette item, as a menu item: `rounded-xl`, `muted` when selected, a trailing check when
- * `data-checked`. cmdk writes `data-selected` and `data-disabled` as "true"/"false", so states
+ * A palette item, as a menu item: at least h-7, `rounded-xl`, `muted` when selected, a trailing
+ * check when `data-checked`. cmdk writes `data-selected` and `data-disabled` as "true"/"false", so states
  * match the value, not the bare attribute; that is why it does not use the `menuItem` recipe,
  * whose bare `data-disabled:` would grey every item.
  */
@@ -216,7 +217,7 @@ function CommandItem({
 		<CommandPrimitive.Item
 			data-slot="command-item"
 			className={cn(
-				"group/command-item data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-xl px-2 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"group/command-item data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex min-h-7 cursor-default items-center gap-2 rounded-xl px-2 py-1 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}

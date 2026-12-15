@@ -30,7 +30,7 @@ interface DependencyMapLegendProps {
 
 /**
  * The map's one legend, on the canvas: each type's colour with its count, and
- * the link styles. It starts folded behind a button in a glass pill on the
+ * the link styles. It starts folded behind a button in a `control` pill on the
  * canvas's bottom right, as the board draws it, and opens above that button,
  * so the canvas stays clear.
  */

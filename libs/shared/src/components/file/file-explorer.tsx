@@ -117,7 +117,7 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 		<div
 			data-testid="file-explorer"
 			data-file-explorer={explorer.instanceId}
-			className="bg-background relative flex h-full w-full flex-col overflow-hidden py-1"
+			className="relative flex h-full w-full flex-col overflow-hidden py-1"
 			// the resizable column's width is a runtime px value, so it is
 			// published once as a custom property here and read back as
 			// `w-[var(--date-col-width)]` by the header and every row — the one

@@ -7,14 +7,14 @@ import { useSession } from "@semoss/sdk/react";
 import { PlatformThemeBanner, usePlatformTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { H3, P } from "@semoss/ui/typography";
-import BI from "@/assets/img/BI.png";
-import BIDark from "@/assets/img/BI-dark.png";
-import DevBanner from "@/assets/img/DevBanner.png";
-import DevBannerDark from "@/assets/img/DevBanner-dark.png";
-import Playwright from "@/assets/img/Playwright.svg";
-import PlaywrightDark from "@/assets/img/Playwright-dark.svg";
-import Terminal from "@/assets/img/Terminal.png";
-import TerminalDark from "@/assets/img/Terminal-dark.png";
+import BI from "@/assets/img/bi.svg";
+import BIDark from "@/assets/img/bi-dark.svg";
+import Playground from "@/assets/img/playground.svg";
+import PlaygroundDark from "@/assets/img/playground-dark.svg";
+import Playwright from "@/assets/img/playwright.svg";
+import PlaywrightDark from "@/assets/img/playwright-dark.svg";
+import Terminal from "@/assets/img/terminal.svg";
+import TerminalDark from "@/assets/img/terminal-dark.svg";
 import { NewAppModal } from "@/components/app/new-app-modal";
 import { BannerSection } from "@/components/landing/banner-section";
 import { LandingHeader } from "@/components/landing/landing-header";
@@ -156,8 +156,8 @@ export const LandingPage: React.FC = () => {
 							name="Playground"
 							description="Test your apps and skills"
 							href="../../playground/dist/"
-							img={DevBanner}
-							darkImg={DevBannerDark}
+							img={Playground}
+							darkImg={PlaygroundDark}
 						/>
 
 						<SystemAppCard

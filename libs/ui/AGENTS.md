@@ -5,8 +5,8 @@
 ## Purpose
 
 The design system: shadcn/ui components on Base UI (`base-vega`), styled with Tailwind CSS v4
-(CSS-first; there is no `tailwind.config.*`) in the Liquid glass compact language of the board
-"SEMOSS Client: Design Inventory v2" ([DESIGN.md: Source of Truth](../../DESIGN.md#source-of-truth)).
+(CSS-first; there is no `tailwind.config.*`) in the SEMOSS design aesthetic set by the design
+board ([DESIGN.md: Source of Truth](../../DESIGN.md#source-of-truth)).
 Components are flat files in [src/components/](src/components/); tokens and utilities are in
 [src/styles/globals.css](src/styles/globals.css); shared class recipes are in
 [src/lib/recipes.ts](src/lib/recipes.ts). To add or
@@ -52,7 +52,7 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   [DESIGN.md: Tokens](../../DESIGN.md#tokens) gives each role. Keep shadcn's names so upstream
   components read them unedited; never rename one. `sidebar-primary`,
   `sidebar-primary-foreground`, `ring-offset`, `assistant`, and `secondary-background` are removed:
-  map an upstream part that uses the first three to `primary` and `background`, and use `glass`
+  map an upstream part that uses the first three to `primary` and `background`, and use `control`
   for the last.
 - **A new token** must be on the board, show it has no shadcn or Tailwind equivalent, and get light
   (`:root`) and dark (`.dark`) values plus an `@theme inline` mapping. It changes every app.
@@ -66,13 +66,16 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
   `scroll-fade-y`, `scrollbar-thin`, `scrollbar-none`, `no-scrollbar`, `shimmer` (also the skeleton
   sweep), and `shimmer-none`. A component that uses one needs its definition; `exports.test.ts`
   checks it.
-- **Translucent surfaces keep their fallback.** `card`, `popover`, `sidebar`, and `glass` get an
+- **Translucent surfaces keep their fallback.** `card`, `popover`, `sidebar`, and `control` get an
   opaque value under `prefers-reduced-transparency` and where `backdrop-filter` is unsupported. A
   new translucent token joins both blocks.
-- **Glass lives in components.** Blur, focus and invalid rings, field shells, popup surfaces, menu
+- **Surfaces live in components.** Blur, focus and invalid rings, field shells, popup surfaces, menu
   items, and status tints come from `recipes.ts` and `surfaceVariants`, whose levels (the
-  unblurred workbench `panel` included) are in [DESIGN.md: Glass Levels](../../DESIGN.md#glass-levels);
-  never copy their classes into a component. `statusTint` is static (badges, alerts); add `statusTintHover` only on interactive
+  unblurred workbench `panel` included) are in [DESIGN.md: Surface Levels](../../DESIGN.md#surface-levels);
+  never copy their classes into a component. The frost stays light (`backdrop-blur-md`, `backdrop-blur-lg` for popups,
+  `backdrop-saturate-140`): fix a legibility problem in the tokens, never by raising blur or opacity.
+  Keyboard focus is `focusRing` (`ring-2 ring-ring ring-offset-2 ring-offset-background`); a hand-rolled ring spells the same
+  classes. `statusTint` is static (badges, alerts); add `statusTintHover` only on interactive
   parts. `menuItem` targets Base UI's `data-highlighted`/`data-disabled`; cmdk items spell out
   `data-[selected=true]`/`data-[disabled=true]` themselves.
 - **One owner per piece of logic.** Shared code lives once in `src/lib/` and components import

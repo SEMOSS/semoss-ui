@@ -352,7 +352,7 @@ export const AssistantComposer = () => {
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className="bg-background shrink-0 p-3 pt-1"
+			className="shrink-0 p-3 pt-1"
 			onDragOver={(event) => {
 				if (event.dataTransfer.types.includes("Files")) {
 					event.preventDefault();

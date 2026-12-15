@@ -50,7 +50,7 @@ type TimePickerProps = Omit<
 		onValueChange?: (value: string) => void;
 	};
 
-/** The time-zone Select beside a time field: the board's 150px glass Select trigger. */
+/** The time-zone Select beside a time field: the board's 150px Select trigger. */
 function TimeZoneSelect({
 	timeZones,
 	timeZone,
@@ -72,7 +72,7 @@ function TimeZoneSelect({
 			<SelectTrigger
 				data-slot="time-picker-zone"
 				aria-label={timeZoneLabel}
-				className="w-40 shrink-0"
+				className="w-37.5 shrink-0"
 			>
 				<SelectValue placeholder={timeZonePlaceholder} />
 			</SelectTrigger>
@@ -88,7 +88,7 @@ function TimeZoneSelect({
 }
 
 /**
- * A time of day: the board's glass input with a clock addon at the end, and an optional time-zone
+ * A time of day: the board's input with a clock addon at the end, and an optional time-zone
  * Select beside it (pass `timeZones`). The value is 24-hour `HH:mm`; the field shows it in the
  * locale's clock (`07:00 AM`) and is typed segment by segment. Other `<input>` props (`id`,
  * `name`, `aria-*`, `disabled`, `min`, `max`, `step`) land on the input. Use it instead of a bare

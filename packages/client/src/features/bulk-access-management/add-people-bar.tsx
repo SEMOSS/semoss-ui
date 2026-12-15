@@ -80,7 +80,7 @@ export const AddPeopleBar = ({
 		<section
 			aria-labelledby={titleId}
 			className={cn(
-				"bg-background @container flex flex-col gap-3 rounded-xl border p-4",
+				"bg-card border-edge @container flex flex-col gap-3 rounded-3xl border p-4 shadow-xs",
 				className,
 			)}
 		>

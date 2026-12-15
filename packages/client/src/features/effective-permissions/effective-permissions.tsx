@@ -367,7 +367,7 @@ export const EffectivePermissions = ({
 						</div>
 					</div>
 
-					<div className="border-border overflow-x-auto rounded-xl border">
+					<div className="border-edge overflow-x-auto rounded-xl border">
 						<Table className="bg-background">
 							<TableHeader>
 								<TableRow>

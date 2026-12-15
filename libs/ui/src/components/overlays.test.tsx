@@ -94,7 +94,7 @@ const slot = (name: string) =>
 	document.querySelector(`[data-slot="${name}"]`) as HTMLElement | null;
 
 describe("Dialog", () => {
-	it("opens from its trigger on the glass popup over the scrim", async () => {
+	it("opens from its trigger on the popup over the scrim", async () => {
 		render(
 			<Dialog>
 				<DialogTrigger>Share</DialogTrigger>
@@ -204,7 +204,7 @@ describe("Sheet", () => {
 		expect(slot("sheet-overlay")).toBeNull();
 	});
 
-	it("drops the glass surface when bare", async () => {
+	it("drops its surface when bare", async () => {
 		render(
 			<Sheet defaultOpen>
 				<SheetContent side="left" bare>
@@ -256,9 +256,7 @@ describe("Popover", () => {
 		);
 		fireEvent.click(screen.getByText("Open"));
 		await screen.findByText("Body");
-		expect(slot("popover-content")?.className).toContain(
-			"border-glass-edge",
-		);
+		expect(slot("popover-content")?.className).toContain("border-edge");
 		expect(slot("popover-content")?.className).toContain("rounded-2xl");
 	});
 
@@ -424,7 +422,7 @@ describe("Menubar", () => {
 		await screen.findByRole("menuitem", { name: "New" });
 		expect(slot("menubar-item")).not.toBeNull();
 		expect(slot("menubar-trigger")?.className).toContain(
-			"data-popup-open:bg-popover",
+			"data-popup-open:bg-accent",
 		);
 	});
 });
@@ -526,7 +524,7 @@ describe("CommandInput", () => {
 			"h-8",
 			"rounded-full",
 			"border",
-			"bg-glass",
+			"bg-control",
 			"shadow-xs",
 		]) {
 			expect(shell).not.toContain(cls);

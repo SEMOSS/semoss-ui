@@ -326,7 +326,7 @@ export const PermissionBatchReviewDialog = ({
 							</ToggleGroup>
 						</div>
 
-						<div className="border-border max-h-80 overflow-y-auto rounded-md border">
+						<div className="border-edge max-h-80 overflow-y-auto rounded-md border">
 							{shown.length === 0 ? (
 								<p className="text-muted-foreground px-3 py-6 text-center text-sm">
 									No changes match
@@ -354,7 +354,7 @@ export const PermissionBatchReviewDialog = ({
 								</ul>
 							)}
 							{visible.length > shown.length ? (
-								<div className="border-border flex items-center justify-between gap-2 border-t px-3 py-2">
+								<div className="border-edge flex items-center justify-between gap-2 border-t px-3 py-2">
 									<span className="text-muted-foreground text-xs">
 										Showing {shown.length.toLocaleString()}{" "}
 										of {visible.length.toLocaleString()}

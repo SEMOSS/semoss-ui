@@ -34,7 +34,7 @@ export const ProviderTeamRow = ({
 	const providerName = useTeamTypeName(team.type);
 
 	return (
-		<TableRow className="bg-muted/30">
+		<TableRow className="bg-secondary">
 			<TableCell className="pl-6">
 				<div className="flex items-center gap-2">
 					<Avatar className="bg-muted text-muted-foreground items-center justify-center">

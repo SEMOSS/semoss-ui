@@ -30,6 +30,7 @@ import {
 	CollaborationHeaderLayoutContext,
 } from "./collaboration-header.context";
 import { CollaborationNavigation } from "./collaboration-navigation";
+import { CollaborationNavigationHeader } from "./collaboration-navigation-header";
 import { CollaborationSearch } from "./collaboration-search";
 import { useNavigationPreferences } from "./use-navigation-preferences";
 
@@ -207,10 +208,21 @@ export function CollaborationFrame() {
 						isOverPage={hasHero}
 						start={
 							!isPinned && (
-								<LayoutAppMenuButton
-									onOpen={() => setIsDrawerOpen(true)}
-									label="Open navigation"
-								/>
+								<>
+									<LayoutAppMenuButton
+										onOpen={() => setIsDrawerOpen(true)}
+										label="Open navigation"
+									/>
+									{/* the board's unpinned bar: menu button, then the brand; the drawer holds it once pinned, and a room's title takes its place */}
+									{/* the brand's link grows to fill a row, which would push Search away from the menu; this box keeps it to its own width */}
+									{!isRoom && (
+										<div className="min-w-0 shrink-0">
+											<CollaborationNavigationHeader
+												compact
+											/>
+										</div>
+									)}
+								</>
 							)
 						}
 					/>

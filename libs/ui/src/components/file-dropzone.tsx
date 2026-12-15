@@ -16,7 +16,7 @@ import {
 	type FileRejection,
 	fileKey,
 } from "@/lib/file-match";
-import { focusRing, glassBlur, invalidRing } from "@/lib/recipes";
+import { focusRing, invalidRing, surfaceBlur } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -142,7 +142,7 @@ function FileDropzoneItem({
  * A click-or-drop file picker with the chosen files listed below it as small `Attachment`s.
  * Not in shadcn. Checks every file against `extensions` and `maxSize` (a drop skips the browser's
  * own filter) and hands refusals to `onReject`; de-duplicates by name, size, and modified time in
- * `multiple` mode. The well is the board's dashed `input` border on glass, 16px corner, 16px by
+ * `multiple` mode. The well is the board's dashed `input` border on `control`, 16px corner, 16px by
  * 12px inside; dragging a file over it turns the border `ring` on a `ring/10` fill. Each chip
  * shows `1.2 MB · CSV`, or the upload status from `fileStatus`.
  */
@@ -263,10 +263,10 @@ const FileDropzone = React.forwardRef<HTMLDivElement, FileDropzoneProps>(
 					}}
 					onDrop={handleDrop}
 					className={cn(
-						glassBlur,
+						surfaceBlur,
 						focusRing,
 						invalidRing,
-						"border-input bg-glass text-foreground hover:border-ring data-dragging:border-ring data-dragging:bg-ring/10 flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed px-3 py-4 text-sm transition-[color,box-shadow,border-color,background-color] disabled:pointer-events-none disabled:opacity-50",
+						"border-input bg-control text-foreground hover:border-ring data-dragging:border-ring data-dragging:bg-ring/10 flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed px-3 py-4 text-sm transition-[color,box-shadow,border-color,background-color] disabled:pointer-events-none disabled:opacity-50",
 					)}
 				>
 					<Upload

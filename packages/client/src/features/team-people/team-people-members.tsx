@@ -114,7 +114,7 @@ export const TeamPeopleMembers = ({
 					</p>
 				)
 			) : (
-				<ul className="divide-border border-border flex flex-col divide-y rounded-md border">
+				<ul className="divide-border border-edge flex flex-col divide-y rounded-md border">
 					{rows.map((member) => (
 						<li
 							key={`${member.type}:${member.userId}`}

@@ -219,7 +219,7 @@ export const MemberProfileForm = ({
 								type={user.created_by_type ?? ""}
 								id={user.created_by}
 								email={user.created_by_email}
-								className="border-border/60 rounded-md border px-3 py-2"
+								className="border-edge rounded-md border px-3 py-2"
 							/>
 						</Field>
 					) : null}
@@ -285,7 +285,7 @@ export const MemberProfileForm = ({
 			{/* the default usage limit for all models */}
 			<section className="flex flex-col gap-2">
 				<p className="text-sm font-medium">User's Total Model Limit</p>
-				<div className="border-border/60 flex flex-col gap-3 rounded-lg border p-3">
+				<div className="border-edge flex flex-col gap-3 rounded-lg border p-3">
 					<div className="flex items-start gap-3">
 						<div className="bg-muted rounded-md p-2">
 							<Gauge
@@ -323,7 +323,7 @@ export const MemberProfileForm = ({
 				{roles.map((role) => (
 					<div
 						key={role.key}
-						className="border-border/60 flex items-center justify-between gap-4 rounded-md border p-2.5"
+						className="border-edge flex items-center justify-between gap-4 rounded-md border p-2.5"
 					>
 						<div>
 							<p className="text-sm font-medium">{role.label}</p>
@@ -342,7 +342,7 @@ export const MemberProfileForm = ({
 			</section>
 
 			{/* Actions */}
-			<div className="border-border/60 bg-background sticky bottom-0 flex justify-end gap-2 border-t py-2">
+			<div className="border-edge bg-card-solid sticky bottom-0 flex justify-end gap-2 border-t px-1 py-2">
 				<Button
 					variant="outline"
 					disabled={!dirty || saving}

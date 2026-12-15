@@ -196,6 +196,7 @@ export function AppEngineForm({
 					name={config.appName || ""}
 					value={config.appId || ""}
 					projectTypes={["CODE", "BLOCKS"]}
+					noneLabel="None (default context)"
 					disabled={readOnly}
 					onChange={(projectId, projectName) =>
 						onChange({
@@ -237,7 +238,7 @@ export function AppEngineForm({
 									className="mb-1.5 h-7 text-xs"
 								/>
 							)}
-							<div className="max-h-36 divide-y overflow-y-auto rounded-lg border">
+							<div className="border-edge max-h-36 divide-y overflow-y-auto rounded-2xl border">
 								{filteredReactors.length === 0 ? (
 									<p className="text-muted-foreground px-3 py-2 text-xs">
 										No functions match "{reactorSearch}"
@@ -336,7 +337,7 @@ export function AppEngineForm({
 
 			{/* Dev mode: show param reference panel */}
 			{devMode && reactorParams.length > 0 && (
-				<div className="bg-muted/30 rounded-lg border px-3 py-2">
+				<div className="bg-secondary border-edge rounded-2xl border px-3 py-2">
 					<p className="text-muted-foreground mb-1.5 text-[10px] font-medium tracking-wide uppercase">
 						Parameters
 					</p>

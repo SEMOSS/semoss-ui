@@ -201,7 +201,7 @@ export const UserAccessGrantOverlay = ({
 
 				<div
 					ref={scrollRef}
-					className="border-border/60 min-h-40 flex-1 overflow-y-auto rounded-md border"
+					className="border-edge min-h-40 flex-1 overflow-y-auto rounded-md border"
 				>
 					{loading ? (
 						<div className="flex h-40 items-center justify-center">

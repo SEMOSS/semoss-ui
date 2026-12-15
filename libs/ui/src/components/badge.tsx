@@ -5,8 +5,8 @@ import { focusRing, invalidRing, statusTint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /**
- * The board's badge: an h-5 (20px) medium-weight pill, px-2, 12px icons. `secondary` is the glass
- * chip; the status variants (`destructive`, `success`, `warning`, `info`) are the 10% status
+ * The board's badge: an h-5 (20px) medium-weight pill, px-2, 12px icons. `secondary` is the flat grey-tint
+ * chip with no border; the status variants (`destructive`, `success`, `warning`, `info`) are the 10% status
  * tints with no border. Running and editor states use `info`. `tag` is the `muted` square-cornered
  * (`rounded-md`) label for topics and categories, with room for a leading swatch. Exported so a link or other element
  * can look like a badge.
@@ -23,7 +23,7 @@ const badgeVariants = cva(
 				default:
 					"bg-primary text-primary-foreground [a]:hover:bg-primary/90",
 				secondary:
-					"border-glass-edge bg-secondary text-secondary-foreground [a]:hover:bg-accent",
+					"bg-secondary text-secondary-foreground [a]:hover:bg-accent",
 				outline: "border-border text-foreground [a]:hover:bg-accent",
 				destructive: [statusTint.destructive, "border-transparent"],
 				success: [statusTint.success, "border-transparent"],

@@ -17,7 +17,7 @@ const tokens: ChartTokens = {
 	border: "border",
 	background: "popover",
 	popover: "popover",
-	glassEdge: "glass-edge",
+	edge: "edge",
 	canvas: "canvas",
 	primary: "primary",
 	status: {
@@ -46,7 +46,7 @@ describe("createChartTheme", () => {
 		).toBe("computed-font");
 	});
 
-	it("draws every axis rule in border at 1px with muted 12px labels", () => {
+	it("draws gridlines in border, the baseline in foreground at 30%, no ticks, and muted 12px labels", () => {
 		const theme = createChartTheme(tokens);
 		for (const axis of [
 			theme.categoryAxis,
@@ -54,8 +54,16 @@ describe("createChartTheme", () => {
 			theme.timeAxis,
 			theme.logAxis,
 		]) {
-			for (const part of [axis.axisLine, axis.axisTick, axis.splitLine])
-				expect(part.lineStyle).toEqual({ color: "border", width: 1 });
+			expect(axis.splitLine.lineStyle).toEqual({
+				color: "border",
+				width: 1,
+			});
+			expect(axis.axisLine.lineStyle).toEqual({
+				color: "fg",
+				opacity: 0.3,
+				width: 1,
+			});
+			expect(axis.axisTick.show).toBe(false);
 			expect(axis.axisLabel).toEqual({
 				color: "muted-fg",
 				fontFamily: "Geist",
@@ -71,11 +79,11 @@ describe("createChartTheme", () => {
 		expect(theme.tooltip.axisPointer.crossStyle).toEqual(line);
 	});
 
-	it("styles the tooltip as the glass popover", () => {
+	it("styles the tooltip as the popover level", () => {
 		const { tooltip } = createChartTheme(tokens);
 		expect(tooltip).toMatchObject({
 			backgroundColor: "popover",
-			borderColor: "glass-edge",
+			borderColor: "edge",
 			borderWidth: 1,
 			borderRadius: 16,
 			padding: [10, 12],
@@ -83,7 +91,7 @@ describe("createChartTheme", () => {
 			textStyle: { color: "fg", fontSize: 12, fontWeight: 500 },
 		});
 		expect(tooltip.extraCssText).toContain(
-			"backdrop-filter: blur(40px) saturate(1.5)",
+			"backdrop-filter: blur(16px) saturate(1.4)",
 		);
 		expect(tooltip.extraCssText).toContain("box-shadow: var(--shadow-md)");
 		expect(tooltip.extraCssText).toContain(
@@ -91,13 +99,14 @@ describe("createChartTheme", () => {
 		);
 	});
 
-	it("uses 10px rounded legend swatches with muted text", () => {
+	it("uses 10px rounded legend swatches, 14px apart, with foreground text", () => {
 		expect(createChartTheme(tokens).legend).toEqual({
 			icon: "roundRect",
 			itemWidth: 10,
 			itemHeight: 10,
+			itemGap: 14,
 			itemStyle: { borderWidth: 0 },
-			textStyle: { color: "muted-fg", fontFamily: "Geist", fontSize: 12 },
+			textStyle: { color: "fg", fontFamily: "Geist", fontSize: 12 },
 		});
 	});
 

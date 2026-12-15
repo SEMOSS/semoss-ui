@@ -42,8 +42,8 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
 }
 
 /**
- * The button that opens the list, dressed as the board's Input shell (h-8 pill, `sm` h-7; glass,
- * `input` border; 12px start, 8px end) with a trailing `muted-foreground` chevron that turns
+ * The button that opens the list, dressed as the board's Input shell (h-8 pill, `sm` h-7; `control`
+ * fill, `input` border; 12px start, 8px end) with a trailing `muted-foreground` chevron that turns
  * 180° while the popup is open (Base UI's `data-popup-open`). Keeps the focus ring while the
  * popup is open, so the field the list belongs to stays marked.
  */
@@ -61,7 +61,7 @@ function SelectTrigger({
 			data-size={size}
 			className={cn(
 				fieldShell,
-				"group/select-trigger data-placeholder:text-muted-foreground data-popup-open:border-ring data-popup-open:ring-ring/25 flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"group/select-trigger data-placeholder:text-muted-foreground data-popup-open:border-ring data-popup-open:ring-ring data-popup-open:ring-offset-background flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-2 data-popup-open:ring-offset-2 data-[size=default]:h-8 data-[size=sm]:h-7 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}
@@ -78,7 +78,7 @@ function SelectTrigger({
 }
 
 /**
- * The list popup, portalled and positioned under the trigger, in the board's popover glass with
+ * The list popup, portalled and positioned under the trigger, in the board's popover level with
  * a 16px (`rounded-2xl`) corner and `p-1`. At least as wide as the trigger. Motion is off while
  * the popup is aligned over the selected item, since that placement is not anchored to the
  * trigger edge.

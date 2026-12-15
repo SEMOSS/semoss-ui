@@ -41,7 +41,7 @@ interface DependencyMapViewToggleProps {
 
 /**
  * The map's view (All, Explore, User Access), on the canvas's top left as the
- * board draws it: the segmented track in a glass pill. One view always shows,
+ * board draws it: the segmented track in a `control` pill. One view always shows,
  * so pressing the chosen one again keeps it.
  */
 export const DependencyMapViewToggle = ({

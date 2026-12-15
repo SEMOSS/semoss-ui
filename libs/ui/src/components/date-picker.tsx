@@ -70,7 +70,7 @@ type DateFieldBaseProps = {
 };
 
 /**
- * The date field's trigger: the board's glass input shell (h-8 pill, `ps-3 pe-2`) holding the
+ * The date field's trigger: the board's input shell (h-8 pill, `ps-3 pe-2`) holding the
  * value or placeholder and a calendar addon at the end, ringed while its calendar is open.
  */
 function DatePickerTrigger({
@@ -91,7 +91,7 @@ function DatePickerTrigger({
 			data-placeholder={text ? undefined : ""}
 			className={cn(
 				fieldShell,
-				"data-placeholder:text-muted-foreground data-popup-open:border-ring data-popup-open:ring-ring/25 flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full ps-3 pe-2 text-start text-sm data-popup-open:ring-3",
+				"data-placeholder:text-muted-foreground data-popup-open:border-ring data-popup-open:ring-ring data-popup-open:ring-offset-background flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-full ps-3 pe-2 text-start text-sm data-popup-open:ring-2 data-popup-open:ring-offset-2",
 				className,
 			)}
 			{...props}
@@ -128,7 +128,7 @@ type DatePickerProps = DateFieldBaseProps & {
 };
 
 /**
- * One day, picked from a `Calendar` in a Popover. The field is the same glass input as every
+ * One day, picked from a `Calendar` in a Popover. The field is the same input as every
  * other field, with a calendar addon at the end; it shows the day in the locale's medium format
  * (`Dec 12, 2026`). Picking a day closes the calendar; `minDate` and `maxDate` disable the days
  * outside them. Use it instead of a native `<input type="date">`.
@@ -196,7 +196,7 @@ type DateRangePickerProps = DateFieldBaseProps & {
 };
 
 /**
- * A from and to day, picked from a `Calendar` in range mode in a Popover. The same glass field as
+ * A from and to day, picked from a `Calendar` in range mode in a Popover. The same field as
  * `DatePicker`; the calendar stays open for the second day and closes once the range has both
  * ends. Use it instead of two native date inputs.
  */

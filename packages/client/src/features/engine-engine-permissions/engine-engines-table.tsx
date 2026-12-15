@@ -141,8 +141,8 @@ export const EngineEnginesTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
 					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
 						<div className="flex flex-wrap items-center gap-2">
 							<H4 id={headingId}>
@@ -182,10 +182,7 @@ export const EngineEnginesTable = ({
 						</Button>
 					) : null}
 				</div>
-				<Table
-					className="bg-background rounded-b-xl"
-					aria-labelledby={headingId}
-				>
+				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">Engine</TableHead>

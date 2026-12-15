@@ -23,9 +23,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * A date picker on react-day-picker (v9; upstream targets v10, whose props this subset matches),
- * styled to the glass board: a `card` surface, 16px (`rounded-2xl`) corner, `p-3`; 32px columns
- * holding 28px round day buttons; selected `primary`, a range's middle on a `muted` band, today
- * an inset `ring`. Inside a card or popover the surface flattens so glass never stacks. For a date
+ * styled to the board: a `card` fill and `edge` border with no lift or frost (it always sits on
+ * another surface), 16px (`rounded-2xl`) corner, `p-3`; 32px columns holding 28px round day
+ * buttons, weeks 2px apart; selected `primary`, a range's middle on a `muted` band, today an inset
+ * `ring`. Inside a card or popover the surface flattens so surfaces never stack. For a date
  * picker, put it in a `Popover`.
  */
 function Calendar({
@@ -48,9 +49,9 @@ function Calendar({
 			showOutsideDays={showOutsideDays}
 			className={cn(
 				surfaceVariants({ material: "card" }),
-				"group/calendar [--cell-size:--spacing(7)] rounded-2xl p-3",
-				"in-data-[slot=card]:backdrop-filter-none in-data-[slot=card]:border-0 in-data-[slot=card]:bg-transparent in-data-[slot=card]:shadow-none",
-				"in-data-[slot=popover-content]:backdrop-filter-none in-data-[slot=popover-content]:border-0 in-data-[slot=popover-content]:bg-transparent in-data-[slot=popover-content]:shadow-none",
+				"group/calendar [--cell-size:--spacing(7)] backdrop-filter-none rounded-2xl p-3 shadow-none",
+				"in-data-[slot=card]:border-0 in-data-[slot=card]:bg-transparent",
+				"in-data-[slot=popover-content]:border-0 in-data-[slot=popover-content]:bg-transparent",
 				String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
 				String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
 				className,
@@ -95,7 +96,7 @@ function Calendar({
 					defaultClassNames.dropdowns,
 				),
 				dropdown_root: cn(
-					"has-focus:border-ring border-input has-focus:ring-ring/25 bg-glass relative rounded-full border shadow-xs has-focus:ring-3",
+					"has-focus:border-ring border-input has-focus:ring-ring has-focus:ring-offset-background bg-control relative rounded-full border shadow-xs has-focus:ring-2 has-focus:ring-offset-2",
 					defaultClassNames.dropdown_root,
 				),
 				dropdown: cn(
@@ -118,7 +119,7 @@ function Calendar({
 					"text-muted-foreground flex h-6 w-8 items-center justify-center text-xs font-normal select-none",
 					defaultClassNames.weekday,
 				),
-				week: cn("flex w-full", defaultClassNames.week),
+				week: cn("mt-0.5 flex w-full", defaultClassNames.week),
 				week_number_header: cn(
 					"w-8 select-none",
 					defaultClassNames.week_number_header,
@@ -181,7 +182,7 @@ function CalendarRoot({
 	);
 }
 
-/** The navigation and dropdown chevrons, size-4. */
+/** The navigation and dropdown chevrons: 14px (`size-3.5`), as the board draws them. */
 function CalendarChevron({
 	className,
 	orientation,
@@ -189,17 +190,20 @@ function CalendarChevron({
 }: React.ComponentProps<typeof Chevron>) {
 	if (orientation === "left") {
 		return (
-			<ChevronLeftIcon className={cn("size-4", className)} {...props} />
+			<ChevronLeftIcon className={cn("size-3.5", className)} {...props} />
 		);
 	}
 
 	if (orientation === "right") {
 		return (
-			<ChevronRightIcon className={cn("size-4", className)} {...props} />
+			<ChevronRightIcon
+				className={cn("size-3.5", className)}
+				{...props}
+			/>
 		);
 	}
 
-	return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
+	return <ChevronDownIcon className={cn("size-3.5", className)} {...props} />;
 }
 
 /** A week-number cell, sized to the day grid. */
@@ -255,7 +259,7 @@ function CalendarDayButton({
 			data-range-end={modifiers.range_end}
 			data-range-middle={modifiers.range_middle}
 			className={cn(
-				"group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/25 data-[today=true]:inset-ring-ring data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:text-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-full border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-3 data-[range-middle=true]:bg-transparent data-[range-middle=true]:hover:bg-transparent data-[today=true]:inset-ring [&>span]:text-xs [&>span]:opacity-70",
+				"group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring group-data-[focused=true]/day:ring-offset-background data-[today=true]:inset-ring-ring data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:text-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-full border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-2 group-data-[focused=true]/day:ring-offset-2 data-[range-middle=true]:bg-transparent data-[range-middle=true]:hover:bg-transparent data-[today=true]:inset-ring [&>span]:text-xs [&>span]:opacity-70",
 				defaultClassNames.day,
 				className,
 			)}

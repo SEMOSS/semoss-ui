@@ -79,7 +79,7 @@ describe("data display", () => {
 		const card = container.querySelector("[data-slot=card]");
 		expect(card?.className).toContain("rounded-3xl");
 		expect(card?.className).toContain("bg-card");
-		expect(card?.className).toContain("border-glass-edge");
+		expect(card?.className).toContain("border-edge");
 		expect(card?.className).toContain("shadow-xs");
 		expect(
 			container.querySelector("[data-slot=card-title]")?.className,
@@ -124,8 +124,8 @@ describe("data display", () => {
 		);
 		const link = screen.getByRole("link");
 		expect(link.getAttribute("data-slot")).toBe("item");
-		expect(link.className).toContain("bg-glass");
-		expect(link.className).toContain("border-glass-edge");
+		expect(link.className).toContain("bg-control");
+		expect(link.className).toContain("border-edge");
 		expect(link.className).toContain("rounded-2xl");
 	});
 

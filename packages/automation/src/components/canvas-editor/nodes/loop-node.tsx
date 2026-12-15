@@ -170,7 +170,7 @@ export function LoopNode({ data }: NodeProps) {
 							)}
 						</section>
 					) : (
-						<div className="bg-background/50 rounded-xl border p-2">
+						<div className="bg-secondary border-edge rounded-2xl border p-2">
 							{bodyNodes.length === 0 ? (
 								<p className="text-muted-foreground px-2 py-3 text-center text-xs">
 									Add the steps this loop should repeat.
@@ -191,9 +191,9 @@ export function LoopNode({ data }: NodeProps) {
 											return (
 												<li
 													key={bodyNode.id}
-													className="bg-background flex items-center gap-2 rounded-lg border px-2.5 py-2"
+													className="bg-card-solid border-edge flex items-center gap-2 rounded-xl border px-2.5 py-2"
 												>
-													<span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
+													<span className="bg-secondary text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-lg">
 														<Icon
 															className="size-3.5"
 															aria-hidden

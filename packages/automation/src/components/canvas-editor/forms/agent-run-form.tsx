@@ -32,10 +32,6 @@ export function AgentRunForm({
 					name={config.workspaceName ?? ""}
 					value={config.workspaceId}
 					projectTypes={["WORKSPACE"]}
-					placeholder="Select an agent…"
-					searchPlaceholder="Search agents…"
-					emptyText="No accessible agents found"
-					clearable={false}
 					disabled={readOnly}
 					onChange={(workspaceId, workspaceName) =>
 						onChange({

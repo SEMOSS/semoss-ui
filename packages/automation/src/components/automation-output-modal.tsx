@@ -165,7 +165,7 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 		<div className="overflow-auto">
 			<table className="w-full border-collapse text-xs">
 				<thead>
-					<tr className="bg-muted/50 border-b">
+					<tr className="bg-secondary border-b">
 						{columns.map((column) => (
 							<th
 								key={column}
@@ -181,7 +181,7 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 						<tr
 							// biome-ignore lint/suspicious/noArrayIndexKey: result rows have no unique id
 							key={`row-${index}-${String(row[columns[0]] ?? index)}`}
-							className="hover:bg-muted/30 border-b last:border-0"
+							className="hover:bg-secondary border-b last:border-0"
 						>
 							{columns.map((column) => (
 								<td

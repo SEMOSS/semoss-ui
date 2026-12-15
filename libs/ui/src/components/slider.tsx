@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /**
  * A range slider on Base UI's `Slider`, drawing one thumb per value (two by default, so a bare
  * `<Slider />` is a range). The board's `muted` 4px track, `primary` range, and a 16px raised
- * thumb with an inset `border` ring that takes the 3px `ring/25` on hover and focus.
+ * thumb with an inset `border` ring that takes the 2px `ring`, set 2px off, on hover and focus.
  */
 function Slider({
 	className,
@@ -52,7 +52,7 @@ function Slider({
 						data-slot="slider-thumb"
 						// biome-ignore lint/suspicious/noArrayIndexKey: thumbs are positional; Base UI identifies each by index
 						key={index}
-						className="bg-primary-foreground inset-ring-border hover:ring-ring/25 focus-visible:ring-ring/25 has-[:focus-visible]:ring-ring/25 dark:bg-foreground block size-4 shrink-0 rounded-full shadow-sm inset-ring transition-[color,box-shadow] select-none hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden has-[:focus-visible]:ring-3 data-disabled:pointer-events-none"
+						className="bg-primary-foreground inset-ring-border hover:ring-ring hover:ring-offset-background focus-visible:ring-ring focus-visible:ring-offset-background has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-background dark:bg-foreground block size-4 shrink-0 rounded-full shadow-sm inset-ring transition-[color,box-shadow] select-none hover:ring-2 hover:ring-offset-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-2 data-disabled:pointer-events-none"
 					/>
 				))}
 			</SliderPrimitive.Control>

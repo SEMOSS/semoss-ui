@@ -473,7 +473,7 @@ export const MembersList = ({
 				)}
 				<div className="max-h-[400px] w-full overflow-y-auto">
 					<Table>
-						<TableHeader className="bg-background sticky top-0 z-10">
+						<TableHeader className="bg-card sticky top-0 z-10">
 							<TableRow>
 								{showSelectionAndActions && (
 									<TableHead className="w-10">
@@ -675,7 +675,7 @@ export const MembersList = ({
 												/>
 											</TableCell>
 										)}
-										<TableCell>
+										<TableCell className="max-w-32 whitespace-normal">
 											<span className="text-muted-foreground text-sm">
 												{user.date_added ?? "-"}
 											</span>

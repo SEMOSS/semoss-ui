@@ -87,9 +87,9 @@ export function AutomationNodeGroupFrame({ data }: NodeProps) {
 						return (
 							<div
 								key={member.id}
-								className="bg-card flex min-h-8 items-center gap-2 rounded-lg border px-2 py-1"
+								className="bg-card border-edge flex min-h-8 items-center gap-2 rounded-xl border px-2 py-1"
 							>
-								<span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
+								<span className="bg-secondary text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-lg">
 									{Icon && (
 										<Icon
 											className={`size-3.5 ${display?.color ?? ""}`}

@@ -192,7 +192,7 @@ function ChartEditor({
 				{seriesList.map((s, idx) => (
 					<div
 						key={seriesKeysRef.current[idx]}
-						className="bg-background flex flex-col gap-1 rounded border p-2"
+						className="bg-secondary border-edge flex flex-col gap-1 rounded-xl border p-2"
 					>
 						<div className="flex items-center gap-1.5">
 							<Input
@@ -429,7 +429,7 @@ export function TemplatePptxForm({
 						{config.replacements.map((r, i) => (
 							<div
 								key={r.shapeName}
-								className="bg-muted/30 rounded-lg border p-3"
+								className="bg-secondary border-edge rounded-2xl border p-3"
 							>
 								<div className="mb-2 flex items-center justify-between">
 									<span className="text-foreground font-mono text-[11px]">

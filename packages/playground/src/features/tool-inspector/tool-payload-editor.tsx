@@ -39,7 +39,7 @@ export const ToolPayloadEditor = ({
 	return (
 		<div
 			className={cn(
-				surfaceVariants({ material: "glass" }),
+				surfaceVariants({ material: "control" }),
 				"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
 			)}
 		>

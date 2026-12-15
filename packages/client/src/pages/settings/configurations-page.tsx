@@ -230,7 +230,7 @@ export const ConfigurationsPage = () => {
 
 	const fileContentsPage = () => {
 		return (
-			<div className="border-border bg-card text-card-foreground mb-4 flex flex-col rounded-[15px] border p-6 shadow-sm">
+			<div className="bg-card text-card-foreground border-edge mb-4 flex flex-col rounded-3xl border p-6 shadow-xs">
 				<div className="mb-2 flex justify-between">
 					<h2 className="text-xl font-semibold">social.properties</h2>
 					<div className="flex justify-center gap-2">
@@ -360,7 +360,7 @@ const SocialProperty = (props) => {
 			{fields.map((f, i) => (
 				<div
 					key={`${fieldName}-${f.label}`}
-					className="border-border bg-card text-card-foreground mb-4 flex flex-col rounded-[15px] border p-6 shadow-sm"
+					className="bg-card text-card-foreground border-edge mb-4 flex flex-col rounded-3xl border p-6 shadow-xs"
 				>
 					<div className="flex gap-3">
 						<div className="flex flex-1 flex-col gap-1">

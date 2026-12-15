@@ -10,7 +10,7 @@ import {
 	type FileRejection,
 	splitAccept,
 } from "@/lib/file-match";
-import { focusRing, glassBlur, invalidRing } from "@/lib/recipes";
+import { focusRing, invalidRing, surfaceBlur } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /** The image types the board's picker takes by default: PNG, JPEG, and GIF. */
@@ -37,6 +37,12 @@ type ImagePickerProps = {
 	onReject?: (rejections: FileRejection[]) => void;
 	/** The preview tile: a rounded `square` or a `circle` (an avatar). */
 	shape?: "square" | "circle";
+	/**
+	 * `default` shows an 80px tile with labelled Replace and Remove; `sm` a 48px tile with
+	 * icon-only buttons (their text stays as the accessible name and a tooltip) for tight spots
+	 * such as table rows.
+	 */
+	size?: "default" | "sm";
 	disabled?: boolean;
 	/** The empty well's main line. */
 	description?: React.ReactNode;
@@ -66,7 +72,8 @@ type ImagePickerProps = {
 /**
  * One image file with an upload well and a preview. Empty, it is the FileDropzone well with an
  * image icon; chosen, an 80px preview tile (rounded `square` or `circle`) beside the file name,
- * `248 KB · PNG`, and labelled Replace (`outline`) and Remove (`ghost`) buttons; dropping on the
+ * `248 KB · PNG`, and labelled Replace (`outline`) and Remove (`ghost`) buttons, or at `size="sm"`
+ * a 48px tile with icon-only buttons; dropping on the
  * chosen state replaces the image. Every file is checked against `accept` and `maxSize`, since a
  * drop skips the browser's filter; refusals go to `onReject` and leave the value as it was. The
  * preview is an object URL revoked when the file changes. Not in shadcn.
@@ -82,6 +89,7 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 			maxSize,
 			onReject,
 			shape = "square",
+			size = "default",
 			disabled = false,
 			description = "Click to browse or drop an image",
 			hint,
@@ -114,6 +122,10 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 		const fileUrl = useObjectUrl(value);
 		const src = fileUrl ?? (value ? null : previewUrl) ?? null;
 		const chosen = value !== null || !!previewUrl;
+		const compact = size === "sm";
+		// At `sm` the button text is visually hidden but still names the button, and doubles as its tooltip.
+		const tooltip = (label: React.ReactNode) =>
+			compact && typeof label === "string" ? label : undefined;
 
 		const take = (incoming: FileList | File[]) => {
 			const list = Array.from(incoming).slice(0, 1);
@@ -186,10 +198,10 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 						onClick={browse}
 						{...dropProps}
 						className={cn(
-							glassBlur,
+							surfaceBlur,
 							focusRing,
 							invalidRing,
-							"border-input bg-glass text-foreground hover:border-ring data-dragging:border-ring data-dragging:bg-ring/10 flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed px-3 py-4 text-sm transition-[color,box-shadow,border-color,background-color] disabled:pointer-events-none disabled:opacity-50",
+							"border-input bg-control text-foreground hover:border-ring data-dragging:border-ring data-dragging:bg-ring/10 flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed px-3 py-4 text-sm transition-[color,box-shadow,border-color,background-color] disabled:pointer-events-none disabled:opacity-50",
 						)}
 					>
 						<ImageIcon
@@ -223,18 +235,20 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 				ref={ref}
 				data-slot="image-picker"
 				data-state="chosen"
+				data-size={size}
 				data-dragging={dragging || undefined}
 				aria-disabled={disabled || undefined}
 				{...dropProps}
 				className={cn(
-					"group/image-picker data-dragging:ring-ring/25 flex w-full items-center gap-3 rounded-2xl transition-shadow data-dragging:ring-3",
+					"group/image-picker data-dragging:ring-ring data-dragging:ring-offset-background flex w-full items-center gap-3 rounded-2xl transition-shadow data-dragging:ring-2 data-dragging:ring-offset-2",
 					className,
 				)}
 			>
 				<div
 					data-slot="image-picker-preview"
 					data-shape={shape}
-					className="bg-muted inset-ring-glass-edge flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl inset-ring group-aria-disabled/image-picker:opacity-50 data-[shape=circle]:rounded-full"
+					data-size={size}
+					className="bg-muted inset-ring-edge flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl inset-ring group-aria-disabled/image-picker:opacity-50 data-[shape=circle]:rounded-full data-[size=sm]:size-12"
 				>
 					{src ? (
 						<img
@@ -270,7 +284,8 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 							type="button"
 							id={id}
 							variant="outline"
-							size="sm"
+							size={compact ? "icon-sm" : "sm"}
+							title={tooltip(replaceLabel)}
 							disabled={disabled}
 							aria-labelledby={labelledBy(
 								`${partId}-replace`,
@@ -281,12 +296,18 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 							onClick={browse}
 						>
 							<RefreshCwIcon data-icon="inline-start" />
-							<span id={`${partId}-replace`}>{replaceLabel}</span>
+							<span
+								id={`${partId}-replace`}
+								className={cn(compact && "sr-only")}
+							>
+								{replaceLabel}
+							</span>
 						</Button>
 						<Button
 							type="button"
 							variant="ghost"
-							size="sm"
+							size={compact ? "icon-sm" : "sm"}
+							title={tooltip(removeLabel)}
 							disabled={disabled}
 							aria-labelledby={labelledBy(
 								`${partId}-remove`,
@@ -298,7 +319,12 @@ const ImagePicker = React.forwardRef<HTMLDivElement, ImagePickerProps>(
 							}}
 						>
 							<Trash2Icon data-icon="inline-start" />
-							<span id={`${partId}-remove`}>{removeLabel}</span>
+							<span
+								id={`${partId}-remove`}
+								className={cn(compact && "sr-only")}
+							>
+								{removeLabel}
+							</span>
 						</Button>
 					</div>
 				</div>

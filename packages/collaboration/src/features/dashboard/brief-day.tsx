@@ -125,9 +125,9 @@ export function BriefDay() {
 											index > 0 &&
 												index !== currentIndex &&
 												"rounded-none border-t",
-											// the meeting under way: the board's selection tint, no rule above it
+											// the meeting under way: the info status tint (info means "running"), no rule above it
 											index === currentIndex &&
-												"bg-ring/10",
+												"bg-info/10 inset-ring-info/30 dark:bg-info/15 inset-ring",
 											!entry.allDay &&
 												entry.start < now &&
 												"text-muted-foreground",

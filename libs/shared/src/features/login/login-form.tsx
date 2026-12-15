@@ -20,6 +20,7 @@ import {
 import { Spinner } from "@semoss/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
 import { toast } from "@semoss/ui/toast";
+import { H2 } from "@semoss/ui/typography";
 import { LoginProviderIcon } from "./login-provider-icon";
 import {
 	isButtonLoginProvider,
@@ -225,9 +226,7 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
 			>
 				<FieldGroup>
 					<div className="flex flex-col items-center gap-1 text-center">
-						<h1 className="text-2xl font-semibold">
-							{t("header.title")}
-						</h1>
+						<H2>{t("header.title")}</H2>
 						<p className="text-muted-foreground text-sm text-balance">
 							{t("header.description")}
 						</p>

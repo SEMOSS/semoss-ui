@@ -63,7 +63,7 @@ export const MemberSettingsPage = () => {
 				} min-h-0 lg:h-full`}
 			>
 				{selectedUser ? (
-					<Card className="border-border/60 flex h-full min-h-0 flex-col gap-3 overflow-hidden border p-3">
+					<Card className="border-edge flex h-full min-h-0 flex-col gap-3 overflow-hidden border p-3">
 						<Button
 							variant="ghost"
 							size="sm"
@@ -83,7 +83,7 @@ export const MemberSettingsPage = () => {
 						</div>
 					</Card>
 				) : (
-					<Card className="border-border/60 text-muted-foreground hidden h-full items-center justify-center border p-3 text-center text-sm lg:flex">
+					<Card className="border-edge text-muted-foreground hidden h-full items-center justify-center border p-3 text-center text-sm lg:flex">
 						Select a member to view and edit their access
 					</Card>
 				)}

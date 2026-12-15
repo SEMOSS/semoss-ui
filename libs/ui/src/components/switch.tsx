@@ -6,8 +6,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * An on/off switch on Base UI's `Switch`. `default` is the board's 36×20 track with a 16px thumb,
- * `sm` a 28×16 track with a 12px thumb for dense rows: `muted` off and `primary` on, with a
- * hairline inset `border` ring so the off track still reads on glass.
+ * `sm` a 28×16 track with a 12px thumb for dense rows: `muted` off and `primary` on. The default
+ * off track takes an inset `input` ring so it reads on a translucent surface; the `sm` off track
+ * and every on track keep the lighter `border` hairline, as on the board.
  */
 function Switch({
 	className,
@@ -23,7 +24,7 @@ function Switch({
 			className={cn(
 				focusRing,
 				invalidRing,
-				"peer group/switch bg-muted inset-ring-border data-checked:bg-primary relative inline-flex shrink-0 cursor-pointer items-center rounded-full inset-ring transition-all group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7",
+				"peer group/switch bg-muted inset-ring-border data-checked:bg-primary data-[size=default]:data-unchecked:inset-ring-input relative inline-flex shrink-0 cursor-pointer items-center rounded-full inset-ring transition-all group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-[size=default]:h-5 data-[size=default]:w-9 data-[size=sm]:h-4 data-[size=sm]:w-7",
 				className,
 			)}
 			{...props}

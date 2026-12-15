@@ -8,7 +8,7 @@
  *
  * It changes import paths only. API changes between the Radix set and Base UI (`asChild` →
  * `render`, `data-[state=open]` → `data-open`, …) stay manual, lane by lane. Symbols with no home
- * in the glass set stay on `@semoss/ui/next` and are listed at the end, so nothing is lost.
+ * in the @semoss/ui set stay on `@semoss/ui/next` and are listed at the end, so nothing is lost.
  *
  * The symbol map is read from libs/ui/src at run time, so new exports are picked up without
  * editing this script.
@@ -47,7 +47,7 @@ const toKebab = (name: string) =>
 		.replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
 		.toLowerCase();
 
-/** Every exported symbol of the glass set, mapped to its import path. */
+/** Every exported symbol of the @semoss/ui set, mapped to its import path. */
 function buildSymbolMap(): { map: Map<string, string>; clashes: string[] } {
 	const sources: Entry[] = [
 		{ path: "@semoss/ui/utils", file: join(uiSrc, "lib/utils.ts") },
@@ -240,7 +240,9 @@ function main() {
 		`\n${dryRun ? "[dry run] " : ""}${filesChanged} files, ${importsRewritten} import statements rewritten.`,
 	);
 	if (unresolved.size > 0) {
-		console.log(`\nKept on ${SOURCE} (no export in the glass set yet):`);
+		console.log(
+			`\nKept on ${SOURCE} (no export in the @semoss/ui set yet):`,
+		);
 		for (const [name, count] of [...unresolved].sort((a, b) => b[1] - a[1]))
 			console.log(`  ${name} (${count})`);
 	}

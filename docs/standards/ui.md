@@ -26,7 +26,7 @@ Class and token usage in components.
   content needs them. Do not hide essential actions, reorder content away from DOM order, or
   create horizontal page overflow. See [ui.md: Responsive](#responsive-and-touch).
 - Establish hierarchy with material, spacing, and typography
-  ([DESIGN.md: Glass Grammar](../../DESIGN.md#glass-grammar)). No gradients or blobs beyond the
+  ([DESIGN.md: Surface Grammar](../../DESIGN.md#surface-grammar)). No gradients or blobs beyond the
   app's backdrop, shadows outside the [lift roles](../../DESIGN.md#lift), nested cards, or
   animation added just to look polished.
 - Radius is Tailwind's default scale and lift is `shadow-xs` to `shadow-lg`
@@ -34,10 +34,10 @@ Class and token usage in components.
   either.
 - Apps add no palette, radius, or theme overrides of their own (`@theme` blocks, `:root`
   variables, runtime theme writes). Change `libs/ui` once instead.
-- Glass comes only from `@semoss/ui` components, or `surfaceVariants` from `@semoss/ui/surface`
-  for a custom surface. Never hand-roll `backdrop-blur-*` or `backdrop-saturate-*`, or copy the
-  glass recipe into a feature.
-- New code never uses `secondary-background` (removed; use `glass`) or `assistant` (removed;
+- Translucent surfaces come only from `@semoss/ui` components, or `surfaceVariants` from
+  `@semoss/ui/surface` for a custom surface. Never hand-roll `backdrop-blur-*` or
+  `backdrop-saturate-*`, or copy a surface recipe into a feature.
+- New code never uses `secondary-background` (removed; use `control`) or `assistant` (removed;
   use the ordinary Button variants).
 - Dim the page behind an overlay with `bg-scrim`, never `bg-black/50` or similar.
 - No type sizes off the scale and no `font-bold` (700); the weights are normal, medium, and

@@ -26,7 +26,9 @@ export function SettingsPanel() {
 				<H2 className="sr-only">Settings</H2>
 				<div
 					className={
-						selected === "wiki" ? "min-w-0" : "max-w-4xl min-w-0"
+						selected === "wiki"
+							? "min-w-0"
+							: "mx-auto w-full max-w-4xl min-w-0"
 					}
 				>
 					<div hidden={selected !== "about-you"}>

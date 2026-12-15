@@ -164,7 +164,7 @@ export function RoomRunStatus({
 									</AlertDescription>
 								)}
 								<AlertAction className="static col-span-2 mt-1 flex items-center gap-2 sm:absolute sm:top-2.5 sm:right-3 sm:col-auto sm:mt-0">
-									{/* the board's actions: an email or a tool UI is reviewed on the glass button; a plain call offers Review, Deny and Approve */}
+									{/* the board's actions: an email or a tool UI is reviewed on the secondary button; a plain call offers Review, Deny and Approve */}
 									<Button
 										type="button"
 										size="sm"

@@ -66,7 +66,6 @@ export function TwinHub() {
 				<CollaborationPageHeader
 					title={lexicon.personas}
 					description="The personas you share, and the personas other people share with you."
-					titleClassName="font-display font-medium text-4xl leading-none tracking-tight md:text-5xl 2xl:text-5xl"
 					layoutClassName="flex-col @3xl/twins:flex-row"
 					className="mb-5"
 					actions={

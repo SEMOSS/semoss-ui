@@ -44,7 +44,7 @@ export const TeamPeopleManagers = ({
 		);
 	}
 	return (
-		<ul className="divide-border border-border flex flex-col divide-y rounded-md border">
+		<ul className="divide-border border-edge flex flex-col divide-y rounded-md border">
 			{managers.map((manager) => (
 				<li
 					key={`${manager.type}:${manager.userid}`}

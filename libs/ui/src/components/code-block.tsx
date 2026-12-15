@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 const codeBlockVariants = cva(
 	cn(
 		surfaceVariants({ material: "card" }),
-		"group/code-block has-[>[data-slot=code-block-content]:focus-visible]:border-ring has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/25 relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl text-xs has-[>[data-slot=code-block-content]:focus-visible]:ring-3",
+		"group/code-block has-[>[data-slot=code-block-content]:focus-visible]:border-ring has-[>[data-slot=code-block-content]:focus-visible]:ring-ring has-[>[data-slot=code-block-content]:focus-visible]:ring-offset-background relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl text-xs has-[>[data-slot=code-block-content]:focus-visible]:ring-2 has-[>[data-slot=code-block-content]:focus-visible]:ring-offset-2",
 	),
 	{
 		variants: {
@@ -83,7 +83,7 @@ function CodeBlockTitle({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The block's controls. Inside the header they sit inline; placed directly in `CodeBlock` they
- * float top-right on a glass chip and appear on hover or focus (always on coarse pointers).
+ * float top-right on a `control` chip and appear on hover or focus (always on coarse pointers).
  */
 function CodeBlockActions({
 	className,
@@ -93,9 +93,9 @@ function CodeBlockActions({
 		<div
 			data-slot="code-block-actions"
 			className={cn(
-				"[[data-slot=code-block]>&]:*:[button]:bg-glass [[data-slot=code-block]>&]:*:[button]:inset-ring-glass-edge [[data-slot=code-block]>&]:*:[button]:shadow-xs",
-				// Literal, not derived from `glassBlur`: Tailwind only sees whole class strings.
-				"[[data-slot=code-block]>&]:*:[button]:backdrop-blur-xl [[data-slot=code-block]>&]:*:[button]:backdrop-saturate-150",
+				"[[data-slot=code-block]>&]:*:[button]:bg-control [[data-slot=code-block]>&]:*:[button]:inset-ring-edge [[data-slot=code-block]>&]:*:[button]:shadow-xs",
+				// Literal, not derived from `surfaceBlur`: Tailwind only sees whole class strings.
+				"[[data-slot=code-block]>&]:*:[button]:backdrop-blur-md [[data-slot=code-block]>&]:*:[button]:backdrop-saturate-140",
 				"-my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-3 [[data-slot=code-block]>&]:top-3 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-2 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 [[data-slot=code-block]>&]:*:[button]:inset-ring",
 				className,
 			)}
@@ -216,11 +216,12 @@ function CodeBlockContent({
 /**
  * Class recipe for `CodeBlockLine`: the line-number gutter (`muted-foreground` at 70%), the diff
  * marker column, and the washes: `added` `success/10`, `removed` `destructive/10`, `highlighted`
- * `accent`. Numbered lines sit on a three-column subgrid (number, marker, code); the marker is
- * the `::after`, ordered before the code.
+ * `accent`. Numbered lines sit on a three-column subgrid (number, marker, code) with no start
+ * padding, so the 28px number gutter starts at the frame's edge; the marker is the `::after`,
+ * ordered before the code.
  */
 const codeBlockLineVariants = cva(
-	"before:text-muted-foreground/70 after:text-muted-foreground relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-5 before:pe-2 before:text-end after:absolute after:start-1 after:top-0 after:content-[''] after:select-none in-data-numbered:col-span-3 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:[counter-increment:line] in-data-numbered:*:order-last in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:after:static in-data-numbered:after:w-3.5 in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
+	"before:text-muted-foreground/70 after:text-muted-foreground relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-5 before:pe-2 before:text-end after:absolute after:start-1 after:top-0 after:content-[''] after:select-none in-data-numbered:col-span-3 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:ps-0 in-data-numbered:[counter-increment:line] in-data-numbered:*:order-last group-data-[size=sm]/code-block:in-data-numbered:ps-0 in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:after:static in-data-numbered:after:w-3.5 in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
 	{
 		variants: {
 			variant: {

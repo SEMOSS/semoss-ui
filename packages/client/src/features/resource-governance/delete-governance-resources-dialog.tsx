@@ -69,12 +69,12 @@ export const DeleteGovernanceResourcesDialog = ({
 				</DialogHeader>
 				<ul
 					aria-label={`The ${noun} to delete`}
-					className="border-border/60 max-h-60 overflow-y-auto rounded-md border"
+					className="border-edge max-h-60 overflow-y-auto rounded-md border"
 				>
 					{resources.map((resource) => (
 						<li
 							key={resource.id}
-							className="border-border/40 flex items-center gap-2.5 border-b px-3 py-2 last:border-b-0"
+							className="border-edge flex items-center gap-2.5 border-b px-3 py-2 last:border-b-0"
 						>
 							<GovernanceResourceIcon
 								entry={entry}

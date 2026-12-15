@@ -646,12 +646,12 @@ export function PillInput({
 						emitChange(editorRef.current);
 					}}
 					className={[
-						"w-full rounded-md border bg-background px-3 py-2 text-sm outline-none",
+						"w-full rounded-2xl border border-input bg-control shadow-xs px-3 py-2 text-sm outline-none",
 						"focus:ring-2 focus:ring-ring focus:ring-offset-0",
 						mono
 							? `overflow-auto font-mono text-xs leading-relaxed ${MIN_H_MAP[minRows] ?? "min-h-24"}`
 							: "overflow-x-auto whitespace-nowrap",
-						readOnly ? "cursor-default bg-muted/30" : "",
+						readOnly ? "cursor-default opacity-70" : "",
 					].join(" ")}
 				/>
 				{/* Placeholder — shown when editor is empty */}
@@ -665,7 +665,7 @@ export function PillInput({
 				)}
 				{/* Autocomplete dropdown */}
 				{!readOnly && acVars.length > 0 && (
-					<div className="bg-popover absolute top-full right-0 left-0 z-50 mt-0.5 max-h-40 overflow-y-auto rounded-md border shadow-md">
+					<div className="bg-popover border-edge absolute top-full right-0 left-0 z-50 mt-0.5 max-h-40 overflow-y-auto rounded-xl border shadow-md">
 						{acVars.map((variable) => (
 							<Button
 								key={variable}

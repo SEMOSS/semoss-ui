@@ -37,7 +37,7 @@ export const AccessSourceChip = ({
 				"inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-xs",
 				isEffective
 					? "border-info/30 bg-info/10 text-foreground"
-					: "border-border bg-muted/40 text-muted-foreground",
+					: "border-edge bg-secondary text-muted-foreground",
 			)}
 		>
 			{source.sourceType === "TEAM" ? (

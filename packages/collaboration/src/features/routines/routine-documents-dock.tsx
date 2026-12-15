@@ -176,7 +176,7 @@ export function RoutineDocumentsDock({
 			<div
 				ref={frame}
 				className={cn(
-					"bg-glass relative flex-1 overflow-hidden rounded-lg border",
+					"bg-control relative flex-1 overflow-hidden rounded-lg border",
 					renderOverview ? "min-h-0" : "min-h-128",
 					isMaximized && "fixed inset-4 z-50 min-h-0",
 				)}

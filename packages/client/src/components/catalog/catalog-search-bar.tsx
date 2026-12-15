@@ -60,7 +60,7 @@ interface CatalogSearchBarProps {
 }
 
 /**
- * The catalog toolbar: the search pill (a glass `InputGroup`, `rounded-full px-3 gap-2`) with the
+ * The catalog toolbar: the search pill (an `InputGroup`, `rounded-full px-3 gap-2`) with the
  * board's 180px (`w-45`) sort select and the sort and view controls beside it.
  */
 export const CatalogSearchBar = ({

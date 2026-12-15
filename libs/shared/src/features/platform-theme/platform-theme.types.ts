@@ -21,7 +21,7 @@ export interface PlatformThemeBrand {
 	favicon: string;
 }
 
-/** The image behind the glass surfaces. Empty keeps the app's built-in scene. */
+/** The image behind the translucent surfaces. Empty keeps the app's built-in scene. */
 export interface PlatformThemeBackground {
 	/** Behind light pages. */
 	image: string;

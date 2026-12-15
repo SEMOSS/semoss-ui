@@ -29,7 +29,7 @@ interface TableViewSelectorProps {
 }
 
 /**
- * The content of the JDBC "Select Tables and Views" dialog: one glass section per Tables and
+ * The content of the JDBC "Select Tables and Views" dialog: one section per Tables and
  * Views, each with count badges, a search and a select-all, then Close or Apply. With nothing
  * found it asks whether to continue with an empty metamodel instead.
  */

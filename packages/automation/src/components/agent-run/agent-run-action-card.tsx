@@ -113,7 +113,7 @@ export function AgentRunActionCard({
 	if (isUserInput) {
 		if (!inputRequest) {
 			return (
-				<p className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-2 text-xs">
+				<p className="border-destructive/50 bg-destructive/10 text-destructive border-edge rounded-xl border p-2 text-xs">
 					{t("agentRun.action.invalidInput", {
 						defaultValue:
 							"This input request is invalid and cannot be displayed.",
@@ -164,7 +164,7 @@ export function AgentRunActionCard({
 	}
 
 	return (
-		<div className="border-border bg-card rounded-lg border p-3">
+		<div className="border-edge bg-secondary rounded-2xl border p-3">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="min-w-0">
 					<p className="truncate text-sm font-medium">
@@ -183,13 +183,13 @@ export function AgentRunActionCard({
 					</p>
 				</div>
 				{resolving ? (
-					<span className="border-info/40 bg-info/10 text-info rounded-md border px-2 py-0.5 text-xs">
+					<span className="border-info/40 bg-info/10 text-info border-edge rounded-xl border px-2 py-0.5 text-xs">
 						{t("agentRun.action.resolving", {
 							defaultValue: "Resolving",
 						})}
 					</span>
 				) : resolved ? (
-					<span className="border-success/50 bg-success/10 text-success rounded-md border px-2 py-0.5 text-xs">
+					<span className="border-success/50 bg-success/10 text-success border-edge rounded-xl border px-2 py-0.5 text-xs">
 						{t("agentRun.action.resolved", {
 							defaultValue: "Resolved",
 						})}
@@ -252,7 +252,7 @@ export function AgentRunActionCard({
 				</div>
 			) : (
 				<>
-					<CodeContainer className="bg-muted mt-3 max-h-40 overflow-auto">
+					<CodeContainer className="bg-secondary mt-3 max-h-40 overflow-auto">
 						<Code
 							code={formatAgentActionArguments(action)}
 							language="json"

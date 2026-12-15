@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import * as React from "react";
+import { statusTint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 interface StepperContextValue {
@@ -129,9 +130,10 @@ interface StepLabelProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /**
  * The step's indicator and label, with `optional` as a 12px muted line under it. Indicators are
- * the board's 32px circles: done a `success/10` tint with a check, current `primary`, upcoming
- * `muted`, error a `destructive/10` tint with "!". An upcoming step's label is muted; an error
- * step's line turns destructive.
+ * the board's 32px circles: done the `success` status tint (10%, 15% in dark) with a check,
+ * current `primary`, upcoming `muted`, error the `destructive` status tint with "!". An upcoming
+ * step's label is muted; an error step's line turns destructive. Across, the label and line stay
+ * on one line.
  */
 function StepperStepLabel({
 	children,
@@ -160,9 +162,9 @@ function StepperStepLabel({
 				className={cn(
 					"flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium transition-colors",
 					error
-						? "bg-destructive/10 text-destructive"
+						? statusTint.destructive
 						: isCompleted
-							? "bg-success/10 text-success"
+							? statusTint.success
 							: isActive
 								? "bg-primary text-primary-foreground"
 								: "bg-muted text-muted-foreground",
@@ -179,7 +181,7 @@ function StepperStepLabel({
 			<div
 				className={cn(
 					"flex flex-col",
-					orientation === "vertical" && "pt-1.5",
+					orientation === "vertical" ? "pt-1.5" : "whitespace-nowrap",
 				)}
 			>
 				<span

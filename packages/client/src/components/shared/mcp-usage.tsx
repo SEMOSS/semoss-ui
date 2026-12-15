@@ -140,7 +140,7 @@ export const McpUsage = ({ id, name }: { id: string; name?: string }) => {
 			{usageData.map((item) => (
 				<div
 					key={item.Label}
-					className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-xs md:p-6"
+					className="bg-card text-card-foreground border-edge rounded-3xl border p-4 shadow-xs md:p-6"
 				>
 					<div className="grid gap-4 md:grid-cols-2 md:gap-8">
 						{/* LEFT SIDE */}

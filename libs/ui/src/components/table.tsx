@@ -76,15 +76,16 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 }
 
 /**
- * A header cell: `text-xs font-medium text-muted-foreground`, `px-2.5 py-2`, per the board. The
- * sorted column (`aria-sort` ascending or descending) reads in `foreground`.
+ * A header cell: `text-xs font-medium text-muted-foreground`, `px-3 py-2.5`, per the board. A
+ * checkbox column keeps the same padding. The sorted column (`aria-sort` ascending or descending)
+ * reads in `foreground`.
  */
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	return (
 		<th
 			data-slot="table-head"
 			className={cn(
-				"text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground px-2.5 py-2 text-start align-middle text-xs font-medium whitespace-nowrap [&:has([role=checkbox])]:pe-0 *:[[role=checkbox]]:translate-y-0.5",
+				"text-muted-foreground aria-[sort=ascending]:text-foreground aria-[sort=descending]:text-foreground px-3 py-2.5 text-start align-middle text-xs font-medium whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5",
 				className,
 			)}
 			{...props}
@@ -92,13 +93,13 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 	);
 }
 
-/** A body cell: `text-sm`, `px-2.5 py-2`, per the board. */
+/** A body cell: `text-sm`, `px-3 py-2.5`, per the board; a checkbox column keeps the same padding. */
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 	return (
 		<td
 			data-slot="table-cell"
 			className={cn(
-				"px-2.5 py-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0 *:[[role=checkbox]]:translate-y-0.5",
+				"px-3 py-2.5 align-middle whitespace-nowrap *:[[role=checkbox]]:translate-y-0.5",
 				className,
 			)}
 			{...props}
@@ -106,7 +107,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 	);
 }
 
-/** A caption under the table: `text-xs muted-foreground`, start-aligned under a top rule. */
+/** A caption under the table: `text-xs muted-foreground`, `px-3 py-2`, start-aligned under a top rule. */
 function TableCaption({
 	className,
 	...props
@@ -115,7 +116,7 @@ function TableCaption({
 		<caption
 			data-slot="table-caption"
 			className={cn(
-				"text-muted-foreground border-t px-2.5 py-2 text-start text-xs",
+				"text-muted-foreground border-t px-3 py-2 text-start text-xs",
 				className,
 			)}
 			{...props}

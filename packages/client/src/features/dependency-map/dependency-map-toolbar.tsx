@@ -81,7 +81,7 @@ export interface DependencyMapToolbarProps {
 /**
  * The map's one toolbar, led by search as the board draws it: the search box
  * ends in the Filters button, which carries a small `primary` dot while a
- * filter is on, and the map's actions sit in a glass pill at the far end with
+ * filter is on, and the map's actions sit in a `control` pill at the far end with
  * Sync as the one primary action. The filters' popover holds the switch that
  * draws only what the search and filters keep (laid out on its own, or in an
  * exploration where the exploration placed it); in User Access that switch is

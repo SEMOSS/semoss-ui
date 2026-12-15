@@ -20,7 +20,7 @@ export const BulkAccessManagementCard = ({
 	noun,
 	description = "make many changes at once, copy access from another app or engine, and review everything before it is saved",
 }: BulkAccessManagementCardProps) => (
-	<div className="border-border bg-muted/40 flex w-full items-start gap-3 rounded-md border p-4">
+	<div className="bg-secondary border-edge flex w-full items-start gap-3 rounded-2xl border p-4">
 		<SlidersHorizontal
 			className="text-muted-foreground mt-0.5 size-4 shrink-0"
 			aria-hidden

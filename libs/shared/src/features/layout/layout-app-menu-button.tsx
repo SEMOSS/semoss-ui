@@ -13,7 +13,7 @@ export interface LayoutAppMenuButtonProps {
 }
 
 /**
- * The bar's start while the drawer is not pinned: the round glass menu button, then the brand.
+ * The bar's start while the drawer is not pinned: the round `secondary` menu button, then the brand.
  * Hover opens the drawer as well as click, matching the drawer closing when the pointer leaves it.
  */
 export function LayoutAppMenuButton({

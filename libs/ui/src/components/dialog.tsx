@@ -28,7 +28,7 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
 	return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-/** The board's scrim behind a Dialog; flat `scrim`, no blur, so the glass popup reads on top. */
+/** The board's scrim behind a Dialog; flat `scrim`, no blur, so the popup reads on top. */
 function DialogOverlay({
 	className,
 	...props
@@ -43,11 +43,11 @@ function DialogOverlay({
 }
 
 /**
- * The Dialog popup on the board's overlay glass: `rounded-3xl`, `p-6`, 448px wide, over the
+ * The Dialog popup on the board's overlay level: `rounded-3xl`, `p-6`, 448px wide, over the
  * `scrim`. It is a flex column capped at the viewport height so long content scrolls inside the
  * popup; the stable gutter keeps the layout from shifting when the scrollbar appears.
- * `showCloseButton` (default true) adds the ghost close button in the top corner, named by
- * `closeLabel`.
+ * `showCloseButton` (default true) adds the 28px ghost close button 24px into the top corner, in
+ * line with the header, named by `closeLabel`.
  */
 function DialogContent({
 	className,
@@ -79,7 +79,7 @@ function DialogContent({
 						render={
 							<Button
 								variant="ghost"
-								className="absolute end-5 top-5"
+								className="absolute end-6 top-6"
 								size="icon-sm"
 							/>
 						}

@@ -44,7 +44,7 @@ function ContextMenuTrigger({
 	);
 }
 
-/** The context menu popup, as the Dropdown Menu popup: popover glass, `rounded-2xl`, `p-1`, at least 192px wide. */
+/** The context menu popup, as the Dropdown Menu popup: popover level, `rounded-2xl`, `p-1`, at least 192px wide. */
 function ContextMenuContent({
 	className,
 	align = "start",
@@ -143,7 +143,7 @@ function ContextMenuSub({ ...props }: ContextMenuPrimitive.SubmenuRoot.Props) {
 	);
 }
 
-/** The item that opens a nested menu, with a trailing chevron; stays `muted` while its submenu is open. */
+/** The item that opens a nested menu, with a trailing 14px `muted-foreground` chevron; stays `muted` while its submenu is open. */
 function ContextMenuSubTrigger({
 	className,
 	inset,
@@ -165,7 +165,7 @@ function ContextMenuSubTrigger({
 			{...props}
 		>
 			{children}
-			<ChevronRightIcon className="ms-auto rtl:-scale-x-100" />
+			<ChevronRightIcon className="ms-auto size-3.5 rtl:-scale-x-100" />
 		</ContextMenuPrimitive.SubmenuTrigger>
 	);
 }

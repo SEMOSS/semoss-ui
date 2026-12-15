@@ -321,7 +321,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 				//Render to <body> so the chart's overflow:auto scroll wrapper can't clip the tooltip.
 				appendToBody: true,
 				confine: false,
-				//The glass popover look comes from the chart theme; only the width is set here.
+				// The popover look comes from the chart theme; only the width is set here.
 				extraCssText: `${chartTheme.tooltip.extraCssText}; max-width: 320px; white-space: normal;`,
 				formatter: (params: unknown): string => {
 					const dataIndex = (params as { dataIndex: number })
@@ -921,7 +921,7 @@ export const AuditLogsTimeline: React.FC<AuditLogsTimelineProps> = ({
 				{header}
 				<div className="w-full px-2 pb-2">
 					<div
-						className="bg-glass w-full rounded-xl"
+						className="bg-control w-full rounded-xl"
 						style={{ height: `${chartHeight}px` }}
 						ref={chartRef}
 					/>

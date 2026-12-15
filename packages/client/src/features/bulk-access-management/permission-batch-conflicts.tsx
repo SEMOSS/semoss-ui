@@ -93,7 +93,7 @@ export const PermissionBatchConflicts = ({
 			</div>
 		</CardHeader>
 		<CardContent>
-			<ul className="divide-border border-border flex flex-col divide-y rounded-md border">
+			<ul className="divide-border border-edge flex flex-col divide-y rounded-md border">
 				{conflicts.map((conflict) => {
 					const label =
 						conflict.person.name ||

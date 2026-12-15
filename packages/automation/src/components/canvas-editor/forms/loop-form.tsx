@@ -71,7 +71,7 @@ export function LoopForm({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="bg-muted/20 rounded-lg border p-3">
+			<div className="bg-secondary border-edge rounded-2xl border p-3">
 				<p className="text-sm font-medium">Loop setup</p>
 				<p className="text-muted-foreground mt-1 text-xs">
 					Choose what repeats, the data it processes, and the steps
@@ -185,7 +185,7 @@ export function LoopForm({
 				/>
 			)}
 
-			<div className="bg-muted/20 space-y-2 rounded-lg border p-3">
+			<div className="bg-secondary border-edge space-y-2 rounded-2xl border p-3">
 				<p className="text-sm font-medium">Steps to repeat</p>
 				<p className="text-muted-foreground text-xs">
 					{bodyNodes.length} step{bodyNodes.length === 1 ? "" : "s"}{" "}
@@ -195,7 +195,7 @@ export function LoopForm({
 				</p>
 			</div>
 
-			<div className="bg-muted/20 space-y-2 rounded-lg border p-3">
+			<div className="bg-secondary border-edge space-y-2 rounded-2xl border p-3">
 				<p className="text-sm font-medium">
 					Data available to repeated steps
 				</p>
@@ -203,7 +203,7 @@ export function LoopForm({
 					{contextVariables.map((variable) => (
 						<span
 							key={variable.name}
-							className="bg-background rounded-md border px-2 py-1 text-xs"
+							className="bg-secondary border-edge rounded-xl border px-2 py-1 text-xs"
 						>
 							{variable.label}
 							{devMode && (
@@ -216,7 +216,7 @@ export function LoopForm({
 				</div>
 			</div>
 
-			<div className="bg-muted/20 space-y-1 rounded-lg border p-3">
+			<div className="bg-secondary border-edge space-y-1 rounded-2xl border p-3">
 				<p className="text-sm font-medium">Collected results</p>
 				<p className="text-muted-foreground text-xs">
 					Every pass is collected in order. Later steps can choose{" "}

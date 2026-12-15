@@ -28,7 +28,7 @@ export function DataExtractForm({
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="bg-muted/20 rounded-lg border p-3">
+			<div className="bg-secondary border-edge rounded-2xl border p-3">
 				<p className="text-sm font-medium">Find a value</p>
 				<p className="text-muted-foreground mt-1 text-xs">
 					Choose JSON/XML data or a file downloaded earlier in this

@@ -104,7 +104,7 @@ export const RouterRouteCard = ({
 	return (
 		<fieldset
 			aria-labelledby={titleId}
-			className="border-border bg-card flex min-w-0 flex-col rounded-lg border"
+			className="bg-card border-edge flex min-w-0 flex-col rounded-3xl border shadow-xs"
 		>
 			<div className="border-border flex min-w-0 items-center gap-3 border-b px-4 py-2">
 				<span

@@ -80,7 +80,10 @@ function SettingsNavigation({
 			(enableDarkMode || !item.darkModeOnly),
 	);
 	return (
-		<nav aria-label="Settings" className="flex flex-wrap gap-1">
+		<nav
+			aria-label="Settings"
+			className="bg-track mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-0.5"
+		>
 			{destinations.map(({ to, label, count, startsGroup }) => {
 				const total = count?.(state) ?? 0;
 				const showDivider =
@@ -106,7 +109,7 @@ function SettingsNavigation({
 									variant: "ghost",
 									size: "sm",
 								}),
-								"text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-9 gap-1.5 px-3 font-normal aria-[current=page]:font-medium pointer-coarse:min-h-11",
+								"text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-7 shrink-0 gap-1.5 rounded-full px-3 font-medium aria-[current=page]:shadow-sm pointer-coarse:min-h-11",
 							)}
 						>
 							{label}
@@ -123,11 +126,11 @@ function SettingsNavigation({
 	);
 }
 
-/** The tab bar strip placed above Settings and setup page content. */
+/** The tab track above Settings and setup page content, centred on the same column as the content. */
 export function SettingsTabBar() {
 	return (
-		<div className="bg-muted/15 shrink-0 border-b px-4 py-3 sm:px-6 lg:px-8">
-			<div className="mx-auto w-full max-w-screen-2xl">
+		<div className="shrink-0 px-4 pt-2 sm:px-6 lg:px-10">
+			<div className="mx-auto w-full max-w-4xl">
 				<SettingsNavigation />
 			</div>
 		</div>

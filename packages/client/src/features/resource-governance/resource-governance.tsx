@@ -53,7 +53,7 @@ export const ResourceGovernance = () => {
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>
-				<div className="border-border border-b p-3">{typeSelect}</div>
+				<div className="border-edge border-b p-3">{typeSelect}</div>
 				<p className="text-muted-foreground flex h-40 items-center justify-center p-3 text-center text-sm">
 					That type is not one this page lists. Choose another.
 				</p>

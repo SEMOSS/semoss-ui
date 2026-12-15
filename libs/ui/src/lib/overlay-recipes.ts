@@ -3,7 +3,7 @@
  * `recipes.ts`: the scrim and the centred popup are defined once so every modal opens alike.
  */
 
-/** The board's flat `scrim` behind a modal: no blur, so the glass popup reads on top; fades in and out. */
+/** The board's flat `scrim` behind a modal: no blur, so the popup reads on top; fades in and out. */
 export const scrimBackdrop =
 	"bg-scrim fixed inset-0 isolate z-50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0";
 

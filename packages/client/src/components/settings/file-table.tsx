@@ -613,10 +613,10 @@ export const FileTable = (props: FileTableProps) => {
 		<div className="flex w-full shrink-0 flex-col items-start justify-between gap-6">
 			{showEmbeddingResults && embeddingResults.length > 0 && (
 				<div
-					className="border-border bg-background w-full rounded-xl border shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]"
+					className="bg-card border-edge w-full rounded-3xl border shadow-xs"
 					data-testid="embedding-results-panel"
 				>
-					<div className="border-border flex items-center justify-between border-b px-4 py-3">
+					<div className="border-edge flex items-center justify-between border-b px-4 py-3">
 						<div className="flex min-w-0 flex-1 items-center gap-3">
 							<Button
 								variant="ghost"
@@ -639,7 +639,7 @@ export const FileTable = (props: FileTableProps) => {
 
 							{successResults.length > 0 && (
 								<span
-									className="border-border bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+									className="border-edge bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
 									data-testid="embedding-results-success-badge"
 								>
 									<CheckCircle2 className="text-success size-3" />
@@ -649,7 +649,7 @@ export const FileTable = (props: FileTableProps) => {
 
 							{failedResults.length > 0 && (
 								<span
-									className="border-border bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+									className="border-edge bg-secondary text-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
 									data-testid="embedding-results-failed-badge"
 								>
 									<AlertCircle className="text-destructive size-3" />
@@ -748,7 +748,7 @@ export const FileTable = (props: FileTableProps) => {
 											isExpanded &&
 											result.error && (
 												<div
-													className="border-border bg-secondary mt-2.5 ml-[26px] rounded-md border p-3"
+													className="border-edge bg-secondary mt-2.5 ml-[26px] rounded-md border p-3"
 													data-testid={`embedding-result-error-${result.fileName}`}
 												>
 													<P className="text-destructive mb-1.5 text-xs font-semibold">
@@ -773,8 +773,8 @@ export const FileTable = (props: FileTableProps) => {
 				</div>
 			)}
 
-			<div className="bg-background w-full rounded-xl shadow-[0px_5px_22px_0px_rgba(0,0,0,0.06)]">
-				<div className="bg-background flex flex-wrap items-center justify-between gap-y-2 self-stretch shadow-[0px_-1px_0px_0px_rgba(0,0,0,0.12)_inset]">
+			<div className="bg-card border-edge w-full rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-center justify-between gap-y-2 self-stretch border-b">
 					<div className="flex items-center gap-2.5 px-4 py-3">
 						<H4>Files</H4>
 					</div>
@@ -838,7 +838,7 @@ export const FileTable = (props: FileTableProps) => {
 				</div>
 
 				<div className="overflow-x-auto">
-					<Table className="bg-background">
+					<Table>
 						<TableHeader>
 							<TableRow>
 								<TableHead className="w-12">
@@ -1087,7 +1087,7 @@ export const FileTable = (props: FileTableProps) => {
 			>
 				<DialogContent
 					aria-describedby={undefined}
-					className="border-border bg-background sm:max-w-xl"
+					className="border-edge bg-background sm:max-w-xl"
 					data-testid="file-upload-modal"
 				>
 					<div className="flex h-full w-full flex-col gap-4">
@@ -1198,7 +1198,7 @@ export const FileTable = (props: FileTableProps) => {
 			<Dialog open={deleteFileModal} onOpenChange={setDeleteFileModal}>
 				<DialogContent
 					aria-describedby={undefined}
-					className="border-border bg-background max-w-md"
+					className="border-edge bg-background max-w-md"
 				>
 					<div className="flex flex-col gap-4">
 						<DialogTitle className="text-base leading-6 font-medium">
@@ -1241,7 +1241,7 @@ export const FileTable = (props: FileTableProps) => {
 			<Dialog open={deleteFilesModal} onOpenChange={setDeleteFilesModal}>
 				<DialogContent
 					aria-describedby={undefined}
-					className="border-border bg-background max-w-md"
+					className="border-edge bg-background max-w-md"
 				>
 					<div className="flex flex-col gap-4">
 						<DialogTitle className="text-base leading-6 font-medium">

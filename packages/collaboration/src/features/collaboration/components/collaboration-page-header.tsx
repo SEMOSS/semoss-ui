@@ -40,7 +40,8 @@ export function CollaborationPageHeader({
 				<div className="max-w-3xl min-w-0 flex-1 space-y-2">
 					<H1
 						className={cn(
-							"text-2xl leading-snug font-medium tracking-tight break-words 2xl:text-3xl",
+							// the board's page title (H2 role, 30/36 semibold), as the hero header draws it
+							"text-3xl leading-9 font-semibold tracking-tight break-words",
 							titleClassName,
 						)}
 					>

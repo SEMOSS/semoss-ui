@@ -38,22 +38,27 @@
 :root {
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  /* Liquid glass compact, light. Names follow the shadcn (Base UI) contract so
-     upstream components read them unedited; values come from the design's
-     Token map. Surfaces are translucent on purpose: they sit over the backdrop
-     scene each app's `index.css` paints behind the page. */
+  /* SEMOSS, light. Names follow the shadcn (Base UI) contract so upstream
+     components read them unedited; values come from the design board's Token
+     map. Surfaces are translucent on purpose: they sit over the backdrop scene
+     each app's `index.css` paints behind the page, with a light frost. */
   --background: #eef0f4;
   --foreground: #1c1c1e;
-  --card: rgb(255 255 255 / 0.74);
+  --card: rgb(255 255 255 / 0.62);
   --card-foreground: #1c1c1e;
+  /* `card` made opaque: the base under avatar fallbacks, flow handles, and chart hover dots so
+     overlapping marks do not show through each other. Same value as the reduced-transparency card. */
+  --card-solid: #fafafb;
   --popover: rgb(255 255 255 / 0.88);
   --popover-foreground: #1c1c1e;
   --primary: #1c1c1e;
   --primary-foreground: #ffffff;
-  --secondary: rgb(255 255 255 / 0.55);
+  --secondary: rgb(118 118 128 / 0.14);
   --secondary-foreground: #1c1c1e;
   --muted: rgb(118 118 128 / 0.12);
   --muted-foreground: #5c5c63;
+  /* The Tabs track: a step heavier than `muted` so the selected pill reads against it. */
+  --track: rgb(118 118 128 / 0.2);
   --accent: rgb(255 255 255 / 0.88);
   --accent-foreground: #1c1c1e;
   --destructive: #b80037;
@@ -64,17 +69,18 @@
      small type (running and editor badges). */
   --info: #0a5cc2;
   --border: rgb(60 60 67 / 0.16);
-  --input: rgb(60 60 67 / 0.14);
+  /* Field and control outlines: dark enough for 3:1 against the surface. */
+  --input: rgb(60 60 67 / 0.58);
   --ring: #0a84ff;
-  /* Glass materials with no shadcn equivalent: `glass` is the thin material
-     for fields, chips and in-page panels (more see-through than `card`);
-     `glass-edge` is its light border and top highlight. */
-  --glass: rgb(255 255 255 / 0.6);
-  --glass-edge: rgb(255 255 255 / 0.85);
-  /* Overlay behind dialogs and sheets, in place of a raw `bg-black/50`. */
-  --scrim: rgb(40 50 90 / 0.14);
-  /* SEMOSS glass hues: one hue per slot in both themes, each clearing 3:1 on
-     glass; slots 1-8 are the series order. Blue, orange, teal, gold, indigo,
+  /* Surface roles with no shadcn equivalent: `control` is the thin fill for
+     fields, chips and in-page panels (more see-through than `card`); `edge`
+     is the light border and top highlight on a translucent surface. */
+  --control: rgb(255 255 255 / 0.6);
+  --edge: rgb(255 255 255 / 0.85);
+  /* Neutral dim behind dialogs and sheets, in place of a raw `bg-black/50`. */
+  --scrim: rgb(0 0 0 / 0.32);
+  /* SEMOSS hues: one hue per slot in both themes, each clearing 3:1 on a
+     `control` surface; slots 1-8 are the series order. Blue, orange, teal, gold, indigo,
      green, purple, pink, sky, mint, brown, coral, gray. */
   --chart-1: #4888fe;
   --chart-2: #d47304;
@@ -89,7 +95,7 @@
   --chart-11: #a18962;
   --chart-12: #e26748;
   --chart-13: #7a8da7;
-  --sidebar: rgb(255 255 255 / 0.74);
+  --sidebar: rgb(255 255 255 / 0.62);
   --sidebar-foreground: #1c1c1e;
   --sidebar-accent: rgb(255 255 255 / 0.88);
   --sidebar-accent-foreground: #1c1c1e;
@@ -97,9 +103,11 @@
   --sidebar-ring: #0a84ff;
   /* Lift: Tailwind's default shadow at each step plus an inset top light, kept on
      Tailwind's `shadow-*` names so shadcn and xyflow parts pick it up unedited.
-     xs: outline, field, card. sm: active tab, thumb. md: menu, popover, toast.
-     lg: sheet, dialog. */
-  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px 0 rgb(28 28 30 / 0.05);
+     xs: outline, field, card (a 0.5px hairline instead of a heavier drop).
+     sm: active tab, thumb. md: menu, popover, toast. lg: sheet, dialog. */
+  --shadow-xs:
+    inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(28 28 30 / 0.06),
+    0 1px 2px 0 rgb(28 28 30 / 0.04);
   --shadow-sm:
     inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 3px 0 rgb(28 28 30 / 0.1),
     0 1px 2px -1px rgb(28 28 30 / 0.1);
@@ -111,21 +119,23 @@
     0 4px 6px -4px rgb(28 28 30 / 0.1);
 }
 
-/* Liquid glass compact, dark: the same names over the night scene. Primary
-   inverts to a light pill. */
+/* SEMOSS, dark: the same names over the night scene. Primary inverts to a
+   light pill. */
 .dark {
   --background: #0e0f13;
   --foreground: #f5f5f7;
-  --card: rgb(50 50 58 / 0.72);
+  --card: rgb(50 50 58 / 0.66);
   --card-foreground: #f5f5f7;
+  --card-solid: #2b2c33;
   --popover: rgb(44 44 50 / 0.9);
   --popover-foreground: #f5f5f7;
   --primary: #f5f5f7;
   --primary-foreground: #1c1c1e;
-  --secondary: rgb(255 255 255 / 0.08);
+  --secondary: rgb(118 118 128 / 0.28);
   --secondary-foreground: #f5f5f7;
   --muted: rgb(118 118 128 / 0.24);
   --muted-foreground: #a1a1a8;
+  --track: rgb(118 118 128 / 0.36);
   --accent: rgb(255 255 255 / 0.14);
   --accent-foreground: #f5f5f7;
   --destructive: #ff9a94;
@@ -134,11 +144,11 @@
   --warning: #ffb340;
   --info: #7dc2ff;
   --border: rgb(255 255 255 / 0.12);
-  --input: rgb(255 255 255 / 0.14);
+  --input: rgb(255 255 255 / 0.42);
   --ring: #0a84ff;
-  --glass: rgb(44 44 50 / 0.55);
-  --glass-edge: rgb(255 255 255 / 0.1);
-  --scrim: rgb(0 0 0 / 0.45);
+  --control: rgb(44 44 50 / 0.55);
+  --edge: rgb(255 255 255 / 0.1);
+  --scrim: rgb(0 0 0 / 0.55);
   --chart-1: #5e9cfe;
   --chart-2: #df8417;
   --chart-3: #22b3af;
@@ -152,13 +162,15 @@
   --chart-11: #b29972;
   --chart-12: #ef7354;
   --chart-13: #8f9dba;
-  --sidebar: rgb(50 50 58 / 0.72);
+  --sidebar: rgb(50 50 58 / 0.66);
   --sidebar-foreground: #f5f5f7;
   --sidebar-accent: rgb(255 255 255 / 0.14);
   --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: rgb(255 255 255 / 0.12);
   --sidebar-ring: #0a84ff;
-  --shadow-xs: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-xs:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.5),
+    0 1px 2px 0 rgb(0 0 0 / 0.3);
   --shadow-sm:
     inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 3px 0 rgb(0 0 0 / 0.4),
     0 1px 2px -1px rgb(0 0 0 / 0.4);
@@ -171,20 +183,20 @@
 }
 
 /* Translucent surfaces need a blur to stay legible. Where the user asks for
-   less transparency, or the browser cannot blur, glass falls back to opaque
-   values of the same tone (the board's glass levels; `sidebar` follows `card`). */
+   less transparency, or the browser cannot blur, they fall back to opaque
+   values of the same tone (the board's surface levels; `sidebar` follows `card`). */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --card: #fafafb;
     --popover: #ffffff;
     --sidebar: #fafafb;
-    --glass: #f7f8fa;
+    --control: #f7f8fa;
   }
   .dark {
     --card: #2b2c33;
     --popover: #2f3036;
     --sidebar: #2b2c33;
-    --glass: #24252b;
+    --control: #24252b;
   }
 }
 
@@ -193,13 +205,13 @@
     --card: #fafafb;
     --popover: #ffffff;
     --sidebar: #fafafb;
-    --glass: #f7f8fa;
+    --control: #f7f8fa;
   }
   .dark {
     --card: #2b2c33;
     --popover: #2f3036;
     --sidebar: #2b2c33;
-    --glass: #24252b;
+    --control: #24252b;
   }
 }
 
@@ -235,13 +247,14 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
-  --color-glass: var(--glass);
-  --color-glass-edge: var(--glass-edge);
+  --color-control: var(--control);
+  --color-edge: var(--edge);
   --color-scrim: var(--scrim);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-track: var(--track);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -250,6 +263,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-card-solid: var(--card-solid);
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

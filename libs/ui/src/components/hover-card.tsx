@@ -19,7 +19,7 @@ function HoverCardTrigger({ ...props }: PreviewCardPrimitive.Trigger.Props) {
 	);
 }
 
-/** The Hover Card panel on the board's popover glass, as Popover: 256px wide, `rounded-2xl`, `p-3`. */
+/** The Hover Card panel on the board's popover level, as Popover: 260px wide, `rounded-2xl`, `p-3`. */
 function HoverCardContent({
 	className,
 	side = "bottom",
@@ -46,7 +46,7 @@ function HoverCardContent({
 					className={cn(
 						popupSurface,
 						popupMotion,
-						"z-50 w-64 rounded-2xl p-3 text-sm outline-hidden",
+						"z-50 w-65 rounded-2xl p-3 text-sm outline-hidden",
 						className,
 					)}
 					{...props}

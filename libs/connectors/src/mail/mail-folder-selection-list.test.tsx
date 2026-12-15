@@ -54,7 +54,7 @@ const render = async (
 	);
 };
 
-// the glass Checkbox is a `role="checkbox"` span rather than a `<button>`
+// the kit Checkbox is a `role="checkbox"` span rather than a `<button>`
 const button = (name: string) => {
 	const found = Array.from(
 		container.querySelectorAll<HTMLButtonElement>(

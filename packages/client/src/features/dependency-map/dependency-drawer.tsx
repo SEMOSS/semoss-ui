@@ -36,7 +36,7 @@ interface DependencyDrawerProps {
 	/** What the item is, under the heading */
 	meta?: ReactNode;
 	/**
-	 * `card` draws the drawer as its own glass card beside the canvas card, as
+	 * `card` draws the drawer as its own card beside the canvas card, as
 	 * the admin Ontology does; `inset` (the default) is a pane inside its
 	 * owner's frame, divided from the canvas by a border
 	 */

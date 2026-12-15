@@ -199,7 +199,7 @@ export function JevRouteEditor({
 		<Collapsible
 			open={open}
 			onOpenChange={setOpen}
-			className="bg-card min-w-0 rounded-lg border p-3"
+			className="bg-secondary border-edge min-w-0 rounded-2xl border p-3"
 		>
 			<div className="flex items-center justify-between gap-2">
 				<CollapsibleTrigger
@@ -207,7 +207,7 @@ export function JevRouteEditor({
 						<Button
 							type="button"
 							variant="ghost"
-							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
+							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent aria-expanded:bg-transparent"
 						/>
 					}
 				>
@@ -343,7 +343,7 @@ export function JevRouteEditor({
 							<div
 								// biome-ignore lint/suspicious/noArrayIndexKey: route conditions have no stable id, and rules are only added or removed in place.
 								key={`${route.id}-condition-${conditionIndex}`}
-								className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2"
+								className="bg-secondary border-edge flex min-w-0 flex-col gap-2 rounded-xl border p-2"
 							>
 								<div className="flex items-center justify-between gap-2">
 									<p className="text-xs font-medium">

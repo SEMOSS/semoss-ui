@@ -90,6 +90,7 @@ export const ToolInspector = observer(
 				>
 					<TabsList
 						variant="line"
+						size="sm"
 						className="shrink-0 gap-4"
 						aria-label={t("inspector.tabsLabel")}
 					>

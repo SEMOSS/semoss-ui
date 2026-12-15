@@ -54,8 +54,8 @@ type DateTimePickerProps = TimeZoneProps & {
 };
 
 /**
- * A day and a time as one `Date`: a `DatePicker` and a `TimePicker` side by side, with the
- * optional time-zone Select after them. The value is local time; the zone is a separate value
+ * A day and a time as one `Date`: a `DatePicker` filling the row and the board's 120px
+ * `TimePicker` beside it, with the optional time-zone Select after them. The value is local time; the zone is a separate value
  * (`timeZone`) the caller stores beside it, since a `Date` carries no zone. A time typed before a
  * day is kept until the day is picked.
  */
@@ -138,7 +138,7 @@ function DateTimePicker({
 						? `${ariaLabelledBy} ${timeLabelId}`
 						: undefined
 				}
-				className="w-auto shrink-0 *:data-[slot=input-group]:w-32"
+				className="w-auto shrink-0 *:data-[slot=input-group]:w-30"
 				timeZones={timeZones}
 				timeZone={timeZone}
 				onTimeZoneChange={onTimeZoneChange}

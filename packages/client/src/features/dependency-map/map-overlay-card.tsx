@@ -4,7 +4,7 @@ import { cn } from "@semoss/ui/utils";
 
 /**
  * The one look of everything that floats over the map's canvas: the view bar,
- * the legend and the notices. The popover glass surface, so it reads above
+ * the legend and the notices. The popover level surface, so it reads above
  * the canvas in both themes.
  */
 export const MapOverlayCard = ({

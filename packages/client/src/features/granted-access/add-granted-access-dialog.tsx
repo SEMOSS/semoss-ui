@@ -459,7 +459,7 @@ export const AddGrantedAccessDialog = ({
 					/>
 				</div>
 				{start ? (
-					<div className="border-border rounded-md border px-3 py-2">
+					<div className="border-edge rounded-md border px-3 py-2">
 						<GrantResource
 							type={start.type}
 							id={start.id}

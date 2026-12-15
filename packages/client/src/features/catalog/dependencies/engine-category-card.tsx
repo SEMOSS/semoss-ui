@@ -47,7 +47,7 @@ export const EngineCategoryCard = ({
 	const Icon = meta.icon;
 
 	return (
-		<section className="border-border bg-card rounded-xl border p-3 shadow-xs">
+		<section className="bg-card border-edge rounded-3xl border p-3 shadow-xs">
 			<div className="flex items-center gap-3">
 				<span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
 					<Icon className="size-5" aria-hidden="true" />

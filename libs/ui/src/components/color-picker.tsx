@@ -127,7 +127,7 @@ function ColorPickerSwatch({
 					onPick(picked);
 				}
 			}}
-			className="inset-ring-glass-edge focus-visible:ring-ring/25 data-selected:ring-ring data-selected:ring-offset-background aspect-square w-full cursor-pointer rounded-md inset-ring outline-none focus-visible:ring-3 data-selected:ring-2 data-selected:ring-offset-2"
+			className="inset-ring-edge focus-visible:ring-ring focus-visible:ring-offset-background data-selected:ring-ring data-selected:ring-offset-background aspect-square w-full cursor-pointer rounded-md inset-ring outline-none focus-visible:ring-2 focus-visible:ring-offset-2 data-selected:ring-2 data-selected:ring-offset-2"
 		/>
 	);
 }
@@ -159,7 +159,7 @@ type ColorPickerProps = Omit<
  * A colour field: the board's input shell with a swatch that opens a 256px panel of preset
  * swatches, a hex field, and the browser's custom colour picker. The value is a `#RRGGBB` string,
  * controlled (`value` and `onValueChange`) or not (`defaultValue`). Typing commits once the text is
- * a valid hex; until then the field is `aria-invalid` and the swatch keeps the last good colour.
+ * a valid hex, shown in mono; until then the field is `aria-invalid` and the swatch keeps the last good colour.
  * Other `<input>` props (`id`, `name`, `placeholder`, `aria-*`, `disabled`) land on the text input.
  */
 function ColorPicker({
@@ -241,7 +241,7 @@ function ColorPicker({
 						aria-label={openLabel}
 						disabled={disabled}
 						style={value ? { backgroundColor: value } : undefined}
-						className="bg-muted inset-ring-glass-edge focus-visible:ring-ring/25 size-4 shrink-0 cursor-pointer rounded-full inset-ring outline-none focus-visible:ring-3 disabled:cursor-not-allowed"
+						className="bg-muted inset-ring-edge focus-visible:ring-ring focus-visible:ring-offset-background size-4 shrink-0 cursor-pointer rounded-full inset-ring outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed"
 					/>
 				</InputGroupAddon>
 				<InputGroupInput
@@ -253,6 +253,7 @@ function ColorPicker({
 					aria-invalid={invalid || undefined}
 					spellCheck={false}
 					autoComplete="off"
+					className="font-mono"
 				/>
 			</InputGroup>
 			<PopoverContent
@@ -289,6 +290,7 @@ function ColorPicker({
 							aria-invalid={draftInvalid || undefined}
 							spellCheck={false}
 							autoComplete="off"
+							className="font-mono"
 						/>
 					</InputGroup>
 					<Button

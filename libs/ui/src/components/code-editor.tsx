@@ -263,11 +263,11 @@ function useCodeEditorTheme(hostBeforeMount?: (monaco: MonacoApi) => void) {
 
 /**
  * The editor frame shared with `CodeDiffEditor`: an opaque `background` panel, `rounded-xl` with a
- * `border`, so glass never shows through Monaco. Monaco's suggest widget takes the popover radius,
+ * `border`, so the backdrop never shows through Monaco. Monaco's suggest widget takes the popover radius,
  * lift, and blur.
  */
 const CODE_EDITOR_FRAME_CLASS =
-	"size-full overflow-hidden rounded-xl border border-border bg-background [&_.suggest-widget]:overflow-hidden [&_.suggest-widget]:rounded-2xl! [&_.suggest-widget]:shadow-md [&_.suggest-widget]:backdrop-blur-2xl [&_.suggest-widget]:backdrop-saturate-150";
+	"size-full overflow-hidden rounded-xl border border-border bg-background [&_.suggest-widget]:overflow-hidden [&_.suggest-widget]:rounded-2xl! [&_.suggest-widget]:shadow-md [&_.suggest-widget]:backdrop-blur-lg [&_.suggest-widget]:backdrop-saturate-140";
 
 /**
  * Standardized, lazy-loaded Monaco code editor on the board's opaque `background` frame

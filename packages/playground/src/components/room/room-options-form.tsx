@@ -13,7 +13,7 @@ import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
 import { Slider } from "@semoss/ui/slider";
 import { Textarea } from "@semoss/ui/textarea";
-import { H3 } from "@semoss/ui/typography";
+import { H2 } from "@semoss/ui/typography";
 import { MCPOverlay } from "@/components/mcp/mcp-overlay";
 import { RoomToolsDefaultSection } from "@/features/chat-tools/components/room-tools-default-section";
 import { RoomToolsToolboxesSection } from "@/features/chat-tools/components/room-tools-toolboxes-section";
@@ -124,7 +124,7 @@ export const RoomOptionsForm = observer(
 				className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 sm:p-6"
 			>
 				<div className="space-y-2">
-					<H3>{t("room:workspacePlaces.settings")}</H3>
+					<H2>{t("room:workspacePlaces.settings")}</H2>
 					<FieldDescription>
 						{t("room:settings.description")}
 					</FieldDescription>
@@ -272,7 +272,11 @@ export const RoomOptionsForm = observer(
 				    themselves while a response runs; its edits lock on their own */}
 				<ImportSection
 					title={t("room:settings.toolsTitle")}
-					description={t(disabled ? "room:studio.toolsLocked" : "")}
+					description={t(
+						disabled
+							? "room:studio.toolsLocked"
+							: "room:settings.toolsDescription",
+					)}
 					action={
 						<Button
 							type="button"

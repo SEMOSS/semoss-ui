@@ -191,7 +191,7 @@ export function RunNodeDataViewer({
 				</div>
 			</div>
 			{viewerState === "empty" ? (
-				<output className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-xs">
+				<output className="text-muted-foreground border-edge rounded-xl border border-dashed p-4 text-center text-xs">
 					No rows were retained for this node.
 				</output>
 			) : (

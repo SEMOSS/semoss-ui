@@ -141,7 +141,7 @@ export const EngineMcpUsagePage = () => {
 	return (
 		<div className="space-y-6">
 			{canGenerateMCP && (
-				<div className="border-base flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-xs">
+				<div className="bg-card border-edge flex flex-wrap items-center justify-between gap-3 rounded-3xl border p-4 shadow-xs">
 					<div>
 						<H4>MCP Generation</H4>
 						<p className="text-muted-foreground text-sm">
@@ -206,7 +206,7 @@ export const EngineMcpUsagePage = () => {
 				</Dialog>
 			)}
 
-			<div className="border-base rounded-2xl border p-6 shadow-xs">
+			<div className="bg-card border-edge rounded-3xl border p-6 shadow-xs">
 				<div className="mb-4">
 					<H4>Available Tools</H4>
 					<p className="text-muted-foreground text-sm">
@@ -235,7 +235,7 @@ export const EngineMcpUsagePage = () => {
 				{!mcpToolsLoading &&
 					!mcpToolsError &&
 					mcpTools.length === 0 && (
-						<div className="border-base/70 bg-muted/20 rounded-xl border border-dashed p-8 text-center">
+						<div className="border-input bg-secondary rounded-2xl border border-dashed p-8 text-center">
 							<div className="bg-muted mx-auto mb-3 flex size-10 items-center justify-center rounded-full">
 								<Wrench className="text-muted-foreground size-5" />
 							</div>
@@ -262,7 +262,7 @@ export const EngineMcpUsagePage = () => {
 							return (
 								<div
 									key={`${tool.name}-${toolTitle}`}
-									className="border-base/80 rounded-xl border p-4"
+									className="border-edge rounded-2xl border p-4"
 								>
 									<div className="flex items-start gap-3">
 										<Wrench className="text-muted-foreground mt-1 size-4 shrink-0" />
@@ -278,7 +278,7 @@ export const EngineMcpUsagePage = () => {
 									</div>
 
 									{inputEntries.length > 0 && (
-										<details className="border-base/70 bg-muted/20 mt-3 rounded-lg border border-dashed p-3">
+										<details className="border-input bg-secondary mt-3 rounded-xl border border-dashed p-3">
 											<summary className="cursor-pointer text-sm font-medium">
 												View input parameters (
 												{inputEntries.length})
@@ -291,7 +291,7 @@ export const EngineMcpUsagePage = () => {
 													]) => (
 														<div
 															key={`${tool.name}-${inputName}`}
-															className="bg-background rounded-md p-3"
+															className="bg-card rounded-lg p-3"
 														>
 															<div className="flex flex-wrap items-center gap-2">
 																<code className="bg-muted rounded px-1.5 py-0.5 text-xs">

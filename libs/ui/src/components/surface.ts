@@ -1,29 +1,29 @@
 import { cva, type VariantProps } from "class-variance-authority";
 
 /**
- * The board's glass levels as one variant, for components that draw their own surface (the flow
- * kit's canvas, nodes, controls, and minimap; cards) without copying the glass recipe. Each level
- * carries its fill, blur, `glass-edge` border, and lift; blur stays in libs/ui.
+ * The board's surface levels as one variant, for components that draw their own surface (the
+ * flow kit's canvas, nodes, controls, and minimap; cards) without copying the recipe. Each level
+ * carries its fill, blur, `edge` border, and lift; blur stays in libs/ui.
  *
- * - `glass`: controls and toolbars (`glass · xl · xs`)
- * - `card`: content cards, the flow canvas, and flow nodes (`card · xl · xs`)
- * - `popover`: floating panels and menus (`popover · 2xl · md`)
- * - `overlay`: dialogs and sheets (`popover · 2xl · lg`)
- * - `sidebar`: side panels (`sidebar · xl · xs`)
+ * - `control`: controls and toolbars (`control · md · xs`)
+ * - `card`: content cards, the flow canvas, and flow nodes (`card · md · xs`)
+ * - `popover`: floating panels and menus (`popover · lg · md`)
+ * - `overlay`: dialogs and sheets (`popover · lg · lg`)
+ * - `sidebar`: side panels (`sidebar · md · xs`)
  * - `panel`: workbench rails, bodies, and tabsets (`sidebar · xs`, no blur). Every panel is its
  *   own view, so it stays flat instead of frosting whatever sits behind it.
  */
-const surfaceVariants = cva("border-glass-edge border backdrop-saturate-150", {
+const surfaceVariants = cva("border-edge border backdrop-saturate-140", {
 	variants: {
 		material: {
-			glass: "bg-glass text-foreground shadow-xs backdrop-blur-xl",
-			card: "bg-card text-card-foreground shadow-xs backdrop-blur-xl",
+			control: "bg-control text-foreground shadow-xs backdrop-blur-md",
+			card: "bg-card text-card-foreground shadow-xs backdrop-blur-md",
 			popover:
-				"bg-popover text-popover-foreground shadow-md backdrop-blur-2xl",
+				"bg-popover text-popover-foreground shadow-md backdrop-blur-lg",
 			overlay:
-				"bg-popover text-popover-foreground shadow-lg backdrop-blur-2xl",
+				"bg-popover text-popover-foreground shadow-lg backdrop-blur-lg",
 			sidebar:
-				"bg-sidebar text-sidebar-foreground shadow-xs backdrop-blur-xl",
+				"bg-sidebar text-sidebar-foreground shadow-xs backdrop-blur-md",
 			panel: "bg-sidebar text-sidebar-foreground backdrop-filter-none shadow-xs",
 		},
 	},

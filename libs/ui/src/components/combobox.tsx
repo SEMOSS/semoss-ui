@@ -61,7 +61,7 @@ function ComboboxTrigger({
 
 /**
  * A button that opens a combobox whose search field sits inside the popup, dressed as the
- * `SelectTrigger` (h-8 pill, `sm` h-7; glass Input shell; trailing chevron that turns while open).
+ * `SelectTrigger` (h-8 pill, `sm` h-7; Input shell; trailing chevron that turns while open).
  * Use it where a field shows only the chosen value and the list needs searching, such as an
  * async picker; `ComboboxInput` is for typing in the field itself.
  */
@@ -77,7 +77,7 @@ function ComboboxSelectTrigger({
 			data-size={size}
 			className={cn(
 				fieldShell,
-				"group/combobox-trigger data-popup-open:border-ring data-popup-open:ring-ring/25 flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"group/combobox-trigger data-popup-open:border-ring data-popup-open:ring-ring data-popup-open:ring-offset-background flex w-fit cursor-pointer items-center justify-between gap-2 rounded-full ps-3 pe-2 text-sm whitespace-nowrap data-popup-open:ring-2 data-popup-open:ring-offset-2 data-[size=default]:h-8 data-[size=sm]:h-7 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}
@@ -145,9 +145,9 @@ function ComboboxInput({
 }
 
 /**
- * The option popup, portalled and anchored to the input, in the board's popover glass with a
+ * The option popup, portalled and anchored to the input, in the board's popover level with a
  * 16px (`rounded-2xl`) corner. A search `InputGroup` placed inside it sits on `muted` without its
- * own glass or shadow, since the popup already provides both.
+ * own surface or shadow, since the popup already provides both.
  */
 function ComboboxContent({
 	className,
@@ -278,7 +278,7 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
 	);
 }
 
-/** A hairline `border` rule between groups of options. */
+/** A hairline `border` rule between groups of options, 6px in from the sides like `SelectSeparator`. */
 function ComboboxSeparator({
 	className,
 	...props
@@ -286,7 +286,7 @@ function ComboboxSeparator({
 	return (
 		<ComboboxPrimitive.Separator
 			data-slot="combobox-separator"
-			className={cn("bg-border -mx-1 my-1 h-px", className)}
+			className={cn("bg-border mx-1.5 my-1 h-px", className)}
 			{...props}
 		/>
 	);
@@ -308,7 +308,7 @@ function ComboboxChips({
 			data-slot="combobox-chips"
 			className={cn(
 				fieldShell,
-				"focus-within:border-ring focus-within:ring-ring/25 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40 flex min-h-9 flex-wrap items-center gap-1.5 rounded-2xl bg-clip-padding py-1 ps-3 pe-2 text-sm focus-within:ring-3 has-aria-invalid:ring-3 has-data-[slot=combobox-chip]:ps-1.5",
+				"focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40 flex min-h-9 flex-wrap items-center gap-1.5 rounded-2xl bg-clip-padding py-1 ps-3 pe-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 has-aria-invalid:ring-3 has-data-[slot=combobox-chip]:ps-1.5",
 				className,
 			)}
 			{...props}
@@ -320,7 +320,7 @@ function ComboboxChips({
 type ComboboxChipTone = ChartTone;
 
 /**
- * One selected value as the board's h-5 secondary pill (`secondary` fill, `glass-edge` border,
+ * One selected value as the board's h-5 secondary pill (`secondary` fill, no visible border,
  * 12px medium), with an optional 6px `tone` dot before the text and a remove button after it.
  */
 function ComboboxChip({
@@ -337,7 +337,7 @@ function ComboboxChip({
 		<ComboboxPrimitive.Chip
 			data-slot="combobox-chip"
 			className={cn(
-				"bg-secondary text-secondary-foreground border-glass-edge flex h-5 w-fit items-center justify-center gap-1 rounded-full border px-2 text-xs font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-1",
+				"bg-secondary text-secondary-foreground flex h-5 w-fit items-center justify-center gap-1 rounded-full border border-transparent px-2 text-xs font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-1",
 				className,
 			)}
 			{...props}

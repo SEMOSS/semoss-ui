@@ -38,12 +38,12 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 }
 
 /**
- * The Sheet panel on the board's overlay glass, `rounded-3xl` and inset 12px from the viewport so
+ * The Sheet panel on the board's overlay level, `rounded-3xl` and inset 12px from the viewport so
  * it floats rather than docking flush. `side` picks the edge: `right` (default), `left`, `top`,
  * or `bottom`; side panels are 384px wide. `showCloseButton` (default true) adds the ghost close
  * button, named by `closeLabel`. `scrim` (default true) draws the flat scrim behind the panel;
  * turn it off for a navigation drawer that sits over the page without dimming it. `bare` drops the
- * glass surface and corner radius so the panel is only a positioned frame for content that draws
+ * surface and corner radius so the panel is only a positioned frame for content that draws
  * its own surface (an app sidebar shown as a drawer).
  */
 function SheetContent({

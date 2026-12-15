@@ -131,7 +131,7 @@ describe("FlowNode", () => {
 		expect(attr(node, "data-selected")).toBe("true");
 		expect(attr(node, "data-on-path")).toBe("true");
 		expectClasses(node, "opacity-25");
-		expectClasses(shell(), "ring-ring", "outline-ring/20");
+		expectClasses(shell(), "ring-ring", "ring-offset-2", "shadow-sm");
 		expect(hasClass(shell(), "ring-primary")).toBe(false);
 		expect(hasClass(shell(), "ring-success/70")).toBe(false);
 	});
@@ -378,7 +378,7 @@ describe("FlowEdge", () => {
 		expectClasses(
 			path,
 			"react-flow__edge-path",
-			"stroke-muted-foreground/55!",
+			"stroke-muted-foreground/60!",
 		);
 		const marker = container.querySelector("marker");
 		expect(attr(marker, "markerWidth")).toBe("8");

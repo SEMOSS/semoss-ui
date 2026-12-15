@@ -12,7 +12,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/select";
-import { glassBlur } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /** Page navigation, centred in its row and labelled for assistive tech. */
@@ -53,10 +52,11 @@ type PaginationLinkProps = {
 	React.ComponentProps<"a">;
 
 /**
- * A page link: a `ghost` `icon` (32px) pill in `text-sm`. The current page (`isActive`) sits on
- * glass (fill, blur, `border`) and carries `aria-current="page"`. It is a plain anchor styled
- * with `buttonVariants` rather than `Button` with `render`, which would announce the link as a
- * button.
+ * A page link: a `ghost` pill in `text-sm`, at least 32px square (`min-w-8`, `px-1.5`) so a
+ * three-digit page widens instead of clipping. The current page (`isActive`) sits on `control`
+ * with a `border` edge and no blur, as the board draws it, and carries `aria-current="page"`. It
+ * is a plain anchor styled with `buttonVariants` rather than `Button` with `render`, which would
+ * announce the link as a button.
  */
 function PaginationLink({
 	className,
@@ -71,8 +71,8 @@ function PaginationLink({
 			data-active={isActive}
 			className={cn(
 				buttonVariants({ variant: "ghost", size }),
-				isActive &&
-					cn("border-border bg-glass hover:bg-glass", glassBlur),
+				size === "icon" && "w-auto min-w-8 px-1.5",
+				isActive && "border-border bg-control hover:bg-control",
 				className,
 			)}
 			{...props}

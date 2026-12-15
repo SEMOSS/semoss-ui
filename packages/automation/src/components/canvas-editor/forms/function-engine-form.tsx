@@ -226,7 +226,7 @@ export function FunctionEngineForm({
 				/>
 			)}
 			{showParameterFields && definition && (
-				<div className="border-border bg-muted/30 rounded-md border p-3">
+				<div className="border-edge bg-secondary rounded-xl border p-3">
 					<div className="flex items-center justify-between gap-3">
 						<p className="text-sm font-medium">Function inputs</p>
 						{!readOnly && (

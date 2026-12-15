@@ -257,7 +257,7 @@ function BranchOutputRow({
 	return (
 		<div
 			data-slot="flow-node-output"
-			className="relative flex h-8 min-w-0 items-center justify-between gap-2 rounded-xl ps-2.5 pe-3 text-xs"
+			className="relative flex h-8 min-w-0 items-center justify-between gap-2 rounded-xl ps-2.5 pe-5 text-xs"
 		>
 			<span
 				className={cn(

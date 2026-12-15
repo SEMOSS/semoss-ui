@@ -563,7 +563,7 @@ export const LLMFeedbackPage = () => {
 												</Button>
 											</div>
 											{isLong ? (
-												<pre className="bg-muted/40 max-h-72 overflow-auto rounded-md border p-2 font-mono text-xs break-words whitespace-pre-wrap">
+												<pre className="bg-secondary border-edge max-h-72 overflow-auto rounded-xl border p-2 font-mono text-xs break-words whitespace-pre-wrap">
 													{display ||
 														(field ===
 														"FEEDBACK_TEXT"
@@ -582,9 +582,9 @@ export const LLMFeedbackPage = () => {
 					)}
 				</SheetContent>
 			</Sheet>
-			<div className="mt-4 overflow-auto rounded-md border">
+			<div className="bg-card border-edge mt-4 overflow-auto rounded-3xl border shadow-xs">
 				<table className="w-full text-sm">
-					<thead className="bg-muted/50">
+					<thead className="border-edge border-b">
 						<tr>
 							{columnDefinitions.map((field) => (
 								<th
@@ -613,7 +613,7 @@ export const LLMFeedbackPage = () => {
 							feedback.map((row) => (
 								<tr
 									key={row.id}
-									className="hover:bg-muted/30 cursor-pointer border-t"
+									className="hover:bg-secondary cursor-pointer border-t"
 									onClick={() => setSelectedRow(row)}
 								>
 									{columnDefinitions.map((field) => (

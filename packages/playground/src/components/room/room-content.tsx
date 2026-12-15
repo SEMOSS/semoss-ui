@@ -482,7 +482,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					>
 						<div
 							className={cn(
-								"mx-auto box-content flex max-w-3xl flex-col gap-3 pt-6 pb-6",
+								"mx-auto box-content flex max-w-204 flex-col gap-3 pt-6 pb-6",
 								// a narrow column beside an open Workspace pads px-5
 								room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
 							)}
@@ -587,7 +587,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							)}
 						</div>
 						{room.error ? (
-							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
+							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-204 items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
 								<div className="flex h-10 w-10 items-center justify-center rounded-full">
 									<TriangleAlertIcon
 										aria-hidden="true"
@@ -654,7 +654,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
 				)}
 			>
-				<div className="mx-auto flex w-full max-w-3xl flex-col">
+				<div className="mx-auto flex w-full max-w-204 flex-col">
 					<RoomInput
 						predefinedPrompts={room.options.predefinedPrompts}
 						className="max-h-72 min-h-24"

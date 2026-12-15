@@ -8,7 +8,7 @@ import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 /**
  * The playground's `/login` route: the theme's logo top-left, then the shared `LoginForm` in a
  * card centered at `max-w-sm`, under the theme's sign-in title and message. The theme's sign-in
- * image sits directly in the page, outside the glass card, so the card does not trap it. Sends
+ * image sits directly in the page, outside the card, so the card does not trap it. Sends
  * the user back to where they came from once signed in.
  */
 export const LoginPage = () => {

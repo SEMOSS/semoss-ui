@@ -42,7 +42,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
 }
 
 /**
- * One toast: the board's popover glass (`popover` fill, glass edge, `shadow-md`, 40px blur) at
+ * One toast: the board's popover level (`popover` fill, `edge` border, `shadow-md`, 16px blur) at
  * `rounded-2xl`. Toasts stacked behind the front one peek at 60% opacity until the stack expands
  * on hover. The CSS variables drive Base UI's stacking and swipe motion.
  */

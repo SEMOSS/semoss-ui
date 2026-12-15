@@ -35,13 +35,13 @@ function Message({
 	);
 }
 
-/** The sender's 32px `muted` avatar, pinned to the body's last line (lifted above a footer). */
+/** The sender's 32px `muted` avatar with a 14px icon, pinned to the body's last line (lifted above a footer). */
 function MessageAvatar({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="message-avatar"
 			className={cn(
-				"bg-muted text-foreground flex size-8 shrink-0 items-center justify-center self-end overflow-hidden rounded-full text-xs font-medium group-has-data-[slot=message-footer]/message:mb-6",
+				"bg-muted text-foreground flex size-8 shrink-0 items-center justify-center self-end overflow-hidden rounded-full text-xs font-medium group-has-data-[slot=message-footer]/message:mb-6 [&_svg:not([class*='size-'])]:size-3.5",
 				className,
 			)}
 			{...props}
@@ -77,13 +77,13 @@ function MessageHeader({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-/** Meta under the body (time, status, actions): `text-xs` in `muted-foreground`. */
+/** Meta under the body (time, status, actions): `text-xs` in `muted-foreground`, 14px icons. */
 function MessageFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="message-footer"
 			className={cn(
-				"text-muted-foreground flex max-w-full min-w-0 items-center gap-2 px-3 text-xs group-has-data-[variant=ghost]/message:px-0 group-data-[align=end]/message:justify-end",
+				"text-muted-foreground flex max-w-full min-w-0 items-center gap-2 px-3 text-xs group-has-data-[variant=ghost]/message:px-0 group-data-[align=end]/message:justify-end [&_svg:not([class*='size-'])]:size-3.5",
 				className,
 			)}
 			{...props}

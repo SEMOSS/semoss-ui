@@ -32,7 +32,7 @@ export const AccessPersonChip = ({
 
 	return (
 		<span
-			className="bg-muted/40 flex h-7 max-w-60 min-w-0 items-center gap-1.5 rounded-full border pr-0.5 pl-2 text-sm"
+			className="bg-secondary flex h-7 max-w-60 min-w-0 items-center gap-1.5 rounded-full border pr-0.5 pl-2 text-sm"
 			title={details ? `${label} (${details})` : label}
 		>
 			<IdentityIcon

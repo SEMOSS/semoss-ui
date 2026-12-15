@@ -15,7 +15,7 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 }
 
 /**
- * One option of a `RadioGroup`, on Base UI's `Radio`. The board's 16px `glass` circle; selected
+ * One option of a `RadioGroup`, on Base UI's `Radio`. The board's 16px `control` circle; selected
  * takes the `primary` border and an 8px `primary` dot rather than a filled disc.
  */
 function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
@@ -25,7 +25,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
 			className={cn(
 				focusRing,
 				invalidRing,
-				"group/radio-group-item peer border-input bg-glass group-has-[:focus-visible]/field-label:not-data-checked:border-input aria-invalid:aria-checked:border-primary data-checked:border-primary group-has-[:focus-visible]/field-label:data-checked:border-primary relative flex aspect-square size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-[color,box-shadow,border-color] group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+				"group/radio-group-item peer border-input bg-control group-has-[:focus-visible]/field-label:not-data-checked:border-input aria-invalid:aria-checked:border-primary data-checked:border-primary group-has-[:focus-visible]/field-label:data-checked:border-primary relative flex aspect-square size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-[color,box-shadow,border-color] group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50",
 				className,
 			)}
 			{...props}

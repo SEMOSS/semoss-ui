@@ -374,8 +374,8 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 	};
 
 	return (
-		<div className="border-input dark:bg-input/30 w-full overflow-hidden rounded-md border bg-transparent">
-			<div className="border-input bg-muted text-muted-foreground flex w-full flex-row items-center gap-1 border-b px-4 py-2">
+		<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
+			<div className="border-edge text-muted-foreground flex w-full flex-row items-center gap-1 border-b px-4 py-2">
 				<Tooltip>
 					<TooltipTrigger
 						render={
@@ -524,7 +524,7 @@ export const UpdateSMSS: React.FC<UpdateSMSSFormProps> = ({ type, id }) => {
 			</div>
 
 			{hasConflict && (
-				<div className="border-input border-b p-4">
+				<div className="border-edge border-b p-4">
 					<Alert variant="destructive">
 						<AlertTitle>
 							This SMSS changed since you opened it

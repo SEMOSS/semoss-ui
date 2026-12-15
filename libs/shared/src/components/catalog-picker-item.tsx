@@ -59,7 +59,8 @@ export const CatalogPickerItem = ({
 			className={cn(
 				"flex-nowrap items-start",
 				disabled ? "opacity-60" : "cursor-pointer",
-				checked && "border-ring ring-ring/25 ring-3",
+				checked &&
+					"border-ring ring-ring ring-offset-background ring-2 ring-offset-2",
 			)}
 			render={
 				// biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is this Item's child, which the rule cannot see through `render`

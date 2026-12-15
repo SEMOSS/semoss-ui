@@ -196,7 +196,7 @@ export const RemoteMcpConnection = ({
 
 	if (loading) {
 		return (
-			<div className="border-base rounded-2xl border p-6 shadow-xs">
+			<div className="bg-card border-edge rounded-3xl border p-6 shadow-xs">
 				<div className="text-muted-foreground flex items-center gap-2 text-sm">
 					<Spinner className="size-4" />
 					Loading connection...
@@ -206,7 +206,7 @@ export const RemoteMcpConnection = ({
 	}
 
 	return (
-		<div className="border-base space-y-4 rounded-2xl border p-6 shadow-xs">
+		<div className="bg-card border-edge space-y-4 rounded-3xl border p-6 shadow-xs">
 			<div>
 				<H4>
 					{connected

@@ -9,7 +9,7 @@ interface ExpandCanvasButtonProps {
 	/** Expands or collapses the graph */
 	onToggle: () => void;
 	/**
-	 * Whether it sits in a glass control pill, where it is a ghost 32px
+	 * Whether it sits in a `control` pill, where it is a ghost 32px
 	 * button, rather than among outlined toolbar buttons
 	 */
 	isInPill?: boolean;

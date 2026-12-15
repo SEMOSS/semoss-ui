@@ -1,36 +1,10 @@
-import { CheckIcon, ChevronDown, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useIteratorPixel, usePixel } from "@semoss/sdk/react";
-import { getNameTint } from "@semoss/shared";
-import {
-	Command,
-	CommandEmpty,
-	CommandGroup,
-	CommandInput,
-	CommandItem,
-	CommandList,
-} from "@semoss/ui/command";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
-import { buildInitials } from "@semoss/utility/text";
+import { usePixel } from "@semoss/sdk/react";
+import { ProjectSelect } from "@semoss/shared";
 
 interface ProjectRow {
 	project_id: string;
 	project_name: string;
 	project_display_name?: string;
-}
-
-function ProjectInitials({ name }: { name: string }) {
-	const letters = buildInitials(name, 2);
-	return (
-		<div
-			className={`me-2 flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] font-semibold ${getNameTint(name)}`}
-		>
-			{letters || "?"}
-		</div>
-	);
 }
 
 interface AutomationProjectSelectProps {
@@ -41,28 +15,25 @@ interface AutomationProjectSelectProps {
 	/** Called when the user picks a project or clears the selection */
 	onChange: (projectId: string, projectName: string) => void;
 	/** Restrict the access-filtered project list to these SEMOSS project types. */
-	projectTypes?: string[];
-	placeholder?: string;
-	searchPlaceholder?: string;
-	emptyText?: string;
-	clearable?: boolean;
+	projectTypes?: Parameters<typeof ProjectSelect>[0]["projectTypes"];
+	/** Label of the "no project" choice; omit it when a project is required. */
+	noneLabel?: string;
 	disabled?: boolean;
 }
 
+/**
+ * Adapts the shared `ProjectSelect` to the automation config, which stores a project's id and
+ * display name side by side. It looks the name up when only the id was saved, so an older node
+ * does not show an empty trigger.
+ */
 export function AutomationProjectSelect({
 	name,
 	value,
 	onChange,
 	projectTypes,
-	placeholder = "None (default context)",
-	searchPlaceholder = "Search apps…",
-	emptyText = "Not found",
-	clearable = true,
+	noneLabel,
 	disabled,
 }: AutomationProjectSelectProps) {
-	const [open, setOpen] = useState(false);
-	const [search, setSearch] = useState("");
-	const debouncedSearch = useDebouncedValue(search);
 	const { data: resolvedProject } = usePixel<ProjectRow | null>(
 		value && !name
 			? `GetProjectMetadata(project=${JSON.stringify([value])}, metaKeys=${JSON.stringify(["project_display_name", "project_name"])});`
@@ -73,149 +44,26 @@ export function AutomationProjectSelect({
 		? resolvedProject.project_display_name || resolvedProject.project_name
 		: "";
 
-	const getProjects = useIteratorPixel<ProjectRow[], ProjectRow>(
-		(limit, offset) =>
-			open
-				? `MyProjects(${
-						debouncedSearch
-							? `filterWord=${JSON.stringify(debouncedSearch)}, `
-							: ""
-					}${
-						projectTypes
-							? `projectType=${JSON.stringify(projectTypes)}, `
-							: ""
-					}limit=[${limit}], offset=[${offset}]);`
-				: "",
-		(response) => (response.length === 0 ? -1 : Infinity),
-		(response) => response,
-		{ limit: 15 },
-		[open, debouncedSearch, JSON.stringify(projectTypes)],
-	);
-
-	const nextRef = useRef(getProjects.next);
-	useEffect(() => {
-		nextRef.current = getProjects.next;
-	}, [getProjects.next]);
-	const handleNext = useCallback(() => {
-		nextRef.current();
-	}, []);
-
-	const { setScroll } = useInfiniteScroll({
-		disabled: getProjects.isLoading || !getProjects.hasMore || !open,
-		onNext: handleNext,
-	});
-	const listRef = useCallback(
-		(node: HTMLDivElement | null) => {
-			setScroll(node);
-		},
-		[setScroll],
-	);
-
-	const handleClear = (e: React.MouseEvent) => {
-		e.stopPropagation();
-		onChange("", "");
-	};
-
 	return (
-		<Popover open={open && !disabled} onOpenChange={setOpen}>
-			<PopoverTrigger
-				render={
-					<button
-						type="button"
-						role="combobox"
-						aria-expanded={open}
-						disabled={disabled}
-						className="border-input bg-background ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-md border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-					/>
-				}
-			>
-				<span className="flex-1 truncate text-left">
-					{value ? (
-						name || resolvedName || value
-					) : (
-						<span className="text-muted-foreground">
-							{placeholder}
-						</span>
-					)}
-				</span>
-				{value && clearable ? (
-					<button
-						type="button"
-						onClick={handleClear}
-						className="text-muted-foreground hover:text-foreground ml-1 shrink-0 rounded p-0.5"
-						aria-label="Clear selection"
-					>
-						<X className="size-3" />
-					</button>
-				) : (
-					<ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-				)}
-			</PopoverTrigger>
-			<PopoverContent className="w-[var(--anchor-width)] min-w-64 p-0">
-				<Command shouldFilter={false}>
-					<CommandInput
-						placeholder={searchPlaceholder}
-						value={search}
-						onValueChange={setSearch}
-					/>
-					<CommandList ref={listRef}>
-						<CommandEmpty>
-							{getProjects.isLoading &&
-							getProjects.data.length === 0 ? (
-								<div className="flex items-center justify-center py-4">
-									<Spinner />
-								</div>
-							) : (
-								emptyText
-							)}
-						</CommandEmpty>
-						<CommandGroup>
-							{getProjects.data.map((project) => {
-								const displayName =
-									project.project_display_name ||
-									project.project_name;
-								return (
-									<CommandItem
-										key={project.project_id}
-										value={project.project_id}
-										onSelect={() => {
-											onChange(
-												project.project_id,
-												displayName,
-											);
-											setOpen(false);
-										}}
-										className={
-											value === project.project_id
-												? "bg-ring/10 data-[selected=true]:bg-ring/15"
-												: undefined
-										}
-									>
-										<ProjectInitials name={displayName} />
-										<div className="flex flex-1 flex-col truncate">
-											<span className="truncate">
-												{displayName}
-											</span>
-										</div>
-										{value === project.project_id && (
-											<CheckIcon
-												strokeWidth={3}
-												className="text-ring ms-2 size-4 shrink-0"
-											/>
-										)}
-									</CommandItem>
-								);
-							})}
-							{getProjects.isLoading &&
-								getProjects.data.length > 0 && (
-									<div className="flex items-center justify-center py-2">
-										<Spinner className="size-4" />
-									</div>
-								)}
-						</CommandGroup>
-					</CommandList>
-				</Command>
-			</PopoverContent>
-		</Popover>
+		<ProjectSelect
+			name={name || resolvedName}
+			value={value}
+			projectTypes={projectTypes}
+			disabled={disabled}
+			noneOption={
+				noneLabel
+					? {
+							label: noneLabel,
+							onSelect: () => onChange("", ""),
+						}
+					: undefined
+			}
+			onChange={(project) =>
+				onChange(
+					project.project_id,
+					project.project_display_name || project.project_name || "",
+				)
+			}
+		/>
 	);
 }

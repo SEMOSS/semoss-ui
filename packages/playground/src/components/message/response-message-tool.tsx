@@ -203,7 +203,7 @@ export const ResponseMessageTool = observer(
 				<div
 					className={cn(
 						"flex min-w-0 items-center gap-0.5 px-1",
-						isExpanded && "bg-glass border-b py-1",
+						isExpanded && "bg-control border-b py-1",
 					)}
 				>
 					<Button
@@ -303,7 +303,7 @@ export const ResponseMessageTool = observer(
 							/>
 						</div>
 					) : (
-						<div className="h-80 min-w-0 overflow-auto">
+						<div className="h-112 min-w-0 overflow-auto">
 							<ToolsView
 								room={room}
 								app={getToolAppId(tool.json._meta)}

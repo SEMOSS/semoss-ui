@@ -24,7 +24,7 @@ import { useAgentLimitFormat } from "./use-agent-labels";
 
 /** Frames each limit so the limits grid reads as distinct settings. */
 export const AGENT_LIMIT_TILE_CLASS_NAME =
-	"border-glass-edge bg-glass h-full rounded-2xl border p-4";
+	"border-edge bg-control h-full rounded-2xl border p-4";
 
 interface AgentExecutionLimitsFieldsProps {
 	/** React Hook Form control for the shared agent form. */

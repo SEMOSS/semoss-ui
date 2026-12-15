@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Class recipe for `Attachment`: the board's file chip on the `card` material, `rounded-2xl`, with
- * a 3px ring while anything inside has focus, a `destructive/30` edge on error, and a dashed
+ * the 2px `ring`, 2px off, while anything inside has focus, a `destructive/30` edge on error, and a dashed
  * `border` edge when `idle`. Holding an `AttachmentTrigger` it takes the `accent` hover.
  *
  * - `size`: `default` (40 media tile, 14px title), `sm` (32 tile, 12px title), `xs` (24 tile,
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 const attachmentVariants = cva(
 	cn(
 		surfaceVariants({ material: "card" }),
-		"group/attachment focus-within:ring-ring/25 data-[state=error]:border-destructive/30 has-[>a,>button]:hover:bg-accent data-[state=idle]:border-border relative flex max-w-full min-w-0 shrink-0 rounded-2xl text-start transition-colors focus-within:ring-3 data-[state=idle]:border-dashed",
+		"group/attachment focus-within:ring-ring focus-within:ring-offset-background data-[state=error]:border-destructive/30 has-[>a,>button]:hover:bg-accent data-[state=idle]:border-border relative flex max-w-full min-w-0 shrink-0 rounded-2xl text-start transition-colors focus-within:ring-2 focus-within:ring-offset-2 data-[state=idle]:border-dashed",
 	),
 	{
 		variants: {
@@ -69,11 +69,11 @@ function Attachment({
 
 /**
  * Class recipe for `AttachmentMedia`: the board's `muted` tile, 40px `rounded-xl` (32 at `sm`,
- * 24 `rounded-md` at `xs`, 80 when vertical), `destructive/10` on error; or a cover image that
+ * 24 `rounded-md` with a 12px icon at `xs`, 80 when vertical), `destructive/10` on error; or a cover image that
  * dims until the upload is done.
  */
 const attachmentMediaVariants = cva(
-	"bg-muted text-foreground group-data-[state=error]/attachment:bg-destructive/10 group-data-[state=error]/attachment:text-destructive relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl group-data-[orientation=vertical]/attachment:size-20 group-data-[size=sm]/attachment:size-8 group-data-[size=xs]/attachment:size-6 group-data-[size=xs]/attachment:rounded-md group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5",
+	"bg-muted text-foreground group-data-[state=error]/attachment:bg-destructive/10 group-data-[state=error]/attachment:text-destructive relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl group-data-[orientation=vertical]/attachment:size-20 group-data-[size=sm]/attachment:size-8 group-data-[size=xs]/attachment:size-6 group-data-[size=xs]/attachment:rounded-md group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3",
 	{
 		variants: {
 			variant: {

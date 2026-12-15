@@ -321,10 +321,10 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 	}`;
 
 	return (
-		<div className="border-border flex w-full shrink-0 flex-col items-start gap-[25px] rounded-xl border">
+		<div className="flex w-full shrink-0 flex-col items-start gap-[25px]">
 			<div className="flex flex-col items-start gap-5 self-stretch">
-				<div className="border-border w-full rounded-xl border">
-					<div className="bg-background flex flex-wrap items-center gap-x-2 gap-y-1 self-stretch rounded-xl">
+				<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
+					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 self-stretch">
 						<div className="flex items-center gap-2.5 px-3 py-3 sm:px-6">
 							<H4 data-testid={"pendingMembers-section-title"}>
 								Pending Requests
@@ -421,9 +421,9 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 								<div>
 									{renderedMembers.length ? (
 										<div className="overflow-x-auto">
-											<Table className="bg-background mb-2">
+											<Table className="mb-2">
 												<TableHeader>
-													<TableRow className="bg-background">
+													<TableRow>
 														<TableHead
 															className="w-12"
 															data-testid="pending-members-permission"
@@ -503,7 +503,6 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 																	key={
 																		member.ID
 																	}
-																	className="bg-background"
 																>
 																	<TableCell>
 																		<Checkbox

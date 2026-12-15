@@ -27,7 +27,7 @@ interface RunStatusBannerProps {
 }
 
 /**
- * The status tint and icon for each run status. The board draws the banner as a glass pill
+ * The status tint and icon for each run status. The board draws the banner as a `control` pill
  * filled with the status tint (10%, 15% in dark) and the icon in the status colour.
  */
 const STATUS_PRESENTATION = {
@@ -103,7 +103,7 @@ export function RunStatusBanner({
 			role="status"
 			aria-live="polite"
 			className={cn(
-				surfaceVariants({ material: "glass" }),
+				surfaceVariants({ material: "control" }),
 				tint,
 				"flex h-10 w-fit max-w-full items-center gap-2.5 rounded-full ps-3.5 pe-1 text-sm",
 			)}

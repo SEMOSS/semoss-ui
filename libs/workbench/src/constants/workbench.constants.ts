@@ -37,10 +37,10 @@ export const WORKBENCH_STYLES = {
 
 	/**
 	 * A selected/showing chrome control: tabs, panel toggles. The libs/ui Tabs selected pill
-	 * (`popover` fill, `shadow-sm`, inset glass edge), so a toolbar tab reads like a `sm` Tab.
+	 * (`popover` fill, `shadow-sm`, inset `edge` ring), so a toolbar tab reads like a `sm` Tab.
 	 */
 	chromeButtonActive:
-		"bg-popover font-medium text-foreground shadow-sm inset-ring inset-ring-glass-edge",
+		"bg-popover font-medium text-foreground shadow-sm inset-ring inset-ring-edge",
 
 	/** Its resting state: muted until hovered, as an inactive Tabs trigger. */
 	chromeButtonInactive: "text-muted-foreground hover:text-foreground",

@@ -131,7 +131,7 @@ export const MyFilesWorkbench: React.FC = () => {
 			/>
 			<div
 				className={cn(
-					"border-border bg-glass overflow-hidden rounded-lg border shadow-sm transition-all duration-200 ease-in-out",
+					"bg-card border-edge overflow-hidden rounded-3xl border shadow-xs transition-all duration-200 ease-in-out",
 					isMaximized ? "fixed inset-4 z-50" : "h-full w-full",
 				)}
 			>

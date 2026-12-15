@@ -1483,7 +1483,7 @@ Error ${getErrorMessage(e, "Unknown error")}
 							</div>
 							<div className="overflow-hidden px-4 pb-1.5">
 								<div
-									className={`border-border/60 bg-background min-h-[120px] overflow-auto rounded-lg border ${columnTableViewportClass}`}
+									className={`border-edge bg-secondary min-h-[120px] overflow-auto rounded-xl border ${columnTableViewportClass}`}
 								>
 									<Table className="text-sm">
 										<TableHeader className="bg-card sticky top-0 z-10">

@@ -84,10 +84,10 @@ export function ServingNotEnabledCard({
 	return (
 		<section
 			aria-label={title}
-			className="border-border bg-card flex w-full flex-col gap-6 rounded-xl border p-6 sm:p-8"
+			className="bg-card border-edge flex w-full flex-col gap-6 rounded-3xl border p-6 shadow-xs sm:p-8"
 		>
 			<div className="flex max-w-2xl items-start gap-4">
-				<div className="bg-muted/60 text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg border">
+				<div className="bg-secondary text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg border">
 					{icon}
 				</div>
 				<div className="flex min-w-0 flex-col gap-1.5">
@@ -103,14 +103,14 @@ export function ServingNotEnabledCard({
 						{description}
 					</P>
 					{detail ? (
-						<div className="bg-muted/50 text-foreground mt-1 rounded-md border px-3 py-2 text-xs break-words">
+						<div className="bg-secondary text-foreground mt-1 rounded-md border px-3 py-2 text-xs break-words">
 							{detail}
 						</div>
 					) : null}
 				</div>
 			</div>
 
-			<div className="bg-muted/30 flex max-w-2xl flex-col gap-2.5 rounded-lg border p-4">
+			<div className="bg-secondary flex max-w-2xl flex-col gap-2.5 rounded-lg border p-4">
 				<div className="flex items-center justify-between gap-2">
 					<span className="text-muted-foreground text-xs font-medium">
 						{configTitle}

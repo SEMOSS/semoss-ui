@@ -37,7 +37,7 @@ export interface ImportTileProps {
 }
 
 /**
- * One pickable entry in an import catalog: a glass tile with the logo, name, an optional badge
+ * One pickable entry in an import catalog: a tile with the logo, name, an optional badge
  * and description, and an optional footer link. The whole tile opens the entry.
  */
 export const ImportTile = ({
@@ -65,7 +65,7 @@ export const ImportTile = ({
 		<ItemHeader className="basis-auto justify-start gap-2">
 			<span
 				className={cn(
-					surfaceVariants({ material: "glass" }),
+					surfaceVariants({ material: "control" }),
 					"flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg text-xs font-semibold",
 				)}
 			>
@@ -86,7 +86,7 @@ export const ImportTile = ({
 					type="button"
 					disabled={disabled}
 					onClick={onSelect}
-					className="focus-visible:after:ring-ring/25 truncate text-start outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 disabled:cursor-not-allowed"
+					className="focus-visible:after:ring-ring focus-visible:after:ring-offset-background truncate text-start outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-offset-2 disabled:cursor-not-allowed"
 				>
 					{title}
 				</button>

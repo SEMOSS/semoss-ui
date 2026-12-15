@@ -59,7 +59,7 @@ type SearchInputProps = Omit<
  * text, an `icon-xs` clear button at the end; Escape clears too (and stops there, so a dialog
  * around it stays open). `onValueChange` waits for typing to pause (`delay`, 300ms by default) so
  * each key does not start a request; clearing reports at once. Optional end addons: a Kbd
- * `shortcut` while empty, a Spinner while `loading`, and a `matches` count with previous and next
+ * `shortcut` while empty, a 14px Spinner while `loading`, and a `matches` count with previous and next
  * for find-in-page (Enter and Shift+Enter step). Other `<input>` props land on the input.
  */
 function SearchInput({
@@ -155,11 +155,11 @@ function SearchInput({
 				className="[&::-webkit-search-cancel-button]:appearance-none"
 			/>
 			{(loading || text || shortcut || matches) && (
-				<InputGroupAddon align="inline-end" className="gap-1">
+				<InputGroupAddon align="inline-end" className="gap-0.5">
 					{loading && (
 						<Spinner
 							data-slot="search-input-spinner"
-							className="text-muted-foreground"
+							className="text-muted-foreground mx-1 size-3.5"
 						/>
 					)}
 					{matches && (
@@ -167,7 +167,7 @@ function SearchInput({
 							<InputGroupText
 								data-slot="search-input-matches"
 								aria-live="polite"
-								className="text-xs tabular-nums"
+								className="me-0.5 text-xs tabular-nums"
 							>
 								{formatMatches(matches)}
 							</InputGroupText>

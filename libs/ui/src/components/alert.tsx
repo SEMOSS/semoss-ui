@@ -3,12 +3,12 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The board's alert: a `card` panel with the glass edge, `rounded-2xl`, 10/12 padding, and the
+ * The board's alert: a `card` panel with the `edge` border, `rounded-2xl`, 10/12 padding, and the
  * icon in its status colour. `destructive` is the one tinted panel (10% fill, 30% border) with a
  * destructive title. An `AlertAction` reserves room on the right.
  */
 const alertVariants = cva(
-	"group/alert border-glass-edge bg-card text-card-foreground relative grid w-full gap-0.5 rounded-2xl border px-3 py-2.5 text-left text-sm has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg:not([class*='size-'])]:size-4",
+	"group/alert border-edge bg-card text-card-foreground relative grid w-full gap-0.5 rounded-2xl border px-3 py-2.5 text-left text-sm has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg:not([class*='size-'])]:size-4",
 	{
 		variants: {
 			variant: {

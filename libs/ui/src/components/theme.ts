@@ -29,7 +29,7 @@ export type ThemePreset = {
 };
 
 /**
- * Light preset for app theme blocks. Each `main` is the Liquid glass light value of the
+ * Light preset for app theme blocks. Each `main` is the SEMOSS light value of the
  * matching `globals.css` token (`primary`, `muted-foreground`, `destructive`, `warning`,
  * `info`, `success`); `light` and `dark` are 20% steps toward white and black. Keep it in
  * step with `globals.css`: theme blocks store these literals because they need resolved colours.
@@ -57,7 +57,7 @@ export const lightTheme: ThemePreset = {
 };
 
 /**
- * Dark preset for app theme blocks, from the Liquid glass dark values. `paper` is the opaque
+ * Dark preset for app theme blocks, from the SEMOSS dark values. `paper` is the opaque
  * `popover` fallback, since a stored theme cannot rely on the backdrop blur.
  */
 export const darkTheme: ThemePreset = {

@@ -24,7 +24,7 @@ export interface ImportSectionProps {
 }
 
 /**
- * One section of a form on the glass `Card`: a stacked title and description, an optional header
+ * One section of a form on the `Card`: a stacked title and description, an optional header
  * action, and the fields below. Every create or import form (agent, skill, engines) lays out in
  * these so a section reads the same at any width; the two-column title/fields row is retired.
  */

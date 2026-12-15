@@ -188,7 +188,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 
 	const header = (
 		<div className="flex min-w-0 items-start gap-3">
-			<div className="bg-glass text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+			<div className="bg-control text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
 				{service ? (
 					<ConnectorServiceIcon
 						serviceId={service.id}

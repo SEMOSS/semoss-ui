@@ -484,22 +484,22 @@ export const MyProfilePage = () => {
 					<table className="w-full text-sm">
 						<thead>
 							<tr className="bg-muted text-muted-foreground">
-								<th className="border-border rounded-tl-xl border-b px-3 py-2 text-left font-medium">
+								<th className="border-edge rounded-tl-xl border-b px-3 py-2 text-left font-medium">
 									Name
 								</th>
-								<th className="border-border border-b px-3 py-2 text-left font-medium">
+								<th className="border-edge border-b px-3 py-2 text-left font-medium">
 									Description
 								</th>
-								<th className="border-border border-b px-3 py-2 text-left font-medium">
+								<th className="border-edge border-b px-3 py-2 text-left font-medium">
 									Date Created
 								</th>
-								<th className="border-border border-b px-3 py-2 text-left font-medium">
+								<th className="border-edge border-b px-3 py-2 text-left font-medium">
 									Last Used Created
 								</th>
-								<th className="border-border border-b px-3 py-2 text-left font-medium">
+								<th className="border-edge border-b px-3 py-2 text-left font-medium">
 									Access Key
 								</th>
-								<th className="border-border rounded-tr-xl border-b px-3 py-2">
+								<th className="border-edge rounded-tr-xl border-b px-3 py-2">
 									&nbsp;
 								</th>
 							</tr>

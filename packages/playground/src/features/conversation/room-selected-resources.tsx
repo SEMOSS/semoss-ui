@@ -24,7 +24,7 @@ interface RoomSelectedResourcesProps {
 }
 
 /**
- * The room's selected knowledge on the same glass section and Empty state as the agent form's
+ * The room's selected knowledge on the same section and Empty state as the agent form's
  * attachments, with conversation-scoped removal and explicit ownership: a selection the room
  * inherits from its agent or itself is labelled and cannot be removed here.
  */

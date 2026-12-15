@@ -418,8 +418,8 @@ export const TeamsTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3">
 					<div className="flex flex-wrap items-center gap-2">
 						<H4>Teams</H4>
 						{hasLimits ? (
@@ -447,7 +447,7 @@ export const TeamsTable = ({
 					) : null}
 				</div>
 				<div className="overflow-x-auto">
-					<Table className="bg-background rounded-b-xl">
+					<Table>
 						<TableHeader>
 							<TableRow>
 								<TableHead className="p-0">

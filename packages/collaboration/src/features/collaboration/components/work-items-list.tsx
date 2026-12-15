@@ -1032,7 +1032,7 @@ function ReviewList({
 										<div className="flex shrink-0 flex-wrap items-center gap-1 pl-6 lg:pl-0">
 											<Button
 												size="sm"
-												// the glass secondary rather than the solid button, which would shout on every row
+												// the flat secondary rather than the solid button, which would shout on every row
 												variant="secondary"
 												className="pointer-coarse:min-h-11"
 												disabled={busyId === item.id}
@@ -2092,7 +2092,7 @@ export function WorkItems({
 			) : null}
 			<div
 				className={cn(
-					"grid grid-cols-1 gap-4",
+					"grid grid-cols-1 items-start gap-4",
 					!topicId && "@5xl:grid-cols-[minmax(0,1fr)_340px]",
 				)}
 			>

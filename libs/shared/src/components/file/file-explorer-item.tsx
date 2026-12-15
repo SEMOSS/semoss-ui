@@ -569,7 +569,7 @@ export const FileExplorerItem: React.FC<FileExplorerItemProps> = ({
 						children.length === 0 && (
 							<Muted
 								data-testid={`${itemTestId}-empty-folder`}
-								className="flex items-center justify-center py-2 text-xs"
+								className="py-1.5 pr-2 pl-9 text-left text-xs"
 							>
 								{t("fileExplorer.emptyFolder")}
 							</Muted>

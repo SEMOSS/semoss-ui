@@ -122,9 +122,9 @@ export function RoutineNav({
 									size="sm"
 									className={cn(
 										"px-2.5 py-2",
-										// the board's selected row: the popover fill inside its glass edge
+										// the board's selected row: the popover fill inside its `edge` border
 										isSelected
-											? "bg-popover inset-ring-glass-edge inset-ring"
+											? "bg-popover inset-ring-edge inset-ring"
 											: "hover:bg-accent/50",
 									)}
 									render={

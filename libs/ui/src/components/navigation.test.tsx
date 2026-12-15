@@ -148,13 +148,13 @@ describe("Tabs", () => {
 				</TabsList>
 			</Tabs>,
 		);
-		expect(slot("tabs-list")?.className).toContain("bg-muted");
+		expect(slot("tabs-list")?.className).toContain("bg-track");
 		expect(slot("tabs-list")?.getAttribute("data-size")).toBe("default");
 		const trigger = screen.getByRole("tab", { name: "Alpha" });
 		expect(trigger.className).toContain("h-7");
 		expect(trigger.className).toContain("font-medium");
 		expect(trigger.className).toContain(
-			"group-data-[variant=default]/tabs-list:data-active:bg-popover",
+			"group-data-[variant=default]/tabs-list:data-active:bg-accent",
 		);
 	});
 
@@ -375,9 +375,9 @@ describe("Pagination", () => {
 		expect(
 			screen.getByRole("link", { name: "Go to next page" }),
 		).toBeTruthy();
-		expect(current.className).toContain("bg-glass");
+		expect(current.className).toContain("bg-control");
 		expect(screen.getByRole("link", { name: "1" }).className).not.toContain(
-			"bg-glass",
+			"bg-control",
 		);
 	});
 

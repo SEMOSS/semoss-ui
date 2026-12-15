@@ -24,7 +24,7 @@ export const MarkdownEditor = ({
 	return (
 		<div
 			className={cn(
-				"border-border bg-card text-card-foreground flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border shadow-sm",
+				"bg-card text-card-foreground border-edge flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl border shadow-xs",
 				className,
 			)}
 			{...otherProps}

@@ -44,7 +44,7 @@ function AccordionTrigger({
 			<AccordionPrimitive.Trigger
 				data-slot="accordion-trigger"
 				className={cn(
-					"group/accordion-trigger focus-visible:ring-ring/25 **:data-[slot=accordion-trigger-icon]:text-muted-foreground relative flex flex-1 items-start justify-between gap-4 rounded-md border border-transparent px-0.5 py-2.5 text-start text-sm font-medium transition-all outline-none hover:underline focus-visible:ring-3 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:translate-y-0.5",
+					"group/accordion-trigger focus-visible:ring-ring focus-visible:ring-offset-background **:data-[slot=accordion-trigger-icon]:text-muted-foreground relative flex flex-1 items-start justify-between gap-4 rounded-md border border-transparent px-0.5 py-2.5 text-start text-sm font-medium transition-all outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:translate-y-0.5",
 					className,
 				)}
 				{...props}
@@ -60,7 +60,8 @@ function AccordionTrigger({
 }
 
 /**
- * A row's body: `text-sm text-muted-foreground`. The panel animates its height with Base UI's
+ * A row's body: `text-sm text-muted-foreground`, 6px under its trigger (`-mt-1` pulls the panel
+ * into the trigger's `py-2.5`), as the board draws it. The panel animates its height with Base UI's
  * `--accordion-panel-height` (a transition, since no keyframes here read that variable), and
  * `className` styles the inner padding box, as upstream does.
  */
@@ -72,7 +73,7 @@ function AccordionContent({
 	return (
 		<AccordionPrimitive.Panel
 			data-slot="accordion-content"
-			className="text-muted-foreground h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"
+			className="text-muted-foreground -mt-1 h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"
 			{...props}
 		>
 			<div

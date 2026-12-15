@@ -77,7 +77,7 @@ export function JevQuestionEditor({
 		<Collapsible
 			open={open}
 			onOpenChange={setOpen}
-			className="bg-card rounded-lg border p-3"
+			className="bg-secondary border-edge rounded-2xl border p-3"
 		>
 			<div className="flex items-center justify-between gap-2">
 				<CollapsibleTrigger
@@ -85,7 +85,7 @@ export function JevQuestionEditor({
 						<Button
 							type="button"
 							variant="ghost"
-							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
+							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent aria-expanded:bg-transparent"
 						/>
 					}
 				>
@@ -207,7 +207,7 @@ export function JevQuestionEditor({
 									// Choices cannot be reordered; the index keeps focus while its editable key changes.
 									// biome-ignore lint/suspicious/noArrayIndexKey: stable authoring identity
 									key={choiceIndex}
-									className="bg-muted/20 flex items-start gap-2 rounded-md border p-2"
+									className="bg-secondary border-edge flex items-start gap-2 rounded-xl border p-2"
 								>
 									<div className="flex min-w-0 flex-1 flex-col gap-2">
 										<FieldLabel

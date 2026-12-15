@@ -402,7 +402,7 @@ export function RunsTab({
 				</Alert>
 			)}
 
-			<div className="bg-card mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border">
+			<div className="bg-card border-edge mt-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border">
 				{loading ? (
 					<div className="flex h-40 items-center justify-center">
 						<Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
@@ -427,7 +427,7 @@ export function RunsTab({
 								key={run.RUN_ID}
 								type="button"
 								onClick={() => void openRun(run.RUN_ID)}
-								className="hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
+								className="hover:bg-secondary flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
 							>
 								<StatusBadge status={run.STATUS} />
 								{run.RUN_ID === followedRunId && (
@@ -785,7 +785,7 @@ function HistoryRunView({
 				</p>
 			)}
 
-			<div className="bg-card mt-3 flex min-h-0 flex-1 overflow-hidden rounded-lg border">
+			<div className="bg-card border-edge mt-3 flex min-h-0 flex-1 overflow-hidden rounded-2xl border">
 				<ResultsPanel
 					key={run.RUN_ID}
 					appId={appId}
@@ -1098,7 +1098,7 @@ function ResultsPanel({
 										)}
 									</div>
 									{hasIterations && isExpanded && (
-										<div className="border-border/50 mt-0.5 ml-2 space-y-0.5 border-l pl-2">
+										<div className="border-edge mt-0.5 ml-2 space-y-0.5 border-l pl-2">
 											{result.iterations?.map((iter) => {
 												const iterationKey = `${executionInsightId ?? "run"}:${result.NODE_ID}:${iter.index}`;
 												const isIterationExpanded =

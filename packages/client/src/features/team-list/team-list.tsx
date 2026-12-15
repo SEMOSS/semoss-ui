@@ -133,7 +133,7 @@ export const TeamList = ({
 				</Alert>
 			) : null}
 
-			<div className="overflow-hidden rounded-lg border">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
 				<div className="overflow-x-auto">
 					<Table>
 						<TableHeader>
@@ -239,7 +239,7 @@ export const TeamList = ({
 												Loading teams...
 											</p>
 										) : error ? null : (
-											<div className="flex flex-col items-center gap-2 text-center">
+											<div className="flex flex-col items-center gap-2 text-center whitespace-normal">
 												<Users
 													className="text-muted-foreground size-5"
 													aria-hidden
@@ -275,7 +275,7 @@ export const TeamList = ({
 					</Table>
 				</div>
 				<TablePagination
-					className="border-t px-4 py-3"
+					className="border-edge border-t px-4 py-3"
 					startRow={pagination.startRow}
 					endRow={pagination.endRow}
 					totalCount={totalCount}

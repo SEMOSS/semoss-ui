@@ -205,7 +205,7 @@
 			"imageDarkHint": "Shown on dark pages. Empty uses the background image.",
 			"tokens": "Tokens",
 			"tokensHint": "Override design tokens for light and dark pages. None are overridden by default.",
-			"imageHint": "The image behind the glass surfaces. Empty keeps the built-in scene.",
+			"imageHint": "The image behind the translucent surfaces. Empty keeps the built-in scene.",
 			"illustrations": {
 				"landing": "Landing Illustration",
 				"landingDark": "Dark Mode Landing Illustration",

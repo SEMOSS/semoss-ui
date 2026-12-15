@@ -3,7 +3,7 @@ export type PlatformThemeTokenGroup =
 	| "surface"
 	| "action"
 	| "status"
-	| "glass"
+	| "material"
 	| "chart"
 	| "sidebar";
 
@@ -27,14 +27,20 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 	{
 		name: "card",
 		group: "surface",
-		light: "rgb(255 255 255 / 0.74)",
-		dark: "rgb(50 50 58 / 0.72)",
+		light: "rgb(255 255 255 / 0.62)",
+		dark: "rgb(50 50 58 / 0.66)",
 	},
 	{
 		name: "card-foreground",
 		group: "surface",
 		light: "#1c1c1e",
 		dark: "#f5f5f7",
+	},
+	{
+		name: "card-solid",
+		group: "surface",
+		light: "#fafafb",
+		dark: "#2b2c33",
 	},
 	{
 		name: "popover",
@@ -61,6 +67,12 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 		dark: "#a1a1a8",
 	},
 	{
+		name: "track",
+		group: "surface",
+		light: "rgb(118 118 128 / 0.2)",
+		dark: "rgb(118 118 128 / 0.36)",
+	},
+	{
 		name: "border",
 		group: "surface",
 		light: "rgb(60 60 67 / 0.16)",
@@ -69,8 +81,8 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 	{
 		name: "input",
 		group: "surface",
-		light: "rgb(60 60 67 / 0.14)",
-		dark: "rgb(255 255 255 / 0.14)",
+		light: "rgb(60 60 67 / 0.58)",
+		dark: "rgb(255 255 255 / 0.42)",
 	},
 	{ name: "primary", group: "action", light: "#1c1c1e", dark: "#f5f5f7" },
 	{
@@ -82,8 +94,8 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 	{
 		name: "secondary",
 		group: "action",
-		light: "rgb(255 255 255 / 0.55)",
-		dark: "rgb(255 255 255 / 0.08)",
+		light: "rgb(118 118 128 / 0.14)",
+		dark: "rgb(118 118 128 / 0.28)",
 	},
 	{
 		name: "secondary-foreground",
@@ -115,22 +127,22 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 	{ name: "warning", group: "status", light: "#954b00", dark: "#ffb340" },
 	{ name: "info", group: "status", light: "#0a5cc2", dark: "#7dc2ff" },
 	{
-		name: "glass",
-		group: "glass",
+		name: "control",
+		group: "material",
 		light: "rgb(255 255 255 / 0.6)",
 		dark: "rgb(44 44 50 / 0.55)",
 	},
 	{
-		name: "glass-edge",
-		group: "glass",
+		name: "edge",
+		group: "material",
 		light: "rgb(255 255 255 / 0.85)",
 		dark: "rgb(255 255 255 / 0.1)",
 	},
 	{
 		name: "scrim",
-		group: "glass",
-		light: "rgb(40 50 90 / 0.14)",
-		dark: "rgb(0 0 0 / 0.45)",
+		group: "material",
+		light: "rgb(0 0 0 / 0.32)",
+		dark: "rgb(0 0 0 / 0.55)",
 	},
 	{ name: "chart-1", group: "chart", light: "#4888fe", dark: "#5e9cfe" },
 	{ name: "chart-2", group: "chart", light: "#d47304", dark: "#df8417" },
@@ -148,8 +160,8 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 	{
 		name: "sidebar",
 		group: "sidebar",
-		light: "rgb(255 255 255 / 0.74)",
-		dark: "rgb(50 50 58 / 0.72)",
+		light: "rgb(255 255 255 / 0.62)",
+		dark: "rgb(50 50 58 / 0.66)",
 	},
 	{
 		name: "sidebar-foreground",

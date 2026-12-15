@@ -31,7 +31,7 @@ function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
 }
 
 /**
- * The menu popup on the board's popover glass: `rounded-2xl`, `p-1`, at least 192px wide (or the
+ * The menu popup on the board's popover level: `rounded-2xl`, `p-1`, at least 192px wide (or the
  * trigger's width). Positioner props are lifted onto Content so callers set placement in one place.
  */
 function DropdownMenuContent({
@@ -137,7 +137,7 @@ function DropdownMenuSub({ ...props }: MenuPrimitive.SubmenuRoot.Props) {
 	);
 }
 
-/** The item that opens a nested menu, with a trailing chevron; stays `muted` while its submenu is open. */
+/** The item that opens a nested menu, with a trailing 14px `muted-foreground` chevron; stays `muted` while its submenu is open. */
 function DropdownMenuSubTrigger({
 	className,
 	inset,
@@ -159,7 +159,7 @@ function DropdownMenuSubTrigger({
 			{...props}
 		>
 			{children}
-			<ChevronRightIcon className="ms-auto rtl:-scale-x-100" />
+			<ChevronRightIcon className="ms-auto size-3.5 rtl:-scale-x-100" />
 		</MenuPrimitive.SubmenuTrigger>
 	);
 }

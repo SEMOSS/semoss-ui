@@ -95,8 +95,8 @@ export const AccessToEnginesTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-col gap-1 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-col gap-1 border-b px-6 py-3">
 					<div className="flex flex-wrap items-center gap-2">
 						<H4 id={headingId}>
 							What This {capitalize(noun)} Can Use
@@ -117,10 +117,7 @@ export const AccessToEnginesTable = ({
 						Control tab.
 					</Muted>
 				</div>
-				<Table
-					className="bg-background rounded-b-xl"
-					aria-labelledby={headingId}
-				>
+				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">

@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 /**
  * Joins its children into one control: the outer ends keep the pill and the inner joins go
  * square. Vertical stacks use `rounded-2xl` (16px) ends, because a full radius on one edge of a
- * wide button scales up past the pill. Joined `secondary` buttons trade their glass edge for the
- * `border` hairline, so the group reads as one glass control with `border` dividers; two joined
- * `default` buttons (a split button) get a `primary-foreground/30` divider.
+ * wide button scales up past the pill. Joined `outline` buttons take the `control` fill and
+ * `shadow-xs`, and joined `secondary` buttons gain the `border` hairline, so the group reads as one
+ * control with `border` dividers; two joined `default` buttons (a split button) get a
+ * `primary-foreground/30` divider.
  */
 const buttonGroupVariants = cva(
-	"*:data-[variant=secondary]:border-border flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-full [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
+	"*:data-[variant=secondary]:border-border *:data-[variant=outline]:bg-control flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 *:data-[variant=outline]:shadow-xs has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-full [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
 	{
 		variants: {
 			orientation: {

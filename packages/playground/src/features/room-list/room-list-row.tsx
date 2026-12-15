@@ -91,7 +91,7 @@ export function RoomListRow({
 						render={
 							<Link
 								className={cn(
-									"h-auto flex-col items-start justify-center py-1",
+									"h-auto min-h-8 flex-col items-start justify-center py-1",
 									date && "gap-1",
 								)}
 								to={`/room/${room.ROOM_ID}`}

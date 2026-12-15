@@ -855,7 +855,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 					>
 						<p className="text-sm font-medium">Permissions</p>
 						<div className="space-y-2">
-							<div className="border-border/60 flex items-start justify-between gap-4 rounded-md border p-3">
+							<div className="border-edge flex items-start justify-between gap-4 rounded-md border p-3">
 								<div className="flex items-start gap-3">
 									<Shield className="text-muted-foreground mt-0.5 size-4" />
 									<div>
@@ -884,7 +884,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 								/>
 							</div>
 
-							<div className="border-border/60 flex items-start justify-between gap-4 rounded-md border p-3">
+							<div className="border-edge flex items-start justify-between gap-4 rounded-md border p-3">
 								<div className="flex items-start gap-3">
 									<Upload className="text-muted-foreground mt-0.5 size-4" />
 									<div>
@@ -913,7 +913,7 @@ export const UserAddOverlay = (props: UserAddOverlayProps) => {
 								/>
 							</div>
 
-							<div className="border-border/60 flex items-start justify-between gap-4 rounded-md border p-3">
+							<div className="border-edge flex items-start justify-between gap-4 rounded-md border p-3">
 								<div className="flex items-start gap-3">
 									<Download className="text-muted-foreground mt-0.5 size-4" />
 									<div>

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * A person or agent picture on Base UI's `Avatar`: `sm` 24px (table rows), `default` 32px, `lg`
- * 40px, with a 2px ring in the page colour so overlapping avatars stay separate.
+ * 40px, with a 2px ring in the page colour so overlapping avatars stay separate. It sits on
+ * `card-solid`, so a translucent fallback tint never shows the avatar behind it.
  */
 function Avatar({
 	className,
@@ -19,7 +20,7 @@ function Avatar({
 			data-slot="avatar"
 			data-size={size}
 			className={cn(
-				"group/avatar ring-background relative flex size-8 shrink-0 rounded-full text-xs font-medium ring-2 select-none data-[size=lg]:size-10 data-[size=sm]:size-6",
+				"group/avatar bg-card-solid ring-background relative flex size-8 shrink-0 rounded-full text-xs font-medium ring-2 select-none data-[size=lg]:size-10 data-[size=sm]:size-6",
 				className,
 			)}
 			{...props}

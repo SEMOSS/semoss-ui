@@ -93,7 +93,7 @@ export function TriggerEditPanel({
 	};
 
 	return (
-		<div className="bg-background flex h-full flex-col">
+		<div className="flex h-full flex-col">
 			<div className="flex items-center justify-between border-b px-4 py-3">
 				<div className="flex items-center gap-2">
 					<span className="bg-success/15 flex h-7 w-7 items-center justify-center rounded-lg">
@@ -104,7 +104,7 @@ export function TriggerEditPanel({
 					</span>
 					<span className="text-sm font-semibold">Trigger</span>
 					{readOnly && (
-						<span className="bg-background text-muted-foreground flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs">
+						<span className="bg-background text-muted-foreground border-edge flex items-center gap-1 rounded-xl border px-1.5 py-0.5 text-xs">
 							<Lock className="size-3" aria-hidden />
 							View only
 						</span>
@@ -122,7 +122,7 @@ export function TriggerEditPanel({
 			</div>
 			<div className="flex-1 overflow-y-auto px-4 py-4">
 				<div className="space-y-4">
-					<section className="rounded-lg border p-3">
+					<section className="border-edge rounded-2xl border p-3">
 						<Field>
 							<FieldLabel className="text-xs">
 								Description
@@ -141,7 +141,7 @@ export function TriggerEditPanel({
 						</Field>
 					</section>
 					<section
-						className="space-y-1 rounded-lg border p-3"
+						className="border-edge space-y-1 rounded-2xl border p-3"
 						aria-labelledby={manualTriggerHeadingId}
 					>
 						<h3
@@ -155,7 +155,7 @@ export function TriggerEditPanel({
 						</p>
 					</section>
 					<section
-						className="space-y-3 rounded-lg border p-3"
+						className="border-edge space-y-3 rounded-2xl border p-3"
 						aria-labelledby={scheduleTriggerHeadingId}
 					>
 						<div className="flex items-center justify-between gap-3">
@@ -206,7 +206,7 @@ export function TriggerEditPanel({
 					    so this is shown as upcoming rather than as a control that stores
 					    a setting nothing acts on. */}
 					<section
-						className="bg-muted/30 space-y-1 rounded-lg border border-dashed p-3"
+						className="bg-secondary border-edge space-y-1 rounded-2xl border border-dashed p-3"
 						aria-labelledby={eventTriggerHeadingId}
 					>
 						<h3
@@ -214,7 +214,7 @@ export function TriggerEditPanel({
 							className="text-muted-foreground flex items-center gap-2 text-sm font-medium"
 						>
 							Event Based
-							<span className="bg-background text-muted-foreground rounded-md border px-1.5 py-0.5 text-[10px] font-normal">
+							<span className="bg-background text-muted-foreground border-edge rounded-xl border px-1.5 py-0.5 text-[10px] font-normal">
 								In development
 							</span>
 						</h3>
@@ -223,7 +223,7 @@ export function TriggerEditPanel({
 							not available yet.
 						</p>
 					</section>
-					<div className="space-y-3 rounded-lg border p-3">
+					<div className="border-edge space-y-3 rounded-2xl border p-3">
 						<div>
 							<p className="text-sm font-medium">Global Inputs</p>
 							<p className="text-muted-foreground text-xs">

@@ -122,7 +122,7 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 /**
  * The field's label. Wrapping a whole `Field` in it makes the board's choice card: `rounded-xl`,
  * a `border` edge, 10px by 12px inside; checked (Base UI `data-checked`) takes the `ring`
- * border on a `ring/5` fill.
+ * border on a `ring/5` fill, in light and dark alike.
  */
 function FieldLabel({
 	className,
@@ -134,8 +134,8 @@ function FieldLabel({
 			className={cn(
 				"group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50",
 				"has-[>[data-slot=field]]:border-border has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border *:data-[slot=field]:items-start *:data-[slot=field]:gap-2.5 *:data-[slot=field]:px-3 *:data-[slot=field]:py-2.5",
-				"has-[>[data-slot=field]]:has-data-checked:border-ring has-[>[data-slot=field]]:has-data-checked:bg-ring/5 dark:has-[>[data-slot=field]]:has-data-checked:bg-ring/10",
-				"has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/25 has-[>[data-slot=field]]:has-[:focus-visible]:ring-3",
+				"has-[>[data-slot=field]]:has-data-checked:border-ring has-[>[data-slot=field]]:has-data-checked:bg-ring/5",
+				"has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-offset-background has-[>[data-slot=field]]:has-[:focus-visible]:ring-2 has-[>[data-slot=field]]:has-[:focus-visible]:ring-offset-2",
 				className,
 			)}
 			{...props}

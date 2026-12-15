@@ -85,7 +85,7 @@ export function RunNodeSourceViewer({
 
 	if (viewerState === "empty") {
 		return (
-			<output className="text-muted-foreground rounded-md border border-dashed p-4 text-center text-xs">
+			<output className="text-muted-foreground border-edge rounded-xl border border-dashed p-4 text-center text-xs">
 				No implementation snapshot was retained for this node.
 			</output>
 		);
@@ -93,7 +93,7 @@ export function RunNodeSourceViewer({
 
 	return (
 		<section
-			className="bg-muted/30 focus-visible:outline-ring max-h-[32rem] overflow-auto rounded-md border p-3 focus-visible:outline-2"
+			className="bg-secondary focus-visible:outline-ring border-edge max-h-[32rem] overflow-auto rounded-xl border p-3 focus-visible:outline-2"
 			aria-label={RUN_NODE_VIEW_LABELS.executedSource}
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: the bounded source snapshot must support keyboard scrolling.
 			tabIndex={0}

@@ -52,10 +52,10 @@ export function BriefPanel({
 			</span>
 		) : null;
 	return (
-		// as tall as its row, so the cards beside it end on one line
-		<section aria-labelledby={titleId} className="h-full min-w-0">
+		// sized to its content, as the board draws it: cards beside each other may end on different lines
+		<section aria-labelledby={titleId} className="min-w-0">
 			{plain ? (
-				<div className="flex h-full min-w-0 flex-col gap-3 overflow-hidden px-2 py-1">
+				<div className="flex min-w-0 flex-col gap-3 overflow-hidden px-2 py-1">
 					<header
 						className={cn(
 							"flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2",
@@ -70,7 +70,8 @@ export function BriefPanel({
 			) : (
 				<Card
 					size={dense ? "sm" : "default"}
-					className="h-full min-w-0"
+					// the board pads a Today card 16px on every side
+					className="[--card-spacing:--spacing(4)] min-w-0"
 				>
 					<CardHeader className={cn(hideHeader && "sr-only")}>
 						<CardTitle id={titleId}>{title}</CardTitle>

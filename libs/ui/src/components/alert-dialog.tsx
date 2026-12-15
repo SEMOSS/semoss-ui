@@ -45,8 +45,8 @@ function AlertDialogOverlay({
 }
 
 /**
- * The dialog panel with its backdrop, on the board's overlay glass as Dialog: `rounded-3xl`.
- * `size="default"` is 448px with `p-6`, left-aligned, and a right-aligned footer; `size="sm"` is
+ * The dialog panel with its backdrop, on the board's overlay level as Dialog: `rounded-3xl`.
+ * `size="default"` is 448px with `p-5`, left-aligned, and a right-aligned footer; `size="sm"` is
  * 320px with `p-4`, centred, with the actions stacked full width (confirm on top).
  */
 function AlertDialogContent({
@@ -65,7 +65,7 @@ function AlertDialogContent({
 				className={cn(
 					overlaySurface,
 					centeredPopup,
-					"group/alert-dialog-content gap-3 data-[size=default]:p-6 data-[size=sm]:max-w-xs data-[size=sm]:items-center data-[size=sm]:p-4 data-[size=sm]:text-center data-[size=default]:sm:max-w-md",
+					"group/alert-dialog-content gap-3 data-[size=default]:p-5 data-[size=sm]:max-w-xs data-[size=sm]:items-center data-[size=sm]:p-4 data-[size=sm]:text-center data-[size=default]:sm:max-w-md",
 					className,
 				)}
 				{...props}
@@ -112,8 +112,9 @@ function AlertDialogFooter({
 }
 
 /**
- * The 40px icon tile above the title (`rounded-xl`, 20px icon). `variant="destructive"` tints it
- * for a destructive confirm; the default sits on `muted`.
+ * The 40px icon tile above the title (`rounded-xl`, 20px icon), 12px above it through the popup's
+ * gap. `variant="destructive"` tints it `destructive/10` in both themes for a destructive confirm;
+ * the default sits on `muted`.
  */
 function AlertDialogMedia({
 	className,
@@ -127,7 +128,7 @@ function AlertDialogMedia({
 			data-slot="alert-dialog-media"
 			data-variant={variant}
 			className={cn(
-				"bg-muted text-foreground data-[variant=destructive]:bg-destructive/10 data-[variant=destructive]:text-destructive dark:data-[variant=destructive]:bg-destructive/20 mb-2 inline-flex size-10 shrink-0 items-center justify-center rounded-xl *:[svg:not([class*='size-'])]:size-5",
+				"bg-muted text-foreground data-[variant=destructive]:bg-destructive/10 data-[variant=destructive]:text-destructive inline-flex size-10 shrink-0 items-center justify-center rounded-xl *:[svg:not([class*='size-'])]:size-5",
 				className,
 			)}
 			{...props}

@@ -38,7 +38,7 @@ should be folded into that consumer ([Fold Single-Use Pieces](../docs/standards/
      `asChild` or Radix `Slot`.
    - Compose classes with `cn(...)`, passing `className` last. Use the internal `@/lib/utils`
      inside `libs/ui` only.
-   - Take glass, focus and invalid rings, popup surfaces, and menu items from `@/lib/recipes`
+   - Take surface blur, focus and invalid rings, popup surfaces, and menu items from `@/lib/recipes`
      or `surfaceVariants`; never copy their classes. Radius and lift are Tailwind's steps.
    - Keep it generic: no `@semoss/*` imports and no SEMOSS domain names; every user-facing
      string is a prop or children.

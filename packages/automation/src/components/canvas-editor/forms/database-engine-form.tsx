@@ -285,7 +285,7 @@ export function DatabaseEngineForm({
 									</div>
 
 									{expandedTables[table.table] && (
-										<div className="bg-muted/10 border-t">
+										<div className="bg-secondary border-t">
 											{table.columns.map((col) => (
 												<button
 													key={col.column}

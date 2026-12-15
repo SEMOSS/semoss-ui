@@ -70,12 +70,12 @@ function toneTile(tone: FlowTone | undefined): string {
 const ICON_TILE =
 	"inline-flex shrink-0 items-center justify-center rounded-xl [&_svg:not([class*='size-'])]:size-4";
 
-/** The selected ring: 2px `ring` plus a 1px `ring/20` halo just outside it. */
+/** The selected ring: the `sm` lift and a 2px `ring` set 2px off the node, like keyboard focus. */
 const SELECTED_RING =
-	"ring-2 ring-ring outline-1 outline-offset-2 outline-ring/20";
+	"shadow-sm ring-2 ring-ring ring-offset-2 ring-offset-background";
 
-/** The ring for a node on the path to the selection. */
-const PATH_RING = "ring-2 ring-primary";
+/** The ring for a node on the path to the selection: the `sm` lift and a 2px `primary` ring. */
+const PATH_RING = "shadow-sm ring-2 ring-primary";
 
 /* -------------------------------------------------------------------------------------------------
  * Canvas, controls, minimap
@@ -95,8 +95,8 @@ type FlowCanvasProps<
 };
 
 /**
- * The workbench card a graph draws on: card fill, blur, `glass-edge` border, lift, and a 24px
- * radius, with no dot grid. Passes every React Flow prop through; `className` sizes the card.
+ * The workbench card a graph draws on: card fill, blur, and `edge` border at a 24px radius, flat
+ * (no lift) and with no dot grid. Passes every React Flow prop through; `className` sizes the card.
  */
 function FlowCanvas<
 	NodeType extends Node = Node,
@@ -114,7 +114,7 @@ function FlowCanvas<
 			data-slot="flow-canvas"
 			className={cn(
 				surfaceVariants({ material: "card" }),
-				"relative size-full min-h-0 overflow-hidden rounded-3xl",
+				"relative size-full min-h-0 overflow-hidden rounded-3xl shadow-none",
 				className,
 			)}
 		>
@@ -155,8 +155,8 @@ const atMaxZoom = (state: ReactFlowState) =>
 	state.transform[2] >= state.maxZoom;
 
 /**
- * The canvas's zoom pill: a glass pill (4px padding) with 32px ghost buttons for zoom out, zoom in, and zoom
- * to fit. Render inside a {@link FlowCanvas} (or any React Flow).
+ * The canvas's zoom pill: a `control` pill (2px padding, 4px gap, `sm` lift) with 28px ghost
+ * buttons for zoom out, zoom in, and zoom to fit. Render inside a {@link FlowCanvas} (or any React Flow).
  */
 function FlowControls({
 	position = "bottom-left",
@@ -175,15 +175,15 @@ function FlowControls({
 			data-slot="flow-controls"
 			position={position}
 			className={cn(
-				surfaceVariants({ material: "glass" }),
-				"m-3! flex items-center gap-1 rounded-full p-1 shadow-sm",
+				surfaceVariants({ material: "control" }),
+				"m-3! flex items-center gap-1 rounded-full p-0.5 shadow-sm",
 				className,
 			)}
 			{...props}
 		>
 			<Button
 				variant="ghost"
-				size="icon"
+				size="icon-sm"
 				aria-label={zoomOutLabel}
 				title={zoomOutLabel}
 				disabled={atMin}
@@ -193,7 +193,7 @@ function FlowControls({
 			</Button>
 			<Button
 				variant="ghost"
-				size="icon"
+				size="icon-sm"
 				aria-label={zoomInLabel}
 				title={zoomInLabel}
 				disabled={atMax}
@@ -203,7 +203,7 @@ function FlowControls({
 			</Button>
 			<Button
 				variant="ghost"
-				size="icon"
+				size="icon-sm"
 				aria-label={fitViewLabel}
 				title={fitViewLabel}
 				onClick={() => void fitView()}
@@ -216,7 +216,7 @@ function FlowControls({
 }
 
 /**
- * The canvas's minimap: a card with a 12px radius, nodes in `muted-foreground` at 40%, and the
+ * The canvas's minimap: a flat card (no lift) with a 12px radius, nodes in `muted-foreground` at 40%, and the
  * viewport outlined by a 1.5px `ring` line. Takes every xyflow `MiniMap` prop.
  */
 function FlowMiniMap({
@@ -233,7 +233,7 @@ function FlowMiniMap({
 			data-slot="flow-minimap"
 			className={cn(
 				surfaceVariants({ material: "card" }),
-				"bg-card! m-3! overflow-hidden rounded-xl",
+				"bg-card! m-3! overflow-hidden rounded-xl shadow-none",
 				className,
 			)}
 			nodeClassName={nodeClassName}
@@ -251,18 +251,18 @@ function FlowMiniMap({
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * A handle's look. `default` is the board's 8px `muted-foreground/60` dot with a 2px background
- * ring; `add` is a 28px popover button that adds a node when clicked (pass `onClick`) and still
+ * A handle's look. `default` is the board's `size-2` `muted-foreground/60` dot laid over
+ * `card-solid` (so edges never show through it) with a `ring-2` in `background`; `add` is a 28px popover button that adds a node when clicked (pass `onClick`) and still
  * connects when dragged; `hidden` keeps the connection point but draws nothing.
  */
 const flowHandleVariants = cva("", {
 	variants: {
 		variant: {
 			default:
-				"bg-muted-foreground/60! ring-background size-2! min-h-0! min-w-0! rounded-full! border-0! ring-2",
+				"bg-card-solid! before:bg-muted-foreground/60 ring-background size-2! min-h-0! min-w-0! rounded-full! border-0! ring-2 before:absolute before:inset-0 before:rounded-full",
 			add: [
 				surfaceVariants({ material: "popover" }),
-				"border-glass-edge! bg-popover! text-muted-foreground hover:border-ring! hover:text-ring pointer-events-auto! flex! size-7! cursor-pointer items-center justify-center rounded-full! border! transition-[color,box-shadow,border-color] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5",
+				"border-edge! bg-popover! text-muted-foreground hover:border-ring! hover:text-ring pointer-events-auto! flex! size-7! cursor-pointer items-center justify-center rounded-full! border! transition-[color,box-shadow,border-color] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5",
 			],
 			hidden: "size-0! min-h-0! min-w-0! border-0! bg-transparent! opacity-0",
 		},
@@ -297,12 +297,12 @@ function FlowHandle({
 /**
  * The round popover buttons that sit on nodes and edges: `xs` 20px (remove a link), `sm` 24px
  * (locked, or an icon in a tone), `default` 28px (add a node). Open (`aria-expanded` or a Base
- * UI popup trigger) draws the focus ring.
+ * UI popup trigger) turns the edge and icon `ring` and draws the 2px focus ring, 2px off.
  */
 const flowButtonVariants = cva(
 	[
 		surfaceVariants({ material: "popover" }),
-		"nodrag nopan text-muted-foreground hover:text-foreground aria-expanded:border-ring aria-expanded:text-ring aria-expanded:ring-ring/20 data-popup-open:border-ring data-popup-open:text-ring data-popup-open:ring-ring/20 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full transition-[color,box-shadow,border-color] disabled:pointer-events-none disabled:opacity-50 aria-expanded:ring-4 data-popup-open:ring-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+		"nodrag nopan text-muted-foreground hover:text-foreground aria-expanded:border-ring aria-expanded:text-ring aria-expanded:ring-ring aria-expanded:ring-offset-background data-popup-open:border-ring data-popup-open:text-ring data-popup-open:ring-ring data-popup-open:ring-offset-background inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full transition-[color,box-shadow,border-color] disabled:pointer-events-none disabled:opacity-50 aria-expanded:ring-2 aria-expanded:ring-offset-2 data-popup-open:ring-2 data-popup-open:ring-offset-2 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 		focusRing,
 	],
 	{
@@ -349,22 +349,23 @@ function FlowButton({
  * -----------------------------------------------------------------------------------------------*/
 
 /**
- * A node shell's state: the card material at a 16px radius, and a 2px ring in the status colour.
- * Running adds the large lift and the ring sweep behind the card (drawn by {@link FlowNode}).
+ * A node shell's state: the card material at a 16px radius, flat while idle; a status adds the
+ * `sm` lift and a 2px ring in the status colour. Running takes the large lift instead, and the
+ * ring sweep behind the card (drawn by {@link FlowNode}).
  */
 const flowNodeVariants = cva(
 	[
 		surfaceVariants({ material: "card" }),
-		"in-focus-visible:ring-ring/25 relative transition-[box-shadow,opacity] in-focus-visible:ring-3",
+		"in-focus-visible:ring-ring in-focus-visible:ring-offset-background relative transition-[box-shadow,opacity] in-focus-visible:ring-2 in-focus-visible:ring-offset-2",
 	],
 	{
 		variants: {
 			status: {
-				idle: "",
+				idle: "shadow-none",
 				running: "ring-ring shadow-lg ring-2",
-				done: "ring-success/70 ring-2",
-				failed: "ring-destructive/75 ring-2",
-				waiting: "ring-warning/70 ring-2",
+				done: "ring-success/70 shadow-sm ring-2",
+				failed: "ring-destructive/75 shadow-sm ring-2",
+				waiting: "ring-warning/70 shadow-sm ring-2",
 			},
 		},
 		defaultVariants: { status: "idle" },
@@ -398,7 +399,7 @@ interface FlowNodeProps extends Omit<ComponentProps<"div">, "title"> {
 	icon?: ReactNode;
 	/** The chart slot for the icon tile; muted when left out. */
 	tone?: FlowTone;
-	/** The node's name, 14px medium, truncated. */
+	/** The node's name, 14/20 medium, truncated. */
 	title?: ReactNode;
 	/** A line under the title, 12px muted, truncated. */
 	description?: ReactNode;
@@ -555,8 +556,10 @@ function FlowNode({
 				data-slot="flow-node-shell"
 				className={cn(
 					flowNodeVariants({ status }),
-					"flex min-h-14 flex-col justify-center gap-2 rounded-2xl px-3 py-2.5",
+					"flex min-h-14 flex-col justify-center gap-2 rounded-2xl px-3 py-1.5 has-data-[slot=flow-node-outputs]:py-2.5",
 					ringClass,
+					// A selected or on-path ring brings the `sm` lift; a running node keeps its large one.
+					ringClass && status === "running" && "shadow-lg",
 				)}
 			>
 				<div className="flex min-w-0 items-center gap-2.5">
@@ -572,7 +575,7 @@ function FlowNode({
 					<div className="min-w-0 flex-1">
 						<div
 							data-slot="flow-node-title"
-							className="truncate text-sm leading-snug font-medium"
+							className="truncate text-sm leading-5 font-medium"
 						>
 							{title}
 						</div>
@@ -909,7 +912,7 @@ type FlowEdgeProps = Omit<EdgeProps<Edge<FlowEdgeData>>, "pathOptions"> &
 
 /** The stroke for each state: colour and width, with `!` because xyflow's path rule is unlayered. */
 const EDGE_STROKE = {
-	idle: "stroke-muted-foreground/55! stroke-[1.5]!",
+	idle: "stroke-muted-foreground/60! stroke-[1.5]!",
 	path: "stroke-primary! stroke-2!",
 	running: "stroke-ring! stroke-2!",
 	done: "stroke-success! stroke-2!",
@@ -918,7 +921,7 @@ const EDGE_STROKE = {
 } as const;
 
 const EDGE_ARROW_FILL = {
-	idle: "fill-muted-foreground/55",
+	idle: "fill-muted-foreground/60",
 	path: "fill-primary",
 	running: "fill-ring",
 	done: "fill-success",
@@ -928,7 +931,7 @@ const EDGE_ARROW_FILL = {
 
 /**
  * A link between nodes: a bezier, smooth-step, or straight path stroked by state (default
- * `muted-foreground` 55% at 1.5px; selected or on-path `primary` 2.5px; running, done, failed,
+ * `muted-foreground` 60% at 1.5px; selected or on-path `primary` 2px; running, done, failed,
  * waiting 2px in the status colour), optionally dashed, with an 8x9 arrowhead. Register it as an
  * edge type, or wrap it to add midpoint content as `children`.
  */

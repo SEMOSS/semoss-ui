@@ -152,7 +152,7 @@ const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 					<div
 						key={call.id}
 						className={cn(
-							"rounded-lg border p-2",
+							"border-edge rounded-2xl border p-2",
 							isActive && "border-ring/60 bg-ring/5",
 						)}
 					>
@@ -180,7 +180,7 @@ const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 								/>
 							)}
 						</div>
-						<CodeContainer className="bg-muted mt-1.5 max-h-40 overflow-auto">
+						<CodeContainer className="bg-secondary mt-1.5 max-h-40 overflow-auto">
 							<Code
 								code={JSON.stringify(
 									{
@@ -396,7 +396,7 @@ export function AgentRunDialog({
 		<>
 			<Dialog open={open} onOpenChange={onOpenChange}>
 				<DialogContent className="max-w-6xl p-0 sm:max-w-6xl">
-					<DialogHeader className="border-border border-b px-4 py-3">
+					<DialogHeader className="border-edge border-b px-4 py-3">
 						<div className="flex flex-wrap items-center justify-between gap-3 pr-8">
 							<div className="min-w-0">
 								<DialogTitle className="flex items-center gap-2">
@@ -409,7 +409,7 @@ export function AgentRunDialog({
 							</div>
 							{snapshot ? (
 								<span
-									className={`rounded-md border px-2 py-1 text-xs ${agentRunStatusClass(snapshot.status)}`}
+									className={`border-edge rounded-xl border px-2 py-1 text-xs ${agentRunStatusClass(snapshot.status)}`}
 								>
 									{agentRunStatusLabel(snapshot.status)}
 								</span>
@@ -524,7 +524,7 @@ export function AgentRunDialog({
 								</section>
 								<aside className="min-w-0 space-y-4 lg:col-span-2">
 									<section
-										className="border-border bg-card rounded-lg border p-3"
+										className="border-edge bg-secondary rounded-2xl border p-3"
 										aria-live="polite"
 									>
 										{selection.kind === "toolGroup" ? (
@@ -537,7 +537,7 @@ export function AgentRunDialog({
 													{selectionDetails?.title}
 												</p>
 												{selectionDetails ? (
-													<CodeContainer className="bg-muted mt-2 max-h-48 overflow-auto">
+													<CodeContainer className="bg-secondary mt-2 max-h-48 overflow-auto">
 														<Code
 															code={
 																selectionDetails.content
@@ -561,7 +561,7 @@ export function AgentRunDialog({
 										>
 											Activity
 										</p>
-										<div className="border-border mt-2 max-h-64 space-y-1 overflow-auto rounded-lg border p-2">
+										<div className="border-edge mt-2 max-h-64 space-y-1 overflow-auto rounded-2xl border p-2">
 											{toolGroups.length === 0 ? (
 												<p className="text-muted-foreground p-2 text-xs">
 													No activity has been
@@ -659,7 +659,7 @@ export function AgentRunDialog({
 						) : null}
 					</div>
 
-					<DialogFooter className="border-border border-t px-4 py-3">
+					<DialogFooter className="border-edge border-t px-4 py-3">
 						{resumingAutomation ? (
 							<span className="text-muted-foreground mr-auto flex items-center gap-2 text-xs">
 								<Spinner className="size-4" />

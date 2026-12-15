@@ -548,7 +548,7 @@ const NO_THEME: Record<string, unknown> = {};
 
 /**
  * Read a saved theme. Anything that is not a version 2 platform theme gives the defaults, which is
- * how themes from before the glass design are reset. Every value is checked: a colour or image
+ * how themes from before the current design are reset. Every value is checked: a colour or image
  * that could carry anything but itself is dropped, and unknown keys are left out.
  *
  * @param value - The parsed `THEME_MAP`, or anything else.

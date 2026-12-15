@@ -105,7 +105,7 @@ export function StringListInput({
 							<div
 								// biome-ignore lint/suspicious/noArrayIndexKey: Config values have no persisted identity and rows cannot be reordered.
 								key={`${itemLabel}-${index}`}
-								className="bg-card flex items-end gap-2 rounded-lg border p-2"
+								className="bg-secondary border-edge flex items-end gap-2 rounded-2xl border p-2"
 							>
 								<div className="min-w-0 flex-1">
 									<PillInput

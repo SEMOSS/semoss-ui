@@ -63,7 +63,7 @@ function NavigationMenuItem({
 
 /** The navigation trigger look, for links styled as top-level triggers: as Menubar's triggers. */
 const navigationMenuTriggerStyle = cva([
-	"group/navigation-menu-trigger hover:bg-muted data-popup-open:bg-popover inline-flex h-7 w-max items-center justify-center rounded-full px-3 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+	"group/navigation-menu-trigger hover:bg-muted data-popup-open:bg-accent inline-flex h-7 w-max items-center justify-center rounded-full px-3 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
 	focusRing,
 ]);
 
@@ -105,7 +105,7 @@ function NavigationMenuContent({
 	);
 }
 
-/** Places the shared popup on the board's popover glass, `rounded-2xl`; it animates size and position between items. */
+/** Places the shared popup on the board's popover level, `rounded-2xl`; it animates size and position between items. */
 function NavigationMenuPositioner({
 	className,
 	side = "bottom",

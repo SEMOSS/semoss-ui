@@ -1,7 +1,7 @@
 import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-/** Display heading for branded surfaces only (`text-6xl` 600, tight tracking); pages start at `H2`. */
+/** Display heading for branded surfaces only (`text-5xl`, 48/48, 600, tight tracking); pages start at `H2`. */
 export const H1 = forwardRef<
 	HTMLHeadingElement,
 	HTMLAttributes<HTMLHeadingElement>
@@ -9,13 +9,13 @@ export const H1 = forwardRef<
 	<h1
 		ref={ref}
 		data-slot="typography-h1"
-		className={cn("text-6xl font-semibold tracking-tight", className)}
+		className={cn("text-5xl font-semibold tracking-tight", className)}
 		{...props}
 	/>
 ));
 H1.displayName = "H1";
 
-/** Page title, one per page: `text-4xl` 600, tight tracking. */
+/** Page title, one per page: `text-3xl` (30/36) 600, tight tracking. */
 export const H2 = forwardRef<
 	HTMLHeadingElement,
 	HTMLAttributes<HTMLHeadingElement>
@@ -23,7 +23,7 @@ export const H2 = forwardRef<
 	<h2
 		ref={ref}
 		data-slot="typography-h2"
-		className={cn("text-4xl font-semibold tracking-tight", className)}
+		className={cn("text-3xl font-semibold tracking-tight", className)}
 		{...props}
 	/>
 ));
@@ -114,7 +114,7 @@ Small.displayName = "Small";
 
 /**
  * Captions and metadata: `text-xs` 400 in `muted-foreground`. Use on `card` or `popover`, never straight on the backdrop scene,
- * where 12px muted text loses contrast.
+ * where muted `text-xs` loses contrast.
  */
 export const Muted = forwardRef<
 	HTMLSpanElement,
@@ -146,7 +146,7 @@ export const Overline = forwardRef<
 ));
 Overline.displayName = "Overline";
 
-/** Code inside running text: `text-xs` mono on `muted`, `rounded-md` (6px), `px-1.5 py-0.5`. */
+/** Code inside running text: `text-xs` mono on `muted`, `rounded-md`, `px-1.5 py-0.5`. */
 export const InlineCode = forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(
 	({ className, ...props }, ref) => (
 		<code
@@ -164,7 +164,7 @@ InlineCode.displayName = "InlineCode";
 
 /**
  * A block of code on the same `muted` material as `InlineCode`, in both themes: `text-xs` mono
- * on a 20px line, `rounded-xl` (12px), `px-2.5 py-1.5`.
+ * on a `leading-5` line, `rounded-xl`, `px-2.5 py-1.5`.
  */
 export const MultilineCode = forwardRef<
 	HTMLPreElement,

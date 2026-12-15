@@ -38,7 +38,7 @@ const segmentedGroupVariants = cva("data-disabled:opacity-50", {
 /**
  * One segment of a joined group: one step shorter than the matching Toggle (`sm` h-6, `default`
  * h-7, `lg` h-8) so the track lines up with Buttons. In the `muted` track the pressed segment is the
- * selected pill (`popover`, `shadow-sm`, inset glass edge); in `outline` it is a flat `popover`
+ * selected pill (`popover`, `shadow-sm`, inset `edge` ring); in `outline` it is a flat `popover`
  * fill between `border` dividers.
  */
 const segmentVariants = cva(

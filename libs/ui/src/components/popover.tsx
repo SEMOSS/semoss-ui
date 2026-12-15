@@ -14,7 +14,7 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 }
 
 /**
- * The Popover panel on the board's popover glass: `rounded-2xl`, `p-3`, 288px wide. Positioner
+ * The Popover panel on the board's popover level: `rounded-2xl`, `p-3`, 288px wide. Positioner
  * props (`side`, `align`, offsets, `anchor`) are lifted onto Content so callers set placement in
  * one place; `align` is `start`, `center` (default), or `end`. Pass `anchor` (an element, a ref,
  * or a virtual element) to open against something other than the trigger.

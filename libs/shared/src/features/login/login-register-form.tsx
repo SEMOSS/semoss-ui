@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
 import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
 import { Spinner } from "@semoss/ui/spinner";
+import { H2 } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** Translates a `login` namespace key; the hook's `t` scoped to that namespace. */
@@ -137,9 +138,7 @@ export function LoginRegisterForm({
 	return (
 		<Form form={form} onSubmit={handleSubmit}>
 			<div className="flex flex-col items-center gap-1 text-center">
-				<h1 className="text-2xl font-semibold">
-					{t("register.title")}
-				</h1>
+				<H2>{t("register.title")}</H2>
 				<p className="text-muted-foreground text-sm text-balance">
 					{t("register.description")}
 				</p>

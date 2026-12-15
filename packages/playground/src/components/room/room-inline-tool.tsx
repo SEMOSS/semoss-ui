@@ -40,7 +40,7 @@ export const RoomInlineTool: React.FC<RoomInlineToolProps> = observer(
 				/>
 
 				<div
-					className={`border-border bg-glass flex flex-col overflow-hidden rounded-lg border shadow-sm transition-all duration-200 ease-in-out ${tool.isExpanded ? "fixed inset-4 z-50" : "h-full w-full"}`}
+					className={`border-border bg-control flex flex-col overflow-hidden rounded-lg border shadow-sm transition-all duration-200 ease-in-out ${tool.isExpanded ? "fixed inset-4 z-50" : "h-full w-full"}`}
 				>
 					{tool.isExpanded && (
 						<div className="border-b-input flex h-12.5 w-full flex-row items-center justify-end gap-1.5 overflow-hidden border-b pe-2">

@@ -424,7 +424,7 @@ export const NotebookCell: React.FC<NotebookCellProps> = ({
 					{showToolbar && (
 						<div
 							className={cn(
-								surfaceVariants({ material: "glass" }),
+								surfaceVariants({ material: "control" }),
 								"absolute -top-3 right-0 z-20 flex items-center gap-0.5 rounded-lg p-0.5 transition-opacity",
 								isActive
 									? "opacity-100"

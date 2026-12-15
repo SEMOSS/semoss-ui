@@ -15,15 +15,20 @@ Env.update({
 	MODULE: Env.MODULE || import.meta.env.MODULE || "/Monolith",
 });
 
+// create a new i18n instance for the playground. Languages load lazily (one
+// chunk per language) via the builder's dynamic backend.
 const i18nBuilder = new I18nBuilder(playgroundResources);
+const i18n = i18nBuilder.i18n;
 
+// Awaited by main.tsx before the first render so the active language is present.
+export const i18nReady = i18nBuilder.ready;
 /**
  * The collaboration app's root. The file panels need no provider here: they
  * read resource permissions from the SDK's `Session.permissions`. The app's
  * insight is made by `AuthorizedLayout` once the user signs in.
  */
 export const App = () => (
-	<I18nextProvider i18n={i18nBuilder.i18n}>
+	<I18nextProvider i18n={i18n}>
 		<ThemeProvider storageKey="smss-ui-theme-collaboration">
 			<PlatformTheme app="collaboration" />
 			<div className="min-h-screen">

@@ -44,8 +44,8 @@ interface TreeViewProps<T = unknown>
 }
 
 /**
- * A controlled tree of `TreeViewItem`s. The host owns which ids are expanded, so it can load
- * children lazily and persist expansion.
+ * A controlled tree of `TreeViewItem`s, its rows 1px apart. The host owns which ids are
+ * expanded, so it can load children lazily and persist expansion.
  */
 function TreeView<T>({
 	children,
@@ -70,7 +70,10 @@ function TreeView<T>({
 			<div
 				role="tree"
 				data-slot="tree-view"
-				className={cn("m-0 list-none p-0", className)}
+				className={cn(
+					"m-0 flex list-none flex-col gap-px p-0",
+					className,
+				)}
 				tabIndex={0}
 				{...otherProps}
 			>
@@ -106,7 +109,8 @@ interface TreeViewItemProps<T = unknown>
 /**
  * One node of a `TreeView`: the board's `rounded-xl` row, 6px by 8px inside, indented 16px per
  * level; a 16px chevron slot, then the optional icon and the label. Hover is a faint `muted`
- * wash, selected the full `muted` fill. Children render indented below it when expanded. A quick
+ * wash (5% grey in both themes, hence `muted/40` light and `muted/20` dark), selected the full
+ * `muted` fill. Children render indented below it when expanded. A quick
  * second click is a double-click and replaces the select.
  */
 const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
@@ -179,7 +183,7 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 			data-slot="tree-view-item"
 			aria-expanded={hasChildren ? isExpanded : undefined}
 			aria-selected={selected}
-			className={cn("flex flex-col", className)}
+			className={cn("flex flex-col gap-px", className)}
 			tabIndex={-1}
 			{...otherProps}
 		>
@@ -187,7 +191,7 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 				data-slot="tree-view-row"
 				data-selected={selected || undefined}
 				className={cn(
-					"hover:bg-muted/40 data-selected:bg-muted has-[[data-slot=tree-view-label]:focus-visible]:ring-ring/25 flex w-full cursor-pointer items-center gap-1 rounded-xl py-1.5 pe-2 text-sm leading-5 transition-[color,background-color,box-shadow] has-[[data-slot=tree-view-label]:focus-visible]:ring-3 data-selected:font-medium",
+					"hover:bg-muted/40 dark:hover:bg-muted/20 data-selected:bg-muted has-[[data-slot=tree-view-label]:focus-visible]:ring-ring has-[[data-slot=tree-view-label]:focus-visible]:ring-offset-background flex w-full cursor-pointer items-center gap-1 rounded-xl py-1.5 pe-2 text-sm leading-5 transition-[color,background-color,box-shadow] has-[[data-slot=tree-view-label]:focus-visible]:ring-2 has-[[data-slot=tree-view-label]:focus-visible]:ring-offset-2 data-selected:font-medium",
 					rowClassName,
 				)}
 				// `paddingInlineStart` flips with writing direction so the
@@ -250,7 +254,12 @@ const TreeViewItem = React.forwardRef(function TreeViewItem<T>(
 			</div>
 			{isExpanded && hasChildren && (
 				<DepthContext.Provider value={depth + 1}>
-					<ul data-slot="tree-view-group">{children}</ul>
+					<ul
+						data-slot="tree-view-group"
+						className="flex flex-col gap-px"
+					>
+						{children}
+					</ul>
 				</DepthContext.Provider>
 			)}
 		</li>

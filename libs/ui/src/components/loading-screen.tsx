@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { Spinner } from "@/components/spinner";
-import { glassBlur } from "@/lib/recipes";
+import { surfaceBlur } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /** What `useLoadingScreen` returns. */
@@ -89,8 +89,8 @@ function LoadingScreenRoot({ relative = false, children }: LoadingScreenProps) {
 					<div
 						data-slot="loading-screen-panel"
 						className={cn(
-							"border-glass-edge bg-glass text-foreground flex min-w-56 flex-col items-center gap-1.5 rounded-2xl border px-6 py-5 text-center",
-							glassBlur,
+							"border-edge bg-control text-foreground flex min-w-56 flex-col items-center gap-1.5 rounded-2xl border px-6 py-5 text-center",
+							surfaceBlur,
 						)}
 					>
 						<Spinner size="lg" aria-hidden="true" />
@@ -131,7 +131,7 @@ function LoadingScreenTrigger({ message, description }: TriggerProps) {
  * A loading overlay laid over its children, which stay mounted underneath, so a refresh never
  * rebuilds what it covers. It dims with the `scrim` token and covers the viewport, or its nearest
  * positioned parent with `relative`; the spinner, message, and description sit on the board's
- * glass panel (`glass` fill, glass edge, 24px blur, `rounded-2xl`). `LoadingScreen.Trigger`
+ * translucent panel (`control` fill, `edge` border, 12px blur, `rounded-2xl`). `LoadingScreen.Trigger`
  * shows it for as long as the trigger is rendered.
  *
  * It sits at `z-100`: every other overlay here (dialog, sheet, popover, menu, tooltip) is `z-50`

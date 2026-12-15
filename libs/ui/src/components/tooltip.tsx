@@ -25,7 +25,7 @@ function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
 }
 
 /**
- * The Tooltip bubble, inverted (`foreground` fill, `background` text) so it reads above any glass:
+ * The Tooltip bubble, inverted (`foreground` fill, `background` text) so it reads above any surface:
  * 12px medium, `rounded-lg`, 4/8 padding, with an 8px arrow in the same fill on any `side`. A
  * `Kbd` inside shows as a 70% shortcut hint.
  */

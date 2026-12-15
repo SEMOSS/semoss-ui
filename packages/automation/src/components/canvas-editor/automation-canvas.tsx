@@ -4594,7 +4594,7 @@ export const AutomationCanvasContent = forwardRef<
 									<div
 										className={cn(
 											surfaceVariants({
-												material: "glass",
+												material: "control",
 											}),
 											"absolute top-3 right-3 z-30 items-center gap-1 rounded-full p-1",
 											(readOnly &&
@@ -4785,7 +4785,7 @@ export const AutomationCanvasContent = forwardRef<
 											<div
 												className={cn(
 													surfaceVariants({
-														material: "glass",
+														material: "control",
 													}),
 													"flex rounded-full p-1",
 												)}
@@ -4822,7 +4822,7 @@ export const AutomationCanvasContent = forwardRef<
 												}
 												className={cn(
 													surfaceVariants({
-														material: "glass",
+														material: "control",
 													}),
 													"rounded-full p-0.5",
 												)}

@@ -473,7 +473,7 @@ export function NodeEditDrawer({
 						)}
 
 						{showConversionPrompt && (
-							<div className="bg-muted/30 space-y-3 rounded-lg border p-3">
+							<div className="bg-secondary border-edge space-y-3 rounded-2xl border p-3">
 								<div>
 									<p className="text-xs font-medium">
 										Type-owned execution is active
@@ -579,7 +579,7 @@ export function NodeEditDrawer({
 										)}
 									</div>
 								</div>
-								<div className="bg-muted/30 relative h-75 overflow-visible rounded-lg border">
+								<div className="relative h-75 overflow-visible">
 									<div
 										className={
 											pythonFileOpen
@@ -621,7 +621,7 @@ export function NodeEditDrawer({
 													// guaranteed to be, which threw the tooltip out
 													// of alignment with the actual cursor.
 													<div
-														className="bg-popover text-popover-foreground pointer-events-none fixed z-9999 rounded-md border px-2 py-1 text-xs whitespace-nowrap shadow-md"
+														className="bg-popover text-popover-foreground border-edge pointer-events-none fixed z-9999 rounded-xl border px-2 py-1 text-xs whitespace-nowrap shadow-md"
 														style={{
 															left:
 																pythonLockPointer.x +

@@ -55,7 +55,7 @@ function BreadcrumbLink({
 		props: mergeProps<"a">(
 			{
 				className: cn(
-					"hover:text-foreground focus-visible:ring-ring/25 rounded-sm transition-colors outline-none focus-visible:ring-3",
+					"hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
 					className,
 				),
 			},

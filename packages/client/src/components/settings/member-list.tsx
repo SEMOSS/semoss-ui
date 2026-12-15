@@ -96,8 +96,8 @@ export const MemberList = ({
 	};
 
 	return (
-		<Card className="border-border/60 flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0">
-			<div className="border-border/60 flex flex-col gap-2 border-b p-3">
+		<Card className="border-edge flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0">
+			<div className="border-edge flex flex-col gap-2 border-b p-3">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<div className="flex items-center gap-2">
 						<span className="text-sm font-semibold">Members</span>
@@ -149,7 +149,7 @@ export const MemberList = ({
 								key={`${user.type}:${user.id}`}
 								type="button"
 								data-state={isSelected ? "selected" : undefined}
-								className={`border-border/40 hover:bg-accent flex w-full items-center gap-2.5 border-b px-3 py-2 text-start ${
+								className={`border-edge hover:bg-accent flex w-full items-center gap-2.5 border-b px-3 py-2 text-start ${
 									isSelected ? "bg-accent" : ""
 								}`}
 								onClick={() => onSelectUser(user)}
@@ -202,7 +202,7 @@ export const MemberList = ({
 			</div>
 
 			{totalPages > 1 ? (
-				<div className="border-border/60 flex items-center justify-between gap-2 border-t p-3">
+				<div className="border-edge flex items-center justify-between gap-2 border-t p-3">
 					<Button
 						variant="outline"
 						size="sm"

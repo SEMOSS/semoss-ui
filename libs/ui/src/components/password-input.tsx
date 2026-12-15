@@ -22,7 +22,7 @@ type PasswordInputProps = Omit<React.ComponentProps<"input">, "type"> & {
 
 /**
  * A password field: the board's InputGroup with a lock addon at the start and an `icon-xs`
- * InputGroupButton at the end that shows or hides the text (eye and eye-off). The toggle's label
+ * InputGroupButton 4px from the end that shows or hides the text (eye and eye-off). The toggle's label
  * names the action it takes, so it carries no `aria-pressed` (a changing name plus a pressed
  * state reads twice). Every `<input>` prop (`value`,
  * `onChange`, `autoComplete`, `aria-*`, `ref`) lands on the input. Use it instead of a bare
@@ -56,7 +56,7 @@ function PasswordInput({
 				type={visible ? "text" : "password"}
 				disabled={disabled}
 			/>
-			<InputGroupAddon align="inline-end">
+			<InputGroupAddon align="inline-end" className="pe-1">
 				<InputGroupButton
 					size="icon-xs"
 					aria-label={visible ? hideLabel : showLabel}

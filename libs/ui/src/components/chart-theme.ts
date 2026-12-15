@@ -32,7 +32,8 @@ export interface ChartItemStyle {
 /** Defaults for one axis type (`categoryAxis`, `valueAxis`, `timeAxis`, `logAxis`). */
 export interface ChartAxisTheme {
 	axisLine: { lineStyle: ChartLineStyle };
-	axisTick: { lineStyle: ChartLineStyle };
+	/** Hidden: the board draws no ticks, only the baseline and gridlines. */
+	axisTick: { show?: boolean; lineStyle: ChartLineStyle };
 	splitLine: { lineStyle: ChartLineStyle };
 	axisLabel: ChartTextStyle;
 }
@@ -43,7 +44,7 @@ export interface ChartAxisPointerTheme {
 	crossStyle: ChartLineStyle;
 }
 
-/** The glass tooltip; `extraCssText` only applies with echarts' default HTML render mode. */
+/** The popover-level tooltip; `extraCssText` only applies with echarts' default HTML render mode. */
 export interface ChartTooltipTheme {
 	backgroundColor: string;
 	borderColor: string;
@@ -74,6 +75,8 @@ export interface ChartTheme {
 		icon: "roundRect";
 		itemWidth: number;
 		itemHeight: number;
+		/** Space between legend items. */
+		itemGap?: number;
 		itemStyle: ChartItemStyle;
 		textStyle: ChartTextStyle;
 	};
@@ -100,11 +103,14 @@ const BAR_RADIUS = 4;
 const SYMBOL_SIZE = 9;
 const MARK_GAP = 2;
 const POINTER_OPACITY = 0.3;
-// The popover material: 40px blur and the `md` lift. The shadow reads the CSS
-// variable so it follows the theme without a re-register.
+// Horizontal space between legend items.
+const LEGEND_GAP = 14;
+// The popover material: the 16px frost (`backdrop-blur-lg backdrop-saturate-140`)
+// and the `md` lift. The shadow reads the CSS variable so it follows the theme
+// without a re-register.
 const TOOLTIP_CSS = [
-	"backdrop-filter: blur(40px) saturate(1.5)",
-	"-webkit-backdrop-filter: blur(40px) saturate(1.5)",
+	"backdrop-filter: blur(16px) saturate(1.4)",
+	"-webkit-backdrop-filter: blur(16px) saturate(1.4)",
 	"box-shadow: var(--shadow-md)",
 	"font-variant-numeric: tabular-nums",
 ].join("; ");
@@ -164,7 +170,13 @@ export function chartSeriesColor(tokens: ChartTokens, index: number): string {
 export function createChartTheme(tokens?: ChartTokens): ChartTheme {
 	const resolved = tokens ?? readChartTokens(document.documentElement);
 	const fontFamily = resolved.fontSans || resolved.fontFamily;
+	// Gridlines are `border`; the baseline is `foreground` at 30%, like the pointer.
 	const rule: ChartLineStyle = { color: resolved.border, width: 1 };
+	const baseline: ChartLineStyle = {
+		color: resolved.foreground,
+		opacity: POINTER_OPACITY,
+		width: 1,
+	};
 	const pointer: ChartAxisPointerTheme = {
 		lineStyle: {
 			color: resolved.foreground,
@@ -178,8 +190,8 @@ export function createChartTheme(tokens?: ChartTokens): ChartTheme {
 		},
 	};
 	const axis = (): ChartAxisTheme => ({
-		axisLine: { lineStyle: { ...rule } },
-		axisTick: { lineStyle: { ...rule } },
+		axisLine: { lineStyle: { ...baseline } },
+		axisTick: { show: false, lineStyle: { ...baseline } },
 		splitLine: { lineStyle: { ...rule } },
 		axisLabel: {
 			color: resolved.muted,
@@ -202,7 +214,7 @@ export function createChartTheme(tokens?: ChartTokens): ChartTheme {
 		axisPointer: pointer,
 		tooltip: {
 			backgroundColor: resolved.popover,
-			borderColor: resolved.glassEdge,
+			borderColor: resolved.edge,
 			borderWidth: 1,
 			borderRadius: 16,
 			padding: [10, 12],
@@ -224,10 +236,12 @@ export function createChartTheme(tokens?: ChartTokens): ChartTheme {
 			icon: "roundRect",
 			itemWidth: 10,
 			itemHeight: 10,
+			itemGap: LEGEND_GAP,
 			// Line series carry a page-coloured symbol border; keep it off the swatch.
 			itemStyle: { borderWidth: 0 },
+			// Legend names read as values, in `foreground`; axis text stays muted.
 			textStyle: {
-				color: resolved.muted,
+				color: resolved.foreground,
 				fontFamily,
 				fontSize: FONT_SIZE,
 			},

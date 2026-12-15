@@ -9,6 +9,7 @@ import {
 } from "@semoss/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import { Input } from "@semoss/ui/input";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@semoss/ui/item";
 import { Textarea } from "@semoss/ui/textarea";
 import type { JevDecisionConfig } from "../../../domain/automation.types";
 import type {
@@ -355,13 +356,16 @@ export function JevDecisionForm({
 						readOnly={readOnly}
 					/>
 				))}
-				<div className="bg-muted/20 rounded-lg border border-dashed p-3">
-					<p className="text-sm font-medium">Fallback path</p>
-					<p className="text-muted-foreground mt-1 text-xs">
-						Runs when no route rules match. Connect it on the canvas
-						to handle uncertain or unexpected answers safely.
-					</p>
-				</div>
+				<Item variant="outline" size="sm">
+					<ItemContent>
+						<ItemTitle>Fallback path</ItemTitle>
+						<ItemDescription>
+							Runs when no route rules match. Connect it on the
+							canvas to handle uncertain or unexpected answers
+							safely.
+						</ItemDescription>
+					</ItemContent>
+				</Item>
 			</section>
 
 			<Collapsible>
