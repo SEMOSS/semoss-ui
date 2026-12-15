@@ -53,10 +53,14 @@
 			"folder_edit": "Modifier le fichier",
 			"folder_create_directory": "Créer un dossier",
 			"folder_move": "Déplacer ou renommer",
-			"folder_delete": "Supprimer"
+			"folder_delete": "Supprimer",
+			"office_inspect": "Lire un Document Office",
+			"office_add_comments": "Commenter un Document Office"
 		}
 	},
 	"card": {
+		"updateExisting": "Cette action met à jour le document existant dans les fichiers de la salle. Enregistrez vos modifications avant de l’autoriser.",
+		"comments": "Commentaires",
 		"status": {
 			"waiting": "Approbation requise",
 			"queued": "En file d'attente",

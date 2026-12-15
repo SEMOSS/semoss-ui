@@ -36,7 +36,7 @@ export const PPTX_VIEWER_CUSTOMIZATION = {
 		"comparePane",
 		"quickAccessToolbar",
 	],
-	disabledFeatures: ["ai", "collaboration", "comments"],
+	disabledFeatures: ["ai", "collaboration"],
 	hiddenDialogs: [
 		"options",
 		"share",
@@ -46,14 +46,9 @@ export const PPTX_VIEWER_CUSTOMIZATION = {
 		"passwordProtection",
 		"signatures",
 	],
-	capabilities: { export: false, print: false, share: false, comment: false },
+	capabilities: { export: false, print: false, share: false, comment: true },
 	contextMenu: {
-		hiddenElementCommands: [
-			"ai-ask",
-			"ai-fix",
-			"comment",
-			"save-as-picture",
-		],
+		hiddenElementCommands: ["ai-ask", "ai-fix", "save-as-picture"],
 	},
 	keyboard: { disabled: ["toggleShortcuts"] },
 	options: {
@@ -80,5 +75,10 @@ export const PPTX_VIEWER_CUSTOMIZATION = {
  */
 export const PPTX_SELECT_ONLY_CUSTOMIZATION = {
 	...PPTX_VIEWER_CUSTOMIZATION,
+	disabledFeatures: [
+		...PPTX_VIEWER_CUSTOMIZATION.disabledFeatures,
+		"comments",
+	],
+	capabilities: { ...PPTX_VIEWER_CUSTOMIZATION.capabilities, comment: false },
 	hiddenPanels: [...PPTX_VIEWER_CUSTOMIZATION.hiddenPanels, "inspector"],
 } satisfies ViewerCustomization;

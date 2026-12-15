@@ -158,6 +158,7 @@ describe("buildFolderToolDefinitions", () => {
 			FOLDER_TOOL_NAMES.LIST,
 			FOLDER_TOOL_NAMES.READ,
 			FOLDER_TOOL_NAMES.SEARCH,
+			FOLDER_TOOL_NAMES.OFFICE_INSPECT,
 		]);
 	});
 

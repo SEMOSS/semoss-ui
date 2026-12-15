@@ -53,10 +53,14 @@
 			"folder_edit": "ファイルの編集",
 			"folder_create_directory": "フォルダーの作成",
 			"folder_move": "移動または名前の変更",
-			"folder_delete": "削除"
+			"folder_delete": "削除",
+			"office_inspect": "Office ドキュメントを読む",
+			"office_add_comments": "Office ドキュメントにコメントする"
 		}
 	},
 	"card": {
+		"updateExisting": "ルームファイル内の既存のドキュメントを更新します。許可する前に未保存の変更を保存してください。",
+		"comments": "コメント",
 		"status": {
 			"waiting": "承認が必要",
 			"queued": "待機中",

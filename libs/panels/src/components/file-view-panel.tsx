@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -44,12 +45,56 @@ const FileViewPanel = ({
 	// Writing them re-renders this wrapper either way, so what the hook
 	// below is handed is never a commit behind.
 	const [controls, setControls] = useState<FileViewControls | null>(null);
+	const controlsRef = useRef<FileViewControls | null>(null);
+	const updatingRef = useRef(false);
+	const [externalReadOnly, setExternalReadOnly] = useState(false);
+	const handleControls = useCallback((next: FileViewControls) => {
+		controlsRef.current = next;
+		setControls(next);
+	}, []);
+	const beginExternalUpdate = useCallback(() => {
+		const assertReady = () => {
+			const current = controlsRef.current;
+			if (
+				!current?.canUpdateExternally ||
+				current.isBusy ||
+				current.isDirty
+			) {
+				throw new Error(
+					"Save any unsaved changes and wait for the document to finish loading before commenting on the existing file.",
+				);
+			}
+		};
+		if (updatingRef.current)
+			throw new Error("This document is already being updated.");
+		assertReady();
+		updatingRef.current = true;
+		try {
+			// Commit the native read-only prop before the tool resumes asynchronous work.
+			flushSync(() => setExternalReadOnly(true));
+			assertReady();
+		} catch (error) {
+			updatingRef.current = false;
+			flushSync(() => setExternalReadOnly(false));
+			throw error;
+		}
+		let released = false;
+		return (refresh: boolean) => {
+			if (released) return;
+			released = true;
+			// Start the read while editing is still locked. The loading gate removes
+			// the stale native editor before it can accept input or another Save.
+			if (refresh) flushSync(() => controlsRef.current?.refresh());
+			updatingRef.current = false;
+			flushSync(() => setExternalReadOnly(false));
+		};
+	}, []);
 
 	useEffect(() => {
 		if (controls) {
-			setValue(controls);
+			setValue({ ...controls, beginExternalUpdate });
 		}
-	}, [controls, setValue]);
+	}, [controls, setValue, beginExternalUpdate]);
 	useWorkbenchControl(id, FileViewControl);
 	// Someone else changed this file: an agent, a branch switch, a commit
 	// restore. Held back while the view is dirty: re-reading re-seeds its
@@ -76,8 +121,9 @@ const FileViewPanel = ({
 		>
 			<View
 				config={config}
+				externalReadOnly={externalReadOnly}
 				rename={rename}
-				onControls={setControls}
+				onControls={handleControls}
 				onShapeSelected={handleShapeSelected}
 			/>
 		</Suspense>

@@ -53,10 +53,14 @@
 			"folder_edit": "Edit File",
 			"folder_create_directory": "Create Folder",
 			"folder_move": "Move or Rename",
-			"folder_delete": "Delete"
+			"folder_delete": "Delete",
+			"office_inspect": "Read Office Document",
+			"office_add_comments": "Comment on Office Document"
 		}
 	},
 	"card": {
+		"updateExisting": "This updates the existing document in Room Files. Save any unsaved edits before allowing it.",
+		"comments": "Comments",
 		"status": {
 			"waiting": "Needs Approval",
 			"queued": "Queued",

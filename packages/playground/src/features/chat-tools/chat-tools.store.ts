@@ -1,11 +1,18 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import { getI18n } from "@semoss/i18n";
+import {
+	type FilePanelParams,
+	type FileViewControls,
+	getFilePanelScope,
+	isFilePanelType,
+} from "@semoss/panels";
 import { MCP_EXECUTION_ASK, MCP_EXECUTION_AUTO } from "@/constants";
 import type { RoomStore } from "@/stores/room/room.store";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import type { PixelMessageToolCallPart } from "@/types";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
+import { normalizeFolderPath } from "./folders/folder-path";
 import { RoomFolderProvider } from "./folders/room-folder";
 import {
 	getConnectorToolService,
@@ -22,6 +29,7 @@ import {
 import {
 	buildFolderToolDefinitions,
 	executeFolderTool,
+	FOLDER_TOOL_NAMES,
 	type FolderToolDefinition,
 	type FolderToolName,
 	type FolderToolOutcome,
@@ -93,6 +101,8 @@ export class ChatToolsStore {
 
 	/** The chat's own files, where the default tools read and write. */
 	private readonly roomFiles: RoomFolderProvider;
+	// An in-flight guard, including when the file has no mounted viewer.
+	private readonly officeUpdates = new Set<string>();
 
 	/**
 	 * @param room - The room these tools belong to.
@@ -101,9 +111,13 @@ export class ChatToolsStore {
 		this.room = room;
 		this.roomFiles = new RoomFolderProvider(this.runFolderPixel);
 
-		makeAutoObservable<ChatToolsStore, "room" | "roomFiles">(this, {
+		makeAutoObservable<
+			ChatToolsStore,
+			"room" | "roomFiles" | "officeUpdates"
+		>(this, {
 			room: false,
 			roomFiles: false,
+			officeUpdates: false,
 		});
 	}
 
@@ -228,11 +242,64 @@ export class ChatToolsStore {
 			name,
 			args,
 			ROOM_FILES_NAME,
+			{ beginOfficeUpdate: this.beginOfficeUpdate },
 		);
 		if (!outcome.isError && outcome.changes.length > 0) {
 			this.room.refreshSidebarFileExplorer();
+			if (name === FOLDER_TOOL_NAMES.OFFICE_ADD_COMMENTS) {
+				// Existing viewers were reloaded when their update locks were released.
+				this.room.openFileSidebarPanel(outcome.changes[0].path);
+			}
 		}
 		return outcome;
+	};
+
+	/** Coordinate all mounted views of this room file before the tool replaces its saved bytes. */
+	private beginOfficeUpdate = (
+		path: string,
+	): ((refresh: boolean) => void) => {
+		if (this.officeUpdates.has(path))
+			throw new Error(
+				"This document is already being updated. Wait for that operation to finish.",
+			);
+		this.officeUpdates.add(path);
+		const releases: ((refresh: boolean) => void)[] = [];
+		try {
+			const layout = this.room.workbench.getState().layout;
+			const matches = layout.actions.findPanels((record) => {
+				if (!isFilePanelType(record.type)) return false;
+				const config = record.config as
+					| Partial<FilePanelParams>
+					| undefined;
+				return (
+					config?.mode &&
+					getFilePanelScope(config.mode) ===
+						getFilePanelScope(this.room.fileMode) &&
+					normalizeFolderPath(config.path) === path
+				);
+			});
+			for (const record of matches) {
+				const value = this.room.workbench.getState().layout.values[
+					record.id
+				] as FileViewControls | undefined;
+				if (!value?.beginExternalUpdate)
+					throw new Error(
+						"The document is still opening. Wait for it to load before commenting on the existing file.",
+					);
+				releases.push(value.beginExternalUpdate());
+			}
+		} catch (error) {
+			this.officeUpdates.delete(path);
+			for (const release of releases) release(false);
+			throw error;
+		}
+		return (refresh) => {
+			try {
+				for (const release of releases) release(refresh);
+			} finally {
+				this.officeUpdates.delete(path);
+			}
+		};
 	};
 
 	/**

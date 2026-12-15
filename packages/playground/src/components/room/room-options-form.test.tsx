@@ -235,7 +235,7 @@ test("agent mode notes its own tools in place of the default tools", () => {
 	const { rerender } = render(<Settings />);
 	const defaults = () =>
 		screen.getByRole("region", { name: "sections.default.title" });
-	expect(within(defaults()).getAllByRole("combobox")).toHaveLength(8);
+	expect(within(defaults()).getAllByRole("combobox")).toHaveLength(10);
 	expect(
 		within(defaults()).queryByText("sections.default.agentNote"),
 	).toBeNull();

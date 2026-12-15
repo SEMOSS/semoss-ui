@@ -19,6 +19,7 @@ export const useFileViewControls = (
 	controls: FileViewControls,
 ): void => {
 	const {
+		canUpdateExternally,
 		canRefresh,
 		canSave,
 		canDownload,
@@ -34,6 +35,7 @@ export const useFileViewControls = (
 
 	useEffect(() => {
 		onControls?.({
+			canUpdateExternally,
 			canRefresh,
 			canSave,
 			canDownload,
@@ -48,6 +50,7 @@ export const useFileViewControls = (
 		});
 	}, [
 		onControls,
+		canUpdateExternally,
 		canRefresh,
 		canSave,
 		canDownload,
