@@ -77,7 +77,7 @@ export function BriefHeader() {
 	// facts first, said gently; the ask box below is the invitation
 	const dueLine =
 		due === 0
-			? "Nothing is due today."
+			? ""
 			: due === 1
 				? "One thing is due today."
 				: `${due} things are due today.`;
@@ -89,7 +89,7 @@ export function BriefHeader() {
 				</span>
 			}
 			title={`${greeting}${name ? `, ${name}` : ""}.`}
-			description={`${dueLine}${at ? ` Your next meeting is at ${at}.` : ""}`}
+			description={`${dueLine}${at ? ` Your next meeting is at ${at}.` : ""}`.trim()}
 		>
 			{brainEnabled ? (
 				<MailCheckStatus />
