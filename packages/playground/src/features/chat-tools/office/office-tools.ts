@@ -1,11 +1,13 @@
-import { isRecord } from "@semoss/utility/object";
 import { normalizeFolderPath } from "../folders/folder-path";
 import type { WorkFolderProvider } from "../folders/work-folder.types";
 import type {
 	FolderToolExecutionContext,
 	FolderToolOutcome,
 } from "../tools/folder-tools";
-import { updatesOfficeSource } from "./office-definitions";
+import {
+	officeCommentProposal,
+	updatesOfficeSource,
+} from "./office-definitions";
 import { loadOfficeDocument } from "./office-document";
 
 const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
@@ -106,15 +108,13 @@ export const executeOfficeTool = async (
 			throw new Error(
 				"The outputPath already exists. Choose a new reviewed-copy name.",
 			);
-		if (
-			!Array.isArray(args.comments) ||
-			args.comments.length < 1 ||
-			args.comments.length > 20 ||
-			!args.comments.every(isRecord)
-		)
-			throw new Error("Provide 1–20 comments.");
-		// Finish and verify the complete batch in memory before any file is created.
-		const output = await document.addComments(args.comments);
+		const comments = officeCommentProposal(args);
+		if (!comments)
+			throw new Error(
+				"Pass text and either paragraphNumber and quote for Word or slideNumber for PowerPoint as top-level fields. Omit the comments field.",
+			);
+		// Verify the proposed edit in memory before writing any bytes.
+		const output = await document.addComments(comments);
 		if (
 			(await documentHash(
 				new Uint8Array(
@@ -145,7 +145,7 @@ export const executeOfficeTool = async (
 				path,
 				outputPath: savedPath,
 				sourceHash,
-				commentsAdded: args.comments.length,
+				commentsAdded: comments.length,
 				author: "SEMOSS AI",
 				sourceUnchanged: !replacing,
 			},

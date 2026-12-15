@@ -23,7 +23,10 @@ import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
-import { updatesOfficeSource } from "../office/office-definitions";
+import {
+	officeCommentProposal,
+	updatesOfficeSource,
+} from "../office/office-definitions";
 import {
 	getConnectorToolService,
 	isFolderToolCall,
@@ -202,7 +205,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 							</Small>
 						)}
 						<ToolTextBlock label={t("card.comments")}>
-							{toDisplayText(args.comments)}
+							{toDisplayText(officeCommentProposal(args) ?? args)}
 						</ToolTextBlock>
 					</>
 				);
