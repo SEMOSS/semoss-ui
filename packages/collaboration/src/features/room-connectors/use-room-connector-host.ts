@@ -7,7 +7,10 @@ import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_EVENTS, getFilePanelScope } from "@semoss/panels";
 import { toast } from "@semoss/ui/next";
 import { connectMicrosoft } from "../connectors/api/microsoft";
+import { uploadRoomFiles } from "../rooms/api/upload-room-files";
+import { sourceThreadFile } from "../rooms/source-import/source-thread-file";
 import { useToolWorkbench } from "../tools/tool-workbench.context";
+import { importChatMail } from "./api/import-chat-mail";
 import { useRoomConnectors } from "./room-connectors.context";
 
 /** Capture the chat that started the operation, even when saving outlives navigation. */
@@ -60,6 +63,28 @@ export function useRoomConnectorHost(): ConnectorViewerProps {
 		},
 		[refreshFiles, session, t],
 	);
+	const onAddMailToContext = useCallback(
+		async (messageId: string) => {
+			if (!session) throw new Error(t("connectors:errors.noInsight"));
+			const document = await importChatMail(
+				session.insight.actions,
+				messageId,
+			);
+			const [file] = await uploadRoomFiles(session.insight.insightId, [
+				sourceThreadFile(document),
+			]);
+			session.addContextFile(file);
+			refreshFiles({
+				path: file.fileLocation,
+				name: file.fileName,
+				service: "outlook-mail",
+			});
+			toast.success(
+				t("chatConnectors:sources.added", { name: file.fileName }),
+			);
+		},
+		[refreshFiles, session, t],
+	);
 	const onOpenFile = useCallback(
 		(file: ConnectorSavedFile) => {
 			refreshFiles(file);
@@ -94,6 +119,7 @@ export function useRoomConnectorHost(): ConnectorViewerProps {
 		onSaved,
 		onOpenFile,
 		onAddToContext: session ? onAddToContext : undefined,
+		onAddMailToContext: session ? onAddMailToContext : undefined,
 		onSignIn,
 	};
 }

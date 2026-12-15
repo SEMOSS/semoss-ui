@@ -132,6 +132,8 @@ export interface ConnectorViewerProps {
 	 * given.
 	 */
 	onAddToContext?: (file: ConnectorSavedFile) => void;
+	/** Add a selected Outlook email via the host's ingestion and rule checks. */
+	onAddMailToContext?: (messageId: string) => Promise<void>;
 	/**
 	 * Start signing in to the viewer's account. It runs inside a click, so it must open
 	 * its window before its first await. Resolves to whether the account is

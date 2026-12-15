@@ -117,6 +117,114 @@ it("publishes the loaded matching message link and suppresses its inline equival
 	);
 });
 
+it.each([
+	["message", "header"],
+	["message", "inline"],
+	["message-in-thread", "header"],
+	["message-in-thread", "inline"],
+	["thread", "header"],
+	["thread", "inline"],
+] as const)(
+	"imports Outlook mail from the %s detail's %s context action without a raw save",
+	async (kind, surface) => {
+		const page = parseMailPage({
+			messages: [
+				{
+					id: "older",
+					conversationId: "thread",
+					receivedDate: "2026-01-01",
+					subject: "Subject",
+				},
+				{
+					id: "selected",
+					conversationId: "thread",
+					receivedDate: "2026-01-02",
+					subject: "Re: Subject",
+				},
+			],
+		});
+		const conversation = groupMailByConversation(page.messages)[0];
+		const selected = page.messages[1];
+		const detail: MailSelection =
+			kind === "thread"
+				? {
+						...selection,
+						kind: "thread",
+						conversation: {
+							...conversation,
+							conversationId: "thread",
+						},
+					}
+				: {
+						...selection,
+						kind: "message",
+						message: kind === "message" ? message : selected,
+					};
+		mocks.data =
+			kind === "thread" ? page : kind === "message" ? message : selected;
+		const importMail = vi.fn().mockResolvedValue(undefined);
+		const addFile = vi.fn();
+		const controls = vi.fn<(value: ConnectorViewerControls) => void>();
+		await render({
+			selection: detail,
+			onAddMailToContext: importMail,
+			onAddToContext: addFile,
+			onControlsChange: surface === "header" ? controls : undefined,
+		});
+		expect(importMail).not.toHaveBeenCalled();
+		expect(save).not.toHaveBeenCalled();
+		if (surface === "header") {
+			const action = controls.mock.lastCall?.[0].addToContext;
+			expect(action).toBeDefined();
+			await act(async () => action?.onAddToContext());
+		} else {
+			const action = [...container.querySelectorAll("button")].find(
+				(button) => button.textContent === "actions.addToContext",
+			);
+			expect(action).toBeDefined();
+			await act(async () => action?.click());
+		}
+		expect(importMail).toHaveBeenCalledExactlyOnceWith(
+			kind === "message" ? "m1" : "selected",
+		);
+		expect(save).not.toHaveBeenCalled();
+		expect(addFile).not.toHaveBeenCalled();
+	},
+);
+
+it("keeps the detail's Save action separate from Outlook ingestion", async () => {
+	const importMail = vi.fn();
+	await render({
+		onAddMailToContext: importMail,
+		onAddToContext: vi.fn(),
+	});
+	const action = [...container.querySelectorAll("button")].find(
+		(button) => button.textContent === "actions.save",
+	);
+	expect(action).toBeDefined();
+	await act(async () => action?.click());
+	expect(save).toHaveBeenCalledOnce();
+	expect(importMail).not.toHaveBeenCalled();
+});
+
+it("does not import Gmail through the Outlook context callback", async () => {
+	const importMail = vi.fn();
+	const addFile = vi.fn();
+	const controls = vi.fn<(value: ConnectorViewerControls) => void>();
+	await render({
+		selection: { ...selection, provider: "google" },
+		onAddMailToContext: importMail,
+		onAddToContext: addFile,
+		onControlsChange: controls,
+	});
+	await act(async () =>
+		controls.mock.lastCall?.[0].addToContext?.onAddToContext(),
+	);
+	expect(save).toHaveBeenCalledOnce();
+	expect(addFile).toHaveBeenCalledWith(savedFile);
+	expect(importMail).not.toHaveBeenCalled();
+});
+
 it.each([undefined, "javascript:alert(1)", "http://example.com/item"])(
 	"hides unsafe or absent loaded links: %s",
 	async (webLink) => {
