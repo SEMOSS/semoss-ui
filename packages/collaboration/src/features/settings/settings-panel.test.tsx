@@ -13,10 +13,7 @@ import {
 	Outlet,
 	RouterProvider,
 } from "react-router";
-import {
-	type CollaborationTheme,
-	parsePlatformThemeSection,
-} from "@semoss/shared";
+import { type CollaborationTheme, parsePlatformAppTheme } from "@semoss/shared";
 import { SidebarProvider } from "@semoss/ui/sidebar";
 import { ThemeProvider } from "@semoss/ui/theme-provider";
 import { CollaborationSettingsLink } from "@/features/collaboration/components/collaboration-settings-link";
@@ -331,7 +328,7 @@ it("reports failed theme storage without changing the selected theme", async () 
 });
 
 it("hides Appearance when the platform theme turns dark mode off", () => {
-	platformTheme.current = parsePlatformThemeSection("collaboration", {
+	platformTheme.current = parsePlatformAppTheme("collaboration", {
 		featureFlags: { enableDarkMode: false },
 	});
 	try {

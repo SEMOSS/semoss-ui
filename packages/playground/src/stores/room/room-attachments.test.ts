@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { runPixel, runPixelAsync, uploadInsight } from "@semoss/sdk/react";
-import { parsePlatformThemeSection } from "@semoss/shared";
+import { parsePlatformAppTheme } from "@semoss/shared";
 import { RoomStore } from "./room.store";
 
 vi.mock("@semoss/sdk/react", () => ({
@@ -21,7 +21,7 @@ vi.mock("@/features/connectors/connector-tools", async (importOriginal) => ({
 /** A chat with a platform file policy and an ordinary text model. */
 const createRoom = async (allowedFileTypes: string[]) => {
 	const room = new RoomStore({
-		theme: parsePlatformThemeSection("playground", {
+		theme: parsePlatformAppTheme("playground", {
 			chat: { allowedFileTypes },
 		}),
 		roomId: "attachment-test",

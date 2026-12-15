@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	DEFAULT_PLATFORM_THEME,
+	parsePlatformAppTheme,
 	parsePlatformTheme,
-	parsePlatformThemeSection,
 } from "./platform-theme-schema";
 
 describe("parsePlatformTheme", () => {
@@ -21,7 +21,7 @@ describe("parsePlatformTheme", () => {
 		});
 	});
 
-	it("keeps each app's section isolated", () => {
+	it("keeps each app's theme isolated", () => {
 		const theme = parsePlatformTheme({
 			version: 2,
 			client: { brand: { name: "Acme" } },
@@ -40,20 +40,20 @@ describe("parsePlatformTheme", () => {
 
 	it("keeps base64 image data URIs and drops unsafe ones", () => {
 		const uri = "data:image/svg+xml;base64,PHN2Zz4=";
-		const section = parsePlatformThemeSection("client", {
+		const theme = parsePlatformAppTheme("client", {
 			brand: { logo: uri },
 			background: {
 				image: uri,
 				imageDark: 'data:image/png;base64,abc")}body{',
 			},
 		});
-		expect(section.background.image).toBe(uri);
-		expect(section.background.imageDark).toBe("");
-		expect(section.brand.logo).toBe(uri);
+		expect(theme.background.image).toBe(uri);
+		expect(theme.background.imageDark).toBe("");
+		expect(theme.brand.logo).toBe(uri);
 	});
 
 	it("drops unsafe colours, images, unknown tokens and unknown flags", () => {
-		const section = parsePlatformThemeSection("client", {
+		const theme = parsePlatformAppTheme("client", {
 			brand: {
 				logo: "javascript:alert(1)",
 				favicon: "https://x.test/a.png",
@@ -69,14 +69,14 @@ describe("parsePlatformTheme", () => {
 				showNameWithLogo: "yes",
 			},
 		});
-		expect(section.brand.logo).toBe("");
-		expect(section.brand.favicon).toBe("https://x.test/a.png");
-		expect(section.background.image).toBe("");
-		expect(section.tokens).toEqual({
+		expect(theme.brand.logo).toBe("");
+		expect(theme.brand.favicon).toBe("https://x.test/a.png");
+		expect(theme.background.image).toBe("");
+		expect(theme.tokens).toEqual({
 			light: { primary: "#ff0000" },
 			dark: {},
 		});
-		expect(section.featureFlags).toEqual({
+		expect(theme.featureFlags).toEqual({
 			enableDarkMode: false,
 			showNameWithLogo: true,
 		});
@@ -85,7 +85,7 @@ describe("parsePlatformTheme", () => {
 
 describe("app groups", () => {
 	it("reads the client's brand, help links and cookie policies as ordered lists", () => {
-		const section = parsePlatformThemeSection("client", {
+		const theme = parsePlatformAppTheme("client", {
 			brand: { navName: "Acme Home" },
 			help: {
 				links: [
@@ -102,19 +102,19 @@ describe("app groups", () => {
 				],
 			},
 		});
-		expect(section.brand.navName).toBe("Acme Home");
-		expect(section.help.links).toEqual([
+		expect(theme.brand.navName).toBe("Acme Home");
+		expect(theme.help.links).toEqual([
 			{ label: "Docs", url: "https://docs.test/", disabled: true },
 			{ label: "Support", url: "/support", disabled: false },
 		]);
-		expect(section.cookies.policies).toEqual([
+		expect(theme.cookies.policies).toEqual([
 			{ name: "Strict", html: "<p>Needed</p>" },
 		]);
 	});
 
 	it("reads the playground's chat group, with agent mode off by default", () => {
 		expect(DEFAULT_PLATFORM_THEME.playground.chat.agentMode).toBe("off");
-		const section = parsePlatformThemeSection("playground", {
+		const theme = parsePlatformAppTheme("playground", {
 			chat: {
 				agentMode: "followsAgent",
 				defaults: { temperature: 4, mode: "robot" },
@@ -124,25 +124,25 @@ describe("app groups", () => {
 			home: { altLandingKey: "partner" },
 			announcement: { key: " v1 ", title: "Hi" },
 		});
-		expect(section.chat.agentMode).toBe("followsAgent");
-		expect(section.chat.defaults).toEqual({ temperature: 1 });
-		expect(section.chat.toolAutoExecutionLimit).toBeNull();
-		expect(section.chat.compactionStrategy).toBe("SUMMARY");
-		expect(section.home.altLandingKey).toBe("partner");
-		expect(section.announcement).toEqual({
+		expect(theme.chat.agentMode).toBe("followsAgent");
+		expect(theme.chat.defaults).toEqual({ temperature: 1 });
+		expect(theme.chat.toolAutoExecutionLimit).toBeNull();
+		expect(theme.chat.compactionStrategy).toBe("SUMMARY");
+		expect(theme.home.altLandingKey).toBe("partner");
+		expect(theme.announcement).toEqual({
 			key: "v1",
 			title: "Hi",
 			content: "",
 		});
 		expect(
-			parsePlatformThemeSection("playground", {
+			parsePlatformAppTheme("playground", {
 				chat: { agentMode: "x" },
 			}).chat.agentMode,
 		).toBe("off");
 	});
 
 	it("keeps only sidebar items with a name, a path and safe links", () => {
-		const section = parsePlatformThemeSection("playground", {
+		const theme = parsePlatformAppTheme("playground", {
 			navigation: {
 				headerItems: [
 					{
@@ -165,7 +165,7 @@ describe("app groups", () => {
 				footerItems: { not: "a list" },
 			},
 		});
-		expect(section.navigation.headerItems).toEqual([
+		expect(theme.navigation.headerItems).toEqual([
 			{
 				name: "Docs",
 				path: "docs",
@@ -182,7 +182,7 @@ describe("app groups", () => {
 			},
 			{ name: "Bad", path: "bad", icon: "", url: "", embed: false },
 		]);
-		expect(section.navigation.footerItems).toEqual([]);
+		expect(theme.navigation.footerItems).toEqual([]);
 	});
 
 	it("keeps only well-formed tools, errors, tour steps and models", () => {
@@ -191,7 +191,7 @@ describe("app groups", () => {
 			engine_name: "Model",
 			engine_type: "MODEL",
 		};
-		const section = parsePlatformThemeSection("playground", {
+		const theme = parsePlatformAppTheme("playground", {
 			chat: {
 				defaults: { model },
 				defaultTools: [
@@ -220,30 +220,30 @@ describe("app groups", () => {
 				},
 			},
 		});
-		expect(section.chat.defaults.model).toEqual(model);
-		expect(section.chat.defaultTools).toEqual([
+		expect(theme.chat.defaults.model).toEqual(model);
+		expect(theme.chat.defaultTools).toEqual([
 			{ type: "MODEL", id: "m1", name: "Model" },
 		]);
-		expect(section.chat.gracefulErrors).toEqual([
+		expect(theme.chat.gracefulErrors).toEqual([
 			{ pattern: "quota", errorKey: "quota" },
 			{ pattern: "down", text: "Try later" },
 		]);
-		expect(section.navigation.tour).toEqual({
+		expect(theme.navigation.tour).toEqual({
 			show: false,
 			customSteps: [{ navItemPath: "docs", title: "Docs", content: "" }],
 		});
 		expect(
-			parsePlatformThemeSection("playground", {
+			parsePlatformAppTheme("playground", {
 				chat: { defaults: { model: { engine_id: "m1" } } },
 			}).chat.defaults.model,
 		).toBeUndefined();
 	});
 
 	it("keeps the collaboration name accent only when the name contains it", () => {
-		const kept = parsePlatformThemeSection("collaboration", {
+		const kept = parsePlatformAppTheme("collaboration", {
 			brand: { name: "Acme.Work", nameAccent: "." },
 		});
-		const dropped = parsePlatformThemeSection("collaboration", {
+		const dropped = parsePlatformAppTheme("collaboration", {
 			brand: { name: "Acme", nameAccent: "!" },
 		});
 		expect(kept.brand.nameAccent).toBe(".");

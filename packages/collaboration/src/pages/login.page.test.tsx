@@ -2,10 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, expect, it, vi } from "vitest";
-import {
-	type CollaborationTheme,
-	parsePlatformThemeSection,
-} from "@semoss/shared";
+import { type CollaborationTheme, parsePlatformAppTheme } from "@semoss/shared";
 import { LoginPage } from "./login.page";
 
 type Status = "INITIALIZING" | "UNAUTHENTICATED" | "AUTHENTICATED" | "ERROR";
@@ -86,7 +83,7 @@ it("returns a signed in user to where they were going", async () => {
 
 it("shows the theme's sign-in heading and message in the card above the form", () => {
 	mocks.status = "UNAUTHENTICATED";
-	mocks.theme = parsePlatformThemeSection("collaboration", {
+	mocks.theme = parsePlatformAppTheme("collaboration", {
 		brand: { name: "Acme.Work" },
 		login: {
 			title: "Welcome to Acme",

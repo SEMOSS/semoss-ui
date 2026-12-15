@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlatformTheme } from "./platform-theme";
 import type { CollaborationTheme } from "./platform-theme.types";
-import { parsePlatformThemeSection } from "./platform-theme-schema";
+import { parsePlatformAppTheme } from "./platform-theme-schema";
 import { usePlatformTheme } from "./use-platform-theme";
 import { usePlatformThemePreview } from "./use-platform-theme-preview";
 
@@ -44,7 +44,7 @@ const setConfig = (next: Partial<typeof mocks.config>) => {
 };
 
 /** The preview setter the mounted gate handed out, as the theme editor takes it. */
-let preview: (section: CollaborationTheme | null) => void = () => {};
+let preview: (theme: CollaborationTheme | null) => void = () => {};
 
 /** Read the theme's name, as an app's views do, and keep the gate's preview setter. */
 const Name = () => {
@@ -67,7 +67,7 @@ const mount = () => {
 	};
 };
 
-/** A version 2 theme with only the collaboration section given. */
+/** A version 2 platform theme with only the collaboration app's theme given. */
 const theme = (collaboration: Record<string, unknown>) => ({
 	version: 2,
 	collaboration,
@@ -151,7 +151,7 @@ describe("PlatformTheme", () => {
 		mount();
 		act(() =>
 			preview(
-				parsePlatformThemeSection("collaboration", {
+				parsePlatformAppTheme("collaboration", {
 					brand: { name: "Draft" },
 				}),
 			),

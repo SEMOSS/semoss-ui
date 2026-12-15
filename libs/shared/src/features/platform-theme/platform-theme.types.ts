@@ -1,6 +1,6 @@
 import type { Engine } from "../../types";
 
-/** The apps that read a platform theme. Each has its own isolated section of the same shape. */
+/** The apps that read a platform theme. Each has its own isolated theme, built on the same shared parts. */
 export type PlatformThemeApp = "client" | "playground" | "collaboration";
 
 /**
@@ -261,13 +261,13 @@ export interface CollaborationTheme extends PlatformAppTheme {
 }
 
 /** Each app's theme type, by app. */
-export interface PlatformThemeSections {
+export interface PlatformAppThemes {
 	client: ClientTheme;
 	playground: PlaygroundTheme;
 	collaboration: CollaborationTheme;
 }
 
-/** A saved platform theme (`THEME_MAP`): one isolated section per app. */
-export interface PlatformThemeMap extends PlatformThemeSections {
+/** A saved platform theme (`THEME_MAP`): one isolated theme per app. */
+export interface PlatformThemeMap extends PlatformAppThemes {
 	version: 2;
 }

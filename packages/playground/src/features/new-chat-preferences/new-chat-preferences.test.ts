@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { parsePlatformThemeSection } from "@semoss/shared";
+import { parsePlatformAppTheme } from "@semoss/shared";
 import {
 	forgetSessionNewChat,
 	NEW_CHAT_PREFERENCE_KEYS,
@@ -89,11 +89,11 @@ describe("session new chat", () => {
 
 describe("readDeploymentNewChatDefaults", () => {
 	test("reads the theme's defaults for a new room", () => {
-		const theme = parsePlatformThemeSection("playground", {});
+		const theme = parsePlatformAppTheme("playground", {});
 
 		expect(
 			readDeploymentNewChatDefaults(
-				parsePlatformThemeSection("playground", {
+				parsePlatformAppTheme("playground", {
 					chat: {
 						defaults: {
 							model: {

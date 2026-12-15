@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type ClientTheme, parsePlatformThemeSection } from "@semoss/shared";
+import { type ClientTheme, parsePlatformAppTheme } from "@semoss/shared";
 import { LoginPage } from "./login.page";
 
 /**
@@ -11,7 +11,7 @@ import { LoginPage } from "./login.page";
  * @returns The parsed client theme.
  */
 function themeWith(section: Record<string, unknown>) {
-	return parsePlatformThemeSection("client", section);
+	return parsePlatformAppTheme("client", section);
 }
 
 const mocks = vi.hoisted(() => ({

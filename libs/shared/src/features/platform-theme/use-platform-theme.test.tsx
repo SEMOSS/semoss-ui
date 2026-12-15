@@ -1,9 +1,9 @@
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { PlatformThemeProvider } from "./platform-theme-app.context";
 import { PlatformThemePreviewStore } from "./platform-theme-preview.store";
-import { parsePlatformThemeSection } from "./platform-theme-schema";
-import { PlatformThemeProvider } from "./platform-theme-section.context";
+import { parsePlatformAppTheme } from "./platform-theme-schema";
 import { usePlatformTheme } from "./use-platform-theme";
 
 const mocks = vi.hoisted(() => ({ resolvedTheme: "light" }));
@@ -12,14 +12,14 @@ vi.mock("@semoss/ui/theme-provider", () => ({
 	useTheme: () => ({ resolvedTheme: mocks.resolvedTheme }),
 }));
 
-/** Read the hook for a playground section in the given page mode. */
-const read = (section: Record<string, unknown>, mode: "light" | "dark") => {
+/** Read the hook for a playground theme in the given page mode. */
+const read = (theme: Record<string, unknown>, mode: "light" | "dark") => {
 	mocks.resolvedTheme = mode;
-	const parsed = parsePlatformThemeSection("playground", section);
+	const parsed = parsePlatformAppTheme("playground", theme);
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<PlatformThemeProvider
 			app="playground"
-			section={parsed}
+			theme={parsed}
 			preview={new PlatformThemePreviewStore()}
 		>
 			{children}
@@ -76,7 +76,7 @@ describe("usePlatformTheme", () => {
 		expect(view.tokens).toEqual({ primary: "#111111" });
 	});
 
-	it("keeps the section's own fields and the raw section", () => {
+	it("keeps the theme's own fields and the raw theme", () => {
 		const { view, parsed } = read(both, "light");
 		expect(view.brand.name).toBe(parsed.brand.name);
 		expect(view.chat).toBe(parsed.chat);

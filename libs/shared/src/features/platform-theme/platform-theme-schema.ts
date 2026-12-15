@@ -532,63 +532,63 @@ const PLATFORM_THEME_HTML_KEYS: {
 /**
  * Read the parts every app shares.
  *
- * @param section - The app's raw section.
+ * @param theme - The app's raw theme.
  * @param app - The app.
  * @returns The shared parts.
  */
 const readBase = <A extends PlatformThemeApp>(
-	section: Record<string, unknown>,
+	theme: Record<string, unknown>,
 	app: A,
 ) => ({
-	brand: readBrand(section.brand, PLATFORM_THEME_DEFAULT_NAMES[app]),
-	background: readBackground(section.background),
-	tokens: readTokenModes(section.tokens),
+	brand: readBrand(theme.brand, PLATFORM_THEME_DEFAULT_NAMES[app]),
+	background: readBackground(theme.background),
+	tokens: readTokenModes(theme.tokens),
 	featureFlags: readFeatureFlags(
-		section.featureFlags,
+		theme.featureFlags,
 		PLATFORM_THEME_DEFAULT_FEATURE_FLAGS[app],
 	) as PlatformThemeMap[A]["featureFlags"],
 	html: readTexts(
-		section.html,
+		theme.html,
 		PLATFORM_THEME_HTML_KEYS[app] as readonly string[],
 	) as unknown as PlatformThemeMap[A]["html"],
-	login: readLogin(section.login),
+	login: readLogin(theme.login),
 });
 
 /**
- * Read the client's section.
+ * Read the client's theme.
  *
  * @param value - Any value.
- * @returns The section.
+ * @returns The theme.
  */
 const readClient = (value: unknown): ClientTheme => {
-	const section = readRecord(value);
-	const base = readBase(section, "client");
+	const theme = readRecord(value);
+	const base = readBase(theme, "client");
 	return {
 		...base,
 		brand: {
 			...base.brand,
-			navName: readText(readRecord(section.brand).navName),
+			navName: readText(readRecord(theme.brand).navName),
 		},
-		help: { links: readHelpLinks(readRecord(section.help).links) },
+		help: { links: readHelpLinks(readRecord(theme.help).links) },
 		cookies: {
-			policies: readCookiePolicies(readRecord(section.cookies).policies),
+			policies: readCookiePolicies(readRecord(theme.cookies).policies),
 		},
 	};
 };
 
 /**
- * Read the playground's section.
+ * Read the playground's theme.
  *
  * @param value - Any value.
- * @returns The section.
+ * @returns The theme.
  */
 const readPlayground = (value: unknown): PlaygroundTheme => {
-	const section = readRecord(value);
-	const base = readBase(section, "playground");
+	const theme = readRecord(value);
+	const base = readBase(theme, "playground");
 	const illustrations = readRecord(
-		readRecord(section.background).illustrations,
+		readRecord(theme.background).illustrations,
 	);
-	const announcement = readRecord(section.announcement);
+	const announcement = readRecord(theme.announcement);
 	return {
 		...base,
 		background: {
@@ -603,33 +603,33 @@ const readPlayground = (value: unknown): PlaygroundTheme => {
 			},
 		},
 		home: {
-			altLandingKey: readText(readRecord(section.home).altLandingKey),
+			altLandingKey: readText(readRecord(theme.home).altLandingKey),
 		},
 		announcement: {
 			key: readText(announcement.key).trim(),
 			title: readText(announcement.title),
 			content: readText(announcement.content),
 		},
-		navigation: readNavigation(section.navigation),
-		chat: readChat(section.chat),
+		navigation: readNavigation(theme.navigation),
+		chat: readChat(theme.chat),
 		knowledge: {
 			defaultEmbedderId: readText(
-				readRecord(section.knowledge).defaultEmbedderId,
+				readRecord(theme.knowledge).defaultEmbedderId,
 			),
 		},
 	};
 };
 
 /**
- * Read the collaboration app's section.
+ * Read the collaboration app's theme.
  *
  * @param value - Any value.
- * @returns The section.
+ * @returns The theme.
  */
 const readCollaboration = (value: unknown): CollaborationTheme => {
-	const section = readRecord(value);
-	const base = readBase(section, "collaboration");
-	const accent = readText(readRecord(section.brand).nameAccent).slice(0, 4);
+	const theme = readRecord(value);
+	const base = readBase(theme, "collaboration");
+	const accent = readText(readRecord(theme.brand).nameAccent).slice(0, 4);
 	return {
 		...base,
 		brand: {
@@ -639,13 +639,13 @@ const readCollaboration = (value: unknown): CollaborationTheme => {
 		},
 		email: {
 			draftFolderName:
-				readText(readRecord(section.email).draftFolderName).trim() ||
+				readText(readRecord(theme.email).draftFolderName).trim() ||
 				`${base.brand.name} drafts`,
 		},
 	};
 };
 
-/** Each app's section reader. */
+/** Each app's theme reader. */
 const READERS: {
 	[A in PlatformThemeApp]: (value: unknown) => PlatformThemeMap[A];
 } = {
@@ -655,13 +655,13 @@ const READERS: {
 };
 
 /**
- * Read one app's section on its own, as the theme editor needs.
+ * Read one app's theme on its own, as the theme editor needs.
  *
  * @param app - The app.
- * @param value - The raw section, or anything else.
- * @returns The section, with defaults for anything missing or unsafe.
+ * @param value - The raw theme, or anything else.
+ * @returns The theme, with defaults for anything missing or unsafe.
  */
-export const parsePlatformThemeSection = <A extends PlatformThemeApp>(
+export const parsePlatformAppTheme = <A extends PlatformThemeApp>(
 	app: A,
 	value: unknown,
 ): PlatformThemeMap[A] => READERS[app](value) as PlatformThemeMap[A];

@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { setFavicon } from "@semoss/utility/browser";
 import type {
+	PlatformAppThemes,
 	PlatformThemeApp,
-	PlatformThemeSections,
 } from "./platform-theme.types";
 
 /**
@@ -18,7 +18,7 @@ const declare = (tokens: Record<string, string>): string =>
 		.join("");
 
 /**
- * Apply a section to the page. Nothing is applied while it is null. Once it is known it adds the
+ * Apply a theme to the page. Nothing is applied while it is null. Once it is known it adds the
  * theme's stylesheet to `<head>` and marks `<html data-platform-theme>` (both before paint, so the
  * first frame with the app has its theme and scene), sets the tab title and favicon (the app's own
  * when the theme has none), and holds every user on light when the theme turns dark mode off.
@@ -28,17 +28,17 @@ const declare = (tokens: Record<string, string>): string =>
  * they win over each app's `@layer base` scene. Every value was sanitized by the schema, so it can
  * only be a colour or an image source.
  *
- * @param section - The app's section as saved, both modes intact; null until the theme is known.
+ * @param theme - The app's theme as saved, both modes intact; null until the theme is known.
  */
 export const usePlatformThemeDocument = (
-	section: PlatformThemeSections[PlatformThemeApp] | null,
+	theme: PlatformAppThemes[PlatformThemeApp] | null,
 ): void => {
-	const ready = section !== null;
-	const name = section?.brand.name;
-	const favicon = section?.brand.favicon;
-	const darkMode = section?.featureFlags.enableDarkMode;
-	const tokens = section?.tokens;
-	const background = section?.background;
+	const ready = theme !== null;
+	const name = theme?.brand.name;
+	const favicon = theme?.brand.favicon;
+	const darkMode = theme?.featureFlags.enableDarkMode;
+	const tokens = theme?.tokens;
+	const background = theme?.background;
 	const { resolvedTheme, setTheme } = useTheme();
 	// the favicon the app's `index.html` ships, read before a theme replaces it
 	const [appFavicon] = useState(
