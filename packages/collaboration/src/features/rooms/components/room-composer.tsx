@@ -215,8 +215,8 @@ const EMPTY_COMMANDS: readonly RoomSlashCommand[] = [];
 const EMPTY_PROMPTS: readonly ComposerPrompt[] = [];
 
 const MAX_CHARACTERS = COMPOSER_MAX_CHARACTERS;
-const MAX_FILES = 5;
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+// total size of one message's attachments; there is no file-count limit
+const MAX_TOTAL_FILE_SIZE = 30 * 1024 * 1024;
 
 const CHAT_THEME = {
 	...EMAIL_THEME,
@@ -401,12 +401,12 @@ export function RoomComposer({
 						`${file.name}-${file.size}-${file.lastModified}`,
 					),
 			);
-			if (unique.some((file) => file.size > MAX_FILE_SIZE)) {
-				setFileError("Each attachment must be 10 MiB or smaller.");
-				return current;
-			}
-			if (current.length + unique.length > MAX_FILES) {
-				setFileError("You can attach up to five files.");
+			const totalSize = [...current, ...unique].reduce(
+				(sum, file) => sum + file.size,
+				0,
+			);
+			if (totalSize > MAX_TOTAL_FILE_SIZE) {
+				setFileError("Attachments must total 30 MiB or less.");
 				return current;
 			}
 			setFileError("");
@@ -743,7 +743,7 @@ export function RoomComposer({
 		<div
 			data-slot="room-composer"
 			className={cn(
-				"@container/composer shrink-0 bg-background",
+				"bg-background @container/composer shrink-0",
 				className,
 			)}
 		>
@@ -781,9 +781,9 @@ export function RoomComposer({
 				aria-label="Message composer drop area"
 				disabled={retainUntilSent && isSubmitting}
 				className={cn(
-					"relative m-0 min-w-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 motion-reduce:transition-none",
+					"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 relative m-0 min-w-0 overflow-hidden rounded-2xl border p-0 shadow-sm transition-colors focus-within:ring-2 motion-reduce:transition-none",
 					surfaceClassName,
-					isDragging && "border-primary ring-2 ring-primary/20",
+					isDragging && "border-primary ring-primary/20 ring-2",
 				)}
 				onDragEnter={(event) => {
 					event.preventDefault();
@@ -911,14 +911,14 @@ export function RoomComposer({
 								/>
 							}
 							placeholder={
-								<P className="pointer-events-none absolute top-3 right-4 left-4 text-muted-foreground leading-relaxed">
+								<P className="text-muted-foreground pointer-events-none absolute top-3 right-4 left-4 leading-relaxed">
 									{placeholder ?? `Message ${agentName}…`}
 								</P>
 							}
 							ErrorBoundary={LexicalErrorBoundary}
 						/>
 					</div>
-					<div className="flex min-w-0 flex-wrap items-center gap-2 bg-card p-2">
+					<div className="bg-card flex min-w-0 flex-wrap items-center gap-2 p-2">
 						{renderActions ? (
 							renderActions({
 								onAttachFiles: openFilePicker,
@@ -940,7 +940,7 @@ export function RoomComposer({
 												type="button"
 												variant="ghost"
 												size="icon"
-												className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+												className="text-muted-foreground rounded-full pointer-coarse:size-11"
 												aria-label="Open composer actions"
 											>
 												<Plus aria-hidden="true" />
@@ -1058,11 +1058,11 @@ export function RoomComposer({
 						)}
 						<div className="flex min-w-0 flex-1 items-center gap-2">
 							{children}
-							<div className="ms-auto flex min-w-0 flex-1 flex-wrap @md/composer:flex-nowrap items-center justify-end gap-2">
+							<div className="ms-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @md/composer:flex-nowrap">
 								{showModelSelector && (
 									<div className="min-w-24 flex-1 sm:max-w-52">
 										<EngineSelect
-											className="h-8 pointer-coarse:min-h-11 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none hover:bg-primary/5 dark:hover:bg-primary/10"
+											className="hover:bg-primary/5 dark:hover:bg-primary/10 h-8 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none pointer-coarse:min-h-11"
 											name={modelName}
 											value={modelId}
 											disabled={
@@ -1093,7 +1093,7 @@ export function RoomComposer({
 										type="button"
 										variant="ghost"
 										size="icon-sm"
-										className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+										className="text-muted-foreground rounded-full pointer-coarse:size-11"
 										aria-label={
 											isListening
 												? "Stop dictation"
@@ -1106,7 +1106,7 @@ export function RoomComposer({
 											aria-hidden="true"
 											className={cn(
 												isListening &&
-													"animate-pulse text-destructive",
+													"text-destructive animate-pulse",
 											)}
 										/>
 									</Button>,
@@ -1126,7 +1126,7 @@ export function RoomComposer({
 													type="button"
 													variant="ghost"
 													size="icon-sm"
-													className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
 													aria-label="Revert optimized prompt"
 													disabled={
 														hasTable ||
@@ -1144,7 +1144,7 @@ export function RoomComposer({
 													type="button"
 													variant="ghost"
 													size="icon-sm"
-													className="pointer-coarse:size-11 rounded-full text-muted-foreground"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
 													aria-label="Optimize prompt"
 													disabled={
 														hasTable ||
@@ -1182,7 +1182,7 @@ export function RoomComposer({
 										: "icon-sm"
 								}
 								className={cn(
-									"ms-auto pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full",
+									"ms-auto rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11",
 									isEmail && "size-11 sm:size-8",
 								)}
 								aria-label={
@@ -1264,7 +1264,7 @@ export function RoomComposer({
 							renderer={({ remainingCharacters }) => (
 								<output
 									className={cn(
-										"absolute right-3 bottom-12 text-muted-foreground text-xs",
+										"text-muted-foreground absolute right-3 bottom-12 text-xs",
 										remainingCharacters > 500 && "sr-only",
 										remainingCharacters < 0 &&
 											"text-destructive",
@@ -1343,19 +1343,19 @@ export function RoomComposer({
 				onSave={onSaveRoomSettings}
 			/>
 			{hasTable && draft.length > MAX_CHARACTERS && (
-				<output className="mt-1.5 block text-destructive text-xs">
+				<output className="text-destructive mt-1.5 block text-xs">
 					This table exceeds the message limit. Reduce it or attach
 					the source document.
 				</output>
 			)}
 			{pasteNotice && (
-				<output className="mt-1.5 block text-muted-foreground text-xs">
+				<output className="text-muted-foreground mt-1.5 block text-xs">
 					{pasteNotice}
 				</output>
 			)}
 			{alert && alert !== dismissedAlert && (
 				<div className="mt-1.5 flex items-start gap-1" role="alert">
-					<P className="min-w-0 flex-1 text-destructive text-xs">
+					<P className="text-destructive min-w-0 flex-1 text-xs">
 						{alert}
 					</P>
 					<Button

@@ -14,7 +14,7 @@ It unifies, for one signed-in user:
 - **Brief / landing overview**: composer, "Needs you" actions, calendar ("Your day"), "Handled", Brain reviews.
 - **Work**: topics, action items (Open/Waiting/Handled/Snoozed), source threads, topic sessions, goals and notes.
 - **Brain**: people, topics, thread context, review queue, memory, and Microsoft source readers/imports (Outlook, Teams, Calendar).
-- **Routines**: scheduled agent runs whose results live in Routines (inbox daily brief, agenda, expense, custom routines, skills).
+- **Routines**: scheduled agent runs with results in Routines. Users can enable the daily brief and Executive Email Assistant or add their own routines.
 - **Settings**: About you (profile), Appearance, Rules (context/ingestion), Data reset. VIPs are on Brain's People page.
 - **Onboarding**: topic setup/filing flow (`features/onboarding`).
 
@@ -70,7 +70,7 @@ src/
     room-connectors/ adapters hosting @semoss/connectors viewers inside the room workbench
     room-email/     per-room email editors, proposals, send approvals, source readers
     email/          Lexical email editor, sanitized HTML body rendering
-    routines/       routine forms/APIs (inbox, agenda, expense, custom), open-routine-room
+    routines/       system and custom routine forms, APIs and run history
     settings/       settings panel + sections
     onboarding/     topic setup flow
 ```
@@ -128,7 +128,7 @@ the same source share a pending import; later opens create fresh rooms. Failed i
 Shared session (`state/collaboration-session.context.tsx`, `live/live-session.tsx`) backed by existing `Brain*` and `Work*`
 reactors (e.g. `BrainSaveTopic`, `BrainListPeople`, `BrainImportMail`, `BrainGetThreadMessages`, `BrainSaveMemory`,
 `BrainStartTopicReview`, `WorkItemsList`, `WorkUpdateItem`, `WorkSummarizeThread`, `WorkSearch`, routine reactors
-`Work{Get,Save}{Inbox,Agenda,Expense}Routine`, `WorkOpenRoutineRoom`, routine sharing
+`Work{Get,Save,Run}{Inbox,ExecutiveEmail}Routine`, `WorkOpenRoutineRoom`, routine sharing
 `Work{ListCustomRoutineShares,ShareCustomRoutine,UnshareCustomRoutine,ListSharedRoutines,AddSharedRoutine,RemoveSharedRoutine}`).
 Connected edits sync to backend; sample records stay local.
 Providers: thread history, thread insights, work updates (refresh summaries/actions without remounting readers).
@@ -149,9 +149,10 @@ people delegation. `CompleteGoal` auto-closes goals; `Remember` creates/updates 
 Email tools (`ComposeEmail`, `SendEmail`) produce room-owned editable drafts; restored proposals never auto-open panels.
 
 ### 5.7 Routines
-`features/routines` + PRODUCT.md: opt-in scheduled briefs (run time, days, lookback 1h–30d, default 1d) executed through
-SEMOSS scheduler/agent-run infra; apply Brain exclusions; completed briefs appear in Routines. Types: inbox, agenda,
-expense, custom, my-skills.
+Both [system routines](../src/features/routines/system-routines.ts) start disabled. Users choose days, time and
+time zone. The Inbox daily brief agent has a configurable lookback of 1 hour to 30 days, with a default of 24 hours.
+The Executive Email Assistant always reviews the last 24 hours. It saves threaded replies to Outlook Drafts and
+shows its report in Routines. The server owns its instructions and the form offers no email delivery option.
 Sharing a custom routine (`routine-share-dialog.tsx`, `use-routine-share-source.ts`, `shared-routines-tab.tsx`,
 `api/routine-shares.ts`): the owner names people who have an account (shared `MembersTable`, always `userId` + `userType`)
 and ticks whether its reference documents go along. Each person finds it under **Shared with me** and adds it as their
