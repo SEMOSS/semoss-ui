@@ -5,6 +5,10 @@ export const RUN_PANEL_TYPE = "collaboration-run";
 
 export const TOOL_PANEL_TYPE = "collaboration-tool";
 
+// The folder of an agent's project that holds its own files: the one part a chat reads, and that the people
+// the agent is shared with may read.
+export const AGENT_FILES_PATH = "/public";
+
 /** Stable focus target when a docked tool moves back into the transcript. */
 export function toolCardTriggerId(toolId: string): string {
 	return `collaboration-tool-${encodeURIComponent(toolId)}-trigger`;
