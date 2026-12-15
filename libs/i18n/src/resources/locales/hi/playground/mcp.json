@@ -11,6 +11,8 @@
 		"selectPlaceholder": "एक ज्ञान भंडार चुनें"
 	},
 	"selector": {
+		"enableWebSearch": "वेब खोज चालू करें",
+		"noOtherTools": "कोई अन्य टूल नहीं जोड़ा गया है।",
 		"search": "खोजें",
 		"createKnowledgeSource": "ज्ञान भंडार बनाएं",
 		"viewDetails": "विवरण देखें",
