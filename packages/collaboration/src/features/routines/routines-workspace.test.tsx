@@ -9,7 +9,16 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { toast } from "@semoss/ui/toast";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { SKILL_CATALOG_PIXEL } from "./custom-routine-api";
@@ -21,6 +30,10 @@ import type {
 import { INBOX_RESULT_COPY } from "./routine-copy";
 import { RoutineResult } from "./routine-result";
 import { RoutinesWorkspace } from "./routines-workspace";
+
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 
 const service = vi.hoisted(() => ({
 	actions: { run: vi.fn() },
@@ -41,6 +54,7 @@ const service = vi.hoisted(() => ({
 }));
 
 vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
 	useInsight: () => ({ actions: service.actions }),
 	usePixel: service.usePixel,
 }));
@@ -88,6 +102,28 @@ const routine: InboxRoutine = {
 	availabilityMessage: null,
 	lastRun: null,
 };
+
+const assistant = {
+	id: "executive-email-assistant",
+	configured: false,
+	enabled: false,
+	time: "08:00",
+	days: ["MON", "TUE", "WED", "THU", "FRI"],
+	timezone: "UTC",
+	schedulerAvailable: true,
+	assistantAvailable: true,
+	mailboxAvailable: true,
+};
+
+function mockAssistant(
+	data: typeof assistant & { availabilityMessage?: string },
+) {
+	service.usePixel.mockImplementation((statement: string) =>
+		statement === "WorkGetExecutiveEmailRoutine();"
+			? { ...service.result, data }
+			: service.result,
+	);
+}
 
 /** Exercise the actual shared form controls without issuing scheduler writes. */
 function renderForm(record: InboxRoutine = routine) {
@@ -181,7 +217,7 @@ beforeEach(() => {
 	service.result.status = "SUCCESS";
 	service.result.data = routine;
 	service.result.error = null;
-	service.usePixel.mockReturnValue(service.result);
+	mockAssistant(assistant);
 	service.save.mockImplementation(async (settings) => ({
 		...routine,
 		...settings,
@@ -249,7 +285,7 @@ describe("InboxRoutineForm", () => {
 		timezone.focus();
 		await user.keyboard("{Enter}");
 		await user.click(
-			await screen.findByRole("option", { name: "America/Chicago" }),
+			screen.getByRole("option", { name: "America/Chicago" }),
 		);
 		const lookback = screen.getByRole("spinbutton", {
 			name: "Email lookback (required)",
@@ -307,9 +343,7 @@ describe("InboxRoutineForm", () => {
 			});
 			unit.focus();
 			await user.keyboard("{Enter}");
-			await user.click(
-				await screen.findByRole("option", { name: "Hours" }),
-			);
+			await user.click(screen.getByRole("option", { name: "Hours" }));
 			const lookback = screen.getByLabelText("Email lookback (required)");
 			await user.clear(lookback);
 			await user.type(lookback, String(lookbackHours));
@@ -511,14 +545,21 @@ describe("InboxRoutineForm", () => {
 			schedulerAvailable: false,
 			availabilityMessage: "The scheduler is unavailable.",
 		});
-		await user.click(
-			screen.getByRole("switch", { name: "Enable daily brief" }),
+		const toggle = screen.getByRole("switch", {
+			name: "Enable daily brief",
+		});
+		expect(toggle).toHaveAttribute("aria-disabled", "true");
+		expect(toggle).toHaveAccessibleDescription(
+			/The scheduler is unavailable/,
 		);
-		await autosave();
-		expect(screen.getAllByRole("alert")).toHaveLength(1);
+		await user.click(toggle);
+		expect(toggle).not.toBeChecked();
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"The scheduler is unavailable.",
+		);
 		expect(
 			screen.getByRole("status", { name: "Save status" }),
-		).toHaveTextContent("The scheduler is unavailable.");
+		).toBeEmptyDOMElement();
 		expect(onSave).not.toHaveBeenCalled();
 	});
 });
@@ -643,6 +684,9 @@ describe("RoutinesWorkspace", () => {
 		expect(
 			screen.getByRole("status", { name: "Save status" }),
 		).toHaveTextContent("Schedule save failed");
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Schedule save failed",
+		);
 		expect(service.result.update).not.toHaveBeenCalled();
 		await user.click(screen.getByRole("button", { name: "Retry save" }));
 		await autosave(0);
@@ -702,7 +746,7 @@ describe("RoutinesWorkspace", () => {
 		await user.type(lookback, "5");
 		await user.click(
 			screen.getByRole("button", {
-				name: "Weekly meeting agendas agent",
+				name: "Executive Email Assistant",
 			}),
 		);
 		expect(service.save).not.toHaveBeenCalled();
@@ -722,10 +766,10 @@ describe("RoutinesWorkspace", () => {
 		).toHaveTextContent("Saved");
 	});
 
-	it("opens the system routine a link names", () => {
+	it("links to the assistant and shows only the two supported system routines", () => {
 		render(
 			<MemoryRouter
-				initialEntries={["/routines?routine=weekly-meeting-agendas"]}
+				initialEntries={["/routines?routine=executive-email-assistant"]}
 			>
 				<RoutinesWorkspace />
 			</MemoryRouter>,
@@ -735,12 +779,239 @@ describe("RoutinesWorkspace", () => {
 		).toHaveAttribute("aria-selected", "true");
 		expect(
 			screen.getByRole("button", {
-				name: "Weekly meeting agendas agent",
+				name: "Executive Email Assistant",
 			}),
 		).toHaveAttribute("aria-current", "true");
 		expect(
 			screen.getByRole("button", { name: "Inbox daily brief agent" }),
 		).not.toHaveAttribute("aria-current");
+		const system = screen.getByRole("navigation", {
+			name: "System routines",
+		});
+		expect(within(system).getAllByRole("button")).toHaveLength(2);
+		expect(
+			new Set(
+				service.usePixel.mock.calls.map(([statement]) => statement),
+			),
+		).toEqual(
+			new Set([
+				"WorkGetInboxRoutine();",
+				"WorkGetExecutiveEmailRoutine();",
+			]),
+		);
+		expect(
+			screen.getByRole("heading", { name: "Executive Email Assistant" }),
+		).toBeVisible();
+		expect(
+			screen.getByRole("heading", { name: "Latest Report" }),
+		).toBeVisible();
+		expect(screen.getByText(/last 24 hours of Outlook mail/)).toBeVisible();
+		expect(
+			screen.getByRole("switch", {
+				name: "Enable Executive Email Assistant",
+			}),
+		).toHaveAccessibleDescription(/Outlook Drafts.*Nothing is sent/);
+		expect(screen.getAllByRole("switch")).toHaveLength(1);
+		expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
+		expect(service.actions.run).not.toHaveBeenCalled();
+	});
+
+	it("saves only the assistant's schedule and explicit opt-in", async () => {
+		const user = userEvent.setup();
+		const settings = {
+			enabled: true,
+			time: "09:15",
+			days: ["MON", "TUE", "WED", "THU"],
+			timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		};
+		service.actions.run.mockResolvedValueOnce({
+			pixelReturn: [
+				{ output: { ...assistant, ...settings, configured: true } },
+			],
+		});
+		render(
+			<MemoryRouter>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+		await user.click(
+			screen.getByRole("button", { name: "Executive Email Assistant" }),
+		);
+		await user.click(
+			screen.getByRole("switch", {
+				name: "Enable Executive Email Assistant",
+			}),
+		);
+		await user.click(screen.getByRole("button", { name: "Friday" }));
+		const form = screen
+			.getByRole("switch", { name: "Enable Executive Email Assistant" })
+			.closest("form");
+		if (!form) throw new Error("The assistant must have a form");
+		fireEvent.change(within(form).getByLabelText("Run time (required)"), {
+			target: { value: "09:15" },
+		});
+		await autosave();
+		expect(service.actions.run).toHaveBeenCalledExactlyOnceWith(
+			`WorkSaveExecutiveEmailRoutine(settings=[${JSON.stringify(settings)}]);`,
+		);
+		expect(service.result.update).toHaveBeenCalledWith(
+			expect.objectContaining({ id: assistant.id, ...settings }),
+		);
+		expect(service.save).not.toHaveBeenCalled();
+	});
+
+	it("keeps the assistant off if the owner's mailbox is unavailable", async () => {
+		const user = userEvent.setup();
+		mockAssistant({ ...assistant, mailboxAvailable: false });
+		render(
+			<MemoryRouter
+				initialEntries={["/routines?routine=executive-email-assistant"]}
+			>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+		expect(
+			screen.getByRole("link", { name: "Manage inbox connection" }),
+		).toHaveAttribute("href", "/brain/sources");
+		const toggle = screen.getByRole("switch", {
+			name: "Enable Executive Email Assistant",
+		});
+		expect(toggle).toHaveAttribute("aria-disabled", "true");
+		expect(toggle).toHaveAccessibleDescription(/Manage inbox connection/);
+		await user.click(toggle);
+		expect(toggle).not.toBeChecked();
+		expect(service.actions.run).not.toHaveBeenCalled();
+		expect(service.result.update).not.toHaveBeenCalled();
+	});
+
+	it("explains a disabled scheduler and still saves the assistant's paused schedule", async () => {
+		const user = userEvent.setup();
+		const offline = {
+			...assistant,
+			schedulerAvailable: false,
+			availabilityMessage:
+				"The SEMOSS scheduler is unavailable. Ask your administrator to enable it.",
+		};
+		mockAssistant(offline);
+		const settings = {
+			enabled: false,
+			time: "09:15",
+			days: assistant.days,
+			timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		};
+		service.actions.run.mockResolvedValueOnce({
+			pixelReturn: [
+				{ output: { ...offline, ...settings, configured: true } },
+			],
+		});
+		render(
+			<MemoryRouter
+				initialEntries={["/routines?routine=executive-email-assistant"]}
+			>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+		const toggle = screen.getByRole("switch", {
+			name: "Enable Executive Email Assistant",
+		});
+		expect(toggle).toHaveAttribute("aria-disabled", "true");
+		expect(toggle).toHaveAccessibleDescription(
+			/scheduler is unavailable.*still save the schedule/,
+		);
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			offline.availabilityMessage,
+		);
+		expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
+		const form = toggle.closest("form");
+		if (!form) throw new Error("The assistant must have a form");
+		expect(
+			within(form).queryByText("Enable this routine to run it now."),
+		).not.toBeInTheDocument();
+		await user.click(toggle);
+		expect(toggle).not.toBeChecked();
+		fireEvent.change(within(form).getByLabelText("Run time (required)"), {
+			target: { value: settings.time },
+		});
+		await autosave();
+		expect(service.actions.run).toHaveBeenCalledExactlyOnceWith(
+			`WorkSaveExecutiveEmailRoutine(settings=[${JSON.stringify(settings)}]);`,
+		);
+		expect(service.result.update).toHaveBeenCalledWith(
+			expect.objectContaining({ ...settings, configured: true }),
+		);
+		expect(
+			screen.getByRole("status", { name: "Save status" }),
+		).toHaveTextContent("Saved");
+		expect(toggle).not.toBeChecked();
+	});
+
+	it("allows a saved assistant to be paused if scheduling becomes unavailable", async () => {
+		const user = userEvent.setup();
+		const enabled = {
+			...assistant,
+			enabled: true,
+			configured: true,
+			schedulerAvailable: false,
+		};
+		mockAssistant(enabled);
+		service.actions.run.mockResolvedValueOnce({
+			pixelReturn: [{ output: { ...enabled, enabled: false } }],
+		});
+		render(
+			<MemoryRouter
+				initialEntries={["/routines?routine=executive-email-assistant"]}
+			>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+		const toggle = screen.getByRole("switch", {
+			name: "Enable Executive Email Assistant",
+		});
+		expect(toggle).toBeChecked();
+		expect(toggle).toBeEnabled();
+		expect(screen.getByRole("button", { name: "Run now" })).toBeDisabled();
+		await user.click(toggle);
+		await autosave();
+		expect(service.result.update).toHaveBeenCalledWith(
+			expect.objectContaining({ id: assistant.id, enabled: false }),
+		);
+	});
+
+	it("starts an enabled assistant and refreshes its report", async () => {
+		const user = userEvent.setup();
+		const active = { ...assistant, enabled: true, configured: true };
+		mockAssistant(active);
+		const lastRun = {
+			status: "running",
+			startedAt: "2026-12-14T12:00:00Z",
+		};
+		service.actions.run
+			.mockResolvedValueOnce({
+				pixelReturn: [{ output: { status: "started" } }],
+			})
+			.mockResolvedValueOnce({
+				pixelReturn: [{ output: { ...active, lastRun } }],
+			});
+		render(
+			<MemoryRouter
+				initialEntries={["/routines?routine=executive-email-assistant"]}
+			>
+				<RoutinesWorkspace />
+			</MemoryRouter>,
+		);
+		await user.click(screen.getByRole("button", { name: "Run now" }));
+		await waitFor(() =>
+			expect(service.result.update).toHaveBeenCalledWith(
+				expect.objectContaining({
+					id: assistant.id,
+					lastRun: expect.objectContaining(lastRun),
+				}),
+			),
+		);
+		expect(service.actions.run.mock.calls).toEqual([
+			["WorkRunExecutiveEmailRoutine(now=[true]);"],
+			["WorkGetExecutiveEmailRoutine();"],
+		]);
 	});
 
 	it("opens one of the owner's routines a link names on My routines", () => {

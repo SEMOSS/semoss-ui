@@ -341,14 +341,7 @@ export function RoutineResult({
 											</div>
 										)}
 										{html ? (
-											<div
-												className={cn(
-													"min-w-0",
-													routine.id ===
-														"weekly-meeting-agendas" &&
-														"min-w-lg",
-												)}
-											>
+											<div className="min-w-0">
 												<EmailBody
 													key={`${routine.id}:${run.startedAt}`}
 													html={html}

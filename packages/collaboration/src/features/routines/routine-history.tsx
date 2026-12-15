@@ -21,7 +21,7 @@ import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { RoutineChatButton } from "./routine-chat-button";
 import { RoutineRunMenu } from "./routine-run-menu";
 import type { RoutineId } from "./routine-schema";
-import { findSystemRoutine } from "./system-routines";
+import { useRoutineName } from "./use-routine-name";
 
 const routineRunListSchema = z.object({
 	runs: z.array(
@@ -85,9 +85,8 @@ export function RoutineHistory({
 		window.addEventListener(ROUTINE_RUN_DELETED, reread);
 		return () => window.removeEventListener(ROUTINE_RUN_DELETED, reread);
 	}, [actions, statement, update]);
-	const name =
-		findSystemRoutine(routineId)?.name ??
-		(routineName || "Untitled routine");
+	const getName = useRoutineName();
+	const name = getName(routineId, routineName);
 	const parsed = routineRunListSchema.safeParse(result.data);
 	if (result.status === "INITIAL" || result.status === "LOADING") {
 		return (

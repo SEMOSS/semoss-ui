@@ -366,11 +366,7 @@ it("reviews a routine's new preferences on its own card, as text that takes more
 				preferences: { type: "string" },
 				routine: {
 					type: "string",
-					enum: [
-						"inbox-daily-brief",
-						"weekly-meeting-agendas",
-						"event-planning",
-					],
+					enum: ["inbox-daily-brief"],
 				},
 			},
 		},

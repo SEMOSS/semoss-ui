@@ -1,13 +1,10 @@
 import { z } from "@semoss/ui/form";
 import { routineFlowSchema } from "./routine-flow-schema";
 import {
-	routineDaySchema,
 	routinePreferencesSchema,
 	routineScheduleSchema,
 	routineStatusSchema,
 } from "./routine-schema";
-
-const { enabled, time, timezone } = routineScheduleSchema.shape;
 
 /** The brief's sections in writing order; the owner may turn any off, but not all. */
 export const INBOX_SECTIONS = [
@@ -26,18 +23,7 @@ export const INBOX_SECTION_LABELS = {
 export const INBOX_PRIORITY_LIMIT = 10;
 
 /** Owner-selected schedule and inbox bounds, shared by form and transport. */
-export const inboxRoutineSettingsSchema = z.object({
-	enabled,
-	time,
-	days: z
-		.array(routineDaySchema)
-		.min(1, "Choose at least one day.")
-		.max(7)
-		.refine(
-			(days) => new Set(days).size === days.length,
-			"Choose each day only once.",
-		),
-	timezone,
+export const inboxRoutineSettingsSchema = routineScheduleSchema.extend({
 	lookbackHours: z
 		.number()
 		.int("Choose a whole number of hours.")

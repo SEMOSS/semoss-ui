@@ -2,10 +2,24 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
+import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
 import { ROUTINE_RUNS_CHANGED } from "./api/list-recent-routine-runs";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { RoutineRecentRuns } from "./routine-recent-runs";
+
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 
 // one actions object, so the reader's effect does not rerun on every render
 const insight = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
@@ -43,9 +57,9 @@ const routines = [
 		],
 	},
 	{
-		routineId: "weekly-meeting-agendas",
+		routineId: "executive-email-assistant",
 		name: null,
-		runs: [{ runId: "agendas-1", status: "running", startedAt: ago(2) }],
+		runs: [{ runId: "executive-1", status: "running", startedAt: ago(2) }],
 	},
 ];
 
@@ -74,7 +88,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("RoutineRecentRuns", () => {
-	it("lists one row per routine, named by the client for system routines", async () => {
+	it("lists each routine with its latest runs, named by the client for system routines", async () => {
 		renderRuns();
 		const list = await screen.findByRole("list", {
 			name: "Recent routines",
@@ -83,55 +97,21 @@ describe("RoutineRecentRuns", () => {
 			"WorkListRecentRoutineRuns();",
 		);
 		expect(
-			within(list).getByRole("link", { name: /^Vendor invoice check/ }),
+			within(list).getByRole("link", { name: "Vendor invoice check" }),
 		).toHaveAttribute("href", "/routines?routine=custom-1");
 		expect(
-			within(list).getByRole("link", {
-				name: /^Inbox daily brief agent/,
-			}),
+			within(list).getByRole("link", { name: "Inbox daily brief agent" }),
 		).toHaveAttribute("href", "/routines?routine=inbox-daily-brief");
-		expect(
-			within(list).getByRole("link", { name: "All routines" }),
-		).toHaveAttribute("href", "/routines");
-	});
-
-	it("says how each routine's latest run went, not its older runs", async () => {
-		renderRuns();
-		const list = await screen.findByRole("list", {
-			name: "Recent routines",
+		const inboxRuns = within(list).getByRole("list", {
+			name: "Inbox daily brief agent runs",
 		});
-		const row = (name: RegExp) => within(list).getByRole("link", { name });
-		expect(row(/^Vendor invoice check/)).toHaveTextContent("Running");
-		expect(row(/^Weekly meeting agendas/)).toHaveTextContent("Running");
-		// the inbox brief's latest run finished; its older failure is on the Routines page
-		expect(row(/^Inbox daily brief agent/)).not.toHaveTextContent("Failed");
-		expect(row(/^Inbox daily brief agent/)).not.toHaveTextContent(
-			"Running",
-		);
-	});
-
-	it("marks a routine whose latest run failed", async () => {
-		insight.actions.run.mockImplementation(async () =>
-			answer({
-				routines: [
-					{
-						routineId: "custom-1",
-						name: "Vendor invoice check",
-						runs: [
-							{
-								runId: "vendor-1",
-								status: "failed",
-								startedAt: ago(30),
-							},
-						],
-					},
-				],
-			}),
-		);
-		renderRuns();
+		const [latest, older] = within(inboxRuns).getAllByRole("listitem");
 		expect(
-			await screen.findByRole("link", { name: /^Vendor invoice check/ }),
-		).toHaveTextContent("Failed");
+			within(latest).getByRole("button", {
+				name: /^Open the chat for Inbox daily brief agent from /,
+			}),
+		).toBeVisible();
+		expect(older).toHaveTextContent("Failed");
 	});
 
 	it("draws each routine with the same robot as its own card", async () => {
@@ -145,40 +125,112 @@ describe("RoutineRecentRuns", () => {
 		expect(
 			tile(
 				within(list).getByRole("link", {
-					name: /^Vendor invoice check/,
+					name: "Vendor invoice check",
 				}),
 			),
 		).toBe(tile(card.container));
 		expect(
 			tile(
 				within(list).getByRole("link", {
-					name: /^Inbox daily brief agent/,
+					name: "Inbox daily brief agent",
 				}),
 			),
 		).toBe("fill-chart-1");
 	});
 
-	it("closes mobile navigation when a routine opens", async () => {
+	it("opens a finished run's chat and lists the new room in Chats", async () => {
+		const { onNavigate, router, user } = renderRuns();
+		const changed = vi.fn();
+		window.addEventListener(ROOM_HISTORY_CHANGED, changed);
+		await user.click(
+			await screen.findByRole("button", {
+				name: /^Open the chat for Inbox daily brief agent from /,
+			}),
+		);
+		expect(insight.actions.run).toHaveBeenCalledWith(
+			'WorkOpenRoutineRoom(routineId=["inbox-daily-brief"], runId=["inbox-2"]);',
+		);
+		expect(router.state.location.pathname).toBe(
+			"/thread/room%3Ainbox-run-chat",
+		);
+		expect(onNavigate).toHaveBeenCalledOnce();
+		expect(changed).toHaveBeenCalledOnce();
+		window.removeEventListener(ROOM_HISTORY_CHANGED, changed);
+	});
+
+	it("says why a run's chat did not open and stays put", async () => {
+		insight.actions.run.mockImplementation(async (statement: string) => {
+			if (statement.startsWith("WorkOpenRoutineRoom"))
+				throw new Error("This run has no output to discuss");
+			return answer({ routines });
+		});
 		const { onNavigate, router, user } = renderRuns();
 		await user.click(
-			await screen.findByRole("link", { name: /^Vendor invoice check/ }),
+			await screen.findByRole("button", {
+				name: /^Open the chat for Vendor invoice check from /,
+			}),
 		);
-		expect(router.state.location.pathname).toBe("/routines");
-		expect(onNavigate).toHaveBeenCalledOnce();
+		expect(toast.add).toHaveBeenCalledWith({
+			type: "error",
+			title: "This run has no output to discuss",
+		});
+		expect(router.state.location.pathname).toBe("/");
+		expect(onNavigate).not.toHaveBeenCalled();
+	});
+
+	it("opens a running run's room when it has one, else its routine, as it does a failed run", async () => {
+		renderRuns();
+		expect(
+			await screen.findByRole("link", {
+				name: /^Watch Vendor invoice check, running since /,
+			}),
+		).toHaveAttribute("href", "/thread/room%3Avendor-room");
+		expect(
+			screen.getByRole("link", {
+				name: /^Open Executive Email Assistant, running since /,
+			}),
+		).toHaveAttribute(
+			"href",
+			"/routines?routine=executive-email-assistant",
+		);
+		expect(
+			screen.getByRole("link", {
+				name: /^Open Inbox daily brief agent, failed /,
+			}),
+		).toHaveAttribute("href", "/routines?routine=inbox-daily-brief");
+	});
+
+	it("offers the run menu on finished runs only", async () => {
+		renderRuns();
+		await screen.findByRole("list", { name: "Recent routines" });
+		expect(
+			screen.getAllByRole("button", { name: /^More actions for the / }),
+		).toHaveLength(3);
+		for (const name of [
+			"Vendor invoice check",
+			"Executive Email Assistant",
+		])
+			expect(
+				screen.queryByRole("button", {
+					name: new RegExp(
+						`^More actions for the ${name} run from Today`,
+					),
+				}),
+			).toBeNull();
 	});
 
 	it("reads again when a routine is run, renamed or removed on this page", async () => {
 		renderRuns();
-		await screen.findByRole("list", { name: "Recent routines" });
-		const reads = () =>
-			insight.actions.run.mock.calls.filter(
-				([statement]) => statement === "WorkListRecentRoutineRuns();",
-			).length;
-		const before = reads();
-		await act(async () => {
-			window.dispatchEvent(new Event(ROUTINE_RUNS_CHANGED));
-		});
-		expect(reads()).toBeGreaterThan(before);
+		await screen.findByRole("link", { name: "Vendor invoice check" });
+		insight.actions.run.mockResolvedValue(
+			answer({ routines: routines.slice(1) }),
+		);
+		act(() => window.dispatchEvent(new Event(ROUTINE_RUNS_CHANGED)));
+		await vi.waitFor(() =>
+			expect(
+				screen.queryByRole("link", { name: "Vendor invoice check" }),
+			).toBeNull(),
+		);
 	});
 
 	it("shows nothing while the first read is out, then says that no routine has run", async () => {

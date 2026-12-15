@@ -1,17 +1,9 @@
-import { useId } from "react";
 import { usePlatformTheme } from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldGroup,
-	FieldLabel,
-} from "@semoss/ui/field";
+import { FieldDescription, FieldGroup } from "@semoss/ui/field";
 import {
 	Form,
 	FormCheckbox,
-	FormField,
 	FormInput,
 	FormSelect,
 	FormSwitch,
@@ -21,7 +13,7 @@ import {
 	zodResolver,
 } from "@semoss/ui/form";
 import { SelectItem } from "@semoss/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Separator } from "@semoss/ui/separator";
 import {
 	INBOX_PRIORITY_LIMIT,
 	INBOX_SECTION_LABELS,
@@ -31,20 +23,13 @@ import {
 	inboxRoutineSettingsSchema,
 } from "./inbox-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
-import { RoutineAvailability } from "./routine-availability";
 import { RoutineCardHeader } from "./routine-card-header";
 import { INBOX_RESULT_COPY } from "./routine-copy";
 import { RoutineFlowSection } from "./routine-flow-section";
-import { RoutineNextRun } from "./routine-next-run";
 import { RoutineResult } from "./routine-result";
-import { RoutineRunNowButton } from "./routine-run-now-button";
 import { RoutineSaveStatus } from "./routine-save-status";
-import {
-	ROUTINE_DAY_NAMES,
-	ROUTINE_DAYS,
-	ROUTINE_PREFERENCES_LIMIT,
-} from "./routine-schema";
-import { RoutineTimeFields } from "./routine-time-fields";
+import { RoutineScheduleFields } from "./routine-schedule-fields";
+import { ROUTINE_PREFERENCES_LIMIT } from "./routine-schema";
 import { useRoutineAutosave } from "./use-routine-autosave";
 
 const formSchema = inboxRoutineSettingsSchema
@@ -144,7 +129,6 @@ export function InboxRoutineForm({
 	onRunNow,
 }: InboxRoutineFormProps) {
 	const { draftFolderName } = usePlatformTheme("collaboration").email;
-	const id = useId();
 	const form = useForm<RoutineFormValues>({
 		resolver: zodResolver(formSchema),
 		defaultValues: formValues(routine),
@@ -194,7 +178,7 @@ export function InboxRoutineForm({
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
-			<Card className="gap-0 py-0">
+			<Card className="gap-0 overflow-hidden py-0 shadow-none">
 				<Form
 					form={form}
 					onSubmit={handleSubmit}
@@ -218,87 +202,15 @@ export function InboxRoutineForm({
 							/>
 						}
 					/>
-					{/* the board's two panes, split by a rule: settings, then the latest result */}
-					<CardContent className="grid min-w-0 divide-y px-0 *:px-5 *:py-4 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+					<CardContent className="grid min-w-0 gap-8 py-6 lg:grid-cols-2">
 						<FieldGroup className="min-w-0">
-							<FormSwitch
-								name="enabled"
-								label="Enable daily brief"
-								aria-describedby={`${id}-opt-in`}
-								description={
-									<span
-										id={`${id}-opt-in`}
-										className="flex flex-col gap-2"
-									>
-										<RoutineNextRun routine={routine} />
-										<span>
-											Changes save automatically. Briefs
-											are emailed only to you.
-										</span>
-									</span>
-								}
-							/>
-							<RoutineRunNowButton
+							<RoutineScheduleFields
+								isAvailable={isAvailable}
 								routine={routine}
+								label="Enable daily brief"
+								hint="Changes save automatically. Briefs are emailed only to you."
 								onRunNow={handleRunNow}
 							/>
-							<FormField
-								control={form.control}
-								name="days"
-								render={({ field, fieldState }) => (
-									<Field
-										data-invalid={Boolean(fieldState.error)}
-									>
-										<FieldLabel id={`${id}-days-label`}>
-											Run on (required)
-										</FieldLabel>
-										<ToggleGroup
-											multiple
-											variant="outline"
-											spacing={0}
-											value={field.value}
-											onValueChange={(days) =>
-												field.onChange(days)
-											}
-											onBlur={field.onBlur}
-											aria-labelledby={`${id}-days-label`}
-											aria-describedby={
-												fieldState.error
-													? `${id}-days-error`
-													: undefined
-											}
-											aria-invalid={Boolean(
-												fieldState.error,
-											)}
-										>
-											{ROUTINE_DAYS.map((day, index) => (
-												<ToggleGroupItem
-													key={day}
-													value={day}
-													aria-label={
-														ROUTINE_DAY_NAMES[day]
-													}
-													ref={
-														index === 0
-															? field.ref
-															: undefined
-													}
-												>
-													{ROUTINE_DAY_NAMES[
-														day
-													].slice(0, 3)}
-												</ToggleGroupItem>
-											))}
-										</ToggleGroup>
-										{fieldState.error && (
-											<FieldError id={`${id}-days-error`}>
-												{fieldState.error.message}
-											</FieldError>
-										)}
-									</Field>
-								)}
-							/>
-							<RoutineTimeFields />
 							<FieldGroup className="grid min-w-0 gap-4 sm:grid-cols-2">
 								<FormInput
 									name="lookbackAmount"
@@ -323,6 +235,7 @@ export function InboxRoutineForm({
 									<SelectItem value="days">Days</SelectItem>
 								</FormSelect>
 							</FieldGroup>
+							<Separator />
 							<FormSwitch
 								name="writeDrafts"
 								label="Write reply drafts"
@@ -332,19 +245,13 @@ export function InboxRoutineForm({
 								<legend className="mb-3 text-sm font-medium">
 									Sections
 								</legend>
-								<div className="grid grid-cols-2 gap-2.5">
-									{INBOX_SECTIONS.map((section) => (
-										<FormCheckbox
-											key={section}
-											name={`shown.${section}`}
-											label={
-												INBOX_SECTION_LABELS[section]
-											}
-											// the board's section grid puts the box before its label, not at the row's far end
-											className="flex-row-reverse justify-end gap-2 [&>[data-slot=field-content]]:flex-none"
-										/>
-									))}
-								</div>
+								{INBOX_SECTIONS.map((section) => (
+									<FormCheckbox
+										key={section}
+										name={`shown.${section}`}
+										label={INBOX_SECTION_LABELS[section]}
+									/>
+								))}
 								<FieldDescription>
 									To add a section of your own, create a
 									routine under New routine and choose "Add to
@@ -373,14 +280,12 @@ export function InboxRoutineForm({
 							<RoutineResult
 								routine={routine}
 								copy={INBOX_RESULT_COPY}
-								onRunNow={handleRunNow}
+								onRunNow={
+									isAvailable ? handleRunNow : undefined
+								}
 							/>
 						</div>
 					</CardContent>
-					<RoutineAvailability
-						routine={routine}
-						isAvailable={isAvailable}
-					/>
 				</Form>
 			</Card>
 			<RoutineFlowSection

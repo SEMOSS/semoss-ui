@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { cn } from "@semoss/ui/utils";
 import { hashString } from "@semoss/utility/text";
+import type { SystemRoutineId } from "./system-routines";
 
 interface AgentArt {
 	/** The tile's chart color, which tells the agents apart. */
@@ -30,7 +31,7 @@ const AGENT_ART = {
 			</>
 		),
 	},
-	"weekly-meeting-agendas": {
+	"executive-email-assistant": {
 		tileClassName: "fill-chart-3",
 		props: () => (
 			<>
@@ -39,42 +40,7 @@ const AGENT_ART = {
 			</>
 		),
 	},
-	"event-planning": {
-		tileClassName: "fill-chart-4",
-		props: (clay) => (
-			<>
-				<path d="M9.5 9 14 3.5l2.5 6.2z" fill={clay} stroke={clay} />
-				<path d="M14 2.5h.01" strokeWidth={3} />
-			</>
-		),
-	},
-	"expense-review": {
-		tileClassName: "fill-chart-2",
-		props: () => (
-			<>
-				<circle cx="15.5" cy="4.5" r="2.5" />
-				<path d="m17.5 6.5 2.5 2.5" />
-			</>
-		),
-	},
-	"wiki-maintenance": {
-		tileClassName: "fill-chart-5",
-		props: (clay) => (
-			<>
-				<rect
-					x="9.5"
-					y="2.5"
-					width="11"
-					height="7"
-					rx="1.2"
-					fill={clay}
-					stroke={clay}
-				/>
-				<path d="M15 2.5v7" className="stroke-chart-5" />
-			</>
-		),
-	},
-} satisfies Record<string, AgentArt>;
+} satisfies Record<SystemRoutineId, AgentArt>;
 
 const SYSTEM_ART: Partial<Record<string, AgentArt>> = AGENT_ART;
 

@@ -8,19 +8,14 @@ import { toast } from "@semoss/ui/toast";
 import { H2, Lead } from "@semoss/ui/typography";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
 import { useRoutineShares } from "@/features/dashboard/dashboard.context";
-import { runAgendaRoutineNow, saveAgendaRoutine } from "./agenda-routine-api";
-import { AgendaRoutineForm } from "./agenda-routine-form";
-import { agendaRoutineSchema } from "./agenda-routine-schema";
-import { CustomRoutinesTab } from "./custom-routines-tab";
 import {
-	runEventPlanningNow,
-	saveEventPlanningRoutine,
-} from "./event-planning-api";
-import { EventPlanningForm } from "./event-planning-form";
-import { eventPlanningRoutineSchema } from "./event-planning-schema";
-import { saveExpenseRoutine } from "./expense-routine-api";
-import { ExpenseRoutineForm } from "./expense-routine-form";
-import { expenseRoutineSchema } from "./expense-routine-schema";
+	EXECUTIVE_EMAIL_ROUTINE_PIXEL,
+	runExecutiveEmailRoutineNow,
+	saveExecutiveEmailRoutine,
+} from "./api/executive-email-routine";
+import { CustomRoutinesTab } from "./custom-routines-tab";
+import { ExecutiveEmailRoutineForm } from "./executive-email-routine-form";
+import { executiveEmailRoutineSchema } from "./executive-email-routine-schema";
 import { runInboxRoutineNow, saveInboxRoutine } from "./inbox-routine-api";
 import { InboxRoutineForm } from "./inbox-routine-form";
 import { inboxRoutineSchema } from "./inbox-routine-schema";
@@ -35,9 +30,7 @@ import {
 	SYSTEM_ROUTINES,
 	type SystemRoutineId,
 } from "./system-routines";
-import { runWikiRoutineNow, saveWikiRoutine } from "./wiki-routine-api";
-import { WikiRoutineForm } from "./wiki-routine-form";
-import { wikiRoutineSchema } from "./wiki-routine-schema";
+import { useRoutineName } from "./use-routine-name";
 
 type RoutineSummary = Pick<RoutineNavEntry, "enabled" | "lastStatus">;
 
@@ -91,9 +84,11 @@ function SummaryProbe({
  */
 export function RoutinesWorkspace() {
 	const { actions } = useInsight();
+	const routineName = useRoutineName();
 	const { key: locationKey } = useLocation();
 	const [searchParams] = useSearchParams();
 	const requested = searchParams.get("routine");
+	const requestedRoutine = findSystemRoutine(requested);
 	const [tab, setTab] = useState("system");
 	const [selected, setSelected] =
 		useState<SystemRoutineId>("inbox-daily-brief");
@@ -126,9 +121,8 @@ export function RoutinesWorkspace() {
 	// every navigation here, even to the routine already in the address, opens what it names
 	if (shownLocation !== locationKey) {
 		setShownLocation(locationKey);
-		const system = findSystemRoutine(requested);
-		if (system) {
-			select(system.id);
+		if (requestedRoutine) {
+			select(requestedRoutine.id);
 			setTab("system");
 		} else if (requested) {
 			setTab("mine");
@@ -174,11 +168,11 @@ export function RoutinesWorkspace() {
 						)}
 					</RoutineLoader>
 				);
-			case "weekly-meeting-agendas":
+			case "executive-email-assistant":
 				return (
 					<RoutineLoader
-						pixel="WorkGetAgendaRoutine();"
-						schema={agendaRoutineSchema}
+						pixel={EXECUTIVE_EMAIL_ROUTINE_PIXEL}
+						schema={executiveEmailRoutineSchema}
 					>
 						{(routine, update, runNow) => (
 							<RoutineDetail
@@ -190,47 +184,11 @@ export function RoutinesWorkspace() {
 									value={routine}
 									onReport={report}
 								/>
-								<AgendaRoutineForm
-									routine={routine}
-									onSave={async (values) => {
-										const saved = await saveAgendaRoutine(
-											actions,
-											values,
-										);
-										update(saved);
-										return saved;
-									}}
-									onRunNow={() =>
-										runNow(() =>
-											runAgendaRoutineNow(actions),
-										)
-									}
-								/>
-							</RoutineDetail>
-						)}
-					</RoutineLoader>
-				);
-			case "event-planning":
-				return (
-					<RoutineLoader
-						pixel="WorkGetEventPlanningRoutine();"
-						schema={eventPlanningRoutineSchema}
-					>
-						{(routine, update, runNow) => (
-							<RoutineDetail
-								routineId={id}
-								timezone={routine.timezone}
-							>
-								<ReportSummary
-									id={id}
-									value={routine}
-									onReport={report}
-								/>
-								<EventPlanningForm
+								<ExecutiveEmailRoutineForm
 									routine={routine}
 									onSave={async (values) => {
 										const saved =
-											await saveEventPlanningRoutine(
+											await saveExecutiveEmailRoutine(
 												actions,
 												values,
 											);
@@ -239,73 +197,10 @@ export function RoutinesWorkspace() {
 									}}
 									onRunNow={() =>
 										runNow(() =>
-											runEventPlanningNow(actions),
+											runExecutiveEmailRoutineNow(
+												actions,
+											),
 										)
-									}
-								/>
-							</RoutineDetail>
-						)}
-					</RoutineLoader>
-				);
-			case "expense-review":
-				return (
-					<RoutineLoader
-						pixel="WorkGetExpenseRoutine();"
-						schema={expenseRoutineSchema}
-					>
-						{(routine, update) => (
-							<RoutineDetail
-								routineId={id}
-								timezone={routine.timezone}
-							>
-								<ReportSummary
-									id={id}
-									value={routine}
-									onReport={report}
-								/>
-								<ExpenseRoutineForm
-									routine={routine}
-									onSave={async (values) => {
-										const saved = await saveExpenseRoutine(
-											actions,
-											values,
-										);
-										update(saved);
-										return saved;
-									}}
-								/>
-							</RoutineDetail>
-						)}
-					</RoutineLoader>
-				);
-			case "wiki-maintenance":
-				return (
-					<RoutineLoader
-						pixel="WorkGetWikiRoutine();"
-						schema={wikiRoutineSchema}
-					>
-						{(routine, update, runNow) => (
-							<RoutineDetail
-								routineId={id}
-								timezone={routine.timezone}
-							>
-								<ReportSummary
-									id={id}
-									value={routine}
-									onReport={report}
-								/>
-								<WikiRoutineForm
-									routine={routine}
-									onSave={async (values) => {
-										const saved = await saveWikiRoutine(
-											actions,
-											values,
-										);
-										update(saved);
-										return saved;
-									}}
-									onRunNow={() =>
-										runNow(() => runWikiRoutineNow(actions))
 									}
 								/>
 							</RoutineDetail>
@@ -367,7 +262,7 @@ export function RoutinesWorkspace() {
 								label="System routines"
 								entries={SYSTEM_ROUTINES.map((routine) => ({
 									id: routine.id,
-									name: routine.name,
+									name: routineName(routine.id),
 									avatar: (
 										<RoutineAgentAvatar
 											routineId={routine.id}
@@ -401,7 +296,7 @@ export function RoutinesWorkspace() {
 							<CustomRoutinesTab
 								key={createdCount}
 								request={
-									requested && !findSystemRoutine(requested)
+									requested && !requestedRoutine
 										? { id: requested, key: locationKey }
 										: undefined
 								}

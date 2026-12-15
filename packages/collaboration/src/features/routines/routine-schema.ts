@@ -1,14 +1,13 @@
 import { z } from "@semoss/ui/form";
+import type { SystemRoutineId } from "./system-routines";
 
 /** Routines whose completed output can be opened as a conversation. */
 export type RoutineId =
-	| "inbox-daily-brief"
-	| "weekly-meeting-agendas"
-	| "wiki-maintenance"
-	| "expense-review"
+	| SystemRoutineId
 	// the id of one of the owner's own routines
 	| (string & {});
 
+/** Weekday values in scheduler order. */
 export const ROUTINE_DAYS = [
 	"MON",
 	"TUE",
@@ -30,6 +29,7 @@ export const ROUTINE_DAY_NAMES = {
 	SUN: "Sunday",
 } as const;
 
+/** Scheduler weekday shared by system and custom routines. */
 export const routineDaySchema = z.enum(ROUTINE_DAYS);
 
 /** How long the owner's preferences for a routine's model steps may be, matching the server limit. */
@@ -44,12 +44,20 @@ export const routinePreferencesSchema = z
 		`Keep preferences to ${ROUTINE_PREFERENCES_LIMIT} characters.`,
 	);
 
-/** Opt-in, local run time, and time zone every routine schedule shares. */
+/** Opt-in, weekdays, local run time and time zone shared by the routine schedules. */
 export const routineScheduleSchema = z.object({
 	enabled: z.boolean(),
 	time: z
 		.string()
 		.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a valid run time."),
+	days: z
+		.array(routineDaySchema)
+		.min(1, "Choose at least one day.")
+		.max(7)
+		.refine(
+			(days) => new Set(days).size === days.length,
+			"Choose each day only once.",
+		),
 	timezone: z.string().refine((value) => {
 		try {
 			new Intl.DateTimeFormat("en", { timeZone: value });
@@ -59,6 +67,9 @@ export const routineScheduleSchema = z.object({
 		}
 	}, "Enter a valid time zone, such as America/New_York."),
 });
+
+/** The schedule is the only editable part of a fixed routine. */
+export type RoutineSchedule = z.infer<typeof routineScheduleSchema>;
 
 /** Server availability and the latest durable run, reported for every routine. */
 export const routineStatusSchema = z.object({

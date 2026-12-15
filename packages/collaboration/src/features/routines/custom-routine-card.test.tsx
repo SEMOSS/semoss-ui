@@ -19,7 +19,10 @@ const api = vi.hoisted(() => ({
 	saveCustomRoutine: vi.fn(),
 }));
 
-vi.mock("@semoss/sdk/react", () => ({ useInsight: () => insight }));
+vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
+	useInsight: () => insight,
+}));
 vi.mock("./custom-routine-api", () => ({
 	manageCustomRoutine: api.manageCustomRoutine,
 	saveCustomRoutine: api.saveCustomRoutine,

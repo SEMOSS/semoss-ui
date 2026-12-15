@@ -5,24 +5,40 @@ import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 /** The most the server takes of what the owner asks for. */
 export const TWIN_SUGGESTION_PROMPT_MAX = 1000;
 
-const suggestionSchema = z.object({
-	kind: z.enum(["email", "chat", "file"]),
-	// what its place reads it by: an email's thread, a chat, or a drive item
-	id: z.string().min(1),
-	// the drive a file is in; left out for the owner's own
-	driveId: z.string().optional(),
-	title: z.string(),
-	from: z.string(),
-	date: z.string(),
-	preview: z.string(),
-	reason: z.string(),
-	// whose picture goes with it, where the server knows: an email's sender, or who a one on one chat is with
-	person: z
-		.object({ email: z.string().optional(), userId: z.string().optional() })
-		.optional(),
-	sensitivityLabel: z.string().optional(),
-	sensitivityWarning: z.string().optional(),
-});
+/** Source filters are independent even when two sources return drive files. */
+export const TWIN_SEARCH_SOURCES = [
+	"email",
+	"chat",
+	"file",
+	"teams-files",
+] as const;
+
+const suggestionSchema = z
+	.object({
+		kind: z.enum(["email", "chat", "file"]),
+		// what its place reads it by: an email's thread, a chat, or a drive item
+		id: z.string().min(1),
+		// The owner's own drive is implicit. Teams files need both IDs for a channel download.
+		source: z.literal("teams-files").optional(),
+		driveId: z.string().optional(),
+		title: z.string(),
+		from: z.string(),
+		date: z.string(),
+		preview: z.string(),
+		reason: z.string(),
+		// whose picture goes with it, where the server knows: an email's sender, or who a one on one chat is with
+		person: z
+			.object({
+				email: z.string().optional(),
+				userId: z.string().optional(),
+			})
+			.optional(),
+		sensitivityLabel: z.string().optional(),
+		sensitivityWarning: z.string().optional(),
+	})
+	.refine(
+		(row) => !row.source || (row.kind === "file" && !!row.driveId?.trim()),
+	);
 const suggestionsSchema = z.object({
 	suggestions: z.array(suggestionSchema),
 	notes: z.array(z.string()),
@@ -33,8 +49,8 @@ export type TwinSuggestion = z.infer<typeof suggestionSchema>;
 
 /** What narrows a search for a twin's knowledge; left out, everything is searched. */
 export interface TwinSuggestionFilters {
-	/** The kinds to look for: only their places are searched. All three when left out. */
-	kinds?: TwinSuggestion["kind"][];
+	/** The selected sources. All four when left out. */
+	kinds?: (typeof TWIN_SEARCH_SOURCES)[number][];
 	/** How many days back to look; any time when left out. */
 	sinceDays?: number;
 	/** Optional twin projectId to seed from its description/sources and filter existing items. */
@@ -47,20 +63,20 @@ export interface TwinSuggestionFilters {
 export interface TwinSuggestions {
 	/** The items that fit, the best first. */
 	suggestions: TwinSuggestion[];
-	/** One for each of Outlook, Teams chats and OneDrive that could not be searched, or was searched only in part. */
+	/** One for each source that could not be searched, or was searched only in part. */
 	notes: string[];
 }
 
 /**
  * Ask the server which of the owner's own emails, Teams chats and files fit
  * what they want their twin to know. It searches their Outlook mailbox, Teams
- * chats and OneDrive with their own sign-in, and a model keeps what fits.
+ * chats, OneDrive and Teams files with their own sign-in. A model keeps what fits.
  * Nothing is copied: the owner adds the ones they want.
  *
  * @param prompt - What the twin should know, in the owner's words.
  * @param filters - The kinds to look for and how far back, when the owner narrowed the search.
  * @throws when the owner is not signed in to Microsoft 365, when none of the
- * three could be searched, or when the model did not answer.
+ * selected places could be searched, or when the model did not answer.
  */
 // shortcut: one ordinary request, so a search slower than the load balancer allows fails; run it as a job the page polls if that shows up
 export function suggestTwinKnowledge(
@@ -94,12 +110,18 @@ export function toMicrosoftItem(suggestion: TwinSuggestion): MicrosoftItemRef {
 			};
 		case "chat":
 			return { kind: "chat", chatId: suggestion.id };
-		default:
-			return {
-				kind: "file",
+		case "file": {
+			const file = {
 				itemId: suggestion.id,
-				driveId: suggestion.driveId,
 				name: suggestion.title || "File",
 			};
+			return suggestion.source && suggestion.driveId
+				? {
+						...file,
+						kind: suggestion.source,
+						driveId: suggestion.driveId,
+					}
+				: { ...file, kind: "file", driveId: suggestion.driveId };
+		}
 	}
 }
