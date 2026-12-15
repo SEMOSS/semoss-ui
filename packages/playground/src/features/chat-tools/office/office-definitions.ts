@@ -6,7 +6,8 @@ import type { FolderToolDefinition } from "../tools/folder-tools";
 export const updatesOfficeSource = (args: Record<string, unknown>): boolean => {
 	try {
 		return (
-			args.outputPath === undefined ||
+			args.outputPath == null ||
+			(typeof args.outputPath === "string" && !args.outputPath.trim()) ||
 			normalizeFolderPath(args.outputPath) ===
 				normalizeFolderPath(args.path)
 		);
@@ -39,7 +40,13 @@ export const officeCommentProposal = (
 			: null;
 	}
 	if (typeof text !== "string") return null;
-	return [{ paragraphNumber, quote, slideNumber, text }];
+	// Some model adapters populate every optional field, including targets
+	// belonging to the other format. Keep only the source document's anchor.
+	const path =
+		typeof args.path === "string" ? args.path.trim().toLowerCase() : "";
+	if (path.endsWith(".docx")) return [{ paragraphNumber, quote, text }];
+	if (path.endsWith(".pptx")) return [{ slideNumber, text }];
+	return null;
 };
 
 /** Browser tools for reviewing saved Word documents and PowerPoint presentations in Room Files. */
@@ -92,12 +99,13 @@ export const OFFICE_TOOL_DEFINITIONS: FolderToolDefinition[] = [
 				outputPath: {
 					type: "string",
 					description:
-						"Optional destination for a separate reviewed copy, for example report-reviewed.docx. Omit to update the existing file. A different destination must not exist.",
+						"Optional destination for a separate reviewed copy, for example report-reviewed.docx. Omit or leave blank to update the existing file. A different destination must not exist.",
 				},
 				paragraphNumber: {
 					type: "integer",
 					minimum: 1,
-					description: "Word paragraph number from office_inspect.",
+					description:
+						"Word only. Use the paragraph number from office_inspect.",
 				},
 				quote: {
 					type: "string",
@@ -107,7 +115,8 @@ export const OFFICE_TOOL_DEFINITIONS: FolderToolDefinition[] = [
 				slideNumber: {
 					type: "integer",
 					minimum: 1,
-					description: "PowerPoint slide number from office_inspect.",
+					description:
+						"PowerPoint only. Use the slide number from office_inspect.",
 				},
 				text: {
 					type: "string",

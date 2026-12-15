@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
 	OFFICE_TOOL_DEFINITIONS,
 	officeCommentProposal,
+	updatesOfficeSource,
 } from "./office-definitions";
 
 test("the model sees only scalar comment fields, even with adapters that rewrite arrays", () => {
@@ -27,21 +28,40 @@ test("the model sees only scalar comment fields, even with adapters that rewrite
 	});
 });
 
-test.each([
-	{ paragraphNumber: 1, quote: "test", text: "test" },
-	{ slideNumber: 1, text: "test" },
-])(
-	"approval and execution share one comment without file metadata",
-	(comment) => {
-		expect(
-			officeCommentProposal({
-				path: "file",
-				sourceHash: "hash",
-				...comment,
-			}),
-		).toEqual([comment]);
+test.each([undefined, null, "", "   ", "/test.docx"])(
+	"approval and execution update the original for outputPath %j",
+	(outputPath) => {
+		expect(updatesOfficeSource({ path: "test.docx", outputPath })).toBe(
+			true,
+		);
 	},
 );
+
+test.each(["copy.docx", "copy.pptx", "../test.docx", "/", ".", false])(
+	"a separate or invalid outputPath %j never implies overwriting",
+	(outputPath) => {
+		expect(updatesOfficeSource({ path: "test.docx", outputPath })).toBe(
+			false,
+		);
+	},
+);
+
+test("keep only the source format's target when the model fills every field", () => {
+	const args = {
+		sourceHash: "hash",
+		outputPath: "",
+		paragraphNumber: 1,
+		quote: "test",
+		slideNumber: 1,
+		text: "test",
+	};
+	expect(officeCommentProposal({ ...args, path: "test.docx" })).toEqual([
+		{ paragraphNumber: 1, quote: "test", text: "test" },
+	]);
+	expect(officeCommentProposal({ ...args, path: "deck.PPTX" })).toEqual([
+		{ slideNumber: 1, text: "test" },
+	]);
+});
 
 test("preserves old pending batches and rejects mixed or malformed calls", () => {
 	const word = { paragraphNumber: 1, quote: "test", text: "test" };

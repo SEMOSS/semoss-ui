@@ -188,7 +188,8 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			return null;
 		}
 		switch (name) {
-			case FOLDER_TOOL_NAMES.OFFICE_ADD_COMMENTS:
+			case FOLDER_TOOL_NAMES.OFFICE_ADD_COMMENTS: {
+				const replacing = updatesOfficeSource(args);
 				return (
 					<>
 						<ToolValueRow
@@ -197,9 +198,11 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 						/>
 						<ToolValueRow
 							label={t("card.to")}
-							value={toDisplayText(args.outputPath ?? args.path)}
+							value={toDisplayText(
+								replacing ? args.path : args.outputPath,
+							)}
 						/>
-						{updatesOfficeSource(args) && (
+						{replacing && (
 							<Small className="text-warning">
 								{t("card.updateExisting")}
 							</Small>
@@ -209,6 +212,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 						</ToolTextBlock>
 					</>
 				);
+			}
 			case FOLDER_TOOL_NAMES.WRITE:
 				return (
 					<>
