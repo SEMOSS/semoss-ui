@@ -1,5 +1,6 @@
 import { isRecord } from "@semoss/utility/object";
 import type {
+	ApiRequestConfig,
 	AutomationEdge,
 	AutomationNode,
 	AutomationNodeType,
@@ -382,6 +383,7 @@ function canvasTypeForWorkflow(
 	if (category === "data") return "data";
 	if (category === "vector") return "vector-engine";
 	if (type === "function.execute") return "function-engine";
+	if (type === "api.request") return "api-request";
 	if (type === "control.wait") return "wait";
 	if (type === "control.loop") return "loop";
 	if (isRoutingWorkflowType(type)) return "branch";
@@ -499,6 +501,9 @@ function defaultCanvasConfig(
 			operation: "execute",
 			params: jsonObjectValue(config.arguments),
 		};
+	}
+	if (type === "api.request") {
+		return { engineId, params: jsonObjectValue(config.arguments) };
 	}
 	if (type === "agent.run") {
 		return {
@@ -626,6 +631,8 @@ function canvasTypeToWorkflow(
 			return "model.chat";
 		case "function-engine":
 			return "function.execute";
+		case "api-request":
+			return "api.request";
 		case "wait":
 			return "control.wait";
 		case "loop":
@@ -790,6 +797,14 @@ function mergeCanvasConfig(
 		}
 		if (typeof limit === "number") next.limit = limit;
 	}
+	if (type === "api.request") {
+		const params = getConfigValue(config, "params");
+		if (typeof params === "string") {
+			next.arguments = params.trim()
+				? (parsedJsonValue(params) ?? params)
+				: {};
+		}
+	}
 	if (type === "function.execute") {
 		const params = getConfigValue(config, "params");
 		if (typeof params === "string") {
@@ -887,6 +902,17 @@ export function getWorkflowNodeDefinition(
 	type: AutomationWorkflowNodeType,
 ): AutomationNodeDefinition | undefined {
 	return getAutomationNodeDefinition(type);
+}
+
+/** Converts an API Request node's canvas form to the configuration the server runs. */
+export function apiRequestWorkflowConfig(
+	config: ApiRequestConfig,
+): AutomationWorkflowNodeConfig {
+	return mergeCanvasConfig(
+		"api.request",
+		config,
+		getWorkflowNodeDefinition("api.request")?.defaultConfig ?? {},
+	);
 }
 
 export function createCanvasWorkflowNode(
@@ -1233,7 +1259,10 @@ export function validateCanvasWorkflowNode(
 			errors.push("Output variable must be unique");
 		}
 	}
-	if (type === "function.execute" && typeof config.arguments === "string") {
+	if (
+		(type === "function.execute" || type === "api.request") &&
+		typeof config.arguments === "string"
+	) {
 		try {
 			JSON.parse(config.arguments);
 		} catch {

@@ -2,6 +2,20 @@
 // `@semoss/client`'s automation workbench). The MCP/playground sidebar UI still loads this
 // package as a standalone iframed app — see `src/App.tsx` and `src/main.tsx`.
 
+export type {
+	CreatedRestEngine,
+	RestEngineDraft,
+	RestEngineInfo,
+} from "./api/automation-rest-engine";
+export {
+	createRestEngine,
+	draftFromInfo as restEngineDraftFromInfo,
+	emptyRestEngineDraft,
+	getRestEngineInfo,
+	sendSavedRestEngine,
+	updateRestEngine,
+	validateRestEngineDraft,
+} from "./api/automation-rest-engine";
 export { AgentRunDialog } from "./components/agent-run";
 export { AutomationOutputModal } from "./components/automation-output-modal";
 export type { AutomationWorkbenchContextValue } from "./components/automation-workbench-panels";
@@ -17,6 +31,7 @@ export type {
 	AutomationCanvasProps,
 } from "./components/canvas-editor/automation-canvas";
 export { AutomationCanvas } from "./components/canvas-editor/automation-canvas-loader";
+export { RestEngineEditor } from "./components/canvas-editor/forms/rest-engine-editor";
 export type { PptxShapeSelection } from "./components/canvas-editor/pptx-pick-context";
 export { InspectorTab } from "./components/canvas-editor/tabs/inspector-tab";
 export type { AutomationTraceSnapshot } from "./components/canvas-editor/tabs/runs-tab";

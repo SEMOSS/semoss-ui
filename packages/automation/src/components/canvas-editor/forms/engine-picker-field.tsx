@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
 import { EngineSelect } from "@semoss/shared";
@@ -30,6 +31,8 @@ interface EnginePickerFieldProps {
 	allowedEngineSubtypes?: string[];
 	/** Optional engine subtypes that this node cannot execute. */
 	excludedEngineSubtypes?: string[];
+	/** Change this number to reload the list, for example after creating an engine. */
+	refreshKey?: number;
 }
 
 export function EnginePickerField({
@@ -42,6 +45,7 @@ export function EnginePickerField({
 	disabled = false,
 	allowedEngineSubtypes,
 	excludedEngineSubtypes,
+	refreshKey = 0,
 }: EnginePickerFieldProps) {
 	// Workflow JSON persists the stable engine ID, not a display label that can
 	// become stale. Resolve the label from the current user's accessible catalog
@@ -59,12 +63,18 @@ export function EnginePickerField({
 	const subtypeRestricted = Boolean(
 		allowedEngineSubtypes?.length || excludedEngineSubtypes?.length,
 	);
-	const { data: subtypeEngines } = usePixel<Engine[]>(
+	const { data: subtypeEngines, refresh: refreshSubtypeEngines } = usePixel<
+		Engine[]
+	>(
 		subtypeRestricted
 			? `META | MyEngines(engineTypes=${JSON.stringify(engineTypes)}, limit=[1000], offset=[0]);`
 			: "",
 		{ data: [] },
 	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reload only when the caller bumps refreshKey
+	useEffect(() => {
+		if (refreshKey > 0) refreshSubtypeEngines();
+	}, [refreshKey]);
 	const selectableEngines = subtypeEngines.filter((engine) => {
 		const subtype = engine.engine_subtype ?? "";
 		if (

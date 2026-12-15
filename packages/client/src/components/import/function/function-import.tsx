@@ -35,6 +35,7 @@ import { useNavigate } from "@/hooks/useNavigate";
 import { FUNCTION_CONNECTIONS } from "./function-import.constants";
 import { FunctionForm } from "./function-import-form";
 import { FunctionTitleCard } from "./function-title-card";
+import { RestEngineCreate } from "./rest-engine-create";
 
 interface functionCatalog {
 	fields: [];
@@ -301,7 +302,11 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 					</div>
 				</DialogContent>
 			</Dialog>
-			{selectedEngine ? (
+			{selectedEngine?.name === "REST" ? (
+				<div data-testid="rest-engine-wrapper">
+					<RestEngineCreate />
+				</div>
+			) : selectedEngine ? (
 				<div data-testid="function-form-wrapper">
 					<FunctionForm
 						title={selectedEngine.name}

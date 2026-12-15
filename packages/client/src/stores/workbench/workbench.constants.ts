@@ -31,6 +31,7 @@ export const WORKBENCH_COMPONENTS = {
 	MODEL_CHAT_SETTINGS: "model-chat-settings",
 	MODEL_CHAT_HISTORY: "model-chat-history",
 	ENGINE_SETTINGS: "engine-settings",
+	REST_REQUEST: "rest-request",
 	GIT_VERSION: "git-version",
 	GIT_DIFF: "git-diff",
 	PROJECT_TERMINAL: "project-terminal",
@@ -154,6 +155,13 @@ export const WORKBENCH_PANEL_RECORDS = {
 		type: WORKBENCH_COMPONENTS.GIT_VERSION,
 		name: "Version Control",
 		helpText: "Version Control",
+		canClose: false,
+	},
+	REST_REQUEST: {
+		id: WORKBENCH_COMPONENTS.REST_REQUEST,
+		type: WORKBENCH_COMPONENTS.REST_REQUEST,
+		name: "Request",
+		helpText: "The call this REST engine makes",
 		canClose: false,
 	},
 	MODEL_CHAT: {
