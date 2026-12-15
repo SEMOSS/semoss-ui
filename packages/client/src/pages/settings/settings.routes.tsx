@@ -77,6 +77,9 @@ const SETTINGS_LAZY: Record<string, NonNullable<RouteObject["lazy"]>> = {
 	"admin-theme": async () => ({
 		Component: (await import("./admin-theme-page")).AdminThemePage,
 	}),
+	"admin-theme/:id": async () => ({
+		Component: (await import("./admin-theme-edit-page")).AdminThemeEditPage,
+	}),
 };
 
 const SETTINGS_CHILDREN: RouteObject[] = SETTINGS_ROUTES.map((route) => {

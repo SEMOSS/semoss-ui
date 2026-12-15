@@ -4,11 +4,6 @@
 		"playground": "Playground",
 		"collaboration": "Collaboration"
 	},
-	"picker": {
-		"label": "Theme",
-		"none": "No Theme",
-		"new": "New Theme"
-	},
 	"mode": {
 		"label": "Color mode",
 		"light": "Light",
@@ -20,17 +15,18 @@
 		"activate": "Activate",
 		"delete": "Delete",
 		"cancel": "Cancel",
-		"turnOff": "Turn Off Active Theme"
+		"back": "Back",
+		"copy": "Copy",
+		"import": "Import",
+		"expand": "Expand",
+		"close": "Close",
+		"edit": "Edit"
 	},
 	"name": {
 		"label": "Theme Name",
 		"placeholder": "Enter a name"
 	},
 	"reset": "This theme was saved before the current theme format, so it shows the defaults. Save it to keep the new format.",
-	"none": {
-		"title": "No theme",
-		"description": "Every app shows its default look. Activate No Theme to turn off the active theme."
-	},
 	"delete": {
 		"title": "Delete Theme?",
 		"description": "{{name}} will be deleted. This cannot be undone."
@@ -39,7 +35,9 @@
 		"saved": "Theme saved",
 		"activated": "Theme activated",
 		"deleted": "Theme deleted",
-		"deactivated": "No theme is active"
+		"deactivated": "No theme is active",
+		"created": "Theme created",
+		"imported": "Theme imported"
 	},
 	"errors": {
 		"load": "Themes could not be loaded",
@@ -50,7 +48,8 @@
 		"deactivate": "The active theme could not be turned off",
 		"invalidJson": "Enter valid JSON, or leave it empty",
 		"invalidTemperature": "Enter a number from 0 to 1",
-		"invalidLimit": "Enter a whole number of 0 or more"
+		"invalidLimit": "Enter a whole number of 0 or more",
+		"create": "The theme could not be created"
 	},
 	"image": {
 		"placeholder": "https://… or /path/on/server",
@@ -336,5 +335,20 @@
 		"moveUp": "Move Up",
 		"moveDown": "Move Down",
 		"remove": "Remove"
+	},
+	"names": {
+		"copy": "{{name}} Copy",
+		"blank": "Untitled Theme"
+	},
+	"gallery": {
+		"default": "Default"
+	},
+	"import": {
+		"title": "Import Theme",
+		"description": "Drop a theme.json file here, or choose one",
+		"invalid": "This file is not a theme. Choose a theme.json saved in the current format."
+	},
+	"preview": {
+		"app": "App to preview"
 	}
 }

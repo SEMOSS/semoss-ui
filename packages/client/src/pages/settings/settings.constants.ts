@@ -233,6 +233,13 @@ export const SETTINGS_ROUTES: {
 		admin: true,
 	},
 	{
+		title: "Edit Theme",
+		path: "admin-theme/:id",
+		description: "Change a theme and preview it on each app.",
+		history: ["admin-theme", "admin-theme/:id"],
+		admin: true,
+	},
+	{
 		title: "GitHub App",
 		path: "github-app",
 		description:

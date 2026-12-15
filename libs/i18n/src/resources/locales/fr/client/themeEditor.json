@@ -4,11 +4,6 @@
 		"playground": "Playground",
 		"collaboration": "Collaboration"
 	},
-	"picker": {
-		"label": "Thème",
-		"none": "Aucun Thème",
-		"new": "Nouveau thème"
-	},
 	"mode": {
 		"label": "Mode de couleur",
 		"light": "Clair",
@@ -20,17 +15,18 @@
 		"activate": "Activer",
 		"delete": "Supprimer",
 		"cancel": "Annuler",
-		"turnOff": "Désactiver le thème actif"
+		"back": "Retour",
+		"copy": "Copier",
+		"import": "Importer",
+		"expand": "Agrandir",
+		"close": "Fermer",
+		"edit": "Modifier"
 	},
 	"name": {
 		"label": "Nom du thème",
 		"placeholder": "Saisissez un nom"
 	},
 	"reset": "Ce thème a été enregistré avant le format de thème actuel ; il affiche donc les valeurs par défaut. Enregistrez-le pour conserver le nouveau format.",
-	"none": {
-		"title": "Aucun thème",
-		"description": "Chaque application affiche son apparence par défaut. Activez Aucun Thème pour désactiver le thème actif."
-	},
 	"delete": {
 		"title": "Supprimer le thème ?",
 		"description": "{{name}} sera supprimé. Cette action est irréversible."
@@ -39,7 +35,9 @@
 		"saved": "Thème enregistré",
 		"activated": "Thème activé",
 		"deleted": "Thème supprimé",
-		"deactivated": "Aucun thème n’est actif"
+		"deactivated": "Aucun thème n’est actif",
+		"created": "Thème créé",
+		"imported": "Thème importé"
 	},
 	"errors": {
 		"load": "Impossible de charger les thèmes",
@@ -50,7 +48,8 @@
 		"deactivate": "Le thème actif n’a pas pu être désactivé",
 		"invalidJson": "Saisissez un JSON valide ou laissez le champ vide",
 		"invalidTemperature": "Saisissez un nombre entre 0 et 1",
-		"invalidLimit": "Saisissez un nombre entier supérieur ou égal à 0"
+		"invalidLimit": "Saisissez un nombre entier supérieur ou égal à 0",
+		"create": "Le thème n'a pas pu être créé"
 	},
 	"image": {
 		"placeholder": "https://… or /path/on/server",
@@ -336,5 +335,20 @@
 		"moveUp": "Monter",
 		"moveDown": "Descendre",
 		"remove": "Retirer"
+	},
+	"names": {
+		"copy": "{{name}} Copie",
+		"blank": "Thème Sans Titre"
+	},
+	"gallery": {
+		"default": "Par Défaut"
+	},
+	"import": {
+		"title": "Importer un Thème",
+		"description": "Déposez un fichier theme.json ici, ou choisissez-en un",
+		"invalid": "Ce fichier n'est pas un thème. Choisissez un theme.json enregistré au format actuel."
+	},
+	"preview": {
+		"app": "Application à prévisualiser"
 	}
 }

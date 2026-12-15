@@ -32,7 +32,7 @@ const scrollToSection = (section: string) =>
 
 /**
  * The client's part of the theme form, section by section in the order an admin meets them in
- * the app, with the theme's name and a section list on the left.
+ * the app, with a section list on the left.
  */
 export const ThemeEditorClientForm = () => {
 	const { t } = useTranslation("themeEditor");
@@ -47,11 +47,6 @@ export const ThemeEditorClientForm = () => {
 	return (
 		<div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
 			<aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-				<FormInput
-					name="name"
-					label={t("name.label")}
-					placeholder={t("name.placeholder")}
-				/>
 				<nav
 					aria-label={t("sections.label")}
 					className="flex gap-1 overflow-x-auto lg:flex-col"

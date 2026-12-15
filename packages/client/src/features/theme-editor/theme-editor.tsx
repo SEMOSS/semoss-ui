@@ -1,40 +1,21 @@
-import { useEffect } from "react";
-import { useTranslation } from "@semoss/i18n";
-import {
-	DEFAULT_PLATFORM_THEME,
-	usePlatformThemePreview,
-} from "@semoss/shared";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@semoss/ui/empty";
+import { Navigate } from "react-router";
 import { Spinner } from "@semoss/ui/spinner";
 import { ThemeEditorForm } from "./theme-editor-form";
-import { ThemeEditorToolbar } from "./theme-editor-toolbar";
-import { THEME_EDITOR_NONE, useThemeEditor } from "./use-theme-editor";
+import { ThemeEditorGallery } from "./theme-editor-gallery";
+import { useThemeEditor } from "./use-theme-editor";
 
 /**
- * The admin theme editor: pick, create, delete and activate themes, and edit each app's isolated
- * section (client, playground, collaboration). It opens on the active theme, else on No Theme,
- * where every app shows its defaults; activating No Theme turns the active theme off. The page
- * previews the selection's client section, unsaved edits included; Save persists it.
+ * The admin theme editor: the gallery of every theme, or, given a theme's id, the editor for it on
+ * its own page. Each app's section is edited in its own tab and previewed on mocks only, so the
+ * live theme and this page never change until a theme is saved or activated.
  */
-export const ThemeEditor = () => {
-	const { t } = useTranslation("themeEditor");
-	const editor = useThemeEditor();
-	const isNone = editor.selectedId === THEME_EDITOR_NONE;
-
-	// No Theme previews the defaults; the preview ends with the editor. Wait for the list to
-	// load: `selectedId` starts at No Theme, so without this the defaults flash over the active
-	// theme until the read finishes and the form takes over.
-	const isLoaded = editor.status === "READY";
-	const preview = usePlatformThemePreview<"client">();
-	useEffect(() => {
-		if (isLoaded && isNone) preview(DEFAULT_PLATFORM_THEME.client);
-	}, [isLoaded, isNone, preview]);
-	useEffect(() => () => preview(null), [preview]);
+export const ThemeEditor = ({
+	themeId,
+}: {
+	/** The theme to edit; omitted, the gallery shows. */
+	themeId?: string;
+}) => {
+	const editor = useThemeEditor(themeId);
 
 	if (editor.status === "LOADING") {
 		return (
@@ -44,23 +25,18 @@ export const ThemeEditor = () => {
 		);
 	}
 
-	if (!isNone) {
-		return <ThemeEditorForm key={editor.selectedId} editor={editor} />;
+	if (editor.opened) {
+		return (
+			<ThemeEditorForm
+				key={editor.opened.id}
+				editor={editor}
+				theme={editor.opened}
+			/>
+		);
 	}
 
-	return (
-		<div className="flex w-full flex-1 flex-col gap-4">
-			<ThemeEditorToolbar
-				editor={editor}
-				isDirty={false}
-				isSaving={false}
-			/>
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>{t("none.title")}</EmptyTitle>
-					<EmptyDescription>{t("none.description")}</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		</div>
-	);
+	// a theme that was deleted, or never existed, leaves its page for the gallery
+	if (themeId) return <Navigate to="/settings/admin-theme" replace />;
+
+	return <ThemeEditorGallery editor={editor} />;
 };

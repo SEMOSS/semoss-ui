@@ -4,11 +4,6 @@
 		"playground": "Playground",
 		"collaboration": "Colaboración"
 	},
-	"picker": {
-		"label": "Tema",
-		"none": "Sin Tema",
-		"new": "Tema nuevo"
-	},
 	"mode": {
 		"label": "Modo de color",
 		"light": "Claro",
@@ -20,17 +15,18 @@
 		"activate": "Activar",
 		"delete": "Eliminar",
 		"cancel": "Cancelar",
-		"turnOff": "Desactivar tema activo"
+		"back": "Atrás",
+		"copy": "Copiar",
+		"import": "Importar",
+		"expand": "Expandir",
+		"close": "Cerrar",
+		"edit": "Editar"
 	},
 	"name": {
 		"label": "Nombre del tema",
 		"placeholder": "Introduce un nombre"
 	},
 	"reset": "Este tema se guardó antes del formato de tema actual, por lo que muestra los valores predeterminados. Guárdalo para conservar el nuevo formato.",
-	"none": {
-		"title": "Sin tema",
-		"description": "Cada aplicación muestra su aspecto predeterminado. Activa Sin Tema para desactivar el tema activo."
-	},
 	"delete": {
 		"title": "¿Eliminar tema?",
 		"description": "Se eliminará {{name}}. Esta acción no se puede deshacer."
@@ -39,7 +35,9 @@
 		"saved": "Tema guardado",
 		"activated": "Tema activado",
 		"deleted": "Tema eliminado",
-		"deactivated": "No hay ningún tema activo"
+		"deactivated": "No hay ningún tema activo",
+		"created": "Tema creado",
+		"imported": "Tema importado"
 	},
 	"errors": {
 		"load": "No se pudieron cargar los temas",
@@ -50,7 +48,8 @@
 		"deactivate": "No se pudo desactivar el tema activo",
 		"invalidJson": "Introduce un JSON válido o déjalo vacío",
 		"invalidTemperature": "Introduce un número de 0 a 1",
-		"invalidLimit": "Introduce un número entero igual o mayor que 0"
+		"invalidLimit": "Introduce un número entero igual o mayor que 0",
+		"create": "No se pudo crear el tema"
 	},
 	"image": {
 		"placeholder": "https://… or /path/on/server",
@@ -336,5 +335,20 @@
 		"moveUp": "Subir",
 		"moveDown": "Bajar",
 		"remove": "Quitar"
+	},
+	"names": {
+		"copy": "{{name}} Copia",
+		"blank": "Tema Sin Título"
+	},
+	"gallery": {
+		"default": "Predeterminado"
+	},
+	"import": {
+		"title": "Importar Tema",
+		"description": "Suelta aquí un archivo theme.json o elige uno",
+		"invalid": "Este archivo no es un tema. Elige un theme.json guardado en el formato actual."
+	},
+	"preview": {
+		"app": "Aplicación que se previsualiza"
 	}
 }

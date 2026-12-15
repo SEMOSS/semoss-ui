@@ -4,33 +4,29 @@
 		"playground": "Playground",
 		"collaboration": "Samenwerking"
 	},
-	"picker": {
-		"label": "Thema",
-		"none": "Geen Thema",
-		"new": "Nieuw thema"
-	},
 	"mode": {
 		"label": "Kleurmodus",
 		"light": "Licht",
 		"dark": "Donker"
 	},
 	"actions": {
-		"new": "Nieuw thema",
+		"new": "Nieuw Thema",
 		"save": "Opslaan",
 		"activate": "Activeren",
 		"delete": "Verwijderen",
 		"cancel": "Annuleren",
-		"turnOff": "Actief thema uitzetten"
+		"back": "Terug",
+		"copy": "Kopiëren",
+		"import": "Importeren",
+		"expand": "Vergroten",
+		"close": "Sluiten",
+		"edit": "Bewerken"
 	},
 	"name": {
 		"label": "Themanaam",
 		"placeholder": "Voer een naam in"
 	},
 	"reset": "Dit thema is opgeslagen vóór het huidige themaformaat en toont daarom de standaardwaarden. Sla het op om het nieuwe formaat te behouden.",
-	"none": {
-		"title": "Geen thema",
-		"description": "Elke app toont zijn standaardweergave. Activeer Geen Thema om het actieve thema uit te zetten."
-	},
 	"delete": {
 		"title": "Thema verwijderen?",
 		"description": "{{name}} wordt verwijderd. Dit kan niet ongedaan worden gemaakt."
@@ -39,7 +35,9 @@
 		"saved": "Thema opgeslagen",
 		"activated": "Thema geactiveerd",
 		"deleted": "Thema verwijderd",
-		"deactivated": "Er is geen thema actief"
+		"deactivated": "Er is geen thema actief",
+		"created": "Thema gemaakt",
+		"imported": "Thema geïmporteerd"
 	},
 	"errors": {
 		"load": "Thema’s konden niet worden geladen",
@@ -50,7 +48,8 @@
 		"deactivate": "Het actieve thema kon niet worden uitgezet",
 		"invalidJson": "Voer geldige JSON in of laat het leeg",
 		"invalidTemperature": "Voer een getal van 0 tot 1 in",
-		"invalidLimit": "Voer een geheel getal van 0 of meer in"
+		"invalidLimit": "Voer een geheel getal van 0 of meer in",
+		"create": "Het thema kon niet worden gemaakt"
 	},
 	"image": {
 		"placeholder": "https://… or /path/on/server",
@@ -336,5 +335,20 @@
 		"moveUp": "Omhoog",
 		"moveDown": "Omlaag",
 		"remove": "Verwijderen"
+	},
+	"names": {
+		"copy": "{{name}} Kopie",
+		"blank": "Naamloos Thema"
+	},
+	"gallery": {
+		"default": "Standaard"
+	},
+	"import": {
+		"title": "Thema Importeren",
+		"description": "Sleep hier een theme.json-bestand naartoe, of kies er een",
+		"invalid": "Dit bestand is geen thema. Kies een theme.json in de huidige indeling."
+	},
+	"preview": {
+		"app": "App om te bekijken"
 	}
 }

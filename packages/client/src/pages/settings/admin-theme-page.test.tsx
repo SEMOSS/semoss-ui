@@ -5,9 +5,10 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, expect, test, vi } from "vitest";
 import en from "../../../../../libs/i18n/src/resources/locales/en/client/themeEditor.json";
+import { AdminThemeEditPage } from "./admin-theme-edit-page";
 import { AdminThemePage } from "./admin-theme-page";
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 	deleteAdminTheme: vi.fn(),
 	deactivateAdminTheme: vi.fn(),
 	loadConfig: vi.fn(),
-	preview: vi.fn(),
+	setActiveAdminTheme: vi.fn(),
 }));
 
 // the English copy, so the test reads the labels admins see; one `t`, as react-i18next keeps it
@@ -35,10 +36,6 @@ vi.mock("@semoss/i18n", () => {
 	};
 	return { useTranslation: () => ({ t }) };
 });
-vi.mock("@semoss/shared", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/shared")>()),
-	usePlatformThemePreview: () => mocks.preview,
-}));
 vi.mock("@semoss/sdk/react", async (importOriginal) => {
 	const sdk = await importOriginal<typeof import("@semoss/sdk/react")>();
 	return { ...sdk, Session: { config: { load: mocks.loadConfig } } };
@@ -50,13 +47,21 @@ vi.mock("@/api/theme", () => ({
 	deleteAdminTheme: mocks.deleteAdminTheme,
 	editAdminTheme: mocks.editAdminTheme,
 	getAdminThemes: mocks.getAdminThemes,
-	setActiveAdminTheme: vi.fn(),
+	setActiveAdminTheme: mocks.setActiveAdminTheme,
 }));
 
 beforeEach(async () => {
 	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
 	vi.clearAllMocks();
 	Element.prototype.scrollIntoView = vi.fn();
+	// jsdom has no ResizeObserver; the mocks only need it to exist
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
 	mocks.getAdminThemes.mockResolvedValue([
 		{
 			id: "theme-1",
@@ -68,13 +73,36 @@ beforeEach(async () => {
 	]);
 });
 
-/** Open the page and wait for the active theme to load. */
-const renderPage = async () => {
+/** Shows the current path, so a test can read the address. */
+const Address = () => (
+	<output aria-label="Address">{useLocation().pathname}</output>
+);
+
+/** Open the theme pages at an address: the gallery, or one theme's page. */
+const renderAt = (path: string) =>
 	render(
-		<MemoryRouter>
-			<AdminThemePage />
+		<MemoryRouter initialEntries={[path]}>
+			<Routes>
+				<Route
+					path="/settings/admin-theme"
+					element={<AdminThemePage />}
+				/>
+				<Route
+					path="/settings/admin-theme/:id"
+					element={<AdminThemeEditPage />}
+				/>
+			</Routes>
+			<Address />
 		</MemoryRouter>,
 	);
+
+/** Open the page on the gallery. */
+const renderGallery = () => renderAt("/settings/admin-theme");
+
+/** Open the page and open the saved theme in the editor from its tile. */
+const renderPage = async () => {
+	renderGallery();
+	fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
 	await screen.findByLabelText("Theme Name");
 };
 
@@ -91,22 +119,26 @@ const pick = async (name: string) => {
 const save = () =>
 	fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-test("previews the client section live, and saving applies the theme without a reload", async () => {
+test("edits show on the mock alone, and saving applies the theme", async () => {
 	await renderPage();
+	const htmlClass = document.documentElement.className;
 	expect(screen.getByText("Active")).toBeInTheDocument();
-	expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+	// disabled buttons stay hoverable so their tooltips show, so they are aria-disabled
+	expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
 	fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
 		target: { value: "Acme" },
 	});
 	expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
-
-	await waitFor(() =>
-		expect(mocks.preview).toHaveBeenLastCalledWith(
-			expect.objectContaining({
-				brand: expect.objectContaining({ name: "Acme" }),
-			}),
-		),
-	);
+	expect(
+		document.querySelector('[data-slot="theme-editor-mock"]'),
+	).toHaveTextContent("Acme");
+	expect(
+		document.querySelector('style[data-slot="platform-theme"]'),
+	).toBeNull();
+	expect(document.documentElement.className).toBe(htmlClass);
 
 	save();
 	await waitFor(() => expect(mocks.loadConfig).toHaveBeenCalled());
@@ -114,7 +146,7 @@ test("previews the client section live, and saving applies the theme without a r
 		"theme-1",
 		"Theme",
 		expect.objectContaining({
-			version: 2,
+			version: 1,
 			client: expect.objectContaining({
 				brand: expect.objectContaining({ name: "Acme" }),
 			}),
@@ -123,15 +155,15 @@ test("previews the client section live, and saving applies the theme without a r
 	);
 });
 
-test("the top bar reads picker, New Theme, then Activate, Delete, Save", async () => {
+test("the top bar is icons: Back, then Activate, Delete, Save", async () => {
 	await renderPage();
 	const names = screen
 		.getAllByRole("button")
-		.map((button) => button.textContent)
+		.map((button) => button.getAttribute("aria-label"))
 		.filter((name) =>
-			["New Theme", "Activate", "Delete", "Save"].includes(name ?? ""),
+			["Back", "Activate", "Delete", "Save"].includes(name ?? ""),
 		);
-	expect(names).toEqual(["New Theme", "Activate", "Delete", "Save"]);
+	expect(names).toEqual(["Back", "Activate", "Delete", "Save"]);
 });
 
 test("the section list jumps to a section", async () => {
@@ -192,44 +224,75 @@ test("invalid JSON shows in its field and blocks Save", async () => {
 	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
 });
 
-test("opens on No Theme when no theme is active, and previews the defaults", async () => {
-	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
-	mocks.getAdminThemes.mockResolvedValue([
-		{
-			id: "theme-1",
-			name: "Theme",
-			isActive: false,
-			theme: DEFAULT_PLATFORM_THEME,
-			isCurrentShape: true,
-			themeMap: "{}",
-		},
-	]);
-	render(
-		<MemoryRouter>
-			<AdminThemePage />
-		</MemoryRouter>,
-	);
+test("Save is an icon alone, filled once there is something to save", async () => {
+	await renderPage();
+	const save = screen.getByRole("button", { name: "Save" });
+	expect(save).toHaveTextContent("");
+	expect(save.querySelectorAll("svg")).toHaveLength(1);
+	expect(save).toHaveAttribute("data-variant", "ghost");
+	fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+		target: { value: "Acme" },
+	});
+	expect(save).toHaveAttribute("data-variant", "default");
+});
 
-	expect(await screen.findByText(en.none.description)).toBeInTheDocument();
-	expect(screen.queryByLabelText("Theme Name")).not.toBeInTheDocument();
+test("a disabled icon still shows its tooltip", async () => {
+	await renderPage();
+	const save = screen.getByRole("button", { name: "Save" });
+	fireEvent.mouseEnter(save);
+	fireEvent.pointerEnter(save, { pointerType: "mouse" });
+	fireEvent.mouseMove(save);
+	expect(await screen.findByRole("tooltip")).toHaveTextContent("Save");
+});
+
+test("a theme's page opens it in the editor", async () => {
+	renderAt("/settings/admin-theme/theme-1");
+	expect(await screen.findByLabelText("Theme Name")).toHaveValue("Theme");
+});
+
+test("a page for a missing theme goes to the gallery", async () => {
+	renderAt("/settings/admin-theme/gone");
 	expect(
-		screen.getByRole("button", { name: "Turn Off Active Theme" }),
-	).toBeDisabled();
-	expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-	expect(mocks.preview).toHaveBeenLastCalledWith(
-		DEFAULT_PLATFORM_THEME.client,
+		await screen.findByRole("button", { name: "Default" }),
+	).toBeInTheDocument();
+	expect(screen.getByLabelText("Address")).toHaveTextContent(
+		"/settings/admin-theme",
 	);
 });
 
-test("turning off the active theme does not rewrite it", async () => {
-	await renderPage();
-	mocks.deactivateAdminTheme.mockResolvedValue(undefined);
-	fireEvent.click(screen.getByRole("combobox", { name: "Theme" }));
-	await pick("No Theme");
-	fireEvent.click(
-		await screen.findByRole("button", { name: "Turn Off Active Theme" }),
+test("Edit opens the theme's page and Back returns to the gallery", async () => {
+	renderGallery();
+	fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+	await screen.findByLabelText("Theme Name");
+	expect(screen.getByLabelText("Address")).toHaveTextContent(
+		"/settings/admin-theme/theme-1",
 	);
+	fireEvent.click(screen.getByRole("button", { name: "Back" }));
+	expect(
+		await screen.findByRole("button", { name: "Default" }),
+	).toBeInTheDocument();
+	expect(screen.getByLabelText("Address")).toHaveTextContent(
+		/^\/settings\/admin-theme$/,
+	);
+});
 
+test("the gallery shows Default, each theme, New and Import", async () => {
+	renderGallery();
+	expect(
+		await screen.findByRole("button", { name: "Default" }),
+	).toBeInTheDocument();
+	expect(screen.getByRole("button", { name: "Theme" })).toBeInTheDocument();
+	expect(
+		screen.getByRole("button", { name: "New Theme" }),
+	).toBeInTheDocument();
+	expect(screen.getByRole("button", { name: "Import" })).toBeInTheDocument();
+	expect(screen.queryByLabelText("Theme Name")).toBeNull();
+});
+
+test("clicking Default turns the active theme off without rewriting it", async () => {
+	renderGallery();
+	mocks.deactivateAdminTheme.mockResolvedValue(undefined);
+	fireEvent.click(await screen.findByRole("button", { name: "Default" }));
 	await waitFor(() =>
 		expect(mocks.deactivateAdminTheme).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "theme-1" }),
@@ -239,27 +302,126 @@ test("turning off the active theme does not rewrite it", async () => {
 	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
 });
 
-test("a new theme needs a name before Save creates it", async () => {
-	await renderPage();
-	fireEvent.click(screen.getByRole("button", { name: "New Theme" }));
-	expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+test("clicking a theme's tile activates it, and the active tile does nothing", async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "theme-1",
+			name: "Theme",
+			isActive: true,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+		},
+		{
+			id: "theme-2",
+			name: "Other",
+			isActive: false,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+		},
+	]);
+	mocks.setActiveAdminTheme.mockResolvedValue(undefined);
+	renderGallery();
+	fireEvent.click(await screen.findByRole("button", { name: "Theme" }));
+	expect(mocks.setActiveAdminTheme).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("button", { name: "Other" }));
+	await waitFor(() =>
+		expect(mocks.setActiveAdminTheme).toHaveBeenCalledWith("theme-2"),
+	);
+	expect(screen.queryByLabelText("Theme Name")).toBeNull();
+});
 
-	expect(await screen.findByLabelText("Theme Name")).toHaveValue("");
-	expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
-	save();
+test("Expand shows a theme in a full-window preview", async () => {
+	renderGallery();
+	const [, expand] = await screen.findAllByRole("button", { name: "Expand" });
+	fireEvent.click(expand);
+	const dialog = await screen.findByRole("dialog");
+	expect(within(dialog).getByText("Theme")).toBeInTheDocument();
 	expect(
-		await screen.findByText("Enter a name for the theme"),
+		within(dialog).getByRole("button", { name: "Playground" }),
+	).toBeInTheDocument();
+});
+
+test("Copy saves an inactive copy under a free name and opens it", async () => {
+	const { DEFAULT_PLATFORM_THEME } = await import("@semoss/shared");
+	renderGallery();
+	mocks.createAdminTheme.mockResolvedValue(undefined);
+	fireEvent.click(await screen.findByRole("button", { name: "Copy" }));
+	mocks.getAdminThemes.mockResolvedValue([
+		{
+			id: "theme-1",
+			name: "Theme",
+			isActive: true,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+		},
+		{
+			id: "theme-2",
+			name: "Theme Copy",
+			isActive: false,
+			theme: DEFAULT_PLATFORM_THEME,
+			isCurrentShape: true,
+		},
+	]);
+	await waitFor(() =>
+		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
+			"Theme Copy",
+			DEFAULT_PLATFORM_THEME,
+		),
+	);
+	expect(await screen.findByLabelText("Theme Name")).toHaveValue(
+		"Theme Copy",
+	);
+});
+
+test("New Theme saves a blank theme", async () => {
+	renderGallery();
+	mocks.createAdminTheme.mockResolvedValue(undefined);
+	fireEvent.click(await screen.findByRole("button", { name: "New Theme" }));
+	await waitFor(() =>
+		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
+			"Untitled Theme",
+			expect.objectContaining({ version: 1 }),
+		),
+	);
+});
+
+test("Import refuses a file that is not a theme and saves one that is", async () => {
+	renderGallery();
+	mocks.createAdminTheme.mockResolvedValue(undefined);
+	fireEvent.click(await screen.findByRole("button", { name: "Import" }));
+	const dialog = await screen.findByRole("dialog");
+	const input = dialog.querySelector(
+		'input[type="file"]',
+	) as HTMLInputElement;
+
+	fireEvent.change(input, {
+		target: {
+			files: [
+				new File(["{ nope"], "broken.json", {
+					type: "application/json",
+				}),
+			],
+		},
+	});
+	expect(
+		await within(dialog).findByText(en.import.invalid),
 	).toBeInTheDocument();
 	expect(mocks.createAdminTheme).not.toHaveBeenCalled();
 
-	fireEvent.change(screen.getByLabelText("Theme Name"), {
-		target: { value: "Fresh" },
+	fireEvent.change(input, {
+		target: {
+			files: [
+				new File(['{"version":1}'], "acme.json", {
+					type: "application/json",
+				}),
+			],
+		},
 	});
-	save();
 	await waitFor(() =>
 		expect(mocks.createAdminTheme).toHaveBeenCalledWith(
-			"Fresh",
-			expect.objectContaining({ version: 2 }),
+			"acme",
+			expect.objectContaining({ version: 1 }),
 		),
 	);
 });

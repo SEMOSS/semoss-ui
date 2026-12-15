@@ -215,7 +215,7 @@ export const fromThemeEditorFormValues = (
 	const number = (text: string) =>
 		text.trim() && Number.isFinite(Number(text)) ? Number(text) : undefined;
 	return parsePlatformTheme({
-		version: 2,
+		version: 1,
 		client: values.client,
 		collaboration: values.collaboration,
 		playground: {

@@ -63,7 +63,7 @@ const scrollToSection = (section: string) =>
 
 /**
  * The playground's part of the theme form, section by section in the order an admin meets them
- * in the app, with the theme's name and a section list on the left. A value that only applies
+ * in the app, with a section list on the left. A value that only applies
  * while a switch is on shows only then.
  */
 export const ThemeEditorPlaygroundForm = () => {
@@ -104,11 +104,6 @@ export const ThemeEditorPlaygroundForm = () => {
 	return (
 		<div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
 			<aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-				<FormInput
-					name="name"
-					label={t("name.label")}
-					placeholder={t("name.placeholder")}
-				/>
 				<nav
 					aria-label={t("sections.label")}
 					className="flex gap-1 overflow-x-auto lg:flex-col"

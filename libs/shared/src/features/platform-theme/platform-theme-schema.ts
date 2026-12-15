@@ -669,11 +669,11 @@ export const parsePlatformAppTheme = <A extends PlatformThemeApp>(
 /** Parsed themes, so one saved theme always reads as the same object. */
 const parsed = new WeakMap<object, PlatformThemeMap>();
 
-/** Stands in for every input that is not a version 2 theme, so they share one parse. */
+/** Stands in for every input that is not a version 1 theme, so they share one parse. */
 const NO_THEME: Record<string, unknown> = {};
 
 /**
- * Read a saved theme. Anything that is not a version 2 platform theme gives the defaults, which is
+ * Read a saved theme. Anything that is not a version 1 platform theme gives the defaults, which is
  * how themes from before the current design are reset. Every value is checked: a colour or image
  * that could carry anything but itself is dropped, and unknown keys are left out.
  *
@@ -681,11 +681,11 @@ const NO_THEME: Record<string, unknown> = {};
  * @returns The theme, with defaults for each app; the same object for the same input.
  */
 export const parsePlatformTheme = (value: unknown): PlatformThemeMap => {
-	const raw = isRecord(value) && value.version === 2 ? value : NO_THEME;
+	const raw = isRecord(value) && value.version === 1 ? value : NO_THEME;
 	const cached = parsed.get(raw);
 	if (cached) return cached;
 	const theme: PlatformThemeMap = {
-		version: 2,
+		version: 1,
 		client: readClient(raw.client),
 		playground: readPlayground(raw.playground),
 		collaboration: readCollaboration(raw.collaboration),
@@ -698,11 +698,11 @@ export const parsePlatformTheme = (value: unknown): PlatformThemeMap => {
  * Whether a saved theme is in the current shape. Older themes still load, as the defaults.
  *
  * @param value - The parsed `THEME_MAP`, or anything else.
- * @returns True for a version 2 theme.
+ * @returns True for a version 1 theme.
  */
 export const isPlatformTheme = (value: unknown): boolean =>
-	isRecord(value) && value.version === 2;
+	isRecord(value) && value.version === 1;
 
-/** The defaults for every app: what a server without a version 2 theme shows. */
+/** The defaults for every app: what a server without a version 1 theme shows. */
 export const DEFAULT_PLATFORM_THEME: PlatformThemeMap =
 	parsePlatformTheme(null);

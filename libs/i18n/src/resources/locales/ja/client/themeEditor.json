@@ -4,11 +4,6 @@
 		"playground": "プレイグラウンド",
 		"collaboration": "コラボレーション"
 	},
-	"picker": {
-		"label": "テーマ",
-		"none": "テーマなし",
-		"new": "新しいテーマ"
-	},
 	"mode": {
 		"label": "カラーモード",
 		"light": "ライト",
@@ -20,17 +15,18 @@
 		"activate": "有効化",
 		"delete": "削除",
 		"cancel": "キャンセル",
-		"turnOff": "有効なテーマをオフにする"
+		"back": "戻る",
+		"copy": "コピー",
+		"import": "インポート",
+		"expand": "拡大",
+		"close": "閉じる",
+		"edit": "編集"
 	},
 	"name": {
 		"label": "テーマ名",
 		"placeholder": "名前を入力"
 	},
 	"reset": "このテーマは現在のテーマ形式より前に保存されたため、デフォルトが表示されています。新しい形式を維持するには保存してください。",
-	"none": {
-		"title": "テーマなし",
-		"description": "各アプリは既定の外観で表示されます。有効なテーマをオフにするには「テーマなし」を有効にします。"
-	},
 	"delete": {
 		"title": "テーマを削除しますか?",
 		"description": "{{name}} を削除します。この操作は元に戻せません。"
@@ -39,7 +35,9 @@
 		"saved": "テーマを保存しました",
 		"activated": "テーマを有効化しました",
 		"deleted": "テーマを削除しました",
-		"deactivated": "有効なテーマはありません"
+		"deactivated": "有効なテーマはありません",
+		"created": "テーマを作成しました",
+		"imported": "テーマをインポートしました"
 	},
 	"errors": {
 		"load": "テーマを読み込めませんでした",
@@ -50,7 +48,8 @@
 		"deactivate": "有効なテーマをオフにできませんでした",
 		"invalidJson": "有効な JSON を入力するか、空のままにしてください",
 		"invalidTemperature": "0 から 1 の数値を入力してください",
-		"invalidLimit": "0 以上の整数を入力してください"
+		"invalidLimit": "0 以上の整数を入力してください",
+		"create": "テーマを作成できませんでした"
 	},
 	"image": {
 		"placeholder": "https://… or /path/on/server",
@@ -336,5 +335,20 @@
 		"moveUp": "上へ移動",
 		"moveDown": "下へ移動",
 		"remove": "削除"
+	},
+	"names": {
+		"copy": "{{name}} のコピー",
+		"blank": "無題のテーマ"
+	},
+	"gallery": {
+		"default": "デフォルト"
+	},
+	"import": {
+		"title": "テーマのインポート",
+		"description": "theme.json ファイルをここにドロップするか、選択してください",
+		"invalid": "このファイルはテーマではありません。現在の形式で保存された theme.json を選択してください。"
+	},
+	"preview": {
+		"app": "プレビューするアプリ"
 	}
 }

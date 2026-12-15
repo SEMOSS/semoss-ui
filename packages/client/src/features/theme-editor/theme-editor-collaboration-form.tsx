@@ -28,7 +28,7 @@ const scrollToSection = (section: string) =>
 		?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 /**
- * Collaboration's part of the theme form, section by section, with the theme's name and a
+ * Collaboration's part of the theme form, section by section, with a
  * section list on the left.
  */
 export const ThemeEditorCollaborationForm = () => {
@@ -38,11 +38,6 @@ export const ThemeEditorCollaborationForm = () => {
 	return (
 		<div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
 			<aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-				<FormInput
-					name="name"
-					label={t("name.label")}
-					placeholder={t("name.placeholder")}
-				/>
 				<nav
 					aria-label={t("sections.label")}
 					className="flex gap-1 overflow-x-auto lg:flex-col"
