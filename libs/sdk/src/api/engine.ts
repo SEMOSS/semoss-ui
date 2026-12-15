@@ -275,7 +275,12 @@ export interface SmssEntry {
 	removable: boolean;
 }
 
-/** A change to one smss value: a new value for the key, or its removal. */
+/**
+ * A change to one smss value: a new value for the key, or its removal. Narrow
+ * it with `change.remove === true`, since the repo type-checks without
+ * strictNullChecks and a truthiness check on the optional `remove` does not
+ * narrow.
+ */
 export type SmssChange =
 	| { key: string; value: string; remove?: false }
 	| { key: string; remove: true };
@@ -342,7 +347,7 @@ export const updateEngineSmssValues = async (params: {
 			engineId,
 			changes: JSON.stringify(
 				changes.map((change) =>
-					change.remove
+					change.remove === true
 						? { key: change.key, remove: true }
 						: { key: change.key, value: change.value },
 				),

@@ -1,3 +1,4 @@
+import { isRecord } from "@semoss/utility/object";
 import {
 	confirmOTP,
 	download,
@@ -560,13 +561,10 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		}
 
 		// create the new insight
-		const { insightId, errors, pixelReturn } = await runPixel<
-			[
-				{
-					dependencies: Record<string, string>;
-				},
-			]
-		>(pixel, this._store.insightId);
+		const { insightId, errors, pixelReturn } = await runPixel<[unknown]>(
+			pixel,
+			this._store.insightId,
+		);
 
 		// log errors if it exists
 		if (errors.length) {
@@ -577,12 +575,22 @@ LoadPyFromFile(alias="${alias}", filePath="temp.py");
 		this._store.insightId = insightId;
 
 		// LoadApp, the first pixel, returns the app's named dependencies. Env is
-		// page-global, so only the page's own app (APP) fills it.
+		// page-global, so only the page's own app (APP) fills it. Only names
+		// mapped to a non-empty string id are kept, so an app can read any entry
+		// as an id.
 		const appId = this._store.options.appId;
 		if (appId && appId === Env.APP) {
-			const dependencies = pixelReturn?.[0]?.output?.dependencies;
-			if (dependencies) {
-				Env.update({ DEPENDENCIES: dependencies });
+			const output = pixelReturn?.[0]?.output;
+			const dependencies = isRecord(output) ? output.dependencies : null;
+			if (isRecord(dependencies)) {
+				Env.update({
+					DEPENDENCIES: Object.fromEntries(
+						Object.entries(dependencies).filter(
+							(entry): entry is [string, string] =>
+								typeof entry[1] === "string" && entry[1] !== "",
+						),
+					),
+				});
 			}
 		}
 
