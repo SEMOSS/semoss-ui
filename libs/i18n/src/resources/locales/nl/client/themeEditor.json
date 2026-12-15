@@ -9,6 +9,11 @@
 		"none": "Geen Thema",
 		"new": "Nieuw thema"
 	},
+	"mode": {
+		"label": "Kleurmodus",
+		"light": "Licht",
+		"dark": "Donker"
+	},
 	"actions": {
 		"new": "Nieuw thema",
 		"save": "Opslaan",

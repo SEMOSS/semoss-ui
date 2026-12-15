@@ -9,6 +9,11 @@
 		"none": "No Theme",
 		"new": "New Theme"
 	},
+	"mode": {
+		"label": "Color mode",
+		"light": "Light",
+		"dark": "Dark"
+	},
 	"actions": {
 		"new": "New Theme",
 		"save": "Save",

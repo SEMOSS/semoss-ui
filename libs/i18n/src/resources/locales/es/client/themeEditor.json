@@ -9,6 +9,11 @@
 		"none": "Sin Tema",
 		"new": "Tema nuevo"
 	},
+	"mode": {
+		"label": "Modo de color",
+		"light": "Claro",
+		"dark": "Oscuro"
+	},
 	"actions": {
 		"new": "Tema nuevo",
 		"save": "Guardar",

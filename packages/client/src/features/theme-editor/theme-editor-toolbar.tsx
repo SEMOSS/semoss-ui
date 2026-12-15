@@ -1,4 +1,4 @@
-import { PlusIcon, TrashIcon } from "lucide-react";
+import { MoonIcon, PlusIcon, SunIcon, TrashIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
@@ -21,6 +21,8 @@ import {
 	SelectValue,
 } from "@semoss/ui/select";
 import { Spinner } from "@semoss/ui/spinner";
+import { useTheme } from "@semoss/ui/theme-provider";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import {
 	THEME_EDITOR_NEW,
 	THEME_EDITOR_NONE,
@@ -37,7 +39,8 @@ export interface ThemeEditorToolbarProps {
 }
 
 /**
- * The theme editor's top bar: the theme picker, New Theme and the status on the left; Activate,
+ * The theme editor's top bar: the theme picker, New Theme, the status and a light/dark switch (to
+ * check both modes of the previewed theme; it is the viewer's own mode, not saved) on the left; Activate,
  * Delete (saved themes only, asks first) and Save (inside the form only) on the right.
  */
 export const ThemeEditorToolbar = ({
@@ -52,6 +55,7 @@ export const ThemeEditorToolbar = ({
 	const isNew = selectedId === THEME_EDITOR_NEW;
 	const isActive = isNone ? !active : !!selected?.isActive;
 	const busy = isBusy || isSaving;
+	const { resolvedTheme, setTheme } = useTheme();
 
 	const items = [
 		{ value: THEME_EDITOR_NONE, label: t("picker.none") },
@@ -101,6 +105,32 @@ export const ThemeEditorToolbar = ({
 			) : isActive ? (
 				<Badge variant="success">{t("status.active")}</Badge>
 			) : null}
+			<ToggleGroup
+				variant="outline"
+				spacing={0}
+				value={[resolvedTheme]}
+				aria-label={t("mode.label")}
+				onValueChange={(value) => {
+					// a pressed segment cannot be unpressed; the group never goes empty
+					const next = value[0];
+					if (next === "light" || next === "dark") setTheme(next);
+				}}
+			>
+				<ToggleGroupItem
+					value="light"
+					aria-label={t("mode.light")}
+					title={t("mode.light")}
+				>
+					<SunIcon />
+				</ToggleGroupItem>
+				<ToggleGroupItem
+					value="dark"
+					aria-label={t("mode.dark")}
+					title={t("mode.dark")}
+				>
+					<MoonIcon />
+				</ToggleGroupItem>
+			</ToggleGroup>
 			<div className="ms-auto flex items-center gap-2">
 				{isNone ? (
 					<Button
