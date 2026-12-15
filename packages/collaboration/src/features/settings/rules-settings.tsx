@@ -1,6 +1,5 @@
 import { useId } from "react";
-import { Link } from "react-router";
-import { Button, Card, H2, P } from "@semoss/ui/next";
+import { Card, H2, P } from "@semoss/ui/next";
 import { RulesEditor } from "@/features/collaboration/components/rules-editor";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -25,9 +24,6 @@ export function RulesSettings() {
 					</P>
 				</header>
 				<RulesEditor />
-				<Button asChild variant="outline" className="self-start">
-					<Link to="/brain/sources">Open connections</Link>
-				</Button>
 			</Card>
 		</section>
 	);
