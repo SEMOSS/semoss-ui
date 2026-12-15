@@ -9,6 +9,10 @@ import { RoomView } from "./room-view";
 const refreshTopic = vi.fn();
 vi.mock("@/features/collaboration/live/work-updates.context", () => ({
 	useWorkUpdates: () => ({ refreshTopic }),
+	useRecordIds: () => ({
+		serverId: async (id: string) => id,
+		localId: (id: string) => id,
+	}),
 }));
 // one stable insight; the room's task read finds no work item for it
 const insight = vi.hoisted(() => ({
