@@ -22,6 +22,7 @@ import { ViewNotebookPage } from "./notebook/view-notebook-page";
 import { ProjectLayout } from "./project.layout";
 import { ProjectAuditPage } from "./project-audit.page";
 import { ProjectCatalogDependenciesPage } from "./project-dependencies.page";
+import { ProjectErrorsPage } from "./project-errors.page";
 import { ProjectOverviewPage } from "./project-overview-page";
 import { ProjectSettingsLayout } from "./project-settings-layout";
 import { PROJECT_SETTINGS_SECTIONS } from "./project-settings-sections";
@@ -138,6 +139,11 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 										restrict: ["OWNER", "EDIT"],
 									},
 									{
+										name: "Errors",
+										path: "errors",
+										restrict: ["EDIT", "OWNER"],
+									},
+									{
 										name: "Audit Trail",
 										path: "audit",
 										restrict: ["OWNER"],
@@ -201,6 +207,7 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 								path: "audit",
 								element: <ProjectAuditPage />,
 							},
+							{ path: "errors", element: <ProjectErrorsPage /> },
 							{
 								path: "access-control/bulk-access-management",
 								element: (

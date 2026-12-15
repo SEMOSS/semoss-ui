@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { AppCatalogAvatar, EntityHeader } from "@semoss/shared";
@@ -43,6 +44,7 @@ interface ProjectTabsLayoutProps {
  * Wrap the project routes and render the catalog header + tab navigation
  */
 export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
+	const { t } = useTranslation("projectErrors");
 	const { catalog, project, permission, refresh, type, update } =
 		useProject();
 	const { insightId } = useSessionInsight();
@@ -233,7 +235,11 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 								<TabsList className="w-max flex-nowrap gap-2">
 									{visibleTabs.map((tab) => (
 										<TabsTrigger
-											key={tab.name}
+											key={
+												tab.path === "errors"
+													? t("tab")
+													: tab.name
+											}
 											value={tab.path}
 											onClick={() => {
 												navigate(
@@ -244,7 +250,9 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 											}}
 											data-testid={`appDetail-${tab.name}-tab`}
 										>
-											{tab.name}
+											{tab.path === "errors"
+												? t("tab")
+												: tab.name}
 										</TabsTrigger>
 									))}
 								</TabsList>

@@ -23,6 +23,7 @@ import { EngineTabsLayout } from "./engine-tabs.layout";
 import { EngineUsagePage } from "./engine-usage-page";
 import { FunctionWorkbenchPage } from "./function-workbench-page";
 import { GuardrailWorkbenchPage } from "./guardrail-workbench-page";
+import { ModelErrorsPage } from "./model-errors.page";
 import { ModelWorkbenchPage } from "./model-workbench-page";
 import { StorageWorkbenchPage } from "./storage-workbench-page";
 import { VectorWorkbenchPage } from "./vector-workbench-page";
@@ -321,6 +322,11 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 										restrict: ["EDIT", "OWNER"],
 									},
 									{
+										name: "Errors",
+										path: "errors",
+										restrict: ["EDIT", "OWNER"],
+									},
+									{
 										name: "Audit Trail",
 										path: "audit",
 										restrict: ["OWNER"],
@@ -382,6 +388,7 @@ export const ENGINE_ROUTES: EngineRoute[] = [
 							},
 							buildEngineSettingsRoute(),
 							{ path: "audit", element: <EngineAuditPage /> },
+							{ path: "errors", element: <ModelErrorsPage /> },
 							{ path: "smss", element: <EngineSmssPage /> },
 							{ path: "*", element: <Navigate to="." replace /> },
 						],
