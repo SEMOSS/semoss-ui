@@ -14,6 +14,7 @@ import {
 	AlertDescription,
 	AlertTitle,
 	Button,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -154,12 +155,13 @@ export function TwinSettings() {
 		void navigate("/twins", { replace: true });
 	};
 
-	const back = (
+	// the margin spaces it from what follows on its own; in the breadcrumb row it would lift it off the line
+	const backLink = (className?: string) => (
 		<Button
 			asChild
 			variant="ghost"
 			size="sm"
-			className="-ms-2 mb-2 pointer-coarse:min-h-11"
+			className={cn("-ms-2 pointer-coarse:min-h-11", className)}
 		>
 			<Link to="/twins">
 				<ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
@@ -167,6 +169,7 @@ export function TwinSettings() {
 			</Link>
 		</Button>
 	);
+	const back = backLink("mb-2");
 	if (agent === undefined || !catalog.skills) {
 		const error = twin.error || catalog.error;
 		return (
@@ -228,8 +231,8 @@ export function TwinSettings() {
 	return (
 		<CollaborationPage>
 			<div className="@container/twins mx-auto flex w-full max-w-5xl flex-col gap-5">
-				<div className="flex flex-wrap items-baseline gap-2 text-sm">
-					{back}
+				<div className="flex flex-wrap items-center gap-2 text-sm">
+					{backLink()}
 					<span aria-hidden="true" className="text-border">
 						/
 					</span>
