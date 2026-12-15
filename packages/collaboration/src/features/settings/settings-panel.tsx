@@ -6,7 +6,7 @@ import { AppearanceSettings } from "./appearance-settings";
 import { DataSettings } from "./data-settings";
 import { EmailSettings } from "./email-settings";
 import { RulesSettings } from "./rules-settings";
-import { SettingsTabBar } from "./settings-navigation";
+import { SettingsLayout } from "./settings-navigation";
 import { settingsSections } from "./settings-sections";
 import { SkillsSettings } from "./skills-settings";
 import { WikiSettings } from "./wiki-settings";
@@ -19,16 +19,13 @@ export function SettingsPanel() {
 			pathname.replace(/\/$/, "").endsWith(`/${id}`),
 		)?.id ?? "about-you";
 	return (
-		<>
-			<SettingsTabBar />
+		<SettingsLayout>
 			<CollaborationPage>
 				{/* each section titles itself */}
 				<H2 className="sr-only">Settings</H2>
 				<div
 					className={
-						selected === "wiki"
-							? "min-w-0"
-							: "mx-auto w-full max-w-4xl min-w-0"
+						selected === "wiki" ? "min-w-0" : "w-full min-w-0"
 					}
 				>
 					<div hidden={selected !== "about-you"}>
@@ -46,6 +43,6 @@ export function SettingsPanel() {
 					{selected === "data" && <DataSettings />}
 				</div>
 			</CollaborationPage>
-		</>
+		</SettingsLayout>
 	);
 }

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { NavLink } from "react-router";
 import { usePlatformTheme } from "@semoss/shared";
 import { buttonVariants } from "@semoss/ui/button";
@@ -61,7 +61,7 @@ const SETUP_DESTINATIONS: {
 ];
 
 /**
- * Everything the owner sets up once, in one tab bar shared by Settings and the setup pages.
+ * Everything the owner sets up once, in one vertical list shared by Settings and the setup pages.
  * Appearance only offers the colour mode, so it is left out when the platform theme turns dark
  * mode off.
  */
@@ -82,7 +82,7 @@ function SettingsNavigation({
 	return (
 		<nav
 			aria-label="Settings"
-			className="bg-track mx-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-0.5"
+			className="flex max-w-full gap-0.5 overflow-x-auto md:w-48 md:flex-col md:overflow-visible"
 		>
 			{destinations.map(({ to, label, count, startsGroup }) => {
 				const total = count?.(state) ?? 0;
@@ -96,7 +96,7 @@ function SettingsNavigation({
 						{showDivider && (
 							<span
 								aria-hidden="true"
-								className="bg-border mx-1 my-2 w-px self-stretch"
+								className="bg-border mx-1 my-1 w-px self-stretch md:mx-3 md:my-1.5 md:h-px md:w-auto md:self-auto"
 							/>
 						)}
 						<NavLink
@@ -109,7 +109,7 @@ function SettingsNavigation({
 									variant: "ghost",
 									size: "sm",
 								}),
-								"text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-7 shrink-0 gap-1.5 rounded-full px-3 font-medium aria-[current=page]:shadow-sm pointer-coarse:min-h-11",
+								"text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground h-8 shrink-0 justify-start gap-1.5 rounded-xl px-3 font-normal aria-[current=page]:font-medium aria-[current=page]:shadow-sm pointer-coarse:min-h-11",
 							)}
 						>
 							{label}
@@ -126,12 +126,18 @@ function SettingsNavigation({
 	);
 }
 
-/** The tab track above Settings and setup page content, centred on the same column as the content. */
-export function SettingsTabBar() {
+/**
+ * The setup list on the left with the page beside it, as the Settings board draws it. Narrow
+ * screens put the list on top as a scrolling row.
+ */
+export function SettingsLayout({ children }: { children: ReactNode }) {
 	return (
-		<div className="shrink-0 px-4 pt-2 sm:px-6 lg:px-10">
-			<div className="mx-auto w-full max-w-4xl">
+		<div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 px-4 pt-2 sm:px-6 md:flex-row md:gap-6 lg:px-10">
+			<div className="shrink-0">
 				<SettingsNavigation />
+			</div>
+			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+				{children}
 			</div>
 		</div>
 	);
