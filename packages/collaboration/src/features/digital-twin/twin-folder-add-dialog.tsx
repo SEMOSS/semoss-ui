@@ -16,6 +16,8 @@ import { Label } from "@semoss/ui/label";
 import { Progress } from "@semoss/ui/progress";
 import { Spinner } from "@semoss/ui/spinner";
 import { P } from "@semoss/ui/typography";
+import type { TwinStorage } from "./api/digital-twin";
+import { TwinStorageMeter } from "./twin-storage-meter";
 import type { TwinFolderAdd } from "./use-twin-folder-add";
 
 interface TwinFolderAddDialogProps {
@@ -25,6 +27,8 @@ interface TwinFolderAddDialogProps {
 	onAdd: (file: ConnectorSavedFile) => Promise<boolean>;
 	/** Who can read what is taken, as a sentence; left out where that cannot be said yet. */
 	audience?: string;
+	/** How full the persona is, kept up as the run goes; left out where nothing holds the conversations yet. */
+	storage?: TwinStorage;
 }
 
 /**
@@ -37,6 +41,7 @@ export function TwinFolderAddDialog({
 	folderAdd,
 	onAdd,
 	audience,
+	storage,
 }: TwinFolderAddDialogProps) {
 	const { t } = useTranslation("connectors");
 	const includeId = useId();
@@ -185,6 +190,8 @@ export function TwinFolderAddDialog({
 						)}
 					</ul>
 				)}
+				{/* the page's own is behind this window: how much room is left before a go-ahead, and how it fills as the run goes */}
+				{storage && <TwinStorageMeter storage={storage} />}
 				<DialogFooter>
 					{progress ? (
 						<Button
