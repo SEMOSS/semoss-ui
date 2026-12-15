@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PlaygroundAgentMode } from "@semoss/shared";
+import type { PlaygroundTheme } from "@semoss/shared";
 import {
 	canChooseAgentMode,
 	isAgentModeOnly,
@@ -10,7 +10,7 @@ import {
 
 describe("agent mode choice", () => {
 	it.each<{
-		mode: PlaygroundAgentMode;
+		mode: PlaygroundTheme["chat"]["agentMode"];
 		modes: string[];
 		offers: boolean;
 		choose: boolean;

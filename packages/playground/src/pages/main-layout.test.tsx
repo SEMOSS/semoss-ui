@@ -11,8 +11,12 @@ vi.mock("@semoss/i18n", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 const theme = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock("@/hooks/use-playground-theme", () => ({
-	usePlaygroundTheme: () => theme.current,
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({
+		...(theme.current as object),
+		raw: theme.current,
+	}),
 }));
 vi.mock("@/stores/chat/chat.store", () => ({
 	ChatStore: class {

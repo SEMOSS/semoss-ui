@@ -27,7 +27,7 @@ const cookieName = `smss-optional-cookie`;
 export const CookieWrapper = observer((props: CookieWrapperProps) => {
 	const { children } = props;
 	const cookiePolicyBannerReact =
-		usePlatformTheme("client").html.cookieBanner;
+		usePlatformTheme<"client">().html.cookieBanner;
 
 	const [visible, setVisible] = useState(false);
 	const [viewCookiePolicy, setViewCookiePolicy] = useState(false);

@@ -168,7 +168,7 @@ export function RoutineResult({
 	showTitle = true,
 	onRunNow,
 }: RoutineResultProps) {
-	const appName = usePlatformTheme("collaboration").brand.name;
+	const appName = usePlatformTheme<"collaboration">().brand.name;
 	// only a routine that is on can run; the server refuses the rest
 	const runAgain = routine.enabled ? onRunNow : undefined;
 	const headingId = useId();

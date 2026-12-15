@@ -6,7 +6,6 @@ import {
 	usePlatformTheme,
 } from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
-import { useThemeLogo } from "@/hooks/use-theme-logo";
 
 /**
  * The client's `/login` route: the theme's logo (and name, when the theme shows it) top-left, then
@@ -15,8 +14,7 @@ import { useThemeLogo } from "@/hooks/use-theme-logo";
  * signed in user goes on to where they were headed.
  */
 export const LoginPage = () => {
-	const { brand, featureFlags, login } = usePlatformTheme("client");
-	const themeLogo = useThemeLogo();
+	const { brand, featureFlags, login } = usePlatformTheme<"client">();
 	const status = useSession((state) => state.status);
 	const location = useLocation();
 
@@ -33,8 +31,8 @@ export const LoginPage = () => {
 		<main className="flex min-h-svh flex-col gap-4 p-6 md:p-10">
 			<div className="flex justify-center md:justify-start">
 				<div className="flex items-center gap-2 font-medium">
-					{themeLogo ? (
-						<img src={themeLogo} alt={brand.name || "Logo"} />
+					{brand.logo ? (
+						<img src={brand.logo} alt={brand.name || "Logo"} />
 					) : null}
 					{showName ? (
 						<span className="text-xl font-semibold">

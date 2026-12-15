@@ -29,11 +29,11 @@ vi.mock("@semoss/sdk/react", () => ({
 vi.mock("@semoss/shared", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/shared")>()),
 	LoginForm: () => <div data-testid="login-form" />,
-	usePlatformTheme: () => mocks.theme,
-}));
-
-vi.mock("@/hooks/use-theme-logo", () => ({
-	useThemeLogo: () => mocks.logo,
+	usePlatformTheme: () => ({
+		...mocks.theme,
+		brand: { ...mocks.theme.brand, logo: mocks.logo },
+		mode: "light",
+	}),
 }));
 
 /** Shows where the redirect landed. */

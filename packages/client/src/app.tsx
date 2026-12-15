@@ -21,21 +21,22 @@ export const i18nReady = i18nBuilder.ready;
 /**
  * The client's root. The file panels need no provider here: they read
  * resource permissions from the SDK's `Session.permissions`, as the
- * workbenches do. Inside the providers it keeps the page in step with the
- * client's platform theme (tokens, background, title, favicon) and renders the
- * routes behind the loading screen and the cookie banner.
+ * workbenches do. Inside the providers it waits for the client's platform
+ * theme, so no default theme paints first, then renders the routes behind the
+ * loading screen and the cookie banner.
  */
 export const App = () => {
 	return (
 		<I18nextProvider i18n={i18n}>
 			<ThemeProvider storageKey="smss-ui-theme-client">
-				<PlatformTheme app="client" />
-				<LoadingScreen>
-					<CookieWrapper>
-						<Router />
-					</CookieWrapper>
-				</LoadingScreen>
-				<Toaster />
+				<PlatformTheme app="client">
+					<LoadingScreen>
+						<CookieWrapper>
+							<Router />
+						</CookieWrapper>
+					</LoadingScreen>
+					<Toaster />
+				</PlatformTheme>
 			</ThemeProvider>
 		</I18nextProvider>
 	);

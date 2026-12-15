@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { type PlatformThemeMap, refreshPlatformTheme } from "@semoss/shared";
+import { Session } from "@semoss/sdk/react";
+import type { PlatformThemeMap } from "@semoss/shared";
 import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
@@ -43,8 +44,9 @@ export interface ThemeEditorState {
 }
 
 /**
- * Load, save, activate and delete admin themes. Each change re-reads the active theme, so this
- * page and every other open app show it without a reload. The theme's values live in the form.
+ * Load, save, activate and delete admin themes. Each change re-reads the config, and with it the
+ * active theme, so this page shows it without a reload; other open tabs show it on their next one.
+ * The theme's values live in the form.
  *
  * @returns The editor's state and actions.
  */
@@ -96,7 +98,10 @@ export const useThemeEditor = (): ThemeEditorState => {
 		try {
 			const selectId = await action();
 			toast.add({ type: "success", title: success });
-			await Promise.all([load(selectId), refreshPlatformTheme()]);
+			await Promise.all([
+				load(selectId),
+				Session.config.load({ force: true }),
+			]);
 		} catch (error) {
 			toast.add({
 				type: "error",
@@ -132,7 +137,7 @@ export const useThemeEditor = (): ThemeEditorState => {
 				)?.id;
 			}
 			toast.add({ type: "success", title: t("toasts.saved") });
-			await Promise.all([load(id), refreshPlatformTheme()]);
+			await Promise.all([load(id), Session.config.load({ force: true })]);
 		},
 		activate: () => {
 			if (!selected) {

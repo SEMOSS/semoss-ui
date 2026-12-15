@@ -128,7 +128,7 @@ export function InboxRoutineForm({
 	onSave,
 	onRunNow,
 }: InboxRoutineFormProps) {
-	const { draftFolderName } = usePlatformTheme("collaboration").email;
+	const { draftFolderName } = usePlatformTheme<"collaboration">().email;
 	const form = useForm<RoutineFormValues>({
 		resolver: zodResolver(formSchema),
 		defaultValues: formValues(routine),

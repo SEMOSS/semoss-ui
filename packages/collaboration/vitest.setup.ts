@@ -1,17 +1,14 @@
 import { configure } from "@testing-library/react";
 import { vi } from "vitest";
-import type { PlatformThemeApp } from "@semoss/shared";
 import "@testing-library/jest-dom/vitest";
 
-// The platform theme comes from the server's config through `useConfig`, which most tests'
-// `@semoss/sdk/react` mocks leave out; with no theme the app is plain "Collaboration", so tests
-// see the defaults.
+// The platform theme comes from `<PlatformTheme>`, which tests don't mount; with no theme the app
+// is plain "Collaboration", so tests see the defaults.
 vi.mock("@semoss/shared", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@semoss/shared")>();
 	return {
 		...actual,
-		usePlatformTheme: (app: PlatformThemeApp) =>
-			actual.DEFAULT_PLATFORM_THEME[app],
+		usePlatformTheme: () => actual.DEFAULT_PLATFORM_THEME.collaboration,
 	};
 });
 

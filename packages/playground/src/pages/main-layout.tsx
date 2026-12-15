@@ -14,6 +14,7 @@ import {
 	LayoutAppBar,
 	LayoutAppBrand,
 	LayoutAppMenuButton,
+	usePlatformTheme,
 } from "@semoss/shared";
 import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
@@ -33,7 +34,6 @@ import {
 } from "@/features/navigation/page-header.context";
 import { useNavigationBrand } from "@/features/navigation/use-navigation-brand";
 import { SettingsDialogProvider } from "@/features/settings/settings-dialog-provider";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { ChatStore } from "@/stores/chat/chat.store";
 
 /**
@@ -43,7 +43,7 @@ import { ChatStore } from "@/stores/chat/chat.store";
  */
 export const MainLayout = observer(() => {
 	const { t } = useTranslation("sidebar");
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const brand = useNavigationBrand();
 	const isMobile = useIsMobile();
 	const { pathname, key: locationKey } = useLocation();
@@ -106,13 +106,13 @@ export const MainLayout = observer(() => {
 
 	// set up the chat store
 	const chatStore = useMemo(() => {
-		const store = new ChatStore(theme, ROOM_PANEL_COMPONENTS);
+		const store = new ChatStore(theme.raw, ROOM_PANEL_COMPONENTS);
 
 		// initialize it
 		store.initialize();
 
 		return store;
-	}, [theme]);
+	}, [theme.raw]);
 
 	// Refs for embed iframe sync
 	const iframeRefs = useRef<Record<string, HTMLIFrameElement | null>>({});

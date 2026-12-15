@@ -13,10 +13,12 @@
  * are shared (`@semoss/shared/assets/img/backdrops/`); the app owns this rule.
  * A fixed pseudo-element (rather than `background-attachment: fixed`) keeps it
  * still while the page scrolls, including on iOS. Over the scene,
- * `bg-background` stays the solid colour shown while the image loads.
+ * `bg-background` stays the solid colour shown while the image loads, and is
+ * all that shows until `PlatformTheme` has read the theme and set
+ * `data-platform-theme`, so the default scene never paints before a custom one.
  */
 @layer base {
-  body::before {
+  :root[data-platform-theme] body::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -25,7 +27,7 @@
     background: url("@semoss/shared/assets/img/backdrops/twilight.svg") center / cover no-repeat;
   }
 
-  .dark body::before {
+  :root[data-platform-theme].dark body::before {
     background-image: url("@semoss/shared/assets/img/backdrops/twilight-dark.svg");
   }
 }

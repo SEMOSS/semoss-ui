@@ -73,7 +73,7 @@ function SettingsNavigation({
 }) {
 	const { state } = useCollaborationSession();
 	const brainEnabled = isBrainEnabled(state.settings);
-	const { enableDarkMode } = usePlatformTheme("collaboration").featureFlags;
+	const { enableDarkMode } = usePlatformTheme<"collaboration">().featureFlags;
 	const destinations = SETUP_DESTINATIONS.filter(
 		(item) =>
 			(brainEnabled || !item.brainOnly) &&

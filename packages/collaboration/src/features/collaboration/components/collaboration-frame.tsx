@@ -59,7 +59,7 @@ function isDesktopViewport(): boolean {
 export function CollaborationFrame() {
 	const { isSearchOpen } = useDashboard();
 	const { state } = useCollaborationSession();
-	const { banner } = usePlatformTheme("collaboration").html;
+	const { banner } = usePlatformTheme<"collaboration">().html;
 	const {
 		// saved as collapsed since the drawer was a rail: collapsed is unpinned
 		isCollapsed: isUnpinned,

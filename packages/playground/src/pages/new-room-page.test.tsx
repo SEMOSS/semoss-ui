@@ -10,7 +10,8 @@ import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { PlaygroundAgentMode } from "@semoss/shared";
+import type { PlaygroundTheme } from "@semoss/shared";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import type { RoomInput } from "@/components/room/room-input";
 import type { RoomOptionsForm } from "@/components/room/room-options-form";
@@ -75,11 +76,11 @@ const alpha = {
 mocks.alpha = alpha;
 const root = {
 	theme: {
-		...new RootStore().theme,
+		...new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
 		// a copy, so a test that changes the chat group leaves the defaults alone
 		chat: {
-			...new RootStore().theme.chat,
-			agentMode: "choice" as PlaygroundAgentMode,
+			...new RootStore(DEFAULT_PLATFORM_THEME.playground).theme.chat,
+			agentMode: "choice" as PlaygroundTheme["chat"]["agentMode"],
 		},
 	},
 };
@@ -122,8 +123,9 @@ vi.mock("@semoss/sdk/react", async (original) => ({
 		selector(mocks.session),
 }));
 vi.mock("@/hooks/use-root", () => ({ useRoot: () => ({ root }) }));
-vi.mock("@/hooks/use-playground-theme", () => ({
-	usePlaygroundTheme: () => root.theme,
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({ ...root.theme, raw: root.theme }),
 }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: () => ({ chat }) }));
 vi.mock("@semoss/ui/theme-provider", async (original) => ({

@@ -48,7 +48,7 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [open, setOpen] = useState(false);
 	const darkModeEnabled =
-		usePlatformTheme("client").featureFlags.enableDarkMode;
+		usePlatformTheme<"client">().featureFlags.enableDarkMode;
 
 	const handleOpenChange = (next: boolean) => {
 		setOpen(next);

@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
 	createAdminTheme: vi.fn(),
 	deleteAdminTheme: vi.fn(),
 	deactivateAdminTheme: vi.fn(),
-	refreshPlatformTheme: vi.fn(),
-	setPlatformThemePreview: vi.fn(),
+	loadConfig: vi.fn(),
+	preview: vi.fn(),
 }));
 
 // the English copy, so the test reads the labels admins see; one `t`, as react-i18next keeps it
@@ -37,9 +37,12 @@ vi.mock("@semoss/i18n", () => {
 });
 vi.mock("@semoss/shared", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/shared")>()),
-	refreshPlatformTheme: mocks.refreshPlatformTheme,
-	setPlatformThemePreview: mocks.setPlatformThemePreview,
+	usePlatformThemePreview: () => mocks.preview,
 }));
+vi.mock("@semoss/sdk/react", async (importOriginal) => {
+	const sdk = await importOriginal<typeof import("@semoss/sdk/react")>();
+	return { ...sdk, Session: { config: { load: mocks.loadConfig } } };
+});
 vi.mock("@/hooks", () => ({ useSettings: () => ({ adminMode: true }) }));
 vi.mock("@/api/theme", () => ({
 	createAdminTheme: mocks.createAdminTheme,
@@ -98,8 +101,7 @@ test("previews the client section live, and saving applies the theme without a r
 	expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
 
 	await waitFor(() =>
-		expect(mocks.setPlatformThemePreview).toHaveBeenLastCalledWith(
-			"client",
+		expect(mocks.preview).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				brand: expect.objectContaining({ name: "Acme" }),
 			}),
@@ -107,7 +109,7 @@ test("previews the client section live, and saving applies the theme without a r
 	);
 
 	save();
-	await waitFor(() => expect(mocks.refreshPlatformTheme).toHaveBeenCalled());
+	await waitFor(() => expect(mocks.loadConfig).toHaveBeenCalled());
 	expect(mocks.editAdminTheme).toHaveBeenCalledWith(
 		"theme-1",
 		"Theme",
@@ -214,8 +216,7 @@ test("opens on No Theme when no theme is active, and previews the defaults", asy
 		screen.getByRole("button", { name: "Turn Off Active Theme" }),
 	).toBeDisabled();
 	expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-	expect(mocks.setPlatformThemePreview).toHaveBeenLastCalledWith(
-		"client",
+	expect(mocks.preview).toHaveBeenLastCalledWith(
 		DEFAULT_PLATFORM_THEME.client,
 	);
 });
@@ -234,7 +235,7 @@ test("turning off the active theme does not rewrite it", async () => {
 			expect.objectContaining({ id: "theme-1" }),
 		),
 	);
-	await waitFor(() => expect(mocks.refreshPlatformTheme).toHaveBeenCalled());
+	await waitFor(() => expect(mocks.loadConfig).toHaveBeenCalled());
 	expect(mocks.editAdminTheme).not.toHaveBeenCalled();
 });
 

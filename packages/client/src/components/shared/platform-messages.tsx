@@ -49,7 +49,7 @@ const readAcceptedTerms = (key: string): boolean => {
  * them. The answer is kept in local storage for the current sign in.
  */
 export const PlatformMessages: React.FC = () => {
-	const { termsHeader, terms: termsText } = usePlatformTheme("client").html;
+	const { termsHeader, terms: termsText } = usePlatformTheme<"client">().html;
 	const userEpoch = useSession((state) => state.user?.userEpoch ?? "");
 	const [acceptedTerms, setAcceptedTerms] = useState<boolean | null>(null);
 

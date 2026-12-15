@@ -1,8 +1,6 @@
-import { getPlatformThemeLogo } from "@semoss/shared";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { usePlatformTheme } from "@semoss/shared";
 import logoImage from "@/assets/img/logo.svg";
 import logoDarkImage from "@/assets/img/logo-dark.svg";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 
 /** The brand the app bar and the drawer's brand row show. */
 export interface NavigationBrand {
@@ -17,13 +15,7 @@ export interface NavigationBrand {
  * the bundled SEMOSS mark in the design board's light or dark colour.
  */
 export function useNavigationBrand(): NavigationBrand {
-	const theme = usePlaygroundTheme();
-	const { resolvedTheme } = useTheme();
-	const logo = getPlatformThemeLogo(
-		theme.brand,
-		resolvedTheme === "dark" ? "dark" : "light",
-		{ light: logoImage, dark: logoDarkImage },
-	);
-
-	return { name: theme.brand.name, logo: logo || undefined };
+	const { brand, mode } = usePlatformTheme<"playground">();
+	const bundled = mode === "dark" ? logoDarkImage : logoImage;
+	return { name: brand.name, logo: brand.logo || bundled };
 }

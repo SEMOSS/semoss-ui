@@ -6,7 +6,7 @@ import { usePlatformTheme } from "@semoss/shared";
  * home page.
  */
 export const PrivacyNoticePage = () => {
-	const html = usePlatformTheme("client").html.privacyNoticePage;
+	const html = usePlatformTheme<"client">().html.privacyNoticePage;
 
 	if (!html) {
 		return <Navigate to="/" replace />;

@@ -26,7 +26,7 @@ export const PrivacyPreferenceCenterModal = (
 	props: PrivacyPreferenceCenterProps,
 ) => {
 	const { isOpen, onClose } = props;
-	const { html, cookies } = usePlatformTheme("client");
+	const { html, cookies } = usePlatformTheme<"client">();
 	const { policies } = cookies;
 	const cookiePolicyModalBody = html.cookieModalBody;
 	const cookiePolicyModalHeader =

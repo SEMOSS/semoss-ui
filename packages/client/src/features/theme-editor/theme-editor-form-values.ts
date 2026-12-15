@@ -3,14 +3,15 @@ import {
 	type CollaborationTheme,
 	DEFAULT_PLATFORM_THEME,
 	type PlatformThemeMap,
-	type PlaygroundSidebarItem,
 	type PlaygroundTheme,
 	parsePlatformTheme,
 } from "@semoss/shared";
 import { z } from "@semoss/ui/form";
 
 /** A sidebar item as the form edits it: every value is set, so each input stays controlled. */
-export type ThemeEditorSidebarItem = Required<PlaygroundSidebarItem>;
+export type ThemeEditorSidebarItem = Required<
+	PlaygroundTheme["navigation"]["headerItems"][number]
+>;
 
 /**
  * The playground section as the form edits it. Values typed as text in the form (JSON, lists,
@@ -97,7 +98,7 @@ const fromList = (text: string): string[] =>
 		.filter(Boolean);
 
 const toSidebarItem = (
-	item: PlaygroundSidebarItem,
+	item: PlaygroundTheme["navigation"]["headerItems"][number],
 ): ThemeEditorSidebarItem => ({
 	...item,
 	iconDark: item.iconDark ?? "",

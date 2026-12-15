@@ -20,7 +20,7 @@ export function AppearanceSettings() {
 	const { theme, setTheme } = useTheme();
 	const [error, setError] = useState("");
 	const id = useId();
-	const { enableDarkMode } = usePlatformTheme("collaboration").featureFlags;
+	const { enableDarkMode } = usePlatformTheme<"collaboration">().featureFlags;
 	if (!enableDarkMode) return null;
 	return (
 		<section className="min-w-0" aria-labelledby={`${id}-title`}>

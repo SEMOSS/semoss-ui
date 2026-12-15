@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
@@ -20,13 +21,11 @@ import {
 	SelectValue,
 } from "@semoss/ui/select";
 import { Spinner } from "@semoss/ui/spinner";
-import { useTheme } from "@semoss/ui/theme-provider";
 import { toast } from "@semoss/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
 import { H2, Muted } from "@semoss/ui/typography";
 import { WorkspaceCard } from "@/components/workspace/workspace-card";
 import { useChat } from "@/hooks/use-chat";
-import { useRoot } from "@/hooks/use-root";
 import type { App } from "@/types";
 
 /**
@@ -117,8 +116,8 @@ const toCardPermission = (app: App): "OWNER" | "EDIT" | "READ_ONLY" =>
 export const WorkspacePage = observer(() => {
 	const { t } = useTranslation(["workspace", "notifications", "common"]);
 	const navigate = useNavigate();
-	const { root } = useRoot();
-	const { theme: colorMode } = useTheme();
+	const illustration =
+		usePlatformTheme<"playground">().background.illustrations.workspace;
 
 	const [filters, setFilters] = useState<AgentFilter[]>([]);
 	const [sort, setSort] = useState<SortOption>("name");
@@ -159,16 +158,6 @@ export const WorkspacePage = observer(() => {
 		},
 	});
 
-	// theme == dark or system matches
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-	const src = isDark
-		? root.theme.background.illustrations.workspaceDark
-		: root.theme.background.illustrations.workspace;
-
 	return (
 		<div
 			ref={(el) => {
@@ -189,9 +178,9 @@ export const WorkspacePage = observer(() => {
 					<Button onClick={() => navigate("/agent/new")}>
 						{t("workspace:actions.createAgent")}
 					</Button>
-					{src && (
+					{illustration && (
 						<img
-							src={src}
+							src={illustration}
 							alt={t("workspace:images.agentIllustration")}
 							className="max-h-32 w-full rounded-xl object-cover"
 						/>

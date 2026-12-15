@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	DEFAULT_PLATFORM_THEME,
-	setPlatformThemePreview,
+	usePlatformThemePreview,
 } from "@semoss/shared";
 import {
 	Empty,
@@ -26,12 +26,15 @@ export const ThemeEditor = () => {
 	const editor = useThemeEditor();
 	const isNone = editor.selectedId === THEME_EDITOR_NONE;
 
-	// No Theme previews the defaults; the preview ends with the editor
+	// No Theme previews the defaults; the preview ends with the editor. Wait for the list to
+	// load: `selectedId` starts at No Theme, so without this the defaults flash over the active
+	// theme until the read finishes and the form takes over.
+	const isLoaded = editor.status === "READY";
+	const preview = usePlatformThemePreview<"client">();
 	useEffect(() => {
-		if (isNone)
-			setPlatformThemePreview("client", DEFAULT_PLATFORM_THEME.client);
-	}, [isNone]);
-	useEffect(() => () => setPlatformThemePreview("client", null), []);
+		if (isLoaded && isNone) preview(DEFAULT_PLATFORM_THEME.client);
+	}, [isLoaded, isNone, preview]);
+	useEffect(() => () => preview(null), [preview]);
 
 	if (editor.status === "LOADING") {
 		return (

@@ -40,7 +40,7 @@ import { SETTINGS_ROUTES } from "./settings.constants";
  * admin mode to the pages through the `SettingsContext`.
  */
 export const SettingsLayout = () => {
-	const { html, cookies } = usePlatformTheme("client");
+	const { html, cookies } = usePlatformTheme<"client">();
 	const isAdmin = useSession((state) => state.user?.isAdmin === true);
 	const { id, type } = useParams();
 	const { pathname } = useLocation();

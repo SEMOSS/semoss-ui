@@ -2,7 +2,7 @@ import { observer } from "mobx-react-lite";
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionPixel } from "@semoss/sdk/react";
-import { ProjectSelect } from "@semoss/shared";
+import { ProjectSelect, usePlatformTheme } from "@semoss/shared";
 import {
 	Select,
 	SelectContent,
@@ -23,7 +23,6 @@ import {
 } from "@/features/new-chat-preferences/new-chat-preferences";
 import { useNewChatPreferences } from "@/features/new-chat-preferences/use-new-chat-preferences";
 import { useChat } from "@/hooks/use-chat";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import type { Workspace } from "@/types";
 import { SettingsRow } from "./settings-row";
 
@@ -43,7 +42,7 @@ const DEFAULT_VALUE = "default";
 export const NewChatSettings = observer(() => {
 	const { t } = useTranslation("sidebar");
 	const { chat } = useChat();
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const preferences = useNewChatPreferences();
 	const headingId = useId();
 	const modelId = useId();
@@ -57,7 +56,7 @@ export const NewChatSettings = observer(() => {
 	const startMode = resolveNewChatMode(
 		null,
 		preferences,
-		readDeploymentNewChatDefaults(theme),
+		readDeploymentNewChatDefaults(theme.raw),
 		modes,
 	);
 	const isAgentDefault = startMode === "agent";

@@ -24,7 +24,7 @@ interface HelpProps {
 export const Help = (props: HelpProps): JSX.Element | null => {
 	const { className, onOpenChange } = props;
 
-	const { links } = usePlatformTheme("client").help;
+	const { links } = usePlatformTheme<"client">().help;
 
 	if (links.length === 0) {
 		return null;

@@ -8,10 +8,9 @@ import {
 	useSession,
 	useSessionPixel,
 } from "@semoss/sdk/react";
-import { PlatformThemeBanner } from "@semoss/shared";
+import { PlatformThemeBanner, usePlatformTheme } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Button } from "@semoss/ui/button";
-import { useTheme } from "@semoss/ui/theme-provider";
 import { toast } from "@semoss/ui/toast";
 import { H2, Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
@@ -46,7 +45,6 @@ import {
 	type NewRoomWorkbenchPanels,
 } from "@/features/workbench/use-workbench-panels";
 import { useChat } from "@/hooks/use-chat";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { RoomStore } from "@/stores/room/room.store";
 import { ROOM_PANEL_TYPES } from "@/stores/room/room-sidebar";
 import type { MCPConfig, Prompt, Workspace } from "@/types";
@@ -64,17 +62,8 @@ export const NewRoomPage = observer(() => {
 		"chat",
 		"chatConnectors",
 	]);
-	const theme = usePlaygroundTheme();
-	const { theme: colorMode } = useTheme();
-
-	const isDark =
-		colorMode === "dark" ||
-		(colorMode === "system" &&
-			window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-	const landingSrc = isDark
-		? theme.background.illustrations.landingDark
-		: theme.background.illustrations.landing;
+	const theme = usePlatformTheme<"playground">();
+	const landingSrc = theme.background.illustrations.landing;
 
 	const { chat } = useChat();
 	const navigate = useNavigate();
@@ -96,13 +85,13 @@ export const NewRoomPage = observer(() => {
 	const newRoom = useMemo(
 		() =>
 			new RoomStore({
-				theme: theme,
+				theme: theme.raw,
 				roomId: "temp",
 				panelComponents: ROOM_PANEL_COMPONENTS,
 				// no insight for Files to read until the draft prepares its room
 				includeFiles: false,
 			}),
-		[theme],
+		[theme.raw],
 	);
 	// Remember manual provenance when an agent also supplies the same resource.
 	const manualMcpRef = useRef(
@@ -132,7 +121,7 @@ export const NewRoomPage = observer(() => {
 	const [initialChat] = useState(() => {
 		const session = readSessionNewChat(lastLogin);
 		const preferences = readNewChatPreferences(userMeta);
-		const deployment = readDeploymentNewChatDefaults(theme);
+		const deployment = readDeploymentNewChatDefaults(theme.raw);
 		const initialMode = resolveNewChatMode(
 			session,
 			preferences,
@@ -252,17 +241,19 @@ export const NewRoomPage = observer(() => {
 	}, [newRoom]);
 
 	// On initial load, set the default options from the theme
+	// keyed on the saved theme, so switching light and dark keeps the draft's options
 	useEffect(() => {
+		const { chat, featureFlags } = theme.raw;
 		newRoom.setOptions({
 			instructions: "",
-			mcp: [...(theme.chat.defaultTools || [])],
+			mcp: [...(chat.defaultTools || [])],
 			workspace: undefined,
 			predefinedPrompts: [],
-			temperature: theme.featureFlags.enableTemperature
-				? (theme.chat.defaults?.temperature ?? 0)
+			temperature: featureFlags.enableTemperature
+				? (chat.defaults?.temperature ?? 0)
 				: undefined,
 		});
-	}, [newRoom, theme]);
+	}, [newRoom, theme.raw]);
 
 	/**
 	 * Options shared by every room-creation path: current MCPs, the agent

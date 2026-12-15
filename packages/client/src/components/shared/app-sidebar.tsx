@@ -37,7 +37,6 @@ import {
 import { formatToDataTestId } from "@semoss/utility/text";
 import { Help } from "@/components/help/help";
 import { usePage } from "@/hooks/use-page";
-import { useThemeLogo } from "@/hooks/use-theme-logo";
 import { LogoutPopover } from "./logout-popover";
 
 /** The drawer is 288px wide, set on its provider. */
@@ -107,8 +106,8 @@ const CATALOG_ROUTES = [
  * owns pinning, the overlay, and closing on pointer leave; the client's page store holds the state.
  */
 export const Sidebar: React.FC = () => {
-	const themeName = usePlatformTheme("client").brand.name;
-	const themeLogo = useThemeLogo() || undefined;
+	const { brand } = usePlatformTheme<"client">();
+	const themeName = brand.name;
 	const adminOnlyViewMenuBarFlag = useConfig(
 		(state) => state.config?.adminOnlyViewMenuBarFlag ?? false,
 	);
@@ -169,7 +168,7 @@ export const Sidebar: React.FC = () => {
 							>
 								<LayoutAppBrand
 									name={themeName}
-									logo={themeLogo}
+									logo={brand.logo}
 								/>
 							</div>
 						}

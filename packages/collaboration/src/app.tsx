@@ -30,11 +30,12 @@ export const i18nReady = i18nBuilder.ready;
 export const App = () => (
 	<I18nextProvider i18n={i18n}>
 		<ThemeProvider storageKey="smss-ui-theme-collaboration">
-			<PlatformTheme app="collaboration" />
-			<div className="min-h-screen">
-				<Router />
-			</div>
-			<Toaster />
+			<PlatformTheme app="collaboration">
+				<div className="min-h-screen">
+					<Router />
+				</div>
+				<Toaster />
+			</PlatformTheme>
 		</ThemeProvider>
 	</I18nextProvider>
 );

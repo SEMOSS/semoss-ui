@@ -3,26 +3,21 @@ import {
 	sanitizeCssColor,
 	sanitizeImageSource,
 } from "@semoss/utility/sanitize";
+import type { Engine } from "../../types";
 import type {
 	ClientTheme,
-	ClientThemeCookiePolicy,
-	ClientThemeFeatureFlags,
-	ClientThemeHelpLink,
 	CollaborationTheme,
+	PlatformAppTheme,
 	PlatformThemeApp,
-	PlatformThemeBackground,
-	PlatformThemeBaseFeatureFlags,
-	PlatformThemeBrand,
-	PlatformThemeLogin,
 	PlatformThemeMap,
-	PlatformThemeModes,
-	PlaygroundAgentMode,
 	PlaygroundTheme,
-	PlaygroundThemeChat,
-	PlaygroundThemeFeatureFlags,
-	PlaygroundThemeNavigation,
 } from "./platform-theme.types";
-import { PLATFORM_THEME_TOKEN_NAMES } from "./platform-theme-tokens";
+import { PLATFORM_THEME_TOKENS } from "./platform-theme-tokens";
+
+/** The names of the themable tokens, for checking an override's key. */
+const TOKEN_NAMES: ReadonlySet<string> = new Set(
+	PLATFORM_THEME_TOKENS.map((token) => token.name),
+);
 
 /**
  * Read text, or fall back.
@@ -45,13 +40,13 @@ const readBoolean = (value: unknown, fallback: boolean): boolean =>
 	typeof value === "boolean" ? value : fallback;
 
 /**
- * Read a list, or an empty one.
+ * Read a list, or an empty one. Its items are still unchecked: each caller reads them.
  *
  * @param value - Any value.
  * @returns The list.
  */
-const readList = <T>(value: unknown): T[] =>
-	Array.isArray(value) ? (value as T[]) : [];
+const readList = (value: unknown): unknown[] =>
+	Array.isArray(value) ? value : [];
 
 /**
  * Read a list of text, or an empty one.
@@ -97,7 +92,7 @@ const readTexts = <K extends string>(
  * @param defaults - The app's flags and their defaults.
  * @returns Every flag.
  */
-const readFeatureFlags = <F extends PlatformThemeBaseFeatureFlags>(
+const readFeatureFlags = <F extends PlatformAppTheme["featureFlags"]>(
 	value: unknown,
 	defaults: F,
 ): F => {
@@ -120,7 +115,7 @@ const readTokens = (value: unknown): Record<string, string> => {
 	const tokens: Record<string, string> = {};
 	for (const [name, raw] of Object.entries(readRecord(value))) {
 		const color = sanitizeCssColor(raw);
-		if (PLATFORM_THEME_TOKEN_NAMES.has(name) && color) tokens[name] = color;
+		if (TOKEN_NAMES.has(name) && color) tokens[name] = color;
 	}
 	return tokens;
 };
@@ -131,9 +126,7 @@ const readTokens = (value: unknown): Record<string, string> => {
  * @param value - Any value.
  * @returns The overrides; none by default.
  */
-const readTokenModes = (
-	value: unknown,
-): PlatformThemeModes<Record<string, string>> => {
+const readTokenModes = (value: unknown): PlatformAppTheme["tokens"] => {
 	const modes = readRecord(value);
 	return { light: readTokens(modes.light), dark: readTokens(modes.dark) };
 };
@@ -145,7 +138,7 @@ const readTokenModes = (
  * @param name - The app's default name.
  * @returns The brand.
  */
-const readBrand = (value: unknown, name: string): PlatformThemeBrand => {
+const readBrand = (value: unknown, name: string): PlatformAppTheme["brand"] => {
 	const brand = readRecord(value);
 	return {
 		name: readText(brand.name).trim() || name,
@@ -161,8 +154,8 @@ const readBrand = (value: unknown, name: string): PlatformThemeBrand => {
  * @param value - Any value.
  * @returns The links, in order.
  */
-const readHelpLinks = (value: unknown): ClientThemeHelpLink[] =>
-	readList<unknown>(value).flatMap((item) => {
+const readHelpLinks = (value: unknown): ClientTheme["help"]["links"] =>
+	readList(value).flatMap((item) => {
 		const link = readRecord(item);
 		const label = readText(link.label).trim();
 		const url = sanitizeImageSource(link.url);
@@ -177,14 +170,197 @@ const readHelpLinks = (value: unknown): ClientThemeHelpLink[] =>
  * @param value - Any value.
  * @returns The policies, in order.
  */
-const readCookiePolicies = (value: unknown): ClientThemeCookiePolicy[] =>
-	readList<unknown>(value).flatMap((item) => {
+const readCookiePolicies = (
+	value: unknown,
+): ClientTheme["cookies"]["policies"] =>
+	readList(value).flatMap((item) => {
 		const policy = readRecord(item);
 		const name = readText(policy.name).trim();
 		return name ? [{ name, html: readText(policy.html) }] : [];
 	});
 
-const AGENT_MODES: readonly PlaygroundAgentMode[] = [
+/**
+ * Read a sidebar link: a hash route in this app, or a safe link or embed source.
+ *
+ * @param value - Any value.
+ * @returns The link, or empty text.
+ */
+const readNavUrl = (value: unknown): string =>
+	typeof value === "string" && /^#\/[\w\-./~%?=&+]*$/.test(value)
+		? value
+		: sanitizeImageSource(value);
+
+/**
+ * Read the playground's custom sidebar items: each needs a name and a path, and every link and
+ * icon must be safe, since they land in an `href`, an iframe and an `img`.
+ *
+ * @param value - Any value.
+ * @returns The items, in order.
+ */
+const readNavItems = (
+	value: unknown,
+): PlaygroundTheme["navigation"]["headerItems"] =>
+	readList(value).flatMap((entry) => {
+		const item = readRecord(entry);
+		const name = readText(item.name).trim();
+		const path = readText(item.path).trim();
+		if (!name || !path) return [];
+		const iconDark = sanitizeImageSource(item.iconDark);
+		const tooltip = readText(item.tooltip);
+		return [
+			{
+				name,
+				path,
+				icon: sanitizeImageSource(item.icon),
+				url: readNavUrl(item.url),
+				embed: readBoolean(item.embed, false),
+				...(iconDark ? { iconDark } : {}),
+				...(tooltip ? { tooltip } : {}),
+			},
+		];
+	});
+
+const TOUR_PLACEMENTS = ["top", "bottom", "left", "right"] as const;
+
+/**
+ * Read custom tour steps: each needs the path of the item it points at.
+ *
+ * @param value - Any value.
+ * @returns The steps, in order.
+ */
+const readTourSteps = (
+	value: unknown,
+): NonNullable<PlaygroundTheme["navigation"]["tour"]>["customSteps"] =>
+	readList(value).flatMap((entry) => {
+		const step = readRecord(entry);
+		const navItemPath = readText(step.navItemPath).trim();
+		const placement = TOUR_PLACEMENTS.find(
+			(item) => item === step.placement,
+		);
+		return navItemPath
+			? [
+					{
+						navItemPath,
+						title: readText(step.title),
+						content: readText(step.content),
+						...(placement ? { placement } : {}),
+					},
+				]
+			: [];
+	});
+
+/**
+ * Read the product tour. Only the keys a theme sets are kept, so a missing one keeps its default.
+ *
+ * @param value - Any value.
+ * @returns The tour, or undefined when the theme sets none.
+ */
+const readTour = (
+	value: unknown,
+): PlaygroundTheme["navigation"]["tour"] | undefined => {
+	if (!isRecord(value)) return undefined;
+	const overrides = Object.entries(readRecord(value.stepOverrides)).flatMap(
+		([target, entry]) => {
+			if (!isRecord(entry)) return [];
+			const title = readText(entry.title);
+			const content = readText(entry.content);
+			return [
+				[
+					target,
+					{
+						...(title ? { title } : {}),
+						...(content ? { content } : {}),
+					},
+				] as const,
+			];
+		},
+	);
+	return {
+		...(typeof value.show === "boolean" ? { show: value.show } : {}),
+		...(Array.isArray(value.excludedSteps)
+			? { excludedSteps: readTextList(value.excludedSteps) }
+			: {}),
+		...(Array.isArray(value.customSteps)
+			? { customSteps: readTourSteps(value.customSteps) }
+			: {}),
+		...(Array.isArray(value.trailingCustomSteps)
+			? { trailingCustomSteps: readTourSteps(value.trailingCustomSteps) }
+			: {}),
+		...(overrides.length
+			? { stepOverrides: Object.fromEntries(overrides) }
+			: {}),
+	};
+};
+
+const TOOL_TYPES = [
+	"PROJECT",
+	"STORAGE",
+	"DATABASE",
+	"FUNCTION",
+	"MODEL",
+	"VECTOR",
+] as const;
+
+/**
+ * Read the tools every new room starts with: each needs a known type and an id.
+ *
+ * @param value - Any value.
+ * @returns The tools, in order.
+ */
+const readDefaultTools = (
+	value: unknown,
+): PlaygroundTheme["chat"]["defaultTools"] =>
+	readList(value).flatMap((entry) => {
+		const tool = readRecord(entry);
+		const type = TOOL_TYPES.find((item) => item === tool.type);
+		const id = readText(tool.id).trim();
+		return type && id ? [{ type, id, name: readText(tool.name) }] : [];
+	});
+
+/**
+ * Read the friendly error messages: each needs a pattern and either a message key or text.
+ *
+ * @param value - Any value.
+ * @returns The messages, in order.
+ */
+const readGracefulErrors = (
+	value: unknown,
+): PlaygroundTheme["chat"]["gracefulErrors"] =>
+	readList(value).flatMap<PlaygroundTheme["chat"]["gracefulErrors"][number]>(
+		(entry) => {
+			const error = readRecord(entry);
+			const pattern = readText(error.pattern);
+			const errorKey = readText(error.errorKey);
+			const text = readText(error.text);
+			if (!pattern) return [];
+			if (errorKey) return [{ pattern, errorKey }];
+			return text ? [{ pattern, text }] : [];
+		},
+	);
+
+const ENGINE_TYPES = [
+	"MODEL",
+	"STORAGE",
+	"DATABASE",
+	"FUNCTION",
+	"VECTOR",
+	"GUARDRAIL",
+] as const;
+
+/**
+ * Whether a value is an engine: the editor saves the whole engine, so the rest is kept as is.
+ *
+ * @param value - Any value.
+ * @returns True when it has an id, a name and a known type.
+ */
+const isEngine = (value: unknown): value is Engine =>
+	isRecord(value) &&
+	typeof value.engine_id === "string" &&
+	value.engine_id !== "" &&
+	typeof value.engine_name === "string" &&
+	ENGINE_TYPES.some((type) => type === value.engine_type);
+
+const AGENT_MODES: readonly PlaygroundTheme["chat"]["agentMode"][] = [
 	"off",
 	"choice",
 	"followsAgent",
@@ -197,22 +373,16 @@ const AGENT_MODES: readonly PlaygroundAgentMode[] = [
  * @param value - Any value.
  * @returns The chat group.
  */
-const readChat = (value: unknown): PlaygroundThemeChat => {
+const readChat = (value: unknown): PlaygroundTheme["chat"] => {
 	const chat = readRecord(value);
 	const defaults = readRecord(chat.defaults);
 	const limit = chat.toolAutoExecutionLimit;
 	const strategy = chat.compactionStrategy;
 	const mode = defaults.mode;
 	return {
-		agentMode: AGENT_MODES.includes(chat.agentMode as PlaygroundAgentMode)
-			? (chat.agentMode as PlaygroundAgentMode)
-			: "off",
+		agentMode: AGENT_MODES.find((item) => item === chat.agentMode) ?? "off",
 		defaults: {
-			...(isRecord(defaults.model)
-				? {
-						model: defaults.model as unknown as PlaygroundThemeChat["defaults"]["model"],
-					}
-				: {}),
+			...(isEngine(defaults.model) ? { model: defaults.model } : {}),
 			...(typeof defaults.temperature === "number"
 				? {
 						temperature: Math.min(
@@ -226,7 +396,7 @@ const readChat = (value: unknown): PlaygroundThemeChat => {
 				? { agentId: readText(defaults.agentId) }
 				: {}),
 		},
-		defaultTools: readList(chat.defaultTools),
+		defaultTools: readDefaultTools(chat.defaultTools),
 		toolAutoExecutionLimit:
 			typeof limit === "number" && limit >= 0 ? Math.floor(limit) : null,
 		compactionStrategy:
@@ -235,7 +405,7 @@ const readChat = (value: unknown): PlaygroundThemeChat => {
 				: "AUTO",
 		allowedFileTypes: readTextList(chat.allowedFileTypes),
 		allowedUrlPrefixes: readTextList(chat.allowedUrlPrefixes),
-		gracefulErrors: readList(chat.gracefulErrors),
+		gracefulErrors: readGracefulErrors(chat.gracefulErrors),
 	};
 };
 
@@ -245,19 +415,16 @@ const readChat = (value: unknown): PlaygroundThemeChat => {
  * @param value - Any value.
  * @returns The navigation group.
  */
-const readNavigation = (value: unknown): PlaygroundThemeNavigation => {
+const readNavigation = (value: unknown): PlaygroundTheme["navigation"] => {
 	const navigation = readRecord(value);
+	const tour = readTour(navigation.tour);
 	return {
 		// the navigation collapses completely, so it starts open
 		expandedByDefault: readBoolean(navigation.expandedByDefault, true),
 		chatHistoryDate: readBoolean(navigation.chatHistoryDate, false),
-		headerItems: readList(navigation.headerItems),
-		footerItems: readList(navigation.footerItems),
-		...(isRecord(navigation.tour)
-			? {
-					tour: navigation.tour as PlaygroundThemeNavigation["tour"],
-				}
-			: {}),
+		headerItems: readNavItems(navigation.headerItems),
+		footerItems: readNavItems(navigation.footerItems),
+		...(tour ? { tour } : {}),
 	};
 };
 
@@ -267,7 +434,7 @@ const readNavigation = (value: unknown): PlaygroundThemeNavigation => {
  * @param value - Any value.
  * @returns The background.
  */
-const readBackground = (value: unknown): PlatformThemeBackground => {
+const readBackground = (value: unknown): PlatformAppTheme["background"] => {
 	const background = readRecord(value);
 	return {
 		image: sanitizeImageSource(background.image),
@@ -281,7 +448,7 @@ const readBackground = (value: unknown): PlatformThemeBackground => {
  * @param value - Any value.
  * @returns The sign-in additions.
  */
-const readLogin = (value: unknown): PlatformThemeLogin => {
+const readLogin = (value: unknown): PlatformAppTheme["login"] => {
 	const login = readRecord(value);
 	return {
 		title: readText(login.title),
@@ -290,20 +457,20 @@ const readLogin = (value: unknown): PlatformThemeLogin => {
 };
 
 /** Each app's name until an admin sets one. */
-export const PLATFORM_THEME_DEFAULT_NAMES: Record<PlatformThemeApp, string> = {
+const PLATFORM_THEME_DEFAULT_NAMES: Record<PlatformThemeApp, string> = {
 	client: "SEMOSS",
 	playground: "Playground",
 	collaboration: "Collaboration",
 };
 
 /** The client's feature flags until an admin changes them. */
-export const CLIENT_DEFAULT_FEATURE_FLAGS: ClientThemeFeatureFlags = {
+const CLIENT_DEFAULT_FEATURE_FLAGS: ClientTheme["featureFlags"] = {
 	enableDarkMode: true,
 	showNameWithLogo: true,
 };
 
 /** The playground's feature flags until an admin changes them. */
-export const PLAYGROUND_DEFAULT_FEATURE_FLAGS: PlaygroundThemeFeatureFlags = {
+const PLAYGROUND_DEFAULT_FEATURE_FLAGS: PlaygroundTheme["featureFlags"] = {
 	enableDarkMode: true,
 	enableModelSelect: true,
 	enableAgent: true,
@@ -324,13 +491,12 @@ export const PLAYGROUND_DEFAULT_FEATURE_FLAGS: PlaygroundThemeFeatureFlags = {
 };
 
 /** The collaboration app's feature flags until an admin changes them. */
-export const COLLABORATION_DEFAULT_FEATURE_FLAGS: PlatformThemeBaseFeatureFlags =
-	{
-		enableDarkMode: true,
-	};
+const COLLABORATION_DEFAULT_FEATURE_FLAGS: PlatformAppTheme["featureFlags"] = {
+	enableDarkMode: true,
+};
 
-/** Each app's feature flags and their defaults, for the theme editor. */
-export const PLATFORM_THEME_DEFAULT_FEATURE_FLAGS: {
+/** Each app's feature flags and their defaults. */
+const PLATFORM_THEME_DEFAULT_FEATURE_FLAGS: {
 	[A in PlatformThemeApp]: PlatformThemeMap[A]["featureFlags"];
 } = {
 	client: CLIENT_DEFAULT_FEATURE_FLAGS,
@@ -338,8 +504,8 @@ export const PLATFORM_THEME_DEFAULT_FEATURE_FLAGS: {
 	collaboration: COLLABORATION_DEFAULT_FEATURE_FLAGS,
 };
 
-/** Each app's HTML keys, for the theme editor. */
-export const PLATFORM_THEME_HTML_KEYS: {
+/** Each app's HTML keys. */
+const PLATFORM_THEME_HTML_KEYS: {
 	[A in PlatformThemeApp]: readonly (keyof PlatformThemeMap[A]["html"])[];
 } = {
 	client: [
@@ -489,7 +655,7 @@ const READERS: {
 };
 
 /**
- * Read one app's section on its own, as the build's theme and the editor need.
+ * Read one app's section on its own, as the theme editor needs.
  *
  * @param app - The app.
  * @param value - The raw section, or anything else.

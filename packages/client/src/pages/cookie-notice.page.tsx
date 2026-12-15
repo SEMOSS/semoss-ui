@@ -6,7 +6,7 @@ import { usePlatformTheme } from "@semoss/shared";
  * the home page.
  */
 export const CookieNoticePage = () => {
-	const html = usePlatformTheme("client").html.cookieNoticePage;
+	const html = usePlatformTheme<"client">().html.cookieNoticePage;
 
 	if (!html) {
 		return <Navigate to="/" replace />;

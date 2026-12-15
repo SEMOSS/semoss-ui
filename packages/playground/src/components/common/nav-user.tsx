@@ -10,6 +10,7 @@ import {
 import { useNavigate } from "react-router";
 import { LANGUAGES, useTranslation } from "@semoss/i18n";
 import { useSession } from "@semoss/sdk/react";
+import { usePlatformTheme } from "@semoss/shared";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -27,7 +28,6 @@ import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useSettingsDialog } from "@/features/settings/settings-dialog.context";
 import { useTour } from "@/hooks";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 
 /** Props for {@link NavUser}. */
 export interface NavUserProps {
@@ -45,7 +45,7 @@ export const NavUser = ({ onOpenChange }: NavUserProps) => {
 	const { isMobile } = useSidebar();
 	const userName = useSession((state) => state.user?.name) ?? "";
 	const logout = useSession((state) => state.logout);
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const { startTour } = useTour();
 	const { openSettings } = useSettingsDialog();
 

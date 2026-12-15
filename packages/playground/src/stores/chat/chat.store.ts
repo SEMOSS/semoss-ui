@@ -6,7 +6,6 @@ import {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
-	type PlaygroundSidebarItem,
 	type PlaygroundTheme,
 } from "@semoss/shared";
 import { toast } from "@semoss/ui/toast";
@@ -91,7 +90,10 @@ interface ChatStoreInterface {
 	 * Preloaded embedded paths
 	 * path -> url
 	 */
-	embeddedPageMap: Record<string, PlaygroundSidebarItem>;
+	embeddedPageMap: Record<
+		string,
+		PlaygroundTheme["navigation"]["headerItems"][number]
+	>;
 }
 
 /**
@@ -136,7 +138,10 @@ export class ChatStore {
 					acc[item.path] = item;
 					return acc;
 				},
-				{} as Record<string, PlaygroundSidebarItem>,
+				{} as Record<
+					string,
+					PlaygroundTheme["navigation"]["headerItems"][number]
+				>,
 			);
 
 		// make it observable

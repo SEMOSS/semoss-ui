@@ -5,7 +5,6 @@ import {
 	usePlatformTheme,
 } from "@semoss/shared";
 import { usePage } from "@/hooks/use-page";
-import { useThemeLogo } from "@/hooks/use-theme-logo";
 
 interface NavbarHeaderProps {
 	/**
@@ -21,8 +20,7 @@ interface NavbarHeaderProps {
 export const NavbarHeader = (props: NavbarHeaderProps) => {
 	const { logo } = props;
 	const page = usePage();
-	const { brand } = usePlatformTheme("client");
-	const themeLogo = useThemeLogo();
+	const { brand } = usePlatformTheme<"client">();
 	// `logo` has three intentional states:
 	// - `undefined`: show default branding (theme logo + name)
 	// - `ReactNode`: show custom branding content
@@ -37,11 +35,7 @@ export const NavbarHeader = (props: NavbarHeaderProps) => {
 			label="Open sidebar"
 		>
 			{showDefaultBranding ? (
-				<LayoutAppBrand
-					name={brandingName}
-					logo={themeLogo || undefined}
-					compact
-				/>
+				<LayoutAppBrand name={brandingName} logo={brand.logo} compact />
 			) : (
 				logo
 			)}

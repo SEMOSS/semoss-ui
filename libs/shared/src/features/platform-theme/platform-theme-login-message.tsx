@@ -1,11 +1,11 @@
 import { H2 } from "@semoss/ui/typography";
-import type { PlatformThemeLogin } from "./platform-theme.types";
+import type { PlatformAppTheme } from "./platform-theme.types";
 import { PlatformThemeHtml } from "./platform-theme-html";
 
 /** Props for {@link PlatformThemeLoginMessage}. */
 export interface PlatformThemeLoginMessageProps {
 	/** The app's `login` section. */
-	login: PlatformThemeLogin;
+	login: PlatformAppTheme["login"];
 }
 
 /**

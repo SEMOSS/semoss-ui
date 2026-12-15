@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { setPlatformThemePreview } from "@semoss/shared";
+import { usePlatformThemePreview } from "@semoss/shared";
 import { Alert, AlertDescription } from "@semoss/ui/alert";
 import { Form, useForm, zodResolver } from "@semoss/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
@@ -46,20 +46,18 @@ export const ThemeEditorForm = ({ editor }: ThemeEditorFormProps) => {
 		),
 	});
 	const { isDirty, isSubmitting, errors } = form.formState;
+	const setPreview = usePlatformThemePreview<"client">();
 
 	// the preview is this page's only view of an unsaved theme
 	useEffect(() => {
 		const preview = (values: ThemeEditorFormValues) =>
-			setPlatformThemePreview(
-				"client",
-				fromThemeEditorFormValues(values).client,
-			);
+			setPreview(fromThemeEditorFormValues(values).client);
 		preview(form.getValues());
 		const subscription = form.watch((values) =>
 			preview(values as ThemeEditorFormValues),
 		);
 		return () => subscription.unsubscribe();
-	}, [form]);
+	}, [form, setPreview]);
 
 	const handleSubmit = async (values: ThemeEditorFormValues) => {
 		const name = values.name.trim();

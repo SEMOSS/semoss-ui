@@ -9,12 +9,9 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: () => ({ chat: {} }) }));
-vi.mock("@/hooks/use-root", () => ({
-	useRoot: () => ({ root: { theme: { background: { illustrations: {} } } } }),
-}));
-vi.mock("@semoss/ui/theme-provider", async (original) => ({
-	...(await original<typeof import("@semoss/ui/theme-provider")>()),
-	useTheme: () => ({ theme: "light" }),
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({ background: { illustrations: {} } }),
 }));
 vi.mock("@semoss/ui/hooks/use-debounced-value", () => ({
 	useDebouncedValue: (value: string) => value,

@@ -1,6 +1,6 @@
 import { TrashIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
-import { PLATFORM_THEME_TOKENS, type PlatformThemeModes } from "@semoss/shared";
+import { PLATFORM_THEME_TOKENS, type PlatformAppTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Input } from "@semoss/ui/input";
 import {
@@ -17,7 +17,7 @@ import {
 	setThemeToken,
 } from "./theme-editor-model";
 
-type Tokens = PlatformThemeModes<Record<string, string>>;
+type Tokens = PlatformAppTheme["tokens"];
 
 /** Props for {@link ThemeEditorTokens}. */
 export interface ThemeEditorTokensProps {

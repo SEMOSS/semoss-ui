@@ -30,7 +30,7 @@ function getReturnTarget(state: unknown): string {
  * above the form.
  */
 export const LoginPage = () => {
-	const theme = usePlatformTheme("collaboration");
+	const theme = usePlatformTheme<"collaboration">();
 	const status = useSession((state) => state.status);
 	const { state } = useLocation();
 	const target = getReturnTarget(state);

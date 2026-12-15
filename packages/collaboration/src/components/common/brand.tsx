@@ -1,5 +1,4 @@
-import { getPlatformThemeLogo, usePlatformTheme } from "@semoss/shared";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { usePlatformTheme } from "@semoss/shared";
 import { cn } from "@semoss/ui/utils";
 
 /** The SEMOSS mark, the app's bundled mark, in the `primary` colour unless the class says otherwise. */
@@ -26,7 +25,7 @@ interface BrandNameProps {
 
 /** The app's name from the platform theme as plain text, for a sentence. */
 export function AppName() {
-	return <>{usePlatformTheme("collaboration").brand.name}</>;
+	return <>{usePlatformTheme<"collaboration">().brand.name}</>;
 }
 
 /** The app's name, with the theme's accent character (`brand.nameAccent`) in the `primary` colour. */
@@ -34,7 +33,7 @@ export function BrandName({
 	className,
 	accentClassName = "text-primary",
 }: BrandNameProps) {
-	const { brand } = usePlatformTheme("collaboration");
+	const { brand } = usePlatformTheme<"collaboration">();
 	const { name, nameAccent } = brand;
 	const at = nameAccent ? name.indexOf(nameAccent) : -1;
 	if (at < 0) return <span className={className}>{name}</span>;
@@ -52,12 +51,8 @@ export function BrandName({
  * wordmark, the SEMOSS mark beside the name.
  */
 export function BrandLogo({ className }: { className?: string }) {
-	const { brand } = usePlatformTheme("collaboration");
-	const { resolvedTheme } = useTheme();
-	const src = getPlatformThemeLogo(
-		brand,
-		resolvedTheme === "dark" ? "dark" : "light",
-	);
+	const { brand } = usePlatformTheme<"collaboration">();
+	const src = brand.logo;
 	if (src) {
 		return (
 			<img

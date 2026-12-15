@@ -160,7 +160,7 @@ interface TwinUpdatesProps {
  * often the server checks by itself.
  */
 export function TwinUpdates({ twinId, updates, onChanged }: TwinUpdatesProps) {
-	const appName = usePlatformTheme("collaboration").brand.name;
+	const appName = usePlatformTheme<"collaboration">().brand.name;
 	const { actions, insightId } = useInsight();
 	const session = useOptionalCollaborationSession();
 	const id = useId();

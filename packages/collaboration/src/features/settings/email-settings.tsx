@@ -512,7 +512,7 @@ function NewFolderDialog({
 	onCreated: (folder: DraftFolder) => void;
 }) {
 	const { actions } = useInsight();
-	const { draftFolderName } = usePlatformTheme("collaboration").email;
+	const { draftFolderName } = usePlatformTheme<"collaboration">().email;
 	const fieldId = useId();
 	const [isOpen, setIsOpen] = useState(false);
 	const [name, setName] = useState(draftFolderName);

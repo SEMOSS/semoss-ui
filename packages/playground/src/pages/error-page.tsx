@@ -1,12 +1,11 @@
 import { Home, OctagonAlert } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
+import { usePlatformTheme } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import { Spinner } from "@semoss/ui/spinner";
-import { useTheme } from "@semoss/ui/theme-provider";
 import { H2, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 
 interface ErrorPageProps {
 	/** Fill the main area beside the navigation rather than the whole page. */
@@ -24,12 +23,8 @@ export const ErrorPage = ({
 }: ErrorPageProps) => {
 	const { t } = useTranslation("room");
 	const navigate = useNavigate();
-	const theme = usePlaygroundTheme();
-	const { resolvedTheme } = useTheme();
-	const src =
-		resolvedTheme === "dark"
-			? theme.background.illustrations.errorDark
-			: theme.background.illustrations.error;
+	const theme = usePlatformTheme<"playground">();
+	const src = theme.background.illustrations.error;
 
 	return (
 		<div

@@ -36,12 +36,13 @@ export const App = () => {
 		<I18nextProvider i18n={i18n}>
 			<LanguageDirection>
 				<ThemeProvider storageKey="smss-ui-theme-playground">
-					<PlatformTheme app="playground" />
-					<LandscapeRestriction />
-					<div className="absolute inset-0 h-screen w-screen overflow-hidden">
-						<Router />
-					</div>
-					<Toaster />
+					<PlatformTheme app="playground">
+						<LandscapeRestriction />
+						<div className="absolute inset-0 h-screen w-screen overflow-hidden">
+							<Router />
+						</div>
+						<Toaster />
+					</PlatformTheme>
 				</ThemeProvider>
 			</LanguageDirection>
 		</I18nextProvider>

@@ -1,9 +1,12 @@
 import { Navigate, useHref, useLocation } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { LoginForm, PlatformThemeLoginMessage } from "@semoss/shared";
+import {
+	LoginForm,
+	PlatformThemeLoginMessage,
+	usePlatformTheme,
+} from "@semoss/shared";
 import { Card, CardContent } from "@semoss/ui/card";
 import { AppLogo } from "@/components";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 
 /**
  * The playground's `/login` route: the theme's logo top-left, then the shared `LoginForm` in a
@@ -12,7 +15,7 @@ import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
  * the user back to where they came from once signed in.
  */
 export const LoginPage = () => {
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const status = useSession((state) => state.status);
 	const location = useLocation();
 

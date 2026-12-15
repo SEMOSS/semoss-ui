@@ -1,67 +1,46 @@
-import { useEffect } from "react";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { type ReactNode, useState } from "react";
+import { useConfig } from "@semoss/sdk/react";
+import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import type { PlatformThemeApp } from "./platform-theme.types";
-import { applyPlatformThemeBrand } from "./platform-theme-document";
-import { watchPlatformThemeChanges } from "./platform-theme-live";
-import { usePlatformTheme } from "./use-platform-theme";
+import { PlatformThemePreviewStore } from "./platform-theme-preview.store";
+import { parsePlatformTheme } from "./platform-theme-schema";
+import { PlatformThemeProvider } from "./platform-theme-section.context";
+import { usePlatformThemeDocument } from "./use-platform-theme-document";
 
 /** Props for {@link PlatformTheme}. */
 export interface PlatformThemeProps {
 	/** The app whose section to apply. */
 	app: PlatformThemeApp;
+	/** The app; rendered only once its theme is known. */
+	children: ReactNode;
 }
 
 /**
- * Write CSS variable declarations for the tokens a theme sets.
- *
- * @param tokens - Token names without `--`, and sanitized colours.
- * @returns The declarations, or empty text.
+ * Gate the app on its platform theme. Until the config has been read nothing is applied and nothing
+ * renders, so the page never paints a default theme and then the server's; the app's routes wait
+ * on the same read, so this adds no time. Then it applies the theme to the page
+ * (`usePlatformThemeDocument`) and provides the section to `usePlatformTheme`. A preview set
+ * through `usePlatformThemePreview` and a save in this tab show at once; a theme saved elsewhere shows on the next reload. A config
+ * that cannot be read gives the defaults, and a later reset (a sign out) keeps the app mounted.
+ * Mount it once, inside the app's `ThemeProvider`, around everything that reads the theme.
  */
-const declare = (tokens: Record<string, string>): string =>
-	Object.entries(tokens)
-		.map(([name, value]) => `--${name}:${value};`)
-		.join("");
+export const PlatformTheme = ({ app, children }: PlatformThemeProps) => {
+	const status = useConfig((state) => state.status);
+	const server = useConfig((state) => parsePlatformTheme(state.theme)[app]);
+	const [preview] = useState(() => new PlatformThemePreviewStore());
+	const draft = useStoreSelector(preview, (state) => state.section);
+	const section = draft ?? server;
+	// once open it stays open: a sign out that resets the config must not unmount the app
+	const [opened, setOpened] = useState(false);
+	const ready = opened || status === "READY" || status === "ERROR";
+	if (ready && !opened) setOpened(true);
+	usePlatformThemeDocument(ready ? section : null);
 
-/**
- * Keep the page in step with an app's platform theme: the tokens and background it sets, its tab
- * title and favicon, and light mode when it turns dark mode off. Only values the theme sets are
- * written; everything else stays as `@semoss/ui/globals.css` and the app's own scene load it. It
- * follows the theme live: an editor preview, a save in this or another tab, and a save elsewhere
- * once the tab is back in view. Mount it once, inside the app's `ThemeProvider`.
- */
-export const PlatformTheme = ({ app }: PlatformThemeProps) => {
-	const section = usePlatformTheme(app);
-	const { resolvedTheme, setTheme } = useTheme();
-	const { tokens, background, featureFlags } = section;
+	if (!ready) return null;
 
-	useEffect(() => {
-		applyPlatformThemeBrand(section);
-	}, [section]);
-
-	useEffect(watchPlatformThemeChanges, []);
-
-	// a theme without dark mode holds every user on light
-	useEffect(() => {
-		if (!featureFlags.enableDarkMode && resolvedTheme === "dark")
-			setTheme("light");
-	}, [featureFlags.enableDarkMode, resolvedTheme, setTheme]);
-
-	const light = declare(tokens.light);
-	const dark = declare(tokens.dark);
-	const darkImage = background.imageDark || background.image;
-	// `:root:not(.dark)` and `:root.dark` outrank `globals.css`'s `:root` and `.dark`; the
-	// background rules are unlayered, so they win over each app's `@layer base` scene. Every
-	// value was sanitized by the schema, so it can only be a colour or an image source.
-	const css = [
-		light && `:root:not(.dark){${light}}`,
-		dark && `:root.dark{${dark}}`,
-		background.image &&
-			`:root:not(.dark) body::before{background-image:url("${background.image}");}`,
-		darkImage &&
-			`:root.dark body::before{background-image:url("${darkImage}");}`,
-	]
-		.filter(Boolean)
-		.join("");
-
-	return css ? <style data-slot="platform-theme">{css}</style> : null;
+	return (
+		<PlatformThemeProvider app={app} section={section} preview={preview}>
+			{children}
+		</PlatformThemeProvider>
+	);
 };

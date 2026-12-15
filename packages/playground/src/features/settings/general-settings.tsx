@@ -1,6 +1,7 @@
 import { type LucideIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useId } from "react";
 import { LANGUAGES, useTranslation } from "@semoss/i18n";
+import { usePlatformTheme } from "@semoss/shared";
 import {
 	Select,
 	SelectContent,
@@ -10,7 +11,6 @@ import {
 } from "@semoss/ui/select";
 import { useTheme } from "@semoss/ui/theme-provider";
 import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
 import { NewChatSettings } from "./new-chat-settings";
 import { SettingsRow } from "./settings-row";
 
@@ -34,7 +34,7 @@ const isThemeMode = (value: string): value is ThemeMode =>
 export const GeneralSettings = () => {
 	const { t, i18n } = useTranslation("sidebar");
 	const { theme: colorMode, setTheme } = useTheme();
-	const theme = usePlaygroundTheme();
+	const theme = usePlatformTheme<"playground">();
 	const headingId = useId();
 	const themeLabelId = useId();
 	const languageId = useId();

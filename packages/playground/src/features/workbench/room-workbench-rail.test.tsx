@@ -4,6 +4,7 @@ import { runInAction } from "mobx";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FILE_PANEL_TYPES } from "@semoss/panels";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import { RoomActionsProvider } from "@/features/room-actions/room-actions.context";
 import { RoomStore } from "@/stores/room/room.store";
@@ -70,7 +71,7 @@ afterEach(() => vi.unstubAllGlobals());
  */
 function createRoom(): RoomStore {
 	const room = new RoomStore({
-		theme: new RootStore().theme,
+		theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
 		roomId: "panel-rail",
 		panelComponents: ROOM_PANEL_COMPONENTS,
 	});

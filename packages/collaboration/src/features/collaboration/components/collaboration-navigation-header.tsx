@@ -20,7 +20,7 @@ export function CollaborationNavigationHeader({
 	onNavigate,
 }: CollaborationNavigationHeaderProps) {
 	const { pathname } = useLocation();
-	const { name } = usePlatformTheme("collaboration").brand;
+	const { name } = usePlatformTheme<"collaboration">().brand;
 	return (
 		<Link
 			to="/"

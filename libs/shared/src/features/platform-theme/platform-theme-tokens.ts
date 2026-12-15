@@ -1,5 +1,5 @@
 /** How the token editor groups the colour tokens. */
-export type PlatformThemeTokenGroup =
+type PlatformThemeTokenGroup =
 	| "surface"
 	| "action"
 	| "status"
@@ -194,8 +194,3 @@ export const PLATFORM_THEME_TOKENS: readonly PlatformThemeToken[] = [
 		dark: "#0a84ff",
 	},
 ];
-
-/** The names of {@link PLATFORM_THEME_TOKENS}, for checking an override's key. */
-export const PLATFORM_THEME_TOKEN_NAMES: ReadonlySet<string> = new Set(
-	PLATFORM_THEME_TOKENS.map((token) => token.name),
-);

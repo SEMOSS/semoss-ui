@@ -34,7 +34,7 @@ export function TwinWikiPicker({
 	twinId: string;
 	onAdded: () => void;
 }) {
-	const appName = usePlatformTheme("collaboration").brand.name;
+	const appName = usePlatformTheme<"collaboration">().brand.name;
 	const { actions } = useInsight();
 	const id = useId();
 	const [bundle, setBundle] = useState<WikiBundle | null>(null);

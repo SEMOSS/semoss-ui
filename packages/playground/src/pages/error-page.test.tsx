@@ -25,8 +25,9 @@ vi.mock("@semoss/sdk/react", () => ({
 		retry: mocks.session.refresh,
 	}),
 }));
-vi.mock("@/hooks/use-playground-theme", () => ({
-	usePlaygroundTheme: () => mocks.theme,
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => mocks.theme,
 }));
 
 beforeEach(() => {
@@ -123,17 +124,17 @@ test("renders the root route error boundary with home and refresh", async () => 
 });
 
 test.each(["light", "dark"] as const)(
-	"preserves custom %s branding for inner errors, leaving navigation to the app bar",
+	"shows the theme's %s illustration for inner errors, leaving navigation to the app bar",
 	async (theme) => {
 		const defaults = DEFAULT_PLATFORM_THEME.playground;
+		// the hook picks the mode's illustration (its own tests cover that); the page shows it
 		mocks.theme = {
 			...defaults,
 			background: {
 				...defaults.background,
 				illustrations: {
 					...defaults.background.illustrations,
-					error: "/error-light.png",
-					errorDark: "/error-dark.png",
+					error: `/error-${theme}.png`,
 				},
 			},
 		};

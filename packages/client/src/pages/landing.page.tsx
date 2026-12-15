@@ -44,7 +44,7 @@ export const LandingPage: React.FC = () => {
 	const canPerform = useSession((state) => state.canPerform);
 	const navigate = useNavigate();
 	const adminMode = useAdminMode();
-	const { banner } = usePlatformTheme("client").html;
+	const { banner } = usePlatformTheme<"client">().html;
 
 	const [newAppOptions, setNewAppOptions] = useState<
 		React.ComponentProps<typeof NewAppModal>["options"] | null

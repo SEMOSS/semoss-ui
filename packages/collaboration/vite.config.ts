@@ -36,7 +36,6 @@ const baseConfig = createViteConfig({
 		"import.meta.env.SECRET_KEY": isProduction
 			? undefined
 			: JSON.stringify(env.SECRET_KEY),
-		"import.meta.env.VITE_THEME": JSON.stringify(env.VITE_THEME || "{}"),
 	}),
 	test: {
 		setupFiles: "./vitest.setup.ts",

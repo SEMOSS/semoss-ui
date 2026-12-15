@@ -23,7 +23,7 @@ export function RoutineAvailability({
 	className,
 	descriptionId,
 }: RoutineAvailabilityProps) {
-	const appName = usePlatformTheme("collaboration").brand.name;
+	const appName = usePlatformTheme<"collaboration">().brand.name;
 	return (
 		<>
 			{!isAvailable && (

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { PageHeaderContext } from "@/features/navigation/page-header.context";
 import { RoomStore } from "@/stores/room/room.store";
 import { RootStore } from "@/stores/root/root.store";
@@ -27,7 +28,7 @@ afterEach(() => vi.unstubAllGlobals());
 /** Build a room with OneDrive switched on, without network-backed loading. */
 function createRoom(): RoomStore {
 	const room = new RoomStore({
-		theme: new RootStore().theme,
+		theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
 		roomId: "header-controls",
 		panelComponents: {},
 	});
