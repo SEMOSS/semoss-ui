@@ -343,10 +343,7 @@ export function CollaborationNavigation({
 					isCollapsed={isCollapsed}
 					onNavigate={onNavigate}
 				/>
-				<CollaborationProfileMenu
-					isCollapsed={isCollapsed}
-					onNavigate={onNavigate}
-				/>
+				<CollaborationProfileMenu isCollapsed={isCollapsed} />
 			</div>
 		</div>
 	);
