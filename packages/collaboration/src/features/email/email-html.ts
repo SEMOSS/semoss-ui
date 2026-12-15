@@ -40,6 +40,7 @@ const BODY_ATTRIBUTES = [
 	"colspan",
 	"rowspan",
 	"scope",
+	"width",
 	"start",
 	"dir",
 ];
@@ -56,7 +57,10 @@ const STYLE_PROPERTIES = new Set([
 	"border-collapse",
 	"padding",
 	"vertical-align",
+	"width",
 ]);
+// the width a table of percent columns is laid out at
+const EMAIL_TABLE_PX = 640;
 const FORBIDDEN = [
 	"script",
 	"noscript",
@@ -104,6 +108,25 @@ export function sanitizeDraftHtml(html: string): string {
 		ALLOWED_ATTR: BODY_ATTRIBUTES,
 	};
 	const doc = documentFrom(html, config);
+	// the editor keeps px widths only: a width attribute becomes a px style, and a
+	// percent column width becomes that share of a mail-wide table
+	for (const element of doc.body.querySelectorAll<HTMLElement>(
+		"table[width],td[width],th[width],td[style],th[style]",
+	)) {
+		const raw = (
+			element.getAttribute("width") ??
+			element.style.width ??
+			""
+		).trim();
+		element.removeAttribute("width");
+		const match = /^(\d+(?:\.\d+)?)(px|%)?$/i.exec(raw);
+		if (!match) continue;
+		const isCell = element.tagName !== "TABLE";
+		if (match[2] === "%") {
+			if (isCell)
+				element.style.width = `${Math.round((Number.parseFloat(match[1]) / 100) * EMAIL_TABLE_PX)}px`;
+		} else element.style.width = `${Number.parseFloat(match[1])}px`;
+	}
 	for (const element of doc.body.querySelectorAll<HTMLElement>("[style]")) {
 		const styles: Array<[string, string, string]> = [];
 		for (const property of STYLE_PROPERTIES) {
@@ -121,6 +144,23 @@ export function sanitizeDraftHtml(html: string): string {
 	}
 	for (const element of doc.body.querySelectorAll<HTMLElement>("[style]"))
 		if (!element.style.cssText) element.removeAttribute("style");
+	// the editor keeps text color on spans, not on cells, so a header's white text moves inside
+	for (const cell of doc.body.querySelectorAll<HTMLElement>(
+		"td[style],th[style]",
+	)) {
+		const color = cell.style.color;
+		const only = cell.children.length === 1 ? cell.children[0] : null;
+		if (
+			!color ||
+			(only?.tagName === "SPAN" &&
+				(only as HTMLElement).style.color === color)
+		)
+			continue;
+		const span = doc.createElement("span");
+		span.style.color = color;
+		span.append(...Array.from(cell.childNodes));
+		cell.append(span);
+	}
 	for (const link of doc.body.querySelectorAll("a")) {
 		const href = emailLink(link.getAttribute("href") ?? "");
 		if (href) link.setAttribute("href", href);

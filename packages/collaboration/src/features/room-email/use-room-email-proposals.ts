@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Thread } from "@/features/collaboration/state/collaboration.types";
 import type { AgentEmailAttachment } from "@/features/connectors/api/agent-email-attachments";
-import { plainTextEmail } from "@/features/email/email-html";
+import { plainTextEmail, sanitizeDraftHtml } from "@/features/email/email-html";
 import type { ConversationMessage } from "@/features/messages/types/message";
 import { toolsFromMessages } from "@/features/messages/utils/thread-items";
 import type { EmailEditorStore } from "@/features/room-email/room-email-store";
@@ -199,7 +199,11 @@ export function useRoomEmailProposals({
 								: (proposal.subject ?? state.values.subject),
 						});
 						if (proposal.body)
-							target.replaceBody(plainTextEmail(proposal.body));
+							target.replaceBody(
+								proposal.bodyHtml
+									? sanitizeDraftHtml(proposal.body)
+									: plainTextEmail(proposal.body),
+							);
 					}
 				}
 				continue;
@@ -227,6 +231,7 @@ export function useRoomEmailProposals({
 							bcc: proposal.bcc ?? "",
 							subject: proposal.subject,
 							body: proposal.body,
+							bodyFormat: proposal.bodyHtml ? "html" : "text",
 						},
 						false,
 					);
@@ -255,6 +260,7 @@ export function useRoomEmailProposals({
 					sourceUid: proposal.sourceMessageId,
 					subject: proposal.sourceMessage?.subject ?? thread.subject,
 					body: proposal.body ?? "",
+					bodyFormat: proposal.bodyHtml ? "html" : "text",
 					to: proposal.to,
 					cc: proposal.cc,
 				},
