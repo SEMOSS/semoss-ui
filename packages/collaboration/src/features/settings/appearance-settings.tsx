@@ -3,15 +3,14 @@ import {
 	Alert,
 	AlertDescription,
 	Card,
-	H2,
 	H3,
 	Label,
-	P,
 	RadioGroup,
 	RadioGroupItem,
 	useTheme,
 } from "@semoss/ui/next";
 import { AppName } from "@/components/common/brand";
+import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import {
 	saveTypeface,
 	TYPEFACES,
@@ -40,16 +39,17 @@ export function AppearanceSettings() {
 	const id = useId();
 	return (
 		<section className="min-w-0" aria-labelledby={`${id}-title`}>
-			<Card className="gap-0 p-5 shadow-none">
-				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${id}-title`} className="text-xl font-medium">
-						Appearance
-					</H2>
-					<P className="text-muted-foreground text-base">
+			<CollaborationPageHeader
+				titleId={`${id}-title`}
+				title="Appearance"
+				description={
+					<>
 						Choose how <AppName /> looks. Changes apply immediately
 						and are saved in this browser.
-					</P>
-				</header>
+					</>
+				}
+			/>
+			<Card className="gap-0 p-5 shadow-none">
 				<RadioGroup
 					aria-label="Theme"
 					value={theme}

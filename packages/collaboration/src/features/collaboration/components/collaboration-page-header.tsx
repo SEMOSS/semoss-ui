@@ -4,6 +4,8 @@ import { cn, H1, P } from "@semoss/ui/next";
 interface CollaborationPageHeaderProps {
 	/** The current page or record name. */
 	title: ReactNode;
+	/** Lets a surrounding region take its name from the heading. */
+	titleId?: string;
 	/** Supporting purpose or context for the page. */
 	description?: ReactNode;
 	/** Page-level controls aligned beside the heading when space permits. */
@@ -21,6 +23,7 @@ interface CollaborationPageHeaderProps {
 /** Consistent page hierarchy, matching the landing Brief's heading and action rhythm. */
 export function CollaborationPageHeader({
 	title,
+	titleId,
 	description,
 	actions,
 	layoutClassName,
@@ -36,17 +39,18 @@ export function CollaborationPageHeader({
 					layoutClassName,
 				)}
 			>
-				<div className="min-w-0 max-w-3xl flex-1 space-y-2">
+				<div className="max-w-3xl min-w-0 flex-1 space-y-2">
 					<H1
+						id={titleId}
 						className={cn(
-							"break-words font-medium text-2xl leading-snug tracking-tight 2xl:text-3xl",
+							"text-2xl leading-snug font-medium tracking-tight break-words 2xl:text-3xl",
 							titleClassName,
 						)}
 					>
 						{title}
 					</H1>
 					{description && (
-						<P className="max-w-prose text-muted-foreground text-sm leading-relaxed">
+						<P className="text-muted-foreground max-w-prose text-sm leading-relaxed">
 							{description}
 						</P>
 					)}

@@ -13,7 +13,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	H2,
 	H3,
 	Input,
 	Label,
@@ -25,6 +24,7 @@ import {
 	SelectValue,
 	Switch,
 } from "@semoss/ui/next";
+import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import { useCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { SignatureFrame } from "@/features/connectors/components/draft-look";
 import { sanitizeDraftHtml } from "@/features/email/email-html";
@@ -92,12 +92,11 @@ export function EmailSettings() {
 	const chosenListed = folders.some((folder) => folder.id === draftFolderId);
 	return (
 		<section className="min-w-0" aria-labelledby={`${fieldId}-title`}>
-			<Card className="gap-5 p-5 shadow-none">
-				<header className="space-y-2 border-b pb-4">
-					<H2 id={`${fieldId}-title`} className="text-xl font-medium">
-						Email
-					</H2>
-					<P className="text-muted-foreground text-base">
+			<CollaborationPageHeader
+				titleId={`${fieldId}-title`}
+				title="Email"
+				description={
+					<>
 						How drafts look and where they are left in Outlook.
 						Nothing is sent until you send it. How you write is
 						under{" "}
@@ -108,8 +107,10 @@ export function EmailSettings() {
 							Your Style
 						</Link>
 						.
-					</P>
-				</header>
+					</>
+				}
+			/>
+			<Card className="gap-5 p-5 shadow-none">
 				<DraftLook isLive={isLive} />
 				<div className="border-border space-y-2 border-t pt-5">
 					<Label htmlFor={`${fieldId}-folder`}>Draft folder</Label>
