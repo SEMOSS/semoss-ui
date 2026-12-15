@@ -214,7 +214,13 @@ export function liveThinkingKey(parts: OwnedMessagePart[]): string | undefined {
 		?.key;
 }
 
-/** A failed call the model retried to success is noise; drop it from view. */
+/** A finished turn: nothing live, or the run reached a final phase. */
+function isTurnSettled(parts: OwnedMessagePart[]): boolean {
+	const phase = parts.at(-1)?.message.live?.phase;
+	return !phase || SETTLED_PHASES.has(phase);
+}
+
+/** Drop retried failures and late duplicate calls that trail the final answer. */
 export function withoutRecoveredFailures(
 	parts: OwnedMessagePart[],
 ): OwnedMessagePart[] {
@@ -225,12 +231,27 @@ export function withoutRecoveredFailures(
 				: [],
 		),
 	);
-	return parts.filter(
-		({ part }) =>
-			!(
-				part.type === "tool" &&
-				part.tool.status === "FAILED" &&
-				recovered.has(part.tool.name)
-			),
-	);
+	let lastText = -1;
+	parts.forEach(({ part }, index) => {
+		if (part.type === "text" && part.text.trim()) lastText = index;
+	});
+	const settled = isTurnSettled(parts);
+	const before = new Set<string>();
+	parts.forEach(({ part }, index) => {
+		if (part.type === "tool" && index < lastText)
+			before.add(part.tool.name);
+	});
+	return parts.filter(({ part }, index) => {
+		if (part.type !== "tool") return true;
+		if (part.tool.status === "FAILED" && recovered.has(part.tool.name))
+			return false;
+		// a straggler after the answer that repeats an earlier call
+		return !(
+			settled &&
+			lastText >= 0 &&
+			index > lastText &&
+			part.tool.status === "COMPLETED" &&
+			before.has(part.tool.name)
+		);
+	});
 }
