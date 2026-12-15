@@ -1,0 +1,12 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='xMidYMid slice'>
+<defs>
+<linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#121319'/><stop offset='1' stop-color='#16141A'/></linearGradient>
+<radialGradient id='a' cx='0.0' cy='0.0' r='0.9'><stop offset='0' stop-color='#22365C' stop-opacity='0.9'/><stop offset='1' stop-color='#22365C' stop-opacity='0'/></radialGradient>
+<radialGradient id='b' cx='1.0' cy='1.0' r='0.9'><stop offset='0' stop-color='#4A2A2A' stop-opacity='0.9'/><stop offset='1' stop-color='#4A2A2A' stop-opacity='0'/></radialGradient>
+<radialGradient id='m' cx='0.55' cy='0.45' r='0.35'><stop offset='0' stop-color='#15161B' stop-opacity='0.7'/><stop offset='1' stop-color='#15161B' stop-opacity='0'/></radialGradient>
+</defs>
+<rect width='1440' height='1000' fill='url(#g)'/>
+<rect width='1440' height='1000' fill='url(#a)'/>
+<rect width='1440' height='1000' fill='url(#b)'/>
+<rect width='1440' height='1000' fill='url(#m)'/>
+</svg>

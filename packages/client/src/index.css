@@ -8,13 +8,15 @@
 @source "../../terminal/src/**/*.{ts,tsx}";
 @source "../../automation/src/**/*.{ts,tsx}";
 
-/* This app's SEMOSS backdrop: a dusk scene in light mode and a night
- * scene in dark, painted once behind the whole page so the translucent `card`,
- * `popover`, `sidebar` and `control` surfaces from `@semoss/ui/globals.css` have
- * something to blur. The app owns its scenes (`assets/backdrops/`) and this
- * rule. A fixed pseudo-element (rather than `background-attachment: fixed`)
- * keeps it still while the page scrolls, including on iOS. Over the scene,
- * `bg-background` stays the solid colour shown while the image loads. */
+/* This app's SEMOSS backdrop: the Twilight wallpaper, a soft blue-to-peach
+ * wash in light mode and its navy-to-plum version in dark, painted once behind
+ * the whole page so the translucent `card`, `popover`, `sidebar` and `control`
+ * surfaces from `@semoss/ui/globals.css` have something to blur. The scenes
+ * are shared (`@semoss/shared/assets/img/backdrops/`); the app owns this rule.
+ * A fixed pseudo-element (rather than `background-attachment: fixed`) keeps it
+ * still while the page scrolls, including on iOS. Over the scene,
+ * `bg-background` stays the solid colour shown while the image loads.
+ */
 @layer base {
   body::before {
     content: "";
@@ -22,10 +24,10 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: url("./assets/backdrops/dusk.svg") center / cover no-repeat;
+    background: url("@semoss/shared/assets/img/backdrops/twilight.svg") center / cover no-repeat;
   }
 
   .dark body::before {
-    background-image: url("./assets/backdrops/night.svg");
+    background-image: url("@semoss/shared/assets/img/backdrops/twilight-dark.svg");
   }
 }
