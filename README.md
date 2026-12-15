@@ -94,6 +94,7 @@ Submitting code for review should follow these steps:
 5. If CI is green, ask a colleague to review your pull request.
 6. Address any questions from the code review. Sometimes this will involving refactoring, other times it will just mean answering questions.
 7. Upon review and merge **If** your branch was a branch on the main repository (usually `origin`), then you must also remove your branch to reduce clutter. 
+8. Branch names must be lowercase.
 
 ### Reviewing code in a pull request
 

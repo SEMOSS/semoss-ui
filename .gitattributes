@@ -1,0 +1,1 @@
+scripts/pre-push/check-branch-name.sh text eol=lf

@@ -1,4 +1,8 @@
-import { draftText, plainTextEmail } from "@/features/email/email-html";
+import {
+	draftText,
+	plainTextEmail,
+	sanitizeDraftHtml,
+} from "@/features/email/email-html";
 import type { InsightActions } from "@/lib/pixel";
 import type { EmailDraftInput, SavedEmailDraft } from "../types";
 import type { AgentEmailAttachment } from "./agent-email-attachments";
@@ -24,6 +28,8 @@ export interface EmailDraftSeed {
 	mode: EmailDraftInput["mode"];
 	sourceUid?: string;
 	body?: string;
+	/** html when the assistant wrote the body as HTML (a table, a list); text is escaped as typed. */
+	bodyFormat?: "text" | "html";
 	subject?: string;
 	to?: string;
 	cc?: string;
@@ -112,7 +118,10 @@ export class EmailDraftEditor {
 				cc: seed.cc ?? "",
 				bcc: seed.bcc ?? "",
 				subject: seed.subject ?? "",
-				body: plainTextEmail(seed.body ?? ""),
+				body:
+					seed.bodyFormat === "html"
+						? sanitizeDraftHtml(seed.body ?? "")
+						: plainTextEmail(seed.body ?? ""),
 				replyAll: false,
 				files: [],
 			},
