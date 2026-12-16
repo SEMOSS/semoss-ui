@@ -38,6 +38,7 @@ import type { TeamsChat } from "../microsoft.types";
 import { CHAT_MESSAGE_LIMIT, TeamsChatDetail } from "./teams-chat-detail";
 import { TeamsMessageSearchList } from "./teams-message-search-list";
 import { TeamsViewLabel } from "./teams-view-label";
+import { useTeamsChatNames } from "./use-teams-chat-names";
 import { useTeamsMessageSearch } from "./use-teams-message-search";
 
 /** How many chats the list reads. */
@@ -59,6 +60,8 @@ export type TeamsChatViewerProps = ConnectorViewerProps &
 		 * host gives `getPersonPhotoUrl`, or with a group's mark.
 		 */
 		presentation?: "default" | "page";
+		/** The signed in user's name, so their messages sit on the right of a chat. */
+		ownerName?: string;
 	};
 
 /**
@@ -72,6 +75,7 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 		showHeader = true,
 		presentation = "default",
 		getPersonPhotoUrl,
+		ownerName,
 	} = props;
 	const isPage = presentation === "page";
 	const { t, i18n } = useTranslation("connectors");
@@ -90,12 +94,15 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 		MICROSOFT_PIXELS.teamsListChats(CHAT_LIMIT),
 		parseChats,
 	);
+	const chatNames = useTeamsChatNames(query.data);
+	const chatTitle = (chat: TeamsChat): string =>
+		chat.displayName || chatNames.get(chat.id) || t("teams.chat");
 	const messageSearch = useTeamsMessageSearch(activeSearch);
 	const shownQuery = activeSearch ? messageSearch.query : query;
 
 	const chatRequest = (chat: TeamsChat): ConnectorSaveRequest => ({
 		key: chat.id,
-		name: chat.displayName || t("teams.chat"),
+		name: chatTitle(chat),
 		source: {
 			kind: "text",
 			fileName: teamsChatFileName(chat),
@@ -146,12 +153,12 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 						{refreshButton}
 					</ConnectorViewerHeader>
 				) : (
-					<div className="flex shrink-0 items-center justify-between gap-2 border-border border-b bg-muted/10 px-3 py-1">
+					<div className="border-border bg-muted/10 flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1">
 						<TeamsViewLabel label={t("teams.chatsLabel")} />
 						{refreshButton}
 					</div>
 				)}
-				<div className="shrink-0 border-border border-b px-3 py-2">
+				<div className="border-border shrink-0 border-b px-3 py-2">
 					<ConnectorSearchField
 						value={search}
 						placeholder={t("teams.searchMessages")}
@@ -196,8 +203,7 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 							chats.map((chat) => {
 								const request = chatRequest(chat);
 								const isBusy = saver.isBusy(request.key);
-								const title =
-									chat.displayName || t("teams.chat");
+								const title = chatTitle(chat);
 								const last = chat.lastMessage;
 								const previewText = last
 									? teamsMessageTitle(last, 80)
@@ -296,6 +302,8 @@ export const TeamsChatViewer = (props: TeamsChatViewerProps) => {
 					saver={saver}
 					onSignIn={onSignIn}
 					onBack={() => setOpenChat(null)}
+					ownerName={ownerName}
+					getPersonPhotoUrl={getPersonPhotoUrl}
 				/>
 			) : null}
 		</div>

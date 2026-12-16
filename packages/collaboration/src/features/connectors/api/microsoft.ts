@@ -93,11 +93,11 @@ export function listMailFolders(actions: InsightActions) {
 }
 
 /** Load chat metadata without fetching previews or marking anything read. */
-export function listTeamsChats(actions: InsightActions) {
+export function listTeamsChats(actions: InsightActions, limit = 20) {
 	return callPixel(
 		actions,
 		pixel("MicrosoftTeamsListChats", {
-			limit: 20,
+			limit,
 			includeLastMessage: false,
 		}),
 		chatsSchema,

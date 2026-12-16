@@ -42,32 +42,57 @@ export const TeamsMessageItem = ({
 	isMatch = false,
 }: TeamsMessageItemProps) => {
 	const { t, i18n } = useTranslation("connectors");
-	const files = message.attachments.filter((attachment) => attachment.isFile);
-
 	const author = message.fromName ?? t("teams.someone");
 
 	return (
 		<article
 			data-message-id={message.id}
 			className={cn(
-				"flex min-w-0 flex-col gap-2 border-border border-b py-3 last:border-b-0",
-				isMatch && "-mx-2 rounded-md border-b-0 bg-muted px-2",
+				"border-border flex min-w-0 flex-col gap-2 border-b py-3 last:border-b-0",
+				isMatch && "bg-muted -mx-2 rounded-md border-b-0 px-2",
 			)}
 		>
 			{isMatch ? (
-				<span className="font-medium text-primary text-xs">
+				<span className="text-primary text-xs font-medium">
 					{t("teams.searchMatch")}
 				</span>
 			) : null}
 			<div className="flex min-w-0 items-center gap-2">
 				<ConnectorAuthorAvatar name={author} />
-				<span className="min-w-0 flex-1 truncate font-medium text-sm">
+				<span className="min-w-0 flex-1 truncate text-sm font-medium">
 					{author}
 				</span>
-				<span className="max-w-1/2 shrink-0 text-end text-muted-foreground text-xs">
+				<span className="text-muted-foreground max-w-1/2 shrink-0 text-end text-xs">
 					{formatFullDate(message.createdDateTime, i18n.language)}
 				</span>
 			</div>
+			<TeamsMessageBody
+				message={message}
+				saver={saver}
+				serviceName={serviceName}
+				getAttachmentRequest={getAttachmentRequest}
+			/>
+		</article>
+	);
+};
+
+/** Props for {@link TeamsMessageBody}. */
+type TeamsMessageBodyProps = Pick<
+	TeamsMessageItemProps,
+	"message" | "saver" | "serviceName" | "getAttachmentRequest"
+>;
+
+/** What a Teams message says, and the files attached to it. */
+export const TeamsMessageBody = ({
+	message,
+	saver,
+	serviceName,
+	getAttachmentRequest,
+}: TeamsMessageBodyProps) => {
+	const { t } = useTranslation("connectors");
+	const files = message.attachments.filter((attachment) => attachment.isFile);
+	return (
+		<div className="flex min-w-0 flex-col gap-2">
 			{message.isDeleted ? (
 				<Muted>{t("teams.deleted")}</Muted>
 			) : (
@@ -127,6 +152,6 @@ export const TeamsMessageItem = ({
 					})}
 				</ul>
 			) : null}
-		</article>
+		</div>
 	);
 };
