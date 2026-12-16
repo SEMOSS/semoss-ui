@@ -2,6 +2,7 @@ import {
 	DownloadIcon,
 	ExternalLinkIcon,
 	MessageSquarePlusIcon,
+	XIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "@semoss/i18n";
@@ -27,6 +28,13 @@ interface ConnectorActionBarProps {
 	 * the bar says so in place of its save button.
 	 */
 	savedLabel?: string;
+	/**
+	 * Takes what is open out of the host. With `savedLabel`, a button beside
+	 * the chip offers it.
+	 */
+	onUnsave?: () => void;
+	/** The remove action's label, such as `Remove from Persona`. */
+	unsaveLabel?: string;
 	/** Opens it in its own app. Shown only when it is an absolute HTTPS URL. */
 	webUrl?: string;
 	/** The app's name, for the open action. */
@@ -40,13 +48,16 @@ interface ConnectorActionBarProps {
 /**
  * The actions for an open email, thread, chat, or event: add it to the
  * conversation, save it into the insight's files, or open it in its own app.
- * What the host already holds says so where it would be saved.
+ * What the host already holds says so where it would be saved, beside a button
+ * to take it out when the host allows it.
  */
 export const ConnectorActionBar = ({
 	onAddToContext,
 	onSave,
 	saveLabel,
 	savedLabel,
+	onUnsave,
+	unsaveLabel,
 	webUrl,
 	serviceName,
 	isBusy = false,
@@ -69,11 +80,25 @@ export const ConnectorActionBar = ({
 				</Button>
 			) : null}
 			{savedLabel ? (
-				// as tall as the button it stands in for
-				<span className="bg-primary/10 flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium">
-					<ConnectorSavedMark />
-					{savedLabel}
-				</span>
+				<>
+					{/* as tall as the button it stands in for */}
+					<span className="bg-primary/10 flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium">
+						<ConnectorSavedMark />
+						{savedLabel}
+					</span>
+					{onUnsave && unsaveLabel ? (
+						<Button
+							variant="outline"
+							size="sm"
+							className="h-8 px-2 text-xs shadow-none aria-disabled:opacity-50"
+							aria-disabled={isBusy || undefined}
+							onClick={isBusy ? undefined : onUnsave}
+						>
+							<XIcon aria-hidden />
+							{unsaveLabel}
+						</Button>
+					) : null}
+				</>
 			) : (
 				<Button
 					variant="outline"

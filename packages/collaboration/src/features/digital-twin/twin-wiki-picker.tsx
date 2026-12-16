@@ -1,11 +1,21 @@
-import { BookOpen, Plus, Search } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { BookOpen, Download, Plus, Search } from "lucide-react";
+import {
+	useCallback,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { ConnectorSavedToggle } from "@semoss/connectors";
 import { useInsight } from "@semoss/sdk/react";
+import type { FileItem } from "@semoss/shared";
 import {
 	Alert,
 	AlertDescription,
 	Button,
 	Checkbox,
+	cn,
 	Input,
 	P,
 	Skeleton,
@@ -13,12 +23,16 @@ import {
 	toast,
 } from "@semoss/ui/next";
 import {
-	addWikiToTwin,
 	listWikiPages,
 	type WikiBundle,
 	type WikiPageSummary,
 } from "@/features/settings/api/wiki";
 import { useBrand } from "@/lib/brand";
+import {
+	addWikiNotesToTwin,
+	recordHeldNotes,
+	wikiItemKey,
+} from "./api/digital-twin";
 
 const HIDDEN_BY_DEFAULT = new Set(["log.md", "schema.md"]);
 
@@ -29,13 +43,24 @@ function isDefaultSelectable(page: WikiPageSummary): boolean {
 /**
  * Multi-select picker allowing an owner to copy compiled pages from their
  * personal Wiki (`USER_ROOT/version/assets/llm-wiki`) into a Shared Twin snapshot.
+ * A note the persona already holds is marked in place of a check box, and can
+ * be taken out again; each note that is not held can also be added on its own.
  */
 export function TwinWikiPicker({
 	twinId,
+	files,
+	isHeld,
 	onAdded,
+	onUnsave,
 }: {
 	twinId: string;
+	/** What the persona holds, to find notes copied before they were recorded. */
+	files: FileItem[];
+	/** Whether the persona holds the item with this key (see `wikiItemKey`). */
+	isHeld: (itemKey: string) => boolean;
 	onAdded: () => void;
+	/** Takes a held note out of the persona, and says how it went. */
+	onUnsave: (itemKey: string) => Promise<void>;
 }) {
 	const { name: appName } = useBrand();
 	const { actions } = useInsight();
@@ -46,8 +71,13 @@ export function TwinWikiPicker({
 	const [query, setQuery] = useState("");
 	const [showAll, setShowAll] = useState(false);
 	const [selected, setSelected] = useState<Set<string>>(() => new Set());
-	const [isAdding, setIsAdding] = useState(false);
+	const [adding, setAdding] = useState<ReadonlySet<string>>(() => new Set());
+	const isAdding = adding.size > 0;
+	const [removing, setRemoving] = useState<ReadonlySet<string>>(
+		() => new Set(),
+	);
 	const [status, setStatus] = useState("");
+	const matchedBundle = useRef<WikiBundle | null>(null);
 
 	const load = useCallback(async () => {
 		setIsLoading(true);
@@ -70,6 +100,24 @@ export function TwinWikiPicker({
 		void load();
 	}, [load]);
 
+	// once for each list of notes: those copied before the persona recorded where its copies came from are found by their text
+	useEffect(() => {
+		if (!bundle?.exists || matchedBundle.current === bundle) return;
+		matchedBundle.current = bundle;
+		void recordHeldNotes(
+			actions,
+			twinId,
+			bundle.pages.map((page) => page.path),
+			files,
+			isHeld,
+		).then(
+			(recorded) => {
+				if (recorded) onAdded();
+			},
+			() => undefined,
+		);
+	}, [actions, bundle, files, isHeld, onAdded, twinId]);
+
 	const candidatePages = useMemo(() => {
 		const pages = bundle?.pages ?? [];
 		const base = showAll ? pages : pages.filter(isDefaultSelectable);
@@ -82,6 +130,10 @@ export function TwinWikiPicker({
 		);
 	}, [bundle?.pages, query, showAll]);
 
+	const selectablePages = candidatePages.filter(
+		(page) => !isHeld(wikiItemKey(page.path)),
+	);
+
 	const togglePath = (path: string, checked: boolean) => {
 		setSelected((current) => {
 			const next = new Set(current);
@@ -92,35 +144,61 @@ export function TwinWikiPicker({
 	};
 
 	const allVisibleSelected =
-		candidatePages.length > 0 &&
-		candidatePages.every((page) => selected.has(page.path));
+		selectablePages.length > 0 &&
+		selectablePages.every((page) => selected.has(page.path));
 
 	const toggleAllVisible = () => {
 		setSelected((current) => {
 			const next = new Set(current);
 			if (allVisibleSelected) {
-				for (const page of candidatePages) next.delete(page.path);
+				for (const page of selectablePages) next.delete(page.path);
 			} else {
-				for (const page of candidatePages) next.add(page.path);
+				for (const page of selectablePages) next.add(page.path);
 			}
 			return next;
 		});
 	};
 
-	const handleAdd = async () => {
-		const paths = Array.from(selected);
+	const handleUnsave = async (path: string) => {
+		setRemoving((current) => new Set(current).add(path));
+		try {
+			await onUnsave(wikiItemKey(path));
+		} finally {
+			setRemoving((current) => {
+				const next = new Set(current);
+				next.delete(path);
+				return next;
+			});
+		}
+	};
+
+	const handleAdd = async (paths: string[]) => {
 		if (paths.length === 0) return;
-		setIsAdding(true);
+		setAdding(new Set(paths));
 		setStatus("");
 		try {
-			const result = await addWikiToTwin(actions, twinId, paths);
+			const result = await addWikiNotesToTwin(actions, twinId, paths);
 			const addedCount = result.added;
 			const skippedNote =
 				result.skipped > 0 ? ` (${result.skipped} skipped)` : "";
-			const summary = `Copied ${addedCount} ${addedCount === 1 ? "note" : "notes"} into this persona${skippedNote}.`;
+			const only = bundle?.pages.find((page) => page.path === paths[0]);
+			const summary =
+				paths.length === 1 && addedCount === 1
+					? `Added "${only?.title || paths[0]}" to this persona.`
+					: `Copied ${addedCount} ${addedCount === 1 ? "note" : "notes"} into this persona${skippedNote}.`;
 			setStatus(summary);
 			toast.success(summary);
-			setSelected(new Set());
+			if (result.recordError) {
+				toast.warning(
+					"These notes will not show as added once this page is reloaded.",
+					{ description: result.recordError },
+				);
+			}
+			setSelected((current) => {
+				const next = new Set(current);
+				for (const path of paths) next.delete(path);
+				return next;
+			});
 			onAdded();
 		} catch (cause) {
 			const message =
@@ -132,7 +210,7 @@ export function TwinWikiPicker({
 				description: message,
 			});
 		} finally {
-			setIsAdding(false);
+			setAdding(new Set());
 		}
 	};
 
@@ -225,6 +303,7 @@ export function TwinWikiPicker({
 								type="button"
 								variant="ghost"
 								size="sm"
+								disabled={selectablePages.length === 0}
 								onClick={toggleAllVisible}
 							>
 								{allVisibleSelected
@@ -236,16 +315,43 @@ export function TwinWikiPicker({
 							{candidatePages.map((page, index) => {
 								const isChecked = selected.has(page.path);
 								const itemId = `${id}-page-${index}`;
+								const name = page.title || page.path;
+								const held = isHeld(wikiItemKey(page.path));
+								const text = (
+									<>
+										<div className="flex flex-wrap items-center gap-2">
+											<span className="text-sm font-medium">
+												{name}
+											</span>
+										</div>
+										<P className="text-muted-foreground truncate text-xs">
+											{page.path}
+											{page.summary
+												? ` \u00b7 ${page.summary}`
+												: ""}
+										</P>
+									</>
+								);
 								return (
-									<li key={page.path}>
-										<label
-											htmlFor={itemId}
-											className="hover:bg-muted/40 flex cursor-pointer items-start gap-3 px-3 py-2.5"
-										>
+									<li
+										key={page.path}
+										className={cn(
+											"hover:bg-muted/40 flex items-start gap-3 px-3 py-2.5",
+											held &&
+												"bg-primary/10 hover:bg-primary/15",
+										)}
+									>
+										{held ? (
+											// keeps the titles in line with those that have a check box
+											<span
+												aria-hidden
+												className="mt-0.5 size-4 shrink-0"
+											/>
+										) : (
 											<Checkbox
 												id={itemId}
 												checked={isChecked}
-												aria-label={`Select ${page.title || page.path}`}
+												aria-label={`Select ${name}`}
 												onCheckedChange={(checked) =>
 													togglePath(
 														page.path,
@@ -254,21 +360,54 @@ export function TwinWikiPicker({
 												}
 												className="mt-0.5"
 											/>
+										)}
+										{held ? (
 											<div className="min-w-0 flex-1 space-y-0.5">
-												<div className="flex flex-wrap items-center gap-2">
-													<span className="text-sm font-medium">
-														{page.title ||
-															page.path}
-													</span>
-												</div>
-												<P className="text-muted-foreground truncate text-xs">
-													{page.path}
-													{page.summary
-														? ` \u00b7 ${page.summary}`
-														: ""}
-												</P>
+												{text}
 											</div>
-										</label>
+										) : (
+											<label
+												htmlFor={itemId}
+												className="min-w-0 flex-1 cursor-pointer space-y-0.5"
+											>
+												{text}
+											</label>
+										)}
+										{held ? (
+											<ConnectorSavedToggle
+												savedLabel="In This Persona"
+												itemName={name}
+												unsaveLabel="Remove from Persona"
+												onUnsave={() =>
+													void handleUnsave(page.path)
+												}
+												isBusy={removing.has(page.path)}
+											/>
+										) : (
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon-sm"
+												aria-label={`Save to Persona: ${name}`}
+												title="Save to Persona"
+												disabled={isAdding}
+												onClick={() =>
+													void handleAdd([page.path])
+												}
+											>
+												{adding.has(page.path) ? (
+													<Spinner
+														aria-hidden="true"
+														className="size-4"
+													/>
+												) : (
+													<Download
+														aria-hidden="true"
+														className="size-4"
+													/>
+												)}
+											</Button>
+										)}
 									</li>
 								);
 							})}
@@ -288,7 +427,7 @@ export function TwinWikiPicker({
 					type="button"
 					size="sm"
 					disabled={selected.size === 0 || isAdding}
-					onClick={() => void handleAdd()}
+					onClick={() => void handleAdd(Array.from(selected))}
 				>
 					{isAdding ? (
 						<Spinner aria-hidden="true" className="size-3.5" />

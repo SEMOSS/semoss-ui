@@ -856,6 +856,7 @@ export const MailboxView = (props: MailboxViewProps) => {
 										savedLabel: saver.savedLabel(
 											request.key,
 										),
+										...saver.unsaveOf(request.key),
 										isBusy: isBusy,
 										onAddToContext: saver.addToContext
 											? () =>

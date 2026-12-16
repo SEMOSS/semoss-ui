@@ -206,6 +206,7 @@ export const MailThreadView = ({
 						webUrl={onControlsChange ? undefined : webUrl}
 						saveLabel={saver.saveLabel}
 						savedLabel={saver.savedLabel(conversation.key)}
+						{...saver.unsaveOf(conversation.key)}
 						isBusy={isThreadBusy}
 						onAddToContext={
 							!onControlsChange && addToContext

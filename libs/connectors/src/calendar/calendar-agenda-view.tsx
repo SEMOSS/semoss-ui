@@ -25,6 +25,7 @@ import { parseGraphDate, parseGraphDay } from "../core/connector.format";
 import type {
 	ConnectorAccount,
 	ConnectorFocusRequest,
+	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 } from "../core/connector.types";
 import {
@@ -72,7 +73,9 @@ export interface CalendarEventMark extends ConnectorEventMark {
 }
 
 /** Props for {@link CalendarAgendaView}. */
-export interface CalendarAgendaViewProps extends ConnectorViewerProps {
+export interface CalendarAgendaViewProps
+	extends ConnectorViewerProps,
+		ConnectorSavedItemsProps {
 	/** The account whose calendar is read: Outlook for `microsoft`, Google Calendar for `google`. */
 	provider: ConnectorAccount;
 	/** The logo the header shows. Defaults to the calendar's own. */
@@ -349,6 +352,8 @@ export const CalendarAgendaView = (props: CalendarAgendaViewProps) => {
 									serviceName: t(app.appNameKey),
 									webUrl: event.webLink,
 									saveLabel: saver.saveLabel,
+									savedLabel: saver.savedLabel(request.key),
+									...saver.unsaveOf(request.key),
 									isBusy: saver.isBusy(request.key),
 									onAddToContext: saver.addToContext
 										? () => saver.addToContext?.(request)

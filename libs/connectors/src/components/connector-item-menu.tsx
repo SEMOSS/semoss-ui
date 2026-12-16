@@ -2,6 +2,7 @@ import {
 	DownloadIcon,
 	ExternalLinkIcon,
 	MessageSquarePlusIcon,
+	XIcon,
 } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "@semoss/i18n";
@@ -44,6 +45,8 @@ export const ConnectorItemMenu = ({
 		onAddToContext,
 		onSave,
 		saveLabel,
+		onUnsave,
+		unsaveLabel,
 		webUrl,
 		serviceName,
 		isBusy = false,
@@ -67,6 +70,12 @@ export const ConnectorItemMenu = ({
 					<ContextMenuItem disabled={isBusy} onSelect={onSave}>
 						<DownloadIcon aria-hidden />
 						{saveLabel}
+					</ContextMenuItem>
+				) : null}
+				{onUnsave && unsaveLabel ? (
+					<ContextMenuItem disabled={isBusy} onSelect={onUnsave}>
+						<XIcon aria-hidden />
+						{unsaveLabel}
 					</ContextMenuItem>
 				) : null}
 				{href ? (

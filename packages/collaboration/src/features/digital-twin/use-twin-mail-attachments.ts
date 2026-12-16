@@ -18,6 +18,8 @@ interface TwinMailAttachments {
 	offer: (
 		file: Partial<Pick<ConnectorSavedFile, "service" | "itemKey">>,
 	) => void;
+	/** Forget an email that was taken out of the twin again, so its attachments are no longer offered. */
+	forget: (itemKey: string) => void;
 	/**
 	 * Save the attachments of every email remembered into the page's files,
 	 * for the host to add as it adds anything a viewer saved. The emails are
@@ -73,6 +75,11 @@ export function useTwinMailAttachments(): TwinMailAttachments {
 			setThreads((current) =>
 				current.includes(thread) ? current : [...current, thread],
 			);
+		},
+		forget: (itemKey) => {
+			if (!itemKey.startsWith(THREAD_KEY)) return;
+			const thread = itemKey.slice(THREAD_KEY.length);
+			setThreads((current) => current.filter((each) => each !== thread));
 		},
 		save: async () => {
 			setIsSaving(true);

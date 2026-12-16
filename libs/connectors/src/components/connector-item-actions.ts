@@ -20,6 +20,14 @@ export interface ConnectorItemActions {
 	 * the row says so in place of its save button.
 	 */
 	savedLabel?: string;
+	/**
+	 * Takes the held item out of the host. Offered only with `savedLabel`:
+	 * the row's mark turns into a remove button on hover, and the right-click
+	 * menu lists it.
+	 */
+	onUnsave?: () => void;
+	/** The remove action's label, such as `Remove from Persona`. */
+	unsaveLabel?: string;
 	/** Opens the item in its own app. Offered only when it is an absolute HTTPS URL. */
 	webUrl?: string;
 	/** The app's name, for the open action. */

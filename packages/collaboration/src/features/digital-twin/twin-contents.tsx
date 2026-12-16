@@ -8,7 +8,7 @@ import {
 	useState,
 } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import type { ConnectorSavedFile } from "@semoss/connectors";
+import { type ConnectorSavedFile, readMailThreadIds } from "@semoss/connectors";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { getProjectUsers } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
@@ -44,8 +44,10 @@ import {
 	type MeetingTranscript,
 	meetingTranscriptFile,
 	readTwinHoldings,
+	removeFileFromTwin,
 	TWIN_FILES_PATH,
 	type TwinCopy,
+	unsaveFromTwin,
 } from "./api/digital-twin";
 import { TwinDocumentLibrary } from "./twin-document-library";
 import { TwinFilesIcon } from "./twin-files-icon";
@@ -62,6 +64,10 @@ import {
 	useTwinMailAttachments,
 } from "./use-twin-mail-attachments";
 import { useTwinRead } from "./use-twin-read";
+
+// what the mail viewer knows an email by: its thread, or itself when it has none
+const MAIL_THREAD_KEY = "conversation:";
+const MAIL_MESSAGE_KEY = "message:";
 
 // what each place is called in the rail, and what it says above its list
 const PLACES = {
@@ -311,6 +317,82 @@ export function TwinContents() {
 		if (!(await addToTwin(twinId, file))) return;
 		attachments.offer(file);
 	};
+	/** Take one file out of the twin from its Files list, whatever it came from, and say how it went. */
+	const handleRemoveFile = async (file: FileItem): Promise<void> => {
+		if (!twinId) return;
+		let names: string[];
+		try {
+			names = await removeFileFromTwin(actions, twinId, file.path);
+		} catch (cause) {
+			refreshHoldings();
+			toast.error(`Could not remove "${file.name}" from this persona.`, {
+				description: cause instanceof Error ? cause.message : undefined,
+			});
+			return;
+		}
+		const message =
+			names.length === 0
+				? `"${file.name}" cannot be removed here.`
+				: `Removed "${names[0]}" from this persona.`;
+		setStatus(message);
+		if (names.length === 0) toast.warning(message);
+		else toast.success(message);
+		handleFilesChanged();
+	};
+	/**
+	 * Take an item's copies out of the twin, and say how it went. The item itself is not touched. An email
+	 * takes the attachments saved from it too: they are known by the id of their email.
+	 */
+	const handleUnsave = async (itemKey: string): Promise<void> => {
+		if (!twinId) return;
+		let emailIds: string[] = [];
+		let attachmentsUnchecked = false;
+		if (itemKey.startsWith(MAIL_THREAD_KEY)) {
+			try {
+				emailIds = await readMailThreadIds(
+					insightId,
+					itemKey.slice(MAIL_THREAD_KEY.length),
+				);
+			} catch {
+				attachmentsUnchecked = true;
+			}
+		} else if (itemKey.startsWith(MAIL_MESSAGE_KEY)) {
+			emailIds = [itemKey.slice(MAIL_MESSAGE_KEY.length)];
+		}
+		let names: string[];
+		try {
+			names = await unsaveFromTwin(
+				actions,
+				twinId,
+				itemKey,
+				emailIds.map((id) => `${id}:`),
+			);
+		} catch (cause) {
+			// some copies may have gone before one failed
+			refreshHoldings();
+			setStatus("It was not removed from this persona.");
+			toast.error("Could not remove it from this persona.", {
+				description: cause instanceof Error ? cause.message : undefined,
+			});
+			return;
+		}
+		markHeld(itemKey, false);
+		attachments.forget(itemKey);
+		const message =
+			names.length === 0
+				? "It was not in this persona."
+				: names.length === 1
+					? `Removed "${names[0]}" from this persona.`
+					: `Removed "${names[0]}" and ${names.length - 1} more ${names.length === 2 ? "copy" : "copies"} from this persona.`;
+		setStatus(message);
+		toast.success(message);
+		if (attachmentsUnchecked)
+			toast.warning("Its attachments could not be checked.", {
+				description:
+					"Any saved from this email are still in this persona; remove them under Files.",
+			});
+		handleFilesChanged();
+	};
 	/** Copy what was said in a meeting into the twin, as a file of its own among its meetings. Resolves to whether it is in. */
 	const addTranscript = async (
 		twinId: string,
@@ -388,6 +470,7 @@ export function TwinContents() {
 		isSaved: (itemKey: string) =>
 			(heldKeys ?? twin?.itemKeys)?.has(itemKey) ?? false,
 		label: "In This Persona",
+		unsave: { label: "Remove from Persona", run: handleUnsave },
 	};
 	const renderLibrary = (explorer?: FileExplorerApi): ReactNode =>
 		twin && (
@@ -406,6 +489,7 @@ export function TwinContents() {
 				isAddingFolder={isAddingFolder}
 				refreshError={libraryError}
 				onRefresh={refreshHoldings}
+				onRemove={handleRemoveFile}
 			/>
 		);
 	let body: ReactNode;
@@ -443,7 +527,15 @@ export function TwinContents() {
 			/>
 		);
 	} else if (place === "wiki") {
-		body = <TwinWikiPicker twinId={twin.id} onAdded={handleFilesChanged} />;
+		body = (
+			<TwinWikiPicker
+				twinId={twin.id}
+				files={listedFiles ?? twin.files}
+				isHeld={savedItems.isSaved}
+				onAdded={handleFilesChanged}
+				onUnsave={handleUnsave}
+			/>
+		);
 	} else if (place !== "files") {
 		body = (
 			<TwinSourceViewer

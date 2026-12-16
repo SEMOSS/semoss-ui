@@ -18,6 +18,7 @@ export {
 export { CALENDAR_TOOL_VIEWS } from "./calendar/calendar-tool-views";
 export { ConnectorItemAvatar } from "./components/connector-item-avatar";
 export { ConnectorSavedMark } from "./components/connector-saved-mark";
+export { ConnectorSavedToggle } from "./components/connector-saved-toggle";
 export type {
 	ConnectorAccount,
 	ConnectorFocusRequest,
@@ -77,6 +78,7 @@ export {
 export {
 	type MicrosoftItemRef,
 	microsoftItemKey,
+	readMailThreadIds,
 	type SavedMailAttachments,
 	saveMailAttachments,
 	saveMicrosoftItem,

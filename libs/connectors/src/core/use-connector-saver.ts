@@ -36,6 +36,12 @@ export interface ConnectorSaver {
 	 * when the host already holds it; undefined for an item it does not hold.
 	 */
 	savedLabel: (key: string) => string | undefined;
+	/**
+	 * What a held item's remove action needs, spread into its row or bar:
+	 * empty for an item the host does not hold, and where it cannot take one
+	 * out.
+	 */
+	unsaveOf: (key: string) => { onUnsave?: () => void; unsaveLabel?: string };
 	/** Save an item into the insight's files. */
 	save: (request: ConnectorSaveRequest) => void;
 	/** Fetch a file and open it when the host supports file previews. */
@@ -187,6 +193,30 @@ export const useConnectorSaver = (
 		[run],
 	);
 
+	const unsave = useCallback(
+		async (key: string): Promise<void> => {
+			const remove = savedItems?.unsave?.run;
+			if (!remove || runningKeysRef.current.has(key)) return;
+			runningKeysRef.current.add(key);
+			setBusyKeys((previous) => new Set(previous).add(key));
+			try {
+				await remove(key);
+			} catch {
+				// the host says how it went, and the item stays as it was
+			} finally {
+				runningKeysRef.current.delete(key);
+				if (isMountedRef.current) {
+					setBusyKeys((previous) => {
+						const next = new Set(previous);
+						next.delete(key);
+						return next;
+					});
+				}
+			}
+		},
+		[savedItems],
+	);
+
 	return {
 		saveLabel: saveTargetName
 			? t("actions.saveTo", { target: saveTargetName })
@@ -194,6 +224,13 @@ export const useConnectorSaver = (
 		isBusy: (key) => busyKeys.has(key),
 		savedLabel: (key) =>
 			savedItems?.isSaved(key) ? savedItems.label : undefined,
+		unsaveOf: (key) =>
+			savedItems?.unsave && savedItems.isSaved(key)
+				? {
+						onUnsave: () => void unsave(key),
+						unsaveLabel: savedItems.unsave.label,
+					}
+				: {},
 		save: save,
 		open: onOpenFile ? open : undefined,
 		addToContext: onAddToContext ? addToContext : undefined,

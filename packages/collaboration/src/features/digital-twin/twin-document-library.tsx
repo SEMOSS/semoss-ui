@@ -4,6 +4,7 @@ import {
 	FileText,
 	FolderPlus,
 	Search,
+	X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FileItem } from "@semoss/shared";
@@ -91,6 +92,8 @@ interface TwinDocumentLibraryProps {
 	/** Last successful listing stays readable if a refresh fails. */
 	refreshError?: string;
 	onRefresh: () => void;
+	/** Takes a document out of the persona. Not offered for the note about the owner. */
+	onRemove?: (file: FileItem) => Promise<void>;
 }
 
 /** The knowledge collection shown before opening a document and after closing the last preview. */
@@ -103,10 +106,26 @@ export function TwinDocumentLibrary({
 	isAddingFolder,
 	refreshError,
 	onRefresh,
+	onRemove,
 }: TwinDocumentLibraryProps) {
 	const [query, setQuery] = useState("");
 	const [selected, setSelected] = useState<Folder | "all">("all");
 	const [limit, setLimit] = useState(PAGE_SIZE);
+	const [removing, setRemoving] = useState<ReadonlySet<string>>(
+		() => new Set(),
+	);
+	const remove = async (item: FileItem): Promise<void> => {
+		setRemoving((current) => new Set(current).add(item.path));
+		try {
+			await onRemove?.(item);
+		} finally {
+			setRemoving((current) => {
+				const next = new Set(current);
+				next.delete(item.path);
+				return next;
+			});
+		}
+	};
 	const documents = useMemo(
 		() =>
 			files
@@ -147,14 +166,17 @@ export function TwinDocumentLibrary({
 				? dateFormat.format(timestamp)
 				: null;
 			return (
-				<li key={item.path}>
+				<li
+					key={item.path}
+					className="flex items-center @lg/twins:pe-3"
+				>
 					<Button
 						type="button"
 						data-testid="twin-document-library-row"
 						variant="ghost"
 						disabled={!onOpen}
 						onClick={() => onOpen?.(item)}
-						className="focus-visible:outline-ring h-auto min-h-14 w-full justify-start gap-3 rounded-none px-3 py-3 text-start whitespace-normal focus-visible:outline-2 focus-visible:-outline-offset-2 @lg/twins:px-5"
+						className="focus-visible:outline-ring h-auto min-h-14 min-w-0 flex-1 justify-start gap-3 rounded-none px-3 py-3 text-start whitespace-normal focus-visible:outline-2 focus-visible:-outline-offset-2 @lg/twins:px-5"
 					>
 						<span
 							aria-hidden="true"
@@ -186,6 +208,27 @@ export function TwinDocumentLibrary({
 							className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
 						/>
 					</Button>
+					{onRemove && item.path !== "/About me.md" && (
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={`Remove from Persona: ${item.name}`}
+							title="Remove from Persona"
+							disabled={removing.has(item.path)}
+							onClick={() => void remove(item)}
+							className="shrink-0"
+						>
+							{removing.has(item.path) ? (
+								<Spinner
+									aria-hidden="true"
+									className="size-4"
+								/>
+							) : (
+								<X aria-hidden="true" className="size-4" />
+							)}
+						</Button>
+					)}
 				</li>
 			);
 		});

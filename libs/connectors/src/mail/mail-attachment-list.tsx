@@ -93,6 +93,7 @@ export const MailAttachmentList = ({
 								serviceName: t(app.nameKey),
 								saveLabel: saver.saveLabel,
 								savedLabel: saver.savedLabel(request.key),
+								...saver.unsaveOf(request.key),
 								isBusy: isBusy,
 								onAddToContext: saver.addToContext
 									? () => saver.addToContext?.(request)

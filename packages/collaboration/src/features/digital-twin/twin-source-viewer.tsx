@@ -79,11 +79,11 @@ export function TwinSourceViewer({
 					{...host}
 				/>
 			);
-		// the calendar has no way to mark what was put in, so a meeting saved twice is copied twice
+		// a meeting the persona already holds is marked, so it is not copied again
 		case "calendar":
 			return (
 				<TwinCalendarSource
-					viewer={viewer}
+					viewer={host}
 					onAddTranscript={onAddTranscript}
 				/>
 			);

@@ -19,6 +19,11 @@ import {
 	workspacePayloadSchema,
 } from "@/features/agents/api/agent-schemas";
 import { getAgent } from "@/features/agents/api/get-agent";
+import {
+	addWikiToTwin,
+	getWikiPage,
+	type WikiAddToTwinResult,
+} from "@/features/settings/api/wiki";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { setTwinPersona } from "../persona/api/persona";
 
@@ -935,8 +940,10 @@ const MAX_INDEX_PASSES = 45;
  * Bring the twin's index of what its files hold up to date, so a chat with it
  * is told what each copy is about and not only its file name. The server
  * describes a few files a pass and says how many wait, so this asks again
- * while a pass still got somewhere. Each pass takes its own turn after what is
- * on its way into the twin, so an add made meanwhile goes ahead of the next.
+ * while a pass still got somewhere. Each pass starts after what is already on
+ * its way into the twin, but is not queued itself: a pass can take minutes
+ * when the text model is slow, and an add or a read made meanwhile must not
+ * wait for it.
  *
  * It never fails: a twin works without descriptions, and the next time its
  * owner opens its pages the index is tried again.
@@ -946,12 +953,11 @@ export async function indexTwinFiles(
 	twinId: string,
 ): Promise<void> {
 	for (let pass = 0; pass < MAX_INDEX_PASSES; pass += 1) {
-		const result = await queueForTwin(twinId, () =>
-			callPixel(
-				actions,
-				pixel("WorkIndexTwinFiles", { project: twinId }),
-				twinIndexSchema,
-			),
+		await (TWIN_QUEUES.get(twinId) ?? Promise.resolve());
+		const result = await callPixel(
+			actions,
+			pixel("WorkIndexTwinFiles", { project: twinId }),
+			twinIndexSchema,
 		).catch(() => null);
 		// nothing waits, or what waits cannot be described now: no text model, or a file the model fails on
 		if (!result || result.remaining <= 0 || result.described <= 0) return;
@@ -1032,15 +1038,277 @@ export function copyToTwin(
 			);
 			// Told to the server, which reads the item in the record: a check then compares the copy with
 			// now, and not with the day a server next loads its file. The copy is in and recorded either way.
-			await callPixel(
-				actions,
-				pixel("WorkNoteTwinCopy", { project: twinId, filePath: path }),
-				z.unknown(),
-			).catch(() => undefined);
+			// Meetings are not compared with their originals, and the server refuses their paths.
+			if (folder !== "meetings")
+				await callPixel(
+					actions,
+					pixel("WorkNoteTwinCopy", {
+						project: twinId,
+						filePath: path,
+					}),
+					z.unknown(),
+				).catch(() => undefined);
 			return { path };
 		} catch (cause) {
 			return { path, recordError: reason(cause) };
 		}
+	});
+}
+
+// a copy as the record names it: one file in one of the folders copies are made into
+const COPY_RECORD_PATH =
+	/^public\/(emails|meetings|teams-chats|files)\/[^/\\]+$/;
+// any file the twin holds that its owner can take out: not the note about themself nor what the server keeps
+const REMOVABLE_PATH =
+	/^public\/(?!About me\.md$|agent-files-index\.json$|placeholder\.txt$)([^/\\.][^/\\]*\/)*[^/\\.][^/\\]*$/;
+
+/**
+ * Delete copies from the twin and forget what each came from. Runs inside the twin's queue.
+ *
+ * @param pick - Which copies to take out, by their paths as the record writes them (no leading slash), given the record.
+ * @param allowed - What a path must look like to be deleted.
+ * @returns The names of the copies that were deleted.
+ * @throws when a copy could not be deleted. What was deleted before it is forgotten too.
+ */
+function removeTwinCopies(
+	actions: InsightActions,
+	twinId: string,
+	pick: (sources: Record<string, string>) => string[],
+	allowed: RegExp,
+): Promise<string[]> {
+	return queueForTwin(twinId, async () => {
+		const sources = await readTwinSources(
+			actions,
+			twinId,
+			await listTwinTop(actions, twinId),
+		);
+		const copies = pick(sources).filter((path) => allowed.test(path));
+		if (copies.length === 0) return [];
+		const listed = new Set(
+			(
+				await callPixel(
+					actions,
+					pixel("SearchAppAssets", {
+						project: twinId,
+						filePath: TWIN_FILES_PATH,
+						search: ".",
+						options: ["regex"],
+					}),
+					z.array(z.object({ path: z.string() })),
+				)
+			).map((item) => item.path.replace(/^\/+/, "")),
+		);
+		const removed: string[] = [];
+		let failure: unknown;
+		for (const path of copies) {
+			// one that is gone already only loses its entry
+			if (listed.has(path)) {
+				try {
+					await callPixel(
+						actions,
+						pixel("DeleteAppAssets", {
+							project: twinId,
+							filePath: `/${path}`,
+						}),
+						z.unknown(),
+					);
+				} catch (cause) {
+					failure = cause;
+					break;
+				}
+			}
+			removed.push(path);
+		}
+		const forgotten = { ...sources };
+		for (const path of removed) delete forgotten[path];
+		// the drive an item's file was in goes with its last copy
+		const kept = new Set(Object.values(forgotten));
+		for (const path of removed) {
+			const key = sources[path];
+			if (key !== undefined && !kept.has(key))
+				delete forgotten[`${DRIVE_ENTRY}${key}`];
+		}
+		if (removed.length > 0)
+			await callPixel(
+				actions,
+				twinFiles(twinId).save(
+					TWIN_SOURCES_PATH,
+					JSON.stringify(forgotten),
+				),
+				z.unknown(),
+			);
+		if (failure !== undefined) throw failure;
+		return removed.map((path) => path.slice(path.lastIndexOf("/") + 1));
+	});
+}
+
+/**
+ * Take an item out of the twin: every copy the record names for it is deleted
+ * and forgotten. Only the twin's copies go; the item itself, in Outlook, Teams,
+ * OneDrive or the owner's notes, and the file saved in the page's files, stay.
+ * Copies run one after another with the twin's other changes.
+ *
+ * @param itemKey - What the item's viewer knows it by.
+ * @param alsoPrefixes - Prefixes of other keys to take out with it, such as `<email id>:` for the
+ * attachments saved from an email.
+ * @returns The names of the copies that were deleted; empty when the twin held none.
+ * @throws when a copy could not be deleted. What was deleted before it is forgotten too.
+ */
+export function unsaveFromTwin(
+	actions: InsightActions,
+	twinId: string,
+	itemKey: string,
+	alsoPrefixes: string[] = [],
+): Promise<string[]> {
+	return removeTwinCopies(
+		actions,
+		twinId,
+		(sources) =>
+			Object.entries(sources)
+				.filter(
+					([, key]) =>
+						key === itemKey ||
+						alsoPrefixes.some((prefix) => key.startsWith(prefix)),
+				)
+				.map(([path]) => path),
+		COPY_RECORD_PATH,
+	);
+}
+
+/**
+ * Take one file out of the twin by where it is, whether or not the record
+ * knows what it came from: an upload, or a copy whose record was lost. Its
+ * record entry goes with it.
+ *
+ * @param filePath - The file as the twin's files list gives it, relative to the files folder.
+ * @returns The name of the file when it was deleted; empty when it is not one that can be removed.
+ * @throws when the file could not be deleted.
+ */
+export function removeFileFromTwin(
+	actions: InsightActions,
+	twinId: string,
+	filePath: string,
+): Promise<string[]> {
+	return removeTwinCopies(
+		actions,
+		twinId,
+		() => [`${TWIN_FILES_PATH.slice(1)}${filePath}`],
+		REMOVABLE_PATH,
+	);
+}
+
+/** What a note of the owner's is known by in the twin's record: its path among their notes. */
+export const wikiItemKey = (notePath: string): string => `wiki:${notePath}`;
+
+/** Add entries to the twin's record of where its copies came from. Runs inside the twin's queue. */
+async function recordTwinSources(
+	actions: InsightActions,
+	twinId: string,
+	entries: Record<string, string>,
+): Promise<void> {
+	// read again each time: another window may have added to it since
+	const sources = await readTwinSources(
+		actions,
+		twinId,
+		await listTwinTop(actions, twinId),
+	);
+	await callPixel(
+		actions,
+		twinFiles(twinId).save(
+			TWIN_SOURCES_PATH,
+			JSON.stringify({ ...sources, ...entries }),
+		),
+		z.unknown(),
+	);
+}
+
+const wikiAddedItemSchema = z.object({
+	path: z.string(),
+	file: z.string().optional(),
+	status: z.string(),
+	reason: z.string().optional(),
+});
+const AGENT_PREFIX = "agent:/";
+
+/**
+ * Copy pages of the owner's notes into the twin and record which note each
+ * copy came from, so the list of notes can mark what the twin holds. A note
+ * the twin already holds an identical copy of is recorded too.
+ *
+ * @returns What the server said, and why the notes could not be recorded when they could not. The
+ * copies are in the twin all the same; the list stops marking them once the page is read again.
+ */
+export function addWikiNotesToTwin(
+	actions: InsightActions,
+	twinId: string,
+	paths: string[],
+): Promise<WikiAddToTwinResult & { recordError?: string }> {
+	return queueForTwin(twinId, async () => {
+		const result = await addWikiToTwin(actions, twinId, paths);
+		const entries: Record<string, string> = {};
+		for (const raw of result.items) {
+			const item = wikiAddedItemSchema.safeParse(raw);
+			if (!item.success || !item.data.file?.startsWith(AGENT_PREFIX))
+				continue;
+			const { status, reason: why, file, path } = item.data;
+			if (status === "added" || why === "already_present")
+				entries[`public/${file.slice(AGENT_PREFIX.length)}`] =
+					wikiItemKey(path);
+		}
+		if (Object.keys(entries).length === 0) return result;
+		try {
+			await recordTwinSources(actions, twinId, entries);
+			return result;
+		} catch (cause) {
+			return { ...result, recordError: reason(cause) };
+		}
+	});
+}
+
+/**
+ * Record the notes the twin already holds an identical copy of, from before
+ * notes were recorded: a note counts when a file of the same name is in the
+ * twin's files folder with exactly its text, which is how the server tells a
+ * note it has already copied.
+ *
+ * @param files - What the twin holds, as {@link readTwinHoldings} lists it.
+ * @param isHeld - Whether the twin's record already names an item.
+ * @returns Whether any note was recorded.
+ */
+export function recordHeldNotes(
+	actions: InsightActions,
+	twinId: string,
+	notePaths: string[],
+	files: FileItem[],
+	isHeld: (itemKey: string) => boolean,
+): Promise<boolean> {
+	const names = new Set(files.map((file) => file.path));
+	const candidates = notePaths.filter(
+		(notePath) =>
+			!isHeld(wikiItemKey(notePath)) &&
+			names.has(
+				`/files/${notePath.slice(notePath.lastIndexOf("/") + 1)}`,
+			),
+	);
+	if (candidates.length === 0) return Promise.resolve(false);
+	return queueForTwin(twinId, async () => {
+		const entries: Record<string, string> = {};
+		for (const notePath of candidates) {
+			const name = notePath.slice(notePath.lastIndexOf("/") + 1);
+			const [note, copy] = await Promise.all([
+				getWikiPage(actions, notePath),
+				callPixel(
+					actions,
+					twinFiles(twinId).read(`${TWIN_FILES_PATH}/files/${name}`),
+					z.unknown(),
+				),
+			]);
+			if (typeof copy === "string" && copy === note.content)
+				entries[`public/files/${name}`] = wikiItemKey(notePath);
+		}
+		if (Object.keys(entries).length === 0) return false;
+		await recordTwinSources(actions, twinId, entries);
+		return true;
 	});
 }
 
