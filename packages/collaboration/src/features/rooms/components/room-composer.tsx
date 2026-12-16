@@ -43,7 +43,13 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { type Engine, EngineSelect, type MCPConfig } from "@semoss/shared";
+import type { AgentQueueStore, AgentRunDelivery } from "@semoss/sdk";
+import {
+	ChatWaitingMessages,
+	type Engine,
+	EngineSelect,
+	type MCPConfig,
+} from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
 	Dialog,
@@ -175,6 +181,16 @@ interface RoomComposerProps {
 	isSubmitting: boolean;
 	/** Whether the agent is currently producing a response. */
 	isRunning: boolean;
+	/** The messages that wait for the room's agent, listed above the box. */
+	queue?: AgentQueueStore;
+	/**
+	 * Whether the room's agent works, or messages wait for it: a message sent
+	 * now waits too instead of starting a turn. Send and Enter hand it to the
+	 * working agent, Send After and Alt+Enter hold it until the agent
+	 * finishes, and Stop has a button of its own. An email is never sent
+	 * this way.
+	 */
+	isAgentBusy?: boolean;
 	/** Whether cancellation is in progress. */
 	isCancelling: boolean;
 	/** Selected model identifier; an empty value disables sending. */
@@ -328,6 +344,8 @@ export function RoomComposer({
 	agent,
 	isSubmitting,
 	isRunning,
+	queue,
+	isAgentBusy = false,
 	isCancelling,
 	modelId,
 	modelName,
@@ -353,6 +371,8 @@ export function RoomComposer({
 }: RoomComposerProps) {
 	const ContentPlugin = RichTextPlugin;
 	const isEmail = Boolean(emailMode && emailMode !== "assistant");
+	// a message sent now waits for the working agent
+	const queues = isAgentBusy && !isEmail;
 	const editorRef = useRef<LexicalEditor | null>(null);
 	const scrollViewportRef = useRef<HTMLDivElement | null>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -431,6 +451,8 @@ export function RoomComposer({
 			text = draftRef.current,
 			submittedFiles = files,
 			clearDraft = true,
+			// how the working agent takes the message, while it works
+			delivery: AgentRunDelivery = "steer",
 		) => {
 			const trimmed = text.trim();
 			if (
@@ -438,7 +460,7 @@ export function RoomComposer({
 				trimmed.length > MAX_CHARACTERS ||
 				(requiresModel && !modelId) ||
 				isModelSaving ||
-				isRunning ||
+				(isRunning && !queues) ||
 				isSubmitting ||
 				isCompacting ||
 				isSendDisabled ||
@@ -502,6 +524,7 @@ export function RoomComposer({
 								userContentFormat: CHAT_HTML_FORMAT,
 							}
 						: {}),
+					...(queues ? { delivery } : {}),
 				});
 				if (
 					clearDraft &&
@@ -559,6 +582,7 @@ export function RoomComposer({
 			files,
 			focusEditor,
 			isRunning,
+			queues,
 			isSendDisabled,
 			isCompacting,
 			isSubmitting,
@@ -711,6 +735,8 @@ export function RoomComposer({
 		setIsSettingsOpen(true);
 	}, []);
 
+	// A queued turn can start before the composer sees the next run.
+	const hasPendingReply = isRunning || isAgentBusy;
 	const slashCommands = useMemo<RoomSlashCommand[]>(
 		() => [
 			...extraCommands,
@@ -738,7 +764,7 @@ export function RoomComposer({
 								"Summarize older turns to free up context",
 							icon: Minimize2,
 							disabled:
-								isRunning ||
+								hasPendingReply ||
 								isCompacting ||
 								!contextUsage?.canCompact,
 							onSelect: onCompact,
@@ -747,7 +773,7 @@ export function RoomComposer({
 				: []),
 		],
 		[
-			isRunning,
+			hasPendingReply,
 			isCompacting,
 			contextUsage,
 			onCompact,
@@ -782,6 +808,15 @@ export function RoomComposer({
 				className,
 			)}
 		>
+			{queue && (
+				<ChatWaitingMessages
+					queue={queue}
+					agentName={agentName}
+					// the button that had focus is gone with its message
+					onRemoved={focusEditor}
+					className="pb-2"
+				/>
+			)}
 			{!isEmail && !draft.trim() && starterPrompts.length > 0 && (
 				<fieldset
 					aria-label="Choose a starting point"
@@ -814,7 +849,8 @@ export function RoomComposer({
 			)}
 			<fieldset
 				aria-label="Message composer drop area"
-				disabled={retainUntilSent && isSubmitting}
+				// Stop stays reachable while a message for the working agent is sent
+				disabled={retainUntilSent && isSubmitting && !queues}
 				className="m-0 min-w-0 border-0 p-0"
 				onDragEnter={(event) => {
 					event.preventDefault();
@@ -1126,7 +1162,7 @@ export function RoomComposer({
 									{contextUsage && onCompact && (
 										<RoomContextIndicator
 											usage={contextUsage}
-											isRunning={isRunning}
+											isRunning={hasPendingReply}
 											isCompacting={isCompacting}
 											onCompact={onCompact}
 										/>
@@ -1243,12 +1279,64 @@ export function RoomComposer({
 												))}
 								</div>
 							</div>
+							{queues &&
+								tooltipButton(
+									`Send when ${agentName} finishes (Alt+Enter)`,
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="ms-auto pointer-coarse:min-h-11"
+										aria-keyshortcuts="Alt+Enter"
+										disabled={sendDisabled}
+										onClick={() =>
+											void submit(
+												draftRef.current,
+												files,
+												true,
+												"after",
+											)
+										}
+									>
+										Send After
+									</Button>,
+								)}
+							{queues &&
+								isRunning &&
+								tooltipButton(
+									isCancelling ? "Cancelling" : "Stop",
+									<Button
+										type="button"
+										variant="outline"
+										size="icon-sm"
+										className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+										aria-label={
+											isCancelling
+												? "Cancelling turn"
+												: "Stop response"
+										}
+										disabled={isCancelling}
+										onClick={() => void onStop()}
+									>
+										{isCancelling ? (
+											<Spinner />
+										) : (
+											<Square
+												aria-hidden="true"
+												className="size-3"
+												fill="currentColor"
+											/>
+										)}
+									</Button>,
+								)}
 							{tooltipButton(
-								isRunning
-									? isCancelling
-										? "Cancelling"
-										: "Stop"
-									: (submitLabel ?? "Send"),
+								queues
+									? `Send now. ${agentName} reads it at its next step.`
+									: isRunning
+										? isCancelling
+											? "Cancelling"
+											: "Stop"
+										: (submitLabel ?? "Send"),
 								<Button
 									type="button"
 									size={
@@ -1257,11 +1345,12 @@ export function RoomComposer({
 											: "icon-sm"
 									}
 									className={cn(
-										"ms-auto rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+										"pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+										!queues && "ms-auto",
 										isEmail && "size-11 sm:size-8",
 									)}
 									aria-label={
-										isRunning
+										isRunning && !queues
 											? isCancelling
 												? "Cancelling turn"
 												: "Stop response"
@@ -1269,16 +1358,19 @@ export function RoomComposer({
 												`Send message to ${agentName}`)
 									}
 									disabled={
-										isRunning ? isCancelling : sendDisabled
+										isRunning && !queues
+											? isCancelling
+											: sendDisabled
 									}
 									onClick={() => {
-										if (isRunning) void onStop();
+										if (isRunning && !queues) void onStop();
 										else void submit();
 									}}
 								>
-									{isCancelling || isSubmitting ? (
+									{(isCancelling && !queues) ||
+									isSubmitting ? (
 										<Spinner />
-									) : isRunning ? (
+									) : isRunning && !queues ? (
 										<Square
 											aria-hidden="true"
 											className="size-3"
@@ -1357,7 +1449,14 @@ export function RoomComposer({
 						<RoomComposerEnterPlugin
 							submitOnEnter={submitOnEnter}
 							isKeyboardSubmitDisabled={emailMode === "send"}
-							onSubmit={() => void submit()}
+							onSubmit={(event) =>
+								void submit(
+									draftRef.current,
+									files,
+									true,
+									event.altKey ? "after" : "steer",
+								)
+							}
 						/>
 						<RoomComposerPasteScrollPlugin
 							scrollRef={scrollViewportRef}

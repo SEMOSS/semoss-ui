@@ -13,8 +13,13 @@ import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { getProjectUsers } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
 import type { FileExplorerApi } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button, buttonVariants } from "@semoss/ui/button";
+import {
+	Alert,
+	AlertAction,
+	AlertDescription,
+	AlertTitle,
+} from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import { Skeleton } from "@semoss/ui/skeleton";
 import { Spinner } from "@semoss/ui/spinner";
 import { toast } from "@semoss/ui/toast";
@@ -100,9 +105,10 @@ const GROUPS: TopicPlaceGroup[] = [
 		places: [
 			TWIN_FINDER,
 			{ id: "wiki", ...PLACES.wiki },
-			...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
+			...Object.entries(TWIN_SOURCES).map(([id, { label, icon }]) => ({
 				id,
-				...source,
+				label,
+				icon,
 			})),
 		],
 	},
@@ -116,8 +122,8 @@ const GROUPS: TopicPlaceGroup[] = [
  * and the page then copies it into the twin. After an email, its attachments
  * can be added in one go. Where the server can read transcripts, the calendar
  * marks the meetings that have one, and an opened meeting offers its
- * transcript on its own. The Outlook list can be taken whole with Select All,
- * after a go-ahead. A list marks what the twin already holds a copy of,
+ * transcript on its own. Select All previews Outlook conversations or Teams
+ * files before copying. A list marks what the twin already holds a copy of,
  * whenever it was added. The copy is a snapshot: its Updates place lists the
  * copies whose original has changed since, and nothing is written over one
  * until the owner chooses. The header says how full the twin is against the
@@ -143,7 +149,7 @@ export function TwinContents() {
 	const contents = useTwinRead(readContents);
 	// what each copy holds is described for the twin's chats a moment after the page opens and after each change here
 	const requestIndex = useTwinIndex(contents.data?.id);
-	// a whole Outlook folder taken at once: it waits for a go-ahead, reports once, and has the index asked for once
+	// A batch reports once and requests indexing once, even if stopped partway through.
 	const folderAdd = useTwinFolderAdd({ onAdded: requestIndex });
 	// what a check found in the owner's twins, the read the sidebar and Today share
 	const twinUpdates = useTwinUpdates();
@@ -445,16 +451,17 @@ export function TwinContents() {
 		body = contents.error ? (
 			<Alert variant="destructive" className="m-4 w-auto">
 				<AlertTitle>Could not load this persona</AlertTitle>
-				<AlertDescription>
-					{contents.error}
+				<AlertDescription>{contents.error}</AlertDescription>
+				<AlertAction>
 					<Button
 						type="button"
 						variant="outline"
+						size="sm"
 						onClick={contents.reload}
 					>
 						Try again
 					</Button>
-				</AlertDescription>
+				</AlertAction>
 			</Alert>
 		) : (
 			<div className="flex flex-col gap-3 p-4">
@@ -550,18 +557,23 @@ export function TwinContents() {
 	return (
 		<div className="bg-background flex min-h-0 min-w-0 flex-1 flex-col">
 			<header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-3 md:gap-3 md:px-4">
-				<Link
-					to={twin ? twinSettingsPath(twin.id) : "/twins"}
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					nativeButton={false}
+					role="link"
+					render={
+						<Link
+							to={twin ? twinSettingsPath(twin.id) : "/twins"}
+						/>
+					}
 					aria-label={
 						twin ? "Back to This Persona" : "Back to Personas"
 					}
-					className={cn(
-						buttonVariants({ variant: "ghost", size: "icon-sm" }),
-						"shrink-0 pointer-coarse:size-11",
-					)}
+					className="shrink-0 pointer-coarse:size-11"
 				>
 					<ArrowLeft aria-hidden="true" />
-				</Link>
+				</Button>
 				{/* on a phone the column beside the button is too narrow for how full the persona is: the title and
 				    it sit in the header itself there, and it takes a row of its own under them */}
 				<div className="min-w-0 flex-1 max-sm:contents">
@@ -594,7 +606,7 @@ export function TwinContents() {
 							setFindNewSignal((count) => count + 1);
 						}}
 					>
-						<Sparkles aria-hidden="true" className="size-3.5" />
+						<Sparkles aria-hidden="true" />
 						Find new material
 					</Button>
 				)}
@@ -609,6 +621,8 @@ export function TwinContents() {
 					aria-labelledby={labelId}
 					className={cn(
 						"flex min-h-0 min-w-0 flex-1 flex-col",
+						// At high zoom, let the heading scroll away to keep folder actions reachable.
+						place === "teams-files" && "overflow-y-auto",
 						// rows with nothing to read beside them stay a readable width on a wide screen
 						place !== "files" && "xl:max-w-4xl xl:border-r",
 					)}
@@ -659,6 +673,7 @@ export function TwinContents() {
 						key={place}
 						className={cn(
 							"min-h-0 flex-1",
+							place === "teams-files" && "min-h-64",
 							twin && isFinding && "hidden",
 						)}
 					>

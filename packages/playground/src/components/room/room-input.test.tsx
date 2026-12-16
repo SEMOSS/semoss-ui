@@ -19,6 +19,8 @@ import { RoomInputMenuUpload } from "./room-input-menu-upload";
 // Fake editor state shared between mocks
 // ---------------------------------------------------------------------------
 const openFilePicker = vi.hoisted(() => vi.fn());
+// whether the fake editor takes typing, as the composer last set it
+const setEditable = vi.hoisted(() => vi.fn());
 // stable, as the SDK's are, so views keep the same logins between renders
 const sessionLogins = vi.hoisted(() => ({
 	logins: {},
@@ -44,6 +46,11 @@ vi.mock("@/features/conversation/use-room-slash-commands", () => ({
 }));
 
 // the session's logins, without reading them from a server
+// the connector sign-in notice reads which accounts the theme offers; no account is hidden here
+vi.mock("@semoss/shared", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/shared")>()),
+	usePlatformTheme: () => ({ connectors: { providerGroups: {} } }),
+}));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useLogins: () => sessionLogins,
@@ -243,6 +250,7 @@ vi.mock("@lexical/react/LexicalEditorRefPlugin", () => ({
 				update: (cb: () => void) => cb(),
 				focus: vi.fn(),
 				dispatchCommand: vi.fn(),
+				setEditable,
 			};
 		});
 		return null;
@@ -266,12 +274,12 @@ vi.mock("@lexical/react/LexicalOnChangePlugin", () => ({
 
 // Mock EnterPlugin to listen for keydown directly (bypasses Lexical command system)
 vi.mock("@/components/common/lexical/enter-plugin", () => ({
-	EnterPlugin: ({ onEnter }: { onEnter: () => void }) => {
+	EnterPlugin: ({ onEnter }: { onEnter: (event: KeyboardEvent) => void }) => {
 		React.useEffect(() => {
 			const handler = (e: KeyboardEvent) => {
 				if (e.key === "Enter" && !e.shiftKey) {
 					e.preventDefault();
-					onEnter();
+					onEnter(e);
 				}
 			};
 			document.addEventListener("keydown", handler);
@@ -327,6 +335,7 @@ function setEditorText(text: string) {
 
 beforeEach(() => {
 	openFilePicker.mockClear();
+	setEditable.mockClear();
 	fakeEditorText = "";
 	triggerOnChange = null;
 	for (const flag of Object.keys(featureFlags)) delete featureFlags[flag];
@@ -683,7 +692,7 @@ test("new chats choose execution mode separately from the saved agent", async ()
 	await user.click(
 		await screen.findByRole("menuitem", { name: "modes.selectedAgent" }),
 	);
-	expect(screen.getByRole("dialog", { name: "AGENT" })).toBeVisible();
+	expect(await screen.findByRole("dialog", { name: "AGENT" })).toBeVisible();
 	await user.click(screen.getByRole("button", { name: "Close picker" }));
 	expect(onWorkspaceChange).not.toHaveBeenCalled();
 	expect(onSwitchToAgentHarness).toHaveBeenCalledTimes(1);
@@ -825,4 +834,159 @@ test("connector attachments stay visible and removable without an uploaded file"
 		screen.getByRole("button", { name: "contextItems.remove" }),
 	);
 	expect(remove).toHaveBeenCalledWith("email");
+});
+
+/** Render the composer as it is while the room's agent works. */
+const renderWorking = (onQueue: () => Promise<void>) => {
+	const onStop = vi.fn();
+	const onPrompt = vi.fn(() => Promise.resolve(true));
+	const { rerender } = render(
+		<RoomInput
+			{...defaultProps}
+			isLoading={true}
+			sendState="stop"
+			onStop={onStop}
+			onPrompt={onPrompt}
+			onQueue={onQueue}
+		/>,
+	);
+	return { onStop, onPrompt, rerender };
+};
+
+test("the composer that started the run can steer it and queue the next turn", async () => {
+	let finish: (result: boolean) => void = () => {};
+	const onPrompt = vi.fn(
+		() =>
+			new Promise<boolean>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const onQueue = vi.fn(() => Promise.resolve());
+	const { rerender } = render(
+		<RoomInput {...defaultProps} onPrompt={onPrompt} />,
+	);
+	setEditorText("Compare revenue");
+	fireEvent.keyDown(document, { key: "Enter" });
+
+	// The same composer gets the queue once RunAgent returns a run id.
+	// The original prompt stays pending until the entire run finishes.
+	rerender(
+		<RoomInput
+			{...defaultProps}
+			isLoading
+			sendState="stop"
+			onPrompt={onPrompt}
+			onQueue={onQueue}
+		/>,
+	);
+	setEditorText("Use the 2026 numbers");
+	await act(async () => {
+		fireEvent.keyDown(document, { key: "Enter" });
+	});
+	expect(onQueue).toHaveBeenCalledExactlyOnceWith(
+		"Use the 2026 numbers",
+		[],
+		"steer",
+	);
+
+	setEditorText("Then chart it");
+	await act(async () => {
+		fireEvent.click(
+			screen.getByRole("button", { name: "queue.sendAfter" }),
+		);
+	});
+	expect(onQueue).toHaveBeenCalledTimes(2);
+	expect(onQueue).toHaveBeenLastCalledWith("Then chart it", [], "after");
+	expect(onPrompt).toHaveBeenCalledExactlyOnceWith("Compare revenue", []);
+	await act(async () => finish(true));
+});
+
+test("keeps Send, Send After and Stop usable while the agent works", () => {
+	const onQueue = vi.fn(() => Promise.resolve());
+	const { onStop } = renderWorking(onQueue);
+	setEditorText("Use the 2026 numbers");
+
+	expect(screen.getByLabelText("Ask the AI")).toBeEnabled();
+	expect(
+		screen.getByRole("button", { name: "queue.sendAfter" }),
+	).toBeEnabled();
+	fireEvent.click(screen.getByLabelText("input.stopLabel"));
+	expect(onStop).toHaveBeenCalledTimes(1);
+	expect(onQueue).not.toHaveBeenCalled();
+});
+
+test("Enter hands the message to the working agent and keeps the draft until the backend has it", async () => {
+	let finish: () => void = () => {};
+	const onQueue = vi.fn(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const { onPrompt, rerender } = renderWorking(onQueue);
+	setEditorText("Use the 2026 numbers");
+
+	fireEvent.keyDown(document, { key: "Enter" });
+	expect(onQueue).toHaveBeenCalledExactlyOnceWith(
+		"Use the 2026 numbers",
+		[],
+		"steer",
+	);
+	// still in the box, as typed, and nothing else can be sent meanwhile
+	expect(fakeEditorText).toBe("Use the 2026 numbers");
+	expect(setEditable).toHaveBeenLastCalledWith(false);
+	expect(screen.getByLabelText("Ask the AI")).toBeDisabled();
+	fireEvent.keyDown(document, { key: "Enter" });
+	expect(onQueue).toHaveBeenCalledTimes(1);
+
+	// The run can end while the queue request is still awaiting acceptance.
+	// The same draft must not be sent again as an ordinary prompt.
+	rerender(<RoomInput {...defaultProps} onPrompt={onPrompt} />);
+	expect(screen.getByLabelText("Ask the AI")).toBeDisabled();
+	fireEvent.keyDown(document, { key: "Enter" });
+
+	await act(async () => finish());
+	expect(fakeEditorText).toBe("");
+	expect(setEditable).toHaveBeenLastCalledWith(true);
+	// it waits for the agent: no turn of its own was started
+	expect(onPrompt).not.toHaveBeenCalled();
+});
+
+test("Alt+Enter and Send After hold the message until the agent finishes", async () => {
+	const onQueue = vi.fn(() => Promise.resolve());
+	renderWorking(onQueue);
+
+	setEditorText("Then email it");
+	await act(async () => {
+		fireEvent.keyDown(document, { key: "Enter", altKey: true });
+	});
+	expect(onQueue).toHaveBeenLastCalledWith("Then email it", [], "after");
+
+	setEditorText("And archive it");
+	const sendAfter = screen.getByRole("button", { name: "queue.sendAfter" });
+	expect(sendAfter).toHaveAttribute("aria-keyshortcuts", "Alt+Enter");
+	await act(async () => {
+		fireEvent.click(sendAfter);
+	});
+	expect(onQueue).toHaveBeenCalledTimes(2);
+	expect(onQueue).toHaveBeenLastCalledWith("And archive it", [], "after");
+});
+
+test("a message the backend did not take stays in the box", async () => {
+	const onQueue = vi.fn(() => Promise.reject(new Error("RunAgent failed")));
+	vi.spyOn(toast, "add").mockImplementation(() => "");
+	renderWorking(onQueue);
+	setEditorText("Use the 2026 numbers");
+
+	await act(async () => {
+		fireEvent.click(screen.getByLabelText("Ask the AI"));
+	});
+
+	expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+		type: "error",
+		title: "RunAgent failed",
+	});
+	expect(fakeEditorText).toBe("Use the 2026 numbers");
+	expect(setEditable).toHaveBeenLastCalledWith(true);
+	expect(screen.getByLabelText("Ask the AI")).toBeEnabled();
 });

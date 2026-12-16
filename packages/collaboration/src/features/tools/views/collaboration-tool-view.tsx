@@ -22,6 +22,8 @@ import {
 	type CollaborationToolDefinition,
 	type CollaborationToolName,
 } from "./collaboration-tool-catalog";
+import { TeamsSendApproval } from "./teams-send-approval";
+import { TeamsSentMessage } from "./teams-sent-message";
 import {
 	parseToolResult,
 	resultCollection,
@@ -69,12 +71,30 @@ export function CollaborationToolView(props: ToolViewProps) {
 			typeof record?.total === "number" &&
 			record.total > collection.length);
 	const isActive = call.status === "pending" || call.status === "running";
+	// a Teams send fills the panel like a chat window, with its message box at the bottom
+	const isTeamsSend = mode === "approval" && name === "SendChatMessage";
+	const isTeamsSent =
+		mode !== "approval" &&
+		name === "SendChatMessage" &&
+		call.status === "succeeded" &&
+		Boolean(record?.chatId);
+	const fillsPanel = isTeamsSend || isTeamsSent;
 	return (
 		<section
 			aria-label={definition.title}
-			className="flex min-w-0 flex-col gap-4 p-3"
+			className={
+				fillsPanel
+					? "flex h-full min-h-0 min-w-0 flex-col"
+					: "flex min-w-0 flex-col gap-4 p-3"
+			}
 		>
-			<div className="flex min-w-0 items-center gap-2">
+			<div
+				className={
+					fillsPanel
+						? "flex min-w-0 shrink-0 items-center gap-2 px-3 py-2"
+						: "flex min-w-0 items-center gap-2"
+				}
+			>
 				<Icon
 					aria-hidden="true"
 					className="text-muted-foreground size-5 shrink-0"
@@ -84,7 +104,20 @@ export function CollaborationToolView(props: ToolViewProps) {
 				</H4>
 			</div>
 			{mode === "approval" ? (
-				<CollaborationToolApproval {...props} tool={tools[call.id]} />
+				isTeamsSend ? (
+					<div className="min-h-0 flex-1">
+						<TeamsSendApproval {...props} />
+					</div>
+				) : (
+					<CollaborationToolApproval
+						{...props}
+						tool={tools[call.id]}
+					/>
+				)
+			) : isTeamsSent ? (
+				<div className="min-h-0 flex-1">
+					<TeamsSentMessage {...props} />
+				</div>
 			) : call.status === "failed" ? (
 				<Alert variant="destructive">
 					<AlertDescription>

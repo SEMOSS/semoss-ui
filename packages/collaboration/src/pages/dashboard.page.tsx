@@ -9,18 +9,24 @@ import { BriefHeader } from "@/features/dashboard/brief-header";
 import { BriefInbox } from "@/features/dashboard/brief-inbox";
 import { BriefWork } from "@/features/dashboard/brief-work";
 import { TodaySuggestions } from "@/features/dashboard/today-suggestions";
+import { useTodayScene } from "@/features/dashboard/use-today-scene";
 import { useNeedsOnboarding } from "@/features/onboarding/use-needs-onboarding";
 
 /** Today: a greeting over the hero photo, an ask box, then the live day/inbox/files or Brain work items. */
 export function DashboardPage() {
-	const brainEnabled = isBrainEnabled(
-		useOptionalCollaborationSession()?.state.settings,
+	const state = useOptionalCollaborationSession()?.state;
+	const brainEnabled = isBrainEnabled(state?.settings);
+	const onboarding = useNeedsOnboarding();
+	const scene = useTodayScene(
+		!onboarding && state?.settings.twinStudio && state.mainTwin?.hasStudio
+			? state.mainTwin.avatar
+			: undefined,
 	);
 	// until the owner finishes or skips setup, Today sends them back to it; other pages keep their deep links
-	if (useNeedsOnboarding()) return <Navigate to="/onboarding" replace />;
+	if (onboarding) return <Navigate to="/onboarding" replace />;
 
 	return (
-		<CollaborationHeroPage>
+		<CollaborationHeroPage scene={scene}>
 			<BriefHeader />
 			{/* the ask box leads; today's cards wait below it */}
 			<div className="mx-auto flex w-full max-w-6xl flex-col gap-3.5">

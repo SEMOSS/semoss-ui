@@ -31,7 +31,8 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { EngineSelect } from "@semoss/shared";
+import type { AgentQueueStore, AgentRunDelivery } from "@semoss/sdk";
+import { ChatWaitingMessages, EngineSelect } from "@semoss/shared";
 import { Button } from "@semoss/ui/button";
 import {
 	DropdownMenu,
@@ -153,6 +154,25 @@ interface RoomInputProps {
 	/** Callback triggered to process the prompt. Throw an error if necessary */
 	onPrompt: (prompt: string, files: File[]) => Promise<boolean>;
 
+	/**
+	 * The messages that wait for the room's agent, listed above the box.
+	 * Passed for a room whose messages an agent runs.
+	 */
+	queue?: AgentQueueStore;
+
+	/**
+	 * Passed while the room's agent works, or messages wait for it: a message
+	 * sent now waits too instead of starting a turn. Send and Enter hand it to
+	 * the working agent ("steer"), Send After and Alt+Enter hold it until the
+	 * agent finishes ("after"), and Stop gets a button of its own. Throw when
+	 * the message was not taken, so the draft stays in the box.
+	 */
+	onQueue?: (
+		prompt: string,
+		files: File[],
+		delivery: AgentRunDelivery,
+	) => Promise<void>;
+
 	/** Has outstanding tools */
 	hasOutstandingTools?: boolean;
 
@@ -223,6 +243,8 @@ interface RoomInputProps {
  * - Image file previews
  * - Model selection
  * - Tool pause/resume controls
+ * - While the room's agent works: the messages that wait for it, listed
+ *   above the box, with Send, Send After and Stop each a button of its own
  */
 export const RoomInput: React.FC<RoomInputProps> = observer(
 	({
@@ -248,12 +270,25 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		onSwitchToAgentHarness,
 		onExitAgentHarness,
 		onDefaultAgentChange,
+		queue,
+		onQueue,
 	}) => {
 		// ========================================================================
 		// Hooks & State
 		// ========================================================================
 
 		const { t } = useTranslation("room");
+		// the words for a message sent while the agent works are shared
+		// with the other chats
+		const { t: tQueue } = useTranslation("transcript");
+		const queueAgent = tQueue("queue.agent");
+		const queueNames = {
+			agent: queueAgent,
+			Agent:
+				queueAgent.charAt(0).toLocaleUpperCase() + queueAgent.slice(1),
+		};
+		// a waiting message is on its way to the backend
+		const [isQueuing, setIsQueuing] = useState(false);
 		const modelSelectId = useId();
 		const { getGracefulErrorMessage } = useGracefulErrors();
 
@@ -332,7 +367,10 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		// Refs for DOM elements and Lexical editor
 		const ref = useRef<HTMLDivElement>(null);
 		const editorRef = useRef<LexicalEditor>(null);
-		const isSubmittingRef = useRef(false);
+		// onPrompt stays pending for the whole run. Only a queue request
+		// in flight should block sending another message to that run.
+		const isPromptPendingRef = useRef(false);
+		const isQueuePendingRef = useRef(false);
 		const contentEditableRef = useRef<HTMLDivElement>(null);
 		const scrollViewportRef = useRef<HTMLElement | null>(null);
 
@@ -511,17 +549,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 		// Core Functions
 		// ========================================================================
 
-		/**
-		 * Submit the current prompt to the AI model
-		 *
-		 * Behavior:
-		 * - Extracts text from editor and captures files
-		 * - Clears editor optimistically before sending
-		 * - On success: clears files
-		 * - On failure: restores editor content and files for retry
-		 */
-		const promptModel = async () => {
-			if (isSubmittingRef.current) return;
+		/** Start a turn or queue the draft for the working agent. */
+		const promptModel = async (delivery: AgentRunDelivery = "steer") => {
+			if (
+				isQueuePendingRef.current ||
+				(!onQueue && isPromptPendingRef.current)
+			) {
+				return;
+			}
 			// Extract current text from Lexical editor, one line per paragraph.
 			let userInput = "";
 			editorRef.current?.getEditorState().read(() => {
@@ -534,6 +569,44 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			// Capture files before clearing (for potential restore on error)
 			const userFiles = [...files];
 
+			// While the agent works the message waits for it. The draft
+			// stays in the box, as typed, until the backend has the message.
+			if (onQueue) {
+				if (!userInput || isSubmitDisabled) {
+					return;
+				}
+				isQueuePendingRef.current = true;
+				setIsQueuing(true);
+				editorRef.current?.setEditable(false);
+				try {
+					await onQueue(userInput, userFiles, delivery);
+					editorRef.current?.dispatchCommand(
+						RESET_PROMPT_HISTORY_COMMAND,
+						undefined,
+					);
+					editorRef.current?.update(() => {
+						const root = $getRoot();
+						root.clear();
+						root.append($createParagraphNode());
+					});
+					clearFiles();
+				} catch (e) {
+					toast.add({
+						type: "error",
+						title:
+							(e as Error)?.name === "UploadError"
+								? t("errors.fileInUse")
+								: getGracefulErrorMessage(e as Error),
+					});
+				} finally {
+					isQueuePendingRef.current = false;
+					setIsQueuing(false);
+					editorRef.current?.setEditable(true);
+					editorRef.current?.focus();
+				}
+				return;
+			}
+
 			// Guard: prevent submission if empty, loading, or waiting for tool response
 			if (
 				!userInput ||
@@ -545,7 +618,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 			}
 
 			try {
-				isSubmittingRef.current = true;
+				isPromptPendingRef.current = true;
 				editorRef.current?.dispatchCommand(
 					RESET_PROMPT_HISTORY_COMMAND,
 					undefined,
@@ -591,26 +664,34 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 					}
 				});
 			} finally {
-				isSubmittingRef.current = false;
+				isPromptPendingRef.current = false;
 			}
 		};
 
-		// Button appearance is fully decided by sendState (computed by the
-		// parent from the turn + cancel state); only the idle "send" case needs
-		// the local editor/tool signals to decide enablement + tooltip.
+		// A queue request can outlast the run. Keep its draft locked until
+		// the server accepts or rejects it, even if onQueue goes away.
+		const primaryButtonState: SendButtonState = isQueuing
+			? "loading"
+			: onQueue
+				? "send"
+				: sendState;
+		const draftDisabled = isEmpty || isSubmitDisabled || isQueuing;
 		const sendDisabled =
-			sendState === "loading" ||
-			(sendState === "send" &&
-				(isEmpty || isSubmitDisabled || hasOutstandingTools));
+			primaryButtonState === "loading" ||
+			(primaryButtonState === "send" &&
+				(draftDisabled || (!onQueue && hasOutstandingTools)));
 		const handleSendClick = () => {
-			if (sendState === "stop") {
+			if (primaryButtonState === "stop") {
 				onStop?.();
-			} else if (sendState === "send") {
+			} else if (primaryButtonState === "send") {
 				promptModel();
 			}
 		};
-		const sendTooltip =
-			sendState === "stop"
+		const sendTooltip = onQueue
+			? isEmpty
+				? t("input.enterQuestion")
+				: tQueue("queue.sendNow", queueNames)
+			: sendState === "stop"
 				? t("input.stopTooltip")
 				: isEmpty
 					? t("input.enterQuestion")
@@ -624,6 +705,14 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 
 		return (
 			<div className="relative w-full" ref={ref} data-tour="tour-input">
+				{queue && (
+					<ChatWaitingMessages
+						queue={queue}
+						// the button that had focus is gone with its message
+						onRemoved={() => editorRef.current?.focus()}
+						className="pb-2"
+					/>
+				)}
 				<SlashCommandProvider
 					commands={slashCommands}
 					excludeCommandIds={excludeCommandIds}
@@ -824,7 +913,7 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 																: "pt-3",
 														)}
 													>
-														{isLoading
+														{isLoading && !onQueue
 															? t(
 																	"input.thinking",
 																)
@@ -1101,6 +1190,71 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 											</TooltipContent>
 										</Tooltip>
 									)}
+									{onQueue && (
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<span className="inline-flex" />
+												}
+											>
+												<Button
+													type="button"
+													variant="outline"
+													aria-keyshortcuts="Alt+Enter"
+													disabled={draftDisabled}
+													onClick={() =>
+														promptModel("after")
+													}
+												>
+													{tQueue("queue.sendAfter")}
+												</Button>
+											</TooltipTrigger>
+											<TooltipContent>
+												{tQueue(
+													"queue.sendAfterHint",
+													queueNames,
+												)}
+											</TooltipContent>
+										</Tooltip>
+									)}
+									{onQueue && sendState !== "send" && (
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<span className="inline-flex" />
+												}
+											>
+												<Button
+													type="button"
+													variant="outline"
+													size="icon"
+													aria-label={t(
+														"input.stopLabel",
+													)}
+													disabled={
+														sendState === "loading"
+													}
+													onClick={onStop}
+												>
+													{sendState === "loading" ? (
+														<Spinner />
+													) : (
+														<Square
+															aria-hidden="true"
+															className="size-3 fill-current"
+														/>
+													)}
+												</Button>
+											</TooltipTrigger>
+											<TooltipContent>
+												{t(
+													sendState === "loading"
+														? "input.stoppingTooltip"
+														: "input.stopTooltip",
+												)}
+											</TooltipContent>
+										</Tooltip>
+									)}
 									<Tooltip>
 										<TooltipTrigger
 											render={
@@ -1111,19 +1265,22 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 												variant="default"
 												size="icon"
 												aria-label={t(
-													sendState === "stop"
+													primaryButtonState ===
+														"stop"
 														? "input.stopLabel"
 														: "input.askLabel",
 												)}
 												disabled={sendDisabled}
 												onClick={handleSendClick}
 											>
-												{sendState === "stop" ? (
+												{primaryButtonState ===
+												"stop" ? (
 													<Square
 														aria-hidden="true"
 														className="size-3 fill-current"
 													/>
-												) : sendState === "loading" ? (
+												) : primaryButtonState ===
+													"loading" ? (
 													<Spinner />
 												) : (
 													<ArrowUpIcon aria-hidden="true" />
@@ -1166,7 +1323,12 @@ export const RoomInput: React.FC<RoomInputProps> = observer(
 						<AutoFocusPlugin />
 						<FocusPlugin />
 						<EditorRefPlugin editorRef={editorRef} />
-						<EnterPlugin onEnter={() => promptModel()} />
+						{/* Alt+Enter is Send After; it only differs while the agent works */}
+						<EnterPlugin
+							onEnter={(event) =>
+								promptModel(event.altKey ? "after" : "steer")
+							}
+						/>
 						<BackspacePlugin
 							onBackspace={(event) => {
 								if (!isEmpty || files.length === 0) {

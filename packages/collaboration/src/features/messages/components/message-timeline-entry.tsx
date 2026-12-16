@@ -80,6 +80,7 @@ export function MessageTimelineEntry({
 				parts={parts}
 				createdAt={createdAt}
 				layout={isBubble ? "bubbles" : "chat"}
+				agentName={agent.name}
 			/>
 		);
 	// only the agent's side: the person's own messages never show a picture
@@ -220,6 +221,12 @@ export function MessageTimelineEntry({
 							)}
 					</div>
 				</Bubbled>
+				{message.sentWhileWorking && (
+					// under the message: at its end, except in the flat layout, which starts every line at the left
+					<Muted className={cn(!isFlat && "self-end")}>
+						Sent while {agent.name} was working
+					</Muted>
+				)}
 				{!isUser &&
 					[...outcomes].map(([id, outcome]) => (
 						<MessageTaskOutcome key={id} outcome={outcome} />

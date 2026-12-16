@@ -20,11 +20,7 @@ import {
 	validateToolArguments,
 } from "../api/use-tool-definition";
 import { useToolWorkbench } from "../tool-workbench.context";
-import {
-	getToolComponent,
-	isEmailComponent,
-	TOOL_COMPONENTS,
-} from "../utils/tool-components";
+import { getToolComponent, isEmailComponent } from "../utils/tool-components";
 import { EmailToolFields } from "./email-tool-fields";
 import { ToolArgumentField } from "./tool-argument-field";
 import { ToolUiFrame } from "./tool-ui-frame";
@@ -315,9 +311,7 @@ export function ToolApprovalPanel({ tool, action }: ToolApprovalPanelProps) {
 						? "Updating\u2026"
 						: action.requiresResponse
 							? "Send response"
-							: component === TOOL_COMPONENTS.emailSend
-								? "Send email"
-								: "Approve and run"}
+							: "Approve and run"}
 				</Button>
 			</footer>
 		</Form>

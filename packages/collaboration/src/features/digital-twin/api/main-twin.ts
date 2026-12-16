@@ -1,20 +1,25 @@
 import { z } from "@semoss/ui/form";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 
-const savedSchema = z.object({
+/** Main twin identity returned from regular and studio saves, without the gallery payload. */
+export const savedMainTwinSchema = z.object({
+	hasStudio: z.boolean().optional(),
 	name: z.string().min(1),
 	image: z.string().min(1).optional(),
 });
 
 /** A person's own Digital Twin as a save answers it: its name now, and its picture as bare base64 when it keeps one. */
-type SavedMainTwin = z.infer<typeof savedSchema>;
+type SavedMainTwin = z.infer<typeof savedMainTwinSchema>;
 
 /** The longer side of the picture the server keeps, in pixels. */
 const PICTURE_SIZE = 192;
 
-// Draws the picture no larger than the server keeps it, so an upload and a generated option go the same way and
-// neither sends more than is kept. A smaller picture is not enlarged.
-async function shrink(file: File): Promise<string> {
+/** Bound the longer side without upscaling. JPEG keeps a pair of studio images within a single request. */
+export async function encodeTwinImage(
+	file: File,
+	size: number,
+	format: "image/png" | "image/jpeg" = "image/png",
+): Promise<string> {
 	let bitmap: ImageBitmap;
 	try {
 		bitmap = await createImageBitmap(file);
@@ -23,10 +28,7 @@ async function shrink(file: File): Promise<string> {
 		throw new Error("That picture could not be read. Choose another one.");
 	}
 	try {
-		const scale = Math.min(
-			1,
-			PICTURE_SIZE / Math.max(bitmap.width, bitmap.height),
-		);
+		const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
 		const canvas = document.createElement("canvas");
 		canvas.width = Math.max(1, Math.round(bitmap.width * scale));
 		canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -38,7 +40,7 @@ async function shrink(file: File): Promise<string> {
 		context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 		// the server takes the picture bare, without the address prefix. A canvas that could not be encoded
 		// gives an empty one, and an empty picture is how a save removes the one that is kept
-		const picture = canvas.toDataURL("image/png").split(",")[1];
+		const picture = canvas.toDataURL(format, 0.94).split(",")[1];
 		if (!picture)
 			throw new Error(
 				"That picture could not be read. Choose another one.",
@@ -64,13 +66,13 @@ export async function saveMainTwin(
 ): Promise<SavedMainTwin> {
 	const image =
 		changes.image instanceof File
-			? await shrink(changes.image)
+			? await encodeTwinImage(changes.image, PICTURE_SIZE)
 			: changes.image;
 	// shortcut: the picture rides in the pixel call, at most about 200,000 characters at this size; give it an
 	// upload of its own if pictures grow. META keeps the call, and so the picture, out of the insight's list of calls.
 	return callPixel(
 		actions,
 		`META | ${pixel("WorkSaveMainTwin", { name: changes.name, image })}`,
-		savedSchema,
+		savedMainTwinSchema,
 	);
 }

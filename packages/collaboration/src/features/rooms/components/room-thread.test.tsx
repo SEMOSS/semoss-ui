@@ -521,7 +521,7 @@ describe("RoomThread", () => {
 		);
 		expect(
 			screen.getByRole("button", {
-				name: "Thinking · Thinking",
+				name: "Thinking",
 			}),
 		).toBe(trigger);
 		expect(trigger).toHaveAttribute("aria-expanded", "true");

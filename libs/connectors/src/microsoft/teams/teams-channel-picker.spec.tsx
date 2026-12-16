@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import strings from "../../../../i18n/src/resources/locales/en/connectors/connectors.json";
 import { runConnectorPixel } from "../../core/connector-pixel";
+import type { TeamsFilesSelectAll } from "./api/teams-file-selection";
 import { TeamsChannelPicker } from "./teams-channel-picker";
 import { TeamsChannelViewer } from "./teams-channel-viewer";
 import { TeamsFilesViewer } from "./teams-files-viewer";
@@ -80,13 +81,14 @@ const Harness = () => <TeamsChannelPicker choice={useTeamsChannelChoice()} />;
 const render = async () => {
 	await act(async () => root.render(<Harness />));
 };
-const button = (name: string) => {
-	const found = Array.from(document.querySelectorAll("button")).find(
-		(element) =>
-			(
-				element.getAttribute("aria-label") ?? element.textContent
-			)?.includes(name),
+const findButton = (name: string) =>
+	Array.from(document.querySelectorAll("button")).find((element) =>
+		(element.getAttribute("aria-label") ?? element.textContent)?.includes(
+			name,
+		),
 	);
+const button = (name: string) => {
+	const found = findButton(name);
 	if (!found) throw new Error(`Missing button: ${name}`);
 	return found;
 };
@@ -308,6 +310,83 @@ it("retries a failed channel read within the picker", async () => {
 	);
 });
 
+it("selects the whole browsed team even when a channel search hides files", async () => {
+	const onSelectAll = vi.fn<(selection: TeamsFilesSelectAll) => void>();
+	await act(async () =>
+		root.render(<TeamsFilesViewer onSelectAll={onSelectAll} />),
+	);
+	await openTeams();
+	await click(option("Alpha team"));
+	await search("planning");
+	expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+	await click(button("Select All in Team"));
+	// the popup unmounts after its exit animation
+	await vi.waitFor(() =>
+		expect(document.querySelector('[role="dialog"]')).toBeNull(),
+	);
+	expect(onSelectAll).toHaveBeenCalledOnce();
+	const [selection] = onSelectAll.mock.calls[0];
+	expect(selection).toMatchObject({ scope: "team", location: "Alpha team" });
+	read.mockResolvedValueOnce(channels)
+		.mockResolvedValueOnce(files.folder)
+		.mockResolvedValueOnce([]);
+	const { files: selected } = await selection.readFiles(
+		new AbortController().signal,
+	);
+	expect(selected).toMatchObject([
+		{ itemId: "report", driveId: "team-drive" },
+	]);
+	expect(read.mock.calls.slice(-2).map(([pixel]) => pixel)).toEqual([
+		'MicrosoftTeamsListFiles(teamId=["alpha"], channelId=["general"]);',
+		'MicrosoftTeamsListFiles(teamId=["alpha"], channelId=["planning"]);',
+	]);
+});
+
+it("selects a channel, a closed folder or the current folder while keeping individual saves", async () => {
+	const selected: TeamsFilesSelectAll[] = [];
+	const onSaved = vi.fn();
+	await act(async () =>
+		root.render(
+			<TeamsFilesViewer
+				onSelectAll={(selection) => selected.push(selection)}
+				onSaved={onSaved}
+				saveTargetName="Persona"
+			/>,
+		),
+	);
+	await openTeams();
+	await click(option("Alpha team"));
+	await click(option("General"));
+	await click(button("Select All in Channel"));
+	await click(button("Select All in Demo Docs"));
+	expect(findButton("Report.pdf")).toBeUndefined();
+	const folder = button("Demo Docs");
+	await act(async () => {
+		folder.click();
+		folder.click();
+	});
+	await click(button("Select All in Folder"));
+	const location = "Alpha team / General";
+	expect(selected).toMatchObject([
+		{ scope: "channel", location },
+		{ scope: "folder", location: `${location} / Demo Docs` },
+		{ scope: "folder", location: `${location} / Demo Docs` },
+	]);
+	expect(onSaved).not.toHaveBeenCalled();
+	read.mockResolvedValueOnce([]).mockResolvedValueOnce({
+		filePath: "Report.pdf",
+	});
+	await click(button("Save to Persona"));
+	expect(onSaved).toHaveBeenCalledExactlyOnceWith({
+		itemKey: "report",
+		driveId: "team-drive",
+		name: "Report.pdf",
+		path: "Report.pdf",
+		service: "teams-files",
+	});
+	expect(selected).toHaveLength(3);
+});
+
 it("opens a clicked Teams file after fetching it, while folder selection only browses", async () => {
 	let finishDownload: (value: unknown) => void = () => undefined;
 	read.mockImplementation(async (pixel) => {
@@ -335,7 +414,9 @@ it("opens a clicked Teams file after fetching it, while folder selection only br
 	);
 	await openTeams();
 	await click(option("Alpha team"));
+	expect(findButton("Select All")).toBeUndefined();
 	await click(option("General"));
+	expect(findButton("Select All")).toBeUndefined();
 	await click(button("Demo Docs"));
 	expect(
 		read.mock.calls.some(([pixel]) => pixel.includes("DownloadFile")),

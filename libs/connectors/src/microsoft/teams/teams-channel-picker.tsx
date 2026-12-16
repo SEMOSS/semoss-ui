@@ -35,12 +35,15 @@ interface TeamsChannelPickerProps {
 	choice: TeamsChannelChoice;
 	/** Reconnects Microsoft when browsing requires a new sign-in. */
 	onSignIn?: () => Promise<boolean>;
+	/** Review files across the browsed team without choosing a channel first. */
+	onSelectTeamFiles?: (team: TeamsTeam) => void;
 }
 
 /** Search teams, then channels, without navigating until a channel is chosen. */
 export const TeamsChannelPicker = ({
 	choice,
 	onSignIn,
+	onSelectTeamFiles,
 }: TeamsChannelPickerProps) => {
 	const { t } = useTranslation("connectors");
 	const [isOpen, setIsOpen] = useState(false);
@@ -48,6 +51,7 @@ export const TeamsChannelPicker = ({
 	const [search, setSearch] = useState("");
 	const [limit, setLimit] = useState(PAGE_SIZE);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
 	const browseQuery = useConnectorQuery(
 		isOpen && browsedTeam && browsedTeam.id !== choice.team?.id
 			? MICROSOFT_PIXELS.teamsListChannels(browsedTeam.id)
@@ -90,6 +94,7 @@ export const TeamsChannelPicker = ({
 			<PopoverTrigger
 				render={
 					<Button
+						ref={triggerRef}
 						type="button"
 						variant="outline"
 						size="sm"
@@ -146,7 +151,7 @@ export const TeamsChannelPicker = ({
 				initialFocus={inputRef}
 			>
 				{browsedTeam ? (
-					<div className="border-border flex shrink-0 items-center gap-1 border-b p-1">
+					<div className="border-border flex shrink-0 flex-wrap items-center gap-1 border-b p-1">
 						<Tooltip>
 							<TooltipTrigger
 								render={
@@ -154,6 +159,7 @@ export const TeamsChannelPicker = ({
 										type="button"
 										variant="ghost"
 										size="icon-sm"
+										className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 										aria-label={t("teams.allTeams")}
 										onClick={() => handleBrowseTeam(null)}
 									/>
@@ -168,9 +174,30 @@ export const TeamsChannelPicker = ({
 								{t("teams.allTeams")}
 							</TooltipContent>
 						</Tooltip>
-						<span className="min-w-0 flex-1 truncate text-sm font-medium">
+						<span
+							className="min-w-0 flex-1 basis-28 truncate text-sm font-medium"
+							title={browsedTeam.displayName}
+						>
 							{browsedTeam.displayName}
 						</span>
+						{onSelectTeamFiles &&
+							query.status === "ready" &&
+							!!query.data?.length && (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="ms-auto pointer-coarse:min-h-11"
+									onClick={() => {
+										setIsOpen(false);
+										// The review dialog must return focus outside the closing picker.
+										triggerRef.current?.focus();
+										onSelectTeamFiles(browsedTeam);
+									}}
+								>
+									{t("teams.selectTeamFiles")}
+								</Button>
+							)}
 					</div>
 				) : null}
 				<Command
@@ -287,7 +314,7 @@ export const TeamsChannelPicker = ({
 				</Command>
 				{showFooter ? (
 					<div className="border-border flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5">
-						<Muted className="text-xs">
+						<Muted>
 							{t("teams.showingResults", {
 								shown: Math.min(limit, matches.length),
 								total: matches.length,
@@ -298,6 +325,7 @@ export const TeamsChannelPicker = ({
 								type="button"
 								variant="ghost"
 								size="sm"
+								className="pointer-coarse:min-h-11"
 								onClick={() =>
 									setLimit((previous) => previous + PAGE_SIZE)
 								}
@@ -310,6 +338,7 @@ export const TeamsChannelPicker = ({
 								type="button"
 								variant="ghost"
 								size="sm"
+								className="pointer-coarse:min-h-11"
 								onClick={() => {
 									setSearch("");
 									setLimit(PAGE_SIZE);

@@ -76,7 +76,7 @@ export function MessageThinkingPart({
 							<Sparkles />
 						</TraceIcon>
 						<TraceTitle className="wrap-anywhere">
-							{heading
+							{heading && heading !== "Thinking"
 								? `Thinking \u00b7 ${heading}`
 								: "Thinking"}
 						</TraceTitle>

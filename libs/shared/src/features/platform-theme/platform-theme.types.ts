@@ -246,6 +246,15 @@ export interface PlaygroundTheme extends PlatformAppTheme {
 		/** Embedding engine used when `allowEmbeddingOptions` is off. */
 		defaultEmbedderId: string;
 	};
+	/** Who the connector accounts are offered to. */
+	connectors: {
+		/**
+		 * The groups a user must be in, any one of them, to be offered a connector account, by
+		 * account. An account left out, or given an empty list, is offered to everyone. This hides
+		 * the account in the playground; it does not stop the server's sign in.
+		 */
+		providerGroups: Partial<Record<"MICROSOFT" | "GOOGLE", string[]>>;
+	};
 }
 
 /** The collaboration app's theme. */

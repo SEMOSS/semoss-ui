@@ -41,6 +41,9 @@ interface NewChatWorkspaceProps {
 	starterPrompts?: readonly ComposerPrompt[];
 }
 
+const SIDEBAR_FILL_MAX = 1600;
+const DOCK_CHROME = 64;
+
 /** Compact overview composer with its tools available without leaving the page. */
 export function NewChatWorkspace({
 	draftId,
@@ -63,6 +66,7 @@ export function NewChatWorkspace({
 	const [hasOpenedWorkbench, setHasOpenedWorkbench] = useState(false);
 	const active = useRef(true);
 	const [filesError, setFilesError] = useState("");
+	const dock = useRef<HTMLElement>(null);
 	const actionsTriggerId = `new-chat-${draftId}-composer-actions`;
 	useEffect(() => {
 		active.current = true;
@@ -73,6 +77,34 @@ export function NewChatWorkspace({
 	useEffect(() => {
 		if (isOpen) setHasOpenedWorkbench(true);
 	}, [isOpen]);
+	// a panel opened alone in the sidebar grows to fill the page, once per panel so a drag is kept
+	// biome-ignore lint/correctness/useExhaustiveDependencies: isOpen re-measures a dock that was hidden
+	useEffect(() => {
+		let fitted = "";
+		const fillSidebar = () => {
+			const { stacks, borders, actions } = store.getState().layout;
+			const id = borders.left.activeId;
+			const isAlone = !stacks.some(
+				(stack) =>
+					stack.panelIds.length > 0 &&
+					(stack.kind !== "border" || stack.id !== "left"),
+			);
+			if (!id || !isAlone) {
+				fitted = "";
+				return;
+			}
+			const width = dock.current?.getBoundingClientRect().width ?? 0;
+			if (fitted === id || width <= 0) return;
+			fitted = id;
+			// the dock adds a rail, padding and a gap around the sidebar
+			actions.resizeBorder(
+				"left",
+				Math.min(SIDEBAR_FILL_MAX, Math.round(width - DOCK_CHROME)),
+			);
+		};
+		fillSidebar();
+		return store.subscribe(fillSidebar);
+	}, [store, isOpen]);
 	const openSettings = useCallback(() => {
 		store
 			.getState()
@@ -176,6 +208,7 @@ export function NewChatWorkspace({
 			)}
 			{(isOpen || hasOpenedWorkbench) && (
 				<aside
+					ref={dock}
 					hidden={!isOpen}
 					aria-label="Workbench"
 					className="bg-background relative h-128 min-h-0 min-w-0"

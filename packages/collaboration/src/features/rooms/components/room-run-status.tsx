@@ -10,7 +10,6 @@ import { Button } from "@semoss/ui/button";
 import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import { P } from "@semoss/ui/typography";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
-import { getEditorSendId } from "@/features/room-email/room-email-tools";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
 import { collaborationToolViewUri } from "@/features/tools/views/collaboration-tool-catalog";
 import type { PendingToolApproval } from "../types/room";
@@ -37,8 +36,19 @@ export function RoomRunStatus({
 	reviewInWorkbench?: boolean;
 }) {
 	const isMobile = useIsMobile();
-	const { tools, openInline, openWorkbench, onApproveTool, onRejectTool } =
-		useToolWorkbench();
+	const {
+		tools,
+		openInline,
+		openWorkbench,
+		onApproveTool,
+		onRejectTool,
+		isOpen: isWorkbenchOpen,
+		activeToolId,
+	} = useToolWorkbench();
+	// a call whose panel is open is decided there, so the bar has nothing to add
+	const waiting = pendingApprovals.filter(
+		(approval) => !(isWorkbenchOpen && activeToolId === approval.toolId),
+	);
 	const summary = turnError ? turnErrorSummary(turnError) : "";
 	// a closed error stays closed until the next turn clears or replaces it
 	const [dismissed, setDismissed] = useState<string | null>(null);
@@ -123,21 +133,19 @@ export function RoomRunStatus({
 					</Alert>
 				</div>
 			)}
-			{pendingApprovals.length > 0 && (
+			{waiting.length > 0 && (
 				<section
 					className="flex max-h-48 shrink-0 flex-col gap-2 overflow-y-auto px-5 py-2"
 					aria-label="Tools awaiting your approval"
 				>
-					{pendingApprovals.map((approval) => {
+					{waiting.map((approval) => {
 						const tool = tools[approval.toolId];
 						const title = tool?.title ?? approval.toolName;
-						const editorSendId = getEditorSendId(tool, approval);
 						// a tool UI or a question has to be opened; a plain call can be decided here
 						const canDecideHere =
 							!approval.requiresResponse &&
 							!approval.uiUrl &&
-							!(tool && collaborationToolViewUri(tool)) &&
-							!editorSendId;
+							!(tool && collaborationToolViewUri(tool));
 						const isDisabled = !tool || approval.isDeciding;
 						return (
 							<Alert
@@ -175,9 +183,7 @@ export function RoomRunStatus({
 										}
 										disabled={isDisabled}
 										onClick={() =>
-											isMobile &&
-											!reviewInWorkbench &&
-											!editorSendId
+											isMobile && !reviewInWorkbench
 												? openInline(approval.toolId)
 												: openWorkbench(approval.toolId)
 										}

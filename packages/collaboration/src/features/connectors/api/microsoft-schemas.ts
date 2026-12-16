@@ -124,6 +124,14 @@ export const chatMessagesSchema = z.object({
 			createdDateTime: optionalDate,
 			bodyTruncated: z.boolean().optional(),
 			isDeleted: z.boolean().optional(),
+			attachments: z
+				.array(
+					z.object({
+						name: optionalText,
+						isFile: z.boolean().optional(),
+					}),
+				)
+				.optional(),
 		}),
 	),
 });

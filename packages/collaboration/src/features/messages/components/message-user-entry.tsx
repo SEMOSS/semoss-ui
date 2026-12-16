@@ -1,5 +1,6 @@
 import { Bubble, BubbleContent } from "@semoss/ui/bubble";
 import { Message, MessageContent } from "@semoss/ui/message";
+import { Muted } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import type { ConversationMessage } from "../types/message";
 import {
@@ -22,6 +23,7 @@ export function MessageUserEntry({
 	parts = ownedMessageParts(message),
 	createdAt = message.createdAt,
 	layout = "chat",
+	agentName,
 }: {
 	message: ConversationMessage;
 	/** Presentation parts of this message, in order. */
@@ -29,6 +31,8 @@ export function MessageUserEntry({
 	createdAt?: string;
 	/** Carried as `data-layout` so part text can size itself for the Work bubbles. */
 	layout?: "chat" | "bubbles";
+	/** Names the agent in the "sent while working" caption. */
+	agentName: string;
 }) {
 	return (
 		<Message
@@ -63,6 +67,9 @@ export function MessageUserEntry({
 						)}
 					</BubbleContent>
 				</Bubble>
+				{message.sentWhileWorking && (
+					<Muted>Sent while {agentName} was working</Muted>
+				)}
 			</MessageContent>
 			<MessageTimestamp createdAt={createdAt} />
 		</Message>

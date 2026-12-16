@@ -293,6 +293,8 @@ export interface Settings {
 	syncEveryMinutes: number;
 	/** Read-only: the server has an image model set for Digital Twin avatar options. */
 	avatarGeneration: boolean;
+	/** The server can keep a private full-body avatar and its scenes. */
+	twinStudio?: boolean;
 	/** Read-only: the server's Microsoft sign in asks for the scope a meeting's transcript is read with. */
 	meetingTranscripts: boolean;
 	/** Read-only: this deployment offers the Web Search MCP for custom routines. */
@@ -464,6 +466,8 @@ export interface ThreadWorkspace {
  * they see it under their own name and picture.
  */
 export interface MainTwin {
+	/** Only the studio loads the full images. */
+	hasStudio?: boolean;
 	/** What the twin is called now: the name its owner gave it, or the server's default. */
 	name: string;
 	/** The picture its owner chose, as a data address; empty while their Microsoft photo stands in. */

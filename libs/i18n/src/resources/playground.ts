@@ -29,6 +29,9 @@ export const playgroundResources: LazyResources = {
 		"connectors",
 	],
 	load: {
+		// Used on demand by Collaboration, which shares this loader.
+		twinStudio: (l) =>
+			import(`./locales/${l}/collaboration/twin-studio.json`),
 		// core
 		common: (l) => import(`./locales/${l}/common.json`),
 		notifications: (l) => import(`./locales/${l}/notifications.json`),

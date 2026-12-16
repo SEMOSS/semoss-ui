@@ -35,6 +35,7 @@ interface RoomEmailReaderProps {
 	emptyText: string;
 	/** Absent where the owner only reads the thread. */
 	onReply?: (messageId: string) => void;
+	onForward?: (messageId: string) => void;
 }
 
 /**
@@ -72,6 +73,7 @@ export function RoomEmailReader({
 	notice,
 	emptyText,
 	onReply,
+	onForward,
 }: RoomEmailReaderProps) {
 	const selectorId = useId();
 	return (
@@ -139,6 +141,7 @@ export function RoomEmailReader({
 					message={message}
 					isLoading={isLoading}
 					onReply={onReply}
+					onForward={onForward}
 				/>
 			) : !isLoading && !error ? (
 				<P>{emptyText}</P>

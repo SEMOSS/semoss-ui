@@ -32,6 +32,7 @@ export function EmailDraftEditorForm({
 	draft,
 	replyContext,
 	assistantContent,
+	threadContent,
 	actions,
 	insightId,
 	retain,
@@ -42,6 +43,8 @@ export function EmailDraftEditorForm({
 	draft: EmailDraftEditor;
 	replyContext?: EmailReplyContext;
 	assistantContent?: ReactNode;
+	/** The thread being answered, shown under the body. */
+	threadContent?: ReactNode;
 	saveLabel?: string;
 	actions: InsightActions;
 	insightId: string;
@@ -138,19 +141,6 @@ export function EmailDraftEditorForm({
 			release();
 		}
 	};
-	// Send pressed on the chat card runs here, once a reply knows its recipients
-	const isRecipientsReady =
-		draft.seed.mode !== "reply" || replyRecipients.isReady;
-	const handleSendRef = useRef(handleSend);
-	handleSendRef.current = handleSend;
-	useEffect(() => {
-		if (
-			snapshot.isSubmitRequested &&
-			isRecipientsReady &&
-			draft.takeSubmitRequest()
-		)
-			void form.handleSubmit((values) => handleSendRef.current(values))();
-	}, [draft, form, isRecipientsReady, snapshot.isSubmitRequested]);
 	return (
 		<section
 			className="bg-background flex h-full min-h-0 min-w-0 flex-col"
@@ -171,7 +161,12 @@ export function EmailDraftEditorForm({
 			</header>
 			<EmailDraftForm
 				bodyStyle={look.style}
-				afterBody={<DraftSignaturePreview />}
+				afterBody={
+					<>
+						<DraftSignaturePreview />
+						{threadContent}
+					</>
+				}
 				form={form}
 				mode={draft.seed.mode}
 				requiresAcceptance={snapshot.requiresAcceptance}
@@ -229,12 +224,6 @@ export function EmailDraftEditorForm({
 									)}
 								</AlertDescription>
 							</Alert>
-						)}
-						{snapshot.sendApprovalToolId && !snapshot.isSent && (
-							<P className="text-warning text-sm">
-								Sending this needs your approval. Press Send to
-								send it as it is.
-							</P>
 						)}
 						{snapshot.isSent ? (
 							<output>Email sent.</output>

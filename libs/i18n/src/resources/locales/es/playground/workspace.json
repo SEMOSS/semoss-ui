@@ -187,6 +187,21 @@
 		"running": "Revisando tu bandeja de entrada y preparando borradores de respuesta.",
 		"failed": "No se pudo completar la revisión de la bandeja de entrada"
 	},
+	"personaTeams": {
+		"addTitle": "¿Añadir {{files}} a esta persona?",
+		"chooseTitle": "¿Elegir {{files}} para la nueva persona?",
+		"adding": "Añadiendo archivos",
+		"choosing": "Eligiendo archivos",
+		"added": "Has añadido {{files}} a esta persona.",
+		"chose": "Has elegido {{files}} para la nueva persona. La selección se añadirá cuando crees la persona.",
+		"failed": "No se ha podido guardar un total de {{files}}.",
+		"skipped": "Se ha evitado duplicar {{files}} en esta persona.",
+		"skippedChosen": "Se ha evitado duplicar {{files}} en tu selección.",
+		"add": "Añadir",
+		"choose": "Elegir",
+		"keepOpen": "Mantén esta página abierta hasta que termine la copia de los archivos.",
+		"copyingFrom": "Copiando archivos de «{{location}}». Mantén esta página abierta."
+	},
 	"personaSearch": {
 		"description": "Describe lo que debe saber esta persona. Busca en Outlook, los chats de Teams, OneDrive y los archivos de Teams, y elige qué resultados añadir.",
 		"signIn": "Inicia sesión en Microsoft 365 para buscar en las fuentes seleccionadas.",

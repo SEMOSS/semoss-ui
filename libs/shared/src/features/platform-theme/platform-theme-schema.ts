@@ -587,6 +587,31 @@ const readClient = (value: unknown): ClientTheme => {
 };
 
 /**
+ * Read the playground's connector visibility.
+ *
+ * The group lists are passed through unchecked: a malformed list must hide its account (see
+ * `getHiddenProviders` in the playground), and dropping it here would offer it to everyone.
+ *
+ * @param value - Any value.
+ * @returns The connectors group.
+ */
+const readConnectors = (value: unknown): PlaygroundTheme["connectors"] => {
+	const groups = readRecord(readRecord(value).providerGroups);
+	return {
+		providerGroups: {
+			...("MICROSOFT" in groups
+				? {
+						MICROSOFT: groups.MICROSOFT as string[],
+					}
+				: {}),
+			...("GOOGLE" in groups
+				? { GOOGLE: groups.GOOGLE as string[] }
+				: {}),
+		},
+	};
+};
+
+/**
  * Read the playground's theme.
  *
  * @param value - Any value.
@@ -627,6 +652,7 @@ const readPlayground = (value: unknown): PlaygroundTheme => {
 				readRecord(theme.knowledge).defaultEmbedderId,
 			),
 		},
+		connectors: readConnectors(theme.connectors),
 	};
 };
 

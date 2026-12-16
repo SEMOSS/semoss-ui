@@ -2,10 +2,17 @@ import { ListChecks, Upload, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
 import { Button } from "@semoss/ui/button";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@semoss/ui/empty";
 import { FileDropzone } from "@semoss/ui/file-dropzone";
 import { Spinner } from "@semoss/ui/spinner";
+import { surfaceVariants } from "@semoss/ui/surface";
 import { toast } from "@semoss/ui/toast";
-import { H3, P } from "@semoss/ui/typography";
+import { H4, Muted, P } from "@semoss/ui/typography";
 import { cn } from "@semoss/ui/utils";
 import { uploadRoomFiles } from "@/features/rooms/api/upload-room-files";
 import {
@@ -58,8 +65,8 @@ interface TwinKnowledgeStepProps {
  * of what was picked. There is no twin yet to copy into, so each pick only
  * waits in the page's files for the create that copies it, marked in the list
  * it was picked from until it is taken back out. After an email, its
- * attachments can be chosen in one go. The Outlook list can be chosen whole
- * with Select All, after a go-ahead.
+ * attachments can be chosen in one go. Select All previews Outlook
+ * conversations or Teams files before choosing them.
  */
 export function TwinKnowledgeStep({
 	items,
@@ -73,7 +80,7 @@ export function TwinKnowledgeStep({
 	const [status, setStatus] = useState("");
 	// the emails chosen here, whose attachments can be chosen too
 	const attachments = useTwinMailAttachments();
-	// a whole Outlook folder chosen at once, after a go-ahead
+	// A batch is staged here until the persona is created.
 	const folderAdd = useTwinFolderAdd({ isNew: true });
 
 	const handleAdd = (source: TwinSource): void => {
@@ -138,10 +145,13 @@ export function TwinKnowledgeStep({
 			title: "Add from",
 			places: [
 				TWIN_FINDER,
-				...Object.entries(TWIN_SOURCES).map(([id, source]) => ({
-					id,
-					...source,
-				})),
+				...Object.entries(TWIN_SOURCES).map(
+					([id, { label, icon }]) => ({
+						id,
+						label,
+						icon,
+					}),
+				),
 				{ id: "upload", label: UPLOAD.label, icon: Upload },
 			],
 		},
@@ -161,7 +171,12 @@ export function TwinKnowledgeStep({
 		label: "Chosen for This Persona",
 	};
 	return (
-		<div className="flex min-w-0 flex-col overflow-hidden rounded-lg border md:h-128 md:flex-row">
+		<div
+			className={cn(
+				surfaceVariants({ material: "card" }),
+				"flex min-w-0 flex-col overflow-hidden rounded-2xl md:h-128 md:flex-row",
+			)}
+		>
 			<TopicContentsNav
 				groups={groups}
 				place={place}
@@ -172,13 +187,8 @@ export function TwinKnowledgeStep({
 				className="flex min-h-0 min-w-0 flex-1 flex-col"
 			>
 				<div className="shrink-0 border-b px-4 py-3">
-					<H3
-						id={labelId}
-						className="text-base leading-snug font-medium"
-					>
-						{current.label}
-					</H3>
-					<P className="text-muted-foreground text-sm">
+					<H4 id={labelId}>{current.label}</H4>
+					<P className="text-muted-foreground">
 						{current.description}
 					</P>
 				</div>
@@ -251,9 +261,9 @@ export function TwinKnowledgeStep({
 											<P className="text-sm wrap-anywhere">
 												{item.name}
 											</P>
-											<P className="text-muted-foreground text-xs">
+											<Muted className="block">
 												{kind.label}
-											</P>
+											</Muted>
 										</div>
 										<Button
 											type="button"
@@ -275,12 +285,17 @@ export function TwinKnowledgeStep({
 							})}
 						</ul>
 					) : (
-						<P className="text-muted-foreground p-4 text-sm">
-							Nothing chosen yet. Pick a place under Add from,
-							then save the emails, Teams chats and files the new
-							persona should answer from. You can also skip this
-							and add them after it is created.
-						</P>
+						<Empty>
+							<EmptyHeader>
+								<EmptyTitle>Nothing chosen yet</EmptyTitle>
+								<EmptyDescription>
+									Pick a place under Add from, then save the
+									emails, Teams chats and files the new
+									persona should answer from. You can also
+									skip this and add them after it is created.
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
 					)}
 				</div>
 				{/* always there and tall enough for its button, so neither the first pick nor the offer moves the list; the count beside What you chose changes with it */}

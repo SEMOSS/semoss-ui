@@ -1,3 +1,4 @@
+import { readAgentSteers } from "@semoss/sdk";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { resolveToolUiUrl } from "@/features/tools/utils/tool-metadata";
@@ -217,6 +218,30 @@ function conversationMessageFromPersisted(
 	};
 }
 
+/**
+ * What the person sent while the agent worked, as their own messages. The
+ * room keeps each with the tool results the agent read it with: those stay
+ * hidden, and the message shows at that point of the conversation.
+ */
+function steerMessages(message: ValidatedRoomMessage): ConversationMessage[] {
+	return readAgentSteers(message.ornaments).map((steer) => ({
+		id: `steer:${steer.runId}`,
+		role: "user",
+		parts: [
+			{
+				type: "text",
+				text: steer.text,
+				...(steer.userContentFormat === "html-v1"
+					? { contentFormat: "html-v1" as const }
+					: {}),
+			},
+		],
+		createdAt: savedTimestamp(steer.readAt ?? steer.dateCreated),
+		runId: message.agentRun?.runId ?? undefined,
+		sentWhileWorking: true,
+	}));
+}
+
 /** Convert persisted room messages into ordered Playground-style messages. */
 export function threadFromMessages(
 	messages: ValidatedRoomMessage[],
@@ -236,7 +261,7 @@ export function threadFromMessages(
 			message,
 			toolResults,
 		);
-		return converted ? [converted] : [];
+		return [...(converted ? [converted] : []), ...steerMessages(message)];
 	});
 }
 

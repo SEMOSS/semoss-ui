@@ -16,7 +16,7 @@ The importer creates and binds the room before uploading into its isolated insig
 
 The standard room transcript, composer, settings, file panels, and tool workbench handle all conversations. The source file is queued for the first submitted request; opening a source itself does not send an assistant request. Saved room history is independent of the original source route.
 
-`features/room-email` owns retained email editors and proposal reconciliation within the room. ComposeEmail and SendEmail retain the existing tool protocol, source-identity validation, approval flow, and explicit save/send actions. Editor updates and restored proposals do not automatically open panels. The old Emails/Context workspace, reply-generation session, and separate thread transport are removed.
+`features/room-email` owns retained email editors and proposal reconciliation within the room. ComposeEmail retains the existing tool protocol, source-identity validation, and explicit save/send actions. Editor updates and restored proposals do not automatically open panels. The old Emails/Context workspace, reply-generation session, and separate thread transport are removed.
 
 This directory retains only the shared agent selector and the background Brain thread-insight hook used by source lists. Pure request formatting, settings, proposal validation, model resolution, and existing attachment/compaction APIs remain in `features/thread-assistant`; they own no session or room association.
 

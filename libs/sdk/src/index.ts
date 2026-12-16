@@ -12,17 +12,22 @@ export {
 export * from "./constants";
 export * from "./env";
 export {
+	type AgentQueueNoticeKind,
+	type AgentQueueSnapshot,
+	AgentQueueStore,
 	AgentStore,
 	Config,
 	ConfigStore,
 	createRoom,
 	getPermissionKey,
+	getQueuedAgentRunState,
 	InsightStore as Insight,
 	isRequestUserInputAction,
 	type LoginsSnapshot,
 	LoginsStore,
 	normalizeUserInputQuestion,
 	parseUserInputRequest,
+	type QueuedAgentRunState,
 	RoomStore,
 	Session,
 	SessionInsightStore,

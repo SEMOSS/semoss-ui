@@ -1,17 +1,23 @@
 import { useCallback } from "react";
 import type {
+	ConnectorPersonPhotoProps,
 	ConnectorSavedFile,
 	ConnectorViewerProps,
 } from "@semoss/connectors";
 import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_EVENTS, getFilePanelScope } from "@semoss/panels";
 import { toast } from "@semoss/ui/toast";
+import { connectorPersonPhotoUrl } from "../collaboration/api/person-photo";
+import { useOptionalCollaborationSession } from "../collaboration/state/collaboration-session.context";
 import { connectMicrosoft } from "../connectors/api/microsoft";
 import { useToolWorkbench } from "../tools/tool-workbench.context";
 import { useRoomConnectors } from "./room-connectors.context";
 
 /** Capture the chat that started the operation, even when saving outlives navigation. */
-export function useRoomConnectorHost(): ConnectorViewerProps {
+export function useRoomConnectorHost(): ConnectorViewerProps &
+	ConnectorPersonPhotoProps & { ownerName?: string } {
+	const ownerName =
+		useOptionalCollaborationSession()?.state.liveProfile?.name;
 	const { session } = useRoomConnectors();
 	const { store, insightId, openFile } = useToolWorkbench();
 	const { t } = useTranslation(["connectors", "room", "chatConnectors"]);
@@ -100,5 +106,7 @@ export function useRoomConnectorHost(): ConnectorViewerProps {
 		onOpenFile,
 		onAddToContext: session ? onAddToContext : undefined,
 		onSignIn,
+		getPersonPhotoUrl: connectorPersonPhotoUrl,
+		ownerName,
 	};
 }

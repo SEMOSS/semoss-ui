@@ -1,5 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { AgentQueueStore } from "@semoss/sdk";
 import type { RoomStore } from "@/stores/room/room.store";
 import { RoomContent } from "./room-content";
 
@@ -106,11 +107,14 @@ beforeEach(() => {
 	);
 });
 
-test("finishes the stream scroll before a later grouped-tool resize", () => {
-	const response = new mocks.MockResponseMessageStore();
-	const room = {
-		history: [response],
-		latestResponseMessage: response,
+/** The parts of a room the conversation reads, with these messages. */
+const createRoom = (
+	history: unknown[],
+	latestResponseMessage = new mocks.MockResponseMessageStore(),
+) =>
+	({
+		history: history,
+		latestResponseMessage: latestResponseMessage,
 		agentGreeting: null,
 		error: null,
 		theme: {
@@ -123,6 +127,8 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 		model: null,
 		mode: "ask",
 		sidebar: { isOpen: false },
+		agentQueue: new AgentQueueStore(),
+		hasActiveAgentRun: false,
 		isLoading: false,
 		isCancelling: false,
 		canCancel: false,
@@ -136,7 +142,11 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 		compactMessages: vi.fn(),
 		cancelActiveJob: vi.fn(),
 		processTool: vi.fn(),
-	} as unknown as RoomStore;
+	}) as unknown as RoomStore;
+
+test("finishes the stream scroll before a later grouped-tool resize", () => {
+	const response = new mocks.MockResponseMessageStore();
+	const room = createRoom([response], response);
 
 	const { container, rerender } = render(<RoomContent room={room} />);
 	act(flushAnimationFrames);
@@ -166,4 +176,27 @@ test("finishes the stream scroll before a later grouped-tool resize", () => {
 	act(flushAnimationFrames);
 
 	expect(mocks.scrollTo).toHaveBeenCalledTimes(1);
+});
+
+test("shows a message the agent read mid-run, though its tool results stay hidden", () => {
+	const settled = new mocks.MockResponseMessageStore();
+	settled.isThinking = false;
+	const room = createRoom(
+		[
+			{
+				type: "INPUT",
+				key: "results-1",
+				visible: false,
+				ornaments: {},
+				steers: [{ runId: "steer-1", text: "Use the 2026 numbers" }],
+			},
+		],
+		settled,
+	);
+
+	const { getByText } = render(<RoomContent room={room} />);
+
+	expect(getByText("Use the 2026 numbers")).toBeVisible();
+	// said under it: it was sent while the agent worked
+	expect(getByText("queue.readCaption")).toBeVisible();
 });

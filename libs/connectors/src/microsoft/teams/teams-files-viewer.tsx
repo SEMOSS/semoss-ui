@@ -1,11 +1,13 @@
+import { ListChecksIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { useInsight } from "@semoss/sdk/react";
 import { Muted } from "@semoss/ui/typography";
 import { ConnectorFileExplorer } from "../../components/connector-file-explorer";
 import { ConnectorViewerStatus } from "../../components/connector-viewer-status";
 import { useConnectorSaver } from "../../core/use-connector-saver";
 import { MICROSOFT_PIXELS } from "../microsoft.pixels";
-import type { MicrosoftDriveItem } from "../microsoft.types";
+import type { MicrosoftDriveItem, TeamsTeam } from "../microsoft.types";
 import {
 	createTeamsFilesAdapter,
 	type DriveViewerProps,
@@ -13,6 +15,10 @@ import {
 	getDriveItemAction,
 	getDriveSaveRequest,
 } from "../microsoft-drive.adapters";
+import {
+	type TeamsFilesSelectAll,
+	teamsFileSelection,
+} from "./api/teams-file-selection";
 import { TeamsChannelPicker } from "./teams-channel-picker";
 import { TeamsViewLabel } from "./teams-view-label";
 import { useTeamsChannelChoice } from "./use-teams-channel-choice";
@@ -37,7 +43,10 @@ const getDownload = (item: MicrosoftDriveItem) => {
 };
 
 /** Props for {@link TeamsFilesViewer}. */
-export type TeamsFilesViewerProps = DriveViewerProps;
+export interface TeamsFilesViewerProps extends DriveViewerProps {
+	/** When supplied, offer all files under a team, channel, or folder for review. */
+	onSelectAll?: (selection: TeamsFilesSelectAll) => void;
+}
 
 /**
  * Browse the files shared in a Teams channel: pick a team and channel, then
@@ -45,7 +54,14 @@ export type TeamsFilesViewerProps = DriveViewerProps;
  * tree with, and bring files into the insight.
  */
 export const TeamsFilesViewer = (props: TeamsFilesViewerProps) => {
-	const { onSignIn, isVisible, refreshRequestId, getFileAction } = props;
+	const {
+		onSignIn,
+		isVisible,
+		refreshRequestId,
+		getFileAction,
+		onSelectAll,
+	} = props;
+	const { insightId } = useInsight();
 	const { t } = useTranslation("connectors");
 	const saver = useConnectorSaver("teams-files", props);
 	const choice = useTeamsChannelChoice();
@@ -60,6 +76,11 @@ export const TeamsFilesViewer = (props: TeamsFilesViewerProps) => {
 				: null,
 		[team, channel],
 	);
+
+	const selectTeamFiles =
+		onSelectAll &&
+		((selected: TeamsTeam) =>
+			onSelectAll(teamsFileSelection(insightId, selected)));
 
 	const renderBody = () => {
 		if (choice.teamsQuery.status !== "ready") {
@@ -106,6 +127,22 @@ export const TeamsFilesViewer = (props: TeamsFilesViewerProps) => {
 		if (!adapter || !channel) {
 			return null;
 		}
+		const getFolderAction =
+			onSelectAll &&
+			((path: string, name?: string) => ({
+				name: name
+					? t("teams.selectNamedFolder", { folder: name })
+					: t(
+							path === "/"
+								? "teams.selectChannelFiles"
+								: "teams.selectFolderFiles",
+						),
+				icon: <ListChecksIcon aria-hidden />,
+				action: async () =>
+					onSelectAll(
+						teamsFileSelection(insightId, team, channel, path),
+					),
+			}));
 		return (
 			<div className="min-h-0 flex-1">
 				<ConnectorFileExplorer
@@ -118,6 +155,7 @@ export const TeamsFilesViewer = (props: TeamsFilesViewerProps) => {
 					}
 					getWebUrl={(row) => getDriveItem(row)?.webUrl}
 					getItemAction={getDriveItemAction(getFileAction)}
+					getFolderAction={getFolderAction}
 					onSignIn={onSignIn}
 					isVisible={isVisible}
 					refreshRequestId={refreshRequestId}
@@ -136,6 +174,7 @@ export const TeamsFilesViewer = (props: TeamsFilesViewerProps) => {
 						<TeamsChannelPicker
 							choice={choice}
 							onSignIn={onSignIn}
+							onSelectTeamFiles={selectTeamFiles}
 						/>
 					</div>
 				</div>

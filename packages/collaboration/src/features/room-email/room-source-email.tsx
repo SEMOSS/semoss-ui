@@ -1,4 +1,4 @@
-import { ExternalLink, Reply } from "lucide-react";
+import { ExternalLink, Forward, Reply } from "lucide-react";
 import { Button, buttonVariants } from "@semoss/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { P } from "@semoss/ui/typography";
@@ -33,6 +33,7 @@ interface RoomSourceEmailProps {
 	isLoading: boolean;
 	/** Absent where the owner only reads the email. */
 	onReply?: (messageId: string) => void;
+	onForward?: (messageId: string) => void;
 }
 
 /** The existing Work source-email reader, with its data and actions owned by a room. */
@@ -41,6 +42,7 @@ export function RoomSourceEmail({
 	message,
 	isLoading,
 	onReply,
+	onForward,
 }: RoomSourceEmailProps) {
 	const metadata = source.messages.find((item) => item.id === message.id);
 	const name = message.fromName || metadata?.fromName;
@@ -61,8 +63,8 @@ export function RoomSourceEmail({
 	const attachmentNames = fileAttachments.length
 		? []
 		: (message.displayBody?.attachments ?? []);
-	const canReply =
-		Boolean(onReply) &&
+	const canAnswer =
+		Boolean(onReply || onForward) &&
 		source.channel === "email" &&
 		source.kind !== "sample" &&
 		Boolean(metadata) &&
@@ -87,7 +89,7 @@ export function RoomSourceEmail({
 				cc={message.cc ?? metadata?.cc}
 				actions={
 					<>
-						{canReply && (
+						{canAnswer && onReply && (
 							<Tooltip>
 								<TooltipTrigger
 									render={
@@ -107,6 +109,28 @@ export function RoomSourceEmail({
 									<Reply aria-hidden="true" />
 								</TooltipTrigger>
 								<TooltipContent>Reply</TooltipContent>
+							</Tooltip>
+						)}
+						{canAnswer && onForward && (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="pointer-coarse:size-11"
+											aria-label="Forward"
+											disabled={isLoading}
+											onClick={() =>
+												onForward(message.id)
+											}
+										/>
+									}
+								>
+									<Forward aria-hidden="true" />
+								</TooltipTrigger>
+								<TooltipContent>Forward</TooltipContent>
 							</Tooltip>
 						)}
 						{webLink && (
