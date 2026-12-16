@@ -11,6 +11,8 @@
 		"selectPlaceholder": "اختر مخزن معرفة"
 	},
 	"selector": {
+		"enableWebSearch": "تفعيل البحث على الويب",
+		"noOtherTools": "لم تُضف أي أدوات أخرى.",
 		"search": "بحث",
 		"createKnowledgeSource": "إنشاء مخزن معرفة",
 		"viewDetails": "عرض التفاصيل",

@@ -22,7 +22,6 @@ import { ROOM_TEAMS_CHAT_PANEL_TYPE } from "./room-teams-chat-panel";
 import { ROOM_TEAMS_SOURCE_PANEL_TYPE } from "./room-teams-source-panel";
 import { ROOM_THREAD_EMAIL_PANEL_TYPE } from "./room-thread-email-panel";
 import { useAssistantShownItems } from "./use-assistant-shown-items";
-import { useEmailSendApprovals } from "./use-email-send-approvals";
 import { useRoomEmailProposals } from "./use-room-email-proposals";
 import { useRoomSourceEmails } from "./use-room-source-emails";
 
@@ -119,7 +118,6 @@ export function RoomEmailProvider({
 		// openDraft is declared below; the ref reads it when a run finishes
 		onOpen: (draftId) => openDraftRef.current?.(draftId),
 	});
-	useEmailSendApprovals(store, workbench);
 	const openSource = useCallback(
 		(returnFocusId?: string): void => {
 			if (!hasSourceEmail && !hasSourceChat) return;
@@ -277,6 +275,43 @@ export function RoomEmailProvider({
 			store,
 		],
 	);
+	const forwardSource = useCallback(
+		(messageId: string): void => {
+			const message = sourceEmails.sourceMessages.find(
+				(item) => item.id === messageId && !item.excluded,
+			);
+			if (
+				!hasSourceEmail ||
+				!allowedSources.has(messageId) ||
+				!message ||
+				sourceEmails.isSourceLoading ||
+				sourceEmails.sourceError
+			) {
+				toast.error(
+					"This email is not available to forward. Reload the email and try again.",
+				);
+				return;
+			}
+			const draft = store.requestEmailDraft({
+				id: JSON.stringify(["source-forward", roomId, messageId]),
+				mode: "forward",
+				sourceUid: messageId,
+				subject: message.subject || source?.title || "",
+				body: "",
+			});
+			store.selectSourceMessage(messageId);
+			openDraft(draft.seed.id);
+		},
+		[
+			allowedSources,
+			hasSourceEmail,
+			openDraft,
+			roomId,
+			source?.title,
+			sourceEmails,
+			store,
+		],
+	);
 	return (
 		<RoomEmailContext.Provider
 			value={{
@@ -291,12 +326,9 @@ export function RoomEmailProvider({
 				openSource,
 				selectSourceMessage,
 				replyToSource,
+				forwardSource,
 				openDraft,
 				openItem,
-				requestSend: (draft) => {
-					openDraft(draft.seed.id);
-					draft.requestSubmit();
-				},
 			}}
 		>
 			{error && (

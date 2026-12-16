@@ -173,6 +173,12 @@ export interface AbstractPixelMessage {
 		agentRunStatus?: "CANCELLED" | "FAILED";
 		/** Whether that reply holds text the run wrote before it stopped. */
 		agentRunPartialText?: boolean;
+		/**
+		 * On a tool-results message: what the person sent while the agent
+		 * worked and the agent read with those results. Read with the SDK's
+		 * `readAgentSteers`.
+		 */
+		agentSteers?: unknown;
 	};
 	pruneToolsAbove: boolean;
 }

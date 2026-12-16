@@ -105,7 +105,7 @@ export interface TwinFolderAdd {
 	 * Go through the folder that waits, one conversation after another.
 	 *
 	 * @param add - Takes a conversation saved into the page's files: copies it in, or chooses it. It
-	 * resolves to whether it is in, and says nothing of it itself: the run reports once, at its end.
+	 * resolves to whether it is in, and says nothing of one that is: the run reports once, at its end.
 	 */
 	start: (
 		add: (file: ConnectorSavedFile) => Promise<boolean>,

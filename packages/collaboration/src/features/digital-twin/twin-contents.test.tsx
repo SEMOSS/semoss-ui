@@ -1371,15 +1371,79 @@ it("stops a folder's run after the conversation on its way, and counts one that 
 
 	// a conversation that cannot be copied does not stop the rest
 	vi.mocked(toast.success).mockClear();
-	answers.Copy = new Error("The persona is locked.");
+	const full =
+		"A persona can hold up to 100 MB of files, and this one has 12 KB left. Remove files from it to make room.";
+	answers.Copy = new Error(full);
 	await user.click(screen.getByRole("button", { name: "Select All" }));
 	await user.click(await screen.findByRole("button", { name: "Add 2" }));
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		"Could not take the conversations to this persona.",
-		{ description: "2 conversations could not be taken." },
-	);
+	// why, as the run goes, in one toast the next refusal replaces: the report at its end only counts
+	expect(vi.mocked(toast.error).mock.calls).toEqual([
+		...["c-2.md", "c-3.md"].map((name) => [
+			`Could not add "${name}" to this persona.`,
+			{ description: full, id: "twin-add-error" },
+		]),
+		[
+			"Could not take the conversations to this persona.",
+			{ description: "2 conversations could not be taken." },
+		],
+	]);
+	// and it stays under the list once the report has covered that toast
+	expect(screen.getByText(full)).toBeVisible();
 	expect(toast.success).not.toHaveBeenCalled();
+	// until the next folder is picked: that run's line starts clean
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	expect(screen.queryByText(full)).toBeNull();
+});
+
+it("says how full the persona is, grows that by what an add took, and says it again where a folder waits", async () => {
+	offerFolder();
+	const megabyte = 1024 * 1024;
+	answers.WorkMeasureTwinFiles = { used: 60 * megabyte, max: 100 * megabyte };
+	answers.Copy = {
+		targetFilePath: "public/emails/Budget review.md",
+		size: 1.5 * megabyte,
+	};
+	const { user } = renderContents("outlook");
+	expect(await screen.findByText("60.0 MB of 100.0 MB used")).toBeVisible();
+
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
+	// what the copy took, in what says it was added and in how full the persona is
+	await waitFor(() =>
+		expect(toast.success).toHaveBeenCalledWith(
+			'Added "Budget review.md" (1.5 MB) to this persona.',
+		),
+	);
+	expect(
+		screen.getByText('Added "Budget review.md" (1.5 MB) to this persona.'),
+	).toBeVisible();
+	expect(screen.getByText("61.5 MB of 100.0 MB used")).toBeVisible();
+	// and the persona is not read again for it
+	expect(
+		ran().filter((statement) => statement.startsWith("WorkMeasure")),
+	).toHaveLength(1);
+
+	// the window that asks before a folder is taken covers the page, so it says it too
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	const dialog = within(await screen.findByRole("dialog"));
+	expect(dialog.getByText("61.5 MB of 100.0 MB used")).toBeVisible();
+	await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+	// read again with the persona's files; at the limit it says how to make room
+	answers.WorkMeasureTwinFiles = {
+		used: 100 * megabyte,
+		max: 100 * megabyte,
+	};
+	await user.click(
+		within(
+			screen.getByRole("navigation", { name: "What to list" }),
+		).getByRole("button", { name: /^Files/ }),
+	);
+	expect(
+		await screen.findByText(
+			"100.0 MB of 100.0 MB used. Remove files to add more.",
+		),
+	).toBeVisible();
 });
 
 it("ends a folder's run when the Microsoft sign-in is lost, saying how far it got", async () => {
