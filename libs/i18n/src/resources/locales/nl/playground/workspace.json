@@ -168,5 +168,29 @@
 			"newest": "Nieuwste",
 			"edited": "Onlangs bewerkt"
 		}
+	},
+	"routineSchedule": {
+		"saveWhileOff": "Je kunt het schema ook opslaan als deze routine uitstaat.",
+		"pauseToEdit": "Pauzeer deze routine om wijzigingen in het schema op te slaan zolang de configuratie nog niet is voltooid."
+	},
+	"executiveEmail": {
+		"title": "E-mailassistent voor directieleden",
+		"description": "Bekijkt de Outlook-berichten van de afgelopen 24 uur en controleert Verzonden items. Stelt in je eigen stijl alleen antwoorden op voor berichten die nog een reactie van je vragen.",
+		"enable": "E-mailassistent voor directieleden inschakelen",
+		"hint": "Wijzigingen worden automatisch opgeslagen. Antwoorden blijven met de oorspronkelijke conversatie in Concepten in Outlook. Er wordt niets verzonden.",
+		"unavailable": "Verbind je postvak en controleer of de service beschikbaar is voordat je deze routine inschakelt.",
+		"report": "Laatste rapport",
+		"empty": "Je eerste rapport verschijnt hier",
+		"scheduled": "Na elke controle zie je welke berichten een antwoord vroegen, welke concepten zijn opgeslagen en welke berichten zijn overgeslagen.",
+		"disabled": "Kies een planning en schakel de assistent in om je postvak te laten controleren.",
+		"running": "Je postvak wordt gecontroleerd en conceptantwoorden worden opgesteld.",
+		"failed": "De controle van het postvak kon niet worden voltooid"
+	},
+	"personaSearch": {
+		"description": "Beschrijf wat deze persona moet weten. Zoek in Outlook, Teams-chats, OneDrive en Teams-bestanden en kies welke resultaten je wilt toevoegen.",
+		"signIn": "Meld je aan bij Microsoft 365 om de geselecteerde bronnen te doorzoeken.",
+		"searching": "Zoeken in {{source}}",
+		"messageFrom": "Bericht van",
+		"lastChangedBy": "Laatst gewijzigd door"
 	}
 }

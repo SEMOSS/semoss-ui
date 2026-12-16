@@ -6,10 +6,13 @@ import { DelegationReplyCard } from "@/features/delegations/components/delegatio
 import { DelegationRequestCard } from "@/features/delegations/components/delegation-request-card";
 import type { ConversationMessage } from "../types/message";
 import {
+	liveThinkingKey,
 	messagePartBlocks,
 	type OwnedMessagePart,
 	ownedMessageParts,
+	withoutRecoveredFailures,
 } from "../utils/message-presentation";
+import { thinkingStage } from "../utils/thinking-stage";
 import { MessageActions } from "./message-actions";
 import { MessagePart } from "./message-part";
 import { MessageTaskOutcome } from "./message-task-outcome";
@@ -42,6 +45,7 @@ export function MessageTimelineEntry({
 	leadingVisual?: ReactNode;
 }) {
 	const isUser = message.role === "user";
+	const liveThinking = liveThinkingKey(parts);
 	const isFlat = layout === "flat";
 	const isBubble = layout === "bubbles";
 	const isWork = isFlat || isBubble;
@@ -136,34 +140,60 @@ export function MessageTimelineEntry({
 						</div>
 					)}
 					{!isDelegation &&
-						messagePartBlocks(parts).map((block) =>
-							block.type === "tools" ? (
-								<MessageToolActivity
-									key={block.key}
-									items={block.items}
-									agentName={agent.name}
-								/>
-							) : (
-								<div
-									key={block.key}
-									data-scroll-anchor={block.key}
-									className={cn(
-										"max-w-full min-w-0",
-										isBubble &&
-											isUser &&
-											block.item.part.type === "media" &&
-											"bg-background text-foreground rounded-xl p-1",
-									)}
-								>
-									<MessagePart
-										part={block.item.part}
-										role={block.item.message.role}
-										phase={block.item.message.live?.phase}
-										createdAt={block.item.message.createdAt}
+						messagePartBlocks(withoutRecoveredFailures(parts)).map(
+							(block) =>
+								block.type === "tools" ? (
+									<MessageToolActivity
+										key={block.key}
+										items={block.items}
 										agentName={agent.name}
+										liveThinking={liveThinking}
 									/>
-								</div>
-							),
+								) : liveThinking &&
+									block.item.part.type === "thinking" &&
+									block.item.key !== liveThinking ? null : (
+									<div
+										key={block.key}
+										data-scroll-anchor={block.key}
+										className={cn(
+											"max-w-full min-w-0",
+											isBubble &&
+												isUser &&
+												block.item.part.type ===
+													"media" &&
+												"bg-background text-foreground rounded-xl p-1",
+										)}
+									>
+										<MessagePart
+											part={block.item.part}
+											role={block.item.message.role}
+											phase={
+												block.item.message.live?.phase
+											}
+											createdAt={
+												block.item.message.createdAt
+											}
+											agentName={agent.name}
+											keepOpen={
+												block.item.key === liveThinking
+											}
+											stage={
+												block.item.part.type ===
+												"thinking"
+													? thinkingStage(
+															parts.map(
+																({ part }) =>
+																	part,
+															),
+															parts.indexOf(
+																block.item,
+															),
+														)
+													: undefined
+											}
+										/>
+									</div>
+								),
 						)}
 				</div>
 				{message.sentWhileWorking && (

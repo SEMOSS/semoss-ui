@@ -1281,34 +1281,32 @@ describe("RoomComposer", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("rejects attachment count and size violations", async () => {
-		const { rerender } = renderComposer();
+	it("accepts six attachments totaling 30 MiB and rejects one more byte", () => {
+		renderComposer();
 		const input = screen.getByLabelText("Choose attachments");
-		fireEvent.change(input, {
-			target: {
-				files: Array.from(
-					{ length: 6 },
-					(_, index) => new File(["x"], `file-${index}.txt`),
-				),
-			},
-		});
-		expect(screen.getByRole("alert")).toHaveTextContent(
-			"You can attach up to five files.",
-		);
-
-		rerender(
-			<TooltipProvider>
-				<RoomComposer {...defaultProps} />
-			</TooltipProvider>,
+		const files = Array.from(
+			{ length: 5 },
+			(_, index) => new File(["x"], `file-${index}.txt`),
 		);
 		const large = new File(["x"], "large.bin");
-		Object.defineProperty(large, "size", { value: 10 * 1024 * 1024 + 1 });
-		fireEvent.change(screen.getByLabelText("Choose attachments"), {
-			target: { files: [large] },
+		Object.defineProperty(large, "size", {
+			value: 30 * 1024 * 1024 - files.length,
+		});
+		fireEvent.change(input, { target: { files: [...files, large] } });
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(
+			screen.getAllByRole("button", { name: /^Remove / }),
+		).toHaveLength(6);
+
+		fireEvent.change(input, {
+			target: { files: [new File(["x"], "extra.txt")] },
 		});
 		expect(screen.getByRole("alert")).toHaveTextContent(
-			"Each attachment must be 10 MiB or smaller.",
+			"Attachments must total 30 MiB or less.",
 		);
+		expect(
+			screen.queryByRole("button", { name: "Remove extra.txt" }),
+		).toBeNull();
 	});
 
 	it("offers only text-generation models and moves cancellation into the composer", () => {
@@ -1660,6 +1658,34 @@ describe("while the agent works", () => {
 		await write("Use the 2026 numbers");
 		expect(send).toBeEnabled();
 		expect(after).toBeEnabled();
+	});
+
+	it("keeps compaction disabled between queued turns while allowing follow-ups", async () => {
+		const user = userEvent.setup();
+		renderComposer({
+			isRunning: false,
+			isAgentBusy: true,
+			contextUsage: {
+				tokensUsed: 500,
+				contextWindow: 1000,
+				canCompact: true,
+			},
+			onCompact: vi.fn(),
+		});
+		await user.click(
+			screen.getByRole("button", { name: "Context used 50.0%" }),
+		);
+		expect(
+			await screen.findByRole("button", { name: "Compact conversation" }),
+		).toBeDisabled();
+		await user.keyboard("{Escape}");
+		await write("/compact");
+		expect(
+			await screen.findByRole("option", { name: /\/compact/ }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Send After" }),
+		).toBeEnabled();
 	});
 
 	it("sends to the working agent with Enter or Send, and holds a message with Alt+Enter or Send After", async () => {

@@ -11,6 +11,8 @@
 		"selectPlaceholder": "Select a knowledge store"
 	},
 	"selector": {
+		"enableWebSearch": "Enable Websearch",
+		"noOtherTools": "No other tools added.",
 		"search": "Search",
 		"createKnowledgeSource": "Create Knowledge Store",
 		"viewDetails": "View Details",

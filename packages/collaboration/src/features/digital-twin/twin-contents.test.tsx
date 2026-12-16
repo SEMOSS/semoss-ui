@@ -10,15 +10,16 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type {
 	CalendarAgendaViewProps,
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
 	MailboxViewProps,
-	MailListedThread,
+	MailSelectAll,
 } from "@semoss/connectors";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
 import { createInitialCollaborationState } from "@/features/collaboration/state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "@/features/collaboration/state/collaboration-session.context";
@@ -33,13 +34,13 @@ const insight = vi.hoisted(() => ({
 // saving a found item reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 const saveAttachments = vi.hoisted(() => vi.fn());
-// the whole folder the mailbox hands over when its Select All is pressed
+// the selection the mailbox hands over for review
 const folder = vi.hoisted(() => ({
-	found: { folderName: "Project X", threads: [], isCapped: false } as {
-		folderName: string;
-		threads: MailListedThread[];
-		isCapped: boolean;
-	},
+	found: {
+		folderName: "Project X",
+		threads: [],
+		isCapped: false,
+	} as MailSelectAll,
 }));
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -93,7 +94,9 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 						type="button"
 						onClick={() => onSelectAll(folder.found)}
 					>
-						Select All
+						{folder.found.wholeFolders
+							? "Review folders"
+							: "Select All"}
 					</button>
 				)}
 				{/* the calendar's one meeting, marked where the host marks it, and opened: the host says more about it */}
@@ -242,6 +245,9 @@ function renderContents(
 	return { router, user: userEvent.setup() };
 }
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answers = {
 		MyProjects: [{ project_id: "twin-1", project_name: "Robin Twin" }],
@@ -355,7 +361,7 @@ it("opens on the twin's own files, kept to the folder a chat reads, and names ev
 		// no count beside it while nothing waits
 		"Updates",
 		"Find with AI",
-		"Add from my Wiki",
+		"Add from my notes",
 		"Outlook",
 		"Calendar",
 		"Teams chats",
@@ -576,6 +582,64 @@ it("finds what to add from a description, copies an added suggestion into the tw
 	);
 	expect(question()).toHaveValue("The Apollo cutover");
 	expect(found()).toHaveTextContent("Sets the cutover date");
+});
+
+it("searches only Teams files, then copies a suggestion and records its channel drive", async () => {
+	answers.WorkSuggestTwinKnowledge = {
+		suggestions: [
+			{
+				kind: "file",
+				source: "teams-files",
+				id: "budget-review",
+				driveId: "team-drive",
+				title: "Budget review.md",
+				from: "Sam Lee",
+				date: "2026-11-03T09:00:00Z",
+				preview: "General",
+				reason: "Covers the budget",
+			},
+		],
+		notes: [],
+	};
+	answers.Copy = { targetFilePath: "public/files/Budget review.md" };
+	saveItem.mockResolvedValue({
+		path: "Budget review.md",
+		name: "Budget review.md",
+		service: "teams-files",
+		itemKey: "budget-review",
+		driveId: "team-drive",
+	});
+	const { user } = renderContents("find");
+	for (const name of ["Emails", "Teams Chats", "OneDrive"]) {
+		await user.click(await screen.findByRole("checkbox", { name }));
+	}
+	await user.type(
+		screen.getByRole("textbox", { name: "What Should This Persona Know?" }),
+		"Budget",
+	);
+	await user.click(screen.getByRole("button", { name: "Find suggestions" }));
+	const teams = await screen.findByRole("region", {
+		name: /^Teams Channel Files\s*1$/,
+	});
+	expect(ran()).toContain(
+		'WorkSuggestTwinKnowledge(prompt=["Budget"], kinds=["teams-files"]);',
+	);
+	await user.click(
+		within(teams).getByRole("button", { name: "Add Budget review.md" }),
+	);
+	expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
+		kind: "teams-files",
+		itemId: "budget-review",
+		driveId: "team-drive",
+		name: "Budget review.md",
+	});
+	expect(await within(teams).findByText("In This Persona")).toBeVisible();
+	expect(ran()).toContain(
+		'Copy(sourceType=["INSIGHT"], sourceFilePath=["Budget review.md"], target=["twin-1"], targetType=["PROJECT"], targetFilePath=["public/files/Budget review.md"]);',
+	);
+	expect(
+		ran().find((statement) => statement.startsWith("SaveAppAssets(")),
+	).toContain('"drive:budget-review":"team-drive"');
 });
 
 it("marks what the twin already holds when the page opens, and offers a copy the owner deleted again", async () => {
@@ -1055,6 +1119,156 @@ it("takes a whole Outlook folder after a go-ahead: skips what is held, copies ea
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+it("reviews checked folders together and adds their subfolders only after confirmation", async () => {
+	offerFolder();
+	const readWithSubfolders = vi.fn().mockResolvedValue({
+		isCapped: false,
+		threads: [
+			{ conversationId: "c-held" },
+			{ conversationId: "direct" },
+			{ conversationId: "nested" },
+		],
+	});
+	folder.found = {
+		folderName: "Projects and Finance",
+		wholeFolders: true,
+		threads: [{ conversationId: "direct" }],
+		isCapped: false,
+		readWithSubfolders,
+	};
+	const { user } = renderContents("outlook");
+	await user.click(
+		await screen.findByRole("button", { name: "Review folders" }),
+	);
+	const panel = await screen.findByRole("dialog");
+	const dialog = within(panel);
+	expect(panel).toHaveAccessibleDescription(
+		"All conversations in Projects and Finance, regardless of mail filters.",
+	);
+	expect(dialog.getByRole("button", { name: "Add 1" })).toBeEnabled();
+	const include = dialog.getByRole("checkbox", {
+		name: "Include subfolders",
+	});
+	expect(include).not.toBeChecked();
+	expect(readWithSubfolders).not.toHaveBeenCalled();
+	await user.click(include);
+	const add = await dialog.findByRole("button", { name: "Add 2" });
+	expect(panel).toHaveAccessibleDescription(
+		"All conversations in Projects and Finance and their subfolders, regardless of mail filters.",
+	);
+	expect(saveItem).not.toHaveBeenCalled();
+	await user.click(add);
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"direct",
+		"nested",
+	]);
+});
+
+it.each([
+	{ parent: "empty", threads: [] },
+	{ parent: "already held", threads: [{ conversationId: "c-held" }] },
+])(
+	"can add from subfolders when the parent is $parent",
+	async ({ threads }) => {
+		offerFolder();
+		const readWithSubfolders = vi.fn().mockResolvedValue({
+			threads: [
+				{ conversationId: "c-held" },
+				{ conversationId: "nested" },
+			],
+			isCapped: false,
+		});
+		folder.found = { ...folder.found, threads, readWithSubfolders };
+		const { user } = renderContents("outlook");
+		await user.click(
+			await screen.findByRole("button", { name: "Select All" }),
+		);
+		const dialog = within(await screen.findByRole("dialog"));
+		const include = dialog.getByRole("checkbox", {
+			name: "Include subfolders",
+		});
+		expect(include).not.toBeChecked();
+		expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+		expect(readWithSubfolders).not.toHaveBeenCalled();
+
+		await user.click(include);
+		expect(
+			await dialog.findByText(
+				"1 more is already in this persona and is skipped.",
+			),
+		).toBeVisible();
+		expect(saveItem).not.toHaveBeenCalled();
+		await user.click(await dialog.findByRole("button", { name: "Add 1" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(saveItem).toHaveBeenCalledExactlyOnceWith("insight-1", {
+			kind: "email",
+			conversationId: "nested",
+		});
+		expect(copies()).toHaveLength(1);
+	},
+);
+
+it("aborts a pending subfolder preview when its dialog closes", async () => {
+	offerFolder();
+	let finish: () => void;
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	const readWithSubfolders = vi.fn(async (_signal: AbortSignal) => {
+		await pending;
+		return { threads: [{ conversationId: "stale" }], isCapped: false };
+	});
+	folder.found.readWithSubfolders = readWithSubfolders;
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+	const dialog = within(await screen.findByRole("dialog"));
+	await user.click(
+		dialog.getByRole("checkbox", { name: "Include subfolders" }),
+	);
+	expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+	await user.click(dialog.getByRole("button", { name: "Cancel" }));
+	expect(readWithSubfolders.mock.calls[0][0].aborted).toBe(true);
+
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	await act(async () => finish());
+	expect(
+		screen.getByRole("checkbox", { name: "Include subfolders" }),
+	).not.toBeChecked();
+	expect(screen.getByRole("button", { name: "Add 3" })).toBeEnabled();
+	expect(saveItem).not.toHaveBeenCalled();
+});
+
+it("retries a failed subfolder preview and can switch back to the parent before adding", async () => {
+	offerFolder();
+	const readWithSubfolders = vi
+		.fn()
+		.mockRejectedValueOnce(new Error("Folder unavailable"))
+		.mockResolvedValueOnce({
+			threads: [...folder.found.threads, { conversationId: "nested" }],
+			isCapped: false,
+		});
+	folder.found.readWithSubfolders = readWithSubfolders;
+	const { user } = renderContents("outlook");
+	await user.click(await screen.findByRole("button", { name: "Select All" }));
+	const dialog = within(await screen.findByRole("dialog"));
+	const include = dialog.getByRole("checkbox", {
+		name: "Include subfolders",
+	});
+	await user.click(include);
+	expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+	await user.click(await dialog.findByRole("button", { name: "Try Again" }));
+	expect(await dialog.findByRole("button", { name: "Add 4" })).toBeEnabled();
+	await user.click(include);
+	await user.click(dialog.getByRole("button", { name: "Add 3" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"c-1",
+		"c-2",
+		"c-3",
+	]);
+});
+
 it("takes a folder of the Online Archive one email at a time, each by its own id", async () => {
 	offerFolder();
 	// the archive's mail comes without conversations: one entry an email, known by itself
@@ -1157,15 +1371,79 @@ it("stops a folder's run after the conversation on its way, and counts one that 
 
 	// a conversation that cannot be copied does not stop the rest
 	vi.mocked(toast.success).mockClear();
-	answers.Copy = new Error("The persona is locked.");
+	const full =
+		"A persona can hold up to 100 MB of files, and this one has 12 KB left. Remove files from it to make room.";
+	answers.Copy = new Error(full);
 	await user.click(screen.getByRole("button", { name: "Select All" }));
 	await user.click(await screen.findByRole("button", { name: "Add 2" }));
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		"Could not take the conversations to this persona.",
-		{ description: "2 conversations could not be taken." },
-	);
+	// why, as the run goes, in one toast the next refusal replaces: the report at its end only counts
+	expect(vi.mocked(toast.error).mock.calls).toEqual([
+		...["c-2.md", "c-3.md"].map((name) => [
+			`Could not add "${name}" to this persona.`,
+			{ description: full, id: "twin-add-error" },
+		]),
+		[
+			"Could not take the conversations to this persona.",
+			{ description: "2 conversations could not be taken." },
+		],
+	]);
+	// and it stays under the list once the report has covered that toast
+	expect(screen.getByText(full)).toBeVisible();
 	expect(toast.success).not.toHaveBeenCalled();
+	// until the next folder is picked: that run's line starts clean
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	expect(screen.queryByText(full)).toBeNull();
+});
+
+it("says how full the persona is, grows that by what an add took, and says it again where a folder waits", async () => {
+	offerFolder();
+	const megabyte = 1024 * 1024;
+	answers.WorkMeasureTwinFiles = { used: 60 * megabyte, max: 100 * megabyte };
+	answers.Copy = {
+		targetFilePath: "public/emails/Budget review.md",
+		size: 1.5 * megabyte,
+	};
+	const { user } = renderContents("outlook");
+	expect(await screen.findByText("60.0 MB of 100.0 MB used")).toBeVisible();
+
+	await user.click(screen.getByRole("button", { name: "Save to Persona" }));
+	// what the copy took, in what says it was added and in how full the persona is
+	await waitFor(() =>
+		expect(toast.success).toHaveBeenCalledWith(
+			'Added "Budget review.md" (1.5 MB) to this persona.',
+		),
+	);
+	expect(
+		screen.getByText('Added "Budget review.md" (1.5 MB) to this persona.'),
+	).toBeVisible();
+	expect(screen.getByText("61.5 MB of 100.0 MB used")).toBeVisible();
+	// and the persona is not read again for it
+	expect(
+		ran().filter((statement) => statement.startsWith("WorkMeasure")),
+	).toHaveLength(1);
+
+	// the window that asks before a folder is taken covers the page, so it says it too
+	await user.click(screen.getByRole("button", { name: "Select All" }));
+	const dialog = within(await screen.findByRole("dialog"));
+	expect(dialog.getByText("61.5 MB of 100.0 MB used")).toBeVisible();
+	await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+	// read again with the persona's files; at the limit it says how to make room
+	answers.WorkMeasureTwinFiles = {
+		used: 100 * megabyte,
+		max: 100 * megabyte,
+	};
+	await user.click(
+		within(
+			screen.getByRole("navigation", { name: "What to list" }),
+		).getByRole("button", { name: /^Files/ }),
+	);
+	expect(
+		await screen.findByText(
+			"100.0 MB of 100.0 MB used. Remove files to add more.",
+		),
+	).toBeVisible();
 });
 
 it("ends a folder's run when the Microsoft sign-in is lost, saying how far it got", async () => {

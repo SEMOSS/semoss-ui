@@ -7,13 +7,14 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type {
 	ConnectorSavedItemsProps,
 	ConnectorViewerProps,
 	ConnectorViewerService,
 	MailboxViewProps,
 } from "@semoss/connectors";
+import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { toast } from "@semoss/ui/next";
 import { clearTwinCreateDraft } from "./twin-create-draft";
 import { TwinCreateWizard } from "./twin-create-wizard";
@@ -28,6 +29,7 @@ const uploadToPage = vi.hoisted(() => vi.fn());
 // saving a found item reads the owner's Microsoft 365, which is the library's own to do
 const saveItem = vi.hoisted(() => vi.fn());
 const saveAttachments = vi.hoisted(() => vi.fn());
+const readWithSubfolders = vi.hoisted(() => vi.fn());
 
 vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
@@ -85,6 +87,7 @@ vi.mock("@semoss/connectors", async (importOriginal) => {
 										{ conversationId: "c-2" },
 									],
 									isCapped: false,
+									readWithSubfolders,
 								})
 							}
 						>
@@ -153,6 +156,9 @@ const copies = (): string[] =>
 		.map(([statement]) => String(statement))
 		.filter((statement) => statement.startsWith("Copy("));
 
+beforeAll(async () => {
+	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
+});
 beforeEach(() => {
 	answers = {
 		AddDigitalTwin: "twin-1",
@@ -1024,8 +1030,14 @@ it("keeps instructions an owner wrote whichever way the persona switch is, and s
 	expect(reviewOf("Instructions")).toHaveTextContent("None");
 });
 
-it("chooses a whole Outlook folder for the new persona after a go-ahead, to be copied when it is created", async () => {
+it("chooses an Outlook folder and its subfolders for the new persona, to be copied when it is created", async () => {
 	const said = vi.spyOn(toast, "success").mockImplementation(() => "");
+	readWithSubfolders.mockResolvedValue({
+		threads: ["c-1", "c-2", "nested"].map((conversationId) => ({
+			conversationId,
+		})),
+		isCapped: false,
+	});
 	saveItem.mockImplementation(
 		async (_insightId: string, item: { conversationId: string }) => ({
 			path: `${item.conversationId}.md`,
@@ -1042,14 +1054,23 @@ it("chooses a whole Outlook folder for the new persona after a go-ahead, to be c
 			name: "Choose 2 Conversations for the New Persona?",
 		}),
 	);
+	expect(readWithSubfolders).not.toHaveBeenCalled();
+	await user.click(
+		dialog.getByRole("checkbox", { name: "Include subfolders" }),
+	);
 	expect(saveItem).not.toHaveBeenCalled();
-	await user.click(dialog.getByRole("button", { name: "Choose 2" }));
+	await user.click(await dialog.findByRole("button", { name: "Choose 3" }));
 	await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	// each is in the page's files, waiting with what was picked one by one; nothing is created yet
-	expect(place(/What you chose/)).toHaveTextContent("2");
+	expect(place(/What you chose/)).toHaveTextContent("3");
+	expect(saveItem.mock.calls.map(([, item]) => item.conversationId)).toEqual([
+		"c-1",
+		"c-2",
+		"nested",
+	]);
 	expect(ran()).not.toContain("AddDigitalTwin");
 	expect(said).toHaveBeenCalledExactlyOnceWith(
-		"Chose 2 conversations for the new persona. They are added when the new persona is created.",
+		"Chose 3 conversations for the new persona. They are added when the new persona is created.",
 		{ description: undefined },
 	);
 	said.mockRestore();

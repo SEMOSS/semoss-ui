@@ -1,10 +1,10 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import type { FileItem } from "@semoss/shared";
+import type { TwinFile } from "./api/digital-twin";
 import { TwinDocumentLibrary } from "./twin-document-library";
 
-const documents: FileItem[] = [
+const documents: TwinFile[] = [
 	{
 		name: "Brief.pdf",
 		path: "/files/Legal/Brief.pdf",
@@ -18,7 +18,7 @@ const documents: FileItem[] = [
 	},
 ];
 
-function renderLibrary(files: FileItem[] = documents) {
+function renderLibrary(files: TwinFile[] = documents) {
 	const props = {
 		twin: { id: "twin-1", name: "Robin Twin" },
 		files,
@@ -45,6 +45,21 @@ it("orders real files by the server's modification date and opens the selected c
 	rows[0].focus();
 	await user.keyboard("{Enter}");
 	expect(onOpen).toHaveBeenCalledExactlyOnceWith(documents[2]);
+});
+
+it("says how much each document holds, an empty one too, and nothing for one the server did not count", () => {
+	renderLibrary([
+		{ name: "Deck.pptx", path: "/files/Deck.pptx", size: 1572864 },
+		{ name: "Empty.txt", path: "/files/Empty.txt", size: 0 },
+		{ name: "Notes.md", path: "/Notes.md" },
+	]);
+	const row = (name: RegExp) => screen.getByRole("button", { name });
+	// with a space that does not break, so a narrow row keeps the number and its unit on one line
+	expect(row(/^Deck\.pptx/).textContent).toContain("1.5\u00A0MB");
+	expect(row(/^Empty\.txt/).textContent).toContain("0\u00A0B");
+	expect(row(/^Notes\.md/)).toHaveAccessibleName(
+		/^Notes\.md\s*Library root$/,
+	);
 });
 
 it("combines folder filters with filename or location searches and resets both when nothing matches", async () => {

@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
 import { RoutineChatButton } from "./routine-chat-button";
-import { AGENDA_RESULT_COPY, INBOX_RESULT_COPY } from "./routine-copy";
+import { INBOX_RESULT_COPY } from "./routine-copy";
 import { RoutineResult } from "./routine-result";
 import type { RoutineStatus } from "./routine-schema";
 
@@ -15,6 +15,7 @@ const service = vi.hoisted(() => ({
 }));
 
 vi.mock("@semoss/sdk/react", () => ({
+	useConfig: (select: (state: object) => unknown) => select({}),
 	useInsight: () => ({ actions: service.actions }),
 }));
 vi.mock("./api/open-routine-room", () => ({
@@ -60,7 +61,7 @@ afterEach(() => {
 });
 
 describe("RoutineChatButton", () => {
-	it.each(["inbox-daily-brief", "weekly-meeting-agendas"] as const)(
+	it.each(["inbox-daily-brief", "executive-email-assistant"] as const)(
 		"opens %s once while pending, then navigates and refreshes history",
 		async (routineId) => {
 			const user = userEvent.setup();
@@ -157,17 +158,14 @@ describe("RoutineChatButton", () => {
 });
 
 describe("RoutineResult chat availability", () => {
-	it.each([
-		["inbox-daily-brief", INBOX_RESULT_COPY],
-		["weekly-meeting-agendas", AGENDA_RESULT_COPY],
-	] as const)(
+	it.each(["inbox-daily-brief", "executive-email-assistant"] as const)(
 		"opens the displayed %s output with only Ask Your Digital Twin",
-		async (id, copy) => {
+		async (id) => {
 			const user = userEvent.setup();
 			render(
 				<MemoryRouter>
 					<RoutineResult
-						copy={copy}
+						copy={INBOX_RESULT_COPY}
 						routine={{
 							id,
 							enabled: true,
