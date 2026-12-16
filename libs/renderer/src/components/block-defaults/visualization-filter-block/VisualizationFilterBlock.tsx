@@ -1,12 +1,12 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect, useState } from "react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { useBlock, useBlocks } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
-import { FilterChecklistComponent } from "./ModularFilterComponents/FilterChecklistComponent";
-import { FilterDropdownComponent } from "./ModularFilterComponents/FilterDropdownComponent";
-import { FilterMultiselectComponent } from "./ModularFilterComponents/FilterMultiselectComponent";
-import { FilterSliderComponent } from "./ModularFilterComponents/FilterSliderComponent";
+import FilterChecklistComponent from "./ModularFilterComponents/FilterChecklistComponent";
+import FilterDropdownComponent from "./ModularFilterComponents/FilterDropdownComponent";
+import FilterMultiselectComponent from "./ModularFilterComponents/FilterMultiselectComponent";
+import FilterSliderComponent from "./ModularFilterComponents/FilterSliderComponent";
 
 export interface VisualizationFilterBlockDef
 	extends BlockDef<"visualization-filter"> {
@@ -52,7 +52,7 @@ export const VisualizationFilterBlock: BlockComponent = observer(({ id }) => {
 	const mode = data.displayType.toLowerCase();
 	const handleApply = async (selected, type?: string) => {
 		if (selected.length === 0) {
-			toast.add({ title: "No options selected.", type: "warning" });
+			toast.warning("No options selected.");
 			return;
 		}
 		//set initial value of valuesString -- will change based off mode and array length
@@ -74,10 +74,9 @@ export const VisualizationFilterBlock: BlockComponent = observer(({ id }) => {
 			// biome-ignore lint/correctness/noUnusedVariables: <use error as needed>
 		} catch (error) {
 			// If an error occurs, notify the user with an error message
-			toast.add({
-				title: "Invalid response or errors found while applying the filter.",
-				type: "error",
-			});
+			toast.error(
+				"Invalid response or errors found while applying the filter.",
+			);
 		}
 
 		if (type === "slider") {
@@ -106,10 +105,9 @@ export const VisualizationFilterBlock: BlockComponent = observer(({ id }) => {
 			// biome-ignore lint/correctness/noUnusedVariables: <use as needed>
 		} catch (error) {
 			// If an error occurs, notify the user with an error message
-			toast.add({
-				title: "Invalid response or errors found while applying the filter.",
-				type: "error",
-			});
+			toast.error(
+				"Invalid response or errors found while applying the filter.",
+			);
 		}
 	};
 
@@ -148,10 +146,9 @@ export const VisualizationFilterBlock: BlockComponent = observer(({ id }) => {
 			}
 		} catch (error) {
 			// If an error occurs, notify the user with an error message
-			toast.add({
-				title: `Invalid response or errors found while fetching options. ${error}`,
-				type: "error",
-			});
+			toast.error(
+				`Invalid response or errors found while fetching options. ${error}`,
+			);
 		}
 	};
 	return (
@@ -161,9 +158,9 @@ export const VisualizationFilterBlock: BlockComponent = observer(({ id }) => {
 			}}
 			{...attrs}
 		>
-			<div className="border-border flex flex-col items-center justify-center gap-[10px] self-stretch rounded border p-0.5">
+			<div className="flex flex-col items-center justify-center gap-[10px] self-stretch rounded border border-border p-0.5">
 				<div className="flex h-10 shrink-0 items-center gap-[10px] self-stretch rounded-sm bg-[#F5F9FE] px-[10px]">
-					<p className="text-base font-semibold">
+					<p className="font-semibold text-base">
 						{data.showPanelTitle ? `Filter by ${data.column}` : ""}
 					</p>
 				</div>

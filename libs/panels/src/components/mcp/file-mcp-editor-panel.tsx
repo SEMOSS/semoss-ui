@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
+import { Muted, Spinner, toast } from "@semoss/ui/next";
 import type {
 	WorkbenchPanelConfig,
 	WorkbenchPanelProps,
@@ -73,12 +71,9 @@ const FileMcpEditorPanel = ({ id }: WorkbenchPanelProps) => {
 					JSON.stringify(data, null, 2),
 				),
 			);
-			toast.add({
-				type: "success",
-				title: "Successfully saved MCP tools",
-			});
+			toast.success("Successfully saved MCP tools");
 		} catch (error) {
-			toast.add({ type: "error", title: "Error saving MCP tools" });
+			toast.error("Error saving MCP tools");
 			console.error(error);
 		} finally {
 			setIsSaving(false);
@@ -90,7 +85,7 @@ const FileMcpEditorPanel = ({ id }: WorkbenchPanelProps) => {
 	// state -- every other branch requires `access.status === "ready"` -- so a
 	// full-size gate fills the column without a flex override.
 	return (
-		<div className="bg-background relative flex h-full w-full flex-col gap-1.5 overflow-hidden py-1">
+		<div className="relative flex h-full w-full flex-col gap-1.5 overflow-hidden bg-background py-1">
 			{access.status === "loading" && (
 				<WorkbenchPanelLoading label="Loading resource access" />
 			)}

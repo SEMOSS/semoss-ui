@@ -1,18 +1,17 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { canChooseAgentMode } from "@/features/conversation/agent-mode-choice";
 import { useRoot } from "@/hooks/use-root";
 import { InitializedLayout } from "./initialized-layout";
-import { RootLayout } from "./root-layout";
 
 const sdk = vi.hoisted(() => ({
 	status: "AUTHENTICATED" as string,
 	theme: null as Record<string, unknown> | null,
 }));
 vi.mock("@semoss/sdk/react", () => ({
-	useConfig: <T,>(
-		selector: (state: { config: unknown; theme: unknown }) => T,
-	) => selector({ config: {}, theme: sdk.theme }),
+	useConfig: <T,>(selector: (state: { theme: unknown }) => T) =>
+		selector({ theme: sdk.theme }),
 	useSession: <T,>(selector: (state: { status: string }) => T) =>
 		selector({ status: sdk.status }),
 }));
@@ -27,81 +26,64 @@ afterEach(() => {
 
 function RootConsumer() {
 	const { root } = useRoot();
-	return <h1>{root.theme.brand.name}</h1>;
+	return (
+		<>
+			<h1>{root.theme.name || "Default Playground"}</h1>
+			<output>
+				{String(canChooseAgentMode(root.theme.featureFlags))}
+			</output>
+		</>
+	);
+}
+
+function renderPlayground() {
+	const router = createMemoryRouter([
+		{
+			element: <InitializedLayout />,
+			children: [{ path: "/", element: <RootConsumer /> }],
+		},
+	]);
+	render(<RouterProvider router={router} />);
 }
 
 describe("Playground initialization", () => {
 	it("mounts its provider using defaults when no custom theme exists", () => {
-		render(
-			<RootLayout>
-				<RootConsumer />
-			</RootLayout>,
-		);
-		expect(
-			screen.getByRole("heading", { name: "Playground" }),
-		).toBeVisible();
-	});
-	it("resets a theme from before version 1 to the defaults", () => {
-		sdk.theme = { playground: { name: "Team Playground" } };
-		render(
-			<RootLayout>
-				<RootConsumer />
-			</RootLayout>,
-		);
-		expect(
-			screen.getByRole("heading", { name: "Playground" }),
-		).toBeVisible();
+		renderPlayground();
+		expect(screen.getByRole("heading")).toBeVisible();
+		expect(screen.getByRole("status")).toHaveTextContent("false");
 	});
 	it("uses defaults when the server theme has no playground entry", () => {
-		sdk.theme = { version: 1, client: { brand: { name: "Client" } } };
-		render(
-			<RootLayout>
-				<RootConsumer />
-			</RootLayout>,
-		);
+		sdk.theme = { client: { name: "Client" } };
+		renderPlayground();
 		expect(
 			screen.queryByRole("heading", { name: "Client" }),
 		).not.toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent("false");
 	});
-	it("continues to apply the configured Playground theme", () => {
+	it("applies the configured Playground theme and agent mode choice", () => {
 		sdk.theme = {
-			version: 1,
-			playground: { brand: { name: "Team Playground" } },
+			playground: {
+				name: "Team Playground",
+				featureFlags: { enableAgentHarness: true },
+			},
 		};
-		render(
-			<RootLayout>
-				<RootConsumer />
-			</RootLayout>,
-		);
+		renderPlayground();
 		expect(
 			screen.getByRole("heading", { name: "Team Playground" }),
 		).toBeVisible();
+		expect(screen.getByRole("status")).toHaveTextContent("true");
 	});
 	it("waits for the session before rendering any route", () => {
 		sdk.status = "INITIALIZING";
-		const router = createMemoryRouter([
-			{
-				element: <InitializedLayout />,
-				children: [{ path: "/", element: <h1>Route</h1> }],
-			},
-		]);
-		render(<RouterProvider router={router} />);
+		renderPlayground();
 		expect(screen.queryByRole("heading")).not.toBeInTheDocument();
 	});
 	it.each(["UNAUTHENTICATED", "AUTHENTICATED", "ERROR"])(
 		"renders the routes once the session is %s",
 		(status) => {
 			sdk.status = status;
-			const router = createMemoryRouter([
-				{
-					element: <InitializedLayout />,
-					children: [{ path: "/", element: <h1>Route</h1> }],
-				},
-			]);
-			render(<RouterProvider router={router} />);
-			expect(
-				screen.getByRole("heading", { name: "Route" }),
-			).toBeVisible();
+			renderPlayground();
+			expect(screen.getByRole("heading")).toBeVisible();
 		},
 	);
 });

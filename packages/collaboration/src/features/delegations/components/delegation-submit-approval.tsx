@@ -1,9 +1,12 @@
 import { FileText, X } from "lucide-react";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { Textarea } from "@semoss/ui/textarea";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Spinner,
+	Textarea,
+} from "@semoss/ui/next";
 import { asString } from "@semoss/utility";
 import type { ConversationTool } from "@/features/messages/types/message";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
@@ -95,7 +98,7 @@ export function DelegationSubmitApproval({
 								<button
 									type="button"
 									title="Open to check before sending"
-									className="bg-background hover:bg-accent flex w-full items-center gap-2 rounded-md border px-2 py-1 text-start"
+									className="flex w-full items-center gap-2 rounded-md border bg-background px-2 py-1 text-start hover:bg-accent"
 									onClick={() =>
 										openFile(
 											file,
@@ -107,7 +110,7 @@ export function DelegationSubmitApproval({
 										aria-hidden="true"
 										className="size-3.5 shrink-0"
 									/>
-									<span className="min-w-0 flex-1 font-mono wrap-break-word">
+									<span className="wrap-break-word min-w-0 flex-1 font-mono">
 										{file}
 									</span>
 								</button>

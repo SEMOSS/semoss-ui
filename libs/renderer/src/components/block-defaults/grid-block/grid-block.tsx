@@ -7,22 +7,20 @@ import {
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
+} from "@semoss/ui/next";
 import { getContextMenuPosition } from "@/components/shared/common";
 import { useBlock, useFrame, useFrameHeaders } from "../../../hooks";
 import type { BlockComponent, BlockDef } from "../../../store";
@@ -413,8 +411,8 @@ export const GridBlock: BlockComponent = observer(({ id }) => {
 				)}
 
 				{/* Table */}
-				<div className="relative flex-1 overflow-hidden [&_[data-slot=table-container]]:h-full">
-					<Table className="min-w-full">
+				<div className="relative flex-1 overflow-hidden">
+					<Table className="min-w-full" wrapperClassName="h-full">
 						<TableHeader>
 							<TableRow className="hover:bg-transparent">
 								{columnsToDisplay.map((col) => {
@@ -430,7 +428,7 @@ export const GridBlock: BlockComponent = observer(({ id }) => {
 									return (
 										<TableHead
 											key={col.name}
-											className="bg-background sticky top-0 z-10 cursor-pointer select-none"
+											className="sticky top-0 z-10 cursor-pointer select-none bg-background"
 											style={{
 												height: 50,
 												padding: 0,
@@ -602,7 +600,7 @@ export const GridBlock: BlockComponent = observer(({ id }) => {
 					</Table>
 					{sortedRows.length === 0 && (
 						<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-							<span className="text-muted-foreground text-lg">
+							<span className="text-lg text-muted-foreground">
 								No rows
 							</span>
 						</div>

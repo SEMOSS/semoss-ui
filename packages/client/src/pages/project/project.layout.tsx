@@ -2,8 +2,7 @@ import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
 import { useConfig } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { LoadingScreen } from "@semoss/ui/loading-screen";
-import { Spinner } from "@semoss/ui/spinner";
+import { LoadingScreen, Spinner } from "@semoss/ui/next";
 import { ResourceNotFound } from "@/components/common/resource-not-found";
 import {
 	ProjectContext,

@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { z } from "@semoss/ui/form";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import { P } from "@semoss/ui/typography";
+import { P, RadioGroup, RadioGroupItem, z } from "@semoss/ui/next";
 import type { DialsStep as DialsStepData } from "../api/persona-interview";
 
 const STOPS = [1, 2, 3, 4, 5];
@@ -41,16 +39,16 @@ export function DialsStep({ step, initial, onChange }: DialsStepProps) {
 				return (
 					<div
 						key={dial.key}
-						className="bg-card flex min-w-0 flex-col gap-3 rounded-xl border p-4"
+						className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4"
 					>
-						<div className="flex items-center justify-between gap-4 text-sm font-medium">
+						<div className="flex items-center justify-between gap-4 font-medium text-sm">
 							<span>{dial.left}</span>
 							<span>{dial.right}</span>
 						</div>
 						<RadioGroup
 							aria-label={`${dial.left} to ${dial.right}`}
 							value={String(value)}
-							className="before:bg-border relative flex items-center justify-between gap-0 before:absolute before:inset-x-3 before:h-px"
+							className="relative flex items-center justify-between gap-0 before:absolute before:inset-x-3 before:h-px before:bg-border"
 							onValueChange={(next) => {
 								const moved = {
 									...values,
@@ -65,17 +63,17 @@ export function DialsStep({ step, initial, onChange }: DialsStepProps) {
 									key={stop}
 									value={String(stop)}
 									aria-label={`${stop} of 5, from ${dial.left} to ${dial.right}`}
-									className="bg-background data-checked:border-primary data-checked:bg-primary relative size-7 transition-transform data-checked:scale-110 pointer-coarse:size-9"
+									className="relative pointer-coarse:size-9 size-7 bg-background transition-transform data-[state=checked]:scale-110 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
 								/>
 							))}
 						</RadioGroup>
-						<div className="bg-muted flex flex-col gap-1 rounded-lg p-3">
+						<div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
 							<span className="text-muted-foreground text-xs">
 								{dial.about}
 							</span>
 							<P
 								aria-live="polite"
-								className="text-sm wrap-anywhere"
+								className="wrap-anywhere text-sm"
 							>
 								{dial.samples[value - 1]}
 							</P>

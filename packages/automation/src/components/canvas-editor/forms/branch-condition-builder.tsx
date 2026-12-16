@@ -5,18 +5,20 @@ import {
 	Trash2,
 	TriangleAlert,
 } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Field, FieldLabel } from "@semoss/ui/field";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	Field,
+	FieldLabel,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Small } from "@semoss/ui/typography";
+	Small,
+} from "@semoss/ui/next";
 import type { AutomationBranchClause } from "../../../domain/automation-workflow.types";
 import {
 	BRANCH_CONDITION_OPERATORS,
@@ -53,9 +55,9 @@ export function BranchConditionBuilder({
 }: BranchConditionBuilderProps) {
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="bg-secondary border-edge rounded-2xl border px-3 py-2.5">
-				<p className="text-sm font-medium">Choose which path runs</p>
-				<p className="text-muted-foreground mt-0.5 text-xs">
+			<div className="rounded-lg border bg-muted/30 px-3 py-2.5">
+				<p className="font-medium text-sm">Choose which path runs</p>
+				<p className="mt-0.5 text-muted-foreground text-xs">
 					Paths are checked from top to bottom. The first match
 					continues from its numbered output on the canvas.
 				</p>
@@ -96,16 +98,15 @@ export function BranchConditionBuilder({
 					readOnly={readOnly}
 				/>
 			))}
-			<div className="bg-secondary border-edge flex items-start gap-3 rounded-2xl border border-dashed px-3 py-2.5">
-				<Badge
-					variant="secondary"
-					className="size-6 px-0 font-semibold"
+			<div className="flex items-start gap-3 rounded-lg border border-dashed bg-muted/20 px-3 py-2.5">
+				<span
+					className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-muted-foreground text-xs"
 					aria-hidden="true"
 				>
 					E
-				</Badge>
+				</span>
 				<div>
-					<p className="text-sm font-medium">Else path</p>
+					<p className="font-medium text-sm">Else path</p>
 					<p className="text-muted-foreground text-xs">
 						Runs when none of the paths above match.
 					</p>
@@ -162,18 +163,17 @@ function BranchClauseEditor({
 	}) => onChange(generateBranchCondition(next));
 
 	return (
-		<div className="bg-secondary border-edge flex flex-col gap-3 rounded-2xl border p-3">
+		<div className="flex flex-col gap-3 rounded-lg border bg-card p-3">
 			<div className="flex items-start justify-between gap-2">
 				<div className="flex items-center gap-2">
-					<Badge
-						variant="secondary"
-						className="size-6 px-0 font-semibold"
+					<span
+						className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary text-xs"
 						aria-hidden="true"
 					>
 						{index + 1}
-					</Badge>
+					</span>
 					<div>
-						<p className="text-sm font-medium">{label}</p>
+						<p className="font-medium text-sm">{label}</p>
 						<p className="text-muted-foreground text-xs">
 							{index === 0
 								? "Checked first"
@@ -212,7 +212,7 @@ function BranchClauseEditor({
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="text-muted-foreground hover:text-destructive size-7"
+							className="size-7 text-muted-foreground hover:text-destructive"
 							onClick={onRemove}
 							disabled={clauseCount === 1}
 							aria-label={`Remove ${label}`}
@@ -251,7 +251,6 @@ function BranchClauseEditor({
 						</FieldLabel>
 						<Select
 							value={parsed.operator}
-							items={BRANCH_CONDITION_OPERATORS}
 							onValueChange={(operator) =>
 								updateParsed({
 									...parsed,
@@ -291,8 +290,8 @@ function BranchClauseEditor({
 						upstreamVars={upstreamVars}
 						readOnly={readOnly}
 					/>
-					<Small className="bg-secondary rounded-xl px-2.5 py-2 text-xs">
-						<span className="text-foreground font-medium">
+					<Small className="rounded-md bg-primary/5 px-2.5 py-2 text-xs">
+						<span className="font-medium text-primary">
 							When matched:
 						</span>{" "}
 						continue from <strong>{label}</strong> on the canvas.

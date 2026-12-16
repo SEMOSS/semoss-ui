@@ -11,15 +11,15 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { Button } from "@semoss/ui/button";
-import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
 import {
+	Button,
+	cn,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-} from "@semoss/ui/resizable";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	toast,
+	useIsMobile,
+} from "@semoss/ui/next";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import { agentImageUrl } from "@/features/agents/api/agent-image";
 import { CollaborationHeaderLayoutContext } from "@/features/collaboration/components/collaboration-header.context";
@@ -363,11 +363,7 @@ export function RoomWorkspace({
 					isSample: roomSnapshot?.source?.kind === "sample",
 				},
 			});
-			toast.add({
-				type: "success",
-				title: "Saved to memory",
-				description: remembered,
-			});
+			toast.success("Saved to memory", { description: remembered });
 			return Promise.resolve();
 		}
 		setResumeSignal((value) => value + 1);
@@ -417,6 +413,13 @@ export function RoomWorkspace({
 							<RoomAgentLine
 								name={agent.name}
 								about={aboutAgent}
+							/>
+						}
+						headerAgentDetails={
+							<RoomAgentLine
+								name={agent.name}
+								about={aboutAgent}
+								part="details"
 							/>
 						}
 						thread={thread}
@@ -591,6 +594,14 @@ export function RoomWorkspace({
 								agent={agent}
 								isSubmitting={isSending}
 								isRunning={isRunning}
+								queue={roomSession?.queue ?? undefined}
+								// not while a turn's first message is on its way: it has no run yet
+								isAgentBusy={
+									Boolean(roomSession) &&
+									!roomSnapshot?.turn.isSubmitting &&
+									(isRunning ||
+										Boolean(roomSnapshot?.turn.hasQueued))
+								}
 								isCancelling={isCancelling}
 								modelId={modelId}
 								modelName={modelName}
@@ -653,7 +664,15 @@ export function RoomWorkspace({
 									!isToolWorkbenchOpen && "hidden",
 								)}
 							>
-								<ToolWorkbench isSidebarOnly={isSidebarOnly} />
+								<aside
+									hidden={!isToolWorkbenchOpen}
+									aria-label="Tool workbench"
+									className="bg-background relative size-full min-h-0"
+								>
+									<ToolWorkbench
+										isSidebarOnly={isSidebarOnly}
+									/>
+								</aside>
 							</ResizablePanel>
 						</>
 					)}

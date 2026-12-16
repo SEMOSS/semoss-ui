@@ -7,15 +7,17 @@ import {
 	type BlockDef,
 	type ListenerActions,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { DialogFooter, DialogHeader, DialogTitle } from "@semoss/ui/dialog";
 import {
+	Button,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import {
 	BlockEventNameSelector,
@@ -104,7 +106,7 @@ export const ListenerActionOverlay = observer(
 		return (
 			<>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{`${isNewAction ? "Add" : "Edit"} ${listener}`}
 					</DialogTitle>
 				</DialogHeader>
@@ -115,16 +117,6 @@ export const ListenerActionOverlay = observer(
 						control={control}
 						render={({ field }) => (
 							<Select
-								items={[
-									ActionMessages.RUN_NOTEBOOK,
-									ActionMessages.RUN_CELL,
-									ActionMessages.DISPATCH_EVENT,
-									ActionMessages.DISPATCH_OPEN_EVENT,
-									ActionMessages.MODIFY_VARIABLE,
-								].map((action) => ({
-									value: action,
-									label: ACTIONS_DISPLAY[action],
-								}))}
 								value={field.value || ""}
 								onValueChange={(newMessage: ActionMessages) => {
 									const defaultValues =

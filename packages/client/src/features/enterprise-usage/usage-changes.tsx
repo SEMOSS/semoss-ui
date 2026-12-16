@@ -1,18 +1,24 @@
 import { PanelRightOpen } from "lucide-react";
 import { useRef, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Card, CardContent } from "@semoss/ui/card";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	Card,
+	CardContent,
+	H3,
+	Muted,
+	P,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H3, Muted, P } from "@semoss/ui/typography";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { formatAuditTime } from "@/api/audit-trail";
 import {
 	logQuery,
@@ -145,7 +151,7 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 						<Card key={kpi.key} className="gap-0 py-0 shadow-none">
 							<CardContent className="space-y-1 p-3">
 								<Muted className="text-xs">{kpi.label}</Muted>
-								<P className="text-xl font-semibold tabular-nums">
+								<P className="font-bold text-xl tabular-nums">
 									{formatMetric(numeric(summaryRow, kpi.key))}
 								</P>
 								<Muted className="text-xs">
@@ -170,9 +176,12 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 						aria-label="Access, Setting And Usage Limit Events"
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling of the bounded table requires a focus target.
 						tabIndex={0}
-						className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
+						className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
 					>
-						<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
+						<Table
+							wrapperClassName="overflow-visible"
+							className="text-xs [&_td]:py-1 [&_th]:h-8"
+						>
 							<TableHeader>
 								<TableRow>
 									{[
@@ -258,34 +267,30 @@ export function UsageChanges({ filters }: UsageChangesProps) {
 											</TableCell>
 											<TableCell className="text-center">
 												<Tooltip
-													disableHoverablePopup={
+													disableHoverableContent={
 														false
 													}
 												>
-													<TooltipTrigger
-														render={
-															<Button
-																variant="ghost"
-																size="icon-sm"
-																className="text-muted-foreground hover:text-foreground"
-																aria-label={`View Event Details: ${eventId}`}
-																aria-haspopup="dialog"
-																onClick={(
-																	event,
-																) => {
-																	trigger.current =
-																		event.currentTarget;
-																	setSelection(
-																		{
-																			source: "audit",
-																			row,
-																		},
-																	);
-																}}
-															/>
-														}
-													>
-														<PanelRightOpen aria-hidden="true" />
+													<TooltipTrigger asChild>
+														<Button
+															variant="ghost"
+															size="icon-sm"
+															className="text-muted-foreground hover:text-foreground"
+															aria-label={`View Event Details: ${eventId}`}
+															aria-haspopup="dialog"
+															onClick={(
+																event,
+															) => {
+																trigger.current =
+																	event.currentTarget;
+																setSelection({
+																	source: "audit",
+																	row,
+																});
+															}}
+														>
+															<PanelRightOpen aria-hidden="true" />
+														</Button>
 													</TooltipTrigger>
 													<TooltipContent
 														side="left"

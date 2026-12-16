@@ -1,6 +1,10 @@
-import { FieldGroup } from "@semoss/ui/field";
-import { FormInput, FormSelect, useFormContext } from "@semoss/ui/form";
-import { SelectItem } from "@semoss/ui/select";
+import {
+	FieldGroup,
+	FormInput,
+	FormSelect,
+	SelectItem,
+	useFormContext,
+} from "@semoss/ui/next";
 
 /** The local run time and IANA time zone fields of a routine form. */
 export function RoutineTimeFields() {
@@ -21,14 +25,7 @@ export function RoutineTimeFields() {
 				type="time"
 				required
 			/>
-			<FormSelect
-				name="timezone"
-				label="Time zone (required)"
-				items={timezones.map((zone) => ({
-					value: zone,
-					label: zone.replaceAll("_", " "),
-				}))}
-			>
+			<FormSelect name="timezone" label="Time zone (required)">
 				{timezones.map((zone) => (
 					<SelectItem key={zone} value={zone}>
 						{zone.replaceAll("_", " ")}

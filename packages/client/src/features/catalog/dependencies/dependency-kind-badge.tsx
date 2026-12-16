@@ -1,5 +1,5 @@
 import { Lock, PencilLine } from "lucide-react";
-import { Badge } from "@semoss/ui/badge";
+import { Badge } from "@semoss/ui/next";
 
 /** Props for {@link DependencyKindBadge}. */
 interface DependencyKindBadgeProps {
@@ -45,18 +45,15 @@ export const DependencyKindBadge = ({
 	const variant = isAutomatic ? "secondary" : "outline";
 
 	return onClick ? (
-		<Badge
-			variant={variant}
-			render={
-				<button
-					type="button"
-					className="shrink-0 gap-1"
-					aria-label={ariaLabel}
-					onClick={onClick}
-				/>
-			}
-		>
-			{content}
+		<Badge asChild variant={variant}>
+			<button
+				type="button"
+				className="shrink-0 gap-1"
+				aria-label={ariaLabel}
+				onClick={onClick}
+			>
+				{content}
+			</button>
 		</Badge>
 	) : (
 		<Badge variant={variant} className="shrink-0 gap-1">

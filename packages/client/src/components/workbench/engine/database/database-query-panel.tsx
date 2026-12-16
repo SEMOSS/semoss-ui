@@ -1,22 +1,22 @@
 import { DatabaseIcon } from "lucide-react";
 import {
 	type FormEvent,
+	Suspense,
 	useCallback,
 	useEffect,
 	useRef,
 	useState,
 } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { type monaco, registerSparqlLanguage } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
-	CodeEditor,
-	type CodeEditorMenuItem,
-	type CodeEditorMonaco,
-	DEFAULT_CODE_EDITOR_MENU_ITEMS,
-} from "@semoss/ui/code-editor";
-import { Spinner } from "@semoss/ui/spinner";
+	MonacoEditor,
+	type monaco,
+	type OnMount,
+	registerSparqlLanguage,
+	SPARQL_THEME_DARK,
+	SPARQL_THEME_LIGHT,
+} from "@semoss/shared";
+import { Badge, Button, Spinner, useTheme } from "@semoss/ui/next";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -117,12 +117,21 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 
 	useWorkbenchControl(id, DatabaseNewQueryControl);
 
+	const { resolvedTheme } = useTheme();
 	const panelId = id;
 	const initialQuery = config.initialQuery ?? "";
+	const editorTheme =
+		mode === "SPARQL"
+			? resolvedTheme === "dark"
+				? SPARQL_THEME_DARK
+				: SPARQL_THEME_LIGHT
+			: resolvedTheme === "dark"
+				? "vs-dark"
+				: "vs-light";
 
 	const [query, setQuery] = useState(initialQuery);
 	const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
-	const monacoRef = useRef<CodeEditorMonaco | null>(null);
+	const monacoRef = useRef<typeof monaco | null>(null);
 	const completionProviderRef = useRef<monaco.IDisposable | null>(null);
 
 	/** Runs the editor's query with the panel's run options. */
@@ -226,47 +235,56 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 		};
 	}, [registerCompletionProvider]);
 
-	/** Registers the SPARQL tokenizer before the editor is created; the SEMOSS theme is the kit's. */
-	const handleBeforeMount = (monaco: CodeEditorMonaco) => {
+	useEffect(() => {
+		if (!monacoRef.current) {
+			return;
+		}
+
+		const monaco = monacoRef.current;
+
 		if (mode === "SPARQL") {
 			registerSparqlLanguage(monaco);
 		}
-	};
 
-	/** Right-click and keyboard commands that run or clear the query. */
-	const menuItems: CodeEditorMenuItem[] = [
-		{
-			id: "run-query",
-			label: "Run Query",
-			shortcut: "Ctrl+Enter",
-			keybindings: (monaco) => [
-				monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter,
-			],
-			// submits the run form, whose handler reads the query and options
-			// when the shortcut is pressed
-			onSelect: () => formRef.current?.requestSubmit(),
-		},
-		{
-			id: "reset-query",
-			label: "Reset Query",
-			separator: true,
-			onSelect: (editor) => {
-				setQuery("");
-				editor.setValue("");
-			},
-		},
-		...DEFAULT_CODE_EDITOR_MENU_ITEMS,
-	];
+		monaco.editor.setTheme(editorTheme);
+	}, [editorTheme, mode]);
 
-	const handleEditorMount = (
-		editor: monaco.editor.IStandaloneCodeEditor,
-		monaco: CodeEditorMonaco,
-	) => {
+	const handleEditorMount: OnMount = (editor, monaco) => {
 		editorRef.current = editor;
 		monacoRef.current = monaco;
 
 		try {
+			if (mode === "SPARQL") {
+				registerSparqlLanguage(monaco);
+			}
+
+			monaco.editor.setTheme(editorTheme);
+
 			registerCompletionProvider();
+
+			editor.addAction({
+				contextMenuGroupId: "1_modification",
+				contextMenuOrder: 0,
+				id: `run-query-${panelId}`,
+				label: "Run Query",
+				keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+				// submits the run form, whose handler reads the query and options
+				// when the shortcut is pressed
+				run: () => {
+					formRef.current?.requestSubmit();
+				},
+			});
+
+			editor.addAction({
+				contextMenuGroupId: "1_modification",
+				contextMenuOrder: 1,
+				id: `reset-query-${panelId}`,
+				label: "Reset Query",
+				run: () => {
+					setQuery("");
+					editorRef.current?.setValue("");
+				},
+			});
 
 			if (initialQuery) {
 				editor.setValue(initialQuery);
@@ -286,40 +304,55 @@ const DatabaseQueryPanel: WorkbenchComponent = ({ id }) => {
 			}
 		>
 			<div className="flex flex-1 flex-col overflow-hidden">
-				<CodeEditor
-					code={query}
-					language={mode === "SPARQL" ? "sparql" : "sql"}
-					menuItems={menuItems}
-					options={{
-						fixedOverflowWidgets: mode !== "SPARQL",
-						scrollbar: {
-							horizontal: "hidden",
-							horizontalScrollbarSize: 0,
-							alwaysConsumeMouseWheel: false,
-						},
-						minimap: { enabled: false },
-						overviewRulerBorder: false,
-						lineNumbers: "on",
-						glyphMargin: false,
-						folding: false,
-						lineNumbersMinChars: 3,
-						wordWrap: "on",
-						wrappingStrategy: "advanced",
-						tabSize: 4,
-						quickSuggestions: true,
-						suggestOnTriggerCharacters: true,
-						wordBasedSuggestions: "off",
-						colorDecorators: true,
-						renderLineHighlight: "all",
-						cursorBlinking: "smooth",
-						smoothScrolling: true,
-					}}
-					onChange={(value) => {
-						setQuery(value || "");
-					}}
-					beforeMount={handleBeforeMount}
-					onMount={handleEditorMount}
-				/>
+				<Suspense
+					fallback={
+						<div className="flex h-full w-full items-center justify-center">
+							<Spinner />
+						</div>
+					}
+				>
+					<MonacoEditor
+						width={"100%"}
+						height={"100%"}
+						value={query}
+						language={mode === "SPARQL" ? "sparql" : "sql"}
+						theme={editorTheme}
+						options={{
+							fixedOverflowWidgets: mode !== "SPARQL",
+							scrollbar: {
+								horizontal: "hidden",
+								horizontalScrollbarSize: 0,
+								alwaysConsumeMouseWheel: false,
+							},
+							readOnly: false,
+							minimap: { enabled: false },
+							automaticLayout: true,
+							scrollBeyondLastLine: false,
+							lineHeight: 20,
+							fontSize: 14,
+							overviewRulerBorder: false,
+							lineNumbers: "on",
+							glyphMargin: false,
+							folding: false,
+							lineNumbersMinChars: 3,
+							wordWrap: "on",
+							wrappingStrategy: "advanced",
+							tabSize: 4,
+							quickSuggestions: true,
+							suggestOnTriggerCharacters: true,
+							wordBasedSuggestions: "off",
+							colorDecorators: true,
+							padding: { top: 12, bottom: 12 },
+							renderLineHighlight: "all",
+							cursorBlinking: "smooth",
+							smoothScrolling: true,
+						}}
+						onChange={(value) => {
+							setQuery(value || "");
+						}}
+						onMount={handleEditorMount}
+					/>
+				</Suspense>
 			</div>
 
 			<div className="border-border flex shrink-0 items-center justify-end gap-2 border-t p-2">

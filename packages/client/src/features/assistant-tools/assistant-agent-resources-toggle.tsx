@@ -1,6 +1,10 @@
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { Toggle } from "@semoss/ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Toggle,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 interface AssistantAgentResourcesToggleProps {
 	/** The settings list whose agent-provided entries can be hidden. */
@@ -17,24 +21,22 @@ export const AssistantAgentResourcesToggle = ({
 	isVisible,
 	onVisibleChange,
 }: AssistantAgentResourcesToggleProps) => (
-	<Tooltip disableHoverablePopup={false}>
-		<TooltipTrigger
-			render={
-				<Toggle
-					type="button"
-					size="sm"
-					className="text-muted-foreground shrink-0"
-					aria-label={`Hide agent ${resource}`}
-					pressed={!isVisible}
-					onPressedChange={(isHidden) => onVisibleChange(!isHidden)}
-				/>
-			}
-		>
-			{isVisible ? (
-				<EyeIcon className="size-3.5" aria-hidden="true" />
-			) : (
-				<EyeOffIcon className="size-3.5" aria-hidden="true" />
-			)}
+	<Tooltip disableHoverableContent={false}>
+		<TooltipTrigger asChild>
+			<Toggle
+				type="button"
+				size="sm"
+				className="shrink-0 text-muted-foreground"
+				aria-label={`Hide agent ${resource}`}
+				pressed={!isVisible}
+				onPressedChange={(isHidden) => onVisibleChange(!isHidden)}
+			>
+				{isVisible ? (
+					<EyeIcon className="size-3.5" aria-hidden="true" />
+				) : (
+					<EyeOffIcon className="size-3.5" aria-hidden="true" />
+				)}
+			</Toggle>
 		</TooltipTrigger>
 		<TooltipContent>
 			{isVisible ? "Hide" : "Show"} agent {resource}

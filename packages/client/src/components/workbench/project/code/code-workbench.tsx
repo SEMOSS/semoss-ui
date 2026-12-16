@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import type { Role } from "@semoss/sdk";
 import { Session, useInsight } from "@semoss/sdk/react";
-import { useCacheData } from "@semoss/ui/hooks/use-cache-data";
-import { toast } from "@semoss/ui/toast";
+import { toast, useCacheData } from "@semoss/ui/next";
 import type {
 	WorkbenchLayout,
 	WorkbenchPanelConfigAny,
@@ -61,8 +60,7 @@ const PUBLISH_TOOL_RE = /buildandpublishapp|publishproject/i;
  * The default arrangement: the app preview front and centre, files on the
  * left, the terminal below, and the assistant open on the right — it is the
  * primary build surface for a CODE project (a cached layout still wins for
- * users who closed it). The side panels are 360px (files) and 380px (assistant)
- * wide, as on the AppEditor artboard.
+ * users who closed it).
  */
 const createCodeWorkbenchLayout = (
 	projectId: string,
@@ -109,7 +107,7 @@ const createCodeWorkbenchLayout = (
 					WORKBENCH_COMPONENTS.PROJECT_INSIGHT_EXPLORER,
 				],
 				activeId: WORKBENCH_COMPONENTS.FILE_EXPLORER,
-				size: 360,
+				size: 400,
 			},
 			bottom: {
 				panelIds: [WORKBENCH_COMPONENTS.PROJECT_TERMINAL],
@@ -122,7 +120,7 @@ const createCodeWorkbenchLayout = (
 					WORKBENCH_COMPONENTS.PROJECT_ENGINES,
 				],
 				activeId: WORKBENCH_COMPONENTS.ASSISTANT,
-				size: 380,
+				size: 400,
 			},
 		},
 	};
@@ -260,7 +258,7 @@ export const CodeWorkbench: React.FC = () => {
 		// No delay needed here: the pixel is awaited, so the publish has
 		// already settled by the time this returns.
 		announcePublished();
-		toast.add({ type: "success", title: "App rebuilt and published." });
+		toast.success("App rebuilt and published.");
 	}, [readOnly, insight.actions, project.project_id, announcePublished]);
 
 	const assistantStore = useAssistantStore(workbenchId);

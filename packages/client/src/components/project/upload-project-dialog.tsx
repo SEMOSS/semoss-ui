@@ -2,36 +2,32 @@ import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { FileDropzone } from "@semoss/ui/file-dropzone";
-import { Input } from "@semoss/ui/input";
-import {
+	FileDropzone,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { Switch } from "@semoss/ui/switch";
-import { Textarea } from "@semoss/ui/textarea";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	Switch,
+	Textarea,
+	toast,
+} from "@semoss/ui/next";
 
 /** Title and error message shown based on the entity being uploaded. */
 const DIALOG_CONFIG = {
@@ -146,10 +142,7 @@ export const UploadProjectDialog = ({
 				};
 				const opType = resp.pixelReturn[0].operationType[0] as string;
 				if (opType.includes("ERROR")) {
-					toast.add({
-						type: "error",
-						title: String(resp.pixelReturn[0].output),
-					});
+					toast.error(String(resp.pixelReturn[0].output));
 					return;
 				}
 				handleClose(output.project_id);
@@ -167,10 +160,7 @@ export const UploadProjectDialog = ({
 						createResp.pixelReturn[0].operationType[0] as string
 					).includes("ERROR")
 				) {
-					toast.add({
-						type: "error",
-						title: String(createResp.pixelReturn[0].output),
-					});
+					toast.error(String(createResp.pixelReturn[0].output));
 					return;
 				}
 
@@ -182,10 +172,7 @@ export const UploadProjectDialog = ({
 						metaResp.pixelReturn[0].operationType[0] as string
 					).includes("ERROR")
 				) {
-					toast.add({
-						type: "error",
-						title: String(metaResp.pixelReturn[0].output),
-					});
+					toast.error(String(metaResp.pixelReturn[0].output));
 					return;
 				}
 
@@ -197,10 +184,7 @@ export const UploadProjectDialog = ({
 						deleteResp.pixelReturn[0].operationType[0] as string
 					).includes("ERROR")
 				) {
-					toast.add({
-						type: "error",
-						title: String(deleteResp.pixelReturn[0].output),
-					});
+					toast.error(String(deleteResp.pixelReturn[0].output));
 					return;
 				}
 
@@ -218,10 +202,7 @@ export const UploadProjectDialog = ({
 						unzipResp.pixelReturn[0].operationType[0] as string
 					).includes("ERROR")
 				) {
-					toast.add({
-						type: "error",
-						title: String(unzipResp.pixelReturn[0].output),
-					});
+					toast.error(String(unzipResp.pixelReturn[0].output));
 					return;
 				}
 
@@ -229,13 +210,11 @@ export const UploadProjectDialog = ({
 			}
 		} catch (e) {
 			// Unexpected error (network failure, etc.) — show inline message
-			toast.add({
-				type: "error",
-				title:
-					e instanceof Error
-						? e.message
-						: `Error uploading ${config.name.toLowerCase()}. Please try again.`,
-			});
+			toast.error(
+				e instanceof Error
+					? e.message
+					: `Error uploading ${config.name.toLowerCase()}. Please try again.`,
+			);
 		} finally {
 			setIsLoading(false);
 		}
@@ -269,16 +248,6 @@ export const UploadProjectDialog = ({
 						<Field>
 							<FieldLabel>Folder Type</FieldLabel>
 							<Select
-								items={[
-									{
-										value: "App Zip",
-										label: "App Zip — Contains full semoss construct",
-									},
-									{
-										value: "Assets Copy",
-										label: "Assets Copy — Contains project zipped as assets",
-									},
-								]}
 								value={folderType}
 								onValueChange={(val) =>
 									setFolderType(val as FolderType)
@@ -305,13 +274,6 @@ export const UploadProjectDialog = ({
 								<Field>
 									<FieldLabel>App Type</FieldLabel>
 									<Select
-										items={[
-											{ value: "CODE", label: "CODE" },
-											{
-												value: "BLOCKS",
-												label: "BLOCKS",
-											},
-										]}
 										value={appType}
 										onValueChange={(val) =>
 											setAppType(val as AppType)

@@ -11,16 +11,17 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { isRequestUserInputAction } from "@semoss/sdk";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { AssistantToolActivity } from "@/features/assistant-tools/assistant-tool-activity";
 import {
 	getAssistantToolResource,
@@ -87,7 +88,6 @@ const AttachmentChips = ({ attachments }: AttachmentChipsProps) => {
 		<div className="mb-2 flex flex-wrap justify-end gap-1">
 			{attachments.map((attachment, index) => (
 				<span
-					// biome-ignore lint/suspicious/noArrayIndexKey: attachments have no id and can repeat, so the position is part of the key
 					key={`${attachment.fileLocation ?? attachment.fileName}-${index}`}
 					className="border-border bg-background/70 inline-flex max-w-full items-center gap-1 rounded-sm border px-2 py-1 text-xs"
 					title={attachment.fileName}
@@ -321,6 +321,24 @@ const FeedItems = ({ run, nested = false }: FeedItemsProps) => {
 		activity.kind === "message" ? (
 			activity.message.kind === "reasoning" ? (
 				<ThinkingBlock message={activity.message} />
+			) : activity.message.kind === "steer" ? (
+				// the user's own message, where the run read it
+				<div className="ms-auto flex w-full max-w-[85%] flex-col items-end gap-1">
+					<span className="text-muted-foreground text-xs">
+						You
+						{formatTime(activity.message.timestamp)
+							? ` · ${formatTime(activity.message.timestamp)}`
+							: ""}
+					</span>
+					<div className="bg-accent w-fit max-w-full rounded-2xl px-4 py-3 leading-normal">
+						<p className="text-sm wrap-break-word whitespace-pre-wrap">
+							{activity.message.text}
+						</p>
+					</div>
+					<span className="text-muted-foreground text-xs">
+						Sent while the assistant was working
+					</span>
+				</div>
 			) : (
 				<div className="min-w-0 text-sm">
 					<AssistantMarkdown>
@@ -549,9 +567,9 @@ const RunFailureDetails = ({ run }: RunFailureDetailsProps) => {
 		].join("\n");
 		try {
 			await navigator.clipboard.writeText(text);
-			toast.add({ type: "success", title: "Run details copied." });
+			toast.success("Run details copied.");
 		} catch {
-			toast.add({ type: "error", title: "Unable to copy run details." });
+			toast.error("Unable to copy run details.");
 		}
 	};
 

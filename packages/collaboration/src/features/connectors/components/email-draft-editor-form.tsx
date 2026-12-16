@@ -1,11 +1,15 @@
 import { FilePenLine } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { useForm, zodResolver } from "@semoss/ui/form";
-import { toast } from "@semoss/ui/toast";
-import { H3, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	H3,
+	P,
+	toast,
+	useForm,
+	zodResolver,
+} from "@semoss/ui/next";
 import type {
 	EmailDraftEditor,
 	EmailDraftFieldErrors,
@@ -128,7 +132,7 @@ export function EmailDraftEditorForm({
 		try {
 			if (await draft.send(actions, values)) {
 				form.reset(values);
-				toast.add({ type: "success", title: "Email sent" });
+				toast.success("Email sent");
 				onEmailSent?.();
 			} else if (draft.getSnapshot().error)
 				form.setError("root.server", {
@@ -153,12 +157,12 @@ export function EmailDraftEditorForm({
 	}, [draft, form, isRecipientsReady, snapshot.isSubmitRequested]);
 	return (
 		<section
-			className="bg-background flex h-full min-h-0 min-w-0 flex-col"
+			className="flex h-full min-h-0 min-w-0 flex-col bg-background"
 			aria-label="Email draft editor"
 		>
-			<header className="border-border flex shrink-0 items-center gap-2 border-b px-4 py-2">
+			<header className="flex shrink-0 items-center gap-2 border-border border-b px-4 py-2">
 				<FilePenLine
-					className="text-muted-foreground size-4"
+					className="size-4 text-muted-foreground"
 					aria-hidden="true"
 				/>
 				<H3 className="text-base">
@@ -231,7 +235,7 @@ export function EmailDraftEditorForm({
 							</Alert>
 						)}
 						{snapshot.sendApprovalToolId && !snapshot.isSent && (
-							<P className="text-warning text-sm">
+							<P className="text-sm text-warning">
 								Sending this needs your approval. Press Send to
 								send it as it is.
 							</P>
@@ -239,20 +243,22 @@ export function EmailDraftEditorForm({
 						{snapshot.isSent ? (
 							<output>Email sent.</output>
 						) : snapshot.saved ? (
-							<a
-								href={
-									safeSourceUrl(snapshot.saved.webLink) ??
-									"https://outlook.office.com/mail/drafts"
-								}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={cn(
-									buttonVariants({ variant: "link" }),
-									"min-h-9 pointer-coarse:min-h-11",
-								)}
+							<Button
+								asChild
+								variant="link"
+								className="min-h-9 pointer-coarse:min-h-11"
 							>
-								Open in Outlook
-							</a>
+								<a
+									href={
+										safeSourceUrl(snapshot.saved.webLink) ??
+										"https://outlook.office.com/mail/drafts"
+									}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Open in Outlook
+								</a>
+							</Button>
 						) : (
 							<P className="text-muted-foreground text-sm">
 								Not saved to Outlook

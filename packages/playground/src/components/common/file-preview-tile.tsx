@@ -1,7 +1,6 @@
 import { FileIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@semoss/ui/button";
-import { Muted, Small } from "@semoss/ui/typography";
+import { Button, Muted, Small } from "@semoss/ui/next";
 
 interface FilePreviewTileProps {
 	/** Visible name of the pending attachment. */
@@ -28,7 +27,7 @@ export function FilePreviewTile({
 	onRemove,
 }: FilePreviewTileProps) {
 	return (
-		<div className="bg-background flex max-w-full items-center gap-2 rounded-xl border p-2">
+		<div className="flex max-w-full items-center gap-2 rounded-xl border bg-background p-2">
 			{previewUrl ? (
 				<img
 					src={previewUrl}
@@ -38,17 +37,17 @@ export function FilePreviewTile({
 			) : (
 				<FileIcon
 					aria-hidden="true"
-					className="text-muted-foreground size-5 shrink-0"
+					className="size-5 shrink-0 text-muted-foreground"
 				/>
 			)}
 			<div className="min-w-0 flex-1">
-				<Small className="max-w-48 text-xs font-medium break-words">
+				<Small className="max-w-48 break-words font-medium text-xs">
 					{name}
 				</Small>
 				{detail && <Muted className="text-xs">{detail}</Muted>}
 			</div>
 			{badge && (
-				<span className="text-muted-foreground shrink-0">{badge}</span>
+				<span className="shrink-0 text-muted-foreground">{badge}</span>
 			)}
 			<Button
 				type="button"

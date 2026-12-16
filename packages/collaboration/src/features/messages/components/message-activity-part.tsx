@@ -1,6 +1,4 @@
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, Muted, Spinner } from "@semoss/ui/next";
 import type { ConversationMessage } from "../types/message";
 import {
 	hasInlineActivity,
@@ -29,7 +27,7 @@ export function MessageActivityPart({
 		<output
 			aria-atomic="true"
 			className={cn(
-				"text-muted-foreground flex min-h-7 items-center gap-2 text-sm",
+				"flex min-h-7 items-center gap-2 text-muted-foreground text-sm",
 				(!label || isContextual) && "sr-only",
 			)}
 		>

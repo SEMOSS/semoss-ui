@@ -6,7 +6,7 @@ import type {
 } from "@semoss/connectors";
 import { useTranslation } from "@semoss/i18n";
 import { FILE_PANEL_EVENTS, getFilePanelScope } from "@semoss/panels";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { connectorPersonPhotoUrl } from "../collaboration/api/person-photo";
 import { useOptionalCollaborationSession } from "../collaboration/state/collaboration-session.context";
 import { connectMicrosoft } from "../connectors/api/microsoft";
@@ -49,10 +49,7 @@ export function useRoomConnectorHost(): ConnectorViewerProps &
 	const onSaved = useCallback(
 		(file: ConnectorSavedFile) => {
 			refreshFiles(file);
-			toast.add({
-				type: "success",
-				title: t("connectors:actions.saved", { name: file.name }),
-			});
+			toast.success(t("connectors:actions.saved", { name: file.name }));
 		},
 		[refreshFiles, t],
 	);
@@ -63,10 +60,9 @@ export function useRoomConnectorHost(): ConnectorViewerProps &
 				fileLocation: file.path,
 				fileName: file.name,
 			});
-			toast.add({
-				type: "success",
-				title: t("chatConnectors:sources.added", { name: file.name }),
-			});
+			toast.success(
+				t("chatConnectors:sources.added", { name: file.name }),
+			);
 		},
 		[refreshFiles, session, t],
 	);
@@ -88,13 +84,12 @@ export function useRoomConnectorHost(): ConnectorViewerProps &
 			await attempt;
 			return true;
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: t("chatConnectors:providers.connectError", {
+			toast.error(
+				t("chatConnectors:providers.connectError", {
 					name: t("connectors:accounts.microsoft"),
 					message: error instanceof Error ? error.message : "",
 				}),
-			});
+			);
 			return false;
 		}
 	}, [t]);

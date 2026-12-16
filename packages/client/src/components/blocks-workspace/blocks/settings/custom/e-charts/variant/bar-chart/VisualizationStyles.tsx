@@ -8,7 +8,7 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
-import { Slider } from "@semoss/ui/slider";
+import { Slider } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettings } from "../../../../shared/ColorPickerSettings";
 import { BAR_CHART_DATA } from "../../Visualization.constants";

@@ -1,16 +1,11 @@
+/** biome-ignore-all lint/a11y/useKeyWithClickEvents: TODO */
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: TODO */
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 
-import { useMemo, useState } from "react";
-import { useTranslation } from "@semoss/i18n";
+import { SearchIcon, UploadIcon } from "lucide-react";
+import type React from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import {
-	ImportGrid,
-	ImportHeader,
-	ImportSearch,
-	ImportTile,
-	ImportUploadDialog,
-} from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -18,18 +13,28 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { formatToDataTestId } from "@semoss/utility/text";
+	Button,
+	Dialog,
+	DialogContent,
+	DialogTitle,
+	H4,
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+	P,
+	Spinner,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { useNavigate } from "@/hooks/useNavigate";
-import { getImportInitials } from "../shared/import-form.utils";
 import { FUNCTION_CONNECTIONS } from "./function-import.constants";
 import { FunctionForm } from "./function-import-form";
+import { FunctionTitleCard } from "./function-title-card";
 
 interface functionCatalog {
 	fields: [];
@@ -38,8 +43,6 @@ interface functionCatalog {
 	name: string;
 	icon: string;
 	disable: boolean;
-	/** Optional documentation link, shown as the tile's Docs footer. */
-	link?: string;
 }
 
 interface FunctionImportProps {
@@ -54,7 +57,6 @@ interface FunctionImportProps {
  */
 export const FunctionImport = ({ name }: FunctionImportProps) => {
 	const navigate = useNavigate();
-	const { t } = useTranslation();
 	const { run: runPixel, upload } = useSessionInsight();
 	const [loading, setLoading] = useState(false);
 	const [search, setSearch] = useState("");
@@ -63,6 +65,8 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 		useState<functionCatalog | null>(null);
 
 	const [isFileUploadModalOpen, setIsFileUploadModalOpen] = useState(false);
+	const [filedata, setFiledata] = useState<File | null>(null);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	const FunctionOptions = FUNCTION_CONNECTIONS;
 	const CategoryDescription = FUNCTION_CONNECTIONS.description;
@@ -93,10 +97,8 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 			const uploadedFiles = await upload([data]);
 
 			if (!uploadedFiles || !Array.isArray(uploadedFiles)) {
-				toast.add({
-					type: "error",
-					title: "Upload failed or returned invalid response.",
-				});
+				toast.error("Upload failed or returned invalid response.");
+				setFiledata(null);
 				return;
 			}
 			const pixelExpressions = uploadedFiles.map(
@@ -107,22 +109,18 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 				const response = await runPixel(pixelString);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.add({ type: "error", title: output as string });
+					toast.error(output as string);
+					setFiledata(null);
 					return;
 				}
-				toast.add({
-					type: "success",
-					title: "Successfully Created Function Database",
-				});
+				toast.success("Successfully Created Function Database");
 				navigate(
 					`/function/${(output as { database_id?: string }).database_id}`,
 				);
 			}
 		} catch {
-			toast.add({
-				type: "error",
-				title: "Upload failed or returned invalid response.",
-			});
+			toast.error("Upload failed or returned invalid response.");
+			setFiledata(null);
 		} finally {
 			setLoading(false);
 		}
@@ -144,7 +142,7 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 						{name} Catalog
 					</BreadcrumbLink>
 				</BreadcrumbItem>
-				<BreadcrumbSeparator />
+				<BreadcrumbSeparator>/</BreadcrumbSeparator>
 				<BreadcrumbItem>
 					{selectedEngine ? (
 						<BreadcrumbLink
@@ -164,7 +162,7 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 				</BreadcrumbItem>
 				{selectedEngine && (
 					<>
-						<BreadcrumbSeparator />
+						<BreadcrumbSeparator>/</BreadcrumbSeparator>
 						<BreadcrumbItem>
 							<BreadcrumbPage data-testid="breadcrumb-selected-function">
 								{selectedEngine.name}
@@ -177,48 +175,50 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 	);
 
 	const renderDatabaseGrid = (Databases: functionCatalog[]) => (
-		<ImportGrid variant="tiles">
+		<div
+			className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap"
+			data-testid="function-grid"
+		>
 			{Databases.filter((v) =>
 				v.name.toLowerCase().includes(search.toLowerCase()),
 			).map((v) => (
-				<ImportTile
-					key={v.name}
-					title={v.name}
-					icon={v.icon || undefined}
-					initials={getImportInitials(v.name)}
-					badge={
-						v.disable ? (
-							<Badge variant="secondary">Coming Soon</Badge>
-						) : undefined
-					}
-					footer={
-						v.link && !v.disable ? (
-							<Button
-								type="button"
-								variant="link"
-								size="sm"
-								onClick={() =>
-									window.open(
-										v.link,
-										"_blank",
-										"noopener,noreferrer",
-									)
-								}
-								aria-label={`Open documentation for ${v.name}`}
-							>
-								Docs
-							</Button>
-						) : undefined
-					}
-					onSelect={() => setSelectedEngine(v)}
-					disabled={v.disable}
-					testId={formatToDataTestId(
-						`importPageContent-connect-to-${v.name}-img`,
-					)}
+				<FunctionTitleCard
+					key={v.id}
+					selectedFunction={{
+						...v,
+						display: v.name,
+					}}
+					onModelSelect={() => {
+						setSelectedEngine(v);
+					}}
 				/>
 			))}
-		</ImportGrid>
+		</div>
 	);
+
+	const handleFileUpload = (flag: boolean) => {
+		// Open or close the file upload modal based on the provided flag
+		setIsFileUploadModalOpen(flag);
+	};
+
+	const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0];
+		if (file) {
+			setFiledata(file);
+		}
+	};
+
+	const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+		event.preventDefault();
+	};
+
+	const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+		event.preventDefault();
+		const file = event.dataTransfer.files?.[0];
+		if (file?.name.endsWith(".zip")) {
+			setFiledata(file);
+		}
+	};
 
 	return (
 		<>
@@ -226,18 +226,81 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 				<NavbarHeader logo={null} />
 				{renderBreadcrumbs()}
 			</NavbarLeft>
-			<ImportUploadDialog
+			<Dialog
 				open={isFileUploadModalOpen}
 				onOpenChange={setIsFileUploadModalOpen}
-				onUpload={(file) => onSubmit(file)}
-				loading={loading}
-				title={t("import.zipFile")}
-				dropLabel={t("import.dropFile")}
-				dropHint={t("import.zipOnly")}
-				closeLabel={t("buttons.close")}
-				uploadLabel={t("buttons.upload")}
-				testIdPrefix="function"
-			/>
+			>
+				<DialogContent
+					aria-describedby={undefined}
+					className="sm:max-w-xl"
+					data-testid="function-zip-upload-modal"
+				>
+					<div className="flex h-full w-full flex-col gap-4">
+						<DialogTitle
+							className="text-base"
+							data-testid="function-zip-upload-title"
+						>
+							Zip File
+						</DialogTitle>
+						<div
+							className="flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-input border-dashed bg-secondary p-6 transition-colors hover:border-primary hover:bg-accent"
+							onClick={() => fileInputRef.current?.click()}
+							onDragOver={handleDragOver}
+							onDrop={handleDrop}
+						>
+							<input
+								ref={fileInputRef}
+								type="file"
+								accept=".zip"
+								className="hidden"
+								onChange={handleFileChange}
+								multiple={false}
+							/>
+							{filedata ? (
+								<div className="text-center">
+									<P className="font-medium text-foreground">
+										{filedata.name}
+									</P>
+									<P className="text-muted-foreground text-sm">
+										Click or drag to replace
+									</P>
+								</div>
+							) : (
+								<div className="text-center">
+									<UploadIcon className="mb-2 h-12 w-12 text-muted-foreground" />
+									<P className="font-medium text-foreground">
+										Drop your file here or click to browse
+									</P>
+									<P className="text-muted-foreground text-sm">
+										Supports ZIP files only
+									</P>
+								</div>
+							)}
+						</div>
+						<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+							<Button
+								size="sm"
+								variant="ghost"
+								onClick={() => setIsFileUploadModalOpen(false)}
+								data-testid="function-upload-close-button"
+								className="w-full rounded-xl sm:w-auto"
+							>
+								Close
+							</Button>
+							<Button
+								size="sm"
+								variant="default"
+								disabled={!filedata || loading}
+								onClick={() => onSubmit(filedata)}
+								data-testid="function-upload-submit-button"
+								className="w-full rounded-xl sm:w-auto"
+							>
+								Upload
+							</Button>
+						</div>
+					</div>
+				</DialogContent>
+			</Dialog>
 			{selectedEngine ? (
 				<div data-testid="function-form-wrapper">
 					<FunctionForm
@@ -255,51 +318,88 @@ export const FunctionImport = ({ name }: FunctionImportProps) => {
 					className="flex flex-col gap-4"
 					data-testid="function-page"
 				>
-					<ImportHeader
-						title={pageTitle}
-						description={pageDescription}
-					/>
-					<ImportSearch
-						value={search}
-						onValueChange={setSearch}
-						placeholder={t("buttons.search")}
-						onUpload={() => setIsFileUploadModalOpen(true)}
-						uploadLabel={t("import.uploadZip")}
-						testIdPrefix="function"
-					/>
-					{hasMultipleTabs ? (
-						<Tabs
-							value={selectedTab}
-							onValueChange={setSelectedTab}
-							data-testid="tabs"
+					<div className="flex flex-col gap-2">
+						<H4 className="font-medium" data-testid="page-title">
+							{pageTitle}
+						</H4>
+						<p
+							className="text-[16px] text-muted-foreground"
+							data-testid="page-description"
 						>
-							<TabsList
-								data-testid="tabs-list"
-								className="w-full justify-start overflow-x-auto sm:w-auto"
+							{pageDescription}
+						</p>
+					</div>
+
+					<div className="flex flex-col">
+						<div className="mt-3 mb-4 flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-start">
+							<InputGroup className="flex-1 border-b-2 border-none">
+								<InputGroupAddon>
+									<SearchIcon className="size-4 text-muted-foreground" />
+								</InputGroupAddon>
+								<InputGroupInput
+									placeholder="Search"
+									value={search}
+									onChange={(e) => {
+										setSearch(e.target.value);
+									}}
+									data-testid="search-bar"
+								/>
+							</InputGroup>
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={() => handleFileUpload(true)}
+								data-testid="function-upload-file-button"
+								className="w-full sm:w-auto"
 							>
-								{tabLabels.map((label, index) => (
-									<TabsTrigger
-										key={label}
-										value={index.toString()}
-										data-testid={`tab-${label.toLowerCase()}`}
-										className="shrink-0"
-									>
-										{label}
-									</TabsTrigger>
-								))}
-							</TabsList>
-							{tabLabels.map((label, index) => (
-								<TabsContent
-									key={label}
-									value={index.toString()}
+								<UploadIcon className="size-5" />
+							</Button>
+						</div>
+
+						<div className="w-full">
+							{hasMultipleTabs ? (
+								<Tabs
+									value={selectedTab}
+									onValueChange={setSelectedTab}
+									className="w-full"
+									data-testid="tabs"
 								>
+									<TabsList
+										data-testid="tabs-list"
+										className="w-full justify-start overflow-x-auto sm:w-auto"
+									>
+										{tabLabels.map((label, index) => (
+											<TabsTrigger
+												key={label}
+												value={index.toString()}
+												data-testid={`tab-${label.toLowerCase()}`}
+												className="shrink-0"
+											>
+												{label}
+											</TabsTrigger>
+										))}
+									</TabsList>
+									{tabLabels.map((label, index) => (
+										<TabsContent
+											key={label}
+											value={index.toString()}
+											className="mt-3.5"
+										>
+											<div className="">
+												{renderDatabaseGrid(
+													DatabasesForTab,
+												)}
+											</div>
+										</TabsContent>
+									))}
+								</Tabs>
+							) : (
+								<div className="mt-3.5">
 									{renderDatabaseGrid(DatabasesForTab)}
-								</TabsContent>
-							))}
-						</Tabs>
-					) : (
-						renderDatabaseGrid(DatabasesForTab)
-					)}
+								</div>
+							)}
+						</div>
+					</div>
 				</div>
 			)}
 		</>

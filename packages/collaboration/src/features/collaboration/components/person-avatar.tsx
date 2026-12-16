@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
-import { cn } from "@semoss/ui/utils";
+import { Avatar, AvatarFallback, cn } from "@semoss/ui/next";
 import { personPhotoUrl } from "../api/person-photo";
 
 /** Initials, covered by the person's Microsoft photo when the server has one for their address. */
@@ -42,7 +41,7 @@ export function PersonAvatar({
 			<AvatarFallback
 				// some chart colors are too deep to read as text on the dark theme
 				className={cn(
-					"dark:text-foreground text-xs font-medium",
+					"font-medium text-xs dark:text-foreground",
 					tone ?? nameTone,
 				)}
 			>

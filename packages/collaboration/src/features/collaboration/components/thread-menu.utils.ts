@@ -16,14 +16,14 @@ export function threadUrl(
 	return url.href;
 }
 
-/** The element focus returns to: a visible trigger, else the surviving page landmark. For Base UI's `finalFocus`. */
-export function threadFocusTarget(
-	trigger: HTMLElement | null,
-): HTMLElement | null {
+/** Return to a visible trigger, falling back to the surviving page landmark. */
+export function restoreThreadFocus(trigger: HTMLElement | null): void {
 	if (
 		trigger?.isConnected &&
 		!trigger.closest('[hidden], [inert], [aria-hidden="true"]')
-	)
-		return trigger;
-	return document.querySelector<HTMLElement>("main[tabindex]");
+	) {
+		trigger.focus();
+		if (document.activeElement === trigger) return;
+	}
+	document.querySelector<HTMLElement>("main[tabindex]")?.focus();
 }

@@ -10,32 +10,30 @@ import {
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { runPixel, usePixel } from "@semoss/sdk/react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Calendar } from "@semoss/ui/calendar";
 import {
+	Badge,
+	Button,
+	Calendar,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import {
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@semoss/ui/sheet";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { downloadBlob } from "@semoss/utility/browser";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { escapeCsvValue } from "@semoss/utility/csv";
@@ -208,7 +206,7 @@ export const LLMFeedbackPage = () => {
 
 			setFeedback(dataGridRows);
 		} else if (getFeedback.status === "ERROR") {
-			toast.add({ title: String(getFeedback.error), type: "error" });
+			toast.error(String(getFeedback.error));
 		}
 	}, [getFeedback.status, getFeedback.data, getFeedback.error]);
 
@@ -216,7 +214,7 @@ export const LLMFeedbackPage = () => {
 		if (getCount.status === "SUCCESS") {
 			setCount(parseInt(getCount.data[0].TOTAL_FEEDBACK || "0", 10));
 		} else if (getCount.status === "ERROR") {
-			toast.add({ title: String(getCount.error), type: "error" });
+			toast.error(String(getCount.error));
 		}
 	}, [getCount.status, getCount.data, getCount.error]);
 
@@ -234,7 +232,7 @@ export const LLMFeedbackPage = () => {
 			const rows = (firstResult?.output as LLMFeedback[]) || [];
 
 			if (rows.length === 0) {
-				toast.add({ title: "No data to export", type: "error" });
+				toast.error("No data to export");
 				return;
 			}
 
@@ -272,9 +270,9 @@ export const LLMFeedbackPage = () => {
 				`llm-feedback-${new Date().toISOString().split("T")[0]}.csv`,
 			);
 
-			toast.add({ title: "Exported to CSV", type: "success" });
+			toast.success("Exported to CSV");
 		} catch (error) {
-			toast.add({ title: `Failed to export: ${error}`, type: "error" });
+			toast.error(`Failed to export: ${error}`);
 		} finally {
 			setIsExporting(false);
 		}
@@ -394,21 +392,19 @@ export const LLMFeedbackPage = () => {
 						</SelectContent>
 					</Select>
 					<Popover>
-						<PopoverTrigger
-							render={
-								<Button
-									variant="outline"
-									role="combobox"
-									className="w-[150px] justify-between bg-transparent font-normal"
-								/>
-							}
-						>
-							<span className="text-muted-foreground">
-								{startDate
-									? `${new Date(startDate).toLocaleDateString()}`
-									: "Start Date"}
-							</span>
-							<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+						<PopoverTrigger asChild>
+							<Button
+								variant="outline"
+								role="combobox"
+								className="w-[150px] justify-between bg-transparent font-normal"
+							>
+								<span className="text-muted-foreground">
+									{startDate
+										? `${new Date(startDate).toLocaleDateString()}`
+										: "Start Date"}
+								</span>
+								<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+							</Button>
 						</PopoverTrigger>
 						<PopoverContent className="w-auto p-0" align="start">
 							<Calendar
@@ -420,21 +416,19 @@ export const LLMFeedbackPage = () => {
 						</PopoverContent>
 					</Popover>
 					<Popover>
-						<PopoverTrigger
-							render={
-								<Button
-									variant="outline"
-									role="combobox"
-									className="w-[150px] justify-between bg-transparent font-normal"
-								/>
-							}
-						>
-							<span className="text-muted-foreground">
-								{endDate
-									? `${new Date(endDate).toLocaleDateString()}`
-									: "End Date"}
-							</span>
-							<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+						<PopoverTrigger asChild>
+							<Button
+								variant="outline"
+								role="combobox"
+								className="w-[150px] justify-between bg-transparent font-normal"
+							>
+								<span className="text-muted-foreground">
+									{endDate
+										? `${new Date(endDate).toLocaleDateString()}`
+										: "End Date"}
+								</span>
+								<CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+							</Button>
 						</PopoverTrigger>
 						<PopoverContent className="w-auto p-0" align="start">
 							<Calendar
@@ -535,25 +529,22 @@ export const LLMFeedbackPage = () => {
 													className="size-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
 													onClick={() => {
 														if (!display) {
-															toast.add({
-																title: `${label} is empty`,
-																type: "error",
-															});
+															toast.error(
+																`${label} is empty`,
+															);
 															return;
 														}
 														void copyTextToClipboard(
 															display,
 															{
 																onSuccess: () =>
-																	toast.add({
-																		title: `Copied ${label}`,
-																		type: "success",
-																	}),
+																	toast.success(
+																		`Copied ${label}`,
+																	),
 																onError: () =>
-																	toast.add({
-																		title: `Failed to copy ${label}`,
-																		type: "error",
-																	}),
+																	toast.error(
+																		`Failed to copy ${label}`,
+																	),
 															},
 														);
 													}}
@@ -563,7 +554,7 @@ export const LLMFeedbackPage = () => {
 												</Button>
 											</div>
 											{isLong ? (
-												<pre className="bg-secondary border-edge max-h-72 overflow-auto rounded-xl border p-2 font-mono text-xs break-words whitespace-pre-wrap">
+												<pre className="bg-muted/40 max-h-72 overflow-auto rounded-md border p-2 font-mono text-xs break-words whitespace-pre-wrap">
 													{display ||
 														(field ===
 														"FEEDBACK_TEXT"
@@ -582,9 +573,9 @@ export const LLMFeedbackPage = () => {
 					)}
 				</SheetContent>
 			</Sheet>
-			<div className="bg-card border-edge mt-4 overflow-auto rounded-3xl border shadow-xs">
+			<div className="mt-4 overflow-auto rounded-md border">
 				<table className="w-full text-sm">
-					<thead className="border-edge border-b">
+					<thead className="bg-muted/50">
 						<tr>
 							{columnDefinitions.map((field) => (
 								<th
@@ -613,7 +604,7 @@ export const LLMFeedbackPage = () => {
 							feedback.map((row) => (
 								<tr
 									key={row.id}
-									className="hover:bg-secondary cursor-pointer border-t"
+									className="hover:bg-muted/30 cursor-pointer border-t"
 									onClick={() => setSelectedRow(row)}
 								>
 									{columnDefinitions.map((field) => (

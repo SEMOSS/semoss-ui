@@ -1,8 +1,12 @@
 import { CircleHelp } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Switch } from "@semoss/ui/switch";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted } from "@semoss/ui/typography";
+import {
+	Muted,
+	Switch,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { InputSettings, SelectInputSettings } from "../shared";
 
@@ -44,15 +48,13 @@ export const IconGeneralSettings = ({ id }: { id: string }) => {
 			<div className="mt-2 flex flex-row items-center gap-2">
 				<div className="flex w-full flex-row items-center gap-0.5">
 					<Muted>Show Badge</Muted>
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<CircleHelp
-									style={{ marginLeft: "5px" }}
-									className="size-4"
-								/>
-							}
-						/>
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<CircleHelp
+								style={{ marginLeft: "5px" }}
+								className="size-4"
+							/>
+						</TooltipTrigger>
 						<TooltipContent>
 							Toggle to display or hide the badge on the icon
 						</TooltipContent>

@@ -1,8 +1,7 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { useTranslation } from "@semoss/i18n";
 import type { ToolViewCall } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Muted } from "@semoss/ui/typography";
+import { Button, Muted } from "@semoss/ui/next";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { ConnectorTextBody } from "../components/connector-text-body";
 import { ToolViewCard } from "../components/tool-view-card";
@@ -72,10 +71,10 @@ export const MailComposeReceipt = ({ app, call }: MailComposeReceiptProps) => {
 			<dl className="flex flex-col gap-1 text-sm">
 				{fields.map((field) => (
 					<div key={field.label} className="flex min-w-0 gap-2">
-						<dt className="text-muted-foreground shrink-0">
+						<dt className="shrink-0 text-muted-foreground">
 							{field.label}
 						</dt>
-						<dd className="min-w-0 wrap-anywhere">{field.value}</dd>
+						<dd className="wrap-anywhere min-w-0">{field.value}</dd>
 					</div>
 				))}
 			</dl>
@@ -88,7 +87,7 @@ export const MailComposeReceipt = ({ app, call }: MailComposeReceiptProps) => {
 				emptyText={t("mail.noText")}
 			/>
 			{receipt.attachments.length > 0 ? (
-				<Muted className="text-xs wrap-anywhere">
+				<Muted className="wrap-anywhere text-xs">
 					{t("toolViews.mail.attached", {
 						names: receipt.attachments.join(", "),
 					})}
@@ -96,20 +95,15 @@ export const MailComposeReceipt = ({ app, call }: MailComposeReceiptProps) => {
 			) : null}
 			{webUrl ? (
 				<div className="flex justify-end">
-					<Button
-						variant="ghost"
-						size="sm"
-						nativeButton={false}
-						render={
-							<a
-								href={webUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-							/>
-						}
-					>
-						<ExternalLinkIcon aria-hidden />
-						{t("actions.openIn", { service: appName })}
+					<Button variant="ghost" size="sm" asChild>
+						<a
+							href={webUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<ExternalLinkIcon aria-hidden />
+							{t("actions.openIn", { service: appName })}
+						</a>
 					</Button>
 				</div>
 			) : null}

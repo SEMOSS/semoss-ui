@@ -1,6 +1,5 @@
 import { Env } from "@semoss/sdk/react";
-import { Markdown } from "@semoss/ui/markdown";
-import { H4, P } from "@semoss/ui/typography";
+import { H4, Markdown, P } from "@semoss/ui/next";
 
 const getMcpUsage = (id, name = "backend-mcp") => {
 	const mcpUrl = `${window.location.origin}${Env.MODULE}/api/ext/mcp/${id}/comms`;
@@ -140,7 +139,7 @@ export const McpUsage = ({ id, name }: { id: string; name?: string }) => {
 			{usageData.map((item) => (
 				<div
 					key={item.Label}
-					className="bg-card text-card-foreground border-edge rounded-3xl border p-4 shadow-xs md:p-6"
+					className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-xs md:p-6"
 				>
 					<div className="grid gap-4 md:grid-cols-2 md:gap-8">
 						{/* LEFT SIDE */}
@@ -157,7 +156,7 @@ export const McpUsage = ({ id, name }: { id: string; name?: string }) => {
 								</P>
 							)}
 
-							<ul className="text-muted-foreground mt-3 list-disc space-y-1 pl-5 text-sm">
+							<ul className="mt-3 list-disc space-y-1 pl-5 text-muted-foreground text-sm">
 								{item.usage.map((point) => (
 									<li
 										data-testid={`mcp-usage-point-${item.Label}-${point}`}

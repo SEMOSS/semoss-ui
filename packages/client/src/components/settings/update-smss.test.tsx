@@ -40,20 +40,20 @@ vi.mock("@semoss/sdk/react", () => ({
 	}),
 }));
 
-vi.mock("@semoss/ui/code-editor", () => ({
-	CodeEditor: ({
-		code,
+vi.mock("@semoss/shared", () => ({
+	MonacoEditor: ({
+		value,
 		onChange,
-		disabled,
+		options,
 	}: {
-		code: string;
+		value: string;
 		onChange: (value: string) => void;
-		disabled: boolean;
+		options: { readOnly: boolean };
 	}) => (
 		<textarea
 			aria-label="SMSS"
-			value={code}
-			readOnly={disabled}
+			value={value}
+			readOnly={options.readOnly}
 			onChange={(event) => onChange(event.target.value)}
 		/>
 	),

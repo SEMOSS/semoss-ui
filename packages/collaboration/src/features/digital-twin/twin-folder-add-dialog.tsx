@@ -1,21 +1,23 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import type { ConnectorSavedFile } from "@semoss/connectors";
 import { useTranslation } from "@semoss/i18n";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Label } from "@semoss/ui/label";
-import { Progress } from "@semoss/ui/progress";
-import { Spinner } from "@semoss/ui/spinner";
-import { P } from "@semoss/ui/typography";
+	Label,
+	P,
+	Progress,
+	Spinner,
+} from "@semoss/ui/next";
 import type { TwinStorage } from "./api/digital-twin";
 import { TwinStorageMeter } from "./twin-storage-meter";
 import type { TwinFolderAdd } from "./use-twin-folder-add";
@@ -45,6 +47,7 @@ export function TwinFolderAddDialog({
 }: TwinFolderAddDialogProps) {
 	const { t } = useTranslation("connectors");
 	const includeId = useId();
+	const previousFocus = useRef<HTMLElement | null>(null);
 	const {
 		selection,
 		subfolders,
@@ -76,11 +79,30 @@ export function TwinFolderAddDialog({
 		<Dialog
 			open
 			onOpenChange={(isOpen) => {
-				// Escape and an outside press must not stop a run that is under way
-				if (!isOpen && !isRunning) cancel();
+				if (!isOpen) cancel();
 			}}
 		>
-			<DialogContent aria-busy={isRunning} showCloseButton={!isRunning}>
+			<DialogContent
+				aria-busy={isRunning}
+				onOpenAutoFocus={() => {
+					const active = document.activeElement;
+					previousFocus.current =
+						active instanceof HTMLElement ? active : null;
+				}}
+				onCloseAutoFocus={(event) => {
+					if (previousFocus.current?.isConnected) {
+						event.preventDefault();
+						previousFocus.current.focus();
+					}
+				}}
+				showCloseButton={!isRunning}
+				onEscapeKeyDown={(event) => {
+					if (isRunning) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (isRunning) event.preventDefault();
+				}}
+			>
 				<DialogHeader>
 					<DialogTitle className="wrap-anywhere" aria-live="polite">
 						{isRunning

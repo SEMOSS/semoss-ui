@@ -19,7 +19,7 @@ import { useRoot } from "./use-root";
  *   await someOperation();
  * } catch (error) {
  *   const userMessage = getGracefulErrorMessage(error);
- *   toast.add({ type: "error", title: userMessage });
+ *   toast.error(userMessage);
  * }
  * ```
  */
@@ -29,7 +29,7 @@ export const useGracefulErrors = (
 	const { t } = useTranslation("chat", translationOptions);
 	const { root } = useRoot();
 
-	const gracefulErrors = root.theme.chat.gracefulErrors;
+	const gracefulErrors = root.theme.gracefulErrors;
 
 	/**
 	 * Transforms an error into a user-friendly, localized message.

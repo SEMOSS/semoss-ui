@@ -1,16 +1,16 @@
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
+	Spinner,
+} from "@semoss/ui/next";
 import { getInstallBranches, handleNeedsAuth } from "@/api/github";
 
 interface GithubBranchSelectProps {
@@ -88,7 +88,7 @@ export const GithubBranchSelect = ({
 
 	if (isLoading) {
 		return (
-			<div className="text-muted-foreground flex items-center gap-2 py-2 text-sm">
+			<div className="flex items-center gap-2 py-2 text-muted-foreground text-sm">
 				<Spinner className="size-4" />
 				<span>{t("branchSelect.loading")}</span>
 			</div>

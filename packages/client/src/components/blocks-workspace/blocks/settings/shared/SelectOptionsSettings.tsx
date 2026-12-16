@@ -15,7 +15,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 import { QuerySelectionSettings } from "../custom";
@@ -246,15 +246,14 @@ export const SelectOptionsSettings = observer(
 						});
 					}}
 				/>
-				{optionData.map((d) => {
+				{optionData.map((d, i) => {
 					return (
-						<div key={d.path}>
-							<BaseSettingSection label={""}>
+						<div key={`${d.label}-${i}`}>
+							<BaseSettingSection
+								key={`${d.label}-${i}`}
+								label={""}
+							>
 								<Select
-									items={keys.map((key) => ({
-										value: key,
-										label: key,
-									}))}
 									value={(parsedData[d.path] as string) ?? ""}
 									onValueChange={(val) =>
 										onChange(val, d.path)

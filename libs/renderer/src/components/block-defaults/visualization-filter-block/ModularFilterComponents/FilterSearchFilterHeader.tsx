@@ -1,6 +1,5 @@
 import { Search, X } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
+import { Button, Input } from "@semoss/ui/next";
 
 const FilterSearchFilterHeader = ({
 	searchText,
@@ -12,7 +11,7 @@ const FilterSearchFilterHeader = ({
 	setChecked: (val: string[]) => void;
 }) => (
 	<div className="relative flex items-center">
-		<Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+		<Search className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
 		<Input
 			placeholder="Search"
 			value={searchText}
@@ -23,7 +22,7 @@ const FilterSearchFilterHeader = ({
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				className="absolute top-1/2 right-1 -translate-y-1/2"
+				className="-translate-y-1/2 absolute top-1/2 right-1"
 				onClick={() => {
 					setSearchText("");
 					setChecked([]);
@@ -35,4 +34,4 @@ const FilterSearchFilterHeader = ({
 	</div>
 );
 
-export { FilterSearchFilterHeader };
+export default FilterSearchFilterHeader;

@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
+import { Avatar, AvatarFallback } from "@semoss/ui/next";
 
 /**
  * Up to two letters for a person: the first letters of their first and last
@@ -41,7 +41,7 @@ interface ConnectorAuthorAvatarProps {
  */
 export const ConnectorAuthorAvatar = ({ name }: ConnectorAuthorAvatarProps) => (
 	<Avatar aria-hidden className="size-6">
-		<AvatarFallback className="text-muted-foreground text-xs font-medium">
+		<AvatarFallback className="font-medium text-muted-foreground text-xs">
 			{getAuthorInitials(name)}
 		</AvatarFallback>
 	</Avatar>

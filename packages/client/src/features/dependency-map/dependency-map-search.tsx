@@ -1,12 +1,11 @@
-import { ChevronDown, Search, X } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { Search, X } from "lucide-react";
+import { type KeyboardEvent, useId, useState } from "react";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Separator } from "@semoss/ui/separator";
+} from "@semoss/ui/next";
 
 interface DependencyMapSearchProps {
 	/** The search */
@@ -17,26 +16,19 @@ interface DependencyMapSearchProps {
 	matches: readonly string[];
 	/** Centers the canvas on an item and opens it */
 	onJump: (id: string) => void;
-	/**
-	 * Controls at the end of the box, after a divider, such as the admin
-	 * Ontology's Filters button; shown whether or not there is a search
-	 */
-	children?: ReactNode;
 }
 
 /**
  * Searches a dependency graph by name or id: the admin Ontology, or an
  * item's Ontology tab. Kept simple on purpose: matches are ringed on the
- * canvas as you type, the count sits in the box, Next Match or Enter goes to
- * the next match and Shift+Enter to the one before, and Escape or Clear
- * empties it. The owner's controls (`children`) close the box.
+ * canvas as you type, the count sits in the box, Enter goes to the next match
+ * and Shift+Enter to the one before, and Escape or Clear empties it.
  */
 export const DependencyMapSearch = ({
 	query,
 	onQueryChange,
 	matches,
 	onJump,
-	children,
 }: DependencyMapSearchProps) => {
 	const statusId = useId();
 	// the match last gone to, for this search; a new search starts over
@@ -89,39 +81,21 @@ export const DependencyMapSearch = ({
 				onChange={(event) => onQueryChange(event.target.value)}
 				onKeyDown={handleKeyDown}
 			/>
-			{hasQuery || children ? (
+			{hasQuery ? (
 				<InputGroupAddon align="inline-end">
-					{hasQuery ? (
-						<>
-							<output
-								id={statusId}
-								className="text-muted-foreground text-xs whitespace-nowrap"
-							>
-								{status}
-							</output>
-							<InputGroupButton
-								size="icon-sm"
-								aria-label="Next match"
-								disabled={matches.length === 0}
-								onClick={() => jumpBy(1)}
-							>
-								<ChevronDown aria-hidden="true" />
-							</InputGroupButton>
-							<InputGroupButton
-								size="icon-sm"
-								aria-label="Clear the search"
-								onClick={() => onQueryChange("")}
-							>
-								<X aria-hidden="true" />
-							</InputGroupButton>
-						</>
-					) : null}
-					{children ? (
-						<>
-							<Separator orientation="vertical" className="h-4" />
-							{children}
-						</>
-					) : null}
+					<output
+						id={statusId}
+						className="text-muted-foreground text-xs whitespace-nowrap"
+					>
+						{status}
+					</output>
+					<InputGroupButton
+						size="icon-xs"
+						aria-label="Clear the search"
+						onClick={() => onQueryChange("")}
+					>
+						<X aria-hidden="true" />
+					</InputGroupButton>
 				</InputGroupAddon>
 			) : null}
 		</InputGroup>

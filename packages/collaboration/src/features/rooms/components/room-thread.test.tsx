@@ -163,7 +163,7 @@ describe("RoomThread", () => {
 		rerender(<RoomThread {...props} thread={[thinking]} />);
 		expect(screen.getByRole("status")).toBe(status);
 		expect(status).toHaveClass("sr-only");
-		expect(status).toHaveTextContent("Understanding your request…");
+		expect(status).toHaveTextContent("Thinking…");
 		rerender(
 			<RoomThread
 				{...props}
@@ -385,11 +385,7 @@ describe("RoomThread", () => {
 			clientHeight: { configurable: true, value: 400 },
 		});
 		layout.resize();
-		fireEvent.click(
-			screen.getByRole("button", {
-				name: "Thinking · Understanding your request",
-			}),
-		);
+		fireEvent.click(screen.getByRole("button", { name: "Thinking" }));
 		height = 1500;
 		layout.resize();
 		layout.advance(500);
@@ -496,9 +492,7 @@ describe("RoomThread", () => {
 		};
 		const props = { agent, roomId: "room-1", isLoadingHistory: false };
 		const { rerender } = render(<RoomThread {...props} thread={[live]} />);
-		const trigger = screen.getByRole("button", {
-			name: "Thinking · Understanding your request",
-		});
+		const trigger = screen.getByRole("button", { name: "Thinking" });
 		fireEvent.click(trigger);
 		rerender(
 			<RoomThread
@@ -519,11 +513,7 @@ describe("RoomThread", () => {
 				]}
 			/>,
 		);
-		expect(
-			screen.getByRole("button", {
-				name: "Thinking · Thinking",
-			}),
-		).toBe(trigger);
+		expect(screen.getByRole("button", { name: "Thinking" })).toBe(trigger);
 		expect(trigger).toHaveAttribute("aria-expanded", "true");
 		rerender(
 			<RoomThread

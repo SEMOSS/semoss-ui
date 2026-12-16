@@ -32,19 +32,23 @@ import {
 	INPUT_BLOCK_TYPES,
 	useBlocks,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Input } from "@semoss/ui/input";
-import { Separator } from "@semoss/ui/separator";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { TreeView, TreeViewItem } from "@semoss/ui/tree-view";
-import { H3 } from "@semoss/ui/typography";
+	H3,
+	Input,
+	Separator,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+	TreeView,
+	TreeViewItem,
+	toast,
+} from "@semoss/ui/next";
 import { useWorkbench } from "@semoss/workbench";
 import { AddVariableModal } from "@/components/notebook";
 import { Panel } from "@/components/workspace";
@@ -131,143 +135,6 @@ const DroppableContainer = React.forwardRef<
 	return <div ref={ref} {...props} />;
 });
 
-/** Makes one layer row draggable. */
-const DraggableTreeItem = ({ node, children }: { node; children }) => {
-	const { attributes, listeners, setNodeRef, transform } = useDraggable({
-		id: node.id,
-	});
-
-	const style = {
-		transform: CSS.Translate.toString(transform),
-	};
-
-	return (
-		<div ref={setNodeRef} style={style} {...listeners} {...attributes}>
-			{children}
-		</div>
-	);
-};
-
-/** Makes one layer row a drop target and reports where the pointer would drop. */
-const DroppableTreeItem = ({
-	node,
-	children,
-	onDropPositionChange,
-}: {
-	node;
-	children;
-	onDropPositionChange: (position: "top" | "bottom" | "inside") => void;
-}) => {
-	const { setNodeRef, isOver, active, over } = useDroppable({
-		id: node.id,
-	});
-
-	const { state } = useBlocks();
-	const overBlock = state.getBlock(over?.id as string);
-
-	const isContainer =
-		overBlock?.slots && Object.keys(overBlock.slots).length > 0;
-	const [dropPosition, setDropPosition] = useState<
-		"top" | "bottom" | "inside"
-	>("inside");
-
-	const handleMouseMove = (e: React.MouseEvent) => {
-		if (!isOver || !active) return;
-
-		const rect = e.currentTarget.getBoundingClientRect();
-		const mouseY = e.clientY - rect.top;
-		const height = rect.height;
-
-		const topThreshold = Math.min(height * 0.25, 15); // 25% from top or 15px, whichever is smaller
-		const bottomThreshold = isContainer
-			? height * 0.7
-			: height - topThreshold;
-
-		let newDropPosition: "top" | "bottom" | "inside";
-
-		if (mouseY < topThreshold) {
-			newDropPosition = "top";
-		} else if (mouseY > bottomThreshold) {
-			newDropPosition = "bottom";
-		} else {
-			newDropPosition = "inside";
-		}
-		onDropPositionChange(newDropPosition);
-
-		if (dropPosition !== newDropPosition) {
-			setDropPosition(newDropPosition);
-		}
-	};
-
-	return (
-		<DroppableContainer
-			ref={setNodeRef}
-			data-id={node.id}
-			style={{ position: "relative" }}
-			onMouseMove={handleMouseMove}
-		>
-			{isOver && (
-				<>
-					{/* Top drop zone */}
-					<div
-						style={{
-							position: "absolute",
-							top: 0,
-							left: 0,
-							right: 0,
-							height: "4px",
-							background:
-								dropPosition === "top"
-									? "var(--ring)"
-									: "transparent",
-							zIndex: 10,
-						}}
-					/>
-
-					{/* Inside drop zone - only visible when hovering in middle area */}
-					{isContainer && (
-						<div
-							style={{
-								position: "absolute",
-								top: "4px",
-								left: "4px",
-								right: "4px",
-								bottom: "4px",
-								border:
-									dropPosition === "inside"
-										? "2px dashed var(--ring)"
-										: "none",
-								background:
-									dropPosition === "inside"
-										? "color-mix(in srgb, var(--ring) 12%, transparent)"
-										: "transparent",
-								zIndex: 9,
-							}}
-						/>
-					)}
-
-					{/* Bottom drop zone */}
-					<div
-						style={{
-							position: "absolute",
-							bottom: 0,
-							left: 0,
-							right: 0,
-							height: isContainer ? "8px" : "4px",
-							background:
-								dropPosition === "bottom"
-									? "var(--ring)"
-									: "transparent",
-							zIndex: 10,
-						}}
-					/>
-				</>
-			)}
-			{children}
-		</DroppableContainer>
-	);
-};
-
 /**
  * Render the Layers
  */
@@ -287,7 +154,6 @@ export const LayersPanel = observer((): JSX.Element => {
 		"top" | "bottom" | "inside" | null
 	>(null);
 	const accordionRefs = useRef({});
-	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
 	const [_activeNode, setActiveNode] = useState<TreeNode | null>(null);
 	const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
@@ -548,7 +414,141 @@ export const LayersPanel = observer((): JSX.Element => {
 		selectLayer(selectedPages);
 	};
 
-	const renderTreeLabel = ({
+	const DraggableTreeItem = ({ node, children }: { node; children }) => {
+		const { attributes, listeners, setNodeRef, transform } = useDraggable({
+			id: node.id,
+		});
+
+		const style = {
+			transform: CSS.Translate.toString(transform),
+		};
+
+		return (
+			<div ref={setNodeRef} style={style} {...listeners} {...attributes}>
+				{children}
+			</div>
+		);
+	};
+
+	const DroppableTreeItem = ({
+		node,
+		children,
+		onDropPositionChange: _onDropPositionChange,
+	}: {
+		node;
+		children;
+		onDropPositionChange: (position: "top" | "bottom" | "inside") => void;
+	}) => {
+		const { setNodeRef, isOver, active, over } = useDroppable({
+			id: node.id,
+		});
+
+		const overBlock = state.getBlock(over?.id as string);
+
+		const isContainer =
+			overBlock?.slots && Object.keys(overBlock.slots).length > 0;
+		const [dropPosition, setDropPosition] = useState<
+			"top" | "bottom" | "inside"
+		>("inside");
+
+		const handleMouseMove = (e: React.MouseEvent) => {
+			if (!isOver || !active) return;
+
+			const rect = e.currentTarget.getBoundingClientRect();
+			const mouseY = e.clientY - rect.top;
+			const height = rect.height;
+
+			const topThreshold = Math.min(height * 0.25, 15); // 25% from top or 15px, whichever is smaller
+			const bottomThreshold = isContainer
+				? height * 0.7
+				: height - topThreshold;
+
+			let newDropPosition: "top" | "bottom" | "inside";
+
+			if (mouseY < topThreshold) {
+				newDropPosition = "top";
+			} else if (mouseY > bottomThreshold) {
+				newDropPosition = "bottom";
+			} else {
+				newDropPosition = "inside";
+			}
+			setGlobalDropPositions(newDropPosition);
+
+			if (dropPosition !== newDropPosition) {
+				setDropPosition(newDropPosition);
+			}
+		};
+
+		return (
+			<DroppableContainer
+				ref={setNodeRef}
+				data-id={node.id}
+				style={{ position: "relative" }}
+				onMouseMove={handleMouseMove}
+			>
+				{isOver && (
+					<>
+						{/* Top drop zone */}
+						<div
+							style={{
+								position: "absolute",
+								top: 0,
+								left: 0,
+								right: 0,
+								height: "4px",
+								background:
+									dropPosition === "top"
+										? "var(--primary)"
+										: "transparent",
+								zIndex: 10,
+							}}
+						/>
+
+						{/* Inside drop zone - only visible when hovering in middle area */}
+						{isContainer && (
+							<div
+								style={{
+									position: "absolute",
+									top: "4px",
+									left: "4px",
+									right: "4px",
+									bottom: "4px",
+									border:
+										dropPosition === "inside"
+											? "2px dashed var(--primary)"
+											: "none",
+									background:
+										dropPosition === "inside"
+											? "color-mix(in srgb, var(--primary) 12%, transparent)"
+											: "transparent",
+									zIndex: 9,
+								}}
+							/>
+						)}
+
+						{/* Bottom drop zone */}
+						<div
+							style={{
+								position: "absolute",
+								bottom: 0,
+								left: 0,
+								right: 0,
+								height: isContainer ? "8px" : "4px",
+								background:
+									dropPosition === "bottom"
+										? "var(--primary)"
+										: "transparent",
+								zIndex: 10,
+							}}
+						/>
+					</>
+				)}
+				{children}
+			</DroppableContainer>
+		);
+	};
+
+	const TreeViewComponent = ({
 		block,
 		variableName,
 		WidgetIcon,
@@ -559,9 +559,7 @@ export const LayersPanel = observer((): JSX.Element => {
 		WidgetIcon;
 		canVariabilize: boolean;
 	}) => {
-		const menuOpen = openMenuId === block.id;
-		const setMenuOpen = (open: boolean) =>
-			setOpenMenuId(open ? block.id : null);
+		const [menuOpen, setMenuOpen] = React.useState(false);
 
 		const handleDelete = (deletedId: string) => {
 			const parentBlock = state.getBlock(block.parent.id);
@@ -634,10 +632,9 @@ export const LayersPanel = observer((): JSX.Element => {
 
 			const parentBlock = state.getBlock(block.parent.id);
 			if (parentBlock.widget === "iteration") {
-				toast.add({
-					title: `Unable to duplicate ${block.widget} within an Iterator Block`,
-					type: "error",
-				});
+				toast.error(
+					`Unable to duplicate ${block.widget} within an Iterator Block`,
+				);
 				return;
 			}
 
@@ -698,7 +695,7 @@ export const LayersPanel = observer((): JSX.Element => {
 
 		return (
 			<div className="group/layer flex min-h-9 min-w-0 items-center gap-2">
-				<span className="text-muted-foreground flex size-4 shrink-0 items-center justify-center">
+				<span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground">
 					<WidgetIcon className="size-4" />
 				</span>
 				<div
@@ -712,7 +709,7 @@ export const LayersPanel = observer((): JSX.Element => {
 							: ""
 					}`}
 				>
-					<span className="text-foreground block truncate text-sm leading-5 font-medium">
+					<span className="block truncate font-medium text-foreground text-sm leading-5">
 						{block.widget.charAt(0).toUpperCase() +
 							block.widget.slice(1)}
 					</span>
@@ -722,7 +719,7 @@ export const LayersPanel = observer((): JSX.Element => {
 								<div className="flex flex-row items-center gap-1">
 									<Input
 										ref={inputRef}
-										className="border-ring text-muted-foreground focus-visible:border-ring h-5 w-full max-w-xs rounded border px-1 font-sans text-sm font-normal tracking-normal shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none"
+										className="h-5 w-full max-w-xs rounded border border-primary px-1 font-normal font-sans text-muted-foreground text-sm tracking-normal shadow-none focus-visible:border-primary focus-visible:outline-none focus-visible:ring-0"
 										value={editBlockId}
 										onChange={(e) => {
 											const newVal = e.target.value;
@@ -751,51 +748,51 @@ export const LayersPanel = observer((): JSX.Element => {
 										autoFocus
 									/>
 								</div>
-								<Tooltip>
-									<TooltipTrigger
-										render={
+								<TooltipProvider>
+									<Tooltip disableHoverableContent={false}>
+										<TooltipTrigger asChild>
 											<span
 												className="inline-flex"
 												tabIndex={
 													rename ? 0 : undefined
 												}
-											/>
-										}
-									>
-										<Button
-											aria-label="Save layer name"
-											disabled={rename}
-											size="icon"
-											onMouseDown={(e) =>
-												e.stopPropagation()
-											}
-											className="h-6 w-6 bg-transparent p-0"
-											onClick={(e) => {
-												e.stopPropagation();
-												handleRename(block.id);
-												setRename(true);
-												setEditingBlockId(null);
-											}}
-											variant="secondary"
-										>
-											<CircleCheck
-												className={`h-4 w-4 ${
-													rename
-														? "text-muted-foreground"
-														: "text-primary"
-												}`}
-											/>
-										</Button>
-									</TooltipTrigger>
-									{rename && (
-										<TooltipContent side="top">
-											Block name already exists
-										</TooltipContent>
-									)}
-								</Tooltip>
+											>
+												<Button
+													aria-label="Save layer name"
+													disabled={rename}
+													size="icon"
+													onMouseDown={(e) =>
+														e.stopPropagation()
+													}
+													className="h-6 w-6 bg-transparent p-0"
+													onClick={(e) => {
+														e.stopPropagation();
+														handleRename(block.id);
+														setRename(true);
+														setEditingBlockId(null);
+													}}
+													variant="secondary"
+												>
+													<CircleCheck
+														className={`h-4 w-4 ${
+															rename
+																? "text-muted-foreground"
+																: "text-primary"
+														}`}
+													/>
+												</Button>
+											</span>
+										</TooltipTrigger>
+										{rename && (
+											<TooltipContent side="top">
+												Block name already exists
+											</TooltipContent>
+										)}
+									</Tooltip>
+								</TooltipProvider>
 							</div>
 						) : (
-							<span className="text-muted-foreground block truncate text-xs leading-4">
+							<span className="block truncate text-muted-foreground text-xs leading-4">
 								{variableName || block.data.id || block.id}
 							</span>
 						)}
@@ -804,44 +801,40 @@ export const LayersPanel = observer((): JSX.Element => {
 				{/* Keep actions in the row so hover and keyboard focus never resize the label. */}
 				<div className="flex shrink-0 items-center">
 					{variableName ? (
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										aria-label="Copy variable"
-										variant="ghost"
-										size="icon-sm"
-										className="size-6 group-focus-within/layer:opacity-100 group-hover/layer:opacity-100 [@media(hover:hover)]:opacity-0"
-										onClick={async (
-											e: React.SyntheticEvent,
-										) => {
-											e.stopPropagation();
-											await copy(`{{${variableName}}}`);
-										}}
-									/>
-								}
-							>
-								<Copy className="size-4" />
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<Button
+									aria-label="Copy variable"
+									variant="ghost"
+									size="icon-sm"
+									className="size-6 group-focus-within/layer:opacity-100 group-hover/layer:opacity-100 [@media(hover:hover)]:opacity-0"
+									onClick={async (
+										e: React.SyntheticEvent,
+									) => {
+										e.stopPropagation();
+										await copy(`{{${variableName}}}`);
+									}}
+								>
+									<Copy className="size-4" />
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Copy variable</TooltipContent>
 						</Tooltip>
 					) : canVariabilize ? (
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										aria-label="Add variable"
-										variant="ghost"
-										size="icon-sm"
-										className="text-primary size-6 group-focus-within/layer:opacity-100 group-hover/layer:opacity-100 [@media(hover:hover)]:opacity-0"
-										onClick={(e: React.SyntheticEvent) => {
-											e.stopPropagation();
-											setVariableModal(block.id);
-										}}
-									/>
-								}
-							>
-								<BookmarkPlus className="size-4" />
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<Button
+									aria-label="Add variable"
+									variant="ghost"
+									size="icon-sm"
+									className="size-6 text-primary group-focus-within/layer:opacity-100 group-hover/layer:opacity-100 [@media(hover:hover)]:opacity-0"
+									onClick={(e: React.SyntheticEvent) => {
+										e.stopPropagation();
+										setVariableModal(block.id);
+									}}
+								>
+									<BookmarkPlus className="size-4" />
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Add variable</TooltipContent>
 						</Tooltip>
@@ -849,37 +842,33 @@ export const LayersPanel = observer((): JSX.Element => {
 
 					{/* 3-dot menu button */}
 					<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<DropdownMenuTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												className="size-6"
-												aria-label={"Layer actions"}
-												onClick={(e) => {
-													e.preventDefault();
-													e.stopPropagation();
-													setMenuOpen(true);
-												}}
-											/>
-										}
-									/>
-								}
-							>
-								<MoreVertical
-									className="size-4"
-									aria-hidden="true"
-								/>
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										className="size-6"
+										aria-label={"Layer actions"}
+										onClick={(e) => {
+											e.preventDefault();
+											e.stopPropagation();
+											setMenuOpen(true);
+										}}
+									>
+										<MoreVertical
+											className="size-4"
+											aria-hidden="true"
+										/>
+									</Button>
+								</DropdownMenuTrigger>
 							</TooltipTrigger>
 							<TooltipContent>Layer actions</TooltipContent>
 						</Tooltip>
 						<DropdownMenuContent
 							align="end"
 							side="bottom"
-							className="bg-popover rounded-md border p-1 shadow-md"
+							className="rounded-md border bg-popover p-1 shadow-md"
 						>
 							{!INPUT_BLOCK_TYPES.includes(block.widget) && (
 								<DropdownMenuItem
@@ -888,7 +877,7 @@ export const LayersPanel = observer((): JSX.Element => {
 										handleRenameBlock(block.id);
 										setMenuOpen(false);
 									}}
-									className="focus:bg-accent focus:text-accent-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none"
+									className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground"
 								>
 									<Pencil aria-hidden className="size-4" />
 									Rename
@@ -900,7 +889,7 @@ export const LayersPanel = observer((): JSX.Element => {
 									handleDuplicate(e, block.id);
 									setMenuOpen(false);
 								}}
-								className="focus:bg-accent focus:text-accent-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none"
+								className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground"
 							>
 								<Copy aria-hidden className="size-4" />
 								Duplicate
@@ -950,12 +939,14 @@ export const LayersPanel = observer((): JSX.Element => {
 							accordionRefs.current[block.id] =
 								node instanceof HTMLElement ? node : null;
 						}}
-						label={renderTreeLabel({
-							block,
-							variableName,
-							WidgetIcon,
-							canVariabilize,
-						})}
+						label={
+							<TreeViewComponent
+								block={block}
+								variableName={variableName}
+								WidgetIcon={WidgetIcon}
+								canVariabilize={canVariabilize}
+							/>
+						}
 						onMouseOver={(e: React.SyntheticEvent) => {
 							e.stopPropagation();
 							designer.setHovered(block.id);
@@ -1002,7 +993,7 @@ export const LayersPanel = observer((): JSX.Element => {
 					aria-current={isSelected ? "page" : undefined}
 					onClick={() => handlePageSelection(block)}
 				>
-					<span className="text-muted-foreground flex size-4 shrink-0 items-center justify-center">
+					<span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground">
 						{id === "page-1" ? (
 							<Home className="size-4" aria-hidden="true" />
 						) : null}
@@ -1012,23 +1003,21 @@ export const LayersPanel = observer((): JSX.Element => {
 					</span>
 				</Button>
 				{id !== "page-1" && (
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="text-muted-foreground size-6 group-focus-within/page:opacity-100 group-hover/page:opacity-100 [@media(hover:hover)]:opacity-0"
-									aria-label={`Delete page ${pageLabel}`}
-									onClick={(e) => {
-										e.stopPropagation();
-										handlePageDeletion(block);
-									}}
-								/>
-							}
-						>
-							<Trash2 className="size-4" aria-hidden="true" />
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="size-6 text-muted-foreground group-focus-within/page:opacity-100 group-hover/page:opacity-100 [@media(hover:hover)]:opacity-0"
+								aria-label={`Delete page ${pageLabel}`}
+								onClick={(e) => {
+									e.stopPropagation();
+									handlePageDeletion(block);
+								}}
+							>
+								<Trash2 className="size-4" aria-hidden="true" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>Delete page {pageLabel}</TooltipContent>
 					</Tooltip>
@@ -1081,7 +1070,7 @@ export const LayersPanel = observer((): JSX.Element => {
 				{ name: id },
 			);
 		} catch (e) {
-			toast.add({ title: String(e), type: "error" });
+			toast.error(String(e));
 			return false;
 		}
 
@@ -1095,9 +1084,9 @@ export const LayersPanel = observer((): JSX.Element => {
 	const copy = async (text: string) => {
 		try {
 			await navigator.clipboard.writeText(text);
-			toast.add({ title: "Successfully copied ID", type: "success" });
+			toast.success("Successfully copied ID");
 		} catch (_e) {
-			toast.add({ title: "Unable to copy ID", type: "error" });
+			toast.error("Unable to copy ID");
 		}
 	};
 
@@ -1159,7 +1148,7 @@ export const LayersPanel = observer((): JSX.Element => {
 				{ name: id },
 			);
 		} catch (e) {
-			toast.add({ title: String(e), type: "error" });
+			toast.error(String(e));
 			return false;
 		}
 
@@ -1192,7 +1181,7 @@ export const LayersPanel = observer((): JSX.Element => {
 				layoutActions.closePanel(record.id);
 			}
 		} catch (e) {
-			toast.add({ title: String(e), type: "error" });
+			toast.error(String(e));
 			return false;
 		}
 
@@ -1219,7 +1208,7 @@ export const LayersPanel = observer((): JSX.Element => {
 			}
 		} catch (error) {
 			console.error("Error adding new page:", error);
-			toast.add({ title: "Failed to add new page", type: "error" });
+			toast.error("Failed to add new page");
 		}
 	};
 
@@ -1235,27 +1224,25 @@ export const LayersPanel = observer((): JSX.Element => {
 				<div className="flex max-h-1/2 min-h-0 shrink-0 flex-col overflow-hidden">
 					<div className="flex min-h-0 w-full flex-col">
 						<div className="flex min-h-8 w-full shrink-0 items-center justify-between px-2">
-							<H3 className="text-foreground text-sm leading-5 font-medium">
+							<H3 className="font-medium text-foreground text-sm leading-5">
 								Pages
 							</H3>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											className="layers-menu__add-layer-button"
-											aria-label="Add page"
-											onClick={async (_e) => {
-												await handlePageAdd();
-											}}
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										className="layers-menu__add-layer-button"
+										aria-label="Add page"
+										onClick={async (_e) => {
+											await handlePageAdd();
+										}}
+									>
+										<Plus
+											className="size-4"
+											aria-hidden="true"
 										/>
-									}
-								>
-									<Plus
-										className="size-4"
-										aria-hidden="true"
-									/>
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>Add page</TooltipContent>
 							</Tooltip>
@@ -1284,11 +1271,11 @@ export const LayersPanel = observer((): JSX.Element => {
 					>
 						<div className="flex min-h-0 flex-1 flex-col">
 							<div className="flex min-h-8 w-full shrink-0 items-center justify-between px-2">
-								<H3 className="text-foreground text-sm leading-5 font-medium">
+								<H3 className="font-medium text-foreground text-sm leading-5">
 									Layers
 								</H3>
 							</div>
-							<div className="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto pb-2">
+							<div className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden pb-2">
 								<TreeView
 									expanded={expanded}
 									onExpandChange={setExpanded}

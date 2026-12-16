@@ -5,14 +5,14 @@ import {
 	type UseFormSetValue,
 } from "react-hook-form";
 import { type ListenerActions, useBlocks } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
 import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 
 interface ModifyVariableSelectorProps {
 	id: string;
@@ -52,10 +52,6 @@ export const ModifyVariableSelector = ({
 				control={control}
 				render={({ field }) => (
 					<Select
-						items={primitiveVariables.map((type) => ({
-							value: type,
-							label: type,
-						}))}
 						value={field.value || ""}
 						onValueChange={(value) => {
 							setValue("payload.variable", "");

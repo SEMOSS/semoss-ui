@@ -6,12 +6,17 @@ import {
 	Settings2Icon,
 } from "lucide-react";
 import { useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	cn,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { WORKBENCH_STYLES } from "@semoss/workbench";
 import { useAssistant } from "@/hooks/use-assistant";
@@ -53,7 +58,7 @@ export const AssistantPanel = () => {
 		try {
 			await onRebuild();
 		} catch (error) {
-			toast.add({ type: "error", title: getErrorMessage(error) });
+			toast.error(getErrorMessage(error));
 		} finally {
 			setIsRebuilding(false);
 		}
@@ -61,7 +66,7 @@ export const AssistantPanel = () => {
 
 	return (
 		<div
-			className="flex h-full min-h-0 w-full flex-col"
+			className="flex h-full min-h-0 w-full flex-col bg-background"
 			data-testid="assistant-panel"
 		>
 			{/* this panel opts out of the shell's border header
@@ -69,76 +74,74 @@ export const AssistantPanel = () => {
 			    so it lines up with the headers on the other borders */}
 			<header
 				className={cn(
-					"border-border flex shrink-0 items-center gap-1 border-b px-2",
+					"flex shrink-0 items-center gap-2 border-border border-b px-3",
 					WORKBENCH_STYLES.borderHeader,
 				)}
 			>
 				{view !== "assistant" ? (
 					<>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										aria-label="Back to assistant"
-										className={cn(
-											"-ms-1.5",
-											WORKBENCH_STYLES.chromeButton,
-											WORKBENCH_STYLES.chromeButtonInactive,
-										)}
-										onClick={() => setView("assistant")}
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Back to assistant"
+									className={cn(
+										"-ms-1.5",
+										WORKBENCH_STYLES.chromeButton,
+										WORKBENCH_STYLES.chromeButtonInactive,
+									)}
+									onClick={() => setView("assistant")}
+								>
+									<ArrowLeftIcon
+										className={WORKBENCH_STYLES.chromeIcon}
 									/>
-								}
-							>
-								<ArrowLeftIcon
-									className={WORKBENCH_STYLES.chromeIcon}
-								/>
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Back to assistant</TooltipContent>
 						</Tooltip>
-						<h2 className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
+						<h2 className="min-w-0 flex-1 truncate font-medium text-foreground text-xs">
 							{view === "conversations"
 								? "Conversations"
 								: "Settings"}
 						</h2>
 					</>
 				) : (
-					<h2 className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
+					<h2 className="min-w-0 flex-1 truncate font-medium text-foreground text-xs">
 						{roomName || "New conversation"}
 					</h2>
 				)}
 				{onRebuild ? (
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<span
-									className="inline-flex"
-									tabIndex={isRebuilding ? 0 : undefined}
-								/>
-							}
-						>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label="Rebuild the app"
-								disabled={isRebuilding}
-								className={cn(
-									WORKBENCH_STYLES.chromeButton,
-									WORKBENCH_STYLES.chromeButtonInactive,
-								)}
-								onClick={() => void handleRebuild()}
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<span
+								className="inline-flex"
+								tabIndex={isRebuilding ? 0 : undefined}
 							>
-								{isRebuilding ? (
-									<Spinner className="size-3.5" />
-								) : (
-									<HammerIcon
-										className={WORKBENCH_STYLES.chromeIcon}
-									/>
-								)}
-							</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Rebuild the app"
+									disabled={isRebuilding}
+									className={cn(
+										WORKBENCH_STYLES.chromeButton,
+										WORKBENCH_STYLES.chromeButtonInactive,
+									)}
+									onClick={() => void handleRebuild()}
+								>
+									{isRebuilding ? (
+										<Spinner className="size-3.5" />
+									) : (
+										<HammerIcon
+											className={
+												WORKBENCH_STYLES.chromeIcon
+											}
+										/>
+									)}
+								</Button>
+							</span>
 						</TooltipTrigger>
 						<TooltipContent>
 							{isRebuilding
@@ -147,80 +150,78 @@ export const AssistantPanel = () => {
 						</TooltipContent>
 					</Tooltip>
 				) : null}
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label="Conversation history"
-								className={cn(
-									WORKBENCH_STYLES.chromeButton,
-									view === "conversations"
-										? WORKBENCH_STYLES.chromeButtonActive
-										: WORKBENCH_STYLES.chromeButtonInactive,
-								)}
-								onClick={() => toggleView("conversations")}
-							/>
-						}
-					>
-						<HistoryIcon className={WORKBENCH_STYLES.chromeIcon} />
-					</TooltipTrigger>
-					<TooltipContent>Conversation history</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label="Assistant settings"
-								className={cn(
-									WORKBENCH_STYLES.chromeButton,
-									view === "settings"
-										? WORKBENCH_STYLES.chromeButtonActive
-										: WORKBENCH_STYLES.chromeButtonInactive,
-								)}
-								onClick={() => toggleView("settings")}
-							/>
-						}
-					>
-						<Settings2Icon
-							className={WORKBENCH_STYLES.chromeIcon}
-						/>
-					</TooltipTrigger>
-					<TooltipContent>Assistant settings</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<span
-								className="inline-flex"
-								tabIndex={
-									isInitializing || isSending ? 0 : undefined
-								}
-							/>
-						}
-					>
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
 						<Button
 							type="button"
 							variant="ghost"
 							size="icon-sm"
-							aria-label="Start a new conversation"
-							disabled={isInitializing || isSending}
+							aria-label="Conversation history"
 							className={cn(
 								WORKBENCH_STYLES.chromeButton,
-								WORKBENCH_STYLES.chromeButtonInactive,
+								view === "conversations"
+									? WORKBENCH_STYLES.chromeButtonActive
+									: WORKBENCH_STYLES.chromeButtonInactive,
 							)}
-							onClick={() => {
-								void newRoom();
-								setView("assistant");
-							}}
+							onClick={() => toggleView("conversations")}
 						>
-							<PlusIcon className={WORKBENCH_STYLES.chromeIcon} />
+							<HistoryIcon
+								className={WORKBENCH_STYLES.chromeIcon}
+							/>
 						</Button>
+					</TooltipTrigger>
+					<TooltipContent>Conversation history</TooltipContent>
+				</Tooltip>
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Assistant settings"
+							className={cn(
+								WORKBENCH_STYLES.chromeButton,
+								view === "settings"
+									? WORKBENCH_STYLES.chromeButtonActive
+									: WORKBENCH_STYLES.chromeButtonInactive,
+							)}
+							onClick={() => toggleView("settings")}
+						>
+							<Settings2Icon
+								className={WORKBENCH_STYLES.chromeIcon}
+							/>
+						</Button>
+					</TooltipTrigger>
+					<TooltipContent>Assistant settings</TooltipContent>
+				</Tooltip>
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<span
+							className="inline-flex"
+							tabIndex={
+								isInitializing || isSending ? 0 : undefined
+							}
+						>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label="Start a new conversation"
+								disabled={isInitializing || isSending}
+								className={cn(
+									WORKBENCH_STYLES.chromeButton,
+									WORKBENCH_STYLES.chromeButtonInactive,
+								)}
+								onClick={() => {
+									void newRoom();
+									setView("assistant");
+								}}
+							>
+								<PlusIcon
+									className={WORKBENCH_STYLES.chromeIcon}
+								/>
+							</Button>
+						</span>
 					</TooltipTrigger>
 					<TooltipContent>
 						{isInitializing || isSending

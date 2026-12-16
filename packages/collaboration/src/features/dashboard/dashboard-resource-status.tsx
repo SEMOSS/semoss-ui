@@ -1,7 +1,5 @@
 import { Link } from "react-router";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
+import { Alert, AlertDescription, Button, Skeleton } from "@semoss/ui/next";
 
 /** Remove raw HTTP request URLs and query strings so widget errors stay concise inside cards. */
 export function sanitizeErrorMessage(raw: string): string {
@@ -92,15 +90,11 @@ export function DashboardResourceStatus({
 									: "Connect Microsoft 365"}
 							</Button>
 						) : (
-							<Link
-								to="/brain/sources"
-								className={buttonVariants({
-									variant: "outline",
-									size: "sm",
-								})}
-							>
-								Manage connections
-							</Link>
+							<Button asChild variant="outline" size="sm">
+								<Link to="/brain/sources">
+									Manage connections
+								</Link>
+							</Button>
 						)}
 					</div>
 				)}
@@ -124,15 +118,9 @@ export function DashboardResourceStatus({
 							: "Connect Microsoft 365"}
 					</Button>
 				) : (
-					<Link
-						to="/brain/sources"
-						className={buttonVariants({
-							variant: "outline",
-							size: "sm",
-						})}
-					>
-						Manage connections
-					</Link>
+					<Button asChild variant="outline" size="sm">
+						<Link to="/brain/sources">Manage connections</Link>
+					</Button>
 				)}
 			</div>
 		);

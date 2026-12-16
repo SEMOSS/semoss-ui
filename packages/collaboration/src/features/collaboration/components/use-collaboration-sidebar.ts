@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 import { CollaborationSidebarContext } from "./collaboration-sidebar.context";
-import { threadFocusTarget } from "./thread-menu.utils";
+import { restoreThreadFocus } from "./thread-menu.utils";
 
 // Matches CollaborationSurface's xl sidebar breakpoint.
 const SIDEBAR_QUERY = "(min-width: 80rem)";
@@ -18,7 +18,7 @@ interface SidebarControls {
 	triggerRef: RefObject<HTMLButtonElement | null>;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
-	finalFocus: () => HTMLElement | null;
+	onCloseAutoFocus: (event: Event) => void;
 }
 
 /** Register the page sidebar and coordinate its sheet, desktop focus, and dismissal. */
@@ -88,9 +88,10 @@ export function useCollaborationSidebar(
 			if (isOpen) returnFocus.current = triggerRef.current;
 			setOpenRoute(isOpen ? routeKey : null);
 		},
-		finalFocus: () => {
-			if (isWide) return desktopRef.current;
-			return threadFocusTarget(returnFocus.current ?? triggerRef.current);
+		onCloseAutoFocus: (event) => {
+			event.preventDefault();
+			if (isWide) desktopRef.current?.focus();
+			else restoreThreadFocus(returnFocus.current ?? triggerRef.current);
 		},
 	};
 }

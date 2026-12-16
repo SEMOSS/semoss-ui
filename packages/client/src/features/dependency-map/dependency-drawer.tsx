@@ -1,10 +1,6 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { Button } from "@semoss/ui/button";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { H4, Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, H4, Muted, ScrollArea } from "@semoss/ui/next";
 import { MapTooltip } from "./map-tooltip";
 
 /**
@@ -31,16 +27,10 @@ interface DependencyDrawerProps {
 	description?: string;
 	/** The image before the heading */
 	media?: ReactNode;
-	/** The item's actions, on their own row under the heading */
+	/** Icon buttons for the item, at the end of the row under the heading */
 	actions?: ReactNode;
-	/** What the item is, under the heading */
+	/** What the item is, under the heading, beside the actions */
 	meta?: ReactNode;
-	/**
-	 * `card` draws the drawer as its own card beside the canvas card, as
-	 * the admin Ontology does; `inset` (the default) is a pane inside its
-	 * owner's frame, divided from the canvas by a border
-	 */
-	surface?: "card" | "inset";
 	/** What is shown; the heading takes focus again when it changes */
 	focusKey: string;
 	/** Closes the drawer, from Close */
@@ -52,8 +42,8 @@ interface DependencyDrawerProps {
 /**
  * The drawer both dependency graphs open beside their canvas, the admin
  * Ontology and the Ontology tab: an `aside` that slides in, with a header of
- * the image, the heading (up to two lines) with what the item is under it,
- * and Close (Esc) on one row, then the item's actions on a row of their own,
+ * the image, the heading (up to two lines) and Close (Esc) on one row, then
+ * what the item is with the item's actions at the end of the row under it,
  * so the name keeps the width of a narrow drawer, and the details scrolling
  * below. Its heading takes focus whenever something new opens, so the details
  * are read next. Where focus goes on close is the owner's, in `onClose`.
@@ -67,7 +57,6 @@ export const DependencyDrawer = ({
 	meta,
 	focusKey,
 	onClose,
-	surface = "inset",
 	children,
 }: DependencyDrawerProps) => {
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -81,34 +70,28 @@ export const DependencyDrawer = ({
 	return (
 		<aside
 			aria-label={label}
-			className={cn(
-				"slide-in-from-right animate-in flex size-full min-h-0 flex-col duration-300",
-				surface === "card"
-					? [surfaceVariants({ material: "card" }), "rounded-3xl"]
-					: "bg-background border-l",
-			)}
+			className="slide-in-from-right animate-in bg-background flex size-full min-h-0 flex-col border-l duration-300"
 		>
-			<div className="flex flex-col gap-3 border-b p-4">
-				<div className="flex min-w-0 items-start gap-3">
+			<div className="flex flex-col gap-2 border-b p-3">
+				<div className="flex min-w-0 items-start gap-2">
 					{media}
 					<div className="flex min-w-0 flex-1 flex-col gap-0.5 self-center">
 						<H4
 							ref={headingRef}
 							tabIndex={-1}
 							title={title}
-							className="line-clamp-2 text-lg leading-snug break-words focus-visible:outline-none"
+							className="line-clamp-2 text-base leading-snug break-words focus-visible:outline-none"
 						>
 							{title}
 						</H4>
 						{description ? (
 							<Muted className="break-words">{description}</Muted>
 						) : null}
-						{meta ? <div className="min-w-0">{meta}</div> : null}
 					</div>
 					<MapTooltip label="Close (Esc)">
 						<Button
 							type="button"
-							size="icon"
+							size="icon-sm"
 							variant="ghost"
 							className="shrink-0"
 							aria-label="Close details"
@@ -118,14 +101,17 @@ export const DependencyDrawer = ({
 						</Button>
 					</MapTooltip>
 				</div>
-				{actions ? (
-					<div className="flex min-w-0 flex-wrap items-center gap-1.5">
-						{actions}
+				{meta || actions ? (
+					<div className="flex min-w-0 items-start gap-2">
+						<div className="min-w-0 flex-1">{meta}</div>
+						{actions ? (
+							<div className="-my-1 shrink-0">{actions}</div>
+						) : null}
 					</div>
 				) : null}
 			</div>
 			<ScrollArea className="min-h-0 flex-1">
-				<div className="px-4 pb-3">{children}</div>
+				<div className="px-3 pb-3">{children}</div>
 			</ScrollArea>
 		</aside>
 	);

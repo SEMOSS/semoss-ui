@@ -6,8 +6,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, Muted } from "@semoss/ui/next";
 import { ConnectorIconButton } from "../../components/connector-icon-button";
 import { ConnectorItemRow } from "../../components/connector-item-row";
 import { ConnectorList } from "../../components/connector-list";
@@ -256,7 +255,7 @@ export const TeamsChannelViewer = (props: TeamsChannelViewerProps) => {
 				) : null}
 				{choice.teamsQuery.status === "ready" &&
 				(choice.teamsQuery.data?.length ?? 0) > 0 ? (
-					<div className="border-border bg-muted/10 flex items-center gap-2 border-b px-3 py-2">
+					<div className="flex items-center gap-2 border-border border-b bg-muted/10 px-3 py-2">
 						<TeamsViewLabel label={t("teams.postsLabel")} />
 						<div className="min-w-0 flex-1">
 							<TeamsChannelPicker

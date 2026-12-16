@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useParams } from "react-router";
 import { InsightContext, useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
+import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import { RoomLoading } from "@/features/rooms/components/room-loading";
 import { RoomSessionView } from "@/features/rooms/components/room-session-view";
 import { getRoomSession } from "@/features/rooms/room-session";

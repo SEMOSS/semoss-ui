@@ -1,19 +1,28 @@
 import { MoveDownIcon, MoveUpIcon, TriangleAlertIcon } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { MCPToolResponse } from "@semoss/sdk";
 import { ChatGeneratingIndicator } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Separator } from "@semoss/ui/separator";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Muted,
+	P,
+	ScrollArea,
+	Separator,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
+import { useStoreSelector } from "@semoss/utility/react/use-store-selector";
 import { InputMessage } from "@/components/message/input-message";
 import { ResponseMessage } from "@/components/message/response-message";
 import { RoomInput, type SendButtonState } from "@/components/room/room-input";
 import { useFileDrag } from "@/contexts/file-drag-context";
+import { AgentQueueSteerMessage } from "@/features/agent-queue/agent-queue-steer-message";
+import { ConversationScrollContext } from "@/features/conversation/conversation-scroll.context";
 import { ModelRouterAttribution } from "@/features/conversation/model-router-attribution";
 import { useChat } from "@/hooks/use-chat";
 import { useGracefulErrors } from "@/hooks/use-graceful-errors";
@@ -49,6 +58,18 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const [showScrolldown, setShowScrolldown] = useState(false);
 	const [isScrollLocked, setIsScrollLocked] = useState(false);
 
+	// While the room's agent works, or messages wait for it, a message sent
+	// now waits too instead of starting a turn
+	const hasQueued = useStoreSelector(
+		room.agentQueue,
+		(queue) =>
+			queue.activeRun !== null ||
+			queue.waiting.length > 0 ||
+			queue.started.length > 0,
+	);
+	const isAgentBusy =
+		room.mode === "agent" && (room.hasActiveAgentRun || hasQueued);
+
 	/**
 	 * Functions
 	 */
@@ -80,20 +101,17 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		try {
 			const result = await room.compactMessages(strategy);
 			if (result === "skipped") {
-				toast.add({
-					type: "info",
-					title: t("settings.compactSkipped"),
-				});
+				toast.info(t("settings.compactSkipped"));
 			} else {
-				toast.add({
-					type: "success",
-					title: t("settings.compactSuccess"),
-				});
+				toast.success(t("settings.compactSuccess"));
 			}
 		} catch {
-			toast.add({ type: "error", title: t("settings.compactError") });
+			toast.error(t("settings.compactError"));
 		}
 	};
+
+	// the room header floats over the conversation and blurs once it scrolls
+	const reportConversationScrolled = useContext(ConversationScrollContext);
 
 	/**
 	 * Handle scroll events to detect user scrolling
@@ -101,6 +119,8 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	const handleScroll = useCallback(() => {
 		// the effect that calls this only does so once the element exists
 		if (!scrollEle) return;
+
+		reportConversationScrolled?.(scrollEle.scrollTop > 0);
 
 		// show scroll up if near the top
 		if (scrollEle.scrollTop > SCROLL_THRESHOLD) {
@@ -126,7 +146,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			// Lock scroll when user scrolls away from bottom
 			setIsScrollLocked(true);
 		}
-	}, [scrollEle]);
+	}, [scrollEle, reportConversationScrolled]);
 
 	/**
 	 * Scroll to target position based on direction
@@ -158,7 +178,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			}>,
 		) => {
 			try {
-				if (event.data?.type !== "SMSS_EXEC_TOOL") {
+				if (!event.data || event.data.type !== "SMSS_EXEC_TOOL") {
 					return;
 				}
 
@@ -425,6 +445,14 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 		let anchor: Entry | null = null;
 
 		return room.history.reduce<Entry[]>((entries, m) => {
+			// What the person sent while the agent worked shows where the
+			// agent read it, though the tool results that hold it stay hidden
+			if (m.type === "INPUT" && m.steers.length > 0) {
+				entries.push({ message: m, subsequentTools: [] });
+				anchor = null;
+				return entries;
+			}
+
 			if (!m.visible) {
 				return entries;
 			}
@@ -443,6 +471,9 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 				m.type === "OUTPUT" &&
 				!m.hasVisibleContent &&
 				!m.isThinking &&
+				// the reply that ends a stopped or failed run says so, also
+				// when the run wrote nothing after a message it read
+				!m.ornaments?.agentRunStatus &&
 				m.findAncestor((a) => a.visible)?.type === "OUTPUT"
 			) {
 				return entries;
@@ -463,15 +494,15 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 	return (
 		<div
 			className={cn(
-				"@container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
-				isDragging && "border-ring",
+				"bg-background @container flex h-full w-full min-w-0 flex-col border-2 border-transparent",
+				isDragging && "border-primary",
 			)}
 		>
 			<div className="relative w-full flex-1 overflow-hidden">
-				<div
-					data-slot="room-scroll-viewport"
-					className="h-full w-full scrollbar-thin overflow-x-hidden overflow-y-auto"
-					ref={(ele) => {
+				<ScrollArea
+					// Force Radix's table-display viewport wrapper to block so wide content can't push the column past the viewport width
+					className="h-full w-full overflow-hidden [&_[data-slot=scroll-area-viewport]>div]:block!"
+					viewportRef={(ele) => {
 						setScrollEle(ele);
 					}}
 				>
@@ -480,13 +511,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							setContentEle(ele);
 						}}
 					>
-						<div
-							className={cn(
-								"mx-auto box-content flex max-w-204 flex-col gap-3 pt-6 pb-6",
-								// a narrow column beside an open Workspace pads px-5
-								room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
-							)}
-						>
+						<div className="mx-auto box-content flex max-w-3xl flex-col gap-4 px-4 pt-20 pb-6 md:pt-17 @md:px-6">
 							{room.agentGreeting && (
 								<RoomGreeting
 									room={room}
@@ -495,7 +520,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							)}
 							{roomHistoryEntries.map(
 								({ message: m, subsequentTools }) => {
+									// a message the agent read mid-run
+									const steers =
+										m.type === "INPUT" ? m.steers : [];
 									const showModelName = (() => {
+										// the tool results that hold it are not a turn
+										if (steers.length > 0) return false;
 										// find the most recent ancestor that actually has a model
 										const ancestor = m.findAncestor(
 											(a) => !!a.modelId,
@@ -509,21 +539,26 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									return (
 										<React.Fragment key={m.key}>
 											{showModelName && (
-												// the rules stop at the label, so it needs no fill over the scene
-												<div className="mb-4 flex items-center gap-2">
-													<Separator className="flex-1" />
-													<Muted className="text-xs leading-normal">
+												<div className="relative mb-4 flex flex-col items-center justify-center">
+													<Muted className="bg-background z-10 px-2 text-xs leading-normal">
 														{m.ornaments.modelName}
 													</Muted>
-													<Separator className="flex-1" />
+													<Separator className="absolute top-1/2" />
 												</div>
 											)}
-											{m.type === "INPUT" && (
-												<InputMessage
-													room={room}
-													message={m}
+											{steers.map((steer) => (
+												<AgentQueueSteerMessage
+													key={steer.runId}
+													steer={steer}
 												/>
-											)}
+											))}
+											{m.type === "INPUT" &&
+												steers.length === 0 && (
+													<InputMessage
+														room={room}
+														message={m}
+													/>
+												)}
 											{m.type === "OUTPUT" && (
 												<ResponseMessage
 													room={room}
@@ -582,12 +617,12 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 									}
 								/>
 							</div>
-							{room.theme.featureFlags.enableSuggestions && (
+							{room.theme.featureFlags?.enableSuggestions && (
 								<RoomSuggestions room={room} />
 							)}
 						</div>
 						{room.error ? (
-							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-204 items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
+							<div className="border-destructive/50 bg-destructive/5 text-destructive mx-auto flex w-full max-w-3xl items-center gap-3 rounded-lg border p-3 text-sm shadow-sm">
 								<div className="flex h-10 w-10 items-center justify-center rounded-full">
 									<TriangleAlertIcon
 										aria-hidden="true"
@@ -598,24 +633,22 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							</div>
 						) : null}
 					</div>
-				</div>
+				</ScrollArea>
 
 				{showScrollup && (
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<span className="absolute end-4 top-4 z-50" />
-							}
-						>
-							<Button
-								size="icon-sm"
-								variant={"outline"}
-								onClick={() => scrollToTarget(0)}
-								aria-label={t("content.scrollToTop")}
-								className="shadow-lg"
-							>
-								<MoveUpIcon aria-hidden="true" />
-							</Button>
+						<TooltipTrigger asChild>
+							<span className="absolute end-4 top-16 z-50 md:top-14">
+								<Button
+									size="icon-sm"
+									variant={"outline"}
+									onClick={() => scrollToTarget(0)}
+									aria-label={t("content.scrollToTop")}
+									className="shadow-lg"
+								>
+									<MoveUpIcon aria-hidden="true" />
+								</Button>
+							</span>
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("content.scrollToTop")}
@@ -625,22 +658,20 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 
 				{showScrolldown && (
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<span className="absolute end-4 bottom-4 z-50" />
-							}
-						>
-							<Button
-								size="icon-sm"
-								variant={"outline"}
-								onClick={() => {
-									scrollToTarget(contentHeight);
-								}}
-								aria-label={t("content.scrollToBottom")}
-								className="shadow-lg"
-							>
-								<MoveDownIcon aria-hidden="true" />
-							</Button>
+						<TooltipTrigger asChild>
+							<span className="absolute end-4 bottom-4 z-50">
+								<Button
+									size="icon-sm"
+									variant={"outline"}
+									onClick={() => {
+										scrollToTarget(contentHeight);
+									}}
+									aria-label={t("content.scrollToBottom")}
+									className="shadow-lg"
+								>
+									<MoveDownIcon aria-hidden="true" />
+								</Button>
+							</span>
 						</TooltipTrigger>
 						<TooltipContent>
 							{t("content.scrollToBottom")}
@@ -648,13 +679,8 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 					</Tooltip>
 				)}
 			</div>
-			<div
-				className={cn(
-					"flex w-full shrink-0 flex-col pt-3 pb-5",
-					room.sidebar.isOpen ? "px-5" : "px-4 @md:px-8",
-				)}
-			>
-				<div className="mx-auto flex w-full max-w-204 flex-col">
+			<div className="flex w-full shrink-0 flex-col px-4 py-4 @md:px-6">
+				<div className="mx-auto flex w-full max-w-3xl flex-col">
 					<RoomInput
 						predefinedPrompts={room.options.predefinedPrompts}
 						className="max-h-72 min-h-24"
@@ -673,6 +699,10 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 							})
 						}
 						onPrompt={handlePrompt}
+						queue={
+							room.mode === "agent" ? room.agentQueue : undefined
+						}
+						onQueue={isAgentBusy ? room.queueMessage : undefined}
 						hasOutstandingTools={
 							room.latestResponseMessage.hasUnfinishedTools
 						}

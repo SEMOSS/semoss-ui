@@ -1,26 +1,25 @@
 import { useConfig } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Form,
 	FormInput,
 	FormSelect,
 	FormSelectItem,
 	FormTextarea,
+	Spinner,
+	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { addTeam, editTeam, type TeamSummary } from "@/api/teams";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
@@ -135,10 +134,7 @@ export const TeamFormDialog = ({
 			});
 			return;
 		}
-		toast.add({
-			type: "success",
-			title: team ? "Team saved" : "Team created",
-		});
+		toast.success(team ? "Team saved" : "Team created");
 		onClose({
 			id: values.name,
 			type: savedType,
@@ -167,7 +163,7 @@ export const TeamFormDialog = ({
 					className="flex flex-col gap-6"
 				>
 					<DialogHeader>
-						<DialogTitle className="text-base leading-6 font-medium">
+						<DialogTitle className="font-medium text-base leading-6">
 							{isEdit ? "Edit Team" : "New Team"}
 						</DialogTitle>
 						<DialogDescription>

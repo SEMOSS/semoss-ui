@@ -1,21 +1,21 @@
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Textarea } from "@semoss/ui/textarea";
+	Textarea,
+} from "@semoss/ui/next";
 import type { AutomationJevQuestion } from "../../../domain/automation-workflow.types";
 
 interface JevQuestionEditorProps {
@@ -77,39 +77,37 @@ export function JevQuestionEditor({
 		<Collapsible
 			open={open}
 			onOpenChange={setOpen}
-			className="bg-secondary border-edge rounded-2xl border p-3"
+			className="rounded-lg border bg-card p-3"
 		>
 			<div className="flex items-center justify-between gap-2">
-				<CollapsibleTrigger
-					render={
-						<Button
-							type="button"
-							variant="ghost"
-							className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent aria-expanded:bg-transparent"
+				<CollapsibleTrigger asChild>
+					<Button
+						type="button"
+						variant="ghost"
+						className="h-auto min-w-0 flex-1 justify-start gap-2 p-0 text-left hover:bg-transparent"
+					>
+						<ChevronDown
+							className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+							aria-hidden="true"
 						/>
-					}
-				>
-					<ChevronDown
-						className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-						aria-hidden="true"
-					/>
-					<span className="min-w-0">
-						<span className="block truncate text-sm font-medium">
-							{question.key || `Question ${index + 1}`}
+						<span className="min-w-0">
+							<span className="block truncate font-medium text-sm">
+								{question.key || `Question ${index + 1}`}
+							</span>
+							<span className="block text-muted-foreground text-xs capitalize">
+								{question.type === "noul"
+									? "Yes / no"
+									: question.type}
+							</span>
 						</span>
-						<span className="text-muted-foreground block text-xs capitalize">
-							{question.type === "noul"
-								? "Yes / no"
-								: question.type}
-						</span>
-					</span>
+					</Button>
 				</CollapsibleTrigger>
 				{!readOnly && (
 					<Button
 						type="button"
 						variant="ghost"
 						size="icon"
-						className="text-muted-foreground hover:text-destructive size-8"
+						className="size-8 text-muted-foreground hover:text-destructive"
 						disabled={questionCount === 1}
 						onClick={onRemove}
 						aria-label={`Remove question ${index + 1}`}
@@ -147,11 +145,6 @@ export function JevQuestionEditor({
 						</FieldLabel>
 						<Select
 							value={question.type}
-							items={[
-								{ value: "choice", label: "Choice" },
-								{ value: "score", label: "Score" },
-								{ value: "noul", label: "Yes / no" },
-							]}
 							onValueChange={(value) =>
 								handleTypeChange(
 									value as AutomationJevQuestion["type"],
@@ -195,7 +188,7 @@ export function JevQuestionEditor({
 				{question.type === "choice" && (
 					<div className="flex flex-col gap-2">
 						<div>
-							<p className="text-sm font-medium">Choices</p>
+							<p className="font-medium text-sm">Choices</p>
 							<p className="text-muted-foreground text-xs">
 								Give each possible answer a stable key and
 								description.
@@ -207,7 +200,7 @@ export function JevQuestionEditor({
 									// Choices cannot be reordered; the index keeps focus while its editable key changes.
 									// biome-ignore lint/suspicious/noArrayIndexKey: stable authoring identity
 									key={choiceIndex}
-									className="bg-secondary border-edge flex items-start gap-2 rounded-xl border p-2"
+									className="flex items-start gap-2 rounded-md border bg-muted/20 p-2"
 								>
 									<div className="flex min-w-0 flex-1 flex-col gap-2">
 										<FieldLabel
@@ -281,7 +274,7 @@ export function JevQuestionEditor({
 											type="button"
 											variant="ghost"
 											size="icon"
-											className="text-muted-foreground hover:text-destructive size-9"
+											className="size-9 text-muted-foreground hover:text-destructive"
 											disabled={
 												choiceEntries.length === 1
 											}
@@ -356,7 +349,7 @@ export function JevQuestionEditor({
 				{question.type === "noul" && (
 					<div className="flex flex-col gap-2">
 						<div>
-							<p className="text-sm font-medium">
+							<p className="font-medium text-sm">
 								Yes / No meaning
 							</p>
 							<p className="text-muted-foreground text-xs">

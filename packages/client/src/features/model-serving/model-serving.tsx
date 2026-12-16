@@ -1,13 +1,21 @@
 import { Plus, RefreshCw, Server, TriangleAlert } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Muted, P } from "@semoss/ui/typography";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	Muted,
+	P,
+	Skeleton,
+	Spinner,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { getErrorMessage } from "@semoss/utility/error";
 import type {
@@ -71,7 +79,6 @@ const KSERVE_CONFIG_SNIPPET = [
 	"KSERVE_NAMESPACE=semoss",
 ].join("\n");
 
-/** Props for {@link ModelServing}. */
 export interface ModelServingProps {
 	onSwitchToRunai?: () => void;
 }
@@ -150,13 +157,12 @@ export function ModelServing({
 			return;
 		}
 		engines.link(servedModel, link).catch((cause: unknown) => {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
+			toast.error(
+				getErrorMessage(
 					cause,
 					`${link.engineName} could not be linked.`,
 				),
-			});
+			);
 		});
 	};
 
@@ -194,11 +200,9 @@ export function ModelServing({
 		setEngine((previous) => ({ ...previous, open: false }));
 		if (created) {
 			engines.refresh();
-			toast.add({
-				type: "success",
-				title: `Created the engine ${created.name ?? created.id}.`,
-				actionProps: {
-					children: "Open Settings",
+			toast.success(`Created the engine ${created.name ?? created.id}.`, {
+				action: {
+					label: "Open Settings",
 					onClick: () =>
 						navigate(
 							`/settings/model/${encodeURIComponent(created.id)}`,
@@ -247,13 +251,8 @@ export function ModelServing({
 			case "copy-endpoint":
 				if (model.endpoint) {
 					void copyTextToClipboard(model.endpoint, {
-						onSuccess: () =>
-							toast.add({
-								type: "success",
-								title: "Copied the endpoint.",
-							}),
-						onError: (message) =>
-							toast.add({ type: "error", title: message }),
+						onSuccess: () => toast.success("Copied the endpoint."),
+						onError: (message) => toast.error(message),
 					});
 				}
 				return;

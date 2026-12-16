@@ -1,43 +1,56 @@
 import { Settings2 } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import {
-	SidebarMenu,
-	SidebarMenuButton,
-	SidebarMenuItem,
-} from "@semoss/ui/sidebar";
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 interface CollaborationSettingsLinkProps {
+	/** Compact navigation shows only the settings icon. */
+	isCollapsed: boolean;
 	/** Closes the mobile navigation after selecting a destination. */
 	onNavigate?: () => void;
 }
 
 /** One entry point for preferences and setup (filing, people, memory, sources). */
 export function CollaborationSettingsLink({
+	isCollapsed,
 	onNavigate,
 }: CollaborationSettingsLinkProps) {
 	const { pathname } = useLocation();
 	const isActive =
 		pathname.startsWith("/settings") || pathname.startsWith("/brain");
 	return (
-		<SidebarMenu>
-			<SidebarMenuItem>
-				<SidebarMenuButton
-					isActive={isActive}
-					tooltip="Settings"
-					render={
-						// a Link in the row's place, so it keeps its link role
-						<Link
-							to="/settings"
-							onClick={onNavigate}
-							aria-label="Settings"
-							aria-current={isActive ? "page" : undefined}
-						/>
-					}
+		// fresh per rail state, as the navigation links: a label hovered while expanded would show on collapse
+		<Tooltip key={String(isCollapsed)} disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<Button
+					asChild
+					variant="ghost"
+					size={isCollapsed ? "icon-sm" : "sm"}
+					className={cn(
+						"min-h-8 pointer-coarse:min-h-11 w-full justify-start gap-2 px-2 font-normal text-xs has-[>svg]:px-2",
+						isCollapsed && "justify-center px-0 has-[>svg]:px-0",
+					)}
 				>
-					<Settings2 aria-hidden="true" />
-					<span>Settings</span>
-				</SidebarMenuButton>
-			</SidebarMenuItem>
-		</SidebarMenu>
+					<Link
+						to="/settings"
+						onClick={onNavigate}
+						aria-label="Settings"
+						aria-current={isActive ? "page" : undefined}
+						className="text-muted-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+					>
+						<Settings2 aria-hidden="true" />
+						{!isCollapsed && "Settings"}
+					</Link>
+				</Button>
+			</TooltipTrigger>
+			{isCollapsed && (
+				<TooltipContent side="right">Settings</TooltipContent>
+			)}
+		</Tooltip>
 	);
 }

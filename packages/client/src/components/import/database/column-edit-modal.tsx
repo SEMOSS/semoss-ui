@@ -1,34 +1,34 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	Field,
+	FieldLabel,
+	Input,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { Textarea } from "@semoss/ui/textarea";
-import { P } from "@semoss/ui/typography";
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Textarea,
+} from "@semoss/ui/next";
 import { formatOptions } from "./formatOptions.constants";
 
 interface ColumnEditModalProps {
@@ -155,7 +155,7 @@ export const ColumnEditModal = ({
 			>
 				<DialogHeader>
 					<DialogTitle
-						className="text-base leading-6 font-medium"
+						className="font-medium text-base leading-6"
 						data-testid="column-edit-modal-title"
 					>
 						Edit {selectedColumn}
@@ -218,7 +218,6 @@ export const ColumnEditModal = ({
 									Select a DataType
 								</FieldLabel>
 								<Select
-									items={dataTypeOptions}
 									value={selectedDataType}
 									onValueChange={setSelectedDataType}
 								>
@@ -252,12 +251,6 @@ export const ColumnEditModal = ({
 											Select a Format
 										</FieldLabel>
 										<Select
-											items={availableFormats.map(
-												(fmt) => ({
-													value: fmt.value,
-													label: fmt.display,
-												}),
-											)}
 											value={selectedFormat}
 											onValueChange={setSelectedFormat}
 										>
@@ -315,17 +308,17 @@ export const ColumnEditModal = ({
 					>
 						<div className="flex flex-col gap-4">
 							<div>
-								<P className="text-muted-foreground mb-1 text-sm font-semibold">
+								<P className="mb-1 font-semibold text-muted-foreground text-sm">
 									Current Logical Name(s):
 								</P>
-								<div className="border-border mb-4 overflow-hidden rounded-md border">
+								<div className="mb-4 overflow-hidden rounded-md border border-border">
 									<Table data-testid="logical-names-table">
 										<TableHeader>
 											<TableRow>
-												<TableHead className="bg-secondary w-[95%]">
+												<TableHead className="w-[95%] bg-secondary">
 													Name
 												</TableHead>
-												<TableHead className="bg-secondary w-[5%]" />
+												<TableHead className="w-[5%] bg-secondary" />
 											</TableRow>
 										</TableHeader>
 										<TableBody>
@@ -356,7 +349,7 @@ export const ColumnEditModal = ({
 																	}
 																	data-testid={`logical-name-delete-${index}`}
 																>
-																	<Trash2 className="text-destructive size-4" />
+																	<Trash2 className="size-4 text-destructive" />
 																</Button>
 															</TableCell>
 														</TableRow>
@@ -366,7 +359,7 @@ export const ColumnEditModal = ({
 												<TableRow>
 													<TableCell
 														colSpan={2}
-														className="text-muted-foreground p-4 text-center text-sm"
+														className="p-4 text-center text-muted-foreground text-sm"
 														data-testid="logical-names-empty-state"
 													>
 														No logical names added
@@ -380,7 +373,7 @@ export const ColumnEditModal = ({
 							</div>
 
 							<div>
-								<P className="text-muted-foreground mb-2 text-sm font-semibold">
+								<P className="mb-2 font-semibold text-muted-foreground text-sm">
 									Enter New Logical Name:
 								</P>
 								<div className="flex flex-row items-center gap-2">

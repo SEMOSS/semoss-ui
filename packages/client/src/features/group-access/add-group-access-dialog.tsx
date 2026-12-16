@@ -17,43 +17,39 @@ import {
 	UsageLimitGuideButton,
 	useCostLimitsAvailable,
 } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
 	Breadcrumb,
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import {
+	Button,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Label } from "@semoss/ui/label";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import {
+	Label,
+	ScrollArea,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	Spinner,
+	toast,
+	useDebouncedValue,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type AvailableGroup,
@@ -339,10 +335,7 @@ export const AddGroupAccessDialog = ({
 			return;
 		}
 		setIsSubmitting(false);
-		toast.add({
-			type: "success",
-			title: `${selected.id} now has ${levelLabel} access`,
-		});
+		toast.success(`${selected.id} now has ${levelLabel} access`);
 		handleClose(true);
 	};
 
@@ -357,7 +350,7 @@ export const AddGroupAccessDialog = ({
 		>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Give a Team Access
 					</DialogTitle>
 					<DialogDescription>
@@ -373,30 +366,28 @@ export const AddGroupAccessDialog = ({
 						<Breadcrumb className="flex min-h-9 flex-col justify-center">
 							<BreadcrumbList className="gap-2 sm:gap-2">
 								<BreadcrumbItem>
-									<BreadcrumbLink
-										render={
-											<button
-												type="button"
-												className="focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none"
-												onClick={() =>
-													setIsShowingPeople(false)
-												}
-											/>
-										}
-									>
-										All Teams
+									<BreadcrumbLink asChild>
+										<button
+											type="button"
+											className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+											onClick={() =>
+												setIsShowingPeople(false)
+											}
+										>
+											All Teams
+										</button>
 									</BreadcrumbLink>
 								</BreadcrumbItem>
 								<BreadcrumbSeparator />
 								<BreadcrumbItem className="min-w-0 gap-2">
-									<BreadcrumbPage className="min-w-0 font-medium wrap-break-word">
+									<BreadcrumbPage className="wrap-break-word min-w-0 font-medium">
 										{selected.id}
 									</BreadcrumbPage>
 									<TeamTypeBadge type={selected.type} />
 								</BreadcrumbItem>
 							</BreadcrumbList>
 						</Breadcrumb>
-						<ScrollArea className="bg-background h-72 shrink-0 rounded-md border">
+						<ScrollArea className="h-72 shrink-0 rounded-md border bg-background">
 							<div className="flex flex-col gap-4 p-3">
 								<section className="flex flex-col gap-2">
 									<h3 className={SECTION_TITLE_CLASS}>
@@ -446,10 +437,10 @@ export const AddGroupAccessDialog = ({
 					</Alert>
 				) : null}
 
-				<div
-					ref={setScroll}
+				<ScrollArea
+					viewportRef={setScroll}
 					className={cn(
-						"bg-background h-72 shrink-0 scrollbar-thin overflow-y-auto rounded-md border",
+						"h-72 shrink-0 rounded-md border bg-background",
 						isShowingPeople && "hidden",
 					)}
 				>
@@ -484,7 +475,7 @@ export const AddGroupAccessDialog = ({
 												className={cn(
 													TEAM_ROW_CLASS,
 													isSelected &&
-														"border-ring bg-accent",
+														"border-primary bg-primary/5 hover:bg-primary/10",
 												)}
 												onClick={() =>
 													setSelected(group)
@@ -494,9 +485,9 @@ export const AddGroupAccessDialog = ({
 													<span className="flex min-w-0 items-center justify-between gap-2">
 														<span
 															className={cn(
-																"text-sm font-medium",
+																"font-medium text-sm",
 																isSelected
-																	? "min-w-0 wrap-break-word"
+																	? "wrap-break-word min-w-0"
 																	: "truncate",
 															)}
 														>
@@ -510,7 +501,7 @@ export const AddGroupAccessDialog = ({
 													{group.description ? (
 														<span
 															className={cn(
-																"text-muted-foreground text-xs wrap-break-word",
+																"wrap-break-word text-muted-foreground text-xs",
 																!isSelected &&
 																	"line-clamp-2",
 															)}
@@ -521,7 +512,7 @@ export const AddGroupAccessDialog = ({
 												</span>
 												<Check
 													className={cn(
-														"text-foreground mt-0.5 size-4 shrink-0",
+														"mt-0.5 size-4 shrink-0 text-primary",
 														!isSelected &&
 															"invisible",
 													)}
@@ -540,7 +531,7 @@ export const AddGroupAccessDialog = ({
 							</ul>
 						)}
 					</div>
-				</div>
+				</ScrollArea>
 
 				{selected ? (
 					<div className="flex flex-col gap-4">
@@ -548,7 +539,6 @@ export const AddGroupAccessDialog = ({
 							<Label htmlFor={levelId}>Access Level</Label>
 							<Select
 								value={level}
-								items={GROUP_ACCESS_LEVELS}
 								onValueChange={(value) => {
 									const option = GROUP_ACCESS_LEVELS.find(
 										(candidate) =>
@@ -612,7 +602,7 @@ export const AddGroupAccessDialog = ({
 							/>
 						) : null}
 
-						<Alert className="bg-muted/40 wrap-break-word">
+						<Alert className="wrap-break-word bg-muted/40">
 							<ShieldAlert aria-hidden />
 							<AlertTitle className="font-semibold">
 								Review Before You Authorize

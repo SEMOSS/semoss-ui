@@ -4,7 +4,7 @@ import {
 	forwardRef,
 	type JSX,
 } from "react";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 
 type SectionProps = ComponentPropsWithRef<"section">;
 
@@ -18,7 +18,7 @@ const _Section = (
 		<section
 			ref={ref}
 			className={cn(
-				"border-border mb-2 border-b pb-2 last:mb-0 last:border-b-0",
+				"mb-2 border-border border-b pb-2 last:mb-0 last:border-b-0",
 				className,
 			)}
 			{...otherProps}

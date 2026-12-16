@@ -1,15 +1,15 @@
 import { type ReactElement, useState } from "react";
 import type { ScheduledJob } from "@semoss/sdk";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
+	Spinner,
+} from "@semoss/ui/next";
 
 /** Props for {@link JobDeleteDialog}. */
 export interface JobDeleteDialogProps {

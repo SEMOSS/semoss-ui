@@ -21,10 +21,13 @@ import { EmailDraftEditorForm } from "./email-draft-editor-form";
 
 const isolated = vi.hoisted(() => ({ actions: { run: vi.fn() } }));
 const notifications = vi.hoisted(() => ({
-	add: vi.fn((_options: unknown) => "toast-id"),
+	success: vi.fn((_message: unknown, _options?: unknown) => undefined),
+	error: vi.fn((_message: unknown) => undefined),
+	warning: vi.fn((_message: unknown, _options?: unknown) => "warning-toast"),
+	dismiss: vi.fn((_id?: string | number) => undefined),
 }));
-vi.mock("@semoss/ui/toast", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/ui/toast")>()),
+vi.mock("@semoss/ui/next", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@semoss/ui/next")>()),
 	toast: notifications,
 }));
 vi.mock("@semoss/sdk", async (importOriginal) => ({
@@ -151,9 +154,10 @@ it("shows generated files in an open reply and saves the displayed file without 
 });
 
 interface DraftToastOptions {
-	timeout?: number;
-	actionProps: {
-		children: string;
+	duration?: number;
+	dismissible?: boolean;
+	action: {
+		label: string;
 		onClick: () => void;
 	};
 }
@@ -195,22 +199,19 @@ it("saves an incomplete draft, toasts Outlook access, and waits for another edit
 			to: "",
 		}),
 	);
-	expect(notifications.add).toHaveBeenCalledWith(
+	expect(notifications.success).toHaveBeenCalledWith(
+		"Draft saved to Outlook",
 		expect.objectContaining({
-			type: "success",
-			title: "Draft saved to Outlook",
 			description: "Nothing was sent.",
-			actionProps: expect.objectContaining({
-				children: "Open in Outlook",
-			}),
+			action: expect.objectContaining({ label: "Open in Outlook" }),
 		}),
 	);
-	const options = notifications.add.mock.calls[0]?.[0] as
+	const options = notifications.success.mock.calls[0]?.[1] as
 		| DraftToastOptions
 		| undefined;
 	if (!options) throw new Error("Expected saved-draft toast options.");
 	const open = vi.spyOn(window, "open").mockImplementation(() => null);
-	options.actionProps.onClick();
+	options.action.onClick();
 	expect(open).toHaveBeenCalledWith(
 		"https://outlook.office.com/mail/drafts",
 		"_blank",
@@ -337,12 +338,10 @@ it("uses native reply identity and saves the visible reply-all recipients", asyn
 		),
 	);
 	expect(screen.getByLabelText("Attachments")).toBeInTheDocument();
-	expect(notifications.add).toHaveBeenCalledWith(
+	expect(notifications.success).toHaveBeenCalledWith(
+		"Draft saved to Outlook",
 		expect.objectContaining({
-			title: "Draft saved to Outlook",
-			actionProps: expect.objectContaining({
-				children: "Open in Outlook",
-			}),
+			action: expect.objectContaining({ label: "Open in Outlook" }),
 		}),
 	);
 });
@@ -677,12 +676,6 @@ it("blocks saving while recipients load and provides an inline retry after failu
 	expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();
 	const body = screen.getByRole("textbox", { name: "Reply text (required)" });
 	const user = userEvent.setup();
-	// the dialog moves focus in once it has mounted; clicking before that lets it take focus back
-	await waitFor(() =>
-		expect(screen.getByRole("dialog")).toContainElement(
-			document.activeElement as HTMLElement,
-		),
-	);
 	await user.click(body);
 	// jsdom does not position a caret from the pointer coordinates.
 	const selection = window.getSelection();
@@ -698,7 +691,7 @@ it("blocks saving while recipients load and provides an inline retry after failu
 		document.dispatchEvent(new Event("selectionchange"));
 	});
 	await user.keyboard(" while loading");
-	await waitFor(() => expect(body).toHaveTextContent("while loading"));
+	expect(body).toHaveTextContent("while loading");
 	recipientRead.result = {
 		status: "ERROR",
 		error: new Error("Microsoft connection failed"),

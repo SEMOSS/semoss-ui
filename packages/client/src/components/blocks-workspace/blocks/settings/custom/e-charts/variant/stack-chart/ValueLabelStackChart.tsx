@@ -8,17 +8,17 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Slider } from "@semoss/ui/slider";
-import { Switch } from "@semoss/ui/switch";
+	Slider,
+	Switch,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettings } from "../../../../shared/ColorPickerSettings";
 
@@ -113,7 +113,7 @@ export const ValueLabelStackChart = observer(
 			setData(path, option as PathValue<D["data"], typeof path>);
 		};
 
-		const handleReset = () => {
+		const Reset = () => {
 			const option = JSON.parse(value);
 			setLabelPosition(option.reset.label.position);
 			setLabelRotation(option.reset.label.rotate);
@@ -145,26 +145,6 @@ export const ValueLabelStackChart = observer(
 								Choose a Position For Value Label
 							</span>
 							<Select
-								items={[
-									{ value: "top", label: "Top" },
-									{ value: "left", label: "Left" },
-									{ value: "right", label: "Right" },
-									{ value: "bottom", label: "Bottom" },
-									{ value: "inside", label: "Inside" },
-									{
-										value: "insideLeft",
-										label: "Inside Left",
-									},
-									{
-										value: "insideRight",
-										label: "Inside Right",
-									},
-									{
-										value: "insideBottom",
-										label: "Inside Bottom",
-									},
-									{ value: "insideTop", label: "Inside Top" },
-								]}
 								value={labelPosition}
 								onValueChange={handleValuePosition}
 							>
@@ -208,14 +188,6 @@ export const ValueLabelStackChart = observer(
 						<div className="flex flex-col gap-2 p-2">
 							<span className="text-sm">Select Font</span>
 							<Select
-								items={[
-									{
-										value: "sans-serif",
-										label: "sans-serif",
-									},
-									{ value: "serif", label: "serif" },
-									{ value: "monospace", label: "monospace" },
-								]}
 								value={labelFont}
 								onValueChange={handlelabelFont}
 							>
@@ -255,7 +227,7 @@ export const ValueLabelStackChart = observer(
 					</div>
 				)}
 				<div className="flex justify-end p-2">
-					<Button onClick={handleReset}>Reset</Button>
+					<Button onClick={Reset}>Reset</Button>
 				</div>
 			</div>
 		);

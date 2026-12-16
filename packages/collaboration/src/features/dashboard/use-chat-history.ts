@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { saveRoomName } from "@/features/rooms/api/create-room";
 import {
 	listRoomsPage,

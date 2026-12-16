@@ -1,23 +1,32 @@
 import {
+	Background,
+	BackgroundVariant,
 	type Connection,
 	type Edge,
+	MarkerType,
 	type Node,
+	ReactFlow,
 	type ReactFlowInstance,
 	SelectionMode,
 	useEdgesState,
 	useNodesState,
 } from "@xyflow/react";
+import { encodeTextToBase64 } from "@semoss/utility/encoding";
+
+import "@xyflow/react/dist/style.css";
 import {
 	CheckCircle,
 	Code2,
-	History,
 	Layers3,
+	Loader2,
 	Lock,
 	Play,
 	RefreshCw,
 	Save,
-	Wand2,
+	Scan,
 	Workflow,
+	ZoomIn,
+	ZoomOut,
 } from "lucide-react";
 import {
 	forwardRef,
@@ -28,33 +37,27 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { useTranslation } from "@semoss/i18n";
 import {
 	getPixelAsyncResult,
 	getPixelJobStreaming,
 	runPixel,
 	runPixelAsync,
 } from "@semoss/sdk";
-import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { FlowCanvas, FlowControls, type FlowStatus } from "@semoss/ui/flow";
-import { Input } from "@semoss/ui/input";
-import { Popover, PopoverContent } from "@semoss/ui/popover";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
-import { encodeTextToBase64 } from "@semoss/utility/encoding";
+	Input,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+	useTheme,
+} from "@semoss/ui/next";
 import { getAutomationRun, listAutomationRuns } from "../../api";
 import { AutomationContext } from "../../contexts/automation.context";
 import type {
@@ -69,7 +72,6 @@ import type {
 	RunStatus,
 	StepRunStatus,
 } from "../../domain/automation.types";
-import { buildAssistantHandoffPrompt } from "../../domain/automation-assistant-handoff";
 import {
 	type AutomationInspectorAction,
 	type AutomationInspectorSnapshot,
@@ -78,8 +80,6 @@ import {
 	inferNestedAutomationScopeEntries,
 } from "../../domain/automation-inspector";
 import { getAutomationNodeDefinition } from "../../domain/automation-node-catalog";
-import { getFinishedRunElapsedMs } from "../../domain/automation-run-elapsed";
-import { getNodeRowCounts } from "../../domain/automation-run-rows";
 import { normalizeAutomationErrorMessage } from "../../domain/automation-utils";
 import type {
 	AutomationGlobalVariable,
@@ -98,13 +98,12 @@ import {
 	validateCanvasWorkflowConnections,
 	validateCanvasWorkflowNode,
 } from "../../domain/automation-workflow-adapter";
-import { useRunElapsed } from "../../hooks/use-run-elapsed";
 import { OnboardingTour } from "../form-editor/onboarding-tour";
 import { AddNodeMenu } from "./add-node-menu";
 import { AutomationDockLayout } from "./automation-dock-layout";
 import { AutomationVersionHistory } from "./automation-version-history";
 import { DeletableEdge } from "./deletable-edge";
-import { toFlowStatus } from "./flow-colors";
+import { getFlowStrokeColor, LOOP_PATH_HIGHLIGHT_COLOR } from "./flow-colors";
 import {
 	getOrderedFlowNodes,
 	layoutFlowNodes,
@@ -124,7 +123,6 @@ import { BranchNode } from "./nodes/branch-node";
 import { LoopNode } from "./nodes/loop-node";
 import { TriggerNode } from "./nodes/trigger-node";
 import { RunInputDialog } from "./run-input-dialog";
-import { RunStatusBanner } from "./run-status-banner";
 import type { AutomationTraceSnapshot } from "./tabs/runs-tab";
 import { UndoBanner } from "./undo-banner";
 
@@ -258,8 +256,8 @@ const edgeTypes = {
 } as const;
 
 // ---- Layout constants ----
-const NODE_WIDTH = 248;
-const TRIGGER_NODE_WIDTH = 64;
+const NODE_WIDTH = 280;
+const TRIGGER_NODE_WIDTH = 120;
 const LOOP_EXPANDED_WIDTH = 640;
 const LOOP_BODY_OFFSET_X = 24;
 const LOOP_BODY_OFFSET_Y = 148;
@@ -269,8 +267,7 @@ const FIRST_BRANCH_ROUTE_OFFSET = 24;
 
 function canvasNodeHeight(node: AutomationNode): number {
 	if (node.type !== "branch") return DEFAULT_NODE_HEIGHT;
-	// A header, then one 24px exit row per route plus the else exit.
-	return 60 + ((node.config as RoutingConfig).clauses.length + 1) * 28;
+	return 88 + ((node.config as RoutingConfig).clauses.length - 1) * 48;
 }
 
 function canvasNodeDimensions(
@@ -413,8 +410,6 @@ export interface AutomationCanvasProps {
 	onHistoryChanged?: () => void;
 	/** Keeps host-owned run panels in sync when the canvas leaves historical mode. */
 	onExitHistoricalView?: () => void;
-	/** Opens the Assistant with a prompt; the failed-run pill offers it as "Ask Assistant to help". */
-	onAskAssistant?: (prompt: string) => void;
 }
 
 /** Imperative surface for hosts that render the inspector/schedule UI outside this canvas
@@ -633,11 +628,14 @@ export const AutomationCanvasContent = forwardRef<
 		onInspectorChange,
 		onHistoryChanged,
 		onExitHistoricalView,
-		onAskAssistant,
 	},
 	ref,
 ) {
-	const { t } = useTranslation("agent", { keyPrefix: "automation" });
+	const { resolvedTheme } = useTheme();
+	const isDark = resolvedTheme === "dark";
+	const edgeColor = isDark ? "#475569" : "#94a3b8";
+	const dotColor = isDark ? "#334155" : "#94a3b8";
+
 	const [saving, setSaving] = useState(false);
 	const [confirmReload, setConfirmReload] = useState(false);
 	const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
@@ -767,50 +765,6 @@ export const AutomationCanvasContent = forwardRef<
 		[historicalRun],
 	);
 	const viewingHistory = historicalDoc !== null;
-	const runElapsedMs = useRunElapsed(running);
-	// Only runs this session watched start: a run loaded on open is history, not news.
-	const [runWatched, setRunWatched] = useState(false);
-	const [bannerDismissedFor, setBannerDismissedFor] =
-		useState<RunStatus | null>(null);
-	const bannerStatus: RunStatus | null = running
-		? "RUNNING"
-		: runWatched
-			? latestRunStatus
-			: null;
-	useEffect(() => {
-		if (running) setRunWatched(true);
-	}, [running]);
-	useEffect(() => {
-		if (bannerStatus !== bannerDismissedFor) setBannerDismissedFor(null);
-	}, [bannerStatus, bannerDismissedFor]);
-	const addAfterStepLabel = addAfterStepId
-		? (steps.find((step) => step.id === addAfterStepId)?.label ?? null)
-		: null;
-	const showRunBanner =
-		bannerStatus !== null &&
-		bannerDismissedFor !== bannerStatus &&
-		!viewingHistory;
-	// The pill names the step a finished run stopped on, as the Run tab's trace does.
-	const failedStepLabel =
-		latestRunResults.find((result) => result.STATUS === "FAILED")
-			?.NODE_LABEL ?? null;
-	const handleAskAssistant = useCallback(() => {
-		if (!latestRunStatus || !onAskAssistant) return;
-		onAskAssistant(
-			buildAssistantHandoffPrompt({
-				status: latestRunStatus,
-				runSummary: aiRunSummary,
-				steps,
-				results: latestRunResults,
-			}),
-		);
-	}, [
-		aiRunSummary,
-		latestRunResults,
-		latestRunStatus,
-		onAskAssistant,
-		steps,
-	]);
 	const displaySteps = useMemo(
 		() => (historicalDoc ? ensureTriggerNode(historicalDoc.steps) : steps),
 		[historicalDoc, steps],
@@ -868,10 +822,6 @@ export const AutomationCanvasContent = forwardRef<
 			scopeSampleResults,
 		],
 	);
-	const displayRowCounts = useMemo(
-		() => getNodeRowCounts((historicalRun ?? activeRun)?.savedResults),
-		[historicalRun, activeRun],
-	);
 	const { displayStatuses, displayErrors, displayDurations } = useMemo(() => {
 		if (!historicalRun) {
 			return {
@@ -914,10 +864,9 @@ export const AutomationCanvasContent = forwardRef<
 		// snapshot the canvas would stay editable while painted with that run's node
 		// statuses, so refuse the mode rather than show a live graph as a past run.
 		if (!historicalDocumentFor(run)) {
-			toast.add({
-				type: "error",
-				title: "This run did not record the graph it executed, so it cannot be opened on the canvas.",
-			});
+			toast.error(
+				"This run did not record the graph it executed, so it cannot be opened on the canvas.",
+			);
 			return;
 		}
 		setEditingStepId(null);
@@ -1056,27 +1005,6 @@ export const AutomationCanvasContent = forwardRef<
 		[onRfNodesChange],
 	);
 	const canvasContainerRef = useRef<HTMLDivElement>(null);
-	// Where the add-step Popover opens: the control that was pressed (an add handle or a
-	// loop's add button), else the canvas centre when a key opened it.
-	const addMenuAnchorRectRef = useRef<DOMRect | null>(null);
-	const addMenuAnchor = useMemo(
-		() => ({
-			getBoundingClientRect: () => {
-				if (addMenuAnchorRectRef.current) {
-					return addMenuAnchorRectRef.current;
-				}
-				const bounds =
-					canvasContainerRef.current?.getBoundingClientRect();
-				return DOMRect.fromRect({
-					x: (bounds?.left ?? 0) + (bounds?.width ?? 0) / 2,
-					y: (bounds?.top ?? 0) + (bounds?.height ?? 0) / 2,
-					width: 0,
-					height: 0,
-				});
-			},
-		}),
-		[],
-	);
 	const reactFlowInstanceRef = useRef<ReactFlowInstance | null>(null);
 	const [canvasInitialized, setCanvasInitialized] = useState(false);
 	const initialViewFittedRef = useRef(false);
@@ -1095,10 +1023,9 @@ export const AutomationCanvasContent = forwardRef<
 			// off and says so. A refresh the user asked for confirms first and then
 			// arrives here with discardDraft set.
 			if (isDirty && !discardDraft) {
-				toast.add({
-					type: "error",
-					title: "The automation changed outside the editor. Your unsaved draft was preserved; save it before refreshing.",
-				});
+				toast.error(
+					"The automation changed outside the editor. Your unsaved draft was preserved; save it before refreshing.",
+				);
 				return;
 			}
 
@@ -1169,10 +1096,9 @@ export const AutomationCanvasContent = forwardRef<
 			);
 			if (sourceLoop || targetLoop) {
 				if (!sourceLoop || sourceLoop.id !== targetLoop?.id) {
-					toast.add({
-						type: "error",
-						title: "Connections must stay within the same loop or the main workflow.",
-					});
+					toast.error(
+						"Connections must stay within the same loop or the main workflow.",
+					);
 					return;
 				}
 				const body = sourceLoop.body ?? { nodes: [], edges: [] };
@@ -1187,10 +1113,9 @@ export const AutomationCanvasContent = forwardRef<
 								sourceHandle,
 					)
 				) {
-					toast.add({
-						type: "error",
-						title: "This output is already connected. Parallel execution is not supported yet.",
-					});
+					toast.error(
+						"This output is already connected. Parallel execution is not supported yet.",
+					);
 					return;
 				}
 				if (
@@ -1209,10 +1134,7 @@ export const AutomationCanvasContent = forwardRef<
 						connection.target,
 					)
 				) {
-					toast.add({
-						type: "error",
-						title: "Loop steps must remain an acyclic graph.",
-					});
+					toast.error("Loop steps must remain an acyclic graph.");
 					return;
 				}
 				const edge: AutomationEdge = {
@@ -1243,10 +1165,9 @@ export const AutomationCanvasContent = forwardRef<
 			const source = steps.find((step) => step.id === connection.source);
 			const target = steps.find((step) => step.id === connection.target);
 			if (!source || !target || target.type === "trigger") {
-				toast.add({
-					type: "error",
-					title: "Connections must flow from the trigger or an action.",
-				});
+				toast.error(
+					"Connections must flow from the trigger or an action.",
+				);
 				return;
 			}
 			setGraphEdges((previous) => {
@@ -1261,10 +1182,9 @@ export const AutomationCanvasContent = forwardRef<
 								sourceHandle,
 					)
 				) {
-					toast.add({
-						type: "error",
-						title: "This output is already connected. Parallel execution is not supported yet.",
-					});
+					toast.error(
+						"This output is already connected. Parallel execution is not supported yet.",
+					);
 					return previous;
 				}
 				if (
@@ -1283,10 +1203,7 @@ export const AutomationCanvasContent = forwardRef<
 						connection.target as string,
 					)
 				) {
-					toast.add({
-						type: "error",
-						title: "Automations must remain an acyclic graph.",
-					});
+					toast.error("Automations must remain an acyclic graph.");
 					return previous;
 				}
 				return [
@@ -1345,13 +1262,11 @@ export const AutomationCanvasContent = forwardRef<
 				(node.type === "branch" &&
 					graphEdges.some((edge) => edge.source === nodeId))
 			) {
-				toast.add({
-					type: "error",
-					title:
-						node.type === "branch"
-							? "Disconnect this decision's outgoing routes before moving it into a loop."
-							: "Triggers and nested loops cannot be moved into a loop group.",
-				});
+				toast.error(
+					node.type === "branch"
+						? "Disconnect this decision's outgoing routes before moving it into a loop."
+						: "Triggers and nested loops cannot be moved into a loop group.",
+				);
 				return;
 			}
 			if (
@@ -1361,10 +1276,9 @@ export const AutomationCanvasContent = forwardRef<
 						edge.kind === "data",
 				)
 			) {
-				toast.add({
-					type: "error",
-					title: "Reconnect data links before moving this step into a loop.",
-				});
+				toast.error(
+					"Reconnect data links before moving this step into a loop.",
+				);
 				return;
 			}
 			const body = loop.body ?? { nodes: [], edges: [] };
@@ -1386,10 +1300,9 @@ export const AutomationCanvasContent = forwardRef<
 							),
 					))
 			) {
-				toast.add({
-					type: "error",
-					title: "Resolve output-variable conflicts or references before moving this step into the loop.",
-				});
+				toast.error(
+					"Resolve output-variable conflicts or references before moving this step into the loop.",
+				);
 				return;
 			}
 			const terminalNodes = body.nodes.filter(
@@ -1485,10 +1398,9 @@ export const AutomationCanvasContent = forwardRef<
 			);
 			if (!loop?.body || !node) return false;
 			if (node.type === "branch" || node.type === "loop") {
-				toast.add({
-					type: "error",
-					title: "Move routing and loop steps out after simplifying them.",
-				});
+				toast.error(
+					"Move routing and loop steps out after simplifying them.",
+				);
 				return false;
 			}
 			if (
@@ -1501,10 +1413,9 @@ export const AutomationCanvasContent = forwardRef<
 					(edge) => edge.source === loopId && edge.kind === "data",
 				)
 			) {
-				toast.add({
-					type: "error",
-					title: "Reconnect data links before moving this step out of the loop.",
-				});
+				toast.error(
+					"Reconnect data links before moving this step out of the loop.",
+				);
 				return false;
 			}
 			const remainingBodyNodes = loop.body.nodes.filter(
@@ -1517,10 +1428,9 @@ export const AutomationCanvasContent = forwardRef<
 				(edge) => edge.kind === "control" && edge.source === nodeId,
 			);
 			if (incomingBodyEdges.length > 1 || outgoingBodyEdges.length > 1) {
-				toast.add({
-					type: "error",
-					title: "Reconnect this step's multiple routes before moving it out of the loop.",
-				});
+				toast.error(
+					"Reconnect this step's multiple routes before moving it out of the loop.",
+				);
 				return false;
 			}
 			if (
@@ -1541,10 +1451,9 @@ export const AutomationCanvasContent = forwardRef<
 							),
 						)))
 			) {
-				toast.add({
-					type: "error",
-					title: "Resolve output-variable conflicts or references before moving this step out of the loop.",
-				});
+				toast.error(
+					"Resolve output-variable conflicts or references before moving this step out of the loop.",
+				);
 				return false;
 			}
 			const outgoingEdges = graphEdges.filter(
@@ -1601,10 +1510,9 @@ export const AutomationCanvasContent = forwardRef<
 			setSelectedBodyNodeId(undefined);
 			setEditingStepId(nodeId);
 			setIsDirty(true);
-			toast.add({
-				type: "success",
-				title: "Moved step out of loop; it now runs after the loop.",
-			});
+			toast.success(
+				"Moved step out of loop; it now runs after the loop.",
+			);
 			return true;
 		},
 		[expandedNodeOffsets, graphEdges, readOnly, steps, viewingHistory],
@@ -1685,10 +1593,9 @@ export const AutomationCanvasContent = forwardRef<
 						setDescription(draft.description);
 						setTriggerBindings(draft.triggerBindings);
 						setIsDirty(true);
-						toast.add({
-							type: "success",
-							title: "Draft restored from your previous session",
-						});
+						toast.success(
+							"Draft restored from your previous session",
+						);
 						return;
 					} catch {
 						localStorage.removeItem(`automation-draft-${appId}`);
@@ -1707,12 +1614,10 @@ export const AutomationCanvasContent = forwardRef<
 			})
 			.catch((error: Error) => {
 				if (!cancelled) {
-					toast.add({
-						type: "error",
-						title:
-							normalizeAutomationErrorMessage(error.message) ||
+					toast.error(
+						normalizeAutomationErrorMessage(error.message) ||
 							"Unable to load this Python automation.",
-					});
+					);
 					const initial = createInitialCanvasWorkflowDocument();
 					setSteps(initial.steps);
 					setGraphEdges(initial.edges);
@@ -1843,6 +1748,14 @@ export const AutomationCanvasContent = forwardRef<
 		},
 		[appId, readOnly, viewingHistory],
 	);
+
+	const fitWorkflow = useCallback(() => {
+		reactFlowInstanceRef.current?.fitView({
+			padding: 0.2,
+			duration: 250,
+			maxZoom: 1,
+		});
+	}, []);
 
 	const addStep = useCallback(
 		(type: AutomationWorkflowNodeType) => {
@@ -2084,10 +1997,7 @@ export const AutomationCanvasContent = forwardRef<
 							step.outputVar === updated.outputVar,
 					)
 				) {
-					toast.add({
-						type: "error",
-						title: "Output variables must be unique.",
-					});
+					toast.error("Output variables must be unique.");
 					return;
 				}
 				const customReference = steps.find(
@@ -2099,10 +2009,9 @@ export const AutomationCanvasContent = forwardRef<
 						),
 				);
 				if (customReference) {
-					toast.add({
-						type: "error",
-						title: `Update the custom Python in “${customReference.label}” before renaming this output variable.`,
-					});
+					toast.error(
+						`Update the custom Python in “${customReference.label}” before renaming this output variable.`,
+					);
 					return;
 				}
 			}
@@ -2540,17 +2449,11 @@ export const AutomationCanvasContent = forwardRef<
 	const save = useCallback(async (): Promise<boolean> => {
 		if (isVersionHistoryOpen || !workflowLoaded) return false;
 		if (viewingHistory) {
-			toast.add({
-				type: "error",
-				title: "Return to the editor before saving.",
-			});
+			toast.error("Return to the editor before saving.");
 			return false;
 		}
 		if (readOnly) {
-			toast.add({
-				type: "error",
-				title: "You have read-only access to this automation.",
-			});
+			toast.error("You have read-only access to this automation.");
 			return false;
 		}
 		const invalidSteps = steps.filter(
@@ -2565,10 +2468,9 @@ export const AutomationCanvasContent = forwardRef<
 				steps,
 			)[0];
 			setEditingStepId(firstInvalidStep.id);
-			toast.add({
-				type: "error",
-				title: `Cannot save: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
-			});
+			toast.error(
+				`Cannot save: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
+			);
 			return false;
 		}
 		setSaving(true);
@@ -2627,21 +2529,18 @@ export const AutomationCanvasContent = forwardRef<
 			}
 			localStorage.removeItem(`automation-draft-${appId}`);
 			setIsDirty(false);
-			toast.add({ type: "success", title: "Automation saved" });
+			toast.success("Automation saved");
 			return true;
 		} catch (error) {
 			const message =
 				error instanceof Error
 					? normalizeAutomationErrorMessage(error.message)
 					: "Unknown error";
-			toast.add({
-				type: "error",
-				title: message.includes(
-					"Automation changed since it was loaded",
-				)
+			toast.error(
+				message.includes("Automation changed since it was loaded")
 					? "Save blocked because this automation changed elsewhere. Your draft is still here; reload the saved workflow before reapplying it."
 					: `Save failed: ${message}`,
-			});
+			);
 			return false;
 		} finally {
 			setSaving(false);
@@ -2980,17 +2879,11 @@ export const AutomationCanvasContent = forwardRef<
 		const isPreparedRun = runInputs !== null;
 		pendingRunInputsRef.current = null;
 		if (viewingHistory) {
-			toast.add({
-				type: "error",
-				title: "Return to the editor before running this automation.",
-			});
+			toast.error("Return to the editor before running this automation.");
 			return;
 		}
 		if (readOnly && mcpMode !== "trigger") {
-			toast.add({
-				type: "error",
-				title: "You have read-only access to this automation.",
-			});
+			toast.error("You have read-only access to this automation.");
 			return;
 		}
 		const invalidSteps = isPreparedRun
@@ -3015,10 +2908,9 @@ export const AutomationCanvasContent = forwardRef<
 					graphEdges,
 				),
 			][0];
-			toast.add({
-				type: "error",
-				title: `Cannot run: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
-			});
+			toast.error(
+				`Cannot run: "${firstInvalidStep.label}" needs ${firstIssue ?? "required information"}.${invalidSteps.length > 1 ? ` Review ${invalidSteps.length - 1} other highlighted step${invalidSteps.length === 2 ? "" : "s"}.` : ""}`,
+			);
 			setActiveDockTab("validation");
 			return;
 		}
@@ -3105,24 +2997,21 @@ export const AutomationCanvasContent = forwardRef<
 			setAiRunSummary(finalDetail.RESULT_SUMMARY ?? null);
 			notifyHistoryChanged();
 			if (finalDetail.STATUS === "SUCCESS") {
-				toast.add({
-					type: "success",
-					title: finalDetail.RESULT_SUMMARY ?? "Automation completed",
-				});
+				toast.success(
+					finalDetail.RESULT_SUMMARY ?? "Automation completed",
+				);
 			} else if (finalDetail.STATUS === "WAITING_FOR_INPUT") {
-				toast.add({
-					type: "info",
-					title: "The agent needs your input before this run can continue.",
-				});
+				toast.info(
+					"The agent needs your input before this run can continue.",
+				);
 			} else {
-				toast.add({
-					type: "error",
-					title: finalDetail.ERROR_MESSAGE
+				toast.error(
+					finalDetail.ERROR_MESSAGE
 						? normalizeAutomationErrorMessage(
 								finalDetail.ERROR_MESSAGE,
 							)
 						: "Automation failed",
-				});
+				);
 			}
 			if (mcpMode === "trigger" && mcpContext) {
 				const succeeded =
@@ -3181,7 +3070,7 @@ export const AutomationCanvasContent = forwardRef<
 					: "Automation failed";
 			setLatestRunStatus("FAILED");
 			setAiRunSummary(null);
-			toast.add({ type: "error", title: message });
+			toast.error(message);
 			if (mcpMode === "trigger" && mcpContext) {
 				window.parent.postMessage(
 					{
@@ -3299,10 +3188,23 @@ export const AutomationCanvasContent = forwardRef<
 			stepId === triggerStepId ||
 			(displayStatuses[stepId] !== undefined &&
 				displayStatuses[stepId] !== "idle");
-		const getEdgeStatus = (edge: AutomationEdge): FlowStatus =>
-			hasStarted(edge.source)
-				? toFlowStatus(displayStatuses[edge.target])
-				: "idle";
+		const getEdgeStrokeColor = (edge: AutomationEdge): string =>
+			getFlowStrokeColor(
+				hasStarted(edge.source)
+					? displayStatuses[edge.target]
+					: undefined,
+				highlightedPathEdgeIds.has(edge.id),
+				edgeColor,
+			);
+		const getLoopBodyEdgeStrokeColor = (edge: AutomationEdge): string =>
+			getFlowStrokeColor(
+				hasStarted(edge.source)
+					? displayStatuses[edge.target]
+					: undefined,
+				selectedLoopBodyPath.edgeIds.has(edge.id),
+				edgeColor,
+				LOOP_PATH_HIGHLIGHT_COLOR,
+			);
 		const selectedRootNodeIds = new Set(
 			displaySteps
 				.filter((step) => groupSelectionIds.has(step.id))
@@ -3536,6 +3438,25 @@ export const AutomationCanvasContent = forwardRef<
 					style: { width: TRIGGER_NODE_WIDTH },
 				});
 			} else if (step.type === "branch") {
+				const branchConfig = step.config as RoutingConfig;
+				const handleColors: Record<string, string> = {};
+				for (const clause of branchConfig.clauses) {
+					const handleId = `case-${step.id}-${clause.id}`;
+					const edge = outgoingEdges.find(
+						(item) => item.sourceHandle === handleId,
+					);
+					handleColors[handleId] = edge
+						? getEdgeStrokeColor(edge)
+						: edgeColor;
+				}
+				const elseHandleId = `else-${step.id}`;
+				const elseEdge = outgoingEdges.find(
+					(item) => item.sourceHandle === elseHandleId,
+				);
+				handleColors[elseHandleId] = elseEdge
+					? getEdgeStrokeColor(elseEdge)
+					: edgeColor;
+
 				newNodes.push({
 					id: step.id,
 					type: "branch",
@@ -3559,6 +3480,7 @@ export const AutomationCanvasContent = forwardRef<
 							changeHighlight,
 							step.id,
 						),
+						handleColors,
 						pathHighlighted: highlightedPathNodeIds.has(step.id),
 						groupSelectionActive: isGroupSelection(step.id),
 					},
@@ -3653,6 +3575,27 @@ export const AutomationCanvasContent = forwardRef<
 						const bodyOutgoingEdges = body.edges.filter(
 							(edge) => edge.source === bodyNode.id,
 						);
+						const handleColors: Record<string, string> = {};
+						if (isBranch) {
+							const branchConfig =
+								bodyNode.config as RoutingConfig;
+							for (const clause of branchConfig.clauses) {
+								const handleId = `case-${bodyNode.id}-${clause.id}`;
+								const edge = bodyOutgoingEdges.find(
+									(item) => item.sourceHandle === handleId,
+								);
+								handleColors[handleId] = edge
+									? getLoopBodyEdgeStrokeColor(edge)
+									: edgeColor;
+							}
+							const elseHandleId = `else-${bodyNode.id}`;
+							const elseEdge = bodyOutgoingEdges.find(
+								(item) => item.sourceHandle === elseHandleId,
+							);
+							handleColors[elseHandleId] = elseEdge
+								? getLoopBodyEdgeStrokeColor(elseEdge)
+								: edgeColor;
+						}
 						newNodes.push({
 							id: bodyNode.id,
 							type: isBranch ? "branch" : "automation",
@@ -3692,6 +3635,7 @@ export const AutomationCanvasContent = forwardRef<
 									changeHighlight,
 									bodyNode.id,
 								),
+								handleColors,
 								pathHighlighted:
 									selectedLoopBodyPath.nodeIds.has(
 										bodyNode.id,
@@ -3713,9 +3657,8 @@ export const AutomationCanvasContent = forwardRef<
 							style: { width: NODE_WIDTH },
 						});
 						bodyOutgoingEdges.forEach((edge, laneIndex) => {
-							const status = hasStarted(edge.source)
-								? toFlowStatus(displayStatuses[edge.target])
-								: "idle";
+							const strokeColor =
+								getLoopBodyEdgeStrokeColor(edge);
 							newEdges.push({
 								...edge,
 								id: `loop-${step.id}-${edge.id}`,
@@ -3724,11 +3667,17 @@ export const AutomationCanvasContent = forwardRef<
 								targetHandle:
 									edge.targetHandle ?? `in-${edge.target}`,
 								type: "deletable",
+								markerEnd: {
+									type: MarkerType.ArrowClosed,
+									width: 12,
+									height: 12,
+									color: strokeColor,
+								},
+								style: {
+									stroke: strokeColor,
+									strokeWidth: 1.5,
+								},
 								data: {
-									status,
-									onPath: selectedLoopBodyPath.edgeIds.has(
-										edge.id,
-									),
 									onDelete:
 										readOnly || viewingHistory
 											? undefined
@@ -3760,7 +3709,6 @@ export const AutomationCanvasContent = forwardRef<
 						runStatus: displayStatuses[step.id],
 						runError: displayErrors[step.id],
 						runDuration: displayDurations[step.id],
-						runRows: displayRowCounts[step.id],
 						runOutput: stepOutputPreviews[step.id] ?? null,
 						runTrace,
 						hasOutgoingControlEdge: outgoingEdges.some(
@@ -3789,7 +3737,7 @@ export const AutomationCanvasContent = forwardRef<
 					sourceGroup || targetGroup
 						? `group-edge-${edge.id}`
 						: edge.id;
-				const status = getEdgeStatus(edge);
+				const strokeColor = getEdgeStrokeColor(edge);
 				const isPathHighlighted = highlightedPathEdgeIds.has(edge.id);
 				newEdges.push({
 					...edge,
@@ -3807,9 +3755,17 @@ export const AutomationCanvasContent = forwardRef<
 						? `group-target-${edge.id}`
 						: edge.targetHandle,
 					type: "deletable",
+					markerEnd: {
+						type: MarkerType.ArrowClosed,
+						width: 12,
+						height: 12,
+						color: strokeColor,
+					},
+					style: {
+						stroke: strokeColor,
+						strokeWidth: isPathHighlighted ? 2.5 : 1.5,
+					},
 					data: {
-						status,
-						onPath: isPathHighlighted,
 						onDelete: viewingHistory
 							? undefined
 							: () => deleteEdge(edge.id),
@@ -3853,7 +3809,6 @@ export const AutomationCanvasContent = forwardRef<
 		displayStatuses,
 		displayErrors,
 		displayDurations,
-		displayRowCounts,
 		displayResults,
 		selectedLoopBodyPath,
 		viewingHistory,
@@ -3867,6 +3822,7 @@ export const AutomationCanvasContent = forwardRef<
 		changeHighlight,
 		deleteEdge,
 		deleteLoopBodyEdge,
+		edgeColor,
 		hoveredEdgeId,
 		highlightedPathEdgeIds,
 		highlightedPathNodeIds,
@@ -4148,7 +4104,7 @@ export const AutomationCanvasContent = forwardRef<
 	const saveNodeGroup = useCallback(() => {
 		const name = nodeGroupName.trim();
 		if (!name) {
-			toast.add({ type: "error", title: "Enter a group name." });
+			toast.error("Enter a group name.");
 			return;
 		}
 		if (editingNodeGroupId) {
@@ -4161,10 +4117,7 @@ export const AutomationCanvasContent = forwardRef<
 			);
 		} else {
 			if (selectedCanvasNodeIds.length < 2) {
-				toast.add({
-					type: "error",
-					title: "Select at least two nodes to create a group.",
-				});
+				toast.error("Select at least two nodes to create a group.");
 				return;
 			}
 			const groupedNodeIds = new Set(selectedCanvasNodeIds);
@@ -4282,12 +4235,12 @@ export const AutomationCanvasContent = forwardRef<
 	if (mcpDone) {
 		return (
 			<div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-				<span className="bg-success/10 flex h-14 w-14 items-center justify-center rounded-full">
-					<CheckCircle className="text-success h-7 w-7" />
+				<span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+					<CheckCircle className="h-7 w-7 text-primary" />
 				</span>
 				<div>
-					<p className="text-base font-semibold">Automation saved</p>
-					<p className="text-muted-foreground mt-1 text-sm">
+					<p className="font-semibold text-base">Automation saved</p>
+					<p className="mt-1 text-muted-foreground text-sm">
 						You can close this panel to return to the chat.
 					</p>
 				</div>
@@ -4299,7 +4252,7 @@ export const AutomationCanvasContent = forwardRef<
 	return (
 		<AutomationContext.Provider value={automationContextValue}>
 			<div className="flex h-full overflow-hidden">
-				<div className="flex min-w-0 flex-1 flex-col">
+				<div className="flex min-w-0 flex-1 flex-col bg-background">
 					{/* ---- Content ---- */}
 					<div className="flex-1 overflow-hidden">
 						<AutomationDockLayout
@@ -4307,100 +4260,46 @@ export const AutomationCanvasContent = forwardRef<
 								<div
 									ref={canvasContainerRef}
 									className="relative h-full"
-									onPointerDownCapture={(event) => {
-										const control = (
-											event.target as Element
-										).closest("button, [role=button]");
-										addMenuAnchorRectRef.current =
-											control?.getBoundingClientRect() ??
-											DOMRect.fromRect({
-												x: event.clientX,
-												y: event.clientY,
-												width: 0,
-												height: 0,
-											});
-									}}
-									onKeyDownCapture={() => {
-										addMenuAnchorRectRef.current = null;
-									}}
 								>
-									{/* Read-only badge, history and run banners, and the undo banner stack at the top-left */}
-									{(readOnly ||
-										(viewingHistory && historicalRun) ||
-										showRunBanner ||
-										undoSnapshot) && (
-										<div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex max-w-130 flex-col items-start gap-2 *:pointer-events-auto">
-											{(readOnly || viewingHistory) && (
-												<Badge variant="secondary">
-													<Lock aria-hidden />
-													{t("canvas.readOnly")}
-												</Badge>
-											)}
-											{viewingHistory &&
-												historicalRun && (
-													<Alert>
-														<History aria-hidden />
-														<AlertTitle>
-															{t(
-																"canvas.viewingRun",
-																{
-																	date: new Date(
-																		historicalRun.STARTED_AT,
-																	).toLocaleString(),
-																},
-															)}
-														</AlertTitle>
-														<AlertAction>
-															<Button
-																size="sm"
-																variant="outline"
-																onClick={
-																	handleExitHistoricalView
-																}
-															>
-																{t(
-																	"canvas.returnToEditor",
-																)}
-															</Button>
-														</AlertAction>
-													</Alert>
-												)}
-											{showRunBanner && bannerStatus && (
-												<RunStatusBanner
-													status={bannerStatus}
-													elapsedMs={
-														bannerStatus ===
-														"RUNNING"
-															? runElapsedMs
-															: getFinishedRunElapsedMs(
-																	activeRun,
-																	runElapsedMs,
-																)
-													}
-													stepLabel={failedStepLabel}
-													onAskAssistant={
-														onAskAssistant
-															? handleAskAssistant
-															: undefined
-													}
-													onDismiss={() =>
-														setBannerDismissedFor(
-															bannerStatus,
-														)
-													}
-												/>
-											)}
-											{undoSnapshot && (
-												<UndoBanner
-													onUndo={() => {
-														setSteps(undoSnapshot);
-														setUndoSnapshot(null);
-													}}
-													onDismiss={() =>
-														setUndoSnapshot(null)
-													}
-												/>
-											)}
+									{readOnly && (
+										<div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-muted-foreground text-xs shadow-sm">
+											<Lock className="size-3.5" />
+											Read-only
+										</div>
+									)}
+									{/* Historical run banner — read-only snapshot in place of the live graph */}
+									{viewingHistory && historicalRun && (
+										<div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 border-b bg-muted/60 px-4 py-2 text-sm">
+											<span className="text-muted-foreground">
+												Viewing run from{" "}
+												{new Date(
+													historicalRun.STARTED_AT,
+												).toLocaleString()}{" "}
+												— read-only
+											</span>
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={
+													handleExitHistoricalView
+												}
+											>
+												Return to editor
+											</Button>
+										</div>
+									)}
+									{/* Undo banner above the canvas */}
+									{undoSnapshot && (
+										<div className="absolute inset-x-0 top-0 z-20 px-4 pt-3">
+											<UndoBanner
+												onUndo={() => {
+													setSteps(undoSnapshot);
+													setUndoSnapshot(null);
+												}}
+												onDismiss={() =>
+													setUndoSnapshot(null)
+												}
+											/>
 										</div>
 									)}
 
@@ -4410,7 +4309,9 @@ export const AutomationCanvasContent = forwardRef<
 									)}
 
 									{/* React Flow canvas */}
-									<FlowCanvas
+									{/* Suppress RF selection ring */}
+									<style>{`.react-flow__node.selected{box-shadow:none!important;outline:none!important}`}</style>
+									<ReactFlow
 										nodes={rfNodes}
 										edges={rfEdges}
 										nodeTypes={nodeTypes as never}
@@ -4440,7 +4341,7 @@ export const AutomationCanvasContent = forwardRef<
 										proOptions={{
 											hideAttribution: true,
 										}}
-										className="h-full rounded-none border-0 shadow-none"
+										className="h-full"
 										onInit={(instance) => {
 											reactFlowInstanceRef.current =
 												instance;
@@ -4553,17 +4454,13 @@ export const AutomationCanvasContent = forwardRef<
 											setHoveredEdgeId(null)
 										}
 									>
-										{!readOnly && !viewingHistory && (
-											<FlowControls
-												position="bottom-right"
-												zoomOutLabel={t("flow.zoomOut")}
-												zoomInLabel={t("flow.zoomIn")}
-												fitViewLabel={t(
-													"flow.zoomToFit",
-												)}
-											/>
-										)}
-									</FlowCanvas>
+										<Background
+											variant={BackgroundVariant.Dots}
+											gap={20}
+											size={1}
+											color={dotColor}
+										/>
+									</ReactFlow>
 
 									{readOnly &&
 										mcpMode !== "trigger" &&
@@ -4592,17 +4489,7 @@ export const AutomationCanvasContent = forwardRef<
 										)}
 
 									<div
-										className={cn(
-											surfaceVariants({
-												material: "control",
-											}),
-											"absolute top-3 right-3 z-30 items-center gap-1 rounded-full p-1",
-											(readOnly &&
-												mcpMode !== "trigger") ||
-												viewingHistory
-												? "hidden"
-												: "flex",
-										)}
+										className={`absolute top-4 right-4 left-4 z-30 flex-wrap items-center justify-end gap-2 ${(readOnly && mcpMode !== "trigger") || viewingHistory ? "hidden" : "flex"}`}
 									>
 										{!readOnly && mcpMode !== "trigger" && (
 											<AutomationVersionHistory
@@ -4652,32 +4539,29 @@ export const AutomationCanvasContent = forwardRef<
 														},
 														true,
 													);
-													toast.add({
-														type: "success",
-														title: "Automation version restored",
-													});
+													toast.success(
+														"Automation version restored",
+													);
 												}}
 											/>
 										)}
 										{mcpMode !== "trigger" && (
 											<Tooltip>
-												<TooltipTrigger
-													render={
-														<Button
-															size="icon"
-															variant="ghost"
-															onClick={
-																reloadFromServer
-															}
-															disabled={
-																saving ||
-																running
-															}
-															aria-label="Reload workflow"
-														/>
-													}
-												>
-													<RefreshCw aria-hidden />
+												<TooltipTrigger asChild>
+													<Button
+														size="sm"
+														variant="outline"
+														className="bg-background shadow-sm"
+														onClick={
+															reloadFromServer
+														}
+														disabled={
+															saving || running
+														}
+														aria-label="Reload workflow"
+													>
+														<RefreshCw className="h-3.5 w-3.5" />
+													</Button>
 												</TooltipTrigger>
 												<TooltipContent side="bottom">
 													Reload the saved workflow
@@ -4686,35 +4570,35 @@ export const AutomationCanvasContent = forwardRef<
 										)}
 										{!readOnly && (
 											<Tooltip>
-												<TooltipTrigger
-													render={
-														<span
-															tabIndex={
-																selectedCanvasNodeIds.length <
-																2
-																	? 0
-																	: -1
-															}
-															className="inline-flex"
-														/>
-													}
-												>
-													<Button
-														variant="secondary"
-														disabled={
+												<TooltipTrigger asChild>
+													<span
+														tabIndex={
 															selectedCanvasNodeIds.length <
 															2
+																? 0
+																: -1
 														}
-														onClick={() =>
-															openNodeGroupDialog()
-														}
+														className="inline-flex"
 													>
-														<Layers3
-															data-icon="inline-start"
-															aria-hidden
-														/>
-														Create Group
-													</Button>
+														<Button
+															size="sm"
+															variant="outline"
+															className="bg-background shadow-sm"
+															disabled={
+																selectedCanvasNodeIds.length <
+																2
+															}
+															onClick={() =>
+																openNodeGroupDialog()
+															}
+														>
+															<Layers3
+																className="mr-1.5 size-3.5"
+																aria-hidden
+															/>
+															Create Group
+														</Button>
+													</span>
 												</TooltipTrigger>
 												<TooltipContent side="bottom">
 													<span className="block">
@@ -4730,123 +4614,197 @@ export const AutomationCanvasContent = forwardRef<
 											</Tooltip>
 										)}
 										{mcpMode !== "trigger" && (
-											<span
-												className="relative inline-flex"
+											<div
+												className="relative"
 												data-tour="save"
 											>
 												<Button
-													variant="secondary"
-													loading={saving}
+													size="sm"
+													variant="outline"
+													className="bg-background shadow-sm"
 													onClick={() =>
 														void (mcpMode &&
 														mcpContext
 															? handleDoneReturnToChat()
 															: save())
 													}
+													disabled={saving}
 												>
-													<Save
-														data-icon="inline-start"
-														aria-hidden
-													/>
+													<span className="relative mr-1.5">
+														{saving ? (
+															<Loader2 className="h-3.5 w-3.5 animate-spin" />
+														) : (
+															<Save className="h-3.5 w-3.5" />
+														)}
+														{isDirty && !saving && (
+															<span className="-top-1 -right-1 absolute h-2 w-2 rounded-full bg-warning ring-1 ring-background" />
+														)}
+													</span>
 													{mcpMode && mcpContext
 														? "Save — Return to Chat"
 														: "Save"}
 												</Button>
-												{isDirty && !saving && (
-													<span
-														role="img"
-														aria-label="Unsaved changes"
-														className="bg-warning ring-popover absolute top-0.5 right-0.5 size-2 rounded-full ring-2"
-													/>
-												)}
-											</span>
+											</div>
 										)}
 										<Button
 											data-tour="run"
-											loading={running}
+											size="sm"
+											className="shadow-sm"
 											onClick={run}
-											disabled={!hasRunnableSteps}
+											disabled={
+												running || !hasRunnableSteps
+											}
 											title={
 												!hasRunnableSteps
 													? "Add at least one step before running"
 													: undefined
 											}
 										>
-											<Play
-												data-icon="inline-start"
-												aria-hidden
-											/>
+											{running ? (
+												<Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+											) : (
+												<Play className="mr-1.5 h-3.5 w-3.5" />
+											)}
 											Run
 										</Button>
 									</div>
 
 									{!readOnly && (
-										<div className="absolute bottom-3 left-3 z-10 flex items-center gap-2">
-											<div
-												className={cn(
-													surfaceVariants({
-														material: "control",
-													}),
-													"flex rounded-full p-1",
-												)}
-											>
-												<Tooltip>
-													<TooltipTrigger
-														render={
-															<Button
-																type="button"
-																variant="ghost"
-																size="icon"
-																aria-label="Clean up node layout"
-																onClick={
-																	cleanUpLayout
-																}
-															/>
-														}
+										<div className="absolute right-4 bottom-4 z-10 flex items-center overflow-hidden rounded-lg border bg-background shadow-sm">
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<button
+														type="button"
+														aria-label="Zoom out"
+														onClick={() => {
+															void reactFlowInstanceRef.current?.zoomOut(
+																{
+																	duration: 150,
+																},
+															);
+														}}
+														className="flex size-8 items-center justify-center border-r text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 													>
-														<Wand2 aria-hidden />
+														<ZoomOut
+															className="size-4"
+															aria-hidden
+														/>
+													</button>
+												</TooltipTrigger>
+												<TooltipContent side="top">
+													Zoom out
+												</TooltipContent>
+											</Tooltip>
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<button
+														type="button"
+														aria-label="Zoom in"
+														onClick={() => {
+															void reactFlowInstanceRef.current?.zoomIn(
+																{
+																	duration: 150,
+																},
+															);
+														}}
+														className="flex size-8 items-center justify-center border-r text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+													>
+														<ZoomIn
+															className="size-4"
+															aria-hidden
+														/>
+													</button>
+												</TooltipTrigger>
+												<TooltipContent side="top">
+													Zoom in
+												</TooltipContent>
+											</Tooltip>
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<button
+														type="button"
+														aria-label="Zoom to fit workflow"
+														onClick={fitWorkflow}
+														className="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+													>
+														<Scan
+															className="size-4"
+															aria-hidden
+														/>
+													</button>
+												</TooltipTrigger>
+												<TooltipContent side="top">
+													Zoom to fit workflow
+												</TooltipContent>
+											</Tooltip>
+										</div>
+									)}
+
+									{!readOnly && (
+										<div className="absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-lg border bg-background p-1 shadow-sm">
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<button
+														type="button"
+														aria-label="Clean up node layout"
+														onClick={cleanUpLayout}
+														className="flex items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted"
+													>
+														<RefreshCw className="h-4 w-4" />
+													</button>
+												</TooltipTrigger>
+												<TooltipContent side="top">
+													Clean up layout
+												</TooltipContent>
+											</Tooltip>
+
+											<div className="flex items-center gap-0.5 rounded-md bg-muted/60 p-0.5">
+												<Tooltip>
+													<TooltipTrigger asChild>
+														<button
+															type="button"
+															aria-pressed={
+																!devMode
+															}
+															aria-label="Design mode"
+															onClick={() =>
+																handleDevModeChange(
+																	false,
+																)
+															}
+															className={`flex items-center justify-center rounded p-1.5 transition-colors ${!devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+														>
+															<Workflow className="h-4 w-4" />
+														</button>
 													</TooltipTrigger>
 													<TooltipContent side="top">
-														Clean up layout
+														Design mode
+													</TooltipContent>
+												</Tooltip>
+												<Tooltip>
+													<TooltipTrigger asChild>
+														<button
+															type="button"
+															aria-pressed={
+																devMode
+															}
+															aria-label="Dev mode"
+															onClick={() =>
+																handleDevModeChange(
+																	true,
+																)
+															}
+															className={`flex items-center justify-center rounded p-1.5 transition-colors ${devMode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+														>
+															<Code2 className="h-4 w-4" />
+														</button>
+													</TooltipTrigger>
+													<TooltipContent side="top">
+														Dev mode — Python source
+														editors
 													</TooltipContent>
 												</Tooltip>
 											</div>
-											<Tabs
-												value={
-													devMode ? "dev" : "design"
-												}
-												onValueChange={(value) =>
-													handleDevModeChange(
-														value === "dev",
-													)
-												}
-												className={cn(
-													surfaceVariants({
-														material: "control",
-													}),
-													"rounded-full p-0.5",
-												)}
-											>
-												<TabsList
-													aria-label={t(
-														"canvas.editorMode",
-													)}
-												>
-													<TabsTrigger value="design">
-														<Workflow aria-hidden />
-														{t("canvas.design")}
-													</TabsTrigger>
-													<TabsTrigger
-														value="dev"
-														title={t(
-															"canvas.devHint",
-														)}
-													>
-														<Code2 aria-hidden />
-														{t("canvas.dev")}
-													</TabsTrigger>
-												</TabsList>
-											</Tabs>
 										</div>
 									)}
 								</div>
@@ -4976,7 +4934,7 @@ export const AutomationCanvasContent = forwardRef<
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-			<Popover
+			<Dialog
 				open={!readOnly && showAddMenu}
 				onOpenChange={(open) => {
 					setShowAddMenu(open);
@@ -4986,39 +4944,22 @@ export const AutomationCanvasContent = forwardRef<
 					}
 				}}
 			>
-				<PopoverContent
-					anchor={addMenuAnchor}
-					side="right"
-					align="start"
-					sideOffset={12}
-					className="h-84 max-h-(--available-height) w-74"
-				>
+				<DialogContent className="flex h-[80vh] max-w-3xl flex-col p-0">
+					<DialogHeader className="sr-only">
+						<DialogTitle>Add workflow node</DialogTitle>
+					</DialogHeader>
 					<AddNodeMenu
 						onSelect={addStep}
 						nodeFilter={addingToLoopId ? canAddToLoop : undefined}
-						title={
-							addingToLoopId
-								? t("addStep.loopTitle", {
-										defaultValue: "Add a Loop Step",
-									})
-								: addAfterStepLabel
-									? t("addStep.afterTitle", {
-											step: addAfterStepLabel,
-											defaultValue: `Add a step after ${addAfterStepLabel}`,
-										})
-									: undefined
-						}
+						title={addingToLoopId ? "Add a loop step" : undefined}
 						description={
 							addingToLoopId
-								? t("addStep.loopDescription", {
-										defaultValue:
-											"Choose an action to include in the loop.",
-									})
+								? "Choose an action to include in the loop."
 								: undefined
 						}
 					/>
-				</PopoverContent>
-			</Popover>
+				</DialogContent>
+			</Dialog>
 		</AutomationContext.Provider>
 	);
 });

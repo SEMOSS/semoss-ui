@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo } from "react";
-import { Markdown } from "@semoss/ui/markdown";
+import { Markdown } from "@semoss/ui/next";
 import { type ChunkStatus, useRoot } from "@/hooks";
 import { useMarkdownTypewriter } from "@/hooks/use-markdown-typewriter";
 import type { ResponseMessageStore } from "@/stores";
@@ -59,20 +59,19 @@ export const ResponseMessageTextMd: React.FC<ResponseMessageTextMdProps> =
 				createMarkdownComponents(
 					message.room,
 					isPreviewLoading,
-					!!root.theme.featureFlags.enableTableExport,
+					!!root.theme.featureFlags?.enableTableExport,
 				),
 			[
 				message.room,
 				isPreviewLoading,
-				root.theme.featureFlags.enableTableExport,
+				root.theme.featureFlags?.enableTableExport,
 			],
 		);
 
 		// ── URL transform ─────────────────────────────────────────────────────────
 		const urlTransform = useMemo(
-			() =>
-				createMarkdownUrlTransform(root.theme.chat.allowedUrlPrefixes),
-			[root.theme.chat.allowedUrlPrefixes],
+			() => createMarkdownUrlTransform(root.theme.allowedUrlPrefixes),
+			[root.theme.allowedUrlPrefixes],
 		);
 
 		// ── Effects ───────────────────────────────────────────────────────────────

@@ -1,9 +1,15 @@
-import { useState } from "react";
-import { CodeEditor } from "@semoss/ui/code-editor";
-import { Markdown } from "@semoss/ui/markdown";
-import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { cn } from "@semoss/ui/utils";
+import { Suspense, useState } from "react";
+import { MonacoEditor } from "@semoss/shared";
+import {
+	cn,
+	Markdown,
+	ScrollArea,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	useTheme,
+} from "@semoss/ui/next";
 
 interface MarkdownEditorProps
 	extends Omit<React.ComponentPropsWithoutRef<"div">, "value" | "onChange"> {
@@ -19,12 +25,14 @@ export const MarkdownEditor = ({
 	className,
 	...otherProps
 }: MarkdownEditorProps) => {
+	const { resolvedTheme } = useTheme();
+
 	const [view, setView] = useState<"edit" | "view">("edit");
 
 	return (
 		<div
 			className={cn(
-				"bg-card text-card-foreground border-edge flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl border shadow-xs",
+				"flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm",
 				className,
 			)}
 			{...otherProps}
@@ -34,7 +42,7 @@ export const MarkdownEditor = ({
 				onValueChange={(val) => setView(val as "edit" | "view")}
 				className="flex h-full w-full flex-col gap-0 overflow-hidden"
 			>
-				<div className="border-border bg-muted flex w-full shrink-0 flex-row items-center gap-2 border-b px-4 py-2">
+				<div className="flex w-full shrink-0 flex-row items-center gap-2 border-border border-b bg-muted px-4 py-2">
 					<div className="flex-1 truncate text-sm leading-none">
 						Enter as Markdown
 					</div>
@@ -56,25 +64,44 @@ export const MarkdownEditor = ({
 
 				{/* ── Editor / Preview content area ── */}
 				<TabsContent value="edit" className="w-full">
-					<CodeEditor
-						code={value}
-						language="markdown"
-						onChange={(newValue) => onChange(newValue || "")}
-						options={{
-							minimap: { enabled: false },
-							lineNumbers: "on",
-							wordWrap: "off",
-						}}
-					/>
+					<Suspense
+						fallback={
+							<div className="p-4 text-muted-foreground text-sm">
+								Loading editor...
+							</div>
+						}
+					>
+						<MonacoEditor
+							height="100%"
+							width="100%"
+							value={value}
+							language="markdown"
+							theme={
+								resolvedTheme === "dark"
+									? "vs-dark"
+									: "vs-light"
+							}
+							onChange={(newValue) => onChange(newValue || "")}
+							options={{
+								minimap: { enabled: false },
+								fontSize: 14,
+								lineNumbers: "on",
+								scrollBeyondLastLine: false,
+								wordWrap: "off",
+							}}
+						/>
+					</Suspense>
 				</TabsContent>
 
 				<TabsContent
 					value="view"
 					className="min-h-0 w-full overflow-hidden"
 				>
-					<ScrollArea className="h-full w-full flex-1 px-6 py-4">
+					<ScrollArea
+						scrollOrientation={"both"}
+						className="h-full w-full flex-1 px-6 py-4"
+					>
 						<Markdown>{value}</Markdown>
-						<ScrollBar orientation="horizontal" />
 					</ScrollArea>
 				</TabsContent>
 			</Tabs>

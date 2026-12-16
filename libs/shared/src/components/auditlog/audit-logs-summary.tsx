@@ -150,7 +150,7 @@ export const AuditLogsSummary: React.FC<AuditLogsSummaryProps> = ({
 	];
 
 	return (
-		<div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-sm">
+		<div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-muted-foreground text-sm">
 			{metrics.map((metric, index) => (
 				<Fragment key={metric.key}>
 					{index > 0 && (
@@ -160,7 +160,7 @@ export const AuditLogsSummary: React.FC<AuditLogsSummaryProps> = ({
 				</Fragment>
 			))}
 			<span
-				className="text-muted-foreground/70 ms-auto text-xs"
+				className="ms-auto text-muted-foreground/70 text-xs"
 				title={t("summary.currentPageHint")}
 			>
 				{t("summary.currentPage")}

@@ -9,19 +9,16 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useLoadingMessage, useToolView } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
-import { Spinner } from "@semoss/ui/spinner";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
-	TraceDescription,
-	TraceIcon,
-	TraceLine,
-	TraceTitle,
-} from "@semoss/ui/trace";
-import { cn } from "@semoss/ui/utils";
+	Button,
+	cn,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+	useIsMobile,
+} from "@semoss/ui/next";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
 	isChatToolCall,
@@ -145,13 +142,11 @@ export const ResponseMessageTool = observer(
 				else await message.saveToolExecution(tool, "", "cancelled", {});
 				tool.closeTool();
 			} catch (error) {
-				toast.add({
-					type: "error",
-					title:
-						error instanceof Error
-							? error.message
-							: t("activity.cancelError"),
-				});
+				toast.error(
+					error instanceof Error
+						? error.message
+						: t("activity.cancelError"),
+				);
 			} finally {
 				setIsCancelling(false);
 			}
@@ -190,65 +185,52 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"min-w-0",
-					// a tool open in the active dock panel stays highlighted in the chat
-					isActive && !isExpanded && "bg-accent rounded-xl",
-					isExpanded &&
-						cn(
-							surfaceVariants({ material: "card" }),
-							"overflow-hidden rounded-3xl",
-						),
+					"min-w-0 rounded-lg bg-accent/60 transition-colors hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50",
+					isLarge && "border",
+					isActive &&
+						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
 				)}
 			>
-				<div
-					className={cn(
-						"flex min-w-0 items-center gap-0.5 px-1",
-						isExpanded && "bg-control border-b py-1",
-					)}
-				>
+				<div className="flex min-w-0 items-center gap-0.5 px-1">
 					<Button
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-1 text-start hover:bg-transparent dark:hover:bg-transparent"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
-						<TraceLine
-							className="min-w-0 flex-1"
-							status={
-								running
-									? "running"
-									: failed || cancelled
-										? "error"
-										: "done"
-							}
+						<span
+							aria-hidden="true"
+							className={cn(
+								"shrink-0 text-muted-foreground",
+								succeeded && "text-success",
+								failed && "text-destructive/60",
+							)}
 						>
-							<TraceIcon
-								className={cn(succeeded && "text-success")}
-							>
-								{running ? (
-									<Spinner />
-								) : succeeded ? (
-									<CheckIcon />
-								) : failed || cancelled ? (
-									<XCircleIcon />
-								) : (
-									<HammerIcon />
-								)}
-							</TraceIcon>
-							<TraceTitle className="text-foreground">
+							{running ? (
+								<Spinner />
+							) : succeeded ? (
+								<CheckIcon className="size-4" />
+							) : failed || cancelled ? (
+								<XCircleIcon className="size-4" />
+							) : (
+								<HammerIcon className="size-4" />
+							)}
+						</span>
+						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+							<span className="min-w-0 max-w-full break-words text-sm">
 								{tool.displayName}
-							</TraceTitle>
-							<TraceDescription className="truncate text-xs font-normal">
+							</span>
+							<span className="min-w-0 max-w-full break-words font-normal text-muted-foreground text-xs">
 								{status}
-							</TraceDescription>
-						</TraceLine>
+							</span>
+						</span>
 						{!opensInSidebar && (
 							<ChevronDownIcon
 								aria-hidden="true"
 								className={cn(
-									"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
+									"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
 									isExpanded && "rotate-180",
 								)}
 							/>
@@ -256,20 +238,18 @@ export const ResponseMessageTool = observer(
 					</Button>
 					{canUseSidebar && (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-sm"
-										className="text-muted-foreground shrink-0"
-										aria-label={sidebarAction}
-										aria-pressed={isOpenInSidebar}
-										onClick={handleSidebar}
-									/>
-								}
-							>
-								<PanelRightIcon aria-hidden="true" />
+							<TooltipTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="shrink-0 text-muted-foreground"
+									aria-label={sidebarAction}
+									aria-pressed={isOpenInSidebar}
+									onClick={handleSidebar}
+								>
+									<PanelRightIcon aria-hidden="true" />
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>{sidebarAction}</TooltipContent>
 						</Tooltip>
@@ -294,7 +274,7 @@ export const ResponseMessageTool = observer(
 				</div>
 				{showDecision ? (
 					componentView ? (
-						<div className="min-w-0 p-3">
+						<div className="min-w-0 border-t p-2">
 							<ComponentToolView
 								tool={tool}
 								view={componentView}
@@ -303,7 +283,7 @@ export const ResponseMessageTool = observer(
 							/>
 						</div>
 					) : (
-						<div className="h-112 min-w-0 overflow-auto">
+						<div className="h-80 min-w-0 overflow-auto border-t">
 							<ToolsView
 								room={room}
 								app={getToolAppId(tool.json._meta)}
@@ -314,7 +294,7 @@ export const ResponseMessageTool = observer(
 					)
 				) : (
 					isOpenInline && (
-						<div className="p-3">
+						<div className="p-2 pt-0">
 							{componentView ? (
 								<ComponentToolView
 									tool={tool}

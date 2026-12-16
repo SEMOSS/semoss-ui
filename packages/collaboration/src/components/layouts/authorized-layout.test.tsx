@@ -67,7 +67,7 @@ it("waits while the session is read, without making the insight", () => {
 	renderGate();
 
 	expect(
-		screen.getByRole("status", { name: "Loading Collaboration" }),
+		screen.getByRole("status", { name: "Loading Teamwork" }),
 	).toBeInTheDocument();
 	expect(screen.queryByLabelText("App insight")).not.toBeInTheDocument();
 });
@@ -86,7 +86,7 @@ it("offers Retry when the session could not be read", async () => {
 	renderGate();
 
 	expect(screen.getByRole("alert")).toHaveTextContent(
-		"Collaboration could not start",
+		"Teamwork could not start",
 	);
 	await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 	await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
@@ -116,7 +116,7 @@ it("shows the error when the insight could not be made", () => {
 	renderGate();
 
 	expect(screen.getByRole("alert")).toHaveTextContent(
-		"Collaboration could not start",
+		"Teamwork could not start",
 	);
 	expect(screen.queryByText("Work page")).not.toBeInTheDocument();
 });

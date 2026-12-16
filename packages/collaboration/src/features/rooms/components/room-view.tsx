@@ -1,6 +1,6 @@
 import { Menu, Plus } from "lucide-react";
 import { useMemo } from "react";
-import { Button } from "@semoss/ui/button";
+import { Button } from "@semoss/ui/next";
 import { EmptyView } from "@/components/common/empty-view";
 import { useTaskContext } from "@/features/collaboration/components/task-context";
 import { useWorkUpdates } from "@/features/collaboration/live/work-updates.context";
@@ -42,7 +42,6 @@ const ROOM_COMPONENTS = {
 const revealsApproval = (tool: ConversationTool): boolean =>
 	Boolean(collaborationToolName(tool));
 
-/** The room page body: the conversation, its composer, and the tool workbench. */
 export function RoomView({
 	roomSession,
 	roomSnapshot,

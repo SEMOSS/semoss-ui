@@ -1,31 +1,29 @@
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { Role } from "@semoss/sdk";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Button,
+	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Label } from "@semoss/ui/label";
-import {
+	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { ACCESS_PERMISSIONS } from "./user-access-table";
 
 export interface GrantCandidate {
@@ -134,7 +132,7 @@ export const UserAccessGrantOverlay = ({
 		<Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
 			<DialogContent className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-4 overflow-hidden">
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{title}
 					</DialogTitle>
 					{description ? (
@@ -157,33 +155,36 @@ export const UserAccessGrantOverlay = ({
 				</div>
 
 				<div className="flex items-center justify-between px-1">
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<span
-									className="inline-flex"
-									tabIndex={
-										candidates.length === 0 ? 0 : undefined
-									}
-								/>
-							}
-						>
-							<Button
-								variant="ghost"
-								size="sm"
-								type="button"
-								className="flex items-center gap-2 text-sm disabled:opacity-50"
-								disabled={candidates.length === 0}
-								onClick={toggleAll}
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<span
+								className="inline-flex"
+								tabIndex={
+									candidates.length === 0 ? 0 : undefined
+								}
 							>
-								<Checkbox
-									checked={allSelected}
-									indeterminate={someSelected}
-									aria-label="Select all loaded"
-									onClick={(e) => e.preventDefault()}
-								/>
-								Select all loaded
-							</Button>
+								<Button
+									variant="ghost"
+									size="sm"
+									type="button"
+									className="flex items-center gap-2 text-sm disabled:opacity-50"
+									disabled={candidates.length === 0}
+									onClick={toggleAll}
+								>
+									<Checkbox
+										checked={
+											allSelected
+												? true
+												: someSelected
+													? "indeterminate"
+													: false
+										}
+										aria-label="Select all loaded"
+										onClick={(e) => e.preventDefault()}
+									/>
+									Select all loaded
+								</Button>
+							</span>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -201,14 +202,14 @@ export const UserAccessGrantOverlay = ({
 
 				<div
 					ref={scrollRef}
-					className="border-edge min-h-40 flex-1 overflow-y-auto rounded-md border"
+					className="min-h-40 flex-1 overflow-y-auto rounded-md border border-border/60"
 				>
 					{loading ? (
 						<div className="flex h-40 items-center justify-center">
 							<Spinner className="size-5" />
 						</div>
 					) : candidates.length === 0 ? (
-						<div className="text-muted-foreground flex h-40 items-center justify-center px-3 text-center text-sm">
+						<div className="flex h-40 items-center justify-center px-3 text-center text-muted-foreground text-sm">
 							No resources available to grant
 						</div>
 					) : (
@@ -218,7 +219,7 @@ export const UserAccessGrantOverlay = ({
 								<button
 									key={candidate.id}
 									type="button"
-									className="hover:bg-accent flex w-full items-center gap-3 px-3 py-2 text-start"
+									className="flex w-full items-center gap-3 px-3 py-2 text-start hover:bg-accent"
 									onClick={() => toggle(candidate.id)}
 								>
 									<Checkbox
@@ -232,10 +233,10 @@ export const UserAccessGrantOverlay = ({
 										</span>
 									) : null}
 									<div className="flex min-w-0 flex-1 flex-col">
-										<span className="truncate text-sm font-medium">
+										<span className="truncate font-medium text-sm">
 											{candidate.name || candidate.id}
 										</span>
-										<span className="text-muted-foreground truncate text-xs">
+										<span className="truncate text-muted-foreground text-xs">
 											id: {candidate.id}
 										</span>
 									</div>
@@ -256,7 +257,6 @@ export const UserAccessGrantOverlay = ({
 							Permission
 						</Label>
 						<Select
-							items={ACCESS_PERMISSIONS}
 							value={permission}
 							onValueChange={(value) =>
 								setPermission(value as Role)

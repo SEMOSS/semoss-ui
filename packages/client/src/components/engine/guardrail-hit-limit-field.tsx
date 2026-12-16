@@ -1,18 +1,20 @@
 import { AlertTriangle, Info, X } from "lucide-react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { FieldDescription, FieldLegend, FieldSet } from "@semoss/ui/field";
 import {
+	Badge,
+	Button,
+	Checkbox,
+	cn,
+	FieldDescription,
+	FieldLegend,
+	FieldSet,
 	FormField,
 	FormInput,
 	FormRadioGroup,
+	Label,
+	Muted,
+	RadioGroupItem,
 	useFormContext,
-} from "@semoss/ui/form";
-import { Label } from "@semoss/ui/label";
-import { RadioGroupItem } from "@semoss/ui/radio-group";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+} from "@semoss/ui/next";
 import type {
 	GuardrailConfigFormValue,
 	GuardrailConfigIssue,
@@ -98,7 +100,7 @@ export const GuardrailHitLimitField = ({
 			data-testid={testIdPrefix}
 		>
 			<div className="flex items-center justify-between gap-2">
-				<span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+				<span className="flex flex-wrap items-center gap-2 font-medium text-sm">
 					{name}
 					<Badge variant="secondary">
 						{value.scope === "USER"
@@ -127,7 +129,7 @@ export const GuardrailHitLimitField = ({
 					{issues.map((issue) => (
 						<li
 							key={issue.message}
-							className="text-destructive flex items-start gap-2 text-xs"
+							className="flex items-start gap-2 text-destructive text-xs"
 						>
 							<AlertTriangle
 								className="mt-0.5 size-3.5 shrink-0"
@@ -190,7 +192,7 @@ export const GuardrailHitLimitField = ({
 												htmlFor={checkboxId}
 												className="flex flex-col items-start gap-0.5 font-normal"
 											>
-												<span className="text-sm font-medium">
+												<span className="font-medium text-sm">
 													{check.name}
 												</span>
 												<span className="text-muted-foreground text-xs">
@@ -219,7 +221,7 @@ export const GuardrailHitLimitField = ({
 							<Label
 								key={option.value}
 								htmlFor={optionId}
-								className="has-data-checked:border-primary has-data-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-md border p-3"
+								className="flex cursor-pointer items-start gap-3 rounded-md border p-3 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
 							>
 								<RadioGroupItem
 									id={optionId}
@@ -227,10 +229,10 @@ export const GuardrailHitLimitField = ({
 									className="mt-0.5"
 								/>
 								<span className="space-y-1">
-									<span className="block text-sm font-medium">
+									<span className="block font-medium text-sm">
 										{option.label}
 									</span>
-									<span className="text-muted-foreground block text-xs font-normal">
+									<span className="block font-normal text-muted-foreground text-xs">
 										{option.description}
 									</span>
 								</span>
@@ -290,7 +292,7 @@ export const GuardrailHitLimitField = ({
 
 			{summary && (
 				<p
-					className="text-muted-foreground flex items-start gap-2 text-sm"
+					className="flex items-start gap-2 text-muted-foreground text-sm"
 					data-testid={`${testIdPrefix}-summary`}
 				>
 					<Info className="mt-0.5 size-4 shrink-0" aria-hidden />

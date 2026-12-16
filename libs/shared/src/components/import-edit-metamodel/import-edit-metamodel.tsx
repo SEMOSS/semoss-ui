@@ -1,34 +1,34 @@
 import { Plus, Trash2 } from "lucide-react";
 import type React from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	Field,
+	FieldLabel,
+	Input,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { Textarea } from "@semoss/ui/textarea";
-import { P } from "@semoss/ui/typography";
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Textarea,
+} from "@semoss/ui/next";
 
 export type LogicalDataType =
 	| "BOOLEAN"
@@ -225,7 +225,7 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 					data-testid="edit-metamodel-column-name"
 				/>
 				{columnNameError && (
-					<P className="text-destructive mt-1 text-xs">
+					<P className="mt-1 text-destructive text-xs">
 						{columnNameError}
 					</P>
 				)}
@@ -236,14 +236,8 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 					Logical Data Type
 				</FieldLabel>
 				<Select
-					items={typesList.map((type) => ({
-						value: type,
-						label: type,
-					}))}
 					value={typeVal || typesList[0]}
-					onValueChange={(value) => {
-						if (value !== null) setTypeVal(value);
-					}}
+					onValueChange={(value) => setTypeVal(value)}
 					disabled={readOnly}
 				>
 					<SelectTrigger
@@ -287,7 +281,7 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 				data-testid="edit-metamodel-modal"
 			>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{isEdit
 							? readOnly
 								? `View ${initialName}`
@@ -350,9 +344,9 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 							value="logical-names"
 							className="mt-4 space-y-3"
 						>
-							<div className="border-border max-h-[200px] overflow-auto rounded-md border">
+							<div className="max-h-[200px] overflow-auto rounded-md border border-border">
 								<Table>
-									<TableHeader className="bg-muted/50 sticky top-0">
+									<TableHeader className="sticky top-0 bg-muted/50">
 										<TableRow>
 											<TableHead className="h-10 font-medium">
 												Name
@@ -369,7 +363,7 @@ export const ImportEditMetamodel: React.FC<ImportEditMetamodelProps> = ({
 											<TableRow>
 												<TableCell
 													colSpan={readOnly ? 1 : 2}
-													className="text-muted-foreground h-20 text-center text-sm"
+													className="h-20 text-center text-muted-foreground text-sm"
 												>
 													No logical names added
 												</TableCell>

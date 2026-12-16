@@ -1,6 +1,5 @@
 import { useId } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { Small } from "@semoss/ui/typography";
+import { Small, ToggleGroup, ToggleGroupItem } from "@semoss/ui/next";
 
 export type InputMode = "form" | "json";
 
@@ -23,15 +22,16 @@ export function InputModeToggle({
 
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-2">
-			<Small id={labelId} className="text-foreground font-medium">
+			<Small id={labelId} className="font-medium text-foreground">
 				Input format
 			</Small>
 			<ToggleGroup
+				type="single"
 				variant="outline"
 				size="sm"
-				value={[value]}
+				value={value}
 				aria-labelledby={labelId}
-				onValueChange={([nextValue]) => {
+				onValueChange={(nextValue) => {
 					if (nextValue === "form" || nextValue === "json") {
 						onValueChange(nextValue);
 					}

@@ -15,7 +15,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -104,10 +104,6 @@ export const QueryNameDropdownSettings = observer(
 		return (
 			<BaseSettingSection label={label}>
 				<Select
-					items={queries.map((queryKey) => ({
-						value: queryKey,
-						label: queryKey,
-					}))}
 					value={value}
 					onValueChange={(val) => {
 						onChange(val);

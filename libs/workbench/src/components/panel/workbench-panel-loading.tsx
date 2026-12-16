@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { Spinner } from "@semoss/ui/spinner";
+import { Spinner } from "@semoss/ui/next";
 
 interface WorkbenchPanelLoadingProps {
 	/**
@@ -31,7 +31,7 @@ export const WorkbenchPanelLoading: FC<WorkbenchPanelLoadingProps> = ({
 }) => (
 	<output
 		aria-label={label}
-		className="bg-background flex size-full items-center justify-center"
+		className="flex size-full items-center justify-center bg-background"
 	>
 		<Spinner />
 	</output>

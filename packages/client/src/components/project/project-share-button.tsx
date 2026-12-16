@@ -1,8 +1,12 @@
 import { Share2 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { ShareAppDialog } from "@/components/ui/share/share-app-dialog";
 import { useProject } from "@/hooks";
 
@@ -12,18 +16,16 @@ export const ProjectShareButton = observer(() => {
 
 	return (
 		<div className="flex items-center gap-1">
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							aria-label={"Share App"}
-							variant="ghost"
-							size="icon"
-							onClick={() => setShareOpen(true)}
-						/>
-					}
-				>
-					<Share2 className="size-4" />
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Button
+						aria-label={"Share App"}
+						variant="ghost"
+						size="icon"
+						onClick={() => setShareOpen(true)}
+					>
+						<Share2 className="size-4" />
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent>Share App</TooltipContent>
 			</Tooltip>

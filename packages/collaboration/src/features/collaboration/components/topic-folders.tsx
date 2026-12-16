@@ -1,18 +1,22 @@
 import { FolderOpen, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
 	Command,
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
-import { H3, P } from "@semoss/ui/typography";
+	H3,
+	P,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+} from "@semoss/ui/next";
 import {
 	linkTopicFolder,
 	listMailFolders,
@@ -42,13 +46,13 @@ function FolderList({ folders }: { folders: TopicFolder[] }) {
 	if (!folders.length) return null;
 	return (
 		<div className="space-y-2 border-t pt-3">
-			<H3 className="text-sm font-medium">Outlook folders</H3>
+			<H3 className="font-medium text-sm">Outlook folders</H3>
 			<div className="flex flex-wrap gap-2">
 				{folders.map((folder) => (
 					<Badge
 						key={folder.id}
 						variant="outline"
-						className="max-w-full gap-1 font-normal break-words whitespace-normal"
+						className="max-w-full gap-1 whitespace-normal break-words font-normal"
 					>
 						<FolderOpen className="size-3" aria-hidden="true" />
 						{folder.path}
@@ -117,25 +121,23 @@ function LiveTopicFolders({ topicId, folders, isSample }: TopicFoldersProps) {
 	return (
 		<div className="space-y-2 border-t pt-3">
 			<div className="flex items-center justify-between gap-2">
-				<H3 className="text-sm font-medium">Outlook folders</H3>
+				<H3 className="font-medium text-sm">Outlook folders</H3>
 				{!isSample && (
 					<Popover
 						open={isOpen}
 						onOpenChange={(next) => void open(next)}
 					>
-						<PopoverTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Link an Outlook folder"
-									className="text-muted-foreground"
-									disabled={busy}
-								>
-									<Plus aria-hidden="true" />
-								</Button>
-							}
-						/>
+						<PopoverTrigger asChild>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label="Link an Outlook folder"
+								className="text-muted-foreground"
+								disabled={busy}
+							>
+								<Plus aria-hidden="true" />
+							</Button>
+						</PopoverTrigger>
 						<PopoverContent align="end" className="w-80 p-0">
 							<Command label="Your Outlook folders">
 								<CommandInput
@@ -168,7 +170,7 @@ function LiveTopicFolders({ topicId, folders, isSample }: TopicFoldersProps) {
 											}
 										>
 											<FolderOpen
-												className="text-muted-foreground size-4 shrink-0"
+												className="size-4 shrink-0 text-muted-foreground"
 												aria-hidden="true"
 											/>
 											<span className="min-w-0 flex-1 break-words">
@@ -190,7 +192,7 @@ function LiveTopicFolders({ topicId, folders, isSample }: TopicFoldersProps) {
 						<Badge
 							key={folder.id}
 							variant="outline"
-							className="max-w-full gap-1 pr-1 font-normal break-words whitespace-normal"
+							className="max-w-full gap-1 whitespace-normal break-words pr-1 font-normal"
 						>
 							<FolderOpen className="size-3" aria-hidden="true" />
 							{folder.path}
@@ -200,7 +202,7 @@ function LiveTopicFolders({ topicId, folders, isSample }: TopicFoldersProps) {
 									aria-label={`Unlink folder ${folder.path}`}
 									variant="ghost"
 									size="icon-sm"
-									className="text-muted-foreground size-6 rounded-full"
+									className="size-6 rounded-full text-muted-foreground"
 									disabled={busy}
 									onClick={() => void change(folder.id, true)}
 								>

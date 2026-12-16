@@ -3,9 +3,7 @@
 import { Handle, Position } from "@xyflow/react";
 import { Columns3 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Card } from "@semoss/ui/card";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Card, cn, P } from "@semoss/ui/next";
 import { getTableSummaryFit } from "./meta-model-canvas";
 
 /**

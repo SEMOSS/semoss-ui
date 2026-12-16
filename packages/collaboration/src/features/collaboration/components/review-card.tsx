@@ -1,17 +1,18 @@
 import { FolderPlus, MessagesSquare, UserRoundPlus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Badge,
+	Button,
+	cn,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { P, Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Small,
+} from "@semoss/ui/next";
 import { dateLabel } from "../date-label";
 import { topicChoiceCandidates } from "../state/collaboration.selectors";
 import type { ReviewEntry } from "../state/collaboration.types";
@@ -125,11 +126,11 @@ export function ReviewCard({
 				"border-border border-b",
 				compact
 					? "px-4 py-3 last:border-0"
-					: "hover:bg-muted/30 flex items-start gap-3 px-4 py-4 transition-colors md:gap-4 md:px-6",
+					: "flex items-start gap-3 px-4 py-4 transition-colors hover:bg-muted/30 md:gap-4 md:px-6",
 			)}
 		>
 			{!compact && (
-				<div className="bg-info/10 text-info flex size-9 shrink-0 items-center justify-center rounded-xl">
+				<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
 					<Icon className="size-4" aria-hidden="true" />
 				</div>
 			)}
@@ -149,7 +150,7 @@ export function ReviewCard({
 						</span>
 						<Badge
 							variant="secondary"
-							className="text-xs font-normal"
+							className="font-normal text-xs"
 						>
 							{kindLabel}
 						</Badge>
@@ -157,7 +158,7 @@ export function ReviewCard({
 				)}
 				<P
 					className={cn(
-						"text-sm leading-6 break-words",
+						"break-words text-sm leading-6",
 						!compact && "font-semibold",
 					)}
 				>
@@ -174,12 +175,12 @@ export function ReviewCard({
 					)}
 				</P>
 				{review.detail && (
-					<Small className="text-muted-foreground text-xs leading-5 font-normal">
+					<Small className="font-normal text-muted-foreground text-xs leading-5">
 						{review.detail}
 					</Small>
 				)}
 				{review.kind === "topic_choice" && thread && !compact && (
-					<Small className="text-muted-foreground block text-xs leading-5 font-normal">
+					<Small className="block font-normal text-muted-foreground text-xs leading-5">
 						{[
 							who.length
 								? `With ${who.slice(0, 3).join(", ")}${who.length > 3 ? ` and ${who.length - 3} more` : ""}`
@@ -195,7 +196,7 @@ export function ReviewCard({
 				{review.kind === "topic_choice" &&
 					thread?.summary &&
 					!compact && (
-						<P className="text-muted-foreground line-clamp-2 text-xs leading-5">
+						<P className="line-clamp-2 text-muted-foreground text-xs leading-5">
 							{thread.summary}
 						</P>
 					)}
@@ -241,21 +242,20 @@ export function ReviewCard({
 							</>
 						) : review.kind === "unassigned" ? (
 							<Button
+								asChild
 								variant="outline"
 								size="sm"
 								className={actionClassName}
-								nativeButton={false}
-								render={
-									<Link
-										to={
-											thread
-												? `/brain/threads/${encodeURIComponent(thread.id)}`
-												: "/brain/threads?filter=needs"
-										}
-									/>
-								}
 							>
-								Review thread
+								<Link
+									to={
+										thread
+											? `/brain/threads/${encodeURIComponent(thread.id)}`
+											: "/brain/threads?filter=needs"
+									}
+								>
+									Review thread
+								</Link>
 							</Button>
 						) : (
 							<Button
@@ -272,10 +272,6 @@ export function ReviewCard({
 						{mergeTargets.length > 0 && (
 							<div className="flex items-center gap-2">
 								<Select
-									items={mergeTargets.map((topic) => ({
-										value: topic.id,
-										label: topic.short || topic.name,
-									}))}
 									value={mergeTarget}
 									onValueChange={setMergeTarget}
 								>
@@ -314,14 +310,7 @@ export function ReviewCard({
 							</div>
 						)}
 						{otherTopics.length > 0 && (
-							<Select
-								items={otherTopics.map((topic) => ({
-									value: topic.id,
-									label: topic.short || topic.name,
-								}))}
-								value=""
-								onValueChange={fileElsewhere}
-							>
+							<Select value="" onValueChange={fileElsewhere}>
 								<SelectTrigger
 									aria-label={`Another topic for ${thread?.subject ?? "this conversation"}`}
 									size="sm"
@@ -346,7 +335,7 @@ export function ReviewCard({
 							size="sm"
 							className={cn(
 								actionClassName,
-								"text-muted-foreground font-normal",
+								"font-normal text-muted-foreground",
 							)}
 							onClick={() => resolve("dismiss")}
 						>
@@ -367,7 +356,7 @@ export function ReviewCard({
 								size="sm"
 								className={cn(
 									actionClassName,
-									"text-muted-foreground font-normal",
+									"font-normal text-muted-foreground",
 								)}
 								onClick={() =>
 									dispatch({

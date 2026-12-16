@@ -118,11 +118,11 @@ describe("Query Builder database selection", () => {
 		trigger.focus();
 		fireEvent.keyDown(trigger, { key: "ArrowDown" });
 		const list = await screen.findByRole("listbox");
-		const viewport = list.closest<HTMLElement>(
-			"[data-slot='select-content']",
+		const viewport = list.querySelector<HTMLElement>(
+			"[data-radix-select-viewport]",
 		);
 		expect(viewport).not.toBeNull();
-		// JSDOM has no layout: give the popup a scrollable viewport.
+		// JSDOM has no layout: give the real Radix scroll-lock handler a scrollable viewport.
 		Object.defineProperties(viewport, {
 			clientHeight: { value: 288, configurable: true },
 			scrollHeight: { value: 1800, configurable: true },
@@ -265,8 +265,9 @@ describe("Query Builder editing lifecycle", () => {
 		expect(screen.getByDisplayValue("RenamedOrder")).toBeInTheDocument();
 		expect(mocks.run).toHaveBeenCalledTimes(1);
 
-		fireEvent.click(
+		fireEvent.keyDown(
 			screen.getByRole("tab", { name: "Preview", exact: true }),
+			{ key: "Enter" },
 		);
 		await screen.findByText("preview row");
 		expect(mocks.run).toHaveBeenCalledTimes(2);
@@ -297,7 +298,7 @@ describe("Query Builder editing lifecycle", () => {
 		expect(screen.queryByText("preview row")).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("tab", { name: "Preview", exact: true }),
-		).toHaveAttribute("aria-disabled", "true");
+		).toBeDisabled();
 		expect(mocks.run).toHaveBeenCalledTimes(3);
 		expect(mocks.run).toHaveBeenLastCalledWith(
 			expect.stringContaining('database=[ "other-db" ]'),
@@ -317,24 +318,27 @@ describe("Query Builder editing lifecycle", () => {
 		const customerRow = screen.getByRole("row", { name: /customer_id/ });
 		fireEvent.click(within(customerRow).getByRole("checkbox"));
 		expect(within(customerRow).getByRole("checkbox")).not.toBeChecked();
-		fireEvent.click(
+		fireEvent.keyDown(
 			screen.getByRole("tab", { name: "Preview", exact: true }),
+			{ key: "Enter" },
 		);
 		await screen.findByText("preview row");
 		expect(mocks.run).toHaveBeenLastCalledWith(
 			expect.not.stringContaining("| Join"),
 		);
 
-		fireEvent.click(
+		fireEvent.keyDown(
 			screen.getByRole("tab", { name: "Columns", exact: true }),
+			{ key: "Enter" },
 		);
 		fireEvent.click(
-			within(
-				await screen.findByRole("row", { name: /customer_id/ }),
-			).getByRole("checkbox"),
+			within(screen.getByRole("row", { name: /customer_id/ })).getByRole(
+				"checkbox",
+			),
 		);
-		fireEvent.click(
+		fireEvent.keyDown(
 			screen.getByRole("tab", { name: "Preview", exact: true }),
+			{ key: "Enter" },
 		);
 		await screen.findByText("preview row");
 		expect(mocks.run).toHaveBeenLastCalledWith(
@@ -365,7 +369,7 @@ describe("Query Builder editing lifecycle", () => {
 		await screen.findByDisplayValue("order_id");
 		expect(
 			screen.getByRole("tab", { name: "Preview", exact: true }),
-		).toHaveAttribute("aria-disabled", "true");
+		).toBeDisabled();
 		fireEvent.click(
 			within(screen.getByRole("row", { name: /order_id/ })).getByRole(
 				"checkbox",
@@ -427,10 +431,7 @@ describe("Query Builder editing lifecycle", () => {
 		expect(
 			screen.getByRole("button", { name: "Update Cell" }),
 		).toBeDisabled();
-		expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute(
-			"aria-disabled",
-			"true",
-		);
+		expect(screen.getByRole("tab", { name: "Preview" })).toBeDisabled();
 		expect(
 			screen.getByText("Give each selected column a unique alias."),
 		).toBeInTheDocument();
@@ -462,14 +463,18 @@ describe("Query Builder editing lifecycle", () => {
 		).not.toBeInTheDocument();
 		fireEvent.click(selectCustomers);
 		expect(screen.getByText("2 columns selected")).toBeInTheDocument();
-		fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
+		fireEvent.keyDown(screen.getByRole("tab", { name: "Preview" }), {
+			key: "Enter",
+		});
 		await screen.findByText("preview row");
 		expect(mocks.run).toHaveBeenLastCalledWith(
 			expect.stringContaining(
 				"| Join ( ( Orders , inner.join , Customers ) )",
 			),
 		);
-		fireEvent.click(screen.getByRole("tab", { name: "Columns" }));
+		fireEvent.keyDown(screen.getByRole("tab", { name: "Columns" }), {
+			key: "Enter",
+		});
 		fireEvent.change(
 			screen.getByRole("textbox", {
 				name: "Alias for Customers.customer_id",
@@ -516,7 +521,9 @@ describe("Query Builder editing lifecycle", () => {
 			{ key: "Enter" },
 		);
 		expect(join).toHaveTextContent("Right join");
-		fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
+		fireEvent.keyDown(screen.getByRole("tab", { name: "Preview" }), {
+			key: "Enter",
+		});
 		await screen.findByText("preview row");
 		expect(mocks.run).toHaveBeenLastCalledWith(
 			expect.stringContaining("right.outer.join"),

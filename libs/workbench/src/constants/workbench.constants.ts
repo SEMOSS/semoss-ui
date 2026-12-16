@@ -1,8 +1,9 @@
 /**
- * A card's *inner* corner radius: the `rounded-2xl` (16px) outer curve less the
- * 1px border it sits behind. A literal, as the theme defines no `--radius`.
+ * A card's *inner* corner radius: the `rounded-lg` outer curve less the 1px
+ * border it sits behind. Matches the `calc(var(--radius) - Npx)` idiom the
+ * design system already uses for nested surfaces.
  */
-const SLOT_RADIUS = "15px";
+const SLOT_RADIUS = "calc(var(--radius) - 1px)";
 
 /**
  * The one size scale the workbench chrome draws itself at.
@@ -17,10 +18,10 @@ const SLOT_RADIUS = "15px";
  */
 export const WORKBENCH_STYLES = {
 	/** Border rail thickness: width on a left/right rail, height on top/bottom. */
-	railThickness: { vertical: "w-12", horizontal: "h-10" },
+	railThickness: { vertical: "w-10", horizontal: "h-10" },
 
-	/** Padding and gap inside a rail: a side rail is 48px wide with `py-2.5 gap-1.5`, per the AppEditor board. */
-	railPadding: { vertical: "px-1.5 py-2.5 gap-1.5", horizontal: "p-1 gap-1" },
+	/** Padding inside a rail. Leaves exactly `chromeButton` of content. */
+	railPadding: "p-1",
 
 	/**
 	 * The header row the shell draws over an open border body — a border has
@@ -35,18 +36,12 @@ export const WORKBENCH_STYLES = {
 	/** Hit target for a control that sits *inside* a tab, like pin and close. */
 	chromeButtonSm: "size-5",
 
-	/**
-	 * A selected/showing chrome control: tabs, panel toggles. The libs/ui Tabs selected pill
-	 * (`popover` fill, `shadow-sm`, inset `edge` ring), so a toolbar tab reads like a `sm` Tab.
-	 */
-	chromeButtonActive:
-		"bg-popover font-medium text-foreground shadow-sm inset-ring inset-ring-edge",
+	/** A selected/showing chrome control: tabs, panel toggles. */
+	chromeButtonActive: "bg-accent font-medium text-foreground",
 
-	/** Its resting state: muted until hovered, as an inactive Tabs trigger. */
-	chromeButtonInactive: "text-muted-foreground hover:text-foreground",
-
-	/** The `muted` pill track behind a row of toolbar tabs (Tabs `default`). */
-	tabTrack: "rounded-full bg-muted p-0.5",
+	/** Its resting state — muted until hovered. */
+	chromeButtonInactive:
+		"text-muted-foreground hover:bg-accent/50 hover:text-foreground",
 
 	/** The glyph in a `chromeButton`, and any inline header icon. */
 	chromeIcon: "size-3.5",

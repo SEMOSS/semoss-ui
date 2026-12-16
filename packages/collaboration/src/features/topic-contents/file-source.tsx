@@ -6,9 +6,7 @@ import {
 	TeamsFilesViewer,
 } from "@semoss/connectors";
 import { useInsight } from "@semoss/sdk/react";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { H2, P } from "@semoss/ui/typography";
+import { H2, P, Spinner, toast } from "@semoss/ui/next";
 import { OneDriveIcon, TeamsFilesIcon } from "@/components/common/app-icons";
 import { useRecordIds } from "@/features/collaboration/live/work-updates.context";
 import type {
@@ -93,11 +91,13 @@ export function FileSource({ topic, view }: FileSourceProps) {
 					: `Removed "${file.name}" from this topic.`,
 			);
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: `Could not ${toLinked ? "add" : "remove"} "${file.name}".`,
-				description: cause instanceof Error ? cause.message : undefined,
-			});
+			toast.error(
+				`Could not ${toLinked ? "add" : "remove"} "${file.name}".`,
+				{
+					description:
+						cause instanceof Error ? cause.message : undefined,
+				},
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -159,7 +159,7 @@ export function FileSource({ topic, view }: FileSourceProps) {
 		let icon = <Square aria-hidden="true" />;
 		if (savingIds.has(item.id)) icon = <Spinner aria-hidden="true" />;
 		else if (isLinked)
-			icon = <SquareCheck aria-hidden="true" className="text-success" />;
+			icon = <SquareCheck aria-hidden="true" className="text-primary" />;
 		return {
 			name: isLinked
 				? `Remove ${item.name} from this topic`
@@ -184,9 +184,7 @@ export function FileSource({ topic, view }: FileSourceProps) {
 			await connectMicrosoft();
 			return true;
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: "Could not sign in to Microsoft 365.",
+			toast.error("Could not sign in to Microsoft 365.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 			return false;
@@ -204,7 +202,7 @@ export function FileSource({ topic, view }: FileSourceProps) {
 				<div className="shrink-0 border-b px-4 py-3">
 					<H2
 						id={labelId}
-						className="text-base leading-snug font-medium tracking-normal"
+						className="font-medium text-base leading-snug tracking-normal"
 					>
 						{drive.label}
 					</H2>
@@ -219,7 +217,7 @@ export function FileSource({ topic, view }: FileSourceProps) {
 					/>
 				</div>
 				{/* always there, so the first status does not move the list */}
-				<output className="text-muted-foreground line-clamp-2 shrink-0 border-t px-4 py-2 text-sm wrap-anywhere">
+				<output className="wrap-anywhere line-clamp-2 shrink-0 border-t px-4 py-2 text-muted-foreground text-sm">
 					{status || "Check a file to add it to this topic."}
 				</output>
 			</section>

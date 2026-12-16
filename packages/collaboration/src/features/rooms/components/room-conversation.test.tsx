@@ -39,15 +39,11 @@ function ShellFixture({
 	isHidden?: boolean;
 	isLanding?: boolean;
 }) {
-	const [main, setMain] = useState<HTMLDivElement | null>(null);
-	const [end, setEnd] = useState<HTMLDivElement | null>(null);
+	const [target, setTarget] = useState<HTMLDivElement | null>(null);
 	return (
-		<CollaborationHeaderContext.Provider
-			value={main && end ? { main, end } : null}
-		>
+		<CollaborationHeaderContext.Provider value={target}>
 			<header>
-				<div ref={setMain} />
-				<div ref={setEnd} />
+				<div ref={setTarget} />
 			</header>
 			<RoomConversation
 				{...props}

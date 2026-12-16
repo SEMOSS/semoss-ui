@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { H2, H3, P } from "@semoss/ui/typography";
+import { Alert, AlertDescription, Button, H2, H3, P } from "@semoss/ui/next";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
 import { useSources } from "../hooks/use-sources";
 import type { ImportedSource } from "../types";
@@ -32,7 +30,7 @@ export function SourcesView({
 				<>
 					<header className="flex flex-wrap items-start justify-between gap-4">
 						<div className="min-w-0">
-							<H2 className="text-lg font-semibold">
+							<H2 className="font-semibold text-lg">
 								Connect your sources
 							</H2>
 							<P className="text-muted-foreground">
@@ -59,7 +57,7 @@ export function SourcesView({
 						</Alert>
 					)}
 					{sources.loads.connection.hasLoaded && (
-						<output className="text-muted-foreground block">
+						<output className="block text-muted-foreground">
 							Microsoft sign-in completed. Load a source to check
 							its permissions.
 						</output>
@@ -67,12 +65,12 @@ export function SourcesView({
 				</>
 			)}
 			<section
-				className="border-border bg-background rounded-lg border p-4"
+				className="rounded-lg border border-border bg-background p-4"
 				aria-label="Outlook email"
 			>
 				<div className="mb-4 flex flex-wrap items-start justify-between gap-4">
 					<div>
-						<H3 className="text-base font-medium">Outlook email</H3>
+						<H3 className="font-medium text-base">Outlook email</H3>
 						<P className="text-muted-foreground">
 							Choose a date range to load up to 20 messages. Read
 							a message to load its text.
@@ -123,14 +121,14 @@ export function SourcesView({
 						</AlertDescription>
 					</Alert>
 				)}
-				<output className="text-muted-foreground mt-4 block text-sm">
+				<output className="mt-4 block text-muted-foreground text-sm">
 					{sources.loads.mail.isLoading
 						? "Loading email headers…"
 						: sources.loads.mail.hasLoaded
 							? `${sources.mail.length} messages loaded. This is a limited result set.`
 							: "Email is loaded only when you ask."}
 				</output>
-				<ul className="divide-border mt-2 divide-y">
+				<ul className="mt-2 divide-y divide-border">
 					{sources.mail
 						.filter(
 							(mail) =>
@@ -144,10 +142,10 @@ export function SourcesView({
 								className="flex flex-wrap items-center gap-4 py-3"
 							>
 								<div className="min-w-0 flex-1">
-									<P className="font-medium break-words">
+									<P className="break-words font-medium">
 										{mail.subject || "Untitled email"}
 									</P>
-									<P className="text-muted-foreground break-words">
+									<P className="break-words text-muted-foreground">
 										{mail.from || "Sender unavailable"}
 										{mail.unread ? " · Unread" : ""}
 										{mail.hasAttachments
@@ -173,10 +171,10 @@ export function SourcesView({
 			</section>
 			<div className="grid gap-6 lg:grid-cols-2">
 				<section
-					className="border-border bg-background min-w-0 rounded-lg border p-4"
+					className="min-w-0 rounded-lg border border-border bg-background p-4"
 					aria-label="Teams chats"
 				>
-					<H3 className="text-base font-medium">Teams chats</H3>
+					<H3 className="font-medium text-base">Teams chats</H3>
 					<P className="text-muted-foreground">
 						Load up to 20 chats. Selecting a chat reads its latest
 						30 messages.
@@ -199,12 +197,12 @@ export function SourcesView({
 							</AlertDescription>
 						</Alert>
 					)}
-					<output className="text-muted-foreground mt-2 block text-sm">
+					<output className="mt-2 block text-muted-foreground text-sm">
 						{sources.loads.teams.hasLoaded
 							? `${sources.chats.length} chats loaded.`
 							: ""}
 					</output>
-					<ul className="divide-border mt-2 divide-y">
+					<ul className="mt-2 divide-y divide-border">
 						{sources.chats.map((chat) => (
 							<li
 								key={chat.id}
@@ -232,10 +230,10 @@ export function SourcesView({
 					</ul>
 				</section>
 				<section
-					className="border-border bg-background min-w-0 rounded-lg border p-4"
+					className="min-w-0 rounded-lg border border-border bg-background p-4"
 					aria-label="Outlook calendar"
 				>
-					<H3 className="text-base font-medium">Outlook calendar</H3>
+					<H3 className="font-medium text-base">Outlook calendar</H3>
 					<P className="text-muted-foreground">
 						Up to 30 events in the next 7 days. Selecting an event
 						loads its details.
@@ -258,12 +256,12 @@ export function SourcesView({
 							</AlertDescription>
 						</Alert>
 					)}
-					<output className="text-muted-foreground mt-2 block text-sm">
+					<output className="mt-2 block text-muted-foreground text-sm">
 						{sources.loads.calendar.hasLoaded
 							? `${sources.events.length} events loaded.`
 							: ""}
 					</output>
-					<ul className="divide-border mt-2 divide-y">
+					<ul className="mt-2 divide-y divide-border">
 						{sources.events.map((event) => (
 							<li
 								key={event.id}
@@ -296,7 +294,7 @@ export function SourcesView({
 					</AlertDescription>
 				</Alert>
 			)}
-			<output className="text-muted-foreground block text-sm">
+			<output className="block text-muted-foreground text-sm">
 				{sources.loads.selection.isLoading
 					? "Reading the selected source…"
 					: ""}

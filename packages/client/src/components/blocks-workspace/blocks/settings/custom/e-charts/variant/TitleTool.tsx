@@ -8,16 +8,16 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
+	Switch,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettings } from "../../../shared/ColorPickerSettings";
 import {
@@ -159,10 +159,6 @@ export const TitleTool = observer(
 							Select Alignment
 						</span>
 						<Select
-							items={Title_Alignment.map((label, index) => ({
-								value: label,
-								label: label,
-							}))}
 							value={title?.alignment}
 							onValueChange={(val) =>
 								handleInputChange("titleAlignment", val)
@@ -204,10 +200,6 @@ export const TitleTool = observer(
 							Select Font Weight
 						</span>
 						<Select
-							items={FontWeights.map((label, index) => ({
-								value: label,
-								label: label,
-							}))}
 							value={title?.weight}
 							onValueChange={(val) =>
 								handleInputChange("titleWeight", val)
@@ -233,10 +225,6 @@ export const TitleTool = observer(
 							Select Font Family
 						</span>
 						<Select
-							items={FontFamily.map((label, index) => ({
-								value: label,
-								label: label,
-							}))}
 							value={title?.family}
 							onValueChange={(val) =>
 								handleInputChange("titleFamily", val)

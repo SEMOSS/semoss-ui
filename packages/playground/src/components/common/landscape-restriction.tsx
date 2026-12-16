@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { H2 } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 
 /**
  * Component that displays a full-screen overlay when the device is in landscape mode on mobile.
@@ -66,10 +65,10 @@ export const LandscapeRestriction = () => {
 			)}
 		>
 			<span className="mb-4 animate-spin text-5xl">📱</span>
-			<H2 className="text-foreground mb-4 text-2xl">
+			<h1 className="mb-4 font-bold text-2xl text-foreground">
 				{t("messages.rotateDevice")}
-			</H2>
-			<p className="text-muted-foreground max-w-sm text-base leading-relaxed">
+			</h1>
+			<p className="max-w-sm text-base text-muted-foreground leading-relaxed">
 				{t("messages.noLandscapeMode")}
 			</p>
 		</div>

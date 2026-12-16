@@ -1,22 +1,24 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { FormField, FormInput, useFormContext } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import {
+	FormField,
+	FormInput,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	useFormContext,
+} from "@semoss/ui/next";
 import {
 	createGuardrailMappingEntry,
 	type GuardrailMappingEntryFormValue,
@@ -83,37 +85,41 @@ export const GuardrailInputMappingField = ({
 			{value.map((row, index) => (
 				<div key={row.id} className="space-y-3 rounded-md border p-3">
 					<div className="flex items-center justify-between gap-2">
-						<p className="text-sm font-medium">Input {index + 1}</p>
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<span
-										className="inline-flex"
-										tabIndex={
-											disabled || value.length === 1
-												? 0
-												: undefined
-										}
-									/>
-								}
-							>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									onClick={() =>
-										onChange(
-											value.filter(
-												(other) => other.id !== row.id,
-											),
-										)
+						<p className="font-medium text-sm">Input {index + 1}</p>
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<span
+									className="inline-flex"
+									tabIndex={
+										disabled || value.length === 1
+											? 0
+											: undefined
 									}
-									disabled={disabled || value.length === 1}
-									aria-label={`Delete mapping ${index + 1}`}
 								>
-									<Trash2 className="size-4" aria-hidden />
-									Delete mapping
-								</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										onClick={() =>
+											onChange(
+												value.filter(
+													(other) =>
+														other.id !== row.id,
+												),
+											)
+										}
+										disabled={
+											disabled || value.length === 1
+										}
+										aria-label={`Delete mapping ${index + 1}`}
+									>
+										<Trash2
+											className="size-4"
+											aria-hidden
+										/>
+										Delete mapping
+									</Button>
+								</span>
 							</TooltipTrigger>
 							<TooltipContent
 								sideOffset={4}
@@ -231,16 +237,6 @@ const GuardrailParameterNameField = ({
 							Guardrail parameter
 						</FieldLabel>
 						<Select
-							items={[
-								...parameterOptions.map((option) => ({
-									value: option.name,
-									label: option.name,
-								})),
-								{
-									value: CUSTOM_PARAMETER_OPTION,
-									label: "Another parameter...",
-								},
-							]}
 							value={isCustom ? CUSTOM_PARAMETER_OPTION : trimmed}
 							onValueChange={(next) => {
 								// the hidden native select Radix adds for the
@@ -281,7 +277,7 @@ const GuardrailParameterNameField = ({
 											<span className="truncate font-mono">
 												{option.name}
 											</span>
-											<span className="text-muted-foreground shrink-0 text-xs">
+											<span className="shrink-0 text-muted-foreground text-xs">
 												{option.type}
 												{option.required
 													? " - required"

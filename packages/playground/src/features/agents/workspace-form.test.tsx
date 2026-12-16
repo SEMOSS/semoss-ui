@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { AGENT_FORM_DEFAULT_VALUES } from "@semoss/shared";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { NewKnowledgeFormBody } from "@/components/knowledge/new-knowledge-form-body";
 import { SaveWorkspaceDialog } from "@/components/room/room-workspace-creation";
 import { NewWorkspacePage } from "@/pages/new-workspace-page";
@@ -34,12 +34,7 @@ vi.mock("@/hooks", () => ({
 		},
 	}),
 	useRoot: () => ({
-		root: {
-			theme: {
-				featureFlags: {},
-				knowledge: { defaultEmbedderId: "embedder" },
-			},
-		},
+		root: { theme: { featureFlags: {}, defaultEmbedderId: "embedder" } },
 	}),
 }));
 vi.mock("@/hooks/use-chat", () => ({
@@ -52,12 +47,7 @@ vi.mock("@/hooks/use-chat", () => ({
 }));
 vi.mock("@/hooks/use-root", () => ({
 	useRoot: () => ({
-		root: {
-			theme: {
-				featureFlags: {},
-				knowledge: { defaultEmbedderId: "embedder" },
-			},
-		},
+		root: { theme: { featureFlags: {}, defaultEmbedderId: "embedder" } },
 	}),
 }));
 vi.mock("@semoss/sdk/react", async (original) => ({
@@ -134,7 +124,7 @@ test("agent creation retains all settings on failure and retries with the full c
 	);
 	await waitFor(() => expect(name).toBeDisabled());
 	expect(
-		screen.getByRole("button", { name: "workspace:actions.create" }),
+		screen.getByRole("button", { name: "common:buttons.cancel" }),
 	).toBeDisabled();
 	rejectSave(new Error("Unavailable"));
 	await screen.findByRole("alert");
@@ -194,7 +184,7 @@ test("knowledge creation retains its files and text after failure", async () => 
 
 test("agent creation opens the created agent when its follow-up settings save fails", async () => {
 	const notify = vi
-		.spyOn(toast, "add")
+		.spyOn(toast, "error")
 		.mockImplementation(() => "error-toast");
 	mocks.createAgent.mockResolvedValueOnce({
 		workspaceId: "partial-agent",
@@ -211,9 +201,6 @@ test("agent creation opens the created agent when its follow-up settings save fa
 		expect(mocks.navigate).toHaveBeenCalledWith("/agent/partial-agent"),
 	);
 	expect(mocks.createAgent).toHaveBeenCalledTimes(1);
-	expect(notify).toHaveBeenCalledWith({
-		type: "error",
-		title: "agent:form.createSettingsFailed",
-	});
+	expect(notify).toHaveBeenCalledWith("agent:form.createSettingsFailed");
 	notify.mockRestore();
 });

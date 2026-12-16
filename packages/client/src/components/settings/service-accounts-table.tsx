@@ -1,35 +1,32 @@
 import { Copy, Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PersonIdentity } from "@semoss/shared";
-import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@semoss/ui/card";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Avatar,
+	AvatarFallback,
+	Badge,
+	Button,
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { Input } from "@semoss/ui/input";
-import {
+	Input,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import {
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
@@ -37,8 +34,9 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { toast } from "@semoss/ui/toast";
+	toast,
+	useDebouncedValue,
+} from "@semoss/ui/next";
 import { downloadBlob } from "@semoss/utility/browser";
 import { getErrorMessage } from "@semoss/utility/error";
 import { sanitizeFileNameStem } from "@semoss/utility/file";
@@ -197,7 +195,6 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 			const label = (user.name || user.id || "S").charAt(0).toUpperCase();
 			return (
 				<Avatar
-					// biome-ignore lint/suspicious/noArrayIndexKey: avatars can repeat a user key across rows, so the position is part of the key
 					key={`${getUserKey(user)}-${index}`}
 					className="border-background size-7 border"
 				>
@@ -218,9 +215,9 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 	const copyText = async (text: string, label: string) => {
 		try {
 			await navigator.clipboard.writeText(text);
-			toast.add({ type: "success", title: `Copied ${label}` });
+			toast.success(`Copied ${label}`);
 		} catch (_error) {
-			toast.add({ type: "error", title: `Unable to copy ${label}` });
+			toast.error(`Unable to copy ${label}`);
 		}
 	};
 
@@ -233,10 +230,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 		const trimmedName = newServiceAccountName.trim();
 
 		if (!trimmedName) {
-			toast.add({
-				type: "error",
-				title: "Service account name is required",
-			});
+			toast.error("Service account name is required");
 			return;
 		}
 
@@ -253,20 +247,13 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 			}
 
 			setCreatedServiceAccount(response);
-			toast.add({
-				type: "success",
-				title: "Successfully created service account",
-			});
+			toast.success("Successfully created service account");
 			onChange();
 			getUsers.refresh();
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
-					error,
-					"Unable to create service account",
-				),
-			});
+			toast.error(
+				getErrorMessage(error, "Unable to create service account"),
+			);
 		} finally {
 			setIsCreating(false);
 		}
@@ -303,18 +290,13 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 		}
 
 		if (failedDeletes === 0) {
-			toast.add({
-				type: "success",
-				title:
-					accounts.length > 1
-						? "Successfully deleted service accounts"
-						: "Successfully deleted service account",
-			});
+			toast.success(
+				accounts.length > 1
+					? "Successfully deleted service accounts"
+					: "Successfully deleted service account",
+			);
 		} else {
-			toast.add({
-				type: "error",
-				title: "Unable to delete one or more service accounts",
-			});
+			toast.error("Unable to delete one or more service accounts");
 		}
 
 		setSelectedServiceAccounts([]);
@@ -345,7 +327,7 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 	};
 
 	return (
-		<Card className="border-edge border">
+		<Card className="border-border/60 border">
 			<CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex flex-wrap items-center gap-3">
 					<CardTitle>Service Accounts</CardTitle>
@@ -414,8 +396,13 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 									<TableHead className="w-10">
 										<div className="flex justify-center">
 											<Checkbox
-												checked={allSelected}
-												indeterminate={someSelected}
+												checked={
+													allSelected
+														? true
+														: someSelected
+															? "indeterminate"
+															: false
+												}
 												aria-label="Select all service accounts"
 												onCheckedChange={(checked) => {
 													if (checked === true) {
@@ -595,12 +582,6 @@ export const ServiceAccountsTable = (props: ServiceAccountsTableProps) => {
 													Rows per page
 												</span>
 												<Select
-													items={[
-														25, 50, 100, 150,
-													].map((value) => ({
-														value: String(value),
-														label: value,
-													}))}
 													value={String(rowsPerPage)}
 													onValueChange={(value) => {
 														setRowsPerPage(

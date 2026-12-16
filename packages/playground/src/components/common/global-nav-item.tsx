@@ -1,7 +1,6 @@
 import { Link, matchPath, useLocation } from "react-router";
 import { useTranslation } from "@semoss/i18n";
-import { SidebarMenuButton, SidebarMenuItem } from "@semoss/ui/sidebar";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { SidebarMenuButton, SidebarMenuItem, useTheme } from "@semoss/ui/next";
 
 interface GlobalNavItemProps {
 	/** Name of the item */
@@ -69,6 +68,7 @@ export const GlobalNavItem: React.FC<GlobalNavItemProps> = ({
 		return (
 			<SidebarMenuItem data-tour={`nav-${path}`}>
 				<SidebarMenuButton
+					asChild
 					isActive={
 						!!matchPath(
 							{ path: `/embed/${path}`, end: false },
@@ -76,12 +76,17 @@ export const GlobalNavItem: React.FC<GlobalNavItemProps> = ({
 						)
 					}
 					tooltip={{ children: tooltipText, hidden: false }}
-					render={<Link to={`/embed/${path}`} aria-label={name} />}
 				>
-					{activeIcon ? (
-						<img className={imgClass} src={activeIcon} alt={name} />
-					) : null}
-					{name}
+					<Link to={`/embed/${path}`} aria-label={name}>
+						{activeIcon ? (
+							<img
+								className={imgClass}
+								src={activeIcon}
+								alt={name}
+							/>
+						) : null}
+						{name}
+					</Link>
 				</SidebarMenuButton>
 			</SidebarMenuItem>
 		);
@@ -93,14 +98,20 @@ export const GlobalNavItem: React.FC<GlobalNavItemProps> = ({
 		return (
 			<SidebarMenuItem data-tour={`nav-${path}`}>
 				<SidebarMenuButton
+					asChild
 					isActive={!!matchPath(internalPath, pathname)}
 					tooltip={{ children: tooltipText, hidden: false }}
-					render={<Link to={internalPath} aria-label={name} />}
 				>
-					{activeIcon ? (
-						<img className={imgClass} src={activeIcon} alt={name} />
-					) : null}
-					{name}
+					<Link to={internalPath} aria-label={name}>
+						{activeIcon ? (
+							<img
+								className={imgClass}
+								src={activeIcon}
+								alt={name}
+							/>
+						) : null}
+						{name}
+					</Link>
 				</SidebarMenuButton>
 			</SidebarMenuItem>
 		);
@@ -109,20 +120,20 @@ export const GlobalNavItem: React.FC<GlobalNavItemProps> = ({
 	return (
 		<SidebarMenuItem data-tour={`nav-${path}`}>
 			<SidebarMenuButton
+				asChild
 				tooltip={{ children: tooltipText, hidden: false }}
-				render={
-					<a
-						href={url}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="cursor-pointer"
-					/>
-				}
 			>
-				{activeIcon ? (
-					<img className={imgClass} src={activeIcon} alt={name} />
-				) : null}
-				{name}
+				<a
+					href={url}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="cursor-pointer"
+				>
+					{activeIcon ? (
+						<img className={imgClass} src={activeIcon} alt={name} />
+					) : null}
+					{name}
+				</a>
 			</SidebarMenuButton>
 		</SidebarMenuItem>
 	);

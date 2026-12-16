@@ -1,7 +1,8 @@
 import { PanelRightOpen } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	H3,
 	Sheet,
 	SheetClose,
 	SheetContent,
@@ -10,9 +11,10 @@ import {
 	SheetHeader,
 	SheetTitle,
 	SheetTrigger,
-} from "@semoss/ui/sheet";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H3 } from "@semoss/ui/typography";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import {
 	type AuditEvent,
 	type AuditEventColumn,
@@ -149,22 +151,18 @@ export const AuditEventDetails = ({
 	return (
 		<Sheet>
 			<Tooltip>
-				<TooltipTrigger
-					render={
-						<SheetTrigger
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="text-muted-foreground hover:text-foreground"
-									aria-label={`View details for event ${event.EVENT_ID}`}
-								/>
-							}
-						/>
-					}
-				>
-					<PanelRightOpen aria-hidden="true" />
+				<TooltipTrigger asChild>
+					<SheetTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							className="text-muted-foreground hover:text-foreground"
+							aria-label={`View details for event ${event.EVENT_ID}`}
+						>
+							<PanelRightOpen aria-hidden="true" />
+						</Button>
+					</SheetTrigger>
 				</TooltipTrigger>
 				<TooltipContent side="left" sideOffset={4}>
 					View details
@@ -193,7 +191,7 @@ export const AuditEventDetails = ({
 						</section>
 						<section className="grid gap-4 sm:grid-cols-2">
 							<div className="flex min-w-0 flex-col gap-2">
-								<H3 className="text-base font-medium">Actor</H3>
+								<H3 className="font-medium text-base">Actor</H3>
 								<AuditIdentity
 									id={auditText(event.ACTOR_USER_ID)}
 									type={auditText(event.ACTOR_USER_TYPE)}
@@ -202,7 +200,7 @@ export const AuditEventDetails = ({
 								/>
 							</div>
 							<div className="flex min-w-0 flex-col gap-2">
-								<H3 className="text-base font-medium">
+								<H3 className="font-medium text-base">
 									Affected user
 								</H3>
 								<AuditIdentity
@@ -214,7 +212,7 @@ export const AuditEventDetails = ({
 							</div>
 						</section>
 						<section className="flex flex-col gap-2">
-							<H3 className="text-base font-medium">On</H3>
+							<H3 className="font-medium text-base">On</H3>
 							<AuditTarget event={event} />
 						</section>
 						{groups.map(({ group, fields }) => (
@@ -222,7 +220,7 @@ export const AuditEventDetails = ({
 								key={group.title}
 								className="flex flex-col gap-2"
 							>
-								<H3 className="text-base font-medium">
+								<H3 className="font-medium text-base">
 									{group.title}
 								</H3>
 								<dl
@@ -254,10 +252,10 @@ export const AuditEventDetails = ({
 					</div>
 				</div>
 				<SheetFooter>
-					<SheetClose
-						render={<Button type="button" variant="outline" />}
-					>
-						Close details
+					<SheetClose asChild>
+						<Button type="button" variant="outline">
+							Close details
+						</Button>
 					</SheetClose>
 				</SheetFooter>
 			</SheetContent>

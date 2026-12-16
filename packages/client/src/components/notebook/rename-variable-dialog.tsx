@@ -1,17 +1,17 @@
 import { observer } from "mobx-react-lite";
 import { useEffect, useId, useMemo, useState } from "react";
 import { ActionMessages, useBlocks } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { toast } from "@semoss/ui/toast";
+	Input,
+	Label,
+	toast,
+} from "@semoss/ui/next";
 import {
 	countAffectedSources,
 	findVariableReferences,
@@ -102,10 +102,9 @@ export const RenameVariableDialog = observer(
 			});
 
 			if (success) {
-				toast.add({
-					title: `Renamed ${oldName} → ${newName}. Remember to save your app.`,
-					type: "success",
-				});
+				toast.success(
+					`Renamed ${oldName} → ${newName}. Remember to save your app.`,
+				);
 				onRenamed?.(newName);
 				onOpenChange(false);
 			} else {
@@ -122,7 +121,7 @@ export const RenameVariableDialog = observer(
 					className="w-[calc(100vw-2rem)] max-w-[42rem] overflow-hidden sm:max-w-[42rem]"
 				>
 					<DialogHeader>
-						<DialogTitle className="text-base leading-6 font-medium">
+						<DialogTitle className="font-medium text-base leading-6">
 							Rename variable
 						</DialogTitle>
 					</DialogHeader>
@@ -156,8 +155,8 @@ export const RenameVariableDialog = observer(
 						</div>
 						{currentName &&
 							(affectedRefs.length > 0 ? (
-								<div className="border-border bg-muted/30 rounded-md border px-3 py-2">
-									<div className="text-xs font-medium">
+								<div className="rounded-md border border-border bg-muted/30 px-3 py-2">
+									<div className="font-medium text-xs">
 										{affectedRefs.length}{" "}
 										{affectedRefs.length === 1
 											? "reference"
@@ -179,30 +178,30 @@ export const RenameVariableDialog = observer(
 										{affectedRefs.map((hit) => (
 											<li
 												key={hit.key}
-												className="border-border/60 bg-background flex min-w-0 flex-col gap-0.5 rounded border px-2 py-1.5"
+												className="flex min-w-0 flex-col gap-0.5 rounded border border-border/60 bg-background px-2 py-1.5"
 											>
 												<div className="flex min-w-0 items-center gap-1.5">
-													<span className="bg-primary/10 text-primary inline-flex items-center rounded px-1 py-0.5 text-[11px] font-medium tracking-wider uppercase">
+													<span className="inline-flex items-center rounded bg-primary/10 px-1 py-0.5 font-medium text-[11px] text-primary uppercase tracking-wider">
 														{hit.kind}
 													</span>
 													<span
-														className="font-mono font-medium"
+														className="font-medium font-mono"
 														style={noLigatureStyle}
 													>
 														{hit.sourceLabel}
 													</span>
-													<span className="bg-muted text-muted-foreground inline-flex items-center rounded px-1 py-0.5 text-[11px] font-medium tracking-wider uppercase">
+													<span className="inline-flex items-center rounded bg-muted px-1 py-0.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
 														{hit.widget}
 													</span>
 													<span
-														className="text-muted-foreground truncate font-mono text-[11px]"
+														className="truncate font-mono text-[11px] text-muted-foreground"
 														style={noLigatureStyle}
 													>
 														{hit.pathLabel}
 													</span>
 												</div>
 												<code
-													className="text-muted-foreground block overflow-hidden font-mono text-[11px] text-ellipsis whitespace-nowrap"
+													className="block overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] text-muted-foreground"
 													style={noLigatureStyle}
 												>
 													{hit.snippet}

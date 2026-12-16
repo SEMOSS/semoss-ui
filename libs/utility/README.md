@@ -20,9 +20,7 @@ Use the narrowest public category subpath. Hosts compile this source-only packag
 | `/csv` | CSV cell escaping |
 | `/async` | Timer-based sleep |
 | `/error` | Error-message extraction with optional fallback |
-| `/image` | Image MIME lookup, inline-image parsing and data-URI checks |
-| `/html` | `sanitizeHtml`: DOMPurify on its own instance, for any HTML that reaches `innerHTML` (browser only; not in the root export) |
-| `/sanitize` | Safe CSS colours and image/link sources (https, server path, image data URI) for values written into style elements, `img` or `href` |
+| `/image` | Image MIME lookup and inline-image parsing |
 | `/markdown` | Markdown/HTML detection and Markdown input normalization |
 
 Import helpers by their function category:

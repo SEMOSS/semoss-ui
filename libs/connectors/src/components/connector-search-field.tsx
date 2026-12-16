@@ -6,8 +6,8 @@ import {
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Muted } from "@semoss/ui/typography";
+	Muted,
+} from "@semoss/ui/next";
 
 /** Props for {@link ConnectorSearchField}. */
 interface ConnectorSearchFieldProps {
@@ -38,7 +38,7 @@ export const ConnectorSearchField = ({
 	// keeps its place, and its focus, when the description comes and goes
 	return (
 		<>
-			<InputGroup className="bg-background h-8 rounded-md shadow-none">
+			<InputGroup className="h-8 rounded-md bg-background shadow-none">
 				<InputGroupInput
 					type="search"
 					value={value}

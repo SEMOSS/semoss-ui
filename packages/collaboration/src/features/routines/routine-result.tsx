@@ -1,20 +1,26 @@
+import DOMPurify from "dompurify";
 import { Eye, FileText, RotateCw, Square } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { usePlatformTheme } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { Markdown } from "@semoss/ui/markdown";
-import { ScrollArea, ScrollBar } from "@semoss/ui/scroll-area";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { H3, Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
-import { sanitizeHtml } from "@semoss/utility/html";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Badge,
+	Button,
+	cn,
+	H3,
+	Markdown,
+	P,
+	ScrollArea,
+	Small,
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { EmailBody } from "@/features/email/email-body";
 import { MESSAGE_PROSE_CLASS_NAME } from "@/features/messages/components/message-prose.styles";
+import { useBrand } from "@/lib/brand";
 import { roomPath } from "@/lib/workspace-paths";
 import { ROUTINE_RUN_DELETED } from "./api/delete-routine-run";
 import { ROUTINE_RUNS_CHANGED } from "./api/list-recent-routine-runs";
@@ -65,13 +71,12 @@ function OpenRunButton({
 	variant?: "outline" | "default";
 }) {
 	return (
-		<Link
-			to={roomPath(roomId)}
-			className={buttonVariants({ variant, size: "sm" })}
-		>
-			<Eye aria-hidden="true" data-icon="inline-start" />
-			{live ? "Watch it run" : "Open run"}
-		</Link>
+		<Button type="button" asChild variant={variant} size="sm">
+			<Link to={roomPath(roomId)}>
+				<Eye aria-hidden="true" data-icon="inline-start" />
+				{live ? "Watch it run" : "Open run"}
+			</Link>
+		</Button>
 	);
 }
 
@@ -83,18 +88,16 @@ function StopRunButton({ routineId }: { routineId: string }) {
 		setIsStopping(true);
 		try {
 			await stopRoutineRun(actions, routineId);
-			toast.add({ type: "success", title: "Run stopped." });
+			toast.success("Run stopped.");
 			// re-read as after a delete, so the result, History and the sidebar show the stop
 			window.dispatchEvent(new Event(ROUTINE_RUN_DELETED));
 			window.dispatchEvent(new Event(ROUTINE_RUNS_CHANGED));
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title:
-					cause instanceof Error
-						? cause.message
-						: "The run could not be stopped. Try again.",
-			});
+			toast.error(
+				cause instanceof Error
+					? cause.message
+					: "The run could not be stopped. Try again.",
+			);
 		} finally {
 			setIsStopping(false);
 		}
@@ -102,7 +105,7 @@ function StopRunButton({ routineId }: { routineId: string }) {
 	return (
 		<Button
 			type="button"
-			variant="secondary"
+			variant="outline"
 			size="sm"
 			disabled={isStopping}
 			onClick={() => void stop()}
@@ -131,13 +134,11 @@ function RunAgainButton({
 		try {
 			await onRunNow();
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title:
-					cause instanceof Error
-						? cause.message
-						: "The run did not start. Try again.",
-			});
+			toast.error(
+				cause instanceof Error
+					? cause.message
+					: "The run did not start. Try again.",
+			);
 		} finally {
 			setIsStarting(false);
 		}
@@ -145,7 +146,7 @@ function RunAgainButton({
 	return (
 		<Button
 			type="button"
-			variant="secondary"
+			variant="outline"
 			size="sm"
 			disabled={isStarting}
 			onClick={() => void start()}
@@ -168,7 +169,7 @@ export function RoutineResult({
 	showTitle = true,
 	onRunNow,
 }: RoutineResultProps) {
-	const appName = usePlatformTheme<"collaboration">().brand.name;
+	const { name: appName } = useBrand();
 	// only a routine that is on can run; the server refuses the rest
 	const runAgain = routine.enabled ? onRunNow : undefined;
 	const headingId = useId();
@@ -193,18 +194,18 @@ export function RoutineResult({
 							</H3>
 						)}
 						{run?.status === "completed" && (
-							<Badge variant="success">Completed</Badge>
+							<Badge variant="secondary">Completed</Badge>
 						)}
 					</div>
 					{run?.finishedAt && (
-						<Muted>
+						<Small className="text-muted-foreground font-normal">
 							{new Intl.DateTimeFormat(undefined, {
 								dateStyle: "medium",
 								timeStyle: "short",
 								timeZone: routine.timezone,
 							}).format(new Date(run.finishedAt))}{" "}
 							· {routine.timezone.replaceAll("_", " ")}
-						</Muted>
+						</Small>
 					)}
 				</div>
 				<div className="flex flex-wrap gap-2">
@@ -229,7 +230,7 @@ export function RoutineResult({
 			<div className="relative min-h-128 min-w-0 flex-1">
 				<div className="absolute inset-0">
 					{run?.status === "running" ? (
-						<div className="size-full rounded-xl border">
+						<div className="size-full rounded-lg border">
 							<RoutineRunning
 								message={copy.running}
 								startedAt={run.startedAt}
@@ -248,7 +249,10 @@ export function RoutineResult({
 							/>
 						</div>
 					) : (
-						<ScrollArea className="focus-within:ring-ring size-full rounded-xl border focus-within:ring-2">
+						<ScrollArea
+							scrollOrientation="both"
+							className="focus-within:ring-ring size-full rounded-lg border focus-within:ring-2"
+						>
 							<article
 								// biome-ignore lint/a11y/noNoninteractiveTabindex: Focusing the content lets keyboard users scroll its containing viewport.
 								tabIndex={0}
@@ -311,19 +315,17 @@ export function RoutineResult({
 													{(run.errorCause ===
 														"connection" ||
 														!run.errorCause) && (
-														<Link
-															to="/brain/sources"
-															className={buttonVariants(
-																{
-																	variant:
-																		"outline",
-																	size: "sm",
-																},
-															)}
+														<Button
+															type="button"
+															asChild
+															variant="outline"
+															size="sm"
 														>
-															Manage inbox
-															connection
-														</Link>
+															<Link to="/brain/sources">
+																Manage inbox
+																connection
+															</Link>
+														</Button>
 													)}
 												</div>
 											</AlertDescription>
@@ -357,10 +359,13 @@ export function RoutineResult({
 												)}
 												components={{ img: () => null }}
 											>
-												{sanitizeHtml(run.summary, {
-													ALLOWED_TAGS: [],
-													ALLOWED_ATTR: [],
-												})}
+												{DOMPurify.sanitize(
+													run.summary,
+													{
+														ALLOWED_TAGS: [],
+														ALLOWED_ATTR: [],
+													},
+												)}
 											</Markdown>
 										) : (
 											<P className="text-muted-foreground p-4 text-sm">
@@ -371,7 +376,6 @@ export function RoutineResult({
 									</div>
 								)}
 							</article>
-							<ScrollBar orientation="horizontal" />
 						</ScrollArea>
 					)}
 				</div>

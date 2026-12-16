@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { FILE_PANEL_COMPONENTS } from "@semoss/panels";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Spinner } from "@semoss/ui/spinner";
+import { Alert, AlertDescription, Spinner } from "@semoss/ui/next";
 import type { WorkbenchPanelConfigAny } from "@semoss/workbench";
 import { openRoutineDocuments } from "./custom-routine-api";
 import { RoutineDocumentsDock } from "./routine-documents-dock";

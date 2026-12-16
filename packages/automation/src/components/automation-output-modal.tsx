@@ -5,8 +5,12 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { HtmlPreview, JsonViewer, PopoutModal } from "@semoss/shared";
-import { Markdown } from "@semoss/ui/markdown";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Markdown,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { isTabularArray, tryParseJson } from "@semoss/utility/json";
 import {
 	looksLikeHtmlDocument,
@@ -70,63 +74,57 @@ function AutomationOutputModalContent({
 					{!raw && isObjectOutput && (
 						<div className="inline-flex overflow-hidden rounded border border-current/30">
 							<Tooltip>
-								<TooltipTrigger
-									render={
-										<button
-											type="button"
-											className="flex items-center px-1 py-0.5"
-											onClick={() => {
-												setExpandAll(true);
-												setExpandVersion(
-													(version) => version + 1,
-												);
-											}}
-											aria-label="Expand all"
-										/>
-									}
-								>
-									<PlusIcon className="size-3" />
+								<TooltipTrigger asChild>
+									<button
+										type="button"
+										className="flex items-center px-1 py-0.5"
+										onClick={() => {
+											setExpandAll(true);
+											setExpandVersion(
+												(version) => version + 1,
+											);
+										}}
+										aria-label="Expand all"
+									>
+										<PlusIcon className="size-3" />
+									</button>
 								</TooltipTrigger>
 								<TooltipContent>Expand all</TooltipContent>
 							</Tooltip>
 							<Tooltip>
-								<TooltipTrigger
-									render={
-										<button
-											type="button"
-											className="flex items-center border-l border-current/30 px-1 py-0.5"
-											onClick={() => {
-												setExpandAll(false);
-												setExpandVersion(
-													(version) => version + 1,
-												);
-											}}
-											aria-label="Collapse all"
-										/>
-									}
-								>
-									<MinusIcon className="size-3" />
+								<TooltipTrigger asChild>
+									<button
+										type="button"
+										className="flex items-center border-l border-current/30 px-1 py-0.5"
+										onClick={() => {
+											setExpandAll(false);
+											setExpandVersion(
+												(version) => version + 1,
+											);
+										}}
+										aria-label="Collapse all"
+									>
+										<MinusIcon className="size-3" />
+									</button>
 								</TooltipTrigger>
 								<TooltipContent>Collapse all</TooltipContent>
 							</Tooltip>
 						</div>
 					)}
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<button
-									type="button"
-									className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5"
-									onClick={() =>
-										void navigator.clipboard.writeText(
-											raw ? value : formatted,
-										)
-									}
-									aria-label="Copy output"
-								/>
-							}
-						>
-							<CopyIcon className="size-3.5" />
+						<TooltipTrigger asChild>
+							<button
+								type="button"
+								className="text-muted-foreground hover:bg-muted hover:text-foreground rounded p-0.5"
+								onClick={() =>
+									void navigator.clipboard.writeText(
+										raw ? value : formatted,
+									)
+								}
+								aria-label="Copy output"
+							>
+								<CopyIcon className="size-3.5" />
+							</button>
 						</TooltipTrigger>
 						<TooltipContent>Copy output</TooltipContent>
 					</Tooltip>
@@ -165,7 +163,7 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 		<div className="overflow-auto">
 			<table className="w-full border-collapse text-xs">
 				<thead>
-					<tr className="bg-secondary border-b">
+					<tr className="bg-muted/50 border-b">
 						{columns.map((column) => (
 							<th
 								key={column}
@@ -181,7 +179,7 @@ function DataTable({ rows }: { rows: Record<string, unknown>[] }) {
 						<tr
 							// biome-ignore lint/suspicious/noArrayIndexKey: result rows have no unique id
 							key={`row-${index}-${String(row[columns[0]] ?? index)}`}
-							className="hover:bg-secondary border-b last:border-0"
+							className="hover:bg-muted/30 border-b last:border-0"
 						>
 							{columns.map((column) => (
 								<td

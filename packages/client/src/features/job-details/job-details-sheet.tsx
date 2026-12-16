@@ -8,16 +8,19 @@ import {
 } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import type { ScheduledJob } from "@semoss/sdk";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@semoss/ui/sheet";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+	Spinner,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import { CopyableTextBlock } from "@/components/ui/copyable-text-block/copyable-text-block";
 import { getHumanReadableCronExpression } from "@/features/job-cron/job-cron";
 import {

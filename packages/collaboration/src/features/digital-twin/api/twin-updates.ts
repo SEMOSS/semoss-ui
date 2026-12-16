@@ -1,5 +1,5 @@
 import { type MicrosoftItemRef, saveMicrosoftItem } from "@semoss/connectors";
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { callPixel, type InsightActions, pixel } from "@/lib/pixel";
 import { readTwinRecord, TWIN_FILES_PATH } from "./digital-twin";
 

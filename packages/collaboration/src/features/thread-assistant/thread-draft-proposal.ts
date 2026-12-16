@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { emailAttachmentSchema } from "@/features/connectors/api/agent-email-attachments";
 import type {
 	ConversationMessage,

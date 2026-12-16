@@ -17,7 +17,6 @@ import {
 } from "./microsoft";
 import type { ReplyRecipients } from "./reply-recipients";
 
-/** What a draft editor starts from: the mode, its source email, and any text the assistant wrote. */
 export interface EmailDraftSeed {
 	/** Stable origin identity; reopening an origin never replaces local edits. */
 	id: string;
@@ -48,7 +47,6 @@ type EmailSendOutcome =
 	| { sent: true }
 	| { sent: false; error: string; isNotSent: boolean };
 
-/** Per-field validation messages for a draft, keyed by field name. */
 export type EmailDraftFieldErrors = Partial<
 	Record<keyof EmailDraftValues, string>
 >;

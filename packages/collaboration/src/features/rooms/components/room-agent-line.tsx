@@ -1,4 +1,4 @@
-import { P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/next";
 import type { TwinKind } from "@/features/digital-twin/api/twin-kind";
 import {
 	MAIN_TWIN_PRIVACY,

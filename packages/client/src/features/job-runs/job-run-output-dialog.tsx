@@ -5,7 +5,7 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
+} from "@semoss/ui/next";
 import { CopyableTextBlock } from "@/components/ui/copyable-text-block/copyable-text-block";
 
 /** Props for {@link JobRunOutputDialog}. */

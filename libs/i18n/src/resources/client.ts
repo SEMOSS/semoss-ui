@@ -11,7 +11,6 @@ export const clientResources: LazyResources = {
 		"common",
 		"notifications",
 		"validation",
-		"login",
 		"mcp",
 		"prompts",
 		"auditlog",
@@ -20,15 +19,12 @@ export const clientResources: LazyResources = {
 		"transcript",
 		"githubApp",
 		"databaseWorkbench",
-		"themeEditor",
 	],
 	load: {
 		// core
 		common: (l) => import(`./locales/${l}/common.json`),
 		notifications: (l) => import(`./locales/${l}/notifications.json`),
 		validation: (l) => import(`./locales/${l}/validation.json`),
-		// the shared sign in form, shown before any app loads
-		login: (l) => import(`./locales/${l}/shared/login.json`),
 		// shared (MCP + prompt selectors + audit log + members + agent view)
 		mcp: (l) => import(`./locales/${l}/shared/mcp.json`),
 		prompts: (l) => import(`./locales/${l}/shared/prompts.json`),
@@ -39,7 +35,6 @@ export const clientResources: LazyResources = {
 		transcript: (l) => import(`./locales/${l}/shared/transcript.json`),
 		// client
 		githubApp: (l) => import(`./locales/${l}/client/githubApp.json`),
-		themeEditor: (l) => import(`./locales/${l}/client/themeEditor.json`),
 		// the database workbench's columns panel and CSV upload dialog
 		databaseWorkbench: (l) =>
 			import(`./locales/${l}/client/databaseWorkbench.json`),

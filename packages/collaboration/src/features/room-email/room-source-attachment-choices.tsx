@@ -1,9 +1,6 @@
 import { Check, FileText, Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { P } from "@semoss/ui/typography";
+import { Alert, AlertDescription, Button, P, Spinner } from "@semoss/ui/next";
 import type { WorkspaceMessage } from "@/features/collaboration/state/collaboration.types";
 import type { SourceAttachment } from "@/features/connectors/types";
 import type { UploadedRoomFile } from "@/features/rooms/api/upload-room-files";
@@ -110,13 +107,13 @@ export function RoomSourceAttachmentChoices({
 						return (
 							<li
 								key={key}
-								className="border-border bg-muted/20 flex min-w-0 items-center gap-3 rounded-xl border p-3"
+								className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/20 p-3"
 							>
 								<FileText
-									className="text-muted-foreground size-5 shrink-0"
+									className="size-5 shrink-0 text-muted-foreground"
 									aria-hidden="true"
 								/>
-								<span className="min-w-0 flex-1 text-sm break-words">
+								<span className="min-w-0 flex-1 break-words text-sm">
 									{attachment.name}
 								</span>
 								<Button

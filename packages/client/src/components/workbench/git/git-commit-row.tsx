@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FILE_PANEL_EVENTS } from "@semoss/panels";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { useWorkbench } from "@semoss/workbench";
 import { restoreGitCommit } from "@/api/git";
 import type { GitCommit, GitCommitFile } from "@/components/git";
@@ -73,7 +73,7 @@ export const GitCommitRowAdapter = ({
 			scope: gitFileScope({ type, id }),
 		});
 		if (warning) {
-			toast.add({ type: "warning", title: warning });
+			toast.warning(warning);
 		} else if (type === "PROJECT") {
 			// ProjectCommitRestore already awaits build and publish. Reload the
 			// preview only after it finishes, without triggering a second build.

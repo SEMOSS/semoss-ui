@@ -1,14 +1,18 @@
 import { useEffect, useMemo } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+	Form,
+	FormInput,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/next";
 import type { AutomationGlobalVariable } from "../../domain/automation-workflow.types";
 
 const runInputSchema = z.object({

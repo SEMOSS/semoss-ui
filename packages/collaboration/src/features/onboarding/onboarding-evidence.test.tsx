@@ -114,7 +114,7 @@ describe("onboarding conversation check", () => {
 		const box = screen.getByRole("checkbox", {
 			name: 'Select "TLS certificate renewal"',
 		});
-		expect(box).toHaveAttribute("aria-disabled", "true");
+		expect(box).toBeDisabled();
 		expect(box).not.toBeChecked();
 		expect(
 			screen.queryByRole("button", { name: /^Move "/ }),
@@ -219,7 +219,7 @@ describe("onboarding conversation check", () => {
 		const chat = await screen.findByRole("checkbox", {
 			name: 'Select "TLS certificate renewal"',
 		});
-		expect(chat).toHaveAttribute("aria-disabled", "true");
+		expect(chat).toBeDisabled();
 		expect(screen.getByText("Teams")).toBeVisible();
 		expect(
 			screen.queryByRole("button", {

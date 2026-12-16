@@ -1,9 +1,6 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+import { Alert, AlertDescription, Button, cn, Spinner } from "@semoss/ui/next";
 
 // Shared pieces for the onboarding steps.
 
@@ -28,12 +25,12 @@ export function StepHeader({
 	return (
 		<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
 			<div className="max-w-2xl space-y-1.5">
-				<p className="text-primary text-xs font-medium tracking-widest uppercase">
+				<p className="font-medium text-primary text-xs uppercase tracking-widest">
 					{eyebrow}
 				</p>
-				<h2 className="text-xl font-semibold tracking-tight md:text-2xl">
+				<h1 className="font-semibold text-xl tracking-tight md:text-2xl">
 					{title}
-				</h2>
+				</h1>
 				{children && (
 					<p className="text-muted-foreground text-sm leading-relaxed">
 						{children}
@@ -56,7 +53,7 @@ export function StepActions({
 	note?: ReactNode;
 }) {
 	return (
-		<div className="bg-card sticky bottom-0 z-10 -mx-4 mt-2 -mb-4 flex flex-wrap items-center gap-3 rounded-b-xl border-t px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+		<div className="-mx-4 sm:-mx-6 -mb-4 sm:-mb-6 sticky bottom-0 z-10 mt-2 flex flex-wrap items-center gap-3 rounded-b-xl border-t bg-card/95 px-4 py-3 backdrop-blur sm:px-6">
 			{onBack && (
 				<Button type="button" variant="ghost" onClick={onBack}>
 					Back
@@ -94,19 +91,19 @@ export function StatTile({
 	return (
 		<div
 			className={cn(
-				"ring-border/60 rounded-2xl p-4 ring-1 transition-colors",
+				"rounded-2xl p-4 ring-1 ring-border/60 transition-colors",
 				tones[tone],
 			)}
 		>
-			<div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+			<div className="flex items-center justify-between gap-2 text-muted-foreground text-xs">
 				<span>{label}</span>
 				{icon}
 			</div>
-			<div className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
+			<div className="mt-2 font-semibold text-3xl tabular-nums tracking-tight">
 				{value}
 			</div>
 			{hint && (
-				<div className="text-muted-foreground mt-1 text-xs">{hint}</div>
+				<div className="mt-1 text-muted-foreground text-xs">{hint}</div>
 			)}
 		</div>
 	);
@@ -136,8 +133,8 @@ export function SelectCard({
 			disabled={disabled}
 			onClick={onToggle}
 			className={cn(
-				"group bg-card ring-border/70 relative flex w-full items-start gap-3 rounded-2xl p-3.5 text-left ring-1 transition-all",
-				"hover:ring-border focus-visible:ring-primary hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none",
+				"group relative flex w-full items-start gap-3 rounded-2xl bg-card p-3.5 text-left ring-1 ring-border/70 transition-all",
+				"hover:-translate-y-0.5 hover:shadow-md hover:ring-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
 				selected && "bg-primary/[0.03] ring-primary/45",
 				disabled &&
 					"cursor-default opacity-70 hover:translate-y-0 hover:shadow-none",
@@ -151,10 +148,10 @@ export function SelectCard({
 					"ml-auto flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
 					selected
 						? "border-primary bg-primary text-primary-foreground"
-						: "border-border bg-background group-hover:border-primary/50 text-transparent",
+						: "border-border bg-background text-transparent group-hover:border-primary/50",
 				)}
 			>
-				<Check className="size-3" />
+				<Check className="size-3" strokeWidth={3} />
 			</span>
 		</button>
 	);
@@ -203,7 +200,7 @@ export function ProgressRing({
 				/>
 			</svg>
 			<div className="absolute inset-0 flex flex-col items-center justify-center">
-				<span className="text-3xl font-semibold tracking-tight tabular-nums">
+				<span className="font-semibold text-3xl tabular-nums tracking-tight">
 					{Math.round(clamped)}%
 				</span>
 				{children}
@@ -231,7 +228,7 @@ export function PhaseRow({
 				)}
 			>
 				{state === "done" ? (
-					<Check className="size-3.5" />
+					<Check className="size-3.5" strokeWidth={3} />
 				) : state === "active" ? (
 					<Spinner className="size-3.5" />
 				) : (
@@ -286,7 +283,7 @@ export function LoadingCards({
 }) {
 	return (
 		<div className="space-y-3" aria-busy="true">
-			<div className="text-muted-foreground flex items-center gap-2 text-sm">
+			<div className="flex items-center gap-2 text-muted-foreground text-sm">
 				<Spinner /> {label}
 			</div>
 			<div className="grid gap-3 sm:grid-cols-3">
@@ -294,7 +291,7 @@ export function LoadingCards({
 					<div
 						// biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
 						key={i}
-						className="bg-muted/70 h-24 animate-pulse rounded-2xl"
+						className="h-24 animate-pulse rounded-2xl bg-muted/70"
 					/>
 				))}
 			</div>

@@ -1,18 +1,22 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { ButtonGroup } from "@semoss/ui/button-group";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
 import {
+	Badge,
+	Button,
+	ButtonGroup,
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Input,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
 	InputGroupText,
-} from "@semoss/ui/input-group";
-import { Textarea } from "@semoss/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Textarea,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type {
 	RouterConfigFormValue,
 	RouterRouteFormValue,
@@ -104,18 +108,18 @@ export const RouterRouteCard = ({
 	return (
 		<fieldset
 			aria-labelledby={titleId}
-			className="bg-card border-edge flex min-w-0 flex-col rounded-3xl border shadow-xs"
+			className="flex min-w-0 flex-col rounded-lg border border-border bg-card"
 		>
-			<div className="border-border flex min-w-0 items-center gap-3 border-b px-4 py-2">
+			<div className="flex min-w-0 items-center gap-3 border-border border-b px-4 py-2">
 				<span
 					aria-hidden
-					className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium"
+					className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground text-xs"
 				>
 					{number}
 				</span>
 				<span
 					id={titleId}
-					className="min-w-0 flex-1 truncate text-sm font-medium"
+					className="min-w-0 flex-1 truncate font-medium text-sm"
 				>
 					{name ? (
 						<>
@@ -133,56 +137,50 @@ export const RouterRouteCard = ({
 				)}
 				<ButtonGroup aria-label={`Order of route ${number}`}>
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									ref={moveUpRef}
-									type="button"
-									variant="outline"
-									size="icon-sm"
-									aria-label={`Move route ${number} up`}
-									disabled={disabled || isFirst}
-									onClick={() => handleMove(-1)}
-								/>
-							}
-						>
-							<ArrowUp aria-hidden />
+						<TooltipTrigger asChild>
+							<Button
+								ref={moveUpRef}
+								type="button"
+								variant="outline"
+								size="icon-sm"
+								aria-label={`Move route ${number} up`}
+								disabled={disabled || isFirst}
+								onClick={() => handleMove(-1)}
+							>
+								<ArrowUp aria-hidden />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>Move up</TooltipContent>
 					</Tooltip>
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									ref={moveDownRef}
-									type="button"
-									variant="outline"
-									size="icon-sm"
-									aria-label={`Move route ${number} down`}
-									disabled={disabled || isLast}
-									onClick={() => handleMove(1)}
-								/>
-							}
-						>
-							<ArrowDown aria-hidden />
+						<TooltipTrigger asChild>
+							<Button
+								ref={moveDownRef}
+								type="button"
+								variant="outline"
+								size="icon-sm"
+								aria-label={`Move route ${number} down`}
+								disabled={disabled || isLast}
+								onClick={() => handleMove(1)}
+							>
+								<ArrowDown aria-hidden />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>Move down</TooltipContent>
 					</Tooltip>
 				</ButtonGroup>
 				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label={`Remove route ${number}`}
-								disabled={disabled || routeCount === 1}
-								onClick={onRemove}
-							/>
-						}
-					>
-						<Trash2 aria-hidden />
+					<TooltipTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={`Remove route ${number}`}
+							disabled={disabled || routeCount === 1}
+							onClick={onRemove}
+						>
+							<Trash2 aria-hidden />
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent>Remove route</TooltipContent>
 				</Tooltip>

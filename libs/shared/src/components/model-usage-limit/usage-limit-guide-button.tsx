@@ -1,7 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn } from "@semoss/ui/next";
 import type { UsageLimitGuideProps } from "./usage-limit-guide";
 import { USAGE_LIMIT_GUIDE_TITLE } from "./usage-limit-guide-content";
 import { UsageLimitGuideSheet } from "./usage-limit-guide-sheet";

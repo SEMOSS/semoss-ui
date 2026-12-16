@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
 import {
+	Button,
+	Card,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -9,20 +9,21 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import {
+	Input,
+	Label,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { Textarea } from "@semoss/ui/textarea";
-import { P, Small } from "@semoss/ui/typography";
+	Small,
+	Switch,
+	Tabs,
+	TabsList,
+	TabsTrigger,
+	Textarea,
+} from "@semoss/ui/next";
 import type { Memory } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { isListed, MEMORY_MAX_CHARS, refLabel } from "../state/memory";
@@ -117,7 +118,7 @@ export function BrainMemory() {
 								}
 							/>
 						</div>
-						<Small className="text-muted-foreground block text-xs leading-5 font-normal">
+						<Small className="block font-normal text-muted-foreground text-xs leading-5">
 							Off: your Digital Twin neither reads nor saves
 							memories. Your memories stay here.
 						</Small>
@@ -139,7 +140,7 @@ export function BrainMemory() {
 								}
 							/>
 						</div>
-						<Small className="text-muted-foreground block text-xs leading-5 font-normal">
+						<Small className="block font-normal text-muted-foreground text-xs leading-5">
 							Shortly after you write in a chat, your Digital Twin
 							saves what is worth keeping and updates what it
 							learned before. It asks in Review before changing a
@@ -166,7 +167,7 @@ export function BrainMemory() {
 			}
 			asideTitle="Memory settings"
 		>
-			<Card className="gap-0 p-0">
+			<Card className="gap-0 p-0 shadow-none">
 				<div className="space-y-4 border-b p-4 md:px-6">
 					<NewMemoryForm />
 				</div>
@@ -211,7 +212,7 @@ export function BrainMemory() {
 						<MemoryRow key={item.id} memory={item} allowPin />
 					))}
 					{!shown.length && (
-						<P className="text-muted-foreground py-6 text-sm">
+						<P className="py-6 text-muted-foreground text-sm">
 							{listed.length
 								? "No memory matches."
 								: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
@@ -263,7 +264,7 @@ function NewMemoryForm() {
 				{error && (
 					<Small
 						id={`${fieldId}-error`}
-						className="text-destructive block text-xs"
+						className="block text-destructive text-xs"
 					>
 						{error}
 					</Small>
@@ -274,13 +275,6 @@ function NewMemoryForm() {
 					Kind
 				</Label>
 				<Select
-					items={[
-						{
-							value: "preference",
-							label: "Preference: how I want things done",
-						},
-						{ value: "fact", label: "Fact: something true" },
-					]}
 					value={kind}
 					onValueChange={(value) =>
 						setKind(value === "fact" ? "fact" : "preference")
@@ -314,13 +308,11 @@ function DeleteAllMemories({ count }: { count: number }) {
 	const [isOpen, setIsOpen] = useState(false);
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger
-				render={
-					<Button variant="outline" disabled={!count}>
-						Delete all memories
-					</Button>
-				}
-			/>
+			<DialogTrigger asChild>
+				<Button variant="outline" disabled={!count}>
+					Delete all memories
+				</Button>
+			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Delete all {count} memories?</DialogTitle>

@@ -78,9 +78,7 @@ describe("DatabaseRunOptionsControl", () => {
 
 		openOptions();
 		typeRowLimit("50,000");
-		fireEvent.click(
-			screen.getByRole("radio", { name: "query.options.commit.one" }),
-		);
+		fireEvent.click(screen.getByLabelText("query.options.commit.one"));
 		fireEvent.change(
 			await screen.findByTestId("query-transaction-timeout-input"),
 			{ target: { value: "30" } },
@@ -157,7 +155,7 @@ describe("DatabaseRunOptionsControl", () => {
 			screen.getByTestId("query-transaction-timeout-input"),
 		).toHaveValue("45");
 		expect(
-			screen.getByRole("radio", { name: "query.options.commit.one" }),
+			screen.getByLabelText("query.options.commit.one"),
 		).toHaveAttribute("aria-checked", "true");
 	});
 

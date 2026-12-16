@@ -1,7 +1,6 @@
 import { Pencil } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn } from "@semoss/ui/next";
 
 /** Props for {@link UsageLimitEditButton}. */
 interface UsageLimitEditButtonProps {
@@ -40,7 +39,7 @@ export const UsageLimitEditButton = ({
 		variant="ghost"
 		size="sm"
 		className={cn(
-			"group h-auto max-w-64 justify-start gap-2 px-2 py-1 whitespace-normal",
+			"group h-auto max-w-64 justify-start gap-2 whitespace-normal px-2 py-1",
 			className,
 		)}
 		disabled={disabled}
@@ -49,7 +48,7 @@ export const UsageLimitEditButton = ({
 		<span className="sr-only">{context}: </span>
 		{children}
 		<Pencil
-			className="text-muted-foreground group-hover:text-foreground size-3.5 shrink-0"
+			className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
 			aria-hidden
 		/>
 	</Button>

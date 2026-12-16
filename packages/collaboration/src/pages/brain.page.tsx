@@ -10,7 +10,7 @@ import { SourcesAndRules } from "@/features/collaboration/components/sources-and
 import { ThreadsDirectory } from "@/features/collaboration/components/threads-directory";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
-import { SettingsLayout } from "@/features/settings/settings-navigation";
+import { SettingsTabBar } from "@/features/settings/settings-navigation";
 
 /** Setup views (review, conversations, people, memory, sources) under the Settings tab bar. */
 export function BrainPage() {
@@ -41,5 +41,10 @@ export function BrainPage() {
 	else if (pathname.endsWith("/people")) content = <PeopleDirectory />;
 	else if (pathname.endsWith("/threads")) content = <ThreadsDirectory />;
 	else content = <BrainReview />;
-	return <SettingsLayout>{content}</SettingsLayout>;
+	return (
+		<>
+			<SettingsTabBar />
+			{content}
+		</>
+	);
 }

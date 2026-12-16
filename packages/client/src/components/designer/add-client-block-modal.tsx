@@ -4,24 +4,25 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useBlocks } from "@semoss/renderer";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { isRecord } from "@semoss/utility/object";
 import { getBlockElement } from "@/stores/designer/designer.utility";
 import { SECTION_ORDER } from "../blocks-workspace/menus/default-menu";
@@ -289,12 +290,9 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 			const { output, operationType } = response.pixelReturn[0];
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.add({
-					title: "Successfully added document",
-					type: "success",
-				});
+				toast.success("Successfully added document");
 			} else {
-				toast.add({ title: output, type: "error" });
+				toast.error(output);
 			}
 
 			reset(AddAsClientBlock);
@@ -369,12 +367,12 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 				>
 					<DialogHeader>
 						<div className="flex items-center justify-between">
-							<DialogTitle className="text-base leading-6 font-medium">
+							<DialogTitle className="font-medium text-base leading-6">
 								{isEdit ? "Edit Block" : "Add Block"}
 							</DialogTitle>
 							<button
 								type="button"
-								className="hover:bg-accent flex size-8 items-center justify-center rounded"
+								className="flex size-8 items-center justify-center rounded hover:bg-accent"
 								onClick={handleCloseModals}
 							>
 								<X className="size-4" />
@@ -447,12 +445,6 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 											Section
 										</span>
 										<Select
-											items={SECTION_ORDER.map(
-												(section) => ({
-													value: section,
-													label: section,
-												}),
-											)}
 											value={field.value || undefined}
 											onValueChange={(newValue) => {
 												field.onChange(newValue);
@@ -496,23 +488,23 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 							}}
 						/>
 						{!isEdit && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
+							<TooltipProvider>
+								<Tooltip disableHoverableContent={false}>
+									<TooltipTrigger asChild>
 										<button
 											type="button"
-											className="text-primary inline-flex items-center gap-2 self-start text-sm font-medium hover:underline"
+											className="inline-flex items-center gap-2 self-start font-medium text-primary text-sm hover:underline"
 											onClick={handleCanvasPreview}
-										/>
-									}
-								>
-									<Eye className="size-4" />
-									Preview Block
-								</TooltipTrigger>
-								<TooltipContent>
-									Preview your block
-								</TooltipContent>
-							</Tooltip>
+										>
+											<Eye className="size-4" />
+											Preview Block
+										</button>
+									</TooltipTrigger>
+									<TooltipContent>
+										Preview your block
+									</TooltipContent>
+								</Tooltip>
+							</TooltipProvider>
 						)}
 					</div>
 
@@ -545,17 +537,17 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 						<div className="flex items-center justify-between">
 							<button
 								type="button"
-								className="hover:bg-accent flex size-8 items-center justify-center rounded"
+								className="flex size-8 items-center justify-center rounded hover:bg-accent"
 								onClick={handleArrowBack}
 							>
 								<ArrowLeft className="size-4" />
 							</button>
-							<DialogTitle className="text-base leading-6 font-medium">
+							<DialogTitle className="font-medium text-base leading-6">
 								Add Block
 							</DialogTitle>
 							<button
 								type="button"
-								className="hover:bg-accent flex size-8 items-center justify-center rounded"
+								className="flex size-8 items-center justify-center rounded hover:bg-accent"
 								onClick={handleCloseModals}
 							>
 								<X className="size-4" />
@@ -565,9 +557,9 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 
 					<div className="flex flex-col gap-4 pt-2">
 						{imagePreview && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
+							<TooltipProvider>
+								<Tooltip disableHoverableContent={false}>
+									<TooltipTrigger asChild>
 										<img
 											src={imagePreview}
 											alt="Canvas Preview"
@@ -580,12 +572,12 @@ export const AddClientBlockModal = (props: EditDetailsModalProps) => {
 												cursor: "pointer",
 											}}
 										/>
-									}
-								/>
-								<TooltipContent>
-									{localBlockItem?.helperText || ""}
-								</TooltipContent>
-							</Tooltip>
+									</TooltipTrigger>
+									<TooltipContent>
+										{localBlockItem?.helperText || ""}
+									</TooltipContent>
+								</Tooltip>
+							</TooltipProvider>
 						)}
 					</div>
 

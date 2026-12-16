@@ -12,13 +12,14 @@ vi.mock("@semoss/sdk/react", () => ({
 	usePixel: vi.fn(),
 }));
 
-// Mock the shared package to avoid pulling transitive imports
+// Mock MonacoEditor to avoid pulling @semoss/shared transitive UI-next imports
 // that are unrelated to this cell behavior test.
-vi.mock("@semoss/ui/code-editor", () => ({ CodeEditor: () => null }));
 vi.mock("@semoss/shared", () => ({
+	MonacoEditor: () => null,
 	EngineSubtypeIcon: () => null,
 	registerSparqlLanguage: vi.fn(),
 	SPARQL_LANGUAGE_ID: "sparql",
+	SPARQL_THEME_LIGHT: "sparql-light",
 }));
 
 const query = {

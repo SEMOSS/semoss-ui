@@ -1,9 +1,6 @@
 import { Pencil, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import { useId } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+import { Badge, Button, cn, Spinner } from "@semoss/ui/next";
 import { MapTooltip } from "@/features/dependency-map/map-tooltip";
 
 /** Props for {@link DependencySaveControls}. */
@@ -93,24 +90,21 @@ export const DependencySaveControls = ({
 							</ul>
 						}
 					>
-						{/* a button, so keyboard users can open the list too */}
-						<Badge
-							variant="secondary"
-							className="cursor-default"
-							render={
-								<button
-									type="button"
-									aria-label={`${
-										changeCount === 1
-											? "1 change"
-											: `${changeCount} changes`
-									}: ${changes.join("; ")}`}
-								/>
-							}
-						>
-							{changeCount === 1
-								? "1 change"
-								: `${changeCount} changes`}
+						<Badge asChild variant="secondary">
+							{/* a button, so keyboard users can open the list too */}
+							<button
+								type="button"
+								aria-label={`${
+									changeCount === 1
+										? "1 change"
+										: `${changeCount} changes`
+								}: ${changes.join("; ")}`}
+								className="focus-visible:ring-ring cursor-default focus-visible:ring-2 focus-visible:outline-none"
+							>
+								{changeCount === 1
+									? "1 change"
+									: `${changeCount} changes`}
+							</button>
 						</Badge>
 					</MapTooltip>
 				) : null}

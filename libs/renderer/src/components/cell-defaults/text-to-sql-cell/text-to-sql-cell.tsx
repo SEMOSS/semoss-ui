@@ -8,15 +8,13 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Input } from "@semoss/ui/input";
-import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -261,7 +259,6 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 			<div className="flex flex-col gap-1">
 				<div className="flex flex-row justify-between">
 					<Select
-						items={cfgLibraryDatabases.display}
 						disabled={cell.isLoading}
 						value={cell.parameters.databaseId}
 						onValueChange={(value) =>
@@ -279,7 +276,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 						<SelectContent>
 							{cfgLibraryDatabases.ids.map((databaseId, i) => (
 								<SelectItem
-									key={`${cell.id}-${databaseId}`}
+									key={`${i}-${cell.id}-${databaseId}`}
 									value={databaseId}
 									data-testid={`user-database-${cell.id}-${i}`}
 								>
@@ -293,7 +290,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 			</div>
 
 			{isExpanded && (
-				<div className="bg-primary/10 flex flex-row gap-2">
+				<div className="flex flex-row gap-2 bg-primary/10">
 					<div className="flex items-center justify-start gap-1">
 						1
 					</div>
@@ -320,7 +317,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 							</div>
 						</div>
 						<textarea
-							className="border-input bg-background focus-visible:ring-ring w-full resize-none rounded-md border px-3 py-2 text-sm focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+							className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 							placeholder="Type your question or request for data"
 							value={cell.parameters.userQuery}
 							disabled={cell.isLoading}
@@ -335,7 +332,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 			{isExpanded && (
 				<div className="flex flex-row items-center justify-start gap-4 px-4">
 					<div className="relative flex items-center">
-						<FilePenLine className="text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2" />
+						<FilePenLine className="-translate-y-1/2 absolute top-1/2 left-2 size-4 text-muted-foreground" />
 						<Input
 							title="Set Frame Variable Name"
 							value={cell.parameters.frameVariableName}
@@ -353,10 +350,6 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 						/>
 					</div>
 					<Select
-						items={modelDetail.modelData.map((model) => ({
-							value: model.engine_id,
-							label: model.engine_name,
-						}))}
 						disabled={cell.isLoading}
 						value={cell.parameters.model}
 						onValueChange={(value) =>
@@ -366,7 +359,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 						}
 					>
 						<SelectTrigger
-							className="h-9 max-w-[300px] min-w-[200px] px-3"
+							className="h-9 min-w-[200px] max-w-[300px] px-3"
 							data-testid={`model-user-${cell.id}`}
 						>
 							<Maximize2 className="mr-1 size-4 shrink-0" />
@@ -399,7 +392,7 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 
 			{isExpanded && cell.parameters.dataFrameQuery && (
 				<div>
-					<Accordion>
+					<Accordion type="single" collapsible>
 						<AccordionItem value="generated-sql">
 							<AccordionTrigger
 								data-testid={`generated-sql-${cell.id}`}
@@ -417,4 +410,4 @@ const TextToSqlCell: CellComponent<TextToSqlCellDef> = observer((props) => {
 	);
 });
 
-export { TextToSqlCell };
+export default TextToSqlCell;

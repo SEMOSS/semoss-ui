@@ -1,7 +1,6 @@
 import { FolderOpen, PanelRightClose, Settings2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
+import { Alert, AlertDescription, Button } from "@semoss/ui/next";
 import { connectorPanelActions } from "@/features/room-connectors/connector-panel-actions";
 import { useRoomConnectors } from "@/features/room-connectors/room-connectors.context";
 import type { ComposerPrompt } from "@/features/rooms/components/room-composer.types";
@@ -211,7 +210,7 @@ export function NewChatWorkspace({
 					ref={dock}
 					hidden={!isOpen}
 					aria-label="Workbench"
-					className="bg-background relative h-128 min-h-0 min-w-0"
+					className="relative h-128 min-h-0 min-w-0 bg-background"
 				>
 					<ToolWorkbench />
 				</aside>

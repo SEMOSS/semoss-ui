@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { isRecord } from "@semoss/utility/object";
 import type {
 	GuardrailConfigIssue,

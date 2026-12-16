@@ -1,14 +1,16 @@
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
 import {
+	Field,
+	FieldError,
+	FieldLabel,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import {
 	DELIMITER_CHOICES,
 	type DelimiterChoice,
@@ -55,19 +57,13 @@ export const DatabaseUploadDelimiter = ({
 			<div className="flex items-center gap-2">
 				<Select
 					value={choice}
-					items={[
-						...DELIMITER_CHOICES.map((entry) => ({
-							value: entry.id,
-							label: t(entry.label),
-						})),
-						{
-							value: OTHER_DELIMITER,
-							label: t("upload.fields.delimiters.other"),
-						},
-					]}
 					onValueChange={(value) => {
-						if (value) {
-							onChoiceChange(value);
+						const next = [
+							...DELIMITER_CHOICES.map((entry) => entry.id),
+							OTHER_DELIMITER,
+						].find((id) => id === value);
+						if (next) {
+							onChoiceChange(next);
 						}
 					}}
 					disabled={disabled}

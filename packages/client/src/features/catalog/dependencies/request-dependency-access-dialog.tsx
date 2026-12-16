@@ -1,32 +1,29 @@
 import { useId } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldLabel,
-} from "@semoss/ui/field";
-import {
 	Form,
 	FormRadioGroup,
 	FormTextarea,
+	RadioGroupItem,
+	Spinner,
+	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
-import { RadioGroupItem } from "@semoss/ui/radio-group";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { requestCatalogAccess } from "@/api/user-access";
 import {
@@ -113,10 +110,7 @@ export const RequestDependencyAccessDialog = ({
 			});
 			return;
 		}
-		toast.add({
-			type: "success",
-			title: "Access requested. Its owners will be notified.",
-		});
+		toast.success("Access requested. Its owners will be notified.");
 		onClose(true);
 	};
 
@@ -131,6 +125,12 @@ export const RequestDependencyAccessDialog = ({
 		>
 			<DialogContent
 				showCloseButton={!isSubmitting}
+				onEscapeKeyDown={(event) => {
+					if (isSubmitting) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (isSubmitting) event.preventDefault();
+				}}
 				className="sm:max-w-lg"
 			>
 				<DialogHeader>

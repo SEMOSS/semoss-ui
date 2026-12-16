@@ -1,9 +1,6 @@
 import { Lock, Play, Plus, Trash2, X } from "lucide-react";
 import { useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import { Textarea } from "@semoss/ui/textarea";
+import { Button, Field, FieldLabel, Input, Textarea } from "@semoss/ui/next";
 import type { AutomationNode } from "../../../domain/automation.types";
 import type { AutomationGlobalVariable } from "../../../domain/automation-workflow.types";
 import { SchedulePanel } from "../schedule-dialog";
@@ -93,18 +90,18 @@ export function TriggerEditPanel({
 	};
 
 	return (
-		<div className="flex h-full flex-col">
+		<div className="flex h-full flex-col bg-background">
 			<div className="flex items-center justify-between border-b px-4 py-3">
 				<div className="flex items-center gap-2">
-					<span className="bg-success/15 flex h-7 w-7 items-center justify-center rounded-lg">
+					<span className="flex h-7 w-7 items-center justify-center rounded-lg bg-success/15">
 						<Play
-							className="text-success h-3.5 w-3.5"
+							className="h-3.5 w-3.5 text-success"
 							aria-hidden
 						/>
 					</span>
-					<span className="text-sm font-semibold">Trigger</span>
+					<span className="font-semibold text-sm">Trigger</span>
 					{readOnly && (
-						<span className="bg-background text-muted-foreground border-edge flex items-center gap-1 rounded-xl border px-1.5 py-0.5 text-xs">
+						<span className="flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-muted-foreground text-xs">
 							<Lock className="size-3" aria-hidden />
 							View only
 						</span>
@@ -122,7 +119,7 @@ export function TriggerEditPanel({
 			</div>
 			<div className="flex-1 overflow-y-auto px-4 py-4">
 				<div className="space-y-4">
-					<section className="border-edge rounded-2xl border p-3">
+					<section className="rounded-lg border p-3">
 						<Field>
 							<FieldLabel className="text-xs">
 								Description
@@ -141,12 +138,12 @@ export function TriggerEditPanel({
 						</Field>
 					</section>
 					<section
-						className="border-edge space-y-1 rounded-2xl border p-3"
+						className="space-y-1 rounded-lg border p-3"
 						aria-labelledby={manualTriggerHeadingId}
 					>
 						<h3
 							id={manualTriggerHeadingId}
-							className="text-sm font-medium"
+							className="font-medium text-sm"
 						>
 							Manual
 						</h3>
@@ -155,14 +152,14 @@ export function TriggerEditPanel({
 						</p>
 					</section>
 					<section
-						className="border-edge space-y-3 rounded-2xl border p-3"
+						className="space-y-3 rounded-lg border p-3"
 						aria-labelledby={scheduleTriggerHeadingId}
 					>
 						<div className="flex items-center justify-between gap-3">
 							<div>
 								<h3
 									id={scheduleTriggerHeadingId}
-									className="text-sm font-medium"
+									className="font-medium text-sm"
 								>
 									Schedule
 								</h3>
@@ -206,15 +203,15 @@ export function TriggerEditPanel({
 					    so this is shown as upcoming rather than as a control that stores
 					    a setting nothing acts on. */}
 					<section
-						className="bg-secondary border-edge space-y-1 rounded-2xl border border-dashed p-3"
+						className="space-y-1 rounded-lg border border-dashed bg-muted/30 p-3"
 						aria-labelledby={eventTriggerHeadingId}
 					>
 						<h3
 							id={eventTriggerHeadingId}
-							className="text-muted-foreground flex items-center gap-2 text-sm font-medium"
+							className="flex items-center gap-2 font-medium text-muted-foreground text-sm"
 						>
 							Event Based
-							<span className="bg-background text-muted-foreground border-edge rounded-xl border px-1.5 py-0.5 text-[10px] font-normal">
+							<span className="rounded-md border bg-background px-1.5 py-0.5 font-normal text-[10px] text-muted-foreground">
 								In development
 							</span>
 						</h3>
@@ -223,9 +220,9 @@ export function TriggerEditPanel({
 							not available yet.
 						</p>
 					</section>
-					<div className="border-edge space-y-3 rounded-2xl border p-3">
+					<div className="space-y-3 rounded-lg border p-3">
 						<div>
-							<p className="text-sm font-medium">Global Inputs</p>
+							<p className="font-medium text-sm">Global Inputs</p>
 							<p className="text-muted-foreground text-xs">
 								Inputs provided when this automation is started.
 								The value set here is used when none is given.

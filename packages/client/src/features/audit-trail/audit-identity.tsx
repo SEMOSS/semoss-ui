@@ -1,7 +1,7 @@
 import { Bot, Cog } from "lucide-react";
 import type { ReactElement } from "react";
 import { PersonIdentity } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
+import { Badge } from "@semoss/ui/next";
 
 /** The actor types that are not a login: SEMOSS itself and an agent acting for a user */
 const SYSTEM_ACTOR = "SYSTEM";
@@ -45,7 +45,7 @@ export function AuditIdentity({
 		const isSystem = type === SYSTEM_ACTOR;
 		return (
 			<span className="flex min-w-0 items-center gap-2.5">
-				<span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+				<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
 					{isSystem ? (
 						<Cog className="size-4" aria-hidden />
 					) : (
@@ -53,7 +53,7 @@ export function AuditIdentity({
 					)}
 				</span>
 				<span className="flex min-w-0 flex-col">
-					<span className="truncate text-sm font-medium">
+					<span className="truncate font-medium text-sm">
 						{isSystem ? "SEMOSS" : name || id}
 					</span>
 					<span className={DETAIL_CLASS}>

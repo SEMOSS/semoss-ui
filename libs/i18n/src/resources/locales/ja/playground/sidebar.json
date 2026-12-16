@@ -51,10 +51,7 @@
 		"minimize": "最小化",
 		"maximize": "最大化",
 		"close": "閉じる",
-		"roomActions": "チャットの操作",
-		"pinSidebar": "サイドバーを固定",
-		"unpinSidebar": "サイドバーの固定を解除",
-		"help": "ヘルプ"
+		"roomActions": "チャットの操作"
 	},
 	"toasts": {
 		"failedToPin": "ルームの固定に失敗しました",
@@ -148,6 +145,5 @@
 		"allAgents": "すべてのエージェント",
 		"results": "結果",
 		"matchedMessage": "メッセージに一致"
-	},
-	"navigationTitle": "ナビゲーション"
+	}
 }

@@ -11,18 +11,23 @@ import {
 	useBlock,
 } from "@semoss/renderer";
 import { runPixel, upload } from "@semoss/sdk/react";
-import { FileDropzone } from "@semoss/ui/file-dropzone";
 import {
+	FileDropzone,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 
 //styled section for the selected tab
 const SubSection = ({ children }: { children: React.ReactNode }) => (
@@ -185,15 +190,14 @@ export const PDFViewerSettings = observer(
 				setData("engineId", "", true);
 				setSelectedPdfPath(uploadTemp[0].fileLocation || "");
 
-				toast.add({
-					title: `Upload successful! File saved in the ${uploadTemp[0].fileLocation}`,
-					type: "success",
-				});
+				toast.success(
+					`Upload successful! File saved in the ${uploadTemp[0].fileLocation}`,
+				);
 				if (!uploadTemp) {
 					throw new Error("Error missing uploading app");
 				}
 			} catch (e) {
-				toast.add({ title: "Error uploading PDF", type: "error" });
+				toast.error("Error uploading PDF");
 				console.error(e);
 			} finally {
 				setIsLoading(false);
@@ -212,12 +216,10 @@ export const PDFViewerSettings = observer(
 								className="flex items-center gap-2"
 							>
 								<span>{key}</span>
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Info className="size-4 cursor-pointer" />
-										}
-									/>
+								<Tooltip disableHoverableContent={false}>
+									<TooltipTrigger asChild>
+										<Info className="size-4 cursor-pointer" />
+									</TooltipTrigger>
 									<TooltipContent>
 										{key === "Insight"
 											? "Insight is in process"
@@ -270,7 +272,7 @@ export const PDFViewerSettings = observer(
 
 const InsightTab: React.FC<{ options: Option[] }> = ({ options }) => (
 	<div className="mt-1">
-		<select className="border-input bg-background w-full rounded border px-3 py-2 text-sm focus:outline-none">
+		<select className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none">
 			{options.map((option) => (
 				<option key={option.id} value={option.path}>
 					{option.display}
@@ -370,10 +372,6 @@ const EngineTab: React.FC<{
 				</p>
 			) : (
 				<Select
-					items={engineTypes.map((t) => ({
-						value: t,
-						label: ENGINE_TYPE_LABELS[t] ?? t,
-					}))}
 					value={selectedType}
 					onValueChange={(val) => {
 						setSelectedType(val);
@@ -401,10 +399,6 @@ const EngineTab: React.FC<{
 					</p>
 				) : (
 					<Select
-						items={engines.map((e) => ({
-							value: e.id,
-							label: e.name,
-						}))}
 						value={selectedEngineId}
 						onValueChange={(val) => setSelectedEngineId(val)}
 					>
@@ -416,7 +410,7 @@ const EngineTab: React.FC<{
 								<SelectItem key={e.id} value={e.id}>
 									<span className="flex flex-col text-left">
 										<span>{e.name}</span>
-										<span className="text-muted-foreground text-[11px]">
+										<span className="text-[11px] text-muted-foreground">
 											id: {e.id}
 										</span>
 									</span>
@@ -435,7 +429,7 @@ const EngineTab: React.FC<{
 					</p>
 				) : (
 					<select
-						className="border-input bg-background w-full rounded border px-3 py-2 text-sm focus:outline-none"
+						className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none"
 						value={selectedFilePath}
 						onChange={(e) => {
 							const path = e.target.value;
@@ -510,14 +504,14 @@ const AppTab: React.FC<{
 						<button
 							type="button"
 							onClick={() => setUploadFiles(null)}
-							className="hover:bg-accent rounded p-1"
+							className="rounded p-1 hover:bg-accent"
 						>
-							<Trash2 className="text-destructive size-4 cursor-pointer" />
+							<Trash2 className="size-4 cursor-pointer text-destructive" />
 						</button>
 					</div>
 					<div className="flex items-center pt-2">
-						<Info className="text-foreground size-4 cursor-pointer" />
-						<span className="text-foreground relative pl-[9px] text-base">
+						<Info className="size-4 cursor-pointer text-foreground" />
+						<span className="relative pl-[9px] text-base text-foreground">
 							Delete current file to upload a new one
 						</span>
 					</div>
@@ -534,7 +528,7 @@ const AppTab: React.FC<{
 						</p>
 					) : (
 						<select
-							className="border-input bg-background w-full rounded border px-3 py-2 text-sm focus:outline-none"
+							className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none"
 							value={selectedPdfPath}
 							onChange={(e) => {
 								const opt = appOptions.find(
@@ -554,7 +548,7 @@ const AppTab: React.FC<{
 						</select>
 					)}
 					<div className="mb-2 flex items-center justify-center">
-						<span className="text-foreground relative pl-[9px] text-base">
+						<span className="relative pl-[9px] text-base text-foreground">
 							Or
 						</span>
 					</div>

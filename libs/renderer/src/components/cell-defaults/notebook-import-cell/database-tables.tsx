@@ -1,8 +1,7 @@
 import { CalendarDays, Clock, Hash, Table, Type } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import { Progress } from "@semoss/ui/progress";
-import { Separator } from "@semoss/ui/separator";
+import { Progress, Separator } from "@semoss/ui/next";
 
 export const DatabaseTables = (props: { databaseId: string }) => {
 	const [tables, setTables] = useState({});
@@ -70,11 +69,11 @@ export const DatabaseTables = (props: { databaseId: string }) => {
 					<div
 						// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
 						key={`${tableName}-${index}`}
-						className="bg-card min-w-[140px] shrink-0 rounded-md border shadow-sm"
+						className="min-w-[140px] shrink-0 rounded-md border bg-card shadow-sm"
 					>
 						<div className="flex items-center gap-2 px-3 py-2">
 							<Table className="size-4 shrink-0" />
-							<span className="truncate text-sm font-medium">
+							<span className="truncate font-medium text-sm">
 								{tableName}
 							</span>
 						</div>

@@ -3,44 +3,39 @@ import { useTranslation } from "@semoss/i18n";
 import type { ColumnInterface } from "@semoss/sdk/react";
 import { useSessionInsight } from "@semoss/sdk/react";
 import { DataTypeIcon } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { FileDropzone } from "@semoss/ui/file-dropzone";
-import { Input } from "@semoss/ui/input";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import {
+	FileDropzone,
+	Input,
+	Muted,
+	RadioGroup,
+	RadioGroupItem,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import {
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type DatabaseUploadPreview,
@@ -209,10 +204,10 @@ export const DatabaseUploadFile = ({
 		if (!sheet) {
 			sheetProblem = t("upload.problems.sheetMissing");
 		}
-		if (resolvedRange.ok === false) {
+		if (!resolvedRange.ok) {
 			rangeProblem = t(`upload.problems.${resolvedRange.problem}`);
 		}
-		if (resolvedTarget.ok === false) {
+		if (!resolvedTarget.ok) {
 			if (resolvedTarget.problem === "tableMissing") {
 				targetProblem = t("upload.problems.tableMissing");
 			} else if (resolvedTarget.problem === "nameTaken") {
@@ -279,10 +274,7 @@ export const DatabaseUploadFile = ({
 			const uploaded = await insight.upload(file);
 			const location = uploaded?.[0]?.fileLocation;
 			if (!location) {
-				toast.add({
-					type: "error",
-					title: t("upload.toasts.uploadFailed"),
-				});
+				toast.error(t("upload.toasts.uploadFailed"));
 				return;
 			}
 			setFilePath(location);
@@ -300,9 +292,8 @@ export const DatabaseUploadFile = ({
 				await showPreview(location, { kind: "delimited", delimiter });
 			}
 		} catch (err) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
+			toast.error(
+				getErrorMessage(
 					err,
 					t(
 						fileKind === "excel"
@@ -310,7 +301,7 @@ export const DatabaseUploadFile = ({
 							: "upload.toasts.previewFailed",
 					),
 				),
-			});
+			);
 		} finally {
 			setIsReadingFile(false);
 		}
@@ -331,10 +322,7 @@ export const DatabaseUploadFile = ({
 				range: resolvedRange.range,
 			});
 		} catch (err) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(err, t("upload.toasts.previewFailed")),
-			});
+			toast.error(getErrorMessage(err, t("upload.toasts.previewFailed")));
 		} finally {
 			setIsReadingFile(false);
 		}
@@ -374,10 +362,7 @@ export const DatabaseUploadFile = ({
 			replace: mode === "replace",
 		});
 		if (loaded) {
-			toast.add({
-				type: "success",
-				title: t(`upload.toasts.${mode}`, { table: loadTable }),
-			});
+			toast.success(t(`upload.toasts.${mode}`, { table: loadTable }));
 			onClose(true);
 		}
 	};
@@ -478,72 +463,60 @@ export const DatabaseUploadFile = ({
 										<Muted>{t("upload.noData")}</Muted>
 									</div>
 								) : (
-									<div className="border-border w-full flex-1 overflow-auto rounded-md border">
-										<Table>
-											<TableHeader className="bg-secondary sticky top-0 z-10">
-												<TableRow>
-													{preview.headers.map(
-														(header, headerIdx) => (
-															<TableHead
-																key={header}
-																title={
+									<Table wrapperClassName="flex-1 w-full rounded-md border border-border overflow-auto">
+										<TableHeader className="bg-secondary sticky top-0 z-10">
+											<TableRow>
+												{preview.headers.map(
+													(header, headerIdx) => (
+														<TableHead
+															key={header}
+															title={
+																preview.types[
+																	headerIdx
+																] || undefined
+															}
+														>
+															<span className="flex items-center gap-1.5">
+																<DataTypeIcon
+																	type={
+																		preview
+																			.types[
+																			headerIdx
+																		]
+																	}
+																	className="text-muted-foreground size-3.5"
+																/>
+																{header}
+															</span>
+														</TableHead>
+													),
+												)}
+											</TableRow>
+										</TableHeader>
+										<TableBody>
+											{preview.rows.map((row, rowIdx) => (
+												// biome-ignore lint/suspicious/noArrayIndexKey: Preview rows are stable and won't reorder
+												<TableRow key={`row-${rowIdx}`}>
+													{row.map(
+														(cell, cellIdx) => (
+															<TableCell
+																key={
 																	preview
-																		.types[
-																		headerIdx
-																	] ||
-																	undefined
+																		.headers[
+																		cellIdx
+																	]
 																}
 															>
-																<span className="flex items-center gap-1.5">
-																	<DataTypeIcon
-																		type={
-																			preview
-																				.types[
-																				headerIdx
-																			]
-																		}
-																		className="text-muted-foreground size-3.5"
-																	/>
-																	{header}
-																</span>
-															</TableHead>
+																{String(
+																	cell ?? "",
+																)}
+															</TableCell>
 														),
 													)}
 												</TableRow>
-											</TableHeader>
-											<TableBody>
-												{preview.rows.map(
-													(row, rowIdx) => (
-														<TableRow
-															// biome-ignore lint/suspicious/noArrayIndexKey: preview rows have no id and never reorder
-															key={`row-${rowIdx}`}
-														>
-															{row.map(
-																(
-																	cell,
-																	cellIdx,
-																) => (
-																	<TableCell
-																		key={
-																			preview
-																				.headers[
-																				cellIdx
-																			]
-																		}
-																	>
-																		{String(
-																			cell ??
-																				"",
-																		)}
-																	</TableCell>
-																),
-															)}
-														</TableRow>
-													),
-												)}
-											</TableBody>
-										</Table>
-									</div>
+											))}
+										</TableBody>
+									</Table>
 								)}
 							</div>
 						</Field>
@@ -554,18 +527,6 @@ export const DatabaseUploadFile = ({
 									{t("upload.fields.targetTable")}
 								</FieldLabel>
 								<Select
-									items={[
-										{
-											value: NEW_TABLE_TARGET,
-											label: t(
-												"upload.fields.newTableOption",
-											),
-										},
-										...structure.map((entry) => ({
-											value: entry.table,
-											label: entry.table,
-										})),
-									]}
 									value={target}
 									onValueChange={(value) => {
 										setTarget(value);

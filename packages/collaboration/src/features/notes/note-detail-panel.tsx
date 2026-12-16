@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { H3 } from "@semoss/ui/typography";
+import { Alert, AlertDescription, H3, Skeleton } from "@semoss/ui/next";
 import { useWorkbenchPanel, type WorkbenchPanelProps } from "@semoss/workbench";
 import { getWikiPage, type WikiPageDetail } from "@/features/settings/api/wiki";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";

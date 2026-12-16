@@ -5,8 +5,7 @@ import {
 	LoginTypeLabel,
 	ModelUsageLimitRules,
 } from "@semoss/shared";
-import { Avatar } from "@semoss/ui/avatar";
-import { TableCell, TableRow } from "@semoss/ui/table";
+import { Avatar, TableCell, TableRow } from "@semoss/ui/next";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { useTeamTypeName } from "@/features/team-type/use-team-type-name";
 
@@ -34,14 +33,14 @@ export const ProviderTeamRow = ({
 	const providerName = useTeamTypeName(team.type);
 
 	return (
-		<TableRow className="bg-secondary">
+		<TableRow className="bg-muted/30">
 			<TableCell className="pl-6">
 				<div className="flex items-center gap-2">
-					<Avatar className="bg-muted text-muted-foreground items-center justify-center">
+					<Avatar className="items-center justify-center bg-muted text-muted-foreground">
 						<UsersRound className="size-4" aria-hidden />
 					</Avatar>
 					<span className="flex min-w-0 flex-col">
-						<span className="truncate text-sm font-semibold">
+						<span className="truncate font-semibold text-sm">
 							{team.id}
 						</span>
 						<span className="text-muted-foreground text-xs">
@@ -61,7 +60,7 @@ export const ProviderTeamRow = ({
 				{getLevelLabel(team.level)}
 			</TableCell>
 			<TableCell className="min-w-56 whitespace-normal">
-				<span className="text-muted-foreground flex items-start gap-1.5 text-sm">
+				<span className="flex items-start gap-1.5 text-muted-foreground text-sm">
 					<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
 					Everyone in this {providerName} group gets this access. Its
 					members are managed in {providerName}, so they cannot be
@@ -70,7 +69,7 @@ export const ProviderTeamRow = ({
 			</TableCell>
 			{isModel ? (
 				<>
-					<TableCell className="min-w-40 text-sm whitespace-normal">
+					<TableCell className="min-w-40 whitespace-normal text-sm">
 						{team.usageLimit ? (
 							getUsageSourceLabel("TEAM", team.id)
 						) : (
@@ -79,7 +78,7 @@ export const ProviderTeamRow = ({
 							</span>
 						)}
 					</TableCell>
-					<TableCell className="min-w-52 text-sm whitespace-normal">
+					<TableCell className="min-w-52 whitespace-normal text-sm">
 						<ModelUsageLimitRules
 							limit={team.usageLimit}
 							source="TEAM"

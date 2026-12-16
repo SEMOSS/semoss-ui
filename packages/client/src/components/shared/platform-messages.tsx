@@ -1,17 +1,17 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useSession } from "@semoss/sdk/react";
-import { usePlatformTheme } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
+} from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
 import { isRecord } from "@semoss/utility/object";
+import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import { RawHtml } from "./raw-html";
 
 /**
@@ -49,13 +49,13 @@ const readAcceptedTerms = (key: string): boolean => {
  * them. The answer is kept in local storage for the current sign in.
  */
 export const PlatformMessages: React.FC = () => {
-	const { termsHeader, terms: termsText } = usePlatformTheme<"client">().html;
+	const { termsHeaderReact, termsReact } = usePlatformTheme();
 	const userEpoch = useSession((state) => state.user?.userEpoch ?? "");
 	const [acceptedTerms, setAcceptedTerms] = useState<boolean | null>(null);
 
 	const terms = {
-		header: termsHeader,
-		text: termsText,
+		header: termsHeaderReact,
+		text: termsReact,
 	};
 
 	useEffect(() => {
@@ -85,7 +85,7 @@ export const PlatformMessages: React.FC = () => {
 				<Dialog open={true}>
 					<DialogContent aria-describedby={undefined}>
 						<DialogHeader>
-							<DialogTitle className="text-base leading-6 font-medium">
+							<DialogTitle className="font-medium text-base leading-6">
 								<RawHtml html={terms.header} />
 							</DialogTitle>
 						</DialogHeader>

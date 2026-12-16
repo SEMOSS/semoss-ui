@@ -1,8 +1,12 @@
 import { FilePlus2Icon } from "lucide-react";
 import type React from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { canCreateItems } from "./file-explorer.adapters";
 import type { FileExplorerActionProps } from "./file-explorer.types";
 
@@ -28,20 +32,18 @@ export const FileExplorerNewAction: React.FC<FileExplorerActionProps> = ({
 	}
 
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						data-testid="file-explorer-new-button"
-						variant="ghost"
-						size="icon-sm"
-						className={className}
-						aria-label={label}
-						onClick={() => explorer.commands.openNewFile()}
-					/>
-				}
-			>
-				<FilePlus2Icon aria-hidden className={iconClassName} />
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<Button
+					data-testid="file-explorer-new-button"
+					variant="ghost"
+					size="icon-sm"
+					className={className}
+					aria-label={label}
+					onClick={() => explorer.commands.openNewFile()}
+				>
+					<FilePlus2Icon aria-hidden className={iconClassName} />
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>

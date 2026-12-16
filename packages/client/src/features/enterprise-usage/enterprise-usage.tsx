@@ -1,7 +1,12 @@
 import { RefreshCw, X } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import {
+	Button,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import { defaultUsageFilters } from "@/api/enterprise-usage-requests";
 import type {
 	UsageFilters as Filters,
@@ -50,7 +55,7 @@ export function EnterpriseUsage() {
 			<UsageFilters filters={filters} onApply={handleApply} />
 			<section
 				aria-label="Applied Filters"
-				className="bg-muted/30 space-y-2 rounded-md border p-2"
+				className="space-y-2 rounded-md border bg-muted/30 p-2"
 			>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<output className="text-xs">
@@ -88,7 +93,7 @@ export function EnterpriseUsage() {
 								type="button"
 								variant="outline"
 								size="sm"
-								className="h-auto min-h-8 max-w-full break-all whitespace-normal"
+								className="h-auto min-h-8 max-w-full whitespace-normal break-all"
 								aria-label={`Clear ${dimension === "user" ? "User" : dimension === "app" ? "App" : "Engine"} ID: ${filters[dimension].replace(/^=/, "")}`}
 								onClick={() =>
 									setFilters((current) => ({

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	getServingCapacity,
@@ -96,34 +96,28 @@ export function useServedModelActions(
 					name,
 					change === "replace",
 				);
-				toast.add({
-					type: "success",
-					title:
-						result.replaced.length > 0
-							? `Stopped ${joinNames(result.replaced)}; starting ${name}.`
-							: result.changed
-								? `Starting ${name}.`
-								: `${name} is already starting or ready.`,
-				});
+				toast.success(
+					result.replaced.length > 0
+						? `Stopped ${joinNames(result.replaced)}; starting ${name}.`
+						: result.changed
+							? `Starting ${name}.`
+							: `${name} is already starting or ready.`,
+				);
 				for (const warning of result.warnings) {
-					toast.add({ type: "warning", title: warning });
+					toast.warning(warning);
 				}
 			} else if (change === "stop") {
 				const result = await stopServedModel(name);
-				toast.add({
-					type: "success",
-					title: result.changed
+				toast.success(
+					result.changed
 						? `Stopping ${name}.`
 						: `${name} is already stopped.`,
-				});
+				);
 			} else {
 				const result = await removeServedModel(name);
-				toast.add({
-					type: "success",
-					title: result.removed
-						? `Removed ${name}.`
-						: `Removing ${name}.`,
-				});
+				toast.success(
+					result.removed ? `Removed ${name}.` : `Removing ${name}.`,
+				);
 			}
 		} finally {
 			setBusy((previous) => {
@@ -151,13 +145,9 @@ export function useServedModelActions(
 				askFor({ change: "replace", model, blocking: latestBlocking });
 				return;
 			}
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
-					cause,
-					`${model.servedModel} did not start.`,
-				),
-			});
+			toast.error(
+				getErrorMessage(cause, `${model.servedModel} did not start.`),
+			);
 		}
 	};
 

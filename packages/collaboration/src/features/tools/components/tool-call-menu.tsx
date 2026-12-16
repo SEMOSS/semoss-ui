@@ -1,14 +1,13 @@
 import { MoreHorizontal, PanelBottom, PanelRight, X } from "lucide-react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
+} from "@semoss/ui/next";
 import { formatMessageTime } from "@/features/messages/utils/message-metadata";
 import { useToolWorkbench } from "../tool-workbench.context";
 
@@ -29,40 +28,36 @@ export function ToolCallMenu({
 
 	return (
 		<DropdownMenu onOpenChange={onOpenChange}>
-			<DropdownMenuTrigger
-				render={
-					<Button
-						type="button"
-						variant="secondary"
-						size="icon-sm"
-						className="shrink-0"
-						aria-label="Tool display options"
-						onClick={(event) => event.stopPropagation()}
-					/>
-				}
-			>
-				<MoreHorizontal aria-hidden="true" />
+			<DropdownMenuTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-sm"
+					className="shrink-0"
+					aria-label="Tool display options"
+					onClick={(event) => event.stopPropagation()}
+				>
+					<MoreHorizontal aria-hidden="true" />
+				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
-				<DropdownMenuGroup>
-					{time && (
-						<DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-							<time dateTime={createdAt}>{time}</time>
-						</DropdownMenuLabel>
-					)}
-					<DropdownMenuItem onClick={() => openInline(toolId)}>
-						<PanelBottom aria-hidden="true" />
-						Open inline
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => openWorkbench(toolId)}>
-						<PanelRight aria-hidden="true" />
-						Open in workbench
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
+				{time && (
+					<DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+						<time dateTime={createdAt}>{time}</time>
+					</DropdownMenuLabel>
+				)}
+				<DropdownMenuItem onSelect={() => openInline(toolId)}>
+					<PanelBottom aria-hidden="true" />
+					Open inline
+				</DropdownMenuItem>
+				<DropdownMenuItem onSelect={() => openWorkbench(toolId)}>
+					<PanelRight aria-hidden="true" />
+					Open in workbench
+				</DropdownMenuItem>
 				{displayMode !== "hidden" && (
 					<>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem onClick={() => closeTool(toolId)}>
+						<DropdownMenuItem onSelect={() => closeTool(toolId)}>
 							<X aria-hidden="true" />
 							Close tool
 						</DropdownMenuItem>

@@ -1,4 +1,19 @@
-import { type Edge, type Node, type NodeProps, Position } from "@xyflow/react";
+import {
+	Background,
+	Controls,
+	type Edge,
+	Handle,
+	MarkerType,
+	type Node,
+	type NodeProps,
+	Position,
+	ReactFlow,
+} from "@xyflow/react";
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getErrorMessage } from "@semoss/utility/error";
+import { tryParseJson } from "@semoss/utility/json";
+import "@xyflow/react/dist/style.css";
 import {
 	Bot,
 	Brain,
@@ -12,29 +27,25 @@ import {
 	Wrench,
 	XCircle,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Code, CodeContainer } from "@semoss/ui/code";
 import {
-	FlowCanvas,
-	FlowEdge,
-	type FlowEdgeData,
-	FlowHandle,
-	FlowNode,
-	type FlowStatus,
-	type FlowTone,
-} from "@semoss/ui/flow";
-import { Markdown } from "@semoss/ui/markdown";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { TreeView, TreeViewItem } from "@semoss/ui/tree-view";
-import { cn } from "@semoss/ui/utils";
-import { getErrorMessage } from "@semoss/utility/error";
-import { tryParseJson } from "@semoss/utility/json";
+	Badge,
+	Button,
+	Code,
+	CodeContainer,
+	cn,
+	Markdown,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	TreeView,
+	TreeViewItem,
+	useTheme,
+} from "@semoss/ui/next";
 import type {
 	AgentRunDetail,
 	AssessAgentEffectivenessOutput,
@@ -105,6 +116,13 @@ const NODE_WIDTH = 224;
 const COLUMN_GAP = 110;
 const ROW_HEIGHT = 92;
 
+const EDGE_COLORS = {
+	success: "#16a34a",
+	failure: "#dc2626",
+	active: "#3b82f6",
+	tool: "#9ca3af",
+};
+
 /**
  * Tidy left-to-right tree layout: leaves take sequential rows, parents are
  * centered on their children.
@@ -128,23 +146,39 @@ const layoutTree = (root: LayoutTreeNode): void => {
 	assign(root, 0);
 };
 
-/**
- * How the edge into a node is drawn: a tool call is a dashed gray line, a
- * failed run a dashed failed one, a running run the running ring colour, and
- * anything else done. Colour never carries the state alone: failure and
- * activity are also dashed, and the legend names each.
- */
-const edgeDataForStatus = (status: string | undefined): FlowEdgeData => {
+const edgeStyleForStatus = (status: string | undefined): Partial<Edge> => {
 	if (!status) {
-		return { dashed: true };
+		return {
+			style: { stroke: EDGE_COLORS.tool, strokeDasharray: "2 4" },
+			markerEnd: {
+				type: MarkerType.ArrowClosed,
+				color: EDGE_COLORS.tool,
+			},
+		};
 	}
 	if (isFailureStatus(status)) {
-		return { status: "failed", dashed: true };
+		return {
+			style: { stroke: EDGE_COLORS.failure, strokeDasharray: "6 4" },
+			markerEnd: {
+				type: MarkerType.ArrowClosed,
+				color: EDGE_COLORS.failure,
+			},
+		};
 	}
 	if (isActiveStatus(status)) {
-		return { status: "running", dashed: true };
+		return {
+			animated: true,
+			style: { stroke: EDGE_COLORS.active, strokeDasharray: "6 4" },
+			markerEnd: {
+				type: MarkerType.ArrowClosed,
+				color: EDGE_COLORS.active,
+			},
+		};
 	}
-	return { status: "done" };
+	return {
+		style: { stroke: EDGE_COLORS.success },
+		markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLORS.success },
+	};
 };
 
 // GRAPH BUILDING
@@ -258,7 +292,7 @@ const buildGraph = (
 	engineInfo: Record<string, EngineInfo>,
 ): {
 	nodes: ActivityFlowNode[];
-	edges: Edge<FlowEdgeData>[];
+	edges: Edge[];
 	selectionById: Map<string, GraphSelection>;
 } => {
 	const root: LayoutTreeNode = {
@@ -292,7 +326,7 @@ const buildGraph = (
 	layoutTree(root);
 
 	const nodes: ActivityFlowNode[] = [];
-	const edges: Edge<FlowEdgeData>[] = [];
+	const edges: Edge[] = [];
 	const selectionById = new Map<string, GraphSelection>();
 
 	const visit = (node: LayoutTreeNode) => {
@@ -309,11 +343,7 @@ const buildGraph = (
 				id: `${node.id}->${child.id}`,
 				source: node.id,
 				target: child.id,
-				type: "flow",
-				data: edgeDataForStatus(child.edgeStatus),
-				animated: Boolean(
-					child.edgeStatus && isActiveStatus(child.edgeStatus),
-				),
+				...edgeStyleForStatus(child.edgeStatus),
 			});
 			visit(child);
 		}
@@ -325,19 +355,18 @@ const buildGraph = (
 
 // CUSTOM NODE
 
-/** The chart slot each kind of node takes; a tool has none and stays muted. */
-const NODE_KIND_TONES: Record<NodeKind, FlowTone | undefined> = {
-	room: "chart-1",
-	run: "chart-2",
-	subagent: "chart-3",
-	tool: undefined,
+const NODE_KIND_STYLES: Record<NodeKind, string> = {
+	room: "border-primary/40 bg-primary/10",
+	run: "border-primary/50 bg-card shadow-sm",
+	subagent: "border-border bg-card",
+	tool: "border-dashed border-border bg-muted/60",
 };
 
 const NODE_KIND_ICONS: Record<NodeKind, ReactNode> = {
-	room: <MessageSquare />,
-	run: <Bot />,
-	subagent: <Bot />,
-	tool: <Wrench />,
+	room: <MessageSquare className="size-4 shrink-0 text-primary" />,
+	run: <Bot className="size-4 shrink-0 text-primary" />,
+	subagent: <Bot className="size-4 shrink-0 text-muted-foreground" />,
+	tool: <Wrench className="size-4 shrink-0 text-muted-foreground" />,
 };
 
 const NODE_KIND_TITLES: Record<NodeKind, string> = {
@@ -347,74 +376,82 @@ const NODE_KIND_TITLES: Record<NodeKind, string> = {
 	tool: "Tool",
 };
 
-/** The kit state a run's status draws: failed, running, or done. A tool call has none. */
-const flowStatusFor = (status: string | undefined): FlowStatus => {
-	if (!status) {
-		return "idle";
-	}
+const statusDotClass = (status: string): string => {
 	if (isFailureStatus(status)) {
-		return "failed";
+		return "bg-destructive";
 	}
-	return isActiveStatus(status) ? "running" : "done";
+	if (isActiveStatus(status)) {
+		return "bg-blue-500";
+	}
+	return "bg-green-600";
 };
 
 const ActivityGraphNode = ({ data, selected }: NodeProps<ActivityFlowNode>) => {
-	const details = [data.status, data.duration, data.sublabel]
-		.filter(Boolean)
-		.join(" · ");
 	return (
-		<FlowNode
-			className="w-56"
-			icon={NODE_KIND_ICONS[data.kind]}
-			tone={NODE_KIND_TONES[data.kind]}
-			title={
-				<span
-					className={cn(data.kind === "tool" && "font-mono")}
-					title={data.label}
-				>
-					{data.label}
-				</span>
-			}
-			description={
-				<>
-					<span className="tracking-wide uppercase">
-						{NODE_KIND_TITLES[data.kind]}
-					</span>
-					{details ? ` · ${details}` : null}
-				</>
-			}
-			status={flowStatusFor(data.status)}
-			statusLabel={data.status}
-			selected={selected}
-			trailing={
-				typeof data.count === "number" ? (
-					<span className="bg-muted rounded-full px-1.5 text-xs font-medium">
-						{data.count}
-					</span>
-				) : undefined
-			}
-			data-kind={data.kind}
+		<div
+			className={cn(
+				"w-56 rounded-lg border px-3 py-2 transition-shadow",
+				NODE_KIND_STYLES[data.kind],
+				selected && "ring-2 ring-primary",
+			)}
 		>
-			<FlowHandle
+			<Handle
 				type="target"
 				position={Position.Left}
 				isConnectable={false}
+				className="!size-1.5 !border-none !bg-border"
 			/>
-			<FlowHandle
+			<div className="flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-wide">
+				{NODE_KIND_ICONS[data.kind]}
+				<span>{NODE_KIND_TITLES[data.kind]}</span>
+				{typeof data.count === "number" && (
+					<span className="ml-auto rounded-full bg-muted px-1.5 font-medium">
+						{data.count}
+					</span>
+				)}
+			</div>
+			<p
+				className={cn(
+					"mt-1 truncate text-xs",
+					data.kind === "tool" ? "font-mono" : "font-medium",
+				)}
+				title={data.label}
+			>
+				{data.label}
+			</p>
+			{(data.status || data.duration || data.sublabel) && (
+				<div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+					{data.status && (
+						<span className="flex items-center gap-1">
+							<span
+								className={cn(
+									"size-1.5 rounded-full",
+									statusDotClass(data.status),
+								)}
+							/>
+							{data.status}
+						</span>
+					)}
+					{data.duration && <span>{data.duration}</span>}
+					{data.sublabel && (
+						<span className="ml-auto max-w-[45%] truncate">
+							{data.sublabel}
+						</span>
+					)}
+				</div>
+			)}
+			<Handle
 				type="source"
 				position={Position.Right}
 				isConnectable={false}
+				className="!size-1.5 !border-none !bg-border"
 			/>
-		</FlowNode>
+		</div>
 	);
 };
 
 const nodeTypes = {
 	activity: ActivityGraphNode,
-};
-
-const edgeTypes = {
-	flow: FlowEdge,
 };
 
 // DETAIL PANEL
@@ -435,7 +472,7 @@ const CodeBlock = ({
 }) => (
 	<CodeContainer
 		className={cn(
-			"bg-muted overflow-auto text-xs",
+			"overflow-auto bg-muted text-xs",
 			fill ? "min-h-0" : "max-h-64",
 		)}
 	>
@@ -476,7 +513,7 @@ const buildTranscriptStepNodes = (run: AgentRunDetail): TreeNodeSpec[] => {
 			stepNodes.push({
 				id: message.messageId,
 				leadingIcon: <User className="size-3.5" />,
-				label: <span className="text-sm font-medium">You</span>,
+				label: <span className="font-medium text-sm">You</span>,
 				children: [
 					{
 						id: `${message.messageId}-text`,
@@ -510,7 +547,7 @@ const buildTranscriptStepNodes = (run: AgentRunDetail): TreeNodeSpec[] => {
 						{
 							id: `${message.messageId}-thinking-body`,
 							label: (
-								<p className="text-muted-foreground text-xs whitespace-pre-wrap">
+								<p className="whitespace-pre-wrap text-muted-foreground text-xs">
 									{thinkingPart.thinking}
 								</p>
 							),
@@ -553,9 +590,9 @@ const buildTranscriptStepNodes = (run: AgentRunDetail): TreeNodeSpec[] => {
 						id: `${call.id}-result`,
 						leadingIcon:
 							result.toolStatus === "error" ? (
-								<XCircle className="text-destructive size-3.5" />
+								<XCircle className="size-3.5 text-destructive" />
 							) : (
-								<CheckCircle2 className="text-success size-3.5" />
+								<CheckCircle2 className="size-3.5 text-green-600" />
 							),
 						label: (
 							<span className="text-muted-foreground text-xs">
@@ -597,7 +634,7 @@ const buildTranscriptStepNodes = (run: AgentRunDetail): TreeNodeSpec[] => {
 			stepNodes.push({
 				id: message.messageId,
 				leadingIcon: <Bot className="size-3.5" />,
-				label: <span className="text-sm font-medium">Assistant</span>,
+				label: <span className="font-medium text-sm">Assistant</span>,
 				children,
 			});
 			continue;
@@ -607,9 +644,11 @@ const buildTranscriptStepNodes = (run: AgentRunDetail): TreeNodeSpec[] => {
 			const textPart = message.parts.find((part) => part.type === "TEXT");
 			stepNodes.push({
 				id: message.messageId,
-				leadingIcon: <CheckCircle2 className="text-success size-3.5" />,
+				leadingIcon: (
+					<CheckCircle2 className="size-3.5 text-green-600" />
+				),
 				label: (
-					<span className="text-sm font-medium">Final answer</span>
+					<span className="font-medium text-sm">Final answer</span>
 				),
 				children: [
 					{
@@ -650,7 +689,7 @@ const StatusBadge = ({ status }: { status: string }) => (
 const MetaRow = ({ label, value }: { label: string; value?: string | null }) =>
 	value ? (
 		<div className="flex justify-between gap-4 text-xs">
-			<span className="text-muted-foreground shrink-0">{label}</span>
+			<span className="shrink-0 text-muted-foreground">{label}</span>
 			<span className="truncate font-mono" title={value}>
 				{value}
 			</span>
@@ -678,10 +717,10 @@ const RunDetailPanel = ({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex items-center justify-between gap-2">
-				<h6 className="text-sm font-semibold">{title}</h6>
+				<h6 className="font-semibold text-sm">{title}</h6>
 				<StatusBadge status={run.status} />
 			</div>
-			<div className="bg-muted/40 flex flex-col gap-1 rounded-lg border p-3">
+			<div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3">
 				<MetaRow label="Run ID" value={run.runId} />
 				<MetaRow label="Room" value={run.roomName || run.roomId} />
 				<MetaRow label="Model" value={info?.name ?? run.modelId} />
@@ -694,11 +733,11 @@ const RunDetailPanel = ({
 			</div>
 			{run.errorMessage && (
 				<div>
-					<p className="text-destructive mb-1 flex items-center gap-1 text-xs font-medium">
+					<p className="mb-1 flex items-center gap-1 font-medium text-destructive text-xs">
 						<XCircle className="size-3.5" />
 						Error
 					</p>
-					<p className="text-destructive text-xs whitespace-pre-wrap">
+					<p className="whitespace-pre-wrap text-destructive text-xs">
 						{run.errorMessage}
 					</p>
 				</div>
@@ -711,7 +750,7 @@ const RunDetailPanel = ({
 				<>
 					{run.input && (
 						<div>
-							<p className="text-muted-foreground mb-1 text-xs font-medium">
+							<p className="mb-1 font-medium text-muted-foreground text-xs">
 								Input
 							</p>
 							<Markdown className="text-sm">{run.input}</Markdown>
@@ -719,8 +758,8 @@ const RunDetailPanel = ({
 					)}
 					{run.finalText && (
 						<div>
-							<p className="text-muted-foreground mb-1 flex items-center gap-1 text-xs font-medium">
-								<CheckCircle2 className="text-success size-3.5" />
+							<p className="mb-1 flex items-center gap-1 font-medium text-muted-foreground text-xs">
+								<CheckCircle2 className="size-3.5 text-green-600" />
 								Final answer
 							</p>
 							<Markdown className="text-sm">
@@ -747,8 +786,8 @@ const SubroomDetailPanel = ({
 	run: SubagentRunNode;
 }) => (
 	<div className="flex flex-col gap-3">
-		<h6 className="text-sm font-semibold">Sub-agent room</h6>
-		<div className="bg-muted/40 flex flex-col gap-1 rounded-lg border p-3">
+		<h6 className="font-semibold text-sm">Sub-agent room</h6>
+		<div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3">
 			<MetaRow label="Name" value={run.roomName} />
 			<MetaRow label="Room ID" value={roomId} />
 			<MetaRow label="Sub-agent run" value={run.runId} />
@@ -782,7 +821,7 @@ const ToolDetailPanel = ({
 	return (
 		<div className={cn("flex flex-col gap-3", single && "h-full")}>
 			<div className="flex shrink-0 items-center justify-between gap-2">
-				<h6 className="font-mono text-sm font-semibold">{toolName}</h6>
+				<h6 className="font-mono font-semibold text-sm">{toolName}</h6>
 				<Badge variant="secondary">
 					{invocations.length}{" "}
 					{invocations.length === 1 ? "call" : "calls"}
@@ -801,14 +840,14 @@ const ToolDetailPanel = ({
 						)}
 					>
 						<div className="flex shrink-0 items-center justify-between gap-2">
-							<span className="text-muted-foreground text-xs font-medium">
+							<span className="font-medium text-muted-foreground text-xs">
 								Call {idx + 1}
 							</span>
 							{result &&
 								(result.toolStatus === "error" ? (
-									<XCircle className="text-destructive size-3.5" />
+									<XCircle className="size-3.5 text-destructive" />
 								) : (
-									<CheckCircle2 className="text-success size-3.5" />
+									<CheckCircle2 className="size-3.5 text-green-600" />
 								))}
 						</div>
 						<CodeBlock
@@ -846,8 +885,8 @@ const RoomDetailPanel = ({
 	runs: RoomRunDetail[];
 }) => (
 	<div className="flex flex-col gap-3">
-		<h6 className="text-sm font-semibold">Room</h6>
-		<div className="bg-muted/40 flex flex-col gap-1 rounded-lg border p-3">
+		<h6 className="font-semibold text-sm">Room</h6>
+		<div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-3">
 			<MetaRow label="Name" value={roomName} />
 			<MetaRow label="Room ID" value={roomId} />
 			<MetaRow label="Runs" value={String(runs.length)} />
@@ -868,15 +907,15 @@ const RoomDetailPanel = ({
 );
 
 const LEGEND_ITEMS: { label: string; className: string }[] = [
-	{ label: "Success", className: "border-t-2 border-success" },
+	{ label: "Success", className: "border-t-2 border-[#16a34a]" },
+	{ label: "Failed", className: "border-t-2 border-[#dc2626] border-dashed" },
 	{
-		label: "Failed",
-		className: "border-t-2 border-destructive border-dashed",
+		label: "Running",
+		className: "border-t-2 border-[#3b82f6] border-dashed",
 	},
-	{ label: "Running", className: "border-t-2 border-ring border-dashed" },
 	{
 		label: "Tool call",
-		className: "border-t-2 border-muted-foreground border-dashed",
+		className: "border-t-2 border-[#9ca3af] border-dotted",
 	},
 ];
 
@@ -918,6 +957,9 @@ export const AgentRunGraph = ({
 	engineInfo = {},
 	isReadOnly = false,
 }: AgentRunGraphProps) => {
+	const { resolvedTheme } = useTheme();
+	const isDarkTheme = resolvedTheme === "dark";
+
 	const { nodes, edges, selectionById } = useMemo(
 		() => buildGraph(roomId, roomName, runs, engineInfo),
 		[roomId, roomName, runs, engineInfo],
@@ -1057,16 +1099,16 @@ export const AgentRunGraph = ({
 			className={cn(
 				"flex overflow-hidden border",
 				isFullscreen
-					? "bg-background fixed inset-0 z-50"
+					? "fixed inset-0 z-50 bg-background"
 					: "h-[600px] rounded-xl",
 			)}
 		>
 			<div className="relative min-w-0 flex-1">
-				<FlowCanvas
+				<ReactFlow
 					nodes={nodes}
 					edges={edges}
 					nodeTypes={nodeTypes}
-					edgeTypes={edgeTypes}
+					colorMode={isDarkTheme ? "dark" : "light"}
 					fitView={true}
 					fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
 					nodesConnectable={false}
@@ -1074,19 +1116,18 @@ export const AgentRunGraph = ({
 					proOptions={{ hideAttribution: true }}
 					onNodeClick={(_event, node) => setSelectedNodeId(node.id)}
 					onPaneClick={() => setSelectedNodeId("room-root")}
-					showControls
-					className="rounded-none border-0 shadow-none"
-				/>
-				<div
-					className={cn(
-						surfaceVariants({ material: "popover" }),
-						"absolute top-3 left-3 z-10 flex flex-col gap-1.5 rounded-xl p-2",
-					)}
 				>
+					<Background gap={16} />
+					<Controls
+						showInteractive={false}
+						className="rounded-md border border-border bg-card text-foreground shadow-sm"
+					/>
+				</ReactFlow>
+				<div className="absolute top-2 left-2 z-10 flex flex-col gap-1.5 rounded-md border bg-card/95 p-2 shadow-sm backdrop-blur">
 					{LEGEND_ITEMS.map((item) => (
 						<div
 							key={item.label}
-							className="text-muted-foreground flex items-center gap-2 text-xs"
+							className="flex items-center gap-2 text-[10px] text-muted-foreground"
 						>
 							<span className={cn("w-6", item.className)} />
 							{item.label}
@@ -1094,28 +1135,25 @@ export const AgentRunGraph = ({
 					))}
 				</div>
 				<div className="absolute top-2 right-2 z-10 flex gap-1.5">
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									aria-label={
-										isFullscreen
-											? "Exit full screen"
-											: "Full screen"
-									}
-									variant="secondary"
-									size="icon-sm"
-									onClick={() =>
-										setIsFullscreen((prev) => !prev)
-									}
-								/>
-							}
-						>
-							{isFullscreen ? (
-								<Minimize2 className="size-4" />
-							) : (
-								<Maximize2 className="size-4" />
-							)}
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<Button
+								aria-label={
+									isFullscreen
+										? "Exit full screen"
+										: "Full screen"
+								}
+								variant="outline"
+								size="icon-sm"
+								className="bg-card/95 shadow-sm backdrop-blur"
+								onClick={() => setIsFullscreen((prev) => !prev)}
+							>
+								{isFullscreen ? (
+									<Minimize2 className="size-4" />
+								) : (
+									<Maximize2 className="size-4" />
+								)}
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -1124,28 +1162,25 @@ export const AgentRunGraph = ({
 							{isFullscreen ? "Exit full screen" : "Full screen"}
 						</TooltipContent>
 					</Tooltip>
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									aria-label={
-										isPanelOpen
-											? "Hide details panel"
-											: "Show details panel"
-									}
-									variant="secondary"
-									size="icon-sm"
-									onClick={() =>
-										setIsPanelOpen((prev) => !prev)
-									}
-								/>
-							}
-						>
-							{isPanelOpen ? (
-								<PanelRightClose className="size-4" />
-							) : (
-								<PanelRightOpen className="size-4" />
-							)}
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<Button
+								aria-label={
+									isPanelOpen
+										? "Hide details panel"
+										: "Show details panel"
+								}
+								variant="outline"
+								size="icon-sm"
+								className="bg-card/95 shadow-sm backdrop-blur"
+								onClick={() => setIsPanelOpen((prev) => !prev)}
+							>
+								{isPanelOpen ? (
+									<PanelRightClose className="size-4" />
+								) : (
+									<PanelRightOpen className="size-4" />
+								)}
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent
 							sideOffset={4}
@@ -1159,7 +1194,7 @@ export const AgentRunGraph = ({
 				</div>
 			</div>
 			{isPanelOpen && (
-				<div className="bg-background flex w-[380px] shrink-0 flex-col border-l">
+				<div className="flex w-[380px] shrink-0 flex-col border-l bg-background">
 					<Tabs
 						value={detailTab}
 						onValueChange={(value) =>

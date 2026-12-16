@@ -1,6 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { Separator } from "@semoss/ui/separator";
+import { Separator } from "@semoss/ui/next";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -52,7 +52,7 @@ export const DividerBlock: BlockComponent = observer(({ id }) => {
 							orientation={data.orientation}
 							className={isVertical ? "h-full" : ""}
 						/>
-						<span className="text-muted-foreground text-sm whitespace-nowrap">
+						<span className="whitespace-nowrap text-muted-foreground text-sm">
 							{data.text}
 						</span>
 						<Separator

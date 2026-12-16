@@ -7,10 +7,14 @@ import {
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+} from "@semoss/ui/next";
 import {
 	type PptxTemplateFile,
 	usePptxTemplateFiles,
@@ -92,28 +96,26 @@ export function PptxTemplateSelect({
 					if (!next) setSearch("");
 				}}
 			>
-				<PopoverTrigger
-					render={
-						<button
-							id={triggerId}
-							type="button"
-							role="combobox"
-							aria-expanded={open}
-							disabled={disabled}
-							className="border-input bg-control ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-full border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-						/>
-					}
-				>
-					<span className="flex-1 truncate text-left">
-						{value || (
-							<span className="text-muted-foreground">
-								Select a template…
-							</span>
-						)}
-					</span>
-					<ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+				<PopoverTrigger asChild>
+					<button
+						id={triggerId}
+						type="button"
+						role="combobox"
+						aria-expanded={open}
+						disabled={disabled}
+						className="border-input bg-background ring-offset-background focus:ring-ring flex h-9 w-full items-center rounded-md border px-3 py-2 text-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+					>
+						<span className="flex-1 truncate text-left">
+							{value || (
+								<span className="text-muted-foreground">
+									Select a template…
+								</span>
+							)}
+						</span>
+						<ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+					</button>
 				</PopoverTrigger>
-				<PopoverContent className="w-[var(--anchor-width)] min-w-64 p-0">
+				<PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-64 p-0">
 					<Command shouldFilter={false}>
 						<CommandInput
 							placeholder="Search templates…"
@@ -186,7 +188,7 @@ export function PptxTemplateSelect({
 											{value === file.path && (
 												<CheckIcon
 													strokeWidth={3}
-													className="text-ring ms-2 size-4 shrink-0"
+													className="text-primary ms-2 size-4 shrink-0"
 												/>
 											)}
 										</CommandItem>

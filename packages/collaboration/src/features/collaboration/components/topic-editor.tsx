@@ -1,24 +1,22 @@
 import { type RefObject, useId } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Form,
 	FormInput,
 	FormSelect,
 	FormTextarea,
+	SelectItem,
+	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
-import { SelectItem } from "@semoss/ui/select";
-import { toast } from "@semoss/ui/toast";
+} from "@semoss/ui/next";
 import type { Topic } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 
@@ -64,7 +62,10 @@ export function TopicEditor({
 		>
 			<DialogContent
 				className="max-h-dvh overflow-y-auto"
-				finalFocus={() => returnFocusRef.current}
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					returnFocusRef.current?.focus();
+				}}
 			>
 				<DialogHeader>
 					<DialogTitle>
@@ -100,13 +101,11 @@ export function TopicEditor({
 								values.description !== topic.description ||
 								accountId !== topic.accountId)
 						)
-							toast.add({
-								type: "success",
-								title: "Topic saved",
+							toast.success("Topic saved", {
 								description:
 									"Other conversations may fit it now.",
-								actionProps: {
-									children: "Find conversations",
+								action: {
+									label: "Find conversations",
 									onClick: onFindConversations,
 								},
 							});

@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MembersTableProps } from "@semoss/shared";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { RoutineShareDialog } from "./routine-share-dialog";
 
 // one actions object, as the provider gives
@@ -124,7 +124,7 @@ it("keeps the documents box off, with the reason, while it reads and when the ro
 	);
 	renderDialog();
 
-	expect(box()).toHaveAttribute("aria-disabled", "true");
+	expect(box()).toBeDisabled();
 	expect(box()).not.toBeChecked();
 	expect(box()).toHaveAccessibleDescription("Checking its documents…");
 
@@ -135,7 +135,7 @@ it("keeps the documents box off, with the reason, while it reads and when the ro
 			"This routine has no reference documents. Add them in Setup to share them.",
 		),
 	);
-	expect(box()).toHaveAttribute("aria-disabled", "true");
+	expect(box()).toBeDisabled();
 	expect(box()).not.toBeChecked();
 });
 
@@ -148,7 +148,7 @@ it("names the documents, and with nobody named yet keeps the tick here until it 
 	const { user } = renderDialog();
 	await screen.findByText("People: 0");
 
-	expect(box()).not.toHaveAttribute("aria-disabled", "true");
+	expect(box()).toBeEnabled();
 	expect(box()).not.toBeChecked();
 	expect(box()).toHaveAccessibleDescription(
 		"Each person gets their own copy of Rate card.pdf, Client list.xlsx, Tone guide.docx and 2 more.",
@@ -208,15 +208,13 @@ it("shows the answer the server holds once people are named, and saves a change 
 	);
 	// no second change while the first is on its way
 	expect(box()).not.toBeChecked();
-	expect(box()).toHaveAttribute("aria-disabled", "true");
+	expect(box()).toBeDisabled();
 	saved({
 		documents: false,
 		documentNames: ["Rate card.pdf"],
 		people: [SHARED_WITH_BO],
 	});
-	await waitFor(() =>
-		expect(box()).not.toHaveAttribute("aria-disabled", "true"),
-	);
+	await waitFor(() => expect(box()).toBeEnabled());
 	expect(box()).not.toBeChecked();
 });
 
@@ -226,7 +224,7 @@ it("puts the box back and says why when the change could not be saved", async ()
 		documentNames: ["Rate card.pdf"],
 		people: [SHARED_WITH_BO],
 	});
-	const error = vi.spyOn(toast, "add").mockReturnValue("toast");
+	const error = vi.spyOn(toast, "error").mockReturnValue(1);
 	api.shareRoutine.mockRejectedValue(
 		new Error("This routine is no longer yours"),
 	);
@@ -236,11 +234,10 @@ it("puts the box back and says why when the change could not be saved", async ()
 
 	await user.click(box());
 	await waitFor(() =>
-		expect(error).toHaveBeenCalledExactlyOnceWith({
-			type: "error",
-			title: "This routine is no longer yours",
-		}),
+		expect(error).toHaveBeenCalledExactlyOnceWith(
+			"This routine is no longer yours",
+		),
 	);
 	expect(box()).not.toBeChecked();
-	expect(box()).not.toHaveAttribute("aria-disabled", "true");
+	expect(box()).toBeEnabled();
 });

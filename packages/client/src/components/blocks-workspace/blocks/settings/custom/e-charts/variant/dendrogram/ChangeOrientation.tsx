@@ -5,14 +5,14 @@ import {
 	type EchartVisualizationBlockDef,
 	getValueByPath,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 interface ChangeOrientationProps {
@@ -91,10 +91,6 @@ export const ChangeOrientation = observer(({ id }: ChangeOrientationProps) => {
 					Select Orientation
 				</span>
 				<Select
-					items={[
-						{ value: "LR", label: "Horizontal" },
-						{ value: "TB", label: "Vertical" },
-					]}
 					value={orientationData}
 					onValueChange={(val) => setOrientationData(val)}
 				>

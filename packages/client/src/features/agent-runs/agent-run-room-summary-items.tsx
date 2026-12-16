@@ -41,7 +41,7 @@ export const agentRunRoomSummaryItems = (
 					/>
 					<span className="flex min-w-0 flex-col">
 						<span
-							className="truncate text-sm font-medium"
+							className="truncate font-medium text-sm"
 							title={agentLabel}
 						>
 							{agentLabel}

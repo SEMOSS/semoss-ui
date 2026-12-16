@@ -1,7 +1,6 @@
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
-import { Input } from "@semoss/ui/input";
-import { cn } from "@semoss/ui/utils";
+import { cn, Input } from "@semoss/ui/next";
 
 interface PanelSearchProps {
 	value: string;
@@ -30,7 +29,7 @@ export const PanelSearch = ({
 }: PanelSearchProps) => {
 	return (
 		<div className={cn("relative min-w-0 flex-1", className)}>
-			<Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+			<Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 size-4 text-muted-foreground" />
 			<Input
 				placeholder={placeholder}
 				className={cn("w-full pl-9", trailing && "pr-10")}
@@ -39,7 +38,7 @@ export const PanelSearch = ({
 				data-testid={dataTestId}
 			/>
 			{trailing && (
-				<div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center">
+				<div className="-translate-y-1/2 absolute top-1/2 right-2 flex items-center">
 					{trailing}
 				</div>
 			)}

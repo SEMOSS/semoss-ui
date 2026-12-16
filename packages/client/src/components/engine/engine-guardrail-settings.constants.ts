@@ -5,7 +5,7 @@ import { isRecord } from "@semoss/utility/object";
  * guardrail proxy via GetEngineGuardrailConfig / UpdateEngineGuardrailConfig.
  */
 
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import {
 	collectGuardrailHitLimitIssues,
 	type GuardrailHitLimitFormValue,

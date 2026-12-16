@@ -43,7 +43,7 @@ export const ToolboxRow = ({
 			icon={
 				<HammerIcon
 					aria-hidden
-					className="text-muted-foreground size-4 shrink-0"
+					className="size-4 shrink-0 text-muted-foreground"
 				/>
 			}
 			count={status === "ready" ? tools.length : undefined}

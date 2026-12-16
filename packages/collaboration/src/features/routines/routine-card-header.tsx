@@ -1,8 +1,12 @@
 import { Check, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { CardDescription, CardHeader, CardTitle } from "@semoss/ui/card";
-import { H2 } from "@semoss/ui/typography";
+import {
+	Badge,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+	H2,
+} from "@semoss/ui/next";
 import type { RoutineStatus } from "./routine-schema";
 
 type RoutineCardHeaderProps = {
@@ -45,29 +49,30 @@ export function RoutineCardHeader({
 			? "Paused"
 			: "Not enabled";
 	return (
-		// the board's header: the 40px agent, its name with the status badge, the summary under them, the save state at the end
-		<CardHeader className="flex items-start gap-3 border-b pt-4">
-			{Icon ? (
-				// a 40px disc in a chart tint
-				<span className="bg-chart-5/15 text-chart-5 grid size-10 shrink-0 place-items-center rounded-full">
-					<Icon className="size-5" aria-hidden="true" />
-				</span>
-			) : (
-				<div className="size-10 shrink-0">{avatar}</div>
-			)}
-			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+		<CardHeader className="gap-3 border-b py-6">
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div className="flex min-w-0 items-center gap-3">
+					{Icon ? (
+						<Icon
+							className="size-5 shrink-0 text-muted-foreground"
+							aria-hidden="true"
+						/>
+					) : (
+						<div className="size-10 shrink-0">{avatar}</div>
+					)}
 					<CardTitle>
-						<H2 className="text-lg font-medium">{title}</H2>
+						<H2 className="font-medium text-xl">{title}</H2>
 					</CardTitle>
-					<Badge variant={routine.enabled ? "success" : "secondary"}>
+				</div>
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<Badge variant={routine.enabled ? "outline" : "secondary"}>
 						{routine.enabled && <Check aria-hidden="true" />}
 						{status}
 					</Badge>
+					{saveStatus}
 				</div>
-				<CardDescription>{description}</CardDescription>
 			</div>
-			{saveStatus}
+			<CardDescription>{description}</CardDescription>
 		</CardHeader>
 	);
 }

@@ -1,23 +1,22 @@
 import { Search, Users } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Spinner } from "@semoss/ui/spinner";
-import {
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
+	useDebouncedValue,
+} from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import type { TeamSummary } from "@/api/teams";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
@@ -133,7 +132,7 @@ export const TeamList = ({
 				</Alert>
 			) : null}
 
-			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+			<div className="overflow-hidden rounded-lg border">
 				<div className="overflow-x-auto">
 					<Table>
 						<TableHeader>
@@ -169,11 +168,11 @@ export const TeamList = ({
 										<TableCell className="max-w-0 pl-4">
 											<Link
 												to={getTeamPath(team)}
-												className="text-foreground block truncate font-medium hover:underline focus-visible:underline"
+												className="block truncate font-medium text-foreground hover:underline focus-visible:underline"
 											>
 												{team.id}
 											</Link>
-											<p className="text-muted-foreground truncate text-sm">
+											<p className="truncate text-muted-foreground text-sm">
 												{team.description ||
 													"No description"}
 											</p>
@@ -194,7 +193,7 @@ export const TeamList = ({
 												) : (
 													<span className="inline-flex items-center gap-1.5">
 														<Users
-															className="text-muted-foreground size-4"
+															className="size-4 text-muted-foreground"
 															aria-hidden
 														/>
 														{team.memberCount}
@@ -209,12 +208,12 @@ export const TeamList = ({
 											</TableCell>
 										) : null}
 										{shows("created") ? (
-											<TableCell className="text-muted-foreground hidden w-36 whitespace-nowrap md:table-cell">
+											<TableCell className="hidden w-36 whitespace-nowrap text-muted-foreground md:table-cell">
 												{formatTeamDate(team.dateAdded)}
 											</TableCell>
 										) : null}
 										{shows("managerSince") ? (
-											<TableCell className="text-muted-foreground hidden w-36 whitespace-nowrap sm:table-cell">
+											<TableCell className="hidden w-36 whitespace-nowrap text-muted-foreground sm:table-cell">
 												{formatTeamDate(
 													team.managerSince,
 												)}
@@ -234,14 +233,14 @@ export const TeamList = ({
 										className="h-40"
 									>
 										{isLoading ? (
-											<p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
+											<p className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
 												<Spinner />
 												Loading teams...
 											</p>
 										) : error ? null : (
-											<div className="flex flex-col items-center gap-2 text-center whitespace-normal">
+											<div className="flex flex-col items-center gap-2 text-center">
 												<Users
-													className="text-muted-foreground size-5"
+													className="size-5 text-muted-foreground"
 													aria-hidden
 												/>
 												<p className="font-medium">
@@ -249,7 +248,7 @@ export const TeamList = ({
 														? "No teams match that search"
 														: emptyTitle}
 												</p>
-												<p className="text-muted-foreground max-w-md text-sm">
+												<p className="max-w-md text-muted-foreground text-sm">
 													{hasSearch
 														? "Try a different name."
 														: emptyDescription}
@@ -275,7 +274,7 @@ export const TeamList = ({
 					</Table>
 				</div>
 				<TablePagination
-					className="border-edge border-t px-4 py-3"
+					className="border-t px-4 py-3"
 					startRow={pagination.startRow}
 					endRow={pagination.endRow}
 					totalCount={totalCount}

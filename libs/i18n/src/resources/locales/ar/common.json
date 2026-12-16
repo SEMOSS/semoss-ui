@@ -222,21 +222,5 @@
 		"lines_other": "{{count}} أسطر",
 		"images_one": "{{count}} صورة",
 		"images_other": "{{count}} صور"
-	},
-	"import": {
-		"advancedSettings": "الإعدادات المتقدمة",
-		"toggleAdvanced": "إظهار الإعدادات المتقدمة أو إخفاؤها",
-		"zipFile": "ملف Zip",
-		"dropFile": "أفلت ملفك هنا أو انقر للاستعراض",
-		"zipOnly": "ملفات ZIP فقط",
-		"uploadZip": "رفع ملف ZIP",
-		"newSkill": "مهارة جديدة",
-		"newSkillSubtitle": "اكتب تعليمات قابلة لإعادة الاستخدام يحمّلها الوكيل عندما تتطابق مهمة.",
-		"newNotebook": "دفتر جديد",
-		"newNotebookSubtitle": "أنشئ دفترًا قابلًا لإعادة الاستخدام لمعالجة البيانات وتحليلها.",
-		"newAutomation": "أتمتة جديدة",
-		"newAutomationSubtitle": "أنشئ سير عمل خاضعًا للحوكمة يربط بياناتك وأدواتك ونماذجك وتطبيقاتك.",
-		"removeTag": "إزالة {{tag}}",
-		"image": "صورة"
 	}
 }

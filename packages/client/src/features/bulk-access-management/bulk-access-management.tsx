@@ -14,17 +14,18 @@ import {
 	UsageLimitGuideButton,
 	useIsCurrentLogin,
 } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import type { TeamSummary } from "@/api/teams";
 import { AddGroupAccessDialog } from "@/features/group-access/add-group-access-dialog";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
@@ -52,6 +53,7 @@ import {
 	canSetUsageLimits,
 	describeChangeDetail,
 	describeModelLimitChange,
+	getLevelLabel,
 	getLimitBlockReason,
 	getSubjectKey,
 	type ModelLimitEntry,
@@ -457,14 +459,11 @@ export const BulkAccessManagement = ({
 		from: string,
 	) => {
 		if (copiedCount === 0) {
-			toast.add({ type: "info", title: `No one to copy from ${from}` });
+			toast.info(`No one to copy from ${from}`);
 			return;
 		}
 		if (count.added === 0 && count.conflicts === 0) {
-			toast.add({
-				type: "info",
-				title: `Everyone from ${from} already has this access`,
-			});
+			toast.info(`Everyone from ${from} already has this access`);
 			return;
 		}
 		const conflicts =
@@ -472,16 +471,14 @@ export const BulkAccessManagement = ({
 				? "1 already has different access; choose what to keep."
 				: `${count.conflicts} already have different access; choose what to keep.`;
 		if (count.added === 0) {
-			toast.add({ type: "success", title: `From ${from}, ${conflicts}` });
+			toast.success(`From ${from}, ${conflicts}`);
 			return;
 		}
-		toast.add({
-			type: "success",
-			title:
-				count.conflicts === 0
-					? `Added ${count.added} from ${from} to your changes.`
-					: `Added ${count.added} from ${from} to your changes. ${conflicts}`,
-		});
+		toast.success(
+			count.conflicts === 0
+				? `Added ${count.added} from ${from} to your changes.`
+				: `Added ${count.added} from ${from} to your changes. ${conflicts}`,
+		);
 	};
 
 	// the team is made right away; its members and its access wait for the batch
@@ -513,13 +510,11 @@ export const BulkAccessManagement = ({
 				? `New team, with ${memberCount} to add`
 				: "New team",
 		);
-		toast.add({
-			type: "success",
-			title:
-				members.length > 0
-					? `${team.id} was made. Its ${memberCount} and its Read-Only access are in your changes, and are saved when you apply them.`
-					: `${team.id} was made. Its Read-Only access is in your changes, and is saved when you apply them.`,
-		});
+		toast.success(
+			members.length > 0
+				? `${team.id} was made. Its ${memberCount} and its Read-Only access are in your changes, and are saved when you apply them.`
+				: `${team.id} was made. Its Read-Only access is in your changes, and is saved when you apply them.`,
+		);
 	};
 
 	/**
@@ -751,7 +746,6 @@ export const BulkAccessManagement = ({
 						</span>
 						<Select
 							value={addLevel}
-							items={levels}
 							disabled={!canAddPeople}
 							onValueChange={(value) => {
 								const option = levels.find(
@@ -771,7 +765,9 @@ export const BulkAccessManagement = ({
 								aria-label="Access for the people you add"
 								className="w-40"
 							>
-								<SelectValue />
+								<SelectValue>
+									{getLevelLabel(addLevel)}
+								</SelectValue>
 							</SelectTrigger>
 							<SelectContent>
 								{levels.map((option) => (
@@ -958,13 +954,11 @@ export const BulkAccessManagement = ({
 					setNewTeamMembers([]);
 					// the rows picked are gone from the list until the access is read again
 					setSelectedKeys(new Set());
-					toast.add({
-						type: "success",
-						title:
-							result.changes === 1
-								? "1 change was saved"
-								: `${result.changes} changes were saved`,
-					});
+					toast.success(
+						result.changes === 1
+							? "1 change was saved"
+							: `${result.changes} changes were saved`,
+					);
 				}}
 				onLeaveOut={(blocked) => {
 					const leftOutMembers = new Set<string>();

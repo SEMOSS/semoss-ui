@@ -1,5 +1,4 @@
-import { Button } from "@semoss/ui/button";
-import { P } from "@semoss/ui/typography";
+import { Button, P } from "@semoss/ui/next";
 import type { TopicStage } from "./topic-flow";
 import { DOT, topicPeople } from "./topic-flow-utils";
 import { TopicProfileConflicts } from "./topic-profile-conflicts";
@@ -44,7 +43,7 @@ export function TopicDoneStage({
 				/>
 			)}
 			{keys.length === 0 ? (
-				<P className="text-muted-foreground rounded-lg border p-4 text-sm">
+				<P className="rounded-lg border p-4 text-muted-foreground text-sm">
 					No topics are kept. You can add topics later in Settings.
 				</P>
 			) : (
@@ -74,7 +73,7 @@ export function TopicDoneStage({
 								key={key}
 								className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-2.5"
 							>
-								<P className="text-sm font-medium">
+								<P className="font-medium text-sm">
 									{value.name || "New topic"}
 								</P>
 								<P className="text-muted-foreground text-xs">

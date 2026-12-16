@@ -1,20 +1,18 @@
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Form,
 	FormInput,
 	FormTextarea,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
+} from "@semoss/ui/next";
 import {
 	getNewSmssKeyProblem,
 	type SmssVariableRow,
@@ -38,7 +36,6 @@ const createSchema = (row: SmssVariableRow | null, rows: SmssVariableRow[]) =>
 
 type SmssVariableValues = z.infer<ReturnType<typeof createSchema>>;
 
-/** Props for {@link SmssVariablesDialog}. */
 export interface SmssVariablesDialogProps {
 	/** The variable to edit, or null to add one */
 	row: SmssVariableRow | null;

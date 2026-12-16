@@ -2,8 +2,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useState } from "react";
 import { runPixel } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+import { Spinner, toast } from "@semoss/ui/next";
 import { ProjectView } from "@/components/project";
 import { PlatformMessages } from "@/components/shared";
 import { useProject } from "@/hooks";
@@ -34,17 +33,14 @@ export const SharePage = observer(() => {
 		runPixel(`LoadApp("${project.project_id}")`, "new")
 			.then((response) => {
 				if (!SHAREABLE_TYPES.has(project.project_type)) {
-					toast.add({
-						title: "This project type cannot be shared.",
-						type: "error",
-					});
+					toast.error("This project type cannot be shared.");
 					navigate("/");
 					return;
 				}
 				setInsightId(response.insightId);
 			})
 			.catch((e) => {
-				toast.add({ title: e.message, type: "error" });
+				toast.error(e.message);
 				navigate("/");
 			});
 	}, [project.project_id]);

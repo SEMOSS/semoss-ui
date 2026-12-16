@@ -4,19 +4,23 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	H4,
+	Muted,
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, Muted } from "@semoss/ui/typography";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
@@ -141,8 +145,8 @@ export const EngineEnginesTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
-				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
+			<div className="border-border rounded-xl border">
+				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
 					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
 						<div className="flex flex-wrap items-center gap-2">
 							<H4 id={headingId}>
@@ -182,7 +186,10 @@ export const EngineEnginesTable = ({
 						</Button>
 					) : null}
 				</div>
-				<Table aria-labelledby={headingId}>
+				<Table
+					className="bg-background rounded-b-xl"
+					aria-labelledby={headingId}
+				>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">Engine</TableHead>
@@ -274,28 +281,24 @@ export const EngineEnginesTable = ({
 										{canChangeEngines ? (
 											<TableCell className="px-4 text-center">
 												<Tooltip>
-													<TooltipTrigger
-														render={
-															<Button
-																type="button"
-																variant="ghost"
-																size="icon-sm"
-																disabled={
-																	isBusy
-																}
-																aria-label={`Remove access for ${name}`}
-																onClick={() =>
-																	changes.openRemove(
-																		row,
-																	)
-																}
+													<TooltipTrigger asChild>
+														<Button
+															type="button"
+															variant="ghost"
+															size="icon-sm"
+															disabled={isBusy}
+															aria-label={`Remove access for ${name}`}
+															onClick={() =>
+																changes.openRemove(
+																	row,
+																)
+															}
+														>
+															<Trash2
+																className="size-4"
+																aria-hidden
 															/>
-														}
-													>
-														<Trash2
-															className="size-4"
-															aria-hidden
-														/>
+														</Button>
 													</TooltipTrigger>
 													<TooltipContent>
 														Remove Access
@@ -385,12 +388,12 @@ export const EngineEnginesTable = ({
 					isRemoving={changes.isChanging}
 					onConfirm={changes.remove}
 					onCancel={changes.closeRemove}
-					finalFocus={() => {
+					onCloseAutoFocus={(event) => {
 						if (didRemoveRef.current) {
 							didRemoveRef.current = false;
-							return addButtonRef.current;
+							event.preventDefault();
+							addButtonRef.current?.focus();
 						}
-						return true;
 					}}
 				/>
 			) : null}

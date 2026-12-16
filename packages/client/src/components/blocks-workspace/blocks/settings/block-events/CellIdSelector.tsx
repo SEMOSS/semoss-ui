@@ -10,7 +10,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 
 interface CellIdSelectorProps {
 	control: Control<ListenerActions>;
@@ -31,10 +31,6 @@ export const CellIdSelector = ({
 			control={control}
 			render={({ field }) => (
 				<Select
-					items={cells.map((cell) => ({
-						value: cell.id,
-						label: state.getAlias(queryId, cell.id),
-					}))}
 					value={field.value || ""}
 					onValueChange={field.onChange}
 				>

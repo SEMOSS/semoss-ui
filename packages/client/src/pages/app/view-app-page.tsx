@@ -18,11 +18,13 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Button,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { setProjectFavorite } from "@/api";
 import { ShareAppDialog } from "@/components/ui/share/share-app-dialog";
 import { useNavigate } from "@/hooks/useNavigate";
@@ -41,7 +43,7 @@ import { NavbarHeader, NavbarLeft, NavbarRight } from "../../components/shared";
 
 const AppViewLoadingState = () => {
 	return (
-		<div className="bg-background/50 absolute inset-0 z-[1501] flex items-center justify-center">
+		<div className="absolute inset-0 z-[1501] flex items-center justify-center bg-background/50">
 			<Spinner className="size-4" />
 		</div>
 	);
@@ -60,10 +62,9 @@ export const ViewAppPage = observer(() => {
 		setBookmarked(status);
 		setProjectFavorite(project.project_id, status)
 			.then(() => {
-				toast.add({
-					title: `Project ${bookmarked ? "unbookmarked" : "bookmarked"}`,
-					type: "success",
-				});
+				toast.success(
+					`Project ${bookmarked ? "unbookmarked" : "bookmarked"}`,
+				);
 				return;
 			})
 			.catch((err) => {
@@ -86,7 +87,7 @@ export const ViewAppPage = observer(() => {
 				setBookmarked(Boolean(project.project_favorite));
 			})
 			.catch((e) => {
-				toast.add({ title: e.message, type: "error" });
+				toast.error(e.message);
 				navigate("/");
 			});
 	}, [project.project_id]);
@@ -103,8 +104,10 @@ export const ViewAppPage = observer(() => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink render={<Link to={catalog.path} />}>
-								{catalog.name} Catalog
+							<BreadcrumbLink asChild>
+								<Link to={catalog.path}>
+									{catalog.name} Catalog
+								</Link>
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -125,54 +128,49 @@ export const ViewAppPage = observer(() => {
 				</Breadcrumb>
 			</NavbarLeft>
 			<NavbarRight>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={"Details"}
-								variant="ghost"
-								size="icon"
-								data-testid={"settings"}
-								render={<Link to={`..`} />}
-								nativeButton={false}
-							/>
-						}
-					>
-						<InfoIcon className="size-4" />
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							aria-label={"Details"}
+							variant="ghost"
+							size="icon"
+							data-testid={"settings"}
+							asChild
+						>
+							<Link to={`..`}>
+								<InfoIcon className="size-4" />
+							</Link>
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent>Details</TooltipContent>
 				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={"Bookmark App"}
-								variant="ghost"
-								size="icon"
-								onClick={() => handleBookmark(!bookmarked)}
-								data-testid={"viewAppPage-bookmark-btn"}
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							aria-label={"Bookmark App"}
+							variant="ghost"
+							size="icon"
+							onClick={() => handleBookmark(!bookmarked)}
+							data-testid={"viewAppPage-bookmark-btn"}
+						>
+							<Bookmark
+								className={`size-4 ${bookmarked ? "fill-primary text-primary" : ""}`}
 							/>
-						}
-					>
-						<Bookmark
-							className={`size-4 ${bookmarked ? "fill-primary text-primary" : ""}`}
-						/>
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent>Bookmark App</TooltipContent>
 				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={"Share App"}
-								variant="ghost"
-								size="icon"
-								onClick={() => setIsShareOpen(true)}
-								data-testid={"viewAppPage-share-btn"}
-							/>
-						}
-					>
-						<Share2 className="size-4" />
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							aria-label={"Share App"}
+							variant="ghost"
+							size="icon"
+							onClick={() => setIsShareOpen(true)}
+							data-testid={"viewAppPage-share-btn"}
+						>
+							<Share2 className="size-4" />
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent>Share App</TooltipContent>
 				</Tooltip>
@@ -181,11 +179,12 @@ export const ViewAppPage = observer(() => {
 						variant="default"
 						size="sm"
 						data-testid={"viewAppPage-edit-btn"}
-						render={<Link to={`../edit`} />}
-						nativeButton={false}
+						asChild
 					>
-						<Pencil className="mr-1 size-4" />
-						Edit
+						<Link to={`../edit`}>
+							<Pencil className="mr-1 size-4" />
+							Edit
+						</Link>
 					</Button>
 				)}
 			</NavbarRight>

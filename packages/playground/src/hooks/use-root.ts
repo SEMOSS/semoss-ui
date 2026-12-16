@@ -4,8 +4,8 @@ import { RootContext } from "@/contexts";
 /**
  * Get the root store.
  *
- * @deprecated Read the theme with `usePlatformTheme<"playground">()` from
- * `@semoss/shared`. Kept until the playground's stores move off
+ * @deprecated Read the theme with `usePlaygroundTheme()` from
+ * `@/hooks/use-playground-theme`. Kept until the playground's stores move off
  * MobX.
  */
 export const useRoot = () => {

@@ -5,10 +5,9 @@ import {
 	useTranslation,
 } from "@semoss/i18n";
 import { Env, InsightProvider } from "@semoss/sdk/react";
-import { ThemeProvider } from "@semoss/ui/theme-provider";
-import { Toaster } from "@semoss/ui/toast";
+import { LoginPage } from "@semoss/shared";
+import { ThemeProvider, Toaster } from "@semoss/ui/next";
 import { EmbedTerminal } from "./components/embed-terminal/embed-terminal";
-import { LoginGate } from "./components/login-gate/login-gate";
 
 // The server writes MODULE into index.html (semoss-env tag, read when the SDK
 // loads) and it always wins; .env, then "/Monolith", cover a page without one.
@@ -26,11 +25,11 @@ export const i18nReady = i18nBuilder.ready;
 
 const Branding = () => {
 	const { t } = useTranslation("chrome");
-	return <div className="text-lg font-semibold">{t("branding")}</div>;
+	return <div className="font-semibold text-lg">{t("branding")}</div>;
 };
 
 /**
- * The standalone terminal. `LoginGate` gates on the SDK's session (started in
+ * The standalone terminal. `LoginPage` gates on the SDK's session (started in
  * main.tsx), so the terminal's insight is made only once the user signs in.
  */
 export const App = () => {
@@ -40,12 +39,12 @@ export const App = () => {
 				defaultTheme="light"
 				storageKey="smss-ui-theme-terminal"
 			>
-				<LoginGate branding={<Branding />}>
+				<LoginPage branding={<Branding />}>
 					<InsightProvider>
 						<EmbedTerminal />
 					</InsightProvider>
-				</LoginGate>
-				<Toaster />
+				</LoginPage>
+				<Toaster position="top-center" closeButton />
 			</ThemeProvider>
 		</I18nextProvider>
 	);

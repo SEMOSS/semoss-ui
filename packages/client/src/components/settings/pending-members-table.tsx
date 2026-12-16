@@ -12,21 +12,24 @@ import {
 	denyProjectUserAccessRequest,
 } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { Collapsible, CollapsibleContent } from "@semoss/ui/collapsible";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import { Spinner } from "@semoss/ui/spinner";
 import {
+	Button,
+	Checkbox,
+	Collapsible,
+	CollapsibleContent,
+	H4,
+	P,
+	RadioGroup,
+	RadioGroupItem,
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { toast } from "@semoss/ui/toast";
-import { H4, P } from "@semoss/ui/typography";
+	toast,
+} from "@semoss/ui/next";
 import {
 	approveEngineUserAccessRequest,
 	denyEngineUserAccessRequest,
@@ -132,10 +135,7 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 			});
 
 			if (requests.length === 0) {
-				toast.add({
-					type: "warning",
-					title: `No permissions to change`,
-				});
+				toast.warning(`No permissions to change`);
 
 				return;
 			}
@@ -187,18 +187,12 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 				// trigger onChange
 				onChange();
 
-				toast.add({
-					type: "success",
-					title: "Successfully approved user permissions",
-				});
+				toast.success("Successfully approved user permissions");
 			} else {
-				toast.add({
-					type: "error",
-					title: `Error changing user permissions`,
-				});
+				toast.error(`Error changing user permissions`);
 			}
 		} catch (e) {
-			toast.add({ type: "error", title: String(e) });
+			toast.error(String(e));
 		}
 	};
 
@@ -216,10 +210,7 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 			});
 
 			if (requests.length === 0) {
-				toast.add({
-					type: "warning",
-					title: `No permissions to change`,
-				});
+				toast.warning(`No permissions to change`);
 
 				return;
 			}
@@ -276,18 +267,12 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 				// trigger onChange
 				onChange();
 
-				toast.add({
-					type: "success",
-					title: "Successfully denied user permissions",
-				});
+				toast.success("Successfully denied user permissions");
 			} else {
-				toast.add({
-					type: "error",
-					title: `Error changing user permissions`,
-				});
+				toast.error(`Error changing user permissions`);
 			}
 		} catch (e) {
-			toast.add({ type: "error", title: String(e) });
+			toast.error(String(e));
 		}
 	};
 
@@ -321,10 +306,10 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 	}`;
 
 	return (
-		<div className="flex w-full shrink-0 flex-col items-start gap-[25px]">
+		<div className="flex w-full shrink-0 flex-col items-start gap-[25px] rounded-xl border border-border">
 			<div className="flex flex-col items-start gap-5 self-stretch">
-				<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
-					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 self-stretch">
+				<div className="w-full rounded-xl border border-border">
+					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 self-stretch rounded-xl bg-background">
 						<div className="flex items-center gap-2.5 px-3 py-3 sm:px-6">
 							<H4 data-testid={"pendingMembers-section-title"}>
 								Pending Requests
@@ -333,13 +318,13 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 
 						<div className="flex min-w-0 flex-1 items-center px-2 py-2 sm:px-4">
 							<P
-								className="text-muted-foreground truncate text-sm font-medium"
+								className="truncate font-medium text-muted-foreground text-sm"
 								data-testid="pending-requests-count"
 							>
 								{pendingCountLabel}
 							</P>
 							{renderedMembers.length > 0 && (
-								<AlertCircle className="text-warning ml-2 size-5 shrink-0" />
+								<AlertCircle className="ml-2 size-5 shrink-0 text-orange-500" />
 							)}
 						</div>
 
@@ -421,9 +406,9 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 								<div>
 									{renderedMembers.length ? (
 										<div className="overflow-x-auto">
-											<Table className="mb-2">
+											<Table className="mb-2 bg-background">
 												<TableHeader>
-													<TableRow>
+													<TableRow className="bg-background">
 														<TableHead
 															className="w-12"
 															data-testid="pending-members-permission"
@@ -503,6 +488,7 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 																	key={
 																		member.ID
 																	}
+																	className="bg-background"
 																>
 																	<TableCell>
 																		<Checkbox
@@ -629,7 +615,7 @@ export const PendingMembersTable = (props: PendingMemberTableProps) => {
 																				}}
 																				data-testid="approve-pending-member-btn"
 																			>
-																				<Check className="text-success size-4" />
+																				<Check className="size-4 text-green-600" />
 																			</Button>
 																			<Button
 																				variant="ghost"
