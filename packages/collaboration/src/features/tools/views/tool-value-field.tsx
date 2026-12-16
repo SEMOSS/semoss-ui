@@ -1,16 +1,18 @@
 import { Plus, X } from "lucide-react";
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Field,
+	FieldError,
+	FieldLabel,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Textarea } from "@semoss/ui/textarea";
+	Textarea,
+} from "@semoss/ui/next";
 import {
 	readToolProperty,
 	type ToolArgumentError,
@@ -101,7 +103,7 @@ export function ToolValueField({
 				disabled={isDisabled}
 				className="min-w-0 space-y-2"
 			>
-				<legend className="mb-2 text-sm font-medium">
+				<legend className="mb-2 font-medium text-sm">
 					{label}
 					{isRequired ? " (required)" : ""}
 				</legend>
@@ -191,7 +193,7 @@ export function ToolValueField({
 				disabled={isDisabled}
 				className="min-w-0 space-y-3"
 			>
-				<legend className="mb-2 text-sm font-medium">{label}</legend>
+				<legend className="mb-2 font-medium text-sm">{label}</legend>
 				{names.map((key) => (
 					<ToolValueField
 						key={key}
@@ -250,18 +252,6 @@ export function ToolValueField({
 			</FieldLabel>
 			{choices ? (
 				<Select
-					items={[
-						{ value: "unset", label: "Not set" },
-						...choices.map((choice) => ({
-							value: `value:${choice}`,
-							label:
-								type === "boolean"
-									? choice === "true"
-										? "Yes"
-										: "No"
-									: choice || "Empty text",
-						})),
-					]}
 					value={
 						value === undefined ? "unset" : `value:${String(value)}`
 					}

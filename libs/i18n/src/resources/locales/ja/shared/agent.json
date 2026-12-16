@@ -35,10 +35,6 @@
 		"hooks": {
 			"title": "フック",
 			"description": "エージェントのライフサイクルの各時点で実行されるカスタム動作。"
-		},
-		"tools": {
-			"title": "ツール",
-			"description": "エージェントが呼び出せる組み込みツールとツールボックス。"
 		}
 	},
 	"about": {
@@ -73,14 +69,6 @@
 		"prompts": "プロンプトはありません。",
 		"subagents": "サブエージェントはありません。",
 		"hooks": "フックはありません。"
-	},
-	"emptyHint": {
-		"knowledge": "ドキュメントセットやデータベースを追加すると、エージェントがあなたのデータから回答できます。",
-		"toolboxes": "API または MCP サーバーを追加して、エージェントにツールを与えます。",
-		"skills": "タスクに一致したときにエージェントが読み込む再利用可能な指示を追加します。",
-		"prompts": "保存済みのプロンプトを追加すると、ワンクリックでチャットを始められます。",
-		"subagents": "このエージェントが作業を引き渡せるエージェントを追加します。",
-		"hooks": "ツール呼び出しの前後にコマンドを実行します（予算チェックなど）。"
 	},
 	"resource": {
 		"open": "{{name}} を開く",
@@ -183,16 +171,7 @@
 		"everyEvent": "すべてのイベント",
 		"noPixel": "pixel 式なし",
 		"remove": "{{label}} フックを削除",
-		"removeTooltip": "削除",
-		"events": {
-			"onRoomCreation": "ルームが作成されたとき。",
-			"beforeRun": "各実行の開始前。",
-			"afterAgentInit": "エージェントの起動後。",
-			"beforeTool": "各ツール呼び出しの前。",
-			"afterTool": "各ツール呼び出しの後。",
-			"afterRun": "各実行の終了後。",
-			"beforeAgentDeInit": "エージェントの終了前。"
-		}
+		"removeTooltip": "削除"
 	},
 	"form": {
 		"name": "名前",
@@ -207,31 +186,29 @@
 		"modelHelp": "未設定のままにするとルームのモデルを使用します。",
 		"picker": {
 			"cancel": "キャンセル",
-			"done": "完了",
-			"doneCount": "完了 ({{count}})"
+			"done": "完了"
 		},
 		"knowledge": {
 			"add": "ナレッジを追加",
-			"description": "このエージェントが検索できるドキュメントセットとデータベースを選択します。"
+			"description": "このエージェントが検索できるナレッジソースを選択します。ソースをクリックして追加または削除します。"
 		},
 		"toolboxes": {
 			"add": "ツールボックスを追加",
-			"description": "このエージェントが使える API と MCP サーバーを選択します。"
+			"description": "このエージェントが呼び出せるツールボックスを選択します。クリックして追加または削除します。"
 		},
 		"skills": {
 			"add": "スキルを追加",
-			"description": "このエージェントが読み込める再利用可能な指示を選択します。"
+			"description": "このエージェントが読み込める再利用可能なスキルを選択します。スキルをクリックして追加または削除します。"
 		},
 		"prompts": {
 			"add": "プロンプトを追加",
-			"description": "このエージェントとチャットする人に表示するスタータープロンプトを選択します。"
+			"description": "このエージェントが提供する設定済みのプロンプトを選択します。プロンプトにチェックを入れて追加します。"
 		},
 		"subagents": {
 			"add": "サブエージェントを追加",
 			"searchPlaceholder": "エージェントを検索...",
 			"noneToAdd": "追加できる他のエージェントはありません。",
-			"noMatch": "検索に一致するエージェントはありません。",
-			"description": "このエージェントが作業を引き渡せるエージェントを選択します。"
+			"noMatch": "検索に一致するエージェントはありません。"
 		},
 		"builtInTools": {
 			"enable": "エージェントの組み込みツールを有効にする",
@@ -246,126 +223,5 @@
 			"add": "フックを追加"
 		},
 		"createSettingsFailed": "エージェントは作成されましたが、一部の設定を保存できませんでした。エージェントの編集ページを開いて再度お試しください。"
-	},
-	"automation": {
-		"addStep": {
-			"title": "ステップを追加",
-			"description": "このオートメーションのステップを選択してください。",
-			"loopTitle": "ループステップを追加",
-			"loopDescription": "ループに含めるアクションを選択してください。",
-			"search": "ステップを検索",
-			"empty": "検索に一致するステップはありません。",
-			"categories": {
-				"trigger": "トリガー",
-				"database": "データベース",
-				"model": "AIモデル",
-				"agent": "エージェント",
-				"storage": "ストレージ",
-				"data": "データ",
-				"vector": "ベクター",
-				"function": "関数",
-				"app": "アプリ",
-				"control": "フロー制御",
-				"developer": "開発者"
-			},
-			"afterTitle": "{{step}} の後にステップを追加"
-		},
-		"inspector": {
-			"title": "インスペクター",
-			"panels": "インスペクターのパネル",
-			"assistant": "アシスタント",
-			"viewOnly": "表示のみ",
-			"deleteStep": "ステップを削除",
-			"done": "完了",
-			"close": "パネルを閉じる"
-		},
-		"runPanel": {
-			"views": "実行パネルの表示",
-			"details": "実行の詳細",
-			"history": "実行履歴",
-			"live": "ライブ実行",
-			"latest": "最新の実行",
-			"viewOnCanvas": "キャンバスで表示",
-			"empty": "結果を報告したアクションはまだありません。",
-			"iterations": "{{count}} 回の反復"
-		},
-		"agentRun": {
-			"graph": "エージェント実行のアクティビティグラフ",
-			"calls": "{{count}} 回の呼び出し",
-			"kind": {
-				"room": "ルーム",
-				"run": "実行",
-				"input": "入力",
-				"message": "メッセージ",
-				"reasoning": "推論",
-				"tool": "ツール",
-				"subagent": "サブエージェント"
-			},
-			"status": {
-				"waiting": "待機中",
-				"running": "実行中",
-				"needs-input": "入力が必要",
-				"done": "完了",
-				"failed": "失敗",
-				"skipped": "スキップ",
-				"cancelled": "キャンセル済み"
-			},
-			"action": {
-				"approve": "承認",
-				"argsInvalid": "ツールの引数は有効なJSONである必要があります。",
-				"argsLabel": "ツールの引数（JSON）",
-				"argsObject": "ツールの引数はJSONオブジェクトである必要があります。",
-				"cancelEdit": "編集をキャンセル",
-				"decisionSubmitted": "決定を送信しました。実行の照合を待っています。",
-				"edit": "編集",
-				"editorsOnly": "このアクションを解決できるのはオートメーションプロジェクトの編集者のみです。",
-				"invalidInput": "この入力リクエストは無効なため、表示できません。",
-				"reject": "却下",
-				"resolved": "解決済み",
-				"resolving": "解決中",
-				"review": "エージェントが続行する前に、このツール呼び出しを確認してください。",
-				"runWithEdits": "編集して実行",
-				"submitFailed": "このアクションを送信できませんでした。",
-				"submitted": "回答を送信しました。実行の照合を待っています。",
-				"submitting": "回答を送信中…"
-			}
-		},
-		"flow": {
-			"zoomOut": "縮小",
-			"zoomIn": "拡大",
-			"zoomToFit": "全体を表示"
-		},
-		"runBanner": {
-			"running": "実行中",
-			"success": "成功",
-			"failed": "失敗",
-			"waiting": "入力待ち",
-			"stopped": "停止",
-			"dismiss": "実行状況を閉じる",
-			"stepStopped": "{{step}} が {{duration}} 後に停止しました。",
-			"askAssistant": "アシスタントに相談"
-		},
-		"nodeRows": {
-			"rows_other": "{{count}} 行"
-		},
-		"canvas": {
-			"readOnly": "読み取り専用",
-			"viewingRun": "{{date}} の実行を表示中（読み取り専用）",
-			"returnToEditor": "エディターに戻る",
-			"aiUpdated": "AI がオートメーションを更新しました。",
-			"undo": "元に戻す",
-			"dismiss": "閉じる",
-			"editorMode": "エディターモード",
-			"design": "デザイン",
-			"dev": "開発",
-			"devHint": "開発モード: Python ソースエディター"
-		}
-	},
-	"new": {
-		"title": "新しいエージェント",
-		"subtitle": "ナレッジ、ツール、スキル、ガイダンスを備えたエージェントを設定します。"
-	},
-	"toolGroups": {
-		"builtIn": "組み込み"
 	}
 }

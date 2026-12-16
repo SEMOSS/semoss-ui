@@ -1,11 +1,15 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { EngineSelect } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Label } from "@semoss/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Label,
+	P,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@semoss/ui/next";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { useChatAgent } from "@/features/digital-twin/use-main-twin";
 import type {
@@ -48,39 +52,40 @@ export function DraftChatOptions({
 		snapshot.isCreationUncertain;
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<PopoverTrigger
-				render={
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						disabled={isDisabled}
-						className={cn(
-							"text-muted-foreground min-w-0 gap-1 font-normal pointer-coarse:min-h-11",
-							// the person's own twin is who the page is about: its name is not cut short at a fixed width
-							isMainTwin ? "max-w-full" : "max-w-48",
-						)}
-						aria-label={`Chat Options: ${chat.name}`}
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					disabled={isDisabled}
+					className={cn(
+						"pointer-coarse:min-h-11 min-w-0 gap-1 font-normal text-muted-foreground",
+						// the person's own twin is who the page is about: its name is not cut short at a fixed width
+						isMainTwin ? "max-w-full" : "max-w-48",
+					)}
+					aria-label={`Chat Options: ${chat.name}`}
+				>
+					{isMainTwin && (
+						<AgentAvatar
+							agent={{ name: chat.name, avatar: chat.avatar }}
+							size="xs"
+						/>
+					)}
+					<span className="truncate">{chat.name}</span>
+					<ChevronDown
+						aria-hidden="true"
+						className="size-3.5 shrink-0"
 					/>
-				}
-			>
-				{isMainTwin && (
-					<AgentAvatar
-						agent={{ name: chat.name, avatar: chat.avatar }}
-						size="xs"
-					/>
-				)}
-				<span className="truncate">{chat.name}</span>
-				<ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
+				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
 				side="top"
-				className="w-72 max-w-(--available-width) space-y-4"
+				className="w-72 max-w-(--radix-popover-content-available-width) space-y-4"
 				aria-label="Chat Options"
 			>
 				<div className="space-y-2">
-					<P className="text-sm font-medium">Talking To</P>
+					<P className="font-medium text-sm">Talking To</P>
 					<ThreadAgentSelect
 						compact
 						value={snapshot.settings.agentId}

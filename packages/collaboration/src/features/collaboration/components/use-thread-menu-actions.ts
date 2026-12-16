@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { type RefObject, useContext } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility";
 import { safeSourceUrl } from "@/features/connectors/api/microsoft";
 import { useAddToCurrentChat } from "@/features/rooms/current-chat";
@@ -143,15 +143,8 @@ export function useThreadMenuActions({
 							),
 							{
 								onSuccess: () =>
-									toast.add({
-										type: "success",
-										title: "Thread link copied",
-									}),
-								onError: (message) =>
-									toast.add({
-										type: "error",
-										title: message,
-									}),
+									toast.success("Thread link copied"),
+								onError: (message) => toast.error(message),
 							},
 						);
 					},
@@ -237,15 +230,11 @@ export function useThreadMenuActions({
 									onSelect: () => {
 										void copyTextToClipboard(webLink, {
 											onSuccess: () =>
-												toast.add({
-													type: "success",
-													title: "Email link copied",
-												}),
+												toast.success(
+													"Email link copied",
+												),
 											onError: (message) =>
-												toast.add({
-													type: "error",
-													title: message,
-												}),
+												toast.error(message),
 										});
 									},
 								},

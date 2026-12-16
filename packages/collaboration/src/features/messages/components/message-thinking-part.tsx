@@ -1,16 +1,14 @@
-import { Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Markdown } from "@semoss/ui/markdown";
 import {
-	Trace,
-	TraceCollapsible,
-	TraceCollapsibleContent,
-	TraceCollapsibleTrigger,
-	TraceIcon,
-	TraceLine,
-	TraceTitle,
-} from "@semoss/ui/trace";
-import { cn } from "@semoss/ui/utils";
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+	cn,
+	Markdown,
+	Muted,
+	Spinner,
+} from "@semoss/ui/next";
 import { useFollowScroll } from "../hooks/use-follow-scroll";
 import { useStreamingText } from "../hooks/use-streaming-text";
 import { thoughtHeading } from "../utils/thought-heading";
@@ -62,64 +60,76 @@ export function MessageThinkingPart({
 	}, [isLive, hasContentFocus]);
 
 	return (
-		<Trace>
-			<TraceCollapsible
-				open={isOpen}
-				onOpenChange={(open) => {
-					pendingCollapse.current = false;
-					setIsOpen(open);
+		<Collapsible
+			open={isOpen}
+			onOpenChange={(open) => {
+				pendingCollapse.current = false;
+				setIsOpen(open);
+			}}
+			className="border-border/50 bg-muted/20 min-w-0 rounded-xl border"
+		>
+			<CollapsibleTrigger className="hover:bg-muted/50 focus-visible:outline-ring flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-start transition-colors duration-150 focus-visible:outline-2 motion-reduce:transition-none">
+				{isActive ? (
+					<Spinner
+						aria-hidden="true"
+						className="text-muted-foreground size-4 motion-reduce:animate-none"
+					/>
+				) : (
+					<Sparkles
+						aria-hidden="true"
+						className="text-muted-foreground size-4"
+					/>
+				)}
+				<Muted className="min-w-0 flex-1 text-sm wrap-anywhere">
+					{heading && heading !== "Thinking"
+						? `Thinking \u00b7 ${heading}`
+						: "Thinking"}
+				</Muted>
+				<ChevronDown
+					aria-hidden="true"
+					className={cn(
+						"text-muted-foreground size-4 transition-transform duration-200 ease-out motion-reduce:transition-none",
+						isOpen && "rotate-180",
+					)}
+				/>
+			</CollapsibleTrigger>
+			<CollapsibleContent
+				className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden duration-200 ease-out motion-reduce:animate-none"
+				onFocusCapture={() => setHasContentFocus(true)}
+				onBlurCapture={(event) => {
+					if (
+						!(event.relatedTarget instanceof Node) ||
+						!event.currentTarget.contains(event.relatedTarget)
+					)
+						setHasContentFocus(false);
 				}}
 			>
-				<TraceCollapsibleTrigger>
-					<TraceLine status={isActive ? "running" : "done"}>
-						<TraceIcon>
-							<Sparkles />
-						</TraceIcon>
-						<TraceTitle className="wrap-anywhere">
-							{heading && heading !== "Thinking"
-								? `Thinking \u00b7 ${heading}`
-								: "Thinking"}
-						</TraceTitle>
-					</TraceLine>
-				</TraceCollapsibleTrigger>
-				<TraceCollapsibleContent
-					className="ps-3"
-					onFocusCapture={() => setHasContentFocus(true)}
-					onBlurCapture={(event) => {
-						if (
-							!(event.relatedTarget instanceof Node) ||
-							!event.currentTarget.contains(event.relatedTarget)
-						)
-							setHasContentFocus(false);
-					}}
+				<section
+					ref={scroll.viewportRef}
+					className={cn(
+						"focus-visible:outline-ring overflow-auto px-3 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2",
+						// live: a short rolling window fading in from the top; settled: room to read
+						isLive
+							? "max-h-24 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem)]"
+							: "max-h-40",
+					)}
+					aria-label="Thinking details"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: bounded reasoning needs keyboard scrolling
+					tabIndex={0}
 				>
-					<section
-						ref={scroll.viewportRef}
-						className={cn(
-							"focus-visible:outline-ring overflow-auto px-3 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2",
-							// live: a short rolling window fading in from the top; settled: room to read
-							isLive
-								? "max-h-24 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem)]"
-								: "max-h-40",
-						)}
-						aria-label="Thinking details"
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: bounded reasoning needs keyboard scrolling
-						tabIndex={0}
-					>
-						<div ref={scroll.contentRef}>
-							<Markdown
-								dir="auto"
-								className={cn(
-									MESSAGE_PROSE_CLASS_NAME,
-									"text-muted-foreground",
-								)}
-							>
-								{displayedText}
-							</Markdown>
-						</div>
-					</section>
-				</TraceCollapsibleContent>
-			</TraceCollapsible>
-		</Trace>
+					<div ref={scroll.contentRef}>
+						<Markdown
+							dir="auto"
+							className={cn(
+								MESSAGE_PROSE_CLASS_NAME,
+								"text-muted-foreground",
+							)}
+						>
+							{displayedText}
+						</Markdown>
+					</div>
+				</section>
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }

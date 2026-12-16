@@ -1,17 +1,19 @@
+/** biome-ignore-all lint/nursery/useSortedClasses: using existing Tailwind order in this file */
+
 import { FileIcon, XIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { throwOnPixelErrors } from "@/utility/pixel-errors";
 
 type EmbedDocumentsOverlayProps = {
@@ -42,18 +44,12 @@ export const EmbedDocumentsOverlay = ({
 
 	const handleEmbed = async () => {
 		if (!knowledgeId) {
-			toast.add({
-				type: "error",
-				title: t("embedMessages.selectKnowledgeSource"),
-			});
+			toast.error(t("embedMessages.selectKnowledgeSource"));
 			return;
 		}
 
 		if (files.length === 0) {
-			toast.add({
-				type: "error",
-				title: t("embedMessages.selectDocument"),
-			});
+			toast.error(t("embedMessages.selectDocument"));
 			return;
 		}
 
@@ -79,14 +75,11 @@ export const EmbedDocumentsOverlay = ({
 				filePaths=[${filePaths}]
 			);`).then(throwOnPixelErrors);
 
-			toast.add({
-				type: "success",
-				title: t("embedMessages.embedSuccess"),
-			});
+			toast.success(t("embedMessages.embedSuccess"));
 			setFiles([]);
 			onClose(true);
 		} catch (e) {
-			toast.add({ type: "error", title: t("embedMessages.embedFailed") });
+			toast.error(t("embedMessages.embedFailed"));
 			console.error(e);
 			console.log(embeddingsResponse?.pixelReturn[0]?.output);
 		} finally {
@@ -130,15 +123,15 @@ export const EmbedDocumentsOverlay = ({
 					<div>
 						<label
 							htmlFor={fileInputId}
-							className="mb-2 block text-sm font-medium"
+							className="block mb-2 text-sm font-medium"
 						>
 							{t("embedDocuments.documents")}
 						</label>
 						<button
 							type="button"
-							className={`w-full rounded-md border-2 border-dashed p-4 text-start transition-colors ${
+							className={`w-full rounded-md border-2 border-dashed p-4 transition-colors text-start ${
 								isDragging
-									? "border-ring bg-accent"
+									? "border-primary bg-primary/5"
 									: "border-border"
 							}`}
 							onDragOver={handleDragOver}
@@ -158,23 +151,22 @@ export const EmbedDocumentsOverlay = ({
 							/>
 							<label
 								htmlFor={fileInputId}
-								className="hover:text-foreground text-muted-foreground cursor-pointer text-sm"
+								className="text-sm hover:text-foreground cursor-pointer text-muted-foreground"
 							>
 								{t("embedDocuments.selectFiles")}
 							</label>
 						</button>
 
 						{files.length > 0 && (
-							<div className="mt-3 max-h-[200px] w-full overflow-y-auto pe-2">
+							<div className="mt-3 max-h-[200px] overflow-y-auto pe-2 w-full">
 								<div className="space-y-2">
 									{files.map((file, index) => (
 										<div
-											// biome-ignore lint/suspicious/noArrayIndexKey: a picked list may hold same-named files; the index keeps keys unique
 											key={`${file.name}-${index}`}
-											className="flex max-w-xs items-start justify-between gap-2 overflow-hidden rounded-md border px-3 py-2 text-sm"
+											className="flex items-start justify-between gap-2 rounded-md border px-3 py-2 text-sm overflow-hidden max-w-xs"
 										>
-											<div className="flex min-w-0 flex-1 items-start gap-2 overflow-hidden">
-												<FileIcon className="mt-0.5 h-4 w-4 shrink-0" />
+											<div className="flex items-start gap-2 min-w-0 flex-1 overflow-hidden">
+												<FileIcon className="h-4 w-4 shrink-0 mt-0.5" />
 												<span className="truncate break-all">
 													{file.name}
 												</span>
@@ -185,7 +177,7 @@ export const EmbedDocumentsOverlay = ({
 													handleRemoveFile(index)
 												}
 												disabled={isEmbedding}
-												className="hover:bg-destructive/10 shrink-0 rounded p-1"
+												className="rounded p-1 hover:bg-destructive/10 shrink-0"
 												aria-label={t(
 													"embedDocuments.removeFile",
 												)}

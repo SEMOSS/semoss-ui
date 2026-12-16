@@ -2,13 +2,13 @@ import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Navigate } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
+} from "@semoss/ui/next";
 import {
 	getTeams,
 	getTeamsCount,
@@ -73,27 +73,28 @@ export const AdminTeamsPage = () => {
 				}
 				renderRowActions={(team) => (
 					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={`Actions for ${team.id}`}
+						<DropdownMenuTrigger asChild>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={`Actions for ${team.id}`}
+							>
+								<MoreHorizontal
+									className="size-4"
+									aria-hidden
 								/>
-							}
-						>
-							<MoreHorizontal className="size-4" aria-hidden />
+							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							<DropdownMenuItem
-								onClick={() => setFormTarget({ team })}
+								onSelect={() => setFormTarget({ team })}
 							>
 								<Pencil className="size-4" aria-hidden />
 								Edit
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								className="text-destructive focus:text-destructive"
-								onClick={() => setDeleteTarget(team)}
+								onSelect={() => setDeleteTarget(team)}
 							>
 								<Trash2 className="size-4" aria-hidden />
 								Delete

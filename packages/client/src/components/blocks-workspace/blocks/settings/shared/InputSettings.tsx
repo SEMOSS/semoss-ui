@@ -8,7 +8,7 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
+import { Input } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { formatToDataTestId } from "@/utility";
 import { BaseSettingSection } from "../BaseSettingSection";

@@ -1,9 +1,8 @@
 import { type PointerEvent, type ReactElement, useState } from "react";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 import type { ServingGpuPoint } from "@/api/model-serving";
 import { formatPointTime } from "./serving-gpu-format";
 
-/** Props for {@link Sparkline}. */
 export interface SparklineProps {
 	/** What the line shows, such as "Utilization over the last hour"; the chart's name */
 	label: string;
@@ -158,7 +157,7 @@ export function Sparkline({
 			<div
 				role="img"
 				aria-label={label}
-				className="border-edge bg-secondary relative h-9 w-full touch-pan-y rounded-md border"
+				className="border-border/60 bg-muted/30 relative h-9 w-full touch-pan-y rounded-md border"
 				onPointerMove={points.length > 0 ? handlePointer : undefined}
 				onPointerDown={points.length > 0 ? handlePointer : undefined}
 				onPointerLeave={() => setActive(null)}
@@ -188,7 +187,7 @@ export function Sparkline({
 									timeDomain,
 									stepSeconds,
 								)}
-								className="fill-chart-1/10 stroke-none"
+								className="fill-primary/10 stroke-none"
 							/>
 							<path
 								d={linePath(
@@ -224,7 +223,7 @@ export function Sparkline({
 									cx={`${dot.x}%`}
 									cy={`${(dot.y / HEIGHT) * 100}%`}
 									r={4}
-									className="fill-chart-1 stroke-card"
+									className="fill-primary stroke-card"
 									strokeWidth={2}
 								/>
 							) : null}

@@ -1,15 +1,15 @@
 import { observer } from "mobx-react-lite";
 import { useId, useState } from "react";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
 import {
+	Input,
+	Label,
+	Muted,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Muted } from "@semoss/ui/typography";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -41,11 +41,6 @@ export const BooleanSettings = observer(
 			<BaseSettingSection label={label} htmlFor={controlId}>
 				<div className="flex w-full min-w-0 flex-col gap-2">
 					<Select
-						items={[
-							{ value: "false", label: "False" },
-							{ value: "true", label: "True" },
-							{ value: "expression", label: "Use expression" },
-						]}
 						value={
 							isExpression
 								? "expression"

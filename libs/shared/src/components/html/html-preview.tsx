@@ -7,8 +7,7 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { cn } from "@semoss/ui/utils";
+import { Alert, AlertDescription, AlertTitle, cn } from "@semoss/ui/next";
 import {
 	createHtmlPreviewDocument,
 	readHtmlPreviewMessage,

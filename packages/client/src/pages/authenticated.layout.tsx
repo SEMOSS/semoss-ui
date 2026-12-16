@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useSession, useSessionRetry } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
+import { Button, Muted, Spinner } from "@semoss/ui/next";
 import { ErrorState } from "@/components/common/error-state";
 
 /**

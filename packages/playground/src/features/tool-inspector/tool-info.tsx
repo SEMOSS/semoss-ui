@@ -39,7 +39,7 @@ export const ToolInfo = observer(
 				<div className="space-y-4 text-sm">
 					<div className="space-y-1">
 						<h3 className="font-medium">{t("tabs.description")}</h3>
-						<p className="text-muted-foreground break-words whitespace-pre-wrap">
+						<p className="whitespace-pre-wrap break-words text-muted-foreground">
 							{description ||
 								json.description ||
 								t("form.noDescription")}
@@ -53,7 +53,7 @@ export const ToolInfo = observer(
 									<dt className="text-muted-foreground">
 										{label}
 									</dt>
-									<dd className="font-mono text-xs break-all">
+									<dd className="break-all font-mono text-xs">
 										{value}
 									</dd>
 								</div>
@@ -65,7 +65,7 @@ export const ToolInfo = observer(
 								setSchemaOpen(event.currentTarget.open)
 							}
 						>
-							<summary className="focus-visible:outline-ring cursor-pointer rounded-sm py-2 font-medium">
+							<summary className="cursor-pointer rounded-sm py-2 font-medium focus-visible:outline-ring">
 								{t("inspector.inputSchema")}
 							</summary>
 							{schemaOpen && (
@@ -84,7 +84,7 @@ export const ToolInfo = observer(
 								setMetadataOpen(event.currentTarget.open)
 							}
 						>
-							<summary className="focus-visible:outline-ring cursor-pointer rounded-sm py-2 font-medium">
+							<summary className="cursor-pointer rounded-sm py-2 font-medium focus-visible:outline-ring">
 								{t("inspector.metadata")}
 							</summary>
 							{metadataOpen && (

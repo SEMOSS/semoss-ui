@@ -239,21 +239,5 @@
 		"lines_other": "{{count}} lines",
 		"images_one": "{{count}} image",
 		"images_other": "{{count}} images"
-	},
-	"import": {
-		"advancedSettings": "Advanced Settings",
-		"toggleAdvanced": "Show or hide advanced settings",
-		"zipFile": "Zip File",
-		"dropFile": "Drop your file here or click to browse",
-		"zipOnly": "Supports ZIP files only",
-		"uploadZip": "Upload a ZIP file",
-		"newSkill": "New Skill",
-		"newSkillSubtitle": "Write reusable instructions an agent loads when a task matches.",
-		"newNotebook": "New Notebook",
-		"newNotebookSubtitle": "Build a reusable notebook for data processing and analysis.",
-		"newAutomation": "New Automation",
-		"newAutomationSubtitle": "Create a governed workflow that connects your data, tools, models and applications.",
-		"removeTag": "Remove {{tag}}",
-		"image": "Image"
 	}
 }

@@ -51,10 +51,7 @@
 		"minimize": "Minimaliseren",
 		"maximize": "Maximaliseren",
 		"close": "Sluiten",
-		"roomActions": "Chatacties",
-		"pinSidebar": "Zijbalk vastzetten",
-		"unpinSidebar": "Zijbalk losmaken",
-		"help": "Help"
+		"roomActions": "Chatacties"
 	},
 	"toasts": {
 		"failedToPin": "Vastmaken van ruimte mislukt",
@@ -148,6 +145,5 @@
 		"allAgents": "Alle agents",
 		"results": "Resultaten",
 		"matchedMessage": "Gevonden in berichten"
-	},
-	"navigationTitle": "Navigatie"
+	}
 }

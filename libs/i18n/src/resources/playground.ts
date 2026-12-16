@@ -9,7 +9,6 @@ export const playgroundResources: LazyResources = {
 		"common",
 		"notifications",
 		"validation",
-		"login",
 		"prompts",
 		"auditlog",
 		"members",
@@ -33,8 +32,6 @@ export const playgroundResources: LazyResources = {
 		common: (l) => import(`./locales/${l}/common.json`),
 		notifications: (l) => import(`./locales/${l}/notifications.json`),
 		validation: (l) => import(`./locales/${l}/validation.json`),
-		// the shared sign in form, shown before any app loads
-		login: (l) => import(`./locales/${l}/shared/login.json`),
 		// shared
 		prompts: (l) => import(`./locales/${l}/shared/prompts.json`),
 		auditlog: (l) => import(`./locales/${l}/shared/auditlog.json`),

@@ -1,4 +1,4 @@
-import { Field, FieldLabel } from "@semoss/ui/field";
+import { Field, FieldLabel } from "@semoss/ui/next";
 import type { AgentRunConfig } from "../../../domain/automation.types";
 import { EnginePickerField } from "./engine-picker-field";
 import { BoundInput } from "./pill-input";
@@ -24,7 +24,7 @@ export function AgentRunForm({
 			<Field>
 				<FieldLabel>
 					Agent
-					<span className="text-destructive ml-1" aria-hidden>
+					<span className="ml-1 text-destructive" aria-hidden>
 						*
 					</span>
 				</FieldLabel>
@@ -32,6 +32,10 @@ export function AgentRunForm({
 					name={config.workspaceName ?? ""}
 					value={config.workspaceId}
 					projectTypes={["WORKSPACE"]}
+					placeholder="Select an agent…"
+					searchPlaceholder="Search agents…"
+					emptyText="No accessible agents found"
+					clearable={false}
 					disabled={readOnly}
 					onChange={(workspaceId, workspaceName) =>
 						onChange({
@@ -41,7 +45,7 @@ export function AgentRunForm({
 						})
 					}
 				/>
-				<p className="text-muted-foreground mt-1 text-[11px]">
+				<p className="mt-1 text-[11px] text-muted-foreground">
 					Only SEMOSS agents you can access are shown.
 				</p>
 			</Field>
@@ -64,7 +68,7 @@ export function AgentRunForm({
 						})
 					}
 				/>
-				<p className="text-muted-foreground mt-1 text-[11px]">
+				<p className="mt-1 text-[11px] text-muted-foreground">
 					The selected model runs this agent for every automation run.
 				</p>
 			</div>

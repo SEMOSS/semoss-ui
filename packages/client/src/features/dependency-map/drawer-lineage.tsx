@@ -4,8 +4,8 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Badge } from "@semoss/ui/badge";
+	Badge,
+} from "@semoss/ui/next";
 
 /** Props for {@link DrawerLineage}. */
 interface DrawerLineageProps {

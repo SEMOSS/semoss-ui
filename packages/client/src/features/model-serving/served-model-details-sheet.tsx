@@ -1,15 +1,18 @@
 import { RefreshCw } from "lucide-react";
 import type { ReactElement } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@semoss/ui/sheet";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+	Spinner,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import type { ServedModel, ServedModelEngineLink } from "@/api/model-serving";
 import { ServedModelDetails } from "./served-model-details";
 import { ServedModelEnginesPanel } from "./served-model-engines-panel";
@@ -31,7 +34,6 @@ export interface ServedModelSheetEngines {
 	onCreate: () => void;
 }
 
-/** Props for {@link ServedModelDetailsSheet}. */
 export interface ServedModelDetailsSheetProps {
 	/** The model last opened; it stays while the sheet closes */
 	model: ServedModel | null;

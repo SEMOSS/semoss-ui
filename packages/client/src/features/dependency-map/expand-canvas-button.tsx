@@ -1,5 +1,5 @@
 import { Maximize2, Minimize2 } from "lucide-react";
-import { Button } from "@semoss/ui/button";
+import { Button } from "@semoss/ui/next";
 import { MapTooltip } from "./map-tooltip";
 
 /** Props for {@link ExpandCanvasButton}. */
@@ -8,11 +8,6 @@ interface ExpandCanvasButtonProps {
 	isExpanded: boolean;
 	/** Expands or collapses the graph */
 	onToggle: () => void;
-	/**
-	 * Whether it sits in a `control` pill, where it is a ghost 32px
-	 * button, rather than among outlined toolbar buttons
-	 */
-	isInPill?: boolean;
 }
 
 /**
@@ -22,13 +17,12 @@ interface ExpandCanvasButtonProps {
 export const ExpandCanvasButton = ({
 	isExpanded,
 	onToggle,
-	isInPill = false,
 }: ExpandCanvasButtonProps) => (
 	<MapTooltip label={isExpanded ? "Collapse" : "Expand"}>
 		<Button
 			type="button"
-			size={isInPill ? "icon" : "icon-sm"}
-			variant={isInPill ? "ghost" : "outline"}
+			size="icon-sm"
+			variant="outline"
 			aria-label={
 				isExpanded ? "Collapse the ontology" : "Expand the ontology"
 			}

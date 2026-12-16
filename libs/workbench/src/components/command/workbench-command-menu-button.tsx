@@ -1,8 +1,13 @@
 import { CommandIcon } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Kbd, KbdGroup } from "@semoss/ui/kbd";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Kbd,
+	KbdGroup,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { useWorkbench } from "../../hooks";
 
@@ -14,21 +19,19 @@ export const WorkbenchCommandMenuButton = () => {
 
 	return (
 		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Open command menu"
-						onClick={() => setCommandOpen(true)}
-						className={cn(
-							"text-muted-foreground border border-transparent",
-							WORKBENCH_STYLES.chromeButton,
-						)}
-					/>
-				}
-			>
-				<CommandIcon className={WORKBENCH_STYLES.chromeIcon} />
+			<TooltipTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Open command menu"
+					onClick={() => setCommandOpen(true)}
+					className={cn(
+						"border border-transparent text-muted-foreground",
+						WORKBENCH_STYLES.chromeButton,
+					)}
+				>
+					<CommandIcon className={WORKBENCH_STYLES.chromeIcon} />
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent
 				side="right"

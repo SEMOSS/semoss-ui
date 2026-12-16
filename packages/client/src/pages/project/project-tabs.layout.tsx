@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router";
 import type { Role } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { AppCatalogAvatar, LayoutEntityHeader } from "@semoss/shared";
+import { AppCatalogAvatar, EntityHeader } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -15,9 +15,11 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+	Button,
+	Tabs,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import { setProjectDisplayName } from "@/api/projects";
 import { ProjectAccessRequestButton } from "@/components/project/project-access-request-button";
 import { NavbarHeader } from "@/components/shared/navbar-header";
@@ -38,9 +40,7 @@ interface ProjectTabsLayoutProps {
 }
 
 /**
- * Wrap the project routes and render the catalog header + tab navigation. Per the board the tabs
- * are a bare `sm` track under the header and each tab's page sits straight on the scene below
- * them (`gap-5`), with no muted frame or card around the two.
+ * Wrap the project routes and render the catalog header + tab navigation
  */
 export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 	const { catalog, project, permission, refresh, type, update } =
@@ -108,8 +108,10 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink render={<Link to={catalog.path} />}>
-								{catalog.name} Catalog
+							<BreadcrumbLink asChild>
+								<Link to={catalog.path}>
+									{catalog.name} Catalog
+								</Link>
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -129,9 +131,9 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</NavbarLeft>
-			<div className="flex h-full w-full flex-col justify-center gap-5">
-				<div className="mx-auto flex h-full w-full flex-col gap-3">
-					<LayoutEntityHeader
+			<div className="flex h-full w-full flex-col justify-center gap-4">
+				<div className={`mx-auto flex h-full w-full flex-col gap-3`}>
+					<EntityHeader
 						icon={
 							<AppCatalogAvatar
 								projectId={project.project_id}
@@ -181,32 +183,30 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 										(permission === "OWNER" ||
 											permission === "EDIT") && (
 											<Button
+												asChild
 												variant="default"
+												className="gap-2"
 												data-testid="appDetail-edit-btn"
-												render={
-													<Link
-														to={`${catalog.path}/${project.project_id}/edit`}
-													/>
-												}
-												nativeButton={false}
 											>
-												<PencilIcon className="size-4" />
-												Edit
+												<Link
+													to={`${catalog.path}/${project.project_id}/edit`}
+												>
+													<PencilIcon className="size-4" />
+													Edit
+												</Link>
 											</Button>
 										)
 									: permission !== "DISCOVERABLE" && (
 											<Button
+												asChild
 												variant="default"
+												className="gap-2"
 												data-testid="appDetail-open-btn"
-												render={
-													<Link
-														to={openProjectPath}
-													/>
-												}
-												nativeButton={false}
 											>
-												<SquareArrowOutUpRight className="size-4" />
-												Open {catalog.name}
+												<Link to={openProjectPath}>
+													<SquareArrowOutUpRight className="size-4" />
+													Open {catalog.name}
+												</Link>
 											</Button>
 										)}
 							</>
@@ -223,31 +223,38 @@ export const ProjectTabsLayout = ({ tabs }: ProjectTabsLayoutProps) => {
 					/>
 				) : null}
 
-				{visibleTabs.length > 0 && (
-					<Tabs value={activeTab?.path ?? ""}>
-						<div className="w-full overflow-x-auto">
-							<TabsList size="sm">
-								{visibleTabs.map((tab) => (
-									<TabsTrigger
-										key={tab.name}
-										value={tab.path}
-										onClick={() => {
-											navigate(
-												tab.path
-													? `${projectPath}/${tab.path}`
-													: projectPath,
-											);
-										}}
-										data-testid={`appDetail-${tab.name}-tab`}
-									>
-										{tab.name}
-									</TabsTrigger>
-								))}
-							</TabsList>
-						</div>
-					</Tabs>
-				)}
-				<Outlet />
+				<div className="bg-muted flex flex-col rounded-lg">
+					{visibleTabs.length > 0 && (
+						<Tabs
+							value={activeTab?.path ?? ""}
+							className="gap-0 bg-transparent"
+						>
+							<div className="w-full overflow-x-auto">
+								<TabsList className="w-max flex-nowrap gap-2">
+									{visibleTabs.map((tab) => (
+										<TabsTrigger
+											key={tab.name}
+											value={tab.path}
+											onClick={() => {
+												navigate(
+													tab.path
+														? `${projectPath}/${tab.path}`
+														: projectPath,
+												);
+											}}
+											data-testid={`appDetail-${tab.name}-tab`}
+										>
+											{tab.name}
+										</TabsTrigger>
+									))}
+								</TabsList>
+							</div>
+						</Tabs>
+					)}
+					<div className="bg-card w-full p-3 md:p-4">
+						<Outlet />
+					</div>
+				</div>
 			</div>
 		</div>
 	);

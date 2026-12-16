@@ -4,8 +4,7 @@ import type {
 	UsageLimitRuleUsage,
 	UsageLimitStepState,
 } from "@semoss/sdk";
-import { Badge } from "@semoss/ui/badge";
-import { cn } from "@semoss/ui/utils";
+import { Badge, cn } from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import {
 	getRuleSlotKey,
@@ -28,7 +27,7 @@ const FADED_STATES: readonly UsageLimitStepState[] = [
 
 /** The color of each state's badge */
 const STATE_CLASSES: Partial<Record<UsageLimitStepState, string>> = {
-	BILLED: "border-info text-info",
+	BILLED: "border-primary text-primary",
 	REACHED: "border-destructive text-destructive",
 	CHECKED: "text-success",
 	NEXT: "text-warning",
@@ -48,13 +47,12 @@ const renderRuleMeters = (
 			<p className="text-muted-foreground text-xs">Every rule applies.</p>
 		) : null}
 		{rules.map((rule, index) => (
-			// biome-ignore lint/suspicious/noArrayIndexKey: rules can share a slot key, so position is the only identity
 			<Fragment key={`${getRuleSlotKey(rule)}:${index}`}>
 				{index > 0 ? (
 					// the sentence above says every rule applies, so the joiner is only seen
 					<span
 						aria-hidden
-						className="text-muted-foreground text-xs font-medium uppercase"
+						className="font-medium text-muted-foreground text-xs uppercase"
 					>
 						and
 					</span>
@@ -104,11 +102,11 @@ export const UsageLimitStepRow = ({
 	return (
 		<li
 			className={cn(
-				"border-border flex flex-col gap-2 rounded-md border p-3",
+				"flex flex-col gap-2 rounded-md border border-border p-3",
 				isStop &&
 					(step.state === "REACHED"
 						? "border-destructive bg-destructive/5"
-						: "border-ring bg-ring/5"),
+						: "border-primary bg-primary/5"),
 			)}
 			aria-current={isStop ? "step" : undefined}
 		>
@@ -116,7 +114,7 @@ export const UsageLimitStepRow = ({
 				<div className="flex min-w-0 flex-col">
 					<span
 						className={cn(
-							"text-sm font-medium wrap-break-word",
+							"wrap-break-word font-medium text-sm",
 							isFaded && "text-muted-foreground",
 						)}
 					>
@@ -162,8 +160,8 @@ export const UsageLimitStepRow = ({
 			) : null}
 			{step.teamTotal &&
 			(step.teamTotal.unlimited || step.teamTotal.rules.length > 0) ? (
-				<div className="border-border flex flex-col gap-2 border-s-2 ps-3">
-					<span className="text-muted-foreground text-xs font-medium">
+				<div className="flex flex-col gap-2 border-border border-s-2 ps-3">
+					<span className="font-medium text-muted-foreground text-xs">
 						Team Total, Across All Models
 					</span>
 					{step.teamTotal.unlimited ? (

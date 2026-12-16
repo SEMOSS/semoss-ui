@@ -1,14 +1,18 @@
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Form,
+	FormInput,
+	Spinner,
+	toast,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 
 const branchSchema = z.object({
@@ -57,18 +61,12 @@ export const GitCreateBranchDialog = ({
 	const handleSubmit = async (values: BranchFormValues) => {
 		try {
 			await onCreate(values.name);
-			toast.add({
-				type: "success",
-				title: `Created branch ${values.name}`,
-			});
+			toast.success(`Created branch ${values.name}`);
 			form.reset();
 			onSubmit(values.name);
 		} catch (error) {
 			console.error(error);
-			toast.add({
-				type: "error",
-				title: getErrorMessage(error, "Failed to create branch"),
-			});
+			toast.error(getErrorMessage(error, "Failed to create branch"));
 		}
 	};
 
@@ -82,7 +80,7 @@ export const GitCreateBranchDialog = ({
 		<Dialog open={open} onOpenChange={(next) => !next && cancel()}>
 			<DialogContent aria-describedby={undefined} className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Create branch
 					</DialogTitle>
 				</DialogHeader>

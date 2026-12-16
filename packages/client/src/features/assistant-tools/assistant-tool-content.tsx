@@ -1,9 +1,13 @@
 import { Env, usePixel } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Code, CodeContainer } from "@semoss/ui/code";
-import { Spinner } from "@semoss/ui/spinner";
-import { H3 } from "@semoss/ui/typography";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Code,
+	CodeContainer,
+	H3,
+	Spinner,
+} from "@semoss/ui/next";
 import { formatJson } from "@semoss/utility/json";
 import { toolOwnerQuery } from "@/api/assistant-tools";
 import { AssistantPendingActions } from "@/components/assistant/assistant-pending-actions";
@@ -85,7 +89,7 @@ export const AssistantToolContent = ({
 				</output>
 			)}
 			{isLoading && (
-				<output className="text-muted-foreground flex items-center gap-2 text-sm">
+				<output className="flex items-center gap-2 text-muted-foreground text-sm">
 					<Spinner className="size-4" />
 					Loading tool UI…
 				</output>
@@ -96,7 +100,7 @@ export const AssistantToolContent = ({
 					ref={frameRef}
 					src={url}
 					title={displayToolName(tool)}
-					className="bg-background min-h-80 w-full flex-1 border-0"
+					className="min-h-80 w-full flex-1 border-0 bg-background"
 					onLoad={onLoad}
 				/>
 			)}
@@ -134,7 +138,7 @@ export const AssistantToolContent = ({
 							<CodeContainer
 								aria-label="Input data"
 								tabIndex={0}
-								className="bg-muted overflow-auto rounded-md p-3 font-mono"
+								className="overflow-auto rounded-md bg-muted p-3 font-mono"
 							>
 								<Code
 									code={JSON.stringify(
@@ -156,7 +160,7 @@ export const AssistantToolContent = ({
 							<CodeContainer
 								aria-label="Output data"
 								tabIndex={0}
-								className="bg-muted overflow-auto rounded-md p-3 font-mono"
+								className="overflow-auto rounded-md bg-muted p-3 font-mono"
 							>
 								<Code
 									code={formatJson(tool.output)}

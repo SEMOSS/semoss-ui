@@ -1,4 +1,4 @@
-import { type SanitizeHtmlConfig, sanitizeHtml } from "@semoss/utility/html";
+import DOMPurify, { type Config } from "dompurify";
 
 const BODY_TAGS = [
 	"p",
@@ -94,16 +94,16 @@ export function emailLink(value: string): string | undefined {
 }
 
 /** Parse sanitized content in an inert document; never attach source markup to the app. */
-function documentFrom(html: string, config: SanitizeHtmlConfig): Document {
+function documentFrom(html: string, config: Config): Document {
 	return new DOMParser().parseFromString(
-		sanitizeHtml(html, config),
+		DOMPurify.sanitize(html, config),
 		"text/html",
 	);
 }
 
 /** Restrict editor styles to formatting values, without URLs or CSS functions. */
 export function sanitizeDraftHtml(html: string): string {
-	const config: SanitizeHtmlConfig = {
+	const config: Config = {
 		ALLOWED_TAGS: BODY_TAGS,
 		ALLOWED_ATTR: BODY_ATTRIBUTES,
 	};
@@ -166,7 +166,7 @@ export function sanitizeDraftHtml(html: string): string {
 		if (href) link.setAttribute("href", href);
 		else link.removeAttribute("href");
 	}
-	return sanitizeHtml(doc.body.innerHTML, config);
+	return DOMPurify.sanitize(doc.body.innerHTML, config);
 }
 
 /** Plain text for meaningful-content validation, without interpreting plain input as HTML. */
@@ -206,7 +206,7 @@ export function emailDocument(
 	loadImages: boolean,
 	presentation: "inline" | "reader" = "inline",
 ): { html: string; hasImages: boolean } {
-	const config: SanitizeHtmlConfig = {
+	const config: Config = {
 		WHOLE_DOCUMENT: true,
 		ADD_TAGS: ["style", "attachment", "at"],
 		FORBID_TAGS: FORBIDDEN,
@@ -246,7 +246,7 @@ export function emailDocument(
 	// Readers already supply the mail surface's padding; inline previews own their inset.
 	baseStyle.textContent = `html{color-scheme:light}body{margin:0;padding:${presentation === "reader" ? 0 : 16}px;background:white;color:black;overflow-wrap:anywhere}:where(body){font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6}:where(p){margin-block:0 1em}:where(blockquote){margin-inline:0;padding-inline-start:1em;border-inline-start:2px solid currentColor}img{max-width:100%;height:auto}a:focus-visible{outline:2px solid currentColor;outline-offset:2px}`;
 	doc.head.prepend(baseStyle);
-	const clean = sanitizeHtml(doc.documentElement.outerHTML, {
+	const clean = DOMPurify.sanitize(doc.documentElement.outerHTML, {
 		...config,
 		ADD_ATTR: ["target", "rel", "referrerpolicy"],
 	});
@@ -295,7 +295,7 @@ export function teamsHtml(html: string): string {
 		link.setAttribute("target", "_blank");
 		link.setAttribute("rel", "noopener noreferrer");
 	}
-	return sanitizeHtml(doc.body.innerHTML, {
+	return DOMPurify.sanitize(doc.body.innerHTML, {
 		ALLOWED_TAGS: BODY_TAGS,
 		ALLOWED_ATTR: [
 			"href",

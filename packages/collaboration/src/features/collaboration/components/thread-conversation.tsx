@@ -1,9 +1,7 @@
 import { MessageSquarePlus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { P, Small } from "@semoss/ui/typography";
+import { Alert, AlertDescription, Button, P, Small } from "@semoss/ui/next";
 import { useAddToCurrentChat } from "@/features/rooms/current-chat";
 import { readThreadMessagesPage } from "../live/live-state";
 import type { Thread, WorkspaceMessage } from "../state/collaboration.types";
@@ -216,7 +214,7 @@ function ConversationView({
 											type="button"
 											variant="ghost"
 											size="sm"
-											className="text-muted-foreground h-7 px-2 text-xs pointer-coarse:min-h-11"
+											className="h-7 pointer-coarse:min-h-11 px-2 text-muted-foreground text-xs"
 											aria-label={`${addToChat.label}: ${thread.channel === "teams" ? "message" : "email"} from ${name}`}
 											onClick={() =>
 												addToChat.add(

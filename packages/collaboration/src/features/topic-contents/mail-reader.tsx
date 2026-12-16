@@ -1,11 +1,14 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Muted,
+	P,
+	Skeleton,
+} from "@semoss/ui/next";
 import { getMail, safeSourceUrl } from "@/features/connectors/api/microsoft";
 import type { OutlookMail } from "@/features/connectors/api/microsoft-schemas";
 import { EmailMessageHeader } from "@/features/email/email-message-header";
@@ -94,20 +97,16 @@ export function MailReader({ messageId, senderName, count }: MailReaderProps) {
 				cc={addresses(mail.cc)}
 				actions={
 					link && (
-						<a
-							href={link}
-							target="_blank"
-							rel="noopener noreferrer"
-							className={cn(
-								buttonVariants({
-									variant: "outline",
-									size: "sm",
-								}),
-							)}
-						>
-							<ExternalLink aria-hidden="true" />
-							Open in Outlook
-						</a>
+						<Button asChild variant="outline" size="sm">
+							<a
+								href={link}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<ExternalLink aria-hidden="true" />
+								Open in Outlook
+							</a>
+						</Button>
 					)
 				}
 			/>
@@ -123,7 +122,7 @@ export function MailReader({ messageId, senderName, count }: MailReaderProps) {
 				presentation="reader"
 			/>
 			{count > 1 && (
-				<Muted className="block border-t pt-3 text-xs font-normal">
+				<Muted className="block border-t pt-3 font-normal text-xs">
 					This is the newest of {count} emails in this conversation.
 					Adding it files the whole conversation.
 				</Muted>

@@ -1,6 +1,10 @@
 import type { LucideIcon } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 interface ModelChatActionButtonProps {
 	/** What the button does, as its accessible name and its tooltip. */
@@ -26,18 +30,16 @@ export const ModelChatActionButton = ({
 	disabled,
 }: ModelChatActionButtonProps) => (
 	<Tooltip>
-		<TooltipTrigger
-			render={
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					aria-label={label}
-					disabled={disabled}
-					onClick={onClick}
-				/>
-			}
-		>
-			<Icon className="size-3.5" aria-hidden />
+		<TooltipTrigger asChild>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				aria-label={label}
+				disabled={disabled}
+				onClick={onClick}
+			>
+				<Icon className="size-3.5" aria-hidden />
+			</Button>
 		</TooltipTrigger>
 		<TooltipContent>{label}</TooltipContent>
 	</Tooltip>

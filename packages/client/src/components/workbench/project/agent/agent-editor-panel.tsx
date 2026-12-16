@@ -9,8 +9,7 @@ import {
 	toAgentFormValues,
 	toAgentPromptTitles,
 } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+import { Spinner, toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type {
 	WorkbenchComponent,
@@ -72,15 +71,13 @@ const AgentEditorPanel: WorkbenchComponent = ({ id }) => {
 			// toolboxes and knowledge as dependencies on save; read the project
 			// again so its dependencies and the access warning follow the save
 			refresh();
-			toast.add({ type: "success", title: "Agent saved" });
+			toast.success("Agent saved");
 		} catch (e) {
 			console.error(e);
-			toast.add({
-				type: "error",
-				title:
-					getErrorMessage(e, "Failed to save agent") ||
+			toast.error(
+				getErrorMessage(e, "Failed to save agent") ||
 					"Failed to save agent",
-			});
+			);
 		} finally {
 			setIsLoading(false);
 		}

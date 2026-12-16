@@ -15,14 +15,14 @@ import type {
 	SchedulerStatsWindow,
 } from "@semoss/sdk";
 import {
+	cn,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { cn } from "@semoss/ui/utils";
+	Skeleton,
+} from "@semoss/ui/next";
 import {
 	isJobRunWindow,
 	JOB_RUN_WINDOW_LABELS,

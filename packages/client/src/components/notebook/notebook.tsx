@@ -10,9 +10,13 @@ import { Play } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import React, { type JSX, useState } from "react";
 import { ActionMessages, useBlocks } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { NotebookAddCell } from "./notebook-add-cell";
 import { NotebookCell } from "./notebook-cell";
 
@@ -57,7 +61,7 @@ const SortableItems = ({
 				<div
 					{...attributes}
 					{...listeners}
-					className="border-ring bg-ring/5 text-muted-foreground my-1 flex w-full cursor-grabbing items-center gap-2 rounded-sm border border-dashed px-3 py-1.5 text-xs shadow-sm"
+					className="border-primary bg-primary/5 text-muted-foreground my-1 flex w-full cursor-grabbing items-center gap-2 rounded-sm border border-dashed px-3 py-1.5 text-xs shadow-sm"
 				>
 					<span className="font-mono">Moving cell {id}</span>
 				</div>
@@ -115,37 +119,35 @@ export const Notebook = observer((props: NotebookProps): JSX.Element => {
 	return (
 		<div className="bg-background flex h-full w-full flex-1 flex-col overflow-hidden">
 			<div className="border-border flex shrink-0 items-center justify-end gap-2 border-b px-2 py-1">
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<span
-								className="inline-flex"
-								tabIndex={notebook.isLoading ? 0 : undefined}
-							/>
-						}
-					>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							aria-label="Run all cells"
-							disabled={notebook.isLoading}
-							onClick={() =>
-								state.dispatch({
-									message: ActionMessages.RUN_NOTEBOOK,
-									payload: {
-										queryId: id,
-									},
-								})
-							}
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<span
+							className="inline-flex"
+							tabIndex={notebook.isLoading ? 0 : undefined}
 						>
-							{notebook.isLoading ? (
-								<Spinner className="size-3" />
-							) : (
-								<Play aria-hidden className="size-3" />
-							)}
-							Run All
-						</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								aria-label="Run all cells"
+								disabled={notebook.isLoading}
+								onClick={() =>
+									state.dispatch({
+										message: ActionMessages.RUN_NOTEBOOK,
+										payload: {
+											queryId: id,
+										},
+									})
+								}
+							>
+								{notebook.isLoading ? (
+									<Spinner className="size-3" />
+								) : (
+									<Play aria-hidden className="size-3" />
+								)}
+								Run All
+							</Button>
+						</span>
 					</TooltipTrigger>
 					<TooltipContent>
 						{notebook.isLoading

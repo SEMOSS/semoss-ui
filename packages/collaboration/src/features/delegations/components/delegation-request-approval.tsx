@@ -1,10 +1,13 @@
 import { FileText, Link2, X } from "lucide-react";
 import { useId, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
-import { Spinner } from "@semoss/ui/spinner";
-import { Textarea } from "@semoss/ui/textarea";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Input,
+	Spinner,
+	Textarea,
+} from "@semoss/ui/next";
 import { asString } from "@semoss/utility";
 import type { ConversationTool } from "@/features/messages/types/message";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
@@ -104,7 +107,7 @@ export function DelegationRequestApproval({
 			<div className="flex flex-col gap-1">
 				<label
 					htmlFor={`${id}-assignee`}
-					className="text-xs font-medium"
+					className="font-medium text-xs"
 				>
 					To
 				</label>
@@ -119,7 +122,7 @@ export function DelegationRequestApproval({
 			<div className="flex flex-col gap-1">
 				<label
 					htmlFor={`${id}-question`}
-					className="text-xs font-medium"
+					className="font-medium text-xs"
 				>
 					Request
 				</label>
@@ -134,7 +137,7 @@ export function DelegationRequestApproval({
 			<div className="flex flex-col gap-1">
 				<label
 					htmlFor={`${id}-context`}
-					className="text-xs font-medium"
+					className="font-medium text-xs"
 				>
 					Context they get
 				</label>
@@ -147,7 +150,7 @@ export function DelegationRequestApproval({
 				/>
 			</div>
 			<div className="flex flex-col gap-1">
-				<label htmlFor={`${id}-due`} className="text-xs font-medium">
+				<label htmlFor={`${id}-due`} className="font-medium text-xs">
 					Due (optional)
 				</label>
 				<Input
@@ -159,20 +162,20 @@ export function DelegationRequestApproval({
 				/>
 			</div>
 			<div className="flex flex-col gap-1">
-				<span className="text-xs font-medium">
+				<span className="font-medium text-xs">
 					Files (they get their own copy)
 				</span>
 				<ul className="flex flex-col gap-1">
 					{files.map((file) => (
 						<li
 							key={file}
-							className="bg-background flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
+							className="flex items-center gap-2 rounded-md border bg-background px-2 py-1 text-xs"
 						>
 							<FileText
 								aria-hidden="true"
 								className="size-3.5 shrink-0"
 							/>
-							<span className="min-w-0 flex-1 font-mono wrap-break-word">
+							<span className="wrap-break-word min-w-0 flex-1 font-mono">
 								{file}
 							</span>
 							<Button
@@ -199,14 +202,14 @@ export function DelegationRequestApproval({
 			</div>
 			{links.length > 0 && (
 				<div className="flex flex-col gap-1">
-					<span className="text-xs font-medium">
+					<span className="font-medium text-xs">
 						Links (not copied; they need access at the source)
 					</span>
 					<ul className="flex flex-col gap-1">
 						{links.map((link) => (
 							<li
 								key={link.url}
-								className="bg-background flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
+								className="flex items-center gap-2 rounded-md border bg-background px-2 py-1 text-xs"
 							>
 								<Link2
 									aria-hidden="true"
@@ -216,7 +219,7 @@ export function DelegationRequestApproval({
 									href={link.url}
 									target="_blank"
 									rel="noreferrer"
-									className="text-primary min-w-0 flex-1 wrap-break-word underline"
+									className="wrap-break-word min-w-0 flex-1 text-primary underline"
 								>
 									{link.title || link.url}
 								</a>

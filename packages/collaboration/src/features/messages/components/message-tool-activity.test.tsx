@@ -1,10 +1,4 @@
-import {
-	act,
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContextType } from "react";
 import { RoomEmailContext } from "@/features/room-email/room-email.context";
@@ -70,17 +64,6 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Base UI's tooltip popup carries no `role="tooltip"`, so find it by its slot. */
-async function findTooltip(): Promise<HTMLElement> {
-	return waitFor(() => {
-		const tooltip = document.querySelector<HTMLElement>(
-			'[data-slot="tooltip-content"]',
-		);
-		expect(tooltip).not.toBeNull();
-		return tooltip as HTMLElement;
-	});
-}
-
 it("keeps original source timestamps only in contextual tool menus", async () => {
 	const items = tools("COMPLETED", "RUNNING");
 	items[1].message = {
@@ -88,11 +71,11 @@ it("keeps original source timestamps only in contextual tool menus", async () =>
 		id: "later",
 		createdAt: "2026-09-24T16:05:00Z",
 	};
-	const user = userEvent.setup();
 	const { container } = render(<MessageToolActivity items={items} />);
 	expect(container.querySelector("time")).toBeNull();
-	await user.click(
+	fireEvent.keyDown(
 		screen.getAllByRole("button", { name: "Tool display options" })[1],
+		{ key: "Enter" },
 	);
 	const menu = await screen.findByRole("menu");
 	expect(menu.querySelector("time")).toHaveAttribute(
@@ -202,13 +185,12 @@ it("keeps the summary neutral and reveals the specific errors on focus", async (
 	);
 	expect(summary).toHaveAttribute("aria-expanded", "false");
 	act(() => summary.focus());
-	// the tooltip opens on a keyboard-visible focus, which jsdom cannot report from `focus()`
-	fireEvent.focus(summary);
-	const tooltip = await findTooltip();
+	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip).toHaveTextContent("Tool 1 failed");
 	expect(tooltip).toHaveTextContent("The workspace could not be found.");
 	expect(tooltip).toHaveTextContent("Tool 3 failed");
 	expect(tooltip).toHaveTextContent("The subagent limit was reached.");
+	expect(summary).toHaveAttribute("aria-describedby", tooltip.id);
 	fireEvent.click(summary);
 	const failedTool = screen.getByRole("button", {
 		name: "Tool 1 details in workbench - failed",
@@ -251,12 +233,12 @@ it("shows failure details for a single tool and keeps focused failures visible",
 		name: "Tool 0 details in workbench",
 	});
 	act(() => row.focus());
-	fireEvent.focus(row);
 	rerender(<MessageToolActivity items={tools("FAILED", "COMPLETED")} />);
 	expect(row).toHaveFocus();
 	expect(screen.queryByTestId("message-tool-summary-toggle")).toBeNull();
-	const tooltip = await findTooltip();
+	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip).toHaveTextContent("No error details were provided.");
+	expect(row).toHaveAttribute("aria-describedby", tooltip.id);
 });
 
 it("shows a bounded preview on hover while keeping every failed step accessible by expansion", async () => {
@@ -272,7 +254,7 @@ it("shows a bounded preview on hover while keeping every failed step accessible 
 		/4 tool calls\s*0 completed · 4 unsuccessful\s*View steps/,
 	);
 	await user.hover(summary);
-	const tooltip = await findTooltip();
+	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip).toHaveTextContent("Tool 0 failed");
 	expect(tooltip).toHaveTextContent("Tool 2 failed");
 	expect(tooltip).not.toHaveTextContent("Tool 3 failed");
@@ -320,14 +302,12 @@ it("opens the display menu independently and preserves its destination choices",
 	await user.click(menu);
 	expect(workbench.openInline).not.toHaveBeenCalled();
 	expect(workbench.openWorkbench).not.toHaveBeenCalled();
-	await user.click(
-		await screen.findByRole("menuitem", { name: "Open inline" }),
-	);
+	await user.click(screen.getByRole("menuitem", { name: "Open inline" }));
 	expect(workbench.openInline).toHaveBeenCalledWith("tool-0");
-	await waitFor(() => expect(menu).toHaveFocus());
+	expect(menu).toHaveFocus();
 	await user.click(menu);
 	await user.click(
-		await screen.findByRole("menuitem", { name: "Open in workbench" }),
+		screen.getByRole("menuitem", { name: "Open in workbench" }),
 	);
 	expect(workbench.openWorkbench).toHaveBeenCalledWith("tool-0");
 });

@@ -1,5 +1,5 @@
 import { type Engine, EngineSelect, EngineSubtypeIcon } from "@semoss/shared";
-import { FieldDescription } from "@semoss/ui/field";
+import { FieldDescription } from "@semoss/ui/next";
 
 /** A model the router can use, as MyEngines lists it. */
 export interface RouterEngineOption {

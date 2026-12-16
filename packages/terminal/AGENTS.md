@@ -20,7 +20,7 @@ also runs standalone through Vite for development.
 ## Invariants
 
 - **Standalone sign in is the SDK `Session`, not an insight.** `main.tsx` calls
-  `void Session.initialize()` before first render. `app.tsx` composes `LoginGate` (gated on
+  `void Session.initialize()` before first render. `app.tsx` composes `LoginPage` (gated on
   `useSession` status) > `InsightProvider` > `EmbedTerminal`, so the insight is made only after
   sign in. Log out with `useSession((state) => state.logout)`: the insight's `actions.logout` does
   not notify `Session`. In the client, the client supplies its own session gate and insight.
@@ -30,11 +30,15 @@ also runs standalone through Vite for development.
 - **Buckets have no read or save reactor**, so the editor's scope picker selects only INSIGHT,
   USER, or APP.
 
-## Styling
+## Styling Debt
 
 Follow [DESIGN.md](../../DESIGN.md) and the [styling standard](../../docs/standards/ui.md#styling).
-Known follow-up: `src/components/terminal/user-menu.tsx` hand-rolls a `fixed inset-0 z-[1501]`
-logout overlay; use an overlay component when you touch it.
+Migrate these when you touch them:
+
+- `src/components/tooltip.tsx` is a deprecated fork. Never extend it; use `Tooltip` from
+  `@semoss/ui/next`.
+- `save-modal.tsx` and `upload-modal.tsx` hand-roll `fixed inset-0` overlays and copy `Button`
+  class strings. Use `Dialog` and `Button`.
 
 ## Validation
 

@@ -2,18 +2,23 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Command,
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
-import { FormField, useFormContext } from "@semoss/ui/form";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Muted } from "@semoss/ui/typography";
+	Field,
+	FieldError,
+	FieldLabel,
+	FormField,
+	Muted,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	useDebouncedValue,
+	useFormContext,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { parseUsageFilterOptions } from "@/api/enterprise-usage";
 import { usageFilterOptionsPixel } from "@/api/enterprise-usage-requests";
@@ -116,32 +121,30 @@ export function UsageEntityPicker({ dimension }: UsageEntityPickerProps) {
 				>
 					<FieldLabel htmlFor={triggerId}>{label}</FieldLabel>
 					<Popover open={isOpen} onOpenChange={setIsOpen}>
-						<PopoverTrigger
-							render={
-								<Button
-									ref={field.ref}
-									id={triggerId}
-									type="button"
-									variant="outline"
-									role="combobox"
-									aria-expanded={isOpen}
-									aria-controls={listId}
-									aria-invalid={Boolean(fieldState.error)}
-									onBlur={field.onBlur}
-									className="h-auto min-h-9 w-full justify-between text-left whitespace-normal"
-								/>
-							}
-						>
-							<span className="flex min-w-0 flex-1 items-center gap-2">
-								{id && renderEntityImage(selectedEntity)}
-								<span className="min-w-0 text-xs break-words">
-									{id ? selectedLabel : `All ${label}s`}
+						<PopoverTrigger asChild>
+							<Button
+								ref={field.ref}
+								id={triggerId}
+								type="button"
+								variant="outline"
+								role="combobox"
+								aria-expanded={isOpen}
+								aria-controls={listId}
+								aria-invalid={Boolean(fieldState.error)}
+								onBlur={field.onBlur}
+								className="h-auto min-h-9 w-full justify-between whitespace-normal text-left"
+							>
+								<span className="flex min-w-0 flex-1 items-center gap-2">
+									{id && renderEntityImage(selectedEntity)}
+									<span className="min-w-0 break-words text-xs">
+										{id ? selectedLabel : `All ${label}s`}
+									</span>
 								</span>
-							</span>
-							<ChevronDown
-								className="shrink-0"
-								aria-hidden="true"
-							/>
+								<ChevronDown
+									className="shrink-0"
+									aria-hidden="true"
+								/>
+							</Button>
 						</PopoverTrigger>
 						<PopoverContent
 							align="start"
@@ -213,7 +216,7 @@ export function UsageEntityPicker({ dimension }: UsageEntityPickerProps) {
 														<span className="block font-medium">
 															{option.name}
 														</span>
-														<span className="text-muted-foreground block text-xs">
+														<span className="block text-muted-foreground text-xs">
 															ID: {option.id}
 															{dimension ===
 															"user"

@@ -7,13 +7,11 @@ import {
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { ScrollArea } from "@semoss/ui/scroll-area";
+	ScrollArea,
+} from "@semoss/ui/next";
 
 export interface PromptLibraryItem {
 	id: string;
@@ -116,7 +114,7 @@ export const PromptLibraryDialog: React.FC<PromptLibraryDialogProps> = ({
 					<div className="mt-3">
 						<InputGroup>
 							<InputGroupAddon>
-								<SearchIcon className="text-muted-foreground size-4" />
+								<SearchIcon className="size-4 text-muted-foreground" />
 							</InputGroupAddon>
 							<InputGroupInput
 								placeholder={t("prompts.searchPlaceholder")}
@@ -133,7 +131,7 @@ export const PromptLibraryDialog: React.FC<PromptLibraryDialogProps> = ({
 							<button
 								type="button"
 								onClick={() => setActiveTag(null)}
-								className={`hover:bg-accent rounded-full border px-2.5 py-0.5 text-xs transition-colors ${activeTag === null ? "border-primary bg-primary text-primary-foreground" : ""}`}
+								className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:bg-accent ${activeTag === null ? "border-primary bg-primary text-primary-foreground" : ""}`}
 							>
 								All
 							</button>
@@ -146,7 +144,7 @@ export const PromptLibraryDialog: React.FC<PromptLibraryDialogProps> = ({
 											activeTag === tag ? null : tag,
 										)
 									}
-									className={`hover:bg-accent rounded-full border px-2.5 py-0.5 text-xs transition-colors ${activeTag === tag ? "border-primary bg-primary text-primary-foreground" : ""}`}
+									className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors hover:bg-accent ${activeTag === tag ? "border-primary bg-primary text-primary-foreground" : ""}`}
 								>
 									{tag}
 								</button>
@@ -158,16 +156,16 @@ export const PromptLibraryDialog: React.FC<PromptLibraryDialogProps> = ({
 				{/* Scrollable content */}
 				<ScrollArea className="min-h-0 flex-1 px-4 py-4 sm:px-6">
 					{groups.length === 0 ? (
-						<p className="text-muted-foreground py-12 text-center text-sm">
+						<p className="py-12 text-center text-muted-foreground text-sm">
 							No prompts found.
 						</p>
 					) : (
 						<div className="flex flex-col gap-6 pb-2">
 							{groups.map(([tag, groupPrompts]) => (
 								<div key={tag}>
-									<p className="text-muted-foreground mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider uppercase">
+									<p className="mb-3 flex items-center gap-2 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
 										{tag}
-										<span className="font-normal tracking-normal normal-case">
+										<span className="font-normal normal-case tracking-normal">
 											({groupPrompts.length})
 										</span>
 									</p>
@@ -180,13 +178,13 @@ export const PromptLibraryDialog: React.FC<PromptLibraryDialogProps> = ({
 												onClick={() =>
 													handlePromptSelect(prompt)
 												}
-												className="bg-card hover:bg-accent hover:text-accent-foreground flex flex-col gap-1 rounded-lg border p-3 text-start shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50"
+												className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-start shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
 											>
-												<span className="line-clamp-2 text-sm leading-snug font-medium">
+												<span className="line-clamp-2 font-medium text-sm leading-snug">
 													{prompt.title}
 												</span>
 												{prompt.context ? (
-													<span className="text-muted-foreground line-clamp-3 text-xs leading-relaxed">
+													<span className="line-clamp-3 text-muted-foreground text-xs leading-relaxed">
 														{prompt.context}
 													</span>
 												) : null}

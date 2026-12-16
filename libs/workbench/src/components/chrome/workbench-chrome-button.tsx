@@ -1,7 +1,11 @@
 import type { ComponentType } from "react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 
 interface WorkbenchChromeButtonProps
@@ -46,24 +50,22 @@ export const WorkbenchChromeButton = ({
 	...otherProps
 }: WorkbenchChromeButtonProps) => (
 	<Tooltip>
-		<TooltipTrigger
-			render={
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					className={cn(
-						"text-muted-foreground flex-none",
-						WORKBENCH_STYLES.chromeButton,
-						className,
-					)}
-					disabled={disabled}
-					aria-label={label}
-					onClick={onClick}
-					{...otherProps}
-				/>
-			}
-		>
-			<Icon aria-hidden className={WORKBENCH_STYLES.chromeIcon} />
+		<TooltipTrigger asChild>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				className={cn(
+					"flex-none text-muted-foreground",
+					WORKBENCH_STYLES.chromeButton,
+					className,
+				)}
+				disabled={disabled}
+				aria-label={label}
+				onClick={onClick}
+				{...otherProps}
+			>
+				<Icon aria-hidden className={WORKBENCH_STYLES.chromeIcon} />
+			</Button>
 		</TooltipTrigger>
 		<TooltipContent>{tooltip ?? label}</TooltipContent>
 	</Tooltip>

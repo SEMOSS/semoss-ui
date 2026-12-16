@@ -122,9 +122,7 @@ describe("TaskStepRow", () => {
 				name: "More for: Send Kira the deck",
 			}),
 		);
-		await user.click(
-			await screen.findByRole("menuitem", { name: "Not mine" }),
-		);
+		await user.click(screen.getByRole("menuitem", { name: "Not mine" }));
 		expect(onChange).toHaveBeenCalledWith("s1", {
 			status: "dropped",
 			note: "not mine",
@@ -150,7 +148,7 @@ describe("TaskStepRow", () => {
 			}),
 		);
 		await user.click(
-			await screen.findByRole("menuitem", { name: "This needs me" }),
+			screen.getByRole("menuitem", { name: "This needs me" }),
 		);
 		expect(onChange).toHaveBeenCalledWith("s1", { status: "open" });
 		rerender(
@@ -225,7 +223,7 @@ describe("TaskStepRow", () => {
 			screen.queryByRole("menuitem", { name: "Hand to Me" }),
 		).not.toBeInTheDocument();
 		await user.click(
-			await screen.findByRole("menuitem", { name: "Hand to Kira" }),
+			screen.getByRole("menuitem", { name: "Hand to Kira" }),
 		);
 		expect(onChange).toHaveBeenCalledWith("s1", {
 			status: "waiting",
@@ -252,7 +250,7 @@ describe("TaskStepRow", () => {
 			}),
 		);
 		await user.click(
-			await screen.findByRole("menuitem", { name: "This is mine" }),
+			screen.getByRole("menuitem", { name: "This is mine" }),
 		);
 		expect(onChange).toHaveBeenCalledWith("s1", {
 			status: "open",
@@ -278,7 +276,7 @@ describe("TaskStepRow", () => {
 				name: "More for: Send Kira the deck",
 			}),
 		);
-		await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
+		await user.click(screen.getByRole("menuitem", { name: "Edit" }));
 		const input = screen.getByRole("textbox", { name: "Step" });
 		await user.clear(input);
 		await user.type(input, "Send Kira the final deck{Enter}");
@@ -306,9 +304,7 @@ describe("TaskStepRow", () => {
 					name: "More for: Send Kira the deck",
 				}),
 			);
-			await user.click(
-				await screen.findByRole("menuitem", { name: "Edit" }),
-			);
+			await user.click(screen.getByRole("menuitem", { name: "Edit" }));
 		};
 		await openEdit();
 		fireEvent.change(screen.getByLabelText("Due"), {

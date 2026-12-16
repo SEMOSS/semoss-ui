@@ -1,5 +1,4 @@
 import {
-	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -81,7 +80,7 @@ const openNimForm = async () => {
 		</MemoryRouter>,
 	);
 	fireEvent.click(
-		await screen.findByRole("button", { name: /^Other NVIDIA NIM Model$/ }),
+		await screen.findByRole("button", { name: /^Other NVIDIA NIM Model / }),
 	);
 	await screen.findByLabelText("Model Name", { exact: false });
 };
@@ -99,18 +98,10 @@ const fillRequiredFields = () => {
 };
 
 const selectOption = async (label: string, option: string) => {
-	await act(async () => {
-		fireEvent.click(screen.getByLabelText(label, { exact: false }));
+	fireEvent.keyDown(screen.getByLabelText(label, { exact: false }), {
+		key: "ArrowDown",
 	});
-	const item = await screen.findByRole("option", { name: option });
-	// Base UI picks on the full press, not on a bare click.
-	await act(async () => {
-		fireEvent.pointerDown(item, { pointerType: "mouse" });
-		fireEvent.mouseDown(item);
-		fireEvent.pointerUp(item, { pointerType: "mouse" });
-		fireEvent.mouseUp(item);
-		fireEvent.click(item);
-	});
+	fireEvent.click(await screen.findByRole("option", { name: option }));
 };
 
 const submitConfiguration = async (): Promise<Record<string, unknown>> => {

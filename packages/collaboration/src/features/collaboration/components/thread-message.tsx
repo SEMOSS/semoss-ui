@@ -1,9 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { P, Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Badge, Button, cn, P, Small } from "@semoss/ui/next";
 import { hasDisplayContent } from "@/features/email/email-html";
 import { SourceMessageBody } from "@/features/email/source-message-body";
 import { dateLabel } from "../date-label";
@@ -59,7 +56,7 @@ export function ThreadMessage({
 				{!isFlat && (
 					<span
 						aria-hidden="true"
-						className="bg-border min-h-3 w-px flex-1 group-last:hidden"
+						className="min-h-3 w-px flex-1 bg-border group-last:hidden"
 					/>
 				)}
 			</div>
@@ -91,7 +88,7 @@ export function ThreadMessage({
 									href={message.webLink}
 									target="_blank"
 									rel="noreferrer"
-									className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+									className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
 								>
 									<ExternalLink
 										aria-hidden="true"
@@ -107,13 +104,13 @@ export function ThreadMessage({
 					)}
 				</div>
 				{recipients.length > 0 && (
-					<Small className="text-muted-foreground block truncate text-xs">
+					<Small className="block truncate text-muted-foreground text-xs">
 						to {recipients.slice(0, 4).join(", ")}
 						{recipients.length > 4 && ` +${recipients.length - 4}`}
 					</Small>
 				)}
 				{isBodyEmpty ? (
-					<P className="text-muted-foreground">
+					<P className="text-muted-foreground leading-relaxed">
 						Nothing to read here: an invite, an image, or only a
 						quoted reply.
 					</P>
@@ -138,9 +135,9 @@ export function ThreadMessage({
 								<blockquote
 									// biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and never reorder
 									key={index}
-									className="border-border space-y-1 border-l-2 pl-3"
+									className="space-y-1 border-border border-l-2 pl-3"
 								>
-									<Small className="text-muted-foreground block text-xs font-medium">
+									<Small className="block font-medium text-muted-foreground text-xs">
 										{segment.label}
 									</Small>
 									<MessageText text={segment.text} />
@@ -156,7 +153,7 @@ export function ThreadMessage({
 					<Button
 						variant="ghost"
 						size="sm"
-						className="text-primary -ml-2"
+						className="-ml-2 text-primary"
 						aria-expanded={isExpanded}
 						aria-controls={bodyId}
 						onClick={() => setIsExpanded((value) => !value)}

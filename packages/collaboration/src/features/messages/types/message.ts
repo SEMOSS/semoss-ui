@@ -45,7 +45,6 @@ export type ConversationToolStates = Record<
 	>
 >;
 
-/** Where a turn is in its life, from streaming to its final outcome. */
 export type PlaygroundTurnPhase =
 	| "streaming"
 	| "executing_tools"
@@ -55,7 +54,6 @@ export type PlaygroundTurnPhase =
 	| "completed"
 	| "failed";
 
-/** One displayable part of a message: text, reasoning, a tool call, or media. */
 export type ConversationMessagePart = {
 	/** Stable run-item identity, used only for presentation. */
 	renderKey?: string;

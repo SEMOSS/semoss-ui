@@ -19,18 +19,18 @@ import {
 } from "lucide-react";
 import type { ReactElement } from "react";
 import { Link } from "react-router";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Badge,
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Spinner } from "@semoss/ui/spinner";
-import {
+	InlineCode,
+	Muted,
+	Spinner,
 	Table,
 	TableBody,
 	TableCaption,
@@ -38,9 +38,10 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { InlineCode, Muted } from "@semoss/ui/typography";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { RunaiModel } from "@/api/runai-serving";
 import { RunaiModelStateBadge } from "./runai-model-state-badge";
 import { describeAutoscaling, describeModelGpu } from "./runai-serving-labels";
@@ -49,7 +50,6 @@ import {
 	runaiEngineSettingsPath,
 } from "./use-runai-serving";
 
-/** The Run:ai row action values. */
 export type RunaiRowAction =
 	| "wake"
 	| "stop"
@@ -65,10 +65,8 @@ export type RunaiRowAction =
 	| "link-engine"
 	| "copy-endpoint";
 
-/** The Run:ai pending action values. */
 export type RunaiPendingAction = "waking" | "stopping" | "deleting";
 
-/** Props for {@link RunaiModelsTable}. */
 export interface RunaiModelsTableProps {
 	models: RunaiModel[];
 	pendingActions: ReadonlyMap<string, RunaiPendingAction>;
@@ -84,7 +82,6 @@ const PENDING_LABELS: Record<RunaiPendingAction, string> = {
 	deleting: "Deleting...",
 };
 
-/** The Run:ai models table. */
 export function RunaiModelsTable({
 	models,
 	pendingActions,
@@ -251,7 +248,7 @@ export function RunaiModelsTable({
 												to={runaiEngineSettingsPath(
 													eng.engineId,
 												)}
-												className="text-info inline-flex items-center gap-1 text-sm hover:underline"
+												className="text-primary inline-flex items-center gap-1 text-sm hover:underline"
 											>
 												{eng.engineName}
 												<ExternalLink
@@ -332,23 +329,19 @@ export function RunaiModelsTable({
 
 									<DropdownMenu modal={false}>
 										<Tooltip>
-											<TooltipTrigger
-												render={
-													<DropdownMenuTrigger
-														render={
-															<Button
-																size="icon-sm"
-																variant="ghost"
-																aria-label={`More actions for ${model.name}`}
-															/>
-														}
-													/>
-												}
-											>
-												<EllipsisVertical
-													className="size-4"
-													aria-hidden
-												/>
+											<TooltipTrigger asChild>
+												<DropdownMenuTrigger asChild>
+													<Button
+														size="icon-sm"
+														variant="ghost"
+														aria-label={`More actions for ${model.name}`}
+													>
+														<EllipsisVertical
+															className="size-4"
+															aria-hidden
+														/>
+													</Button>
+												</DropdownMenuTrigger>
 											</TooltipTrigger>
 											<TooltipContent>
 												More actions
@@ -357,7 +350,7 @@ export function RunaiModelsTable({
 										<DropdownMenuContent align="end">
 											<DropdownMenuGroup>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"details",
 															model,
@@ -368,7 +361,7 @@ export function RunaiModelsTable({
 													Details
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"diagnostics",
 															model,
@@ -379,7 +372,7 @@ export function RunaiModelsTable({
 													Diagnostics
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"metrics",
 															model,
@@ -390,7 +383,7 @@ export function RunaiModelsTable({
 													Metrics
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction("scale", model)
 													}
 												>
@@ -400,7 +393,7 @@ export function RunaiModelsTable({
 													Scale / Autoscale
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"clone-deploy",
 															model,
@@ -411,7 +404,7 @@ export function RunaiModelsTable({
 													Clone &amp; Deploy
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"save-template",
 															model,
@@ -425,7 +418,7 @@ export function RunaiModelsTable({
 											<DropdownMenuSeparator />
 											<DropdownMenuGroup>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"create-engine",
 															model,
@@ -439,7 +432,7 @@ export function RunaiModelsTable({
 														: "Create SEMOSS Engine"}
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"link-engine",
 															model,
@@ -450,7 +443,7 @@ export function RunaiModelsTable({
 													Link an Engine
 												</DropdownMenuItem>
 												<DropdownMenuItem
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"engines",
 															model,
@@ -462,7 +455,7 @@ export function RunaiModelsTable({
 												</DropdownMenuItem>
 												{model.endpoint ? (
 													<DropdownMenuItem
-														onClick={() =>
+														onSelect={() =>
 															onAction(
 																"copy-endpoint",
 																model,
@@ -478,7 +471,7 @@ export function RunaiModelsTable({
 											<DropdownMenuGroup>
 												<DropdownMenuItem
 													variant="destructive"
-													onClick={() =>
+													onSelect={() =>
 														onAction(
 															"delete",
 															model,

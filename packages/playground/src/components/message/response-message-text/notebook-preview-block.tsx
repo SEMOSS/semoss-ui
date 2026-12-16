@@ -15,16 +15,18 @@ import {
 	type NotebookState,
 	validateNotebook,
 } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Code } from "@semoss/ui/code";
 import {
+	Button,
+	Code,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import type { RoomStore } from "@/stores";
 import { BlockHeader } from "./block-header";
@@ -98,7 +100,7 @@ export const NotebookPreviewBlock = ({
 
 	return (
 		<>
-			<div className="border-border bg-background relative overflow-hidden rounded-md border">
+			<div className="relative overflow-hidden rounded-md border border-border bg-background">
 				<BlockHeader
 					label="Notebook"
 					isCollapsed={isCollapsed}
@@ -107,24 +109,22 @@ export const NotebookPreviewBlock = ({
 				>
 					{isRunning ? (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										className="text-destructive hover:text-destructive -my-1 h-6 px-2 text-xs"
-										variant="ghost"
-										size="sm"
-										aria-label={
-											notebookState.runProgress
-												? `Stop (${notebookState.runProgress.current} / ${notebookState.runProgress.total})`
-												: "Stop"
-										}
-										onClick={() =>
-											void notebookRef.current?.interrupt()
-										}
-									/>
-								}
-							>
-								<SquareIcon className="size-3" /> Stop
+							<TooltipTrigger asChild>
+								<Button
+									className="-my-1 h-6 px-2 text-destructive text-xs hover:text-destructive"
+									variant="ghost"
+									size="sm"
+									aria-label={
+										notebookState.runProgress
+											? `Stop (${notebookState.runProgress.current} / ${notebookState.runProgress.total})`
+											: "Stop"
+									}
+									onClick={() =>
+										void notebookRef.current?.interrupt()
+									}
+								>
+									<SquareIcon className="size-3" /> Stop
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								{notebookState.runProgress
@@ -134,24 +134,22 @@ export const NotebookPreviewBlock = ({
 						</Tooltip>
 					) : (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
-										variant="ghost"
-										size="sm"
-										disabled={
-											!showNotebook ||
-											!notebookState.hasCodeCells
-										}
-										aria-label="Run all"
-										onClick={() =>
-											void notebookRef.current?.runAll()
-										}
-									/>
-								}
-							>
-								<PlayIcon className="size-3" /> Run
+							<TooltipTrigger asChild>
+								<Button
+									className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+									variant="ghost"
+									size="sm"
+									disabled={
+										!showNotebook ||
+										!notebookState.hasCodeCells
+									}
+									aria-label="Run all"
+									onClick={() =>
+										void notebookRef.current?.runAll()
+									}
+								>
+									<PlayIcon className="size-3" /> Run
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								Run all
@@ -160,7 +158,7 @@ export const NotebookPreviewBlock = ({
 					)}
 
 					<Button
-						className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
+						className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
 						variant="ghost"
 						size="sm"
 						disabled={!isValidNotebook || !hasInsight}
@@ -174,68 +172,55 @@ export const NotebookPreviewBlock = ({
 						{isRaw ? "Notebook" : "Edit"}
 					</Button>
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
-									variant="ghost"
-									size="sm"
-									disabled={!content}
-									aria-label="Copy notebook"
-									onClick={() =>
-										void copyTextToClipboard(content, {
-											onSuccess: () =>
-												toast.add({
-													type: "success",
-													title: t(
-														"notifications.copySuccess",
-													),
-												}),
-											onError: (msg) =>
-												toast.add({
-													type: "error",
-													title: msg,
-												}),
-										})
-									}
-								/>
-							}
-						>
-							<CopyIcon className="size-3" />
+						<TooltipTrigger asChild>
+							<Button
+								className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+								variant="ghost"
+								size="sm"
+								disabled={!content}
+								aria-label="Copy notebook"
+								onClick={() =>
+									void copyTextToClipboard(content, {
+										onSuccess: () =>
+											toast.success(
+												t("notifications.copySuccess"),
+											),
+										onError: (msg) => toast.error(msg),
+									})
+								}
+							>
+								<CopyIcon className="size-3" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="bottom">Copy</TooltipContent>
 					</Tooltip>
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
-									variant="ghost"
-									size="sm"
-									disabled={!isValidNotebook || !room}
-									aria-label="Save notebook to room"
-									onClick={openSaveDialog}
-								/>
-							}
-						>
-							<SaveIcon className="size-3" />
+						<TooltipTrigger asChild>
+							<Button
+								className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+								variant="ghost"
+								size="sm"
+								disabled={!isValidNotebook || !room}
+								aria-label="Save notebook to room"
+								onClick={openSaveDialog}
+							>
+								<SaveIcon className="size-3" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="bottom">Save</TooltipContent>
 					</Tooltip>
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
-									variant="ghost"
-									size="sm"
-									disabled={!content}
-									aria-label="Full view"
-									onClick={() => setIsFullViewOpen(true)}
-								/>
-							}
-						>
-							<ExpandIcon className="size-3" />
+						<TooltipTrigger asChild>
+							<Button
+								className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
+								variant="ghost"
+								size="sm"
+								disabled={!content}
+								aria-label="Full view"
+								onClick={() => setIsFullViewOpen(true)}
+							>
+								<ExpandIcon className="size-3" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="bottom">Full view</TooltipContent>
 					</Tooltip>

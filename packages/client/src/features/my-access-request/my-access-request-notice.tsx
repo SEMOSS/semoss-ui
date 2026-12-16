@@ -1,16 +1,18 @@
 import { Clock } from "lucide-react";
 import { useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { toast } from "@semoss/ui/toast";
+	toast,
+} from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { MyAccessRequest } from "@/api/user-access";
@@ -51,10 +53,7 @@ export const MyAccessRequestNotice = ({
 		setWithdrawError(null);
 		try {
 			await onWithdraw();
-			toast.add({
-				type: "success",
-				title: "Your access request was withdrawn",
-			});
+			toast.success("Your access request was withdrawn");
 			setIsConfirmOpen(false);
 		} catch (e: unknown) {
 			setWithdrawError(
@@ -113,7 +112,7 @@ export const MyAccessRequestNotice = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="text-base leading-6 font-medium">
+						<DialogTitle className="font-medium text-base leading-6">
 							Withdraw Access Request
 						</DialogTitle>
 						<DialogDescription>

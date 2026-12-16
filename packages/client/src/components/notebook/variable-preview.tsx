@@ -1,12 +1,12 @@
 import { observer } from "mobx-react-lite";
-import { type JSX, useCallback, useMemo } from "react";
+import { type JSX, useMemo } from "react";
 import {
 	Renderer,
 	type SerializedState,
 	useBlocks,
 	type Variable,
 } from "@semoss/renderer";
-import { Separator } from "@semoss/ui/separator";
+import { Separator } from "@semoss/ui/next";
 import { isOutputJSON } from "@semoss/utility/json";
 import PreviewButton from "@/assets/img/PreviewRounded.png";
 import { JsonValueViewer } from "@/components/common/json-value-viewer";
@@ -65,59 +65,56 @@ export const VariablePreview = observer(
 		const { variable, id, engines } = props;
 		const { state } = useBlocks();
 
-		const getStateWithBlock = useCallback(
-			(to: string) => {
-				try {
-					const block = state.getBlock(to);
-					const s: SerializedState = {
-						version: "1.0.0-alpha.3",
-						executionOrder: [],
-						variables: {},
-						queries: {},
-						blocks: {
-							"page-1": {
-								id: "page-1",
-								widget: "page",
-								parent: null,
-								data: {
-									style: {
-										display: "flex",
-										justifyContent: "center",
-										alignItems: "center",
-										backgroundColor: "var(--background)",
-									},
-								},
-								listeners: {
-									onPageLoad: {
-										type: "sync",
-										order: [],
-									},
-								},
-								slots: {
-									content: {
-										name: "content",
-										children: [to],
-									},
+		const getStateWithBlock = (to: string) => {
+			try {
+				const block = state.getBlock(to);
+				const s: SerializedState = {
+					version: "1.0.0-alpha.3",
+					executionOrder: [],
+					variables: {},
+					queries: {},
+					blocks: {
+						"page-1": {
+							id: "page-1",
+							widget: "page",
+							parent: null,
+							data: {
+								style: {
+									display: "flex",
+									justifyContent: "center",
+									alignItems: "center",
+									backgroundColor: "var(--background)",
 								},
 							},
-							[to]: {
-								id: block.id,
-								widget: block.widget,
-								data: block.data,
-								parent: null,
-								listeners: block.listeners,
-								slots: block.slots,
+							listeners: {
+								onPageLoad: {
+									type: "sync",
+									order: [],
+								},
+							},
+							slots: {
+								content: {
+									name: "content",
+									children: [to],
+								},
 							},
 						},
-					};
+						[to]: {
+							id: block.id,
+							widget: block.widget,
+							data: block.data,
+							parent: null,
+							listeners: block.listeners,
+							slots: block.slots,
+						},
+					},
+				};
 
-					return s;
-				} catch {
-					return null;
-				}
-			},
-			[state],
-		);
+				return s;
+			} catch {
+				return null;
+			}
+		};
 
 		const engine = useMemo(
 			() => findEngineRecord(variable, engines),
@@ -139,7 +136,7 @@ export const VariablePreview = observer(
 			} catch {
 				return to;
 			}
-		}, [variable, state]);
+		}, [variable]);
 
 		const { content, executed } = useMemo<{
 			content: JSX.Element;
@@ -162,7 +159,7 @@ export const VariablePreview = observer(
 					}
 					return {
 						content: (
-							<span className="text-destructive text-sm font-semibold">
+							<span className="font-bold text-destructive text-sm">
 								Block is no longer available
 							</span>
 						),
@@ -180,7 +177,7 @@ export const VariablePreview = observer(
 								value != null ? (
 									<JsonValueViewer value={value} />
 								) : (
-									<span className="text-muted-foreground text-sm break-all">
+									<span className="break-all text-muted-foreground text-sm">
 										{String(cell.output)}
 									</span>
 								),
@@ -189,7 +186,7 @@ export const VariablePreview = observer(
 					}
 					return {
 						content: (
-							<pre className="bg-muted/50 w-full overflow-x-auto rounded-md px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
+							<pre className="w-full overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 px-3 py-2 font-mono text-xs">
 								{extractCellCode(
 									cell?.parameters as Record<string, unknown>,
 								) || "—"}
@@ -221,7 +218,7 @@ export const VariablePreview = observer(
 								value != null ? (
 									<JsonValueViewer value={value} />
 								) : (
-									<span className="text-muted-foreground text-sm break-all">
+									<span className="break-all text-muted-foreground text-sm">
 										{String(notebook.output)}
 									</span>
 								),
@@ -236,7 +233,7 @@ export const VariablePreview = observer(
 						: null;
 					return {
 						content: (
-							<pre className="bg-muted/50 w-full overflow-x-auto rounded-md px-3 py-2 font-mono text-xs break-words whitespace-pre-wrap">
+							<pre className="w-full overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 px-3 py-2 font-mono text-xs">
 								{extractCellCode(
 									lastCell?.parameters as Record<
 										string,
@@ -260,7 +257,7 @@ export const VariablePreview = observer(
 				}
 				return {
 					content: (
-						<span className="text-muted-foreground text-sm break-all">
+						<span className="break-all text-muted-foreground text-sm">
 							{typeof found === "string"
 								? found
 								: JSON.stringify(found)}
@@ -278,7 +275,7 @@ export const VariablePreview = observer(
 					executed: false,
 				};
 			}
-		}, [variable, id, state, getStateWithBlock]);
+		}, [variable, id]);
 
 		const valueRow = useMemo(() => {
 			let val: string;
@@ -304,10 +301,10 @@ export const VariablePreview = observer(
 				val = typeof found === "string" ? found : JSON.stringify(found);
 			}
 			return val;
-		}, [variable, id, state]);
+		}, [variable, id]);
 
 		return (
-			<div className="bg-background flex h-auto max-h-[80vh] w-[min(calc(100vw-2rem),26rem)] flex-col items-start overflow-hidden rounded-xl shadow-lg">
+			<div className="flex h-auto max-h-[80vh] w-[min(calc(100vw-2rem),26rem)] flex-col items-start overflow-hidden rounded-xl bg-background shadow-lg">
 				<div className="flex w-full items-center gap-2 px-4 py-3">
 					<VariableIcon
 						variable={variable}
@@ -315,10 +312,10 @@ export const VariablePreview = observer(
 						className="size-5"
 					/>
 					<div className="flex min-w-0 flex-1 flex-col">
-						<span className="truncate text-sm font-medium">
+						<span className="truncate font-medium text-sm">
 							{id}
 						</span>
-						<span className="text-muted-foreground truncate text-xs">
+						<span className="truncate text-muted-foreground text-xs">
 							{typeLabel}
 							{parentNotebook && (
 								<>
@@ -335,7 +332,7 @@ export const VariablePreview = observer(
 				<Separator />
 				<div className="flex items-center gap-2 px-4 py-2">
 					<img src={PreviewButton} alt="" className="h-5 w-5" />
-					<span className="text-primary text-sm font-medium">
+					<span className="font-medium text-primary text-sm">
 						{executed ? "Preview" : "Source (not yet executed)"}
 					</span>
 				</div>
@@ -345,30 +342,30 @@ export const VariablePreview = observer(
 				<Separator />
 				<div className="flex w-full flex-col items-start gap-1 overflow-y-auto px-4 py-3">
 					<div className="flex w-full gap-2">
-						<span className="text-sm font-medium">Name:</span>
-						<span className="text-muted-foreground min-w-0 text-sm break-all">
+						<span className="font-medium text-sm">Name:</span>
+						<span className="min-w-0 break-all text-muted-foreground text-sm">
 							{id}
 						</span>
 					</div>
 					<div className="flex w-full gap-2">
-						<span className="text-sm font-medium">Type:</span>
-						<span className="text-muted-foreground min-w-0 text-sm break-all">
+						<span className="font-medium text-sm">Type:</span>
+						<span className="min-w-0 break-all text-muted-foreground text-sm">
 							{typeLabel}
 						</span>
 					</div>
 					{parentNotebook && (
 						<div className="flex w-full gap-2">
-							<span className="text-sm font-medium">
+							<span className="font-medium text-sm">
 								Notebook:
 							</span>
-							<span className="text-muted-foreground min-w-0 text-sm break-all">
+							<span className="min-w-0 break-all text-muted-foreground text-sm">
 								{parentNotebook}
 							</span>
 						</div>
 					)}
 					<div className="flex w-full gap-2">
-						<span className="text-sm font-medium">Value:</span>
-						<span className="text-muted-foreground min-w-0 text-sm break-all">
+						<span className="font-medium text-sm">Value:</span>
+						<span className="min-w-0 break-all text-muted-foreground text-sm">
 							{valueRow}
 						</span>
 					</div>

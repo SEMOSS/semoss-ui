@@ -6,7 +6,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import {
 	useWorkbenchPanel,
@@ -46,11 +46,8 @@ export const FileViewControl: FC<WorkbenchPanelProps> = ({ id }) => {
 			{showMetadataHelp && <MetadataHelpDialog compact />}
 			{value.viewModes && value.setViewMode ? (
 				<Select
-					items={value.viewModes}
 					value={value.viewMode}
-					onValueChange={(mode) => {
-						if (mode !== null) value.setViewMode?.(mode);
-					}}
+					onValueChange={value.setViewMode}
 				>
 					<SelectTrigger
 						className={WORKBENCH_STYLES.chromeSelect}

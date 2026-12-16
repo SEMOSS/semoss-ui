@@ -1,9 +1,13 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { LayoutEntityHeader } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { EntityHeader } from "@semoss/shared";
+import {
+	Button,
+	Skeleton,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { DeleteTeamDialog } from "@/features/team-delete/delete-team-dialog";
 import { TeamFormDialog } from "@/features/team-form/team-form-dialog";
 import {
@@ -49,7 +53,7 @@ export const TeamHeader = ({ id, type, admin, actions }: TeamHeaderProps) => {
 
 	return (
 		<>
-			<LayoutEntityHeader
+			<EntityHeader
 				name={id}
 				actions={actions}
 				nameAddon={
@@ -58,44 +62,38 @@ export const TeamHeader = ({ id, type, admin, actions }: TeamHeaderProps) => {
 						{admin ? (
 							<>
 								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label="Edit Team"
-												disabled={!canEdit}
-												onClick={() =>
-													setIsEditOpen(true)
-												}
+									<TooltipTrigger asChild>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label="Edit Team"
+											disabled={!canEdit}
+											onClick={() => setIsEditOpen(true)}
+										>
+											<Pencil
+												className="size-4"
+												aria-hidden
 											/>
-										}
-									>
-										<Pencil
-											className="size-4"
-											aria-hidden
-										/>
+										</Button>
 									</TooltipTrigger>
 									<TooltipContent>Edit Team</TooltipContent>
 								</Tooltip>
 								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label="Delete Team"
-												className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-												onClick={() =>
-													setIsDeleteOpen(true)
-												}
+									<TooltipTrigger asChild>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label="Delete Team"
+											className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+											onClick={() =>
+												setIsDeleteOpen(true)
+											}
+										>
+											<Trash2
+												className="size-4"
+												aria-hidden
 											/>
-										}
-									>
-										<Trash2
-											className="size-4"
-											aria-hidden
-										/>
+										</Button>
 									</TooltipTrigger>
 									<TooltipContent>Delete Team</TooltipContent>
 								</Tooltip>
@@ -118,7 +116,7 @@ export const TeamHeader = ({ id, type, admin, actions }: TeamHeaderProps) => {
 							</Button>
 						</div>
 					) : description ? (
-						<p className="text-muted-foreground max-w-prose wrap-break-word whitespace-pre-wrap">
+						<p className="wrap-break-word max-w-prose whitespace-pre-wrap text-muted-foreground">
 							{description}
 						</p>
 					) : admin ? (

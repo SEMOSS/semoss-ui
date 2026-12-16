@@ -1,4 +1,4 @@
-import type { Edge, Node } from "@xyflow/react";
+import { type Edge, MarkerType, type Node } from "@xyflow/react";
 import type { DeletableEdgeData } from "../../components/canvas-editor/deletable-edge";
 import { layoutFlowNodes } from "../../components/canvas-editor/flow-layout";
 import type { AutomationFlow } from "./automation-flow.types";
@@ -19,7 +19,7 @@ export function buildAutomationFlowGraph(workflow: AutomationFlow): {
 	edges: Edge<DeletableEdgeData>[];
 } {
 	const laidOut = layoutFlowNodes(workflow.nodes, workflow.edges, () => ({
-		width: 248,
+		width: 280,
 		height: 72,
 	}));
 	const nodes: AutomationPreviewNode[] = laidOut.map((node, index) => ({
@@ -66,6 +66,11 @@ export function buildAutomationFlowGraph(workflow: AutomationFlow): {
 			focusable: false,
 			reconnectable: false,
 			data: { readOnly: true },
+			style: { stroke: "var(--muted-foreground)", strokeWidth: 1.5 },
+			markerEnd: {
+				type: MarkerType.ArrowClosed,
+				color: "var(--muted-foreground)",
+			},
 		}),
 	);
 	return { nodes, edges };

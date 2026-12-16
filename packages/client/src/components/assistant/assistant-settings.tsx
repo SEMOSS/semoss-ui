@@ -2,27 +2,28 @@ import { ChevronDownIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import { EngineSelect, ProjectSelect } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { z } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import {
+	cn,
+	Field,
+	FieldDescription,
+	FieldLabel,
+	Input,
+	ScrollArea,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+	Separator,
+	Spinner,
+	z,
+} from "@semoss/ui/next";
 import { agentResourcesQuery } from "@/api/assistant-tools";
 import { AssistantSettingSkills } from "@/features/assistant-tools/assistant-setting-skills";
 import { AssistantSettingTools } from "@/features/assistant-tools/assistant-setting-tools";
@@ -303,13 +304,6 @@ export const AssistantSettings = () => {
 							<Field>
 								<FieldLabel>Permission mode</FieldLabel>
 								<Select
-									items={[
-										{
-											value: INHERIT,
-											label: "Use workspace default",
-										},
-										...PERMISSION_MODE_OPTIONS,
-									]}
 									value={permissionMode ?? INHERIT}
 									onValueChange={(value) =>
 										setPermissionMode(
@@ -359,13 +353,6 @@ export const AssistantSettings = () => {
 							<Field>
 								<FieldLabel>Reasoning effort</FieldLabel>
 								<Select
-									items={[
-										{
-											value: INHERIT,
-											label: "Model default",
-										},
-										...EFFORT_OPTIONS,
-									]}
 									value={effort ?? INHERIT}
 									onValueChange={(value) =>
 										setEffort(
@@ -401,14 +388,6 @@ export const AssistantSettings = () => {
 							<Field>
 								<FieldLabel>Extended thinking</FieldLabel>
 								<Select
-									items={[
-										{
-											value: INHERIT,
-											label: "Model default",
-										},
-										{ value: "on", label: "On" },
-										{ value: "off", label: "Off" },
-									]}
 									value={
 										thinking == null
 											? INHERIT

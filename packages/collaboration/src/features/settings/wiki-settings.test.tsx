@@ -40,7 +40,7 @@ it("shows an empty state when the personal Wiki is not initialized yet", async (
 			<WikiSettings />
 		</MemoryRouter>,
 	);
-	expect(await screen.findByText("No notes yet")).toBeVisible();
+	expect(await screen.findByText("No wiki pages yet")).toBeVisible();
 	expect(screen.getByRole("link", { name: "Start a chat" })).toHaveAttribute(
 		"href",
 		"/",
@@ -189,14 +189,15 @@ it("browses, edits, and deletes compiled wiki pages while keeping source capture
 	expect(
 		screen.queryByRole("button", { name: "Edit" }),
 	).not.toBeInTheDocument();
-	// a source capture can be removed with its file, but never edited
-	expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+	expect(
+		screen.queryByRole("button", { name: "Delete" }),
+	).not.toBeInTheDocument();
 
 	await user.click(screen.getByRole("button", { name: /Apollo/i }));
 	expect(await screen.findByText("Original notes.")).toBeVisible();
 
 	await user.click(screen.getByRole("button", { name: "Edit" }));
-	const editor = screen.getByLabelText("Edit note Markdown");
+	const editor = screen.getByLabelText("Edit wiki page Markdown");
 	await user.clear(editor);
 	await user.type(editor, "Updated body.");
 	await user.click(screen.getByRole("button", { name: "Save" }));
@@ -204,7 +205,7 @@ it("browses, edits, and deletes compiled wiki pages while keeping source capture
 
 	await user.click(screen.getByRole("button", { name: "Delete" }));
 	const dialog = await screen.findByRole("dialog", {
-		name: "Delete note?",
+		name: "Delete wiki page?",
 	});
 	await user.click(
 		within(dialog).getByRole("button", { name: "Delete page" }),

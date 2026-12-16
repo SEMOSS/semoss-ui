@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn, ScrollArea } from "@semoss/ui/next";
 import {
 	addLocalDays,
 	formatLocalDateKey,
@@ -100,14 +99,23 @@ export const ConnectorCalendarTimeline = <T,>({
 				)}
 			>
 				{Mark ? (
-					<Mark aria-hidden className="text-info size-3 shrink-0" />
+					<Mark
+						aria-hidden
+						className="text-primary size-3 shrink-0"
+					/>
 				) : null}
 				<span className="truncate">{getTitle(event)}</span>
 			</span>
 		);
 	};
 	return (
-		<div ref={viewportRef} className="min-h-0 flex-1 overflow-auto">
+		<ScrollArea
+			className="min-h-0 flex-1 [&>div>div]:block!"
+			scrollOrientation="both"
+			viewportRef={(element) => {
+				viewportRef.current = element;
+			}}
+		>
 			<div
 				data-calendar-timeline
 				className="grid min-h-full content-start"
@@ -124,7 +132,8 @@ export const ConnectorCalendarTimeline = <T,>({
 							variant="ghost"
 							className={cn(
 								"border-border h-12 min-w-0 flex-col gap-0 rounded-none border-s px-1 text-xs",
-								isSameLocalDay(day, new Date()) && "text-info",
+								isSameLocalDay(day, new Date()) &&
+									"text-primary",
 							)}
 							aria-label={formatDayHeading(day, i18n.language)}
 							aria-pressed={isSameLocalDay(
@@ -159,7 +168,7 @@ export const ConnectorCalendarTimeline = <T,>({
 								<Button
 									key={getEventKey(event)}
 									variant="ghost"
-									className="border-info/50 bg-accent text-accent-foreground h-auto min-h-6 min-w-0 justify-start overflow-hidden rounded-sm border-s-2 px-1 py-1 text-start text-xs font-normal"
+									className="border-primary/50 bg-accent text-accent-foreground h-auto min-h-6 min-w-0 justify-start overflow-hidden rounded-sm border-s-2 px-1 py-1 text-start text-xs font-normal"
 									title={eventLabel(event)}
 									aria-label={eventLabel(event)}
 									data-item-key={eventKey(event, day)}
@@ -238,7 +247,7 @@ export const ConnectorCalendarTimeline = <T,>({
 														eventKey(event, day),
 													)
 												}
-												className="border-info/30 border-s-info bg-accent text-accent-foreground hover:bg-accent absolute min-w-0 flex-col items-start justify-start gap-0 overflow-hidden rounded-sm border border-s-2 px-1 py-0.5 text-start text-xs font-normal focus-visible:z-20"
+												className="border-primary/30 border-s-primary bg-accent text-accent-foreground hover:bg-accent absolute min-w-0 flex-col items-start justify-start gap-0 overflow-hidden rounded-sm border border-s-2 px-1 py-0.5 text-start text-xs font-normal focus-visible:z-20"
 												style={{
 													top:
 														(startMinute / 60) * 48,
@@ -273,6 +282,6 @@ export const ConnectorCalendarTimeline = <T,>({
 					</>
 				) : null}
 			</div>
-		</div>
+		</ScrollArea>
 	);
 };

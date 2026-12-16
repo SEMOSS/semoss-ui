@@ -1,8 +1,5 @@
 import type { ReactElement } from "react";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, Muted, Skeleton, useDebouncedValue } from "@semoss/ui/next";
 import { useJobSchedulePreview } from "./use-job-schedule-preview";
 
 /** How many run times the preview lists. */

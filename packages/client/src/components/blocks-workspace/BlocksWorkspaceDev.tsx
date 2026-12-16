@@ -7,15 +7,15 @@ import {
 	type SerializedState,
 	useBlocks,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { toast } from "@semoss/ui/toast";
+	toast,
+} from "@semoss/ui/next";
 
 /**
  * Dev Mode for the BlocksWorkspace
@@ -69,7 +69,7 @@ export const BlocksWorkspaceDev = observer(() => {
 				},
 			});
 		} catch (e) {
-			toast.add({ title: e.message, type: "error" });
+			toast.error(e.message);
 
 			// set the alert
 			setAlert(e.message);
@@ -84,12 +84,9 @@ export const BlocksWorkspaceDev = observer(() => {
 		try {
 			navigator.clipboard.writeText(content);
 
-			toast.add({
-				title: "Successfully copied to clipboard",
-				type: "success",
-			});
+			toast.success("Successfully copied to clipboard");
 		} catch (e) {
-			toast.add({ title: e.message, type: "error" });
+			toast.error(e.message);
 		}
 	};
 
@@ -145,13 +142,13 @@ export const BlocksWorkspaceDev = observer(() => {
 		>
 			<DialogContent aria-describedby={undefined} className="max-w-sm">
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Dev
 					</DialogTitle>
 				</DialogHeader>
 				<div className="flex flex-col gap-2 py-1">
 					<textarea
-						className="border-input bg-background min-h-[120px] w-full resize-y rounded-md border px-3 py-2 font-mono text-sm"
+						className="min-h-[120px] w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
 						rows={5}
 						value={stateStr}
 						onChange={(e) => {
@@ -189,7 +186,7 @@ export const BlocksWorkspaceDev = observer(() => {
 						</Button>
 					</div>
 					{alert && (
-						<div className="border-destructive/50 bg-destructive/10 text-destructive flex items-center gap-2 rounded-md border p-3 text-sm">
+						<div className="flex items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-destructive text-sm">
 							<CircleAlert className="size-4 shrink-0" />
 							<span>{alert}</span>
 						</div>

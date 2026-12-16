@@ -1,30 +1,33 @@
 import { Copy, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	Field,
+	FieldGroup,
+	FieldLabel,
+	InlineCode,
+	Input,
+	Muted,
+	P,
 	Select,
 	SelectContent,
 	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Spinner } from "@semoss/ui/spinner";
-import {
+	Separator,
+	Skeleton,
+	Spinner,
 	Table,
 	TableBody,
 	TableCaption,
@@ -32,9 +35,8 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { toast } from "@semoss/ui/toast";
-import { InlineCode, Muted, P } from "@semoss/ui/typography";
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	createRunaiTemplate,
@@ -56,7 +58,6 @@ import {
 import { RunaiInferenceSpecEditor } from "./runai-inference-spec-editor";
 import { formatGpuCount } from "./runai-serving-labels";
 
-/** Props for {@link RunaiTemplatesTable}. */
 export interface RunaiTemplatesTableProps {
 	templates: RunaiInferenceTemplate[] | null;
 	error: string | null;
@@ -68,7 +69,6 @@ export interface RunaiTemplatesTableProps {
 	onDeploy: (templateId: string) => void;
 }
 
-/** The Run:ai templates table. */
 export function RunaiTemplatesTable({
 	templates,
 	error,
@@ -92,10 +92,7 @@ export function RunaiTemplatesTable({
 		setDeleteError(null);
 		try {
 			await deleteRunaiTemplate(deleting.templateId);
-			toast.add({
-				type: "success",
-				title: `Deleted template ${deleting.name}.`,
-			});
+			toast.success(`Deleted template ${deleting.name}.`);
 			setDeleting(null);
 			onRefresh();
 		} catch (cause: unknown) {
@@ -316,7 +313,6 @@ export function RunaiTemplatesTable({
 	);
 }
 
-/** Props for {@link CreateRunaiTemplateDialog}. */
 export interface CreateRunaiTemplateDialogProps {
 	open: boolean;
 	projects: readonly RunaiProject[];
@@ -330,7 +326,6 @@ export interface CreateRunaiTemplateDialogProps {
 	onCreated: () => void;
 }
 
-/** The create Run:ai template dialog. */
 export function CreateRunaiTemplateDialog({
 	open,
 	projects,
@@ -418,10 +413,7 @@ export function CreateRunaiTemplateDialog({
 				clusterId: defaultClusterId || undefined,
 				spec: built.spec,
 			});
-			toast.add({
-				type: "success",
-				title: `Created inference template ${name.trim()}.`,
-			});
+			toast.success(`Created inference template ${name.trim()}.`);
 			onCreated();
 		} catch (cause: unknown) {
 			setError(
@@ -499,14 +491,7 @@ export function CreateRunaiTemplateDialog({
 								<FieldLabel htmlFor="runai-tpl-scope">
 									Scope
 								</FieldLabel>
-								<Select
-									value={scope}
-									onValueChange={setScope}
-									items={[
-										{ value: "project", label: "Project" },
-										{ value: "tenant", label: "Tenant" },
-									]}
-								>
+								<Select value={scope} onValueChange={setScope}>
 									<SelectTrigger id="runai-tpl-scope">
 										<SelectValue />
 									</SelectTrigger>
@@ -531,10 +516,6 @@ export function CreateRunaiTemplateDialog({
 									<Select
 										value={projectId}
 										onValueChange={setProjectId}
-										items={projects.map((p) => ({
-											value: p.projectId,
-											label: p.name,
-										}))}
 									>
 										<SelectTrigger id="runai-tpl-project">
 											<SelectValue />

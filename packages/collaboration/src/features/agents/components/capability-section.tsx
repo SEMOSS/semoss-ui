@@ -1,9 +1,14 @@
 import { type LucideIcon, Plus, X } from "lucide-react";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Dialog, DialogTrigger } from "@semoss/ui/dialog";
-import { H3, P, Small } from "@semoss/ui/typography";
+import {
+	Badge,
+	Button,
+	Dialog,
+	DialogTrigger,
+	H3,
+	P,
+	Small,
+} from "@semoss/ui/next";
 
 interface CapabilitySectionItem {
 	id: string;
@@ -69,21 +74,21 @@ export function CapabilitySection({
 			className="border-b pb-6 last:border-0 last:pb-0"
 		>
 			<div className="flex flex-wrap items-start gap-3">
-				<div className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+				<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
 					<Icon className="size-4" aria-hidden="true" />
 				</div>
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-2">
-						<H3 id={headingId} className="text-base font-medium">
+						<H3 id={headingId} className="font-medium text-base">
 							{title}
 						</H3>
 						{items.length > 0 && (
-							<span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs tabular-nums">
+							<span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground text-xs tabular-nums">
 								{items.length} added
 							</span>
 						)}
 					</div>
-					<P className="text-muted-foreground mt-1 text-sm">
+					<P className="mt-1 text-muted-foreground text-sm">
 						{description}
 					</P>
 				</div>
@@ -107,26 +112,24 @@ export function CapabilitySection({
 							<Plus aria-hidden="true" /> Add
 						</Button>
 					) : (
-						<DialogTrigger
-							render={
-								<Button
-									ref={addButton}
-									type="button"
-									size="sm"
-									variant="outline"
-									className="min-h-9"
-									aria-label={`Add ${title.toLowerCase()}`}
-									disabled={disabled}
-								/>
-							}
-						>
-							<Plus aria-hidden="true" /> Add
+						<DialogTrigger asChild>
+							<Button
+								ref={addButton}
+								type="button"
+								size="sm"
+								variant="outline"
+								className="min-h-9"
+								aria-label={`Add ${title.toLowerCase()}`}
+								disabled={disabled}
+							>
+								<Plus aria-hidden="true" /> Add
+							</Button>
 						</DialogTrigger>
 					)}
 				</div>
 			</div>
 			{items.length === 0 ? (
-				<P className="text-muted-foreground mt-4 rounded-md border border-dashed px-4 py-3 text-sm">
+				<P className="mt-4 rounded-md border border-dashed px-4 py-3 text-muted-foreground text-sm">
 					{emptyText}
 				</P>
 			) : (
@@ -137,10 +140,10 @@ export function CapabilitySection({
 							className="flex min-w-0 items-center gap-3 py-2 pl-3"
 						>
 							<span
-								className="bg-primary/60 size-1.5 shrink-0 rounded-full"
+								className="size-1.5 shrink-0 rounded-full bg-primary/60"
 								aria-hidden="true"
 							/>
-							<Small className="min-w-0 flex-1 leading-5 wrap-anywhere">
+							<Small className="wrap-anywhere min-w-0 flex-1 leading-5">
 								{item.name}
 							</Small>
 							{itemAction?.(item)}
@@ -162,7 +165,7 @@ export function CapabilitySection({
 									}}
 								>
 									<X
-										className="text-muted-foreground size-4"
+										className="size-4 text-muted-foreground"
 										aria-hidden="true"
 									/>
 								</Button>

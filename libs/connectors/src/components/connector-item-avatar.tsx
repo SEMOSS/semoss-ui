@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
-import { cn } from "@semoss/ui/utils";
+import { Avatar, AvatarFallback, cn } from "@semoss/ui/next";
 import { getAuthorInitials } from "./connector-author-avatar";
 
 // The colors a name can have: the ones light letters read on. Solid on the light theme; a tint on the dark theme,
@@ -50,7 +49,7 @@ export const ConnectorItemAvatar = ({
 		<Avatar aria-hidden className="me-1 size-9">
 			<AvatarFallback
 				className={cn(
-					"text-primary-foreground text-sm font-medium",
+					"font-medium text-primary-foreground text-sm",
 					TONES[sum % TONES.length],
 				)}
 			>

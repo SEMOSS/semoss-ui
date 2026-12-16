@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@semoss/ui/tooltip";
+import { TooltipProvider } from "@semoss/ui/next";
 import { WorkbenchProvider } from "../../contexts/workbench.context";
 import { createWorkbenchStore } from "../../stores/workbench.store";
 import type { WorkbenchLayout } from "../../types";
@@ -73,7 +73,7 @@ it("shows the center pane only while it has content and keeps the browser and dr
 	act(() => {
 		previewId = actions.selectPanel("preview");
 	});
-	expect(main).toHaveClass("border", "bg-sidebar");
+	expect(main).toHaveClass("border", "bg-card");
 	expect(within(main).getByRole("tab", { name: "Document" })).toBeVisible();
 	expect(main.querySelector('[data-body="main"]')).toBe(slot);
 

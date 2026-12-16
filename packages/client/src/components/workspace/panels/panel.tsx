@@ -9,13 +9,13 @@ interface PanelProps {
 }
 export const Panel: React.FC<PanelProps> = ({ children, actions = null }) => {
 	return (
-		<div className="text-foreground flex h-full w-full flex-col overflow-hidden">
+		<div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
 			{actions ? (
-				<div className="border-border flex w-full flex-col border-b">
+				<div className="flex w-full flex-col border-border border-b bg-background">
 					{actions}
 				</div>
 			) : null}
-			<div className="min-h-0 w-full flex-1 overflow-hidden">
+			<div className="min-h-0 w-full flex-1 overflow-hidden bg-background">
 				{children}
 			</div>
 		</div>

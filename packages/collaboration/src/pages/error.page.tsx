@@ -1,7 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { H3, P } from "@semoss/ui/typography";
+import { Button, H3, P, Spinner } from "@semoss/ui/next";
 import { AppName } from "@/components/common/brand";
 
 interface ErrorPageProps {

@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 
 /** How many twins a list remembers; the oldest are forgotten first. */
 const MAX_REMEMBERED = 500;

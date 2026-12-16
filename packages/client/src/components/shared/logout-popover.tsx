@@ -9,19 +9,25 @@ import {
 import type React from "react";
 import { useState } from "react";
 import { useConfig, useSession } from "@semoss/sdk/react";
-import { usePlatformTheme } from "@semoss/shared";
-import { Avatar, AvatarFallback } from "@semoss/ui/avatar";
-import { Button } from "@semoss/ui/button";
 import {
+	Avatar,
+	AvatarFallback,
+	Button,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
-import { useTheme } from "@semoss/ui/theme-provider";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	useTheme,
+} from "@semoss/ui/next";
+import { isRecord } from "@semoss/utility/object";
+import { usePlatformTheme } from "@/hooks/use-platform-theme";
 
 interface LogoutPopoverProps {
 	/** Content to popover */
@@ -38,6 +44,7 @@ interface LogoutPopoverProps {
 export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 	const { children, onOpenChange } = props;
 
+	const appTheme = usePlatformTheme();
 	const version = useConfig(
 		(state) => state.config?.version ?? { version: "", datetime: "" },
 	);
@@ -47,8 +54,9 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 	const { theme, setTheme } = useTheme();
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [open, setOpen] = useState(false);
+	const featureFlags = appTheme.featureFlags;
 	const darkModeEnabled =
-		usePlatformTheme<"client">().featureFlags.enableDarkMode;
+		!isRecord(featureFlags) || featureFlags.enableDarkMode !== false;
 
 	const handleOpenChange = (next: boolean) => {
 		setOpen(next);
@@ -72,34 +80,27 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 	return (
 		<>
 			{loggingOut && (
-				<div className="bg-scrim fixed inset-0 z-50 flex flex-col items-center justify-center">
+				<div className="fixed inset-0 z-[1501] flex flex-col items-center justify-center bg-background/50">
 					<Spinner className="size-8" />
-					<p className="text-foreground mt-2 text-sm">Logging out</p>
+					<p className="mt-2 text-foreground text-sm">Logging out</p>
 				</div>
 			)}
 
 			<Popover open={open} onOpenChange={handleOpenChange}>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<PopoverTrigger
-								nativeButton={!children}
-								render={
-									children ? (
-										<span>{children}</span>
-									) : (
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label="Account options"
-										>
-											<CircleUserRound className="size-4" />
-										</Button>
-									)
-								}
-							/>
-						}
-					/>
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<PopoverTrigger asChild>
+							{children || (
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Account options"
+								>
+									<CircleUserRound className="size-4" />
+								</Button>
+							)}
+						</PopoverTrigger>
+					</TooltipTrigger>
 					<TooltipContent>Account options</TooltipContent>
 				</Tooltip>
 
@@ -111,18 +112,18 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 					className="w-60 p-0"
 				>
 					{/* User info row */}
-					<div className="border-border flex items-center gap-3 border-b px-4 py-3">
+					<div className="flex items-center gap-3 border-border border-b px-4 py-3">
 						{userName ? (
 							<Avatar>
 								<AvatarFallback>{userName[0]}</AvatarFallback>
 							</Avatar>
 						) : null}
-						<span className="text-foreground max-w-[9rem] truncate text-sm font-medium">
+						<span className="max-w-[9rem] truncate font-medium text-foreground text-sm">
 							{userName}
 						</span>
 					</div>
 					{lastLogin && lastLogin !== "null" && (
-						<div className="border-border flex items-center justify-center border-b px-4 py-2">
+						<div className="flex items-center justify-center border-border border-b px-4 py-2">
 							<span className="text-muted-foreground text-xs">
 								Last login: {lastLogin} UTC
 							</span>
@@ -131,30 +132,34 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 					{darkModeEnabled && (
 						<div className="border-border border-b px-4 py-2">
 							<DropdownMenu>
-								<DropdownMenuTrigger
-									render={
-										<Button
-											variant="ghost"
-											type="button"
-											className="hover:bg-accent flex w-full items-center rounded-md px-2 py-2 text-sm"
-										/>
-									}
-								>
-									{theme === "dark" ? (
-										<Moon className="size-4" />
-									) : theme === "system" ? (
-										<Monitor className="size-4" />
-									) : (
-										<Sun className="size-4" />
-									)}
-									<span className="ml-2">
-										{theme === "dark"
-											? "Dark"
-											: theme === "system"
-												? "System"
-												: "Light"}
-									</span>
-									<ChevronRight className="ml-auto size-4 opacity-70" />
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										type="button"
+										className="flex w-full items-center rounded-md px-2 py-2 text-sm hover:bg-accent"
+									>
+										{theme === "dark" ? (
+											<Moon className="size-4" />
+										) : theme === "system" ? (
+											<Monitor className="size-4" />
+										) : (
+											<Sun className="size-4" />
+										)}
+										<span className="ml-2">
+											{theme === "dark"
+												? "Dark"
+												: theme === "system"
+													? "System"
+													: "Light"}
+										</span>
+										{(theme === "dark" ||
+											theme === "system") && (
+											<span className="ms-1 self-center rounded border px-1 py-0.5 font-medium text-xs leading-none">
+												BETA
+											</span>
+										)}
+										<ChevronRight className="ml-auto size-4 opacity-70" />
+									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent
 									side="right"
@@ -176,6 +181,9 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 									>
 										<Moon className="size-4" />
 										Dark
+										<span className="ms-auto self-center rounded border px-1 py-0.5 font-medium text-xs leading-none">
+											BETA
+										</span>
 									</DropdownMenuCheckboxItem>
 									<DropdownMenuCheckboxItem
 										checked={theme === "system"}
@@ -185,13 +193,16 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 									>
 										<Monitor className="size-4" />
 										System
+										<span className="ms-auto self-center rounded border px-1 py-0.5 font-medium text-xs leading-none">
+											BETA
+										</span>
 									</DropdownMenuCheckboxItem>
 								</DropdownMenuContent>
 							</DropdownMenu>
 						</div>
 					)}
 					{/* Logout button row */}
-					<div className="border-border flex items-center justify-center border-b px-4 py-3">
+					<div className="flex items-center justify-center border-border border-b px-4 py-3">
 						<Button
 							variant="default"
 							className="w-full"
@@ -209,10 +220,10 @@ export const LogoutPopover: React.FC<LogoutPopoverProps> = (props) => {
 
 					{/* Version info row */}
 					<div className="flex flex-col items-center gap-0.5 px-4 py-3">
-						<span className="text-muted-foreground truncate text-xs">
+						<span className="truncate text-muted-foreground text-xs">
 							{version.version}
 						</span>
-						<span className="text-muted-foreground truncate text-xs">
+						<span className="truncate text-muted-foreground text-xs">
 							{version.datetime}
 						</span>
 					</div>

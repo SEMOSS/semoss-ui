@@ -7,12 +7,15 @@ import {
 	usePixel,
 } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Muted, P } from "@semoss/ui/typography";
+import {
+	Button,
+	Muted,
+	P,
+	Spinner,
+	toast,
+	useDebouncedValue,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { setEngineFavorite, setEngineGlobal } from "@/api/engines";
 import { CatalogFilterBox } from "@/components/catalog/catalog-filter-box";
@@ -203,7 +206,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 			getFavoritedEngines.refresh();
 		} catch (error) {
 			console.error(error);
-			toast.add({ title: "Error updating global status", type: "error" });
+			toast.error("Error updating global status");
 		}
 	};
 
@@ -224,10 +227,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 			getEngines.reset();
 		} catch (error) {
 			console.error(error);
-			toast.add({
-				title: "Error updating favorite status",
-				type: "error",
-			});
+			toast.error("Error updating favorite status");
 		}
 	};
 
@@ -252,22 +252,18 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 			const output = response.pixelReturn?.[0]?.output;
 
 			if (operationType.indexOf("ERROR") === -1) {
-				toast.add({
-					title: `Successfully deleted ${engineToDelete.engine_display_name || engineToDelete.engine_name}`,
-					type: "success",
-				});
+				toast.success(
+					`Successfully deleted ${engineToDelete.engine_display_name || engineToDelete.engine_name}`,
+				);
 				resetScroll();
 				getFavoritedEngines.refresh();
 				getEngines.reset();
 				setFilterKey((prev) => prev + 1);
 			} else {
-				toast.add({
-					title: String(output || "Failed to delete"),
-					type: "error",
-				});
+				toast.error(String(output || "Failed to delete"));
 			}
 		} catch (error) {
-			toast.add({ title: String(error), type: "error" });
+			toast.error(String(error));
 		} finally {
 			setIsDeletingEngine(false);
 			setEngineToDelete(null);
@@ -385,7 +381,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* Bookmarked Section */}
 						{getFavoritedEngines.data.length > 0 && (
 							<>
-								<p className="text-sm font-medium">
+								<p className="font-medium text-sm">
 									Bookmarked
 								</p>
 								<CatalogGrid variant={gridStyle}>
@@ -415,7 +411,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* All Section Label */}
 						{Object.entries(metaFilters).length === 0 &&
 							nonBookmarked.length > 0 && (
-								<p className="text-sm font-medium">
+								<p className="font-medium text-sm">
 									All {route.name}s
 								</p>
 							)}

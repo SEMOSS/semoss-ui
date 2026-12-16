@@ -1,22 +1,24 @@
 import { Info, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { Switch } from "@semoss/ui/switch";
-import { Textarea } from "@semoss/ui/textarea";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Input,
+	Label,
+	Switch,
+	Textarea,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 
 interface PromptModalProps {
 	/** Whether the modal is open */
@@ -68,14 +70,11 @@ export const PromptModal = (props: PromptModalProps) => {
 		const stringified = `AddPrompt ( map = [${JSON.stringify(promptMap)} ])`;
 		runPixel(stringified)
 			.then(() => {
-				toast.add({
-					title: "Prompt added successfully",
-					type: "success",
-				});
+				toast.success("Prompt added successfully");
 				onClose(true);
 			})
 			.catch(() => {
-				toast.add({ title: "Failed to add prompt", type: "error" });
+				toast.error("Failed to add prompt");
 			});
 	};
 
@@ -91,14 +90,11 @@ export const PromptModal = (props: PromptModalProps) => {
 		const stringified = `UpdatePrompt ( map = [${JSON.stringify(promptMap)} ])`;
 		runPixel(stringified)
 			.then(() => {
-				toast.add({
-					title: "Prompt updated successfully",
-					type: "success",
-				});
+				toast.success("Prompt updated successfully");
 				onClose(true);
 			})
 			.catch(() => {
-				toast.add({ title: "Failed to update prompt", type: "error" });
+				toast.error("Failed to update prompt");
 			});
 	};
 
@@ -154,7 +150,7 @@ export const PromptModal = (props: PromptModalProps) => {
 		>
 			<DialogContent className="sm:max-w-[600px]">
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{mode} Prompt
 					</DialogTitle>
 					{mode === "Edit" && initialData?.version != null && (
@@ -203,7 +199,7 @@ export const PromptModal = (props: PromptModalProps) => {
 					{/* Tags */}
 					<div className="flex flex-col gap-2">
 						<Label>Tags</Label>
-						<div className="border-input bg-background focus-within:ring-ring flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-3 py-2 focus-within:ring-1">
+						<div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-3 py-2 focus-within:ring-1 focus-within:ring-ring">
 							{tags.map((tag) => (
 								<Badge
 									key={tag}
@@ -213,7 +209,7 @@ export const PromptModal = (props: PromptModalProps) => {
 									{tag}
 									<button
 										type="button"
-										className="hover:bg-muted rounded-full outline-none"
+										className="rounded-full outline-none hover:bg-muted"
 										onClick={() => removeTag(tag)}
 									>
 										<X className="size-3" />
@@ -221,7 +217,7 @@ export const PromptModal = (props: PromptModalProps) => {
 								</Badge>
 							))}
 							<input
-								className="placeholder:text-muted-foreground min-w-[120px] flex-1 bg-transparent text-sm outline-none"
+								className="min-w-[120px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
 								value={tagInput}
 								onChange={(e) => setTagInput(e.target.value)}
 								onKeyDown={handleTagKeyDown}
@@ -234,12 +230,10 @@ export const PromptModal = (props: PromptModalProps) => {
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2">
 							<Label htmlFor={`${id}-global`}>Global</Label>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Info className="text-muted-foreground size-4 cursor-help" />
-									}
-								/>
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Info className="size-4 cursor-help text-muted-foreground" />
+								</TooltipTrigger>
 								<TooltipContent>
 									Allow prompt to be seen by all users
 								</TooltipContent>

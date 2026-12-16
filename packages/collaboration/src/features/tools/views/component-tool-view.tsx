@@ -5,8 +5,7 @@ import {
 	type ToolViewCallStatus,
 	ToolViewRenderer,
 } from "@semoss/shared";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { toast } from "@semoss/ui/toast";
+import { Skeleton, toast } from "@semoss/ui/next";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import type { ConversationTool } from "@/features/messages/types/message";
 import { RoomConnectorsContext } from "@/features/room-connectors/room-connectors.context";
@@ -126,10 +125,7 @@ export function ComponentToolView({
 					: undefined,
 				onSaved: (file) => {
 					refreshFiles(file.path);
-					toast.add({
-						type: "success",
-						title: `Saved ${file.name} to chat files`,
-					});
+					toast.success(`Saved ${file.name} to chat files`);
 				},
 				onAddToContext: session
 					? (file) => {
@@ -138,10 +134,7 @@ export function ComponentToolView({
 								fileLocation: file.path,
 								fileName: file.name,
 							});
-							toast.add({
-								type: "success",
-								title: `Added ${file.name} to context`,
-							});
+							toast.success(`Added ${file.name} to context`);
 						}
 					: undefined,
 				onSignIn:

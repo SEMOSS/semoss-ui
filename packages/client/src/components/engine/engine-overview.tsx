@@ -1,10 +1,7 @@
 import { useMemo } from "react";
 import { useConfig, usePixel } from "@semoss/sdk/react";
 import type { Engine } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Markdown } from "@semoss/ui/markdown";
-import { Separator } from "@semoss/ui/separator";
-import { Spinner } from "@semoss/ui/spinner";
+import { Badge, Markdown, Separator, Spinner } from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { CatalogOverview } from "@/components/catalog/catalog-overview";
 import { normalizeTagArray } from "@/utility/tags";
@@ -78,7 +75,7 @@ export const EngineOverview = ({ engine }: EngineOverviewProps) => {
 	if (isModel) {
 		if (getModelMetadata.status === "ERROR") {
 			return (
-				<p className="text-destructive p-4 text-sm">
+				<p className="p-4 text-destructive text-sm">
 					Unable to load model metadata.
 				</p>
 			);

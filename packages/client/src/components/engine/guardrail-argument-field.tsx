@@ -4,16 +4,16 @@ import {
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { FormField, FormInput, useFormContext } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import {
+	FormField,
+	FormInput,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+	useFormContext,
+} from "@semoss/ui/next";
 import type { InterceptableMethodArgument } from "./engine-guardrail-settings.constants";
 
 interface GuardrailArgumentFieldProps {
@@ -86,16 +86,6 @@ export const GuardrailArgumentField = ({
 					<Field data-invalid={!!fieldState.error}>
 						<FieldLabel htmlFor={selectId}>Reads from</FieldLabel>
 						<Select
-							items={[
-								...options.map((option) => ({
-									value: option.name,
-									label: option.name,
-								})),
-								{
-									value: CUSTOM_ARGUMENT_OPTION,
-									label: "Another argument or a dot path...",
-								},
-							]}
 							value={isCustom ? CUSTOM_ARGUMENT_OPTION : trimmed}
 							onValueChange={(next) => {
 								// the hidden native select Radix adds for the
@@ -132,7 +122,7 @@ export const GuardrailArgumentField = ({
 											<span className="truncate font-mono">
 												{option.name}
 											</span>
-											<span className="text-muted-foreground shrink-0 text-xs">
+											<span className="shrink-0 text-muted-foreground text-xs">
 												{option.type}
 												{option.guardable
 													? ""

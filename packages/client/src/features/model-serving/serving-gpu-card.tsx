@@ -1,14 +1,16 @@
 import { ChevronDown, ExternalLink, Table2, TriangleAlert } from "lucide-react";
 import { type ReactElement, useId, useState } from "react";
-import { Button, buttonVariants } from "@semoss/ui/button";
 import {
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { H3, Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	H3,
+	Muted,
+	P,
+	Skeleton,
+} from "@semoss/ui/next";
 import { capitalize } from "@semoss/utility/text";
 import {
 	SERVING_GPU_METRICS,
@@ -124,19 +126,16 @@ export function ServingGpuCard(): ReactElement | null {
 					GPU status
 				</H3>
 				{grafanaUrl ? (
-					<a
-						href={grafanaUrl}
-						target="_blank"
-						rel="noreferrer"
-						className={buttonVariants({
-							variant: "outline",
-							size: "sm",
-						})}
-					>
-						Open in Grafana
-						<span className="sr-only"> (opens in a new tab)</span>
-						<ExternalLink className="size-4" aria-hidden />
-					</a>
+					<Button asChild variant="outline" size="sm">
+						<a href={grafanaUrl} target="_blank" rel="noreferrer">
+							Open in Grafana
+							<span className="sr-only">
+								{" "}
+								(opens in a new tab)
+							</span>
+							<ExternalLink className="size-4" aria-hidden />
+						</a>
+					</Button>
 				) : null}
 			</div>
 
@@ -175,25 +174,23 @@ export function ServingGpuCard(): ReactElement | null {
 
 			{hasHistory ? (
 				<Collapsible open={isTableOpen} onOpenChange={setIsTableOpen}>
-					<CollapsibleTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="text-muted-foreground -ml-2"
+					<CollapsibleTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground -ml-2"
+						>
+							<Table2 className="size-4" aria-hidden />
+							Table View
+							<ChevronDown
+								aria-hidden
+								className={cn(
+									"size-4 transition-transform",
+									isTableOpen && "rotate-180",
+								)}
 							/>
-						}
-					>
-						<Table2 className="size-4" aria-hidden />
-						Table View
-						<ChevronDown
-							aria-hidden
-							className={cn(
-								"size-4 transition-transform",
-								isTableOpen && "rotate-180",
-							)}
-						/>
+						</Button>
 					</CollapsibleTrigger>
 					<CollapsibleContent className="flex flex-col gap-4 pt-2">
 						{gpus.map(({ gpu, title, memory }) => (

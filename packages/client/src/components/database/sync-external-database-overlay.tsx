@@ -1,21 +1,23 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Button,
+	Checkbox,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
+	Field,
+	FieldGroup,
+	FieldLabel,
+	Input,
+	Muted,
+	ScrollArea,
+	Spinner,
+} from "@semoss/ui/next";
 
 interface SyncExternalDatabaseOverlayProps {
 	/** engine to load */
@@ -113,7 +115,7 @@ export const SyncExternalDatabaseOverlay: React.FC<
 				{/* Header */}
 
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Sync Changes
 					</DialogTitle>
 					<DialogDescription>
@@ -134,7 +136,7 @@ export const SyncExternalDatabaseOverlay: React.FC<
 								data-testid="sync-changes-table-search"
 							/>
 						</Field>
-						<div className="border-input flex h-64 flex-col rounded-md border bg-transparent">
+						<div className="flex h-64 flex-col rounded-md border border-input bg-transparent">
 							{getTablesAndViews.status === "LOADING" && (
 								<div className="flex w-full flex-1 items-center justify-center">
 									<Spinner />
@@ -243,7 +245,7 @@ export const SyncExternalDatabaseOverlay: React.FC<
 								data-testid="sync-changes-view-search"
 							/>
 						</Field>
-						<div className="border-input flex h-64 flex-col rounded-md border bg-transparent">
+						<div className="flex h-64 flex-col rounded-md border border-input bg-transparent">
 							{getTablesAndViews.status === "LOADING" && (
 								<div className="flex w-full flex-1 items-center justify-center">
 									<Spinner />

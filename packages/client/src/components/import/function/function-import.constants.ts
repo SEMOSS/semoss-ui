@@ -23,11 +23,12 @@ import {
 
 export const FUNCTION_CONNECTIONS = {
 	description: {
-		General: "Name the function as it will appear in the catalog.",
+		General:
+			"Choose between hosted OpenAI services for managed reliability, or custom-deployed environments for greater control over API usage and performance.",
 		Settings:
-			"Configure how this function runs, such as its region, endpoint, and request behavior.",
+			"Configure your model type, deployment parameters, and response behavior to align with your specific OpenAI integration.",
 		Credentials:
-			"Enter the keys or tokens this function uses to authenticate with its provider.",
+			"Enter your OpenAI API key to securely authenticate and enable access to the OpenAI endpoints.",
 		"Function Metadata":
 			"What a model sees when it picks this function out of a tool list: the name it calls, what the function says it does, and the parameters it takes. Every function type fills these in for itself, so set them only to override that wording.",
 	},

@@ -2,8 +2,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
+import { Field, FieldLabel, Input } from "@semoss/ui/next";
 import type { AppConfig, ReactorParam } from "../../../domain/automation.types";
 import { BoundInput } from "./pill-input";
 import { AutomationProjectSelect } from "./project-select";
@@ -196,7 +195,6 @@ export function AppEngineForm({
 					name={config.appName || ""}
 					value={config.appId || ""}
 					projectTypes={["CODE", "BLOCKS"]}
-					noneLabel="None (default context)"
 					disabled={readOnly}
 					onChange={(projectId, projectName) =>
 						onChange({
@@ -206,7 +204,7 @@ export function AppEngineForm({
 						})
 					}
 				/>
-				<p className="text-muted-foreground mt-1 text-xs">
+				<p className="mt-1 text-muted-foreground text-xs">
 					Run this function inside a specific app's context
 					(optional).
 				</p>
@@ -214,7 +212,7 @@ export function AppEngineForm({
 
 			{/* Reactor browser */}
 			{!loading && reactors.length === 0 && (
-				<p className="text-muted-foreground text-[11px]">
+				<p className="text-[11px] text-muted-foreground">
 					No custom functions found for this app. Enter a function
 					call manually below.
 				</p>
@@ -238,9 +236,9 @@ export function AppEngineForm({
 									className="mb-1.5 h-7 text-xs"
 								/>
 							)}
-							<div className="border-edge max-h-36 divide-y overflow-y-auto rounded-2xl border">
+							<div className="max-h-36 divide-y overflow-y-auto rounded-lg border">
 								{filteredReactors.length === 0 ? (
-									<p className="text-muted-foreground px-3 py-2 text-xs">
+									<p className="px-3 py-2 text-muted-foreground text-xs">
 										No functions match "{reactorSearch}"
 									</p>
 								) : (
@@ -251,20 +249,20 @@ export function AppEngineForm({
 											disabled={
 												sigLoading !== null || readOnly
 											}
-											className={`flex w-full items-center justify-between px-3 py-1.5 text-left font-mono text-xs transition-colors disabled:opacity-50 ${reactorName === name ? "bg-ring/10 text-ring" : "hover:bg-muted"}`}
+											className={`flex w-full items-center justify-between px-3 py-1.5 text-left font-mono text-xs transition-colors disabled:opacity-50 ${reactorName === name ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}
 											onClick={() =>
 												handleReactorClick(name)
 											}
 										>
 											<span>{name}</span>
 											{sigLoading === name && (
-												<Loader2 className="text-muted-foreground h-3 w-3 animate-spin" />
+												<Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
 											)}
 										</button>
 									))
 								)}
 							</div>
-							<p className="text-muted-foreground mt-1 text-[11px]">
+							<p className="mt-1 text-[11px] text-muted-foreground">
 								Click a function to auto-fill its parameters.
 							</p>
 						</>
@@ -273,7 +271,7 @@ export function AppEngineForm({
 			)}
 
 			{reactorDescription && (
-				<p className="text-muted-foreground text-[11px]">
+				<p className="text-[11px] text-muted-foreground">
 					{reactorDescription}
 				</p>
 			)}
@@ -294,7 +292,7 @@ export function AppEngineForm({
 						/>
 					))}
 					{noParamInfo && (
-						<p className="text-muted-foreground text-[11px]">
+						<p className="text-[11px] text-muted-foreground">
 							No parameter info available. Edit the function call
 							in developer mode.
 						</p>
@@ -318,8 +316,8 @@ export function AppEngineForm({
 						readOnly={readOnly}
 					/>
 					{sigLoading !== null && (
-						<div className="bg-background/60 absolute inset-0 flex items-center justify-center rounded-lg">
-							<Loader2 className="text-muted-foreground h-4 w-4 animate-spin" />
+						<div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/60">
+							<Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
 						</div>
 					)}
 				</div>
@@ -329,7 +327,7 @@ export function AppEngineForm({
 				noParamInfo &&
 				!reactorDescription &&
 				reactorParams.length === 0 && (
-					<p className="text-muted-foreground text-[11px]">
+					<p className="text-[11px] text-muted-foreground">
 						No parameter info available for this function. Edit the
 						call manually above.
 					</p>
@@ -337,8 +335,8 @@ export function AppEngineForm({
 
 			{/* Dev mode: show param reference panel */}
 			{devMode && reactorParams.length > 0 && (
-				<div className="bg-secondary border-edge rounded-2xl border px-3 py-2">
-					<p className="text-muted-foreground mb-1.5 text-[10px] font-medium tracking-wide uppercase">
+				<div className="rounded-lg border bg-muted/30 px-3 py-2">
+					<p className="mb-1.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
 						Parameters
 					</p>
 					<div className="flex flex-col gap-1">
@@ -347,7 +345,7 @@ export function AppEngineForm({
 								key={p.name}
 								className="flex items-baseline gap-2 text-[11px]"
 							>
-								<code className="text-foreground font-mono">
+								<code className="font-mono text-foreground">
 									{p.name}
 								</code>
 								<span className="text-muted-foreground/70">

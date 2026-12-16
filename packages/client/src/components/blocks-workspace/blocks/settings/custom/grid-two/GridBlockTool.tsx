@@ -2,8 +2,7 @@ import { Image, Info } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import type { GridBlockDef, PathValue } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
+import { Button, Checkbox } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { CellStyling } from "./operations/CellStyling";
 import { ChartTitle } from "./operations/ChartTitle";
@@ -80,7 +79,7 @@ export const GridBlockTool = observer<GridBlockToolProps>(({ id }) => {
 					<div key={key}>
 						<button
 							type="button"
-							className="hover:bg-accent data-[selected=true]:bg-accent/50 flex w-full cursor-pointer items-center px-4 py-3"
+							className="flex w-full cursor-pointer items-center px-4 py-3 hover:bg-accent data-[selected=true]:bg-accent/50"
 							data-selected={selectedList === key}
 							onClick={() =>
 								setSelectedList((prev) =>
@@ -112,7 +111,7 @@ export const GridBlockTool = observer<GridBlockToolProps>(({ id }) => {
 				<div>
 					<button
 						type="button"
-						className="hover:bg-accent data-[selected=true]:bg-accent/50 flex w-full cursor-pointer items-center px-4 py-3"
+						className="flex w-full cursor-pointer items-center px-4 py-3 hover:bg-accent data-[selected=true]:bg-accent/50"
 						data-selected={selectedList === "resizing"}
 						onClick={() =>
 							setSelectedList((prev) =>
@@ -156,7 +155,7 @@ export const GridBlockTool = observer<GridBlockToolProps>(({ id }) => {
 				<div>
 					<button
 						type="button"
-						className="hover:bg-accent data-[selected=true]:bg-accent/50 flex w-full cursor-pointer items-center px-4 py-3"
+						className="flex w-full cursor-pointer items-center px-4 py-3 hover:bg-accent data-[selected=true]:bg-accent/50"
 						data-selected={selectedList === "export"}
 						onClick={() =>
 							setSelectedList((prev) =>

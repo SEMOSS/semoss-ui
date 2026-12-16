@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import type { StyleAudience, StyleVariant } from "../state/collaboration.types";
 
 /** Matches the server's caps so a saved style is never silently trimmed. */

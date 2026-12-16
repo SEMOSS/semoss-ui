@@ -6,16 +6,17 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isRequestUserInputAction } from "@semoss/sdk";
-import { Button } from "@semoss/ui/button";
-import { Code, CodeContainer } from "@semoss/ui/code";
 import {
+	Button,
+	Code,
+	CodeContainer,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage as toErrorMessage } from "@semoss/utility/error";
 import { hasPendingToolUi } from "@/features/assistant-tools/assistant-tool-ui";
 import { useAssistant } from "@/hooks/use-assistant";
@@ -46,9 +47,9 @@ const ActionRequestDetails = ({ details }: ActionRequestDetailsProps) => {
 		<Collapsible
 			open={open}
 			onOpenChange={setOpen}
-			className="text-muted-foreground mt-1 text-xs"
+			className="mt-1 text-muted-foreground text-xs"
 		>
-			<CollapsibleTrigger className="flex cursor-pointer items-center gap-1 font-medium select-none">
+			<CollapsibleTrigger className="flex cursor-pointer select-none items-center gap-1 font-medium">
 				<ChevronRightIcon
 					className={cn(
 						"size-3 transition-transform",
@@ -58,7 +59,7 @@ const ActionRequestDetails = ({ details }: ActionRequestDetailsProps) => {
 				Request details
 			</CollapsibleTrigger>
 			<CollapsibleContent>
-				<CodeContainer className="bg-muted mt-1 max-h-40 overflow-auto rounded-md p-2 font-mono break-all">
+				<CodeContainer className="mt-1 max-h-40 overflow-auto break-all rounded-md bg-muted p-2 font-mono">
 					<Code code={details} language="json" className="text-xs" />
 				</CodeContainer>
 			</CollapsibleContent>
@@ -120,13 +121,9 @@ export const AssistantPendingActions = ({
 		try {
 			await decideAction(run.runId, action.actionId, decision);
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: toErrorMessage(
-					error,
-					`Unable to ${decision} this action.`,
-				),
-			});
+			toast.error(
+				toErrorMessage(error, `Unable to ${decision} this action.`),
+			);
 		} finally {
 			setBusyActionId(null);
 		}
@@ -136,10 +133,7 @@ export const AssistantPendingActions = ({
 		if (approvingAll || busyActionId) return;
 		const actions = reviewActions.filter((action) => action.actionId);
 		if (actions.length === 0) {
-			toast.add({
-				type: "error",
-				title: "No actionable reviews were found.",
-			});
+			toast.error("No actionable reviews were found.");
 			return;
 		}
 
@@ -153,10 +147,7 @@ export const AssistantPendingActions = ({
 				await decideAction(run.runId, actionId, "approve");
 			}
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: toErrorMessage(error, "Approve all did not finish."),
-			});
+			toast.error(toErrorMessage(error, "Approve all did not finish."));
 		} finally {
 			setApprovingAll(false);
 			setApproveAllProgress(0);
@@ -164,10 +155,10 @@ export const AssistantPendingActions = ({
 	};
 
 	return (
-		<div className="border-border bg-card flex flex-col gap-2 rounded-lg border p-3">
+		<div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-					<CircleAlertIcon className="text-primary size-4 shrink-0" />
+				<div className="flex min-w-0 items-center gap-2 font-medium text-sm">
+					<CircleAlertIcon className="size-4 shrink-0 text-primary" />
 					<span>
 						{reviewActions.length} review{" "}
 						{reviewActions.length === 1 ? "action" : "actions"}
@@ -203,11 +194,11 @@ export const AssistantPendingActions = ({
 					return (
 						<div
 							key={id}
-							className="border-border rounded-md border p-2"
+							className="rounded-md border border-border p-2"
 						>
 							<div className="flex flex-col gap-2">
 								<div className="min-w-0">
-									<p className="truncate text-sm font-medium">
+									<p className="truncate font-medium text-sm">
 										{friendlyToolName(
 											String(
 												action.toolName ||

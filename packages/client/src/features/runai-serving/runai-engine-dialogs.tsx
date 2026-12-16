@@ -1,35 +1,35 @@
 import { Lock, Sparkles, TriangleAlert } from "lucide-react";
 import { type FormEvent, type ReactElement, useEffect, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Badge,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	InlineCode,
+	Input,
+	Muted,
+	P,
 	Select,
 	SelectContent,
 	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { Switch } from "@semoss/ui/switch";
-import { toast } from "@semoss/ui/toast";
-import { InlineCode, Muted, P } from "@semoss/ui/typography";
+	Spinner,
+	Switch,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	applyRunaiModelCatalogMetadata,
@@ -54,7 +54,6 @@ function formatTokenCount(value: number | null): string | null {
 	return value !== null && value > 1 ? value.toLocaleString() : null;
 }
 
-/** Props for {@link CreateRunaiModelEngineDialog}. */
 export interface CreateRunaiModelEngineDialogProps {
 	open: boolean;
 	model: RunaiModel | null;
@@ -63,7 +62,6 @@ export interface CreateRunaiModelEngineDialogProps {
 	onCreated: (created: RunaiCreatedEngine) => void;
 }
 
-/** The create Run:ai model engine dialog. */
 export function CreateRunaiModelEngineDialog({
 	open,
 	model,
@@ -229,13 +227,12 @@ export function CreateRunaiModelEngineDialog({
 						});
 					}
 				} catch (catalogCause: unknown) {
-					toast.add({
-						type: "warning",
-						title: getErrorMessage(
+					toast.warning(
+						getErrorMessage(
 							catalogCause,
 							`Created the engine, but could not apply catalog entry ${pickedCatalogKey}. You can map it on Model Settings.`,
 						),
-					});
+					);
 				}
 			}
 
@@ -592,7 +589,6 @@ export function CreateRunaiModelEngineDialog({
 	);
 }
 
-/** Props for {@link LinkRunaiModelEngineDialog}. */
 export interface LinkRunaiModelEngineDialogProps {
 	open: boolean;
 	model: RunaiModel | null;
@@ -601,7 +597,6 @@ export interface LinkRunaiModelEngineDialogProps {
 	onClose: () => void;
 }
 
-/** The link Run:ai model engine dialog. */
 export function LinkRunaiModelEngineDialog({
 	open,
 	model,
@@ -685,10 +680,6 @@ export function LinkRunaiModelEngineDialog({
 								<Select
 									value={selectedId}
 									onValueChange={setSelectedId}
-									items={candidates.map((c) => ({
-										value: c.engineId,
-										label: c.engineName,
-									}))}
 								>
 									<SelectTrigger id="runai-link-engine">
 										<SelectValue placeholder="Choose an engine" />

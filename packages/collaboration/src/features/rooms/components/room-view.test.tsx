@@ -20,8 +20,8 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/sdk/react")>()),
 	useInsight: () => insight,
 }));
-vi.mock("@semoss/ui/hooks/use-mobile", async (original) => ({
-	...(await original<typeof import("@semoss/ui/hooks/use-mobile")>()),
+vi.mock("@semoss/ui/next", async (original) => ({
+	...(await original<typeof import("@semoss/ui/next")>()),
 	useIsMobile: () => false,
 }));
 vi.mock("./room-workspace", () => ({

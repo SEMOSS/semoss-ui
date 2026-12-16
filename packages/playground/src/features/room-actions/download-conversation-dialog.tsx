@@ -1,16 +1,16 @@
 import { FileIcon, FileTextIcon, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useChat } from "@/hooks/use-chat";
 
@@ -50,16 +50,12 @@ export function DownloadConversationDialog({
 		setDownloadingFormat(format);
 		try {
 			await chat.downloadConversation(roomId, format);
-			toast.add({
-				type: "success",
-				title: t("download.success", { format: format.toUpperCase() }),
-			});
+			toast.success(
+				t("download.success", { format: format.toUpperCase() }),
+			);
 			onOpenChange(false);
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(e) || t("download.failed"),
-			});
+			toast.error(getErrorMessage(e) || t("download.failed"));
 		} finally {
 			setDownloadingFormat(null);
 		}

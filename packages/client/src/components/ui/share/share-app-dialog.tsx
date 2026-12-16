@@ -1,18 +1,24 @@
 import { ExternalLink, TriangleAlert } from "lucide-react";
 import { useRef } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { Textarea } from "@semoss/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Input,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	Textarea,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { getAppShareUrl } from "./app-share-url";
 import { ShareCopyButton } from "./share-copy-button";
 
@@ -49,13 +55,14 @@ export const ShareAppDialog = ({
 				// the dialog never scrolls, so it reserves no scrollbar space,
 				// which doubled its side padding where scrollbars always show
 				className="[scrollbar-gutter:auto]"
-				initialFocus={() => {
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+					linkInputRef.current?.focus();
 					linkInputRef.current?.select();
-					return linkInputRef.current;
 				}}
 			>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Share App
 					</DialogTitle>
 					<DialogDescription>
@@ -94,26 +101,22 @@ export const ShareAppDialog = ({
 							testId="shareAppDialog-link-copy-btn"
 						/>
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="outline"
-										size="icon"
-										render={
-											<a
-												href={url}
-												target="_blank"
-												rel="noopener noreferrer"
-												aria-label="Open the app in a new tab"
-											/>
-										}
-										nativeButton={false}
-										role="link"
-										data-testid="shareAppDialog-link-open-btn"
-									/>
-								}
-							>
-								<ExternalLink aria-hidden />
+							<TooltipTrigger asChild>
+								<Button
+									variant="outline"
+									size="icon"
+									asChild
+									data-testid="shareAppDialog-link-open-btn"
+								>
+									<a
+										href={url}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label="Open the app in a new tab"
+									>
+										<ExternalLink aria-hidden />
+									</a>
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Open in a new tab</TooltipContent>
 						</Tooltip>

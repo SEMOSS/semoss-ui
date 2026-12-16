@@ -2,19 +2,24 @@ import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import type { GranteePermission } from "@semoss/sdk";
 import { UsageLimitGuideButton } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	H3,
+	Muted,
+	P,
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H3, Muted, P } from "@semoss/ui/typography";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
@@ -180,8 +185,11 @@ export const GrantSection = ({
 				</Alert>
 			) : null}
 
-			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
-				<Table className="rounded-3xl" aria-labelledby={headingId}>
+			<div className="border-border rounded-xl border">
+				<Table
+					className="bg-background rounded-xl"
+					aria-labelledby={headingId}
+				>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">
@@ -289,28 +297,26 @@ export const GrantSection = ({
 											<TableCell className="px-4 text-center">
 												{grant.canChange ? (
 													<Tooltip>
-														<TooltipTrigger
-															render={
-																<Button
-																	type="button"
-																	variant="ghost"
-																	size="icon-sm"
-																	disabled={
-																		isBusy
-																	}
-																	aria-label={`Remove access for ${pair}`}
-																	onClick={() =>
-																		changes.openRemove(
-																			row,
-																		)
-																	}
+														<TooltipTrigger asChild>
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																disabled={
+																	isBusy
+																}
+																aria-label={`Remove access for ${pair}`}
+																onClick={() =>
+																	changes.openRemove(
+																		row,
+																	)
+																}
+															>
+																<Trash2
+																	className="size-4"
+																	aria-hidden
 																/>
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
-															/>
+															</Button>
 														</TooltipTrigger>
 														<TooltipContent>
 															Remove Access

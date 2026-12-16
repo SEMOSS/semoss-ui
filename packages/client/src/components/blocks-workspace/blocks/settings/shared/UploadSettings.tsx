@@ -10,7 +10,7 @@ import {
 	useBlocks,
 } from "@semoss/renderer";
 import { upload } from "@semoss/sdk/react";
-import { Input } from "@semoss/ui/input";
+import { Input } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 

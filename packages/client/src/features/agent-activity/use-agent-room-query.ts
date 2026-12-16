@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { useDebouncedValue } from "@semoss/ui/next";
 import type { AgentRunRoomStatusFilter } from "@/api/agent-runs";
 
 /** How long typing pauses before the room search applies */

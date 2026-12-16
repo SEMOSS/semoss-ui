@@ -24,19 +24,21 @@ import {
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { ButtonGroup } from "@semoss/ui/button-group";
+import { ChatReasoning } from "@semoss/shared";
 import {
+	Button,
+	ButtonGroup,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Message, MessageContent } from "@semoss/ui/message";
-import { Textarea } from "@semoss/ui/textarea";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Textarea,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { decodeBase64ToBytes } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getFileExtension } from "@semoss/utility/file";
@@ -49,7 +51,6 @@ import { useRoot } from "@/hooks/use-root";
 import { InputMessageStore } from "@/stores/message/input-message.store";
 import type { ResponseMessageStore } from "@/stores/message/response-message.store";
 import type { RoomStore } from "@/stores/room/room.store";
-import { ResponseMessageReasoning } from "./response-message-reasoning";
 import { ResponseMessageSubagent } from "./response-message-subagent";
 import { ResponseMessageText } from "./response-message-text";
 import { ResponseMessageToolGroup } from "./response-message-tool-group";
@@ -207,7 +208,7 @@ export const ResponseMessage = observer(
 		}
 
 		const feedbackTextEnabled =
-			!!root.theme.featureFlags.enableFeedbackText;
+			!!root.theme.featureFlags?.enableFeedbackText;
 
 		/**
 		 * Record the feedback
@@ -230,13 +231,10 @@ export const ResponseMessage = observer(
 					setFeedbackText("");
 					setIsFeedbackTextOpen(false);
 				} else {
-					toast.add({
-						type: "success",
-						title: t("notifications.feedbackSuccess"),
-					});
+					toast.success(t("notifications.feedbackSuccess"));
 				}
 			} catch (e: unknown) {
-				toast.add({ type: "error", title: getErrorMessage(e) });
+				toast.error(getErrorMessage(e));
 			}
 		};
 
@@ -250,14 +248,11 @@ export const ResponseMessage = observer(
 					pendingRating,
 					feedbackText.trim(),
 				);
-				toast.add({
-					type: "success",
-					title: t("notifications.feedbackSuccess"),
-				});
+				toast.success(t("notifications.feedbackSuccess"));
 				setIsFeedbackTextOpen(false);
 				setPendingRating(null);
 			} catch (e: unknown) {
-				toast.add({ type: "error", title: getErrorMessage(e) });
+				toast.error(getErrorMessage(e));
 			}
 		};
 
@@ -268,12 +263,9 @@ export const ResponseMessage = observer(
 			try {
 				await message.rewriteMessage();
 
-				toast.add({
-					type: "success",
-					title: t("notifications.rewriteSuccess"),
-				});
+				toast.success(t("notifications.rewriteSuccess"));
 			} catch (e: unknown) {
-				toast.add({ type: "error", title: getErrorMessage(e) });
+				toast.error(getErrorMessage(e));
 			}
 		};
 
@@ -281,16 +273,14 @@ export const ResponseMessage = observer(
 			setDownloadingFormat(format);
 			try {
 				await message.downloadResponse(format);
-				toast.add({
-					type: "success",
-					title: `Response downloaded successfully as ${format.toUpperCase()}`,
-				});
+				toast.success(
+					`Response downloaded successfully as ${format.toUpperCase()}`,
+				);
 				setIsDownloadDialogOpen(false);
 			} catch (e: unknown) {
-				toast.add({
-					type: "error",
-					title: getErrorMessage(e) || "Failed to download response",
-				});
+				toast.error(
+					getErrorMessage(e) || "Failed to download response",
+				);
 			} finally {
 				setDownloadingFormat(null);
 			}
@@ -301,12 +291,16 @@ export const ResponseMessage = observer(
 		 */
 		const copyImage = async () => {
 			const mediaPart = message.parts.find((p) => p.type === "MEDIA");
-			if (mediaPart?.type !== "MEDIA" || !mediaPart.mediaInfo.base64Data)
+			if (
+				!mediaPart ||
+				mediaPart.type !== "MEDIA" ||
+				!mediaPart.mediaInfo.base64Data
+			)
 				return;
 			try {
 				const mimeType = mediaPart.mediaInfo.mimeType;
-				if (!mimeType?.startsWith("image/")) {
-					toast.add({ type: "error", title: "Invalid image format" });
+				if (!mimeType || !mimeType.startsWith("image/")) {
+					toast.error("Invalid image format");
 					return;
 				}
 				const arr = decodeBase64ToBytes(mediaPart.mediaInfo.base64Data);
@@ -314,12 +308,9 @@ export const ResponseMessage = observer(
 				await navigator.clipboard.write([
 					new ClipboardItem({ [mimeType]: blob }),
 				]);
-				toast.add({
-					type: "success",
-					title: t("notifications.copySuccess"),
-				});
+				toast.success(t("notifications.copySuccess"));
 			} catch (e: unknown) {
-				toast.add({ type: "error", title: getErrorMessage(e) });
+				toast.error(getErrorMessage(e));
 			}
 		};
 
@@ -347,8 +338,8 @@ export const ResponseMessage = observer(
 		);
 
 		return (
-			<Message className="flex-col">
-				<MessageContent className="gap-4">
+			<div className="group/message relative min-w-0">
+				<div className="flex w-full min-w-0 flex-col gap-4">
 					{allParts.map((p, pIdx) => {
 						const key = `message-part-${pIdx}`;
 						const status = getChunkStatus(pIdx);
@@ -434,21 +425,19 @@ export const ResponseMessage = observer(
 									// biome-ignore lint/suspicious/noArrayIndexKey: message parts have no id and keep their order
 									key={`${message.id}-part-${pIdx}`}
 								>
-									<TooltipTrigger
-										render={
-											<button
-												type="button"
-												className="border-border w-fit cursor-zoom-in overflow-hidden rounded-lg border"
-												onClick={handleClick}
-												aria-label={`View ${p.mediaInfo.fileName}`}
+									<TooltipTrigger asChild>
+										<button
+											type="button"
+											className="border-border w-fit cursor-zoom-in overflow-hidden rounded-lg border"
+											onClick={handleClick}
+											aria-label={`View ${p.mediaInfo.fileName}`}
+										>
+											<img
+												className="max-h-120 max-w-full object-contain"
+												src={imgSrc}
+												alt={p.mediaInfo.fileName}
 											/>
-										}
-									>
-										<img
-											className="max-h-120 max-w-full object-contain"
-											src={imgSrc}
-											alt={p.mediaInfo.fileName}
-										/>
+										</button>
 									</TooltipTrigger>
 									<TooltipContent>
 										<p className="max-w-48 truncate text-xs">
@@ -462,20 +451,21 @@ export const ResponseMessage = observer(
 									key={`${message.id}-part-${pIdx}`}
 								>
 									<Tooltip>
-										<TooltipTrigger
-											render={
-												<button
-													type="button"
-													className="group border-border bg-muted relative flex size-22 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border"
-													onClick={handleClick}
-													aria-label={`View ${p.mediaInfo.fileName}`}
+										<TooltipTrigger asChild>
+											<button
+												type="button"
+												className="group border-border bg-muted relative flex size-22 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-md border"
+												onClick={handleClick}
+												aria-label={`View ${p.mediaInfo.fileName}`}
+											>
+												<Icon
+													className="text-muted-foreground size-8 shrink-0"
+													strokeWidth={1.25}
 												/>
-											}
-										>
-											<Icon className="text-muted-foreground size-8 shrink-0" />
-											<span className="text-muted-foreground max-w-16 truncate text-xs font-medium uppercase">
-												{ext}
-											</span>
+												<span className="text-muted-foreground max-w-16 truncate text-xs font-medium uppercase">
+													{ext}
+												</span>
+											</button>
 										</TooltipTrigger>
 										<TooltipContent>
 											<p className="max-w-48 truncate text-xs">
@@ -494,7 +484,7 @@ export const ResponseMessage = observer(
 								return null;
 							}
 							return (
-								<ResponseMessageReasoning
+								<ChatReasoning
 									key={key}
 									thinking={p.thinking}
 									isStreaming={status === "active"}
@@ -534,37 +524,33 @@ export const ResponseMessage = observer(
 								{t("response.emptyResponse")}
 							</p>
 						)}
-				</MessageContent>
+				</div>
 
 				{inputMessage && inputMessage.siblings.length > 1 && (
 					<ButtonGroup className="items-center gap-0.5 pt-2">
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t(
-											"response.previousMessage",
-										)}
-										disabled={
-											message.isThinking ||
-											!inputMessage.previousSibling
+							<TooltipTrigger asChild>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t("response.previousMessage")}
+									disabled={
+										message.isThinking ||
+										!inputMessage.previousSibling
+									}
+									onClick={() => {
+										if (!inputMessage.previousSibling) {
+											return;
 										}
-										onClick={() => {
-											if (!inputMessage.previousSibling) {
-												return;
-											}
 
-											inputMessage.previousSibling.activateMessage();
-										}}
+										inputMessage.previousSibling.activateMessage();
+									}}
+								>
+									<ArrowLeftIcon
+										aria-hidden="true"
+										className="rtl:-scale-x-100"
 									/>
-								}
-							>
-								<ArrowLeftIcon
-									aria-hidden="true"
-									className="rtl:-scale-x-100"
-								/>
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								{t("response.previousMessage")}
@@ -576,30 +562,28 @@ export const ResponseMessage = observer(
 						</span>
 
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t("response.nextMessage")}
-										disabled={
-											message.isThinking ||
-											!inputMessage.nextSibling
+							<TooltipTrigger asChild>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t("response.nextMessage")}
+									disabled={
+										message.isThinking ||
+										!inputMessage.nextSibling
+									}
+									onClick={() => {
+										if (!inputMessage.nextSibling) {
+											return;
 										}
-										onClick={() => {
-											if (!inputMessage.nextSibling) {
-												return;
-											}
 
-											inputMessage.nextSibling.activateMessage();
-										}}
+										inputMessage.nextSibling.activateMessage();
+									}}
+								>
+									<ArrowRightIcon
+										aria-hidden="true"
+										className="rtl:-scale-x-100"
 									/>
-								}
-							>
-								<ArrowRightIcon
-									aria-hidden="true"
-									className="rtl:-scale-x-100"
-								/>
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								{t("response.nextMessage")}
@@ -611,28 +595,26 @@ export const ResponseMessage = observer(
 				<MessageActions
 					isDialogOpen={isDownloadDialogOpen || isFeedbackTextOpen}
 				>
-					{root.theme.featureFlags.enableRewrite &&
+					{root.theme.featureFlags?.enableRewrite &&
 						parentHasContent && (
 							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											disabled={
-												message.isThinking ||
-												!inputMessage?.parent?.parent
-											}
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t(
-												"response.rewriteMessage",
-											)}
-											onClick={() => {
-												rewriteMessage();
-											}}
-										/>
-									}
-								>
-									<RefreshCwIcon aria-hidden="true" />
+								<TooltipTrigger asChild>
+									<Button
+										disabled={
+											message.isThinking ||
+											!inputMessage?.parent?.parent
+										}
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t(
+											"response.rewriteMessage",
+										)}
+										onClick={() => {
+											rewriteMessage();
+										}}
+									>
+										<RefreshCwIcon aria-hidden="true" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent side="bottom">
 									{t("response.rewriteMessage")}
@@ -641,32 +623,28 @@ export const ResponseMessage = observer(
 						)}
 
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t("response.goodResponse")}
-									aria-pressed={
+						<TooltipTrigger asChild>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("response.goodResponse")}
+								aria-pressed={message.feedback?.rating === true}
+								disabled={message.isThinking}
+								onClick={(event) => {
+									actionTriggerRef.current =
+										event.currentTarget;
+									recordFeedback(true);
+								}}
+							>
+								<ThumbsUpIcon
+									aria-hidden="true"
+									fill={
 										message.feedback?.rating === true
+											? "currentColor"
+											: "none"
 									}
-									disabled={message.isThinking}
-									onClick={(event) => {
-										actionTriggerRef.current =
-											event.currentTarget;
-										recordFeedback(true);
-									}}
 								/>
-							}
-						>
-							<ThumbsUpIcon
-								aria-hidden="true"
-								fill={
-									message.feedback?.rating === true
-										? "currentColor"
-										: "none"
-								}
-							/>
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							{t("response.goodResponse")}
@@ -674,32 +652,30 @@ export const ResponseMessage = observer(
 					</Tooltip>
 
 					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t("response.poorResponse")}
-									aria-pressed={
-										message.feedback?.rating === false
-									}
-									disabled={message.isThinking}
-									onClick={(event) => {
-										actionTriggerRef.current =
-											event.currentTarget;
-										recordFeedback(false);
-									}}
-								/>
-							}
-						>
-							<ThumbsDownIcon
-								aria-hidden="true"
-								fill={
+						<TooltipTrigger asChild>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t("response.poorResponse")}
+								aria-pressed={
 									message.feedback?.rating === false
-										? "currentColor"
-										: "none"
 								}
-							/>
+								disabled={message.isThinking}
+								onClick={(event) => {
+									actionTriggerRef.current =
+										event.currentTarget;
+									recordFeedback(false);
+								}}
+							>
+								<ThumbsDownIcon
+									aria-hidden="true"
+									fill={
+										message.feedback?.rating === false
+											? "currentColor"
+											: "none"
+									}
+								/>
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="bottom">
 							{t("response.poorResponse")}
@@ -719,7 +695,10 @@ export const ResponseMessage = observer(
 						>
 							<DialogContent
 								className="sm:max-w-md"
-								finalFocus={actionTriggerRef}
+								onCloseAutoFocus={(event) => {
+									event.preventDefault();
+									actionTriggerRef.current?.focus();
+								}}
 							>
 								<DialogHeader>
 									<DialogTitle className="flex items-center gap-2">
@@ -775,18 +754,16 @@ export const ResponseMessage = observer(
 
 					{hasImage && (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={t("response.copyResponse")}
-										disabled={message.isThinking}
-										onClick={copyImage}
-									/>
-								}
-							>
-								<CopyIcon aria-hidden="true" />
+							<TooltipTrigger asChild>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t("response.copyResponse")}
+									disabled={message.isThinking}
+									onClick={copyImage}
+								>
+									<CopyIcon aria-hidden="true" />
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent side="bottom">
 								{t("response.copyResponse")}
@@ -797,103 +774,87 @@ export const ResponseMessage = observer(
 					{hasText && (
 						<>
 							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t(
-												"response.copyResponse",
-											)}
-											disabled={
-												message.isThinking ||
-												message.parts.length === 0
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t("response.copyResponse")}
+										disabled={
+											message.isThinking ||
+											message.parts.length === 0
+										}
+										onClick={async () => {
+											const text = allParts
+												.map((part) => {
+													if (part.type === "TEXT") {
+														return (
+															part.uiText ||
+															part.text
+														);
+													} else if (
+														part.type === "MEDIA"
+													) {
+														return `<${part.mediaInfo.fileName}?`;
+													} else if (
+														part.type ===
+														"TOOL_CALL"
+													) {
+														return `<${part.toolCall.name}?`;
+													}
+
+													return "";
+												})
+												.join("\n");
+
+											if (!text) {
+												toast.warning(
+													t(
+														"notifications.noCopyContent",
+													),
+												);
+												return;
 											}
-											onClick={async () => {
-												const text = allParts
-													.map((part) => {
-														if (
-															part.type === "TEXT"
-														) {
-															return (
-																part.uiText ||
-																part.text
-															);
-														} else if (
-															part.type ===
-															"MEDIA"
-														) {
-															return `<${part.mediaInfo.fileName}?`;
-														} else if (
-															part.type ===
-															"TOOL_CALL"
-														) {
-															return `<${part.toolCall.name}?`;
-														}
 
-														return "";
-													})
-													.join("\n");
+											try {
+												await navigator.clipboard.writeText(
+													text,
+												);
 
-												if (!text) {
-													toast.add({
-														type: "warning",
-														title: t(
-															"notifications.noCopyContent",
-														),
-													});
-													return;
-												}
-
-												try {
-													await navigator.clipboard.writeText(
-														text,
-													);
-
-													toast.add({
-														type: "success",
-														title: t(
-															"notifications.copySuccess",
-														),
-													});
-												} catch (e: unknown) {
-													toast.add({
-														type: "error",
-														title: getErrorMessage(
-															e,
-														),
-													});
-												}
-											}}
-										/>
-									}
-								>
-									<CopyIcon aria-hidden="true" />
+												toast.success(
+													t(
+														"notifications.copySuccess",
+													),
+												);
+											} catch (e: unknown) {
+												toast.error(getErrorMessage(e));
+											}
+										}}
+									>
+										<CopyIcon aria-hidden="true" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent side="bottom">
 									{t("response.copyResponse")}
 								</TooltipContent>
 							</Tooltip>
 							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={t("Download Response")}
-											disabled={
-												message.isThinking ||
-												message.parts.length === 0
-											}
-											onClick={(event) => {
-												actionTriggerRef.current =
-													event.currentTarget;
-												setIsDownloadDialogOpen(true);
-											}}
-										/>
-									}
-								>
-									<DownloadIcon aria-hidden="true" />
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t("Download Response")}
+										disabled={
+											message.isThinking ||
+											message.parts.length === 0
+										}
+										onClick={(event) => {
+											actionTriggerRef.current =
+												event.currentTarget;
+											setIsDownloadDialogOpen(true);
+										}}
+									>
+										<DownloadIcon aria-hidden="true" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent side="bottom">
 									{t("Download Response")}
@@ -909,7 +870,10 @@ export const ResponseMessage = observer(
 				>
 					<DialogContent
 						className="sm:max-w-md"
-						finalFocus={actionTriggerRef}
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							actionTriggerRef.current?.focus();
+						}}
 					>
 						<DialogHeader>
 							<DialogTitle>Download Response</DialogTitle>
@@ -1008,7 +972,7 @@ export const ResponseMessage = observer(
 						)}
 					</DialogContent>
 				</Dialog>
-			</Message>
+			</div>
 		);
 	},
 );

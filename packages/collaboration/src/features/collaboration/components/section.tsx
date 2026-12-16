@@ -1,8 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Card } from "@semoss/ui/card";
-import { H2, H3 } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Card, cn, H2, H3 } from "@semoss/ui/next";
 
 /** An unframed section for the operational Brain and Work surfaces. */
 export function Section({
@@ -38,37 +36,37 @@ export function Section({
 			className={cn(
 				"min-w-0",
 				variant === "widget" &&
-					"border-border space-y-4 border-b pb-6 last:border-0 last:pb-0",
+					"space-y-4 border-border border-b pb-6 last:border-0 last:pb-0",
 				className,
 			)}
 		>
 			<Container
 				className={
 					isCard
-						? "min-w-0 gap-0 overflow-hidden px-0 py-0"
+						? "min-w-0 gap-0 overflow-hidden p-0 shadow-none"
 						: "space-y-4"
 				}
 			>
 				<div
 					className={cn(
 						"flex items-center justify-between gap-2",
-						isCard && "border-border mx-5 border-b pt-5 pb-4",
+						isCard && "mx-5 border-border border-b pt-5 pb-4",
 					)}
 				>
 					<Heading
 						className={cn(
 							"flex items-center gap-2",
 							isCard
-								? "text-base font-medium"
+								? "font-display font-semibold text-base"
 								: level === 3
-									? "text-sm font-medium"
-									: "text-base font-medium",
+									? "font-medium text-sm"
+									: "font-medium text-base",
 						)}
 					>
 						{Icon && (
 							<Icon
 								aria-hidden="true"
-								className="text-muted-foreground size-4 shrink-0"
+								className="size-4 shrink-0 text-muted-foreground"
 							/>
 						)}
 						{title}

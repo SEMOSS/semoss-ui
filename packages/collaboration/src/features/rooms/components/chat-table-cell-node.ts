@@ -87,7 +87,6 @@ export class ChatTableCellNode extends TableCellNode {
 	}
 }
 
-/** Swaps the stock table cell node for the chat table cell node. */
 export const CHAT_TABLE_CELL_REPLACEMENT = {
 	replace: TableCellNode,
 	with: (node: TableCellNode): ChatTableCellNode =>

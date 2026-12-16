@@ -4,14 +4,15 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { FormInput, FormRadioGroup } from "@semoss/ui/form";
-import { Label } from "@semoss/ui/label";
-import { RadioGroupItem } from "@semoss/ui/radio-group";
-import { Separator } from "@semoss/ui/separator";
-import { Muted } from "@semoss/ui/typography";
+	Badge,
+	Button,
+	FormInput,
+	FormRadioGroup,
+	Label,
+	Muted,
+	RadioGroupItem,
+	Separator,
+} from "@semoss/ui/next";
 import type {
 	GuardrailConfigIssue,
 	GuardrailEngineDetails,
@@ -206,28 +207,28 @@ export const GuardrailReactorEntryField = ({
 			ref={ref}
 			value={value.id}
 			// room above and below when it is scrolled into view
-			className="bg-card scroll-my-4 overflow-hidden rounded-lg border last:border-b"
+			className="scroll-my-4 overflow-hidden rounded-lg border bg-card last:border-b"
 			data-testid={testIdPrefix}
 		>
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3">
 				<AccordionTrigger className="min-w-0 py-3 hover:no-underline">
 					<span className="flex min-w-0 flex-wrap items-center gap-2">
 						<Badge variant="outline">{index + 1}</Badge>
-						<span className="truncate text-sm font-medium">
+						<span className="truncate font-medium text-sm">
 							{selectedEngineName}
 						</span>
 						<Badge variant="secondary">
 							{FAILURE_ACTION_BADGES[value.failureAction]}
 						</Badge>
 						{mapping?.key && mapping.args && (
-							<span className="text-muted-foreground truncate font-mono text-xs">
+							<span className="truncate font-mono text-muted-foreground text-xs">
 								{mapping.key.trim()} &lt;- {mapping.args.trim()}
 							</span>
 						)}
 						{errors.length > 0 && (
 							<span
 								role="img"
-								className="bg-destructive size-2 shrink-0 rounded-full"
+								className="size-2 shrink-0 rounded-full bg-destructive"
 								aria-label="Has a problem that blocks saving"
 								data-testid={`${testIdPrefix}-error-dot`}
 							/>
@@ -277,7 +278,7 @@ export const GuardrailReactorEntryField = ({
 						{errors.map((issue) => (
 							<li
 								key={issue.message}
-								className="text-destructive flex items-start gap-2 text-xs"
+								className="flex items-start gap-2 text-destructive text-xs"
 							>
 								<AlertTriangle
 									className="mt-0.5 size-3.5 shrink-0"
@@ -289,7 +290,7 @@ export const GuardrailReactorEntryField = ({
 						{warnings.map((issue) => (
 							<li
 								key={issue.message}
-								className="text-muted-foreground flex items-start gap-2 text-xs"
+								className="flex items-start gap-2 text-muted-foreground text-xs"
 							>
 								<Info
 									className="mt-0.5 size-3.5 shrink-0"
@@ -317,7 +318,7 @@ export const GuardrailReactorEntryField = ({
 
 						{engineIsGone && (
 							<p
-								className="text-destructive flex items-start gap-2 text-xs"
+								className="flex items-start gap-2 text-destructive text-xs"
 								data-testid={`${testIdPrefix}-engine-missing`}
 							>
 								<AlertTriangle
@@ -337,7 +338,7 @@ export const GuardrailReactorEntryField = ({
 
 						{engineIsHidden && (
 							<p
-								className="text-destructive flex items-start gap-2 text-xs"
+								className="flex items-start gap-2 text-destructive text-xs"
 								data-testid={`${testIdPrefix}-engine-hidden`}
 							>
 								<AlertTriangle
@@ -369,7 +370,7 @@ export const GuardrailReactorEntryField = ({
 											<Label
 												key={option.value}
 												htmlFor={optionId}
-												className="has-data-checked:border-primary has-data-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-md border p-3"
+												className="flex cursor-pointer items-start gap-3 rounded-md border p-3 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
 											>
 												<RadioGroupItem
 													id={optionId}
@@ -377,10 +378,10 @@ export const GuardrailReactorEntryField = ({
 													className="mt-0.5"
 												/>
 												<span className="space-y-1">
-													<span className="block text-sm font-medium">
+													<span className="block font-medium text-sm">
 														{option.label}
 													</span>
-													<span className="text-muted-foreground block text-xs font-normal">
+													<span className="block font-normal text-muted-foreground text-xs">
 														{option.description}
 													</span>
 												</span>
@@ -390,8 +391,8 @@ export const GuardrailReactorEntryField = ({
 								</div>
 							</FormRadioGroup>
 						) : (
-							<div className="bg-muted/30 rounded-md border p-3">
-								<h4 className="text-sm font-medium">
+							<div className="rounded-md border bg-muted/30 p-3">
+								<h4 className="font-medium text-sm">
 									If flagged, block the response
 								</h4>
 								<Muted>
@@ -433,7 +434,7 @@ export const GuardrailReactorEntryField = ({
 													<Label
 														key={option.value}
 														htmlFor={optionId}
-														className="has-data-checked:border-primary has-data-checked:bg-primary/5 flex cursor-pointer items-start gap-3 rounded-md border p-3"
+														className="flex cursor-pointer items-start gap-3 rounded-md border p-3 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5"
 													>
 														<RadioGroupItem
 															id={optionId}
@@ -441,10 +442,10 @@ export const GuardrailReactorEntryField = ({
 															className="mt-0.5"
 														/>
 														<span className="space-y-1">
-															<span className="block text-sm font-medium">
+															<span className="block font-medium text-sm">
 																{option.label}
 															</span>
-															<span className="text-muted-foreground block text-xs font-normal">
+															<span className="block font-normal text-muted-foreground text-xs">
 																{
 																	option.description
 																}

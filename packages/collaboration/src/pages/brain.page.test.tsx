@@ -81,7 +81,7 @@ it.each([
 			["Conversations", "/brain/threads"],
 			["People", "/brain/people"],
 			["Memory", "/brain/memory"],
-			["Notes", "/settings/wiki"],
+			["Wiki", "/settings/wiki"],
 			["Skills", "/settings/skills"],
 			["Rules", "/settings/rules"],
 			["Appearance", "/settings/appearance"],

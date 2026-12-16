@@ -1,6 +1,10 @@
 import { PanelBottom } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { useWorkbenchPanel, WORKBENCH_STYLES } from "@semoss/workbench";
 import { useToolWorkbench } from "../tool-workbench.context";
@@ -14,25 +18,23 @@ export function ToolPanelInlineControl({ id }: WorkbenchPanelProps) {
 
 	return (
 		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						className={WORKBENCH_STYLES.chromeButton}
-						aria-label="Open inline"
-						onClick={(event) => {
-							event.stopPropagation();
-							openInline(config.toolId);
-						}}
+			<TooltipTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-sm"
+					className={WORKBENCH_STYLES.chromeButton}
+					aria-label="Open inline"
+					onClick={(event) => {
+						event.stopPropagation();
+						openInline(config.toolId);
+					}}
+				>
+					<PanelBottom
+						aria-hidden="true"
+						className={WORKBENCH_STYLES.chromeIcon}
 					/>
-				}
-			>
-				<PanelBottom
-					aria-hidden="true"
-					className={WORKBENCH_STYLES.chromeIcon}
-				/>
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent>Open inline</TooltipContent>
 		</Tooltip>

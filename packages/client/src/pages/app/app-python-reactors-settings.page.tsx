@@ -1,18 +1,19 @@
 import { FileCode, HardDriveUpload } from "lucide-react";
 import { useState } from "react";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/card";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { AppPythonReloadCard } from "@/features/app-python-reload/app-python-reload-card";
 import { useProject } from "@/hooks/use-project";
@@ -49,19 +50,15 @@ export const AppPythonReactorsSettingsPage = () => {
 				`CompileAppReactors(project='${project.project_id}', release=true);`,
 			);
 			if (response.errors.length > 0) {
-				toast.add({ title: response.errors.join(""), type: "error" });
+				toast.error(response.errors.join(""));
 				return;
 			}
-			toast.add({
-				title: "Compiled and deployed the reactors to every server",
-				type: "success",
-			});
+			toast.success("Compiled and deployed the reactors to every server");
 			getReactors.refresh();
 		} catch (error) {
-			toast.add({
-				title: getErrorMessage(error, "Could not compile the reactors"),
-				type: "error",
-			});
+			toast.error(
+				getErrorMessage(error, "Could not compile the reactors"),
+			);
 		} finally {
 			setIsCompiling(false);
 		}
@@ -118,7 +115,7 @@ export const AppPythonReactorsSettingsPage = () => {
 									className="flex items-center gap-3 px-3 py-2 text-sm"
 								>
 									<FileCode
-										className="text-muted-foreground size-4 shrink-0"
+										className="size-4 shrink-0 text-muted-foreground"
 										aria-hidden
 									/>
 									<span className="min-w-0 truncate font-mono">

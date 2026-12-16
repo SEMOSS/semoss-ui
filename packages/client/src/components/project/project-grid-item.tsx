@@ -8,8 +8,12 @@ import {
 	Trash2,
 } from "lucide-react";
 import { AppCatalogAvatar, type Project } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { CatalogGridItem } from "@/components/catalog/catalog-grid-item";
 import { normalizeTagArray } from "@/utility/tags";
 
@@ -90,61 +94,57 @@ export const ProjectGridItem: React.FC<ProjectGridItemProps> = ({
 	const actions = (
 		<>
 			{showInfo && (
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={"Open Details in a New Tab"}
-								variant="ghost"
-								size="icon-sm"
-								onClick={(e) => {
-									e.preventDefault();
-									e.stopPropagation();
-									onInfo(project);
-								}}
-							/>
-						}
-					>
-						<Info className="size-4" />
-					</TooltipTrigger>
-					<TooltipContent>Open Details in a New Tab</TooltipContent>
-				</Tooltip>
-			)}
-			{typeof project.project_global === "boolean" && showGlobal && (
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<span
-								className="inline-flex"
-								tabIndex={
-									project.user_permission !== 1
-										? 0
-										: undefined
-								}
-							/>
-						}
-					>
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
 						<Button
-							aria-label={
-								project.project_global ? "Global" : "Private"
-							}
+							aria-label={"Open Details in a New Tab"}
 							variant="ghost"
 							size="icon-sm"
 							onClick={(e) => {
 								e.preventDefault();
 								e.stopPropagation();
-								if (project.user_permission === 1) {
-									onGlobal(project);
-								}
+								onInfo(project);
 							}}
-							disabled={project.user_permission !== 1}
 						>
-							{project.project_global ? (
-								<LockKeyholeOpen className="text-muted-foreground size-4" />
-							) : (
-								<LockKeyhole className="text-muted-foreground size-4" />
-							)}
+							<Info className="size-4" />
 						</Button>
+					</TooltipTrigger>
+					<TooltipContent>Open Details in a New Tab</TooltipContent>
+				</Tooltip>
+			)}
+			{typeof project.project_global === "boolean" && showGlobal && (
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<span
+							className="inline-flex"
+							tabIndex={
+								project.user_permission !== 1 ? 0 : undefined
+							}
+						>
+							<Button
+								aria-label={
+									project.project_global
+										? "Global"
+										: "Private"
+								}
+								variant="ghost"
+								size="icon-sm"
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									if (project.user_permission === 1) {
+										onGlobal(project);
+									}
+								}}
+								disabled={project.user_permission !== 1}
+							>
+								{project.project_global ? (
+									<LockKeyholeOpen className="size-4 text-muted-foreground" />
+								) : (
+									<LockKeyhole className="size-4 text-muted-foreground" />
+								)}
+							</Button>
+						</span>
 					</TooltipTrigger>
 					<TooltipContent>
 						{project.user_permission !== 1
@@ -156,30 +156,28 @@ export const ProjectGridItem: React.FC<ProjectGridItemProps> = ({
 				</Tooltip>
 			)}
 			{showFavorite && onFavorite && (
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={
-									isFavorited
-										? `Unbookmark ${displayName}`
-										: `Bookmark ${displayName}`
-								}
-								variant="ghost"
-								size="icon-sm"
-								onClick={(e) => {
-									e.preventDefault();
-									e.stopPropagation();
-									onFavorite(project);
-								}}
-							/>
-						}
-					>
-						{isFavorited ? (
-							<BookmarkCheck className="text-primary size-4" />
-						) : (
-							<Bookmark className="size-4" />
-						)}
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							aria-label={
+								isFavorited
+									? `Unbookmark ${displayName}`
+									: `Bookmark ${displayName}`
+							}
+							variant="ghost"
+							size="icon-sm"
+							onClick={(e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								onFavorite(project);
+							}}
+						>
+							{isFavorited ? (
+								<BookmarkCheck className="size-4 text-primary" />
+							) : (
+								<Bookmark className="size-4" />
+							)}
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}
@@ -198,7 +196,7 @@ export const ProjectGridItem: React.FC<ProjectGridItemProps> = ({
 		<AppCatalogAvatar
 			projectId={project.project_id}
 			name={displayName || project.project_id}
-			className="size-10 rounded-lg text-sm"
+			className="size-12 rounded text-lg"
 		/>
 	);
 

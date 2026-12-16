@@ -1,8 +1,7 @@
 import { CircleCheck, CircleSlash, Inbox } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+import { cn, toast } from "@semoss/ui/next";
 import { toError } from "@semoss/utility";
 import { type Delegation, listAssignedDelegations } from "../api/delegations";
 
@@ -55,9 +54,7 @@ export function DelegationResponsePanel({
 					if (row?.status === "PENDING")
 						timer = setTimeout(read, POLL_MS);
 				})
-				.catch((cause) =>
-					toast.add({ type: "error", title: toError(cause).message }),
-				);
+				.catch((cause) => toast.error(toError(cause).message));
 		if (open) void read();
 		return () => {
 			cancelled = true;
@@ -90,20 +87,20 @@ export function DelegationResponsePanel({
 			/>
 			<div className="min-w-0">
 				{closed ? (
-					<p className="text-sm font-medium wrap-break-word">
+					<p className="wrap-break-word font-medium text-sm">
 						{closed}
 					</p>
 				) : (
 					<>
-						<p className="text-sm wrap-break-word">
-							<span className="text-primary font-medium">
+						<p className="wrap-break-word text-sm">
+							<span className="font-medium text-primary">
 								Open request from{" "}
 								{delegation.requesterName ?? "a teammate"}
 								{delegation.dueAt &&
 									`, due ${delegation.dueAt}`}
 							</span>
 						</p>
-						<p className="text-muted-foreground mt-1 text-xs">
+						<p className="mt-1 text-muted-foreground text-xs">
 							Work on it here with your agent. When you're ready,
 							ask it to send your answer; you'll confirm exactly
 							what goes back.

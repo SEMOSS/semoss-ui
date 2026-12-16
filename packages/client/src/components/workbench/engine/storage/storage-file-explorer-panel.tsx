@@ -10,7 +10,7 @@ import {
 	getFileOperationErrorMessage,
 	useFileExplorer,
 } from "@semoss/shared";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -70,10 +70,7 @@ const StorageFileExplorerPanel: WorkbenchComponent = ({ id }) => {
 					);
 				})
 				.catch((e) => {
-					toast.add({
-						type: "error",
-						title: e?.message || "Failed to load storage file",
-					});
+					toast.error(e?.message || "Failed to load storage file");
 				});
 		},
 	});
@@ -100,13 +97,12 @@ const StorageFileExplorerPanel: WorkbenchComponent = ({ id }) => {
 								`Storage(storage = "${engine.engine_id}") | SyncStorageToLocal(storagePath='${target}', filePath='${target}');`,
 							)
 							.catch((e) => {
-								toast.add({
-									type: "error",
-									title: getFileOperationErrorMessage(
+								toast.error(
+									getFileOperationErrorMessage(
 										t("fileExplorer.toasts.syncFailed"),
 										e,
 									),
-								});
+								);
 							});
 					}
 					live.commands.refresh(paths);

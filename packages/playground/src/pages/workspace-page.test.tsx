@@ -9,11 +9,12 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("react-router", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: () => ({ chat: {} }) }));
-vi.mock("@semoss/shared", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/shared")>()),
-	usePlatformTheme: () => ({ background: { illustrations: {} } }),
+vi.mock("@/hooks/use-root", () => ({
+	useRoot: () => ({ root: { theme: { images: {} } } }),
 }));
-vi.mock("@semoss/ui/hooks/use-debounced-value", () => ({
+vi.mock("@semoss/ui/next", async (original) => ({
+	...(await original<typeof import("@semoss/ui/next")>()),
+	useTheme: () => ({ theme: "light" }),
 	useDebouncedValue: (value: string) => value,
 }));
 vi.mock("@semoss/sdk/react", () => ({
@@ -100,10 +101,11 @@ test("catalog combines access filters, search, and sorting in the existing page"
 		screen.getByRole("textbox", { name: "common:buttons.search" }),
 		{ target: { value: "Research" } },
 	);
-	await user.click(
+	fireEvent.keyDown(
 		screen.getByRole("combobox", { name: "workspace:catalog.sort.label" }),
+		{ key: "Enter" },
 	);
-	await user.click(
+	fireEvent.click(
 		await screen.findByRole("option", {
 			name: "workspace:catalog.sort.newest",
 		}),

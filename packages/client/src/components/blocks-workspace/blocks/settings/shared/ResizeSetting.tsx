@@ -10,8 +10,7 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Input, ToggleGroup, ToggleGroupItem } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -152,8 +151,9 @@ export const ResizeSetting = observer(
 						autoComplete="off"
 					/>
 					<ToggleGroup
-						value={[parsed.unit]}
-						onValueChange={([unit]) => {
+						type="single"
+						value={parsed.unit}
+						onValueChange={(unit) => {
 							if (unit) {
 								onChange(
 									parsed.amount,

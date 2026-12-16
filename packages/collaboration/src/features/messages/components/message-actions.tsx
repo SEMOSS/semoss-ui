@@ -1,7 +1,6 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
+import { Button, toast } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility";
 import type { ConversationMessage } from "../types/message";
 import {
@@ -44,10 +43,7 @@ export function MessageActions({
 			setHasCopied(true);
 		} catch {
 			setHasCopied(false);
-			toast.add({
-				type: "error",
-				title: "Could not copy this response.",
-			});
+			toast.error("Could not copy this response.");
 		}
 	}
 

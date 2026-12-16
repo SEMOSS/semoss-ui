@@ -1,6 +1,10 @@
 import type { ReactElement } from "react";
-import { Progress } from "@semoss/ui/progress";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Progress,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { formatMetric } from "./usage-metrics";
 
 /** Props for {@link UsageShareBar}. */
@@ -37,17 +41,15 @@ export function UsageShareBar({
 	const shareText = `${formatMetric(share, 1)}% Of ${totalLabel}`;
 	return (
 		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Progress
-						value={share}
-						aria-label={`${name} Share Of ${measure}`}
-						aria-valuetext={shareText}
-						className="focus-visible:outline-ring w-24 focus-visible:outline-2"
-						tabIndex={0}
-					/>
-				}
-			/>
+			<TooltipTrigger asChild>
+				<Progress
+					value={share}
+					aria-label={`${name} Share Of ${measure}`}
+					aria-valuetext={shareText}
+					className="w-24 focus-visible:outline-2 focus-visible:outline-ring"
+					tabIndex={0}
+				/>
+			</TooltipTrigger>
 			<TooltipContent>
 				<div>{name}</div>
 				{details.map((detail) => (

@@ -1,12 +1,12 @@
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
+} from "@semoss/ui/next";
 
 interface DiscardChangesDialogProps {
 	/** Whether the dialog is open */
@@ -52,7 +52,7 @@ export const DiscardChangesDialog = ({
 		>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{isLeaving
 							? "Leave Without Saving?"
 							: "Discard Changes?"}

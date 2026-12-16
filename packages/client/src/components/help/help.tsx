@@ -1,14 +1,16 @@
 import { CircleHelp } from "lucide-react";
 import type { JSX } from "react";
-import { usePlatformTheme } from "@semoss/shared";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { SidebarMenuButton, SidebarMenuItem } from "@semoss/ui/sidebar";
+	SidebarMenuButton,
+	SidebarMenuItem,
+} from "@semoss/ui/next";
+import { isRecord } from "@semoss/utility/object";
 import { formatToDataTestId } from "@semoss/utility/text";
+import { usePlatformTheme } from "@/hooks/use-platform-theme";
 
 interface HelpProps {
 	/** Classes for the sidebar button that opens the menu */
@@ -24,45 +26,59 @@ interface HelpProps {
 export const Help = (props: HelpProps): JSX.Element | null => {
 	const { className, onOpenChange } = props;
 
-	const { links } = usePlatformTheme<"client">().help;
+	const { helpBannerOrder, helpBannerValues } = usePlatformTheme();
 
-	if (links.length === 0) {
+	if (helpBannerOrder.length === 0) {
 		return null;
 	}
 
 	return (
 		<SidebarMenuItem>
 			<DropdownMenu onOpenChange={onOpenChange}>
-				<DropdownMenuTrigger
-					render={
-						<SidebarMenuButton
-							className={className}
-							data-testid={formatToDataTestId("sidebar-help-btn")}
-						/>
-					}
-				>
-					<CircleHelp className="size-4" />
-					<span className="flex-1 truncate text-left">Help</span>
+				<DropdownMenuTrigger asChild>
+					<SidebarMenuButton
+						className={className}
+						data-testid={formatToDataTestId("sidebar-help-btn")}
+					>
+						<span className="flex w-7 min-w-0 shrink-0 items-center">
+							<CircleHelp className="size-4" />
+						</span>
+						<span className="flex-1 truncate text-left">Help</span>
+					</SidebarMenuButton>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="right" align="end" sideOffset={8}>
-					{links.map((link, index) => (
-						<DropdownMenuItem
-							// biome-ignore lint/suspicious/noArrayIndexKey: links are a fixed ordered list
-							key={`${link.label}-${index}`}
-							disabled={link.disabled}
-							render={
-								<a
-									href={link.url}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-foreground no-underline"
-								/>
+					{helpBannerOrder
+						.filter((key) => key !== "tutorials")
+						.map((key) => {
+							const link = helpBannerValues[key];
+
+							if (isRecord(link)) {
+								return (
+									<DropdownMenuItem
+										key={key}
+										disabled={Boolean(link.disabled)}
+										asChild
+									>
+										<a
+											href={
+												typeof link.src === "string"
+													? link.src
+													: undefined
+											}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="text-foreground no-underline"
+										>
+											{typeof link.label === "string"
+												? link.label
+												: key}
+										</a>
+									</DropdownMenuItem>
+								);
 							}
-							nativeButton={false}
-						>
-							{link.label}
-						</DropdownMenuItem>
-					))}
+
+							return null;
+						})}
 				</DropdownMenuContent>
 			</DropdownMenu>
 		</SidebarMenuItem>

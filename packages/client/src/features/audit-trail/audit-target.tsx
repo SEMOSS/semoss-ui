@@ -134,12 +134,12 @@ export function AuditTarget({ event }: AuditTargetProps): ReactElement {
 					className="size-8 shrink-0 rounded-md text-xs"
 				/>
 			) : (
-				<span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+				<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
 					<Icon className="size-4" aria-hidden />
 				</span>
 			)}
 			<span className="flex min-w-0 flex-col">
-				<span className="truncate text-sm font-medium" title={title}>
+				<span className="truncate font-medium text-sm" title={title}>
 					{title}
 				</span>
 				{label && title !== label ? (

@@ -1,25 +1,26 @@
 import { MoreHorizontal, Play, Trash2, UserPlus } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { CardDescription, CardHeader, CardTitle } from "@semoss/ui/card";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	CardDescription,
+	CardHeader,
+	CardTitle,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { FormSwitch } from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
-import { H2 } from "@semoss/ui/typography";
+	FormSwitch,
+	H2,
+	Spinner,
+} from "@semoss/ui/next";
 import { type CustomRoutine, DELIVERY_STATUS } from "./custom-routine-schema";
 import { RoutineAgentAvatar } from "./routine-agent-avatar";
 import { describeSchedule } from "./routine-schedule-summary";
@@ -152,26 +153,24 @@ export function CustomRoutineHeader({
 						{isStarting ? "Starting…" : "Run now"}
 					</Button>
 					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon"
-									aria-label={`More actions for ${title}`}
-								/>
-							}
-						>
-							<MoreHorizontal aria-hidden="true" />
+						<DropdownMenuTrigger asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								aria-label={`More actions for ${title}`}
+							>
+								<MoreHorizontal aria-hidden="true" />
+							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
-							<DropdownMenuItem onClick={onShare}>
+							<DropdownMenuItem onSelect={onShare}>
 								<UserPlus aria-hidden="true" />
 								Share routine
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								variant="destructive"
-								onClick={() => setIsConfirming(true)}
+								onSelect={() => setIsConfirming(true)}
 							>
 								<Trash2 aria-hidden="true" />
 								Delete routine

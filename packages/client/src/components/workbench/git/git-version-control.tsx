@@ -2,8 +2,7 @@ import type { FC } from "react";
 import { useState } from "react";
 import { FILE_PANEL_EVENTS, useAccess } from "@semoss/panels";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
+import { Button, Spinner } from "@semoss/ui/next";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import {
 	useWorkbench,

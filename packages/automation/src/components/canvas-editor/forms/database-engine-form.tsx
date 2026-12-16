@@ -7,8 +7,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { runPixel } from "@semoss/sdk";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
+import { Field, FieldLabel, Input } from "@semoss/ui/next";
 import type { DatabaseEngineConfig } from "../../../domain/automation.types";
 import { getAutomationNodeDefinition } from "../../../domain/automation-node-catalog";
 import { EnginePickerField } from "./engine-picker-field";
@@ -211,19 +210,19 @@ export function DatabaseEngineForm({
 			{config.engineId && (
 				<div className="flex flex-col gap-2">
 					<div className="flex items-center gap-2">
-						<span className="text-muted-foreground text-xs font-medium">
+						<span className="font-medium text-muted-foreground text-xs">
 							Schema
 						</span>
 						{schemaLoading && (
-							<Loader2 className="text-muted-foreground h-3 w-3 animate-spin" />
+							<Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
 						)}
-						<span className="text-muted-foreground/60 ml-auto text-xs">
+						<span className="ml-auto text-muted-foreground/60 text-xs">
 							{canInsertQuery ? "click to insert" : "reference"}
 						</span>
 					</div>
 
 					<div className="relative">
-						<Search className="text-muted-foreground/60 absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2" />
+						<Search className="-translate-y-1/2 absolute top-1/2 left-2 h-3 w-3 text-muted-foreground/60" />
 						<Input
 							value={searchTerm}
 							onChange={(e) => setSearchTerm(e.target.value)}
@@ -234,11 +233,11 @@ export function DatabaseEngineForm({
 
 					<div className="max-h-52 overflow-y-auto rounded border text-xs">
 						{schemaLoading && searchedStructure.length === 0 ? (
-							<div className="text-muted-foreground flex items-center justify-center py-6">
+							<div className="flex items-center justify-center py-6 text-muted-foreground">
 								<Loader2 className="h-4 w-4 animate-spin" />
 							</div>
 						) : searchedStructure.length === 0 ? (
-							<p className="text-muted-foreground py-4 text-center">
+							<p className="py-4 text-center text-muted-foreground">
 								{schemaError
 									? "Failed to load schema"
 									: "No tables found"}
@@ -256,7 +255,7 @@ export function DatabaseEngineForm({
 												e.stopPropagation();
 												toggleTable(table.table);
 											}}
-											className="text-muted-foreground hover:text-foreground flex items-center px-1.5 py-1.5"
+											className="flex items-center px-1.5 py-1.5 text-muted-foreground hover:text-foreground"
 										>
 											{expandedTables[table.table] ? (
 												<ChevronDown className="h-3 w-3" />
@@ -270,14 +269,14 @@ export function DatabaseEngineForm({
 												insertTable(table.table)
 											}
 											disabled={!canInsertQuery}
-											className="hover:bg-muted/50 flex flex-1 items-center gap-1.5 py-1.5 pr-2 text-left disabled:cursor-default disabled:hover:bg-transparent"
+											className="flex flex-1 items-center gap-1.5 py-1.5 pr-2 text-left hover:bg-muted/50 disabled:cursor-default disabled:hover:bg-transparent"
 											title={
 												canInsertQuery
 													? `SELECT * FROM ${table.table}`
 													: table.table
 											}
 										>
-											<Database className="text-chart-2 h-3 w-3 shrink-0" />
+											<Database className="h-3 w-3 shrink-0 text-primary" />
 											<span className="font-medium">
 												{table.table}
 											</span>
@@ -285,7 +284,7 @@ export function DatabaseEngineForm({
 									</div>
 
 									{expandedTables[table.table] && (
-										<div className="bg-secondary border-t">
+										<div className="border-t bg-muted/10">
 											{table.columns.map((col) => (
 												<button
 													key={col.column}
@@ -297,17 +296,17 @@ export function DatabaseEngineForm({
 														)
 													}
 													disabled={!canInsertQuery}
-													className="hover:bg-muted/50 flex w-full items-center gap-1.5 py-1 pr-2 pl-7 text-left disabled:cursor-default disabled:hover:bg-transparent"
+													className="flex w-full items-center gap-1.5 py-1 pr-2 pl-7 text-left hover:bg-muted/50 disabled:cursor-default disabled:hover:bg-transparent"
 													title={
 														canInsertQuery
 															? `SELECT ${col.column} FROM ${table.table}`
 															: col.column
 													}
 												>
-													<span className="text-foreground/80 flex-1 font-mono">
+													<span className="flex-1 font-mono text-foreground/80">
 														{col.column}
 													</span>
-													<span className="text-muted-foreground/60 shrink-0 text-xs">
+													<span className="shrink-0 text-muted-foreground/60 text-xs">
 														{col.type}
 													</span>
 												</button>

@@ -1,9 +1,7 @@
 import { ArrowUpRight, Pencil } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Button, buttonVariants } from "@semoss/ui/button";
-import { H1, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, H1, P } from "@semoss/ui/next";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { isBrainEnabled } from "@/features/collaboration/state/collaboration.types";
 import { useOptionalCollaborationSession } from "@/features/collaboration/state/collaboration-session.context";
@@ -62,17 +60,18 @@ export function MainTwinCard() {
 					</div>
 				</div>
 				<div className="flex shrink-0 flex-wrap items-center gap-2">
-					<Link
-						to={newRoomPath()}
-						state={FOCUS_ASK_BOX}
-						aria-label={`Chat: ${twin.name}`}
-						className={cn(
-							buttonVariants(),
-							"bg-foreground text-background hover:bg-foreground/85 pointer-coarse:min-h-11",
-						)}
+					<Button
+						asChild
+						className="bg-foreground text-background hover:bg-foreground/85 pointer-coarse:min-h-11"
 					>
-						Chat <ArrowUpRight aria-hidden="true" />
-					</Link>
+						<Link
+							to={newRoomPath()}
+							state={FOCUS_ASK_BOX}
+							aria-label={`Chat: ${twin.name}`}
+						>
+							Chat <ArrowUpRight aria-hidden="true" />
+						</Link>
+					</Button>
 					{canEdit && (
 						<Button
 							type="button"

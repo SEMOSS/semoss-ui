@@ -18,26 +18,14 @@ const mocks = vi.hoisted(() => ({
 	toastSuccess: vi.fn(),
 }));
 
-vi.mock("@semoss/ui/toast", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/ui/toast")>();
+vi.mock("@semoss/ui/next", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@semoss/ui/next")>();
 	return {
 		...actual,
-		// the code under test calls `toast.add({ type, title, description })`
 		toast: {
 			...actual.toast,
-			add: ({
-				type,
-				title,
-				description,
-			}: {
-				type: "error" | "success";
-				title: string;
-				description?: string;
-			}) =>
-				(type === "error" ? mocks.toastError : mocks.toastSuccess)(
-					title,
-					...(description === undefined ? [] : [{ description }]),
-				),
+			error: mocks.toastError,
+			success: mocks.toastSuccess,
 		},
 	};
 });

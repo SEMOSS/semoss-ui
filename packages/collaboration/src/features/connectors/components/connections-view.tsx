@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
+	Card,
+	H2,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { H2, P, Small } from "@semoss/ui/typography";
+	Small,
+	Switch,
+} from "@semoss/ui/next";
 import {
 	type AppIcon,
 	OutlookCalendarIcon,
@@ -242,7 +245,7 @@ export function ConnectionsView() {
 				</Alert>
 			)}
 
-			<Card className="gap-0 px-(--card-spacing)">
+			<Card className="gap-0 p-5 shadow-none">
 				<header className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
 					<div className="min-w-0">
 						<H2 className="text-xl font-medium">Microsoft 365</H2>
@@ -396,7 +399,7 @@ export function ConnectionsView() {
 				</div>
 			</Card>
 
-			<Card className="gap-0 px-(--card-spacing)">
+			<Card className="gap-0 p-5 shadow-none">
 				<header className="space-y-1 border-b pb-4">
 					<H2 className="text-xl font-medium">
 						{brainEnabled
@@ -521,10 +524,6 @@ export function ConnectionsView() {
 								action={
 									<Select
 										value={String(syncEveryMinutes)}
-										items={SYNC_CHOICES.map((choice) => ({
-											value: String(choice.minutes),
-											label: choice.label,
-										}))}
 										disabled={!hasBackgroundAccess}
 										onValueChange={(value) =>
 											dispatch({
@@ -565,12 +564,6 @@ export function ConnectionsView() {
 									<div className="flex flex-wrap items-center gap-2">
 										<Select
 											value={String(newTopicsEveryHours)}
-											items={NEW_TOPIC_CHOICES.map(
-												(choice) => ({
-													value: String(choice.hours),
-													label: choice.label,
-												}),
-											)}
 											onValueChange={(value) =>
 												dispatch({
 													type: "settings.save",

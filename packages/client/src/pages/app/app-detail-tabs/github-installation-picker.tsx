@@ -8,12 +8,17 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Badge,
+	Button,
+	RadioGroup,
+	RadioGroupItem,
+	ScrollArea,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import {
 	type GithubInstallation,
 	GithubNeedsAuthError,
@@ -108,7 +113,7 @@ export const GithubInstallationPicker = ({
 
 	if (isLoading) {
 		return (
-			<div className="text-muted-foreground flex items-center gap-2 py-6 text-sm">
+			<div className="flex items-center gap-2 py-6 text-muted-foreground text-sm">
 				<Spinner className="size-4" />
 				<span>{t("project.installPicker.loading")}</span>
 			</div>
@@ -138,7 +143,7 @@ export const GithubInstallationPicker = ({
 	if (error) {
 		return (
 			<div className="flex flex-col gap-3">
-				<div className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm">
+				<div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive text-sm">
 					{error}
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
@@ -190,7 +195,7 @@ export const GithubInstallationPicker = ({
 						<ArrowLeft className="mr-1.5 size-4" />
 						{t("project.installPicker.backToInstallations")}
 					</Button>
-					<span className="text-muted-foreground truncate text-sm">
+					<span className="truncate text-muted-foreground text-sm">
 						{selectedInstallation.account}
 					</span>
 				</div>
@@ -213,7 +218,7 @@ export const GithubInstallationPicker = ({
 	// Step 1: choose an installation.
 	return (
 		<div className="flex flex-col gap-3">
-			<span className="text-sm font-medium">
+			<span className="font-medium text-sm">
 				{t("project.installPicker.selectLabel")}
 			</span>
 			<ScrollArea className="max-h-52 rounded-md border">
@@ -227,22 +232,25 @@ export const GithubInstallationPicker = ({
 						const isOrg =
 							installation.accountType === "Organization";
 						const disabled = installation.suspended === true;
-						const rowClassName = `flex items-center gap-2 rounded-md px-2 py-2 text-sm ${
-							disabled
-								? "cursor-not-allowed opacity-60"
-								: "hover:bg-muted cursor-pointer"
-						}`;
-						const rowChildren = (
-							<>
+						const row = (
+							<label
+								key={id}
+								htmlFor={`installation-${id}`}
+								className={`flex items-center gap-2 rounded-md px-2 py-2 text-sm ${
+									disabled
+										? "cursor-not-allowed opacity-60"
+										: "cursor-pointer hover:bg-muted"
+								}`}
+							>
 								<RadioGroupItem
 									id={`installation-${id}`}
 									value={id}
 									disabled={disabled}
 								/>
 								{isOrg ? (
-									<Building2 className="text-muted-foreground size-4 shrink-0" />
+									<Building2 className="size-4 shrink-0 text-muted-foreground" />
 								) : (
-									<User className="text-muted-foreground size-4 shrink-0" />
+									<User className="size-4 shrink-0 text-muted-foreground" />
 								)}
 								<span className="flex min-w-0 flex-col">
 									<span className="truncate font-medium">
@@ -261,26 +269,16 @@ export const GithubInstallationPicker = ({
 								{disabled ? (
 									<Badge
 										variant="outline"
-										className="border-warning/40 text-warning ml-auto shrink-0"
+										className="ml-auto shrink-0 border-amber-500/40 text-amber-600 dark:text-amber-400"
 									>
 										{t("project.installPicker.suspended")}
 									</Badge>
 								) : null}
-							</>
+							</label>
 						);
 						return disabled ? (
-							<Tooltip key={id}>
-								<TooltipTrigger
-									render={
-										// biome-ignore lint/a11y/noLabelWithoutControl: TooltipTrigger passes the radio and text in as this label's children
-										<label
-											htmlFor={`installation-${id}`}
-											className={rowClassName}
-										/>
-									}
-								>
-									{rowChildren}
-								</TooltipTrigger>
+							<Tooltip disableHoverableContent={false} key={id}>
+								<TooltipTrigger asChild>{row}</TooltipTrigger>
 								<TooltipContent>
 									{t(
 										"project.installPicker.suspendedTooltip",
@@ -288,13 +286,7 @@ export const GithubInstallationPicker = ({
 								</TooltipContent>
 							</Tooltip>
 						) : (
-							<label
-								key={id}
-								htmlFor={`installation-${id}`}
-								className={rowClassName}
-							>
-								{rowChildren}
-							</label>
+							row
 						);
 					})}
 				</RadioGroup>

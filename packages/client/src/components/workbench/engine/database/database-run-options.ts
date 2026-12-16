@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 
 /** The longest timeout SqlQuery takes, in seconds. */
 const MAX_TIMEOUT_SECONDS = 2_147_483_647;

@@ -1,6 +1,5 @@
 import { DownloadIcon } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Muted } from "@semoss/ui/typography";
+import { Button, Muted } from "@semoss/ui/next";
 
 interface OfficeViewerErrorProps {
 	/** Persistent load failure, including parser failures. */
@@ -17,9 +16,9 @@ export const OfficeViewerError = ({
 	isDownloading,
 	onDownload,
 }: OfficeViewerErrorProps) => (
-	<div className="bg-background flex size-full min-w-0 flex-col items-center justify-center gap-4 overflow-auto p-4 text-center">
+	<div className="flex size-full min-w-0 flex-col items-center justify-center gap-4 overflow-auto bg-background p-4 text-center">
 		<Muted
-			className="text-destructive max-w-prose break-words"
+			className="max-w-prose break-words text-destructive"
 			role="alert"
 		>
 			{message}

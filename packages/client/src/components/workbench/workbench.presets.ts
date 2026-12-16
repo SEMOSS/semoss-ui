@@ -1,5 +1,5 @@
 import type { FileExplorerApi } from "@semoss/shared";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import type {
 	WorkbenchCommand,
 	WorkbenchPanelParams,
@@ -125,14 +125,11 @@ export const createReconnectCommand = (insight: {
 		void insight.actions
 			.run("ReconnectServer();")
 			.then(() => {
-				toast.add({ type: "success", title: "Server reconnected" });
+				toast.success("Server reconnected");
 			})
 			.catch((error) => {
 				console.error(error);
-				toast.add({
-					type: "error",
-					title: "Could not reconnect the server",
-				});
+				toast.error("Could not reconnect the server");
 			})
 			.finally(() => {
 				setLoading(false);

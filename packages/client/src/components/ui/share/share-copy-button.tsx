@@ -1,8 +1,12 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 /** How long the button shows a check after a copy */
@@ -43,26 +47,24 @@ export const ShareCopyButton = ({
 		copyTextToClipboard(text, {
 			onSuccess: () => {
 				setIsCopied(true);
-				toast.add({ type: "success", title: successMessage });
+				toast.success(successMessage);
 			},
-			onError: (message) => toast.add({ type: "error", title: message }),
+			onError: (message) => toast.error(message),
 		});
 
 	return (
 		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						type="button"
-						variant="outline"
-						size="icon"
-						aria-label={label}
-						onClick={() => void handleCopy()}
-						data-testid={testId}
-					/>
-				}
-			>
-				{isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
+			<TooltipTrigger asChild>
+				<Button
+					type="button"
+					variant="outline"
+					size="icon"
+					aria-label={label}
+					onClick={() => void handleCopy()}
+					data-testid={testId}
+				>
+					{isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent>{isCopied ? "Copied" : label}</TooltipContent>
 		</Tooltip>

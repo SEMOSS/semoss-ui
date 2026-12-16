@@ -16,7 +16,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -182,7 +182,7 @@ export const SelectInputValueSettings = observer(
 							);
 							onChange(selected);
 						}}
-						className="border-input w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+						className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
 					>
 						{stringifiedOptions.map((opt) => (
 							<option key={opt} value={opt}>
@@ -197,10 +197,6 @@ export const SelectInputValueSettings = observer(
 		return (
 			<BaseSettingSection label="Value">
 				<Select
-					items={stringifiedOptions.map((opt) => ({
-						value: opt,
-						label: opt,
-					}))}
 					value={
 						typeof selectedValue === "string" ? selectedValue : ""
 					}

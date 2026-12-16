@@ -1,9 +1,14 @@
 import { MessageSquare, Unlink } from "lucide-react";
 import { Link } from "react-router";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P, Small } from "@semoss/ui/typography";
+import {
+	Badge,
+	Button,
+	P,
+	Small,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { threadPath } from "@/lib/workspace-paths";
 import { channelMeta } from "../channel-meta";
 import { dateLabel } from "../date-label";
@@ -53,16 +58,16 @@ export function TopicThreadRow({
 				]}
 			>
 				{(menu) => (
-					<div className="hover:bg-muted/30 flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 hover:bg-muted/30">
 						<div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:min-w-64 sm:flex-1">
 							<span className="sr-only">{meta.label}</span>
 							<Icon
 								aria-hidden="true"
-								className="text-muted-foreground size-4 shrink-0"
+								className="size-4 shrink-0 text-muted-foreground"
 							/>
 							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 								<Link
-									className="focus-visible:outline-ring min-w-0 text-sm font-medium break-words hover:underline focus-visible:outline-2"
+									className="min-w-0 break-words font-medium text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
 									to={threadPath(thread.id)}
 									title={
 										topicLink?.primary
@@ -76,7 +81,7 @@ export function TopicThreadRow({
 									<Small
 										className={
 											thread.topicLinks.length > 1
-												? "text-muted-foreground text-xs font-normal"
+												? "font-normal text-muted-foreground text-xs"
 												: "sr-only"
 										}
 									>
@@ -100,24 +105,24 @@ export function TopicThreadRow({
 								)}
 								{thread.channel === "calendar" &&
 									thread.when && (
-										<Small className="text-muted-foreground w-full text-xs font-normal">
+										<Small className="w-full font-normal text-muted-foreground text-xs">
 											{thread.when}
 										</Small>
 									)}
 								{thread.channel === "calendar" &&
 									thread.conflict && (
-										<Small className="text-warning w-full font-normal break-words">
+										<Small className="w-full break-words font-normal text-warning">
 											{thread.conflict}
 										</Small>
 									)}
 								{thread.summary && (
-									<P className="text-muted-foreground line-clamp-2 w-full text-sm leading-relaxed break-words">
+									<P className="line-clamp-2 w-full break-words text-muted-foreground text-sm leading-relaxed">
 										{thread.summary}
 									</P>
 								)}
 							</div>
 						</div>
-						<div className="text-muted-foreground ml-auto flex max-w-full flex-wrap items-center gap-3">
+						<div className="ml-auto flex max-w-full flex-wrap items-center gap-3 text-muted-foreground">
 							{!person && participantName && (
 								<span
 									className="inline-flex"
@@ -135,22 +140,20 @@ export function TopicThreadRow({
 							)}
 							{person && (
 								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Link
-												className="focus-visible:outline-ring inline-flex rounded-full focus-visible:outline-2"
-												to={`/brain/people/${encodeURIComponent(person.id)}`}
-												aria-label={person.name}
-											>
-												<PersonAvatar
-													name={person.name}
-													initials={person.initials}
-													email={person.email}
-													className="size-6"
-												/>
-											</Link>
-										}
-									/>
+									<TooltipTrigger asChild>
+										<Link
+											className="inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+											to={`/brain/people/${encodeURIComponent(person.id)}`}
+											aria-label={person.name}
+										>
+											<PersonAvatar
+												name={person.name}
+												initials={person.initials}
+												email={person.email}
+												className="size-6"
+											/>
+										</Link>
+									</TooltipTrigger>
 									<TooltipContent>
 										{participantName}
 									</TooltipContent>
@@ -164,7 +167,7 @@ export function TopicThreadRow({
 								{thread.messageCount}
 								<span className="sr-only"> messages</span>
 							</Small>
-							<Small className="text-xs font-normal">
+							<Small className="font-normal text-xs">
 								{dateLabel(thread.lastAt)}
 							</Small>
 							{thread.muted && (

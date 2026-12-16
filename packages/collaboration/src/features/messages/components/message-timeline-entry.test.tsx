@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { I18nBuilder, playgroundResources } from "@semoss/i18n";
 import { copyTextToClipboard } from "@semoss/utility";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import type { ConversationMessage } from "../types/message";
@@ -10,10 +9,6 @@ vi.mock("@semoss/utility", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@semoss/utility")>()),
 	copyTextToClipboard: vi.fn().mockResolvedValue(undefined),
 }));
-
-beforeAll(async () => {
-	await new I18nBuilder(playgroundResources, { lockToEnglish: true }).ready;
-});
 
 const agent: AgentConfiguration = {
 	name: "Research agent",
@@ -127,9 +122,7 @@ it.each(["chat", "bubbles"] as const)(
 		const { container, rerender } = render(
 			<MessageTimelineEntry {...entry} agent={agent} layout={layout} />,
 		);
-		const thinking = screen.getByRole("button", {
-			name: "Thinking",
-		});
+		const thinking = screen.getByRole("button", { name: "Thinking" });
 		fireEvent.click(thinking);
 		const text = screen.getByText("Second answer");
 		const restored = sources.map((source) => ({

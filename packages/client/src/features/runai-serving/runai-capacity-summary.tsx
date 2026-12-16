@@ -1,12 +1,9 @@
 import { Cpu, Layers, TriangleAlert } from "lucide-react";
 import { type ReactElement, useId } from "react";
-import { Progress } from "@semoss/ui/progress";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { H3, Muted, P } from "@semoss/ui/typography";
+import { H3, Muted, P, Progress, Skeleton } from "@semoss/ui/next";
 import type { RunaiCapacity } from "@/api/runai-serving";
 import { formatGiB, formatGpuCount } from "./runai-serving-labels";
 
-/** Props for {@link RunaiCapacitySummary}. */
 export interface RunaiCapacitySummaryProps {
 	capacity: RunaiCapacity | null;
 	error: string | null;

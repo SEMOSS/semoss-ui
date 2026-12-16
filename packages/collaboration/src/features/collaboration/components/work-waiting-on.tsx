@@ -1,6 +1,6 @@
 import { ArrowRight, Users } from "lucide-react";
 import { Link } from "react-router";
-import { P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/next";
 import { BriefPanel } from "@/features/dashboard/brief-panel";
 import { PersonAvatar } from "./person-avatar";
 
@@ -37,7 +37,7 @@ export function WorkWaitingOn({ waits, onViewAll }: WorkWaitingOnProps) {
 					: "Nobody owes you a step right now."}
 			</P>
 			{waits.length ? (
-				<ul className="divide-border divide-y">
+				<ul className="divide-y divide-border">
 					{waits.slice(0, SHOWN).map((wait) => {
 						const hasDistinctTitle =
 							wait.title.trim().toLowerCase() !==
@@ -56,7 +56,7 @@ export function WorkWaitingOn({ waits, onViewAll }: WorkWaitingOnProps) {
 									) : (
 										<span
 											aria-hidden="true"
-											className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
+											className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
 										>
 											<Users className="size-4" />
 										</span>
@@ -67,12 +67,12 @@ export function WorkWaitingOn({ waits, onViewAll }: WorkWaitingOnProps) {
 								</div>
 								<Link
 									to={wait.to}
-									className="focus-visible:outline-ring block rounded-sm py-0.5 text-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+									className="wrap-anywhere block rounded-sm py-0.5 font-medium text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
 								>
 									{wait.text}
 								</Link>
 								{hasDistinctTitle ? (
-									<P className="text-muted-foreground text-xs wrap-anywhere">
+									<P className="wrap-anywhere text-muted-foreground text-xs">
 										{wait.title}
 									</P>
 								) : null}
@@ -85,7 +85,7 @@ export function WorkWaitingOn({ waits, onViewAll }: WorkWaitingOnProps) {
 				<button
 					type="button"
 					onClick={onViewAll}
-					className="group text-primary focus-visible:outline-ring dark:text-foreground flex min-h-6 items-center gap-1 self-start rounded-sm text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+					className="group flex min-h-6 items-center gap-1 self-start rounded-sm font-medium text-primary text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 dark:text-foreground"
 				>
 					View waiting items
 					<ArrowRight

@@ -37,13 +37,13 @@ describe("RoutineNav", () => {
 		const inbox = screen.getByRole("button", { name: "Inbox daily brief" });
 		expect(inbox).toHaveAttribute("aria-current", "true");
 		// a completed run is left to the detail
-		expect(inbox).toHaveAccessibleDescription("Scheduled");
+		expect(inbox).toHaveAccessibleDescription("On");
 		const assistant = screen.getByRole("button", {
 			name: "Executive Email Assistant",
 		});
 		expect(assistant).not.toHaveAttribute("aria-current");
 		expect(assistant).toHaveAccessibleDescription(
-			/^Not enabled\s*·\s*Last run failed$/,
+			/^Off\s*·\s*Last run failed$/,
 		);
 		// not loaded yet, so there is no state to describe
 		expect(

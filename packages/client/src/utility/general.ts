@@ -1,5 +1,5 @@
 import { Env } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { copyTextToClipboard as copyText } from "@semoss/utility/clipboard";
 import { getErrorMessage } from "@semoss/utility/error";
 
@@ -12,12 +12,9 @@ export { splitAtPeriod } from "@semoss/utility/text";
 export const copyTextToClipboard = async (text: string): Promise<void> => {
 	try {
 		await copyText(text);
-		toast.add({
-			title: "Successfully copied to clipboard",
-			type: "success",
-		});
+		toast.success("Successfully copied to clipboard");
 	} catch (error) {
-		toast.add({ title: getErrorMessage(error), type: "error" });
+		toast.error(getErrorMessage(error));
 	}
 };
 

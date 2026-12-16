@@ -1,6 +1,4 @@
-import { Progress } from "@semoss/ui/progress";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, P, Progress } from "@semoss/ui/next";
 import { formatByteSize } from "@semoss/utility";
 import type { TwinStorage } from "./api/digital-twin";
 

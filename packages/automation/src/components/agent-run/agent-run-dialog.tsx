@@ -16,19 +16,22 @@ import {
 	useState,
 } from "react";
 import type { AgentRunSnapshot, PendingAgentAction } from "@semoss/sdk";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Code, CodeContainer } from "@semoss/ui/code";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	Code,
+	CodeContainer,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+	Spinner,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { resumeAutomationRun } from "../../api";
 import type {
@@ -136,8 +139,8 @@ const detailsForSelection = (
 const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 	<div>
 		<div className="flex items-center justify-between gap-2">
-			<p className="text-sm font-medium">{group.toolName}</p>
-			<span className="bg-muted rounded-full px-1.5 text-xs">
+			<p className="font-medium text-sm">{group.toolName}</p>
+			<span className="rounded-full bg-muted px-1.5 text-xs">
 				{group.invocations.length}{" "}
 				{group.invocations.length === 1 ? "call" : "calls"}
 			</span>
@@ -152,16 +155,16 @@ const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 					<div
 						key={call.id}
 						className={cn(
-							"border-edge rounded-2xl border p-2",
-							isActive && "border-ring/60 bg-ring/5",
+							"rounded-lg border p-2",
+							isActive && "border-primary/60 bg-primary/5",
 						)}
 					>
 						<div className="flex items-center justify-between gap-2 text-xs">
-							<span className="text-muted-foreground font-medium">
+							<span className="font-medium text-muted-foreground">
 								Call {index + 1}
 							</span>
 							{isActive ? (
-								<span className="text-ring flex items-center gap-1">
+								<span className="flex items-center gap-1 text-primary">
 									<Loader2
 										className="size-3.5 animate-spin"
 										aria-hidden
@@ -170,17 +173,17 @@ const ToolGroupDetail = ({ group }: { group: AutomationAgentRunToolGroup }) => (
 								</span>
 							) : isFailed ? (
 								<XCircle
-									className="text-destructive size-3.5"
+									className="size-3.5 text-destructive"
 									aria-hidden
 								/>
 							) : (
 								<CheckCircle2
-									className="text-success size-3.5"
+									className="size-3.5 text-success"
 									aria-hidden
 								/>
 							)}
 						</div>
-						<CodeContainer className="bg-secondary mt-1.5 max-h-40 overflow-auto">
+						<CodeContainer className="mt-1.5 max-h-40 overflow-auto bg-muted">
 							<Code
 								code={JSON.stringify(
 									{
@@ -396,7 +399,7 @@ export function AgentRunDialog({
 		<>
 			<Dialog open={open} onOpenChange={onOpenChange}>
 				<DialogContent className="max-w-6xl p-0 sm:max-w-6xl">
-					<DialogHeader className="border-edge border-b px-4 py-3">
+					<DialogHeader className="border-border border-b px-4 py-3">
 						<div className="flex flex-wrap items-center justify-between gap-3 pr-8">
 							<div className="min-w-0">
 								<DialogTitle className="flex items-center gap-2">
@@ -409,7 +412,7 @@ export function AgentRunDialog({
 							</div>
 							{snapshot ? (
 								<span
-									className={`border-edge rounded-xl border px-2 py-1 text-xs ${agentRunStatusClass(snapshot.status)}`}
+									className={`rounded-md border px-2 py-1 text-xs ${agentRunStatusClass(snapshot.status)}`}
 								>
 									{agentRunStatusLabel(snapshot.status)}
 								</span>
@@ -480,7 +483,7 @@ export function AgentRunDialog({
 							<section aria-labelledby={actionHeadingId}>
 								<p
 									id={actionHeadingId}
-									className="text-sm font-medium"
+									className="font-medium text-sm"
 								>
 									Action required
 								</p>
@@ -504,7 +507,7 @@ export function AgentRunDialog({
 						) : null}
 
 						{loading ? (
-							<div className="text-muted-foreground flex h-96 items-center justify-center gap-2 text-sm">
+							<div className="flex h-96 items-center justify-center gap-2 text-muted-foreground text-sm">
 								<Spinner className="size-5" />
 								Loading durable agent history…
 							</div>
@@ -524,7 +527,7 @@ export function AgentRunDialog({
 								</section>
 								<aside className="min-w-0 space-y-4 lg:col-span-2">
 									<section
-										className="border-edge bg-secondary rounded-2xl border p-3"
+										className="rounded-lg border border-border bg-card p-3"
 										aria-live="polite"
 									>
 										{selection.kind === "toolGroup" ? (
@@ -533,11 +536,11 @@ export function AgentRunDialog({
 											/>
 										) : (
 											<>
-												<p className="text-sm font-medium">
+												<p className="font-medium text-sm">
 													{selectionDetails?.title}
 												</p>
 												{selectionDetails ? (
-													<CodeContainer className="bg-secondary mt-2 max-h-48 overflow-auto">
+													<CodeContainer className="mt-2 max-h-48 overflow-auto bg-muted">
 														<Code
 															code={
 																selectionDetails.content
@@ -557,13 +560,13 @@ export function AgentRunDialog({
 									>
 										<p
 											id={activityHeadingId}
-											className="text-sm font-medium"
+											className="font-medium text-sm"
 										>
 											Activity
 										</p>
-										<div className="border-edge mt-2 max-h-64 space-y-1 overflow-auto rounded-2xl border p-2">
+										<div className="mt-2 max-h-64 space-y-1 overflow-auto rounded-lg border border-border p-2">
 											{toolGroups.length === 0 ? (
-												<p className="text-muted-foreground p-2 text-xs">
+												<p className="p-2 text-muted-foreground text-xs">
 													No activity has been
 													recorded yet.
 												</p>
@@ -618,7 +621,7 @@ export function AgentRunDialog({
 																	.invocations
 																	.length >
 																	1 && (
-																	<span className="bg-muted shrink-0 rounded-full px-1.5 text-[10px]">
+																	<span className="shrink-0 rounded-full bg-muted px-1.5 text-[10px]">
 																		{
 																			item
 																				.group
@@ -659,9 +662,9 @@ export function AgentRunDialog({
 						) : null}
 					</div>
 
-					<DialogFooter className="border-edge border-t px-4 py-3">
+					<DialogFooter className="border-border border-t px-4 py-3">
 						{resumingAutomation ? (
-							<span className="text-muted-foreground mr-auto flex items-center gap-2 text-xs">
+							<span className="mr-auto flex items-center gap-2 text-muted-foreground text-xs">
 								<Spinner className="size-4" />
 								Continuing automation…
 							</span>

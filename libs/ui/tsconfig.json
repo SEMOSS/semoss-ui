@@ -32,17 +32,11 @@
 		}
 	},
 	"include": [
-		"src/*.ts",
-		"src/components/**/*",
+		"src/index.ts",
 		"src/hooks/**/*",
 		"src/lib/**/*",
+		"src/next/**/*",
 		"src/styles/**/*"
 	],
-	"exclude": [
-		"dist",
-		"node_modules",
-		"**/*.spec.ts",
-		"**/*.spec.tsx",
-		"src/exports.test.ts"
-	]
+	"exclude": ["dist", "node_modules", "**/*.spec.ts", "**/*.spec.tsx"]
 }

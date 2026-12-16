@@ -1,6 +1,5 @@
 import { memo } from "react";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, P } from "@semoss/ui/next";
 import { AgentRunCard } from "@/features/runs/components/agent-run-card";
 import { ToolCallCard } from "@/features/tools/components/tool-call-card";
 import type {

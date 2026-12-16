@@ -1,6 +1,12 @@
 import { useId } from "react";
-import { Button } from "@semoss/ui/button";
-import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import {
+	Button,
+	Form,
+	FormInput,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/next";
 import type { XlsxFileAccess } from "./xlsx-file-access";
 
 const schema = z.object({
@@ -37,7 +43,7 @@ export const XlsxFileAccessNotice = ({
 		form.reset({ password: "" });
 	};
 	return (
-		<div className="border-border bg-muted shrink-0 border-b p-3 text-sm">
+		<div className="shrink-0 border-border border-b bg-muted p-3 text-sm">
 			{access.kind === "password" ? (
 				<Form
 					form={form}

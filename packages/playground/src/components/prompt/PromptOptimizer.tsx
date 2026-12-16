@@ -4,10 +4,14 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { useChat } from "@/hooks/use-chat";
 import type { RoomStore } from "@/stores/room/room.store";
 import { throwOnPixelErrors } from "@/utility/pixel-errors";
@@ -145,12 +149,12 @@ export const PromptOptimizer: React.FC<PromptOptimizerProps> = observer(
 				}
 
 				setInput(newPrompt);
-				toast.add({ type: "success", title: t("optimizer.success") });
+				toast.success(t("optimizer.success"));
 			} catch (e: unknown) {
 				if (requestId !== requestRef.current) return;
 				const errorMessage =
 					e instanceof Error ? e.message : t("optimizer.failed");
-				toast.add({ type: "error", title: errorMessage });
+				toast.error(errorMessage);
 			} finally {
 				if (requestId === requestRef.current) setIsOptimizing(false);
 			}
@@ -169,31 +173,33 @@ export const PromptOptimizer: React.FC<PromptOptimizerProps> = observer(
 		}, [input]);
 
 		return (
-			<Tooltip>
-				<TooltipTrigger render={<span className="inline-flex" />}>
-					<Button
-						type="button"
-						className="rounded-full"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={
-							showRevert
-								? t("optimizer.revert")
-								: t("optimizer.optimize")
-						}
-						disabled={disabled || isOptimizing || !input.trim()}
-						onClick={
-							showRevert ? handleRevert : handleImprovePrompt
-						}
-					>
-						{isOptimizing ? (
-							<Spinner />
-						) : showRevert ? (
-							<UndoIcon aria-hidden="true" />
-						) : (
-							<WandSparklesIcon aria-hidden="true" />
-						)}
-					</Button>
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<span className="inline-flex">
+						<Button
+							type="button"
+							className="rounded-full"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={
+								showRevert
+									? t("optimizer.revert")
+									: t("optimizer.optimize")
+							}
+							disabled={disabled || isOptimizing || !input.trim()}
+							onClick={
+								showRevert ? handleRevert : handleImprovePrompt
+							}
+						>
+							{isOptimizing ? (
+								<Spinner />
+							) : showRevert ? (
+								<UndoIcon aria-hidden="true" />
+							) : (
+								<WandSparklesIcon aria-hidden="true" />
+							)}
+						</Button>
+					</span>
 				</TooltipTrigger>
 				<TooltipContent>
 					{isOptimizing

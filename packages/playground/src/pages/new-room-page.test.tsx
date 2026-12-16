@@ -10,8 +10,6 @@ import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { PlaygroundTheme } from "@semoss/shared";
-import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { ROOM_PANEL_COMPONENTS } from "@/components/room/panels/room-panel.components";
 import type { RoomInput } from "@/components/room/room-input";
 import type { RoomOptionsForm } from "@/components/room/room-options-form";
@@ -76,12 +74,10 @@ const alpha = {
 mocks.alpha = alpha;
 const root = {
 	theme: {
-		...new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
-		// a copy, so a test that changes the chat group leaves the defaults alone
-		chat: {
-			...new RootStore(DEFAULT_PLATFORM_THEME.playground).theme.chat,
-			agentMode: "choice" as PlaygroundTheme["chat"]["agentMode"],
-		},
+		...new RootStore().theme,
+		featureFlags: { enableAgentHarness: true, modeFollowsAgent: false },
+		banner: "",
+		landing: "",
 	},
 };
 const chat = {
@@ -123,13 +119,12 @@ vi.mock("@semoss/sdk/react", async (original) => ({
 		selector(mocks.session),
 }));
 vi.mock("@/hooks/use-root", () => ({ useRoot: () => ({ root }) }));
-vi.mock("@semoss/shared", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@semoss/shared")>()),
-	usePlatformTheme: () => ({ ...root.theme, raw: root.theme }),
+vi.mock("@/hooks/use-playground-theme", () => ({
+	usePlaygroundTheme: () => root.theme,
 }));
 vi.mock("@/hooks/use-chat", () => ({ useChat: () => ({ chat }) }));
-vi.mock("@semoss/ui/theme-provider", async (original) => ({
-	...(await original<typeof import("@semoss/ui/theme-provider")>()),
+vi.mock("@semoss/ui/next", async (original) => ({
+	...(await original<typeof import("@semoss/ui/next")>()),
 	useTheme: () => ({ theme: "light" }),
 }));
 vi.mock("@/components/room/panels/room-panel.components", async () => {
@@ -372,7 +367,8 @@ beforeEach(() => {
 	mocks.searchParams = new URLSearchParams();
 	mocks.session.user.meta = {};
 	forgetSessionNewChat();
-	root.theme.chat.agentMode = "choice";
+	root.theme.featureFlags.enableAgentHarness = true;
+	root.theme.featureFlags.modeFollowsAgent = false;
 	mocks.createRoom.mockResolvedValue({ roomId: "sent" });
 	// preparing fails unless a test hands over a room, so sending creates one
 	mocks.createEmptyRoom.mockReset().mockRejectedValue(new Error("Offline"));
@@ -614,7 +610,7 @@ test.each(["chat", "agent"] as const)(
 );
 
 test("without the harness flag saved agents retain chat behavior", async () => {
-	root.theme.chat.agentMode = "off";
+	root.theme.featureFlags.enableAgentHarness = false;
 	await renderWorkspace();
 	fireEvent.click(screen.getByRole("button", { name: "Save Alpha" }));
 	await waitFor(() =>
@@ -629,7 +625,7 @@ test("without the harness flag saved agents retain chat behavior", async () => {
 });
 
 test("when the agent decides the mode, a chat with an agent runs in agent mode", async () => {
-	root.theme.chat.agentMode = "followsAgent";
+	root.theme.featureFlags.modeFollowsAgent = true;
 	await renderWorkspace();
 	expect(screen.getByLabelText("Mode")).toHaveTextContent("chat");
 	fireEvent.click(screen.getByRole("button", { name: "Save Alpha" }));
@@ -661,7 +657,7 @@ test("when the agent decides the mode, a chat with an agent runs in agent mode",
 });
 
 test("when the agent decides the mode, Default Agent runs in agent mode and No Agent removes it", async () => {
-	root.theme.chat.agentMode = "followsAgent";
+	root.theme.featureFlags.modeFollowsAgent = true;
 	await renderWorkspace();
 	expect(screen.getByLabelText("Mode")).toHaveTextContent("chat");
 	fireEvent.click(screen.getByRole("button", { name: "Pick Default Agent" }));
@@ -696,7 +692,7 @@ test("when the agent decides the mode, Default Agent runs in agent mode and No A
 });
 
 test("when the agent decides the mode, No Agent after a saved agent runs in chat mode", async () => {
-	root.theme.chat.agentMode = "followsAgent";
+	root.theme.featureFlags.modeFollowsAgent = true;
 	await renderWorkspace();
 	fireEvent.click(screen.getByRole("button", { name: "Save Alpha" }));
 	await waitFor(() =>
@@ -1055,8 +1051,8 @@ test("an agent link wins over the user's default agent", async () => {
 });
 
 test("with no session chat or user default, the theme's mode and agent apply", async () => {
-	const settings = root.theme.chat.defaults;
-	root.theme.chat.defaults = {
+	const settings = root.theme.defaultRoomSettings;
+	root.theme.defaultRoomSettings = {
 		...settings,
 		mode: "agent",
 		agentId: "alpha",
@@ -1071,6 +1067,6 @@ test("with no session chat or user default, the theme's mode and agent apply", a
 		);
 		expect(screen.getByLabelText("Mode")).toHaveTextContent("agent");
 	} finally {
-		root.theme.chat.defaults = settings;
+		root.theme.defaultRoomSettings = settings;
 	}
 });

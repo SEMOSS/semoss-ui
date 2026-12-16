@@ -1,13 +1,13 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { Fragment } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
+} from "@semoss/ui/next";
 
 /** One way to bring access into a permission batch */
 export interface BringInAccessItem {
@@ -42,18 +42,16 @@ export const BringInAccessMenu = ({
 	// the items open dialogs; a menu that is not modal leaves locking the page
 	// to the dialog, so the page is not left unclickable when it closes
 	<DropdownMenu modal={false}>
-		<DropdownMenuTrigger
-			render={
-				<Button
-					type="button"
-					size="sm"
-					variant="outline"
-					disabled={disabled || items.length === 0}
-				/>
-			}
-		>
-			Bring In Access
-			<ChevronDown className="size-4" aria-hidden />
+		<DropdownMenuTrigger asChild>
+			<Button
+				type="button"
+				size="sm"
+				variant="outline"
+				disabled={disabled || items.length === 0}
+			>
+				Bring In Access
+				<ChevronDown className="size-4" aria-hidden />
+			</Button>
 		</DropdownMenuTrigger>
 		<DropdownMenuContent align="end">
 			{items.map((item, index) => {
@@ -65,7 +63,7 @@ export const BringInAccessMenu = ({
 						) : null}
 						<DropdownMenuItem
 							disabled={item.disabled}
-							onClick={item.onSelect}
+							onSelect={item.onSelect}
 						>
 							<Icon className="size-4" aria-hidden />
 							{item.label}

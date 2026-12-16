@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
+import { Button } from "@semoss/ui/next";
 import { AppName } from "@/components/common/brand";
 import type { CollaborationState } from "../state/collaboration.types";
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";

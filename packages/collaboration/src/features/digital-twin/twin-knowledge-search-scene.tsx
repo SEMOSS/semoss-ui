@@ -1,8 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, P } from "@semoss/ui/next";
 import {
 	type TwinSearchSource,
 	useTwinSearchSources,

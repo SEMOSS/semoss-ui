@@ -1,8 +1,12 @@
 import { EyeIcon, PencilIcon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Markdown } from "@semoss/ui/markdown";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Markdown,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { JupyterMarkdownCell } from "./notebook.types";
 import { normalizeSource } from "./notebook.utility";
 import { NotebookCell, type NotebookCellBaseProps } from "./notebook-cell";
@@ -30,28 +34,26 @@ export const NotebookMarkdownCell: React.FC<NotebookMarkdownCellProps> = ({
 	const source = normalizeSource(cell.source);
 
 	const primaryAction = readOnly ? undefined : (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						className="size-7"
-						onClick={(e) => {
-							e.stopPropagation();
-							setIsEditing((prev) => !prev);
-						}}
-						aria-label={
-							isEditing ? "Switch to preview" : "Edit markdown"
-						}
-					/>
-				}
-			>
-				{isEditing ? (
-					<EyeIcon className="size-3.5" />
-				) : (
-					<PencilIcon className="size-3.5" />
-				)}
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					className="size-7"
+					onClick={(e) => {
+						e.stopPropagation();
+						setIsEditing((prev) => !prev);
+					}}
+					aria-label={
+						isEditing ? "Switch to preview" : "Edit markdown"
+					}
+				>
+					{isEditing ? (
+						<EyeIcon className="size-3.5" />
+					) : (
+						<PencilIcon className="size-3.5" />
+					)}
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent>
 				{isEditing ? "Switch to preview" : "Edit markdown"}

@@ -23,25 +23,25 @@ export function DashboardPage() {
 		<CollaborationHeroPage>
 			<BriefHeader />
 			{/* the ask box leads; today's cards wait below it */}
-			<div className="mx-auto flex w-full max-w-6xl flex-col gap-3.5">
+			<div className="mx-auto w-full max-w-6xl">
 				<LandingChatComposer isHero />
 				<TodaySuggestions />
 			</div>
 			{brainEnabled ? (
-				<div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-[1.15fr_1fr_1fr]">
-					<div className="min-w-0 @3xl:col-span-2 @6xl:col-span-1">
+				<div className="mt-10 grid grid-cols-1 gap-6 @3xl:grid-cols-2 @6xl:grid-cols-13">
+					<div className="min-w-0 @3xl:col-span-2 @6xl:col-span-5">
 						<BriefWork />
 					</div>
-					<div className="min-w-0">
+					<div className="min-w-0 @6xl:col-span-4">
 						<BriefDay />
 					</div>
-					<div className="min-w-0">
+					<div className="min-w-0 @6xl:col-span-4">
 						<BriefActivity />
 					</div>
 				</div>
 			) : (
-				<div className="flex flex-col gap-4">
-					<div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-12">
+				<div className="mt-10 space-y-6">
+					<div className="grid grid-cols-1 gap-6 @3xl:grid-cols-2 @6xl:grid-cols-12">
 						<div className="min-w-0 @6xl:col-span-4">
 							<BriefDay />
 						</div>

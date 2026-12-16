@@ -2,27 +2,26 @@ import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
 	ContextMenuTrigger,
-} from "@semoss/ui/context-menu";
-import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	ToggleGroup,
+	ToggleGroupItem,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { FileExplorerApi } from "./file-explorer.types";
 import { normalizeAssetPath } from "./file-explorer.utils";
 
@@ -110,28 +109,30 @@ export const FileExplorerHeader: React.FC<FileExplorerHeaderProps> = ({
 							    stops receiving mouse events entirely, which would
 							    take the copy-path menu down with it right where
 							    copying "/" is most likely to be wanted */}
-							<ContextMenuTrigger
-								render={<div className="flex min-w-0 flex-1" />}
-							>
-								<DropdownMenuTrigger
-									data-testid="file-explorer-path-dropdown-trigger"
-									className="flex min-w-0 flex-1 items-center gap-1.5"
-									aria-label={t("fileExplorer.toggleMenu")}
-									disabled={crumbs.length <= 1}
-									title={path}
-								>
-									<div className="min-w-0 truncate text-start text-sm font-medium">
-										{crumbs[0]}
-									</div>
-									{crumbs.length > 1 && (
-										<ChevronDownIcon className="text-muted-foreground size-4 shrink-0" />
-									)}
-								</DropdownMenuTrigger>
+							<ContextMenuTrigger asChild>
+								<div className="flex min-w-0 flex-1">
+									<DropdownMenuTrigger
+										data-testid="file-explorer-path-dropdown-trigger"
+										className="flex min-w-0 flex-1 items-center gap-1.5"
+										aria-label={t(
+											"fileExplorer.toggleMenu",
+										)}
+										disabled={crumbs.length <= 1}
+										title={path}
+									>
+										<div className="min-w-0 truncate text-start font-medium text-sm">
+											{crumbs[0]}
+										</div>
+										{crumbs.length > 1 && (
+											<ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
+										)}
+									</DropdownMenuTrigger>
+								</div>
 							</ContextMenuTrigger>
 							<ContextMenuContent>
 								<ContextMenuItem
 									data-testid="file-explorer-path-copy-button"
-									onClick={() =>
+									onSelect={() =>
 										explorer.commands.copyPath(path)
 									}
 								>
@@ -150,7 +151,7 @@ export const FileExplorerHeader: React.FC<FileExplorerHeaderProps> = ({
 										// biome-ignore lint/suspicious/noArrayIndexKey: Each item in a path may not be unique, only the last one
 										key={index}
 										data-testid={`file-explorer-path-dropdown-item-${index}`}
-										onClick={() =>
+										onSelect={() =>
 											explorer.commands.navigateTo(
 												getAncestorPath(crumbs, index),
 											)
@@ -165,27 +166,23 @@ export const FileExplorerHeader: React.FC<FileExplorerHeaderProps> = ({
 				</div>
 
 				<div className="flex shrink-0 flex-row items-center gap-1">
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									ref={searchToggleRef}
-									data-testid="file-explorer-search-toggle"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={searchLabel}
-									aria-expanded={showSearch}
-									onClick={() =>
-										showSearch
-											? closeSearch()
-											: explorer.header.setIsSearchOpen(
-													true,
-												)
-									}
-								/>
-							}
-						>
-							<SearchIcon aria-hidden className="size-3" />
+					<Tooltip disableHoverableContent={false}>
+						<TooltipTrigger asChild>
+							<Button
+								ref={searchToggleRef}
+								data-testid="file-explorer-search-toggle"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={searchLabel}
+								aria-expanded={showSearch}
+								onClick={() =>
+									showSearch
+										? closeSearch()
+										: explorer.header.setIsSearchOpen(true)
+								}
+							>
+								<SearchIcon aria-hidden className="size-3" />
+							</Button>
 						</TooltipTrigger>
 						<TooltipContent>{searchLabel}</TooltipContent>
 					</Tooltip>
@@ -196,7 +193,7 @@ export const FileExplorerHeader: React.FC<FileExplorerHeaderProps> = ({
 			{showSearch && (
 				<InputGroup className="h-8">
 					<InputGroupAddon>
-						<SearchIcon className="text-muted-foreground size-4" />
+						<SearchIcon className="size-4 text-muted-foreground" />
 					</InputGroupAddon>
 					<InputGroupInput
 						ref={searchInputRef}
@@ -246,14 +243,15 @@ export const FileExplorerHeader: React.FC<FileExplorerHeaderProps> = ({
 				explorer.capabilities.search &&
 				explorer.capabilities.searchScope !== false && (
 					<ToggleGroup
+						type="single"
 						variant="outline"
 						size="sm"
 						className="w-full"
-						value={[explorer.header.searchType]}
-						// the group empties when the active item is pressed again,
-						// and anything that is not "all" scopes the search to the
-						// current directory
-						onValueChange={([value]) =>
+						value={explorer.header.searchType}
+						// radix clears a single group to "" when the active item is
+						// clicked again, and anything that is not "all" scopes the
+						// search to the current directory
+						onValueChange={(value) =>
 							value && explorer.header.setSearchType(value)
 						}
 					>

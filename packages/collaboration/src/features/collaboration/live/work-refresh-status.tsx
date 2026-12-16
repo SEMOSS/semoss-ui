@@ -1,8 +1,12 @@
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
-import { Button } from "@semoss/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@semoss/ui/next";
 import { threadPath } from "@/lib/workspace-paths";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import type { MailCheck, MailSyncResult, SyncOutcome } from "./live-state";
@@ -68,7 +72,7 @@ export function WorkRefreshStatus({ className }: { className?: string }) {
 	return (
 		<div
 			className={cn(
-				"text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm",
+				"flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-sm",
 				className,
 			)}
 		>
@@ -76,13 +80,13 @@ export function WorkRefreshStatus({ className }: { className?: string }) {
 				type="button"
 				size="sm"
 				variant="ghost"
-				className="text-foreground -ml-2 px-2 pointer-coarse:min-h-11"
+				className="-ml-2 pointer-coarse:min-h-11 px-2 text-foreground"
 				disabled={updates.isSyncing}
 				onClick={updates.syncMail}
 			>
 				<RefreshCw
 					aria-hidden="true"
-					className={cn("text-info", checking && "animate-spin")}
+					className={cn("text-primary", checking && "animate-spin")}
 				/>
 				{/* the status next to it already says "Checking mail..." */}
 				{error && !updates.isSyncing ? "Try again" : "Refresh"}
@@ -112,7 +116,7 @@ export function WorkRefreshStatus({ className }: { className?: string }) {
 			)}
 			{error && (
 				<span
-					className="text-destructive max-w-64 truncate"
+					className="max-w-64 truncate text-destructive"
 					title={error}
 				>
 					{error}
@@ -133,20 +137,18 @@ function SyncChanges({
 	const { state } = useCollaborationSession();
 	return (
 		<Popover>
-			<PopoverTrigger
-				render={
-					<button
-						type="button"
-						aria-label={`What came in: ${summary}`}
-						className="hover:text-foreground focus-visible:outline-ring inline-flex items-center gap-0.5 rounded-sm hover:underline focus-visible:outline-2"
-					>
-						{summary}
-						<ChevronDown aria-hidden="true" className="size-3" />
-					</button>
-				}
-			/>
+			<PopoverTrigger asChild>
+				<button
+					type="button"
+					aria-label={`What came in: ${summary}`}
+					className="inline-flex items-center gap-0.5 rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+				>
+					{summary}
+					<ChevronDown aria-hidden="true" className="size-3" />
+				</button>
+			</PopoverTrigger>
 			<PopoverContent align="end" className="w-80 max-w-full p-3">
-				<p className="mb-2 text-sm font-medium">What came in</p>
+				<p className="mb-2 font-medium text-sm">What came in</p>
 				<div className="max-h-80 space-y-3 overflow-y-auto">
 					{OUTCOMES.map(({ key, label }) => {
 						const group = changes.filter(

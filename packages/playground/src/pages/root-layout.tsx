@@ -1,26 +1,24 @@
-import { useMemo } from "react";
-import { Outlet } from "react-router";
-import { usePlatformTheme } from "@semoss/shared";
+import { type PropsWithChildren, useEffect, useMemo } from "react";
 import { RootContext } from "@/contexts/root-context";
+import { usePlaygroundTheme } from "@/hooks/use-playground-theme";
+import { applyPlaygroundThemeVariables } from "@/stores/root/playground-theme";
 import { RootStore } from "@/stores/root/root.store";
 
 /**
- * Provide the playground's platform theme, read from the SDK's `Config`, to the
- * views that still read it through `useRoot()`. Its tokens, background, title
- * and favicon reach the page through `PlatformTheme` in `App`, not here.
+ * Provide the playground's theme, read from the SDK's `Config`, to the views
+ * that still read it through `useRoot()`, and apply its colors to the page.
  */
-export const RootLayout = () => {
-	const theme = usePlatformTheme<"playground">();
+export const RootLayout = ({ children }: PropsWithChildren) => {
+	const theme = usePlaygroundTheme();
 
 	// the deprecated adapter for useRoot(); rebuilt when the theme changes
-	const value = useMemo(
-		() => ({ root: new RootStore(theme.raw) }),
-		[theme.raw],
-	);
+	const value = useMemo(() => ({ root: new RootStore(theme) }), [theme]);
+
+	useEffect(() => {
+		applyPlaygroundThemeVariables(theme);
+	}, [theme]);
 
 	return (
-		<RootContext.Provider value={value}>
-			<Outlet />
-		</RootContext.Provider>
+		<RootContext.Provider value={value}>{children}</RootContext.Provider>
 	);
 };

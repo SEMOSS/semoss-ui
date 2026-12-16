@@ -1,16 +1,10 @@
 import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "@semoss/i18n";
 import { isRequestUserInputAction, parseUserInputRequest } from "@semoss/sdk";
 import { Env, type MCPToolRequest, usePixel } from "@semoss/sdk/react";
-import {
-	isToolViewUri,
-	LocalizedAgentUserInputCard,
-	useToolView,
-} from "@semoss/shared";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { toast } from "@semoss/ui/toast";
+import { isToolViewUri, useToolView } from "@semoss/shared";
+import { AgentUserInputCard, Skeleton, toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { ChatToolCard } from "@/features/chat-tools/components/chat-tool-card";
 import {
@@ -66,7 +60,6 @@ interface ToolsViewProps {
 
 export const ToolsView = observer(
 	({ room, app, message, toolId }: ToolsViewProps) => {
-		const { t } = useTranslation("mcp");
 		const liveTool = room.getTool(toolId);
 		const tool = liveTool?.json;
 		const toolResponse =
@@ -357,7 +350,7 @@ export const ToolsView = observer(
 							});
 							return request ? (
 								<div className="p-3">
-									<LocalizedAgentUserInputCard
+									<AgentUserInputCard
 										request={request}
 										disabled={!liveTool.pendingAction}
 										onSubmit={async (answers) => {
@@ -368,25 +361,20 @@ export const ToolsView = observer(
 													answers,
 												);
 											} catch (error) {
-												toast.add({
-													type: "error",
-													title: getErrorMessage(
+												toast.error(
+													getErrorMessage(
 														error,
-														t(
-															"userInput.submitError",
-														),
+														"Unable to submit these answers.",
 													),
-												});
+												);
 											}
 										}}
 									/>
 								</div>
 							) : (
 								<div className="text-destructive p-3 text-sm">
-									{t("userInput.invalidRequest", {
-										defaultValue:
-											"The assistant sent an invalid input request and it cannot be displayed.",
-									})}
+									The assistant sent an invalid input request
+									and it cannot be displayed.
 								</div>
 							);
 						})()

@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { CheckboxBlock } from "../../components/block-defaults/checkbox-block/CheckboxBlock";
-import { fireEvent, render, waitFor } from "../utils";
+import { fireEvent, render } from "../utils";
 
 const blocks = {
 	checkbox: {
@@ -90,7 +90,7 @@ describe("Checkbox block", () => {
 			"[data-block='checkbox']",
 		) as HTMLElement;
 		expect(element).toBeInTheDocument();
-		expect(element.querySelector("[data-checked]")).toBeNull();
+		expect(element.querySelector("[data-state='checked']")).toBeNull();
 		expect(element.querySelector("[disabled]")).toBeNull();
 	});
 
@@ -107,7 +107,9 @@ describe("Checkbox block", () => {
 		) as HTMLElement;
 
 		expect(element).toBeInTheDocument();
-		expect(element.querySelector("[data-checked]")).toBeInTheDocument();
+		expect(
+			element.querySelector("[data-state='checked']"),
+		).toBeInTheDocument();
 	});
 
 	it("renders checkbox disabled", async () => {
@@ -123,7 +125,9 @@ describe("Checkbox block", () => {
 		) as HTMLElement;
 
 		expect(element).toBeInTheDocument();
-		expect(element.querySelector("[data-checked]")).toBeInTheDocument();
+		expect(
+			element.querySelector("[data-state='checked']"),
+		).toBeInTheDocument();
 		expect(element.querySelector("[disabled]")).toBeInTheDocument();
 	});
 
@@ -139,13 +143,13 @@ describe("Checkbox block", () => {
 			"[data-block='checkbox']",
 		) as HTMLElement;
 		const clickElement = container.querySelector(
-			"[data-block='checkbox'] [data-slot='checkbox']",
+			"[data-block='checkbox'] button[data-slot='checkbox']",
 		) as HTMLElement;
 		expect(element).toBeInTheDocument();
 		fireEvent.click(clickElement);
-		await waitFor(() =>
-			expect(element.querySelector("[data-checked]")).toBeInTheDocument(),
-		);
+		expect(
+			element.querySelector("[data-state='checked']"),
+		).toBeInTheDocument();
 		expect(element.querySelector("[disabled]")).toBeNull();
 	});
 });

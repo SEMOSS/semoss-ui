@@ -10,30 +10,25 @@ import {
 	type Role,
 } from "@semoss/sdk";
 import { useSession } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Label } from "@semoss/ui/label";
-import {
+	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { toast } from "@semoss/ui/toast";
-import { H4 } from "@semoss/ui/typography";
+	toast,
+	useDebouncedValue,
+} from "@semoss/ui/next";
 import { useCostLimitsAvailable } from "../../hooks/use-cost-limits-available";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { findModelUsageLimitProblem } from "../model-usage-limit/model-usage-limit-checks";
@@ -213,16 +208,13 @@ export const MembersTable = ({
 			? editProjectUserPermissions(id, [payload], adminMode)
 			: editEngineUserPermissions(id, [payload], adminMode)
 		).catch((error: Error) => {
-			toast.add({
-				type: "error",
-				title: error?.message || "Error updating user.",
-			});
+			toast.error(error?.message || "Error updating user.");
 			return false;
 		});
 		setIsSavingEdit(false);
 
 		if (success) {
-			toast.add({ type: "success", title: "User updated successfully." });
+			toast.success("User updated successfully.");
 			// Editing your own permission can change what you're allowed to see/do
 			// here (and in ancestors gating on it), so let them resync, unlike
 			// adding a member, which never changes your own permission.
@@ -236,12 +228,11 @@ export const MembersTable = ({
 	};
 
 	return (
-		<div className="bg-card border-edge w-full overflow-hidden rounded-3xl border shadow-xs">
+		<div className="w-full">
 			{/* Header Section */}
-			<div className="border-edge flex flex-wrap items-center justify-between gap-2 border-b px-6 py-3">
-				<H4>Members</H4>
-				<div className="flex items-center gap-2">
-					<InputGroup className="h-8 w-64">
+			<div className="flex-column border-border bg-muted align-start flex gap-2.5 rounded-xl rounded-ee-none rounded-es-none border-b p-4">
+				<div className="flex-column flex h-9 w-full gap-2">
+					<InputGroup className="bg-background align-center flex h-auto gap-1 self-stretch px-2 py-1">
 						<InputGroupInput
 							aria-label="Search"
 							placeholder="Search"
@@ -260,10 +251,15 @@ export const MembersTable = ({
 							<Button
 								type="button"
 								size="sm"
+								className="flex-column align-center flex h-auto gap-2"
 								onClick={() => setOpenAddMembers(true)}
 							>
-								<Plus className="size-4" aria-hidden />
-								{source?.addLabel ?? "Add Members"}
+								<div className="flex-column flex items-center gap-2">
+									<Plus />
+									<span>
+										{source?.addLabel ?? "Add Members"}
+									</span>
+								</div>
 							</Button>
 						)}
 				</div>
@@ -334,10 +330,6 @@ export const MembersTable = ({
 							<div className="flex flex-col gap-1.5">
 								<Label>Permission</Label>
 								<Select
-									items={ACCESS_LEVELS.map((level) => ({
-										value: level,
-										label: getAccessLevelLabel(level),
-									}))}
 									value={editPermission}
 									onValueChange={(value) => {
 										const level = ACCESS_LEVELS.find(
@@ -349,7 +341,11 @@ export const MembersTable = ({
 									}}
 								>
 									<SelectTrigger className="w-full">
-										<SelectValue />
+										<SelectValue>
+											{getAccessLevelLabel(
+												editPermission,
+											)}
+										</SelectValue>
 									</SelectTrigger>
 									<SelectContent className="w-full">
 										<SelectItem value="READ_ONLY">

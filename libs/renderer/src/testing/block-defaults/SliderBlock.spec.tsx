@@ -70,7 +70,7 @@ describe("slider block", () => {
 		});
 
 		const sliderElement = container.querySelector(
-			"[data-block='slider'] input[type='range']",
+			"[data-block='slider'] [role='slider']",
 		);
 
 		expect(sliderElement).toBeInTheDocument();
@@ -83,12 +83,12 @@ describe("slider block", () => {
 		});
 
 		const sliderElement = container.querySelector(
-			"[data-block='slider2'] input[type='range']",
+			"[data-block='slider2'] [role='slider']",
 		);
 
 		expect(sliderElement).toBeInTheDocument();
 		expect(sliderElement).toHaveAttribute("aria-valuenow", "50");
-		expect(sliderElement).toHaveAttribute("min", "0");
-		expect(sliderElement).toHaveAttribute("max", "100");
+		expect(sliderElement).toHaveAttribute("aria-valuemin", "0");
+		expect(sliderElement).toHaveAttribute("aria-valuemax", "100");
 	});
 });

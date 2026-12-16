@@ -51,10 +51,7 @@
 		"minimize": "تصغير",
 		"maximize": "تكبير",
 		"close": "إغلاق",
-		"roomActions": "إجراءات المحادثة",
-		"pinSidebar": "تثبيت الشريط الجانبي",
-		"unpinSidebar": "إلغاء تثبيت الشريط الجانبي",
-		"help": "مساعدة"
+		"roomActions": "إجراءات المحادثة"
 	},
 	"toasts": {
 		"failedToPin": "فشل تثبيت الغرفة",
@@ -148,6 +145,5 @@
 		"allAgents": "كل الوكلاء",
 		"results": "النتائج",
 		"matchedMessage": "مطابقة في الرسائل"
-	},
-	"navigationTitle": "التنقل"
+	}
 }

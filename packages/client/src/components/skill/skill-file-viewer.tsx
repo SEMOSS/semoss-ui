@@ -1,9 +1,6 @@
 import { getCodeEditorLanguage } from "@semoss/panels";
 import { usePixel } from "@semoss/sdk/react";
-import { CodeEditor } from "@semoss/ui/code-editor";
-import { Markdown } from "@semoss/ui/markdown";
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
+import { CodeEditor, Markdown, Muted, Spinner } from "@semoss/ui/next";
 
 interface SkillFileViewerProps {
 	projectId: string;
@@ -74,7 +71,7 @@ export const SkillFileViewer: React.FC<SkillFileViewerProps> = ({
 	}
 
 	return (
-		<div className="border-border h-[80vh] overflow-hidden rounded-md border">
+		<div className="h-[80vh] overflow-hidden rounded-md border border-border">
 			<CodeEditor
 				key={path}
 				className="size-full"

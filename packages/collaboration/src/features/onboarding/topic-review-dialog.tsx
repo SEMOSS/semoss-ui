@@ -4,8 +4,10 @@ import {
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
+	DialogOverlay,
+	DialogPortal,
 	DialogTitle,
-} from "@semoss/ui/dialog";
+} from "@semoss/ui/next";
 
 interface TopicReviewDialogProps {
 	title: string;
@@ -32,10 +34,23 @@ export function TopicReviewDialog({
 				if (!isOpen && !isBusy) onClose();
 			}}
 		>
+			<DialogPortal>
+				<DialogOverlay className="bg-background/80 motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none" />
+			</DialogPortal>
 			<DialogContent
+				showOverlay={false}
 				showCloseButton={!isBusy}
-				className="min-w-0 sm:max-w-4xl"
-				finalFocus={() => document.getElementById(triggerId)}
+				className="min-w-0 motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none sm:max-w-4xl"
+				onEscapeKeyDown={(event) => {
+					if (isBusy) event.preventDefault();
+				}}
+				onInteractOutside={(event) => {
+					if (isBusy) event.preventDefault();
+				}}
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					document.getElementById(triggerId)?.focus();
+				}}
 			>
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>

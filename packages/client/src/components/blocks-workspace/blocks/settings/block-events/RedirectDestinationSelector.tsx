@@ -4,14 +4,14 @@ import {
 	type UseFormSetValue,
 } from "react-hook-form";
 import type { ListenerActions } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
 import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 
 interface Page {
 	id: string;
@@ -38,10 +38,6 @@ export const RedirectDestinationSelector = ({
 				control={control}
 				render={({ field }) => (
 					<Select
-						items={["External", "Internal"].map((type) => ({
-							value: type,
-							label: type,
-						}))}
 						value={field.value || ""}
 						onValueChange={(value) => {
 							setValue("payload.destination", "");
@@ -76,13 +72,6 @@ export const RedirectDestinationSelector = ({
 								/>
 							) : (
 								<Select
-									items={pages.map((page) => ({
-										value: `${page.route}`,
-										label:
-											page.id === "page-1"
-												? "/page-1"
-												: `/${page.route}`,
-									}))}
 									value={field.value || ""}
 									onValueChange={field.onChange}
 								>

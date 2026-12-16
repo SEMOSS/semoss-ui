@@ -1,22 +1,20 @@
 import { Lock, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import type { CatalogDependencyRow, Engine } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { setCatalogDependencies } from "@/api/catalog-dependencies";
 import {
@@ -145,16 +143,12 @@ export const ManageEnginesDialog = ({
 				...kept.map(toCatalogDependencyPayload),
 				...added,
 			]);
-			toast.add({ type: "success", title: `${meta.label} updated` });
+			toast.success(`${meta.label} updated`);
 			onClose(true);
 		} catch (saveError) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
-					saveError,
-					"Couldn't update the engines",
-				),
-			});
+			toast.error(
+				getErrorMessage(saveError, "Couldn't update the engines"),
+			);
 		} finally {
 			setIsSaving(false);
 		}

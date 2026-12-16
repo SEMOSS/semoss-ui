@@ -1,8 +1,6 @@
 import { MessageSquareIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import { Spinner } from "@semoss/ui/spinner";
-import { Muted } from "@semoss/ui/typography";
+import { Muted, ScrollArea, Spinner } from "@semoss/ui/next";
 import { submitLlmFeedback } from "@/api/rooms";
 import { useModelChat } from "@/hooks";
 import { ModelChatMessage } from "./model-chat-message";
@@ -113,9 +111,9 @@ export const ModelChatMessages = () => {
 	if (messages.length === 0) {
 		return (
 			<div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
-				<div className="bg-muted flex size-10 items-center justify-center rounded-lg">
+				<div className="flex size-10 items-center justify-center rounded-lg bg-muted">
 					<MessageSquareIcon
-						className="text-muted-foreground size-5"
+						className="size-5 text-muted-foreground"
 						aria-hidden
 					/>
 				</div>
@@ -128,15 +126,9 @@ export const ModelChatMessages = () => {
 
 	return (
 		<ScrollArea
-			// the lib's ScrollArea owns its viewport, so find it from the root
-			ref={(root) =>
-				setViewport(
-					root?.querySelector<HTMLDivElement>(
-						"[data-slot=scroll-area-viewport]",
-					) ?? null,
-				)
-			}
-			className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!"
+			viewportRef={setViewport}
+			type="always"
+			className="[&_[data-slot=scroll-area-viewport]>div]:block! min-h-0 flex-1"
 			data-testid="model-chat-messages-scroller"
 		>
 			<div

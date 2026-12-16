@@ -83,7 +83,6 @@ export const AutomationEditorPanel = () => {
 			onInspectorChange={context.onInspectorChange}
 			onHistoryChanged={context.onHistoryChanged}
 			onExitHistoricalView={context.onExitHistoricalView}
-			onAskAssistant={context.onAskAssistant}
 		/>
 	);
 };
@@ -155,7 +154,6 @@ export const AutomationInspectorPanel = () => {
 						groupId,
 					})
 				}
-				onOpenAssistant={() => context.onAskAssistant("")}
 				onOpenPythonEditor={context.onOpenPythonEditor}
 				pythonFileOpen={
 					snapshot?.editingStep

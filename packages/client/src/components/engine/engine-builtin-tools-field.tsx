@@ -1,16 +1,17 @@
 import { useId, useState } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Input } from "@semoss/ui/input";
 import {
+	Badge,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { Textarea } from "@semoss/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+	Switch,
+	Textarea,
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@semoss/ui/next";
 import type {
 	BuiltinToolDefinition,
 	BuiltinToolParam,
@@ -156,7 +157,7 @@ export const EngineBuiltinToolsField = ({
 						<div className="flex items-start justify-between gap-4 p-3">
 							<div className="flex flex-col gap-1">
 								<div className="flex flex-wrap items-center gap-2">
-									<span className="text-sm font-medium">
+									<span className="font-medium text-sm">
 										{definition.display_name || toolKey}
 									</span>
 									<Badge
@@ -247,7 +248,7 @@ const ParamShell = ({
 				inline ? "flex items-center justify-between gap-4" : undefined
 			}
 		>
-			<span className="text-muted-foreground text-xs font-medium">
+			<span className="font-medium text-muted-foreground text-xs">
 				{param.display_name || param.alias}
 				{param.type === "required" && (
 					<span className="text-destructive"> *</span>
@@ -337,7 +338,7 @@ const BuiltinToolParamInput = ({
 					param={param}
 					control={
 						<ToggleGroup
-							multiple
+							type="multiple"
 							variant="outline"
 							size="sm"
 							spacing={2}
@@ -378,10 +379,6 @@ const BuiltinToolParamInput = ({
 				param={param}
 				control={
 					<Select
-						items={options.map((option) => ({
-							value: option,
-							label: option,
-						}))}
 						value={typeof value === "string" ? value : ""}
 						onValueChange={(next) => onCommit(next)}
 					>

@@ -1,7 +1,6 @@
 import { FileText } from "lucide-react";
 import { useContext, useLayoutEffect, useState } from "react";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, Muted } from "@semoss/ui/next";
 import { ToolWorkbenchContext } from "@/features/tools/tool-workbench.context";
 
 const CARD_CLASS =
@@ -43,7 +42,7 @@ export function MessageMediaPart({
 		/>
 	) : (
 		<>
-			<span className="bg-background text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
+			<span className="bg-background text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
 				<FileText aria-hidden="true" className="size-4" />
 			</span>
 			<span className="min-w-0">

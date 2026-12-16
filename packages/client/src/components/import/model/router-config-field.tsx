@@ -1,30 +1,27 @@
 import { ChevronDown, CircleCheck, Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { usePixel } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import {
+	cn,
 	Field,
 	FieldDescription,
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
-} from "@semoss/ui/field";
-import {
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Switch,
+} from "@semoss/ui/next";
 import { isRecord } from "@semoss/utility/object";
 import {
 	type RouterEngineOption,
@@ -442,7 +439,7 @@ export const RouterConfigField = ({
 	);
 	return (
 		<div className="flex min-w-0 flex-col gap-6" data-testid={testId}>
-			<P className="text-muted-foreground text-base">
+			<P className="text-base text-muted-foreground">
 				Choose how to select a model, then map each route to the model
 				that will answer. Playground shows the destination and routing
 				details with every response.
@@ -470,7 +467,6 @@ export const RouterConfigField = ({
 						How should requests be routed?
 					</FieldLabel>
 					<Select
-						items={ROUTING_MODES}
 						value={config.mode}
 						onValueChange={changeMode}
 						disabled={disabled}
@@ -575,7 +571,7 @@ export const RouterConfigField = ({
 					type="button"
 					variant="outline"
 					size="sm"
-					className="bg-background text-foreground w-fit"
+					className="w-fit bg-background text-foreground"
 					onClick={() =>
 						update({
 							routes: [...config.routes, createRouterRoute()],
@@ -598,7 +594,7 @@ export const RouterConfigField = ({
 						{weightTotal === 100 ? (
 							<CircleCheck
 								aria-hidden="true"
-								className="text-success size-4 shrink-0"
+								className="size-4 shrink-0 text-success"
 							/>
 						) : (
 							<TriangleAlert
@@ -659,7 +655,7 @@ export const RouterConfigField = ({
 							<Button
 								type="button"
 								variant="ghost"
-								className="text-foreground bg-transparent"
+								className="bg-transparent text-foreground"
 								size="icon"
 								aria-label={`Remove failover model ${index + 1}`}
 								disabled={disabled}
@@ -680,7 +676,7 @@ export const RouterConfigField = ({
 					type="button"
 					variant="outline"
 					size="sm"
-					className="bg-background text-foreground w-fit"
+					className="w-fit bg-background text-foreground"
 					onClick={() =>
 						update({
 							fallbacks: [
@@ -701,17 +697,15 @@ export const RouterConfigField = ({
 				</FieldDescription>
 			</FieldSet>
 			<Collapsible>
-				<CollapsibleTrigger
-					render={
-						<Button
-							type="button"
-							variant="ghost"
-							className="bg-background text-foreground w-fit"
-						/>
-					}
-				>
-					<ChevronDown aria-hidden="true" className="size-4" />
-					Advanced options
+				<CollapsibleTrigger asChild>
+					<Button
+						type="button"
+						variant="ghost"
+						className="w-fit bg-background text-foreground"
+					>
+						<ChevronDown aria-hidden="true" className="size-4" />
+						Advanced options
+					</Button>
 				</CollapsibleTrigger>
 				<CollapsibleContent className="pt-4">
 					<Field>

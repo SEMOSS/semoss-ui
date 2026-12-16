@@ -6,8 +6,7 @@ import {
 	type QueuedAgentRun,
 } from "@semoss/sdk";
 import { useAgentQueue } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn } from "@semoss/ui/next";
 
 /** How long a removal that did not happen stays written out. */
 const FAILURE_VISIBLE_MS = 10000;

@@ -50,26 +50,24 @@ import {
 	EngineSelect,
 	type MCPConfig,
 } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { InputGroup, InputGroupAddon } from "@semoss/ui/input-group";
-import { Spinner } from "@semoss/ui/spinner";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	P,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import {
 	EMAIL_HTML_CONFIG,
@@ -302,8 +300,8 @@ function tooltipButton(
 	content = label,
 ) {
 	return (
-		<Tooltip>
-			<TooltipTrigger render={button} />
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>{button}</TooltipTrigger>
 			<TooltipContent>{content}</TooltipContent>
 		</Tooltip>
 	);
@@ -851,7 +849,11 @@ export function RoomComposer({
 				aria-label="Message composer drop area"
 				// Stop stays reachable while a message for the working agent is sent
 				disabled={retainUntilSent && isSubmitting && !queues}
-				className="m-0 min-w-0 border-0 p-0"
+				className={cn(
+					"border-border bg-card focus-within:border-primary focus-within:ring-primary/20 relative m-0 min-w-0 overflow-hidden rounded-2xl border p-0 shadow-sm transition-colors focus-within:ring-2 motion-reduce:transition-none",
+					surfaceClassName,
+					isDragging && "border-primary ring-primary/20 ring-2",
+				)}
 				onDragEnter={(event) => {
 					event.preventDefault();
 					setIsDragging(true);
@@ -873,598 +875,557 @@ export function RoomComposer({
 					focusEditor();
 				}}
 			>
-				<InputGroup
-					// the board's prompt field: a card surface, with the toolbar as its block-end addon
-					className={cn(
-						surfaceVariants({ material: "card" }),
-						// the field's block-end variant sets rounded-2xl, which a bare rounded-3xl cannot beat
-						"items-stretch overflow-hidden rounded-3xl has-[>[data-align=block-end]]:rounded-3xl",
-						surfaceClassName,
-						isDragging && "border-ring ring-ring/25 ring-2",
-					)}
+				<input
+					ref={fileInputRef}
+					type="file"
+					multiple
+					className="sr-only"
+					aria-label="Choose attachments"
+					onChange={(event) => {
+						addFiles(Array.from(event.target.files ?? []));
+						event.target.value = "";
+						focusEditor();
+					}}
+				/>
+				{header}
+				{attachmentSummary}
+				<RoomComposerFiles
+					files={files}
+					onRemove={(index) =>
+						setFiles((current) =>
+							current.filter(
+								(_, fileIndex) => fileIndex !== index,
+							),
+						)
+					}
+				/>
+				<LexicalComposer
+					initialConfig={{
+						...initialConfig,
+						editorState: initial.current?.document
+							? JSON.stringify(initial.current.document)
+							: initial.current?.text
+								? () =>
+										$initializePlainTextDraft(
+											initial.current?.text ?? "",
+										)
+								: undefined,
+						theme: isEmail ? EMAIL_THEME : CHAT_THEME,
+					}}
 				>
-					<input
-						ref={fileInputRef}
-						type="file"
-						multiple
-						className="sr-only"
-						aria-label="Choose attachments"
-						onChange={(event) => {
-							addFiles(Array.from(event.target.files ?? []));
-							event.target.value = "";
-							focusEditor();
-						}}
-					/>
-					{header}
-					{attachmentSummary}
-					<RoomComposerFiles
-						files={files}
-						onRemove={(index) =>
-							setFiles((current) =>
-								current.filter(
-									(_, fileIndex) => fileIndex !== index,
-								),
-							)
-						}
-					/>
-					<LexicalComposer
-						initialConfig={{
-							...initialConfig,
-							editorState: initial.current?.document
-								? JSON.stringify(initial.current.document)
-								: initial.current?.text
-									? () =>
-											$initializePlainTextDraft(
-												initial.current?.text ?? "",
-											)
-									: undefined,
-							theme: isEmail ? EMAIL_THEME : CHAT_THEME,
-						}}
-					>
-						{emailMode && (
-							<div hidden={!isEmail}>
-								<EmailFormatToolbar disabled={isSubmitting} />
-							</div>
-						)}
-						{emailMode && (
-							<>
-								<EmailEditorPlugin disabled={isSubmitting} />
-								<ListPlugin />
-								<LinkPlugin
-									validateUrl={(value) =>
-										Boolean(emailLink(value))
-									}
-								/>
-								<TablePlugin
-									hasHorizontalScroll
-									hasTabHandler={false}
-								/>
-							</>
-						)}
-						{!emailMode && (
-							<ChatTablePastePlugin onNotice={setPasteNotice} />
-						)}
-						{!emailMode && (
+					{emailMode && (
+						<div hidden={!isEmail}>
+							<EmailFormatToolbar disabled={isSubmitting} />
+						</div>
+					)}
+					{emailMode && (
+						<>
+							<EmailEditorPlugin disabled={isSubmitting} />
+							<ListPlugin />
+							<LinkPlugin
+								validateUrl={(value) =>
+									Boolean(emailLink(value))
+								}
+							/>
 							<TablePlugin
 								hasHorizontalScroll
 								hasTabHandler={false}
 							/>
-						)}
-						<div
-							className="relative max-h-64 overflow-auto"
-							ref={(element) => {
-								scrollViewportRef.current = element;
-							}}
-						>
-							<ContentPlugin
-								contentEditable={
-									<ContentEditable
-										aria-label={`Message ${agentName}`}
-										data-slot="input-group-control"
-										className={cn(
-											"min-h-20 px-4 py-3 text-base leading-relaxed outline-none",
-											inputClassName,
-										)}
-										onPaste={(event) => {
-											if (
-												handledChatTablePastes.has(
-													event.nativeEvent,
-												)
-											)
-												return;
-											const pastedFiles = Array.from(
-												event.clipboardData.items,
-											)
-												.filter(
-													(item) =>
-														item.kind === "file",
-												)
-												.map((item) => item.getAsFile())
-												.filter(
-													(file): file is File =>
-														file !== null,
-												);
-											if (pastedFiles.length > 0)
-												addFiles(pastedFiles);
-										}}
-									/>
-								}
-								placeholder={
-									<P className="text-muted-foreground pointer-events-none absolute top-3 right-4 left-4 leading-relaxed">
-										{placeholder ?? `Message ${agentName}…`}
-									</P>
-								}
-								ErrorBoundary={LexicalErrorBoundary}
-							/>
-						</div>
-						<InputGroupAddon
-							align="block-end"
-							// the addon would focus the file input for a click that bubbles up from a menu in the portal
-							onClick={undefined}
-							className="min-w-0 cursor-default flex-wrap items-center gap-2 px-3 pt-0 pb-2.5"
-						>
-							{renderActions ? (
-								renderActions({
-									onAttachFiles: openFilePicker,
-									triggerRef: actionsTriggerRef,
-									triggerId: actionsTriggerId,
-									disabled: isSubmitting,
-								})
-							) : (
-								<DropdownMenu
-									open={isActionsOpen}
-									onOpenChange={setIsActionsOpen}
-								>
-									<Tooltip>
-										<TooltipTrigger
-											render={
-												<DropdownMenuTrigger
-													render={
-														<Button
-															ref={
-																actionsTriggerRef
-															}
-															id={
-																actionsTriggerId
-															}
-															type="button"
-															variant="ghost"
-															size="icon"
-															className="text-muted-foreground rounded-full pointer-coarse:size-11"
-															aria-label="Open composer actions"
-														/>
-													}
-												/>
-											}
-										>
-											<Plus aria-hidden="true" />
-										</TooltipTrigger>
-										<TooltipContent>
-											Add files or open a panel
-										</TooltipContent>
-									</Tooltip>
-									<DropdownMenuContent
-										align="start"
-										side="top"
-										aria-label="Composer actions"
-										className="w-72 max-w-(--available-width)"
-										finalFocus={() => {
-											if (!isOpeningPanel.current)
-												return true;
-											{
-												isOpeningPanel.current = false;
-												// Open after the menu releases its focus trap, including retained mobile panels.
-												const openPanel =
-													pendingPanelAction.current;
-												pendingPanelAction.current =
-													null;
-												openPanel?.();
-												requestAnimationFrame(() => {
-													const trigger =
-														actionsTriggerRef.current;
-													// Dialogs and mobile docks claim focus themselves.
-													if (
-														document.activeElement ===
-															document.body &&
-														trigger?.isConnected &&
-														!trigger.matches(
-															":disabled",
-														) &&
-														!trigger.closest(
-															"[inert]",
-														) &&
-														trigger.getClientRects()
-															.length > 0 &&
-														getComputedStyle(
-															trigger,
-														).visibility ===
-															"visible"
-													)
-														trigger.focus();
-												});
-												return false;
-											}
-										}}
-									>
-										<DropdownMenuItem
-											className="pointer-coarse:min-h-11"
-											onClick={openFilePicker}
-										>
-											<Paperclip aria-hidden="true" />
-											Attach files
-										</DropdownMenuItem>
-										{attachmentContent && (
-											<DropdownMenuItem
-												className="pointer-coarse:min-h-11"
-												onClick={() => {
-													isOpeningPanel.current = true;
-													setIsAttachmentsOpen(true);
-												}}
-											>
-												<Paperclip aria-hidden="true" />
-												Source attachments
-											</DropdownMenuItem>
-										)}
-										{!isEmail && prompts.length > 0 && (
-											<DropdownMenuItem
-												className="pointer-coarse:min-h-11"
-												onClick={() => {
-													setIsActionsOpen(false);
-													isOpeningPanel.current = true;
-													setIsPromptPickerOpen(true);
-												}}
-											>
-												<BookOpen aria-hidden="true" />
-												Prompt library
-											</DropdownMenuItem>
-										)}
-										{panelActions.length > 0 && (
-											<>
-												<DropdownMenuSeparator />
-												{panelActions.map((action) => (
-													<DropdownMenuItem
-														key={action.id}
-														disabled={
-															action.disabled
-														}
-														className="pointer-coarse:min-h-11"
-														onClick={() => {
-															isOpeningPanel.current = true;
-															pendingPanelAction.current =
-																action.onSelect;
-															setIsActionsOpen(
-																false,
-															);
-														}}
-													>
-														<action.icon aria-hidden="true" />
-														{action.label}
-													</DropdownMenuItem>
-												))}
-											</>
-										)}
-										{!hideSettingsAction && (
-											<DropdownMenuItem
-												className="pointer-coarse:min-h-11"
-												disabled={isSettingsDisabled}
-												onClick={openSettings}
-											>
-												<Settings2 aria-hidden="true" />
-												Open settings
-											</DropdownMenuItem>
-										)}
-									</DropdownMenuContent>
-								</DropdownMenu>
-							)}
-							<div className="flex min-w-0 flex-1 items-center gap-2">
-								{children}
-								<div className="ms-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @md/composer:flex-nowrap">
-									{contextUsage && onCompact && (
-										<RoomContextIndicator
-											usage={contextUsage}
-											isRunning={hasPendingReply}
-											isCompacting={isCompacting}
-											onCompact={onCompact}
-										/>
-									)}
-									{showModelSelector && (
-										<div className="min-w-24 flex-1 sm:max-w-52">
-											<EngineSelect
-												className="hover:bg-accent h-8 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none pointer-coarse:min-h-11"
-												name={modelName}
-												value={modelId}
-												disabled={
-													isRunning ||
-													isSubmitting ||
-													isModelSaving ||
-													isModelLocked
-												}
-												engineTypes={["MODEL"]}
-												metaFilters={[
-													{ tag: "text-generation" },
-												]}
-												showEngineIcon={false}
-												onChange={(engine) =>
-													void onModelChange(engine)
-												}
-												popoverContentProps={{
-													align: "start",
-												}}
-											/>
-										</div>
-									)}
-									{tooltipButton(
-										isListening
-											? "Stop dictation"
-											: "Start dictation",
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-sm"
-											className="text-muted-foreground rounded-full pointer-coarse:size-11"
-											aria-label={
-												isListening
-													? "Stop dictation"
-													: "Start dictation"
-											}
-											disabled={!canDictate}
-											onClick={toggleDictation}
-										>
-											<Mic
-												aria-hidden="true"
-												className={cn(
-													isListening &&
-														"text-destructive animate-pulse",
-												)}
-											/>
-										</Button>,
-										canDictate
-											? undefined
-											: "Dictation is unavailable in this browser",
-									)}
-									{showPromptOptimization &&
-										(!hideEmptyOptimization ||
-											draft.trim() ||
-											originalDraft !== null ||
-											isOptimizing) &&
-										(originalDraft !== null
-											? tooltipButton(
-													"Revert optimized prompt",
-													<Button
-														type="button"
-														variant="ghost"
-														size="icon-sm"
-														className="text-muted-foreground rounded-full pointer-coarse:size-11"
-														aria-label="Revert optimized prompt"
-														disabled={
-															hasTable ||
-															isEmail ||
-															isSubmitting
-														}
-														onClick={
-															revertOptimization
-														}
-													>
-														<Undo aria-hidden="true" />
-													</Button>,
-												)
-											: tooltipButton(
-													"Optimize prompt",
-													<Button
-														type="button"
-														variant="ghost"
-														size="icon-sm"
-														className="text-muted-foreground rounded-full pointer-coarse:size-11"
-														aria-label="Optimize prompt"
-														disabled={
-															hasTable ||
-															isEmail ||
-															isSubmitting ||
-															!draft.trim() ||
-															!modelId ||
-															isOptimizing ||
-															isRunning
-														}
-														onClick={() =>
-															void optimize()
-														}
-													>
-														{isOptimizing ? (
-															<Spinner />
-														) : (
-															<Sparkles aria-hidden="true" />
-														)}
-													</Button>,
-												))}
-								</div>
-							</div>
-							{queues &&
-								tooltipButton(
-									`Send when ${agentName} finishes (Alt+Enter)`,
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										className="ms-auto rounded-full pointer-coarse:min-h-11"
-										aria-keyshortcuts="Alt+Enter"
-										disabled={sendDisabled}
-										onClick={() =>
-											void submit(
-												draftRef.current,
-												files,
-												true,
-												"after",
-											)
-										}
-									>
-										Send After
-									</Button>,
-								)}
-							{queues &&
-								isRunning &&
-								tooltipButton(
-									isCancelling ? "Cancelling" : "Stop",
-									<Button
-										type="button"
-										variant="outline"
-										size="icon-sm"
-										className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-										aria-label={
-											isCancelling
-												? "Cancelling turn"
-												: "Stop response"
-										}
-										disabled={isCancelling}
-										onClick={() => void onStop()}
-									>
-										{isCancelling ? (
-											<Spinner />
-										) : (
-											<Square
-												aria-hidden="true"
-												className="size-3"
-												fill="currentColor"
-											/>
-										)}
-									</Button>,
-								)}
-							{tooltipButton(
-								queues
-									? `Send now. ${agentName} reads it at its next step.`
-									: isRunning
-										? isCancelling
-											? "Cancelling"
-											: "Stop"
-										: (submitLabel ?? "Send"),
-								<Button
-									type="button"
-									size={
-										submitLabel && !isRunning && !isEmail
-											? "sm"
-											: "icon-sm"
-									}
+						</>
+					)}
+					{!emailMode && (
+						<ChatTablePastePlugin onNotice={setPasteNotice} />
+					)}
+					{!emailMode && (
+						<TablePlugin
+							hasHorizontalScroll
+							hasTabHandler={false}
+						/>
+					)}
+					<div
+						className="relative max-h-64 overflow-auto"
+						ref={(element) => {
+							scrollViewportRef.current = element;
+						}}
+					>
+						<ContentPlugin
+							contentEditable={
+								<ContentEditable
+									aria-label={`Message ${agentName}`}
 									className={cn(
-										"rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-										!queues && "ms-auto",
-										isEmail && "size-11 sm:size-8",
+										"min-h-20 px-4 py-3 text-base leading-relaxed outline-none",
+										inputClassName,
 									)}
-									aria-label={
-										isRunning && !queues
-											? isCancelling
-												? "Cancelling turn"
-												: "Stop response"
-											: (submitLabel ??
-												`Send message to ${agentName}`)
-									}
-									disabled={
-										isRunning && !queues
-											? isCancelling
-											: sendDisabled
-									}
-									onClick={() => {
-										if (isRunning && !queues) void onStop();
-										else void submit();
+									onPaste={(event) => {
+										if (
+											handledChatTablePastes.has(
+												event.nativeEvent,
+											)
+										)
+											return;
+										const pastedFiles = Array.from(
+											event.clipboardData.items,
+										)
+											.filter(
+												(item) => item.kind === "file",
+											)
+											.map((item) => item.getAsFile())
+											.filter(
+												(file): file is File =>
+													file !== null,
+											);
+										if (pastedFiles.length > 0)
+											addFiles(pastedFiles);
+									}}
+								/>
+							}
+							placeholder={
+								<P className="text-muted-foreground pointer-events-none absolute top-3 right-4 left-4 leading-relaxed">
+									{placeholder ?? `Message ${agentName}…`}
+								</P>
+							}
+							ErrorBoundary={LexicalErrorBoundary}
+						/>
+					</div>
+					<div className="bg-card flex min-w-0 flex-wrap items-center gap-2 p-2">
+						{renderActions ? (
+							renderActions({
+								onAttachFiles: openFilePicker,
+								triggerRef: actionsTriggerRef,
+								triggerId: actionsTriggerId,
+								disabled: isSubmitting,
+							})
+						) : (
+							<DropdownMenu
+								open={isActionsOpen}
+								onOpenChange={setIsActionsOpen}
+							>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<DropdownMenuTrigger asChild>
+											<Button
+												ref={actionsTriggerRef}
+												id={actionsTriggerId}
+												type="button"
+												variant="ghost"
+												size="icon"
+												className="text-muted-foreground rounded-full pointer-coarse:size-11"
+												aria-label="Open composer actions"
+											>
+												<Plus aria-hidden="true" />
+											</Button>
+										</DropdownMenuTrigger>
+									</TooltipTrigger>
+									<TooltipContent>
+										Add files or open a panel
+									</TooltipContent>
+								</Tooltip>
+								<DropdownMenuContent
+									align="start"
+									side="top"
+									aria-label="Composer actions"
+									className="w-72 max-w-(--radix-dropdown-menu-content-available-width)"
+									onCloseAutoFocus={(event) => {
+										if (isOpeningPanel.current) {
+											event.preventDefault();
+											isOpeningPanel.current = false;
+											// Open after the menu releases its focus trap, including retained mobile panels.
+											const openPanel =
+												pendingPanelAction.current;
+											pendingPanelAction.current = null;
+											openPanel?.();
+											requestAnimationFrame(() => {
+												const trigger =
+													actionsTriggerRef.current;
+												// Dialogs and mobile docks claim focus themselves.
+												if (
+													document.activeElement ===
+														document.body &&
+													trigger?.isConnected &&
+													!trigger.matches(
+														":disabled",
+													) &&
+													!trigger.closest(
+														"[inert]",
+													) &&
+													trigger.getClientRects()
+														.length > 0 &&
+													getComputedStyle(trigger)
+														.visibility ===
+														"visible"
+												)
+													trigger.focus();
+											});
+										}
 									}}
 								>
-									{(isCancelling && !queues) ||
-									isSubmitting ? (
+									<DropdownMenuItem
+										className="pointer-coarse:min-h-11"
+										onSelect={openFilePicker}
+									>
+										<Paperclip aria-hidden="true" />
+										Attach files
+									</DropdownMenuItem>
+									{attachmentContent && (
+										<DropdownMenuItem
+											className="pointer-coarse:min-h-11"
+											onSelect={() => {
+												isOpeningPanel.current = true;
+												setIsAttachmentsOpen(true);
+											}}
+										>
+											<Paperclip aria-hidden="true" />
+											Source attachments
+										</DropdownMenuItem>
+									)}
+									{!isEmail && prompts.length > 0 && (
+										<DropdownMenuItem
+											className="pointer-coarse:min-h-11"
+											onSelect={() => {
+												setIsActionsOpen(false);
+												isOpeningPanel.current = true;
+												setIsPromptPickerOpen(true);
+											}}
+										>
+											<BookOpen aria-hidden="true" />
+											Prompt library
+										</DropdownMenuItem>
+									)}
+									{panelActions.length > 0 && (
+										<>
+											<DropdownMenuSeparator />
+											{panelActions.map((action) => (
+												<DropdownMenuItem
+													key={action.id}
+													disabled={action.disabled}
+													className="pointer-coarse:min-h-11"
+													onSelect={() => {
+														isOpeningPanel.current = true;
+														pendingPanelAction.current =
+															action.onSelect;
+														setIsActionsOpen(false);
+													}}
+												>
+													<action.icon aria-hidden="true" />
+													{action.label}
+												</DropdownMenuItem>
+											))}
+										</>
+									)}
+									{!hideSettingsAction && (
+										<DropdownMenuItem
+											className="pointer-coarse:min-h-11"
+											disabled={isSettingsDisabled}
+											onSelect={openSettings}
+										>
+											<Settings2 aria-hidden="true" />
+											Open settings
+										</DropdownMenuItem>
+									)}
+								</DropdownMenuContent>
+							</DropdownMenu>
+						)}
+						<div className="flex min-w-0 flex-1 items-center gap-2">
+							{children}
+							<div className="ms-auto flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @md/composer:flex-nowrap">
+								{contextUsage && onCompact && (
+									<RoomContextIndicator
+										usage={contextUsage}
+										isRunning={hasPendingReply}
+										isCompacting={isCompacting}
+										onCompact={onCompact}
+									/>
+								)}
+								{showModelSelector && (
+									<div className="min-w-24 flex-1 sm:max-w-52">
+										<EngineSelect
+											className="hover:bg-primary/5 dark:hover:bg-primary/10 h-8 w-full gap-1 rounded-full border-none bg-transparent px-3 py-1 text-xs shadow-none pointer-coarse:min-h-11"
+											name={modelName}
+											value={modelId}
+											disabled={
+												isRunning ||
+												isSubmitting ||
+												isModelSaving ||
+												isModelLocked
+											}
+											engineTypes={["MODEL"]}
+											metaFilters={[
+												{ tag: "text-generation" },
+											]}
+											showEngineIcon={false}
+											onChange={(engine) =>
+												void onModelChange(engine)
+											}
+											popoverContentProps={{
+												align: "start",
+											}}
+										/>
+									</div>
+								)}
+								{tooltipButton(
+									isListening
+										? "Stop dictation"
+										: "Start dictation",
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="text-muted-foreground rounded-full pointer-coarse:size-11"
+										aria-label={
+											isListening
+												? "Stop dictation"
+												: "Start dictation"
+										}
+										disabled={!canDictate}
+										onClick={toggleDictation}
+									>
+										<Mic
+											aria-hidden="true"
+											className={cn(
+												isListening &&
+													"text-destructive animate-pulse",
+											)}
+										/>
+									</Button>,
+									canDictate
+										? undefined
+										: "Dictation is unavailable in this browser",
+								)}
+								{showPromptOptimization &&
+									(!hideEmptyOptimization ||
+										draft.trim() ||
+										originalDraft !== null ||
+										isOptimizing) &&
+									(originalDraft !== null
+										? tooltipButton(
+												"Revert optimized prompt",
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
+													aria-label="Revert optimized prompt"
+													disabled={
+														hasTable ||
+														isEmail ||
+														isSubmitting
+													}
+													onClick={revertOptimization}
+												>
+													<Undo aria-hidden="true" />
+												</Button>,
+											)
+										: tooltipButton(
+												"Optimize prompt",
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground rounded-full pointer-coarse:size-11"
+													aria-label="Optimize prompt"
+													disabled={
+														hasTable ||
+														isEmail ||
+														isSubmitting ||
+														!draft.trim() ||
+														!modelId ||
+														isOptimizing ||
+														isRunning
+													}
+													onClick={() =>
+														void optimize()
+													}
+												>
+													{isOptimizing ? (
+														<Spinner />
+													) : (
+														<Sparkles aria-hidden="true" />
+													)}
+												</Button>,
+											))}
+							</div>
+						</div>
+						{queues &&
+							tooltipButton(
+								`Send when ${agentName} finishes (Alt+Enter)`,
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									className="ms-auto rounded-full pointer-coarse:min-h-11"
+									aria-keyshortcuts="Alt+Enter"
+									disabled={sendDisabled}
+									onClick={() =>
+										void submit(
+											draftRef.current,
+											files,
+											true,
+											"after",
+										)
+									}
+								>
+									Send After
+								</Button>,
+							)}
+						{queues &&
+							isRunning &&
+							tooltipButton(
+								isCancelling ? "Cancelling" : "Stop",
+								<Button
+									type="button"
+									variant="outline"
+									size="icon-sm"
+									className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+									aria-label={
+										isCancelling
+											? "Cancelling turn"
+											: "Stop response"
+									}
+									disabled={isCancelling}
+									onClick={() => void onStop()}
+								>
+									{isCancelling ? (
 										<Spinner />
-									) : isRunning && !queues ? (
+									) : (
 										<Square
 											aria-hidden="true"
 											className="size-3"
 											fill="currentColor"
 										/>
-									) : (
-										(submitIcon ??
-										(emailMode === "draft" ? (
-											<MailPlus aria-hidden="true" />
-										) : emailMode === "send" ? (
-											<Mail aria-hidden="true" />
-										) : (
-											<Send aria-hidden="true" />
-										)))
 									)}
-									{!isRunning && !isEmail && submitLabel}
 								</Button>,
 							)}
-						</InputGroupAddon>
-						<OnChangePlugin
-							onChange={(editorState) => {
-								editorState.read(() => {
-									const text = $getRoot().getTextContent();
-									const table = $hasChatTable();
-									setHasTable(table);
-									if (
-										!emailMode &&
-										!table &&
-										text.length > MAX_CHARACTERS
-									) {
-										setEditorText(
-											text.slice(0, MAX_CHARACTERS),
-										);
-										return;
-									}
-									draftRef.current = text;
-									documentRef.current = editorState.toJSON();
-									setDraft(text);
-									onDraftChange?.({
-										document: documentRef.current,
-										text,
-										files,
-									});
-								});
-							}}
-						/>
-						<HistoryPlugin />
-						{autoFocus && <AutoFocusPlugin />}
-						<RoomComposerFocusPlugin
-							request={focusRequest}
-							isReadOnly={
-								retainUntilSent ? isSubmitting : undefined
-							}
-						/>
-						<EditorRefPlugin editorRef={editorRef} />
-						{!hasTable && (
-							<CharacterLimitPlugin
-								charset="UTF-16"
-								maxLength={MAX_CHARACTERS}
-								renderer={({ remainingCharacters }) => (
-									<output
-										className={cn(
-											"text-muted-foreground absolute right-3 bottom-12 text-xs",
-											remainingCharacters > 500 &&
-												"sr-only",
-											remainingCharacters < 0 &&
-												"text-destructive",
-										)}
-									>
-										{remainingCharacters} characters
-										remaining
-									</output>
+						{tooltipButton(
+							queues
+								? `Send now. ${agentName} reads it at its next step.`
+								: isRunning
+									? isCancelling
+										? "Cancelling"
+										: "Stop"
+									: (submitLabel ?? "Send"),
+							<Button
+								type="button"
+								size={
+									submitLabel && !isRunning && !isEmail
+										? "sm"
+										: "icon-sm"
+								}
+								className={cn(
+									"rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+									!queues && "ms-auto",
+									isEmail && "size-11 sm:size-8",
 								)}
-							/>
+								aria-label={
+									isRunning && !queues
+										? isCancelling
+											? "Cancelling turn"
+											: "Stop response"
+										: (submitLabel ??
+											`Send message to ${agentName}`)
+								}
+								disabled={
+									isRunning && !queues
+										? isCancelling
+										: sendDisabled
+								}
+								onClick={() => {
+									if (isRunning && !queues) void onStop();
+									else void submit();
+								}}
+							>
+								{(isCancelling && !queues) || isSubmitting ? (
+									<Spinner />
+								) : isRunning && !queues ? (
+									<Square
+										aria-hidden="true"
+										className="size-3"
+										fill="currentColor"
+									/>
+								) : (
+									(submitIcon ??
+									(emailMode === "draft" ? (
+										<MailPlus aria-hidden="true" />
+									) : emailMode === "send" ? (
+										<Mail aria-hidden="true" />
+									) : (
+										<Send aria-hidden="true" />
+									)))
+								)}
+								{!isRunning && !isEmail && submitLabel}
+							</Button>,
 						)}
-						<RoomComposerEnterPlugin
-							submitOnEnter={submitOnEnter}
-							isKeyboardSubmitDisabled={emailMode === "send"}
-							onSubmit={(event) =>
-								void submit(
-									draftRef.current,
+					</div>
+					<OnChangePlugin
+						onChange={(editorState) => {
+							editorState.read(() => {
+								const text = $getRoot().getTextContent();
+								const table = $hasChatTable();
+								setHasTable(table);
+								if (
+									!emailMode &&
+									!table &&
+									text.length > MAX_CHARACTERS
+								) {
+									setEditorText(
+										text.slice(0, MAX_CHARACTERS),
+									);
+									return;
+								}
+								draftRef.current = text;
+								documentRef.current = editorState.toJSON();
+								setDraft(text);
+								onDraftChange?.({
+									document: documentRef.current,
+									text,
 									files,
-									true,
-									event.altKey ? "after" : "steer",
-								)
-							}
+								});
+							});
+						}}
+					/>
+					<HistoryPlugin />
+					{autoFocus && <AutoFocusPlugin />}
+					<RoomComposerFocusPlugin
+						request={focusRequest}
+						isReadOnly={retainUntilSent ? isSubmitting : undefined}
+					/>
+					<EditorRefPlugin editorRef={editorRef} />
+					{!hasTable && (
+						<CharacterLimitPlugin
+							charset="UTF-16"
+							maxLength={MAX_CHARACTERS}
+							renderer={({ remainingCharacters }) => (
+								<output
+									className={cn(
+										"text-muted-foreground absolute right-3 bottom-12 text-xs",
+										remainingCharacters > 500 && "sr-only",
+										remainingCharacters < 0 &&
+											"text-destructive",
+									)}
+								>
+									{remainingCharacters} characters remaining
+								</output>
+							)}
 						/>
-						<RoomComposerPasteScrollPlugin
-							scrollRef={scrollViewportRef}
-						/>
-						{!isEmail && (
-							<RoomComposerSlashPlugin commands={slashCommands} />
-						)}
-					</LexicalComposer>
-				</InputGroup>
+					)}
+					<RoomComposerEnterPlugin
+						submitOnEnter={submitOnEnter}
+						isKeyboardSubmitDisabled={emailMode === "send"}
+						onSubmit={(event) =>
+							void submit(
+								draftRef.current,
+								files,
+								true,
+								event.altKey ? "after" : "steer",
+							)
+						}
+					/>
+					<RoomComposerPasteScrollPlugin
+						scrollRef={scrollViewportRef}
+					/>
+					{!isEmail && (
+						<RoomComposerSlashPlugin commands={slashCommands} />
+					)}
+				</LexicalComposer>
 			</fieldset>
 			{attachmentContent && (
 				<Dialog
@@ -1473,7 +1434,10 @@ export function RoomComposer({
 				>
 					<DialogContent
 						aria-describedby={undefined}
-						finalFocus={actionsTriggerRef}
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							actionsTriggerRef.current?.focus();
+						}}
 					>
 						<DialogHeader>
 							<DialogTitle>Source attachments</DialogTitle>

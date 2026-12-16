@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Env } from "@semoss/sdk";
-import { useTheme } from "@semoss/ui/theme-provider";
+import { useTheme } from "@semoss/ui/next";
 
 export type CatalogImageResource = "PROJECT" | "ENGINE";
 

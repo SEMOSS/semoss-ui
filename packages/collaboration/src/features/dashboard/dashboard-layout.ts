@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 
 const WIDGET_NAMES = {
 	day: "Your day",

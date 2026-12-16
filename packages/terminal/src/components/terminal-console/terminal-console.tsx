@@ -1,5 +1,5 @@
 import type * as monacoType from "monaco-editor";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import {
 	download,
@@ -8,12 +8,7 @@ import {
 	runPixelAsync,
 } from "@semoss/sdk";
 import { useInsight } from "@semoss/sdk/react";
-import type { CodeEditorMenuItem } from "@semoss/ui/code-editor";
-import {
-	CodeEditor,
-	DEFAULT_CODE_EDITOR_MENU_ITEMS,
-} from "@semoss/ui/code-editor";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { MonacoEditor } from "@semoss/shared";
 import { Logo } from "../../assets/logos";
 import type {
 	ConsoleContext,
@@ -23,6 +18,7 @@ import type {
 import { runPixel } from "../../utility/pixel";
 import { useResizableHandle } from "../../utility/resizable";
 import { useTerminal } from "../terminal/terminal-context";
+import { Tooltip } from "../tooltip";
 import { TranscriptRow } from "./transcript-row";
 
 interface ReactorSuggestion {
@@ -99,6 +95,27 @@ export const TerminalConsole = ({
 		() => () => setConsoleInsight(consoleId, null),
 		[setConsoleInsight, consoleId],
 	);
+
+	// Track the resolved theme (light/dark) so Monaco picks the right
+	// editor theme when the user is on "system" and toggles their OS theme.
+	const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">(() =>
+		document.documentElement.classList.contains("dark") ? "dark" : "light",
+	);
+	useEffect(() => {
+		const root = document.documentElement;
+		const sync = () =>
+			setResolvedTheme(
+				root.classList.contains("dark") ? "dark" : "light",
+			);
+		sync();
+		const observer = new MutationObserver(sync);
+		observer.observe(root, {
+			attributes: true,
+			attributeFilter: ["class"],
+		});
+		return () => observer.disconnect();
+	}, []);
+	const monacoTheme = resolvedTheme === "dark" ? "vs-dark" : "vs";
 
 	const [state, setStateValue] = useState<ConsoleState>({
 		context: "Pixel",
@@ -643,6 +660,12 @@ export const TerminalConsole = ({
 			// Ctrl+Enter must run the file). addAction scopes each keybinding to
 			// this editor via an `editorId` precondition, so the REPL's keys only
 			// fire when the REPL editor is focused.
+			editor.addAction({
+				id: "smss-repl-submit-mod",
+				label: "Run",
+				keybindings: [KeyMod.CtrlCmd | KeyCode.Enter],
+				run: () => execute(),
+			});
 			// Enter → Submit (only when autocomplete popup is closed)
 			editor.addAction({
 				id: "smss-repl-submit",
@@ -745,27 +768,8 @@ export const TerminalConsole = ({
 		[execute, historyUp, historyDown],
 	);
 
-	// `CodeEditor` hands the Monaco API to a menu item's `keybindings` once, as the editor mounts
-	// (after its ref is set). The Run item uses that moment to bind the REPL's other keys and the
-	// reactor completer, so they stay scoped to this editor.
-	const menuItems: CodeEditorMenuItem[] = [
-		{
-			id: "run",
-			label: t("run.button"),
-			separator: true,
-			onSelect: () => void execute(),
-			keybindings: (monaco) => {
-				monacoRef.current = monaco;
-				if (editorRef.current)
-					wireMonacoBindings(editorRef.current, monaco);
-				return [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter];
-			},
-		},
-		...DEFAULT_CODE_EDITOR_MENU_ITEMS,
-	];
-
 	return (
-		<div className="bg-background absolute inset-0 flex flex-col overflow-hidden">
+		<div className="absolute inset-0 flex flex-col overflow-hidden bg-background">
 			<div
 				className="terminal-repl-editor relative"
 				style={{
@@ -780,89 +784,84 @@ export const TerminalConsole = ({
 						<Logo name={state.context} className="h-24 w-24" />
 					</div>
 				)}
-				<CodeEditor
-					ref={(editor) => {
-						editorRef.current = editor;
-					}}
-					code={input}
-					onChange={(v) => setInput(v ?? "")}
-					language={monacoLanguageForContext(state.context)}
-					menuItems={menuItems}
-					options={{
-						fontSize: 13,
-						minimap: { enabled: false },
-						lineNumbers: "on",
-						scrollBeyondLastLine: false,
-						renderLineHighlight: "none",
-						folding: false,
-						// Tighten the gutter so the small REPL doesn't
-						// burn horizontal space on Monaco's defaults.
-						lineNumbersMinChars: 2,
-						lineDecorationsWidth: 4,
-						glyphMargin: false,
-						// Trigger the completion popup as the user types
-						// rather than only on Ctrl-Space.
-						quickSuggestions: {
-							other: true,
-							comments: true,
-							strings: true,
-						},
-						suggestOnTriggerCharacters: true,
-						wordBasedSuggestions: "off",
-						tabSize: 2,
-						scrollbar: {
-							vertical: "auto",
-							horizontal: "auto",
-							useShadows: false,
-						},
-					}}
-				/>
+				<Suspense fallback={null}>
+					<MonacoEditor
+						value={input}
+						onChange={(v) => setInput(v ?? "")}
+						language={monacoLanguageForContext(state.context)}
+						theme={monacoTheme}
+						height="100%"
+						width="100%"
+						options={{
+							fontSize: 13,
+							minimap: { enabled: false },
+							lineNumbers: "on",
+							scrollBeyondLastLine: false,
+							renderLineHighlight: "none",
+							folding: false,
+							// Tighten the gutter so the small REPL doesn't
+							// burn horizontal space on Monaco's defaults.
+							lineNumbersMinChars: 2,
+							lineDecorationsWidth: 4,
+							glyphMargin: false,
+							// Trigger the completion popup as the user types
+							// rather than only on Ctrl-Space.
+							quickSuggestions: {
+								other: true,
+								comments: true,
+								strings: true,
+							},
+							suggestOnTriggerCharacters: true,
+							wordBasedSuggestions: "off",
+							tabSize: 2,
+							scrollbar: {
+								vertical: "auto",
+								horizontal: "auto",
+								useShadows: false,
+							},
+						}}
+						onMount={(editor, monaco) => {
+							editorRef.current = editor;
+							monacoRef.current = monaco;
+							wireMonacoBindings(editor, monaco);
+						}}
+					/>
+				</Suspense>
 			</div>
 
 			{/* Upper toolbar — context switcher + Run, clustered on the right.
                 Styled to match the file editor's toolbar so the two Run
                 buttons read as the same control. Enter also submits. */}
-			<div className="border-border bg-muted flex h-10 items-center gap-2 border-t px-2">
-				<div className="border-border ml-auto inline-flex overflow-hidden rounded border">
+			<div className="flex h-10 items-center gap-2 border-border border-t bg-muted px-2">
+				<div className="ml-auto inline-flex overflow-hidden rounded border border-border">
 					{(["Pixel", "R", "Python", "Shell"] as const).map((c) => (
-						<Tooltip key={c}>
-							<TooltipTrigger
-								render={
-									<button
-										type="button"
-										className={`border-border flex items-center justify-center border-r px-2 py-1 last:border-r-0 ${
-											state.context === c
-												? "bg-primary/15 text-primary"
-												: "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-										}`}
-										onClick={() => applyContext(c)}
-									/>
-								}
+						<Tooltip
+							key={c}
+							label={t("context.switchTo", { context: c })}
+						>
+							<button
+								type="button"
+								className={`flex items-center justify-center border-border border-r px-2 py-1 last:border-r-0 ${
+									state.context === c
+										? "bg-primary/15 text-primary"
+										: "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+								}`}
+								onClick={() => applyContext(c)}
 							>
 								<Logo name={c} className="h-4 w-4" />
-							</TooltipTrigger>
-							<TooltipContent>
-								{t("context.switchTo", { context: c })}
-							</TooltipContent>
+							</button>
 						</Tooltip>
 					))}
 				</div>
 
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<button
-								type="button"
-								className="bg-primary text-primary-foreground hover:bg-primary/90 rounded px-3 py-1 text-sm"
-								onClick={execute}
-							/>
-						}
+				<Tooltip label={t("run.tooltip")} align="end">
+					<button
+						type="button"
+						className="rounded bg-primary px-3 py-1 text-primary-foreground text-sm hover:bg-primary/90"
+						onClick={execute}
 					>
 						{t("run.button")}
-					</TooltipTrigger>
-					<TooltipContent align="end">
-						{t("run.tooltip")}
-					</TooltipContent>
+					</button>
 				</Tooltip>
 			</div>
 
@@ -870,7 +869,7 @@ export const TerminalConsole = ({
                 the output transcript below. */}
 			<div
 				ref={splitHandle}
-				className="border-border bg-muted hover:bg-primary/30 h-1.5 cursor-ns-resize border-y"
+				className="h-1.5 cursor-ns-resize border-border border-y bg-muted hover:bg-primary/30"
 				title={t("dragToResize")}
 			/>
 
@@ -883,21 +882,21 @@ export const TerminalConsole = ({
 				// Dark mode already has good contrast because Monaco's
 				// `vs-dark` ships its own shade — so explicitly fall back to
 				// `bg-background` there to preserve the current look.
-				className="bg-muted/70 text-foreground dark:bg-background min-h-0 flex-1 overflow-y-auto font-mono text-[13px] leading-relaxed"
+				className="min-h-0 flex-1 overflow-y-auto bg-muted/70 font-mono text-[13px] text-foreground leading-relaxed dark:bg-background"
 				data-section="transcript"
 			>
 				{history.length === 0 ? (
-					<div className="text-muted-foreground/70 px-3 py-2 text-xs">
+					<div className="px-3 py-2 text-muted-foreground/70 text-xs">
 						Type a Pixel and press{" "}
-						<kbd className="border-border bg-muted text-foreground/80 rounded border px-1 text-[11px]">
+						<kbd className="rounded border border-border bg-muted px-1 text-[11px] text-foreground/80">
 							Enter
 						</kbd>{" "}
 						to run, or{" "}
-						<kbd className="border-border bg-muted text-foreground/80 rounded border px-1 text-[11px]">
+						<kbd className="rounded border border-border bg-muted px-1 text-[11px] text-foreground/80">
 							Shift+Enter
 						</kbd>{" "}
 						for a new line. Use{" "}
-						<kbd className="border-border bg-muted text-foreground/80 rounded border px-1 text-[11px]">
+						<kbd className="rounded border border-border bg-muted px-1 text-[11px] text-foreground/80">
 							↑↓
 						</kbd>{" "}
 						for history.

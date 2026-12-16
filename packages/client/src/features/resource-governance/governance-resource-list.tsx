@@ -1,25 +1,25 @@
 import { ArrowDownUp, Search, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Button,
+	Card,
+	Checkbox,
+	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Label } from "@semoss/ui/label";
-import { Spinner } from "@semoss/ui/spinner";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+	Label,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import { DeleteGovernanceResourcesDialog } from "./delete-governance-resources-dialog";
 import { GovernanceResourceIcon } from "./governance-resource-icon";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -63,8 +63,7 @@ interface GovernanceResourceListProps {
 /**
  * The projects or engines of one type, searchable by name, read a page at a
  * time as the list scrolls. Choosing one opens it beside the list; checking
- * several deletes them together, after a confirmation. Per the board it is a `rounded-3xl` card
- * panel whose rows carry a 32px icon, the name (500) and the mono id, the open one on `accent`.
+ * several deletes them together, after a confirmation.
  */
 export const GovernanceResourceList = ({
 	entry,
@@ -144,13 +143,8 @@ export const GovernanceResourceList = ({
 	};
 
 	return (
-		<aside
-			className={cn(
-				surfaceVariants({ material: "card" }),
-				"flex h-full min-h-0 flex-col overflow-hidden rounded-3xl",
-			)}
-		>
-			<div className="border-edge flex flex-col gap-2 border-b p-3">
+		<Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden border border-border/60 py-0">
+			<div className="flex flex-col gap-2 border-border/60 border-b p-3">
 				{typeSelect}
 				<div className="flex items-center gap-2">
 					<InputGroup className="flex-1">
@@ -168,20 +162,19 @@ export const GovernanceResourceList = ({
 					</InputGroup>
 					<DropdownMenu>
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<DropdownMenuTrigger
-										render={
-											<Button
-												variant="outline"
-												size="icon"
-												aria-label="Sort"
-											/>
-										}
-									/>
-								}
-							>
-								<ArrowDownUp aria-hidden />
+							<TooltipTrigger asChild>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Sort"
+									>
+										<ArrowDownUp
+											className="size-4"
+											aria-hidden
+										/>
+									</Button>
+								</DropdownMenuTrigger>
 							</TooltipTrigger>
 							<TooltipContent>Sort</TooltipContent>
 						</Tooltip>
@@ -207,7 +200,7 @@ export const GovernanceResourceList = ({
 			</div>
 
 			{resources.length > 0 ? (
-				<div className="border-edge flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
+				<div className="flex h-11 shrink-0 items-center gap-2.5 border-border/60 border-b px-3">
 					<Checkbox
 						id={selectAllId}
 						checked={isAllChecked}
@@ -215,17 +208,18 @@ export const GovernanceResourceList = ({
 					/>
 					<Label
 						htmlFor={selectAllId}
-						className="text-muted-foreground flex-1 text-xs font-normal"
+						className="flex-1 font-normal text-muted-foreground text-xs"
 					>
 						Select all shown
 					</Label>
 					{checked.length > 0 ? (
 						<Button
-							variant="destructive"
+							variant="outline"
 							size="sm"
+							className="text-destructive hover:bg-destructive/10 hover:text-destructive"
 							onClick={openDelete}
 						>
-							<Trash2 aria-hidden />
+							<Trash2 className="size-4" aria-hidden />
 							Delete ({checked.length})
 						</Button>
 					) : null}
@@ -234,7 +228,7 @@ export const GovernanceResourceList = ({
 
 			<div ref={setScroll} className="min-h-0 flex-1 overflow-y-auto">
 				{resources.length === 0 ? (
-					<div className="text-muted-foreground flex h-40 items-center justify-center p-3 text-center text-sm">
+					<div className="flex h-40 items-center justify-center p-3 text-center text-muted-foreground text-sm">
 						{isLoading ? (
 							<Spinner className="size-5" />
 						) : appliedSearch ? (
@@ -251,8 +245,8 @@ export const GovernanceResourceList = ({
 								<li
 									key={resource.id}
 									className={cn(
-										"border-edge hover:bg-accent has-[button:focus-visible]:bg-accent flex items-center gap-2.5 border-b pl-3",
-										isSelected && "bg-accent rounded-xl",
+										"flex items-center gap-2.5 border-border/40 border-b pl-3 hover:bg-accent has-[button:focus-visible]:bg-accent",
+										isSelected && "bg-accent",
 									)}
 								>
 									<Checkbox
@@ -274,10 +268,10 @@ export const GovernanceResourceList = ({
 											className="size-8"
 										/>
 										<span className="flex min-w-0 flex-1 flex-col">
-											<span className="truncate text-sm font-medium">
+											<span className="truncate font-medium text-sm">
 												{resource.name}
 											</span>
-											<span className="text-muted-foreground truncate font-mono text-xs">
+											<span className="truncate text-muted-foreground text-xs">
 												id: {resource.id}
 											</span>
 										</span>
@@ -301,6 +295,6 @@ export const GovernanceResourceList = ({
 				onCancel={() => setIsDeleteOpen(false)}
 				onDeleted={handleDeleted}
 			/>
-		</aside>
+		</Card>
 	);
 };

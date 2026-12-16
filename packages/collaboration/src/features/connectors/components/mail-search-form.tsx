@@ -1,13 +1,13 @@
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Form,
 	FormCheckbox,
 	FormSelect,
+	SelectItem,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
-import { SelectItem } from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import type { OutlookFolder } from "../api/microsoft-schemas";
 import { MAIL_DATE_RANGES, type MailSearchFilters } from "../types";
 import { ConnectorFormInput } from "./connector-form-input";
@@ -79,13 +79,6 @@ export function MailSearchForm({
 					name="sinceDays"
 					label="Date range"
 					disabled={isLoading}
-					items={Object.entries(MAIL_DATE_RANGES).map(
-						([value, days]) => ({
-							value,
-							label:
-								days === 1 ? "Last day" : `Last ${days} days`,
-						}),
-					)}
 				>
 					{Object.entries(MAIL_DATE_RANGES).map(([value, days]) => (
 						<SelectItem key={value} value={value}>

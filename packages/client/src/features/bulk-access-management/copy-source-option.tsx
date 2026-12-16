@@ -1,14 +1,14 @@
-import { Badge } from "@semoss/ui/badge";
 import {
+	Badge,
+	cn,
 	Field,
 	FieldContent,
 	FieldDescription,
 	FieldLabel,
 	FieldTitle,
-} from "@semoss/ui/field";
-import { RadioGroupItem } from "@semoss/ui/radio-group";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+	RadioGroupItem,
+	Spinner,
+} from "@semoss/ui/next";
 import { type CopySource, canCopyFrom } from "./use-team-people-to-copy";
 
 interface CopySourceOptionProps {

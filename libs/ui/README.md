@@ -1,5 +1,7 @@
-# @semoss/ui
+# libs
 
-The SEMOSS design system: components on Base UI, imported one path per file
-(`@semoss/ui/button`). Rules, imports, and validation are in [AGENTS.md](./AGENTS.md); design
-values are in [DESIGN.md](../../DESIGN.md).
+This library was generated with [Nx](https://nx.dev).
+
+## Running unit tests
+
+Run `nx test libs` to execute the unit tests via [Jest](https://jestjs.io).

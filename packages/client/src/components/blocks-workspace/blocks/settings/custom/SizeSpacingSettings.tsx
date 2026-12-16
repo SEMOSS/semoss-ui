@@ -10,13 +10,14 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import BottomPaddingIcon from "../../../../../assets/block-settings/BottomPaddingIcon.svg";
 import HorizontalPaddingIcon from "../../../../../assets/block-settings/HorizontalPaddingIcon.svg";
@@ -492,9 +493,10 @@ export const SizeSpacingSettings = observer(
 					</>
 				)}
 				<ToggleGroup
+					type="single"
 					variant="outline"
-					value={[parsed.unit]}
-					onValueChange={([val]) => {
+					value={parsed.unit}
+					onValueChange={(val) => {
 						if (val)
 							onChange("", "unit", val as "%" | "px" | "em" | "");
 					}}

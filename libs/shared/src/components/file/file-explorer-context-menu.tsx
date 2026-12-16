@@ -6,7 +6,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
+} from "@semoss/ui/next";
 import { canCreateItems } from "./file-explorer.adapters";
 import type {
 	FileExplorerApi,
@@ -247,8 +247,12 @@ export const FileExplorerContextMenu: FC<FileExplorerContextMenuProps> = ({
 				aria-label={t("fileExplorer.contextMenu.ariaLabel")}
 				align="start"
 				sideOffset={0}
+				collisionPadding={8}
 				className="min-w-48"
-				finalFocus={returnFocusRef}
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					returnFocusRef.current?.focus();
+				}}
 				onClick={(event) => event.stopPropagation()}
 				onContextMenu={(event) => {
 					event.preventDefault();
@@ -264,7 +268,7 @@ export const FileExplorerContextMenu: FC<FileExplorerContextMenuProps> = ({
 							variant={
 								entry.destructive ? "destructive" : "default"
 							}
-							onClick={() => {
+							onSelect={() => {
 								void entry.action();
 							}}
 						>

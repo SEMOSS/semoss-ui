@@ -1,6 +1,5 @@
 import { Navigate, useNavigate, useParams } from "react-router";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { cn } from "@semoss/ui/utils";
+import { Card, cn } from "@semoss/ui/next";
 import { GovernanceTypeSelect } from "./governance-type-select";
 import {
 	GOVERNANCE_COLUMNS_CLASS,
@@ -46,28 +45,28 @@ export const ResourceGovernance = () => {
 
 	return (
 		<div className={GOVERNANCE_COLUMNS_CLASS}>
-			<aside
+			<Card
 				className={cn(
-					surfaceVariants({ material: "card" }),
-					"flex min-h-0 flex-col overflow-hidden rounded-3xl",
+					"flex min-h-0 flex-col gap-0 overflow-hidden border border-border/60 py-0",
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>
-				<div className="border-edge border-b p-3">{typeSelect}</div>
-				<p className="text-muted-foreground flex h-40 items-center justify-center p-3 text-center text-sm">
+				<div className="border-border/60 border-b p-3">
+					{typeSelect}
+				</div>
+				<p className="flex h-40 items-center justify-center p-3 text-center text-muted-foreground text-sm">
 					That type is not one this page lists. Choose another.
 				</p>
-			</aside>
-			<section
+			</Card>
+			<Card
 				className={cn(
-					surfaceVariants({ material: "card" }),
-					"text-muted-foreground hidden items-center justify-center rounded-3xl p-3 text-center text-sm lg:flex",
+					"hidden items-center justify-center border border-border/60 p-3 text-center text-muted-foreground text-sm lg:flex",
 					GOVERNANCE_PANEL_CLASS,
 				)}
 			>
 				Choose a type, then one of its projects or engines, to see
 				everything about it
-			</section>
+			</Card>
 		</div>
 	);
 };

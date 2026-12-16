@@ -1,5 +1,4 @@
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
+import { Field, FieldLabel, Input } from "@semoss/ui/next";
 import type { VectorEngineConfig } from "../../../domain/automation.types";
 import { EnginePickerField } from "./engine-picker-field";
 import { BoundInput } from "./pill-input";

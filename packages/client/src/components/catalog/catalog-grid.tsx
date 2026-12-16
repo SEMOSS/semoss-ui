@@ -1,4 +1,4 @@
-import { Spinner } from "@semoss/ui/spinner";
+import { Spinner } from "@semoss/ui/next";
 
 interface CatalogGridProps {
 	/** Grid style - LIST for single column, CARD for multi-column grid */
