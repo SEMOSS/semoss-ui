@@ -4,22 +4,18 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { AppCatalogAvatar } from "@semoss/shared";
+import { Button } from "@semoss/ui/button";
+import { Card, CardContent, CardDescription, CardTitle } from "@semoss/ui/card";
 import {
-	Button,
-	Card,
-	CardContent,
-	CardDescription,
-	CardTitle,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Separator } from "@semoss/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import type { Workspace } from "@/types";
 
@@ -87,7 +83,7 @@ export const WorkspaceCard = observer(
 		return (
 			<>
 				<Card
-					className="cursor-pointer gap-0 bg-card p-0"
+					className="bg-card cursor-pointer gap-0 p-0"
 					onClick={() => {
 						navigate(`/agent/${workspace.workspace_id}`);
 					}}
@@ -109,9 +105,9 @@ export const WorkspaceCard = observer(
 							</CardDescription>
 						)}
 						{hasMetadata && (
-							<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+							<div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
 								{permissionLabel && (
-									<span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 font-medium">
+									<span className="border-border bg-muted inline-flex items-center rounded-full border px-2 py-0.5 font-medium">
 										{permissionLabel}
 									</span>
 								)}
@@ -120,14 +116,9 @@ export const WorkspaceCard = observer(
 						)}
 					</CardContent>
 
-					<hr
-						className="w-full"
-						style={{
-							borderTop: "1px solid var(--base-border, #E5E5E5)",
-						}}
-					/>
+					<Separator />
 
-					<CardContent className="flex flex-nowrap items-center gap-2 rounded-b-xl px-6 py-4 dark:bg-secondary">
+					<CardContent className="flex flex-nowrap items-center gap-2 px-6 py-4">
 						<Button
 							size="sm"
 							onClick={(e) => {
@@ -145,25 +136,27 @@ export const WorkspaceCard = observer(
 							</span>
 						</Button>
 						{(canEdit || canDelete) && (
-							<div className="-me-2 ms-auto flex shrink-0 items-center gap-0">
+							<div className="ms-auto -me-2 flex shrink-0 items-center gap-0">
 								{canEdit && (
 									<Tooltip>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon"
-												aria-label={t(
-													"workspace:actions.edit",
-												)}
-												onClick={(e) => {
-													e.stopPropagation();
-													navigate(
-														`/agent/${workspace.workspace_id}/edit`,
-													);
-												}}
-											>
-												<PencilIcon />
-											</Button>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon"
+													aria-label={t(
+														"workspace:actions.edit",
+													)}
+													onClick={(e) => {
+														e.stopPropagation();
+														navigate(
+															`/agent/${workspace.workspace_id}/edit`,
+														);
+													}}
+												/>
+											}
+										>
+											<PencilIcon />
 										</TooltipTrigger>
 										<TooltipContent>
 											{t("workspace:actions.edit")}
@@ -172,20 +165,22 @@ export const WorkspaceCard = observer(
 								)}
 								{canDelete && (
 									<Tooltip>
-										<TooltipTrigger asChild>
-											<Button
-												variant="ghost"
-												size="icon"
-												aria-label={t(
-													"workspace:actions.delete",
-												)}
-												onClick={(e) => {
-													e.stopPropagation();
-													setDeleteModal(true);
-												}}
-											>
-												<Trash2Icon />
-											</Button>
+										<TooltipTrigger
+											render={
+												<Button
+													variant="ghost"
+													size="icon"
+													aria-label={t(
+														"workspace:actions.delete",
+													)}
+													onClick={(e) => {
+														e.stopPropagation();
+														setDeleteModal(true);
+													}}
+												/>
+											}
+										>
+											<Trash2Icon />
 										</TooltipTrigger>
 										<TooltipContent>
 											{t("workspace:actions.delete")}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
-import { H4, P, toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
+import { H4, P } from "@semoss/ui/typography";
 import {
 	type AgentRunRoom,
 	buildAgentRunRoomsPixel,
@@ -119,7 +120,10 @@ export const AgentActivityPage = () => {
 					}}
 					onLoadFailed={(message) => {
 						back();
-						toast.error(`Unable to open the room: ${message}`);
+						toast.add({
+							title: `Unable to open the room: ${message}`,
+							type: "error",
+						});
 					}}
 				/>
 			</div>

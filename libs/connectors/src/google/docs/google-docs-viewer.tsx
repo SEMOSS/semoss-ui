@@ -2,7 +2,7 @@ import { FileTextIcon, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { ConnectorIconButton } from "../../components/connector-icon-button";
 import { ConnectorItemRow } from "../../components/connector-item-row";
 import { ConnectorList } from "../../components/connector-list";
@@ -109,7 +109,7 @@ export const GoogleDocsViewer = (props: GoogleDocsViewerProps) => {
 					</ConnectorViewerHeader>
 				) : null}
 
-				<div className="flex items-center gap-2 border-border border-b bg-muted/10 px-3 py-2">
+				<div className="border-border bg-muted/10 flex items-center gap-2 border-b px-3 py-2">
 					<div className="min-w-0 flex-1">
 						<ConnectorSearchField
 							value={search}

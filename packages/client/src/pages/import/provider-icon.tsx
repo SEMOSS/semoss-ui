@@ -44,7 +44,7 @@ export const ProviderIcon = ({ provider }: ProviderIconProps) => {
 	return (
 		<div
 			aria-hidden="true"
-			className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted font-medium text-muted-foreground text-xs"
+			className="bg-muted text-muted-foreground flex size-5 shrink-0 items-center justify-center rounded-sm text-xs font-medium"
 		>
 			{getInitials(provider, 2)}
 		</div>

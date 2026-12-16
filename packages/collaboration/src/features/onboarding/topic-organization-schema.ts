@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import { topicCluesSchema } from "./topic-clues";
 
 /** The only structural proposal the assistant and direct controls can send. */

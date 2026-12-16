@@ -2,7 +2,9 @@ import { CircleX, TriangleAlert, Unplug } from "lucide-react";
 import { type ReactElement, type ReactNode, useId } from "react";
 import type { ScheduledJob, ScheduledJobRun } from "@semoss/sdk";
 import { PersonIdentity } from "@semoss/shared";
-import { Badge, cn, Skeleton } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { cn } from "@semoss/ui/utils";
 import { CopyableId } from "@/components/ui/copyable-id/copyable-id";
 import { getHumanReadableCronExpression } from "@/features/job-cron/job-cron";
 import {

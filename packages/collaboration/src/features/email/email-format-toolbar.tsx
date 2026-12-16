@@ -48,31 +48,28 @@ import {
 	Undo2,
 } from "lucide-react";
 import { type ReactElement, useId, useRef, useState } from "react";
+import { Button } from "@semoss/ui/button";
+import { ButtonGroup } from "@semoss/ui/button-group";
 import {
-	Button,
-	ButtonGroup,
-	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	Input,
-	Label,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	ToggleGroup,
-	ToggleGroupItem,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { emailLink } from "./email-html";
 import { useEmailFormatting } from "./use-email-formatting";
 
@@ -100,8 +97,8 @@ const blockStyles = [
 /** Compose tooltips around the actual control, including popover/menu triggers. */
 function tooltip(label: string, control: ReactElement): ReactElement {
 	return (
-		<Tooltip key={label} disableHoverableContent={false}>
-			<TooltipTrigger asChild>{control}</TooltipTrigger>
+		<Tooltip key={label}>
+			<TooltipTrigger render={control} />
 			<TooltipContent side="top" sideOffset={4}>
 				{label}
 			</TooltipContent>
@@ -124,17 +121,18 @@ export function EmailFormatToolbar({
 	const [isColorOpen, setIsColorOpen] = useState(false);
 	const shouldFocusEditor = useRef(false);
 	const id = useId();
-	const handleCloseAutoFocus = (event: Event): void => {
-		if (shouldFocusEditor.current) {
-			event.preventDefault();
-			shouldFocusEditor.current = false;
-			editor.focus();
-		}
+	// Base UI's `finalFocus`: `true` keeps the default return to the trigger, `false` means
+	// focus was already placed on the editor here.
+	const handleFinalFocus = (): boolean => {
+		if (!shouldFocusEditor.current) return true;
+		shouldFocusEditor.current = false;
+		editor.focus();
+		return false;
 	};
 	return (
 		<fieldset
 			disabled={disabled}
-			className="m-0 min-w-0 space-y-2 border-0 border-border/60 border-y bg-muted/30 px-4 py-1"
+			className="border-border/60 bg-muted/30 m-0 min-w-0 space-y-2 border-0 border-y px-4 py-1"
 		>
 			<legend className="sr-only">Email formatting</legend>
 			<div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -172,9 +170,9 @@ export function EmailFormatToolbar({
 						</Button>,
 					)}
 				</ButtonGroup>
-				<div className="flex items-center border-border border-l pl-2">
+				<div className="border-border flex items-center border-l pl-2">
 					<ToggleGroup
-						type="multiple"
+						multiple
 						size="sm"
 						disabled={disabled}
 						aria-label="Text formatting"
@@ -208,11 +206,10 @@ export function EmailFormatToolbar({
 					</ToggleGroup>
 				</div>
 				<ToggleGroup
-					type="single"
 					size="sm"
 					disabled={disabled}
 					aria-label="Lists"
-					value={formats.list}
+					value={formats.list ? [formats.list] : []}
 					className={groupClass}
 				>
 					{(
@@ -267,23 +264,25 @@ export function EmailFormatToolbar({
 					>
 						{tooltip(
 							"Link",
-							<PopoverTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className={iconClass}
-									aria-label="Link"
-									disabled={disabled}
-								>
-									<Link aria-hidden="true" />
-								</Button>
+							<PopoverTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className={iconClass}
+										aria-label="Link"
+										disabled={disabled}
+									/>
+								}
+							>
+								<Link aria-hidden="true" />
 							</PopoverTrigger>,
 						)}
 						<PopoverContent
 							className="space-y-2"
 							align="start"
-							onCloseAutoFocus={handleCloseAutoFocus}
+							finalFocus={handleFinalFocus}
 						>
 							<Label htmlFor={`${id}-link`}>Link address</Label>
 							<Input
@@ -343,22 +342,24 @@ export function EmailFormatToolbar({
 					>
 						{tooltip(
 							"Table options",
-							<DropdownMenuTrigger asChild>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className={iconClass}
-									aria-label="Table options"
-									disabled={disabled}
-								>
-									<TableProperties aria-hidden="true" />
-								</Button>
+							<DropdownMenuTrigger
+								render={
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className={iconClass}
+										aria-label="Table options"
+										disabled={disabled}
+									/>
+								}
+							>
+								<TableProperties aria-hidden="true" />
 							</DropdownMenuTrigger>,
 						)}
 						<DropdownMenuContent
 							align="end"
-							onCloseAutoFocus={handleCloseAutoFocus}
+							finalFocus={handleFinalFocus}
 						>
 							{[
 								{
@@ -389,7 +390,7 @@ export function EmailFormatToolbar({
 								<DropdownMenuItem
 									key={label}
 									disabled={disabled}
-									onSelect={() => {
+									onClick={() => {
 										shouldFocusEditor.current = true;
 										apply(action);
 									}}
@@ -402,7 +403,7 @@ export function EmailFormatToolbar({
 							<DropdownMenuItem
 								disabled={disabled}
 								variant="destructive"
-								onSelect={() => {
+								onClick={() => {
 									shouldFocusEditor.current = true;
 									apply(() => {
 										const selection = $getSelection();
@@ -436,7 +437,7 @@ export function EmailFormatToolbar({
 				<Button
 					type="button"
 					variant="ghost"
-					className="min-h-8 pointer-coarse:min-h-11 gap-2 px-2 text-muted-foreground"
+					className="text-muted-foreground min-h-8 gap-2 px-2 pointer-coarse:min-h-11"
 					disabled={disabled}
 					aria-expanded={isExpanded}
 					aria-controls={`${id}-advanced`}
@@ -456,7 +457,7 @@ export function EmailFormatToolbar({
 				hidden={!isExpanded}
 				className={
 					isExpanded
-						? "flex min-w-0 flex-wrap items-center gap-2 border-border border-t pt-2"
+						? "border-border flex min-w-0 flex-wrap items-center gap-2 border-t pt-2"
 						: "hidden"
 				}
 			>
@@ -464,6 +465,7 @@ export function EmailFormatToolbar({
 					<Select
 						disabled={disabled}
 						value={formats.block}
+						items={blockStyles}
 						onValueChange={(value) =>
 							apply(() => {
 								const selection = $getSelection();
@@ -484,16 +486,16 @@ export function EmailFormatToolbar({
 							"Paragraph style",
 							<SelectTrigger
 								size="sm"
-								className="min-h-8 pointer-coarse:min-h-11 w-32 bg-background"
+								className="bg-background min-h-8 w-32 pointer-coarse:min-h-11"
 								aria-label="Paragraph style"
 							>
 								<SelectValue />
 							</SelectTrigger>,
 						)}
 						<SelectContent
-							onCloseAutoFocus={(event) => {
-								event.preventDefault();
+							finalFocus={() => {
 								editor.focus();
+								return false;
 							}}
 						>
 							{blockStyles.map(({ value, label }) => (
@@ -512,7 +514,7 @@ export function EmailFormatToolbar({
 							"Font size",
 							<SelectTrigger
 								size="sm"
-								className="min-h-8 pointer-coarse:min-h-11 w-20 bg-background"
+								className="bg-background min-h-8 w-20 pointer-coarse:min-h-11"
 								aria-label="Font size"
 							>
 								<SelectValue placeholder="Size">
@@ -521,9 +523,9 @@ export function EmailFormatToolbar({
 							</SelectTrigger>,
 						)}
 						<SelectContent
-							onCloseAutoFocus={(event) => {
-								event.preventDefault();
+							finalFocus={() => {
 								editor.focus();
+								return false;
 							}}
 						>
 							{[12, 14, 16, 18, 24, 32].map((size) => (
@@ -550,23 +552,25 @@ export function EmailFormatToolbar({
 				>
 					{tooltip(
 						"Font color",
-						<PopoverTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className={iconClass}
-								aria-label="Font color"
-								disabled={disabled}
-							>
-								<Baseline aria-hidden="true" />
-							</Button>
+						<PopoverTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className={iconClass}
+									aria-label="Font color"
+									disabled={disabled}
+								/>
+							}
+						>
+							<Baseline aria-hidden="true" />
 						</PopoverTrigger>,
 					)}
 					<PopoverContent
 						className="w-48 space-y-2"
 						align="start"
-						onCloseAutoFocus={handleCloseAutoFocus}
+						finalFocus={handleFinalFocus}
 					>
 						<Label htmlFor={`${id}-color`}>Font color</Label>
 						<Input
@@ -592,11 +596,10 @@ export function EmailFormatToolbar({
 					</PopoverContent>
 				</Popover>
 				<ToggleGroup
-					type="single"
 					size="sm"
 					disabled={disabled}
 					aria-label="Alignment"
-					value={formats.alignment}
+					value={formats.alignment ? [formats.alignment] : []}
 					className={groupClass}
 				>
 					{alignments.map(({ value, label, icon: Icon }) =>

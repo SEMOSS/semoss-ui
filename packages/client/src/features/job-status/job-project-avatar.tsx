@@ -1,7 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import type { ReactElement } from "react";
 import { AppCatalogAvatar } from "@semoss/shared";
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 
 /** Props for {@link JobProjectAvatar}. */
 export interface JobProjectAvatarProps {

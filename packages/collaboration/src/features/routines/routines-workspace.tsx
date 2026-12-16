@@ -2,16 +2,11 @@ import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useInsight, usePixel } from "@semoss/sdk/react";
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-	toast,
-	z,
-} from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { H2, Lead } from "@semoss/ui/typography";
 import { CollaborationPage } from "@/features/collaboration/components/collaboration-page";
-import { CollaborationPageHeader } from "@/features/collaboration/components/collaboration-page-header";
 import { useRoutineShares } from "@/features/dashboard/dashboard.context";
 import {
 	EXECUTIVE_EMAIL_ROUTINE_PIXEL,
@@ -217,10 +212,10 @@ export function RoutinesWorkspace() {
 
 	return (
 		<CollaborationPage>
-			<div className="flex min-w-0 flex-col gap-6">
+			<div className="flex min-w-0 flex-col gap-4">
 				<Tabs
 					value={tab}
-					className="gap-6"
+					className="gap-4"
 					onValueChange={(value) => {
 						setTab(value);
 						if (value === "mine") setHasOpenedMine(true);
@@ -228,11 +223,13 @@ export function RoutinesWorkspace() {
 					}}
 				>
 					<div className="flex flex-col gap-6">
-						<CollaborationPageHeader
-							title="Routines"
-							description="Your Digital Twin runs these agents for you. Your briefs appear here."
-							className="mb-0"
-						/>
+						<header className="flex flex-col gap-1">
+							<H2>Routines</H2>
+							<Lead>
+								Your Digital Twin runs these agents for you.
+								Your briefs appear here.
+							</Lead>
+						</header>
 						{/* four tabs are wider than a phone, so there they sit two by two, each tall enough for a finger */}
 						<TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-fit max-sm:*:pointer-coarse:min-h-11">
 							<TabsTrigger value="system">
@@ -249,11 +246,7 @@ export function RoutinesWorkspace() {
 							</TabsTrigger>
 						</TabsList>
 					</div>
-					<TabsContent
-						value="system"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="system" keepMounted>
 						{SYSTEM_ROUTINES.filter(
 							(routine) => !opened.has(routine.id),
 						).map((routine) => (
@@ -264,7 +257,7 @@ export function RoutinesWorkspace() {
 								onReport={report}
 							/>
 						))}
-						<div className="grid min-w-0 gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
+						<div className="grid min-w-0 gap-4 md:grid-cols-[268px_minmax(0,1fr)]">
 							<RoutineNav
 								label="System routines"
 								entries={SYSTEM_ROUTINES.map((routine) => ({
@@ -296,8 +289,8 @@ export function RoutinesWorkspace() {
 					</TabsContent>
 					<TabsContent
 						value="mine"
-						forceMount
-						className="flex flex-col gap-6 data-[state=inactive]:hidden"
+						keepMounted
+						className="flex flex-col gap-6"
 					>
 						{hasOpenedMine && (
 							<CustomRoutinesTab
@@ -318,22 +311,21 @@ export function RoutinesWorkspace() {
 						<SharedRoutinesTab
 							onAdded={(added) => {
 								const copied = added.documents.length;
-								toast.success(
-									`${added.routine.name} is in My routines`,
-									{
-										description: [
-											"It is turned off until you turn it on.",
-											added.documentsError
-												? "Its reference documents could not be copied."
-												: copied > 0 &&
-													`${copied} reference ${copied === 1 ? "document" : "documents"} came with it.`,
-											added.leftOut > 0 &&
-												`${added.leftOut} ${added.leftOut === 1 ? "skill, tool or agent was" : "skills, tools or agents were"} left out.`,
-										]
-											.filter(Boolean)
-											.join(" "),
-									},
-								);
+								toast.add({
+									type: "success",
+									title: `${added.routine.name} is in My routines`,
+									description: [
+										"It is turned off until you turn it on.",
+										added.documentsError
+											? "Its reference documents could not be copied."
+											: copied > 0 &&
+												`${copied} reference ${copied === 1 ? "document" : "documents"} came with it.`,
+										added.leftOut > 0 &&
+											`${added.leftOut} ${added.leftOut === 1 ? "skill, tool or agent was" : "skills, tools or agents were"} left out.`,
+									]
+										.filter(Boolean)
+										.join(" "),
+								});
 								// My routines rereads, and the address names the new one, so it opens there
 								setCreatedCount((count) => count + 1);
 								void navigate(
@@ -343,11 +335,7 @@ export function RoutinesWorkspace() {
 						/>
 					</TabsContent>
 					{/* mounted while hidden, so a half-written routine survives a look at another tab */}
-					<TabsContent
-						value="new"
-						forceMount
-						className="data-[state=inactive]:hidden"
-					>
+					<TabsContent value="new" keepMounted>
 						{hasOpenedNew && (
 							<NewRoutineTab
 								key={createdCount}

@@ -1,4 +1,4 @@
-import type { ThemeMap } from "@semoss/shared";
+import type { PlaygroundTheme } from "@semoss/shared";
 
 /**
  * What a new chat starts with. The model, the mode, and the agent each follow
@@ -80,9 +80,9 @@ export const readNewChatPreferences = (
  * @returns Each default, null when neither names one or it is not valid.
  */
 export const readDeploymentNewChatDefaults = (
-	theme: ThemeMap["playground"],
+	theme: PlaygroundTheme,
 ): NewChatPreferences => {
-	const settings = theme.defaultRoomSettings;
+	const settings = theme.chat.defaults;
 	const mode = settings?.mode || import.meta.env.VITE_DEFAULT_CHAT_MODE;
 	return {
 		modelId:

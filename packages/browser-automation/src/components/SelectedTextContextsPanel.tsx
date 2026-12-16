@@ -14,10 +14,10 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	Badge,
-	Button,
-	Textarea,
-} from "@semoss/ui/next";
+} from "@semoss/ui/accordion";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Textarea } from "@semoss/ui/textarea";
 import type { SelectedTextContext } from "../types/browserEvents";
 
 interface SelectedTextContextsPanelProps {
@@ -50,7 +50,7 @@ export const SelectedTextContextsPanel: React.FC<
 		}
 	}, [contexts, editingId]);
 	return (
-		<section className="border-line border-b bg-surface-raised/30">
+		<section className="border-border bg-muted/30 border-b">
 			<div className="flex items-center gap-2 px-2 py-2">
 				<Button
 					size="icon-sm"
@@ -66,8 +66,8 @@ export const SelectedTextContextsPanel: React.FC<
 					{open ? <ChevronDown /> : <ChevronRight />}
 				</Button>
 				<div className="min-w-0 flex-1">
-					<div className="flex items-center gap-1.5 font-semibold text-sm">
-						<FileText className="size-3.5 text-accent" />
+					<div className="flex items-center gap-1.5 text-sm font-semibold">
+						<FileText className="text-muted-foreground size-3.5" />
 						Captured contexts
 					</div>
 					<div className="text-muted-foreground text-xs">
@@ -77,22 +77,22 @@ export const SelectedTextContextsPanel: React.FC<
 				<Badge variant="secondary">{contexts.length}</Badge>
 			</div>
 			{open && (
-				<div className="border-line border-t bg-canvas/40 p-2.5">
+				<div className="border-border bg-muted/40 border-t p-2.5">
 					{contexts.length === 0 ? (
 						<p className="text-muted-foreground text-sm">
 							Choose Capture Context, then drag over website text.
 						</p>
 					) : (
-						<Accordion type="multiple" className="space-y-2.5">
+						<Accordion multiple className="space-y-2.5">
 							{contexts.map((context, index) => {
 								const isEditing = editingId === context.id;
 								return (
 									<AccordionItem
 										key={context.id}
 										value={context.id}
-										className="overflow-hidden rounded-lg border border-accent/20 bg-surface shadow-sm"
+										className="border-border bg-card overflow-hidden rounded-lg border shadow-sm"
 									>
-										<AccordionTrigger className="border-accent border-l-2 px-3 py-3 hover:bg-accent/5 hover:no-underline">
+										<AccordionTrigger className="border-ring hover:bg-muted border-l-2 px-3 py-3 hover:no-underline">
 											<span className="min-w-0 flex-1 text-left">
 												<span className="block truncate font-semibold">
 													{contextLabel(
@@ -100,7 +100,7 @@ export const SelectedTextContextsPanel: React.FC<
 														index,
 													)}
 												</span>
-												<span className="mt-1 flex items-center gap-1 truncate text-muted-foreground text-xs">
+												<span className="text-muted-foreground mt-1 flex items-center gap-1 truncate text-xs">
 													<Globe2 className="size-3 shrink-0" />
 													<span className="truncate">
 														{context.url}
@@ -108,7 +108,7 @@ export const SelectedTextContextsPanel: React.FC<
 												</span>
 											</span>
 										</AccordionTrigger>
-										<AccordionContent className="border-line border-t px-3 pt-3 pb-3">
+										<AccordionContent className="border-border border-t px-3 pt-3 pb-3">
 											<div className="mb-2 flex flex-wrap gap-1">
 												<Badge>Selected text</Badge>
 												<Badge variant="secondary">
@@ -147,11 +147,11 @@ export const SelectedTextContextsPanel: React.FC<
 													aria-label="Selected website text"
 												/>
 											) : (
-												<div className="rounded-md border border-line bg-canvas shadow-black/10 shadow-inner">
-													<div className="border-line border-b px-2.5 py-1.5 font-medium text-[11px] text-muted-foreground uppercase tracking-wide">
+												<div className="border-border bg-background rounded-md border shadow-inner">
+													<div className="border-border text-muted-foreground border-b px-2.5 py-1.5 text-xs font-medium tracking-wide uppercase">
 														Extracted website text
 													</div>
-													<pre className="max-h-[360px] overflow-auto whitespace-pre-wrap break-words p-3 font-sans text-sm leading-6">
+													<pre className="max-h-[360px] overflow-auto p-3 font-sans text-sm leading-6 break-words whitespace-pre-wrap">
 														{context.content}
 													</pre>
 												</div>

@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useForm, z, zodResolver } from "@semoss/ui/next";
+import { useForm, z, zodResolver } from "@semoss/ui/form";
 import { useRoutineAutosave } from "./use-routine-autosave";
 
 const schema = z.object({

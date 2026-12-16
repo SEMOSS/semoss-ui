@@ -10,7 +10,9 @@ import {
 	getFileOperationErrorMessage,
 	useFileEditorPathRef,
 } from "@semoss/shared";
-import { Muted, Spinner, toast } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import {
 	useWorkbench,
 	WorkbenchPanelError,
@@ -160,19 +162,23 @@ export const useFilePanel = (
 				if (response.errors.length > 0) {
 					throw new Error(response.errors[0]);
 				}
-				toast.success(t("fileExplorer.toasts.saveSuccess"));
+				toast.add({
+					type: "success",
+					title: t("fileExplorer.toasts.saveSuccess"),
+				});
 				emit(FILE_PANEL_EVENTS.FILE_SAVED, {
 					scope: getFilePanelScope(config.mode),
 					path: currentPathRef.current,
 				});
 				return true;
 			} catch (error) {
-				toast.error(
-					getFileOperationErrorMessage(
+				toast.add({
+					type: "error",
+					title: getFileOperationErrorMessage(
 						t("fileExplorer.toasts.saveFailed"),
 						error,
 					),
-				);
+				});
 				console.error(error);
 				return false;
 			} finally {
@@ -200,14 +206,18 @@ export const useFilePanel = (
 				throw new Error("No file download is available");
 			}
 			await downloadFile(targetInsightId, fileKey);
-			toast.success(t("fileExplorer.toasts.downloadFileSuccess"));
+			toast.add({
+				type: "success",
+				title: t("fileExplorer.toasts.downloadFileSuccess"),
+			});
 		} catch (error) {
-			toast.error(
-				getFileOperationErrorMessage(
+			toast.add({
+				type: "error",
+				title: getFileOperationErrorMessage(
 					t("fileExplorer.toasts.downloadFileFailed"),
 					error,
 				),
-			);
+			});
 			console.error(error);
 		} finally {
 			downloadingRef.current = false;

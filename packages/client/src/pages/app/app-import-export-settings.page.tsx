@@ -1,20 +1,19 @@
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useState } from "react";
 import { useSession, useSessionInsight } from "@semoss/sdk/react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-	Controller,
-	FileDropzone,
-	Spinner,
-	toast,
-	useForm,
-} from "@semoss/ui/next";
+} from "@semoss/ui/card";
+import { FileDropzone } from "@semoss/ui/file-dropzone";
+import { Controller, useForm } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { updateAppFromZip } from "@/api/projects";
 import { useAppExport } from "@/features/app-export/use-app-export";
@@ -65,12 +64,15 @@ export const AppImportExportSettingsPage = () => {
 				project.project_id,
 				data.PROJECT_UPLOAD,
 			);
-			toast.success("Updated the app");
+			toast.add({ title: "Updated the app", type: "success" });
 
 			reset();
 		} catch (e) {
 			console.error(e);
-			toast.error(getErrorMessage(e, "An unexpected error occurred."));
+			toast.add({
+				title: getErrorMessage(e, "An unexpected error occurred."),
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}

@@ -6,18 +6,18 @@ import {
 	type SmssEntry,
 	updateEngineSmssValues,
 } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Button,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { SmssVariablesDialog } from "./smss-variables-dialog";
 import {
@@ -33,6 +33,7 @@ interface DialogTarget {
 	row: SmssVariableRow | null;
 }
 
+/** Props for {@link SmssVariablesTable}. */
 export interface SmssVariablesTableProps {
 	/** The engine whose smss this is */
 	engineId: string;
@@ -96,15 +97,19 @@ export const SmssVariablesTable = ({
 			if (isSmssChangedError(e)) {
 				onConflict();
 			} else {
-				toast.error(
-					getErrorMessage(e, "Could not save the SMSS variables"),
-				);
+				toast.add({
+					type: "error",
+					title: getErrorMessage(
+						e,
+						"Could not save the SMSS variables",
+					),
+				});
 			}
 			return;
 		} finally {
 			setIsSaving(false);
 		}
-		toast.success("Saved the SMSS variables");
+		toast.add({ type: "success", title: "Saved the SMSS variables" });
 		onChangesChange([]);
 		onSaved();
 	};

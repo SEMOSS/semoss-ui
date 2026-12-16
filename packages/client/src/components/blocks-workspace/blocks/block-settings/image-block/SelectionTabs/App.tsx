@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { upload, usePixel } from "@semoss/sdk/react";
-import { FileDropzone, toast } from "@semoss/ui/next";
+import { FileDropzone } from "@semoss/ui/file-dropzone";
+import { toast } from "@semoss/ui/toast";
 import { getImageFiles, imageExtensions } from "../utils";
-import SelectedItem from "./SelectedItem";
-import SelectImage from "./SelectImage";
+import { SelectedItem } from "./SelectedItem";
+import { SelectImage } from "./SelectImage";
 
 export const AppTab = ({ data, setData, appId, insightId }) => {
 	const [isLoading, setIsLoading] = useState(false);
@@ -21,12 +22,15 @@ export const AppTab = ({ data, setData, appId, insightId }) => {
 			uploadRes = await upload(file, insightId, appId, "version/assets/");
 			setData("title", "");
 			setData("src", uploadRes[0]);
-			toast.success("Image uploaded successfully");
+			toast.add({
+				title: "Image uploaded successfully",
+				type: "success",
+			});
 			if (!uploadRes) {
 				throw new Error("Error missing uploading image");
 			}
 		} catch (e) {
-			toast.error("Error uploading image");
+			toast.add({ title: "Error uploading image", type: "error" });
 			console.error(e);
 		} finally {
 			setIsLoading(false);

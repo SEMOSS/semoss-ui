@@ -1,26 +1,27 @@
 import { BookOpen, Search, Sparkles, Wrench } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { MCPConfig } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Alert,
-	AlertDescription,
-	Badge,
-	Button,
-	Checkbox,
-	cn,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-	P,
-	Spinner,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/input-group";
+import { Spinner } from "@semoss/ui/spinner";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { useAgentResources } from "../api/use-agent-resources";
 
 interface CapabilityPickerBaseProps {
@@ -306,8 +307,8 @@ export function CapabilityPicker({
 					{selectedCount} selected
 				</output>
 				{presentation === "dialog" ? (
-					<DialogClose asChild>
-						<Button type="button">Done</Button>
+					<DialogClose render={<Button type="button" />}>
+						Done
 					</DialogClose>
 				) : (
 					<Button type="button" onClick={onDone}>

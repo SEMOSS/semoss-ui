@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/next";
+import { z } from "@semoss/ui/form";
 import type { ConversationMessage } from "@/features/messages/types/message";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 

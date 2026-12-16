@@ -1,24 +1,24 @@
 import { SearchIcon } from "lucide-react";
 import React, { Suspense, useEffect, useState } from "react";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Command,
 	CommandEmpty,
 	CommandInput,
 	CommandList,
 	CommandSeparator,
-	cn,
+} from "@semoss/ui/command";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useDebouncedValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { cn } from "@semoss/ui/utils";
 import { PlatformSearchApp } from "./platform-search-app";
 import { PlatformSearchEngine } from "./platform-search-engine";
 
@@ -89,27 +89,29 @@ export const PlatformSearch = () => {
 
 	return (
 		<>
-			<Tooltip disableHoverableContent={false}>
-				<TooltipTrigger asChild>
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label="Search"
-						className="text-muted-foreground"
-						onClick={() => setOpen(true)}
-					>
-						<SearchIcon />
-					</Button>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon"
+							aria-label="Search"
+							className="text-muted-foreground"
+							onClick={() => setOpen(true)}
+						/>
+					}
+				>
+					<SearchIcon />
 				</TooltipTrigger>
 				<TooltipContent side="bottom">Search</TooltipContent>
 			</Tooltip>
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogContent
-					className="overflow-hidden p-0 sm:max-w-2xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:rounded-md [&>[data-slot=dialog-close]]:bg-background/95 [&>[data-slot=dialog-close]]:p-1"
+					className="[&>[data-slot=dialog-close]]:bg-background/95 overflow-hidden p-0 sm:max-w-2xl [&>[data-slot=dialog-close]]:z-20 [&>[data-slot=dialog-close]]:rounded-md [&>[data-slot=dialog-close]]:p-1"
 					showCloseButton={true}
 				>
 					<DialogHeader className="sr-only">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							Command
 						</DialogTitle>
 						<DialogDescription>
@@ -117,36 +119,36 @@ export const PlatformSearch = () => {
 						</DialogDescription>
 					</DialogHeader>
 					<Command
-						className="bg-background **:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-1 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2.5 [&_[cmdk-item]_svg]:h-4.5 [&_[cmdk-item]_svg]:w-4.5 [&_[data-slot=command-input-wrapper]]:mx-3 [&_[data-slot=command-input-wrapper]]:my-3 [&_[data-slot=command-input-wrapper]]:rounded-md [&_[data-slot=command-input-wrapper]]:border [&_[data-slot=command-input-wrapper]]:border-border [&_[data-slot=command-input-wrapper]]:border-b [&_[data-slot=command-input-wrapper]]:bg-background [&_[data-slot=command-input-wrapper]]:shadow-sm"
+						className="bg-background [&_[cmdk-group-heading]]:text-muted-foreground [&_[data-slot=command-input-wrapper]]:border-border [&_[data-slot=command-input-wrapper]]:bg-background **:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-1 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2.5 [&_[cmdk-item]_svg]:h-4.5 [&_[cmdk-item]_svg]:w-4.5 [&_[data-slot=command-input-wrapper]]:mx-3 [&_[data-slot=command-input-wrapper]]:my-3 [&_[data-slot=command-input-wrapper]]:rounded-md [&_[data-slot=command-input-wrapper]]:border [&_[data-slot=command-input-wrapper]]:border-b [&_[data-slot=command-input-wrapper]]:shadow-sm"
 						shouldFilter={false}
 					>
-						<div className="border-b bg-muted/20 p-3 pr-14">
+						<div className="bg-muted/20 border-b p-3 pr-14">
 							<div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-9">
 								<Badge
 									variant={isAll ? "default" : "outline"}
 									className={cn(
-										"h-8 w-full cursor-pointer justify-center rounded-md border-border text-[11px] transition-colors",
+										"border-border h-8 w-full cursor-pointer justify-center rounded-md text-xs transition-colors",
 										!isAll &&
 											"bg-background hover:bg-accent",
 										isAll && "shadow-sm",
 									)}
-									asChild
+									render={
+										<button
+											type="button"
+											onClick={() => {
+												const updated = !isAll;
+
+												// if selected, clear existing categories
+												if (updated) {
+													setSelectedCategories({});
+												}
+
+												setIsAll(updated);
+											}}
+										/>
+									}
 								>
-									<button
-										type="button"
-										onClick={() => {
-											const updated = !isAll;
-
-											// if selected, clear existing categories
-											if (updated) {
-												setSelectedCategories({});
-											}
-
-											setIsAll(updated);
-										}}
-									>
-										All
-									</button>
+									All
 								</Badge>
 
 								{CATEGORIES.map((c) => {
@@ -162,55 +164,56 @@ export const PlatformSearch = () => {
 													: "outline"
 											}
 											className={cn(
-												"h-8 w-full cursor-pointer justify-center rounded-md border-border text-[11px] transition-colors",
+												"border-border h-8 w-full cursor-pointer justify-center rounded-md text-xs transition-colors",
 												!isSelected &&
 													"bg-background hover:bg-accent",
 												isSelected && "shadow-sm",
 											)}
-											asChild
-										>
-											<button
-												type="button"
-												onClick={() => {
-													// if it is already selected, unselect it and check if all should be set
-													if (isSelected) {
-														setSelectedCategories(
-															(prev) => {
-																const updated =
-																	{
-																		...prev,
-																	};
-																delete updated[
-																	c.type
-																];
+											render={
+												<button
+													type="button"
+													onClick={() => {
+														// if it is already selected, unselect it and check if all should be set
+														if (isSelected) {
+															setSelectedCategories(
+																(prev) => {
+																	const updated =
+																		{
+																			...prev,
+																		};
+																	delete updated[
+																		c.type
+																	];
 
-																// if there is nothing selected, select everything
-																if (
-																	Object.keys(
-																		updated,
-																	).length ===
-																	0
-																) {
-																	setIsAll(
-																		true,
-																	);
-																}
-																return updated;
-															},
-														);
-													} else {
-														setSelectedCategories(
-															(prev) => ({
-																...prev,
-																[c.type]: true,
-															}),
-														);
-														setIsAll(false);
-													}
-												}}
-											>
-												{c.name}
-											</button>
+																	// if there is nothing selected, select everything
+																	if (
+																		Object.keys(
+																			updated,
+																		)
+																			.length ===
+																		0
+																	) {
+																		setIsAll(
+																			true,
+																		);
+																	}
+																	return updated;
+																},
+															);
+														} else {
+															setSelectedCategories(
+																(prev) => ({
+																	...prev,
+																	[c.type]: true,
+																}),
+															);
+															setIsAll(false);
+														}
+													}}
+												/>
+											}
+										>
+											{c.name}
 										</Badge>
 									);
 								})}

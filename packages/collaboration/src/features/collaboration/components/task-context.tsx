@@ -8,7 +8,12 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, Input, P, Progress, Small, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Progress } from "@semoss/ui/progress";
+import { toast } from "@semoss/ui/toast";
+import { P, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { OutlookIcon, TeamsIcon } from "@/components/common/app-icons";
 import { pixel } from "@/lib/pixel";
 import { threadPath } from "@/lib/workspace-paths";
@@ -244,27 +249,26 @@ export function useTaskContext(key: {
 							change.status === "done" ||
 							change.status === "dropped"
 						)
-							toast(
-								change.status === "done"
-									? "Work item marked done."
-									: "Work item dropped.",
-								{
-									action: {
-										label: "Undo",
-										onClick: () =>
-											save(
-												"item",
-												updateWorkItem(
-													actions,
-													openTaskId,
-													{
-														status: "active",
-													},
-												),
+							toast.add({
+								title:
+									change.status === "done"
+										? "Work item marked done."
+										: "Work item dropped.",
+								actionProps: {
+									children: "Undo",
+									onClick: () =>
+										save(
+											"item",
+											updateWorkItem(
+												actions,
+												openTaskId,
+												{
+													status: "active",
+												},
 											),
-									},
+										),
 								},
-							);
+							});
 					},
 				);
 			},
@@ -291,7 +295,7 @@ function Section({
 			<div className="flex items-center gap-2">
 				<Small className={headingClassName}>{title}</Small>
 				{count ? (
-					<span className="rounded-full bg-muted px-1.5 font-medium text-muted-foreground text-xs tabular-nums">
+					<span className="bg-muted text-muted-foreground rounded-full px-1.5 text-xs font-medium tabular-nums">
 						{count}
 					</span>
 				) : null}
@@ -314,7 +318,7 @@ function StepList({
 }) {
 	const { state: session } = useCollaborationSession();
 	return (
-		<ul className="divide-y divide-border overflow-hidden rounded-lg border bg-background">
+		<ul className="divide-border bg-background divide-y overflow-hidden rounded-lg border">
 			{steps.map((s) => (
 				<TaskStepRow
 					key={s.id}
@@ -379,7 +383,7 @@ export function TaskContextView({
 			{showTitle || total ? (
 				<div className="space-y-2">
 					{showTitle ? (
-						<Small className="block break-words font-display font-semibold text-base">
+						<Small className="font-display block text-base font-semibold break-words">
 							{task.title}
 						</Small>
 					) : null}
@@ -390,7 +394,7 @@ export function TaskContextView({
 								aria-label={`${done.length} of ${total} steps done`}
 								className="h-1.5 flex-1"
 							/>
-							<Small className="shrink-0 text-muted-foreground text-xs tabular-nums">
+							<Small className="text-muted-foreground shrink-0 text-xs tabular-nums">
 								{done.length} of {total} done
 							</Small>
 						</div>
@@ -468,23 +472,23 @@ export function TaskContextView({
 								"group flex w-full items-center gap-3 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
 							const body = (
 								<>
-									<span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
+									<span className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
 										<Icon
 											aria-hidden="true"
-											className="size-3.5 text-muted-foreground"
+											className="text-muted-foreground size-3.5"
 										/>
 									</span>
 									<span className="min-w-0 flex-1">
 										<span className="block truncate">
 											{t.subject}
 										</span>
-										<span className="block text-muted-foreground text-xs">
+										<span className="text-muted-foreground block text-xs">
 											{isTeams ? "Teams chat" : "Email"}
 										</span>
 									</span>
 									<ChevronRight
 										aria-hidden="true"
-										className="size-4 shrink-0 text-muted-foreground/60 group-hover:text-muted-foreground"
+										className="text-muted-foreground/60 group-hover:text-muted-foreground size-4 shrink-0"
 									/>
 								</>
 							);
@@ -516,11 +520,11 @@ export function TaskContextView({
 			) : null}
 			{task.timeline.length ? (
 				<Section title="Recent updates">
-					<ol className="relative space-y-3 pl-4 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3px] before:w-px before:bg-border">
+					<ol className="before:bg-border relative space-y-3 pl-4 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3px] before:w-px">
 						{task.timeline.map((u) => (
 							<li
 								key={u.id}
-								className="before:-left-4 relative break-words text-muted-foreground text-sm before:absolute before:top-1.5 before:size-[7px] before:rounded-full before:border before:border-border before:bg-background"
+								className="text-muted-foreground before:border-border before:bg-background relative text-sm break-words before:absolute before:top-1.5 before:-left-4 before:size-[7px] before:rounded-full before:border"
 							>
 								{u.text}
 							</li>
@@ -534,7 +538,7 @@ export function TaskContextView({
 						type="button"
 						aria-expanded={showRemoved}
 						onClick={() => setShowRemoved((v) => !v)}
-						className="flex items-center gap-2 rounded-sm text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+						className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-2 rounded-sm text-sm focus-visible:outline-2"
 					>
 						<ChevronRight
 							aria-hidden="true"
@@ -546,18 +550,18 @@ export function TaskContextView({
 						Removed steps ({removed.length})
 					</button>
 					{showRemoved ? (
-						<ul className="mt-2 divide-y divide-border overflow-hidden rounded-lg border bg-background">
+						<ul className="divide-border bg-background mt-2 divide-y overflow-hidden rounded-lg border">
 							{removed.map((s) => (
 								<li
 									key={s.id}
 									className="flex items-start gap-2.5 px-3 py-2 text-sm"
 								>
 									<div className="min-w-0 flex-1">
-										<span className="break-words text-muted-foreground line-through decoration-muted-foreground/40">
+										<span className="text-muted-foreground decoration-muted-foreground/40 break-words line-through">
 											{s.text}
 										</span>
 										{s.note === "not mine" ? (
-											<span className="mt-1 block text-muted-foreground text-xs">
+											<span className="text-muted-foreground mt-1 block text-xs">
 												Set aside: not mine
 											</span>
 										) : null}

@@ -4,6 +4,7 @@ import {
 	fireEvent,
 	render,
 	screen,
+	waitFor,
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +12,7 @@ import { useState } from "react";
 import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
 import { CollaborationSessionProvider } from "../state/collaboration-session.context";
 import { CollaborationNavigation } from "./collaboration-navigation";
@@ -92,19 +93,20 @@ vi.mock("@semoss/sdk/react", async (importOriginal) => ({
 	useInsight: () => insight,
 }));
 
-/** Exercise the controlled navigation contract without involving persistence. */
+/** Exercise the controlled drawer contract without involving persistence; it starts pinned. */
 function NavigationFixture({ onNavigate }: { onNavigate?: () => void }) {
-	const [isCollapsed, setIsCollapsed] = useState(false);
+	const [pinned, setPinned] = useState(true);
+	const [open, setOpen] = useState(false);
 	return (
 		<>
-			<Button
-				type="button"
-				onClick={() => setIsCollapsed((current) => !current)}
-			>
-				Toggle navigation fixture
+			<Button type="button" onClick={() => setOpen(true)}>
+				Open navigation fixture
 			</Button>
 			<CollaborationNavigation
-				isCollapsed={isCollapsed}
+				pinned={pinned}
+				open={open}
+				onOpenChange={setOpen}
+				onPinnedChange={setPinned}
 				onNavigate={onNavigate}
 			/>
 		</>
@@ -168,17 +170,15 @@ describe("CollaborationNavigation", () => {
 		state.memories = [];
 		renderNavigation("/", state);
 
+		// the shared brand: the SEMOSS mark and the app's name, leading home
 		const home = screen.getByRole("link", { name: "Collaboration" });
-		expect(home).toHaveTextContent(/^D\.Work$/);
-		expect(within(home).getByText(".")).toBeVisible();
+		expect(home).toHaveTextContent(/^Collaboration$/);
+		expect(home.querySelector("img")).not.toBeNull();
 		expect(home).toHaveAttribute("href", "/");
 		expect(screen.queryByRole("link", { name: "Today" })).toBeNull();
-		expect(screen.queryByText("Collaboration")).toBeNull();
 		expect(
-			screen.queryByRole("button", {
-				name: /(?:Collapse|Expand) navigation/,
-			}),
-		).not.toBeInTheDocument();
+			screen.getByRole("button", { name: "Unpin navigation" }),
+		).toHaveAttribute("aria-pressed", "true");
 		expect(mainControls()).toEqual([
 			"Digital Twin",
 			"Personas",
@@ -219,9 +219,10 @@ describe("CollaborationNavigation", () => {
 		renderNavigation("/");
 
 		expect(
-			within(screen.getByRole("link", { name: "Personas" })).getByText(
-				"5",
-			),
+			within(
+				screen.getByRole("link", { name: "Personas" })
+					.parentElement as HTMLElement,
+			).getByText("5"),
 		).toBeVisible();
 		expect(screen.queryByText(/^0$/)).not.toBeInTheDocument();
 		cleanup();
@@ -242,9 +243,10 @@ describe("CollaborationNavigation", () => {
 		const { user } = renderNavigation("/");
 
 		expect(
-			within(screen.getByRole("link", { name: "Routines" })).getByText(
-				"2",
-			),
+			within(
+				screen.getByRole("link", { name: "Routines" })
+					.parentElement as HTMLElement,
+			).getByText("2"),
 		).toBeVisible();
 		const group = screen.getByRole("button", { name: "Productivity" });
 		expect(group).toHaveTextContent(/^Productivity$/);
@@ -257,15 +259,6 @@ describe("CollaborationNavigation", () => {
 		);
 		await user.click(group);
 		expect(group).toHaveAccessibleName("Productivity");
-
-		// the rail draws no number, so the icon's tooltip carries it
-		await user.click(
-			screen.getByRole("button", { name: "Toggle navigation fixture" }),
-		);
-		await user.hover(screen.getByRole("link", { name: "Routines" }));
-		expect(await screen.findByRole("tooltip")).toHaveTextContent(
-			"Routines · 2",
-		);
 	});
 
 	it("says nothing on Routines or Productivity once every routine shared with them is added", async () => {
@@ -324,7 +317,7 @@ describe("CollaborationNavigation", () => {
 		).not.toHaveAttribute("aria-current");
 	});
 
-	it("lists the routines that ran last under Routines and keeps them mounted in the collapsed rail", async () => {
+	it("lists the routines that ran last under Routines, ahead of Chats", async () => {
 		insight.routines = [
 			{
 				routineId: "inbox-daily-brief",
@@ -360,22 +353,12 @@ describe("CollaborationNavigation", () => {
 		).toBeTruthy();
 		await user.click(
 			within(recent).getByRole("link", {
-				name: "Inbox daily brief agent",
+				name: /^Inbox daily brief agent/,
 			}),
 		);
 		expect(router.state.location.pathname).toBe("/routines");
 		expect(router.state.location.search).toBe("?routine=inbox-daily-brief");
 		expect(onNavigate).toHaveBeenCalledOnce();
-		const toggle = screen.getByRole("button", {
-			name: "Toggle navigation fixture",
-		});
-		await user.click(toggle);
-		expect(recent.closest(".hidden")).not.toBeNull();
-		await user.click(toggle);
-		expect(screen.getByRole("list", { name: "Recent routines" })).toBe(
-			recent,
-		);
-		expect(recent.closest(".hidden")).toBeNull();
 	});
 
 	it("keeps the recent runs and Chats folded until the person opens each, and reads the runs meanwhile", async () => {
@@ -460,100 +443,78 @@ describe("CollaborationNavigation", () => {
 		expect(chats.closest(".hidden")).toBeNull();
 	});
 
-	it("opens Personas and keeps one icon per destination, with no group, in the collapsed rail", async () => {
+	it("opens Personas and marks it current", async () => {
 		const { user, router, onNavigate } = renderNavigation();
 		await user.click(screen.getByRole("link", { name: "Personas" }));
 		expect(router.state.location.pathname).toBe("/twins");
 		expect(onNavigate).toHaveBeenCalledOnce();
-
-		await user.click(
-			screen.getByRole("button", { name: "Toggle navigation fixture" }),
-		);
-		expect(mainControls()).toEqual([
-			"Digital Twin",
-			"Personas",
-			"Work",
-			"Topics",
-			"Routines",
-		]);
 		expect(screen.getByRole("link", { name: "Personas" })).toHaveAttribute(
 			"aria-current",
 			"page",
 		);
 	});
 
-	it("opens Digital Twin by keyboard from the sidebar, and from the collapsed rail", async () => {
+	it("opens Digital Twin by keyboard from the drawer", async () => {
 		const { user, router, onNavigate } = renderNavigation();
 		act(() => screen.getByRole("link", { name: "Digital Twin" }).focus());
 		await user.keyboard("{Enter}");
 		expect(router.state.location.pathname).toBe("/persona");
 		expect(onNavigate).toHaveBeenCalledOnce();
-		await act(() => router.navigate("/"));
+		expect(
+			screen.getByRole("link", { name: "Digital Twin" }),
+		).toHaveAttribute("aria-current", "page");
+	});
 
-		await user.click(
-			screen.getByRole("button", { name: "Toggle navigation fixture" }),
+	it("unpins into an overlay drawer that holds the same navigation and footer", async () => {
+		const { user } = renderNavigation();
+		expect(screen.getByTestId("sidebar-pinned")).toContainElement(
+			screen.getByRole("navigation", { name: "Main" }),
 		);
-		// the rail draws no label, so the link is still named
-		const twin = screen.getByRole("link", { name: "Digital Twin" });
-		expect(twin).not.toHaveTextContent("Digital Twin");
-		await user.click(twin);
-		expect(router.state.location.pathname).toBe("/persona");
-		expect(twin).toHaveAttribute("aria-current", "page");
+		await user.click(
+			screen.getByRole("button", { name: "Unpin navigation" }),
+		);
+		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("navigation", { name: "Main" }),
+		).not.toBeInTheDocument();
+		await user.click(
+			screen.getByRole("button", { name: "Open navigation fixture" }),
+		);
+		const drawer = await screen.findByRole("dialog", {
+			name: "Navigation",
+		});
+		expect(
+			within(drawer).getByRole("navigation", { name: "Main" }),
+		).toBeVisible();
+		expect(
+			within(drawer).getByRole("link", { name: "Settings" }),
+		).toBeVisible();
+		expect(
+			within(drawer).getByRole("button", { name: /Account menu for/ }),
+		).toBeVisible();
+		await user.click(
+			within(drawer).getByRole("button", { name: "Pin navigation" }),
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId("sidebar-pinned")).toBeInTheDocument(),
+		);
 	});
 
-	it("preserves the mounted session scroller, its position, and selection when collapsed", async () => {
-		const { user } = renderNavigation("/thread/room%3Aroom-one");
-		await user.click(screen.getByRole("button", { name: "Chats" }));
-		const session = screen.getByRole("button", {
-			name: "Pricing conversation",
-		});
-		const list = screen.getByRole("navigation", { name: "Chats" });
-		const scroller = list.parentElement;
-		if (!scroller) throw new Error("Sessions must have a scroll container");
-		scroller.scrollTop = 180;
-		fireEvent.scroll(scroller);
-		expect(session).toHaveAttribute("aria-current", "page");
-		const collapse = screen.getByRole("button", {
-			name: "Toggle navigation fixture",
-		});
-		act(() => collapse.focus());
-		await user.keyboard("{Enter}");
-		expect(
-			screen.getByRole("link", { name: "Settings" }),
-		).not.toHaveTextContent("Settings");
-		expect(session).toBeInTheDocument();
-		expect(scroller.scrollTop).toBe(180);
-		await user.keyboard("{Enter}");
-		expect(
-			screen.getByRole("button", { name: "Pricing conversation" }),
-		).toBe(session);
-		expect(screen.getByRole("navigation", { name: "Chats" })).toBe(list);
-		expect(scroller.scrollTop).toBe(180);
-		expect(session).toHaveAttribute("aria-current", "page");
-	});
-
-	it("keeps every rail action named and supplies discoverable tooltips", async () => {
+	it("closes the overlay drawer when the pointer leaves it", async () => {
 		const { user } = renderNavigation();
 		await user.click(
-			screen.getByRole("button", { name: "Toggle navigation fixture" }),
+			screen.getByRole("button", { name: "Unpin navigation" }),
 		);
-		const home = screen.getByRole("link", { name: "Collaboration" });
-		expect(home).toHaveTextContent(/^$/);
-		const controls = [
-			home,
-			screen.getByRole("link", { name: "Digital Twin" }),
-			screen.getByRole("link", { name: "Personas" }),
-			screen.getByRole("link", { name: "Routines" }),
-			screen.getByRole("link", { name: "Settings" }),
-			screen.getByRole("button", { name: /Account menu for/ }),
-		];
-		for (const control of controls) {
-			expect(control).toBeVisible();
-			await user.hover(control);
-			expect(await screen.findByRole("tooltip")).toHaveTextContent(/\S/);
-			await user.keyboard("{Escape}");
-			await user.unhover(control);
-		}
+		await user.click(
+			screen.getByRole("button", { name: "Open navigation fixture" }),
+		);
+		await screen.findByRole("dialog", { name: "Navigation" });
+		fireEvent.mouseLeave(screen.getByTestId("sidebar"));
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("dialog", { name: "Navigation" }),
+			).not.toBeInTheDocument(),
+		);
 	});
 
 	it("keeps Settings and account in the sidebar while leaving Search in the header", async () => {
@@ -566,19 +527,15 @@ describe("CollaborationNavigation", () => {
 		const account = screen.getByRole("button", {
 			name: /Account menu for/,
 		});
-		expect(account).toBeVisible();
-		await user.click(
-			screen.getByRole("button", { name: "Toggle navigation fixture" }),
-		);
-		expect(screen.getByRole("button", { name: /Account menu for/ })).toBe(
-			account,
-		);
-		// the rail remounts Settings with a fresh tooltip when it collapses
-		await user.click(screen.getByRole("link", { name: "Settings" }));
+		// the account row shows the person's full name
+		expect(account).toHaveTextContent(/\S+ \S+/);
+		await user.click(settings);
 		expect(onNavigate).toHaveBeenCalledOnce();
 		expect(router.state.location.pathname).toBe("/settings");
 		await user.click(account);
-		await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+		await user.click(
+			await screen.findByRole("menuitem", { name: "Settings" }),
+		);
 		expect(onNavigate).toHaveBeenCalledTimes(2);
 	});
 
@@ -602,7 +559,8 @@ describe("CollaborationNavigation", () => {
 		).not.toBeInTheDocument();
 		expect(
 			within(
-				within(main).getByRole("link", { name: "Personas" }),
+				within(main).getByRole("link", { name: "Personas" })
+					.parentElement as HTMLElement,
 			).getByText("1"),
 		).toBeVisible();
 	});

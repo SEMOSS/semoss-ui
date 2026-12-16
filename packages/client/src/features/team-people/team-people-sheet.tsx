@@ -1,13 +1,13 @@
 import { Trash2 } from "lucide-react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetFooter,
 	SheetHeader,
 	SheetTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/sheet";
 import type { GroupAccessTarget, GroupKey } from "@/api/teams";
 import { useGroupManagers } from "@/features/group-managers/use-group-managers";
 import { TEAM_RESOURCE_NOUNS } from "@/features/team-resource-access/team-resource-nouns";
@@ -62,7 +62,7 @@ export const TeamPeopleSheet = ({
 			<SheetContent className="w-full overflow-y-auto sm:max-w-lg">
 				<SheetHeader>
 					<div className="flex flex-wrap items-center gap-2 pe-8">
-						<SheetTitle className="wrap-break-word min-w-0">
+						<SheetTitle className="min-w-0 wrap-break-word">
 							{team?.id}
 						</SheetTitle>
 						{team ? <TeamTypeBadge type={team.type} /> : null}

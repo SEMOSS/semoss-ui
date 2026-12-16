@@ -1,35 +1,38 @@
 import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useBlocks } from "@semoss/renderer";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
 import {
-	Badge,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
+} from "@semoss/ui/collapsible";
+import {
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Label,
-	RadioGroup,
-	RadioGroupItem,
+} from "@semoss/ui/dialog";
+import { Label } from "@semoss/ui/label";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+} from "@semoss/ui/select";
+import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 
 interface DependencyPromptModalProps {
 	open: boolean;
@@ -144,7 +147,7 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 			>
 				<DialogHeader className="space-y-0 border-b px-6 py-4">
 					<div className="flex items-center justify-between">
-						<DialogTitle className="font-medium text-base leading-6">
+						<DialogTitle className="text-base leading-6 font-medium">
 							{cosmetics.title}
 						</DialogTitle>
 					</div>
@@ -152,8 +155,8 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 
 				<div className="px-6 py-4">
 					{/* Warning Alert */}
-					<div className="mb-4 flex items-start gap-2 rounded border border-warning/30 bg-warning/10 p-3">
-						<AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
+					<div className="border-warning/30 bg-warning/10 mb-4 flex items-start gap-2 rounded border p-3">
+						<AlertTriangle className="text-warning mt-0.5 h-4 w-4 flex-shrink-0" />
 						<p className="text-foreground text-sm leading-relaxed">
 							{cosmetics.desc}
 						</p>
@@ -166,13 +169,13 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 						className="mb-4"
 					>
 						<CollapsibleTrigger className="flex w-full items-center justify-between py-2 hover:no-underline">
-							<p className="font-normal text-muted-foreground text-sm">
+							<p className="text-muted-foreground text-sm font-normal">
 								{`This ${type.toLowerCase()} is used in :`}
 							</p>
 							{isUsageExpanded ? (
-								<ChevronUp className="h-4 w-4 text-muted-foreground" />
+								<ChevronUp className="text-muted-foreground h-4 w-4" />
 							) : (
-								<ChevronDown className="h-4 w-4 text-muted-foreground" />
+								<ChevronDown className="text-muted-foreground h-4 w-4" />
 							)}
 						</CollapsibleTrigger>
 						<CollapsibleContent>
@@ -184,7 +187,7 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 									<Badge
 										key={usage}
 										variant="outline"
-										className="border-border bg-card font-normal text-card-foreground text-xs hover:bg-card"
+										className="border-border bg-card text-card-foreground hover:bg-card text-xs font-normal"
 										data-testid={`delete-${type.toLowerCase()}-modal-usage-${usage}`}
 									>
 										{usage}
@@ -197,7 +200,7 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 					{/* Conditional Replace Options Section */}
 					{showReplaceOptions && onReplace && (
 						<div className="mb-4">
-							<p className="mb-3 font-normal text-muted-foreground text-sm">
+							<p className="text-muted-foreground mb-3 text-sm font-normal">
 								You can replace the links below before
 								continuing.
 							</p>
@@ -215,7 +218,7 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 									/>
 									<Label
 										htmlFor={replaceAllId}
-										className="cursor-pointer font-normal text-foreground text-sm"
+										className="text-foreground cursor-pointer text-sm font-normal"
 									>
 										Replace all
 									</Label>
@@ -228,7 +231,7 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 									/>
 									<Label
 										htmlFor={replaceIndividualId}
-										className="cursor-pointer font-normal text-foreground text-sm"
+										className="text-foreground cursor-pointer text-sm font-normal"
 									>
 										Replace individual
 									</Label>
@@ -244,12 +247,24 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 							<div className="mt-4 space-y-3">
 								<Label
 									htmlFor={selectAllId}
-									className="block font-normal text-muted-foreground text-sm"
+									className="text-muted-foreground block text-sm font-normal"
 								>
 									Replace With
 								</Label>
-								<div className="w-full rounded-md border border-border bg-card">
+								<div className="border-border bg-card w-full rounded-md border">
 									<Select
+										items={[
+											{
+												value: "none",
+												label: "No options available",
+											},
+											...replacementOptions.map(
+												(option) => ({
+													value: option,
+													label: option,
+												}),
+											),
+										]}
 										value={selectedReplacement}
 										onValueChange={setSelectedReplacement}
 									>
@@ -292,22 +307,22 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 						onReplace &&
 						replaceOption === "replaceIndividual" && (
 							<div className="mt-4 space-y-3">
-								<div className="max-h-[256px] overflow-hidden overflow-y-auto rounded-md border border-border">
+								<div className="border-border max-h-[256px] overflow-hidden overflow-y-auto rounded-md border">
 									<Table className="table-fixed">
 										<colgroup>
 											<col style={{ width: "30%" }} />
 											<col style={{ width: "30%" }} />
 											<col style={{ width: "40%" }} />
 										</colgroup>
-										<TableHeader className="sticky top-0 z-10 bg-muted">
+										<TableHeader className="bg-muted sticky top-0 z-10">
 											<TableRow className="border-border border-b">
-												<TableHead className="px-4 py-3 text-left font-medium text-muted-foreground text-sm">
+												<TableHead className="text-muted-foreground px-4 py-3 text-left text-sm font-medium">
 													Block Type
 												</TableHead>
-												<TableHead className="px-4 py-3 text-left font-medium text-muted-foreground text-sm">
+												<TableHead className="text-muted-foreground px-4 py-3 text-left text-sm font-medium">
 													Block ID
 												</TableHead>
-												<TableHead className="px-4 py-3 text-left font-medium text-muted-foreground text-sm">
+												<TableHead className="text-muted-foreground px-4 py-3 text-left text-sm font-medium">
 													Replace With
 												</TableHead>
 											</TableRow>
@@ -320,15 +335,29 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 														key={block.blockId}
 														className="border-border border-b"
 													>
-														<TableCell className="px-4 py-3 text-foreground text-sm">
+														<TableCell className="text-foreground px-4 py-3 text-sm">
 															{block.blockType}
 														</TableCell>
-														<TableCell className="px-4 py-3 text-foreground text-sm">
+														<TableCell className="text-foreground px-4 py-3 text-sm">
 															{block.blockId}
 														</TableCell>
 														<TableCell className="px-4 py-3">
 															<div className="flex w-full">
 																<Select
+																	items={[
+																		{
+																			value: "none",
+																			label: "No options available",
+																		},
+																		...replacementOptions.map(
+																			(
+																				option,
+																			) => ({
+																				value: option,
+																				label: option,
+																			}),
+																		),
+																	]}
 																	value={
 																		individualReplacements[
 																			block
@@ -348,7 +377,7 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 																		id={
 																			selectId
 																		}
-																		className="w-full min-w-0 border-border"
+																		className="border-border w-full min-w-0"
 																		data-testid={`delete-${type.toLowerCase()}-modal-replacement-${block.blockId}`}
 																	>
 																		<SelectValue placeholder="Select" />
@@ -411,25 +440,27 @@ export const DependencyPromptModal = (props: DependencyPromptModalProps) => {
 					</Button>
 					<div className="flex gap-2">
 						{showReplaceOptions && onReplace && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
-									<span
-										className="inline-flex"
-										tabIndex={
-											isReplaceAndDeleteDisabled()
-												? 0
-												: undefined
-										}
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<span
+											className="inline-flex"
+											tabIndex={
+												isReplaceAndDeleteDisabled()
+													? 0
+													: undefined
+											}
+										/>
+									}
+								>
+									<Button
+										onClick={handleReplaceAndDelete}
+										disabled={isReplaceAndDeleteDisabled()}
+										className="bg-primary text-primary-foreground hover:bg-primary/90"
+										data-testid={`delete-${type.toLocaleLowerCase()}-modal-replace-and-delete`}
 									>
-										<Button
-											onClick={handleReplaceAndDelete}
-											disabled={isReplaceAndDeleteDisabled()}
-											className="bg-primary text-primary-foreground hover:bg-primary/90"
-											data-testid={`delete-${type.toLocaleLowerCase()}-modal-replace-and-delete`}
-										>
-											Replace and Delete
-										</Button>
-									</span>
+										Replace and Delete
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent
 									sideOffset={4}

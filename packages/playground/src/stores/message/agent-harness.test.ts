@@ -5,7 +5,7 @@ import {
 	AgentStore,
 } from "@semoss/sdk";
 import { runPixel } from "@semoss/sdk/react";
-import type { ThemeMap } from "@semoss/shared";
+import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { RoomStore } from "../room/room.store";
 import { reconnectAgentRun } from "./agent-harness";
 import { ResponseMessageStore } from "./response-message.store";
@@ -46,7 +46,7 @@ const pixelsSucceed = (outputs: unknown[]) =>
 /** An agent room with a model, ready to send a message. */
 const createAgentRoom = async () => {
 	const room = new RoomStore({
-		theme: {} as ThemeMap["playground"],
+		theme: DEFAULT_PLATFORM_THEME.playground,
 		roomId: "agent-test",
 		insightId: "insight-test",
 		panelComponents: {},

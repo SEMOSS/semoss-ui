@@ -1,38 +1,44 @@
-import { ChevronRight, UploadIcon, X } from "lucide-react";
+import { ChevronRight, UploadIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { useTranslation } from "@semoss/i18n";
 import { getResourceNameError } from "@semoss/sdk";
 import { runPixel } from "@semoss/sdk/react";
 import {
-	Badge,
+	ImportActions,
+	ImportField,
+	ImportGrid,
+	ImportGridItem,
+	ImportHeader,
+	ImportSection,
+	ImportTagsField,
+} from "@semoss/shared";
+import {
 	Breadcrumb,
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	Field,
-	FieldError,
-	FieldLabel,
-	H4,
-	Input,
-	Muted,
-	P,
-	Progress,
-	Separator,
-	Textarea,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Input } from "@semoss/ui/input";
+import { Progress } from "@semoss/ui/progress";
+import { Textarea } from "@semoss/ui/textarea";
+import { toast } from "@semoss/ui/toast";
 import { UploadProjectDialog } from "@/components/project";
 import { NavbarHeader, NavbarLeft } from "@/components/shared";
 
+/**
+ * New Notebook: create a notebook from its name, description and tags, or
+ * upload one, then open it in its editor.
+ */
 export const CreateNotebookPage = () => {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [isUploadOpen, setIsUploadOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
 	const [hasTriedCreate, setHasTriedCreate] = useState(false);
-	const [tagInput, setTagInput] = useState("");
 	const [form, setForm] = useState<{
 		name: string;
 		description: string;
@@ -83,7 +89,10 @@ export const CreateNotebookPage = () => {
 
 				const operationType = metaReturn[0].operationType[0];
 				if (operationType.indexOf("ERROR") > -1) {
-					toast.error(String(metaReturn[0].output));
+					toast.add({
+						title: String(metaReturn[0].output),
+						type: "error",
+					});
 					return;
 				}
 			}
@@ -91,7 +100,10 @@ export const CreateNotebookPage = () => {
 			navigateNotebook(appId);
 		} catch (e) {
 			console.error(e);
-			toast.error((e as Error).message || "Error creating notebook");
+			toast.add({
+				title: (e as Error).message || "Error creating notebook",
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -104,8 +116,8 @@ export const CreateNotebookPage = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="../">Notebook Catalog</Link>
+							<BreadcrumbLink render={<Link to="../" />}>
+								Notebook Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -117,170 +129,105 @@ export const CreateNotebookPage = () => {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</NavbarLeft>
-			<div className="flex flex-col gap-1">
-				<div className="flex flex-row items-center justify-between gap-2">
-					<H4>New Notebook</H4>
-					<Button
-						variant="outline"
-						onClick={() => setIsUploadOpen(true)}
-					>
-						<UploadIcon />
-						Upload
-					</Button>
-				</div>
-				<P className="text-muted-foreground mb-3">
-					Create and manage notebooks to build reusable data
-					processing and analysis workflows. This page helps you
-					define, organize, and publish notebooks that agents can
-					leverage to perform complex computations and data tasks.
-				</P>
-				<form
-					className="my-4 w-full"
-					onSubmit={(e) => {
-						e.preventDefault();
-						if (!isValid || isLoading) return;
-						setHasTriedCreate(true);
-						if (getResourceNameError(form.name)) return;
-						onSubmit();
-					}}
-					autoComplete="off"
-				>
-					<div className="mb-4 flex flex-col gap-4">
-						<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-							<div className="flex flex-1 flex-col gap-1">
-								<H4 className="text-base font-semibold tracking-tight">
-									Details
-								</H4>
-								<Muted className="text-muted-foreground text-sm leading-6">
-									How this notebook appears in the catalog
-								</Muted>
-							</div>
-							<div className="flex flex-2 flex-col gap-3">
-								<Field data-invalid={!!nameError || undefined}>
-									<FieldLabel htmlFor={nameId}>
-										Name{" "}
-										<span className="text-destructive">
-											*
-										</span>
-									</FieldLabel>
-									<Input
-										id={nameId}
-										placeholder="My Notebook"
-										value={form.name}
-										aria-invalid={!!nameError || undefined}
-										aria-describedby={
-											nameError
-												? `${nameId}-error`
-												: undefined
-										}
-										onChange={(e) =>
-											setForm((prev) => ({
-												...prev,
-												name: e.target.value,
-											}))
-										}
-									/>
-									{nameError ? (
-										<FieldError id={`${nameId}-error`}>
-											{nameError}
-										</FieldError>
-									) : null}
-								</Field>
-								<Field>
-									<FieldLabel htmlFor={descId}>
-										Description
-									</FieldLabel>
-									<Textarea
-										id={descId}
-										placeholder="Describe what this notebook does..."
-										rows={3}
-										className="max-h-40"
-										value={form.description}
-										onChange={(e) =>
-											setForm((prev) => ({
-												...prev,
-												description: e.target.value,
-											}))
-										}
-									/>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor={tagId}>
-										Tags
-									</FieldLabel>
-									<Input
-										id={tagId}
-										placeholder="e.g., data-processing, ml (press Enter)"
-										value={tagInput}
-										onChange={(e) =>
-											setTagInput(e.target.value)
-										}
-										onKeyDown={(e) => {
-											if (e.key === "Enter") {
-												e.preventDefault();
-												const trimmed = tagInput.trim();
-												if (
-													trimmed &&
-													!form.tags.includes(trimmed)
-												) {
-													setForm((prev) => ({
-														...prev,
-														tags: [
-															...prev.tags,
-															trimmed,
-														],
-													}));
-												}
-												setTagInput("");
-											}
-										}}
-									/>
-									{form.tags.length > 0 && (
-										<div className="flex flex-wrap gap-1">
-											{form.tags.map((tag) => (
-												<Badge
-													key={tag}
-													variant="secondary"
-													className="gap-1"
-												>
-													{tag}
-													<button
-														type="button"
-														onClick={() =>
-															setForm((prev) => ({
-																...prev,
-																tags: prev.tags.filter(
-																	(t) =>
-																		t !==
-																		tag,
-																),
-															}))
-														}
-														className="hover:text-destructive"
-													>
-														<X className="size-3" />
-													</button>
-												</Badge>
-											))}
-										</div>
-									)}
-								</Field>
-							</div>
-						</div>
-						<Separator />
-					</div>
-					<div className="flex justify-end">
+			<form
+				className="flex flex-col gap-4"
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!isValid || isLoading) return;
+					setHasTriedCreate(true);
+					if (getResourceNameError(form.name)) return;
+					onSubmit();
+				}}
+				autoComplete="off"
+			>
+				<ImportHeader
+					initials="NB"
+					title={t("import.newNotebook")}
+					description={t("import.newNotebookSubtitle")}
+					action={
 						<Button
-							type="submit"
-							disabled={!isValid || isLoading}
-							className="w-full sm:w-auto"
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => setIsUploadOpen(true)}
 						>
-							Create
+							<UploadIcon />
+							{t("buttons.upload")}
 						</Button>
-					</div>
-					{isLoading && <Progress className="h-1" />}
-				</form>
-			</div>
+					}
+				/>
+				<ImportSection
+					title="Details"
+					description="How this notebook appears in the catalog."
+				>
+					<ImportGrid>
+						<ImportGridItem wide>
+							<ImportField
+								htmlFor={nameId}
+								label="Name"
+								required
+								error={nameError}
+							>
+								<Input
+									id={nameId}
+									placeholder="My Notebook"
+									value={form.name}
+									aria-invalid={!!nameError || undefined}
+									aria-describedby={
+										nameError
+											? `${nameId}-error`
+											: undefined
+									}
+									onChange={(e) =>
+										setForm((prev) => ({
+											...prev,
+											name: e.target.value,
+										}))
+									}
+								/>
+							</ImportField>
+						</ImportGridItem>
+						<ImportGridItem wide>
+							<ImportField htmlFor={descId} label="Description">
+								<Textarea
+									id={descId}
+									placeholder="Describe what this notebook does..."
+									rows={3}
+									className="max-h-40"
+									value={form.description}
+									onChange={(e) =>
+										setForm((prev) => ({
+											...prev,
+											description: e.target.value,
+										}))
+									}
+								/>
+							</ImportField>
+						</ImportGridItem>
+						<ImportGridItem wide>
+							<ImportField htmlFor={tagId} label="Tags">
+								<ImportTagsField
+									id={tagId}
+									placeholder="e.g., data-processing, ml (press Enter)"
+									value={form.tags}
+									onChange={(tags) =>
+										setForm((prev) => ({ ...prev, tags }))
+									}
+									removeLabel={(tag) =>
+										t("import.removeTag", { tag })
+									}
+								/>
+							</ImportField>
+						</ImportGridItem>
+					</ImportGrid>
+				</ImportSection>
+				<ImportActions>
+					<Button type="submit" disabled={!isValid || isLoading}>
+						{t("buttons.create")}
+					</Button>
+				</ImportActions>
+				{isLoading && <Progress value={null} className="h-1" />}
+			</form>
 			{isUploadOpen && (
 				<UploadProjectDialog
 					type="NOTEBOOK"

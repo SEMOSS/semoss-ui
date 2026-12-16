@@ -21,7 +21,7 @@ export const runPixel = async <O = unknown>(
 			| PixelRunReturn
 			| undefined;
 
-		if (!response || !response.pixelReturn || !response.pixelReturn[0]) {
+		if (!response?.pixelReturn?.[0]) {
 			return null;
 		}
 

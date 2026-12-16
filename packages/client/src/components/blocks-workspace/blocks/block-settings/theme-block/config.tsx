@@ -1,23 +1,22 @@
 import { Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	darkTheme,
-	lightTheme,
+} from "@semoss/ui/dialog";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Tabs,
-	TabsList,
-	TabsTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { darkTheme, lightTheme } from "@semoss/ui/theme";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import {
 	BaseSettingSection,
@@ -65,6 +64,10 @@ export const config: BlockSettingsConfig = {
 						};
 						return (
 							<Select
+								items={options.map((option) => ({
+									value: option.value,
+									label: option.display,
+								}))}
 								value={themeType}
 								onValueChange={(value) => {
 									onChange(value);
@@ -105,7 +108,7 @@ export const config: BlockSettingsConfig = {
 						const secondTabSet = ["warning", "info", "success"];
 						const variants = ["main", "dark", "light"];
 						return (
-							<div className="flex flex-col gap-2 rounded-xl bg-background">
+							<div className="bg-background flex flex-col gap-2 rounded-xl">
 								<Tabs
 									value={selectedFirstTab}
 									onValueChange={(value) => {
@@ -183,7 +186,7 @@ export const config: BlockSettingsConfig = {
 							"main",
 						];
 						return (
-							<div className="flex flex-col gap-2 rounded-xl bg-background">
+							<div className="bg-background flex flex-col gap-2 rounded-xl">
 								<Tabs
 									value={selectedFirstTab}
 									onValueChange={(value) => {
@@ -275,7 +278,7 @@ export const config: BlockSettingsConfig = {
 									>
 										<DialogHeader>
 											<div className="flex flex-row items-center justify-between">
-												<DialogTitle className="font-medium text-base leading-6">
+												<DialogTitle className="text-base leading-6 font-medium">
 													Edit Theme
 												</DialogTitle>
 											</div>

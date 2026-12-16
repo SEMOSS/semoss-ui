@@ -4,7 +4,6 @@ import { useDatabaseWorkbench } from "./use-database-workbench";
 import { useModelChat } from "./use-model-chat";
 import { usePage } from "./use-page";
 import { useProject } from "./use-project";
-import { useThemeLogo } from "./use-theme-logo";
 import { useAdminMode } from "./useAdminMode";
 import { useDesigner } from "./useDesigner";
 import { useEngine } from "./useEngine";
@@ -28,10 +27,9 @@ export {
 	useMetamodel,
 	useModelChat,
 	usePage,
+	useProject,
 	useServerPagination,
 	useSettings,
 	useStepper,
-	useThemeLogo,
 	useWorkspace,
-	useProject,
 };

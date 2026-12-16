@@ -1,19 +1,17 @@
 import { useId } from "react";
 import { UsageLimitGuideButton } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
 import { GrantLevelCell } from "@/features/grants/grant-level-cell";
@@ -97,8 +95,8 @@ export const AccessToEnginesTable = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-col gap-1 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-col gap-1 border-b px-6 py-3">
 					<div className="flex flex-wrap items-center gap-2">
 						<H4 id={headingId}>
 							What This {capitalize(noun)} Can Use
@@ -119,10 +117,7 @@ export const AccessToEnginesTable = ({
 						Control tab.
 					</Muted>
 				</div>
-				<Table
-					className="bg-background rounded-b-xl"
-					aria-labelledby={headingId}
-				>
+				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">

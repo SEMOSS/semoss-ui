@@ -16,26 +16,26 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { Button } from "@semoss/ui/button";
+import { Checkbox } from "@semoss/ui/checkbox";
 import {
-	Button,
-	Checkbox,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-	Input,
-	Label,
-	P,
+} from "@semoss/ui/dropdown-menu";
+import { Input } from "@semoss/ui/input";
+import { Label } from "@semoss/ui/label";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Separator,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Separator } from "@semoss/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { P } from "@semoss/ui/typography";
 import { Metamodel } from "@/components/metamodel";
 import { CreateConnection } from "@/components/metamodel/create-connection";
 import { Section } from "@/components/ui";
@@ -573,18 +573,22 @@ export const MetaModelType = observer(
 		// RENDER
 		return (
 			<div className="h-full w-full">
-				<P className="mt-4 font-semibold text-xl">Define Metamodel</P>
-				<P className="mt-2 mb-4 font-normal text-muted-foreground">
+				<P className="mt-4 text-xl font-semibold">Define Metamodel</P>
+				<P className="text-muted-foreground mt-2 mb-4 font-normal">
 					Review and adjust the suggested metamodel for your data. You
 					can rename nodes, add or remove relationships, and
 					reorganize the graph before importing.
 				</P>
 				{parsedData && parsedData.length > 0 && (
 					<div className="mb-3 flex items-center gap-2">
-						<span className="shrink-0 text-muted-foreground text-sm">
+						<span className="text-muted-foreground shrink-0 text-sm">
 							Viewing:
 						</span>
 						<Select
+							items={parsedData.map((data, index) => ({
+								value: String(index),
+								label: getDisplayName(data),
+							}))}
 							value={String(selectedDataIndex)}
 							onValueChange={handleDataSourceChange}
 						>
@@ -607,7 +611,7 @@ export const MetaModelType = observer(
 				)}
 				<div ref={portalHostRef}>
 					<div
-						className={`relative flex-1 overflow-visible rounded-2xl border border-border bg-card transition-all duration-200 ease-in ${
+						className={`border-border bg-card relative flex-1 overflow-visible rounded-2xl border transition-all duration-200 ease-in ${
 							showFullScreenModal ? "h-screen" : "h-auto"
 						}`}
 					>
@@ -615,7 +619,7 @@ export const MetaModelType = observer(
 							<Section>
 								<div className="mb-3 flex items-center gap-2">
 									<div className="relative flex-1">
-										<Search className="-translate-y-1/2 absolute top-1/2 left-3 h-4 w-4 text-muted-foreground" />
+										<Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
 										<Input
 											placeholder="Search"
 											value={metaModelSearchTerm}
@@ -630,26 +634,26 @@ export const MetaModelType = observer(
 									</div>
 									<div className="flex items-center gap-2">
 										{!showFullScreenModal && (
-											<Tooltip
-												disableHoverableContent={false}
-											>
-												<TooltipTrigger asChild>
-													<Button
-														aria-label={
-															"Full Screen"
-														}
-														variant="ghost"
-														size="icon"
-														onClick={() =>
-															setShowFullScreenModal(
-																true,
-															)
-														}
-														data-testid="engineMetadata-fullscreen-btn"
-														className="p-0"
-													>
-														<Maximize2 className="size-4" />
-													</Button>
+											<Tooltip>
+												<TooltipTrigger
+													render={
+														<Button
+															aria-label={
+																"Full Screen"
+															}
+															variant="ghost"
+															size="icon"
+															onClick={() =>
+																setShowFullScreenModal(
+																	true,
+																)
+															}
+															data-testid="engineMetadata-fullscreen-btn"
+															className="p-0"
+														/>
+													}
+												>
+													<Maximize2 className="size-4" />
 												</TooltipTrigger>
 												<TooltipContent
 													sideOffset={4}
@@ -663,25 +667,25 @@ export const MetaModelType = observer(
 											open={anchorNodesMenu}
 											onOpenChange={setAnchorNodesMenu}
 										>
-											<Tooltip
-												disableHoverableContent={false}
-											>
-												<TooltipTrigger asChild>
-													<DropdownMenuTrigger
-														asChild
-													>
-														<Button
-															aria-label={
-																"Select tables"
+											<Tooltip>
+												<TooltipTrigger
+													render={
+														<DropdownMenuTrigger
+															render={
+																<Button
+																	aria-label={
+																		"Select tables"
+																	}
+																	variant="ghost"
+																	size="icon"
+																	data-testid="engineMetadata-tablelist-btn"
+																	className="p-0"
+																/>
 															}
-															variant="ghost"
-															size="icon"
-															data-testid="engineMetadata-tablelist-btn"
-															className="p-0"
-														>
-															<TableIcon className="size-4" />
-														</Button>
-													</DropdownMenuTrigger>
+														/>
+													}
+												>
+													<TableIcon className="size-4" />
 												</TooltipTrigger>
 												<TooltipContent
 													sideOffset={4}
@@ -701,9 +705,7 @@ export const MetaModelType = observer(
 												</div>
 												<Separator className="my-1" />
 												<DropdownMenuItem
-													onSelect={(e) =>
-														e.preventDefault()
-													}
+													closeOnClick={false}
 													className="flex items-center gap-2"
 												>
 													<Checkbox
@@ -726,7 +728,6 @@ export const MetaModelType = observer(
 																checked as boolean,
 															)
 														}
-														className="[&[data-state=checked]_svg]:text-white [&_svg]:text-white"
 													/>
 													<Label
 														htmlFor="select-all-nodes"
@@ -739,9 +740,7 @@ export const MetaModelType = observer(
 													{(nodes ?? []).map((n) => (
 														<DropdownMenuItem
 															key={n.id}
-															onSelect={(e) =>
-																e.preventDefault()
-															}
+															closeOnClick={false}
 															className="flex items-center gap-2"
 															data-testid={`engineMetadata-table-${n.id}-btn`}
 														>
@@ -755,7 +754,6 @@ export const MetaModelType = observer(
 																		n.id,
 																	)
 																}
-																className="[&[data-state=checked]_svg]:text-white [&_svg]:text-white"
 															/>
 															<Label
 																htmlFor={`node-${n.id}`}
@@ -768,22 +766,22 @@ export const MetaModelType = observer(
 												</div>
 											</DropdownMenuContent>
 										</DropdownMenu>
-										<Tooltip
-											disableHoverableContent={false}
-										>
-											<TooltipTrigger asChild>
-												<Button
-													aria-label={"Reset"}
-													variant="ghost"
-													size="icon"
-													data-testid="engineMetadata-refresh-btn"
-													onClick={
-														handleRefreshMetamodel
-													}
-													className="p-0"
-												>
-													<RefreshCw className="size-4" />
-												</Button>
+										<Tooltip>
+											<TooltipTrigger
+												render={
+													<Button
+														aria-label={"Reset"}
+														variant="ghost"
+														size="icon"
+														data-testid="engineMetadata-refresh-btn"
+														onClick={
+															handleRefreshMetamodel
+														}
+														className="p-0"
+													/>
+												}
+											>
+												<RefreshCw className="size-4" />
 											</TooltipTrigger>
 											<TooltipContent
 												sideOffset={4}
@@ -862,7 +860,7 @@ export const MetaModelType = observer(
 					contentId={portalContentId}
 				/>
 				{!showFullScreenModal && (
-					<div className="mt-4 flex justify-end gap-3 border-border border-t pt-4 pb-6">
+					<div className="border-border mt-4 flex justify-end gap-3 border-t pt-4 pb-6">
 						<Button
 							variant="outline"
 							onClick={onCancel}

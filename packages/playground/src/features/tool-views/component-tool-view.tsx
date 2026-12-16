@@ -1,7 +1,8 @@
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useState } from "react";
 import { type ResolvedToolView, ToolViewRenderer } from "@semoss/shared";
-import { cn, Skeleton } from "@semoss/ui/next";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { cn } from "@semoss/ui/utils";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { toToolViewCall, toToolViewMode } from "./tool-view-call";
 import { createToolViewDecisions } from "./tool-view-decisions";
@@ -59,7 +60,7 @@ export const ComponentToolView = observer(
 					"min-w-0 overflow-auto",
 					variant === "panel"
 						? "h-full w-full"
-						: "rounded-lg border border-border bg-background",
+						: "border-border bg-background rounded-lg border",
 					variant === "inline" && mode === "result" && "max-h-96",
 				)}
 			>

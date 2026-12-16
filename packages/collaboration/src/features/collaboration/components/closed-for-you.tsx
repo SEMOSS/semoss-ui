@@ -2,7 +2,9 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { pixel } from "@/lib/pixel";
 import { roomPath } from "@/lib/workspace-paths";
 import { updateWorkStep } from "../api/work-steps";
@@ -131,7 +133,7 @@ export function ClosedForYou() {
 				type="button"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen((v) => !v)}
-				className="flex w-full items-center gap-2 rounded-sm py-3 text-left text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+				className="text-muted-foreground hover:text-foreground focus-visible:outline-ring flex w-full items-center gap-2 rounded-sm py-3 text-left text-sm focus-visible:outline-2"
 			>
 				<ChevronDown
 					aria-hidden="true"
@@ -152,7 +154,7 @@ export function ClosedForYou() {
 				) : closed.length ? (
 					<ul
 						aria-label="Steps closed for you"
-						className="divide-y divide-border border-t"
+						className="divide-border divide-y border-t"
 					>
 						{closed.map(({ step, itemPath, itemTitle }) => (
 							<li
@@ -160,23 +162,23 @@ export function ClosedForYou() {
 								className="flex items-start gap-3 py-3"
 							>
 								<div className="min-w-0 flex-1 space-y-0.5">
-									<P className="wrap-anywhere text-sm">
+									<P className="text-sm wrap-anywhere">
 										{step.text}
 									</P>
-									<P className="wrap-anywhere text-muted-foreground text-xs">
+									<P className="text-muted-foreground text-xs wrap-anywhere">
 										{step.closedSubject
 											? `From "${step.closedSubject}"`
 											: "From a message"}
 										{" on "}
 										<Link
 											to={itemPath}
-											className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+											className="focus-visible:outline-ring rounded-sm hover:underline focus-visible:outline-2"
 										>
 											{itemTitle}
 										</Link>
 									</P>
 									{step.closedText ? (
-										<P className="wrap-anywhere text-muted-foreground text-xs">
+										<P className="text-muted-foreground text-xs wrap-anywhere">
 											{step.closedText}
 										</P>
 									) : null}

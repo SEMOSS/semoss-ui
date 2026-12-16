@@ -1,31 +1,34 @@
 import { ChevronDown } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-	cn,
+} from "@semoss/ui/collapsible";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Form,
 	FormInput,
 	FormSelect,
 	FormSelectItem,
 	FormSwitch,
-	Muted,
-	Spinner,
-	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { Muted } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { formatByteSize } from "@semoss/utility";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
@@ -45,6 +48,7 @@ import {
 const MIN_PORT = 1024;
 const MAX_PORT = 65_535;
 
+/** Props for {@link DefineServedModelDialog}. */
 export interface DefineServedModelDialogProps {
 	open: boolean;
 	/** The approved models; null while they load or when they cannot be read */
@@ -239,13 +243,14 @@ export function DefineServedModelDialog({
 		try {
 			const result = await defineServedModel(toDefinition(values));
 			defined = result.model.servedModel;
-			toast.success(
-				result.engine
+			toast.add({
+				type: "success",
+				title: result.engine
 					? `Defined ${defined} and its engine ${result.engine.name ?? result.engine.id}.`
 					: `Defined ${defined}.`,
-			);
+			});
 			for (const warning of result.warnings) {
-				toast.warning(warning);
+				toast.add({ type: "warning", title: warning });
 			}
 		} catch (cause: unknown) {
 			form.setError("root.server", {
@@ -265,12 +270,6 @@ export function DefineServedModelDialog({
 			<DialogContent
 				className="sm:max-w-xl"
 				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
 			>
 				<DialogHeader>
 					<DialogTitle className="break-words">
@@ -417,22 +416,24 @@ export function DefineServedModelDialog({
 						open={isAdvancedOpen}
 						onOpenChange={setIsAdvancedOpen}
 					>
-						<CollapsibleTrigger asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="-ml-2 gap-1"
-							>
-								<ChevronDown
-									className={cn(
-										"size-4 transition-transform",
-										isAdvancedOpen && "rotate-180",
-									)}
-									aria-hidden
+						<CollapsibleTrigger
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="-ml-2 gap-1"
 								/>
-								Memory and context
-							</Button>
+							}
+						>
+							<ChevronDown
+								className={cn(
+									"size-4 transition-transform",
+									isAdvancedOpen && "rotate-180",
+								)}
+								aria-hidden
+							/>
+							Memory and context
 						</CollapsibleTrigger>
 						<CollapsibleContent className="flex flex-col gap-4 pt-2">
 							<FormInput

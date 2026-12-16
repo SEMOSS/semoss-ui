@@ -217,6 +217,15 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** Base UI picks a Select option on the full press, not on a bare click. */
+const pickOption = (option: HTMLElement): void => {
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.mouseDown(option);
+	fireEvent.pointerUp(option, { pointerType: "mouse" });
+	fireEvent.mouseUp(option);
+	fireEvent.click(option);
+};
+
 describe("enterprise usage interactions", () => {
 	it("recovers from an export error and downloads only a server-generated file", async () => {
 		render(<EnterpriseUsage />);
@@ -313,10 +322,7 @@ describe("enterprise usage interactions", () => {
 					String(pixel).includes('source=["activity"]'),
 				),
 		).toBe(true);
-		fireEvent.mouseDown(
-			screen.getByRole("tab", { name: "Token Consumption" }),
-			{ button: 0, ctrlKey: false },
-		);
+		fireEvent.click(screen.getByRole("tab", { name: "Token Consumption" }));
 		expect(await screen.findByText("Model Requests")).toBeInTheDocument();
 		expect(screen.queryByText("Activity Events")).not.toBeInTheDocument();
 	});
@@ -327,16 +333,14 @@ describe("enterprise usage interactions", () => {
 		expect(apply).toBeDisabled();
 		expect(screen.queryByLabelText("Start Date")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("combobox", { name: "Date Range" }));
-		fireEvent.click(
-			await screen.findByRole("option", { name: "Last 7 Days" }),
-		);
+		pickOption(await screen.findByRole("option", { name: "Last 7 Days" }));
 		expect(apply).toBeEnabled();
 		expect(apply).toHaveClass("bg-primary");
 		expect(screen.getByText("Unapplied Changes")).toBeInTheDocument();
 		fireEvent.click(apply);
 		await waitFor(() => expect(apply).toBeDisabled());
 		fireEvent.click(screen.getByRole("combobox", { name: "Date Range" }));
-		fireEvent.click(await screen.findByRole("option", { name: "Custom" }));
+		pickOption(await screen.findByRole("option", { name: "Custom" }));
 		expect(screen.getByLabelText("Start Date")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText("Start Date"), {
 			target: { value: "2026-01-01" },
@@ -345,9 +349,8 @@ describe("enterprise usage interactions", () => {
 	});
 	it("drills from a model to its message log and loads bodies only after inspection", async () => {
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Users, Apps & Models" }),
-			{ button: 0, ctrlKey: false },
 		);
 		fireEvent.click(
 			await screen.findByRole("button", { name: "Model One" }),
@@ -485,9 +488,8 @@ describe("enterprise usage interactions", () => {
 			return answer?.(pixel);
 		});
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Users, Apps & Models" }),
-			{ button: 0, ctrlKey: false },
 		);
 		expect(
 			await screen.findByRole("progressbar", {
@@ -544,9 +546,8 @@ describe("enterprise usage interactions", () => {
 			return answer?.(pixel);
 		});
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Users, Apps & Models" }),
-			{ button: 0, ctrlKey: false },
 		);
 		expect(
 			await screen.findByRole("progressbar", {
@@ -565,9 +566,8 @@ describe("enterprise usage interactions", () => {
 
 	it("lists access, setting and usage limit changes and denied requests with their people, and reads an event only once opened", async () => {
 		render(<EnterpriseUsage />);
-		fireEvent.mouseDown(
+		fireEvent.click(
 			screen.getByRole("tab", { name: "Access, Settings & Limits" }),
-			{ button: 0, ctrlKey: false },
 		);
 		expect(
 			await screen.findByText("Usage Limit Changed"),

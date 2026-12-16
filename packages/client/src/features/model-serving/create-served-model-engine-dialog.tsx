@@ -1,25 +1,25 @@
 import { TriangleAlert } from "lucide-react";
 import type { ReactElement } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+} from "@semoss/ui/dialog";
+import {
 	Form,
 	FormInput,
 	FormSwitch,
-	Muted,
-	Spinner,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { Muted } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	createServedModelEngine,
@@ -35,6 +35,7 @@ const schema = z.object({
 
 type EngineValues = z.infer<typeof schema>;
 
+/** Props for {@link CreateServedModelEngineDialog}. */
 export interface CreateServedModelEngineDialogProps {
 	open: boolean;
 	/** The model the engine calls; it stays while the dialog closes */
@@ -94,15 +95,7 @@ export function CreateServedModelEngineDialog({
 
 	return (
 		<Dialog open={open && model !== null} onOpenChange={handleOpenChange}>
-			<DialogContent
-				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) event.preventDefault();
-				}}
-			>
+			<DialogContent showCloseButton={!isSubmitting}>
 				<DialogHeader>
 					<DialogTitle className="break-words">
 						Create an Engine for {model?.servedModel}

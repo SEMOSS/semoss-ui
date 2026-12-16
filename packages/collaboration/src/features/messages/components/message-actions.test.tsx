@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { copyTextToClipboard } from "@semoss/utility";
 import type { ConversationMessage } from "../types/message";
 import { ownedMessageParts } from "../utils/message-presentation";
@@ -131,14 +131,17 @@ it("copies with a single touch without first revealing any actions", async () =>
 });
 
 it("reports clipboard failure and allows another attempt without false success", async () => {
-	const error = vi.spyOn(toast, "error").mockReturnValue("copy-error");
+	const error = vi.spyOn(toast, "add").mockReturnValue("copy-error");
 	vi.mocked(copyTextToClipboard).mockRejectedValueOnce(
 		new Error("Clipboard unavailable"),
 	);
 	render(<MessageActions message={message} />);
 	fireEvent.click(screen.getByTestId("message-actions-copy-button"));
 	await waitFor(() =>
-		expect(error).toHaveBeenCalledWith("Could not copy this response."),
+		expect(error).toHaveBeenCalledWith({
+			type: "error",
+			title: "Could not copy this response.",
+		}),
 	);
 	expect(screen.getByRole("status")).toBeEmptyDOMElement();
 	expect(screen.getByTestId("message-actions-copy-button")).toBeVisible();

@@ -1,19 +1,17 @@
 import { CheckIcon, ChevronDown } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import type { ScheduledJobProject } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-	cn,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
+import { cn } from "@semoss/ui/utils";
 import { JobProjectAvatar } from "@/features/job-status/job-project-avatar";
 import {
 	getGroupProjectName,
@@ -93,36 +91,38 @@ export const JobProjectFilter = ({
 
 	return (
 		<Popover open={isOpen} onOpenChange={handleOpenChange}>
-			<PopoverTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					role="combobox"
-					aria-expanded={isOpen}
-					aria-label={`Project: ${chosenLabel}`}
-					className={cn(
-						"min-w-0 justify-between font-normal",
-						className,
-					)}
-				>
-					<span className="flex min-w-0 items-center gap-1.5">
-						<span className="text-muted-foreground shrink-0">
-							Project:
-						</span>
-						{chosen ? (
-							<JobProjectAvatar
-								group={chosen.group}
-								name={chosen.name}
-								className="size-5 rounded"
-							/>
-						) : null}
-						<span className="truncate">{chosenLabel}</span>
-					</span>
-					<ChevronDown
-						className="size-4 shrink-0 opacity-50"
-						aria-hidden
+			<PopoverTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						role="combobox"
+						aria-expanded={isOpen}
+						aria-label={`Project: ${chosenLabel}`}
+						className={cn(
+							"min-w-0 justify-between font-normal",
+							className,
+						)}
 					/>
-				</Button>
+				}
+			>
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="text-muted-foreground shrink-0">
+						Project:
+					</span>
+					{chosen ? (
+						<JobProjectAvatar
+							group={chosen.group}
+							name={chosen.name}
+							className="size-5 rounded"
+						/>
+					) : null}
+					<span className="truncate">{chosenLabel}</span>
+				</span>
+				<ChevronDown
+					className="size-4 shrink-0 opacity-50"
+					aria-hidden
+				/>
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-80 p-0">
 				<Command shouldFilter={false} label="Search projects">

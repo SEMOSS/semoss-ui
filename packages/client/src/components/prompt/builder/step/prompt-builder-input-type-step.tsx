@@ -110,10 +110,10 @@ export const PromptBuilderInputTypeStep = (props: {
 	};
 
 	return (
-		<div className="m-1 h-full bg-background shadow-sm">
+		<div className="bg-background m-1 h-full shadow-sm">
 			<div className="px-8 pt-8 pb-6">
-				<h2 className="font-semibold text-lg">Define Input Types</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<h2 className="text-lg font-semibold">Define Input Types</h2>
+				<p className="text-muted-foreground mt-1 text-sm">
 					Use the dropdowns to define the input types for each of your
 					inputs.
 				</p>

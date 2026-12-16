@@ -1,12 +1,14 @@
 import { RefreshCw, Search, X } from "lucide-react";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 import type { ScheduledJobProject } from "@semoss/sdk";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
+} from "@semoss/ui/input-group";
+import {
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -15,10 +17,8 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import {
 	JOB_RUN_TIME_CHOICES,
 	JOB_SEARCH_LABEL,
@@ -258,18 +258,20 @@ export const JobFilterBar = <Status extends string>({
 					</Button>
 				) : null}
 				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="outline"
-							size="icon"
-							aria-label={refreshLabel}
-							className="ms-auto"
-							disabled={isRefreshing}
-							onClick={onRefresh}
-						>
-							<RefreshCw className="size-4" aria-hidden />
-						</Button>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								aria-label={refreshLabel}
+								className="ms-auto"
+								disabled={isRefreshing}
+								onClick={onRefresh}
+							/>
+						}
+					>
+						<RefreshCw className="size-4" aria-hidden />
 					</TooltipTrigger>
 					<TooltipContent>{refreshLabel}</TooltipContent>
 				</Tooltip>

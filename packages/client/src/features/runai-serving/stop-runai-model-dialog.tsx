@@ -1,18 +1,16 @@
 import { type ReactElement, useId, useState } from "react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	RadioGroup,
-	RadioGroupItem,
-	Spinner,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
+import { Spinner } from "@semoss/ui/spinner";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type RunaiModel,
@@ -20,6 +18,7 @@ import {
 	stopRunaiModel,
 } from "@/api/runai-serving";
 
+/** Props for {@link StopRunaiModelDialog}. */
 export interface StopRunaiModelDialogProps {
 	open: boolean;
 	model: RunaiModel | null;
@@ -28,6 +27,7 @@ export interface StopRunaiModelDialogProps {
 	onStopped: (model: RunaiModel, mode: RunaiStopMode) => void;
 }
 
+/** The stop Run:ai model dialog. */
 export function StopRunaiModelDialog({
 	open,
 	model,

@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
 
 interface PromptBuilderContextTestDialogProps {
 	/** ID of the LLM to run the context against */

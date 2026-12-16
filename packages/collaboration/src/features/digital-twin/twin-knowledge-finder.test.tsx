@@ -10,7 +10,7 @@ import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { ConnectorSavedFile, MicrosoftItemRef } from "@semoss/connectors";
 import { I18nBuilder, playgroundResources } from "@semoss/i18n";
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import { connectMicrosoft } from "@/features/connectors/api/microsoft";
 import { TwinKnowledgeFinder } from "./twin-knowledge-finder";
 
@@ -157,7 +157,7 @@ beforeEach(() => {
 		}),
 	);
 	vi.mocked(connectMicrosoft).mockReset();
-	vi.spyOn(toast, "error").mockImplementation(() => "");
+	vi.spyOn(toast, "add").mockImplementation(() => "");
 });
 afterEach(() => {
 	cleanup();
@@ -381,10 +381,11 @@ it("adds all that are left one after another, and says which one could not be ad
 		"file",
 		"chat",
 	]);
-	expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-		'Could not add "Teams chat".',
-		{ description: "That chat is gone." },
-	);
+	expect(toast.add).toHaveBeenCalledExactlyOnceWith({
+		type: "error",
+		title: 'Could not add "Teams chat".',
+		description: "That chat is gone.",
+	});
 	expect(
 		screen.getByRole("button", { name: "Add Teams chat" }),
 	).toBeEnabled();

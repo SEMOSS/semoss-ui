@@ -8,9 +8,14 @@ import {
 	XIcon,
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge, Button, Small, toast } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { toast } from "@semoss/ui/toast";
+import { Muted, Small } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 import { getErrorMessage } from "@semoss/utility/error";
 import { formatJson } from "@semoss/utility/json";
 import { ConnectorServiceIcon } from "@/features/connectors/components/connector-service-icon";
@@ -19,6 +24,8 @@ import {
 	signInToProvider,
 } from "@/features/connectors/connector-sign-in";
 import { useConnectProvider } from "@/features/connectors/use-connect-provider";
+import { ToolDataView } from "@/features/tool-inspector/tool-data-view";
+import { ToolInputValue } from "@/features/tool-inspector/tool-input-value";
 import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
 import { decideAgentToolAction } from "@/stores/message/agent-harness";
 import type { ToolStore } from "@/stores/tool/tool.store";
@@ -27,10 +34,9 @@ import {
 	getConnectorToolService,
 	isFolderToolCall,
 } from "../tools/chat-tool-kind";
-import { FOLDER_TOOL_NAMES, isFolderToolName } from "../tools/folder-tools";
+import { FOLDER_TOOL_NAMES } from "../tools/folder-tools";
 import { readToolResponseDetail } from "../tools/tool-response-detail";
 import { ToolTextBlock } from "./tool-text-block";
-import { ToolValueRow } from "./tool-value-row";
 
 /** Props for {@link ChatToolCard}. */
 interface ChatToolCardProps {
@@ -39,18 +45,6 @@ interface ChatToolCardProps {
 	/** `inline` sits in the conversation; `panel` fills a sidebar tab. */
 	variant: "inline" | "panel";
 }
-
-/** Longest argument shown as a plain value before it becomes a text block. */
-const INLINE_VALUE_MAX = 80;
-
-/**
- * An argument value as text.
- *
- * @param value - The raw value.
- * @return Text for display.
- */
-const toDisplayText = (value: unknown): string =>
-	typeof value === "string" ? value : JSON.stringify(value, null, 2);
 
 /**
  * Whether a boolean argument is set. Models sometimes quote booleans.
@@ -81,8 +75,9 @@ const formatResponse = (response: string): string =>
  * calls are approved or rejected for the harness to carry out.
  */
 export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
-	const { t } = useTranslation(["chatTools", "chatConnectors"]);
+	const { t } = useTranslation(["chatTools", "chatConnectors", "tool"]);
 	const [decision, setDecision] = useState<"allow" | "deny" | null>(null);
+	const [selectedTab, setSelectedTab] = useState<string | null>(null);
 
 	const room = tool.room;
 	const handleSignIn = useConnectProvider(signInToProvider);
@@ -114,11 +109,12 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 				tool.closeTool();
 			}
 		} catch (error) {
-			toast.error(
-				t("card.decisionError", {
+			toast.add({
+				type: "error",
+				title: t("card.decisionError", {
 					message: getErrorMessage(error, ""),
 				}),
-			);
+			});
 		} finally {
 			setDecision(null);
 		}
@@ -178,109 +174,6 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 								icon: <HourglassIcon aria-hidden />,
 							};
 
-	const renderFolderDetails = (): ReactNode => {
-		const name = json.name;
-		if (!isFolderToolName(name)) {
-			return null;
-		}
-		switch (name) {
-			case FOLDER_TOOL_NAMES.WRITE:
-				return (
-					<>
-						<ToolValueRow
-							label={t("card.file")}
-							value={toDisplayText(args.path)}
-						/>
-						<ToolTextBlock label={t("card.newContents")}>
-							{toDisplayText(args.content ?? "")}
-						</ToolTextBlock>
-					</>
-				);
-			case FOLDER_TOOL_NAMES.EDIT:
-				return (
-					<>
-						<ToolValueRow
-							label={t("card.file")}
-							value={toDisplayText(args.path)}
-						/>
-						<ToolTextBlock label={t("card.replace")}>
-							{toDisplayText(args.old_text ?? "")}
-						</ToolTextBlock>
-						<ToolTextBlock label={t("card.with")}>
-							{toDisplayText(args.new_text ?? "")}
-						</ToolTextBlock>
-						{isSet(args.replace_all) ? (
-							<Small className="text-muted-foreground">
-								{t("card.replaceAll")}
-							</Small>
-						) : null}
-					</>
-				);
-			case FOLDER_TOOL_NAMES.MOVE:
-				return (
-					<>
-						<ToolValueRow
-							label={t("card.from")}
-							value={toDisplayText(args.from)}
-						/>
-						<ToolValueRow
-							label={t("card.to")}
-							value={toDisplayText(args.to)}
-						/>
-					</>
-				);
-			case FOLDER_TOOL_NAMES.DELETE:
-				return (
-					<>
-						<ToolValueRow
-							label={t("card.path")}
-							value={toDisplayText(args.path)}
-						/>
-						{isSet(args.recursive) ? (
-							<Small className="text-warning">
-								{t("card.deleteRecursive")}
-							</Small>
-						) : null}
-					</>
-				);
-			case FOLDER_TOOL_NAMES.SEARCH:
-				return (
-					<ToolValueRow
-						label={t("card.query")}
-						value={toDisplayText(args.query)}
-					/>
-				);
-			default:
-				return (
-					<ToolValueRow
-						label={t("card.path")}
-						value={json.description || t("card.rootFolder")}
-					/>
-				);
-		}
-	};
-
-	const renderArguments = (): ReactNode => {
-		const entries = Object.entries(args);
-		if (entries.length === 0) {
-			return (
-				<Small className="text-muted-foreground">
-					{t("card.noArguments")}
-				</Small>
-			);
-		}
-		return entries.map(([key, value]) => {
-			const text = toDisplayText(value);
-			return text.length > INLINE_VALUE_MAX || text.includes("\n") ? (
-				<ToolTextBlock key={key} label={key}>
-					{text}
-				</ToolTextBlock>
-			) : (
-				<ToolValueRow key={key} label={key} value={text} />
-			);
-		});
-	};
-
 	const hasResult =
 		!!tool.response &&
 		(tool.status === "SUCCESS" ||
@@ -295,7 +188,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 
 	const header = (
 		<div className="flex min-w-0 items-start gap-3">
-			<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+			<div className="bg-control text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
 				{service ? (
 					<ConnectorServiceIcon
 						serviceId={service.id}
@@ -307,12 +200,12 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col">
 				<span
-					className="truncate font-medium text-sm"
+					className="truncate text-sm font-medium"
 					title={tool.displayName}
 				>
 					{tool.displayName}
 				</span>
-				<Small className="truncate text-muted-foreground">
+				<Small className="text-muted-foreground truncate">
 					{service
 						? t(`chatConnectors:services.${service.id}.name`)
 						: t("card.roomFiles")}
@@ -329,12 +222,12 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 		isWaiting || signInProvider ? (
 			<div className="flex flex-col gap-3">
 				{signInProvider ? (
-					<div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-2">
+					<div className="border-warning/40 bg-warning/10 flex flex-wrap items-center gap-2 rounded-md border p-2">
 						<LogInIcon
 							aria-hidden
-							className="size-4 shrink-0 text-warning"
+							className="text-warning size-4 shrink-0"
 						/>
-						<Small className="min-w-0 flex-1 text-foreground">
+						<Small className="text-foreground min-w-0 flex-1">
 							{t("chatConnectors:signIn.toolFailed", {
 								account: t(
 									`chatConnectors:providers.${signInProvider}.name`,
@@ -357,8 +250,7 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 				{isWaiting ? (
 					<div className="flex flex-wrap justify-end gap-2">
 						<Button
-							variant="outline"
-							size="sm"
+							variant="destructive"
 							disabled={decision !== null}
 							onClick={handleDeny}
 						>
@@ -367,7 +259,6 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 								: t("card.deny")}
 						</Button>
 						<Button
-							size="sm"
 							disabled={decision !== null}
 							onClick={handleAllow}
 						>
@@ -380,12 +271,28 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 			</div>
 		) : null;
 
+	const definition = isFolder
+		? room.chatTools.chatToolDefinitions.find(
+				(item) => item.name === json.name,
+			)
+		: undefined;
+	// what the user is asked to approve, and the warning a recursive delete carries
+	const approvalNote = isWaiting ? (
+		<>
+			<Muted>
+				{isFolder
+					? t("card.folderApproval")
+					: t("card.connectorApproval")}
+			</Muted>
+			{json.name === FOLDER_TOOL_NAMES.DELETE && isSet(args.recursive) ? (
+				<Small className="text-warning">
+					{t("card.deleteRecursive")}
+				</Small>
+			) : null}
+		</>
+	) : null;
+
 	if (variant === "panel") {
-		const definition = isFolder
-			? room.chatTools.chatToolDefinitions.find(
-					(item) => item.name === json.name,
-				)
-			: undefined;
 		return (
 			<ToolInspector
 				tool={tool}
@@ -395,21 +302,8 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 				inputSchema={definition?.inputSchema}
 				footer={
 					isWaiting || signInProvider ? (
-						<div className="space-y-3">
-							{isWaiting && (
-								<Small className="text-muted-foreground">
-									{isFolder
-										? t("card.folderApproval")
-										: t("card.connectorApproval")}
-								</Small>
-							)}
-							{isWaiting &&
-								json.name === FOLDER_TOOL_NAMES.DELETE &&
-								isSet(args.recursive) && (
-									<Small className="text-warning">
-										{t("card.deleteRecursive")}
-									</Small>
-								)}
+						<div className="flex flex-col gap-3">
+							{approvalNote}
 							{footer}
 						</div>
 					) : undefined
@@ -418,41 +312,79 @@ export const ChatToolCard = observer(({ tool, variant }: ChatToolCardProps) => {
 		);
 	}
 
-	const body = (
+	const description = isFolder ? definition?.description : json.description;
+	// the call's own input first while it waits for the user, its output once it has one
+	const activeTab = selectedTab ?? (hasResult ? "output" : "input");
+	const tabClassName = "min-w-0 text-sm";
+
+	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			{header}
 
-			{isWaiting ? (
-				<Small className="text-muted-foreground">
-					{isFolder
-						? t("card.folderApproval")
-						: t("card.connectorApproval")}
-				</Small>
-			) : null}
-
-			<div className="flex min-w-0 flex-col gap-3">
-				{isFolder ? renderFolderDetails() : renderArguments()}
-			</div>
-
-			{hasResult ? (
-				<ToolTextBlock
-					label={
-						tool.status === "ERROR"
-							? t("card.error")
-							: t("card.result")
-					}
+			<Tabs
+				value={activeTab}
+				onValueChange={setSelectedTab}
+				className="min-w-0 gap-3"
+			>
+				<TabsList
+					variant="line"
+					size="sm"
+					className="gap-4"
+					aria-label={t("tool:inspector.tabsLabel")}
 				>
-					{formatResponse(tool.response)}
-				</ToolTextBlock>
+					<TabsTrigger value="info">
+						{t("tool:inspector.info")}
+					</TabsTrigger>
+					<TabsTrigger value="input">
+						{t("tool:inspector.input")}
+					</TabsTrigger>
+					<TabsTrigger value="output">
+						{t("tool:tabs.output")}
+					</TabsTrigger>
+				</TabsList>
+				<TabsContent value="info" className={tabClassName}>
+					<Small className="text-muted-foreground">
+						{description || tool.displayName}
+					</Small>
+				</TabsContent>
+				<TabsContent value="input" className={cn(tabClassName, "h-64")}>
+					<ToolDataView
+						value={args}
+						prettyContent={
+							<ToolInputValue
+								value={args}
+								schema={definition?.inputSchema}
+							/>
+						}
+						label={`${tool.displayName} — ${t("tool:inspector.input")}`}
+					/>
+				</TabsContent>
+				<TabsContent value="output" className={tabClassName}>
+					{hasResult ? (
+						<ToolTextBlock
+							label={
+								tool.status === "ERROR"
+									? t("card.error")
+									: t("card.result")
+							}
+						>
+							{formatResponse(tool.response)}
+						</ToolTextBlock>
+					) : (
+						<Small className="text-muted-foreground">
+							{t("tool:inspector.emptyOutput")}
+						</Small>
+					)}
+				</TabsContent>
+			</Tabs>
+
+			{approvalNote ? (
+				<div className="flex flex-col gap-2 border-t pt-2.5">
+					{approvalNote}
+				</div>
 			) : null}
 
 			{footer}
-		</div>
-	);
-
-	return (
-		<div className="rounded-md border border-border bg-background p-3">
-			{body}
 		</div>
 	);
 });

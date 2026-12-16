@@ -1,4 +1,4 @@
-import { cn } from "@semoss/ui/next";
+import { cn } from "@semoss/ui/utils";
 import { useLoadingMessage } from "../../hooks/use-loading-message";
 import { TypewriterText } from "./typewriter-text";
 
@@ -24,7 +24,7 @@ export const ChatGeneratingIndicator = ({
 	return (
 		<div
 			className={cn(
-				"flex h-10 items-center text-muted-foreground text-sm",
+				"text-muted-foreground flex h-10 items-center text-sm",
 				!active && "invisible",
 			)}
 		>

@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, type RouteObject } from "react-router";
 import { ProjectAccessControl } from "@/components/project/project-access-control";
 import { ProjectCatalog } from "@/components/project/project-catalog";
 import { AutomationWorkbenchPage } from "@/components/workbench/automation/automation-workbench";
@@ -7,7 +7,6 @@ import { AppGithubPage } from "../app/app-github.page";
 import { AppGithubSelectRepoPage } from "../app/app-github-select-repo-page";
 import { AppMcpUsagePage } from "../app/app-mcp-usage.page";
 import { AppSmssPage } from "../app/app-smss-page";
-import { NewPromptBuilderAppPage } from "../app/NewPromptBuilderAppPage";
 import { ViewAppPage } from "../app/view-app-page";
 import { AgentActivityPage } from "./agent/agent-activity-page";
 import { AgentOverviewPage } from "./agent/agent-overview-page";
@@ -35,8 +34,11 @@ interface ProjectRoute {
 	/** Name of the specific path */
 	path: string;
 
-	/** Element to render */
-	element: React.ReactNode;
+	/** Element to render (omit when `lazy` loads the page) */
+	element?: React.ReactNode;
+
+	/** Loads the page's chunk on first visit, for pages heavy enough to leave out of the main bundle */
+	lazy?: RouteObject["lazy"];
 
 	/** Child routes */
 	children?: ProjectRoute[];
@@ -80,7 +82,10 @@ export const PROJECT_ROUTES: ProjectRoute[] = [
 			},
 			{
 				path: "new/prompt",
-				element: <NewPromptBuilderAppPage />,
+				lazy: async () => ({
+					Component: (await import("../app/NewPromptBuilderAppPage"))
+						.NewPromptBuilderAppPage,
+				}),
 			},
 			{
 				path: ":appId",

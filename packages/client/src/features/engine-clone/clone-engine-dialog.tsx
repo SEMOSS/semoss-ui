@@ -6,24 +6,19 @@ import {
 	toResourceName,
 } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Form,
-	FormInput,
-	Spinner,
-	toast,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormInput, useForm, z, zodResolver } from "@semoss/ui/form";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import { modelIdSchema } from "@/features/engine-model-id/model-id-schema";
 
@@ -111,28 +106,32 @@ export const CloneEngineDialog = ({
 			);
 			catalogKey = change.catalogKey;
 		} catch (e: unknown) {
-			toast.warning(
-				`${cloned}, but its model ID could not be changed: ${getErrorMessage(e, "unknown error")}`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${cloned}, but its model ID could not be changed: ${getErrorMessage(e, "unknown error")}`,
+			});
 			return;
 		}
 		if (!catalogKey) {
-			toast.warning(
-				`${cloned}. It calls ${newModelId}, which the model catalog has no entry for, so it keeps the settings of ${engineName}.`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${cloned}. It calls ${newModelId}, which the model catalog has no entry for, so it keeps the settings of ${engineName}.`,
+			});
 			return;
 		}
 		try {
 			await applyModelCatalogMetadata({ engineId: cloneId }, insightId);
 		} catch (e: unknown) {
-			toast.warning(
-				`${cloned}. It calls ${newModelId}, but its settings could not be reset to the catalog's: ${getErrorMessage(e, "unknown error")}`,
-			);
+			toast.add({
+				type: "warning",
+				title: `${cloned}. It calls ${newModelId}, but its settings could not be reset to the catalog's: ${getErrorMessage(e, "unknown error")}`,
+			});
 			return;
 		}
-		toast.success(
-			`${cloned}. It calls ${newModelId} with the model catalog's settings for it.`,
-		);
+		toast.add({
+			type: "success",
+			title: `${cloned}. It calls ${newModelId} with the model catalog's settings for it.`,
+		});
 	};
 
 	const handleSubmit = async (values: CloneEngineValues): Promise<void> => {
@@ -156,7 +155,7 @@ export const CloneEngineDialog = ({
 		if (modelId && values.modelId && values.modelId !== modelId) {
 			await moveCloneToModel(cloneId, cloned, values.modelId);
 		} else {
-			toast.success(cloned);
+			toast.add({ type: "success", title: cloned });
 		}
 		onSubmit(cloneId);
 	};
@@ -170,19 +169,7 @@ export const CloneEngineDialog = ({
 				}
 			}}
 		>
-			<DialogContent
-				showCloseButton={!isSubmitting}
-				onEscapeKeyDown={(event) => {
-					if (isSubmitting) {
-						event.preventDefault();
-					}
-				}}
-				onInteractOutside={(event) => {
-					if (isSubmitting) {
-						event.preventDefault();
-					}
-				}}
-			>
+			<DialogContent showCloseButton={!isSubmitting}>
 				<Form
 					form={form}
 					onSubmit={handleSubmit}

@@ -6,7 +6,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { Form, useForm, zodResolver } from "@semoss/ui/next";
+import { Form, useForm, zodResolver } from "@semoss/ui/form";
 import { DatabaseRowLimitOption } from "./database-row-limit-option";
 import {
 	DATABASE_RUN_OPTIONS_SCHEMA,

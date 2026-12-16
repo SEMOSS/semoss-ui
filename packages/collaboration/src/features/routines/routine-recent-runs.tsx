@@ -2,7 +2,10 @@ import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useInsight } from "@semoss/sdk/react";
-import { Button, cn, Spinner, toast } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
+import { cn } from "@semoss/ui/utils";
 import { formatDateTimeWithRelativeDay } from "@semoss/utility/date";
 import { useVisibleResource } from "@/features/dashboard/use-visible-resource";
 import { ROOM_HISTORY_CHANGED } from "@/features/rooms/api/list-rooms";
@@ -68,11 +71,13 @@ export function RoutineRecentRuns({ onNavigate }: RoutineRecentRunsProps) {
 			void navigate(roomPath(roomId));
 			onNavigate?.();
 		} catch (cause) {
-			toast.error(
-				cause instanceof Error
-					? cause.message
-					: "Could not open the chat. Try again.",
-			);
+			toast.add({
+				type: "error",
+				title:
+					cause instanceof Error
+						? cause.message
+						: "Could not open the chat. Try again.",
+			});
 		} finally {
 			setOpeningRunId(null);
 		}

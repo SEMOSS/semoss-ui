@@ -7,7 +7,7 @@ import {
 import { FileExplorerPane, getFilePanelType } from "@semoss/panels";
 import { InsightProvider } from "@semoss/sdk/react";
 import { type FileMode, useFileExplorer } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import {
 	useWorkbench,
 	type WorkbenchComponent,

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Muted } from "@semoss/ui/next";
+import { Muted } from "@semoss/ui/typography";
 import { ConnectorFileExplorer } from "../../components/connector-file-explorer";
 import { ConnectorViewerStatus } from "../../components/connector-viewer-status";
 import { useConnectorSaver } from "../../core/use-connector-saver";
@@ -130,7 +130,7 @@ export const TeamsFilesViewer = (props: TeamsFilesViewerProps) => {
 		<div className="@container flex h-full min-h-0 flex-col">
 			{choice.teamsQuery.status === "ready" &&
 			(choice.teamsQuery.data?.length ?? 0) > 0 ? (
-				<div className="flex shrink-0 items-center gap-2 border-border border-b bg-muted/20 px-3 py-2">
+				<div className="border-border bg-muted/20 flex shrink-0 items-center gap-2 border-b px-3 py-2">
 					<TeamsViewLabel label={t("teams.filesLabel")} />
 					<div className="min-w-0 flex-1">
 						<TeamsChannelPicker

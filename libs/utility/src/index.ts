@@ -13,6 +13,7 @@ export * from "./image";
 export * from "./json";
 export * from "./markdown";
 export * from "./object";
+export * from "./sanitize";
 export * from "./store";
 export { asString } from "./string";
 export * from "./text";

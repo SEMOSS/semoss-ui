@@ -19,13 +19,8 @@ import {
 	useBlocks,
 } from "@semoss/renderer";
 import { useSession } from "@semoss/sdk/react";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-	toast,
-} from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
 import DuplicateIcon from "@/assets/img/Duplicate.svg";
 import { useDesigner } from "@/hooks/useDesigner";
 import {
@@ -91,7 +86,7 @@ export const DeleteDuplicateMask = observer(
 
 		const block = state.getBlock(designer.selected);
 
-		const hasChildren = block?.slots?.children?.children?.length > 0;
+		const hasNested = block?.slots?.children?.children?.length > 0;
 		const isIterationOrContainer =
 			block == null
 				? false
@@ -100,7 +95,7 @@ export const DeleteDuplicateMask = observer(
 					block.widget === "form";
 		const isForm = block?.widget === "form";
 		const isChangeable =
-			hasChildren && block?.widget !== "container" && !isForm;
+			hasNested && block?.widget !== "container" && !isForm;
 		const showQuickMenu = isIterationOrContainer && !isForm;
 		const isVisible =
 			block && registry[block.widget] && block.widget !== "page";
@@ -287,9 +282,10 @@ export const DeleteDuplicateMask = observer(
 
 			const parentBlock = state.getBlock(block.parent.id);
 			if (parentBlock.widget === "iteration") {
-				toast.error(
-					`Unable to duplicate ${block.widget} within an Iterator Block`,
-				);
+				toast.add({
+					title: `Unable to duplicate ${block.widget} within an Iterator Block`,
+					type: "error",
+				});
 				return;
 			}
 
@@ -398,18 +394,18 @@ export const DeleteDuplicateMask = observer(
 					...getStyle(),
 				}}
 			>
-				<TooltipProvider>
-					<div
-						className="flex rounded border border-border bg-popover"
-						style={{
-							boxShadow:
-								"0px 5px 22px 0px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
-						}}
-					>
-						{isIterationOrContainer && (
-							<>
-								<Tooltip disableHoverableContent={false}>
-									<TooltipTrigger asChild>
+				<div
+					className="border-border bg-popover flex rounded border"
+					style={{
+						boxShadow:
+							"0px 5px 22px 0px rgba(0, 0, 0, 0.10), 0px 4px 4px 0.5px rgba(0, 0, 0, 0.03)",
+					}}
+				>
+					{isIterationOrContainer && (
+						<>
+							<Tooltip>
+								<TooltipTrigger
+									render={
 										<button
 											aria-label={
 												isChangeable
@@ -436,65 +432,68 @@ export const DeleteDuplicateMask = observer(
 													);
 												}
 											}}
-										>
-											{isChangeable ? (
-												<ArrowLeftRight className="size-4" />
-											) : (
-												<Plus className="size-4" />
-											)}
-										</button>
-									</TooltipTrigger>
-									<TooltipContent>
-										{isChangeable
-											? "Swap Child Block"
-											: "Add Block to Content"}
-									</TooltipContent>
-								</Tooltip>
+										/>
+									}
+								>
+									{isChangeable ? (
+										<ArrowLeftRight className="size-4" />
+									) : (
+										<Plus className="size-4" />
+									)}
+								</TooltipTrigger>
+								<TooltipContent>
+									{isChangeable
+										? "Swap Child Block"
+										: "Add Block to Content"}
+								</TooltipContent>
+							</Tooltip>
 
-								{anchorEl && showQuickMenu && (
-									<QuickMenu
-										parentId={block.id}
-										anchorEl={anchorEl}
-										quickMenu={quickMenu}
-										onClose={() => setAnchorEl(null)}
-										onSelect={addBlock}
-									/>
-								)}
-							</>
-						)}
-						{isAdmin && (
-							<Tooltip disableHoverableContent={false}>
-								<TooltipTrigger asChild>
+							{anchorEl && showQuickMenu && (
+								<QuickMenu
+									parentId={block.id}
+									anchorEl={anchorEl}
+									quickMenu={quickMenu}
+									onClose={() => setAnchorEl(null)}
+									onSelect={addBlock}
+								/>
+							)}
+						</>
+					)}
+					{isAdmin && (
+						<Tooltip>
+							<TooltipTrigger
+								render={
 									<button
 										aria-label={"Add to client"}
 										type="button"
 										className={iconButtonClass}
 										onClick={() => setOpenModal(true)}
-									>
-										<SquarePlus className="size-4" />
-									</button>
-								</TooltipTrigger>
-								<TooltipContent>Add to client</TooltipContent>
-							</Tooltip>
-						)}
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
+									/>
+								}
+							>
+								<SquarePlus className="size-4" />
+							</TooltipTrigger>
+							<TooltipContent>Add to client</TooltipContent>
+						</Tooltip>
+					)}
+					<Tooltip>
+						<TooltipTrigger
+							render={
 								<button
 									aria-label={"Duplicate"}
 									type="button"
 									className={iconButtonClass}
 									onClick={onDuplicate}
-								>
-									<img
-										src={DuplicateIcon}
-										alt="Duplicate Icon"
-									/>
-								</button>
-							</TooltipTrigger>
-							<TooltipContent>Duplicate</TooltipContent>
-						</Tooltip>
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
+								/>
+							}
+						>
+							<img src={DuplicateIcon} alt="Duplicate Icon" />
+						</TooltipTrigger>
+						<TooltipContent>Duplicate</TooltipContent>
+					</Tooltip>
+					<Tooltip>
+						<TooltipTrigger
+							render={
 								<button
 									aria-label={"Delete"}
 									type="button"
@@ -504,14 +503,14 @@ export const DeleteDuplicateMask = observer(
 											? onClear
 											: onDelete
 									}
-								>
-									<Trash2 className="size-4" />
-								</button>
-							</TooltipTrigger>
-							<TooltipContent>Delete</TooltipContent>
-						</Tooltip>
-					</div>
-				</TooltipProvider>
+								/>
+							}
+						>
+							<Trash2 className="size-4" />
+						</TooltipTrigger>
+						<TooltipContent>Delete</TooltipContent>
+					</Tooltip>
+				</div>
 				<AddClientBlockModal
 					isOpen={openModal}
 					onClose={() => setOpenModal(false)}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Table,
 	TableBody,
 	TableCaption,
@@ -8,7 +8,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
 import { formatDateToRelative } from "@semoss/utility/date";
 import type { AgentRunRoom } from "@/api/agent-runs";
 import { AgentRoomDetailLine } from "./agent-room-detail-line";
@@ -50,73 +50,77 @@ export const AgentRoomTable = ({
 	onOpen,
 	caption,
 }: AgentRoomTableProps) => (
-	<Table>
-		<TableCaption className="sr-only">{caption}</TableCaption>
-		<TableHeader>
-			<TableRow>
-				<TableHead>Room</TableHead>
-				{columns.map((column) => (
-					<TableHead key={column.header}>{column.header}</TableHead>
-				))}
-				<TableHead className="text-right">Runs</TableHead>
-				<TableHead>Status</TableHead>
-				<TableHead>Last activity</TableHead>
-			</TableRow>
-		</TableHeader>
-		<TableBody>
-			{rooms.map((room) => (
-				<TableRow key={agentRoomKey(room)}>
-					<TableCell className="max-w-72">
-						<span className="flex min-w-0 flex-col items-start">
-							<Button
-								type="button"
-								variant="link"
-								className="h-auto max-w-full justify-start p-0"
-								title={room.roomName ?? undefined}
-								onClick={() => onOpen(room)}
-								data-room-key={agentRoomKey(room)}
-								data-testid={`agentRoomTable-open-${room.roomId}`}
-							>
-								<span className="truncate">
-									{room.roomName ?? "Untitled room"}
-								</span>
-							</Button>
-							<AgentRoomDetailLine
-								className="max-w-full"
-								title={`id: ${room.roomId}`}
-							>
-								id: {room.roomId}
-							</AgentRoomDetailLine>
-						</span>
-					</TableCell>
+	<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+		<Table>
+			<TableCaption className="sr-only">{caption}</TableCaption>
+			<TableHeader>
+				<TableRow>
+					<TableHead>Room</TableHead>
 					{columns.map((column) => (
-						<TableCell
-							key={column.header}
-							className={column.className}
-						>
-							{column.cell(room)}
-						</TableCell>
+						<TableHead key={column.header}>
+							{column.header}
+						</TableHead>
 					))}
-					<TableCell className="text-right tabular-nums">
-						{room.runCount}
-					</TableCell>
-					<TableCell>
-						<AgentRoomStatus
-							activeRunCount={room.activeRunCount}
-							failedRunCount={room.failedRunCount}
-							isClosed={room.isClosed}
-						/>
-					</TableCell>
-					<TableCell
-						className="whitespace-nowrap text-muted-foreground text-sm"
-						title={room.lastActivityAt ?? undefined}
-					>
-						{room.lastActivityAt
-							? formatDateToRelative(room.lastActivityAt)
-							: "N/A"}
-					</TableCell>
+					<TableHead className="text-right">Runs</TableHead>
+					<TableHead>Status</TableHead>
+					<TableHead>Last activity</TableHead>
 				</TableRow>
-			))}
-		</TableBody>
-	</Table>
+			</TableHeader>
+			<TableBody>
+				{rooms.map((room) => (
+					<TableRow key={agentRoomKey(room)}>
+						<TableCell className="max-w-72">
+							<span className="flex min-w-0 flex-col items-start">
+								<Button
+									type="button"
+									variant="link"
+									className="h-auto max-w-full justify-start p-0"
+									title={room.roomName ?? undefined}
+									onClick={() => onOpen(room)}
+									data-room-key={agentRoomKey(room)}
+									data-testid={`agentRoomTable-open-${room.roomId}`}
+								>
+									<span className="truncate">
+										{room.roomName ?? "Untitled room"}
+									</span>
+								</Button>
+								<AgentRoomDetailLine
+									className="max-w-full"
+									title={`id: ${room.roomId}`}
+								>
+									id: {room.roomId}
+								</AgentRoomDetailLine>
+							</span>
+						</TableCell>
+						{columns.map((column) => (
+							<TableCell
+								key={column.header}
+								className={column.className}
+							>
+								{column.cell(room)}
+							</TableCell>
+						))}
+						<TableCell className="text-right tabular-nums">
+							{room.runCount}
+						</TableCell>
+						<TableCell>
+							<AgentRoomStatus
+								activeRunCount={room.activeRunCount}
+								failedRunCount={room.failedRunCount}
+								isClosed={room.isClosed}
+							/>
+						</TableCell>
+						<TableCell
+							className="text-muted-foreground text-sm whitespace-nowrap"
+							title={room.lastActivityAt ?? undefined}
+						>
+							{room.lastActivityAt
+								? formatDateToRelative(room.lastActivityAt)
+								: "N/A"}
+						</TableCell>
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
+	</div>
 );

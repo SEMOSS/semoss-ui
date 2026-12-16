@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => {
 		insight: { actions: { run } },
 		// whether the shell's reads run for real, against `run`, or are left out
 		readsForReal: false,
-		said: Object.assign(vi.fn(), { error: vi.fn() }),
+		said: { add: vi.fn() },
 	};
 });
 vi.mock("@semoss/sdk/react", async (original) => ({
@@ -48,8 +48,8 @@ vi.mock("./use-visible-resource", async (original) => {
 			),
 	};
 });
-vi.mock("@semoss/ui/next", async (original) => ({
-	...(await original<typeof import("@semoss/ui/next")>()),
+vi.mock("@semoss/ui/toast", async (original) => ({
+	...(await original<typeof import("@semoss/ui/toast")>()),
 	toast: mocks.said,
 }));
 
@@ -154,7 +154,7 @@ function renderShares(shared: unknown[]) {
 describe("personas shared with the person", () => {
 	beforeEach(() => {
 		localStorage.clear();
-		mocks.said.mockClear();
+		mocks.said.add.mockClear();
 	});
 	afterEach(() => {
 		mocks.readsForReal = false;
@@ -164,11 +164,11 @@ describe("personas shared with the person", () => {
 	it("tells of a new share once, with who shared it and a way to open it, and counts it until it is opened here", async () => {
 		const first = renderShares([DANA]);
 		expect(await screen.findByText("O&S COS")).toBeVisible();
-		expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
-			"Dana Lee shared a persona with you: O&S COS",
-			{ action: { label: "Open", onClick: expect.any(Function) } },
-		);
-		mocks.said.mock.calls[0]?.[1].action.onClick();
+		expect(mocks.said.add).toHaveBeenCalledExactlyOnceWith({
+			title: "Dana Lee shared a persona with you: O&S COS",
+			actionProps: { children: "Open", onClick: expect.any(Function) },
+		});
+		mocks.said.add.mock.calls[0]?.[0].actionProps.onClick();
 		await waitFor(() =>
 			expect(
 				`${first.router.state.location.pathname}${first.router.state.location.search}`,
@@ -177,10 +177,10 @@ describe("personas shared with the person", () => {
 		first.unmount();
 
 		// read again, as on the next visit: still counted, not said again
-		mocks.said.mockClear();
+		mocks.said.add.mockClear();
 		renderShares([DANA]);
 		expect(await screen.findByText("O&S COS")).toBeVisible();
-		expect(mocks.said).not.toHaveBeenCalled();
+		expect(mocks.said.add).not.toHaveBeenCalled();
 
 		// opened here, it no longer waits
 		markTwinOpened(PERSON, "twin-2");
@@ -190,7 +190,7 @@ describe("personas shared with the person", () => {
 		await waitFor(() =>
 			expect(screen.getByRole("status")).toHaveTextContent(/^$/),
 		);
-		expect(mocks.said).not.toHaveBeenCalled();
+		expect(mocks.said.add).not.toHaveBeenCalled();
 	});
 
 	it("tells of several at once in one message that leads to Personas, and of a later one on its own", async () => {
@@ -198,32 +198,31 @@ describe("personas shared with the person", () => {
 		expect(
 			await screen.findByText("O&S COS, Velocity Program"),
 		).toBeVisible();
-		expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
-			"2 personas were shared with you",
-			{
-				action: {
-					label: "Open Personas",
-					onClick: expect.any(Function),
-				},
+		expect(mocks.said.add).toHaveBeenCalledExactlyOnceWith({
+			title: "2 personas were shared with you",
+			actionProps: {
+				children: "Open Personas",
+				onClick: expect.any(Function),
 			},
-		);
-		mocks.said.mock.calls[0]?.[1].action.onClick();
+		});
+		mocks.said.add.mock.calls[0]?.[0].actionProps.onClick();
 		await waitFor(() =>
 			expect(several.router.state.location.pathname).toBe("/twins"),
 		);
 		several.unmount();
 
 		// one more since, from someone whose name is not on record
-		mocks.said.mockClear();
+		mocks.said.add.mockClear();
 		renderShares([
 			DANA,
 			PRIYA,
 			{ project_id: "twin-4", project_name: "Operations Lead" },
 		]);
 		await waitFor(() =>
-			expect(mocks.said).toHaveBeenCalledExactlyOnceWith(
-				"Someone shared a persona with you: Operations Lead",
-				expect.anything(),
+			expect(mocks.said.add).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({
+					title: "Someone shared a persona with you: Operations Lead",
+				}),
 			),
 		);
 	});
@@ -248,7 +247,7 @@ function RoutineShares() {
 describe("routines shared with the person", () => {
 	beforeEach(() => {
 		localStorage.clear();
-		mocks.said.mockClear();
+		mocks.said.add.mockClear();
 	});
 	afterEach(() => {
 		mocks.readsForReal = false;
@@ -299,7 +298,7 @@ describe("routines shared with the person", () => {
 		expect(await screen.findByText("Client asks digest")).toBeVisible();
 		expect(reads()).toBe(1);
 		// no pop-up for a shared routine: the menu's count and its tab say it
-		expect(mocks.said).not.toHaveBeenCalled();
+		expect(mocks.said.add).not.toHaveBeenCalled();
 
 		// after an add or a removal the page asks for the list again
 		shared.push({ ...digest, shareId: "share-2", name: "Pipeline check" });

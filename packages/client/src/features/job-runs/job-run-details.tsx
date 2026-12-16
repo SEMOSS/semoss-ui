@@ -2,7 +2,7 @@ import { CircleX, Maximize2, Unplug } from "lucide-react";
 import { type ReactElement, type ReactNode, useMemo } from "react";
 import type { ScheduledJobRun } from "@semoss/sdk";
 import { PersonIdentity } from "@semoss/shared";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { CopyableTextBlock } from "@/components/ui/copyable-text-block/copyable-text-block";
 import {

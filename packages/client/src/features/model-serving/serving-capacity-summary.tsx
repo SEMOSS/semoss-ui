@@ -1,12 +1,15 @@
 import { Cpu, MemoryStick, TriangleAlert } from "lucide-react";
 import { type ReactElement, useId } from "react";
-import { H3, Muted, P, Progress, Skeleton } from "@semoss/ui/next";
+import { Progress } from "@semoss/ui/progress";
+import { Skeleton } from "@semoss/ui/skeleton";
+import { H3, Muted, P } from "@semoss/ui/typography";
 import type { ServingCapacity } from "@/api/model-serving";
 import {
 	SERVED_MODEL_STATE_LABELS,
 	servingLabel,
 } from "./model-serving-labels";
 
+/** Props for {@link ServingCapacitySummary}. */
 export interface ServingCapacitySummaryProps {
 	/** The capacity; null while it loads or when it cannot be read */
 	capacity: ServingCapacity | null;

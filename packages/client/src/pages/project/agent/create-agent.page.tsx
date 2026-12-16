@@ -12,6 +12,8 @@ import {
 	agentNeedsFollowUpEdit,
 	buildAddWorkspacePixel,
 	buildEditWorkspacePixel,
+	ImportActions,
+	ImportHeader,
 } from "@semoss/shared";
 import {
 	Breadcrumb,
@@ -20,13 +22,11 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-	Button,
-	H4,
-	P,
-	Progress,
-	Spinner,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/breadcrumb";
+import { Button } from "@semoss/ui/button";
+import { Progress } from "@semoss/ui/progress";
+import { Spinner } from "@semoss/ui/spinner";
+import { toast } from "@semoss/ui/toast";
 import { UploadProjectDialog } from "@/components/project/upload-project-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
@@ -38,7 +38,7 @@ import { CLIENT_AGENT_LINKS } from "@/utility/mcp-utils";
  * in its editor.
  */
 export const CreateAgentPage = () => {
-	const { t } = useTranslation("agent");
+	const { t } = useTranslation(["agent", "common"]);
 	const navigate = useNavigate();
 	const { run: runPixel } = useSessionInsight();
 	const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -87,14 +87,20 @@ export const CreateAgentPage = () => {
 				);
 				if (settingsErrors.length > 0) {
 					console.error(settingsErrors.join(","));
-					toast.error(t("form.createSettingsFailed"));
+					toast.add({
+						title: t("form.createSettingsFailed"),
+						type: "error",
+					});
 				}
 			}
 
 			navigateAgent(agentId);
 		} catch (e) {
 			console.error(e);
-			toast.error((e as Error).message || "Error creating agent");
+			toast.add({
+				title: (e as Error).message || "Error creating agent",
+				type: "error",
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -107,8 +113,8 @@ export const CreateAgentPage = () => {
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
-							<BreadcrumbLink asChild>
-								<Link to="../">Agent Catalog</Link>
+							<BreadcrumbLink render={<Link to="../" />}>
+								Agent Catalog
 							</BreadcrumbLink>
 						</BreadcrumbItem>
 						<BreadcrumbSeparator>
@@ -120,26 +126,22 @@ export const CreateAgentPage = () => {
 					</BreadcrumbList>
 				</Breadcrumb>
 			</NavbarLeft>
-			<div className="flex flex-col gap-1">
-				<div className="flex flex-row items-center justify-between gap-2">
-					<H4>New Agent</H4>
-					<Button
-						variant="outline"
-						onClick={() => setIsUploadOpen(true)}
-					>
-						<UploadIcon />
-						Upload
-					</Button>
-				</div>
-				<P className="text-muted-foreground mb-3">
-					In a platform where intelligent automation drives results,
-					agents are autonomous workers that turn data into decisions.
-					Whether you're a developer, data engineer, or product owner,
-					this page helps you configure, orchestrate, and deploy smart
-					agents, equipping them with knowledge, tools, skills, and
-					guidance so they can act reliably and intelligently across
-					your most critical workflows.
-				</P>
+			<div className="flex flex-col gap-4">
+				<ImportHeader
+					initials="AG"
+					title={t("new.title")}
+					description={t("new.subtitle")}
+					action={
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => setIsUploadOpen(true)}
+						>
+							<UploadIcon />
+							{t("common:buttons.upload")}
+						</Button>
+					}
+				/>
 
 				{formOptions.status === "INITIAL" ||
 				formOptions.status === "LOADING" ? (
@@ -162,17 +164,16 @@ export const CreateAgentPage = () => {
 					/>
 				)}
 
-				<div className="flex justify-end">
+				<ImportActions>
 					<Button
 						type="button"
 						onClick={onCreate}
 						disabled={!formValues.name.trim() || isLoading}
-						className="w-full sm:w-auto"
 					>
-						Create
+						{t("common:buttons.create")}
 					</Button>
-				</div>
-				{isLoading && <Progress className="h-1" />}
+				</ImportActions>
+				{isLoading && <Progress value={null} className="h-1" />}
 				{isUploadOpen && (
 					<UploadProjectDialog
 						type="AGENT"

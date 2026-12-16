@@ -5,7 +5,10 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
-import { Alert, AlertDescription, Button, P, toast } from "@semoss/ui/next";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { toast } from "@semoss/ui/toast";
+import { P } from "@semoss/ui/typography";
 import type { ModelLimitCategory } from "@/features/bulk-access-management/permission-batch";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { UsageLimitEditButton } from "@/features/bulk-access-management/usage-limit-edit-button";
@@ -68,22 +71,22 @@ export const ModelUsageLimitsCard = ({
 		);
 		const name = editing === "MODEL" ? "model total" : "public use limit";
 		setEditing(null);
-		toast.success(`The ${name} was saved`);
+		toast.add({ type: "success", title: `The ${name} was saved` });
 		limits.refresh();
 	};
 
 	const isRead = limits.modelTotal !== null && limits.publicUse !== null;
 
 	return (
-		<div className="flex w-full items-start gap-3 rounded-md border border-border p-4">
+		<div className="border-border flex w-full items-start gap-3 rounded-md border p-4">
 			<Gauge
-				className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground mt-0.5 size-4 shrink-0"
 				aria-hidden
 			/>
 			<div className="flex min-w-0 flex-1 flex-col gap-3">
 				<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
 					<div className="flex min-w-0 flex-1 flex-col gap-1">
-						<span className="font-medium text-sm">
+						<span className="text-sm font-medium">
 							Model Usage Limits
 						</span>
 						<P className="text-muted-foreground text-sm">
@@ -116,7 +119,7 @@ export const ModelUsageLimitsCard = ({
 					</Alert>
 				) : (
 					// side by side on wide screens, each limit's name beside its rules
-					<dl className="grid divide-y divide-border xl:grid-cols-2 xl:divide-x xl:divide-y-0">
+					<dl className="divide-border grid divide-y xl:grid-cols-2 xl:divide-x xl:divide-y-0">
 						{(["MODEL", "PUBLIC"] as const).map((category) => {
 							const source =
 								category === "MODEL" ? "MODEL_TOTAL" : "PUBLIC";
@@ -131,7 +134,7 @@ export const ModelUsageLimitsCard = ({
 							return (
 								<div
 									key={category}
-									className="grid gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-center xl:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] xl:px-6 xl:py-0 xl:last:pe-0 xl:first:ps-0"
+									className="grid gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-center xl:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] xl:px-6 xl:py-0 xl:first:ps-0 xl:last:pe-0"
 								>
 									<dt className="flex flex-col gap-0.5">
 										<span className="text-sm">

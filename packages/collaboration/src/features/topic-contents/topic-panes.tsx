@@ -1,6 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { Button, cn, H2, P } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import { H2, P } from "@semoss/ui/typography";
+import { cn } from "@semoss/ui/utils";
 
 interface TopicPanesProps {
 	/** The list of what can be in the topic. */
@@ -78,13 +80,13 @@ export function TopicPanes({
 									type="button"
 									variant="ghost"
 									size="icon-sm"
-									className="pointer-coarse:size-11 shrink-0 xl:hidden"
+									className="shrink-0 xl:hidden pointer-coarse:size-11"
 									aria-label="Back to the list"
 									onClick={onCloseReader}
 								>
 									<ArrowLeft aria-hidden="true" />
 								</Button>
-								<H2 className="wrap-anywhere line-clamp-2 min-w-0 flex-1 font-medium text-sm">
+								<H2 className="line-clamp-2 min-w-0 flex-1 text-sm font-medium wrap-anywhere">
 									{readerTitle}
 								</H2>
 								{readerAction}

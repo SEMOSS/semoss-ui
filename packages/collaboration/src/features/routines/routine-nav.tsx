@@ -2,18 +2,21 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import {
-	cn,
 	Item,
 	ItemContent,
 	ItemDescription,
 	ItemMedia,
 	ItemTitle,
+} from "@semoss/ui/item";
+import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/next";
+} from "@semoss/ui/select";
+import { surfaceVariants } from "@semoss/ui/surface";
+import { cn } from "@semoss/ui/utils";
 
 /** One routine in the list: its name, whether it is on, and how its last run went. */
 export type RoutineNavEntry = {
@@ -35,21 +38,22 @@ export type RoutineNavEntry = {
 	  }
 );
 
-/** On or off, then a run in progress or a failed last run; a completed run is left to the detail. */
+/** The 40px icon tile's tints, taken in turn down the list: a chart token at 15%. */
+const ICON_TONES = [
+	"bg-chart-1/15 text-chart-1",
+	"bg-chart-2/15 text-chart-2",
+	"bg-chart-3/15 text-chart-3",
+	"bg-chart-4/15 text-chart-4",
+	"bg-chart-5/15 text-chart-5",
+];
+
+/** Scheduled or not enabled, as the board words it, then a run in progress or a failed last run; a completed run is left to the detail. */
 function EntryStatus({ entry }: { entry: RoutineNavEntry }) {
 	// a blank line keeps the rows from shifting while the routines load
 	if (entry.enabled === undefined) return "\u00a0";
 	return (
-		<span className="flex items-center gap-1.5">
-			<span
-				className={cn(
-					"size-2 shrink-0 rounded-full",
-					entry.enabled
-						? "bg-success"
-						: "border border-muted-foreground",
-				)}
-			/>
-			{entry.enabled ? "On" : "Off"}
+		<span className="flex items-center gap-1">
+			{entry.enabled ? "Scheduled" : "Not enabled"}
 			{/* the leading spaces only reach the description; flex drops them on screen */}
 			{entry.lastStatus === "running" && <span> · Running</span>}
 			{entry.lastStatus === "failed" && (
@@ -81,7 +85,14 @@ export function RoutineNav({
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
 			<div className="md:hidden">
-				<Select value={selected} onValueChange={onSelect}>
+				<Select
+					value={selected}
+					onValueChange={onSelect}
+					items={entries.map((entry) => ({
+						value: entry.id,
+						label: entry.name,
+					}))}
+				>
 					<SelectTrigger aria-label={label} className="w-full">
 						<SelectValue />
 					</SelectTrigger>
@@ -94,65 +105,68 @@ export function RoutineNav({
 					</SelectContent>
 				</Select>
 			</div>
-			<nav aria-label={label} className="hidden md:block">
-				<ul className="flex flex-col gap-1">
-					{entries.map((entry) => {
+			<nav
+				aria-label={label}
+				className={cn(
+					surfaceVariants({ material: "card" }),
+					"hidden rounded-3xl p-1.5 md:block",
+				)}
+			>
+				<ul className="flex flex-col gap-0.5">
+					{entries.map((entry, index) => {
 						const isSelected = entry.id === selected;
 						const Icon = entry.icon;
 						return (
 							<li key={entry.id}>
 								<Item
-									asChild
 									size="sm"
 									className={cn(
-										"px-3",
+										"px-2.5 py-2",
+										// the board's selected row: the popover fill inside its `edge` border
 										isSelected
-											? "bg-accent"
+											? "bg-popover inset-ring-edge inset-ring"
 											: "hover:bg-accent/50",
 									)}
+									render={
+										<button
+											type="button"
+											aria-current={
+												isSelected ? "true" : undefined
+											}
+											aria-describedby={`${id}-${entry.id}`}
+											onClick={() => onSelect(entry.id)}
+											className="w-full cursor-pointer text-start"
+										/>
+									}
 								>
-									<button
-										type="button"
-										aria-current={
-											isSelected ? "true" : undefined
-										}
-										aria-describedby={`${id}-${entry.id}`}
-										onClick={() => onSelect(entry.id)}
-										className="w-full cursor-pointer text-start"
-									>
-										{Icon ? (
-											<ItemMedia
-												variant="icon"
-												className={cn(
-													"text-muted-foreground",
-													isSelected &&
-														"border-primary/20 bg-primary/10 text-primary",
-												)}
-											>
-												<Icon aria-hidden="true" />
-											</ItemMedia>
-										) : (
-											<ItemMedia variant="image">
-												{entry.avatar}
-											</ItemMedia>
-										)}
-										<ItemContent className="min-w-0">
-											<ItemTitle>{entry.name}</ItemTitle>
-											{/* the status describes the button rather than names it */}
-											<ItemDescription
-												id={`${id}-${entry.id}`}
-												aria-hidden="true"
-												className={cn(
-													"text-xs",
-													// muted grey drops below 4.5:1 on the accent fill
-													isSelected &&
-														"text-accent-foreground/75",
-												)}
-											>
-												<EntryStatus entry={entry} />
-											</ItemDescription>
-										</ItemContent>
-									</button>
+									{Icon ? (
+										<ItemMedia
+											variant="icon"
+											// each routine keeps its own chart tint, whether or not it is the open one
+											className={
+												ICON_TONES[
+													index % ICON_TONES.length
+												]
+											}
+										>
+											<Icon aria-hidden="true" />
+										</ItemMedia>
+									) : (
+										<ItemMedia variant="image">
+											{entry.avatar}
+										</ItemMedia>
+									)}
+									<ItemContent className="min-w-0">
+										<ItemTitle>{entry.name}</ItemTitle>
+										{/* the status describes the button rather than names it */}
+										<ItemDescription
+											id={`${id}-${entry.id}`}
+											aria-hidden="true"
+											className="text-xs"
+										>
+											<EntryStatus entry={entry} />
+										</ItemDescription>
+									</ItemContent>
 								</Item>
 							</li>
 						);

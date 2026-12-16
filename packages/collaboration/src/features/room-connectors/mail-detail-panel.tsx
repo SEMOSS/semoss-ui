@@ -1,5 +1,5 @@
 import { MailDetailView } from "@semoss/connectors";
-import { Spinner } from "@semoss/ui/next";
+import { Spinner } from "@semoss/ui/spinner";
 import type { WorkbenchPanelProps } from "@semoss/workbench";
 import { useRoomConnectors } from "./room-connectors.context";
 import type { MailPanelConfig } from "./room-connectors.types";

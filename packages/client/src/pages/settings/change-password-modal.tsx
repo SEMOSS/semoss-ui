@@ -1,16 +1,16 @@
 import { CircleCheck, Eye, EyeOff, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Button } from "@semoss/ui/button";
 import {
-	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Separator,
-	toast,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Input } from "@semoss/ui/input";
+import { Separator } from "@semoss/ui/separator";
+import { toast } from "@semoss/ui/toast";
 import { changePassword } from "@/api/auth";
 
 interface PasswordFieldProps {
@@ -38,7 +38,7 @@ const PasswordField = ({
 		<input type="text" autoComplete="off" className="hidden" />
 		<input type="password" autoComplete="new-password" className="hidden" />
 		<div className="relative">
-			<Lock className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
+			<Lock className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 			<Input
 				type={show ? "text" : "password"}
 				value={value}
@@ -49,7 +49,7 @@ const PasswordField = ({
 			<Button
 				variant="ghost"
 				size="icon"
-				className="-translate-y-1/2 absolute top-1/2 right-1 size-7"
+				className="absolute top-1/2 right-1 size-7 -translate-y-1/2"
 				onClick={() => setShow(!show)}
 				type="button"
 			>
@@ -73,9 +73,9 @@ const ValidationItem = ({
 	label: string;
 	isValid: boolean;
 }) => (
-	<div className="mb-3 flex items-center gap-2 text-muted-foreground text-sm">
+	<div className="text-muted-foreground mb-3 flex items-center gap-2 text-sm">
 		<CircleCheck
-			className={`size-4 shrink-0 ${isValid ? "text-green-500" : "text-muted-foreground"}`}
+			className={`size-4 shrink-0 ${isValid ? "text-success" : "text-muted-foreground"}`}
 		/>
 		{label}
 	</div>
@@ -124,7 +124,7 @@ export const ChangePasswordModal = ({ open, onClose }) => {
 		try {
 			const message = await changePassword(currentPassword, newPassword);
 
-			toast.success(message);
+			toast.add({ title: message, type: "success" });
 			setCurrentPassword("");
 			setNewPassword("");
 			setConfirmPassword("");
@@ -133,7 +133,10 @@ export const ChangePasswordModal = ({ open, onClose }) => {
 			setShowConfirm(false);
 			onClose();
 		} catch (e) {
-			toast.error(e.message || "Network error. Please try again.");
+			toast.add({
+				title: e.message || "Network error. Please try again.",
+				type: "error",
+			});
 		} finally {
 			setLoading(false);
 		}
@@ -169,7 +172,7 @@ export const ChangePasswordModal = ({ open, onClose }) => {
 		<Dialog open={open} onOpenChange={(val) => !val && onCancel()}>
 			<DialogContent aria-describedby={undefined} className="max-w-md">
 				<DialogHeader>
-					<DialogTitle className="font-medium text-base leading-6">
+					<DialogTitle className="text-base leading-6 font-medium">
 						Change Password
 					</DialogTitle>
 				</DialogHeader>
@@ -221,7 +224,7 @@ export const ChangePasswordModal = ({ open, onClose }) => {
 
 					{/* Validations */}
 					<div>
-						<p className="mb-3 font-medium text-sm">
+						<p className="mb-3 text-sm font-medium">
 							Password must contain:
 						</p>
 						<ValidationItem

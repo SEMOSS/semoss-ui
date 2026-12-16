@@ -1,4 +1,4 @@
-import { toast } from "@semoss/ui/next";
+import { toast } from "@semoss/ui/toast";
 import type { WorkStepChange } from "./api/work-steps";
 import type {
 	CollaborationCommand,
@@ -22,9 +22,10 @@ export function noResponseNeeded(dispatch: Dispatch, item: WorkItem) {
 // no more Work from this conversation; it stays in Brain
 export function ignoreThread(dispatch: Dispatch, thread: Thread) {
 	dispatch({ type: "thread.mute", threadId: thread.id, muted: true });
-	toast("Thread ignored. It stays filed; no new tasks come from it.", {
-		action: {
-			label: "Undo",
+	toast.add({
+		title: "Thread ignored. It stays filed; no new tasks come from it.",
+		actionProps: {
+			children: "Undo",
 			onClick: () => resumeThread(dispatch, thread),
 		},
 	});
@@ -37,9 +38,10 @@ export function markNotAutomated(dispatch: Dispatch, thread: Thread) {
 		threadId: thread.id,
 		notAutomated: true,
 	});
-	toast("Marked as not automated. It is being sorted again.", {
-		action: {
-			label: "Undo",
+	toast.add({
+		title: "Marked as not automated. It is being sorted again.",
+		actionProps: {
+			children: "Undo",
 			onClick: () =>
 				dispatch({
 					type: "thread.notAutomated",
@@ -60,10 +62,11 @@ export function resumeThread(dispatch: Dispatch, thread: Thread) {
  */
 export function offerStepUndo(change: WorkStepChange, undo: () => void) {
 	if (change.status !== "dropped") return;
-	toast(
-		change.note === "not mine"
-			? "Step taken off your list."
-			: "Step removed.",
-		{ action: { label: "Undo", onClick: undo } },
-	);
+	toast.add({
+		title:
+			change.note === "not mine"
+				? "Step taken off your list."
+				: "Step removed.",
+		actionProps: { children: "Undo", onClick: undo },
+	});
 }

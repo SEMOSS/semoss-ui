@@ -7,25 +7,25 @@ import {
 	useState,
 } from "react";
 import type { ScheduledJobRun } from "@semoss/sdk";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Label } from "@semoss/ui/label";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	cn,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-	Skeleton,
+} from "@semoss/ui/select";
+import { Skeleton } from "@semoss/ui/skeleton";
+import {
 	Table,
 	TableBody,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { cn } from "@semoss/ui/utils";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { getJobRunColumnClasses } from "./job-run-columns";
 import { getJobRunKeys } from "./job-run-keys";

@@ -1,11 +1,11 @@
 import { ChevronDown, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import type { FilterComponentProps } from "../filter";
-import FilterIconComponent from "./FilterIconComponent";
-import FilterListComponent from "./FilterListComponent";
-import FilterSearchFilterHeader from "./FilterSearchFilterHeader";
+import { FilterIconComponent } from "./FilterIconComponent";
+import { FilterListComponent } from "./FilterListComponent";
+import { FilterSearchFilterHeader } from "./FilterSearchFilterHeader";
 
 const FilterDropdownComponent: React.FC<FilterComponentProps> = ({
 	resetKey,
@@ -68,13 +68,13 @@ const FilterDropdownComponent: React.FC<FilterComponentProps> = ({
 	);
 
 	return (
-		<div className="flex h-full w-full flex-col gap-4 rounded-md border border-border p-4">
+		<div className="border-border flex h-full w-full flex-col gap-4 rounded-md border p-4">
 			<div ref={containerRef} className="relative w-full">
 				<div className="flex items-center gap-2">
 					{/* biome-ignore lint/a11y/noStaticElementInteractions: interactive element with click handler */}
 					{/* biome-ignore lint/a11y/useKeyWithClickEvents: click-only interaction by design */}
 					<div
-						className="flex min-h-[40px] flex-1 cursor-pointer items-center justify-between rounded-md border border-border px-3 py-2"
+						className="border-border flex min-h-[40px] flex-1 cursor-pointer items-center justify-between rounded-md border px-3 py-2"
 						onClick={() => setDropdownOpen((prev) => !prev)}
 					>
 						<span className="text-sm">{filterLabel}</span>
@@ -94,7 +94,7 @@ const FilterDropdownComponent: React.FC<FilterComponentProps> = ({
 				</div>
 
 				{dropdownOpen && (
-					<div className="absolute top-full z-[1305] mt-1 w-full rounded-md border border-border bg-background shadow-md">
+					<div className="border-border bg-background absolute top-full z-[1305] mt-1 w-full rounded-md border shadow-md">
 						<FilterSearchFilterHeader
 							searchText={searchText}
 							setSearchText={setSearchText}
@@ -113,11 +113,11 @@ const FilterDropdownComponent: React.FC<FilterComponentProps> = ({
 				)}
 			</div>
 
-			<div className="mt-4 flex items-center justify-end border-border border-t pt-4">
+			<div className="border-border mt-4 flex items-center justify-end border-t pt-4">
 				<Button onClick={handleApply}>Apply</Button>
 			</div>
 		</div>
 	);
 };
 
-export default FilterDropdownComponent;
+export { FilterDropdownComponent };

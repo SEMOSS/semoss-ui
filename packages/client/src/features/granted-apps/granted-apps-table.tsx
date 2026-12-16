@@ -4,23 +4,19 @@ import {
 	OWNERS_ONLY_LIMIT_REASON,
 	UsageLimitGuideButton,
 } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Spinner } from "@semoss/ui/spinner";
 import {
-	Alert,
-	AlertDescription,
-	Button,
-	H4,
-	Muted,
-	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H4, Muted } from "@semoss/ui/typography";
 import { capitalize } from "@semoss/utility/text";
 import { UsageLimitDialog } from "@/features/bulk-access-management/usage-limit-dialog";
 import { GrantEndDate } from "@/features/grants/grant-end-date";
@@ -149,8 +145,8 @@ export const GrantedAppsTable = ({
 					<AlertDescription>{changes.levelError}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="border-border rounded-xl border">
-				<div className="border-border bg-background flex flex-wrap items-start justify-between gap-4 rounded-t-xl border-b px-6 py-3">
+			<div className="bg-card border-edge overflow-hidden rounded-3xl border shadow-xs">
+				<div className="border-edge flex flex-wrap items-start justify-between gap-4 border-b px-6 py-3">
 					<div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
 						<div className="flex flex-wrap items-center gap-2">
 							<H4 id={headingId}>
@@ -190,10 +186,7 @@ export const GrantedAppsTable = ({
 						</Button>
 					) : null}
 				</div>
-				<Table
-					className="bg-background rounded-b-xl"
-					aria-labelledby={headingId}
-				>
+				<Table aria-labelledby={headingId}>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="pr-4 pl-6">
@@ -282,24 +275,28 @@ export const GrantedAppsTable = ({
 										{canChangeEngines ? (
 											<TableCell className="px-4 text-center">
 												<Tooltip>
-													<TooltipTrigger asChild>
-														<Button
-															type="button"
-															variant="ghost"
-															size="icon-sm"
-															disabled={isBusy}
-															aria-label={`Remove access for ${name}`}
-															onClick={() =>
-																changes.openRemove(
-																	row,
-																)
-															}
-														>
-															<Trash2
-																className="size-4"
-																aria-hidden
+													<TooltipTrigger
+														render={
+															<Button
+																type="button"
+																variant="ghost"
+																size="icon-sm"
+																disabled={
+																	isBusy
+																}
+																aria-label={`Remove access for ${name}`}
+																onClick={() =>
+																	changes.openRemove(
+																		row,
+																	)
+																}
 															/>
-														</Button>
+														}
+													>
+														<Trash2
+															className="size-4"
+															aria-hidden
+														/>
 													</TooltipTrigger>
 													<TooltipContent>
 														Remove Access
@@ -391,12 +388,12 @@ export const GrantedAppsTable = ({
 					isRemoving={changes.isChanging}
 					onConfirm={changes.remove}
 					onCancel={changes.closeRemove}
-					onCloseAutoFocus={(event) => {
+					finalFocus={() => {
 						if (didRemoveRef.current) {
 							didRemoveRef.current = false;
-							event.preventDefault();
-							addButtonRef.current?.focus();
+							return addButtonRef.current;
 						}
+						return true;
 					}}
 				/>
 			) : null}

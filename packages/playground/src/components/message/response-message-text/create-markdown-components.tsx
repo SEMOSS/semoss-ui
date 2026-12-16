@@ -1,20 +1,11 @@
 import { Download } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { useRef, useState } from "react";
-import {
-	Button,
-	type Code,
-	H1,
-	H2,
-	H3,
-	H4,
-	type Markdown,
-	P,
-	ScrollArea,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
+import type { Code } from "@semoss/ui/code";
+import type { Markdown } from "@semoss/ui/markdown";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H1, H2, H3, H4, P } from "@semoss/ui/typography";
 import { downloadBlob } from "@semoss/utility/browser";
 import { escapeCsvValue } from "@semoss/utility/csv";
 import type { RoomStore } from "@/stores";
@@ -59,28 +50,28 @@ export const createMarkdownComponents = (
 	enableTableExport?: boolean,
 ): MarkdownComponents => ({
 	h1: ({ children, ...props }) => (
-		<H1 className="mt-5 font-semibold text-2xl text-inherit" {...props}>
+		<H1 className="mt-5 text-2xl font-semibold text-inherit" {...props}>
 			{children}
 		</H1>
 	),
 	h2: ({ children, ...props }) => (
-		<H2 className="mt-4 font-semibold text-inherit text-xl" {...props}>
+		<H2 className="mt-4 text-xl font-semibold text-inherit" {...props}>
 			{children}
 		</H2>
 	),
 	h3: ({ children, ...props }) => (
-		<H3 className="mt-4 text-inherit text-lg" {...props}>
+		<H3 className="mt-4 text-lg text-inherit" {...props}>
 			{children}
 		</H3>
 	),
 	h4: ({ children, ...props }) => (
-		<H4 className="mt-3 text-inherit text-lg" {...props}>
+		<H4 className="mt-3 text-lg text-inherit" {...props}>
 			{children}
 		</H4>
 	),
 	h5: ({ children, ...props }) => (
 		<h5
-			className="mt-2 scroll-m-20 font-semibold text-base text-inherit tracking-tight"
+			className="mt-2 scroll-m-20 text-base font-semibold tracking-tight text-inherit"
 			{...props}
 		>
 			{children}
@@ -88,7 +79,7 @@ export const createMarkdownComponents = (
 	),
 	h6: ({ children, ...props }) => (
 		<h6
-			className="mt-2 scroll-m-20 font-medium text-base text-inherit tracking-tight"
+			className="mt-2 scroll-m-20 text-base font-medium tracking-tight text-inherit"
 			{...props}
 		>
 			{children}
@@ -108,7 +99,7 @@ export const createMarkdownComponents = (
 				return (
 					<button
 						type="button"
-						className="cursor-pointer font-medium text-base text-primary underline underline-offset-1"
+						className="text-info cursor-pointer text-base font-medium underline underline-offset-1"
 						onClick={() => {
 							room.openSidebarFileExplorer(path);
 						}}
@@ -123,7 +114,7 @@ export const createMarkdownComponents = (
 			return (
 				<button
 					type="button"
-					className="cursor-pointer font-medium text-base text-primary underline underline-offset-1"
+					className="text-info cursor-pointer text-base font-medium underline underline-offset-1"
 					onClick={() => {
 						room.openSidebarFileExplorer();
 						room.openFileSidebarPanel(path, filename);
@@ -136,7 +127,7 @@ export const createMarkdownComponents = (
 		return (
 			<a
 				href={href}
-				className="font-medium text-base text-primary underline underline-offset-1"
+				className="text-info text-base font-medium underline underline-offset-1"
 				target="_blank"
 				rel="noopener noreferrer"
 				{...props}
@@ -186,7 +177,7 @@ export const createMarkdownComponents = (
 
 		if (/^source:/i.test(text.trim())) {
 			return (
-				<p className="mt-2 text-muted-foreground text-xs italic">
+				<p className="text-muted-foreground mt-2 text-xs italic">
 					{children}
 				</p>
 			);
@@ -194,7 +185,7 @@ export const createMarkdownComponents = (
 
 		return (
 			<blockquote
-				className="ms-6 mt-1 border-border border-s-2 ps-3 text-base text-foreground italic"
+				className="border-border text-foreground ms-6 mt-1 border-s-2 ps-3 text-base italic"
 				{...props}
 			>
 				{children}
@@ -280,7 +271,7 @@ export const createMarkdownComponents = (
 		};
 
 		return (
-			<div className="overflow-hidden rounded-md border border-border bg-background">
+			<div className="border-border bg-background overflow-hidden rounded-md border">
 				<BlockHeader
 					label="Table"
 					isCollapsed={isCollapsed}
@@ -288,17 +279,19 @@ export const createMarkdownComponents = (
 				>
 					{enableTableExport && (
 						<Tooltip>
-							<TooltipTrigger asChild>
-								<Button
-									className="-my-1 h-6 px-2 text-muted-foreground text-xs hover:text-foreground"
-									variant="ghost"
-									size="sm"
-									aria-label="Export to CSV"
-									onClick={exportCsv}
-								>
-									<Download className="size-3.5" />
-									Export CSV
-								</Button>
+							<TooltipTrigger
+								render={
+									<Button
+										className="text-muted-foreground hover:text-foreground -my-1 h-6 px-2 text-xs"
+										variant="ghost"
+										size="sm"
+										aria-label="Export to CSV"
+										onClick={exportCsv}
+									/>
+								}
+							>
+								<Download className="size-3.5" />
+								Export CSV
 							</TooltipTrigger>
 							<TooltipContent side="left">
 								Download as CSV
@@ -307,17 +300,14 @@ export const createMarkdownComponents = (
 					)}
 				</BlockHeader>
 				{!isCollapsed && (
-					<ScrollArea
-						className="w-full"
-						scrollOrientation="horizontal"
-					>
+					<div className="w-full scrollbar-thin overflow-x-auto">
 						<table
 							ref={tableRef}
 							data-slot="table"
 							className={`min-w-full caption-bottom text-sm${className ? ` ${className}` : ""}`}
 							{...props}
 						/>
-					</ScrollArea>
+					</div>
 				)}
 			</div>
 		);

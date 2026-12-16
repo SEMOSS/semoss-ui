@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/next";
+import { Button } from "@semoss/ui/button";
 import type { FilterComponentProps } from "../filter";
-import FilterIconComponent from "./FilterIconComponent";
-import FilterListComponent from "./FilterListComponent";
-import FilterSearchFilterHeader from "./FilterSearchFilterHeader";
+import { FilterIconComponent } from "./FilterIconComponent";
+import { FilterListComponent } from "./FilterListComponent";
+import { FilterSearchFilterHeader } from "./FilterSearchFilterHeader";
 
 const FilterChecklistComponent: React.FC<FilterComponentProps> = ({
 	resetKey,
@@ -51,7 +51,7 @@ const FilterChecklistComponent: React.FC<FilterComponentProps> = ({
 	);
 
 	return (
-		<div className="flex h-full w-full flex-col gap-4 rounded-md border border-border p-4">
+		<div className="border-border flex h-full w-full flex-col gap-4 rounded-md border p-4">
 			{mode === "checklist" && (
 				<div className="flex w-full items-center gap-2">
 					{showSearch && (
@@ -75,11 +75,11 @@ const FilterChecklistComponent: React.FC<FilterComponentProps> = ({
 				resetChecked={resetChecked}
 				setResetChecked={setResetChecked}
 			/>
-			<div className="mt-4 flex items-center justify-end border-border border-t pt-4">
+			<div className="border-border mt-4 flex items-center justify-end border-t pt-4">
 				<Button onClick={handleApply}>Apply</Button>
 			</div>
 		</div>
 	);
 };
 
-export default FilterChecklistComponent;
+export { FilterChecklistComponent };

@@ -2,7 +2,6 @@ interface ImportMetaEnv {
 	readonly ENDPOINT: string;
 	readonly MODULE: string;
 	readonly APP: string;
-	readonly VITE_THEME_TITLE: string;
 	readonly VITE_DOCUMENTATION_URL: string;
 	// more env variables...
 }

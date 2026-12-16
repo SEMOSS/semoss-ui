@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { H4, ScrollArea } from "@semoss/ui/next";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { H4 } from "@semoss/ui/typography";
 import { ConnectorIconButton } from "./connector-icon-button";
 
 /** One labelled value under an open item's heading, such as its sender. */
@@ -61,7 +62,7 @@ export const ConnectorDetailView = ({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div className="flex min-h-10 min-w-0 shrink-0 items-center gap-2 border-border border-b bg-muted/30 px-2 py-1">
+			<div className="border-border bg-muted/30 flex min-h-10 min-w-0 shrink-0 items-center gap-2 border-b px-2 py-1">
 				{onBack ? (
 					<ConnectorIconButton
 						icon={ArrowLeftIcon}
@@ -73,20 +74,20 @@ export const ConnectorDetailView = ({
 				<H4
 					ref={headingRef}
 					tabIndex={-1}
-					className="min-w-0 flex-1 truncate font-medium text-sm focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+					className="focus-visible:outline-ring min-w-0 flex-1 truncate text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
 					title={title}
 				>
 					{title}
 				</H4>
 			</div>
 			{actions ? (
-				<div className="shrink-0 border-border border-b bg-muted/20 px-3 py-1.5">
+				<div className="border-border bg-muted/20 shrink-0 border-b px-3 py-1.5">
 					{actions}
 				</div>
 			) : null}
 			{/* block, not the scroll area's table, so long text wraps to the
 			    panel's width instead of widening it */}
-			<ScrollArea className="[&>div>div]:block! min-h-0 flex-1">
+			<ScrollArea className="min-h-0 flex-1 [&>div>div]:block!">
 				<div className="flex flex-col gap-4 p-3">
 					{shownFields.length > 0 ? (
 						<dl className="flex flex-col gap-1 text-sm">
@@ -95,10 +96,10 @@ export const ConnectorDetailView = ({
 									key={field.label}
 									className="flex min-w-0 gap-2"
 								>
-									<dt className="shrink-0 text-muted-foreground">
+									<dt className="text-muted-foreground shrink-0">
 										{field.label}
 									</dt>
-									<dd className="wrap-anywhere min-w-0">
+									<dd className="min-w-0 wrap-anywhere">
 										{field.value}
 									</dd>
 								</div>

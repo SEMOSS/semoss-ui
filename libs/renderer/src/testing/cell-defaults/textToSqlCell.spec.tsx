@@ -2,7 +2,8 @@ import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Blocks } from "../../components/blocks";
-import TextToSqlCell, {
+import {
+	TextToSqlCell,
 	type TextToSqlCellDef,
 } from "../../components/cell-defaults/text-to-sql-cell/text-to-sql-cell";
 import { type CellState, type Registry, StateStore } from "../../store";

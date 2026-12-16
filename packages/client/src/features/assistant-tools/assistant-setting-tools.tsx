@@ -2,10 +2,9 @@ import { BotIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import type { MCPConfig } from "@semoss/shared";
 import { MCPSelector } from "@semoss/shared";
+import { Alert, AlertDescription } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -13,19 +12,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-	Form,
-	FormField,
-	H3,
-	P,
-	ScrollArea,
-	Spinner,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	useForm,
-	z,
-	zodResolver,
-} from "@semoss/ui/next";
+} from "@semoss/ui/dialog";
+import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
+import { ScrollArea } from "@semoss/ui/scroll-area";
+import { Spinner } from "@semoss/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import { H3, P } from "@semoss/ui/typography";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useAssistant } from "@/hooks/use-assistant";
 import { AssistantAgentResourcesToggle } from "./assistant-agent-resources-toggle";
@@ -123,13 +115,13 @@ export const AssistantSettingTools = ({
 			<Dialog
 				open={isOpen}
 				onOpenChange={(open) => {
-					if (isDisabled) return;
+					if (isDisabled || (!open && isSubmitting)) return;
 					if (open) form.reset({ items: values });
 					setIsOpen(open);
 				}}
 			>
 				<div className="flex items-center justify-between gap-2">
-					<H3 className="font-medium text-sm">Tools</H3>
+					<H3 className="text-sm font-medium">Tools</H3>
 					<div className="flex items-center gap-1">
 						{agentTools.length > 0 && (
 							<AssistantAgentResourcesToggle
@@ -138,22 +130,26 @@ export const AssistantSettingTools = ({
 								onVisibleChange={setShouldShowAgentTools}
 							/>
 						)}
-						<Tooltip disableHoverableContent={false}>
-							<TooltipTrigger asChild>
-								<DialogTrigger asChild>
-									<Button
-										type="button"
-										size="icon-sm"
-										variant="ghost"
-										aria-label="Add tools"
-										disabled={isDisabled}
-									>
-										<PlusIcon
-											className="size-4"
-											aria-hidden="true"
-										/>
-									</Button>
-								</DialogTrigger>
+						<Tooltip disableHoverablePopup={false}>
+							<TooltipTrigger
+								render={
+									<DialogTrigger
+										render={
+											<Button
+												type="button"
+												size="icon-sm"
+												variant="ghost"
+												aria-label="Add tools"
+												disabled={isDisabled}
+											/>
+										}
+									/>
+								}
+							>
+								<PlusIcon
+									className="size-4"
+									aria-hidden="true"
+								/>
 							</TooltipTrigger>
 							<TooltipContent>Add tools</TooltipContent>
 						</Tooltip>
@@ -163,12 +159,6 @@ export const AssistantSettingTools = ({
 					<DialogContent
 						className="flex max-h-dvh flex-col overflow-y-auto sm:max-w-2xl"
 						showCloseButton={!isSubmitting}
-						onEscapeKeyDown={(event) => {
-							if (isSubmitting) event.preventDefault();
-						}}
-						onInteractOutside={(event) => {
-							if (isSubmitting) event.preventDefault();
-						}}
 					>
 						<DialogHeader>
 							<DialogTitle>Add tools</DialogTitle>
@@ -226,12 +216,12 @@ export const AssistantSettingTools = ({
 				)}
 			</Dialog>
 			{items.length ? (
-				<ScrollArea className="[&_[data-slot=scroll-area-viewport]>div]:block! min-w-0 rounded-md border border-border [&_[data-slot=scroll-area-viewport]]:max-h-60">
+				<ScrollArea className="border-border min-w-0 rounded-md border [&_[data-slot=scroll-area-viewport]]:max-h-60 [&_[data-slot=scroll-area-viewport]>div]:block!">
 					<ul aria-label="Tools">
 						{items.map((value) => (
 							<li
 								key={`${value.isCustom ? "custom" : "agent"}:${value.id}`}
-								className="flex h-12 min-w-0 items-center justify-between gap-2 border-border border-b px-2 last:border-b-0"
+								className="border-border flex h-12 min-w-0 items-center justify-between gap-2 border-b px-2 last:border-b-0"
 							>
 								<span
 									className="min-w-0 truncate text-sm"
@@ -240,25 +230,27 @@ export const AssistantSettingTools = ({
 									{value.name || value.id}
 								</span>
 								{!value.isCustom && (
-									<Tooltip disableHoverableContent={false}>
-										<TooltipTrigger asChild>
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon-sm"
-												className="shrink-0 text-muted-foreground"
-												aria-label={`${value.name || value.id}: provided by ${agentName}`}
-											>
-												<BotIcon
-													className="size-3.5"
-													aria-hidden="true"
+									<Tooltip disableHoverablePopup={false}>
+										<TooltipTrigger
+											render={
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground shrink-0"
+													aria-label={`${value.name || value.id}: provided by ${agentName}`}
 												/>
-											</Button>
+											}
+										>
+											<BotIcon
+												className="size-3.5"
+												aria-hidden="true"
+											/>
 										</TooltipTrigger>
 										<TooltipContent
 											side="top"
 											sideOffset={4}
-											className="wrap-break-word max-w-64"
+											className="max-w-64 wrap-break-word"
 										>
 											Provided by {agentName}
 										</TooltipContent>
