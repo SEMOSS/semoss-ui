@@ -139,6 +139,12 @@ export function TeamsSendApproval({
 	const mentions = listArgument(args.mentions);
 	const attachmentUrls = listArgument(args.attachmentUrls);
 	const attachmentNames = listArgument(args.attachmentNames);
+	const agentImagePaths = listArgument(args.imagePaths);
+	// files and pictures the assistant named, which go along as they are
+	const agentFileNames = [
+		...agentImagePaths,
+		...listArgument(args.filePaths),
+	].map((path) => path.split(/[\\/]/).pop() || path);
 	const insight = useContext(RoomEmailContext)?.session.insight;
 	const actions = insight?.actions;
 	const attachments = useTeamsAttachments(actions, insight?.insightId);
@@ -162,6 +168,7 @@ export function TeamsSendApproval({
 		(isHtml ||
 			text.trim() !== "" ||
 			attachmentUrls.length > 0 ||
+			agentFileNames.length > 0 ||
 			attachments.hasContent);
 	const send = async (): Promise<void> => {
 		if (!canSend) return;
@@ -175,7 +182,7 @@ export function TeamsSendApproval({
 			const withAdded = hasAdded
 				? {
 						...args,
-						imagePaths: added.imagePaths,
+						imagePaths: [...agentImagePaths, ...added.imagePaths],
 						attachmentUrls: [
 							...attachmentUrls,
 							...added.attachmentUrls,
@@ -405,6 +412,24 @@ export function TeamsSendApproval({
 														</li>
 													),
 												)}
+											</ul>
+										)}
+										{agentFileNames.length > 0 && (
+											<ul className="flex flex-wrap gap-1.5 pt-2">
+												{agentFileNames.map((name) => (
+													<li
+														key={name}
+														className="bg-background/60 flex max-w-full items-center gap-1 rounded border border-[#5b5fc7]/30 px-2 py-0.5 text-xs"
+													>
+														<Paperclip
+															aria-hidden="true"
+															className="size-3 shrink-0"
+														/>
+														<span className="truncate">
+															{name}
+														</span>
+													</li>
+												))}
 											</ul>
 										)}
 										{attachmentUrls.length > 0 && (
