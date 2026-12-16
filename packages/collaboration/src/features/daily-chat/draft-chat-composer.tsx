@@ -69,7 +69,7 @@ export function DraftChatComposer({
 	return (
 		<>
 			{snapshot.isLoading && (
-				<output className="text-muted-foreground flex items-center gap-2">
+				<output className="flex items-center gap-2 text-muted-foreground">
 					<Spinner aria-hidden="true" /> Opening chat...
 				</output>
 			)}
@@ -194,7 +194,7 @@ export function DraftChatComposer({
 						isAgentLocked={isAgentLocked}
 					/>
 				) : (
-					<div className="w-28 min-w-0 shrink-0 @md/composer:w-36">
+					<div className="@md/composer:w-36 w-28 min-w-0 shrink-0">
 						<ThreadAgentSelect
 							compact
 							value={snapshot.settings.agentId}

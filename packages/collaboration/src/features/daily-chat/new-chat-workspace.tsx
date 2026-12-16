@@ -177,7 +177,7 @@ export function NewChatWorkspace({
 				<aside
 					hidden={!isOpen}
 					aria-label="Workbench"
-					className="bg-background relative h-128 min-h-0 min-w-0"
+					className="relative h-128 min-h-0 min-w-0 bg-background"
 				>
 					<ToolWorkbench />
 				</aside>
