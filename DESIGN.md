@@ -18,7 +18,7 @@ in [docs/standards/ui.md](./docs/standards/ui.md); package rules for `@semoss/ui
   (`<PlatformTheme app="…" />` in `@semoss/shared`, edited at Settings → Theme in the client);
   that is theme data, not a design change, so the values here stay the defaults.
 - **Components come from `@semoss/ui`, one path per file**: `@semoss/ui/button`,
-  `@semoss/ui/form`, `@semoss/ui/flow`. There is no root entry and no `@semoss/ui/next`
+  `@semoss/ui/form`, `@semoss/ui/flow`.
   (the Radix set is removed). Tokens make a screen theme-compatible, not consistent;
   composition comes from the grammar below.
 

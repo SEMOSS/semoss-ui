@@ -77,7 +77,6 @@ Class and token usage in components.
 | Styling UI with `lightTheme` / `darkTheme` | `color: lightTheme.palette…` | Token classes; those presets are app theme-block data, not tokens |
 | MUI / Emotion | `@mui/*`, `@emotion/*` | Removed; never reintroduce |
 | Copied lib class strings | `textarea.tsx` classes on `<textarea>` | `<Textarea />` |
-| The removed Radix set | `from "@semoss/ui/next"` | Per-path imports (`from "@semoss/ui/button"`); out-of-tree code runs `libs/ui/scripts/rewrite-ui-imports.ts`, then moves call sites to the Base UI API (`asChild` → `render`) |
 | The bare root | `from "@semoss/ui"` | `from "@semoss/ui/<file>"`; there is no root entry |
 | Custom icon strokes | `<Trash2 strokeWidth={1.5} />` | `<Trash2 />` at lucide's default stroke |
 | Hex in chart options | `color: ["#4888FE", …]`, `axisLine: { color: "#ccc" }` | The `@semoss/ui/chart-theme` echarts theme |

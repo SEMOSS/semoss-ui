@@ -26,9 +26,6 @@ Every file is its own entry; there is no root `@semoss/ui` entry and no barrel.
 
 - Adding `src/components/<name>.tsx` publishes `@semoss/ui/<name>`: `vite.config.ts` builds an
   entry per file and `package.json` maps `./*` onto them. There is no export list to update.
-- The old Radix set (`@semoss/ui/next`) is deleted. `node libs/ui/scripts/rewrite-ui-imports.ts`
-  remains for out-of-tree code still on it: it rewrites the import paths; API changes
-  (`asChild` → `render`, Radix props → Base UI props) stay manual.
 - The `@/*` alias (`@/lib/utils`, `@/lib/recipes`) is internal to this package. Consumers never
   use it; `recipes.ts` is not exported (consumers use components, or `surfaceVariants` from
   `@semoss/ui/surface` for a custom surface).
