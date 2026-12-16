@@ -1,7 +1,7 @@
 import { Gauge, Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import { PersonIdentity } from "@semoss/shared";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 import { IdentityIcon } from "@/features/team-type/identity-icon";
 
 /** A detail line under the name */
@@ -70,7 +70,7 @@ export const AccessIdentity = ({
 	}
 	return (
 		<div className="flex min-w-0 items-center gap-2.5">
-			<span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+			<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
 				{category === "PUBLIC" ? (
 					<Globe className="size-4" aria-hidden />
 				) : category === "MODEL" ? (
@@ -86,7 +86,7 @@ export const AccessIdentity = ({
 			<div className="flex min-w-0 flex-col">
 				<span
 					className={cn(
-						"truncate text-sm font-medium",
+						"truncate font-medium text-sm",
 						nameClassName,
 					)}
 					title={name}

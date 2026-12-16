@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { P } from "@semoss/ui/typography";
+import { Button, P, Spinner, toast } from "@semoss/ui/next";
 import { setupNotes, type WikiBundle } from "@/features/settings/api/wiki";
 
 const options = {
@@ -51,14 +48,13 @@ export function NotesSetup({
 		setBusy(true);
 		try {
 			const result = await setupNotes(actions, action);
-			toast.add({
-				type: "success",
-				title: result.changed
+			toast.success(
+				result.changed
 					? action === "build"
 						? "Work overview created"
 						: "Notes are ready"
 					: "Notes are already up to date",
-			});
+			);
 			onComplete(
 				action === "build" && result.changed
 					? "concepts/work-overview.md"

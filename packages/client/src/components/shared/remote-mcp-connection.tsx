@@ -1,12 +1,7 @@
 import { Link2, Link2Off, Pencil } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useConfig, useSession, useSessionInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { H4 } from "@semoss/ui/typography";
+import { Button, H4, Input, Label, Spinner, toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /**
@@ -141,32 +136,28 @@ export const RemoteMcpConnection = ({
 
 				const result = response?.pixelReturn?.[0];
 				if (hasPixelError(result?.operationType)) {
-					toast.add({
-						type: "error",
-						title:
-							typeof result?.output === "string"
-								? result.output
-								: "Unable to update the external MCP connection.",
-					});
+					toast.error(
+						typeof result?.output === "string"
+							? result.output
+							: "Unable to update the external MCP connection.",
+					);
 					return;
 				}
 
-				toast.add({
-					type: "success",
-					title: nextEndpoint
+				toast.success(
+					nextEndpoint
 						? "Connected to the external MCP"
 						: "Disconnected the external MCP",
-				});
+				);
 				await loadConnection();
 				onChange?.();
 			} catch (error) {
-				toast.add({
-					type: "error",
-					title: getErrorMessage(
+				toast.error(
+					getErrorMessage(
 						error,
 						"Unable to update the external MCP connection.",
 					),
-				});
+				);
 			} finally {
 				setSaving(false);
 			}
@@ -176,10 +167,7 @@ export const RemoteMcpConnection = ({
 
 	const connect = useCallback(() => {
 		if (!endpoint.trim()) {
-			toast.add({
-				type: "error",
-				title: "Enter the URL of the external MCP server.",
-			});
+			toast.error("Enter the URL of the external MCP server.");
 			return;
 		}
 		save(endpoint.trim(), authScheme.trim(), authToken.trim());
@@ -196,7 +184,7 @@ export const RemoteMcpConnection = ({
 
 	if (loading) {
 		return (
-			<div className="bg-card border-edge rounded-3xl border p-6 shadow-xs">
+			<div className="border-base rounded-2xl border p-6 shadow-xs">
 				<div className="text-muted-foreground flex items-center gap-2 text-sm">
 					<Spinner className="size-4" />
 					Loading connection...
@@ -206,7 +194,7 @@ export const RemoteMcpConnection = ({
 	}
 
 	return (
-		<div className="bg-card border-edge space-y-4 rounded-3xl border p-6 shadow-xs">
+		<div className="border-base space-y-4 rounded-2xl border p-6 shadow-xs">
 			<div>
 				<H4>
 					{connected

@@ -1,7 +1,6 @@
 import { usePixel } from "@semoss/sdk/react";
 import { AgentDefinition, type AgentWorkspace } from "@semoss/shared";
-import { Markdown } from "@semoss/ui/markdown";
-import { Spinner } from "@semoss/ui/spinner";
+import { Markdown, Spinner } from "@semoss/ui/next";
 import { useProject } from "@/hooks";
 import { CLIENT_AGENT_LINKS } from "@/utility";
 

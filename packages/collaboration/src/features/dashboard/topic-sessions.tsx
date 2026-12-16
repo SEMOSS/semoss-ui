@@ -1,8 +1,12 @@
 import { Link } from "react-router";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { P, Small } from "@semoss/ui/typography";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	P,
+	Small,
+	Spinner,
+} from "@semoss/ui/next";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import { dateLabel } from "@/features/collaboration/date-label";
 import { roomPath } from "@/lib/workspace-paths";
@@ -24,7 +28,7 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 				Chats started here or from this topic’s threads.
 			</P>
 			{sessions.rooms.length > 0 && (
-				<ul className="divide-border divide-y">
+				<ul className="divide-y divide-border">
 					{sessions.rooms.map((room) => {
 						const title = room.roomName || "Untitled chat";
 						const rawDate = room.dateUpdated || room.dateCreated;
@@ -41,7 +45,7 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 									aria-disabled={
 										openingRoom === room.roomId || undefined
 									}
-									className="hover:bg-muted focus-visible:outline-ring flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-2 rounded-md px-2 py-3 focus-visible:outline-2"
+									className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-2 rounded-md px-2 py-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
 									onClick={(event) => {
 										if (
 											event.button !== 0 ||
@@ -56,12 +60,12 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 											void openRoom(room.roomId);
 									}}
 								>
-									<span className="min-w-0 text-sm break-words">
+									<span className="min-w-0 break-words text-sm">
 										{openingRoom === room.roomId
 											? `Opening ${title}…`
 											: title}
 									</span>
-									<Small className="text-muted-foreground shrink-0 text-xs font-normal">
+									<Small className="shrink-0 font-normal text-muted-foreground text-xs">
 										{date ? (
 											<time dateTime={date}>
 												{dateLabel(date)}
@@ -77,7 +81,7 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 				</ul>
 			)}
 			{sessions.isLoading && (
-				<output className="text-muted-foreground flex items-center gap-2 text-sm">
+				<output className="flex items-center gap-2 text-muted-foreground text-sm">
 					<Spinner aria-hidden="true" />
 					Checking linked sessions…
 				</output>
@@ -150,7 +154,7 @@ export function TopicSessions({ topicId }: TopicSessionsProps) {
 					</P>
 				)}
 			{sessions.checkedCount > 0 && (
-				<Small className="text-muted-foreground block text-xs font-normal">
+				<Small className="block font-normal text-muted-foreground text-xs">
 					Checked {sessions.checkedCount} saved{" "}
 					{sessions.checkedCount === 1 ? "session" : "sessions"}.
 				</Small>

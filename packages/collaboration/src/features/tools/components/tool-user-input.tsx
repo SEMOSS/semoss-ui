@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { parseUserInputRequest } from "@semoss/sdk";
-import { LocalizedAgentUserInputCard } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
+import {
+	AgentUserInputCard,
+	Alert,
+	AlertDescription,
+	Button,
+} from "@semoss/ui/next";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { useToolWorkbench } from "../tool-workbench.context";
 
@@ -36,7 +39,7 @@ export function ToolUserInput({ action }: { action: PendingToolApproval }) {
 			aria-busy={isUpdating}
 		>
 			{request ? (
-				<LocalizedAgentUserInputCard
+				<AgentUserInputCard
 					request={request}
 					disabled={isUpdating || action.isDeciding}
 					onSubmit={decide}

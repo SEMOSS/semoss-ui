@@ -1,7 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 /** Props for {@link ConnectorIconButton}. */
 interface ConnectorIconButtonProps {
@@ -41,26 +45,24 @@ export const ConnectorIconButton = ({
 	isDirectional = false,
 }: ConnectorIconButtonProps) => (
 	<Tooltip>
-		<TooltipTrigger
-			render={
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					aria-label={ariaLabel ?? label}
-					disabled={disabled}
-					className="size-8 shrink-0 rounded-sm aria-disabled:opacity-50 [@media(pointer:coarse)]:size-9"
-					aria-disabled={isInactive || undefined}
-					onClick={isInactive ? undefined : onClick}
+		<TooltipTrigger asChild>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				aria-label={ariaLabel ?? label}
+				disabled={disabled}
+				className="size-8 shrink-0 rounded-sm aria-disabled:opacity-50 [@media(pointer:coarse)]:size-9"
+				aria-disabled={isInactive || undefined}
+				onClick={isInactive ? undefined : onClick}
+			>
+				<Icon
+					aria-hidden
+					className={cn(
+						isSpinning && "motion-safe:animate-spin",
+						isDirectional && "rtl:rotate-180",
+					)}
 				/>
-			}
-		>
-			<Icon
-				aria-hidden
-				className={cn(
-					isSpinning && "motion-safe:animate-spin",
-					isDirectional && "rtl:rotate-180",
-				)}
-			/>
+			</Button>
 		</TooltipTrigger>
 		<TooltipContent>{label}</TooltipContent>
 	</Tooltip>

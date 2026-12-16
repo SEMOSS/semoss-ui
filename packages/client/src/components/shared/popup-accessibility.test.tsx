@@ -23,8 +23,7 @@ import {
 	type FileExplorerContextMenuState,
 	PopoutModal,
 } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Dialog, DialogContent } from "@semoss/ui/dialog";
+import { Button, Dialog, DialogContent } from "@semoss/ui/next";
 import { CatalogGridItem } from "../catalog/catalog-grid-item";
 import { LLMSelectDialog } from "../llms/llm-select-dialog";
 
@@ -115,21 +114,6 @@ function openFileMenu() {
 	return trigger;
 }
 
-/** Opens a PopoutModal from a button, as the output panel does. */
-function OutputHarness() {
-	const [open, setOpen] = useState(false);
-	return (
-		<>
-			<Button onClick={() => setOpen(true)}>Expand output</Button>
-			{open && (
-				<PopoutModal title="Output" onClose={() => setOpen(false)}>
-					<Button>Copy output</Button>
-				</PopoutModal>
-			)}
-		</>
-	);
-}
-
 describe("popup keyboard and action behavior", () => {
 	test.each(["LIST", "CARD"] as const)(
 		"%s catalog menu has a contextual label and dispatches its action",
@@ -209,22 +193,10 @@ describe("popup keyboard and action behavior", () => {
 				name: "fileExplorer.contextMenu.rename",
 			}),
 		).toHaveAttribute("aria-disabled", "true");
+		fireEvent.keyDown(menu, { key: "ArrowDown" });
 		const copy = screen.getByRole("menuitem", {
 			name: "fileExplorer.contextMenu.copy",
 		});
-		await waitFor(() =>
-			expect(menu.contains(document.activeElement)).toBe(true),
-		);
-		// disabled items stay focusable, so arrow down to Copy
-		for (
-			let step = 0;
-			step < 6 && document.activeElement !== copy;
-			step++
-		) {
-			fireEvent.keyDown(document.activeElement ?? menu, {
-				key: "ArrowDown",
-			});
-		}
 		await waitFor(() => expect(copy).toHaveFocus());
 		fireEvent.keyDown(copy, { key: "Enter" });
 		expect(fixture.commands.copy).toHaveBeenCalledWith([item, second]);
@@ -251,6 +223,22 @@ describe("popup keyboard and action behavior", () => {
 	});
 
 	test("expanded output is named, receives focus and restores focus after dismissal", async () => {
+		function OutputHarness() {
+			const [open, setOpen] = useState(false);
+			return (
+				<>
+					<Button onClick={() => setOpen(true)}>Expand output</Button>
+					{open && (
+						<PopoutModal
+							title="Output"
+							onClose={() => setOpen(false)}
+						>
+							<Button>Copy output</Button>
+						</PopoutModal>
+					)}
+				</>
+			);
+		}
 		render(<OutputHarness />);
 		const trigger = screen.getByRole("button", { name: "Expand output" });
 		act(() => trigger.focus());

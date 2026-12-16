@@ -54,13 +54,8 @@ const render = async (
 	);
 };
 
-// the kit Checkbox is a `role="checkbox"` span rather than a `<button>`
 const button = (name: string) => {
-	const found = Array.from(
-		container.querySelectorAll<HTMLButtonElement>(
-			'button, [role="checkbox"]',
-		),
-	).find(
+	const found = Array.from(container.querySelectorAll("button")).find(
 		(element) =>
 			(element.getAttribute("aria-label") ?? element.textContent) ===
 			name,
@@ -125,9 +120,7 @@ it("prevents additional review or checkbox actions during a read", async () => {
 		isReading: true,
 		selected: new Set(["old"]),
 	});
-	expect(
-		button("mail.selectFolder Inbox/Old").hasAttribute("data-disabled"),
-	).toBe(true);
+	expect(button("mail.selectFolder Inbox/Old").disabled).toBe(true);
 	expect(button("mail.reviewFolders 1").getAttribute("aria-disabled")).toBe(
 		"true",
 	);
@@ -138,9 +131,7 @@ it("prevents additional review or checkbox actions during a read", async () => {
 	);
 	await render({ disabled: true, selected: new Set(["old"]) });
 	expect(button("mail.reviewFolders 1").disabled).toBe(true);
-	expect(
-		button("mail.selectFolder Inbox/Old").hasAttribute("data-disabled"),
-	).toBe(false);
+	expect(button("mail.selectFolder Inbox/Old").disabled).toBe(false);
 });
 
 it("offers recovery when folders cannot be read and defers to the mailbox on sign-out", async () => {

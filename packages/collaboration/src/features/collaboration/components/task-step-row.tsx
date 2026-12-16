@@ -1,15 +1,15 @@
 import { CheckCircle2, Circle, Clock, MoreHorizontal } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Input } from "@semoss/ui/input";
-import { cn } from "@semoss/ui/utils";
+	Input,
+} from "@semoss/ui/next";
 import { givenFirst } from "@/lib/person-name";
 import { threadPath } from "@/lib/workspace-paths";
 import type { WorkStepChange } from "../api/work-steps";
@@ -161,7 +161,7 @@ export function TaskStepRow({
 							? `Reopen: ${step.text}`
 							: `Mark done: ${step.text}`
 					}
-					className="focus-visible:outline-ring mt-0.5 rounded-full focus-visible:outline-2 disabled:opacity-50"
+					className="mt-0.5 rounded-full focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
 					onClick={() =>
 						onChange(step.id, {
 							status: state === "done" ? "open" : "done",
@@ -179,7 +179,7 @@ export function TaskStepRow({
 						className={cn(
 							"break-words",
 							state === "done" &&
-								"text-muted-foreground decoration-muted-foreground/40 line-through",
+								"text-muted-foreground line-through decoration-muted-foreground/40",
 						)}
 					>
 						{step.text}
@@ -226,7 +226,7 @@ export function TaskStepRow({
 				{due && draft === null && state !== "done" ? (
 					<span
 						className={cn(
-							"text-muted-foreground mt-1 block text-xs",
+							"mt-1 block text-muted-foreground text-xs",
 							due.soon && "text-destructive",
 						)}
 					>
@@ -234,7 +234,7 @@ export function TaskStepRow({
 					</span>
 				) : null}
 				{state === "waiting" ? (
-					<span className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
+					<span className="mt-1 flex items-center gap-1.5 text-muted-foreground text-xs">
 						{step.assigneeName ? (
 							<PersonAvatar
 								name={givenFirst(step.assigneeName)}
@@ -248,63 +248,61 @@ export function TaskStepRow({
 					</span>
 				) : null}
 				{topicName ? (
-					<span className="text-muted-foreground mt-1 block text-xs">
+					<span className="mt-1 block text-muted-foreground text-xs">
 						Topic: {topicName}
 					</span>
 				) : null}
 				{step.threadId ? (
-					<span className="text-muted-foreground mt-1 block text-xs">
+					<span className="mt-1 block text-muted-foreground text-xs">
 						From:{" "}
 						<Link
 							to={threadPath(step.threadId)}
-							className="focus-visible:outline-ring rounded-sm underline-offset-2 hover:underline focus-visible:outline-2"
+							className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
 						>
 							{step.threadSubject || "the conversation"}
 						</Link>
 					</span>
 				) : null}
 				{step.note === UNCLEAR_WHO ? (
-					<span className="text-muted-foreground mt-1 block text-xs">
+					<span className="mt-1 block text-muted-foreground text-xs">
 						The message did not say who this is for
 					</span>
 				) : null}
 				{step.senderWarning ? (
-					<span className="text-destructive mt-1 block text-xs break-words">
+					<span className="mt-1 block break-words text-destructive text-xs">
 						{step.senderWarning}
 					</span>
 				) : step.inbox && INBOX_NOTE[step.inbox] ? (
-					<span className="text-muted-foreground mt-1 block text-xs">
+					<span className="mt-1 block text-muted-foreground text-xs">
 						{INBOX_NOTE[step.inbox]}
 					</span>
 				) : null}
 				{state === "done" &&
 				step.closedBy &&
 				step.closedBy !== "owner" ? (
-					<span className="text-muted-foreground mt-1 block text-xs break-words">
+					<span className="mt-1 block break-words text-muted-foreground text-xs">
 						{`Marked done from ${step.closedSubject ? `"${step.closedSubject}"` : "a message"}${step.closedText ? `: ${step.closedText}` : ""}. Reopen it if that is wrong.`}
 					</span>
 				) : null}
 			</div>
 			{onChange && draft === null ? (
 				<DropdownMenu>
-					<DropdownMenuTrigger
-						render={
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								disabled={isBusy}
-								aria-label={`More for: ${step.text}`}
-							>
-								<MoreHorizontal aria-hidden="true" />
-							</Button>
-						}
-					/>
+					<DropdownMenuTrigger asChild>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							disabled={isBusy}
+							aria-label={`More for: ${step.text}`}
+						>
+							<MoreHorizontal aria-hidden="true" />
+						</Button>
+					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
 						{state === "mine" &&
 						step.inbox &&
 						INBOX_NOTE[step.inbox] ? (
 							<DropdownMenuItem
-								onClick={() =>
+								onSelect={() =>
 									onChange(step.id, { status: "open" })
 								}
 							>
@@ -313,7 +311,7 @@ export function TaskStepRow({
 						) : null}
 						{state === "mine" ? (
 							<DropdownMenuItem
-								onClick={() =>
+								onSelect={() =>
 									onChange(step.id, {
 										status: "dropped",
 										note: "not mine",
@@ -327,7 +325,7 @@ export function TaskStepRow({
 							<>
 								<DropdownMenuItem
 									disabled={!selfId}
-									onClick={() =>
+									onSelect={() =>
 										onChange(step.id, {
 											status: "open",
 											assigneeId: selfId,
@@ -337,7 +335,7 @@ export function TaskStepRow({
 									This is mine
 								</DropdownMenuItem>
 								<DropdownMenuItem
-									onClick={() =>
+									onSelect={() =>
 										onChange(step.id, { status: "done" })
 									}
 								>
@@ -356,7 +354,7 @@ export function TaskStepRow({
 									.map((person) => (
 										<DropdownMenuItem
 											key={person.id}
-											onClick={() =>
+											onSelect={() =>
 												onChange(step.id, {
 													status: "waiting",
 													assigneeId: person.id,
@@ -368,7 +366,7 @@ export function TaskStepRow({
 									))
 							: null}
 						<DropdownMenuItem
-							onClick={() =>
+							onSelect={() =>
 								setDraft({
 									text: step.text,
 									due: dayOf(step.due),
@@ -378,7 +376,7 @@ export function TaskStepRow({
 							Edit
 						</DropdownMenuItem>
 						<DropdownMenuItem
-							onClick={() =>
+							onSelect={() =>
 								onChange(step.id, { status: "dropped" })
 							}
 						>

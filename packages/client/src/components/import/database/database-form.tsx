@@ -1,57 +1,45 @@
 /** biome-ignore-all lint/a11y/noStaticElementInteractions: legacy form layout relies on non-interactive wrappers with delegated events */
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: legacy form layout relies on delegated keyboard handling */
 
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useTranslation } from "@semoss/i18n";
 import {
 	console as getPixelConsole,
 	useSessionInsight,
 } from "@semoss/sdk/react";
+import { PairedFileUpload, type PairedFileUploadRow } from "@semoss/shared";
 import {
-	ImportActions,
-	ImportAdvanced,
-	ImportGrid,
-	ImportGridItem,
-	ImportHeader,
-	ImportSection,
-} from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import {
+	Button,
+	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { Dialog, DialogContent } from "@semoss/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
-import { FileDropzone } from "@semoss/ui/file-dropzone";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import {
+	Dialog,
+	DialogContent,
+	Field,
+	FieldDescription,
+	FieldLabel,
+	H4,
+	Input,
+	Label,
+	Muted,
+	P,
+	RadioGroup,
+	RadioGroupItem,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { toast } from "@semoss/ui/toast";
-import { H4, Muted, P } from "@semoss/ui/typography";
+	Separator,
+	toast,
+} from "@semoss/ui/next";
 import { capitalize } from "@semoss/utility/text";
 import { CATALOG_NAME_KEY } from "@/components/import/shared/import-form.constants";
 import { useNavigate } from "@/hooks/useNavigate";
-import {
-	computeOptions,
-	computeVisibility,
-	getImportInitials,
-	isWideImportField,
-} from "../shared/import-form.utils";
-import {
-	type DatabasePairedFileRow,
-	DatabasePairedFileUpload,
-} from "./database-paired-file-upload";
+import { EngineFormHeader } from "../shared/engine-form-header";
+import { computeOptions, computeVisibility } from "../shared/import-form.utils";
 import { DataSelection } from "./flat-table-column-editor";
 import { ExcelDataSelection } from "./flat-table-column-editor-excel";
 import { TableViewSelector } from "./jdbc-table-selector";
@@ -121,6 +109,7 @@ export const DatabaseForm = ({
 	const [step, setStep] = useState<
 		"fileUpload" | "table" | "metaModel" | "connections"
 	>("fileUpload");
+	const [openAdvanced, setOpenAdvanced] = useState(false);
 	const [resolvedFields, setResolvedFields] = useState(fields);
 	const [parsedData, setParsedData] = useState<ParsedResult[]>([]);
 	const [excelfileName, setExcelFileName] = useState<string[]>([]);
@@ -139,7 +128,8 @@ export const DatabaseForm = ({
 	const [connectionViewModel, setConnectionViewModel] =
 		useState<boolean>(false);
 	const [formData, setFormData] = useState({});
-	const [pairedFiles, setPairedFiles] = useState<DatabasePairedFileRow[]>([]);
+	const [pairedFiles, setPairedFiles] = useState<PairedFileUploadRow[]>([]);
+	const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
 	const updateStepBasedOnMetaModel = (METAMODEL_TYPE) => {
 		if (METAMODEL_TYPE === "asFlatTable") {
@@ -175,7 +165,6 @@ export const DatabaseForm = ({
 		Record<string, ReturnType<typeof setTimeout>>
 	>({});
 	const { run: runPixel, upload, insightId } = useSessionInsight();
-	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const defaultFields = resolvedFields;
 	const advancedFields = advanced;
@@ -255,7 +244,7 @@ export const DatabaseForm = ({
 				const response = await runPixel(pixel);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.add({ type: "error", title: output as string });
+					toast.error(output as string);
 					setLoading(false);
 					return;
 				}
@@ -265,10 +254,7 @@ export const DatabaseForm = ({
 						?.output as ConnectionValuesType) || null,
 				);
 			} catch {
-				toast.add({
-					type: "error",
-					title: "Error from ExternalJdbcTablesAndViews",
-				});
+				toast.error("Error from ExternalJdbcTablesAndViews");
 				setLoading(false);
 			}
 			setLoading(false);
@@ -290,10 +276,7 @@ export const DatabaseForm = ({
 					const pixel = `databaseVar = CreateEmptyRdbmsDatabase(catalogName=[${JSON.stringify(formData[CATALOG_NAME_KEY])}], rdbmsType=[${JSON.stringify(formData.dbDriver)}], username=[${JSON.stringify(formData.USERNAME ?? "")}], password=[${JSON.stringify(formData.PASSWORD ?? "")}]);SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);SyncDatabaseWithLocalMaster(database=[databaseVar]);`;
 					const response = await runPixel(pixel);
 					if (response.errors?.length > 0) {
-						toast.add({
-							type: "error",
-							title: response.errors.join(""),
-						});
+						toast.error(response.errors.join(""));
 						setLoading(false);
 						return;
 					}
@@ -303,16 +286,12 @@ export const DatabaseForm = ({
 					};
 					const engineId =
 						engineOutput.engine_id || engineOutput.database_id;
-					toast.add({
-						type: "success",
-						title: "Successfully created database.",
-					});
+					toast.success("Successfully created database.");
 					navigate(`/database/${engineId}`);
 				} catch {
-					toast.add({
-						type: "error",
-						title: "An error occurred while creating the database.",
-					});
+					toast.error(
+						"An error occurred while creating the database.",
+					);
 				}
 				setLoading(false);
 				return;
@@ -320,7 +299,7 @@ export const DatabaseForm = ({
 
 			// File upload path: upload the file then run the external JDBC flow
 			if (!formData.FILE_UPLOAD?.length) {
-				toast.add({ type: "error", title: "Please upload a file." });
+				toast.error("Please upload a file.");
 				setLoading(false);
 				return;
 			}
@@ -331,10 +310,7 @@ export const DatabaseForm = ({
 					!Array.isArray(uploadedFiles) ||
 					uploadedFiles.length === 0
 				) {
-					toast.add({
-						type: "error",
-						title: "Upload failed or returned invalid response.",
-					});
+					toast.error("Upload failed or returned invalid response.");
 					setLoading(false);
 					return;
 				}
@@ -352,7 +328,7 @@ export const DatabaseForm = ({
 				const response = await runPixel(pixel);
 				const { output, operationType } = response.pixelReturn[0];
 				if (operationType.includes("ERROR")) {
-					toast.add({ type: "error", title: output as string });
+					toast.error(output as string);
 					setLoading(false);
 					return;
 				}
@@ -362,10 +338,7 @@ export const DatabaseForm = ({
 						?.output as ConnectionValuesType) || null,
 				);
 			} catch {
-				toast.add({
-					type: "error",
-					title: "Error during file upload or database connection.",
-				});
+				toast.error("Error during file upload or database connection.");
 			}
 			setLoading(false);
 			return;
@@ -384,10 +357,7 @@ export const DatabaseForm = ({
 				(!uploadedFilesResponse ||
 					!Array.isArray(uploadedFilesResponse))
 			) {
-				toast.add({
-					type: "error",
-					title: "Upload failed or returned invalid response.",
-				});
+				toast.error("Upload failed or returned invalid response.");
 				setValue("DATABASE_TYPE", formData.DATABASE_TYPE);
 				setValue("METAMODEL_TYPE", formData.METAMODEL_TYPE);
 				return;
@@ -429,26 +399,17 @@ export const DatabaseForm = ({
 					const pixel = `databaseVar = RdfLoaderSheetUpload(database=[${JSON.stringify(formData[CATALOG_NAME_KEY])}], filePath=["${filePath}"], customBaseURI=[${JSON.stringify(customBaseURI)}]);SetDatabaseMetadata(database=[databaseVar], meta=[${JSON.stringify(meta)}]);SyncDatabaseWithLocalMaster(database=[databaseVar]);`;
 					const response = await runPixelWithConsole(pixel);
 					if (response.errors?.length > 0) {
-						toast.add({
-							type: "error",
-							title: response.errors.join(""),
-						});
+						toast.error(response.errors.join(""));
 						return;
 					}
 					const out = response.pixelReturn[0].output as {
 						engine_id?: string;
 						database_id?: string;
 					};
-					toast.add({
-						type: "success",
-						title: "Successfully created database.",
-					});
+					toast.success("Successfully created database.");
 					navigate(`/database/${out.engine_id || out.database_id}`);
 				} catch {
-					toast.add({
-						type: "error",
-						title: "An error occurred during Excel RDF upload.",
-					});
+					toast.error("An error occurred during Excel RDF upload.");
 				} finally {
 					setLoading(false);
 				}
@@ -456,10 +417,7 @@ export const DatabaseForm = ({
 			} else if (formData.METAMODEL_TYPE === "fromPropFile") {
 				const validPairs = pairedFiles.filter((r) => r.dataFile);
 				if (validPairs.length === 0) {
-					toast.add({
-						type: "error",
-						title: "Please upload at least one data file.",
-					});
+					toast.error("Please upload at least one data file.");
 					setLoading(false);
 					return;
 				}
@@ -476,10 +434,9 @@ export const DatabaseForm = ({
 								: Promise.resolve(null),
 						]);
 						if (!csvUpload?.length) {
-							toast.add({
-								type: "error",
-								title: `Failed to upload ${(pair.dataFile as File).name}.`,
-							});
+							toast.error(
+								`Failed to upload ${(pair.dataFile as File).name}.`,
+							);
 							setLoading(false);
 							return;
 						}
@@ -492,10 +449,7 @@ export const DatabaseForm = ({
 							: `PredictMetamodel(filePath=["${csvPath}"], delimiter=["${formData.DELIMITER ?? ","}"], rowCount=[false])`;
 						const response = await runPixel(pixel);
 						if (response.errors?.length > 0) {
-							toast.add({
-								type: "error",
-								title: response.errors.join(""),
-							});
+							toast.error(response.errors.join(""));
 							setLoading(false);
 							return;
 						}
@@ -512,10 +466,9 @@ export const DatabaseForm = ({
 					setParsedData(parsedResults);
 					setStep("metaModel");
 				} catch {
-					toast.add({
-						type: "error",
-						title: "An error occurred while processing the files.",
-					});
+					toast.error(
+						"An error occurred while processing the files.",
+					);
 				} finally {
 					setLoading(false);
 				}
@@ -570,10 +523,7 @@ export const DatabaseForm = ({
 				updateStepBasedOnMetaModel(formData.METAMODEL_TYPE);
 			}
 		} catch {
-			toast.add({
-				type: "error",
-				title: "An error occurred during upload.",
-			});
+			toast.error("An error occurred during upload.");
 		} finally {
 			setLoading(false);
 		}
@@ -647,10 +597,7 @@ export const DatabaseForm = ({
 			const payloads = Array.isArray(payload) ? payload : [payload];
 
 			if (!payloads || payloads?.length === 0) {
-				toast.add({
-					type: "error",
-					title: "Data is missing or invalid.",
-				});
+				toast.error("Data is missing or invalid.");
 				setLoading(false);
 				return;
 			}
@@ -736,7 +683,7 @@ export const DatabaseForm = ({
 			);
 
 			if (response.errors?.length > 0) {
-				toast.add({ type: "error", title: response.errors.join("") });
+				toast.error(response.errors.join(""));
 				return;
 			}
 
@@ -747,17 +694,11 @@ export const DatabaseForm = ({
 			// engine_id is the current key; database_id is the legacy fallback
 			const engineId = engineOutput.engine_id || engineOutput.database_id;
 
-			toast.add({
-				type: "success",
-				title: "Successfully created database",
-			});
+			toast.success("Successfully created database");
 
 			navigate(`/database/${engineId}`);
 		} catch {
-			toast.add({
-				type: "error",
-				title: "An error occurred while submitting the metamodel.",
-			});
+			toast.error("An error occurred while submitting the metamodel.");
 		} finally {
 			setLoading(false);
 		}
@@ -789,20 +730,14 @@ export const DatabaseForm = ({
 				database_id?: string;
 			};
 			if (response.errors?.length > 0) {
-				toast.add({ type: "error", title: response.errors.join("") });
+				toast.error(response.errors.join(""));
 				return;
 			}
-			toast.add({
-				type: "success",
-				title: "Successfully created database",
-			});
+			toast.success("Successfully created database");
 			// engine_id is the current key; database_id is the legacy fallback
 			navigate(`/database/${output.engine_id || output.database_id}`);
 		} catch {
-			toast.add({
-				type: "error",
-				title: "An error occurred while processing the request.",
-			});
+			toast.error("An error occurred while processing the request.");
 		} finally {
 			setLoading(false);
 			setLoadingMessage("Loading...");
@@ -829,7 +764,7 @@ export const DatabaseForm = ({
 				tag: formValues.DATABASE_TAG,
 			}),
 		};
-		pixel += `SetDatabaseMetadata(database=[newDbInfo],meta=[${JSON.stringify(meta)}])`;
+		pixel += `SetDatabaseMetadata(database=["${formValues[CATALOG_NAME_KEY]}"],meta=[${JSON.stringify(meta)}])`;
 
 		try {
 			const response = await runPixelWithConsole(pixel);
@@ -838,22 +773,16 @@ export const DatabaseForm = ({
 				database_id?: string;
 			};
 			if (response.errors?.length > 0) {
-				toast.add({ type: "error", title: response.errors.join("") });
+				toast.error(response.errors.join(""));
 				return;
 			}
 
-			toast.add({
-				type: "success",
-				title: "Successfully created database",
-			});
+			toast.success("Successfully created database");
 
 			// engine_id is the current key; database_id is the legacy fallback
 			navigate(`/database/${output.engine_id || output.database_id}`);
 		} catch {
-			toast.add({
-				type: "error",
-				title: "An error occurred while processing the request.",
-			});
+			toast.error("An error occurred while processing the request.");
 		} finally {
 			setLoading(false);
 			setLoadingMessage("Loading...");
@@ -899,20 +828,14 @@ export const DatabaseForm = ({
 				database_id?: string;
 			};
 			if (response.errors?.length > 0) {
-				toast.add({ type: "error", title: response.errors.join("") });
+				toast.error(response.errors.join(""));
 				return;
 			}
-			toast.add({
-				type: "success",
-				title: "Successfully created database.",
-			});
+			toast.success("Successfully created database.");
 			// engine_id is the current key; database_id is the legacy fallback
 			navigate(`/database/${output.engine_id || output.database_id}`);
 		} catch {
-			toast.add({
-				type: "error",
-				title: "An error occurred while processing the request.",
-			});
+			toast.error("An error occurred while processing the request.");
 		} finally {
 			setLoading(false);
 			setLoadingMessage("Loading...");
@@ -980,7 +903,7 @@ export const DatabaseForm = ({
 			const operationType = response.pixelReturn[0].operationType;
 
 			if (operationType.includes("ERROR")) {
-				toast.add({ type: "error", title: output as string });
+				toast.error(output as string);
 				return;
 			}
 
@@ -1051,7 +974,7 @@ export const DatabaseForm = ({
 		const operationType = response.pixelReturn[0].operationType;
 
 		if (operationType.includes("ERROR")) {
-			toast.add({ type: "error", title: output as string });
+			toast.error(output as string);
 			return false;
 		}
 
@@ -1063,6 +986,58 @@ export const DatabaseForm = ({
 		setIsValidDatabaseName(false);
 
 		return true;
+	};
+
+	// Helper functions for incremental file upload
+	const onFileUpload = (
+		files: File | File[],
+		fieldOnChange: (value: File[]) => void,
+		currentFiles: File[],
+	) => {
+		const fileArray = Array.isArray(files) ? files : [files];
+		const existingFileNames = currentFiles.map((f: File) => f.name);
+		const newFiles = fileArray.filter(
+			(f) => !existingFileNames.includes(f.name),
+		);
+		fieldOnChange([...currentFiles, ...newFiles]);
+	};
+
+	const removeFile = (
+		index: number,
+		fieldOnChange: (value: File[]) => void,
+		currentFiles: File[],
+	) => {
+		fieldOnChange(currentFiles.filter((_, i) => i !== index));
+	};
+
+	const handleFileChange = (
+		e: React.ChangeEvent<HTMLInputElement>,
+		fieldOnChange: (value: File[]) => void,
+		currentFiles: File[],
+	) => {
+		const files = e.target.files;
+		if (files && files?.length > 0) {
+			onFileUpload(Array.from(files), fieldOnChange, currentFiles);
+		}
+		e.target.value = "";
+	};
+
+	const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+		e.preventDefault();
+		e.stopPropagation();
+	};
+
+	const handleDrop = (
+		e: React.DragEvent<HTMLDivElement>,
+		fieldOnChange: (value: File[]) => void,
+		currentFiles: File[],
+	) => {
+		e.preventDefault();
+		e.stopPropagation();
+		const files = e.dataTransfer.files;
+		if (files && files?.length > 0) {
+			onFileUpload(Array.from(files), fieldOnChange, currentFiles);
+		}
 	};
 
 	const renderControllerField = (val) => (
@@ -1267,13 +1242,6 @@ export const DatabaseForm = ({
 									)}
 								</FieldLabel>
 								<Select
-									items={computeOptions(
-										val,
-										watchedValues,
-									).map((opt) => ({
-										value: opt.value,
-										label: opt.display,
-									}))}
 									value={field.value}
 									onValueChange={(value) => {
 										field.onChange(value);
@@ -1382,33 +1350,109 @@ export const DatabaseForm = ({
 										</span>
 									)}
 								</P>
-								<FileDropzone
-									id={`database-form-input-${val.key}`}
-									multiple={val.type === "file-upload"}
-									disabled={val.disabled}
-									extensions={val.options?.extensions}
-									description="Drop your file here or click to browse"
-									hint={
-										val.options?.extensions
-											? `Supports ${val.options.extensions.join(", ")} files`
-											: "All file types supported"
+								<div
+									className="border-input bg-secondary hover:border-primary hover:bg-accent flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 transition-colors"
+									onClick={() =>
+										fileInputRefs.current[val.key]?.click()
 									}
-									aria-invalid={!!error}
-									value={
-										val.type === "file-upload"
-											? (field.value ?? [])
-											: (field.value?.[0] ?? null)
-									}
-									onChange={(files) =>
-										field.onChange(
-											files === null
-												? []
-												: Array.isArray(files)
-													? files
-													: [files],
+									onDragOver={handleDragOver}
+									onDrop={(e) =>
+										handleDrop(
+											e,
+											field.onChange,
+											field.value || [],
 										)
 									}
-								/>
+								>
+									<input
+										ref={(el) => {
+											fileInputRefs.current[val.key] = el;
+										}}
+										type="file"
+										accept={
+											val.options?.extensions?.join(
+												",",
+											) || "*"
+										}
+										multiple={val.type === "file-upload"}
+										className="hidden"
+										onChange={(e) =>
+											handleFileChange(
+												e,
+												field.onChange,
+												field.value || [],
+											)
+										}
+										disabled={val.disabled}
+										data-testid={`database-form-input-${val.key}`}
+									/>
+									<div className="text-center">
+										<P className="text-foreground font-medium">
+											Drop your file here or click to
+											browse
+										</P>
+										<P className="text-muted-foreground text-sm">
+											{val.options?.extensions
+												? `Supports ${val.options.extensions.join(", ")} files`
+												: "All file types supported"}
+										</P>
+									</div>
+								</div>
+
+								{/* File List - Using field.value */}
+								{field.value && field.value?.length > 0 && (
+									<div className="mt-2 flex flex-col gap-2">
+										<P className="text-foreground text-sm font-medium">
+											{field.value.length} file(s)
+											selected:
+										</P>
+										<div className="border-border bg-muted/30 flex max-h-[200px] max-w-full flex-col gap-1 overflow-auto rounded-md border p-2">
+											{field.value.map((file, index) => (
+												<div
+													// biome-ignore lint/suspicious/noArrayIndexKey: file names can repeat, so the position is part of the key
+													key={`${file.name}-${index}`}
+													className="bg-background hover:bg-accent flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 transition-colors"
+													data-testid={`uploaded-file-item-${index}`}
+												>
+													<div className="flex min-w-0 flex-1 items-center gap-2">
+														<div className="min-w-0 flex-1">
+															<P className="text-foreground truncate text-sm">
+																{file.name}
+															</P>
+															<P className="text-muted-foreground text-xs">
+																{(
+																	file.size /
+																	1024
+																).toFixed(
+																	2,
+																)}{" "}
+																KB
+															</P>
+														</div>
+													</div>
+													<Button
+														type="button"
+														variant="ghost"
+														size="icon"
+														onClick={(e) => {
+															e.stopPropagation();
+															removeFile(
+																index,
+																field.onChange,
+																field.value ||
+																	[],
+															);
+														}}
+														className="hover:bg-destructive/10 hover:text-destructive size-8 shrink-0"
+														data-testid={`remove-file-btn-${index}`}
+													>
+														<X className="size-4" />
+													</Button>
+												</div>
+											))}
+										</div>
+									</div>
+								)}
 
 								{error && (
 									<P
@@ -1593,22 +1637,21 @@ export const DatabaseForm = ({
 							onOpenChange={setOpenLoadingLog}
 						>
 							<div className="flex w-full justify-center">
-								<CollapsibleTrigger
-									render={
-										<Button
-											variant="outline"
-											size="sm"
-											className="gap-2 font-medium"
-										/>
-									}
-								>
-									{openLoadingLog ? (
-										<ChevronUp className="size-4" />
-									) : (
-										<ChevronDown className="size-4" />
-									)}
-									{openLoadingLog ? "Hide" : "Show"} Execution
-									Log ({loadingLogMessages.length})
+								<CollapsibleTrigger asChild>
+									<Button
+										variant="outline"
+										size="sm"
+										className="gap-2 font-medium"
+									>
+										{openLoadingLog ? (
+											<ChevronUp className="size-4" />
+										) : (
+											<ChevronDown className="size-4" />
+										)}
+										{openLoadingLog ? "Hide" : "Show"}{" "}
+										Execution Log (
+										{loadingLogMessages.length})
+									</Button>
 								</CollapsibleTrigger>
 							</div>
 							<CollapsibleContent>
@@ -1726,17 +1769,14 @@ export const DatabaseForm = ({
 			const response = await runPixel(pixel);
 			const { output, operationType } = response.pixelReturn[0];
 			if (operationType.includes("ERROR")) {
-				toast.add({ type: "error", title: output as string });
+				toast.error(output as string);
 				return;
 			}
 			const parsedOutput = transformStructure(output);
 			setParsedData([parsedOutput]);
 			setStep("connections");
 		} catch {
-			toast.add({
-				type: "error",
-				title: "An error occurred while processing the request.",
-			});
+			toast.error("An error occurred while processing the request.");
 		} finally {
 			setLoading(false);
 		}
@@ -1748,46 +1788,44 @@ export const DatabaseForm = ({
 				<form
 					onSubmit={handleSubmit(onFormSubmit)}
 					data-testid="database-form"
-					className="flex flex-col gap-4"
+					className="my-4"
 					autoComplete="off"
 				>
-					<ImportHeader
+					<EngineFormHeader
 						testIdPrefix="database"
 						icon={icon}
-						initials={getImportInitials(title)}
 						title={title}
 						description={description}
 					/>
+
 					{Object.keys(grouped).map((category) => (
-						<ImportSection
+						<div
 							key={category}
-							title={
-								<span data-testid="database-importForm-category-title">
-									{category}
-								</span>
-							}
-							description={
-								categoryDescriptions[category] ??
-								"No description available."
-							}
-							descriptionTestId="database-importForm-category-description"
+							className="mb-4 flex flex-col gap-4"
 						>
-							<ImportGrid>
-								{grouped[category].map((f) => (
-									<ImportGridItem
-										key={f.key}
-										wide={isWideImportField(f)}
-										hidden={
-											!computeVisibility(f, watchedValues)
-										}
+							<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+								<div className="flex flex-1 flex-col gap-1">
+									<H4
+										className="text-base font-semibold tracking-tight"
+										data-testid="database-importForm-category-title"
 									>
-										{renderControllerField(f)}
-									</ImportGridItem>
-								))}
-								{category === "File Upload" &&
-									metamodelType === "fromPropFile" && (
-										<ImportGridItem wide>
-											<DatabasePairedFileUpload
+										{category}
+									</H4>
+									<Muted
+										className="text-muted-foreground text-sm leading-6"
+										data-testid="database-importForm-category-description"
+									>
+										{categoryDescriptions[category] ??
+											"No description available."}
+									</Muted>
+								</div>
+								<div className="flex min-w-0 flex-2 flex-col gap-2 py-2">
+									{grouped[category].map((f) =>
+										renderControllerField(f),
+									)}
+									{category === "File Upload" &&
+										metamodelType === "fromPropFile" && (
+											<PairedFileUpload
 												columns={[
 													{
 														key: "dataFile",
@@ -1814,37 +1852,66 @@ export const DatabaseForm = ({
 												value={pairedFiles}
 												onChange={setPairedFiles}
 											/>
-										</ImportGridItem>
-									)}
-							</ImportGrid>
-						</ImportSection>
+										)}
+								</div>
+							</div>
+							<Separator />
+						</div>
 					))}
+
 					{advancedFields?.length > 0 && (
-						<ImportAdvanced
-							title={t("import.advancedSettings")}
-							description="Configure advanced database settings"
-							toggleLabel={t("import.toggleAdvanced")}
-							testIdPrefix="database"
-						>
-							<ImportGrid>
-								{advancedFields.map((f) => (
-									<ImportGridItem
-										key={f.key}
-										wide={isWideImportField(f)}
-										hidden={
-											!computeVisibility(f, watchedValues)
-										}
-									>
-										{renderControllerField(f)}
-									</ImportGridItem>
-								))}
-							</ImportGrid>
-						</ImportAdvanced>
+						<div className="mt-4">
+							<Collapsible
+								open={openAdvanced}
+								onOpenChange={setOpenAdvanced}
+							>
+								<div className="flex flex-row items-center justify-between gap-2">
+									<H4 data-testid="database-advanced-settings-title">
+										Advanced Settings
+									</H4>
+									<CollapsibleTrigger asChild>
+										<Button
+											variant="ghost"
+											size="icon"
+											data-testid="database-advanced-settings-toggle"
+										>
+											{openAdvanced ? (
+												<ChevronUp className="size-4" />
+											) : (
+												<ChevronDown className="size-4" />
+											)}
+										</Button>
+									</CollapsibleTrigger>
+								</div>
+								<CollapsibleContent>
+									<div className="mb-4 flex flex-col gap-4">
+										<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+											<div className="flex flex-1 flex-col gap-1">
+												<Muted
+													data-testid="database-advanced-settings-description"
+													className="text-base"
+												>
+													Configure advanced database
+													settings
+												</Muted>
+											</div>
+											<div className="flex min-w-0 flex-2 flex-col gap-2">
+												{advancedFields.map((f) =>
+													renderControllerField(f),
+												)}
+											</div>
+										</div>
+									</div>
+								</CollapsibleContent>
+							</Collapsible>
+						</div>
 					)}
-					<ImportActions>
+
+					<div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
 						<Button
 							data-testid="database-form-connect-button"
 							type="submit"
+							className="w-full sm:w-auto"
 							disabled={
 								loading ||
 								!formState.isValid ||
@@ -1853,7 +1920,7 @@ export const DatabaseForm = ({
 						>
 							Connect
 						</Button>
-					</ImportActions>
+					</div>
 				</form>
 			)}
 

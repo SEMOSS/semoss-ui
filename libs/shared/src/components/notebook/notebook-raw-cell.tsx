@@ -14,7 +14,7 @@ export const NotebookRawCell: React.FC<NotebookRawCellProps> = ({
 }) => {
 	return (
 		<NotebookCell cell={cell} {...chrome}>
-			<pre className="text-foreground overflow-x-auto p-4 font-mono text-xs whitespace-pre-wrap">
+			<pre className="overflow-x-auto whitespace-pre-wrap p-4 font-mono text-foreground text-xs">
 				{normalizeSource(cell.source)}
 			</pre>
 		</NotebookCell>

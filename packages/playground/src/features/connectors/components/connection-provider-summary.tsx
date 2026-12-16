@@ -1,7 +1,6 @@
 import { useTranslation } from "@semoss/i18n";
 import { LoginProviderIcon } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { Small } from "@semoss/ui/typography";
+import { Button, Small } from "@semoss/ui/next";
 import type { ProviderConnection } from "../use-connections";
 
 /** Props for {@link ConnectionProviderSummary}. */
@@ -55,11 +54,11 @@ export const ConnectionProviderSummary = ({
 				className="size-6 shrink-0"
 			/>
 			<div className="flex min-w-0 flex-1 flex-col">
-				<span className="text-sm font-medium">
+				<span className="font-medium text-sm">
 					{t(`providers.${provider.id}.name`)}
 				</span>
 				<Small
-					className="text-muted-foreground truncate"
+					className="truncate text-muted-foreground"
 					title={status}
 				>
 					{status}

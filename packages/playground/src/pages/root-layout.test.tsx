@@ -10,9 +10,8 @@ const sdk = vi.hoisted(() => ({
 	theme: null as Record<string, unknown> | null,
 }));
 vi.mock("@semoss/sdk/react", () => ({
-	useConfig: <T,>(
-		selector: (state: { config: unknown; theme: unknown }) => T,
-	) => selector({ config: {}, theme: sdk.theme }),
+	useConfig: <T,>(selector: (state: { theme: unknown }) => T) =>
+		selector({ theme: sdk.theme }),
 	useSession: <T,>(selector: (state: { status: string }) => T) =>
 		selector({ status: sdk.status }),
 }));
@@ -27,7 +26,7 @@ afterEach(() => {
 
 function RootConsumer() {
 	const { root } = useRoot();
-	return <h1>{root.theme.brand.name}</h1>;
+	return <h1>{root.theme.name || "Default Playground"}</h1>;
 }
 
 describe("Playground initialization", () => {
@@ -37,23 +36,10 @@ describe("Playground initialization", () => {
 				<RootConsumer />
 			</RootLayout>,
 		);
-		expect(
-			screen.getByRole("heading", { name: "Playground" }),
-		).toBeVisible();
-	});
-	it("resets a theme from before version 1 to the defaults", () => {
-		sdk.theme = { playground: { name: "Team Playground" } };
-		render(
-			<RootLayout>
-				<RootConsumer />
-			</RootLayout>,
-		);
-		expect(
-			screen.getByRole("heading", { name: "Playground" }),
-		).toBeVisible();
+		expect(screen.getByRole("heading")).toBeVisible();
 	});
 	it("uses defaults when the server theme has no playground entry", () => {
-		sdk.theme = { version: 1, client: { brand: { name: "Client" } } };
+		sdk.theme = { client: { name: "Client" } };
 		render(
 			<RootLayout>
 				<RootConsumer />
@@ -64,10 +50,7 @@ describe("Playground initialization", () => {
 		).not.toBeInTheDocument();
 	});
 	it("continues to apply the configured Playground theme", () => {
-		sdk.theme = {
-			version: 1,
-			playground: { brand: { name: "Team Playground" } },
-		};
+		sdk.theme = { playground: { name: "Team Playground" } };
 		render(
 			<RootLayout>
 				<RootConsumer />

@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
-import ErrorSvg from "@/assets/img/error.svg";
-import ErrorDarkSvg from "@/assets/img/error-dark.svg";
+import { cn, Muted } from "@semoss/ui/next";
+import ErrorSvg from "@/assets/img/Error.svg";
 
 interface ErrorStateProps {
 	/** Heading of the error. */
@@ -35,18 +33,8 @@ export const ErrorState = ({
 				className,
 			)}
 		>
-			{/* an <img> cannot read the theme tokens, so each theme has its own drawing */}
-			<img
-				src={ErrorSvg}
-				className="h-[25%] max-h-[200px] dark:hidden"
-				alt=""
-			/>
-			<img
-				src={ErrorDarkSvg}
-				className="hidden h-[25%] max-h-[200px] dark:block"
-				alt=""
-			/>
-			{title ? <h2 className="text-xl font-semibold">{title}</h2> : null}
+			<img src={ErrorSvg} className="h-[25%] max-h-[200px]" alt="" />
+			{title ? <h2 className="font-semibold text-xl">{title}</h2> : null}
 			{description ? <Muted>{description}</Muted> : null}
 			{children}
 		</div>

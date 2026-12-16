@@ -81,8 +81,8 @@ it("filters returned results, retains envelope details, and restores keyboard fo
 	render(<ToolContent toolId="tool" />);
 	await screen.findByRole("button", { name: "Open Team 3" });
 	expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-		"aria-selected",
-		"true",
+		"data-state",
+		"active",
 	);
 	expect(
 		screen.getByText(/More are available from the source/),

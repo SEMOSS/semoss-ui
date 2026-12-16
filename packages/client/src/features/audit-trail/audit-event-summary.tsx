@@ -26,19 +26,19 @@ export function AuditEventSummary({
 	const eventType = auditText(event.EVENT_TYPE);
 	return (
 		<span className="flex min-w-0 flex-col">
-			<span className="truncate text-sm font-medium" title={label}>
+			<span className="truncate font-medium text-sm" title={label}>
 				{label}
 			</span>
 			{action ? (
 				<span
-					className="text-muted-foreground truncate text-xs"
+					className="truncate text-muted-foreground text-xs"
 					title={action}
 				>
 					{event.STATUS === "DENIED" ? `Tried ${action}` : action}
 				</span>
 			) : null}
 			{eventType ? (
-				<code className="text-muted-foreground truncate text-xs">
+				<code className="truncate text-muted-foreground text-xs">
 					{eventType}
 				</code>
 			) : null}

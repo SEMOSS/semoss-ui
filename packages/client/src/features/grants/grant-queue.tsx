@@ -1,7 +1,6 @@
 import { X } from "lucide-react";
 import { useId } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
+import { Badge, Button } from "@semoss/ui/next";
 import { GrantResource } from "./grant-resource";
 import { type PickedResource, resourceKey } from "./picked-resource";
 
@@ -43,7 +42,7 @@ export const GrantQueue = ({
 			{items.length === 0 ? (
 				<p className="text-muted-foreground text-sm">{emptyText}</p>
 			) : (
-				<ul className="divide-border border-edge flex max-h-60 flex-col divide-y overflow-y-auto rounded-md border">
+				<ul className="divide-border border-border flex max-h-60 flex-col divide-y overflow-y-auto rounded-md border">
 					{items.map((item) => {
 						const badge = badgeOf?.(item) ?? null;
 						return (

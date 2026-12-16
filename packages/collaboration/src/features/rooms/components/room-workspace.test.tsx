@@ -97,6 +97,7 @@ vi.mock("./room-header", () => ({
 		onToggleToolWorkbench,
 		agentImage,
 		agentLine,
+		agentDetails,
 	}: ComponentProps<typeof import("./room-header")["RoomHeader"]>) => (
 		<>
 			<button type="button" onClick={onToggleToolWorkbench}>
@@ -104,6 +105,7 @@ vi.mock("./room-header", () => ({
 			</button>
 			<output aria-label="Header picture">{agentImage}</output>
 			<output aria-label="Header line">{agentLine}</output>
+			<output aria-label="Header details">{agentDetails}</output>
 		</>
 	),
 }));
@@ -793,6 +795,10 @@ describe("who the room is with", () => {
 			expect(screen.getByLabelText("Header line")).toHaveTextContent(
 				"Robin's Digital Twin · Private to you",
 			);
+			// its sentence opens with "Private to you", so its name stands alone over it
+			expect(screen.getByLabelText("Header details")).toHaveTextContent(
+				/^Robin's Digital TwinPrivate to you\. Works with your mail, Teams, calendar, files, work and routines\.$/,
+			);
 			// the read that had nothing to ask settles on its own
 			await act(async () => undefined);
 			expect(insight.actions.run).not.toHaveBeenCalled();
@@ -819,10 +825,17 @@ describe("who the room is with", () => {
 		expect(screen.getByLabelText("Header line")).toHaveTextContent(
 			"Renewals Twin · AI agent",
 		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Renewals Twin · AI agent$/,
+		);
 		await waitFor(() =>
 			expect(screen.getByLabelText("Header line")).toHaveTextContent(
 				"Renewals Twin · Shared by Dana Ortiz",
 			),
+		);
+		// the details say the line in full, then what the twin can reach
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Renewals Twin · Shared by Dana OrtizIt answers only from what its owner shared with it\./,
 		);
 		expect(
 			insight.actions.run.mock.calls.map(([pixel]) => pixel).sort(),
@@ -837,10 +850,18 @@ describe("who the room is with", () => {
 				"Research agent · A persona you share",
 			),
 		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			"It answers only from the copies you gave it.",
+		);
 		unmount();
 
 		answerTwinRead({});
 		render(<RoomWorkspace {...defaultProps} />);
+		await waitFor(() =>
+			expect(screen.getByLabelText("Header details")).toHaveTextContent(
+				"It can use your mail, Teams, calendar, files and work in this chat.",
+			),
+		);
 		expect(screen.getByLabelText("Header line")).toHaveTextContent(
 			"Research agent · AI agent",
 		);
@@ -866,6 +887,9 @@ describe("who the room is with", () => {
 		expect(screen.getByLabelText("Header line")).toHaveTextContent(
 			"Planning agent · AI agent",
 		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Planning agent · AI agent$/,
+		);
 	});
 
 	it("says only that it is an AI agent when the read fails, and in a delegated task's room", async () => {
@@ -877,6 +901,9 @@ describe("who the room is with", () => {
 		await act(async () => undefined);
 		expect(screen.getByLabelText("Header line")).toHaveTextContent(
 			"Research agent · AI agent",
+		);
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Research agent · AI agent$/,
 		);
 		unmount();
 
@@ -901,6 +928,9 @@ describe("who the room is with", () => {
 		);
 		expect(screen.getByLabelText("Header picture")).toBeEmptyDOMElement();
 		expect(screen.getByLabelText("Message picture")).toBeEmptyDOMElement();
+		expect(screen.getByLabelText("Header details")).toHaveTextContent(
+			/^Research agent · AI agent$/,
+		);
 		await act(async () => undefined);
 		expect(insight.actions.run).not.toHaveBeenCalled();
 		owner.dispose();

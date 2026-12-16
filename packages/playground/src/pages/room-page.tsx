@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { InsightProvider } from "@semoss/sdk/react";
 import { ToolViewProvider } from "@semoss/shared";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+import { Spinner, toast } from "@semoss/ui/next";
 import { RoomContent } from "@/components/room/room-content";
 import { RoomWorkbench } from "@/components/room/room-workbench";
 import { FileDragProvider } from "@/contexts/file-drag-context";
@@ -77,7 +76,7 @@ export const RoomPage = observer(() => {
 			} catch (e) {
 				if (!isCurrent) return;
 				// if it doesn't load successfully, go back to home
-				toast.add({ type: "error", title: (e as Error).message });
+				toast.error((e as Error).message);
 				navigate("/");
 			}
 		};

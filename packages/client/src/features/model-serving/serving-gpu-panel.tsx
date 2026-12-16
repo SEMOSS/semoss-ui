@@ -1,7 +1,6 @@
 import { Cpu } from "lucide-react";
 import type { ReactElement } from "react";
-import { Progress } from "@semoss/ui/progress";
-import { Muted, P } from "@semoss/ui/typography";
+import { Muted, P, Progress } from "@semoss/ui/next";
 import { capitalize } from "@semoss/utility/text";
 import {
 	SERVING_GPU_METRICS,
@@ -20,7 +19,6 @@ import {
 } from "./serving-gpu-format";
 import { Sparkline } from "./sparkline";
 
-/** Props for {@link ServingGpuPanel}. */
 export interface ServingGpuPanelProps {
 	gpu: ServingGpu;
 	/** The panel's title, such as the GPU's product */

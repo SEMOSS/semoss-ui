@@ -1,9 +1,12 @@
 import { useId, useState } from "react";
-import { z } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
-import { RadioGroup, RadioGroupItem } from "@semoss/ui/radio-group";
-import { P } from "@semoss/ui/typography";
+import {
+	Input,
+	Label,
+	P,
+	RadioGroup,
+	RadioGroupItem,
+	z,
+} from "@semoss/ui/next";
 import type { ProbeStep as ProbeStepData } from "../api/persona-interview";
 
 const settledSchema = z.object({
@@ -53,11 +56,11 @@ export function ProbeStep({ step, initial, onChange }: ProbeStepProps) {
 				return (
 					<div
 						key={probe.id}
-						className="bg-card flex min-w-0 flex-col gap-3 rounded-xl border p-4"
+						className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4"
 					>
 						<P
 							id={`${id}-${probe.id}`}
-							className="text-sm font-medium wrap-anywhere"
+							className="wrap-anywhere font-medium text-sm"
 						>
 							{probe.question}
 						</P>
@@ -80,7 +83,7 @@ export function ProbeStep({ step, initial, onChange }: ProbeStepProps) {
 								<Label
 									key={choice.pick}
 									htmlFor={`${id}-${probe.id}-${choice.pick}`}
-									className="has-data-checked:border-ring has-data-checked:bg-ring/10 flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm font-normal wrap-anywhere"
+									className="wrap-anywhere flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal text-sm has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/10"
 								>
 									<RadioGroupItem
 										id={`${id}-${probe.id}-${choice.pick}`}

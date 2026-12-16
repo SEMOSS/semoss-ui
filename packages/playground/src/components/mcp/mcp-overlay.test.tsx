@@ -16,16 +16,7 @@ vi.mock("@semoss/i18n", () => ({
 }));
 vi.mock("@semoss/sdk/react", () => ({ useSessionPixel: () => query }));
 vi.mock("@/hooks/use-root", () => ({
-	useRoot: () => ({
-		root: {
-			theme: {
-				featureFlags: {},
-				html: {},
-				chat: { agentMode: "off" },
-				knowledge: { defaultEmbedderId: "" },
-			},
-		},
-	}),
+	useRoot: () => ({ root: { theme: { featureFlags: {} } } }),
 }));
 vi.mock("@semoss/shared", () => ({
 	MCPSelector: ({ values }: { values: MCPConfig[] }) => (
@@ -285,7 +276,6 @@ test("busy conversations cannot save an open overlay", () => {
 });
 
 test("returns keyboard focus to the Settings Add button after Cancel", async () => {
-	// biome-ignore lint/correctness/noComponentHookFactories: a test-local harness that closes over the test spies
 	function SettingsPicker() {
 		const [open, setOpen] = useState(false);
 		return (
@@ -307,17 +297,14 @@ test("returns keyboard focus to the Settings Add button after Cancel", async () 
 	render(<SettingsPicker />);
 	const add = screen.getByRole("button", { name: "Add knowledge" });
 	await user.click(add);
-	await waitFor(() =>
-		expect(
-			screen.getByRole("textbox", { name: "Search agents" }),
-		).toHaveFocus(),
-	);
+	expect(
+		screen.getByRole("textbox", { name: "Search agents" }),
+	).toHaveFocus();
 	await user.click(screen.getByRole("button", { name: "buttons.cancel" }));
 	await waitFor(() => expect(add).toHaveFocus());
 });
 
-test("choosing Default agent from another overlay tab explicitly commits Agent mode", async () => {
-	const user = userEvent.setup();
+test("choosing Default agent from another overlay tab explicitly commits Agent mode", () => {
 	const onClose = vi.fn();
 	render(
 		<MCPOverlay
@@ -329,10 +316,11 @@ test("choosing Default agent from another overlay tab explicitly commits Agent m
 			onClose={onClose}
 		/>,
 	);
-	await user.click(screen.getByRole("tab", { name: "overlay.tabAgent" }));
-	await user.click(
-		await screen.findByRole("button", { name: "Default agent" }),
-	);
+	fireEvent.mouseDown(screen.getByRole("tab", { name: "overlay.tabAgent" }), {
+		button: 0,
+		ctrlKey: false,
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Default agent" }));
 	fireEvent.click(screen.getByRole("button", { name: "buttons.save" }));
 	expect(onClose).toHaveBeenCalledWith({
 		mcp: [local],

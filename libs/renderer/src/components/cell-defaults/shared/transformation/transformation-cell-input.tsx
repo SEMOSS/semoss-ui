@@ -6,7 +6,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlocks } from "../../../../hooks";
 import { ActionMessages } from "../../../../store";
 
@@ -32,7 +32,7 @@ export const TransformationCellInput: TransformationCellInputComponent = (
 	if (!isExpanded) {
 		return (
 			<div className="w-full py-0.5">
-				<span className="bg-primary text-primary-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs">
+				<span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-primary-foreground text-xs">
 					<Icon />
 					{display}
 				</span>
@@ -43,10 +43,6 @@ export const TransformationCellInput: TransformationCellInputComponent = (
 	return (
 		<div className="flex w-full flex-col gap-2 py-0.5">
 			<Select
-				items={(frame?.options ?? []).map((c) => ({
-					value: c.id,
-					label: c.parameters.frameVariableName,
-				}))}
 				value={frame ? frame.cell.parameters.targetCell.id : ""}
 				onValueChange={(val) => {
 					const target = frame.options.find((f) => f.id === val);
@@ -83,7 +79,7 @@ export const TransformationCellInput: TransformationCellInputComponent = (
 					))}
 				</SelectContent>
 			</Select>
-			<p className="text-sm leading-6 font-bold">{display}</p>
+			<p className="font-bold text-sm leading-6">{display}</p>
 			{children}
 		</div>
 	);

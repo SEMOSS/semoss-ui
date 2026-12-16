@@ -1,9 +1,13 @@
 import { Plus } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Small,
+} from "@semoss/ui/next";
 import { givenFirst } from "@/lib/person-name";
 import { selectTopicIgnores } from "../state/collaboration.selectors";
 import type { Person, Topic } from "../state/collaboration.types";
@@ -121,21 +125,20 @@ export function TopicPeoplePopover({ topic }: { topic: Topic }) {
 
 	return (
 		<Popover open={isOpen} onOpenChange={handleOpenChange}>
-			<PopoverTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Add people"
-						className="text-muted-foreground shrink-0 pointer-coarse:min-h-11"
-					>
-						<Plus aria-hidden="true" />
-					</Button>
-				}
-			/>
+			<PopoverTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Add people"
+					className="pointer-coarse:min-h-11 shrink-0 text-muted-foreground"
+				>
+					<Plus aria-hidden="true" />
+				</Button>
+			</PopoverTrigger>
 			<PopoverContent
 				align="end"
 				sideOffset={8}
+				collisionPadding={16}
 				aria-labelledby={`${fieldId}-title`}
 				aria-describedby={`${fieldId}-description`}
 				className={peoplePickerContentClassName}
@@ -165,7 +168,7 @@ export function TopicPeoplePopover({ topic }: { topic: Topic }) {
 						return (
 							<>
 								{ignored.has(person.id) ? (
-									<Small className="text-muted-foreground px-2 text-xs font-normal">
+									<Small className="px-2 font-normal text-muted-foreground text-xs">
 										Ignored
 									</Small>
 								) : (
@@ -177,7 +180,7 @@ export function TopicPeoplePopover({ topic }: { topic: Topic }) {
 											aria-label={`Ignore ${name} in this topic`}
 											className={cn(
 												peoplePickerRowButtonClassName,
-												"text-muted-foreground font-normal",
+												"font-normal text-muted-foreground",
 											)}
 											onClick={() => ignore(person)}
 										>

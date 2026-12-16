@@ -9,7 +9,7 @@ import {
 	useParams,
 } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { routes } from "./routes";
+import { routes } from "./route-config";
 
 vi.mock("@/features/collaboration/components/topic-detail", () => ({
 	TopicDetail: () => {

@@ -9,8 +9,7 @@ import {
 	useBlocks,
 } from "@semoss/renderer";
 import { runPixel, usePixel } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
+import { Button, toast } from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 
 type CfgLibraryEngineState = {
@@ -173,7 +172,7 @@ export const AIGenerationSettings = observer(
 			} catch (e) {
 				console.error(e);
 
-				toast.add({ title: e.message, type: "error" });
+				toast.error(e.message);
 			} finally {
 				setResponseLoading(false);
 			}
@@ -191,13 +190,13 @@ export const AIGenerationSettings = observer(
 					}}
 					autoComplete="off"
 					placeholder={placeholder}
-					className="border-input bg-background focus:ring-ring w-full resize-none rounded border px-3 py-2 text-sm focus:ring-2 focus:outline-none disabled:opacity-50"
+					className="w-full resize-none rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
 				/>
 				<select
 					disabled={!cfgLibraryModels.ids.length || responseLoading}
 					value={selectedModel}
 					onChange={(e) => setSelectedModel(e.target.value)}
-					className="border-input bg-background focus:ring-ring w-full rounded border px-3 py-2 text-sm focus:ring-2 focus:outline-none disabled:opacity-50"
+					className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
 				>
 					{cfgLibraryModels.ids.map((id) => (
 						<option key={id} value={id}>

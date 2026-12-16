@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSessionInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getDeleteRequest } from "@/features/resource-delete/delete-request";
 import { GOVERNANCE_NOUNS, type GovernanceType } from "./governance-types";
@@ -72,15 +72,14 @@ export const useDeleteGovernanceResources = (
 		}
 		setIsDeleting(false);
 		if (deleted.length > 0) {
-			toast.add({
-				type: "success",
-				title: `Deleted ${deleted.length} ${
+			toast.success(
+				`Deleted ${deleted.length} ${
 					deleted.length === 1 ? nouns.singular : nouns.plural
 				}`,
-			});
+			);
 		}
 		if (failures.length > 0) {
-			toast.add({ type: "error", title: failures.join(" ") });
+			toast.error(failures.join(" "));
 		}
 		return deleted;
 	};

@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { deleteTeam, type GroupKey } from "@/api/teams";
 
@@ -47,7 +48,7 @@ export const DeleteTeamDialog = ({ team, onClose }: DeleteTeamDialogProps) => {
 			return;
 		}
 		setIsDeleting(false);
-		toast.add({ type: "success", title: `Deleted ${team.id}` });
+		toast.success(`Deleted ${team.id}`);
 		handleClose(true);
 	};
 
@@ -62,12 +63,12 @@ export const DeleteTeamDialog = ({ team, onClose }: DeleteTeamDialogProps) => {
 		>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						Delete Team
 					</DialogTitle>
 					<DialogDescription>
 						Deleting{" "}
-						<span className="text-foreground font-medium">
+						<span className="font-medium text-foreground">
 							{team?.id}
 						</span>{" "}
 						removes it and takes away the access it gives its

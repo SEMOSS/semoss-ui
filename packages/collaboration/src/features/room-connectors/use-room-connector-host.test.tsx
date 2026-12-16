@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
 	readConnectors: vi.fn(),
 	readWorkbench: vi.fn(),
 	connectMicrosoft: vi.fn(),
-	toast: vi.fn(),
+	success: vi.fn(),
+	error: vi.fn(),
 	translate: (key: string) => key,
 }));
 
@@ -26,9 +27,9 @@ vi.mock("@semoss/i18n", async (original) => ({
 	...(await original<typeof import("@semoss/i18n")>()),
 	useTranslation: () => ({ t: mocks.translate }),
 }));
-vi.mock("@semoss/ui/toast", async (original) => ({
-	...(await original<typeof import("@semoss/ui/toast")>()),
-	toast: { add: mocks.toast },
+vi.mock("@semoss/ui/next", async (original) => ({
+	...(await original<typeof import("@semoss/ui/next")>()),
+	toast: { success: mocks.success, error: mocks.error },
 }));
 
 const sessions: RoomSession[] = [];
@@ -135,7 +136,7 @@ it("refreshes the originating insight's Files panel after Save", () => {
 		},
 	);
 	expect(origin.session.getSnapshot().contextFiles).toEqual([]);
-	expect(mocks.toast).toHaveBeenCalledOnce();
+	expect(mocks.success).toHaveBeenCalledOnce();
 });
 
 it("queues saved files through the session's deduplicating method", () => {
@@ -168,7 +169,7 @@ it("opens a fetched file in the originating room's workbench without queuing con
 	);
 	expect(origin.emit).toHaveBeenCalledOnce();
 	expect(origin.session.getSnapshot().contextFiles).toEqual([]);
-	expect(mocks.toast).not.toHaveBeenCalled();
+	expect(mocks.success).not.toHaveBeenCalled();
 });
 
 it("keeps pending preparation and late callbacks bound to the original session after navigation", async () => {
@@ -256,5 +257,5 @@ it("starts sign-in synchronously and reports a rejected attempt", async () => {
 	expect(mocks.connectMicrosoft).toHaveBeenCalledOnce();
 	pending.reject(new Error("Popup blocked"));
 	await expect(signingIn).resolves.toBe(false);
-	expect(mocks.toast).toHaveBeenCalledOnce();
+	expect(mocks.error).toHaveBeenCalledOnce();
 });

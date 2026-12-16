@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import { Badge } from "@semoss/ui/badge";
+import { Badge } from "@semoss/ui/next";
 
 interface AgentRoomStatusProps {
 	/** Runs not yet finished: submitted, running or waiting for input */

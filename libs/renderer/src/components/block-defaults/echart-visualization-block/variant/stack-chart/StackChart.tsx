@@ -667,7 +667,7 @@ export const StackChart: BlockComponent = observer(({ id }) => {
 			);
 		} catch (_e) {
 			return (
-				<div className="text-destructive h-full w-full">
+				<div className="h-full w-full text-destructive">
 					There was an issue parsing your JSON.
 				</div>
 			);

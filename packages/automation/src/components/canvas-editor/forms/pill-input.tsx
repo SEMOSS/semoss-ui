@@ -7,11 +7,15 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button } from "@semoss/ui/button";
-import { FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Small } from "@semoss/ui/typography";
+import {
+	Button,
+	FieldLabel,
+	Input,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Small,
+} from "@semoss/ui/next";
 import { AutomationVariableContext } from "../automation-variable-context";
 import { getAutomationVariableDisplay } from "../automation-variable-display";
 
@@ -117,7 +121,7 @@ function makePill(name: string, label: string): HTMLSpanElement {
 	span.dataset.var = name;
 	span.className =
 		"inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium " +
-		"bg-info/10 text-info border border-info/20 select-none cursor-default mx-0.5";
+		"bg-primary/10 text-primary border border-primary/20 select-none cursor-default mx-0.5";
 	span.textContent = label;
 	span.title = `\${${name}}`;
 	return span;
@@ -480,7 +484,7 @@ export function PillInput({
 				<FieldLabel htmlFor={editorId}>
 					{label}
 					{required && (
-						<span className="text-destructive ml-1" aria-hidden>
+						<span className="ml-1 text-destructive" aria-hidden>
 							*
 						</span>
 					)}
@@ -495,21 +499,19 @@ export function PillInput({
 							}
 						}}
 					>
-						<PopoverTrigger
-							render={
-								<Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									className="gap-1 text-xs"
+						<PopoverTrigger asChild>
+							<Button
+								type="button"
+								size="sm"
+								variant="ghost"
+								className="gap-1 text-xs"
+							>
+								Insert data
+								<ChevronDown
+									aria-hidden="true"
+									className="size-3"
 								/>
-							}
-						>
-							Insert data
-							<ChevronDown
-								aria-hidden="true"
-								className="size-3"
-							/>
+							</Button>
 						</PopoverTrigger>
 						<PopoverContent align="end" className="w-72 p-0">
 							<div className="border-b p-2">
@@ -537,7 +539,7 @@ export function PillInput({
 									placeholder="Search previous steps or fields"
 									className="text-xs"
 								/>
-								<Small className="text-muted-foreground mt-1">
+								<Small className="mt-1 text-muted-foreground">
 									Choose data from an earlier step or the
 									current loop pass.
 								</Small>
@@ -553,7 +555,7 @@ export function PillInput({
 									onClick={() =>
 										insertVar(normalizedVariableQuery)
 									}
-									className="h-auto w-full justify-start gap-2 rounded-none border-b px-3 py-2 text-left text-xs whitespace-normal"
+									className="h-auto w-full justify-start gap-2 whitespace-normal rounded-none border-b px-3 py-2 text-left text-xs"
 								>
 									<span className="text-muted-foreground text-xs">
 										Use
@@ -574,18 +576,18 @@ export function PillInput({
 												event.preventDefault()
 											}
 											onClick={() => insertVar(variable)}
-											className="h-auto w-full justify-start rounded-none px-3 py-2 text-left text-xs whitespace-normal"
+											className="h-auto w-full justify-start whitespace-normal rounded-none px-3 py-2 text-left text-xs"
 										>
 											<span className="flex min-w-0 flex-col items-start gap-0.5">
 												<span className="font-medium">
 													{display.label}
 												</span>
 												{variableContext.devMode ? (
-													<span className="text-muted-foreground font-mono text-xs break-all">
+													<span className="break-all font-mono text-muted-foreground text-xs">
 														{`\${${variable}}`}
 													</span>
 												) : display.description ? (
-													<span className="text-muted-foreground line-clamp-2 text-xs">
+													<span className="line-clamp-2 text-muted-foreground text-xs">
 														{display.description}
 													</span>
 												) : null}
@@ -595,7 +597,7 @@ export function PillInput({
 								})}
 								{filteredPickerVars.length === 0 &&
 									!canInsertCustomPath && (
-										<Small className="text-muted-foreground block px-3 py-2">
+										<Small className="block px-3 py-2 text-muted-foreground">
 											No matching variables. Enter a field
 											path using an available root
 											variable.
@@ -646,26 +648,26 @@ export function PillInput({
 						emitChange(editorRef.current);
 					}}
 					className={[
-						"w-full rounded-2xl border border-input bg-control shadow-xs px-3 py-2 text-sm outline-none",
+						"w-full rounded-md border bg-background px-3 py-2 text-sm outline-none",
 						"focus:ring-2 focus:ring-ring focus:ring-offset-0",
 						mono
 							? `overflow-auto font-mono text-xs leading-relaxed ${MIN_H_MAP[minRows] ?? "min-h-24"}`
 							: "overflow-x-auto whitespace-nowrap",
-						readOnly ? "cursor-default opacity-70" : "",
+						readOnly ? "cursor-default bg-muted/30" : "",
 					].join(" ")}
 				/>
 				{/* Placeholder — shown when editor is empty */}
 				{!value && placeholder && (
 					<span
 						aria-hidden="true"
-						className="text-muted-foreground pointer-events-none absolute top-0 left-0 px-3 py-2 text-sm select-none"
+						className="pointer-events-none absolute top-0 left-0 select-none px-3 py-2 text-muted-foreground text-sm"
 					>
 						{placeholder}
 					</span>
 				)}
 				{/* Autocomplete dropdown */}
 				{!readOnly && acVars.length > 0 && (
-					<div className="bg-popover border-edge absolute top-full right-0 left-0 z-50 mt-0.5 max-h-40 overflow-y-auto rounded-xl border shadow-md">
+					<div className="absolute top-full right-0 left-0 z-50 mt-0.5 max-h-40 overflow-y-auto rounded-md border bg-popover shadow-md">
 						{acVars.map((variable) => (
 							<Button
 								key={variable}
@@ -679,7 +681,7 @@ export function PillInput({
 									{variableLabel(variable)}
 								</span>
 								{variableContext.devMode && (
-									<span className="text-muted-foreground font-mono text-xs">
+									<span className="font-mono text-muted-foreground text-xs">
 										{`\${${variable}}`}
 									</span>
 								)}

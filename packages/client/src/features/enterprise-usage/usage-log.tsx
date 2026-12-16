@@ -1,18 +1,22 @@
 import { PanelRightOpen } from "lucide-react";
 import { useRef, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
+	H3,
+	Muted,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H3, Muted } from "@semoss/ui/typography";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import {
 	logQuery,
 	summaryQuery,
@@ -133,9 +137,12 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 						}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling of the bounded table requires a focus target.
 						tabIndex={0}
-						className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
+						className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
 					>
-						<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
+						<Table
+							wrapperClassName="overflow-visible"
+							className="text-xs [&_td]:py-1 [&_th]:h-8"
+						>
 							<TableHeader>
 								<TableRow>
 									{[
@@ -175,21 +182,21 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 										<TableCell>
 											{String(row.TIME ?? "-")}
 										</TableCell>
-										<TableCell className="max-w-48 break-words whitespace-normal">
+										<TableCell className="max-w-48 whitespace-normal break-words">
 											{String(
 												row.USER_NAME ||
 													row.USER_ID ||
 													"Unattributed",
 											)}
 										</TableCell>
-										<TableCell className="max-w-48 break-words whitespace-normal">
+										<TableCell className="max-w-48 whitespace-normal break-words">
 											{String(
 												row.APP_NAME ||
 													row.APP_ID ||
 													"Unattributed",
 											)}
 										</TableCell>
-										<TableCell className="max-w-48 break-words whitespace-normal">
+										<TableCell className="max-w-48 whitespace-normal break-words">
 											{String(
 												row.MODEL_NAME ||
 													row.ENGINE_NAME ||
@@ -243,7 +250,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 														(part) => (
 															<span
 																key={part.label}
-																className="text-muted-foreground block tabular-nums"
+																className="block text-muted-foreground tabular-nums"
 															>
 																{formatMetric(
 																	part.tokens,
@@ -264,7 +271,7 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 															)
 														: "-"}
 												</TableCell>
-												<TableCell className="max-w-48 break-words whitespace-normal">
+												<TableCell className="max-w-48 whitespace-normal break-words">
 													{describeMessageBilledTo(
 														row,
 													)}
@@ -288,30 +295,26 @@ export function UsageLog({ source, filters }: UsageLogProps) {
 										)}
 										<TableCell className="text-center">
 											<Tooltip
-												disableHoverablePopup={false}
+												disableHoverableContent={false}
 											>
-												<TooltipTrigger
-													render={
-														<Button
-															variant="ghost"
-															size="icon-sm"
-															className="text-muted-foreground hover:text-foreground"
-															aria-label={`View ${isModel ? "Message" : "Event"} Details: ${row.MESSAGE_ID ?? row.LOG_ID}`}
-															aria-haspopup="dialog"
-															onClick={(
-																event,
-															) => {
-																trigger.current =
-																	event.currentTarget;
-																setSelection({
-																	source,
-																	row,
-																});
-															}}
-														/>
-													}
-												>
-													<PanelRightOpen aria-hidden="true" />
+												<TooltipTrigger asChild>
+													<Button
+														variant="ghost"
+														size="icon-sm"
+														className="text-muted-foreground hover:text-foreground"
+														aria-label={`View ${isModel ? "Message" : "Event"} Details: ${row.MESSAGE_ID ?? row.LOG_ID}`}
+														aria-haspopup="dialog"
+														onClick={(event) => {
+															trigger.current =
+																event.currentTarget;
+															setSelection({
+																source,
+																row,
+															});
+														}}
+													>
+														<PanelRightOpen aria-hidden="true" />
+													</Button>
 												</TooltipTrigger>
 												<TooltipContent
 													side="left"

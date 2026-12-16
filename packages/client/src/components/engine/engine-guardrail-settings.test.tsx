@@ -221,7 +221,7 @@ test("separates request and response checks into tabs", async () => {
 
 	const requestTab = await screen.findByRole("tab", { name: /Request/ });
 	const responseTab = screen.getByRole("tab", { name: /Response/ });
-	expect(requestTab).toHaveAttribute("data-active");
+	expect(requestTab).toHaveAttribute("data-state", "active");
 	expect(requestTab).toHaveTextContent("2");
 	expect(responseTab).toHaveTextContent("0");
 
@@ -240,7 +240,7 @@ test("separates request and response checks into tabs", async () => {
 			Node.DOCUMENT_POSITION_FOLLOWING,
 	).toBeTruthy();
 
-	fireEvent.click(responseTab);
+	fireEvent.mouseDown(responseTab);
 	expect(
 		screen.getByText(
 			"Nothing screens the response before it reaches the caller.",
@@ -288,15 +288,11 @@ test("selects the rule to edit from a top level selector", async () => {
 	).not.toBeInTheDocument();
 
 	fireEvent.click(ruleSelect);
-	const option = await screen.findByRole("option", {
-		name: /^\*\s*1 request, 0 response$/,
-	});
-	// Base UI picks on the full press, not on a bare click
-	fireEvent.pointerDown(option, { pointerType: "mouse" });
-	fireEvent.mouseDown(option);
-	fireEvent.pointerUp(option, { pointerType: "mouse" });
-	fireEvent.mouseUp(option);
-	fireEvent.click(option);
+	fireEvent.click(
+		await screen.findByRole("option", {
+			name: /^\*\s*1 request, 0 response$/,
+		}),
+	);
 	expect(
 		screen.getByTestId("engine-guardrail-settings--pipeline-1-method"),
 	).toHaveTextContent("*");
@@ -336,24 +332,21 @@ test("keeps the selected phase when switching rules", async () => {
 	// askRoom has only response checks, so the editor opens on Response
 	expect(
 		await screen.findByRole("tab", { name: /Response/ }),
-	).toHaveAttribute("data-active");
+	).toHaveAttribute("data-state", "active");
 
 	fireEvent.click(
 		screen.getByTestId("engine-guardrail-settings--rule-select"),
 	);
-	const option = await screen.findByRole("option", {
-		name: /^\*\s*1 request, 0 response$/,
-	});
-	// Base UI picks on the full press, not on a bare click
-	fireEvent.pointerDown(option, { pointerType: "mouse" });
-	fireEvent.mouseDown(option);
-	fireEvent.pointerUp(option, { pointerType: "mouse" });
-	fireEvent.mouseUp(option);
-	fireEvent.click(option);
+	fireEvent.click(
+		await screen.findByRole("option", {
+			name: /^\*\s*1 request, 0 response$/,
+		}),
+	);
 
 	// the phase survives the switch rather than snapping back to Request
 	expect(screen.getByRole("tab", { name: /Response/ })).toHaveAttribute(
-		"data-active",
+		"data-state",
+		"active",
 	);
 });
 
@@ -721,15 +714,13 @@ test("exposes every failure option and reveals the block settings", async () => 
 	).toBeInTheDocument();
 	await expandCheck("engine-guardrail-settings--pipeline-0-input-entry-0");
 	await expandCheck("engine-guardrail-settings--pipeline-0-input-entry-1");
-	expect(screen.getAllByRole("radio", { name: /^Block/ })).toHaveLength(2);
+	expect(screen.getAllByLabelText(/^Block/)).toHaveLength(2);
+	expect(screen.getAllByLabelText(/^Mask and continue/)).toHaveLength(2);
+	expect(screen.getAllByLabelText(/^Return guardrail message/)).toHaveLength(
+		2,
+	);
 	expect(
-		screen.getAllByRole("radio", { name: /^Mask and continue/ }),
-	).toHaveLength(2);
-	expect(
-		screen.getAllByRole("radio", { name: /^Return guardrail message/ }),
-	).toHaveLength(2);
-	expect(
-		screen.getAllByRole("radio", { name: /^Return guardrail message/ })[0],
+		screen.getAllByLabelText(/^Return guardrail message/)[0],
 	).toBeChecked();
 
 	const responseEntry = screen.getByTestId(
@@ -739,9 +730,7 @@ test("exposes every failure option and reveals the block settings", async () => 
 		within(responseEntry).queryByLabelText("Custom block message"),
 	).not.toBeInTheDocument();
 
-	fireEvent.click(
-		within(responseEntry).getByRole("radio", { name: /^Block/ }),
-	);
+	fireEvent.click(within(responseEntry).getByLabelText(/^Block/));
 	expect(
 		within(responseEntry).getByLabelText("Custom block message"),
 	).toBeInTheDocument();
@@ -753,16 +742,12 @@ test("keeps tool results screened until a check opts out", async () => {
 	const entry = await expandCheck(
 		"engine-guardrail-settings--pipeline-0-input-entry-0",
 	);
-	expect(
-		within(entry).getByRole("radio", { name: /^Screen every turn/ }),
-	).toBeChecked();
+	expect(within(entry).getByLabelText(/^Screen every turn/)).toBeChecked();
 	expect(
 		within(entry).queryByLabelText("Tools to skip"),
 	).not.toBeInTheDocument();
 
-	fireEvent.click(
-		within(entry).getByRole("radio", { name: /^Skip listed tools/ }),
-	);
+	fireEvent.click(within(entry).getByLabelText(/^Skip listed tools/));
 	expect(within(entry).getByLabelText("Tools to skip")).toBeInTheDocument();
 });
 
@@ -980,7 +965,7 @@ test("accepts a response check reading result and serializes the output reactor"
 		screen.queryByTestId("engine-guardrail-settings--warnings"),
 	).not.toBeInTheDocument();
 
-	fireEvent.click(screen.getByRole("tab", { name: "JSON" }));
+	fireEvent.mouseDown(screen.getByRole("tab", { name: "JSON" }));
 	expect(
 		screen.getByTestId("engine-guardrail-settings--config-json"),
 	).toHaveTextContent("GenericGuardrailOutputReactor");
@@ -1094,9 +1079,7 @@ test("shows the saved hit limits with the checks they count, and who is locked o
 		"engine-guardrail-settings--hit-limits-0",
 	);
 	expect(within(limit).getByText("Locks the user out")).toBeInTheDocument();
-	expect(
-		within(limit).getByRole("checkbox", { name: /Policy guardrail/ }),
-	).toBeChecked();
+	expect(within(limit).getByLabelText(/Policy guardrail/)).toBeChecked();
 	expect(
 		within(limit).getByTestId(
 			"engine-guardrail-settings--hit-limits-0-summary",

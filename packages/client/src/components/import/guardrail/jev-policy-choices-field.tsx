@@ -1,15 +1,16 @@
 import { Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	FieldDescription,
 	FieldError,
 	FieldLegend,
 	FieldSet,
-} from "@semoss/ui/field";
-import { useFieldArray, useFormContext } from "@semoss/ui/form";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Muted,
+	useFieldArray,
+	useFormContext,
+} from "@semoss/ui/next";
 import {
 	CHOICE_COLUMN_CLASSES,
 	JevPolicyChoiceRow,
@@ -85,7 +86,7 @@ export const JevPolicyChoicesField = ({
 					<div
 						aria-hidden
 						className={cn(
-							"text-muted-foreground hidden gap-2 text-xs",
+							"hidden gap-2 text-muted-foreground text-xs",
 							CHOICE_COLUMN_CLASSES,
 						)}
 					>

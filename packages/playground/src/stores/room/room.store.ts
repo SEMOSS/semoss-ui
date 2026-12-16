@@ -14,7 +14,7 @@ import {
 	runPixelAsync,
 	uploadInsight,
 } from "@semoss/sdk/react";
-import type { FileExplorerApi, PlaygroundTheme } from "@semoss/shared";
+import type { FileExplorerApi, ThemeMap } from "@semoss/shared";
 import { stringifyJsonWithSortedKeys } from "@semoss/utility/json";
 import {
 	createWorkbenchStore,
@@ -217,7 +217,7 @@ interface RoomStoreInterface {
  * Manage the room
  */
 export class RoomStore {
-	private _theme: PlaygroundTheme;
+	private _theme: ThemeMap["playground"];
 	readonly streamJob = new StreamJobController({
 		getInsightId: () => this._store.insightId,
 		setLoading: (isLoading) => this.setIsLoading(isLoading),
@@ -288,7 +288,7 @@ export class RoomStore {
 	readonly contextItems: ContextItemsStore;
 
 	constructor(options: {
-		theme: PlaygroundTheme;
+		theme: ThemeMap["playground"];
 		roomId: string;
 		insightId?: string;
 		/**
@@ -1419,7 +1419,7 @@ export class RoomStore {
 	 * @return True when the file is sent to the model.
 	 */
 	shouldAttachToModel = (fileName: string): boolean => {
-		const allowed = this._theme.chat.allowedFileTypes;
+		const allowed = this._theme.allowedFileTypes;
 		if (!allowed || allowed.length === 0) {
 			return true;
 		}

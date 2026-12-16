@@ -2,8 +2,13 @@ import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge } from "@semoss/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import {
+	Badge,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import type { ToolStore } from "@/stores/tool/tool.store";
 import { isAskExecutionMode } from "@/utility/mcp-utils";
 import { ToolDataView } from "./tool-data-view";
@@ -57,16 +62,18 @@ export const ToolInspector = observer(
 		);
 		const parameters = toJS(tool.parameters ?? {});
 		const tabClassName = "min-h-0 min-w-0 flex-1 overflow-hidden";
+		const triggerClassName =
+			"h-8 flex-none rounded-none border-0 border-b-2 border-transparent px-2.5 text-xs shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent";
 		const isVisited = (tab: string) =>
 			activeTab === tab || visitedTabs.includes(tab);
 
 		return (
-			<div className="text-foreground flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden p-3">
+			<div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-3 overflow-hidden bg-background p-3 text-foreground">
 				<div className="shrink-0">
 					{header ?? (
 						<div className="flex min-w-0 items-start gap-2">
 							<h2
-								className="min-w-0 flex-1 truncate text-sm font-medium"
+								className="min-w-0 flex-1 truncate font-medium text-sm"
 								title={tool.displayName}
 							>
 								{tool.displayName}
@@ -89,24 +96,29 @@ export const ToolInspector = observer(
 					className="min-h-0 min-w-0 flex-1 gap-2"
 				>
 					<TabsList
-						variant="line"
-						size="sm"
-						className="shrink-0 gap-4"
+						className="h-8 shrink-0 justify-start gap-1 rounded-none bg-transparent p-0"
 						aria-label={t("inspector.tabsLabel")}
 					>
-						<TabsTrigger value="info">
+						<TabsTrigger value="info" className={triggerClassName}>
 							{t("inspector.info")}
 						</TabsTrigger>
-						<TabsTrigger value="inputs">
+						<TabsTrigger
+							value="inputs"
+							className={triggerClassName}
+						>
 							{t("inspector.input")}
 						</TabsTrigger>
-						<TabsTrigger value="output">
+						<TabsTrigger
+							value="output"
+							className={triggerClassName}
+						>
 							{t("tabs.output")}
 						</TabsTrigger>
 					</TabsList>
 					<TabsContent
 						value="info"
-						keepMounted
+						hidden={activeTab !== "info"}
+						forceMount
 						className={tabClassName}
 					>
 						{isVisited("info") && (
@@ -119,7 +131,8 @@ export const ToolInspector = observer(
 					</TabsContent>
 					<TabsContent
 						value="inputs"
-						keepMounted
+						hidden={activeTab !== "inputs"}
+						forceMount
 						className={tabClassName}
 					>
 						{isVisited("inputs") &&
@@ -138,14 +151,15 @@ export const ToolInspector = observer(
 					</TabsContent>
 					<TabsContent
 						value="output"
-						keepMounted
+						hidden={activeTab !== "output"}
+						forceMount
 						className={tabClassName}
 					>
 						{isVisited("output") && (
 							<div className="flex h-full min-h-0 flex-col gap-2">
 								{(tool.status === "ERROR" ||
 									tool.status === "CANCELLED") && (
-									<output className="text-destructive shrink-0 text-sm">
+									<output className="shrink-0 text-destructive text-sm">
 										{statusLabel}
 									</output>
 								)}
@@ -158,7 +172,7 @@ export const ToolInspector = observer(
 										/>
 									</div>
 								) : (
-									<output className="text-muted-foreground p-4 text-center text-sm">
+									<output className="p-4 text-center text-muted-foreground text-sm">
 										{t(
 											completed
 												? "inspector.emptyOutput"

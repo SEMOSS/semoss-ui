@@ -1,50 +1,45 @@
 import { Boxes, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { AppCatalogAvatar, EngineSubtypeIcon } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/card";
-import { Checkbox } from "@semoss/ui/checkbox";
-import {
+	Checkbox,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import {
+	Spinner,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+	useDebouncedValue,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	editTeamResourceAccess,
@@ -173,18 +168,14 @@ export const TeamResourceAccessPanel = ({
 		try {
 			await editTeamResourceAccess(kind, group, resource.id, level.id);
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(e, "Could not change the access"),
-			});
+			toast.error(getErrorMessage(e, "Could not change the access"));
 			setIsChanging(false);
 			return;
 		}
 		setIsChanging(false);
-		toast.add({
-			type: "success",
-			title: `${group.id} now has ${level.label} access to ${resource.name}`,
-		});
+		toast.success(
+			`${group.id} now has ${level.label} access to ${resource.name}`,
+		);
 		refresh();
 	};
 
@@ -206,13 +197,12 @@ export const TeamResourceAccessPanel = ({
 		setRemoveTargets([]);
 		setSelectedIds(new Set());
 		if (removed > 0) {
-			toast.add({
-				type: "success",
-				title: `Removed ${removed} ${removed === 1 ? nouns.singular : nouns.plural}`,
-			});
+			toast.success(
+				`Removed ${removed} ${removed === 1 ? nouns.singular : nouns.plural}`,
+			);
 		}
 		if (failures.length > 0) {
-			toast.add({ type: "error", title: failures.join(" ") });
+			toast.error(failures.join(" "));
 		}
 		refresh();
 	};
@@ -411,9 +401,6 @@ export const TeamResourceAccessPanel = ({
 													) : (
 														<Select
 															value={level?.value}
-															items={
-																GROUP_ACCESS_LEVELS
-															}
 															disabled={
 																isChanging
 															}
@@ -460,28 +447,28 @@ export const TeamResourceAccessPanel = ({
 													<TableCell className="w-12 pr-4 text-right">
 														<Tooltip>
 															<TooltipTrigger
-																render={
-																	<Button
-																		variant="ghost"
-																		size="icon-sm"
-																		disabled={
-																			isChanging
-																		}
-																		aria-label={`Remove access to ${resource.name}`}
-																		onClick={() =>
-																			setRemoveTargets(
-																				[
-																					resource,
-																				],
-																			)
-																		}
-																	/>
-																}
+																asChild
 															>
-																<Trash2
-																	className="size-4"
-																	aria-hidden
-																/>
+																<Button
+																	variant="ghost"
+																	size="icon-sm"
+																	disabled={
+																		isChanging
+																	}
+																	aria-label={`Remove access to ${resource.name}`}
+																	onClick={() =>
+																		setRemoveTargets(
+																			[
+																				resource,
+																			],
+																		)
+																	}
+																>
+																	<Trash2
+																		className="size-4"
+																		aria-hidden
+																	/>
+																</Button>
 															</TooltipTrigger>
 															<TooltipContent>
 																Remove Access

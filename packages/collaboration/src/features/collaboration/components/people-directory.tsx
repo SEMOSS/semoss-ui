@@ -1,17 +1,19 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
-import { Label } from "@semoss/ui/label";
 import {
+	Badge,
+	Button,
+	H2,
+	Input,
+	Label,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { H2, P, Small } from "@semoss/ui/typography";
+	Small,
+} from "@semoss/ui/next";
 import { isFollowed, type Person } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { BrainOverview } from "./brain-overview";
@@ -78,7 +80,7 @@ export function PeopleDirectory() {
 	const row = (person: Person, action?: ReactNode) => (
 		<li
 			key={person.id}
-			className="hover:bg-muted/30 flex flex-wrap items-center gap-3 border-b px-4 py-3 transition-colors md:px-6"
+			className="flex flex-wrap items-center gap-3 border-b px-4 py-3 transition-colors hover:bg-muted/30 md:px-6"
 		>
 			<PersonAvatar
 				name={person.name}
@@ -88,12 +90,12 @@ export function PeopleDirectory() {
 			{/* wide enough to read: an action and chips that nearly fill the line wrap under the name, not beside a sliver of it */}
 			<div className="min-w-40 flex-1">
 				<Link
-					className="text-sm font-medium break-words hover:underline"
+					className="break-words font-medium text-sm hover:underline"
 					to={`/brain/people/${encodeURIComponent(person.id)}`}
 				>
 					{person.name}
 				</Link>
-				<Small className="text-muted-foreground mt-0.5 text-xs leading-5 font-normal break-words">
+				<Small className="mt-0.5 break-words font-normal text-muted-foreground text-xs leading-5">
 					{person.title ||
 						person.email ||
 						"Contact details unavailable"}
@@ -140,7 +142,7 @@ export function PeopleDirectory() {
 					return topic && <TopicChip key={id} topic={topic} />;
 				})}
 				{person.topics.length > 2 && (
-					<Small className="text-muted-foreground text-xs font-normal">
+					<Small className="font-normal text-muted-foreground text-xs">
 						+{person.topics.length - 2}
 					</Small>
 				)}
@@ -154,14 +156,14 @@ export function PeopleDirectory() {
 		empty?: string,
 	) => (
 		<section aria-label={title}>
-			<H2 className="text-muted-foreground px-4 pt-4 pb-2 text-xs font-medium md:px-6">
+			<H2 className="px-4 pt-4 pb-2 font-medium text-muted-foreground text-xs md:px-6">
 				{title}
 			</H2>
 			{list.length > 0 ? (
 				<ul>{list.map(render)}</ul>
 			) : (
 				empty && (
-					<P className="text-muted-foreground px-4 pb-4 text-sm md:px-6">
+					<P className="px-4 pb-4 text-muted-foreground text-sm md:px-6">
 						{empty}
 					</P>
 				)
@@ -176,7 +178,7 @@ export function PeopleDirectory() {
 					title="People"
 					description="The people you follow, VIPs first. Search to find anyone else."
 				>
-					<div className="text-muted-foreground max-w-prose space-y-1 text-sm leading-relaxed">
+					<div className="max-w-prose space-y-1 text-muted-foreground text-sm leading-relaxed">
 						<P className="text-sm leading-relaxed">
 							VIP ranks someone's mail higher everywhere; a VIP in
 							a topic, set on that topic's People, ranks it higher
@@ -217,18 +219,7 @@ export function PeopleDirectory() {
 					>
 						Account
 					</Label>
-					<Select
-						items={[
-							{ value: "all", label: "Everyone" },
-							{ value: "connected", label: "Connected contacts" },
-							...state.accounts.map((item) => ({
-								value: item.id,
-								label: item.name,
-							})),
-						]}
-						value={account}
-						onValueChange={setAccount}
-					>
+					<Select value={account} onValueChange={setAccount}>
 						<SelectTrigger
 							id={`${fieldId}-people-account`}
 							className="h-9"

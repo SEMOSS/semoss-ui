@@ -10,14 +10,14 @@ import {
 	type PathValue,
 	useBlocks,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
 import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { formatToDataTestId } from "@/utility";
 import { BaseSettingSection } from "../BaseSettingSection";
@@ -167,15 +167,6 @@ export const SelectInputSettings = observer(
 					/>
 				) : (
 					<Select
-						items={[
-							...(allowUnset
-								? [{ value: "__none__", label: "None" }]
-								: []),
-							...Array.from(options, (option) => ({
-								value: option.value,
-								label: option.display,
-							})),
-						]}
 						value={value || (allowUnset ? "__none__" : value)}
 						onValueChange={(val) => {
 							onChange(val === "__none__" ? "" : val);

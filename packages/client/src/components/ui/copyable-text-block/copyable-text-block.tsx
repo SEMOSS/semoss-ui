@@ -1,8 +1,6 @@
 import { Copy } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn, toast } from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 
 /** Props for {@link CopyableTextBlock}. */
@@ -55,16 +53,8 @@ export const CopyableTextBlock = ({
 						size="sm"
 						onClick={() =>
 							void copyTextToClipboard(text, {
-								onSuccess: () =>
-									toast.add({
-										type: "success",
-										title: copiedMessage,
-									}),
-								onError: (message) =>
-									toast.add({
-										type: "error",
-										title: message,
-									}),
+								onSuccess: () => toast.success(copiedMessage),
+								onError: (message) => toast.error(message),
 							})
 						}
 					>

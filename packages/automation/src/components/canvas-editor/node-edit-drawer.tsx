@@ -1,14 +1,16 @@
-import { Code2, ExternalLink, HelpCircle, Lock, Trash2, X } from "lucide-react";
+import { Code2, ExternalLink, HelpCircle, Lock, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTranslation } from "@semoss/i18n";
-import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Field,
+	FieldLabel,
+	Input,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	useTheme,
+} from "@semoss/ui/next";
 import type {
 	AutomationNode,
 	StepRunStatus,
@@ -22,7 +24,6 @@ import {
 	getWorkflowNodeDefinition,
 	validateAutomationOutputVariable,
 } from "../../domain/automation-workflow-adapter";
-import { getWorkflowNodeDisplay } from "../../domain/automation-workflow-display";
 import { StatusIcon } from "../status-icon";
 import {
 	AutomationPythonEditor,
@@ -35,7 +36,6 @@ import {
 	type NodeEditorMode,
 } from "./node-edit-view";
 import { StepForm } from "./step-form";
-import { stepToneTile } from "./step-tone-tile";
 
 const RUN_STATUS_LABELS: Record<StepRunStatus, string> = {
 	idle: "Idle",
@@ -45,14 +45,15 @@ const RUN_STATUS_LABELS: Record<StepRunStatus, string> = {
 	error: "Failed",
 };
 
-/** The Alert variant that reports each run status in the inspector. */
-const RUN_STATUS_ALERT = {
-	idle: "default",
-	running: "info",
-	waiting: "warning",
-	success: "success",
-	error: "destructive",
-} as const satisfies Record<StepRunStatus, string>;
+const RUN_STATUS_CLASSES: Record<StepRunStatus, string> = {
+	idle: "border-border text-muted-foreground",
+	running: "border-primary/30 bg-primary/5 text-primary",
+	waiting:
+		"border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-400",
+	success:
+		"border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+	error: "border-destructive/30 bg-destructive/5 text-destructive",
+};
 interface NodeEditDrawerProps {
 	step: AutomationNode;
 	appId: string;
@@ -63,10 +64,6 @@ interface NodeEditDrawerProps {
 	devMode?: boolean;
 	onUpdate: (step: AutomationNode) => void;
 	onDelete: () => void;
-	/** Closes the inspector; the footer's Done button. */
-	onDone?: () => void;
-	/** Switches the dock to the assistant; shows the Assistant segment of the header track. */
-	onOpenAssistant?: () => void;
 	/** Pops the raw Python source out into a larger editor, for a host rendering this drawer
 	 * alongside the canvas instead of in a separate iframe. */
 	onOpenPythonEditor?: (nodeId: string, source: string) => void;
@@ -105,14 +102,11 @@ export function NodeEditDrawer({
 	devMode = false,
 	onUpdate,
 	onDelete,
-	onDone,
-	onOpenAssistant,
 	onOpenPythonEditor,
 	onViewRunDetails,
 	pythonFileOpen = false,
 	readOnly = false,
 }: NodeEditDrawerProps) {
-	const { t } = useTranslation("agent", { keyPrefix: "automation" });
 	const [editorMode, setEditorMode] = useState<NodeEditorMode>("form");
 	const meta = getDisplayMeta(step.type);
 	const workflowDefinition = step.workflowType
@@ -163,18 +157,14 @@ export function NodeEditDrawer({
 	// the snapshot taken when typing started, so a label or output-variable change made
 	// inside the debounce window is not written back stale.
 	const latestStepsRef = useRef(new Map<string, AutomationNode>());
+	const { resolvedTheme } = useTheme();
 	// Position (relative to the lock overlay) of the "can't edit" tooltip, so it
 	// follows the cursor instead of sitting fixed at one corner.
 	const [pythonLockPointer, setPythonLockPointer] = useState<{
 		x: number;
 		y: number;
 	} | null>(null);
-	const workflowDisplay = step.workflowType
-		? getWorkflowNodeDisplay(step.workflowType)
-		: null;
-	const Icon = workflowDisplay?.icon ?? meta.icon;
-	const tone = workflowDisplay ? workflowDisplay.tone : meta.tone;
-	const typeLabel = workflowDefinition?.label ?? meta.label;
+	const Icon = meta.icon;
 	useEffect(() => {
 		onUpdateRef.current = onUpdate;
 	}, [onUpdate]);
@@ -247,114 +237,74 @@ export function NodeEditDrawer({
 	};
 
 	return (
-		<aside
-			aria-label={t("inspector.title", { defaultValue: "Inspector" })}
-			className="flex h-full flex-col overflow-hidden"
-		>
-			<div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b ps-4 pe-2">
-				<Tabs
-					value="inspector"
-					onValueChange={(next) => {
-						// The track is a panel switch: Inspector is always the selected tab here,
-						// and Assistant hands the dock to the assistant.
-						if (next === "assistant") onOpenAssistant?.();
-					}}
-				>
-					<TabsList
-						aria-label={t("inspector.panels", {
-							defaultValue: "Inspector panels",
-						})}
+		<div className="bg-background flex h-full flex-col">
+			<div className="flex items-center justify-between border-b px-4 py-3">
+				<div className="flex items-center gap-2">
+					<span
+						className={`bg-muted flex h-7 w-7 items-center justify-center rounded-lg ${meta.color}`}
 					>
-						<TabsTrigger value="inspector">
-							{t("inspector.title", {
-								defaultValue: "Inspector",
-							})}
-						</TabsTrigger>
-						{onOpenAssistant && (
-							<TabsTrigger value="assistant">
-								{t("inspector.assistant", {
-									defaultValue: "Assistant",
-								})}
-							</TabsTrigger>
-						)}
-					</TabsList>
-				</Tabs>
-				<div className="flex items-center gap-1">
+						<Icon className="h-3.5 w-3.5" />
+					</span>
+					<span className="text-sm font-semibold">
+						{workflowDefinition?.label ?? meta.label}
+					</span>
 					{readOnly && (
-						<Badge variant="secondary">
-							<Lock aria-hidden />
-							{t("inspector.viewOnly", {
-								defaultValue: "View only",
-							})}
-						</Badge>
-					)}
-					{onDone && (
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							onClick={onDone}
-							aria-label={t("inspector.close", {
-								defaultValue: "Close panel",
-							})}
-						>
-							<X aria-hidden />
-						</Button>
+						<span className="bg-background text-muted-foreground flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]">
+							<Lock className="size-3" />
+							View only
+						</span>
 					)}
 				</div>
+				{!readOnly && (
+					<Button
+						size="sm"
+						variant="ghost"
+						className="text-destructive/70 hover:text-destructive h-8 w-8 p-0"
+						onClick={onDelete}
+						aria-label="Delete step"
+					>
+						<Trash2 className="h-3.5 w-3.5" />
+					</Button>
+				)}
 			</div>
 
-			<div className="min-h-0 flex-1 overflow-y-auto p-4">
-				<div className="flex flex-col gap-4">
-					<div className="flex min-w-0 items-center gap-3">
-						<span
-							aria-hidden
-							className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${stepToneTile(tone)}`}
-						>
-							<Icon className="size-4" />
-						</span>
-						<div className="min-w-0">
-							<p className="truncate text-base font-medium">
-								{step.label || typeLabel}
-							</p>
-							<p className="text-muted-foreground truncate text-xs tracking-wider uppercase">
-								{typeLabel}
-							</p>
-						</div>
-					</div>
+			<div className="flex-1 overflow-y-auto px-4 py-4">
+				<div className="space-y-4">
 					{runStatus && runStatus !== "idle" && (
-						<Alert variant={RUN_STATUS_ALERT[runStatus]}>
-							<StatusIcon status={runStatus} />
-							<AlertTitle className="line-clamp-2">
-								{RUN_STATUS_LABELS[runStatus]}
-								{runStatus === "error" && runError
-									? `: ${runError}`
-									: ""}
-							</AlertTitle>
+						<div
+							className={`flex items-start justify-between gap-2 rounded-lg border px-3 py-2 ${RUN_STATUS_CLASSES[runStatus]}`}
+						>
+							<div className="flex min-w-0 items-start gap-1.5 text-[11px] font-medium">
+								<StatusIcon
+									className="mt-0.5 size-3.5 shrink-0"
+									status={runStatus}
+								/>
+								<span className="line-clamp-2">
+									{RUN_STATUS_LABELS[runStatus]}
+									{runStatus === "error" && runError
+										? `: ${runError}`
+										: ""}
+								</span>
+							</div>
 							{onViewRunDetails && (
-								<AlertAction>
-									<Button
-										type="button"
-										size="xs"
-										variant="ghost"
-										onClick={() =>
-											onViewRunDetails(step.id)
-										}
-									>
-										View run details
-										<ExternalLink
-											data-icon="inline-end"
-											aria-hidden
-										/>
-									</Button>
-								</AlertAction>
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									className="h-6 shrink-0 gap-1 px-2 text-[11px]"
+									onClick={() => onViewRunDetails(step.id)}
+								>
+									View run details
+									<ExternalLink className="size-3" />
+								</Button>
 							)}
-						</Alert>
+						</div>
 					)}
 
 					<Field>
-						<FieldLabel>Label</FieldLabel>
+						<FieldLabel className="text-xs">Label</FieldLabel>
 						<Input
+							className="h-9 text-sm"
 							value={step.label}
 							onChange={(event) => {
 								if (readOnly) return;
@@ -370,9 +320,11 @@ export function NodeEditDrawer({
 
 					{hasOutputVariable && devMode && (
 						<Field>
-							<FieldLabel>Output variable</FieldLabel>
+							<FieldLabel className="text-xs">
+								Output variable
+							</FieldLabel>
 							<Input
-								className="font-mono"
+								className="h-9 font-mono text-sm"
 								value={step.outputVar}
 								onChange={(event) => {
 									if (readOnly) return;
@@ -402,7 +354,7 @@ export function NodeEditDrawer({
 										? "Python source"
 										: "Configuration"}
 								</p>
-								<p className="text-muted-foreground text-xs">
+								<p className="text-muted-foreground text-[11px]">
 									{pythonSourceUnavailable
 										? "Not available for historical runs."
 										: step.workflowType === "control.jev"
@@ -419,26 +371,30 @@ export function NodeEditDrawer({
 							{!isDeveloperPython &&
 								!isJavaOwnedControl &&
 								devMode && (
-									<Tabs
-										value={editorMode}
-										onValueChange={(next) =>
-											setEditorMode(
-												next as NodeEditorMode,
-											)
-										}
-									>
-										<TabsList
-											size="sm"
-											aria-label="Configuration view"
+									<div className="bg-muted/40 flex rounded-md border p-0.5">
+										<button
+											type="button"
+											aria-pressed={editorMode === "form"}
+											onClick={() =>
+												setEditorMode("form")
+											}
+											className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${editorMode === "form" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
 										>
-											<TabsTrigger value="form">
-												Form
-											</TabsTrigger>
-											<TabsTrigger value="python">
-												Python
-											</TabsTrigger>
-										</TabsList>
-									</Tabs>
+											Form
+										</button>
+										<button
+											type="button"
+											aria-pressed={
+												editorMode === "python"
+											}
+											onClick={() =>
+												setEditorMode("python")
+											}
+											className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${editorMode === "python" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+										>
+											Convert
+										</button>
+									</div>
 								)}
 						</div>
 
@@ -459,21 +415,21 @@ export function NodeEditDrawer({
 									readOnly={readOnly}
 								/>
 							) : (
-								<p className="text-muted-foreground rounded-xl border border-dashed px-3 py-2 text-xs">
+								<p className="text-muted-foreground rounded-lg border border-dashed px-3 py-2 text-[11px]">
 									This node uses its typed server
 									configuration.
 								</p>
 							))}
 
 						{showPythonEditor && pythonSourceUnavailable && (
-							<p className="text-muted-foreground rounded-xl border border-dashed px-3 py-2 text-xs">
+							<p className="text-muted-foreground rounded-lg border border-dashed px-3 py-2 text-[11px]">
 								Python source isn&apos;t available for this
 								historical run.
 							</p>
 						)}
 
 						{showConversionPrompt && (
-							<div className="bg-secondary border-edge space-y-3 rounded-2xl border p-3">
+							<div className="bg-muted/30 space-y-3 rounded-lg border p-3">
 								<div>
 									<p className="text-xs font-medium">
 										Type-owned execution is active
@@ -500,18 +456,16 @@ export function NodeEditDrawer({
 							<Field>
 								<div>
 									<div className="flex items-center justify-between">
-										<FieldLabel className="flex items-center gap-1.5">
-											<Code2 className="text-info size-3.5" />
+										<FieldLabel className="flex items-center gap-1.5 text-xs">
+											<Code2 className="text-primary h-3.5 w-3.5" />
 											Python source
 											<Tooltip>
-												<TooltipTrigger
-													render={
-														<HelpCircle
-															className="text-muted-foreground size-3"
-															aria-label="How scope works"
-														/>
-													}
-												/>
+												<TooltipTrigger asChild>
+													<HelpCircle
+														className="text-muted-foreground size-3"
+														aria-label="How scope works"
+													/>
+												</TooltipTrigger>
 												<TooltipContent
 													side="right"
 													className="max-w-80"
@@ -557,20 +511,19 @@ export function NodeEditDrawer({
 										)}
 										{!readOnly && (
 											<Tooltip>
-												<TooltipTrigger
-													render={
-														<Button
-															type="button"
-															size="icon-xs"
-															variant="ghost"
-															onClick={
-																openPythonModal
-															}
-															aria-label="Open bigger Python editor"
-														/>
-													}
-												>
-													<ExternalLink className="size-3.5" />
+												<TooltipTrigger asChild>
+													<Button
+														type="button"
+														size="icon-sm"
+														variant="ghost"
+														className="size-6"
+														onClick={
+															openPythonModal
+														}
+														aria-label="Open bigger Python editor"
+													>
+														<ExternalLink className="size-3.5" />
+													</Button>
 												</TooltipTrigger>
 												<TooltipContent>
 													Open Editor
@@ -579,7 +532,7 @@ export function NodeEditDrawer({
 										)}
 									</div>
 								</div>
-								<div className="relative h-75 overflow-visible">
+								<div className="bg-muted/30 relative h-75 overflow-visible rounded-lg border">
 									<div
 										className={
 											pythonFileOpen
@@ -592,6 +545,11 @@ export function NodeEditDrawer({
 											value={pythonDraft}
 											onChange={updatePythonSource}
 											scopeEntries={scopeEntries}
+											theme={
+												resolvedTheme === "dark"
+													? "vs-dark"
+													: "vs"
+											}
 											readOnly={
 												readOnly || pythonFileOpen
 											}
@@ -621,7 +579,7 @@ export function NodeEditDrawer({
 													// guaranteed to be, which threw the tooltip out
 													// of alignment with the actual cursor.
 													<div
-														className="bg-popover text-popover-foreground border-edge pointer-events-none fixed z-9999 rounded-xl border px-2 py-1 text-xs whitespace-nowrap shadow-md"
+														className="bg-popover text-popover-foreground pointer-events-none fixed z-9999 rounded-md border px-2 py-1 text-xs whitespace-nowrap shadow-md"
 														style={{
 															left:
 																pythonLockPointer.x +
@@ -655,27 +613,6 @@ export function NodeEditDrawer({
 					</div>
 				</div>
 			</div>
-			<div className="flex shrink-0 items-center justify-between gap-2 border-t px-4 py-3">
-				{readOnly ? (
-					<span />
-				) : (
-					<Button
-						type="button"
-						variant="destructive"
-						onClick={onDelete}
-					>
-						<Trash2 aria-hidden />
-						{t("inspector.deleteStep", {
-							defaultValue: "Delete step",
-						})}
-					</Button>
-				)}
-				{onDone && (
-					<Button type="button" onClick={onDone}>
-						{t("inspector.done", { defaultValue: "Done" })}
-					</Button>
-				)}
-			</div>
-		</aside>
+		</div>
 	);
 }

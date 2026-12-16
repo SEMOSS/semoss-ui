@@ -13,11 +13,14 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@semoss/ui/accordion";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Form, useForm, zodResolver } from "@semoss/ui/form";
-import { H2 } from "@semoss/ui/typography";
+	Alert,
+	AlertDescription,
+	Button,
+	Form,
+	H2,
+	useForm,
+	zodResolver,
+} from "@semoss/ui/next";
 import type { CatalogSkill } from "@/features/routines/custom-routine-schema";
 import { type FormAutosave, useFormAutosave } from "@/lib/use-form-autosave";
 import {
@@ -74,7 +77,6 @@ function profileKey({ image, ...fields }: TwinProfile): string {
 	});
 }
 
-/** What the page needs of the form's autosave: write the draft now, and know if one is waiting. */
 export type TwinSaveControl = Pick<
 	FormAutosave<TwinProfile>,
 	"flush" | "hasUnsavedChanges"
@@ -208,12 +210,12 @@ export function TwinProfileForm({
 			noValidate
 			className="@container/profile flex min-w-0 flex-col gap-4"
 		>
-			<div className="grid min-w-0 items-start gap-5 @3xl/profile:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+			<div className="grid min-w-0 @3xl/profile:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start gap-5">
 				<section aria-labelledby={`${id}-settings`} className="min-w-0">
 					<div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
 						<H2
 							id={`${id}-settings`}
-							className="text-lg font-semibold"
+							className="font-semibold text-lg"
 						>
 							Profile details
 						</H2>
@@ -242,10 +244,10 @@ export function TwinProfileForm({
 						</Alert>
 					)}
 					<Accordion
-						multiple
+						type="multiple"
 						value={expanded}
 						onValueChange={setExpanded}
-						className="bg-card text-card-foreground rounded-xl border px-4 @lg/profile:px-5"
+						className="rounded-xl border bg-card @lg/profile:px-5 px-4 text-card-foreground"
 					>
 						{PROFILE_GROUPS.map(
 							({ id: group, title, icon: Icon, fields }) => (
@@ -256,18 +258,18 @@ export function TwinProfileForm({
 										className="min-w-0 items-center justify-start gap-3 py-3.5 hover:no-underline"
 									>
 										<span
-											className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-lg"
+											className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
 											aria-hidden="true"
 										>
 											<Icon className="size-4" />
 										</span>
 										<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-											<span className="text-sm font-semibold">
+											<span className="font-semibold text-sm">
 												{title}
 											</span>
 											<span
 												id={`${id}-${group}-summary`}
-												className="text-muted-foreground block truncate text-sm font-normal"
+												className="block truncate font-normal text-muted-foreground text-sm"
 											>
 												{profileExcerpt(
 													fields
@@ -284,7 +286,8 @@ export function TwinProfileForm({
 									</AccordionTrigger>
 									{/* Keep generated portraits and drafts when an editor is folded. */}
 									<AccordionContent
-										keepMounted
+										forceMount
+										hidden={!expanded.includes(group)}
 										className="min-w-0 pt-2 pb-5"
 									>
 										{group === "abilities" &&

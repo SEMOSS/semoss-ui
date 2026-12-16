@@ -1,9 +1,7 @@
-import { type NodeProps, Position } from "@xyflow/react";
-import { CalendarClock, Radio, Zap } from "lucide-react";
-import { FlowHandle, FlowNode } from "@semoss/ui/flow";
-import { cn } from "@semoss/ui/utils";
+import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { CalendarClock, Plus, Radio, Zap } from "lucide-react";
 import { useAutomationNode } from "../../../hooks/use-automation";
-import { toFlowStatus } from "../flow-colors";
+import { getFlowBorderClass } from "../flow-colors";
 
 type OptionalTriggerMode = "schedule" | "event-based";
 
@@ -19,72 +17,65 @@ type TriggerNodeData = {
 	triggerModes?: OptionalTriggerMode[];
 };
 
-/** The automation's start node: the kit's diamond `FlowNode`, opening the trigger editor on activation. */
-export function TriggerNode({ data, id, selected }: NodeProps) {
+export function TriggerNode({ data, id }: NodeProps) {
 	const trigger = data as TriggerNodeData;
 	const automationNode = useAutomationNode(id);
 	const triggerModes = trigger.triggerModes ?? [];
-	const open = () => {
-		if (!automationNode.readOnly) automationNode.open();
-	};
+	const statusBorderClass = getFlowBorderClass(
+		trigger.runStatus,
+		Boolean(trigger.pathHighlighted),
+		"border-emerald-500/40",
+	);
+	const runningClass =
+		trigger.runStatus === "running" ? "automation-trigger-running" : "";
 
 	return (
-		<FlowNode
-			shape="diamond"
-			role="button"
-			tabIndex={automationNode.readOnly ? -1 : 0}
-			aria-label="Edit trigger"
-			aria-disabled={automationNode.readOnly || undefined}
-			onClick={open}
-			onKeyDown={(event) => {
-				if (event.key === "Enter" || event.key === " ") {
-					event.preventDefault();
-					open();
+		<div className="group relative flex h-30 w-full items-center justify-center">
+			<button
+				type="button"
+				aria-label="Edit trigger"
+				disabled={automationNode.readOnly}
+				onClick={() => automationNode.open()}
+				className={`relative flex h-18 w-18 rotate-45 appearance-none items-center justify-center rounded-lg border-2 ${statusBorderClass} ${runningClass} ${trigger.groupSelectionActive ? "ring-2 ring-chart-2 ring-offset-2 ring-offset-background" : ""} bg-card p-0 shadow-sm disabled:cursor-default`}
+			>
+				<span className="absolute inset-0.5 rounded-md bg-card" />
+				<Zap className="-rotate-45 relative h-5 w-5 text-success" />
+				{triggerModes.includes("schedule") && (
+					<CalendarClock className="-top-1 -left-1 -rotate-45 absolute z-10 h-4 w-4 rounded-full bg-card p-0.5 text-success" />
+				)}
+				{triggerModes.includes("event-based") && (
+					<Radio className="-right-1 -bottom-1 -rotate-45 absolute z-10 h-4 w-4 rounded-full bg-card p-0.5 text-success" />
+				)}
+			</button>
+			<p className="-translate-x-1/2 pointer-events-none absolute top-[calc(50%+48px)] left-1/2 whitespace-nowrap font-medium text-foreground text-xs leading-tight">
+				{trigger.label || "Start"}
+			</p>
+
+			<Handle
+				id={`out-${id}`}
+				type="source"
+				position={Position.Right}
+				isConnectable={!trigger.hasOutgoingControlEdge}
+				onClick={(event) => {
+					if (trigger.hasOutgoingControlEdge) return;
+					event.stopPropagation();
+					automationNode.addAfter();
+				}}
+				aria-label={
+					trigger.hasOutgoingControlEdge
+						? "Trigger output connected"
+						: "Add node or drag to connect"
 				}
-			}}
-			className={cn(
-				"w-full",
-				automationNode.readOnly ? "cursor-default" : "cursor-pointer",
-			)}
-			icon={<Zap aria-hidden />}
-			title={trigger.label || "Start"}
-			status={toFlowStatus(trigger.runStatus)}
-			selected={Boolean(selected || trigger.groupSelectionActive)}
-			onPath={Boolean(trigger.pathHighlighted)}
-		>
-			{triggerModes.includes("schedule") && (
-				<CalendarClock
-					className="bg-card text-success absolute top-1.5 left-1.5 z-10 size-4 rounded-full p-0.5"
-					aria-label="Scheduled"
-				/>
-			)}
-			{triggerModes.includes("event-based") && (
-				<Radio
-					className="bg-card text-success absolute right-1.5 bottom-1.5 z-10 size-4 rounded-full p-0.5"
-					aria-label="Event based"
-				/>
-			)}
-			{trigger.hasOutgoingControlEdge ? (
-				<FlowHandle
-					id={`out-${id}`}
-					type="source"
-					position={Position.Right}
-					isConnectable={false}
-				/>
-			) : (
-				<FlowHandle
-					id={`out-${id}`}
-					type="source"
-					position={Position.Right}
-					variant="add"
+				className={`${trigger.hasOutgoingControlEdge ? "h-2! w-2! bg-muted-foreground/50!" : "border! right-[calc(50%-58px)]! h-7! w-7! border-emerald-500/40! bg-background! shadow-sm transition-colors hover:border-emerald-500!"} border-2! border-background!`}
+			/>
+			{!trigger.hasOutgoingControlEdge && (
+				<span
 					data-tour="add-step"
-					onClick={(event) => {
-						event.stopPropagation();
-						automationNode.addAfter();
-					}}
-					aria-label="Add node or drag to connect"
-				/>
+					className="-translate-y-1/2 pointer-events-none absolute top-1/2 right-[calc(50%-58px)] z-10 flex h-7 w-7 translate-x-1/2 items-center justify-center text-emerald-600"
+				>
+					<Plus className="h-4 w-4" />
+				</span>
 			)}
-		</FlowNode>
+		</div>
 	);
 }

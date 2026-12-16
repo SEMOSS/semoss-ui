@@ -1,22 +1,20 @@
 import { XIcon } from "lucide-react";
 import { type FC, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import {
 	Dialog,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
+} from "@semoss/ui/next";
 import { useWorkbench } from "../../hooks/use-workbench";
 import { useWorkbenchStoreApi } from "../../hooks/use-workbench-store-api";
 import { buildWorkbenchLayoutCommands } from "../../stores/slices/workbench-layout.commands";
@@ -160,6 +158,7 @@ export const WorkbenchCommandPalette: FC = () => {
 		<CommandItem
 			key={item.id}
 			value={item.id}
+			className="min-h-9 gap-2 rounded-md px-2 py-1 sm:min-h-8"
 			title={[item.displayLabel, item.description]
 				.filter(Boolean)
 				.join(" — ")}
@@ -169,7 +168,7 @@ export const WorkbenchCommandPalette: FC = () => {
 		>
 			<span className="min-w-0 flex-1 truncate">{item.displayLabel}</span>
 			{item.description ? (
-				<span className="text-muted-foreground max-w-24 truncate text-xs sm:max-w-40">
+				<span className="max-w-24 truncate text-muted-foreground text-xs sm:max-w-40">
 					{item.description}
 				</span>
 			) : null}
@@ -217,21 +216,21 @@ export const WorkbenchCommandPalette: FC = () => {
 	return (
 		<Dialog open={isCommandOpen} onOpenChange={handleOpenChange}>
 			<DialogContent
-				className="[scrollbar-gutter:auto] gap-0 overflow-hidden p-0 sm:max-w-lg"
+				className="gap-0 overflow-hidden bg-popover p-0 text-popover-foreground [scrollbar-gutter:auto] sm:max-w-lg"
 				showCloseButton={false}
-				initialFocus={() => {
+				onOpenAutoFocus={() => {
 					// The palette opens through store actions, without a DialogTrigger.
 					returnFocusRef.current =
 						document.activeElement instanceof HTMLElement
 							? document.activeElement
 							: null;
-					return true;
 				}}
-				finalFocus={() =>
-					returnFocusRef.current?.isConnected
-						? returnFocusRef.current
-						: true
-				}
+				onCloseAutoFocus={(event) => {
+					if (returnFocusRef.current?.isConnected) {
+						event.preventDefault();
+						returnFocusRef.current.focus();
+					}
+				}}
 			>
 				<DialogHeader className="sr-only">
 					<DialogTitle>Workbench Command Palette</DialogTitle>
@@ -245,7 +244,7 @@ export const WorkbenchCommandPalette: FC = () => {
 				    fuzzy re-ranking */}
 				<Command
 					shouldFilter={false}
-					className="[&_[data-slot=command-input-wrapper]]:pe-10"
+					className="min-h-0 rounded-none [&_[data-slot=command-input-wrapper]]:h-10 [&_[data-slot=command-input-wrapper]]:pe-10"
 				>
 					<CommandInput
 						aria-label="Search workbench commands"
@@ -253,7 +252,7 @@ export const WorkbenchCommandPalette: FC = () => {
 						value={search}
 						onValueChange={setSearch}
 					/>
-					<CommandList>
+					<CommandList className="max-h-80 min-h-0 p-1">
 						<CommandEmpty>No commands found.</CommandEmpty>
 						{commandSections.recentItems.length > 0 ? (
 							<CommandGroup heading="Recent commands">
@@ -271,18 +270,16 @@ export const WorkbenchCommandPalette: FC = () => {
 						) : null}
 					</CommandList>
 				</Command>
-				<DialogClose
-					render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							className="text-muted-foreground absolute end-1 top-1"
-							aria-label="Close command palette"
-						/>
-					}
-				>
-					<XIcon aria-hidden="true" />
+				<DialogClose asChild>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className="absolute end-1 top-1 text-muted-foreground"
+						aria-label="Close command palette"
+					>
+						<XIcon aria-hidden="true" />
+					</Button>
 				</DialogClose>
 			</DialogContent>
 		</Dialog>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 
 interface AgentRoomDetailLineProps {
 	/** The line's text, such as an id */
@@ -17,7 +17,7 @@ export const AgentRoomDetailLine = ({
 	className,
 }: AgentRoomDetailLineProps) => (
 	<span
-		className={cn("text-muted-foreground truncate text-xs", className)}
+		className={cn("truncate text-muted-foreground text-xs", className)}
 		title={title}
 	>
 		{children}

@@ -16,10 +16,14 @@ import {
 	type ListenerActions,
 	useBlocks,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Dialog, DialogContent } from "@semoss/ui/dialog";
-import { toast } from "@semoss/ui/toast";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	ToggleGroup,
+	ToggleGroupItem,
+	toast,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ListenerActionOverlay } from "./listener-action-overlay";
 
@@ -98,7 +102,7 @@ export const ListenerSettings = observer(
 				// dispatch it
 				state.dispatch(action);
 			} catch (e) {
-				toast.add({ title: (e as Error).message, type: "error" });
+				toast.error((e as Error).message);
 				console.error(e);
 			}
 		};
@@ -334,9 +338,10 @@ export const ListenerSettings = observer(
 						New Action
 					</Button>
 					<ToggleGroup
+						type="single"
 						variant="outline"
-						value={[type]}
-						onValueChange={([val]) => {
+						value={type}
+						onValueChange={(val) => {
 							if (val)
 								updateExecutionType(val as "sync" | "async");
 						}}

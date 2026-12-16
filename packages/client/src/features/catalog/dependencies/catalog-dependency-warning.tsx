@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CatalogDependencyRow } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
+import { Button, toast } from "@semoss/ui/next";
 import { getCatalogDependencyAccess } from "@/api/catalog-dependencies";
 import {
 	CatalogAccessRequestDialog,
@@ -45,27 +44,24 @@ export const CatalogDependencyWarning = ({
 				for (const id of fresh) {
 					warned.add(id);
 				}
-				const toastId = toast.add({
-					type: "warning",
-					timeout: 10_000,
-					title: (
-						<span>
-							{`You don't have access to ${fresh.size} ${
-								fresh.size === 1 ? "dependency" : "dependencies"
-							}. `}
-							<Button
-								variant="link"
-								className="h-auto p-0 align-baseline"
-								onClick={() => {
-									toast.close(toastId);
-									setIsRequesting(true);
-								}}
-							>
-								Request access
-							</Button>
-						</span>
-					),
-				});
+				const toastId = toast.warning(
+					<span>
+						{`You don't have access to ${fresh.size} ${
+							fresh.size === 1 ? "dependency" : "dependencies"
+						}. `}
+						<Button
+							variant="link"
+							className="h-auto p-0 align-baseline"
+							onClick={() => {
+								toast.dismiss(toastId);
+								setIsRequesting(true);
+							}}
+						>
+							Request access
+						</Button>
+					</span>,
+					{ duration: 10_000 },
+				);
 			})
 			.catch(() => undefined);
 		return () => {

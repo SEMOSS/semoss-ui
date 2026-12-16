@@ -13,7 +13,6 @@ import {
 	agentItemSchema,
 } from "../api/agent-run-api";
 
-/** The state of one run item while its parts are built. */
 export interface RunItemState {
 	item: AgentItem;
 	complete: boolean;
@@ -68,7 +67,6 @@ export function runItemTool(
 	return { ...tool, uiUrl: resolveToolUiUrl(tool) };
 }
 
-/** Turns one agent run item into a displayable message part. */
 export function runItemPart({
 	item,
 	complete,

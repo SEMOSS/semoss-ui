@@ -1,17 +1,20 @@
 import { Search } from "lucide-react";
 import { type ReactNode, useId, useRef } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	Checkbox,
+	cn,
+	H2,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Label } from "@semoss/ui/label";
-import { Spinner } from "@semoss/ui/spinner";
-import { H2, Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Label,
+	Muted,
+	P,
+	Spinner,
+} from "@semoss/ui/next";
 import type { AppIcon } from "@/components/common/app-icons";
 
 /** One thing that can be in the topic; checked means it is. */
@@ -108,7 +111,7 @@ export function TopicChecklist({
 				<div className="px-1">
 					<H2
 						id={`${fieldId}-label`}
-						className="text-base leading-snug font-medium tracking-normal wrap-anywhere"
+						className="wrap-anywhere font-medium text-base leading-snug tracking-normal"
 					>
 						{label}
 					</H2>
@@ -151,7 +154,7 @@ export function TopicChecklist({
 					</Alert>
 				)}
 				{!children && rows.length > 0 && (
-					<ul aria-label={label} className="divide-border divide-y">
+					<ul aria-label={label} className="divide-y divide-border">
 						{rows.map((row, index) => {
 							const Icon = row.icon;
 							const hasDetail = Boolean(
@@ -168,14 +171,14 @@ export function TopicChecklist({
 									<span className="min-w-0 flex-1">
 										<span
 											id={`${fieldId}-${index}-title`}
-											className="line-clamp-2 font-medium wrap-anywhere"
+											className="wrap-anywhere line-clamp-2 font-medium"
 										>
 											{row.title}
 										</span>
 										{hasDetail && (
 											<Muted
 												id={`${fieldId}-${index}-detail`}
-												className="line-clamp-2 text-xs leading-5 font-normal wrap-anywhere"
+												className="wrap-anywhere line-clamp-2 font-normal text-xs leading-5"
 											>
 												{row.iconLabel && (
 													<span className="sr-only">
@@ -187,7 +190,7 @@ export function TopicChecklist({
 										)}
 									</span>
 									{row.date && (
-										<Muted className="shrink-0 text-xs leading-5 font-normal tabular-nums">
+										<Muted className="shrink-0 font-normal text-xs tabular-nums leading-5">
 											{row.date}
 										</Muted>
 									)}
@@ -197,7 +200,7 @@ export function TopicChecklist({
 								<li
 									key={row.id}
 									className={cn(
-										"hover:bg-muted/50 has-focus-visible:bg-muted/50 flex items-start gap-3 px-4 py-2.5",
+										"flex items-start gap-3 px-4 py-2.5 hover:bg-muted/50 has-focus-visible:bg-muted/50",
 										row.id === openId &&
 											"bg-accent hover:bg-accent",
 										row.isSaving &&
@@ -207,7 +210,7 @@ export function TopicChecklist({
 									<Checkbox
 										id={`${fieldId}-${index}-box`}
 										// a 16px box gets a 36px hit area
-										className="relative mt-0.5 after:absolute after:-inset-2.5 after:content-['']"
+										className="after:-inset-2.5 relative mt-0.5 after:absolute after:content-['']"
 										checked={row.isChecked}
 										aria-busy={row.isSaving || undefined}
 										aria-labelledby={`${fieldId}-${index}-title`}
@@ -227,7 +230,7 @@ export function TopicChecklist({
 											aria-current={
 												row.id === openId || undefined
 											}
-											className="h-auto min-w-0 flex-1 items-start justify-start gap-3 p-0 text-left leading-5 font-normal whitespace-normal hover:bg-transparent"
+											className="h-auto min-w-0 flex-1 items-start justify-start gap-3 whitespace-normal p-0 text-left font-normal leading-5 hover:bg-transparent"
 											onClick={() => onOpen(row.id)}
 										>
 											{content}
@@ -235,7 +238,7 @@ export function TopicChecklist({
 									) : (
 										<Label
 											htmlFor={`${fieldId}-${index}-box`}
-											className="min-w-0 flex-1 cursor-pointer items-start gap-3 leading-5 font-normal"
+											className="min-w-0 flex-1 cursor-pointer items-start gap-3 font-normal leading-5"
 										>
 											{content}
 										</Label>
@@ -246,7 +249,7 @@ export function TopicChecklist({
 					</ul>
 				)}
 				{!children && rows.length === 0 && isLoading && (
-					<output className="text-muted-foreground flex items-center gap-2 p-4 text-sm">
+					<output className="flex items-center gap-2 p-4 text-muted-foreground text-sm">
 						<Spinner aria-hidden="true" />
 						Loading {noun}…
 					</output>
@@ -296,13 +299,13 @@ export function TopicChecklist({
 					</div>
 				)}
 				{!children && footnote && rows.length > 0 && (
-					<Muted className="block border-t px-4 py-3 text-xs font-normal">
+					<Muted className="block border-t px-4 py-3 font-normal text-xs">
 						{footnote}
 					</Muted>
 				)}
 			</div>
 			{/* always there, so the first status does not move the list */}
-			<output className="text-muted-foreground line-clamp-2 shrink-0 border-t px-4 py-2 text-sm wrap-anywhere">
+			<output className="wrap-anywhere line-clamp-2 shrink-0 border-t px-4 py-2 text-muted-foreground text-sm">
 				{status || hint || `Check ${noun} to add them to this topic.`}
 			</output>
 		</section>

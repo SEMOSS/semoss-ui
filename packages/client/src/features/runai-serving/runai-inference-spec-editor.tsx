@@ -8,35 +8,33 @@ import {
 	Trash2,
 } from "lucide-react";
 import { type ReactElement, useId, useMemo, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
+	Checkbox,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import {
 	Field,
 	FieldDescription,
 	FieldGroup,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	Input,
+	Muted,
 	Select,
 	SelectContent,
 	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
-import { Switch } from "@semoss/ui/switch";
-import { Textarea } from "@semoss/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { Muted } from "@semoss/ui/typography";
+	Separator,
+	Switch,
+	Textarea,
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@semoss/ui/next";
 import { isRecord } from "@semoss/utility/object";
 import {
 	buildRunaiInferenceSpec,
@@ -53,7 +51,6 @@ import {
 	switchRunaiLaunchMode,
 } from "./runai-inference-spec";
 
-/** Props for {@link RunaiInferenceSpecEditor}. */
 export interface RunaiInferenceSpecEditorProps {
 	value: RunaiSpecFormState;
 	onChange: (next: RunaiSpecFormState) => void;
@@ -63,7 +60,6 @@ export interface RunaiInferenceSpecEditorProps {
 
 const IMAGE_PULL_DEFAULT = "__default__";
 
-/** The Run:ai inference spec editor. */
 export function RunaiInferenceSpecEditor({
 	value,
 	onChange,
@@ -332,12 +328,11 @@ export function RunaiInferenceSpecEditor({
 						Model &amp; Container
 					</span>
 					<ToggleGroup
+						type="single"
 						variant="outline"
 						size="sm"
-						value={[value.launchMode]}
-						onValueChange={([nextMode]) => {
-							if (nextMode) handleLaunchModeChange(nextMode);
-						}}
+						value={value.launchMode}
+						onValueChange={handleLaunchModeChange}
 						aria-label="Container launch mode"
 					>
 						<ToggleGroupItem value="vllm">
@@ -550,10 +545,6 @@ export function RunaiInferenceSpecEditor({
 							</FieldLabel>
 							<Select
 								value={value.protocol}
-								items={[
-									{ value: "http", label: "HTTP" },
-									{ value: "grpc", label: "gRPC" },
-								]}
 								onValueChange={(v) => {
 									if (v === "http" || v === "grpc") {
 										patch({
@@ -583,21 +574,6 @@ export function RunaiInferenceSpecEditor({
 							</FieldLabel>
 							<Select
 								value={value.authType}
-								items={[
-									{ value: "public", label: "Public" },
-									{
-										value: "authenticatedUsers",
-										label: "Authenticated users",
-									},
-									{
-										value: "authorizedUsers",
-										label: "Authorized users",
-									},
-									{
-										value: "authorizedGroups",
-										label: "Authorized groups",
-									},
-								]}
 								onValueChange={(v) => {
 									if (
 										v === "public" ||
@@ -796,17 +772,6 @@ export function RunaiInferenceSpecEditor({
 								</FieldLabel>
 								<Select
 									value={value.autoscalingMetric}
-									items={[
-										{
-											value: "concurrency",
-											label: "Concurrency",
-										},
-										{
-											value: "throughput",
-											label: "Throughput",
-										},
-										{ value: "latency", label: "Latency" },
-									]}
 									onValueChange={(v) => {
 										if (
 											v === "concurrency" ||
@@ -888,32 +853,30 @@ export function RunaiInferenceSpecEditor({
 				onOpenChange={setStorageOpen}
 				className="rounded-lg border"
 			>
-				<CollapsibleTrigger
-					render={
-						<button
-							type="button"
-							className="hover:bg-muted/40 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors"
-						/>
-					}
-				>
-					<span className="flex items-center gap-2">
-						<HardDrive
-							className="text-muted-foreground size-4"
+				<CollapsibleTrigger asChild>
+					<button
+						type="button"
+						className="hover:bg-muted/40 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors"
+					>
+						<span className="flex items-center gap-2">
+							<HardDrive
+								className="text-muted-foreground size-4"
+								aria-hidden
+							/>
+							Storage &amp; Shared Memory
+							{storageCount > 0 ? (
+								<Badge variant="secondary" className="text-xs">
+									{storageCount}
+								</Badge>
+							) : null}
+						</span>
+						<ChevronDown
+							className={`text-muted-foreground size-4 transition-transform ${
+								storageOpen ? "rotate-180" : ""
+							}`}
 							aria-hidden
 						/>
-						Storage &amp; Shared Memory
-						{storageCount > 0 ? (
-							<Badge variant="secondary" className="text-xs">
-								{storageCount}
-							</Badge>
-						) : null}
-					</span>
-					<ChevronDown
-						className={`text-muted-foreground size-4 transition-transform ${
-							storageOpen ? "rotate-180" : ""
-						}`}
-						aria-hidden
-					/>
+					</button>
 				</CollapsibleTrigger>
 				<CollapsibleContent className="border-t px-3.5 py-3.5">
 					<div className="flex flex-col gap-4">
@@ -1200,16 +1163,6 @@ export function RunaiInferenceSpecEditor({
 													value={
 														row.medium || "__disk__"
 													}
-													items={[
-														{
-															value: "__disk__",
-															label: "Disk",
-														},
-														{
-															value: "Memory",
-															label: "Memory",
-														},
-													]}
 													onValueChange={(v) =>
 														updateEmptyDirRow(
 															row.id,
@@ -1295,32 +1248,30 @@ export function RunaiInferenceSpecEditor({
 				onOpenChange={setEnvOpen}
 				className="rounded-lg border"
 			>
-				<CollapsibleTrigger
-					render={
-						<button
-							type="button"
-							className="hover:bg-muted/40 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors"
-						/>
-					}
-				>
-					<span className="flex items-center gap-2">
-						<KeyRound
-							className="text-muted-foreground size-4"
+				<CollapsibleTrigger asChild>
+					<button
+						type="button"
+						className="hover:bg-muted/40 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors"
+					>
+						<span className="flex items-center gap-2">
+							<KeyRound
+								className="text-muted-foreground size-4"
+								aria-hidden
+							/>
+							Environment Variables
+							{envCount > 0 ? (
+								<Badge variant="secondary" className="text-xs">
+									{envCount}
+								</Badge>
+							) : null}
+						</span>
+						<ChevronDown
+							className={`text-muted-foreground size-4 transition-transform ${
+								envOpen ? "rotate-180" : ""
+							}`}
 							aria-hidden
 						/>
-						Environment Variables
-						{envCount > 0 ? (
-							<Badge variant="secondary" className="text-xs">
-								{envCount}
-							</Badge>
-						) : null}
-					</span>
-					<ChevronDown
-						className={`text-muted-foreground size-4 transition-transform ${
-							envOpen ? "rotate-180" : ""
-						}`}
-						aria-hidden
-					/>
+					</button>
 				</CollapsibleTrigger>
 				<CollapsibleContent className="border-t px-3.5 py-3.5">
 					<div className="flex flex-col gap-3">
@@ -1383,16 +1334,6 @@ export function RunaiInferenceSpecEditor({
 												</FieldLabel>
 												<Select
 													value={row.source}
-													items={[
-														{
-															value: "value",
-															label: "Plain value",
-														},
-														{
-															value: "secret",
-															label: "K8s Secret",
-														},
-													]}
 													onValueChange={(v) => {
 														if (
 															v === "value" ||
@@ -1541,27 +1482,25 @@ export function RunaiInferenceSpecEditor({
 				onOpenChange={setAdvancedOpen}
 				className="rounded-lg border"
 			>
-				<CollapsibleTrigger
-					render={
-						<button
-							type="button"
-							className="hover:bg-muted/40 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors"
-						/>
-					}
-				>
-					<span className="flex items-center gap-2">
-						<SlidersHorizontal
-							className="text-muted-foreground size-4"
+				<CollapsibleTrigger asChild>
+					<button
+						type="button"
+						className="hover:bg-muted/40 flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm font-medium transition-colors"
+					>
+						<span className="flex items-center gap-2">
+							<SlidersHorizontal
+								className="text-muted-foreground size-4"
+								aria-hidden
+							/>
+							Advanced &amp; Spec JSON
+						</span>
+						<ChevronDown
+							className={`text-muted-foreground size-4 transition-transform ${
+								advancedOpen ? "rotate-180" : ""
+							}`}
 							aria-hidden
 						/>
-						Advanced &amp; Spec JSON
-					</span>
-					<ChevronDown
-						className={`text-muted-foreground size-4 transition-transform ${
-							advancedOpen ? "rotate-180" : ""
-						}`}
-						aria-hidden
-					/>
+					</button>
 				</CollapsibleTrigger>
 				<CollapsibleContent className="border-t px-3.5 py-3.5">
 					<div className="flex flex-col gap-4">
@@ -1576,21 +1515,6 @@ export function RunaiInferenceSpecEditor({
 											value.imagePullPolicy ||
 											IMAGE_PULL_DEFAULT
 										}
-										items={[
-											{
-												value: IMAGE_PULL_DEFAULT,
-												label: "Run:ai default",
-											},
-											{
-												value: "IfNotPresent",
-												label: "IfNotPresent",
-											},
-											{
-												value: "Always",
-												label: "Always",
-											},
-											{ value: "Never", label: "Never" },
-										]}
 										onValueChange={(v) =>
 											patch({
 												imagePullPolicy: (v ===

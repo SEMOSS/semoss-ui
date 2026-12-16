@@ -8,15 +8,15 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import {
 	BAR_CHART_DATA,
@@ -35,8 +35,7 @@ const INITIAL_NEW_RULES = {
 	index: -1,
 };
 
-/** Settings for colouring bars by a value rule. */
-export const ColourByValue = observer(
+const ColourByValue = observer(
 	// biome-ignore lint/correctness/noUnusedFunctionParameters: required by interface
 	<_D extends BlockDef = BlockDef>({ id, updateChart, path }) => {
 		const { data, setData } =
@@ -406,7 +405,7 @@ export const ColourByValue = observer(
 
 		return (
 			<div className="flex w-full flex-col gap-4 p-4">
-				<h3 className="text-sm font-medium">Applied Rules</h3>
+				<h3 className="font-medium text-sm">Applied Rules</h3>
 				<div className="overflow-x-auto">
 					<table className="w-full border-collapse text-sm">
 						<thead>
@@ -423,7 +422,7 @@ export const ColourByValue = observer(
 								<tr>
 									<td
 										colSpan={3}
-										className="text-muted-foreground py-2"
+										className="py-2 text-muted-foreground"
 									>
 										No Records Found
 									</td>
@@ -480,14 +479,10 @@ export const ColourByValue = observer(
 						</tbody>
 					</table>
 				</div>
-				<h3 className="text-sm font-medium">New Rule</h3>
+				<h3 className="font-medium text-sm">New Rule</h3>
 				<div className="flex flex-row gap-2">
 					<div className="flex-1">
 						<Select
-							items={data.columns.map((cols, index) => ({
-								value: cols.selector,
-								label: cols.name,
-							}))}
 							value={newRules.column}
 							onValueChange={(val) => updateField("column", val)}
 						>
@@ -521,10 +516,6 @@ export const ColourByValue = observer(
 				<div className="flex flex-row gap-2">
 					<div className="flex-1">
 						<Select
-							items={data.columns.map((cols, index) => ({
-								value: cols.selector,
-								label: cols.name,
-							}))}
 							value={newRules.columnToColour}
 							onValueChange={(val) =>
 								updateField("columnToColour", val)
@@ -548,10 +539,6 @@ export const ColourByValue = observer(
 					</div>
 					<div className="flex-1">
 						<Select
-							items={columnComparision.map((cols, index) => ({
-								value: cols.value,
-								label: cols.name,
-							}))}
 							value={newRules.columnComparision}
 							onValueChange={(val) =>
 								updateField("columnComparision", val)
@@ -621,3 +608,4 @@ export const ColourByValue = observer(
 		);
 	},
 );
+export default ColourByValue;

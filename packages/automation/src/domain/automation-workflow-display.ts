@@ -14,7 +14,6 @@ import {
 	Sparkles,
 	Variable,
 } from "lucide-react";
-import type { FlowTone } from "@semoss/ui/flow";
 import {
 	getAutomationNodeDefinition,
 	hasAutomationNodeDefinitions,
@@ -24,22 +23,11 @@ import {
 interface AutomationWorkflowNodeDisplay {
 	icon: LucideIcon;
 	color: string;
-	/** Chart slot for the node's icon tile; absent for the neutral and primary ones. */
-	tone?: FlowTone;
 }
 
-/** Icon, colour class and chart tone for a workflow node type. */
 export function getWorkflowNodeDisplay(
 	type: string,
 ): AutomationWorkflowNodeDisplay {
-	const display = getBaseDisplay(type);
-	const tone = /text-(chart-\d+)/.exec(display.color)?.[1] as
-		| FlowTone
-		| undefined;
-	return tone ? { ...display, tone } : display;
-}
-
-function getBaseDisplay(type: string): AutomationWorkflowNodeDisplay {
 	const category =
 		(hasAutomationNodeDefinitions()
 			? getAutomationNodeDefinition(type)?.category

@@ -1,13 +1,13 @@
 import { ChevronDown, X } from "lucide-react";
 import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { cn } from "@semoss/ui/utils";
+} from "@semoss/ui/next";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import type { WorkbenchPanelId } from "../../types";
 
@@ -68,30 +68,27 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 		<>
 			<div
 				ref={scroller}
-				className={cn(
-					"flex w-fit max-w-full min-w-0 flex-initial gap-0.5 overflow-x-auto",
-					WORKBENCH_STYLES.tabTrack,
-				)}
+				className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
 			>
 				{children}
 			</div>
 			{overflowing && (
 				<DropdownMenu>
-					<DropdownMenuTrigger
-						render={
-							<Button
-								variant="ghost"
-								size="icon-sm"
-								className={cn(
-									"text-muted-foreground flex-none",
-									WORKBENCH_STYLES.chromeButton,
-								)}
-								title={`${panelIds.length} tabs`}
-								aria-label="All tabs"
+					<DropdownMenuTrigger asChild>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							className={cn(
+								"flex-none text-muted-foreground",
+								WORKBENCH_STYLES.chromeButton,
+							)}
+							title={`${panelIds.length} tabs`}
+							aria-label="All tabs"
+						>
+							<ChevronDown
+								className={WORKBENCH_STYLES.chromeIcon}
 							/>
-						}
-					>
-						<ChevronDown className={WORKBENCH_STYLES.chromeIcon} />
+						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end" className="w-52">
 						{panelIds.map((pid) => {
@@ -100,7 +97,7 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 							return (
 								<DropdownMenuItem
 									key={pid}
-									onClick={() => onPick(pid)}
+									onSelect={() => onPick(pid)}
 									onKeyDown={(event) => {
 										if (
 											closable &&
@@ -123,15 +120,14 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 										// a pointer shortcut; the row closes with Delete
 										// from the keyboard, so the button stays out of
 										// the menu's focus order
-										<Button
-											variant="ghost"
-											size="icon-xs"
+										<button
+											type="button"
 											tabIndex={-1}
 											aria-label={`Close ${name}`}
 											title={`Close ${name}`}
 											data-testid={`workbench-tab-list-close-${pid}`}
 											className={cn(
-												"text-muted-foreground flex-none opacity-60 group-focus/tab-item:opacity-100 hover:opacity-100",
+												"flex flex-none items-center justify-center rounded text-muted-foreground opacity-60 hover:bg-background hover:text-foreground hover:opacity-100 group-focus/tab-item:opacity-100",
 												WORKBENCH_STYLES.chromeButtonSm,
 											)}
 											// the row selects on pointer up and click, so
@@ -154,7 +150,7 @@ export const WorkbenchTabStrip: FC<WorkbenchTabStripProps> = ({
 													WORKBENCH_STYLES.chromeIconSm
 												}
 											/>
-										</Button>
+										</button>
 									)}
 								</DropdownMenuItem>
 							);

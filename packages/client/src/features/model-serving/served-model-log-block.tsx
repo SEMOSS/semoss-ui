@@ -1,7 +1,6 @@
 import type { ReactElement } from "react";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 
-/** Props for {@link ServedModelLogBlock}. */
 export interface ServedModelLogBlockProps {
 	/** What the lines are, for screen readers, such as "Log of the weight download" */
 	label: string;

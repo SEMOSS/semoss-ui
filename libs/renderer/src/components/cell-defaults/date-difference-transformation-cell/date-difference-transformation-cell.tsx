@@ -2,15 +2,16 @@ import { Calendar, Table } from "lucide-react";
 import { computed } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
-import { Input } from "@semoss/ui/input";
 import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@semoss/ui/next";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -84,7 +85,7 @@ export const DateDifferenceTransformationCell: CellComponent<DateDifferenceTrans
 				(c) =>
 					c.widget === "query-import" || c.widget === "data-import",
 			);
-		}, [cell.query.cells]);
+		}, []);
 
 		const helpText = cell.parameters.targetCell.id
 			? `Run Cell ${cell.parameters.targetCell.id} to define the target frame variable before applying a transformation.`
@@ -135,15 +136,14 @@ export const DateDifferenceTransformationCell: CellComponent<DateDifferenceTrans
 						{/* Start date */}
 						<div className="flex min-w-[40%] flex-row gap-2">
 							<ToggleGroup
+								type="single"
 								size="sm"
-								value={[
-									cellTransformation.parameters.startType,
-								]}
+								value={cellTransformation.parameters.startType}
 								disabled={
 									cellTransformation.parameters.endType ===
 									"custom"
 								}
-								onValueChange={([val]) => {
+								onValueChange={(val) => {
 									if (val)
 										dispatch(
 											"parameters.transformation.parameters.startType",
@@ -202,13 +202,14 @@ export const DateDifferenceTransformationCell: CellComponent<DateDifferenceTrans
 						{/* End date */}
 						<div className="flex min-w-[40%] flex-row gap-2">
 							<ToggleGroup
+								type="single"
 								size="sm"
-								value={[cellTransformation.parameters.endType]}
+								value={cellTransformation.parameters.endType}
 								disabled={
 									cellTransformation.parameters.startType ===
 									"custom"
 								}
-								onValueChange={([val]) => {
+								onValueChange={(val) => {
 									if (val)
 										dispatch(
 											"parameters.transformation.parameters.endType",

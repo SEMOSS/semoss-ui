@@ -1,20 +1,10 @@
+import { useState } from "react";
 import { createHashRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import { useSession } from "@semoss/sdk/react";
-import { routes } from "./routes";
+import { routes } from "./route-config";
 
-const router = createHashRouter(routes);
-
-/**
- * Mounts the collaboration hash router for the application lifetime, behind a
- * spinner while the SDK session initializes.
- */
+/** Mounts the collaboration hash router once for the application lifetime. */
 export const Router = () => {
-	const status = useSession((state) => state.status);
-
-	if (status === "INITIALIZING") {
-		return null;
-	}
-
+	const [router] = useState(() => createHashRouter(routes));
 	return <RouterProvider router={router} />;
 };

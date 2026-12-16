@@ -8,16 +8,22 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { ButtonGroup } from "@semoss/ui/button-group";
-import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H4, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	ButtonGroup,
+	cn,
+	H4,
+	P,
+	Skeleton,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+	useIsMobile,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	type ItemDependencyGraph,
@@ -304,13 +310,11 @@ export const CatalogDependenciesView = ({
 	const handleSave = async (): Promise<void> => {
 		const changeCount = draft.changeCount;
 		if (await draft.save()) {
-			toast.add({
-				type: "success",
-				title:
-					changeCount === 1
-						? "1 dependency change saved"
-						: `${changeCount} dependency changes saved`,
-			});
+			toast.success(
+				changeCount === 1
+					? "1 dependency change saved"
+					: `${changeCount} dependency changes saved`,
+			);
 		}
 	};
 
@@ -322,18 +326,15 @@ export const CatalogDependenciesView = ({
 		setIsSyncing(true);
 		try {
 			const count = await syncCatalogDependencies(catalogId);
-			toast.add({
-				type: "success",
-				title:
-					count === 1
-						? "Synced: 1 automatic dependency from the configuration"
-						: `Synced: ${count} automatic dependencies from the configuration`,
-			});
+			toast.success(
+				count === 1
+					? "Synced: 1 automatic dependency from the configuration"
+					: `Synced: ${count} automatic dependencies from the configuration`,
+			);
 		} catch (error: unknown) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(error, "Couldn't sync the dependencies"),
-			});
+			toast.error(
+				getErrorMessage(error, "Couldn't sync the dependencies"),
+			);
 			return;
 		} finally {
 			setIsSyncing(false);
@@ -419,7 +420,7 @@ export const CatalogDependenciesView = ({
 	};
 
 	// Expanded, the dialog's own Escape runs first, wherever focus is, and
-	// routes it here (see the dialog's Escape handling). React bubbles keys out of
+	// routes it here (see `onEscapeKeyDown`). React bubbles keys out of
 	// portals, so a menu open over the graph closes on its own Escape instead
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
 		const isFromGraph =
@@ -531,7 +532,7 @@ export const CatalogDependenciesView = ({
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="flex min-h-0 flex-1 overflow-hidden">
+			<div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border">
 				{isCanvasShown ? (
 					<div className="relative min-w-0 flex-1">
 						<CatalogDependencyCanvas
@@ -578,9 +579,10 @@ export const CatalogDependenciesView = ({
 											<Button
 												type="button"
 												size="icon"
-												variant="secondary"
+												variant="outline"
 												aria-label="Add Dependency"
 												disabled={draft.isSaving}
+												className="bg-background rounded-full shadow-sm"
 												onClick={handleAdd}
 											>
 												<Plus aria-hidden="true" />
@@ -690,22 +692,20 @@ export const CatalogDependenciesView = ({
 			<div className="flex w-full flex-col gap-4">
 				<div className="flex flex-col gap-1">
 					<div className="flex items-center gap-1">
-						<H4>Ontology</H4>
+						<H4 className="font-medium">Ontology</H4>
 						{hint ? (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<button
-											type="button"
-											aria-label={hint}
-											className="text-muted-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<button
+										type="button"
+										aria-label={hint}
+										className="text-muted-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+									>
+										<Info
+											className="size-3.5"
+											aria-hidden="true"
 										/>
-									}
-								>
-									<Info
-										className="size-3.5"
-										aria-hidden="true"
-									/>
+									</button>
 								</TooltipTrigger>
 								<TooltipContent>{hint}</TooltipContent>
 							</Tooltip>

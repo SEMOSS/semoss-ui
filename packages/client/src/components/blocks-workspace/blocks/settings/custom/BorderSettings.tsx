@@ -8,16 +8,17 @@ import {
 	type Paths,
 	type PathValue,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
 import {
+	Input,
+	Muted,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { Muted } from "@semoss/ui/typography";
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { BaseSettingSection } from "../BaseSettingSection";
 
@@ -180,9 +181,10 @@ export const BorderSettings = observer(
 						className="w-full"
 					/>
 					<ToggleGroup
+						type="single"
 						variant="outline"
-						value={valueType ? [valueType] : []}
-						onValueChange={([val]) => val && setValueType(val)}
+						value={valueType ?? ""}
+						onValueChange={(val) => val && setValueType(val)}
 					>
 						{Array.from(
 							SIZE_VALUE_TYPES,
@@ -203,12 +205,6 @@ export const BorderSettings = observer(
 				</BaseSettingSection>
 				<BaseSettingSection label="Border Style">
 					<Select
-						items={[
-							{ value: "__none__", label: "None" },
-							{ value: "solid", label: "Solid" },
-							{ value: "dashed", label: "Dashed" },
-							{ value: "dotted", label: "Dotted" },
-						]}
 						value={borderStyleValue ?? ""}
 						onValueChange={(val) => {
 							if (val && val !== "__none__") {
@@ -254,7 +250,7 @@ export const BorderSettings = observer(
 								data-testid="colorSettings-Border Color-txt"
 							/>
 							<div
-								className="border-input h-full w-full rounded border shadow-xs"
+								className="h-full w-full rounded border border-input shadow-xs"
 								style={{
 									backgroundColor:
 										borderColorValue ?? "#FFFFFF",

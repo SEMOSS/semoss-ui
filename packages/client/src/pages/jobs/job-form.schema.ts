@@ -4,7 +4,7 @@ import {
 	type ScheduledJobInput,
 	type ScheduledJobOverlap,
 } from "@semoss/sdk";
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import { getLocalTimeZone } from "@semoss/utility/date";
 import { isWholeNumberText } from "@semoss/utility/text";
 import {

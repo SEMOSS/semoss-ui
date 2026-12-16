@@ -6,24 +6,25 @@ import {
 	X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	cn,
+	H4,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import {
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { H4, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Skeleton,
+} from "@semoss/ui/next";
 import {
 	AGENT_RUN_ROOMS_PAGE_SIZE,
 	type AgentRunRoom,
@@ -103,7 +104,7 @@ export const AgentRoomList = ({
 				<InputGroup className="w-full lg:max-w-xs">
 					<InputGroupAddon>
 						<SearchIcon
-							className="text-muted-foreground size-4"
+							className="size-4 text-muted-foreground"
 							aria-hidden="true"
 						/>
 					</InputGroupAddon>
@@ -133,9 +134,7 @@ export const AgentRoomList = ({
 					{filters}
 					<Select
 						value={query.status}
-						items={STATUS_OPTIONS}
 						onValueChange={(value) =>
-							value &&
 							query.setStatus(value as AgentRunRoomStatusFilter)
 						}
 					>
@@ -189,7 +188,7 @@ export const AgentRoomList = ({
 				<Alert variant="destructive" className="mt-4">
 					<AlertTitle>Unable to load the rooms</AlertTitle>
 					<AlertDescription>
-						<P className="text-sm break-words">{error}</P>
+						<P className="break-words text-sm">{error}</P>
 						<Button
 							type="button"
 							variant="outline"
@@ -210,14 +209,14 @@ export const AgentRoomList = ({
 				</div>
 			) : rooms.length === 0 ? (
 				<div className="flex min-h-60 flex-col items-center justify-center gap-2 p-6 text-center">
-					<H4 className="text-base font-medium">
+					<H4 className="font-medium text-base">
 						{hasFilters
 							? "No matching rooms"
 							: query.page > 0
 								? "No more rooms"
 								: emptyTitle}
 					</H4>
-					<P className="text-muted-foreground max-w-prose text-sm">
+					<P className="max-w-prose text-muted-foreground text-sm">
 						{hasFilters
 							? "Change or clear the filters to see more rooms."
 							: emptyDescription}

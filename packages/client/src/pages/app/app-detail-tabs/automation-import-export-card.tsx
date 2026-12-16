@@ -9,32 +9,28 @@ import {
 } from "@semoss/automation";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Card,
 	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/card";
-import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { P } from "@semoss/ui/typography";
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { encodeTextToBase64 } from "@semoss/utility/encoding";
 import { getErrorMessage } from "@semoss/utility/error";
 
@@ -155,27 +151,18 @@ export const AutomationImportExportCard = ({
 			const nodeSources = automation.nodeSources ?? {};
 			if (format === "native") {
 				downloadAutomationExport(name, automation, nodeSources);
-				toast.add({ title: "Automation exported", type: "success" });
+				toast.success("Automation exported");
 				return;
 			}
 			const warnings = downloadN8nExport(name, automation, nodeSources);
 			if (warnings.length > 0) {
-				toast.add({
-					title: `Exported with ${warnings.length} warning(s)`,
-					type: "warning",
-				});
+				toast.warning(`Exported with ${warnings.length} warning(s)`);
 			} else {
-				toast.add({
-					title: "Automation exported to n8n",
-					type: "success",
-				});
+				toast.success("Automation exported to n8n");
 			}
 		} catch (error) {
 			console.error(error);
-			toast.add({
-				title: getErrorMessage(error, "Unable to export automation."),
-				type: "error",
-			});
+			toast.error(getErrorMessage(error, "Unable to export automation."));
 		} finally {
 			setIsExporting(false);
 		}
@@ -191,10 +178,7 @@ export const AutomationImportExportCard = ({
 			setPendingImport(parsed);
 		} catch (error) {
 			console.error(error);
-			toast.add({
-				title: getErrorMessage(error, "Unable to import automation."),
-				type: "error",
-			});
+			toast.error(getErrorMessage(error, "Unable to import automation."));
 		} finally {
 			setIsImporting(false);
 		}
@@ -203,17 +187,11 @@ export const AutomationImportExportCard = ({
 	const saveImport = async () => {
 		if (!pendingImport) return;
 		if (unresolvedModelNodes?.length && !modelEngineId) {
-			toast.add({
-				title: "Select a model engine before importing.",
-				type: "error",
-			});
+			toast.error("Select a model engine before importing.");
 			return;
 		}
 		if (hasDatabaseNodes && databaseEngines.status !== "SUCCESS") {
-			toast.add({
-				title: "Unable to verify accessible database engines.",
-				type: "error",
-			});
+			toast.error("Unable to verify accessible database engines.");
 			return;
 		}
 		if (
@@ -221,10 +199,9 @@ export const AutomationImportExportCard = ({
 				(engineId) => !databaseEngineMappings[engineId],
 			)
 		) {
-			toast.add({
-				title: "Select a replacement for each inaccessible database engine.",
-				type: "error",
-			});
+			toast.error(
+				"Select a replacement for each inaccessible database engine.",
+			);
 			return;
 		}
 		try {
@@ -310,19 +287,15 @@ export const AutomationImportExportCard = ({
 				pendingImport.warnings.length > 0 ||
 				hasUnassignedDatabaseMapping
 			) {
-				toast.add({
-					title: `Automation imported with ${pendingImport.warnings.length + Number(hasUnassignedDatabaseMapping)} warning(s)${hasUnassignedDatabaseMapping ? "; database engines remain unassigned" : ""}`,
-					type: "warning",
-				});
+				toast.warning(
+					`Automation imported with ${pendingImport.warnings.length + Number(hasUnassignedDatabaseMapping)} warning(s)${hasUnassignedDatabaseMapping ? "; database engines remain unassigned" : ""}`,
+				);
 			} else {
-				toast.add({ title: "Automation imported", type: "success" });
+				toast.success("Automation imported");
 			}
 		} catch (error) {
 			console.error(error);
-			toast.add({
-				title: getErrorMessage(error, "Unable to save automation."),
-				type: "error",
-			});
+			toast.error(getErrorMessage(error, "Unable to save automation."));
 		} finally {
 			setIsImporting(false);
 		}
@@ -405,7 +378,7 @@ export const AutomationImportExportCard = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="text-base leading-6 font-medium">
+						<DialogTitle className="font-medium text-base leading-6">
 							Replace this automation?
 						</DialogTitle>
 						<DialogDescription>
@@ -427,10 +400,6 @@ export const AutomationImportExportCard = ({
 								node(s).
 							</P>
 							<Select
-								items={modelEngines.data.map((engine) => ({
-									value: engine.engine_id,
-									label: engine.engine_name,
-								}))}
 								value={modelEngineId}
 								onValueChange={setModelEngineId}
 								disabled={modelEngines.status === "LOADING"}

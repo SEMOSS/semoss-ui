@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { createWorkbenchStore } from "@semoss/workbench";
 import {
 	WORKBENCH_COMPONENTS,
@@ -131,9 +131,7 @@ describe("createReconnectCommand", () => {
 	});
 
 	it("covers the shell while in flight and clears it on success", async () => {
-		const success = vi
-			.spyOn(toast, "add")
-			.mockImplementation(() => "toast-id");
+		const success = vi.spyOn(toast, "success").mockImplementation(vi.fn());
 		const command = createReconnectCommand({
 			actions: { run: () => Promise.resolve() },
 		});
@@ -147,17 +145,12 @@ describe("createReconnectCommand", () => {
 		await vi.waitFor(() =>
 			expect(setLoading).toHaveBeenLastCalledWith(false),
 		);
-		expect(success).toHaveBeenCalledWith({
-			type: "success",
-			title: "Server reconnected",
-		});
+		expect(success).toHaveBeenCalledWith("Server reconnected");
 		success.mockRestore();
 	});
 
 	it("clears the scrim when the reconnect fails", async () => {
-		const error = vi
-			.spyOn(toast, "add")
-			.mockImplementation(() => "toast-id");
+		const error = vi.spyOn(toast, "error").mockImplementation(vi.fn());
 		const logged = vi
 			.spyOn(console, "error")
 			.mockImplementation(() => undefined);
@@ -172,9 +165,7 @@ describe("createReconnectCommand", () => {
 		await vi.waitFor(() =>
 			expect(setLoading).toHaveBeenLastCalledWith(false),
 		);
-		expect(error).toHaveBeenCalledWith(
-			expect.objectContaining({ type: "error" }),
-		);
+		expect(error).toHaveBeenCalled();
 		error.mockRestore();
 		logged.mockRestore();
 	});

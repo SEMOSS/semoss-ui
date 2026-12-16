@@ -50,22 +50,22 @@ export function TraceDetail({
 	if (!roomId && !modelMessageId && !agentRunId) return null;
 
 	return (
-		<div className="bg-muted/30 rounded-md border px-3 py-2 text-[11px]">
-			<div className="text-foreground flex items-center gap-1.5 font-medium">
+		<div className="rounded-md border bg-muted/30 px-3 py-2 text-[11px]">
+			<div className="flex items-center gap-1.5 font-medium text-foreground">
 				<Waypoints className="h-3.5 w-3.5" aria-hidden />
 				Activity trace
 			</div>
-			<dl className="text-muted-foreground mt-2 space-y-1">
+			<dl className="mt-2 space-y-1 text-muted-foreground">
 				{roomId && (
 					<div>
 						<dt className="inline font-medium">Room ID: </dt>
-						<dd className="inline font-mono break-all">{roomId}</dd>
+						<dd className="inline break-all font-mono">{roomId}</dd>
 					</div>
 				)}
 				{modelMessageId && (
 					<div>
 						<dt className="inline font-medium">Message ID: </dt>
-						<dd className="inline font-mono break-all">
+						<dd className="inline break-all font-mono">
 							{modelMessageId}
 						</dd>
 					</div>
@@ -73,7 +73,7 @@ export function TraceDetail({
 				{agentRunId && (
 					<div>
 						<dt className="inline font-medium">Agent run ID: </dt>
-						<dd className="inline font-mono break-all">
+						<dd className="inline break-all font-mono">
 							{agentRunId}
 						</dd>
 					</div>
@@ -86,7 +86,7 @@ export function TraceDetail({
 							href={modelRoomUrl}
 							target="_blank"
 							rel="noreferrer"
-							className="text-primary inline-flex items-center gap-1 font-medium hover:underline"
+							className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
 						>
 							Open model room
 							<ExternalLink className="h-3 w-3" aria-hidden />
@@ -97,7 +97,7 @@ export function TraceDetail({
 							href={agentActivityUrl}
 							target="_blank"
 							rel="noreferrer"
-							className="text-primary inline-flex items-center gap-1 font-medium hover:underline"
+							className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
 						>
 							Open Agent Activity
 							<ExternalLink className="h-3 w-3" aria-hidden />

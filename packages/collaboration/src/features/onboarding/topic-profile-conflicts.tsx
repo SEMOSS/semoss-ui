@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { H3, P } from "@semoss/ui/typography";
+import { Button, H3, P } from "@semoss/ui/next";
 import type { TopicDraft, TopicProfileConflict } from "./topic-review-api";
 
 interface TopicProfileConflictsProps {
@@ -25,7 +24,7 @@ export function TopicProfileConflicts({
 	return (
 		<section
 			aria-labelledby={`${id}-heading`}
-			className="border-warning/50 bg-warning/5 space-y-3 rounded-xl border p-4"
+			className="space-y-3 rounded-xl border border-warning/50 bg-warning/5 p-4"
 		>
 			<H3 id={`${id}-heading`} className="text-base">
 				Saved topics changed during setup
@@ -64,10 +63,10 @@ export function TopicProfileConflicts({
 							hidden={!isExpanded}
 							className="space-y-3"
 						>
-							<P className="text-sm font-medium">
+							<P className="font-medium text-sm">
 								Your draft profile
 							</P>
-							<dl className="space-y-1 text-sm break-words">
+							<dl className="space-y-1 break-words text-sm">
 								<dt className="text-muted-foreground">
 									Name and short label
 								</dt>
@@ -88,10 +87,10 @@ export function TopicProfileConflicts({
 							</dl>
 							{conflict.exists ? (
 								<>
-									<P className="text-sm font-medium">
+									<P className="font-medium text-sm">
 										Current saved profile
 									</P>
-									<dl className="space-y-1 text-sm break-words">
+									<dl className="space-y-1 break-words text-sm">
 										<dt className="text-muted-foreground">
 											Name and short label
 										</dt>
@@ -145,7 +144,7 @@ export function TopicProfileConflicts({
 								</P>
 							)}
 							{!conflict.canReconcile && (
-								<output className="text-warning block text-sm">
+								<output className="block text-sm text-warning">
 									{conflict.reason}
 								</output>
 							)}

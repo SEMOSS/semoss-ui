@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { download, runPixel } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** What {@link useAppExport} gives its caller. */
@@ -35,13 +35,12 @@ export const useAppExport = (appId: string): UseAppExportResult => {
 				response.pixelReturn[0].output as string,
 			);
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
+			toast.error(
+				getErrorMessage(
 					error,
 					"Failed to export the app. Please try again.",
 				),
-			});
+			);
 		} finally {
 			setIsExporting(false);
 		}

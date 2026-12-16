@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { useTheme } from "@semoss/ui/theme-provider";
-import { cn } from "@semoss/ui/utils";
+import { cn, useTheme } from "@semoss/ui/next";
 
 interface OfficeViewerFrameProps {
 	/** The retained viewer and any host-owned controls. */

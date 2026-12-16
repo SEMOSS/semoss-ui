@@ -2,12 +2,16 @@ import { type ChangeEvent, useState } from "react";
 import { searchForUser, type UserSearchResult } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
 import { PersonIdentity } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Input } from "@semoss/ui/input";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+import {
+	Alert,
+	AlertDescription,
+	cn,
+	Input,
+	ScrollArea,
+	Spinner,
+	useDebouncedValue,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 
 /** People fetched per page */
@@ -107,10 +111,10 @@ export const DirectoryPersonSearch = ({
 				</Alert>
 			) : null}
 
-			<div
-				ref={setScroll}
+			<ScrollArea
+				viewportRef={setScroll}
 				className={cn(
-					"bg-background h-72 scrollbar-thin overflow-y-auto rounded-md border transition-opacity",
+					"h-72 rounded-md border bg-background transition-opacity",
 					isDebouncePending && "opacity-60",
 				)}
 			>
@@ -152,7 +156,7 @@ export const DirectoryPersonSearch = ({
 											email={person.email}
 										/>
 										{person.hasAccount ? (
-											<span className="text-muted-foreground shrink-0 text-xs">
+											<span className="shrink-0 text-muted-foreground text-xs">
 												Has an Account
 											</span>
 										) : null}
@@ -168,7 +172,7 @@ export const DirectoryPersonSearch = ({
 						</>
 					)}
 				</div>
-			</div>
+			</ScrollArea>
 		</div>
 	);
 };

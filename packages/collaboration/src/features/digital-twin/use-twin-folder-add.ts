@@ -10,7 +10,7 @@ import {
 	saveMicrosoftItem,
 } from "@semoss/connectors";
 import { useInsight } from "@semoss/sdk/react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 
 /** The Outlook conversations to add from the selected folder scope. */
 export interface TwinFolderSelection
@@ -169,13 +169,11 @@ export function useTwinFolderAdd({
 		const { readWithSubfolders } = found;
 		if (!folder.threads.length && !readWithSubfolders) {
 			setOffered(null);
-			toast.add({
-				type: "info",
-				title:
-					found.threads.length === 0
-						? `"${found.folderName}" holds no conversations to take.`
-						: `Every conversation in "${found.folderName}" is already ${words.held}.`,
-			});
+			toast.info(
+				found.threads.length === 0
+					? `"${found.folderName}" holds no conversations to take.`
+					: `Every conversation in "${found.folderName}" is already ${words.held}.`,
+			);
 			return;
 		}
 		setOffered({
@@ -266,21 +264,15 @@ export function useTwinFolderAdd({
 			.join(" ");
 		const summary = `${words.done} ${conversations(added)} ${words.where}.`;
 		if (needsSignIn)
-			toast.add({
-				type: "error",
-				title: "Sign in to Microsoft 365 to go on.",
+			toast.error("Sign in to Microsoft 365 to go on.", {
 				description: `${summary} The rest of the folder was not read.`,
 			});
 		else if (added === 0 && failed > 0)
-			toast.add({
-				type: "error",
-				title: `Could not take the conversations ${words.where}.`,
+			toast.error(`Could not take the conversations ${words.where}.`, {
 				description: notes,
 			});
 		else
-			toast.add({
-				type: "success",
-				title: `${summary}${added > 0 ? words.after : ""}`,
+			toast.success(`${summary}${added > 0 ? words.after : ""}`, {
 				description: notes || undefined,
 			});
 	};

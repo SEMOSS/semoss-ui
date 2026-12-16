@@ -54,8 +54,8 @@ export const TERMINAL_PANEL_TYPES = {
 } as const;
 
 const PaneLoader = () => (
-	<div className="bg-background flex h-full w-full items-center justify-center">
-		<div className="border-border border-t-primary h-5 w-5 animate-spin rounded-full border-2" />
+	<div className="flex h-full w-full items-center justify-center bg-background">
+		<div className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
 	</div>
 );
 
@@ -132,6 +132,7 @@ const TerminalFileExplorerPane = ({ id }: { id: WorkbenchPanelId }) => {
 	// channel for exactly this, which until now had no consumer at all.
 	const renderToken = terminal.browserRenderToken;
 	const refresh = explorer.commands.refresh;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the token is the trigger, not a value this reads
 	useEffect(() => {
 		if (renderToken > 0) {
 			refresh();
@@ -139,7 +140,7 @@ const TerminalFileExplorerPane = ({ id }: { id: WorkbenchPanelId }) => {
 	}, [renderToken, refresh]);
 
 	return (
-		<div className="bg-background flex h-full flex-col">
+		<div className="flex h-full flex-col bg-background">
 			<ScopePicker />
 			<div className="relative min-h-0 flex-1">
 				<FileExplorerPane id={id} explorer={explorer} />
@@ -249,7 +250,7 @@ const TerminalReplControl = ({ id }: WorkbenchPanelProps) => {
 			type="button"
 			title={t("tabs.newTerminal")}
 			aria-label={t("tabs.newTerminal")}
-			className="text-muted-foreground hover:bg-accent hover:text-accent-foreground flex size-6 flex-none items-center justify-center rounded"
+			className="flex size-6 flex-none items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground"
 			onClick={() => {
 				// numbering continues from whatever is open, so it survives
 				// the layout being restored from cache

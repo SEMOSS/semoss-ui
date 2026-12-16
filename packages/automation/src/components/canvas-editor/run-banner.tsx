@@ -1,7 +1,5 @@
-import { Loader2, MessageSquare, X } from "lucide-react";
+import { Loader2, MessageSquare } from "lucide-react";
 import type React from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import type { RunStatus } from "../../domain/automation.types";
 
 interface RunBannerProps {
@@ -36,45 +34,46 @@ export function RunBanner({
 						: "Run failed."));
 
 	return (
-		<Alert
+		<div
 			ref={containerRef}
-			variant={
-				isSuccess ? "success" : isWaiting ? "warning" : "destructive"
-			}
-			className="flex items-center justify-between gap-3 text-xs"
+			className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs ${
+				isSuccess
+					? "border-success/40 bg-success/10"
+					: isWaiting
+						? "border-warning/40 bg-warning/10"
+						: "border-destructive/30 bg-destructive/5"
+			}`}
 		>
 			<div className="flex flex-1 items-center gap-2">
 				{generatingAiSummary && !aiSummary && (
-					<Loader2 className="text-muted-foreground size-3.5 shrink-0 animate-spin" />
+					<Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
 				)}
-				<AlertDescription
+				<span
 					className={`font-medium ${isSuccess ? "text-success" : isWaiting ? "text-warning" : "text-destructive"}`}
 				>
 					{summaryText}
-				</AlertDescription>
+				</span>
 			</div>
-			<div className="ml-3 flex shrink-0 items-center gap-1">
+			<div className="ml-3 flex shrink-0 items-center gap-3">
 				{!isSuccess && !isWaiting && onAskAssistant && (
-					<Button
+					<button
 						type="button"
-						variant="outline"
-						size="xs"
 						onClick={onAskAssistant}
+						className="flex items-center gap-1 rounded-md border border-destructive/30 bg-background px-2 py-1 font-medium text-destructive transition-colors hover:bg-destructive/10"
 					>
-						<MessageSquare aria-hidden />
+						<MessageSquare className="h-3 w-3" aria-hidden />
 						Ask Assistant to help
-					</Button>
+					</button>
 				)}
-				<Button
+				<button
 					type="button"
-					variant="ghost"
-					size="icon-xs"
 					onClick={onDismiss}
+					className="text-muted-foreground hover:text-foreground"
 					aria-label="Dismiss"
 				>
-					<X aria-hidden />
-				</Button>
+					✕
+				</button>
 			</div>
-		</Alert>
+		</div>
 	);
 }

@@ -1,38 +1,32 @@
 import type { LucideIcon } from "lucide-react";
-import { Database, Eye, Table2 } from "lucide-react";
+import { Database, LayoutList, Table2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { ImportActions, ImportSection } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@semoss/ui/card";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Badge,
+	Button,
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+	Checkbox,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Label } from "@semoss/ui/label";
-import { SearchInput } from "@semoss/ui/search-input";
-import { Separator } from "@semoss/ui/separator";
-import { Muted } from "@semoss/ui/typography";
+	Input,
+	Label,
+	Muted,
+	Separator,
+} from "@semoss/ui/next";
 
 interface TableViewSelectorProps {
-	/** Tables the connection found; all start selected. */
 	tables?: string[];
-	/** Views the connection found; all start selected. */
 	views?: string[];
-	/** Called with the chosen tables and views. */
 	onApply: (selection: { tables: string[]; views: string[] }) => void;
-	/** Called to close without applying. */
 	onClose: () => void;
 }
 
-/**
- * The content of the JDBC "Select Tables and Views" dialog: one section per Tables and
- * Views, each with count badges, a search and a select-all, then Close or Apply. With nothing
- * found it asks whether to continue with an empty metamodel instead.
- */
 export const TableViewSelector = ({
 	tables = [],
 	views = [],
@@ -165,37 +159,41 @@ export const TableViewSelector = ({
 		emptyMessage: string;
 	}) => {
 		return (
-			<ImportSection
-				title={
-					<span className="flex items-center gap-2">
-						<Icon className="size-4" aria-hidden="true" />
-						{title}
-					</span>
-				}
-				action={
-					<div className="flex flex-wrap items-center gap-1">
-						<Badge variant="outline">{items.length} total</Badge>
-						<Badge variant="outline">
-							{filteredItems.length} visible
-						</Badge>
-						<Badge variant="outline">
-							{selectedItems.length} selected
-						</Badge>
+			<Card className="flex h-full min-h-0 flex-col border-border/70">
+				<CardHeader
+					className={hasData ? "space-y-3 pb-3" : "space-y-1 pb-4"}
+				>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div className="flex items-center gap-2">
+							<Icon className="size-4 text-primary" />
+							<CardTitle className="text-base">{title}</CardTitle>
+						</div>
+						<div className="flex items-center gap-2">
+							<Badge variant="outline">
+								{items.length} total
+							</Badge>
+							<Badge variant="outline">
+								{filteredItems.length} visible
+							</Badge>
+							<Badge variant="secondary">
+								{selectedItems.length} selected
+							</Badge>
+						</div>
 					</div>
-				}
-			>
-				{hasData ? (
-					<>
-						<SearchInput
+					{hasData ? (
+						<Input
 							placeholder={searchPlaceholder}
-							aria-label={searchPlaceholder}
 							value={search}
-							onValueChange={setSearch}
-							delay={0}
+							onChange={(e) => setSearch(e.target.value)}
 							data-testid={`search-${type}-input`}
 						/>
-						<div className="flex flex-col gap-3">
-							<div className="flex items-center gap-2">
+					) : null}
+				</CardHeader>
+
+				{hasData ? (
+					<CardContent className="min-h-0 flex-1 pt-0">
+						<div className="h-full min-h-0 overflow-y-auto rounded-md border border-border/70">
+							<div className="sticky top-0 z-10 flex items-center gap-2 border-border/60 border-b bg-muted/90 px-3 py-2 backdrop-blur-sm">
 								<Checkbox
 									id={selectAllId}
 									checked={areAllFilteredSelected}
@@ -209,7 +207,7 @@ export const TableViewSelector = ({
 								/>
 								<Label
 									htmlFor={selectAllId}
-									className="cursor-pointer"
+									className="cursor-pointer font-normal text-sm"
 								>
 									Select all visible {title.toLowerCase()}
 								</Label>
@@ -218,7 +216,7 @@ export const TableViewSelector = ({
 							{filteredItems.map((item, index) => (
 								<div
 									key={item}
-									className="flex items-center gap-2"
+									className="flex items-start gap-2 border-border/40 border-b px-3 py-2.5 last:border-b-0 hover:bg-muted/20"
 								>
 									<Checkbox
 										id={getOptionId(type, item, index)}
@@ -232,40 +230,46 @@ export const TableViewSelector = ({
 										}
 										data-testid={`${itemTestPrefix}-${item}`}
 									/>
-									<Label
-										htmlFor={getOptionId(type, item, index)}
-										className="min-w-0 cursor-pointer truncate font-normal"
-										title={item}
-									>
-										{item}
-									</Label>
+									<div className="min-w-0 flex-1">
+										<Label
+											htmlFor={getOptionId(
+												type,
+												item,
+												index,
+											)}
+											className="block max-w-full cursor-pointer truncate font-mono text-xs sm:text-sm"
+											title={item}
+										>
+											{item}
+										</Label>
+									</div>
 								</div>
 							))}
 
 							{filteredItems.length === 0 && (
-								<Muted className="py-4 text-center">
-									{emptyMessage}
-								</Muted>
+								<div className="px-3 py-6 text-center">
+									<Muted>{emptyMessage}</Muted>
+								</div>
 							)}
 						</div>
-					</>
+					</CardContent>
 				) : null}
-			</ImportSection>
+			</Card>
 		);
 	};
 
 	if (hasNoTablesOrViews) {
 		return (
-			<div className="flex flex-col gap-4 p-6">
+			<div className="space-y-4 p-2 md:p-4">
 				<DialogHeader className="text-left">
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						External Database Connection
 					</DialogTitle>
 				</DialogHeader>
 
 				<Card className="border-border/70">
 					<CardContent className="p-6 text-center">
-						<Database className="text-primary mx-auto mb-3 size-8" />
+						<Database className="mx-auto mb-3 size-8 text-primary" />
 						<CardTitle className="text-base">
 							Connection was successful
 						</CardTitle>
@@ -317,7 +321,7 @@ export const TableViewSelector = ({
 	const viewsPanel = renderEntityPanel({
 		type: "views",
 		title: "Views",
-		icon: Eye,
+		icon: LayoutList,
 		items: views,
 		filteredItems: filteredViews,
 		search: viewSearch,
@@ -333,11 +337,13 @@ export const TableViewSelector = ({
 	});
 
 	return (
-		<div className="flex h-full min-h-0 flex-col gap-4 p-6">
-			<DialogHeader className="text-start">
-				<div className="flex items-center justify-between gap-3">
-					<DialogTitle>Select Tables and Views</DialogTitle>
-					<Badge variant="outline">
+		<div className="flex h-full min-h-0 flex-col gap-4 p-2 md:p-4">
+			<DialogHeader className="text-left">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<DialogTitle className="font-medium text-base leading-6">
+						Select Tables and Views
+					</DialogTitle>
+					<Badge variant="secondary">
 						{totalSelectedCount} selected
 					</Badge>
 				</div>
@@ -349,35 +355,43 @@ export const TableViewSelector = ({
 
 			<Separator />
 
-			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-				{tablesPanel}
-				{viewsPanel}
+			<div className="flex min-h-0 flex-1 flex-col gap-2">
+				<div className={hasTables ? "min-h-0 flex-1" : "shrink-0"}>
+					{tablesPanel}
+				</div>
+				<div className={hasViews ? "min-h-0 flex-1" : "shrink-0"}>
+					{viewsPanel}
+				</div>
 			</div>
 
 			<Separator />
 
-			<ImportActions
-				note={
-					isApplyDisabled
-						? "Select at least one table or view to continue."
-						: undefined
-				}
-			>
-				<Button
-					variant="ghost"
-					onClick={onClose}
-					data-testid="model-upload-close-button"
-				>
-					Close
-				</Button>
-				<Button
-					disabled={isApplyDisabled}
-					onClick={handleApply}
-					data-testid="model-upload-submit-button"
-				>
-					Apply
-				</Button>
-			</ImportActions>
+			<DialogFooter className="shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				{isApplyDisabled ? (
+					<Muted className="text-sm">
+						Select at least one table or view to continue.
+					</Muted>
+				) : (
+					<div />
+				)}
+				<div className="flex items-center justify-end gap-2">
+					<Button
+						variant="ghost"
+						onClick={onClose}
+						data-testid="model-upload-close-button"
+					>
+						Close
+					</Button>
+					<Button
+						variant="default"
+						disabled={isApplyDisabled}
+						onClick={handleApply}
+						data-testid="model-upload-submit-button"
+					>
+						Apply
+					</Button>
+				</div>
+			</DialogFooter>
 		</div>
 	);
 };

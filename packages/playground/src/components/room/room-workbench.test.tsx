@@ -4,7 +4,6 @@ import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { FileExplorerHost } from "@semoss/panels";
-import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
 import { NextMessageRoomProvider } from "@/features/conversation/next-message-room.context";
 import { RoomLayout } from "@/features/conversation/room-layout";
 import { WorkbenchToggleButton } from "@/features/workbench/workbench-toggle-button";
@@ -61,7 +60,7 @@ const RoomLayoutTest = observer(({ room }: { room: RoomStore }) => (
 /** Build a room with a local panel, without starting network-backed room loading. */
 function createRoom(): RoomStore {
 	const room = new RoomStore({
-		theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
+		theme: new RootStore().theme,
 		roomId: "room-controls",
 		panelComponents: { notes: { name: "Notes", content: NotesEditor } },
 	});
@@ -132,7 +131,7 @@ test.each([false, true])(
 	async (isDraft) => {
 		const room = createRoom();
 		const draft = new RoomStore({
-			theme: new RootStore(DEFAULT_PLATFORM_THEME.playground).theme,
+			theme: new RootStore().theme,
 			roomId: "",
 			panelComponents: {},
 		});

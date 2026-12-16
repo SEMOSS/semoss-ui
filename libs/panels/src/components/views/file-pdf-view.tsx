@@ -1,6 +1,5 @@
 import { DownloadIcon } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Muted } from "@semoss/ui/typography";
+import { Button, Muted } from "@semoss/ui/next";
 import { useFilePanel } from "../../hooks/use-file-panel";
 import { useFileViewControls } from "../../hooks/use-file-view-controls";
 import type { FileViewProps } from "../../types/file-view.types";

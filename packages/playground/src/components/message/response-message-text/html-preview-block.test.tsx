@@ -18,8 +18,8 @@ vi.mock("@semoss/i18n", () => ({
 vi.mock("@semoss/utility/clipboard", () => ({
 	copyTextToClipboard: vi.fn(),
 }));
-vi.mock("@semoss/ui/code", async (original) => ({
-	...(await original<typeof import("@semoss/ui/code")>()),
+vi.mock("@semoss/ui/next", async (original) => ({
+	...(await original<typeof import("@semoss/ui/next")>()),
 	Code: ({ code }: { code: string }) => <pre>{code}</pre>,
 }));
 vi.mock("./save-file-dialog", () => ({
@@ -109,7 +109,7 @@ it("keeps source, copy, and save payloads free of preview instrumentation", () =
 	).not.toBeInTheDocument();
 });
 
-it("opens an independent full-height preview and returns focus when it closes", async () => {
+it("opens an independent full-height preview and returns focus when it closes", () => {
 	render(
 		<HtmlPreviewBlock
 			html="<p>Example</p>"
@@ -126,10 +126,7 @@ it("opens an independent full-height preview and returns focus when it closes", 
 	);
 	expect(screen.getByRole("dialog")).toHaveAccessibleName("HTML Preview");
 	fireEvent.click(screen.getByRole("button", { name: "Close" }));
-	// the popup unmounts once its exit transition settles
-	await act(async () => {
-		await vi.advanceTimersByTimeAsync(500);
-	});
+	act(() => vi.advanceTimersByTime(0));
 	expect(screen.getAllByTitle("HTML Preview")).toHaveLength(1);
 	expect(fullView).toHaveFocus();
 });

@@ -1,16 +1,21 @@
 import { useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
+	H3,
+	Muted,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { H3, Muted } from "@semoss/ui/typography";
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@semoss/ui/next";
 import { rankingQuery, summaryQuery } from "@/api/enterprise-usage-requests";
 import type { UsageDimension, UsageFilters, UsageRow } from "./usage.types";
 import { formatCost, formatMetric, numeric } from "./usage-metrics";
@@ -123,7 +128,7 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 			<output
 				className={
 					isExporting || exportStatus
-						? "text-muted-foreground block text-xs"
+						? "block text-muted-foreground text-xs"
 						: "sr-only"
 				}
 			>
@@ -159,9 +164,12 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 								aria-label="Top Consumers"
 								// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard scrolling of the bounded table requires a focus target.
 								tabIndex={0}
-								className="focus-visible:outline-ring overflow-x-auto focus-visible:outline-2"
+								className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
 							>
-								<Table className="text-xs [&_td]:py-1 [&_th]:h-8">
+								<Table
+									wrapperClassName="overflow-visible"
+									className="text-xs [&_td]:py-1 [&_th]:h-8"
+								>
 									<TableHeader>
 										<TableRow>
 											{[
@@ -193,12 +201,12 @@ export function UsageRankings({ filters, onDrill }: UsageRankingsProps) {
 														"unattributed",
 												)}
 											>
-												<TableCell className="max-w-64 break-words whitespace-normal">
+												<TableCell className="max-w-64 whitespace-normal break-words">
 													{row.ENTITY_ID ? (
 														<>
 															<Button
 																variant="link"
-																className="h-auto max-w-full p-0 text-left break-words whitespace-normal"
+																className="h-auto max-w-full whitespace-normal break-words p-0 text-left"
 																onClick={() =>
 																	onDrill(
 																		dimension,

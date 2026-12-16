@@ -1,18 +1,19 @@
 import { Star } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
-import { Button } from "@semoss/ui/button";
-import { Label } from "@semoss/ui/label";
 import {
+	Button,
+	cn,
+	Label,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { P, Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Small,
+	Switch,
+} from "@semoss/ui/next";
 import type { Thread } from "../state/collaboration.types";
 import { useCollaborationSession } from "../state/collaboration-session.context";
 import { PersonAvatar } from "./person-avatar";
@@ -123,10 +124,6 @@ export function ThreadSettings({
 								Add a topic
 							</Label>
 							<Select
-								items={available.map((topic) => ({
-									value: topic.id,
-									label: topic.short,
-								}))}
 								value={topicToAdd}
 								onValueChange={setTopicToAdd}
 							>
@@ -207,7 +204,7 @@ export function ThreadSettings({
 									<div className="min-w-0 flex-1">
 										<Link
 											className={cn(
-												"hover:text-primary text-sm font-medium break-words hover:underline",
+												"break-words font-medium text-sm hover:text-primary hover:underline",
 												(!participant.included ||
 													person?.neverIngest) &&
 													"text-muted-foreground",
@@ -219,7 +216,7 @@ export function ThreadSettings({
 												participant.email ||
 												"Unknown participant"}
 										</Link>
-										<Small className="text-muted-foreground mt-1 text-xs leading-relaxed">
+										<Small className="mt-1 text-muted-foreground text-xs leading-relaxed">
 											{participant.included &&
 											!person?.neverIngest
 												? participant.role

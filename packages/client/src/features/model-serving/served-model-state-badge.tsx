@@ -8,14 +8,12 @@ import {
 	Trash2,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { Badge } from "@semoss/ui/badge";
-import { cn } from "@semoss/ui/utils";
+import { Badge, cn } from "@semoss/ui/next";
 import {
 	SERVED_MODEL_STATE_LABELS,
 	servingLabel,
 } from "./model-serving-labels";
 
-/** Props for {@link ServedModelStateBadge}. */
 export interface ServedModelStateBadgeProps {
 	/** The model's state, such as READY or WAITING_FOR_GPU */
 	state: string;
@@ -37,7 +35,7 @@ export function ServedModelStateBadge({
 				/>
 			) : state === "STARTING" ? (
 				<LoaderCircle
-					className={cn(ICON_CLASS, "text-ring", SPINNING)}
+					className={cn(ICON_CLASS, "text-primary", SPINNING)}
 					aria-hidden
 				/>
 			) : state === "WAITING_FOR_GPU" ? (

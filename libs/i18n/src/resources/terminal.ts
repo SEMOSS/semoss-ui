@@ -6,7 +6,6 @@ export const terminalResources: LazyResources = {
 		"common",
 		"notifications",
 		"validation",
-		"login",
 		"console",
 		"file",
 		"chrome",
@@ -17,8 +16,6 @@ export const terminalResources: LazyResources = {
 		common: (l) => import(`./locales/${l}/common.json`),
 		notifications: (l) => import(`./locales/${l}/notifications.json`),
 		validation: (l) => import(`./locales/${l}/validation.json`),
-		// the shared sign in form, shown before any app loads
-		login: (l) => import(`./locales/${l}/shared/login.json`),
 		// terminal
 		console: (l) => import(`./locales/${l}/terminal/console.json`),
 		file: (l) => import(`./locales/${l}/terminal/file.json`),

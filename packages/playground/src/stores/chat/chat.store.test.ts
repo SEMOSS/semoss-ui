@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { DEFAULT_PLATFORM_THEME } from "@semoss/shared";
+import { withPlaygroundDefaults } from "@/stores/root/playground-theme";
 import type { Engine } from "@/types";
 import { ChatStore } from "./chat.store";
 
@@ -58,7 +58,7 @@ beforeEach(() => {
 });
 
 const createStore = async () => {
-	const store = new ChatStore(DEFAULT_PLATFORM_THEME.playground, {});
+	const store = new ChatStore(withPlaygroundDefaults(null), {});
 	await store.initialize();
 	return store;
 };
@@ -80,11 +80,13 @@ test("reads the user and their new chat default model from the session", async (
 
 test("falls back to the deployment's default, then the first model", async () => {
 	mocks.snapshot = { status: "AUTHENTICATED", user: mocks.user("gone") };
-	const theme = DEFAULT_PLATFORM_THEME.playground;
+	const theme = withPlaygroundDefaults(null);
 	const store = new ChatStore(
 		{
 			...theme,
-			chat: { ...theme.chat, defaults: { model: MODELS[2] } },
+			defaultRoomSettings: {
+				model: MODELS[2],
+			},
 		},
 		{},
 	);

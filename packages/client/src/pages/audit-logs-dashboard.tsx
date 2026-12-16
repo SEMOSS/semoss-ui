@@ -15,21 +15,23 @@ import {
 	buildAuditLogReportPixel,
 	buildExportAuditLogReportPixel,
 	EngineSubtypeIcon,
+	EntityHeader,
 	type EventData,
 	filterValueToReportParams,
 	hasScope,
-	LayoutEntityHeader,
 } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Skeleton,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 
@@ -245,10 +247,7 @@ export const AuditLogsDashboard = ({
 		} catch (error) {
 			setLogs([]);
 			setTotalCount(0);
-			toast.add({
-				title: `Error fetching logs: ${error}`,
-				type: "error",
-			});
+			toast.error(`Error fetching logs: ${error}`);
 			console.error("Error fetching logs:", error);
 		} finally {
 			setLoading(false);
@@ -261,10 +260,7 @@ export const AuditLogsDashboard = ({
 	const handleExport = async (pdf: boolean) => {
 		const filterValue = filteredData.current;
 		if (!hasScope(filterValue.scope)) {
-			toast.add({
-				title: "Select a scope before exporting logs.",
-				type: "info",
-			});
+			toast.info("Select a scope before exporting logs.");
 			return;
 		}
 		try {
@@ -278,10 +274,7 @@ export const AuditLogsDashboard = ({
 				throw new Error(`API Error: ${output}`);
 			await download(insightId, output as unknown as string);
 		} catch (error) {
-			toast.add({
-				title: `Error exporting logs: ${error}`,
-				type: "error",
-			});
+			toast.error(`Error exporting logs: ${error}`);
 			console.error("Error exporting logs:", error);
 		}
 	};
@@ -334,21 +327,17 @@ export const AuditLogsDashboard = ({
 	const headerActions = (
 		<div className="flex flex-row items-center gap-2">
 			<DropdownMenu>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<DropdownMenuTrigger
-								render={
-									<Button
-										aria-label={"Export"}
-										variant="outline"
-										size="icon-sm"
-									/>
-								}
-							/>
-						}
-					>
-						<Download className="size-4" />
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<DropdownMenuTrigger asChild>
+							<Button
+								aria-label={"Export"}
+								variant="outline"
+								size="icon-sm"
+							>
+								<Download className="size-4" />
+							</Button>
+						</DropdownMenuTrigger>
 					</TooltipTrigger>
 					<TooltipContent
 						sideOffset={4}
@@ -366,20 +355,18 @@ export const AuditLogsDashboard = ({
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<Button
-							aria-label={"Refresh"}
-							variant="outline"
-							size="icon-sm"
-							onClick={() =>
-								fetchLogs(rowsPerPage, page * rowsPerPage)
-							}
-						/>
-					}
-				>
-					<RefreshCw className="size-4" />
+			<Tooltip disableHoverableContent={false}>
+				<TooltipTrigger asChild>
+					<Button
+						aria-label={"Refresh"}
+						variant="outline"
+						size="icon-sm"
+						onClick={() =>
+							fetchLogs(rowsPerPage, page * rowsPerPage)
+						}
+					>
+						<RefreshCw className="size-4" />
+					</Button>
 				</TooltipTrigger>
 				<TooltipContent sideOffset={4} className="max-w-xs break-words">
 					{"Refresh"}
@@ -442,7 +429,7 @@ export const AuditLogsDashboard = ({
 						<h6 className="text-xl font-semibold">
 							{catalogName} Insight Dashboard
 						</h6>
-						<LayoutEntityHeader
+						<EntityHeader
 							icon={
 								contextEntity.kind === "app" ? (
 									<AppCatalogAvatar

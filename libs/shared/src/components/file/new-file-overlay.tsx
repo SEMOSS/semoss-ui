@@ -8,28 +8,29 @@ import type React from "react";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Field, FieldGroup, FieldLabel, FieldSet } from "@semoss/ui/field";
-import { Input } from "@semoss/ui/input";
-import {
+	Field,
+	FieldGroup,
+	FieldLabel,
+	FieldSet,
+	Input,
 	Item,
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
 	ItemMedia,
 	ItemTitle,
-} from "@semoss/ui/item";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Muted } from "@semoss/ui/typography";
+	Muted,
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	canCreateItems,
@@ -273,31 +274,23 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 		}
 
 		if (extractedCount > 0) {
-			toast.add({
-				type: "success",
-				title: t(
-					"fileExplorer.overlay.toasts.uploadWithExtractSuccess",
-					{
-						count: files.length,
-						extractedCount: extractedCount,
-					},
-				),
-			});
+			toast.success(
+				t("fileExplorer.overlay.toasts.uploadWithExtractSuccess", {
+					count: files.length,
+					extractedCount: extractedCount,
+				}),
+			);
 		} else if (extractionErrors.length === 0) {
-			toast.add({
-				type: "success",
-				title: t("fileExplorer.overlay.toasts.uploadSuccess"),
-			});
+			toast.success(t("fileExplorer.overlay.toasts.uploadSuccess"));
 		}
 
 		if (extractionErrors.length > 0) {
-			toast.add({
-				type: "error",
-				title: t("fileExplorer.overlay.toasts.extractionsFailed", {
+			toast.error(
+				t("fileExplorer.overlay.toasts.extractionsFailed", {
 					count: extractionErrors.length,
 					errors: extractionErrors.join("; "),
 				}),
-			});
+			);
 		}
 	};
 
@@ -314,61 +307,46 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 
 			if (data.action === "upload") {
 				if (data.files.length === 0) {
-					toast.add({
-						type: "error",
-						title: t(
-							"fileExplorer.overlay.toasts.selectAtLeastOne",
-						),
-					});
+					toast.error(
+						t("fileExplorer.overlay.toasts.selectAtLeastOne"),
+					);
 					return;
 				}
 
 				await uploadFiles(data.files, targetPath);
 			} else if (data.action === "add_file") {
 				if (!data.name.trim()) {
-					toast.add({
-						type: "error",
-						title: t("fileExplorer.overlay.toasts.enterFileName"),
-					});
+					toast.error(t("fileExplorer.overlay.toasts.enterFileName"));
 					return;
 				}
 
 				await insight.actions.run(
 					adapter.createFile(`${targetPath}${data.name}`),
 				);
-				toast.add({
-					type: "success",
-					title: t("fileExplorer.overlay.toasts.fileCreated"),
-				});
+				toast.success(t("fileExplorer.overlay.toasts.fileCreated"));
 			} else {
 				if (!data.name.trim()) {
-					toast.add({
-						type: "error",
-						title: t(
-							"fileExplorer.overlay.toasts.enterDirectoryName",
-						),
-					});
+					toast.error(
+						t("fileExplorer.overlay.toasts.enterDirectoryName"),
+					);
 					return;
 				}
 
 				await insight.actions.run(
 					adapter.createDirectory(`${targetPath}${data.name}`),
 				);
-				toast.add({
-					type: "success",
-					title: t("fileExplorer.overlay.toasts.directoryCreated"),
-				});
+				toast.success(
+					t("fileExplorer.overlay.toasts.directoryCreated"),
+				);
 			}
 
 			onClose(true, targetPath);
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title:
-					e instanceof Error
-						? e.message
-						: t("fileExplorer.overlay.toasts.anError"),
-			});
+			toast.error(
+				e instanceof Error
+					? e.message
+					: t("fileExplorer.overlay.toasts.anError"),
+			);
 			console.error(e);
 		} finally {
 			setIsLoading(false);
@@ -388,7 +366,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 				className="sm:max-w-2xl"
 			>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{t("fileExplorer.overlay.title")}
 					</DialogTitle>
 					<DialogDescription>
@@ -410,38 +388,36 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 							return (
 								<Item
 									key={availableAction}
+									asChild
 									variant="outline"
 									size="sm"
-									render={
-										<button
-											data-testid={`new-file-overlay-action-${availableAction}`}
-											type="button"
-											className="hover:bg-accent/50 w-full cursor-pointer text-start"
-											onClick={() =>
-												setData(
-													getInitialData(
-														availableAction,
-													),
-												)
-											}
-										/>
-									}
 								>
-									<ItemMedia variant="icon">
-										<Icon />
-									</ItemMedia>
-									<ItemContent>
-										<ItemTitle>
-											{t(
-												`fileExplorer.overlay.actions.${labelKey}`,
-											)}
-										</ItemTitle>
-										<ItemDescription>
-											{t(
-												`fileExplorer.overlay.actionDescriptions.${labelKey}`,
-											)}
-										</ItemDescription>
-									</ItemContent>
+									<button
+										data-testid={`new-file-overlay-action-${availableAction}`}
+										type="button"
+										className="w-full cursor-pointer text-start hover:bg-accent/50"
+										onClick={() =>
+											setData(
+												getInitialData(availableAction),
+											)
+										}
+									>
+										<ItemMedia variant="icon">
+											<Icon />
+										</ItemMedia>
+										<ItemContent>
+											<ItemTitle>
+												{t(
+													`fileExplorer.overlay.actions.${labelKey}`,
+												)}
+											</ItemTitle>
+											<ItemDescription>
+												{t(
+													`fileExplorer.overlay.actionDescriptions.${labelKey}`,
+												)}
+											</ItemDescription>
+										</ItemContent>
+									</button>
 								</Item>
 							);
 						})}
@@ -471,8 +447,8 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 											onDrop={handleDrop}
 											className={`relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed transition-colors ${
 												isDragging
-													? "border-ring bg-ring/5"
-													: "border-muted-foreground/25 hover:border-ring/50 hover:bg-muted/30"
+													? "border-primary bg-primary/5"
+													: "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/30"
 											}`}
 											onClick={() => {
 												document
@@ -505,7 +481,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 											<div className="flex flex-col items-center gap-2 text-center">
 												<UploadIcon
 													aria-hidden
-													className="text-muted-foreground size-10"
+													className="size-10 text-muted-foreground"
 												/>
 												<div>
 													<p className="font-medium">
@@ -523,7 +499,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 										</div>
 										{data.files.length > 0 && (
 											<div className="mt-2 space-y-1">
-												<Muted className="text-xs font-medium">
+												<Muted className="font-medium text-xs">
 													{t(
 														"fileExplorer.overlay.files.selectedCount",
 														{
@@ -549,7 +525,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 														return (
 															<div
 																key={fileKey}
-																className="bg-muted flex items-center justify-between rounded px-2 py-1 text-xs"
+																className="flex items-center justify-between rounded bg-muted px-2 py-1 text-xs"
 															>
 																<div className="flex flex-1 items-center gap-2 truncate">
 																	<span className="truncate">
@@ -557,7 +533,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 																			file.name
 																		}
 																	</span>
-																	<span className="text-muted-foreground whitespace-nowrap">
+																	<span className="whitespace-nowrap text-muted-foreground">
 																		(
 																		{(
 																			file.size /
@@ -569,7 +545,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 																	</span>
 																</div>
 																{fileIsZip && (
-																	<label className="ms-auto flex items-center gap-2 ps-2 whitespace-nowrap">
+																	<label className="ms-auto flex items-center gap-2 whitespace-nowrap ps-2">
 																		<input
 																			type="checkbox"
 																			checked={
@@ -585,7 +561,7 @@ export const NewFileOverlay: React.FC<FileExplorerNewFileOverlayProps> = ({
 																			)}
 																			className="cursor-pointer"
 																		/>
-																		<span className="text-muted-foreground hover:text-foreground text-xs">
+																		<span className="text-muted-foreground text-xs hover:text-foreground">
 																			{t(
 																				"fileExplorer.overlay.files.unzip",
 																			)}

@@ -1,6 +1,5 @@
 import { type ComponentPropsWithoutRef, useMemo, useRef } from "react";
-import { Markdown } from "@semoss/ui/markdown";
-import { toast } from "@semoss/ui/toast";
+import { Markdown, toast } from "@semoss/ui/next";
 import {
 	binaryResourcePath,
 	descriptorPathFor,
@@ -28,10 +27,7 @@ function jumpToReference(body: HTMLDivElement | null, fragment: string) {
 		}
 	}
 	if (!anchor) {
-		toast.add({
-			type: "error",
-			title: "That reference is missing from this note.",
-		});
+		toast.error("That reference is missing from this note.");
 		return;
 	}
 	if (anchor.tabIndex < 0) anchor.tabIndex = -1;
@@ -107,11 +103,7 @@ export function NotePageView({
 										? descriptorPathFor(target)
 										: null;
 							if (page) onOpenPath(page);
-							else
-								toast.add({
-									type: "error",
-									title: "That page is not in your notes.",
-								});
+							else toast.error("That page is not in your notes.");
 						}}
 					>
 						{children}

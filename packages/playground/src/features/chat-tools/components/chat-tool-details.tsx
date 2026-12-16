@@ -1,6 +1,5 @@
 import { useTranslation } from "@semoss/i18n";
-import { Badge } from "@semoss/ui/badge";
-import { Muted, Small } from "@semoss/ui/typography";
+import { Badge, Muted, Small } from "@semoss/ui/next";
 import type { ChatToolParameter } from "../tools/chat-tool-info";
 
 /** Props for {@link ChatToolDetails}. */
@@ -26,7 +25,7 @@ export const ChatToolDetails = ({
 	const { t } = useTranslation("chatTools");
 	return (
 		<div className="flex flex-col gap-3 ps-10 pe-3 pb-3">
-			<code className="text-muted-foreground text-xs break-all">
+			<code className="break-all text-muted-foreground text-xs">
 				{name}
 			</code>
 			{description ? (
@@ -46,7 +45,7 @@ export const ChatToolDetails = ({
 								className="flex min-w-0 flex-col gap-0.5"
 							>
 								<span className="flex min-w-0 items-center gap-2">
-									<code className="text-xs break-all">
+									<code className="break-all text-xs">
 										{parameter.name}
 									</code>
 									{parameter.isRequired ? (

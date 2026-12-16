@@ -1,9 +1,7 @@
 import { Copy, FoldVertical, UnfoldVertical } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { JsonViewer } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { toast } from "@semoss/ui/toast";
-import { H4, Muted } from "@semoss/ui/typography";
+import { Button, H4, Muted, toast } from "@semoss/ui/next";
 import { tryParseJson } from "@semoss/utility/json";
 import type { UsageCell } from "./usage.types";
 
@@ -46,12 +44,9 @@ export function UsagePayload({
 		try {
 			// Preserve the recorded formatting and numeric precision when copying.
 			await navigator.clipboard.writeText(text);
-			toast.add({ type: "success", title: `${label} Copied` });
+			toast.success(`${label} Copied`);
 		} catch {
-			toast.add({
-				type: "error",
-				title: "Unable To Copy Content. Check Clipboard Permissions.",
-			});
+			toast.error("Unable To Copy Content. Check Clipboard Permissions.");
 		}
 	};
 	return (
@@ -102,7 +97,7 @@ export function UsagePayload({
 				aria-label={`${label} Content`}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: Retained content can scroll and must be reachable by keyboard.
 				tabIndex={0}
-				className="bg-muted/30 focus-visible:ring-ring max-h-96 min-w-0 overflow-auto rounded-md border p-2 focus-visible:ring-2 focus-visible:outline-none"
+				className="max-h-96 min-w-0 overflow-auto rounded-md border bg-muted/30 p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				{!isRetained ? (
 					<Muted>{missingText}</Muted>
@@ -115,7 +110,7 @@ export function UsagePayload({
 				) : text === "" ? (
 					<Muted>Empty Content Was Recorded.</Muted>
 				) : (
-					<pre className="font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+					<pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
 						{text}
 					</pre>
 				)}

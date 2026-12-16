@@ -1,7 +1,6 @@
 import { observer } from "mobx-react-lite";
 import { type CSSProperties, useEffect } from "react";
-import { useDebouncedCallback } from "@semoss/ui/hooks/use-debounced-callback";
-import { Slider } from "@semoss/ui/slider";
+import { Slider, useDebouncedCallback } from "@semoss/ui/next";
 import { useBlock } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 

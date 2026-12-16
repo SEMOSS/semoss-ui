@@ -1,16 +1,17 @@
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Button } from "@semoss/ui/button";
-import { Label } from "@semoss/ui/label";
 import {
+	Button,
+	Label,
+	P,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
-import { P, Small } from "@semoss/ui/typography";
+	Small,
+	Switch,
+} from "@semoss/ui/next";
 import { dateLabel } from "../date-label";
 import { selectTopicIgnores } from "../state/collaboration.selectors";
 import { isFollowed } from "../state/collaboration.types";
@@ -39,7 +40,7 @@ export function PersonDetail() {
 			<CollaborationSurface
 				header={<CollaborationPageHeader title="Person" />}
 			>
-				<P className="text-muted-foreground p-6">
+				<P className="p-6 text-muted-foreground">
 					Person not found in this session.
 				</P>
 			</CollaborationSurface>
@@ -108,7 +109,7 @@ export function PersonDetail() {
 						</>
 					}
 				>
-					<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground text-sm">
 						<span className="min-w-0 break-words">
 							{person.email || "Email unavailable"}
 						</span>
@@ -129,18 +130,18 @@ export function PersonDetail() {
 							].map(([label, count]) => (
 								<div
 									key={label}
-									className="bg-muted/60 rounded-lg px-3 py-2"
+									className="rounded-lg bg-muted/60 px-3 py-2"
 								>
-									<P className="text-lg font-medium tabular-nums">
+									<P className="font-medium text-lg tabular-nums">
 										{count}
 									</P>
-									<Small className="text-muted-foreground text-xs font-normal">
+									<Small className="font-normal text-muted-foreground text-xs">
 										{label}
 									</Small>
 								</div>
 							))}
 						</div>
-						<Small className="text-muted-foreground text-xs leading-5 font-normal">
+						<Small className="font-normal text-muted-foreground text-xs leading-5">
 							Topics and threads linked to this person.
 						</Small>
 					</Section>
@@ -154,18 +155,18 @@ export function PersonDetail() {
 								className="space-y-1 border-b pb-3 last:border-0 last:pb-0"
 							>
 								<Link
-									className="text-sm break-words hover:underline"
+									className="break-words text-sm hover:underline"
 									to={itemPath(item)}
 								>
 									{item.title}
 								</Link>
-								<Small className="text-muted-foreground block text-xs font-normal break-words">
+								<Small className="block break-words font-normal text-muted-foreground text-xs">
 									{step.text}
 								</Small>
 							</div>
 						))}
 						{!owed.length && (
-							<Small className="text-muted-foreground text-xs font-normal">
+							<Small className="font-normal text-muted-foreground text-xs">
 								No work waits on this person.
 							</Small>
 						)}
@@ -242,13 +243,13 @@ export function PersonDetail() {
 							}
 						/>
 					</div>
-					<Small className="text-muted-foreground text-xs leading-5 font-normal">
+					<Small className="font-normal text-muted-foreground text-xs leading-5">
 						This preference does not delete provider messages or
 						existing conversations.
 					</Small>
 					{person.neverIngest && memories.length > 0 && (
-						<div className="border-border space-y-2 rounded-lg border p-3">
-							<Small className="block text-sm leading-6 font-normal">
+						<div className="space-y-2 rounded-lg border border-border p-3">
+							<Small className="block font-normal text-sm leading-6">
 								Your Digital Twin no longer sees the{" "}
 								{memories.length === 1
 									? "memory"
@@ -306,7 +307,7 @@ export function PersonDetail() {
 					</div>
 					{vipTopics.length > 0 && (
 						<div className="flex flex-wrap items-center gap-2">
-							<Small className="text-muted-foreground text-xs font-normal">
+							<Small className="font-normal text-muted-foreground text-xs">
 								VIP in
 							</Small>
 							{vipTopics.map((topic) => (
@@ -316,7 +317,7 @@ export function PersonDetail() {
 					)}
 					{ignoredTopics.length > 0 && (
 						<div className="flex flex-wrap items-center gap-2">
-							<Small className="text-muted-foreground text-xs font-normal">
+							<Small className="font-normal text-muted-foreground text-xs">
 								Ignored in
 							</Small>
 							{ignoredTopics.map((topic) => (
@@ -333,10 +334,6 @@ export function PersonDetail() {
 								Add topic
 							</Label>
 							<Select
-								items={available.map((topic) => ({
-									value: topic.id,
-									label: topic.short,
-								}))}
 								value={topicToAdd}
 								onValueChange={setTopicToAdd}
 							>
@@ -384,7 +381,7 @@ export function PersonDetail() {
 					title={`Threads with ${person.name}`}
 					className="space-y-3 px-4 py-4 md:px-6"
 					action={
-						<Small className="text-muted-foreground text-xs font-normal">
+						<Small className="font-normal text-muted-foreground text-xs">
 							{threads.length}
 						</Small>
 					}
@@ -399,12 +396,12 @@ export function PersonDetail() {
 									<div className="flex items-center justify-between gap-3 border-b pb-3 last:border-0">
 										<div className="min-w-0 flex-1">
 											<Link
-												className="text-sm font-medium break-words hover:underline"
+												className="break-words font-medium text-sm hover:underline"
 												to={`/brain/threads/${encodeURIComponent(thread.id)}`}
 											>
 												{thread.subject}
 											</Link>
-											<Small className="text-muted-foreground mt-1 text-xs font-normal">
+											<Small className="mt-1 font-normal text-muted-foreground text-xs">
 												{thread.channel} {"\u00b7"}{" "}
 												{participant?.role}
 												{participant?.included &&

@@ -8,13 +8,18 @@ import {
 	useBlocksPixel,
 	useFrameHeaders,
 } from "@semoss/renderer";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
-import { Switch } from "@semoss/ui/switch";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
+	Input,
+	Switch,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { Panel } from "@/components/workspace";
 import { useDesigner } from "@/hooks";
 
@@ -94,7 +99,7 @@ export const ExportButtonPanel = observer(() => {
 	 */
 	const handleRefreshFrames = () => {
 		getFrames.refresh();
-		toast.add({ title: "Frames refreshed", type: "success" });
+		toast.success("Frames refreshed");
 	};
 
 	/**
@@ -157,19 +162,15 @@ export const ExportButtonPanel = observer(() => {
 
 			// Validate delimiter for text format
 			if (downloadType === "text" && !delimiter.trim()) {
-				toast.add({
-					title: "Delimiter is not defined. Please enter a delimiter for the file.",
-					type: "warning",
-				});
+				toast.warning(
+					"Delimiter is not defined. Please enter a delimiter for the file.",
+				);
 				return;
 			}
 
 			// Validate that we have the required data
 			if (!selectedFrame || selectedColumns.length === 0) {
-				toast.add({
-					title: "Please select a frame and at least one column",
-					type: "error",
-				});
+				toast.error("Please select a frame and at least one column");
 				return;
 			}
 
@@ -260,12 +261,11 @@ export const ExportButtonPanel = observer(() => {
 					},
 				});
 
-				toast.add({
-					title: isNewNotebook
+				toast.success(
+					isNewNotebook
 						? `Exporting data from ${selectedFrame}...`
 						: `Exporting data from existing query...`,
-					type: "success",
-				});
+				);
 			} else {
 				// Button mode: create a button block that triggers the export
 				// Create the button block JSON structure
@@ -304,19 +304,15 @@ export const ExportButtonPanel = observer(() => {
 					},
 				});
 
-				toast.add({
-					title: isNewNotebook
+				toast.success(
+					isNewNotebook
 						? `Export button "${buttonLabel}" created and added to layer`
 						: `Export button "${buttonLabel}" created (using existing query)`,
-					type: "success",
-				});
+				);
 			}
 		} catch (error) {
 			console.error("Error creating export button:", error);
-			toast.add({
-				title: "Failed to create export button",
-				type: "error",
-			});
+			toast.error("Failed to create export button");
 		} finally {
 			setIsLoading(false);
 		}
@@ -327,7 +323,7 @@ export const ExportButtonPanel = observer(() => {
 			<div className="flex h-full flex-col gap-3 overflow-y-auto px-2 py-2">
 				<div>
 					{/* Frame Selection */}
-					<p className="text-muted-foreground text-xs font-medium">
+					<p className="font-medium text-muted-foreground text-xs">
 						Frame
 					</p>
 					<div className="flex flex-col justify-center gap-2 py-1">
@@ -339,7 +335,7 @@ export const ExportButtonPanel = observer(() => {
 								onChange={(e) =>
 									setSelectedFrame(e.target.value)
 								}
-								className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-9 w-full flex-1 rounded-md border bg-transparent px-2 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+								className="h-9 w-full flex-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
 							>
 								<option value="">Select frame</option>
 								{availableFrameNames.map((name) => (
@@ -348,18 +344,16 @@ export const ExportButtonPanel = observer(() => {
 									</option>
 								))}
 							</select>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label="Refresh frames"
-											onClick={handleRefreshFrames}
-										/>
-									}
-								>
-									<RefreshCw className="size-4" />
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Refresh frames"
+										onClick={handleRefreshFrames}
+									>
+										<RefreshCw className="size-4" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>Refresh frames</TooltipContent>
 							</Tooltip>
@@ -369,7 +363,7 @@ export const ExportButtonPanel = observer(() => {
 					{/* Column Selection */}
 					{selectedFrame && (
 						<>
-							<p className="text-muted-foreground text-xs font-medium">
+							<p className="font-medium text-muted-foreground text-xs">
 								Columns ({selectedColumns?.length || 0})
 							</p>
 							<div className="flex flex-col justify-center gap-2 py-1">
@@ -383,7 +377,7 @@ export const ExportButtonPanel = observer(() => {
 											{col.name}
 											<button
 												type="button"
-												className="hover:text-destructive ml-1"
+												className="ml-1 hover:text-destructive"
 												onClick={() =>
 													handleRemoveColumn(col.name)
 												}
@@ -429,7 +423,7 @@ export const ExportButtonPanel = observer(() => {
 											| "excel",
 									)
 								}
-								className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-9 w-full rounded-md border bg-transparent px-2 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+								className="h-9 w-full rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
 							>
 								<option value="csv">CSV</option>
 								<option value="tsv">TSV</option>
@@ -459,7 +453,7 @@ export const ExportButtonPanel = observer(() => {
 					{selectedFrame && (
 						<div className="flex flex-col justify-center gap-2 py-1">
 							<div className="flex flex-row items-center gap-2">
-								<p className="text-muted-foreground text-xs font-medium">
+								<p className="font-medium text-muted-foreground text-xs">
 									Direct Export
 								</p>
 								<Switch
@@ -509,7 +503,7 @@ export const ExportButtonPanel = observer(() => {
 					)}
 
 					{availableFrameNames.length === 0 && (
-						<Alert className="border-warning/40 bg-warning/10 text-warning mt-3">
+						<Alert className="mt-3 border-warning/40 bg-warning/10 text-warning">
 							<TriangleAlertIcon className="size-4" />
 							<AlertDescription className="text-warning/90">
 								No frames found. Create a frame or refresh

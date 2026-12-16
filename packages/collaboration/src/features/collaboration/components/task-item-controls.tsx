@@ -1,13 +1,13 @@
 import { type FormEvent, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import type { WorkItemChange, WorkItemPriority } from "../api/work-items";
 import { dueDay } from "../live/live-state";
 
@@ -94,7 +94,6 @@ export function TaskItemControls({
 					onChange={(event) => onChange({ due: event.target.value })}
 				/>
 				<Select
-					items={PRIORITIES}
 					value={item.priority || undefined}
 					disabled={isBusy}
 					onValueChange={(priority) =>

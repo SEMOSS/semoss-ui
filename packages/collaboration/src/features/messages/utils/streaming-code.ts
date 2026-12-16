@@ -1,4 +1,3 @@
-/** A code fence found in streaming text, which may still be open. */
 export interface StreamingCodeFence {
 	before: string;
 	code: string;

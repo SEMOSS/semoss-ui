@@ -1,10 +1,18 @@
 import { useId } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Field, FieldError, FieldLabel } from "@semoss/ui/field";
-import { FormField, FormSwitch, useFormContext } from "@semoss/ui/form";
-import { Separator } from "@semoss/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
+import {
+	Alert,
+	AlertDescription,
+	Field,
+	FieldError,
+	FieldLabel,
+	FormField,
+	FormSwitch,
+	Separator,
+	ToggleGroup,
+	ToggleGroupItem,
+	useFormContext,
+} from "@semoss/ui/next";
 import { RoutineAvailability } from "./routine-availability";
 import { RoutineNextRun } from "./routine-next-run";
 import { RoutineRunNowButton } from "./routine-run-now-button";
@@ -90,7 +98,7 @@ export function RoutineScheduleFields({
 							Run on (required)
 						</FieldLabel>
 						<ToggleGroup
-							multiple
+							type="multiple"
 							variant="outline"
 							spacing={1}
 							className="flex-wrap"

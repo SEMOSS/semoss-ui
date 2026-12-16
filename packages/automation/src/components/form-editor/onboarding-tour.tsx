@@ -92,7 +92,7 @@ export function OnboardingTour({ appId }: { appId: string }) {
 			position: htmlEl.style.position,
 			zIndex: htmlEl.style.zIndex,
 		};
-		htmlEl.style.outline = "2px solid var(--ring)";
+		htmlEl.style.outline = "2px solid hsl(var(--primary))";
 		htmlEl.style.outlineOffset = "3px";
 		htmlEl.style.borderRadius = "16px";
 		htmlEl.style.position = "relative";
@@ -148,7 +148,7 @@ export function OnboardingTour({ appId }: { appId: string }) {
 	// top/left/transform are computed from getBoundingClientRect — cannot express with Tailwind
 	return (
 		<div
-			className="bg-card fixed z-50 w-72 rounded-xl border shadow-2xl"
+			className="fixed z-50 w-72 rounded-xl border bg-card shadow-2xl"
 			style={{
 				top: pos.top,
 				left: pos.left,
@@ -160,22 +160,22 @@ export function OnboardingTour({ appId }: { appId: string }) {
 			{/* Arrow left offset is computed — cannot express with Tailwind */}
 			{pos.placement === "bottom" && (
 				<span
-					className="bg-card absolute -top-2 h-3.5 w-3.5 rotate-45 rounded-tl-sm border-t border-l"
+					className="-top-2 absolute h-3.5 w-3.5 rotate-45 rounded-tl-sm border-t border-l bg-card"
 					style={{ left: pos.arrowLeft - 6 }}
 				/>
 			)}
 			{pos.placement === "top" && (
 				<span
-					className="bg-card absolute -bottom-2 h-3.5 w-3.5 rotate-45 rounded-br-sm border-r border-b"
+					className="-bottom-2 absolute h-3.5 w-3.5 rotate-45 rounded-br-sm border-r border-b bg-card"
 					style={{ left: pos.arrowLeft - 6 }}
 				/>
 			)}
 
 			<div className="p-4">
-				<p className="mb-1.5 text-sm leading-snug font-semibold">
+				<p className="mb-1.5 font-semibold text-sm leading-snug">
 					{current.title}
 				</p>
-				<p className="text-muted-foreground text-[12px] leading-relaxed">
+				<p className="text-[12px] text-muted-foreground leading-relaxed">
 					{current.body}
 				</p>
 
@@ -187,8 +187,8 @@ export function OnboardingTour({ appId }: { appId: string }) {
 								key={s.target}
 								className={`block h-1.5 rounded-full transition-all ${
 									i === step
-										? "bg-primary w-4"
-										: "bg-muted-foreground/30 w-1.5"
+										? "w-4 bg-primary"
+										: "w-1.5 bg-muted-foreground/30"
 								}`}
 							/>
 						))}
@@ -198,14 +198,14 @@ export function OnboardingTour({ appId }: { appId: string }) {
 						<button
 							type="button"
 							onClick={dismiss}
-							className="text-muted-foreground hover:text-foreground text-[11px]"
+							className="text-[11px] text-muted-foreground hover:text-foreground"
 						>
 							Skip
 						</button>
 						<button
 							type="button"
 							onClick={next}
-							className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1 text-[12px] font-medium transition-colors"
+							className="rounded-md bg-primary px-3 py-1 font-medium text-[12px] text-primary-foreground transition-colors hover:bg-primary/90"
 						>
 							{isLast ? "Done" : "Next →"}
 						</button>

@@ -2,27 +2,25 @@ import { useEffect } from "react";
 import { getResourceNameError } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import type { Project } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { FieldGroup } from "@semoss/ui/field";
-import {
+	FieldGroup,
 	Form,
 	FormInput,
 	FormSwitch,
 	FormTextarea,
+	Spinner,
+	toast,
 	useForm,
 	z,
 	zodResolver,
-} from "@semoss/ui/form";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+} from "@semoss/ui/next";
 
 const schema = z.object({
 	name: z
@@ -134,15 +132,12 @@ export const CloneProjectDialog = (props: CloneProjectDialogProps) => {
 				}
 			}
 
-			toast.add({
-				type: "success",
-				title: `${label} cloned successfully`,
-			});
+			toast.success(`${label} cloned successfully`);
 			onClose(clonedProjectId);
 		} catch (error) {
 			console.error(error);
 			const message = `There was an error cloning your ${label.toLowerCase()}. Please try again.`;
-			toast.add({ type: "error", title: message });
+			toast.error(message);
 		}
 	};
 

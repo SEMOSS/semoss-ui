@@ -16,23 +16,24 @@ import {
 } from "./WorkspaceContext";
 
 export type {
+	ProjectContextType,
 	DesignerContextType,
 	EngineContextType,
 	MetamodelContextType,
-	ProjectContextType,
 	SettingsContextType,
 	StepperContextType,
 	WorkspaceContextType,
 };
+
 export {
+	ProjectContext,
 	AssistantStoreProvider,
 	DesignerContext,
 	EngineContext,
 	MetamodelContext,
-	PageContext,
-	ProjectContext,
 	SettingsContext,
 	StepperContext,
+	PageContext,
 	WorkbenchProvider,
 	WorkspaceContext,
 };

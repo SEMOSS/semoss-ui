@@ -1,11 +1,16 @@
 import { Sparkles, Tag } from "lucide-react";
 import { AppCatalogAvatar } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Card, CardContent } from "@semoss/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import {
+	Badge,
+	Button,
+	Card,
+	CardContent,
+	cn,
+	P,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { formatToDataTestId } from "@semoss/utility/text";
 import { getTagBadgeStyle } from "@/utility";
@@ -50,7 +55,7 @@ export const TemplateCard = ({
 			data-testid={formatToDataTestId(`TemplateCard-${id}`)}
 		>
 			{/* Large visual header / cover banner */}
-			<div className="bg-muted relative h-48 w-full overflow-hidden border-b">
+			<div className="relative h-48 w-full overflow-hidden border-b bg-muted">
 				{image ? (
 					<img
 						src={image}
@@ -58,7 +63,7 @@ export const TemplateCard = ({
 						className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
 					/>
 				) : (
-					<div className="from-primary/10 via-background to-secondary/30 relative flex h-full w-full items-center justify-center overflow-hidden bg-linear-to-br">
+					<div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-linear-to-br from-primary/10 via-background to-secondary/30">
 						<div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] bg-size-[16px_16px] opacity-40 dark:bg-[radial-gradient(#1f2937_1px,transparent_1px)]" />
 						<AppCatalogAvatar
 							projectId={id}
@@ -71,7 +76,7 @@ export const TemplateCard = ({
 				<div className="absolute top-2.5 right-2.5">
 					<Badge
 						variant="secondary"
-						className="bg-background/90 text-xs font-medium"
+						className="bg-background/90 font-medium text-xs backdrop-blur-sm"
 					>
 						Template
 					</Badge>
@@ -80,13 +85,13 @@ export const TemplateCard = ({
 
 			<CardContent className="flex flex-1 flex-col gap-2.5 p-4">
 				<P
-					className="line-clamp-1 text-base font-semibold"
+					className="line-clamp-1 font-semibold text-base"
 					title={name}
 				>
 					{name}
 				</P>
 
-				<P className="text-muted-foreground line-clamp-2 min-h-[40px] text-sm">
+				<P className="line-clamp-2 min-h-[40px] text-muted-foreground text-sm">
 					{description ||
 						"No description provided for this template."}
 				</P>
@@ -101,23 +106,21 @@ export const TemplateCard = ({
 									title={tag}
 									style={getTagBadgeStyle(tag)}
 								>
-									<span className="max-w-[18ch] truncate px-1.5 text-xs font-medium">
+									<span className="max-w-[18ch] truncate px-1.5 font-medium text-xs">
 										{tag}
 									</span>
 								</Badge>
 							))}
 							{tags.length > 2 && (
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Badge
-												variant="outline"
-												className="flex cursor-pointer items-center gap-1"
-											/>
-										}
-									>
-										<Tag className="size-3" />
-										{tags.length - 2}
+								<Tooltip disableHoverableContent={false}>
+									<TooltipTrigger asChild>
+										<Badge
+											variant="outline"
+											className="flex cursor-pointer items-center gap-1"
+										>
+											<Tag className="size-3" />
+											{tags.length - 2}
+										</Badge>
 									</TooltipTrigger>
 									<TooltipContent>
 										<span className="max-w-[300px]">

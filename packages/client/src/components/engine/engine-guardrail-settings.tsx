@@ -2,17 +2,17 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { usePixel, useSessionInsight } from "@semoss/sdk/react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Badge,
+	Button,
 	Card,
 	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/card";
-import {
+	cn,
 	Dialog,
 	DialogClose,
 	DialogContent,
@@ -20,21 +20,24 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Field, FieldLabel } from "@semoss/ui/field";
-import { Form, useFieldArray, useForm, zodResolver } from "@semoss/ui/form";
-import {
+	Field,
+	FieldLabel,
+	Form,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Separator } from "@semoss/ui/separator";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	Separator,
+	Spinner,
+	Tabs,
+	TabsList,
+	TabsTrigger,
+	toast,
+	useFieldArray,
+	useForm,
+	zodResolver,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	collectGuardrailConfigIssues,
@@ -331,15 +334,9 @@ export const EngineGuardrailSettings = ({
 	const copyConfigJson = async () => {
 		try {
 			await navigator.clipboard.writeText(configJson);
-			toast.add({
-				type: "success",
-				title: "Copied the guardrail configuration",
-			});
+			toast.success("Copied the guardrail configuration");
 		} catch {
-			toast.add({
-				type: "error",
-				title: "Unable to copy the guardrail configuration",
-			});
+			toast.error("Unable to copy the guardrail configuration");
 		}
 	};
 
@@ -363,32 +360,26 @@ export const EngineGuardrailSettings = ({
 			}
 
 			form.reset(values);
-			toast.add({
-				type: "success",
-				title: "Guardrail configuration updated",
-			});
+			toast.success("Guardrail configuration updated");
 			getConfig.refresh();
 			onUpdated?.();
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
+			toast.error(
+				getErrorMessage(
 					error,
 					"Unable to update the guardrail configuration.",
 				),
-			});
+			);
 		}
 	};
 
 	const handleInvalid = () => {
 		const validation = validateGuardrailConfig(form.getValues());
-		toast.add({
-			type: "error",
-			title:
-				validation === true
-					? "Review the guardrail configuration before saving."
-					: validation,
-		});
+		toast.error(
+			validation === true
+				? "Review the guardrail configuration before saving."
+				: validation,
+		);
 	};
 
 	if (getConfig.status === "ERROR") {
@@ -503,7 +494,7 @@ export const EngineGuardrailSettings = ({
 								</Button>
 							</div>
 							<pre
-								className="bg-muted max-h-[60vh] overflow-auto rounded-md p-4 font-mono text-xs select-text"
+								className="max-h-[60vh] select-text overflow-auto rounded-md bg-muted p-4 font-mono text-xs"
 								data-testid="engine-guardrail-settings--config-json"
 							>
 								{configJson}
@@ -517,12 +508,6 @@ export const EngineGuardrailSettings = ({
 										Rule
 									</FieldLabel>
 									<Select
-										items={pipelines.map((pipeline) => ({
-											value: pipeline.id,
-											label:
-												pipeline.method.trim() ||
-												"no call selected",
-										}))}
 										value={selectedPipeline?.id ?? ""}
 										onValueChange={(id) => {
 											// Radix mirrors this select into a hidden native
@@ -677,7 +662,7 @@ export const EngineGuardrailSettings = ({
 									className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-md border border-dashed p-6 text-center"
 									data-testid="engine-guardrail-settings--empty-state"
 								>
-									<p className="text-sm font-medium">
+									<p className="font-medium text-sm">
 										No guardrail rules yet
 									</p>
 									<p className="text-muted-foreground text-xs">
@@ -729,16 +714,16 @@ export const EngineGuardrailSettings = ({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle className="text-base leading-6 font-medium">
+						<DialogTitle className="font-medium text-base leading-6">
 							Remove this rule?
 						</DialogTitle>
 						<DialogDescription>{removalSummary}</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
-						<DialogClose
-							render={<Button type="button" variant="outline" />}
-						>
-							Cancel
+						<DialogClose asChild>
+							<Button type="button" variant="outline">
+								Cancel
+							</Button>
 						</DialogClose>
 						<Button
 							type="button"

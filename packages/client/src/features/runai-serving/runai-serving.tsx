@@ -1,22 +1,28 @@
 import { Cpu, Plus, RefreshCw, Search, TriangleAlert } from "lucide-react";
 import { type ReactElement, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Input } from "@semoss/ui/input";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	Input,
+	Muted,
+	P,
 	Select,
 	SelectContent,
 	SelectGroup,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Muted, P } from "@semoss/ui/typography";
+	Skeleton,
+	Spinner,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { copyTextToClipboard } from "@semoss/utility/clipboard";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
@@ -77,7 +83,6 @@ const RUNAI_CONFIG_SNIPPET = [
 	"RUNAI_CLIENT_SECRET=<service-account-client-secret>",
 ].join("\n");
 
-/** Props for {@link RunaiModelServing}. */
 export interface RunaiModelServingProps {
 	onSwitchToKserve?: () => void;
 }
@@ -285,13 +290,12 @@ export function RunaiModelServing({
 				}));
 			}
 		} catch (cause: unknown) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(
+			toast.error(
+				getErrorMessage(
 					cause,
 					`Could not load the Run:ai spec for ${model.name}.`,
 				),
-			});
+			);
 		}
 	};
 
@@ -305,10 +309,7 @@ export function RunaiModelServing({
 				projectId: model.projectId ?? undefined,
 				clusterId: model.clusterId ?? undefined,
 			});
-			toast.add({
-				type: "success",
-				title: `Waking ${model.name} in Run:ai.`,
-			});
+			toast.success(`Waking ${model.name} in Run:ai.`);
 			refresh();
 		} catch (cause: unknown) {
 			setPendingActions((prev) => {
@@ -316,10 +317,9 @@ export function RunaiModelServing({
 				next.delete(model.workloadId);
 				return next;
 			});
-			toast.add({
-				type: "error",
-				title: getErrorMessage(cause, `Could not wake ${model.name}.`),
-			});
+			toast.error(
+				getErrorMessage(cause, `Could not wake ${model.name}.`),
+			);
 		}
 	};
 
@@ -387,13 +387,8 @@ export function RunaiModelServing({
 			case "copy-endpoint":
 				if (model.endpoint) {
 					void copyTextToClipboard(model.endpoint, {
-						onSuccess: () =>
-							toast.add({
-								type: "success",
-								title: "Copied the endpoint.",
-							}),
-						onError: (msg) =>
-							toast.add({ type: "error", title: msg }),
+						onSuccess: () => toast.success("Copied the endpoint."),
+						onError: (msg) => toast.error(msg),
 					});
 				}
 				return;
@@ -403,11 +398,9 @@ export function RunaiModelServing({
 	const handleEngineCreated = (created: RunaiCreatedEngine): void => {
 		setCreateEngine((prev) => ({ ...prev, open: false }));
 		engines.refresh();
-		toast.add({
-			type: "success",
-			title: `Created SEMOSS engine ${created.name ?? created.id}.`,
-			actionProps: {
-				children: "Open Settings",
+		toast.success(`Created SEMOSS engine ${created.name ?? created.id}.`, {
+			action: {
+				label: "Open Settings",
 				onClick: () => navigate(runaiEngineSettingsPath(created.id)),
 			},
 		});
@@ -525,15 +518,6 @@ export function RunaiModelServing({
 						<Select
 							value={stateFilter}
 							onValueChange={setStateFilter}
-							items={[
-								{ value: "all", label: "All states" },
-								{ value: "active", label: "Active" },
-								{ value: "ready", label: "Ready" },
-								{
-									value: "scaled_to_zero",
-									label: "Scaled to zero",
-								},
-							]}
 						>
 							<SelectTrigger
 								aria-label="Filter by state"
@@ -561,16 +545,6 @@ export function RunaiModelServing({
 							<Select
 								value={projectFilter}
 								onValueChange={setProjectFilter}
-								items={[
-									{
-										value: ALL_VALUE,
-										label: "Default project",
-									},
-									...scope.projects.map((p) => ({
-										value: p.projectId,
-										label: p.name,
-									})),
-								]}
 							>
 								<SelectTrigger
 									aria-label="Filter by project"
@@ -600,13 +574,6 @@ export function RunaiModelServing({
 							<Select
 								value={clusterFilter}
 								onValueChange={setClusterFilter}
-								items={[
-									{ value: ALL_VALUE, label: "All clusters" },
-									...scope.clusters.map((c) => ({
-										value: c.clusterId,
-										label: c.name,
-									})),
-								]}
 							>
 								<SelectTrigger
 									aria-label="Filter by cluster"
@@ -770,10 +737,7 @@ export function RunaiModelServing({
 				onStarted={(startedName) => {
 					setDeploy((prev) => ({ ...prev, open: false }));
 					setView("models");
-					toast.add({
-						type: "success",
-						title: `Submitted ${startedName} to NVIDIA Run:ai.`,
-					});
+					toast.success(`Submitted ${startedName} to NVIDIA Run:ai.`);
 					refresh();
 				}}
 			/>
@@ -821,13 +785,11 @@ export function RunaiModelServing({
 							mode === "delete" ? "deleting" : "stopping",
 						),
 					);
-					toast.add({
-						type: "success",
-						title:
-							mode === "delete"
-								? `Deleting ${m.name} from Run:ai.`
-								: `Scaling ${m.name} to zero replicas.`,
-					});
+					toast.success(
+						mode === "delete"
+							? `Deleting ${m.name} from Run:ai.`
+							: `Scaling ${m.name} to zero replicas.`,
+					);
 					refresh();
 				}}
 			/>
@@ -842,10 +804,7 @@ export function RunaiModelServing({
 				}
 				onScaled={(m) => {
 					setScaleState((prev) => ({ ...prev, open: false }));
-					toast.add({
-						type: "success",
-						title: `Updated scaling for ${m.name}.`,
-					});
+					toast.success(`Updated scaling for ${m.name}.`);
 					refresh();
 				}}
 			/>
@@ -873,10 +832,9 @@ export function RunaiModelServing({
 						linkEngine.model.workloadId,
 						linkEngine.model.templateId ?? undefined,
 					);
-					toast.add({
-						type: "success",
-						title: `Linked ${eng.engineName} to ${linkEngine.model.name}.`,
-					});
+					toast.success(
+						`Linked ${eng.engineName} to ${linkEngine.model.name}.`,
+					);
 				}}
 				onClose={() =>
 					setLinkEngine((prev) => ({ ...prev, open: false }))
@@ -901,38 +859,32 @@ export function RunaiModelServing({
 								sheet.model.templateId ?? undefined,
 							)
 							.then(() =>
-								toast.add({
-									type: "success",
-									title: `Linked ${eng.engineName} to ${sheet.model?.name}.`,
-								}),
+								toast.success(
+									`Linked ${eng.engineName} to ${sheet.model?.name}.`,
+								),
 							)
 							.catch((cause: unknown) =>
-								toast.add({
-									type: "error",
-									title: getErrorMessage(
+								toast.error(
+									getErrorMessage(
 										cause,
 										`Could not link ${eng.engineName}.`,
 									),
-								}),
+								),
 							);
 					},
 					onUnlink: (eng) => {
 						engines
 							.unlink(eng.engineId)
 							.then(() =>
-								toast.add({
-									type: "success",
-									title: `Unlinked ${eng.engineName}.`,
-								}),
+								toast.success(`Unlinked ${eng.engineName}.`),
 							)
 							.catch((cause: unknown) =>
-								toast.add({
-									type: "error",
-									title: getErrorMessage(
+								toast.error(
+									getErrorMessage(
 										cause,
 										`Could not unlink ${eng.engineName}.`,
 									),
-								}),
+								),
 							);
 					},
 					onCreate: () => {

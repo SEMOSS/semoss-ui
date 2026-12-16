@@ -3,8 +3,7 @@ import { observer } from "mobx-react-lite";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { runPixel } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
+import { Button, Spinner } from "@semoss/ui/next";
 import { useBlock, useBlocks } from "../../../hooks";
 import type { BlockComponent, BlockDef, ListenerActions } from "../../../store";
 
@@ -124,10 +123,10 @@ export const PDFViewerBlock: BlockComponent = observer(({ id }) => {
 		<div
 			{...attrs}
 			style={data.style}
-			className="bg-card relative flex h-full flex-col rounded-md border p-2 shadow-sm"
+			className="relative flex h-full flex-col rounded-md border bg-card p-2 shadow-sm"
 		>
 			<div className="flex shrink-0 items-center justify-between">
-				<span className="flex-1 truncate text-base font-semibold">
+				<span className="flex-1 truncate font-semibold text-base">
 					{fileName}
 				</span>
 				{isDesignMode && (
@@ -148,7 +147,7 @@ export const PDFViewerBlock: BlockComponent = observer(({ id }) => {
 				</div>
 			)}
 
-			{error && <p className="text-destructive p-2.5 text-sm">{error}</p>}
+			{error && <p className="p-2.5 text-destructive text-sm">{error}</p>}
 
 			{pdfContent && !loading && !error && (
 				<div className="relative mt-1 min-h-0 flex-1 overflow-hidden rounded-md border">

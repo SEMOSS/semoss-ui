@@ -7,25 +7,24 @@ import {
 } from "lucide-react"; // Example icons
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
 import {
+	Badge,
+	Button,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
-import {
+	Sheet,
+	SheetContent,
+	SheetTitle,
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
+} from "@semoss/ui/next";
 import { describeLoggedBilledTo } from "../model-usage-limit/usage-limit-labels";
 import { isAccessReason } from "./access-reason";
 import { AuditLogsDetailDrawer } from "./audit-logs-detail-drawer";
@@ -248,7 +247,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 			</TableCell>
 			<TableCell className="text-center">
 				{isSuccess(event.status) ? (
-					<CircleCheckIcon className="text-success inline-block h-4 w-4" />
+					<CircleCheckIcon className="inline-block h-4 w-4 text-emerald-600" />
 				) : (
 					<Cancel className="text-destructive inline-block h-4 w-4" />
 				)}
@@ -263,9 +262,9 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 	// Empty State
 	if (!logs || logs.length === 0) {
 		return (
-			<Card className="mt-4 gap-0 rounded-2xl py-0">
+			<div className="border-border bg-card mt-4 rounded-lg border shadow-sm">
 				<div className="flex items-center justify-between p-4">
-					<span className="text-lg font-medium">
+					<span className="text-lg font-semibold">
 						{t("table.title")}
 					</span>
 				</div>
@@ -274,24 +273,18 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						{t("common.noLogs")}
 					</span>
 				</div>
-			</Card>
+			</div>
 		);
 	}
 
 	return (
 		<>
-			<Card className="mt-4 gap-0 rounded-2xl py-0">
+			<div className="border-border bg-card mt-4 rounded-lg border shadow-sm">
 				<div className="flex items-center justify-between p-4">
-					<span className="text-lg font-medium">
+					<span className="text-lg font-semibold">
 						{t("table.title")}
 					</span>
 					<Select
-						items={(
-							Object.keys(GROUP_MODE_LABEL_KEYS) as RowGroupMode[]
-						).map((mode) => ({
-							value: mode,
-							label: t(GROUP_MODE_LABEL_KEYS[mode]),
-						}))}
 						value={groupMode}
 						onValueChange={(value) =>
 							setGroupMode(value as RowGroupMode)
@@ -318,94 +311,94 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						<TableHeader>
 							<TableRow className="bg-accent/50">
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.user")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.sessionId")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.request")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.response")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.method")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.engineType")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.engineName")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.billedTo")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.access")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.latency")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.tokens")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.promptTokens")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.responseTokens")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.cacheRead")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.cacheWrite")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.timestamp")}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.guardrailAction", {
 											defaultValue: "Guardrail",
 										})}
 									</span>
 								</TableHead>
 								<TableHead>
-									<span className="text-foreground text-sm leading-6 font-medium tracking-normal">
+									<span className="text-primary text-sm leading-6 font-medium font-semibold tracking-normal">
 										{t("table.columns.status")}
 									</span>
 								</TableHead>
@@ -434,7 +427,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 														) : (
 															<ChevronDown className="text-muted-foreground h-4 w-4 shrink-0" />
 														)}
-														<span className="text-foreground text-sm font-medium">
+														<span className="text-primary text-sm font-semibold">
 															{groupMode ===
 															"request"
 																? t(
@@ -472,7 +465,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 														{group.hasFailure ? (
 															<Cancel className="text-destructive h-4 w-4 shrink-0" />
 														) : (
-															<CircleCheckIcon className="text-success h-4 w-4 shrink-0" />
+															<CircleCheckIcon className="h-4 w-4 shrink-0 text-emerald-600" />
 														)}
 													</div>
 												</TableCell>
@@ -500,7 +493,7 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 					</Table>
 				</div>
 				{/* Server-side pagination */}
-				<div className="border-border flex items-center gap-2 justify-self-end border-t p-2">
+				<div className="border-border bg-card flex items-center gap-2 justify-self-end border-t p-2">
 					<label
 						htmlFor="rows-per-page"
 						className="text-foreground/80 text-sm font-medium"
@@ -508,13 +501,9 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						{t("table.rowsPerPage")}
 					</label>
 					<Select
-						items={["50", "100", "200", "500"].map((opt) => ({
-							value: opt,
-							label: opt,
-						}))}
 						value={rowsPerPage.toString()}
-						onValueChange={(value) => {
-							if (value !== null) handleChangeRowsPerPage(value);
+						onValueChange={(value: string) => {
+							handleChangeRowsPerPage(value);
 						}}
 					>
 						<SelectTrigger
@@ -557,9 +546,9 @@ export const AuditLogsDataTable: React.FC<AuditLogsDataTableProps> = ({
 						<ChevronRight className="rtl:-scale-x-100" />
 					</Button>
 				</div>
-			</Card>
+			</div>
 
-			<div className="border-border bg-muted flex items-center justify-between border-b px-4 py-2">
+			<div className="border-border bg-accent/30 flex items-center justify-between border-b px-4 py-2">
 				<span className="text-muted-foreground text-sm">
 					{t("table.showingResults", {
 						shown: logs.length,

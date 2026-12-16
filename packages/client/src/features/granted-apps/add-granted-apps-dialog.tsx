@@ -1,20 +1,23 @@
 import { useId, useRef, useState } from "react";
 import { savePermissionBatches } from "@semoss/sdk";
 import { type Project, ProjectSelect } from "@semoss/shared";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
 import {
+	Alert,
+	AlertDescription,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	Field,
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { Form, FormField, useForm, z, zodResolver } from "@semoss/ui/form";
-import { toast } from "@semoss/ui/toast";
+	Form,
+	FormField,
+	toast,
+	useForm,
+	z,
+	zodResolver,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { getLevelLabel } from "@/features/bulk-access-management/permission-batch";
 import { GrantDialog } from "@/features/grants/grant-dialog";
@@ -212,13 +215,11 @@ export const AddGrantedAppsDialog = ({
 			return;
 		}
 		const level = getLevelLabel(values.level);
-		toast.add({
-			type: "success",
-			title:
-				values.apps.length === 1
-					? `${values.apps[0].name} has ${level} access`
-					: `${values.apps.length} apps and agents have ${level} access`,
-		});
+		toast.success(
+			values.apps.length === 1
+				? `${values.apps[0].name} has ${level} access`
+				: `${values.apps.length} apps and agents have ${level} access`,
+		);
 		onClose(values.apps.map((app) => app.id));
 	};
 

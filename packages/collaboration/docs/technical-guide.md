@@ -24,7 +24,7 @@ pixel reactors. Frontend-only changes are the norm (README states "no backend ch
 ## 2. Stack and workspace dependencies
 
 React 19, react-router 8 (data router, lazy routes), Lexical (rich email/composer editors),
-DOMPurify, lucide-react, Tailwind via `@semoss/ui` (per-path imports such as `@semoss/ui/button`).
+DOMPurify, lucide-react, Tailwind via `@semoss/ui/next`.
 Internal deps: `automation, connectors, i18n, panels, sdk, shared, ui, utility, workbench`.
 Path alias `@/` → `src/`. Generic helpers belong in `@semoss/utility` (search before adding).
 
@@ -36,8 +36,8 @@ the module).
 
 Sign in is the SDK's `Session`, not an insight: `AuthorizedLayout` gates on
 `useSession((state) => state.status)` (spinner while `INITIALIZING`, `/login` when
-`UNAUTHENTICATED`, `ErrorPage` with Retry from the SDK's `useSessionRetry` on `ERROR`), and the login page renders
-the shared `LoginForm` in the one sign-in layout and redirects once `AUTHENTICATED`. The app's `InsightProvider` mounts inside `AuthorizedLayout`,
+`UNAUTHENTICATED`, `ErrorPage` with Retry from the SDK's `useSessionRetry` on `ERROR`), and the login page
+redirects once `AUTHENTICATED`. The app's `InsightProvider` mounts inside `AuthorizedLayout`,
 after sign in, and the shared `InsightReadyGate` holds the pages until that insight is made, so
 `useInsight().actions.run`, `insightId` and `isAuthorized` keep working below it. Nothing
 outside the gate (`RootLayout`, `/login`, `ErrorPage`) may call `useInsight()`. Log out with
@@ -53,7 +53,7 @@ src/
   pages/          THIN route pages + route-config.tsx + router.tsx
   types/          agent, origin, session
   features/
-    collaboration/  shell (frame, drawer, header), search, Work+Brain UI, shared session state
+    collaboration/  shell/sidebar/header/search, Work+Brain UI, shared session state
                     (state/, live/, api/, providers: thread-history, thread-insights, work-updates)
     dashboard/      landing brief, selectors, search contracts, chat history, topic sessions,
                     room↔source associations
@@ -167,20 +167,9 @@ Code in `features/collaboration/components/collaboration-search.tsx`, `features/
 ## 6. UI/design conventions
 
 - Reuse `@semoss/ui` components, semantic tokens, Geist typography; no new theme/palette (see repo `DESIGN.md`).
-- Shell: the shared app shell ([DESIGN.md: App Shell](../../../DESIGN.md#app-shell)), composed in
-  `CollaborationFrame`. `CollaborationHeader` is the `LayoutAppBar` (52px, no fill or blur);
-  `CollaborationNavigation` puts the app's groups in its own 288px drawer, built from the libs/ui `Sidebar` parts. There is no
-  floating sidebar and no thread icon rail.
-- Pinning: from 1024px the drawer pins beside the page, per account (`useNavigationPreferences`,
-  saved under its rail-era `isCollapsed` name); below that it always opens over the page from the
-  menu button. Workbench pages (rooms, a topic's contents, a twin's contents, persona interviews)
-  start unpinned, and pinning there lasts only until the next page.
-- Room controls render into a stable target in the bar's start (`CollaborationHeaderContext`), so
-  they keep their conversation context; a room's title takes the brand's place.
-- Conventions from [DESIGN.md: Kit Conventions](../../../DESIGN.md#kit-conventions): user messages
-  are tinted `Bubble`s, topic chips are `Badge variant="tag"`.
-- 44px min touch targets, workbench compact < 768px, calendar agenda < 640px.
-- Conversation editors/drafts stay mounted across pane changes.
+- Layout: 56px header blending into canvas, 256px sidebar ↔ 64px rail (per-account persisted), mobile drawer < 1024px,
+  44px min touch targets, workbench compact < 768px, calendar agenda < 640px.
+- Conversation editors/drafts stay mounted across pane changes; header room controls render into a stable shell target.
 - Rendering the brief/chat must not start agent work.
 - Repo rules apply: see the root `AGENTS.md` (non-negotiables, task skills) and `docs/standards/`.
   Don't edit `pnpm-lock.yaml`, `pom.xml`, `*.local`.

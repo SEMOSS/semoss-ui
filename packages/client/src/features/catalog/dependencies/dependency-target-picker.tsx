@@ -7,13 +7,11 @@ import {
 	FieldLabel,
 	FieldLegend,
 	FieldSet,
-} from "@semoss/ui/field";
-import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { RadioGroup } from "@semoss/ui/radio-group";
+	RadioGroup,
+} from "@semoss/ui/next";
 import { GrantChoiceCard } from "@/features/granted-access/grant-choice-card";
 import { GrantTypeSelect } from "@/features/grants/grant-type-select";
 import {

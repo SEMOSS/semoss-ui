@@ -1,10 +1,10 @@
-import { P } from "@semoss/ui/typography";
+import { P } from "@semoss/ui/next";
 import { linkLabel, textParts } from "../message-text";
 
 // plain text; only http(s) links become anchors
 export function MessageText({ text }: { text: string }) {
 	return (
-		<P className="break-words whitespace-pre-wrap">
+		<P className="whitespace-pre-wrap break-words leading-relaxed">
 			{textParts(text).map((part, index) =>
 				part.kind === "link" ? (
 					<a
@@ -14,7 +14,7 @@ export function MessageText({ text }: { text: string }) {
 						target="_blank"
 						rel="noreferrer"
 						title={part.href}
-						className="text-primary break-all underline underline-offset-2"
+						className="break-all text-primary underline underline-offset-2"
 					>
 						{linkLabel(part.href)}
 					</a>

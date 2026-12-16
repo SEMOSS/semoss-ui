@@ -222,21 +222,5 @@
 		"lines_other": "{{count}} lignes",
 		"images_one": "{{count}} image",
 		"images_other": "{{count}} images"
-	},
-	"import": {
-		"advancedSettings": "Paramètres Avancés",
-		"toggleAdvanced": "Afficher ou masquer les paramètres avancés",
-		"zipFile": "Fichier Zip",
-		"dropFile": "Déposez votre fichier ici ou cliquez pour parcourir",
-		"zipOnly": "Fichiers ZIP uniquement",
-		"uploadZip": "Importer un fichier ZIP",
-		"newSkill": "Nouvelle compétence",
-		"newSkillSubtitle": "Rédigez des instructions réutilisables qu'un agent charge lorsqu'une tâche correspond.",
-		"newNotebook": "Nouveau notebook",
-		"newNotebookSubtitle": "Créez un notebook réutilisable pour le traitement et l'analyse des données.",
-		"newAutomation": "Nouvelle automatisation",
-		"newAutomationSubtitle": "Créez un flux de travail encadré qui relie vos données, outils, modèles et applications.",
-		"removeTag": "Retirer {{tag}}",
-		"image": "Image"
 	}
 }

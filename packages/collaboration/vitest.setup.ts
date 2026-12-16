@@ -1,19 +1,4 @@
-import { configure } from "@testing-library/react";
-import { vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-
-// The platform theme comes from `<PlatformTheme>`, which tests don't mount; with no theme the app
-// is plain "Collaboration", so tests see the defaults.
-vi.mock("@semoss/shared", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@semoss/shared")>();
-	return {
-		...actual,
-		usePlatformTheme: () => actual.DEFAULT_PLATFORM_THEME.collaboration,
-	};
-});
-
-// Base UI popups open and close on timers and animation frames; the 1s default is too tight on a busy machine.
-configure({ asyncUtilTimeout: 4000 });
 
 class TestResizeObserver implements ResizeObserver {
 	disconnect() {}
@@ -78,26 +63,3 @@ Object.defineProperty(Element.prototype, "scrollIntoView", {
 	configurable: true,
 	value: () => undefined,
 });
-
-// jsdom has no `Element.getAnimations`, which Base UI popups and scroll areas call on a timer.
-if (typeof Element !== "undefined" && !Element.prototype.getAnimations) {
-	Element.prototype.getAnimations = () => [];
-}
-
-// The Sidebar reads a media query for its mobile state; jsdom has none, so tests that do not stub one see a desktop.
-if (typeof window !== "undefined" && !window.matchMedia) {
-	Object.defineProperty(window, "matchMedia", {
-		configurable: true,
-		writable: true,
-		value: (query: string) => ({
-			matches: false,
-			media: query,
-			onchange: null,
-			addEventListener: () => undefined,
-			removeEventListener: () => undefined,
-			addListener: () => undefined,
-			removeListener: () => undefined,
-			dispatchEvent: () => false,
-		}),
-	});
-}

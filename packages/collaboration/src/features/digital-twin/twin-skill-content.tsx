@@ -1,14 +1,15 @@
 import { useCallback } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	Button,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
-import { P } from "@semoss/ui/typography";
+	P,
+	Spinner,
+} from "@semoss/ui/next";
 import type { InsightActions } from "@/lib/pixel";
 import { readTwinSkill } from "./api/twin-skills";
 import { useTwinRead } from "./use-twin-read";

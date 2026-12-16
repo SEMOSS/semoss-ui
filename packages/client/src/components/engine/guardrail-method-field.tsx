@@ -4,16 +4,16 @@ import {
 	FieldDescription,
 	FieldError,
 	FieldLabel,
-} from "@semoss/ui/field";
-import { FormField, FormInput, useFormContext } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import {
+	FormField,
+	FormInput,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+	useFormContext,
+} from "@semoss/ui/next";
 import {
 	GUARDRAIL_ALL_METHODS,
 	type GuardrailConfigFormValue,
@@ -105,20 +105,6 @@ export const GuardrailMethodField = ({
 					>
 						<FieldLabel htmlFor={selectId}>Applies to</FieldLabel>
 						<Select
-							items={[
-								{
-									value: GUARDRAIL_ALL_METHODS,
-									label: GUARDRAIL_ALL_METHODS,
-								},
-								...methods.map((method) => ({
-									value: method.name,
-									label: method.name,
-								})),
-								{
-									value: CUSTOM_METHOD_OPTION,
-									label: "Another method...",
-								},
-							]}
 							value={isCustom ? CUSTOM_METHOD_OPTION : trimmed}
 							onValueChange={(next) => {
 								// the hidden native select Radix adds for the
@@ -155,7 +141,7 @@ export const GuardrailMethodField = ({
 										<span className="truncate font-mono">
 											{GUARDRAIL_ALL_METHODS}
 										</span>
-										<span className="text-muted-foreground shrink-0 text-xs">
+										<span className="shrink-0 text-muted-foreground text-xs">
 											{taken.has(GUARDRAIL_ALL_METHODS)
 												? "already covered"
 												: "every call with no rule of its own"}
@@ -174,7 +160,7 @@ export const GuardrailMethodField = ({
 												<span className="truncate font-mono">
 													{method.name}
 												</span>
-												<span className="text-muted-foreground shrink-0 text-xs">
+												<span className="shrink-0 text-muted-foreground text-xs">
 													{isTaken
 														? "already covered"
 														: method.deprecated

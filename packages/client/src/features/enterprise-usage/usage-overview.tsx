@@ -1,8 +1,15 @@
 import { Download, FileText } from "lucide-react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { Card, CardContent } from "@semoss/ui/card";
-import { H3, H4, Muted, P } from "@semoss/ui/typography";
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Card,
+	CardContent,
+	H3,
+	H4,
+	Muted,
+	P,
+} from "@semoss/ui/next";
 import {
 	comparisonUsageFilters,
 	feedbackQuery,
@@ -277,7 +284,7 @@ export function UsageOverview({
 			<output
 				className={
 					isExporting || exportStatus
-						? "text-muted-foreground block text-xs"
+						? "block text-muted-foreground text-xs"
 						: "sr-only"
 				}
 			>
@@ -314,7 +321,7 @@ export function UsageOverview({
 										<Muted className="text-xs">
 											{kpi.label}
 										</Muted>
-										<P className="text-xl font-semibold tabular-nums">
+										<P className="font-bold text-xl tabular-nums">
 											{kpi.value}
 										</P>
 										<Muted className="text-xs">
@@ -495,7 +502,7 @@ export function UsageOverview({
 										<Muted className="text-xs">
 											{kpi.label}
 										</Muted>
-										<P className="text-xl font-semibold tabular-nums">
+										<P className="font-bold text-xl tabular-nums">
 											{kpi.value}
 										</P>
 										<Muted className="text-xs">

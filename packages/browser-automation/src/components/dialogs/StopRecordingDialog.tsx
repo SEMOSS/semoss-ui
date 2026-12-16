@@ -1,12 +1,12 @@
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
+} from "@semoss/ui/next";
 
 interface StopRecordingDialogProps {
 	open: boolean;

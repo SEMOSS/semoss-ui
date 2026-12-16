@@ -5,7 +5,7 @@ import {
 	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@semoss/ui/sheet";
+} from "@semoss/ui/next";
 import { UsageLimitPathPanel } from "./usage-limit-path-panel";
 import type { UsageLimitPathRequest } from "./use-usage-limit-path";
 
@@ -41,7 +41,7 @@ export const UsageLimitPathSheet = ({
 	>
 		<SheetContent className="w-full overflow-y-auto sm:max-w-xl">
 			<SheetHeader className="pb-0">
-				<SheetTitle className="pe-8 wrap-break-word">
+				<SheetTitle className="wrap-break-word pe-8">
 					{title}
 				</SheetTitle>
 				{description ? (

@@ -7,7 +7,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
+} from "@semoss/ui/next";
 import {
 	SERVING_GPU_METRICS,
 	type ServingGpuMetric,
@@ -29,7 +29,6 @@ const NO_READING = (
 	</>
 );
 
-/** Props for {@link ServingGpuHistoryTable}. */
 export interface ServingGpuHistoryTableProps {
 	/** What the table holds, such as "NVIDIA GB10 over the last hour" */
 	caption: string;

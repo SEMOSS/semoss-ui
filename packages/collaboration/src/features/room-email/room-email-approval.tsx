@@ -1,7 +1,5 @@
 import { useContext, useState } from "react";
-import { Alert, AlertDescription } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { P } from "@semoss/ui/typography";
+import { Alert, AlertDescription, Button, P } from "@semoss/ui/next";
 import type { PendingToolApproval } from "@/features/rooms/types/room";
 import { EmailSendActions } from "@/features/tools/components/email-send-actions";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";

@@ -1,18 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Card,
 	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@semoss/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@semoss/ui/field";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
+	Field,
+	FieldGroup,
+	FieldLabel,
+	Spinner,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { normalizeTagArray } from "@/utility";
 import { BadgeList, SettingsEntry } from "../engine/engine-metadata-display";
@@ -143,13 +145,10 @@ export const CatalogTagsSettings = ({
 			setIsSaving(true);
 			await onSave(form);
 			setInitialForm(form);
-			toast.add({ type: "success", title: "Successfully updated tags" });
+			toast.success("Successfully updated tags");
 			onUpdated?.();
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(error, "Error updating tags"),
-			});
+			toast.error(getErrorMessage(error, "Error updating tags"));
 		} finally {
 			setIsSaving(false);
 		}

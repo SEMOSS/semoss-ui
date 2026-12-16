@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@semoss/ui/next";
 import { RoutineHistory } from "./routine-history";
 import type { RoutineId } from "./routine-schema";
 
@@ -14,7 +14,7 @@ interface RoutineDetailProps {
 	children: ReactNode;
 }
 
-/** One routine's Settings and History on the board's small tab track above the card; the settings stay mounted so a pending autosave survives a switch. */
+/** One routine's Settings and History; the settings stay mounted so a pending autosave survives a switch. */
 export function RoutineDetail({
 	routineId,
 	routineName,
@@ -22,12 +22,16 @@ export function RoutineDetail({
 	children,
 }: RoutineDetailProps) {
 	return (
-		<Tabs defaultValue="settings" className="min-w-0">
-			<TabsList size="sm">
+		<Tabs defaultValue="settings" className="min-w-0 gap-4">
+			<TabsList className="w-fit">
 				<TabsTrigger value="settings">Settings</TabsTrigger>
 				<TabsTrigger value="history">History</TabsTrigger>
 			</TabsList>
-			<TabsContent value="settings" keepMounted className="min-w-0">
+			<TabsContent
+				value="settings"
+				forceMount
+				className="min-w-0 data-[state=inactive]:hidden"
+			>
 				{children}
 			</TabsContent>
 			<TabsContent value="history" className="min-w-0">

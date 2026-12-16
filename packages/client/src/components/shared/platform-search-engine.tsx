@@ -1,9 +1,7 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { useIteratorPixel } from "@semoss/sdk/react";
 import { type Engine, EngineSubtypeIcon } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { CommandGroup, CommandItem } from "@semoss/ui/command";
-import { Spinner } from "@semoss/ui/spinner";
+import { Button, CommandGroup, CommandItem, Spinner } from "@semoss/ui/next";
 import { useNavigate } from "@/hooks/useNavigate";
 
 const LIMIT = 5;
@@ -89,26 +87,25 @@ export const PlatformSearchEngine = ({
 							className="size-8 shrink-0 object-contain"
 						/>
 						<div className="flex flex-1 flex-col truncate">
-							<span className="truncate text-sm font-medium">
+							<span className="truncate font-medium text-sm">
 								{engineName}
 							</span>
-							<span className="text-muted-foreground truncate text-xs">
+							<span className="truncate text-[11px] text-muted-foreground">
 								{engineId}
 							</span>
 							{engine.description && (
-								<span className="text-muted-foreground line-clamp-1 text-xs">
+								<span className="line-clamp-1 text-[11px] text-muted-foreground">
 									{engine.description}
 								</span>
 							)}
 						</div>
 						<a
-							className="text-muted-foreground hover:bg-accent hover:text-accent-foreground rounded-sm p-1 transition-colors"
+							className="rounded-sm p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
 							target="_blank"
 							href={`./#/${type.toLowerCase()}/${engineId}`}
 							onClick={(e) => {
 								e.stopPropagation();
 							}}
-							rel="noopener"
 						>
 							<ExternalLinkIcon />
 						</a>
@@ -125,7 +122,7 @@ export const PlatformSearchEngine = ({
 			{!getEngines.isLoading && getEngines.hasMore && (
 				<div className="flex items-center justify-center">
 					<Button
-						className="text-muted-foreground h-7 rounded-md text-xs"
+						className="h-7 rounded-md text-muted-foreground text-xs"
 						size="sm"
 						variant="ghost"
 						onClick={() => getEngines.next()}

@@ -8,9 +8,13 @@ import {
 	SquareIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type { JupyterCodeCell, JupyterOutput } from "./notebook.types";
 import { normalizeSource } from "./notebook.utility";
 import {
@@ -95,49 +99,45 @@ export const NotebookCodeCell: React.FC<NotebookCodeCellProps> = ({
 	const hasVisibleOutput = hasOutputs || hasStreaming;
 
 	const gutterAction = isRunning ? (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						className="text-destructive hover:text-destructive size-6"
-						onClick={(e) => {
-							e.stopPropagation();
-							onInterrupt(index);
-						}}
-						aria-label="Stop execution"
-					/>
-				}
-			>
-				<SquareIcon className="size-3.5" />
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					className="size-6 text-destructive hover:text-destructive"
+					onClick={(e) => {
+						e.stopPropagation();
+						onInterrupt(index);
+					}}
+					aria-label="Stop execution"
+				>
+					<SquareIcon className="size-3.5" />
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent>Stop execution</TooltipContent>
 		</Tooltip>
 	) : (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<span
-						className="inline-flex"
-						tabIndex={disabled ? 0 : undefined}
-					/>
-				}
-			>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					className="text-muted-foreground/60 hover:text-foreground sticky top-0 size-6"
-					disabled={disabled}
-					onClick={(e) => {
-						e.stopPropagation();
-						onClearOutput(index);
-						onRun(index);
-					}}
-					aria-label="Run cell"
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<span
+					className="inline-flex"
+					tabIndex={disabled ? 0 : undefined}
 				>
-					<PlayIcon className="size-3.5" />
-				</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						className="sticky top-0 size-6 text-muted-foreground/60 hover:text-foreground"
+						disabled={disabled}
+						onClick={(e) => {
+							e.stopPropagation();
+							onClearOutput(index);
+							onRun(index);
+						}}
+						aria-label="Run cell"
+					>
+						<PlayIcon className="size-3.5" />
+					</Button>
+				</span>
 			</TooltipTrigger>
 			<TooltipContent>
 				{disabled
@@ -230,7 +230,7 @@ export const NotebookCodeCell: React.FC<NotebookCodeCellProps> = ({
 							e.stopPropagation();
 							setConsoleCollapsed((prev) => !prev);
 						}}
-						className="text-muted-foreground hover:text-foreground flex h-auto w-full items-center justify-start gap-1 rounded-none px-1 py-1.5 text-xs font-normal"
+						className="flex h-auto w-full items-center justify-start gap-1 rounded-none px-1 py-1.5 font-normal text-muted-foreground text-xs hover:text-foreground"
 					>
 						{consoleCollapsed ? (
 							<ChevronRightIcon className="size-3" />
@@ -264,7 +264,7 @@ export const NotebookCodeCell: React.FC<NotebookCodeCellProps> = ({
 								e.stopPropagation();
 								setOutputsCollapsed((prev) => !prev);
 							}}
-							className="text-muted-foreground hover:text-foreground flex items-center justify-start gap-1 rounded-none px-1 py-1.5 text-xs font-normal"
+							className="flex items-center justify-start gap-1 rounded-none px-1 py-1.5 font-normal text-muted-foreground text-xs hover:text-foreground"
 						>
 							{outputsCollapsed ? (
 								<ChevronRightIcon className="size-3" />
@@ -278,22 +278,20 @@ export const NotebookCodeCell: React.FC<NotebookCodeCellProps> = ({
 							</span>
 						</button>
 						{!outputsCollapsed && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											className="text-muted-foreground hover:text-foreground mr-2 size-4 text-xs"
-											onClick={(e) => {
-												e.stopPropagation();
-												onClearOutput(index);
-											}}
-											aria-label="Clear output"
-										/>
-									}
-								>
-									<EraserIcon className="size-3.5" />
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										className="mr-2 size-4 text-muted-foreground text-xs hover:text-foreground"
+										onClick={(e) => {
+											e.stopPropagation();
+											onClearOutput(index);
+										}}
+										aria-label="Clear output"
+									>
+										<EraserIcon className="size-3.5" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>Clear output</TooltipContent>
 							</Tooltip>
@@ -303,7 +301,6 @@ export const NotebookCodeCell: React.FC<NotebookCodeCellProps> = ({
 						<div className="flex flex-col gap-1">
 							{cell.outputs.map((output, outputIndex) => (
 								<NotebookCellOutput
-									// biome-ignore lint/suspicious/noArrayIndexKey: cell outputs have no id and are only ever appended
 									key={`${output.output_type}-${outputIndex}`}
 									output={output}
 								/>

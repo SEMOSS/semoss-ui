@@ -3,15 +3,11 @@ import {
 	CircleDashed,
 	CornerDownRight,
 	Hourglass,
-	Info,
+	Inbox,
 } from "lucide-react";
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
-import { Alert, AlertAction, AlertTitle } from "@semoss/ui/alert";
-import { buttonVariants } from "@semoss/ui/button";
-import { Skeleton } from "@semoss/ui/skeleton";
-import { P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, P, Skeleton } from "@semoss/ui/next";
 import {
 	dueLabel,
 	itemPath,
@@ -59,7 +55,6 @@ export function BriefWork({
 	const { items, error, isMine } = useWorkItems();
 	const { review, mine } = split(items ?? []);
 	const shown = mine.slice(0, SHOWN);
-	const reviewText = `${review.length} new work item${review.length === 1 ? "" : "s"} from your mail and chats`;
 	if (hideWhenEmpty && items !== null && !shown.length && !error) return null;
 
 	let content: ReactNode;
@@ -96,7 +91,7 @@ export function BriefWork({
 				<div data-glide-track className="relative">
 					<span
 						aria-hidden="true"
-						className="bg-accent pointer-events-none absolute -inset-x-2 top-0 h-(--glide-h,0px) translate-y-(--glide-y,0px) rounded-xl opacity-0 transition-opacity duration-200 ease-out in-data-glide:opacity-100 in-data-glide:transition-[opacity,translate,height] in-data-glide:duration-350 in-data-glide:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:in-data-glide:transition-opacity"
+						className="work-glide bg-accent rounded-lg"
 					/>
 					<ol
 						aria-label="Your work items"
@@ -123,26 +118,26 @@ export function BriefWork({
 							return (
 								<li
 									key={item.id}
-									className="group relative flex gap-2.5"
+									className="group relative flex gap-3"
 									onPointerEnter={glideTo}
 									onFocus={glideTo}
 								>
 									<MoveIcon
 										aria-hidden="true"
-										className="text-chart-2 mt-2.5 size-4 shrink-0"
+										className="text-muted-foreground mt-4 size-4 shrink-0"
 									/>
 									{/* the rule starts at the text, not under the icon */}
-									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-2 group-last:border-b-0">
+									<div className="flex min-w-0 flex-1 items-baseline gap-3 border-b py-3 group-last:border-b-0">
 										<div className="min-w-0 flex-1">
 											{/* stretched over the row, so the whole row opens it */}
 											<Link
 												to={itemPath(item)}
 												title={item.title}
-												className="focus-visible:after:ring-ring line-clamp-2 text-sm font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2"
+												className="focus-visible:after:ring-ring line-clamp-2 font-medium after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2"
 											>
 												{item.title}
 											</Link>
-											<P className="text-muted-foreground truncate text-xs">
+											<P className="text-muted-foreground truncate text-sm">
 												{next
 													? `Next: ${next.text}`
 													: wait
@@ -177,12 +172,13 @@ export function BriefWork({
 				{mine.length > SHOWN ? (
 					<Link
 						to="/work"
-						className={cn(
-							buttonVariants({ variant: "ghost", size: "xs" }),
-							"self-end",
-						)}
+						className="group text-muted-foreground hover:text-foreground focus-visible:outline-ring flex items-center gap-1 self-start rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
 						See all {mine.length}
+						<ArrowRight
+							aria-hidden="true"
+							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+						/>
 					</Link>
 				) : null}
 			</>
@@ -192,41 +188,39 @@ export function BriefWork({
 	return (
 		<BriefPanel
 			title="Your work"
-			count={items === null ? undefined : mine.length}
 			detail={
 				<Link
 					to="/work"
-					className={buttonVariants({ variant: "ghost", size: "xs" })}
+					className="text-foreground focus-visible:outline-ring flex items-center gap-1 rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
 				>
 					All work items
-					<ArrowRight aria-hidden="true" />
+					<ArrowRight aria-hidden="true" className="size-4" />
 				</Link>
 			}
 		>
 			{brainEnabled && review.length ? (
 				// items Brain found that nobody has looked at yet
-				<Alert variant="info">
-					<Info aria-hidden="true" />
-					<AlertTitle aria-hidden="true">{reviewText}</AlertTitle>
-					{/* the link below covers the banner; this is what it reads as */}
-					<AlertAction
-						aria-hidden="true"
-						className={buttonVariants({
-							variant: "ghost",
-							size: "xs",
-						})}
-					>
+				<Link
+					to="/work/review"
+					className="group bg-primary/10 focus-visible:outline-ring flex items-center gap-3 rounded-lg py-2 pr-2 pl-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+				>
+					<Inbox aria-hidden="true" className="size-4 shrink-0" />
+					<span className="min-w-0 flex-1">
+						<span className="font-bold">
+							{review.length} new work item
+							{review.length === 1 ? "" : "s"}
+						</span>{" "}
+						from your mail and chats
+					</span>
+					{/* the blue is too dim to read on the dark card */}
+					<span className="bg-card text-primary dark:text-foreground flex shrink-0 items-center gap-1 rounded-md px-3 py-1.5 font-medium">
 						Review
-						<ArrowRight />
-					</AlertAction>
-					{/* last, so it lies over the whole banner and the whole banner opens the review */}
-					<Link
-						to="/work/review"
-						className="focus-visible:ring-ring absolute inset-0 rounded-2xl focus-visible:ring-2 focus-visible:outline-none"
-					>
-						<span className="sr-only">{reviewText}</span>
-					</Link>
-				</Alert>
+						<ArrowRight
+							aria-hidden="true"
+							className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+						/>
+					</span>
+				</Link>
 			) : null}
 			{content}
 		</BriefPanel>

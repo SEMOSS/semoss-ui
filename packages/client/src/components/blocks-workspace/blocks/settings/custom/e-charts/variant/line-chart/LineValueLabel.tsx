@@ -8,15 +8,15 @@ import {
 	getValueByPath,
 	type PathValue,
 } from "@semoss/renderer";
-import { Input } from "@semoss/ui/input";
 import {
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import { Switch } from "@semoss/ui/switch";
+	Switch,
+} from "@semoss/ui/next";
 import { useBlockSettings } from "@/hooks/useBlockSettings";
 import { ColorPickerSettings } from "../../../../shared/ColorPickerSettings";
 import { LINE_CHART_DATA } from "../../Visualization.constants";
@@ -309,12 +309,6 @@ export const LineValueLabels = observer(
 								Position
 							</span>
 							<Select
-								items={labelPositionValues.map(
-									(label, index) => ({
-										value: label,
-										label: label,
-									}),
-								)}
 								value={fieldSelectedSeries.position ?? ""}
 								onValueChange={(val) =>
 									updateFields(
@@ -362,10 +356,6 @@ export const LineValueLabels = observer(
 								Select Alignment
 							</span>
 							<Select
-								items={alignment.map((label, index) => ({
-									value: label,
-									label: label,
-								}))}
 								value={fieldSelectedSeries.alignment ?? ""}
 								onValueChange={(val) =>
 									updateFields(
@@ -393,10 +383,6 @@ export const LineValueLabels = observer(
 								Select Font
 							</span>
 							<Select
-								items={fontFamily.map((label, index) => ({
-									value: label,
-									label: label,
-								}))}
 								value={fieldSelectedSeries.font ?? ""}
 								onValueChange={(val) =>
 									updateFields("font", val, selectedSeries)
@@ -440,10 +426,6 @@ export const LineValueLabels = observer(
 								Select Font Weight
 							</span>
 							<Select
-								items={fontWeight.map((label, index) => ({
-									value: label,
-									label: label,
-								}))}
 								value={fieldSelectedSeries.fontweight}
 								onValueChange={(val) =>
 									updateFields(

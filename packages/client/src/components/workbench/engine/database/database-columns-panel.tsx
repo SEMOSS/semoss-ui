@@ -12,14 +12,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
 import type { TableInterface } from "@semoss/sdk";
 import { DataTypeIcon } from "@semoss/shared";
-import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
 import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import {
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuItem,
@@ -28,17 +28,18 @@ import {
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
-} from "@semoss/ui/context-menu";
-import {
+	cn,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted, Small } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Muted,
+	Small,
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import type {
 	WorkbenchComponent,
 	WorkbenchPanelConfig,
@@ -248,42 +249,38 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 					</InputGroup>
 					<div className="flex flex-row items-center gap-1">
 						{canUpload && (
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											onClick={() => openUpload("")}
-											aria-label={t("columns.newTable")}
-											data-testid="database-columns--new-table-btn"
-										/>
-									}
-								>
-									<FileUp className="size-3" />
+							<Tooltip disableHoverableContent={false}>
+								<TooltipTrigger asChild>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										onClick={() => openUpload("")}
+										aria-label={t("columns.newTable")}
+										data-testid="database-columns--new-table-btn"
+									>
+										<FileUp className="size-3" />
+									</Button>
 								</TooltipTrigger>
 								<TooltipContent>
 									{t("columns.newTable")}
 								</TooltipContent>
 							</Tooltip>
 						)}
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										onClick={toggleAllTables}
-										aria-label={
-											allExpanded
-												? "Collapse all"
-												: "Expand all"
-										}
-										data-testid="database-columns--toggle-all-btn"
-									/>
-								}
-							>
-								<ChevronsUpDown className="size-3" />
+						<Tooltip disableHoverableContent={false}>
+							<TooltipTrigger asChild>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									onClick={toggleAllTables}
+									aria-label={
+										allExpanded
+											? "Collapse all"
+											: "Expand all"
+									}
+									data-testid="database-columns--toggle-all-btn"
+								>
+									<ChevronsUpDown className="size-3" />
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>
 								{allExpanded ? "Collapse all" : "Expand all"}
@@ -332,55 +329,60 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 												data-testid={`database-columns--table-${table.table}`}
 											>
 												<ContextMenu>
-													<Tooltip>
+													{/* Keep the tooltip root outside the asChild chain so handlers reach the button. */}
+													<Tooltip
+														disableHoverableContent={
+															false
+														}
+													>
 														<ContextMenuTrigger
-															render={
-																<TooltipTrigger
-																	render={
-																		<CollapsibleTrigger
-																			render={
-																				<Button
-																					variant="secondary"
-																					className="w-full justify-between rounded-none has-[>svg]:px-3"
-																					data-testid={`database-columns--table-header-${table.table}`}
-																				/>
-																			}
-																		/>
-																	}
-																/>
-															}
+															asChild
 														>
-															<span className="flex min-w-0 items-center gap-2">
-																<Table
-																	aria-hidden="true"
-																	className="text-muted-foreground size-4"
-																/>
-																<span className="truncate text-sm font-medium">
-																	{
-																		table.table
-																	}
-																</span>
-															</span>
-															<span className="flex items-center gap-2">
-																<Small className="text-muted-foreground text-xs">
-																	{
-																		table
-																			.columns
-																			.length
-																	}
-																</Small>
-																<ChevronDown
-																	aria-hidden="true"
-																	className={cn(
-																		"text-muted-foreground size-4 transition-transform",
-																		expandedTables[
-																			table
-																				.table
-																		] &&
-																			"rotate-180",
-																	)}
-																/>
-															</span>
+															<CollapsibleTrigger
+																asChild
+															>
+																<TooltipTrigger
+																	asChild
+																>
+																	<Button
+																		variant="secondary"
+																		className="w-full justify-between rounded-none has-[>svg]:px-3"
+																		data-testid={`database-columns--table-header-${table.table}`}
+																	>
+																		<span className="flex min-w-0 items-center gap-2">
+																			<Table
+																				aria-hidden="true"
+																				className="text-muted-foreground size-4"
+																			/>
+																			<span className="truncate text-sm font-medium">
+																				{
+																					table.table
+																				}
+																			</span>
+																		</span>
+																		<span className="flex items-center gap-2">
+																			<Small className="text-muted-foreground text-xs">
+																				{
+																					table
+																						.columns
+																						.length
+																				}
+																			</Small>
+																			<ChevronDown
+																				aria-hidden="true"
+																				className={cn(
+																					"text-muted-foreground size-4 transition-transform",
+																					expandedTables[
+																						table
+																							.table
+																					] &&
+																						"rotate-180",
+																				)}
+																			/>
+																		</span>
+																	</Button>
+																</TooltipTrigger>
+															</CollapsibleTrigger>
 														</ContextMenuTrigger>
 														<TooltipContent
 															sideOffset={4}
@@ -400,7 +402,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																	title={t(
 																		"columns.uploadDescription",
 																	)}
-																	onClick={() =>
+																	onSelect={() =>
 																		openUpload(
 																			table.table,
 																		)
@@ -442,7 +444,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																					title={
 																						action.description
 																					}
-																					onClick={() =>
+																					onSelect={() =>
 																						handleTableAction(
 																							table.table,
 																							action,
@@ -471,24 +473,24 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																	key={`${table.table}-${column.column}`}
 																>
 																	<ContextMenuTrigger
-																		render={
-																			<div
-																				className="hover:bg-muted/50 flex items-center gap-2 rounded-sm px-2 py-1.5"
-																				title="Right-click for column actions"
-																				data-testid={`database-columns--column-${table.table}-${column.column}`}
-																			/>
-																		}
+																		asChild
 																	>
-																		<DataTypeIcon
-																			type={
-																				column.type
-																			}
-																		/>
-																		<span className="truncate text-sm">
-																			{
-																				column.column
-																			}
-																		</span>
+																		<div
+																			className="hover:bg-muted/50 flex items-center gap-2 rounded-sm px-2 py-1.5"
+																			title="Right-click for column actions"
+																			data-testid={`database-columns--column-${table.table}-${column.column}`}
+																		>
+																			<DataTypeIcon
+																				type={
+																					column.type
+																				}
+																			/>
+																			<span className="truncate text-sm">
+																				{
+																					column.column
+																				}
+																			</span>
+																		</div>
 																	</ContextMenuTrigger>
 																	<ContextMenuContent
 																		data-testid={`database-columns--column-menu-${table.table}-${column.column}`}
@@ -523,7 +525,7 @@ const DatabaseColumnsPanel: WorkbenchComponent = ({ id }) => {
 																									title={
 																										action.description
 																									}
-																									onClick={() =>
+																									onSelect={() =>
 																										handleColumnAction(
 																											table.table,
 																											column.column,

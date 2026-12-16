@@ -1,4 +1,4 @@
-import { Badge } from "@semoss/ui/badge";
+import { Badge } from "@semoss/ui/next";
 
 /** Props for {@link ToolCountBadge}. */
 interface ToolCountBadgeProps {

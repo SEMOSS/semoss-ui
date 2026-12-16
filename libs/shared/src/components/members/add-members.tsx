@@ -23,26 +23,24 @@ import {
 	type Role,
 } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Input } from "@semoss/ui/input";
-import { ScrollArea } from "@semoss/ui/scroll-area";
-import { toast } from "@semoss/ui/toast";
-import { cn } from "@semoss/ui/utils";
+	Input,
+	ScrollArea,
+	toast,
+	useDebouncedValue,
+	useInfiniteScroll,
+} from "@semoss/ui/next";
 import { useIsCurrentLogin } from "../../hooks/use-is-current-login";
 import { findModelUsageLimitProblem } from "../model-usage-limit/model-usage-limit-checks";
 import {
@@ -51,7 +49,6 @@ import {
 } from "../model-usage-limit/model-usage-limit-editor";
 import { UsageLimitGuideButton } from "../model-usage-limit/usage-limit-guide-button";
 import { OWNERS_ONLY_LIMIT_REASON } from "../model-usage-limit/usage-limit-labels";
-import { useScrollAreaViewport } from "../use-scroll-area-viewport";
 import { PersonIdentity } from "./person-identity";
 import { type UserSource, UserSourceToggle } from "./user-source-toggle";
 
@@ -245,13 +242,11 @@ export const AddMembersOverlay = ({
 						);
 				return users as unknown as AddMembersCandidate[];
 			} catch (error) {
-				toast.add({
-					type: "error",
-					title:
-						error instanceof Error
-							? error.message
-							: t("errors.loadUsersFailed"),
-				});
+				toast.error(
+					error instanceof Error
+						? error.message
+						: t("errors.loadUsersFailed"),
+				);
 				throw error;
 			}
 		},
@@ -283,7 +278,6 @@ export const AddMembersOverlay = ({
 		disabled: usersIterator.isLoading || !usersIterator.hasMore,
 		onNext: handleUsersNext,
 	});
-	const resultsScrollRef = useScrollAreaViewport(setResultsScroll);
 
 	// Fetch the current user's permission for this resource when the dialog opens
 	useEffect(() => {
@@ -323,19 +317,14 @@ export const AddMembersOverlay = ({
 			try {
 				await people.add(selectedUsers);
 			} catch (error) {
-				toast.add({
-					type: "error",
-					title:
-						error instanceof Error
-							? error.message
-							: t("errors.addMembersFailed"),
-				});
+				toast.error(
+					error instanceof Error
+						? error.message
+						: t("errors.addMembersFailed"),
+				);
 				return;
 			}
-			toast.add({
-				type: "success",
-				title: people.successMessage ?? t("success.membersAdded"),
-			});
+			toast.success(people.successMessage ?? t("success.membersAdded"));
 			resetState();
 			onClose(true);
 			return;
@@ -369,21 +358,16 @@ export const AddMembersOverlay = ({
 						adminMode,
 					);
 			if (success) {
-				toast.add({
-					type: "success",
-					title: t("success.membersAdded"),
-				});
+				toast.success(t("success.membersAdded"));
 				resetState();
 				onClose(true);
 			}
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title:
-					error instanceof Error
-						? error.message
-						: t("errors.addMembersFailed"),
-			});
+			toast.error(
+				error instanceof Error
+					? error.message
+					: t("errors.addMembersFailed"),
+			);
 			resetState();
 			onClose(true);
 		}
@@ -469,7 +453,7 @@ export const AddMembersOverlay = ({
 				)}
 			>
 				<DialogHeader>
-					<DialogTitle className="text-base leading-6 font-medium">
+					<DialogTitle className="font-medium text-base leading-6">
 						{people?.title ?? t("dialog.title")}
 					</DialogTitle>
 					<DialogDescription>
@@ -509,9 +493,9 @@ export const AddMembersOverlay = ({
 					<div className="flex h-[28rem] shrink-0 flex-col gap-4">
 						{/* Search results */}
 						<ScrollArea
-							ref={resultsScrollRef}
+							viewportRef={setResultsScroll}
 							className={cn(
-								"bg-background min-h-0 w-full flex-1 rounded-md border transition-opacity",
+								"min-h-0 w-full flex-1 rounded-md border bg-background transition-opacity",
 								isLoadingResults && "opacity-60",
 							)}
 						>
@@ -534,7 +518,7 @@ export const AddMembersOverlay = ({
 												}
 												className={cn(
 													MEMBER_ROW_CLASS,
-													"hover:bg-accent disabled:hover:bg-muted/40 w-full text-start disabled:cursor-not-allowed disabled:opacity-60",
+													"w-full text-start hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-muted/40",
 												)}
 												onClick={() =>
 													toggleUserSelected(item)
@@ -551,12 +535,12 @@ export const AddMembersOverlay = ({
 													)}
 												/>
 												{unavailableReason ? (
-													<span className="text-muted-foreground shrink-0 text-xs">
+													<span className="shrink-0 text-muted-foreground text-xs">
 														{unavailableReason}
 													</span>
 												) : null}
 												{isAdded && (
-													<span className="text-info flex shrink-0 items-center gap-1 text-xs font-medium">
+													<span className="flex shrink-0 items-center gap-1 font-medium text-primary text-xs">
 														{t("search.added")}
 														<Check
 															className="size-3"
@@ -568,7 +552,7 @@ export const AddMembersOverlay = ({
 										);
 									})
 								) : (
-									<div className="text-muted-foreground px-3 py-4 text-center text-sm">
+									<div className="px-3 py-4 text-center text-muted-foreground text-sm">
 										{!hasLoadedOnce && isLoadingResults
 											? t("search.searching")
 											: msGraphLookup
@@ -582,12 +566,12 @@ export const AddMembersOverlay = ({
 						{/* Selected users: always shown at a fixed height so adding
 					    the first person never resizes the dialog either */}
 						<div className="flex h-48 shrink-0 flex-col gap-2">
-							<span className="text-muted-foreground text-sm font-medium">
+							<span className="font-medium text-muted-foreground text-sm">
 								{t("selected.count", {
 									count: selectedUsers.length,
 								})}
 							</span>
-							<ScrollArea className="bg-background min-h-0 w-full flex-1 rounded-md border">
+							<ScrollArea className="min-h-0 w-full flex-1 rounded-md border bg-background">
 								{selectedUsers.length > 0 ? (
 									<div className="flex flex-col gap-1.5 p-2">
 										{selectedUsers.map((u, i) => (
@@ -631,17 +615,17 @@ export const AddMembersOverlay = ({
 													{hasAccessLevels ? (
 														<DropdownMenu>
 															<DropdownMenuTrigger
-																render={
-																	<Button
-																		variant="outline"
-																		className="shrink-0"
-																	/>
-																}
+																asChild
 															>
-																{permissionLabel(
-																	u.permission,
-																)}
-																<ChevronDown className="ms-1 h-4 w-4" />
+																<Button
+																	variant="outline"
+																	className="shrink-0"
+																>
+																	{permissionLabel(
+																		u.permission,
+																	)}
+																	<ChevronDown className="ms-1 h-4 w-4" />
+																</Button>
 															</DropdownMenuTrigger>
 															<DropdownMenuContent>
 																<DropdownMenuCheckboxItem
@@ -747,7 +731,7 @@ export const AddMembersOverlay = ({
 										))}
 									</div>
 								) : (
-									<div className="text-muted-foreground px-3 py-4 text-center text-sm">
+									<div className="px-3 py-4 text-center text-muted-foreground text-sm">
 										{t("selected.empty")}
 									</div>
 								)}
@@ -757,7 +741,7 @@ export const AddMembersOverlay = ({
 
 					{/* a model's usage limit, for everyone added */}
 					{isModel ? (
-						<div className="border-border flex flex-col gap-2 rounded-md border p-3">
+						<div className="flex flex-col gap-2 rounded-md border border-border p-3">
 							<ModelUsageLimitEditor
 								key={limitKey}
 								ref={limitEditorRef}
@@ -792,7 +776,7 @@ export const AddMembersOverlay = ({
 					{shouldShowLimitProblems &&
 					limitProblem &&
 					selectedUsers.length > 0 ? (
-						<span className="text-destructive me-3 text-xs">
+						<span className="me-3 text-destructive text-xs">
 							{limitProblem}
 						</span>
 					) : null}

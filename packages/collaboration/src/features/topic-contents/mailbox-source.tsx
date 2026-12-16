@@ -6,10 +6,7 @@ import {
 	useMailPages,
 } from "@semoss/connectors";
 import { useInsight } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { toast } from "@semoss/ui/toast";
-import { P } from "@semoss/ui/typography";
+import { Button, P, toast, useDebouncedValue } from "@semoss/ui/next";
 import { dateLabel } from "@/features/collaboration/date-label";
 import {
 	useRecordIds,
@@ -181,9 +178,8 @@ export function MailboxSource({
 			updates?.refresh();
 		} catch (cause) {
 			const reason = cause instanceof Error ? cause.message : "";
-			toast.add({
-				type: "error",
-				title: `Could not add "${title}".`, // the server words its refusal for the assistant
+			toast.error(`Could not add "${title}".`, {
+				// the server words its refusal for the assistant
 				description: reason.includes("cannot be added")
 					? "It is in Junk, Deleted Items or Drafts, or your rules keep its sender out of Brain."
 					: reason || undefined,
@@ -199,9 +195,7 @@ export function MailboxSource({
 			pages.reload();
 			onSignedIn();
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: "Could not sign in to Microsoft 365.",
+			toast.error("Could not sign in to Microsoft 365.", {
 				description: cause instanceof Error ? cause.message : undefined,
 			});
 		}
@@ -267,7 +261,7 @@ export function MailboxSource({
 						size="sm"
 						variant={isChecked(open) ? "outline" : "default"}
 						// not disabled while it saves, which would drop the keyboard's place
-						className="shrink-0 aria-disabled:opacity-50 pointer-coarse:min-h-11"
+						className="pointer-coarse:min-h-11 shrink-0 aria-disabled:opacity-50"
 						aria-disabled={savingKeys.has(open.key) || undefined}
 						onClick={() =>
 							void handleToggle(open.key, !isChecked(open))

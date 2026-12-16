@@ -11,7 +11,7 @@ import { useContext, useState } from "react";
 import { createMemoryRouter, useLocation } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Textarea } from "@semoss/ui/textarea";
+import { Textarea } from "@semoss/ui/next";
 import { DashboardProvider } from "@/features/dashboard/dashboard-provider";
 import { RoomHeader } from "@/features/rooms/components/room-header";
 import { createInitialCollaborationState } from "../state/collaboration.fixtures";
@@ -213,7 +213,7 @@ beforeEach(() => {
 	vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(
 		function (this: HTMLElement) {
 			const isDesktopControl = Boolean(
-				this.closest('[data-testid="sidebar-pinned"]'),
+				this.closest('aside[aria-label="Navigation"]'),
 			);
 			const isMobileControl =
 				this.getAttribute("aria-label") === "Open navigation";
@@ -236,22 +236,15 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-/**
- * Base UI returns focus to the first tabbable element inside `main` (it is only focusable by script),
- * so focus "in the destination" is `main` itself or anything it holds.
- */
-function expectFocusInMain() {
-	expect(screen.getByRole("main")).toContainElement(
-		document.activeElement as HTMLElement,
-	);
-}
-
 describe("CollaborationFrame", () => {
 	it("tracks the conversation width and restores the header without remounting controls or drafts", async () => {
 		const resizeColumn = mockConversationColumn(460);
 		const { router, user } = renderFrame("/thread/room%3Aone", true);
 		const search = screen.getByRole("button", {
 			name: "Search",
+		});
+		const account = screen.getByRole("button", {
+			name: /Account menu for/,
 		});
 		const header = search.closest("header");
 		const draft = screen.getByRole("textbox", {
@@ -286,6 +279,9 @@ describe("CollaborationFrame", () => {
 		expect(header).not.toHaveClass("md:absolute");
 		expect(header?.style.getPropertyValue("--conversation-width")).toBe("");
 		expect(screen.getByRole("button", { name: "Search" })).toBe(search);
+		expect(screen.getByRole("button", { name: /Account menu for/ })).toBe(
+			account,
+		);
 		expect(search.closest("header")).toBe(header);
 		expect(
 			screen.getByRole("textbox", { name: "Conversation draft" }),
@@ -352,7 +348,9 @@ describe("CollaborationFrame", () => {
 			name: /Account menu for/,
 		});
 		expect(header).not.toContainElement(account);
-		expect(screen.getByTestId("sidebar-pinned")).toContainElement(account);
+		expect(
+			screen.getByRole("complementary", { name: "Navigation" }),
+		).toContainElement(account);
 		for (const path of [
 			"/brain",
 			"/settings/about-you",
@@ -380,6 +378,9 @@ describe("CollaborationFrame", () => {
 					.closest("header"),
 			).toBe(header);
 			expect(screen.getByRole("button", { name: "Search" })).toBe(search);
+			expect(
+				screen.getByRole("button", { name: /Account menu for/ }),
+			).toBe(account);
 		}
 		expect(
 			screen.queryByRole("button", { name: /Switch to .* theme/ }),
@@ -392,130 +393,107 @@ describe("CollaborationFrame", () => {
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(search).toHaveFocus());
 		await user.click(search);
-		await user.click(
-			await screen.findByRole("option", { name: /^Review/ }),
-		);
+		await user.click(screen.getByRole("option", { name: /^Review/ }));
 		await waitFor(() =>
 			expect(router.state.location.pathname).toBe("/brain"),
 		);
-		await waitFor(() => expectFocusInMain());
-	});
-
-	it("draws the top bar with no fill or blur, the menu button and brand only while the drawer is not pinned", async () => {
-		const { router, user } = renderFrame("/brain");
-		const header = screen
-			.getByRole("button", { name: "Search" })
-			.closest("header");
-		expect(header).toHaveAttribute("data-slot", "layout-app-bar");
-		expect(header?.className).not.toMatch(/\bbg-|backdrop-blur/);
-		// pinned: the drawer holds the brand, and the bar has no menu button
-		expect(
-			screen.queryByRole("button", { name: "Open navigation" }),
-		).not.toBeInTheDocument();
-		expect(header).not.toContainElement(
-			screen.getByRole("link", { name: "Collaboration" }),
-		);
-		await user.click(
-			screen.getByRole("button", { name: "Unpin navigation" }),
-		);
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
-		expect(
-			within(header as HTMLElement).getByRole("button", {
-				name: "Open navigation",
-			}),
-		).toBeVisible();
-		expect(
-			within(header as HTMLElement).getByRole("link", {
-				name: "Collaboration",
-			}),
-		).toBeVisible();
-		// a hero page draws the same bar over its photo, still with no fill
-		await act(() => router.navigate("/"));
-		expect(header?.className).not.toMatch(/\bbg-|backdrop-blur/);
+		expect(screen.getByRole("main")).toHaveFocus();
 	});
 
 	it.each(["{Enter}", " "])(
-		"opens the same drawer over a room, and pins it there with %s, without remounting the draft",
+		"toggles the room sidebar with its header button using %s without remounting the draft",
 		async (key) => {
 			const { user } = renderFrame("/thread/room%3Aroom-one");
+			const navigation = screen.getByRole("complementary", {
+				name: "Navigation",
+			});
 			const draft = screen.getByRole("textbox", {
 				name: "Conversation draft",
 			});
 			await user.type(draft, "Keep this unsent message");
-			// a room gets the drawer's width: no pinned drawer, and the room's title in the brand's place
+			expect(navigation).toHaveClass("w-16");
 			expect(
-				screen.queryByTestId("sidebar-pinned"),
-			).not.toBeInTheDocument();
-			const header = screen
-				.getByRole("button", { name: "Search" })
-				.closest("header") as HTMLElement;
-			expect(
-				within(header).queryByRole("link", { name: "Collaboration" }),
-			).not.toBeInTheDocument();
-			await user.click(
-				within(header).getByRole("button", { name: "Open navigation" }),
-			);
-			const drawer = await screen.findByRole("dialog", {
-				name: "Navigation",
-			});
-			expect(
-				within(drawer).getByRole("navigation", { name: "Main" }),
+				within(navigation).getByRole("navigation", { name: "Main" }),
 			).toBeVisible();
 			expect(
-				within(drawer).getByRole("link", { name: "Collaboration" }),
-			).toBeVisible();
-			const pin = within(drawer).getByRole("button", {
-				name: "Pin navigation",
-			});
-			act(() => pin.focus());
-			await user.keyboard(key);
-			await waitFor(() =>
-				expect(
-					screen.getByTestId("sidebar-pinned"),
-				).toBeInTheDocument(),
-			);
-			expect(
-				within(header).queryByRole("button", {
-					name: "Open navigation",
+				screen.getByRole("button", {
+					name: "Search",
 				}),
-			).not.toBeInTheDocument();
+			).toBeVisible();
+			expect(
+				// the logo alone is the way home in the rail
+				within(navigation).getByRole("link", { name: "Collaboration" }),
+			).toBeVisible();
+			const expand = screen.getByRole("button", {
+				name: "Expand navigation",
+			});
+			expect(navigation).toContainElement(expand);
+			expect(expand.closest("header")).toBeNull();
+			expect(expand.querySelector("svg")).not.toBeNull();
+			const controlsId = expand.getAttribute("aria-controls");
+			expect(controlsId).toBeTruthy();
+			expect(navigation).toContainElement(
+				document.getElementById(controlsId ?? ""),
+			);
+			expect(screen.getByRole("main")).not.toHaveClass("lg:pl-14");
+			await user.click(expand);
+			expect(navigation).toHaveClass("w-64");
+			expect(
+				screen.getByRole("button", {
+					name: "Collapse navigation",
+				}),
+			).toHaveAttribute("aria-expanded", "true");
 			expect(
 				screen.getByRole("textbox", { name: "Conversation draft" }),
 			).toBe(draft);
 			expect(draft).toHaveValue("Keep this unsent message");
-			await user.click(
-				screen.getByRole("button", { name: "Unpin navigation" }),
-			);
+			const toggle = screen.getByRole("button", {
+				name: "Collapse navigation",
+			});
+			expect(toggle).toBe(expand);
+			expect(toggle).toHaveFocus();
+			await user.keyboard(key);
 			expect(
-				screen.queryByTestId("sidebar-pinned"),
-			).not.toBeInTheDocument();
+				screen.getByRole("button", { name: "Expand navigation" }),
+			).toHaveFocus();
+			expect(navigation).toHaveClass("w-16");
 			expect(draft).toHaveValue("Keep this unsent message");
 		},
 	);
 
-	it("unpins the drawer for each opened room and restores the pinned preference on other pages", async () => {
+	it("collapses navigation when opening a room hides a focused session", async () => {
+		const { user } = renderFrame();
+		await user.click(screen.getByRole("button", { name: "Chats" }));
+		act(() =>
+			screen
+				.getByRole("button", { name: "Pricing conversation" })
+				.focus(),
+		);
+		await user.keyboard("{Control>}b{/Control}");
+		expect(
+			screen.getByRole("button", { name: "Expand navigation" }),
+		).toHaveFocus();
+	});
+
+	it("collapses each opened room and restores the sidebar preference on other pages", async () => {
 		const { router, user } = renderFrame();
+		const navigation = screen.getByRole("complementary", {
+			name: "Navigation",
+		});
 		const writes = vi.spyOn(Storage.prototype, "setItem");
-		expect(screen.getByTestId("sidebar-pinned")).toBeInTheDocument();
+		expect(navigation).toHaveClass("w-64");
 		await act(() => router.navigate("/thread/session%3Aone"));
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
+		expect(navigation).toHaveClass("w-16");
 		await user.click(
-			screen.getByRole("button", { name: "Open navigation" }),
+			screen.getByRole("button", { name: "Expand navigation" }),
 		);
-		await user.click(
-			within(
-				await screen.findByRole("dialog", { name: "Navigation" }),
-			).getByRole("button", { name: "Pin navigation" }),
-		);
-		await waitFor(() =>
-			expect(screen.getByTestId("sidebar-pinned")).toBeInTheDocument(),
-		);
+		expect(navigation).toHaveClass("w-64");
 		await act(() => router.navigate("/thread/room%3Atwo"));
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
+		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/thread/session%3Aone"));
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
+		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/brain"));
-		expect(screen.getByTestId("sidebar-pinned")).toBeInTheDocument();
+		expect(navigation).toHaveClass("w-64");
 		expect(
 			writes.mock.calls.some(([key]) =>
 				String(key).endsWith(":isCollapsed"),
@@ -523,22 +501,24 @@ describe("CollaborationFrame", () => {
 		).toBe(false);
 	});
 
-	it("gives a persona's interview the drawer's width, and gives it back on the persona's own page", async () => {
+	it("gives a persona's interview the navigation's width, and gives it back on the persona's own page", async () => {
 		const { router } = renderFrame();
-		const isPinned = () => screen.queryByTestId("sidebar-pinned") !== null;
-		expect(isPinned()).toBe(true);
+		const navigation = screen.getByRole("complementary", {
+			name: "Navigation",
+		});
+		expect(navigation).toHaveClass("w-64");
 		await act(() => router.navigate("/twins/persona/interview?go=more"));
-		expect(isPinned()).toBe(false);
+		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/twins/persona"));
-		expect(isPinned()).toBe(true);
-		// the same behind the door the drawer opens
+		expect(navigation).toHaveClass("w-64");
+		// the same behind the door the sidebar opens
 		await act(() => router.navigate("/persona/interview?go=more"));
-		expect(isPinned()).toBe(false);
+		expect(navigation).toHaveClass("w-16");
 		await act(() => router.navigate("/persona"));
-		expect(isPinned()).toBe(true);
+		expect(navigation).toHaveClass("w-64");
 	});
 
-	it("moves focus out of the drawer when a room opens and unpins it", async () => {
+	it("moves focus out of the sidebar when a room opens and its session links collapse", async () => {
 		const { router, user } = renderFrame();
 		await user.click(screen.getByRole("button", { name: "Chats" }));
 		const session = screen.getByRole("button", {
@@ -546,13 +526,13 @@ describe("CollaborationFrame", () => {
 		});
 		act(() => session.focus());
 		await act(() => router.navigate("/thread/room%3Aroom-one"));
-		expectFocusInMain();
+		expect(screen.getByRole("main")).toHaveFocus();
 		expect(
-			screen.getByRole("button", { name: "Open navigation" }),
-		).toBeInTheDocument();
+			screen.getByRole("button", { name: "Expand navigation" }),
+		).toHaveAttribute("aria-expanded", "false");
 	});
 
-	it("starts with Chats and the recent runs folded, and restores the unpinned drawer and both unfolded after a fresh mount", async () => {
+	it("starts with Chats and the recent runs folded, and restores the collapsed sidebar and both unfolded after a fresh mount", async () => {
 		const { user } = renderFrame();
 		for (const name of ["Chats", "Recent routines"]) {
 			const disclosure = screen.getByRole("button", { name });
@@ -560,27 +540,22 @@ describe("CollaborationFrame", () => {
 			await user.click(disclosure);
 		}
 		await user.click(
-			screen.getByRole("button", { name: "Unpin navigation" }),
+			screen.getByRole("button", { name: "Collapse navigation" }),
 		);
 		cleanup();
 		renderFrame();
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
 		await user.click(
-			screen.getByRole("button", { name: "Open navigation" }),
+			screen.getByRole("button", { name: "Expand navigation" }),
 		);
-		const drawer = await screen.findByRole("dialog", {
-			name: "Navigation",
-		});
 		for (const name of ["Chats", "Recent routines"])
-			expect(
-				within(drawer).getByRole("button", { name }),
-			).toHaveAttribute("aria-expanded", "true");
-		expect(
-			within(drawer).getByRole("navigation", { name: "Chats" }),
-		).toBeVisible();
+			expect(screen.getByRole("button", { name })).toHaveAttribute(
+				"aria-expanded",
+				"true",
+			);
+		expect(screen.getByRole("navigation", { name: "Chats" })).toBeVisible();
 	});
 
-	it("shares the Chats disclosure between the overlay and the pinned drawer", async () => {
+	it("shares Sessions disclosure between the mobile drawer and desktop navigation", async () => {
 		isWide = false;
 		const { user } = renderFrame();
 		await user.click(
@@ -591,9 +566,6 @@ describe("CollaborationFrame", () => {
 		});
 		await user.click(within(dialog).getByRole("button", { name: "Chats" }));
 		await user.keyboard("{Escape}");
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
 		await user.click(
 			screen.getByRole("button", { name: "Open navigation" }),
 		);
@@ -619,24 +591,40 @@ describe("CollaborationFrame", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("never pins the drawer below lg, and dismisses the overlay with Escape", async () => {
-		isWide = false;
-		const { user, router } = renderFrame();
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
-		await user.click(
-			screen.getByRole("button", { name: "Open navigation" }),
-		);
-		expect(
-			await screen.findByRole("dialog", { name: "Navigation" }),
-		).toBeVisible();
-		await user.keyboard("{Escape}");
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
-		expect(router.state.location.pathname).toBe("/");
-	});
+	it.each(["Escape", "Close navigation"])(
+		"dismisses mobile navigation with %s and restores focus to its trigger",
+		async (dismissal) => {
+			isWide = false;
+			const { user, router } = renderFrame();
+			const trigger = screen.getByRole("button", {
+				name: "Open navigation",
+			});
+			await user.click(trigger);
+			const dialog = screen.getByRole("dialog", {
+				name: "Navigation",
+			});
+			expect(dialog).toContainElement(
+				document.activeElement as HTMLElement,
+			);
+			expect(
+				within(dialog).queryByRole("button", {
+					name: "Collapse navigation",
+				}),
+			).not.toBeInTheDocument();
+			if (dismissal === "Escape") await user.keyboard("{Escape}");
+			else
+				await user.click(
+					within(dialog).getByRole("button", {
+						name: "Close navigation",
+					}),
+				);
+			await waitFor(() => expect(trigger).toHaveFocus());
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			expect(router.state.location.pathname).toBe("/");
+		},
+	);
 
-	it("closes the overlay drawer on choosing a destination", async () => {
+	it("closes mobile navigation on selection and sends focus into the destination", async () => {
 		isWide = false;
 		const { user, router } = renderFrame("/brain");
 		await user.click(
@@ -648,14 +636,13 @@ describe("CollaborationFrame", () => {
 		await user.click(
 			within(dialog).getByRole("link", { name: "Collaboration" }),
 		);
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
+		await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/");
 	});
 
 	it.each(["/", "/settings"])(
-		"closes the overlay drawer when Settings is selected from %s",
+		"closes the mobile sidebar when Settings is selected from %s and focuses the destination",
 		async (path) => {
 			isWide = false;
 			const { user, router } = renderFrame(path);
@@ -668,9 +655,8 @@ describe("CollaborationFrame", () => {
 			await user.click(
 				within(drawer).getByRole("link", { name: "Settings" }),
 			);
-			await waitFor(() =>
-				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-			);
+			await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 			expect(router.state.location.pathname).toBe("/settings");
 		},
 	);
@@ -685,13 +671,11 @@ describe("CollaborationFrame", () => {
 			screen.getByRole("dialog", { name: "Navigation" }),
 		).toBeVisible();
 		await act(() => router.navigate("/work/waiting"));
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 
 	it.each(["/", "/settings"])(
-		"opens the account menu from the overlay drawer and closes the drawer after choosing Settings from %s",
+		"opens the mobile account menu from navigation and closes the drawer after choosing Settings from %s",
 		async (path) => {
 			isWide = false;
 			const { user, router } = renderFrame(path);
@@ -701,29 +685,24 @@ describe("CollaborationFrame", () => {
 			const drawer = screen.getByRole("dialog", {
 				name: "Navigation",
 			});
-			// read again each time: the menu's trigger can re-render while its popup opens and closes
-			const account = () =>
-				within(drawer).getByRole("button", {
-					name: /Account menu for/,
-				});
-			await user.click(account());
-			// Escape before the menu is open would dismiss the drawer instead
-			await screen.findByRole("menu");
+			const account = within(drawer).getByRole("button", {
+				name: /Account menu for/,
+			});
+			await user.click(account);
 			await user.keyboard("{Escape}");
-			await waitFor(() => expect(account()).toHaveFocus());
+			await waitFor(() => expect(account).toHaveFocus());
 			expect(drawer).toBeVisible();
-			await user.click(account());
+			await user.click(account);
 			await user.click(
-				await screen.findByRole("menuitem", { name: "Settings" }),
+				screen.getByRole("menuitem", { name: "Settings" }),
 			);
-			await waitFor(() =>
-				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-			);
+			await waitFor(() => expect(screen.getByRole("main")).toHaveFocus());
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 			expect(router.state.location.pathname).toBe("/settings");
 		},
 	);
 
-	it("opens Search directly from the bar and returns focus there", async () => {
+	it("opens Search directly from the mobile header and returns focus there", async () => {
 		isWide = false;
 		const { user } = renderFrame();
 		const trigger = screen.getByRole("button", {
@@ -745,13 +724,11 @@ describe("CollaborationFrame", () => {
 		await waitFor(() => expect(trigger).toHaveFocus());
 	});
 
-	it("closes the overlay drawer when keyboard search opens over it", async () => {
+	it("hands focus from an open mobile drawer to keyboard search", async () => {
 		isWide = false;
 		const { user } = renderFrame();
-		await user.click(
-			screen.getByRole("button", { name: "Open navigation" }),
-		);
-		await screen.findByRole("dialog", { name: "Navigation" });
+		const trigger = screen.getByRole("button", { name: "Open navigation" });
+		await user.click(trigger);
 		await user.keyboard("{Control>}k{/Control}");
 		const search = screen.getByRole("dialog", {
 			name: "Search",
@@ -761,17 +738,17 @@ describe("CollaborationFrame", () => {
 				within(search).getByRole("combobox", { name: "Search" }),
 			).toHaveFocus(),
 		);
-		await waitFor(() =>
-			expect(
-				screen.queryByRole("dialog", { name: "Navigation" }),
-			).not.toBeInTheDocument(),
-		);
+		expect(
+			screen.queryByRole("dialog", { name: "Navigation" }),
+		).not.toBeInTheDocument();
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(trigger).toHaveFocus());
 	});
 
-	it("returns Search focus to its persistent bar trigger when dismissed on desktop", async () => {
+	it("returns Search focus to its persistent header trigger when dismissed on desktop", async () => {
 		const { user } = renderFrame();
 		await user.click(
-			screen.getByRole("button", { name: "Unpin navigation" }),
+			screen.getByRole("button", { name: "Collapse navigation" }),
 		);
 		const trigger = screen.getByRole("button", {
 			name: "Search",
@@ -789,25 +766,39 @@ describe("CollaborationFrame", () => {
 		await waitFor(() => expect(trigger).toHaveFocus());
 	});
 
-	it("pins the open overlay when the viewport widens past lg, and keeps it closed after shrinking", async () => {
+	it("closes the drawer on desktop resize, transfers focus safely, and stays closed after shrinking", async () => {
 		isWide = false;
 		const { user } = renderFrame();
 		await user.click(
 			screen.getByRole("button", { name: "Open navigation" }),
 		);
-		expect(
-			screen.getByRole("dialog", { name: "Navigation" }),
-		).toBeVisible();
+		const drawer = screen.getByRole("dialog", {
+			name: "Navigation",
+		});
+		expect(drawer).toBeVisible();
 		setDesktop(true);
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
-		expect(screen.getByTestId("sidebar-pinned")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Collapse navigation" }),
+		).toHaveFocus();
 		setDesktop(false);
-		expect(screen.queryByTestId("sidebar-pinned")).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Open navigation" }),
-		).toBeInTheDocument();
+		).toHaveFocus();
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("moves a focused mobile trigger to the desktop collapse button when the viewport widens", () => {
+		isWide = false;
+		renderFrame();
+		act(() =>
+			screen.getByRole("button", { name: "Open navigation" }).focus(),
+		);
+		setDesktop(true);
+		expect(
+			screen.getByRole("button", { name: "Collapse navigation" }),
+		).toHaveFocus();
 	});
 });

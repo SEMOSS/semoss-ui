@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn } from "@semoss/ui/next";
 import { isRecord } from "@semoss/utility/object";
 
 interface ToolInputValueProps {
@@ -60,7 +59,7 @@ export const ToolInputValue = ({
 		(value.length > 120 || value.includes("\n"));
 	const collection = () => (
 		<>
-			<dl className="divide-border/60 min-w-0 divide-y">
+			<dl className="min-w-0 divide-y divide-border/60">
 				{entries.map(([key, item]) => (
 					<ToolInputValue
 						key={key}
@@ -75,7 +74,7 @@ export const ToolInputValue = ({
 					type="button"
 					variant="ghost"
 					size="sm"
-					className="my-1 h-auto min-h-8 max-w-full text-start whitespace-normal"
+					className="my-1 h-auto min-h-8 max-w-full whitespace-normal text-start"
 					onClick={() =>
 						setVisibleCount((count) => count + PAGE_SIZE)
 					}
@@ -92,7 +91,7 @@ export const ToolInputValue = ({
 		return entries.length ? (
 			collection()
 		) : (
-			<p className="text-muted-foreground p-3 text-sm">
+			<p className="p-3 text-muted-foreground text-sm">
 				{t("form.noParameters")}
 			</p>
 		);
@@ -110,11 +109,11 @@ export const ToolInputValue = ({
 						}
 					>
 						<summary
-							className="focus-visible:outline-ring cursor-pointer rounded-sm py-2 break-words"
+							className="cursor-pointer break-words rounded-sm py-2 focus-visible:outline-ring"
 							title={name}
 						>
 							<span>{label}</span>
-							<span className="text-muted-foreground ms-2 text-xs">
+							<span className="ms-2 text-muted-foreground text-xs">
 								{t(
 									isArray
 										? "inspector.itemCount"
@@ -126,7 +125,7 @@ export const ToolInputValue = ({
 						{isOpen && (
 							<div className="min-w-0 border-s ps-1">
 								{description && (
-									<p className="text-muted-foreground px-3 py-1 text-xs">
+									<p className="px-3 py-1 text-muted-foreground text-xs">
 										{description}
 									</p>
 								)}
@@ -143,7 +142,7 @@ export const ToolInputValue = ({
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-3 gap-y-1 px-3 py-2 text-sm">
 			<dt
 				className={cn(
-					"text-muted-foreground min-w-0 break-words",
+					"min-w-0 break-words text-muted-foreground",
 					isBlockText && "col-span-2",
 				)}
 				title={name}
@@ -153,11 +152,11 @@ export const ToolInputValue = ({
 			</dt>
 			<dd className={cn("min-w-0", isBlockText && "col-span-2")}>
 				{typeof value === "boolean" ? (
-					<span className="bg-muted inline-block rounded px-1.5 py-0.5 font-mono text-xs">
+					<span className="inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
 						{String(value)}
 					</span>
 				) : value === null || value === undefined ? (
-					<span className="text-muted-foreground font-mono text-xs">
+					<span className="font-mono text-muted-foreground text-xs">
 						{String(value)}
 					</span>
 				) : value === "" ? (
@@ -167,7 +166,7 @@ export const ToolInputValue = ({
 				) : (
 					<>
 						<div
-							className="max-h-64 overflow-auto break-words whitespace-pre-wrap"
+							className="max-h-64 overflow-auto whitespace-pre-wrap break-words"
 							dir="auto"
 						>
 							{isLongText && !isTextExpanded
@@ -179,7 +178,7 @@ export const ToolInputValue = ({
 								type="button"
 								variant="ghost"
 								size="sm"
-								className="mt-1 h-auto min-h-8 max-w-full px-2 text-xs whitespace-normal"
+								className="mt-1 h-auto min-h-8 max-w-full whitespace-normal px-2 text-xs"
 								aria-expanded={isTextExpanded}
 								onClick={() =>
 									setIsTextExpanded((expanded) => !expanded)

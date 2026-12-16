@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { toast } from "@semoss/ui/toast";
+	Input,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import type { RoomStore } from "@/stores";
 
@@ -60,16 +60,10 @@ export const SaveFileDialog = ({
 				false,
 			);
 			room.openFileSidebarPanel(filePath, undefined, { refresh: true });
-			toast.add({
-				type: "success",
-				title: `Saved in room as ${filePath}`,
-			});
+			toast.success(`Saved in room as ${filePath}`);
 			onClose(true);
 		} catch (error) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(error, "Failed to save file"),
-			});
+			toast.error(getErrorMessage(error, "Failed to save file"));
 		} finally {
 			setIsSaving(false);
 		}

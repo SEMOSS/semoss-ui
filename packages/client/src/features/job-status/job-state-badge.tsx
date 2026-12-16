@@ -1,8 +1,7 @@
 import { CalendarOff, Pause, Play, TriangleAlert } from "lucide-react";
 import type { ReactElement } from "react";
 import type { ScheduledJobState } from "@semoss/sdk";
-import { Badge } from "@semoss/ui/badge";
-import { cn } from "@semoss/ui/utils";
+import { Badge, cn } from "@semoss/ui/next";
 import { JOB_STATE_LABELS } from "./job-status";
 
 /** Props for {@link JobStateBadge}. */

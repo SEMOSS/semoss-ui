@@ -1,4 +1,4 @@
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 
 /**
  * A save the server refused leaves the page showing a change it does not hold. Say so, then read the owner's
@@ -10,19 +10,14 @@ export async function recoverFromFailedSave(
 	settled: () => Promise<void>,
 	reload: () => Promise<void>,
 ): Promise<void> {
-	toast.add({
-		type: "error",
-		title: `Could not save: ${message}. Showing what is saved instead.`,
-	});
+	toast.error(`Could not save: ${message}. Showing what is saved instead.`);
 	try {
 		await settled();
 		await reload();
 	} catch {
-		toast.add({
-			type: "error",
-			title: "Could not read your saved data.",
-			actionProps: {
-				children: "Reload",
+		toast.error("Could not read your saved data.", {
+			action: {
+				label: "Reload",
 				onClick: () => window.location.reload(),
 			},
 		});

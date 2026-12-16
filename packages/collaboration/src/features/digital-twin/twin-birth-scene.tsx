@@ -1,6 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
-import { H1 } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { cn, H1 } from "@semoss/ui/next";
 import { AgentAvatar } from "@/components/common/agent-avatar";
 import { PhaseRow } from "@/features/onboarding/onboarding-ui";
 // the scene a room opens with (room-loading.tsx), drawn here with the same classes: the twin stands where the
@@ -64,7 +63,7 @@ export function TwinBirthScene({
 			>
 				<div
 					className={cn(
-						"from-primary via-chart-2 to-primary absolute inset-0 m-auto size-48 rounded-full bg-conic opacity-40 blur-2xl dark:opacity-50",
+						"absolute inset-0 m-auto size-48 rounded-full bg-conic from-primary via-chart-2 to-primary opacity-40 blur-2xl dark:opacity-50",
 						// every loop ends with the work: a finished twin holds still
 						!isReady && "room-loading-aura",
 					)}
@@ -74,16 +73,16 @@ export function TwinBirthScene({
 						RIPPLE_DELAYS.map((delay) => (
 							<span
 								key={delay}
-								className="room-loading-ripple border-primary/40 absolute inset-0 m-auto size-56 rounded-full border-2"
+								className="room-loading-ripple absolute inset-0 m-auto size-56 rounded-full border-2 border-primary/40"
 								style={
 									{ "--ripple-delay": delay } as CSSProperties
 								}
 							/>
 						))}
-					<span className="border-primary/25 absolute inset-0 m-auto size-56 rounded-full border" />
+					<span className="absolute inset-0 m-auto size-56 rounded-full border border-primary/25" />
 					<span
 						className={cn(
-							"border-primary/20 absolute inset-0 m-auto size-72 rounded-full border border-dashed",
+							"absolute inset-0 m-auto size-72 rounded-full border border-primary/20 border-dashed",
 							!isReady && "room-loading-drift",
 						)}
 					/>
@@ -92,7 +91,7 @@ export function TwinBirthScene({
 						<div
 							key={landed}
 							className={cn(
-								"shadow-primary/30 grid size-full place-items-center rounded-full shadow-xl",
+								"grid size-full place-items-center rounded-full shadow-primary/30 shadow-xl",
 								landed > 0 && "room-loading-absorb",
 							)}
 						>
@@ -119,7 +118,7 @@ export function TwinBirthScene({
 								data-docked={part.isLanded ? "" : undefined}
 							>
 								<div className="room-loading-chip size-10">
-									<span className="room-loading-bubble bg-card text-primary ring-border grid size-10 place-items-center rounded-full shadow-md ring-1">
+									<span className="room-loading-bubble grid size-10 place-items-center rounded-full bg-card text-primary shadow-md ring-1 ring-border">
 										{part.icon}
 									</span>
 								</div>
@@ -137,7 +136,7 @@ export function TwinBirthScene({
 						ref={heading}
 						tabIndex={-1}
 						className={cn(
-							"focus-visible:outline-ring rounded-sm text-3xl leading-tight font-medium wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-4",
+							"wrap-anywhere rounded-sm font-medium text-3xl leading-tight focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4",
 							!headline && "font-display",
 						)}
 					>

@@ -1,9 +1,7 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import type { AccessPerson } from "@semoss/sdk";
-import { Button } from "@semoss/ui/button";
-import { H4, Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, cn, H4, Muted } from "@semoss/ui/next";
 import { AccessPersonPicker } from "./access-person-picker";
 import { AccessPersonPicks } from "./access-person-picks";
 import {
@@ -11,7 +9,6 @@ import {
 	BringInAccessMenu,
 } from "./bring-in-access-menu";
 
-/** Props for {@link AddPeopleBar}. */
 export interface AddPeopleBarProps {
 	/** What adding people does here, under the title */
 	description: string;
@@ -80,7 +77,7 @@ export const AddPeopleBar = ({
 		<section
 			aria-labelledby={titleId}
 			className={cn(
-				"bg-card border-edge @container flex flex-col gap-3 rounded-3xl border p-4 shadow-xs",
+				"bg-background @container flex flex-col gap-3 rounded-xl border p-4",
 				className,
 			)}
 		>

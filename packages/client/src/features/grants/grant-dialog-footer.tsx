@@ -1,6 +1,4 @@
-import { Button } from "@semoss/ui/button";
-import { DialogFooter } from "@semoss/ui/dialog";
-import { Spinner } from "@semoss/ui/spinner";
+import { Button, DialogFooter, Spinner } from "@semoss/ui/next";
 
 /** Props for {@link GrantDialogFooter}. */
 export interface GrantDialogFooterProps {

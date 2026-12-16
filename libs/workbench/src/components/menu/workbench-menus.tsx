@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useRef } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
+	cn,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
-	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
@@ -15,8 +15,7 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-} from "@semoss/ui/dropdown-menu";
-import { cn } from "@semoss/ui/utils";
+} from "@semoss/ui/next";
 import { WORKBENCH_STYLES } from "../../constants/workbench.constants";
 import { getWorkbenchMenuLabel } from "../../constants/workbench-menu.constants";
 import { useWorkbench } from "../../hooks/use-workbench";
@@ -92,7 +91,7 @@ export function WorkbenchMenus({
 			? "[&_[data-slot=dropdown-menu-label]]:text-xs [&_[role^=menuitem]]:text-xs"
 			: undefined;
 	const triggerClass = cn(
-		"data-popup-open:bg-accent",
+		"data-[state=open]:bg-accent",
 		textSize === "xs" && "text-xs",
 		isMobile && "min-h-11 min-w-11",
 	);
@@ -150,38 +149,35 @@ export function WorkbenchMenus({
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className={triggerClass}
+			<DropdownMenuTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className={triggerClass}
+				>
+					{t("view")}
+					<ChevronDown
+						aria-hidden="true"
+						className={WORKBENCH_STYLES.chromeIcon}
 					/>
-				}
-			>
-				{t("view")}
-				<ChevronDown
-					aria-hidden="true"
-					className={WORKBENCH_STYLES.chromeIcon}
-				/>
+				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
 				align={isMobile ? "end" : "start"}
+				collisionPadding={8}
 				className={cn(
 					"w-64 max-w-full",
 					menuTextClass,
 					isMobile && "w-48 [&_[role=menuitem]]:min-h-11",
 				)}
-				finalFocus={() => {
+				onCloseAutoFocus={(event) => {
 					const action = afterMenuClose.current;
 					if (action) {
+						event.preventDefault();
 						afterMenuClose.current = null;
 						action();
-						// the action (the palette) takes focus itself
-						return false;
 					}
-					return true;
 				}}
 			>
 				{viewItems && (
@@ -194,7 +190,7 @@ export function WorkbenchMenus({
 				)}
 				{showCommandPalette && (
 					<DropdownMenuItem
-						onClick={() => {
+						onSelect={() => {
 							afterMenuClose.current = () => setCommandOpen(true);
 						}}
 					>
@@ -202,7 +198,7 @@ export function WorkbenchMenus({
 					</DropdownMenuItem>
 				)}
 				{maximize && (
-					<DropdownMenuItem onClick={maximize.onToggle}>
+					<DropdownMenuItem onSelect={maximize.onToggle}>
 						{t(maximize.isMaximized ? "restore" : "maximize")}
 					</DropdownMenuItem>
 				)}
@@ -215,8 +211,9 @@ export function WorkbenchMenus({
 							{t("layout")}
 						</DropdownMenuSubTrigger>
 						<DropdownMenuSubContent
+							collisionPadding={8}
 							className={cn(
-								"max-h-(--available-height) w-64 max-w-(--available-width) min-w-0 overflow-y-auto",
+								"max-h-(--radix-dropdown-menu-content-available-height) w-64 min-w-0 max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto",
 								menuTextClass,
 								isMobile &&
 									"[&_[role=menuitem]]:min-h-11 [&_[role=menuitemradio]]:min-h-11",
@@ -224,26 +221,28 @@ export function WorkbenchMenus({
 						>
 							<DropdownMenuItem
 								disabled={!canSingle || isLoading}
-								onClick={() => actions.arrangePanels("single")}
+								onSelect={() => actions.arrangePanels("single")}
 							>
 								{t("single")}
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								disabled={!canSplit || isLoading}
-								onClick={() => actions.arrangePanels("columns")}
+								onSelect={() =>
+									actions.arrangePanels("columns")
+								}
 							>
 								{t("columns")}
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								disabled={!canSplit || isLoading}
-								onClick={() => actions.arrangePanels("rows")}
+								onSelect={() => actions.arrangePanels("rows")}
 							>
 								{t("rows")}
 							</DropdownMenuItem>
 							<DropdownMenuSeparator />
 							<DropdownMenuItem
 								disabled={!canBalance || isLoading}
-								onClick={actions.balanceLayout}
+								onSelect={actions.balanceLayout}
 							>
 								{t("balance")}
 							</DropdownMenuItem>
@@ -256,8 +255,9 @@ export function WorkbenchMenus({
 							{t("navigate")}
 						</DropdownMenuSubTrigger>
 						<DropdownMenuSubContent
+							collisionPadding={8}
 							className={cn(
-								"max-h-(--available-height) w-64 max-w-(--available-width) min-w-0 overflow-y-auto",
+								"max-h-(--radix-dropdown-menu-content-available-height) w-64 min-w-0 max-w-(--radix-dropdown-menu-content-available-width) overflow-y-auto",
 								menuTextClass,
 								isMobile &&
 									"[&_[role=menuitem]]:min-h-11 [&_[role=menuitemradio]]:min-h-11",
@@ -265,7 +265,7 @@ export function WorkbenchMenus({
 						>
 							<DropdownMenuItem
 								disabled={ids.length < 2}
-								onClick={() => {
+								onSelect={() => {
 									actions.navigateRelativePanel(-1);
 									onNavigate?.();
 								}}
@@ -274,7 +274,7 @@ export function WorkbenchMenus({
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								disabled={ids.length < 2}
-								onClick={() => {
+								onSelect={() => {
 									actions.navigateRelativePanel(1);
 									onNavigate?.();
 								}}
@@ -282,34 +282,30 @@ export function WorkbenchMenus({
 								{t("next")}
 							</DropdownMenuItem>
 							<DropdownMenuSeparator />
-							<DropdownMenuGroup>
-								<DropdownMenuLabel>
-									{t("openPanels")}
-								</DropdownMenuLabel>
-								{ids.length === 0 ? (
-									<DropdownMenuItem disabled>
-										{t("noPanels")}
-									</DropdownMenuItem>
-								) : (
-									<DropdownMenuRadioGroup
-										value={selected ?? ""}
-									>
-										{ids.map((pid) => (
-											<DropdownMenuRadioItem
-												key={pid}
-												value={pid}
-												onClick={() => {
-													actions.navigatePanel(pid);
-													onNavigate?.();
-												}}
-												className="break-all whitespace-normal"
-											>
-												{panels[pid]?.name ?? pid}
-											</DropdownMenuRadioItem>
-										))}
-									</DropdownMenuRadioGroup>
-								)}
-							</DropdownMenuGroup>
+							<DropdownMenuLabel>
+								{t("openPanels")}
+							</DropdownMenuLabel>
+							{ids.length === 0 ? (
+								<DropdownMenuItem disabled>
+									{t("noPanels")}
+								</DropdownMenuItem>
+							) : (
+								<DropdownMenuRadioGroup value={selected ?? ""}>
+									{ids.map((pid) => (
+										<DropdownMenuRadioItem
+											key={pid}
+											value={pid}
+											onSelect={() => {
+												actions.navigatePanel(pid);
+												onNavigate?.();
+											}}
+											className="whitespace-normal break-all"
+										>
+											{panels[pid]?.name ?? pid}
+										</DropdownMenuRadioItem>
+									))}
+								</DropdownMenuRadioGroup>
+							)}
 						</DropdownMenuSubContent>
 					</DropdownMenuSub>
 				)}

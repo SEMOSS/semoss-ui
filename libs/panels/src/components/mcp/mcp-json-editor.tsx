@@ -1,26 +1,20 @@
 import { AlertTriangle, RefreshCw, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@semoss/ui/alert-dialog";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import {
+	Badge,
+	Button,
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
-} from "@semoss/ui/resizable";
-import { Spinner } from "@semoss/ui/spinner";
-import { Tabs, TabsList, TabsTrigger } from "@semoss/ui/tabs";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	Spinner,
+	Tabs,
+	TabsList,
+	TabsTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { useMCPEditor } from "../../hooks/use-mcp-editor";
 import type {
@@ -37,6 +31,7 @@ import {
 	toolSearchText,
 } from "../../utility/mcp-json-utils";
 import { AddToolDialog } from "./add-tool-dialog";
+import { ConfirmDialog } from "./confirm-dialog";
 import { MCPRawJsonEditor } from "./mcp-raw-json-editor";
 import { MCPToolDetail } from "./mcp-tool-detail";
 import { MCPToolList } from "./mcp-tool-list";
@@ -227,10 +222,7 @@ export const MCPJsonEditor = ({
 			}
 
 			if (rawError || fileError) {
-				toast.add({
-					type: "error",
-					title: "Fix the JSON errors before using the form editor",
-				});
+				toast.error("Fix the JSON errors before using the form editor");
 				return;
 			}
 			setMode("form");
@@ -253,10 +245,7 @@ export const MCPJsonEditor = ({
 		try {
 			const content = await onRefresh();
 			if (content === null) {
-				toast.add({
-					type: "error",
-					title: "Could not reload the file",
-				});
+				toast.error("Could not reload the file");
 				return;
 			}
 
@@ -267,10 +256,7 @@ export const MCPJsonEditor = ({
 				setFileError(error);
 				setRawError(error);
 				setMode("json");
-				toast.add({
-					type: "error",
-					title: "Reloaded, but the file is not valid JSON",
-				});
+				toast.error("Reloaded, but the file is not valid JSON");
 				return;
 			}
 
@@ -279,12 +265,9 @@ export const MCPJsonEditor = ({
 			editor.resetFrom(data, extras);
 			setSavedBaseline(baselineOf(data.tools));
 			setMode("form");
-			toast.add({ type: "success", title: "Reloaded from disk" });
+			toast.success("Reloaded from disk");
 		} catch (e) {
-			toast.add({
-				type: "error",
-				title: getErrorMessage(e, "Could not reload the file"),
-			});
+			toast.error(getErrorMessage(e, "Could not reload the file"));
 		} finally {
 			setIsRefreshing(false);
 		}
@@ -301,10 +284,10 @@ export const MCPJsonEditor = ({
 	const metaEntries = Object.entries(editor.fileMeta ?? {});
 
 	return (
-		<div className="bg-background flex h-full min-h-0 w-full flex-col">
+		<div className="flex h-full min-h-0 w-full flex-col bg-background">
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2">
 				<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-					<h2 className="text-foreground truncate text-base font-semibold">
+					<h2 className="truncate font-semibold text-base text-foreground">
 						{titleForPath(path)}
 					</h2>
 					<Badge variant="outline" className="text-xs">
@@ -324,10 +307,10 @@ export const MCPJsonEditor = ({
 					{metaEntries.map(([key, value]) => (
 						<span
 							key={key}
-							className="text-muted-foreground text-xs whitespace-nowrap"
+							className="whitespace-nowrap text-muted-foreground text-xs"
 						>
 							{formatMetaKey(key)}:{" "}
-							<span className="text-foreground font-medium">
+							<span className="font-medium text-foreground">
 								{String(value)}
 							</span>
 						</span>
@@ -348,22 +331,20 @@ export const MCPJsonEditor = ({
 
 					{onRefresh && (
 						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="outline"
-										size="icon-sm"
-										onClick={handleRefreshClick}
-										disabled={isRefreshing}
-										aria-label="Reload from disk"
-									/>
-								}
-							>
-								{isRefreshing ? (
-									<Spinner className="size-3.5" />
-								) : (
-									<RefreshCw size={14} />
-								)}
+							<TooltipTrigger asChild>
+								<Button
+									variant="outline"
+									size="icon-sm"
+									onClick={handleRefreshClick}
+									disabled={isRefreshing}
+									aria-label="Reload from disk"
+								>
+									{isRefreshing ? (
+										<Spinner className="size-3.5" />
+									) : (
+										<RefreshCw size={14} />
+									)}
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>Reload from disk</TooltipContent>
 						</Tooltip>
@@ -385,7 +366,7 @@ export const MCPJsonEditor = ({
 			</div>
 
 			{nameIssues.length > 0 && (
-				<div className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2 border-b px-4 py-2 text-xs">
+				<div className="flex items-start gap-2 border-destructive/40 border-b bg-destructive/10 px-4 py-2 text-destructive text-xs">
 					<AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
 					<div className="flex flex-col gap-0.5">
 						<span className="font-medium">
@@ -490,34 +471,15 @@ export const MCPJsonEditor = ({
 				onCreate={editor.addTool}
 			/>
 
-			<AlertDialog
+			<ConfirmDialog
 				open={refreshConfirmOpen}
+				title="Discard unsaved changes?"
+				description="Reloading reads the file from disk. Your unsaved edits in this editor will be lost."
+				confirmLabel="Reload and discard"
+				destructive
 				onOpenChange={setRefreshConfirmOpen}
-			>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>
-							Discard unsaved changes?
-						</AlertDialogTitle>
-						<AlertDialogDescription>
-							Reloading reads the file from disk. Your unsaved
-							edits in this editor will be lost.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction
-							variant="destructive"
-							onClick={() => {
-								setRefreshConfirmOpen(false);
-								void runRefresh();
-							}}
-						>
-							Reload and discard
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
+				onConfirm={() => void runRefresh()}
+			/>
 		</div>
 	);
 };

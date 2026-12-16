@@ -1,10 +1,6 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { z } from "@semoss/ui/form";
-import { Input } from "@semoss/ui/input";
-import { Textarea } from "@semoss/ui/textarea";
-import { P } from "@semoss/ui/typography";
+import { Button, Input, P, Textarea, z } from "@semoss/ui/next";
 import type { StandsStep as StandsStepData } from "../api/persona-interview";
 
 // the server keeps this many standing answers
@@ -80,7 +76,7 @@ export function StandsStep({ step, initial, onChange }: StandsStepProps) {
 						variant="outline"
 						size="sm"
 						disabled={isFull}
-						className="h-auto min-h-8 py-1.5 text-start wrap-anywhere whitespace-normal pointer-coarse:min-h-11"
+						className="wrap-anywhere h-auto min-h-8 pointer-coarse:min-h-11 whitespace-normal py-1.5 text-start"
 						onClick={() => add(question)}
 					>
 						<Plus aria-hidden="true" />
@@ -99,7 +95,7 @@ export function StandsStep({ step, initial, onChange }: StandsStepProps) {
 				</Button>
 			</div>
 			{rows.length === 0 ? (
-				<P className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+				<P className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
 					Nothing yet. Pick a question above, or go on without any.
 				</P>
 			) : (
@@ -107,7 +103,7 @@ export function StandsStep({ step, initial, onChange }: StandsStepProps) {
 					{rows.map((row, index) => (
 						<li
 							key={row.id}
-							className="bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-4"
+							className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4"
 						>
 							<div className="flex min-w-0 items-center gap-2">
 								<Input
@@ -128,7 +124,7 @@ export function StandsStep({ step, initial, onChange }: StandsStepProps) {
 									variant="ghost"
 									size="icon"
 									aria-label={`Remove ${row.question.trim() || `question ${index + 1}`}`}
-									className="shrink-0 pointer-coarse:size-11"
+									className="pointer-coarse:size-11 shrink-0"
 									onClick={() =>
 										change(
 											rows.filter(

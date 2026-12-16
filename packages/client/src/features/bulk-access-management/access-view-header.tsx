@@ -1,9 +1,15 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { buttonVariants } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { H2, H3, P } from "@semoss/ui/typography";
+import {
+	Button,
+	H2,
+	H3,
+	P,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 interface AccessViewHeaderProps {
 	/** The view's title, such as "Bulk Access Management" */
@@ -47,21 +53,24 @@ export const AccessViewHeader = ({
 					{/* the back button is centered on the title's first line, 28px tall at both heading levels */}
 					{backTo ? (
 						<Tooltip>
-							<TooltipTrigger
-								render={
+							<TooltipTrigger asChild>
+								<Button
+									asChild
+									variant="ghost"
+									size="icon-sm"
+									className="-my-0.5"
+								>
 									<Link
 										to={backTo}
 										relative="path"
 										aria-label={backLabel}
-										className={buttonVariants({
-											variant: "ghost",
-											size: "icon-sm",
-											className: "-my-0.5",
-										})}
-									/>
-								}
-							>
-								<ArrowLeft className="size-4" aria-hidden />
+									>
+										<ArrowLeft
+											className="size-4"
+											aria-hidden
+										/>
+									</Link>
+								</Button>
 							</TooltipTrigger>
 							<TooltipContent>{backLabel}</TooltipContent>
 						</Tooltip>

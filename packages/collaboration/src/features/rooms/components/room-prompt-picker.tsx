@@ -1,14 +1,14 @@
 import { type RefObject, useState } from "react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { Input } from "@semoss/ui/input";
-import { P } from "@semoss/ui/typography";
+	Input,
+	P,
+} from "@semoss/ui/next";
 import type { ComposerPrompt } from "./room-composer.types";
 /** Search available room prompts and insert one into the editable draft. */
 export function RoomPromptPicker({
@@ -34,7 +34,11 @@ export function RoomPromptPicker({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
 				className="max-h-full overflow-y-auto sm:max-w-xl"
-				finalFocus={() => returnFocusRef?.current ?? true}
+				onCloseAutoFocus={(event) => {
+					if (!returnFocusRef?.current) return;
+					event.preventDefault();
+					returnFocusRef.current.focus();
+				}}
 			>
 				<DialogHeader>
 					<DialogTitle>Prompt library</DialogTitle>
@@ -59,14 +63,14 @@ export function RoomPromptPicker({
 							key={prompt.id}
 							type="button"
 							variant="outline"
-							className="h-auto w-full flex-col items-start p-4 text-start whitespace-normal"
+							className="h-auto w-full flex-col items-start whitespace-normal p-4 text-start"
 							onClick={() => {
 								onSelect(prompt.context);
 								onOpenChange(false);
 							}}
 						>
 							<span className="font-medium">{prompt.title}</span>
-							<span className="text-muted-foreground line-clamp-3 font-normal">
+							<span className="line-clamp-3 font-normal text-muted-foreground">
 								{prompt.context}
 							</span>
 						</Button>

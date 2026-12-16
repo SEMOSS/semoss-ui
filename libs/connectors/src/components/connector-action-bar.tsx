@@ -5,8 +5,12 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { safeHttpsUrl } from "@semoss/utility/browser";
 import { ConnectorSavedMark } from "./connector-saved-mark";
 
@@ -66,7 +70,7 @@ export const ConnectorActionBar = ({
 			) : null}
 			{savedLabel ? (
 				// as tall as the button it stands in for
-				<span className="bg-muted flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium">
+				<span className="bg-primary/10 flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium">
 					<ConnectorSavedMark />
 					{savedLabel}
 				</span>
@@ -83,26 +87,23 @@ export const ConnectorActionBar = ({
 				</Button>
 			)}
 			{href ? (
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<Button
-								variant="ghost"
-								size="sm"
-								className="h-8 px-2 text-xs"
-								nativeButton={false}
-								render={
-									<a
-										href={href}
-										target="_blank"
-										rel="noopener noreferrer"
-									/>
-								}
-							/>
-						}
-					>
-						<ExternalLinkIcon aria-hidden />
-						{t("actions.openIn", { service: serviceName })}
+				<Tooltip disableHoverableContent={false}>
+					<TooltipTrigger asChild>
+						<Button
+							variant="ghost"
+							size="sm"
+							className="h-8 px-2 text-xs"
+							asChild
+						>
+							<a
+								href={href}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<ExternalLinkIcon aria-hidden />
+								{t("actions.openIn", { service: serviceName })}
+							</a>
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent>
 						{t("actions.openIn", { service: serviceName })}

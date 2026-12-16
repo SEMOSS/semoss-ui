@@ -6,18 +6,20 @@ import {
 	type UserSearchResult,
 } from "@semoss/sdk";
 import { useIteratorApi } from "@semoss/sdk/react";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Command,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@semoss/ui/command";
-import { useDebouncedValue } from "@semoss/ui/hooks/use-debounced-value";
-import { Popover, PopoverContent, PopoverTrigger } from "@semoss/ui/popover";
-import { Spinner } from "@semoss/ui/spinner";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+	useDebouncedValue,
+} from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { AccessIdentity } from "./access-identity";
 
@@ -74,7 +76,6 @@ const getPersonKey = (person: AccessPerson): string =>
 const getPersonLabel = (person: AccessPerson): string =>
 	person.name || person.email || person.id;
 
-/** Props for {@link AccessPersonPicker}. */
 export interface AccessPersonPickerProps {
 	/** The people picked so far, in the order they were picked */
 	selected: AccessPerson[];
@@ -233,36 +234,33 @@ export const AccessPersonPicker = ({
 
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<PopoverTrigger
-				render={
-					<Button
-						type="button"
-						variant="outline"
-						role="combobox"
-						aria-label="Find people to add by name or email"
-						aria-expanded={isOpen}
-						aria-controls={listId}
-						aria-invalid={invalid || undefined}
-						aria-describedby={describedBy}
-						disabled={disabled}
-						className={cn(
-							"text-muted-foreground w-full justify-between px-3 font-normal",
-							invalid && "border-destructive",
-						)}
-					/>
-				}
-			>
-				<span className="flex min-w-0 items-center gap-2">
-					<UserPlus className="size-4" aria-hidden />
-					<span className="truncate">
-						Find people to add by name or email
+			<PopoverTrigger asChild>
+				<Button
+					type="button"
+					variant="outline"
+					role="combobox"
+					aria-expanded={isOpen}
+					aria-controls={listId}
+					aria-invalid={invalid || undefined}
+					aria-describedby={describedBy}
+					disabled={disabled}
+					className={cn(
+						"text-muted-foreground w-full justify-between px-3 font-normal",
+						invalid && "border-destructive",
+					)}
+				>
+					<span className="flex min-w-0 items-center gap-2">
+						<UserPlus className="size-4" aria-hidden />
+						<span className="truncate">
+							Find people to add by name or email
+						</span>
 					</span>
-				</span>
-				<ChevronDown className="size-4" aria-hidden />
+					<ChevronDown className="size-4" aria-hidden />
+				</Button>
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
-				className="w-(--anchor-width) min-w-72 p-0"
+				className="w-(--radix-popover-trigger-width) min-w-72 p-0"
 			>
 				<Command shouldFilter={false}>
 					<CommandInput

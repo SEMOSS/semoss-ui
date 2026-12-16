@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { cn } from "@semoss/ui/utils";
+import { cn } from "@semoss/ui/next";
 import { hashString } from "@semoss/utility/text";
 import { ROUTINE_ART } from "./routine-icon-art";
 import { ROUTINE_TEMPLATES } from "./routine-templates";

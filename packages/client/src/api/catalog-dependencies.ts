@@ -1,6 +1,6 @@
 import { Env, get, runPixel } from "@semoss/sdk/react";
 import type { CatalogDependency, CatalogDependencyLink } from "@semoss/shared";
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import {
 	accessSourceSchema,
 	type DependencyDirection,

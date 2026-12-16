@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	getCatalogDependencyGraph,
@@ -152,15 +152,14 @@ export const useOntologyTraversals = (): UseOntologyTraversalsResult => {
 					pendingTraversals.delete(key);
 					return { ...previous, pendingTraversals };
 				});
-				toast.add({
-					type: "error",
-					title: getErrorMessage(
+				toast.error(
+					getErrorMessage(
 						error,
 						direction === "DOWNSTREAM"
 							? "Couldn't read what uses it"
 							: "Couldn't read what it uses",
 					),
-				});
+				);
 			}
 		},
 		[],

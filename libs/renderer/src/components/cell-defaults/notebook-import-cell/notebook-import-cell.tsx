@@ -1,24 +1,26 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: TODO
 import { Columns3 } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DATA_FRAME_TYPES } from "@semoss/sdk";
 import { usePixel } from "@semoss/sdk/react";
 import {
 	EngineSubtypeIcon,
+	MonacoEditor,
 	registerSparqlLanguage,
 	SPARQL_LANGUAGE_ID,
+	SPARQL_THEME_DARK,
+	SPARQL_THEME_LIGHT,
 } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
-import { CodeEditor, type CodeEditorMenuItem } from "@semoss/ui/code-editor";
-import { Input } from "@semoss/ui/input";
 import {
+	Button,
+	Input,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
+} from "@semoss/ui/next";
 import { useBlocks } from "../../../hooks";
 import {
 	ActionMessages,
@@ -30,6 +32,17 @@ import { DatabaseTables } from "./database-tables";
 const EDITOR_LINE_HEIGHT = 20;
 const EDITOR_MIN_LINES = 6;
 const EDITOR_MAX_HEIGHT = 700;
+const NOTEBOOK_SQL_THEME_LIGHT = "notebook-sql-theme-light";
+const NOTEBOOK_SQL_THEME_DARK = "notebook-sql-theme-dark";
+
+const isDarkMode = () =>
+	typeof document !== "undefined" &&
+	document.documentElement.classList.contains("dark");
+
+const getSparqlTheme = () =>
+	isDarkMode() ? SPARQL_THEME_DARK : SPARQL_THEME_LIGHT;
+const getNotebookSqlTheme = () =>
+	isDarkMode() ? NOTEBOOK_SQL_THEME_DARK : NOTEBOOK_SQL_THEME_LIGHT;
 
 export interface NotebookImportCellDef extends CellDef<"query-import"> {
 	widget: "query-import";
@@ -44,9 +57,7 @@ export interface NotebookImportCellDef extends CellDef<"query-import"> {
 export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 	observer((props) => {
 		const editorRef = useRef(null);
-		const [editorHeight, setEditorHeight] = useState(
-			EDITOR_LINE_HEIGHT * EDITOR_MIN_LINES,
-		);
+		const monacoRef = useRef(null);
 
 		const { cell, isExpanded } = props;
 		const { state } = useBlocks();
@@ -140,61 +151,118 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 		);
 
 		const editorLanguage = isSparql ? SPARQL_LANGUAGE_ID : "sql";
+		const editorPlaceholder = isSparql
+			? "# SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 100"
+			: "-- SELECT * FROM ...";
 
-		const resizeEditor = () => {
-			const editor = editorRef.current;
-			if (!editor) return;
-			const minHeight = EDITOR_LINE_HEIGHT * EDITOR_MIN_LINES;
-			setEditorHeight(
-				isExpanded
-					? Math.max(
-							minHeight,
-							Math.min(
-								editor.getContentHeight() + EDITOR_LINE_HEIGHT,
-								EDITOR_MAX_HEIGHT,
-							),
-						)
-					: minHeight,
-			);
-		};
-
-		// biome-ignore lint/suspicious/noExplicitAny: Monaco editor type
-		const handleEditorRef = (editor: any) => {
-			if (!editor) return;
+		// biome-ignore lint/suspicious/noExplicitAny: monaco editor + monaco namespace types
+		const handleEditorMount = (editor: any, monaco: any) => {
 			editorRef.current = editor;
-			editor.onDidContentSizeChange(() => resizeEditor());
-			resizeEditor();
-		};
+			monacoRef.current = monaco;
 
-		useEffect(() => {
-			resizeEditor();
-		}, [isExpanded]);
+			let ignoreResize = false;
+			editor.onDidContentSizeChange(() => {
+				try {
+					if (ignoreResize) return;
+					ignoreResize = true;
+					resizeEditor();
+				} finally {
+					ignoreResize = false;
+				}
+			});
 
-		const editorMenuItems: CodeEditorMenuItem[] = [
-			{
+			editor.addAction({
 				id: "run",
 				label: "Run",
-				keybindings: (monaco) => {
-					if (isSparql) registerSparqlLanguage(monaco);
-					return [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter];
-				},
-				onSelect: (editor) => {
+				keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+				// biome-ignore lint/suspicious/noExplicitAny: monaco editor types
+				run: (editor: any) => {
+					const newValue = editor.getValue();
 					state.dispatch({
 						message: ActionMessages.UPDATE_CELL,
 						payload: {
 							queryId: cell.query.id,
 							cellId: cell.id,
 							path: "parameters.selectQuery",
-							value: editor.getValue(),
+							value: newValue,
 						},
 					});
+
 					state.dispatch({
 						message: ActionMessages.RUN_CELL,
-						payload: { queryId: cell.query.id, cellId: cell.id },
+						payload: {
+							queryId: cell.query.id,
+							cellId: cell.id,
+						},
 					});
 				},
-			},
-		];
+			});
+
+			if (isSparql) {
+				registerSparqlLanguage(monaco);
+				monaco.editor.setTheme(getSparqlTheme());
+			} else {
+				monaco.editor.defineTheme(NOTEBOOK_SQL_THEME_LIGHT, {
+					base: "vs",
+					inherit: true,
+					rules: [],
+					colors: { "editor.background": "#FAFAFA" },
+				});
+				monaco.editor.defineTheme(NOTEBOOK_SQL_THEME_DARK, {
+					base: "vs-dark",
+					inherit: true,
+					rules: [],
+					colors: { "editor.background": "#171717" },
+				});
+				monaco.editor.setTheme(getNotebookSqlTheme());
+			}
+			resizeEditor();
+		};
+
+		useEffect(() => {
+			const root =
+				typeof document !== "undefined"
+					? document.documentElement
+					: null;
+			if (!root) return;
+
+			const applyTheme = () => {
+				const monaco = monacoRef.current;
+				if (!monaco) return;
+				if (isSparql) {
+					monaco.editor.setTheme(getSparqlTheme());
+					return;
+				}
+				monaco.editor.setTheme(getNotebookSqlTheme());
+			};
+
+			applyTheme();
+			const observer = new MutationObserver(applyTheme);
+			observer.observe(root, {
+				attributes: true,
+				attributeFilter: ["class"],
+			});
+
+			return () => observer.disconnect();
+		}, [isSparql]);
+
+		const resizeEditor = () => {
+			if (!editorRef.current) return;
+			const minHeight = EDITOR_LINE_HEIGHT * EDITOR_MIN_LINES;
+			let height = minHeight;
+			if (isExpanded) {
+				const contentHeight =
+					editorRef.current.getContentHeight() + EDITOR_LINE_HEIGHT;
+				height = Math.max(
+					minHeight,
+					Math.min(contentHeight, EDITOR_MAX_HEIGHT),
+				);
+			}
+			editorRef.current.layout({
+				width: editorRef.current.getContainerDomNode().clientWidth,
+				height,
+			});
+		};
 
 		const handleEditorChange = (newValue: string) => {
 			if (cell.isLoading) return;
@@ -256,7 +324,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 																selectedDatabase.name
 															}
 														</span>
-														<span className="text-muted-foreground truncate text-xs">
+														<span className="truncate text-muted-foreground text-xs">
 															{
 																selectedDatabase.id
 															}
@@ -275,7 +343,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 													];
 												return (
 													<SelectItem
-														key={`${cell.id}-${databaseId}`}
+														key={`${i}-${cell.id}-${databaseId}`}
 														value={databaseId}
 													>
 														<div className="flex items-center gap-2">
@@ -295,7 +363,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 																	{db?.name ??
 																		databaseId}
 																</span>
-																<span className="text-muted-foreground truncate text-xs">
+																<span className="truncate text-muted-foreground text-xs">
 																	{databaseId}
 																</span>
 															</div>
@@ -324,28 +392,29 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 						) : null}
 					</div>
 				)}
-				<div className="relative">
+				<div className="relative overflow-hidden rounded-md border bg-[#FAFAFA]">
 					<span
-						className="bg-background/80 text-muted-foreground pointer-events-none absolute top-2 right-3 z-10 rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase select-none"
+						className="pointer-events-none absolute top-2 right-3 z-10 select-none rounded-sm bg-background/80 px-1.5 py-0.5 font-medium font-mono text-[10px] text-muted-foreground uppercase tracking-wider"
 						aria-hidden
 					>
 						{isSparql ? "SPARQL" : "SQL"}
 					</span>
-					<div style={{ height: editorHeight }}>
-						<CodeEditor
+					<Suspense fallback={<>...</>}>
+						<MonacoEditor
 							key={editorLanguage}
-							ref={handleEditorRef}
-							code={cell.parameters.selectQuery}
+							value={cell.parameters.selectQuery}
+							defaultValue={editorPlaceholder}
 							language={editorLanguage}
-							menuItems={editorMenuItems}
 							options={{
-								minimap: { enabled: false },
 								scrollbar: {
 									alwaysConsumeMouseWheel: false,
 									horizontal: "hidden",
 									horizontalScrollbarSize: 0,
 								},
-
+								readOnly: false,
+								minimap: { enabled: false },
+								automaticLayout: true,
+								scrollBeyondLastLine: false,
 								lineHeight: EDITOR_LINE_HEIGHT,
 								fontSize: 14,
 								overviewRulerBorder: false,
@@ -364,22 +433,17 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 								smoothScrolling: true,
 							}}
 							onChange={handleEditorChange}
+							onMount={handleEditorMount}
 						/>
-					</div>
+					</Suspense>
 				</div>
 				{isExpanded && (
-					<div className="bg-muted/30 flex flex-row flex-wrap items-end gap-3 overflow-hidden rounded-md border px-3 py-2">
-						<div className="flex max-w-[170px] min-w-[110px] flex-1 flex-col gap-1">
+					<div className="flex flex-row flex-wrap items-end gap-3 overflow-hidden rounded-md border bg-muted/30 px-3 py-2">
+						<div className="flex min-w-[110px] max-w-[170px] flex-1 flex-col gap-1">
 							<span className="text-muted-foreground text-xs">
 								Frame type
 							</span>
 							<Select
-								items={Object.values(DATA_FRAME_TYPES).map(
-									(frame) => ({
-										value: frame.value,
-										label: frame.display,
-									}),
-								)}
 								disabled={cell.isLoading}
 								value={cell.parameters.frameType}
 								onValueChange={(val) =>
@@ -393,7 +457,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 									{Object.values(DATA_FRAME_TYPES).map(
 										(frame, i) => (
 											<SelectItem
-												key={`${cell.id}-${frame.value}`}
+												key={`${i}-${cell.id}-${frame.value}`}
 												value={frame.value}
 											>
 												{frame.display}
@@ -403,7 +467,7 @@ export const NotebookImportCell: CellComponent<NotebookImportCellDef> =
 								</SelectContent>
 							</Select>
 						</div>
-						<div className="flex max-w-[170px] min-w-[140px] flex-1 flex-col gap-1 overflow-hidden">
+						<div className="flex min-w-[140px] max-w-[170px] flex-1 flex-col gap-1 overflow-hidden">
 							<span className="text-muted-foreground text-xs">
 								Variable name
 							</span>

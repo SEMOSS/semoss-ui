@@ -1,14 +1,6 @@
 import { ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-	Alert,
-	AlertAction,
-	AlertDescription,
-	AlertTitle,
-} from "@semoss/ui/alert";
-import { Button } from "@semoss/ui/button";
-import { useIsMobile } from "@semoss/ui/hooks/use-mobile";
-import { P } from "@semoss/ui/typography";
+import { Alert, Button, P, useIsMobile } from "@semoss/ui/next";
 import type { AgentConfiguration } from "@/features/agents/types/agent";
 import { getEditorSendId } from "@/features/room-email/room-email-tools";
 import { useToolWorkbench } from "@/features/tools/tool-workbench.context";
@@ -49,83 +41,87 @@ export function RoomRunStatus({
 
 	return (
 		<>
-			{/* the board's card alerts, in the composer's 20px gutter like the approvals below */}
 			{showError && (
-				<div className="shrink-0 px-5 py-2">
-					<Alert variant="destructive">
-						<TriangleAlert aria-hidden="true" />
-						<AlertTitle>
+				<Alert
+					variant="destructive"
+					className="flex shrink-0 items-start gap-3 rounded-none border-0 border-t bg-destructive/5 px-5 py-3"
+				>
+					<TriangleAlert
+						aria-hidden="true"
+						className="mt-0.5 size-4 shrink-0 text-destructive"
+					/>
+					<div className="min-w-0 flex-1">
+						<P className="font-medium text-foreground text-sm">
 							{agent.name} could not finish this turn
-						</AlertTitle>
-						<AlertDescription>
-							<P>{summary}</P>
-							<P>
-								You can keep chatting here or close this
-								message.
-							</P>
-							{summary !== turnError && (
-								<details className="mt-1 text-xs">
-									<summary className="cursor-pointer">
-										Details
-									</summary>
-									<pre className="mt-1 max-h-32 overflow-auto break-all whitespace-pre-wrap">
-										{turnError}
-									</pre>
-								</details>
-							)}
-							{onNewConversation && (
-								<Button
-									type="button"
-									size="sm"
-									variant="secondary"
-									className="mt-2"
-									onClick={onNewConversation}
-								>
-									New conversation
-								</Button>
-							)}
-						</AlertDescription>
-						<AlertAction>
-							<Button
-								type="button"
-								size="icon-sm"
-								variant="ghost"
-								aria-label="Dismiss error"
-								onClick={() => setDismissed(turnError)}
-							>
-								<X aria-hidden="true" />
-							</Button>
-						</AlertAction>
-					</Alert>
-				</div>
+						</P>
+						<P className="text-muted-foreground text-sm">
+							{summary}
+						</P>
+						<P className="text-muted-foreground text-sm">
+							You can keep chatting here or close this message.
+						</P>
+						{summary !== turnError && (
+							<details className="mt-1 text-muted-foreground text-xs">
+								<summary className="cursor-pointer">
+									Details
+								</summary>
+								<pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all">
+									{turnError}
+								</pre>
+							</details>
+						)}
+					</div>
+					{onNewConversation && (
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={onNewConversation}
+						>
+							New conversation
+						</Button>
+					)}
+					<Button
+						type="button"
+						size="icon-sm"
+						variant="ghost"
+						aria-label="Dismiss error"
+						onClick={() => setDismissed(turnError)}
+					>
+						<X aria-hidden="true" className="size-4" />
+					</Button>
+				</Alert>
 			)}
 			{transportError && !turnError && (
-				<div className="shrink-0 px-5 py-2">
-					<Alert variant="warning" role="status">
-						<TriangleAlert aria-hidden="true" />
-						<AlertTitle>Trouble reaching the server</AlertTitle>
-						<AlertDescription>
+				<output className="flex shrink-0 items-start gap-3 border-t bg-warning/5 px-5 py-3">
+					<TriangleAlert
+						aria-hidden="true"
+						className="mt-0.5 size-4 shrink-0 text-warning"
+					/>
+					<div className="min-w-0 flex-1">
+						<P className="font-medium text-base">
+							Trouble reaching the server
+						</P>
+						<P className="text-base text-muted-foreground">
 							Reconnect to check the run's latest state.{" "}
 							{transportError.message}
-						</AlertDescription>
-						{onReconnect && (
-							<AlertAction>
-								<Button
-									type="button"
-									size="sm"
-									variant="secondary"
-									onClick={() => void onReconnect()}
-								>
-									Reconnect
-								</Button>
-							</AlertAction>
-						)}
-					</Alert>
-				</div>
+						</P>
+					</div>
+					{onReconnect && (
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => void onReconnect()}
+						>
+							Reconnect
+						</Button>
+					)}
+				</output>
 			)}
 			{pendingApprovals.length > 0 && (
 				<section
-					className="flex max-h-48 shrink-0 flex-col gap-2 overflow-y-auto px-5 py-2"
+					className="max-h-40 shrink-0 divide-y overflow-y-auto border-t bg-warning/5"
 					aria-label="Tools awaiting your approval"
 				>
 					{pendingApprovals.map((approval) => {
@@ -140,84 +136,80 @@ export function RoomRunStatus({
 							!editorSendId;
 						const isDisabled = !tool || approval.isDeciding;
 						return (
-							<Alert
+							<div
 								key={approval.actionId ?? approval.toolId}
-								variant="warning"
-								// one alert per tool; the section names them together
-								role="group"
-								className="has-data-[slot=alert-action]:pe-3 sm:has-data-[slot=alert-action]:pe-56"
+								className="flex items-center gap-2 px-5 py-2"
 							>
-								<ShieldCheck aria-hidden="true" />
-								<AlertTitle
-									className="truncate"
+								<ShieldCheck
+									aria-hidden="true"
+									className="size-4 shrink-0 text-warning"
+								/>
+								<P
+									className="min-w-0 flex-1 truncate text-sm"
 									title={approval.task}
 								>
-									{approval.requiresResponse
-										? `${approval.ownerName ?? agent.name} needs your input`
-										: approval.ownerName
-											? `${approval.ownerName}: ${title}`
-											: title}
-								</AlertTitle>
-								{approval.task && (
-									<AlertDescription className="truncate">
-										{approval.task}
-									</AlertDescription>
-								)}
-								<AlertAction className="static col-span-2 mt-1 flex items-center gap-2 sm:absolute sm:top-2.5 sm:right-3 sm:col-auto sm:mt-0">
-									{/* the board's actions: an email or a tool UI is reviewed on the secondary button; a plain call offers Review, Deny and Approve */}
-									<Button
-										type="button"
-										size="sm"
-										variant={
-											canDecideHere
-												? "ghost"
-												: "secondary"
-										}
-										disabled={isDisabled}
-										onClick={() =>
-											isMobile &&
-											!reviewInWorkbench &&
-											!editorSendId
-												? openInline(approval.toolId)
-												: openWorkbench(approval.toolId)
-										}
-									>
+									<span className="font-medium">
 										{approval.requiresResponse
-											? "Answer"
-											: "Review"}
-									</Button>
-									{canDecideHere && (
-										<>
-											<Button
-												type="button"
-												size="sm"
-												variant="secondary"
-												disabled={isDisabled}
-												onClick={() =>
-													void onRejectTool(approval)
-												}
-											>
-												Deny
-											</Button>
-											<Button
-												type="button"
-												size="sm"
-												disabled={isDisabled}
-												onClick={() =>
-													void onApproveTool(
-														approval,
-														approval.arguments,
-													)
-												}
-											>
-												{approval.isDeciding
-													? "Saving\u2026"
-													: "Approve"}
-											</Button>
-										</>
+											? `${approval.ownerName ?? agent.name} needs your input`
+											: approval.ownerName
+												? `${approval.ownerName}: ${title}`
+												: title}
+									</span>
+									{approval.task && (
+										<span className="text-muted-foreground">
+											{" \u00b7 "}
+											{approval.task}
+										</span>
 									)}
-								</AlertAction>
-							</Alert>
+								</P>
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									disabled={isDisabled}
+									onClick={() =>
+										isMobile &&
+										!reviewInWorkbench &&
+										!editorSendId
+											? openInline(approval.toolId)
+											: openWorkbench(approval.toolId)
+									}
+								>
+									{approval.requiresResponse
+										? "Answer"
+										: "Review"}
+								</Button>
+								{canDecideHere && (
+									<>
+										<Button
+											type="button"
+											size="sm"
+											variant="outline"
+											disabled={isDisabled}
+											onClick={() =>
+												void onRejectTool(approval)
+											}
+										>
+											Deny
+										</Button>
+										<Button
+											type="button"
+											size="sm"
+											disabled={isDisabled}
+											onClick={() =>
+												void onApproveTool(
+													approval,
+													approval.arguments,
+												)
+											}
+										>
+											{approval.isDeciding
+												? "Saving\u2026"
+												: "Approve"}
+										</Button>
+									</>
+								)}
+							</div>
 						);
 					})}
 				</section>

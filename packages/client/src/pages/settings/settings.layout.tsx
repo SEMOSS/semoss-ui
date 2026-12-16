@@ -8,7 +8,7 @@ import {
 	useParams,
 } from "react-router";
 import { useSession } from "@semoss/sdk/react";
-import { usePlatformTheme } from "@semoss/shared";
+import { EntityHeader } from "@semoss/shared";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -16,15 +16,14 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "@semoss/ui/breadcrumb";
-import { Button } from "@semoss/ui/button";
-import { Label } from "@semoss/ui/label";
-import { Switch } from "@semoss/ui/switch";
-import { H2, P } from "@semoss/ui/typography";
+	Button,
+	P,
+} from "@semoss/ui/next";
 import { PrivacyPreferenceCenterModal } from "@/components/cookies/privacy-preference-center-modal";
 import { SettingsContext } from "@/contexts/settings-context";
 import { TeamHeader } from "@/features/team-details/team-header";
 import { CUSTOM_TEAM_TYPE } from "@/features/team-type/team-type";
+import { usePlatformTheme } from "@/hooks/use-platform-theme";
 import {
 	ADMIN_MODE_STORAGE_KEY,
 	getStoredAdminMode,
@@ -34,13 +33,16 @@ import { NavbarLeft } from "../../components/shared/navbar-left";
 import { SETTINGS_ROUTES } from "./settings.constants";
 
 /**
- * The Settings pages' frame: the breadcrumbs, the page or team header (per the board, a title
- * row with the `H2` and, on the right, the ghost Privacy Center button and the Admin `Switch`,
- * then a 14px muted description up to 976px wide). Supplies
+ * The Settings pages' frame: the breadcrumbs, the page or team header with the
+ * Privacy Center and admin mode toggle, and the page's description. Supplies
  * admin mode to the pages through the `SettingsContext`.
  */
 export const SettingsLayout = () => {
-	const { html, cookies } = usePlatformTheme<"client">();
+	const {
+		cookiePolicyOrderReact,
+		cookiePoliciesReact,
+		cookiePolicyModalBodyReact,
+	} = usePlatformTheme();
 	const isAdmin = useSession((state) => state.user?.isAdmin === true);
 	const { id, type } = useParams();
 	const { pathname } = useLocation();
@@ -70,7 +72,9 @@ export const SettingsLayout = () => {
 	}, [pathname]);
 	const isSettingsIndexRoute = matchedRoute?.path === "";
 	const hasPrivacyCenterThemeContent =
-		cookies.policies.length > 0 || html.cookieModalBody.trim().length > 0;
+		(cookiePolicyOrderReact.length > 0 &&
+			Object.keys(cookiePoliciesReact).length > 0) ||
+		cookiePolicyModalBodyReact.trim().length > 0;
 	const showPrivacyCenter =
 		isSettingsIndexRoute && hasPrivacyCenterThemeContent;
 
@@ -137,19 +141,17 @@ export const SettingsLayout = () => {
 					adminMode: adminMode,
 				}}
 			>
-				<div className="flex flex-1 flex-col gap-2 pb-8">
+				<div className="flex flex-col gap-2 pb-8">
 					<div className="flex flex-col gap-2">
-						{matchedRoute.path && !matchedRoute.ownBreadcrumb && (
+						{matchedRoute.path && (
 							<NavbarLeft>
 								<Breadcrumb>
 									<BreadcrumbList>
 										<BreadcrumbItem>
-											<BreadcrumbLink
-												render={
-													<RouterLink to="/settings" />
-												}
-											>
-												Settings
+											<BreadcrumbLink asChild>
+												<RouterLink to="/settings">
+													Settings
+												</RouterLink>
 											</BreadcrumbLink>
 										</BreadcrumbItem>
 										{routeHistory.map((link, idx) => {
@@ -194,7 +196,7 @@ export const SettingsLayout = () => {
 												);
 
 											return (
-												<Fragment key={link}>
+												<Fragment key={idx + link}>
 													<BreadcrumbSeparator />
 													<BreadcrumbItem>
 														{isLastItem ? (
@@ -203,13 +205,13 @@ export const SettingsLayout = () => {
 															</BreadcrumbPage>
 														) : (
 															<BreadcrumbLink
-																render={
-																	<RouterLink
-																		to={to}
-																	/>
-																}
+																asChild
 															>
-																{label}
+																<RouterLink
+																	to={to}
+																>
+																	{label}
+																</RouterLink>
 															</BreadcrumbLink>
 														)}
 													</BreadcrumbItem>
@@ -239,21 +241,23 @@ export const SettingsLayout = () => {
 											</Button>
 										)}
 										{isAdmin && (
-											<Label htmlFor="settings-admin-switch">
-												<ShieldCheck
-													className="size-4"
-													aria-hidden="true"
-												/>
-												Admin
-												<Switch
-													id="settings-admin-switch"
-													checked={adminMode}
-													onCheckedChange={
-														setAdminMode
-													}
-													data-testid="settingsLayout-admin-switch"
-												/>
-											</Label>
+											<Button
+												variant="outline"
+												size="sm"
+												className={`h-8 rounded-full px-3 ${
+													adminMode
+														? "border-green-700/30 bg-green-700/10 text-green-800 hover:bg-green-700/20"
+														: "border-border bg-muted text-foreground hover:bg-muted/80"
+												}`}
+												onClick={() =>
+													setAdminMode(!adminMode)
+												}
+											>
+												<ShieldCheck className="size-4" />
+												{adminMode
+													? "Admin On"
+													: "Admin Off"}
+											</Button>
 										)}
 									</>
 								);
@@ -277,22 +281,16 @@ export const SettingsLayout = () => {
 								}
 
 								return (
-									<header className="flex flex-col gap-2">
-										<div className="flex flex-wrap items-center justify-between gap-3">
-											<H2>{fallbackTitle || ""}</H2>
-											<div className="flex items-center gap-2">
-												{headerActions}
-											</div>
-										</div>
-										{descriptionText ? (
-											<P className="text-muted-foreground max-w-244">
-												{descriptionText}
-											</P>
-										) : null}
-									</header>
+									<EntityHeader
+										name={fallbackTitle || ""}
+										actions={headerActions}
+									/>
 								);
 							})()}
 						</div>
+						{isTeamDetail ? null : (
+							<P className="mt-2">{descriptionText}</P>
+						)}
 					</div>
 					<Outlet />
 

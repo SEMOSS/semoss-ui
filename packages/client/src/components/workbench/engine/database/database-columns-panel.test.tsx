@@ -53,6 +53,7 @@ function renderColumnsPanel() {
 	if (!ColumnsPanel) {
 		throw new Error("The columns panel must have content");
 	}
+	// biome-ignore lint/correctness/useUniqueElementIds: This identifies a workbench panel, not a DOM element.
 	return render(<ColumnsPanel id="columns" />);
 }
 
@@ -85,16 +86,14 @@ describe("database table interactions", () => {
 		expect(customers).toHaveAccessibleName(/CUSTOMERS/);
 	});
 
-	test("right-clicking a table opens actions without toggling its columns", async () => {
+	test("right-clicking a table opens actions without toggling its columns", () => {
 		renderColumnsPanel();
 		const customers = screen.getByTestId(
 			"database-columns--table-header-CUSTOMERS",
 		);
 
 		fireEvent.contextMenu(customers);
-		expect(
-			await screen.findByRole("menuitem", { name: "columns.upload" }),
-		).toBeVisible();
+		expect(screen.getByRole("menuitem", { name: "Upload" })).toBeVisible();
 		expect(screen.getByRole("menuitem", { name: "Query" })).toBeVisible();
 		expect(screen.getByRole("menuitem", { name: "Modify" })).toBeVisible();
 		expect(screen.getByText("CUSTOMER_ID")).toBeVisible();
@@ -103,15 +102,13 @@ describe("database table interactions", () => {
 
 	test.each(["OWNER", "EDIT"] as const)(
 		"%s can open upload for the selected table",
-		async (permission) => {
+		(permission) => {
 			engine.permission = permission;
 			renderColumnsPanel();
 			fireEvent.contextMenu(
 				screen.getByTestId("database-columns--table-header-ORDERS"),
 			);
-			fireEvent.click(
-				await screen.findByRole("menuitem", { name: "columns.upload" }),
-			);
+			fireEvent.click(screen.getByRole("menuitem", { name: "Upload" }));
 
 			expect(uploadFile).toHaveBeenLastCalledWith(
 				expect.objectContaining({
@@ -149,19 +146,15 @@ describe("database table interactions", () => {
 		},
 	);
 
-	test("read-only users can access queries without upload or mutation actions", async () => {
+	test("read-only users can access queries without upload or mutation actions", () => {
 		engine.permission = "READ_ONLY";
 		renderColumnsPanel();
 		fireEvent.contextMenu(
 			screen.getByTestId("database-columns--table-header-CUSTOMERS"),
 		);
 
-		expect(
-			await screen.findByRole("menuitem", { name: "Query" }),
-		).toBeVisible();
-		expect(
-			screen.queryByRole("menuitem", { name: "columns.upload" }),
-		).toBeNull();
+		expect(screen.getByRole("menuitem", { name: "Query" })).toBeVisible();
+		expect(screen.queryByRole("menuitem", { name: "Upload" })).toBeNull();
 		expect(screen.queryByRole("menuitem", { name: "Modify" })).toBeNull();
 	});
 
@@ -171,9 +164,7 @@ describe("database table interactions", () => {
 		fireEvent.contextMenu(
 			screen.getByTestId("database-columns--table-header-CUSTOMERS"),
 		);
-		expect(
-			screen.queryByRole("menuitem", { name: "columns.upload" }),
-		).toBeNull();
+		expect(screen.queryByRole("menuitem", { name: "Upload" })).toBeNull();
 		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Query" }), {
 			key: "ArrowRight",
 		});
@@ -186,7 +177,7 @@ describe("database table interactions", () => {
 describe("new table from a file", () => {
 	test.each(["OWNER", "EDIT"] as const)(
 		"%s opens upload on a new table from the toolbar",
-		async (permission) => {
+		(permission) => {
 			engine.permission = permission;
 			renderColumnsPanel();
 			fireEvent.click(

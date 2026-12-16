@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "@semoss/ui/toast";
+import { toast } from "@semoss/ui/next";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
 import { dateLabel } from "@/features/collaboration/date-label";
 import type { Topic } from "@/features/collaboration/state/collaboration.types";
@@ -127,11 +127,13 @@ export function ChatSource({ topic, view }: ChatSourceProps) {
 					: `Removed "${titleOf(room)}" from this topic.`,
 			);
 		} catch (cause) {
-			toast.add({
-				type: "error",
-				title: `Could not ${isChecked ? "add" : "remove"} "${titleOf(room)}".`,
-				description: cause instanceof Error ? cause.message : undefined,
-			});
+			toast.error(
+				`Could not ${isChecked ? "add" : "remove"} "${titleOf(room)}".`,
+				{
+					description:
+						cause instanceof Error ? cause.message : undefined,
+				},
+			);
 		} finally {
 			setSaving(false);
 		}

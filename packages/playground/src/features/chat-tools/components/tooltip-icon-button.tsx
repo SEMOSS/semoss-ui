@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 
 /** Props for {@link TooltipIconButton}. */
 interface TooltipIconButtonProps {
@@ -28,23 +32,21 @@ export const TooltipIconButton = ({
 	onClick,
 	disabled,
 }: TooltipIconButtonProps) => (
-	<Tooltip>
-		<TooltipTrigger
-			render={
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					className="shrink-0"
-					aria-label={label}
-					disabled={disabled}
-					onClick={onClick}
-				/>
-			}
-		>
-			{icon}
+	<Tooltip disableHoverableContent={false}>
+		<TooltipTrigger asChild>
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon-sm"
+				className="shrink-0"
+				aria-label={label}
+				disabled={disabled}
+				onClick={onClick}
+			>
+				{icon}
+			</Button>
 		</TooltipTrigger>
-		<TooltipContent className="max-w-64 text-xs text-wrap">
+		<TooltipContent className="max-w-64 text-wrap text-xs">
 			{tooltip}
 		</TooltipContent>
 	</Tooltip>

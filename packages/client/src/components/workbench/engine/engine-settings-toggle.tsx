@@ -1,7 +1,11 @@
 import { SettingsIcon } from "lucide-react";
-import { Button } from "@semoss/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { cn } from "@semoss/ui/utils";
+import {
+	Button,
+	cn,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { useWorkbench, WORKBENCH_STYLES } from "@semoss/workbench";
 import { WORKBENCH_COMPONENTS } from "@/stores/workbench";
 
@@ -26,32 +30,30 @@ export const EngineSettingsToggle: React.FC = () => {
 	);
 
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Settings"
-						data-testid="workbench-settings-toggle"
-						onClick={() => {
-							if (existingId && isShowing) {
-								actions.closePanel(existingId);
-								return;
-							}
+		<Tooltip disableHoverableContent={false}>
+			<TooltipTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Settings"
+					data-testid="workbench-settings-toggle"
+					onClick={() => {
+						if (existingId && isShowing) {
+							actions.closePanel(existingId);
+							return;
+						}
 
-							actions.selectPanel(settingsType);
-						}}
-						className={cn(
-							WORKBENCH_STYLES.chromeButton,
-							isShowing
-								? WORKBENCH_STYLES.chromeButtonActive
-								: WORKBENCH_STYLES.chromeButtonInactive,
-						)}
-					/>
-				}
-			>
-				<SettingsIcon className={WORKBENCH_STYLES.chromeIcon} />
+						actions.selectPanel(settingsType);
+					}}
+					className={cn(
+						WORKBENCH_STYLES.chromeButton,
+						isShowing
+							? WORKBENCH_STYLES.chromeButtonActive
+							: WORKBENCH_STYLES.chromeButtonInactive,
+					)}
+				>
+					<SettingsIcon className={WORKBENCH_STYLES.chromeIcon} />
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent side="right">Settings</TooltipContent>
 		</Tooltip>

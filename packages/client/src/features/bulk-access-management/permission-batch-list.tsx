@@ -5,31 +5,30 @@ import {
 	type ModelUsageLimitSource,
 	OWNERS_ONLY_LIMIT_REASON,
 } from "@semoss/shared";
-import { Badge } from "@semoss/ui/badge";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
 import {
+	Badge,
+	Button,
+	Checkbox,
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
-} from "@semoss/ui/input-group";
-import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@semoss/ui/select";
-import {
 	Table,
 	TableBody,
 	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
+	ToggleGroup,
+	ToggleGroupItem,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@semoss/ui/next";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import { TablePagination } from "@/components/ui/table-pagination/table-pagination";
 import { GROUP_ACCESS_LEVELS } from "@/features/group-access/group-access-levels";
@@ -230,9 +229,10 @@ export const PermissionBatchList = ({
 					/>
 				</InputGroup>
 				<ToggleGroup
+					type="single"
 					variant="outline"
-					value={[filter]}
-					onValueChange={([value]) => {
+					value={filter}
+					onValueChange={(value) => {
 						if (value === "ALL" || value === "CHANGES") {
 							setFilter(value);
 							setPage(0);
@@ -248,8 +248,8 @@ export const PermissionBatchList = ({
 			</div>
 
 			{canSelect && selectedEntries.length > 0 ? (
-				<div className="border-edge bg-secondary flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2">
-					<span className="text-sm font-medium">
+				<div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+					<span className="font-medium text-sm">
 						{selectedEntries.length === 1
 							? "1 selected"
 							: `${selectedEntries.length.toLocaleString()} selected`}
@@ -275,16 +275,19 @@ export const PermissionBatchList = ({
 				</div>
 			) : null}
 
-			<div className="bg-card border-edge grow overflow-x-auto rounded-3xl border shadow-xs">
-				<Table>
+			<div className="grow overflow-x-auto rounded-xl border border-border bg-background">
+				<Table className="bg-background">
 					<TableHeader>
 						<TableRow>
 							{canSelect ? (
 								<TableHead className="w-10 pl-4">
 									<Checkbox
-										checked={isAllSelected}
-										indeterminate={
-											!isAllSelected && isSomeSelected
+										checked={
+											isAllSelected
+												? true
+												: isSomeSelected
+													? "indeterminate"
+													: false
 										}
 										disabled={selectable.length === 0}
 										onCheckedChange={toggleAll}
@@ -322,7 +325,7 @@ export const PermissionBatchList = ({
 									return (
 										<TableRow
 											key={entry.key}
-											className="bg-secondary"
+											className="bg-muted/30"
 										>
 											{canSelect ? <TableCell /> : null}
 											<TableCell
@@ -411,23 +414,23 @@ export const PermissionBatchList = ({
 														</Badge>
 														<Tooltip>
 															<TooltipTrigger
-																render={
-																	<Button
-																		variant="ghost"
-																		size="icon-sm"
-																		aria-label={`Undo the change for ${name}`}
-																		onClick={() =>
-																			onRestoreModelLimit?.(
-																				entry,
-																			)
-																		}
-																	/>
-																}
+																asChild
 															>
-																<Undo2
-																	className="size-4"
-																	aria-hidden
-																/>
+																<Button
+																	variant="ghost"
+																	size="icon-sm"
+																	aria-label={`Undo the change for ${name}`}
+																	onClick={() =>
+																		onRestoreModelLimit?.(
+																			entry,
+																		)
+																	}
+																>
+																	<Undo2
+																		className="size-4"
+																		aria-hidden
+																	/>
+																</Button>
 															</TooltipTrigger>
 															<TooltipContent>
 																Undo
@@ -444,7 +447,7 @@ export const PermissionBatchList = ({
 							<TableRow>
 								<TableCell
 									colSpan={columnCount}
-									className="text-muted-foreground py-6 text-center"
+									className="py-6 text-center text-muted-foreground"
 								>
 									{entries.length === 0
 										? "No one has access yet"
@@ -548,7 +551,6 @@ export const PermissionBatchList = ({
 											{entry.staged && canEdit ? (
 												<Select
 													value={entry.staged.level}
-													items={levels}
 													onValueChange={(value) => {
 														const level =
 															levels.find(
@@ -577,7 +579,12 @@ export const PermissionBatchList = ({
 														className="w-36"
 														aria-label={`Access for ${label}`}
 													>
-														<SelectValue />
+														<SelectValue>
+															{getLevelLabel(
+																entry.staged
+																	.level,
+															)}
+														</SelectValue>
 													</SelectTrigger>
 													<SelectContent>
 														{levels.map(
@@ -669,38 +676,38 @@ export const PermissionBatchList = ({
 													canEdit ? (
 														<Tooltip>
 															<TooltipTrigger
-																render={
-																	<Button
-																		variant="ghost"
-																		size="icon-sm"
-																		aria-label={`Remove access for ${label}`}
-																		// stays focusable, so its tooltip can say why
-																		aria-disabled={
-																			removeBlockReason !==
-																			null
-																		}
-																		className={
-																			removeBlockReason
-																				? "cursor-not-allowed opacity-50"
-																				: undefined
-																		}
-																		onClick={() => {
-																			if (
-																				removeBlockReason ===
-																				null
-																			) {
-																				onRemove(
-																					entry,
-																				);
-																			}
-																		}}
-																	/>
-																}
+																asChild
 															>
-																<Trash2
-																	className="size-4"
-																	aria-hidden
-																/>
+																<Button
+																	variant="ghost"
+																	size="icon-sm"
+																	aria-label={`Remove access for ${label}`}
+																	// stays focusable, so its tooltip can say why
+																	aria-disabled={
+																		removeBlockReason !==
+																		null
+																	}
+																	className={
+																		removeBlockReason
+																			? "cursor-not-allowed opacity-50"
+																			: undefined
+																	}
+																	onClick={() => {
+																		if (
+																			removeBlockReason ===
+																			null
+																		) {
+																			onRemove(
+																				entry,
+																			);
+																		}
+																	}}
+																>
+																	<Trash2
+																		className="size-4"
+																		aria-hidden
+																	/>
+																</Button>
 															</TooltipTrigger>
 															<TooltipContent>
 																{removeBlockReason ??
@@ -710,24 +717,22 @@ export const PermissionBatchList = ({
 													) : null
 												) : (
 													<Tooltip>
-														<TooltipTrigger
-															render={
-																<Button
-																	variant="ghost"
-																	size="icon-sm"
-																	aria-label={`Undo the change for ${label}`}
-																	onClick={() =>
-																		onRestore(
-																			entry,
-																		)
-																	}
+														<TooltipTrigger asChild>
+															<Button
+																variant="ghost"
+																size="icon-sm"
+																aria-label={`Undo the change for ${label}`}
+																onClick={() =>
+																	onRestore(
+																		entry,
+																	)
+																}
+															>
+																<Undo2
+																	className="size-4"
+																	aria-hidden
 																/>
-															}
-														>
-															<Undo2
-																className="size-4"
-																aria-hidden
-															/>
+															</Button>
 														</TooltipTrigger>
 														<TooltipContent>
 															Undo

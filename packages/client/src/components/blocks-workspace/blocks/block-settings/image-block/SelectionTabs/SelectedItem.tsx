@@ -1,8 +1,7 @@
 import { Info, Trash2 } from "lucide-react";
-import { Button } from "@semoss/ui/button";
+import { Button } from "@semoss/ui/next";
 
-/** Shows the image file currently chosen for the block. */
-export const SelectedItem = ({ file, setData }) => {
+const SelectedItem = ({ file, setData }) => {
 	return file ? (
 		<div>
 			<div className="flex items-center gap-2">
@@ -16,13 +15,15 @@ export const SelectedItem = ({ file, setData }) => {
 						setData("src", "");
 					}}
 				>
-					<Trash2 className="text-destructive size-4" />
+					<Trash2 className="size-4 text-destructive" />
 				</Button>
 			</div>
-			<p className="text-muted-foreground mt-0 flex items-center gap-1 text-xs">
+			<p className="mt-0 flex items-center gap-1 text-muted-foreground text-xs">
 				<Info className="size-4" />
 				Delete current file to upload a new one.
 			</p>
 		</div>
 	) : null;
 };
+
+export default SelectedItem;

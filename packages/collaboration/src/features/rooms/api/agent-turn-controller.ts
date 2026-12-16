@@ -35,7 +35,6 @@ import {
 } from "./agent-run-api";
 import { uploadRoomFiles } from "./upload-room-files";
 
-/** What a turn controller needs to run turns for one room. */
 export interface AgentTurnConfig {
 	insightId: string;
 	/** Parent insight scope when multiple views bind separate insights to one room. */
@@ -47,7 +46,6 @@ export interface AgentTurnConfig {
 	maxReflections?: number;
 }
 
-/** The state of the current turn, read by the composer and the thread. */
 export interface AgentTurnSnapshot {
 	messages: ConversationMessage[];
 	toolStates: ConversationToolStates;

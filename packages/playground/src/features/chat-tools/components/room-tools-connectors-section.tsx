@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import { useTranslation } from "@semoss/i18n";
-import { Button } from "@semoss/ui/button";
+import { Button } from "@semoss/ui/next";
 import { ConnectorServiceIcon } from "@/features/connectors/components/connector-service-icon";
 import type { ConnectorProviderId } from "@/features/connectors/connector.catalog";
 import { signInToProvider } from "@/features/connectors/connector-sign-in";
@@ -110,7 +110,7 @@ export const RoomToolsConnectorsSection = observer(
 			>
 				{notices.length > 0 && toolbox.status !== "error" ? (
 					// styled as the chat input's sign in notice
-					<ul className="divide-warning/30 border-warning/30 bg-warning/10 flex flex-col divide-y overflow-hidden rounded-md border">
+					<ul className="flex flex-col divide-y divide-warning/30 overflow-hidden rounded-md border border-warning/30 bg-warning/10">
 						{notices.map((notice) => (
 							<li
 								key={`${notice.issue}-${notice.providerId}`}
@@ -119,12 +119,12 @@ export const RoomToolsConnectorsSection = observer(
 								{notice.issue === "signIn" ? (
 									<LogInIcon
 										aria-hidden
-										className="text-warning size-4 shrink-0"
+										className="size-4 shrink-0 text-warning"
 									/>
 								) : (
 									<ShieldAlertIcon
 										aria-hidden
-										className="text-warning size-4 shrink-0"
+										className="size-4 shrink-0 text-warning"
 									/>
 								)}
 								<span className="min-w-0 flex-1 text-sm">
@@ -192,7 +192,7 @@ export const RoomToolsConnectorsSection = observer(
 							icon={
 								<WrenchIcon
 									aria-hidden
-									className="text-muted-foreground size-4 shrink-0"
+									className="size-4 shrink-0 text-muted-foreground"
 								/>
 							}
 							count={otherTools.length}

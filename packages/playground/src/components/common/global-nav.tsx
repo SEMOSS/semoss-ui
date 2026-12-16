@@ -1,13 +1,17 @@
 import {
 	Bot,
+	ChevronRightIcon,
+	DownloadIcon,
 	ExternalLinkIcon,
 	HelpCircle,
+	MoreVertical,
 	Search,
 	SquarePenIcon,
 	StarIcon,
+	TrashIcon,
 } from "lucide-react";
 import { observer } from "mobx-react-lite";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	Link,
 	matchPath,
@@ -17,17 +21,20 @@ import {
 } from "react-router";
 import { useTranslation } from "@semoss/i18n";
 import { useSessionIteratorPixel } from "@semoss/sdk/react";
-import { LayoutAppBrand } from "@semoss/shared";
-import { Button } from "@semoss/ui/button";
 import {
+	Button,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { useCacheState } from "@semoss/ui/hooks/use-cache-state";
-import { useInfiniteScroll } from "@semoss/ui/hooks/use-infinite-scroll";
-import { Sheet, SheetContent, SheetTitle } from "@semoss/ui/sheet";
-import {
+	cn,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+	Muted,
+	ScrollArea,
+	Separator,
+	Sidebar,
 	SidebarContent,
 	SidebarFooter,
 	SidebarGroup,
@@ -37,17 +44,18 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	SidebarPinButton,
-	SidebarProvider,
-	Sidebar as SidebarRoot,
-} from "@semoss/ui/sidebar";
-import { Spinner } from "@semoss/ui/spinner";
-import { toast } from "@semoss/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@semoss/ui/tooltip";
-import { Muted } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	Spinner,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+	useCacheState,
+	useInfiniteScroll,
+	useSidebar,
+} from "@semoss/ui/next";
 import { parseTimestampWithUtcDefault } from "@semoss/utility/date";
-import { useNavigationBrand } from "@/features/navigation/use-navigation-brand";
+import { MobileNavigationClose } from "@/features/navigation/mobile-navigation-close";
+import { NavigationToggle } from "@/features/navigation/navigation-toggle";
 import { DownloadConversationDialog } from "@/features/room-actions/download-conversation-dialog";
 import {
 	renameRoom,
@@ -61,20 +69,18 @@ import {
 	type RoomListHeading,
 	type RoomListItem,
 } from "@/features/room-list/room-list";
-import { RoomListRow } from "@/features/room-list/room-list-row";
 import {
 	ROOM_LIST_ACTION_CLASS,
 	RoomListViewMenu,
 } from "@/features/room-list/room-list-view-menu";
 import { useRoomListView } from "@/features/room-list/use-room-list-view";
+import { RoomName } from "@/features/room-name/room-name";
 import { RoomSearchDialog } from "@/features/room-search/room-search-dialog";
 import { useChat } from "@/hooks/use-chat";
 import { useRoot } from "@/hooks/use-root";
+import { AppLogo } from "./app-logo";
 import { GlobalNavItem } from "./global-nav-item";
 import { NavUser } from "./nav-user";
-
-/** The drawer is 288px wide, set on its provider. */
-const DRAWER_STYLE = { "--sidebar-width": "18rem" } as CSSProperties;
 
 /** Whether the shortcut keys read ⌘ (Apple) or Ctrl. */
 const isApplePlatform =
@@ -92,906 +98,936 @@ try {
 	isIframed = true;
 }
 
-/** Props for {@link GlobalNav}. */
-export interface GlobalNavProps {
-	/** Whether the drawer is pinned beside the page. */
-	pinned: boolean;
-	/** Whether the overlay drawer is open; ignored while pinned. */
-	open: boolean;
-	/** Asks to open or close the overlay drawer. */
-	onOpenChange: (open: boolean) => void;
-	/** Pins or unpins the drawer. */
-	onPinnedChange: (pinned: boolean) => void;
-}
-
 /**
- * The playground's navigation in its own drawer, pinned beside the page or opened over it: the theme's brand, New and Agents
- * and the theme's header items, then the Chats list in its groups, with Help and the account at
- * the foot. The main layout owns the pinned and open state.
+ * Renders a sidebar allowing users to navigate between pages
+ *
+ * @component
  */
-export const GlobalNav = observer(
-	({ pinned, open, onOpenChange, onPinnedChange }: GlobalNavProps) => {
-		const { t } = useTranslation("sidebar");
-		const brand = useNavigationBrand();
+export const GlobalNav = observer(() => {
+	const { t } = useTranslation("sidebar");
 
-		const [downloadRoomId, setDownloadRoomId] = useState<string | null>(
-			null,
-		);
-		const { root } = useRoot();
-		const [isSearchOpen, setIsSearchOpen] = useState(false);
-		const { view, isCustomized, setView } = useRoomListView();
-		const [storedCollapsed, setStoredCollapsed] = useCacheState<unknown>(
-			[],
-			"sidebar--collapsedRoomGroups--v1",
-		);
-		const collapsedKeys = new Set(
-			isStringList(storedCollapsed) ? storedCollapsed : [],
-		);
-		// the room whose actions menu is open, from its ⋯ button or a right click
-		const [menuRoomId, setMenuRoomId] = useState<string | null>(null);
-		const [helpOpen, setHelpOpen] = useState(false);
-		const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
-		const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
-		const { chat } = useChat();
-		const hideChatHistory = !!root.theme.featureFlags.hideChatHistory;
-		// True when the drawer is on screen: pinned, or the overlay is open. The
-		// overlay mounts its content only while open, so infinite scroll waits
-		// until then.
-		const isVisible = (pinned || open) && !hideChatHistory;
-		const { pathname } = useLocation();
-		const { roomId: activeRoomId } = useParams<{ roomId: string }>();
+	const [downloadRoomId, setDownloadRoomId] = useState<string | null>(null);
+	const { root } = useRoot();
+	const [isSearchOpen, setIsSearchOpen] = useState(false);
+	const { view, isCustomized, setView } = useRoomListView();
+	const [storedCollapsed, setStoredCollapsed] = useCacheState<unknown>(
+		[],
+		"sidebar--collapsedRoomGroups--v1",
+	);
+	const collapsedKeys = new Set(
+		isStringList(storedCollapsed) ? storedCollapsed : [],
+	);
+	// the room whose actions menu is open, from its ⋯ button or a right click
+	const [menuRoomId, setMenuRoomId] = useState<string | null>(null);
+	const [helpOpen, setHelpOpen] = useState(false);
+	const { chat } = useChat();
+	const { open, openMobile, isMobile } = useSidebar();
+	const hideChatHistory = !!root.theme.featureFlags?.hideChatHistory;
+	// True when the sidebar is actually visible to the user.
+	// Desktop: tracks the expand/collapse state (`open`).
+	// Mobile: tracks the Sheet's open state (`openMobile`) — the Sheet
+	// mounts hidden with 0-height, so we must avoid wiring infinite
+	// scroll until the user opens it.
+	const isVisible = (isMobile ? openMobile : open) && !hideChatHistory;
+	const { pathname } = useLocation();
+	const { roomId: activeRoomId } = useParams<{ roomId: string }>();
 
-		/**
-		 * Preserving scroll position: the last position is kept in a ref, so
-		 * scrolling never re-renders the nav, and put back only when the sidebar
-		 * opens again.
-		 */
-		const savedScrollRef = useRef(0);
-		const scrollElementRef = useRef<HTMLDivElement | null>(null);
+	/**
+	 * Preserving scroll position: the last position is kept in a ref, so
+	 * scrolling never re-renders the nav, and put back only when the sidebar
+	 * opens again.
+	 */
+	const savedScrollRef = useRef(0);
+	const scrollElementRef = useRef<HTMLDivElement | null>(null);
 
-		// Which view the rows on screen were loaded for. Until the first page of a
-		// new view lands, the old rows stay, dimmed, and infinite scroll waits.
-		const viewKey = `${view.sortBy}:${view.sortDir}:${view.groupBy}`;
-		const viewKeyRef = useRef(viewKey);
-		viewKeyRef.current = viewKey;
-		const [loadedViewKey, setLoadedViewKey] = useState(viewKey);
-		const isViewLoading = loadedViewKey !== viewKey;
+	// Which view the rows on screen were loaded for. Until the first page of a
+	// new view lands, the old rows stay, dimmed, and infinite scroll waits.
+	const viewKey = `${view.sortBy}:${view.sortDir}:${view.groupBy}`;
+	const viewKeyRef = useRef(viewKey);
+	viewKeyRef.current = viewKey;
+	const [loadedViewKey, setLoadedViewKey] = useState(viewKey);
+	const isViewLoading = loadedViewKey !== viewKey;
 
-		/**
-		 * Inline rename state - tracks which room is being renamed
-		 */
-		const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+	/**
+	 * Inline rename state - tracks which room is being renamed
+	 */
+	const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
 
-		const [deletedSet, setDeletedSet] = useState(new Set<string>());
+	const [deletedSet, setDeletedSet] = useState(new Set<string>());
 
-		const navigate = useNavigate();
+	const navigate = useNavigate();
 
-		// The server orders by group, then favorites, then the sort, so each
-		// section of the list arrives as one run and paging never reshuffles it.
-		const getRooms = useSessionIteratorPixel<RoomListItem[], RoomListItem>(
-			(limit, offset) =>
-				hideChatHistory
-					? ""
-					: buildPlaygroundRoomsPixel(view, { limit, offset }),
-			// a short page is the last one
-			(response) => (response.length < 25 ? -1 : Infinity),
-			(response) => response,
-			{
-				limit: 25,
-				onSuccess: (_rows, isLoadingMore) => {
-					if (!isLoadingMore) {
-						setLoadedViewKey(viewKeyRef.current);
-					}
-				},
-			},
-			// Re-fetch from the top when the view changes. Counter-based refreshes
-			// are handled by the useEffect below, which calls reset() and keeps
-			// the current rows until the new ones land (no blank flash).
-			[view.sortBy, view.sortDir, view.groupBy],
-		);
-
-		/**
-		 * Setup infinite scroll for the command list
-		 */
-		const { setScroll } = useInfiniteScroll({
-			disabled:
-				!isVisible ||
-				isViewLoading ||
-				getRooms.isLoading ||
-				!getRooms.hasMore,
-			onNext: () => {
-				if (isVisible) {
-					getRooms.next();
+	// The server orders by group, then favorites, then the sort, so each
+	// section of the list arrives as one run and paging never reshuffles it.
+	const getRooms = useSessionIteratorPixel<RoomListItem[], RoomListItem>(
+		(limit, offset) =>
+			hideChatHistory
+				? ""
+				: buildPlaygroundRoomsPixel(view, { limit, offset }),
+		// a short page is the last one
+		(response) => (response.length < 25 ? -1 : Infinity),
+		(response) => response,
+		{
+			limit: 25,
+			onSuccess: (_rows, isLoadingMore) => {
+				if (!isLoadingMore) {
+					setLoadedViewKey(viewKeyRef.current);
 				}
 			},
+		},
+		// Re-fetch from the top when the view changes. Counter-based refreshes
+		// are handled by the useEffect below, which calls reset() and keeps
+		// the current rows until the new ones land (no blank flash).
+		[view.sortBy, view.sortDir, view.groupBy],
+	);
+
+	/**
+	 * Setup infinite scroll for the command list
+	 */
+	const { setScroll } = useInfiniteScroll({
+		disabled:
+			!isVisible ||
+			isViewLoading ||
+			getRooms.isLoading ||
+			!getRooms.hasMore,
+		onNext: () => {
+			if (isVisible) {
+				getRooms.next();
+			}
+		},
+	});
+
+	/**
+	 * Effects
+	 */
+	// one passive listener per viewport; it only records where the list is
+	useEffect(() => {
+		const element = scrollElementRef.current;
+		if (!element || !isVisible) {
+			return;
+		}
+		const handleScroll = () => {
+			savedScrollRef.current = element.scrollTop;
+		};
+		element.addEventListener("scroll", handleScroll, { passive: true });
+		return () => element.removeEventListener("scroll", handleScroll);
+	}, [isVisible]);
+
+	// Skip the reset on first mount — the iterators already fetch on
+	// init, so resetting here would cause a duplicate request. Subsequent
+	// runs (when `roomCounter` increments after a new chat is created)
+	// should refetch as intended.
+	const didInitialMount = useRef(false);
+	useEffect(() => {
+		// keep this counter
+		chat.keys.roomCounter;
+		if (!didInitialMount.current) {
+			didInitialMount.current = true;
+			return;
+		}
+		getRooms.reset();
+		if (scrollElementRef.current) {
+			scrollElementRef.current.scrollTop = 0;
+		}
+		savedScrollRef.current = 0;
+	}, [getRooms.reset, chat.keys.roomCounter]);
+
+	// A new order or grouping starts at the top; the iterator already reloads
+	// from its first page for the new view
+	const shownViewKey = useRef(viewKey);
+	useEffect(() => {
+		if (shownViewKey.current === viewKey) {
+			return;
+		}
+		shownViewKey.current = viewKey;
+		if (scrollElementRef.current) {
+			scrollElementRef.current.scrollTop = 0;
+		}
+		savedScrollRef.current = 0;
+	}, [viewKey]);
+
+	// Cmd/Ctrl+K opens chat search from anywhere
+	useEffect(() => {
+		if (hideChatHistory) {
+			return;
+		}
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (
+				event.key.toLowerCase() === "k" &&
+				(event.metaKey || event.ctrlKey) &&
+				!event.altKey &&
+				!event.shiftKey
+			) {
+				event.preventDefault();
+				setIsSearchOpen(true);
+			}
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [hideChatHistory]);
+
+	/**
+	 * Once the refetch returns a room we were showing optimistically, drop the
+	 * optimistic entry so the store's map doesn't grow unbounded across a
+	 * session. The render-time filter already hides it, so this is housekeeping.
+	 */
+	useEffect(() => {
+		const fetchedIds = new Set(getRooms.data.map((r) => r.ROOM_ID));
+		Object.keys(chat.optimisticRooms).forEach((roomId) => {
+			if (fetchedIds.has(roomId)) {
+				chat.removeOptimisticRoom(roomId);
+			}
 		});
+	}, [getRooms.data, chat]);
 
-		/**
-		 * Effects
-		 */
-		// one passive listener per viewport; it only records where the list is
-		useEffect(() => {
-			const element = scrollElementRef.current;
-			if (!element || !isVisible) {
-				return;
-			}
-			const handleScroll = () => {
-				savedScrollRef.current = element.scrollTop;
-			};
-			element.addEventListener("scroll", handleScroll, { passive: true });
-			return () => element.removeEventListener("scroll", handleScroll);
-		}, [isVisible]);
+	// put the list back where it was when the sidebar opens again
+	useEffect(() => {
+		const scrollElement = scrollElementRef.current;
+		if (!scrollElement || !open || savedScrollRef.current === 0) {
+			return;
+		}
+		const frame = requestAnimationFrame(() => {
+			scrollElement.scrollTop = savedScrollRef.current;
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [open]);
 
-		// Skip the reset on first mount — the iterators already fetch on
-		// init, so resetting here would cause a duplicate request. Subsequent
-		// runs (when `roomCounter` increments after a new chat is created)
-		// should refetch as intended.
-		const didInitialMount = useRef(false);
-		useEffect(() => {
-			// keep this counter
-			chat.keys.roomCounter;
-			if (!didInitialMount.current) {
-				didInitialMount.current = true;
-				return;
-			}
-			getRooms.reset();
-			if (scrollElementRef.current) {
-				scrollElementRef.current.scrollTop = 0;
-			}
-			savedScrollRef.current = 0;
-		}, [getRooms.reset, chat.keys.roomCounter]);
+	/**
+	 * Wire infinite scroll once the sidebar becomes visible. The
+	 * viewportRef callback only fires on mount, so when the mobile
+	 * Sheet opens after initial mount, this effect re-registers the
+	 * scroll target with useInfiniteScroll.
+	 */
+	useEffect(() => {
+		if (isVisible && scrollElementRef.current) {
+			setScroll(scrollElementRef.current);
+		}
+	}, [isVisible, setScroll]);
 
-		// A new order or grouping starts at the top; the iterator already reloads
-		// from its first page for the new view
-		const shownViewKey = useRef(viewKey);
-		useEffect(() => {
-			if (shownViewKey.current === viewKey) {
-				return;
-			}
-			shownViewKey.current = viewKey;
-			if (scrollElementRef.current) {
-				scrollElementRef.current.scrollTop = 0;
-			}
-			savedScrollRef.current = 0;
-		}, [viewKey]);
+	// Rooms optimistically shown before their first message has persisted.
+	// Drop any that the server has since returned (real data wins).
+	const fetchedRoomIds = new Set(getRooms.data.map((r) => r.ROOM_ID));
+	const optimisticRooms: RoomListItem[] = Object.values(
+		chat.optimisticRooms,
+	).filter((r) => !fetchedRoomIds.has(r.ROOM_ID));
 
-		// Cmd/Ctrl+K opens chat search from anywhere
-		useEffect(() => {
-			if (hideChatHistory) {
-				return;
-			}
-			const handleKeyDown = (event: KeyboardEvent) => {
-				if (
-					event.key.toLowerCase() === "k" &&
-					(event.metaKey || event.ctrlKey) &&
-					!event.altKey &&
-					!event.shiftKey
-				) {
-					event.preventDefault();
-					setIsSearchOpen(true);
-				}
-			};
-			window.addEventListener("keydown", handleKeyDown);
-			return () => window.removeEventListener("keydown", handleKeyDown);
-		}, [hideChatHistory]);
+	const sections = groupRoomList(getRooms.data, view, optimisticRooms);
+	const isGrouped = view.groupBy === "agent";
 
-		/**
-		 * Once the refetch returns a room we were showing optimistically, drop the
-		 * optimistic entry so the store's map doesn't grow unbounded across a
-		 * session. The render-time filter already hides it, so this is housekeeping.
-		 */
-		useEffect(() => {
-			const fetchedIds = new Set(getRooms.data.map((r) => r.ROOM_ID));
-			Object.keys(chat.optimisticRooms).forEach((roomId) => {
-				if (fetchedIds.has(roomId)) {
-					chat.removeOptimisticRoom(roomId);
-				}
-			});
-		}, [getRooms.data, chat]);
+	const handleSectionOpenChange = (key: string, isOpen: boolean) => {
+		const next = new Set(collapsedKeys);
+		if (isOpen) {
+			next.delete(key);
+		} else {
+			next.add(key);
+		}
+		setStoredCollapsed([...next]);
+	};
 
-		// put the list back where it was when the drawer opens again
-		useEffect(() => {
-			const scrollElement = scrollElementRef.current;
-			if (!scrollElement || !isVisible || savedScrollRef.current === 0) {
-				return;
-			}
-			const frame = requestAnimationFrame(() => {
-				scrollElement.scrollTop = savedScrollRef.current;
-			});
-			return () => cancelAnimationFrame(frame);
-		}, [isVisible]);
-
-		/**
-		 * Wire infinite scroll once the sidebar becomes visible. The
-		 * viewportRef callback only fires on mount, so when the mobile
-		 * Sheet opens after initial mount, this effect re-registers the
-		 * scroll target with useInfiniteScroll.
-		 */
-		useEffect(() => {
-			if (isVisible && scrollElementRef.current) {
-				setScroll(scrollElementRef.current);
-			}
-		}, [isVisible, setScroll]);
-
-		// Rooms optimistically shown before their first message has persisted.
-		// Drop any that the server has since returned (real data wins).
-		const fetchedRoomIds = new Set(getRooms.data.map((r) => r.ROOM_ID));
-		const optimisticRooms: RoomListItem[] = Object.values(
-			chat.optimisticRooms,
-		).filter((r) => !fetchedRoomIds.has(r.ROOM_ID));
-
-		const sections = groupRoomList(getRooms.data, view, optimisticRooms);
-		const isGrouped = view.groupBy === "agent";
-
-		const handleSectionOpenChange = (key: string, isOpen: boolean) => {
-			const next = new Set(collapsedKeys);
-			if (isOpen) {
-				next.delete(key);
-			} else {
-				next.add(key);
-			}
-			setStoredCollapsed([...next]);
-		};
-
-		const renderHeading = (heading: RoomListHeading) => {
-			switch (heading.type) {
-				case "pinned":
-					return (
-						<>
-							<StarIcon
-								className="size-3 fill-current"
-								aria-hidden="true"
-							/>
-							{t("buckets.favorites")}
-						</>
-					);
-				case "date":
-					return t(`buckets.${heading.bucket}`);
-				case "all":
-					return t("groups.all");
-				case "agent":
-					return (
-						<>
-							<RoomAgentAvatar
-								workspaceId={heading.workspaceId}
-								workspaceName={heading.workspaceName}
-							/>
-							<span className="text-foreground truncate leading-none">
-								{heading.workspaceName ||
-									t("groups.unnamedAgent")}
-							</span>
-						</>
-					);
-				case "noAgent":
-					// no icon and no indent: a quiet, placeholder-like label
-					return (
-						<span className="text-muted-foreground/70 truncate leading-none font-normal">
-							{t("groups.noAgent")}
+	const renderHeading = (heading: RoomListHeading) => {
+		switch (heading.type) {
+			case "pinned":
+				return (
+					<>
+						<StarIcon
+							className="size-3 fill-current"
+							aria-hidden="true"
+						/>
+						{t("buckets.favorites")}
+					</>
+				);
+			case "date":
+				return t(`buckets.${heading.bucket}`);
+			case "all":
+				return t("groups.all");
+			case "agent":
+				return (
+					<>
+						<RoomAgentAvatar
+							workspaceId={heading.workspaceId}
+							workspaceName={heading.workspaceName}
+						/>
+						<span className="truncate text-foreground leading-none">
+							{heading.workspaceName || t("groups.unnamedAgent")}
 						</span>
-					);
-			}
-		};
+					</>
+				);
+			case "noAgent":
+				// no icon and no indent: a quiet, placeholder-like label
+				return (
+					<span className="truncate font-normal text-muted-foreground/70 leading-none">
+						{t("groups.noAgent")}
+					</span>
+				);
+		}
+	};
 
-		/**
-		 * Handlers
-		 */
-		// pinRoom bumps roomCounter, which the effect above watches to refetch
-		// both room queries here, and keeps the chats page in sync
-		const handleToggleFavorite = (roomId: string, isFavorite: boolean) =>
-			toggleRoomFavorite(chat, roomId, isFavorite, t);
+	/**
+	 * Handlers
+	 */
+	// pinRoom bumps roomCounter, which the effect above watches to refetch
+	// both room queries here, and keeps the chats page in sync
+	const handleToggleFavorite = (roomId: string, isFavorite: boolean) =>
+		toggleRoomFavorite(chat, roomId, isFavorite, t);
 
-		const handleDelete = async (roomId: string) => {
-			try {
-				// optimistically add to deleted set to remove from UI immediately
-				setDeletedSet((prev) => new Set([...prev, roomId]));
-				await chat.closeRoom(roomId);
-				toast.add({
-					type: "success",
-					title: t("toasts.roomDeletedSuccess"),
-				});
-				if (activeRoomId === roomId) {
-					navigate("/");
-				}
-				// Refetch rooms after deletion
-				getRooms.reset();
-			} catch (e) {
-				if (e instanceof Error) {
-					toast.add({ type: "error", title: e.message });
-				}
-				// Deletion failed: restore the room in the list. On the success path the roomId
-				// stays in deletedSet until the refetch lands, so the room doesn't briefly
-				// reappear between the reset() call and the new data arriving.
-				setDeletedSet((prev) => {
-					const next = new Set(prev);
-					next.delete(roomId);
-					return next;
-				});
-			}
-		};
+	const handleStartRename = (roomId: string) => setEditingRoomId(roomId);
 
-		const handleStartRename = (roomId: string) => setEditingRoomId(roomId);
+	const handleCancelRename = () => setEditingRoomId(null);
 
-		const handleCancelRename = () => setEditingRoomId(null);
-
-		// the overlay closes when the pointer leaves it, but not from under one of its menus or dialogs
-		const isMenuOpen =
-			helpOpen ||
-			isAccountMenuOpen ||
-			isViewMenuOpen ||
-			menuRoomId !== null ||
-			editingRoomId !== null ||
-			isSearchOpen ||
-			downloadRoomId !== null;
-
-		const overlay = useRef<HTMLDivElement>(null);
-		const holdOpen = isMenuOpen;
-		const labels = {
-			pin: t("actions.pinSidebar"),
-			unpin: t("actions.unpinSidebar"),
-			title: t("navigationTitle"),
-		};
-		const close = () => {
-			if (pinned || holdOpen) return;
-			onOpenChange(false);
-		};
-		const drawer = (
-			<SidebarProvider
-				defaultOpen
-				className="h-full min-h-0 w-full"
-				style={DRAWER_STYLE}
+	return (
+		<>
+			<Sidebar
+				collapsible="offcanvas"
+				variant="inset"
+				className="z-30 h-full p-0 transition-[width] duration-200 ease-in-out"
 			>
-				<SidebarRoot
-					collapsible="none"
-					className="h-full gap-1 p-3"
-					onMouseLeave={close}
-					data-testid="sidebar"
-				>
-					<SidebarHeader data-testid="sidebar-header">
-						<div className="flex w-full items-center gap-3">
-							{
-								<div
-									className="flex min-w-0 flex-1"
-									data-testid="sidebar-theme-name"
+				<SidebarHeader>
+					<SidebarMenu className="gap-1 transition-all duration-200 ease-in-out group-data-[collapsible=icon]:px-2">
+						<SidebarMenuItem className="flex min-w-0 items-center">
+							<SidebarMenuButton
+								size="lg"
+								className="h-8 min-w-0 flex-1 group-data-[collapsible=icon]:hidden"
+								asChild
+							>
+								<Link
+									to={"/"}
+									aria-label={"Go Home"}
+									className="flex h-12 w-full flex-1 items-center"
 								>
-									<LayoutAppBrand
-										name={brand.name}
-										logo={brand.logo}
-									/>
-								</div>
-							}
-							<SidebarPinButton
-								pinned={pinned}
-								labels={labels}
-								onPinnedChange={(next) => {
-									onPinnedChange(next);
-									// unpinning drops the drawer back to closed, unless a menu holds it
-									if (!next && !holdOpen) onOpenChange(false);
-								}}
-								data-testid="sidebar-pin-btn"
-							/>
-						</div>
-					</SidebarHeader>
-					<SidebarContent data-testid="sidebar-content">
-						{root.theme.featureFlags.hideToolsInIframe &&
+									<AppLogo full={open} />
+								</Link>
+							</SidebarMenuButton>
+							<NavigationToggle />
+							<MobileNavigationClose />
+						</SidebarMenuItem>
+					</SidebarMenu>
+
+					<SidebarMenu className="max-h-[45vh] gap-2 overflow-y-auto p-2">
+						{root.theme.featureFlags?.hideToolsInIframe &&
 						isIframed ? null : (
-							<SidebarGroup>
-								<SidebarMenu>
-									<SidebarMenuItem data-tour="tour-new-chat">
-										<SidebarMenuButton
-											isActive={
-												!!matchPath("/new", pathname)
-											}
-											tooltip={{
-												children: t(
-													"nav.newChat.tooltip",
-												),
-												hidden: false,
-											}}
-											render={
-												<Link
-													to={"/new"}
-													aria-label={"New Chat"}
-												/>
-											}
+							<>
+								<SidebarMenuItem data-tour="tour-new-chat">
+									<SidebarMenuButton
+										asChild
+										isActive={!!matchPath("/new", pathname)}
+										tooltip={{
+											children: t("nav.newChat.tooltip"),
+											hidden: false,
+										}}
+									>
+										<Link
+											to={"/new"}
+											aria-label={"New Chat"}
 										>
 											<SquarePenIcon />
 											{t("nav.newChat.label")}
-										</SidebarMenuButton>
-									</SidebarMenuItem>
+										</Link>
+									</SidebarMenuButton>
+								</SidebarMenuItem>
 
-									{root.theme.featureFlags.enableAgent && (
-										<SidebarMenuItem>
-											<SidebarMenuButton
-												isActive={
-													!!matchPath(
-														"/agent",
-														pathname,
-													)
-												}
-												tooltip={{
-													children:
-														t("nav.agents.tooltip"),
-													hidden: false,
-												}}
-												render={
-													<Link
-														to={"/agent"}
-														aria-label={"agent"}
-													/>
-												}
+								{root.theme.featureFlags?.enableAgent && (
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											asChild
+											isActive={
+												!!matchPath("/agent", pathname)
+											}
+											tooltip={{
+												children:
+													t("nav.agents.tooltip"),
+												hidden: false,
+											}}
+										>
+											<Link
+												to={"/agent"}
+												aria-label={"agent"}
 											>
 												<Bot />
 												{t("nav.agents.label")}
-											</SidebarMenuButton>
-										</SidebarMenuItem>
-									)}
-
-									{root.theme.navigation.headerItems.map(
-										(item, index) => (
-											<GlobalNavItem
-												// biome-ignore lint/suspicious/noArrayIndexKey: theme header items repeat names, so the index keeps keys unique
-												key={`header-${item.name}-${index}`}
-												name={item.name}
-												icon={item.icon}
-												iconDark={item.iconDark}
-												path={item.path}
-												url={item.url}
-												embed={item.embed}
-												tooltip={item.tooltip}
-											/>
-										),
-									)}
-								</SidebarMenu>
-							</SidebarGroup>
-						)}
-						{!hideChatHistory && (
-							<SidebarGroup
-								className="min-h-0 flex-1 py-0"
-								data-tour="tour-chat-history"
-							>
-								<div className="flex items-center justify-between gap-2">
-									<h2 className="min-w-0 flex-1">
-										<SidebarGroupLabel>
-											{t("chats")}
-										</SidebarGroupLabel>
-									</h2>
-									<div className="me-1 flex items-center gap-0.5">
-										<Tooltip>
-											<TooltipTrigger
-												render={
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														className={
-															ROOM_LIST_ACTION_CLASS
-														}
-														onClick={() =>
-															setIsSearchOpen(
-																true,
-															)
-														}
-														aria-haspopup="dialog"
-														aria-label={t(
-															"searchChats.label",
-														)}
-														aria-keyshortcuts={
-															isApplePlatform
-																? "Meta+K"
-																: "Control+K"
-														}
-														data-tour="tour-search"
-													/>
-												}
-											>
-												<Search />
-											</TooltipTrigger>
-											<TooltipContent side="bottom">
-												{t("searchChats.label")}
-												<span className="text-muted-foreground ms-2">
-													{isApplePlatform
-														? "⌘K"
-														: "Ctrl K"}
-												</span>
-											</TooltipContent>
-										</Tooltip>
-										<RoomListViewMenu
-											view={view}
-											isCustomized={isCustomized}
-											onViewChange={setView}
-											onOpenChange={setIsViewMenuOpen}
-										/>
-									</div>
-								</div>
-								<div
-									className="-ms-2 min-h-0 flex-1 scrollbar-thin overflow-y-auto ps-2"
-									ref={(ele) => {
-										// Store reference for scroll position management
-										if (ele) {
-											scrollElementRef.current = ele;
-											// Only wire infinite scroll when the drawer is
-											// actually visible. A closed overlay drawer has no
-											// viewport; the IntersectionObserver would see the
-											// sentinel as always-in-view and fire next()
-											// repeatedly, pulling every page in rapid succession.
-											if (isVisible) {
-												setScroll(ele);
-											}
-										}
-									}}
-								>
-									{isVisible && getRooms.isError && (
-										<div className="px-2 py-4 text-center">
-											<Muted className="text-destructive">
-												{t(
-													"messages.errorLoadingRooms",
-												)}
-											</Muted>
-										</div>
-									)}
-									{isVisible &&
-										getRooms.isLoading &&
-										getRooms.data.length === 0 && (
-											<div className="flex w-full items-center justify-center px-2 py-4">
-												<Spinner className="size-4" />
-											</div>
-										)}
-									{isVisible &&
-										!getRooms.isLoading &&
-										getRooms.data.length === 0 &&
-										optimisticRooms.length === 0 && (
-											<div className="px-2 py-4 text-center">
-												<Muted>
-													{t("messages.noRoomsFound")}
-												</Muted>
-											</div>
-										)}
-									{sections.map((section) => {
-										const rooms = section.rooms;
-										if (!isVisible || rooms.length === 0) {
-											return null;
-										}
-
-										return (
-											<Collapsible
-												key={section.key}
-												open={
-													!collapsedKeys.has(
-														section.key,
-													)
-												}
-												onOpenChange={(isOpen) =>
-													handleSectionOpenChange(
-														section.key,
-														isOpen,
-													)
-												}
-												render={
-													<section
-														className={cn(
-															"group/section relative",
-															isViewLoading &&
-																"opacity-60",
-														)}
-														aria-busy={
-															isViewLoading
-														}
-													/>
-												}
-											>
-												{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
-												<div className="sticky top-0 z-10 rounded-xl">
-													<SidebarGroupLabel
-														expandable
-														render={
-															<CollapsibleTrigger
-																className={cn(
-																	"w-full",
-																	// room for the link that opens the agent
-																	section
-																		.heading
-																		.type ===
-																		"agent" &&
-																		"pe-8",
-																)}
-															/>
-														}
-													>
-														<span className="flex min-w-0 items-center gap-2 truncate">
-															{renderHeading(
-																section.heading,
-															)}
-														</span>
-													</SidebarGroupLabel>
-													{section.heading.type ===
-													"agent" ? (
-														<Link
-															to={`/agent/${section.heading.workspaceId}`}
-															target="_blank"
-															rel="noopener noreferrer"
-															aria-label={t(
-																"groups.openAgent",
-																{
-																	name:
-																		section
-																			.heading
-																			.workspaceName ||
-																		t(
-																			"groups.unnamedAgent",
-																		),
-																},
-															)}
-															title={t(
-																"groups.openAgent",
-																{
-																	name:
-																		section
-																			.heading
-																			.workspaceName ||
-																		t(
-																			"groups.unnamedAgent",
-																		),
-																},
-															)}
-															// beside the heading, not in it: the heading is the collapse button
-															className="text-muted-foreground ring-ring/25 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute end-1 top-1 flex size-6 items-center justify-center rounded-full outline-hidden focus-visible:opacity-100 focus-visible:ring-3 pointer-fine:opacity-0 pointer-fine:group-focus-within/section:opacity-100 pointer-fine:group-hover/section:opacity-100"
-														>
-															<ExternalLinkIcon
-																aria-hidden="true"
-																className="size-3.5"
-															/>
-														</Link>
-													) : null}
-												</div>
-												<CollapsibleContent>
-													<SidebarGroupContent>
-														<SidebarMenu className="gap-0">
-															{rooms.map(
-																(room) => {
-																	const roomId =
-																		room.ROOM_ID;
-																	// if the room is in the deleted set, don't render it
-																	if (
-																		deletedSet.has(
-																			roomId,
-																		)
-																	)
-																		return null;
-																	const date =
-																		root
-																			.theme
-																			.navigation
-																			.chatHistoryDate
-																			? parseTimestampWithUtcDefault(
-																					getRoomDate(
-																						room,
-																					),
-																				)
-																					.toDate()
-																					.toLocaleString(
-																						undefined,
-																						{
-																							month: "numeric",
-																							day: "numeric",
-																							year: "numeric",
-																							hour: "numeric",
-																							minute: "2-digit",
-																							hour12: true,
-																						},
-																					)
-																			: null;
-																	const isFavorite =
-																		room.PINNED ||
-																		false;
-																	return (
-																		<RoomListRow
-																			key={
-																				roomId
-																			}
-																			room={
-																				room
-																			}
-																			isActive={
-																				activeRoomId ===
-																				roomId
-																			}
-																			date={
-																				date
-																			}
-																			isFavorite={
-																				isFavorite
-																			}
-																			// grouped, favorites lead their group instead of a section
-																			showFavoriteMark={
-																				isGrouped &&
-																				isFavorite
-																			}
-																			isEditing={
-																				editingRoomId ===
-																				roomId
-																			}
-																			isMenuOpen={
-																				menuRoomId ===
-																				roomId
-																			}
-																			onMenuOpenChange={(
-																				isOpen,
-																			) =>
-																				setMenuRoomId(
-																					isOpen
-																						? roomId
-																						: null,
-																				)
-																			}
-																			onStartRename={() =>
-																				handleStartRename(
-																					roomId,
-																				)
-																			}
-																			onCancelRename={
-																				handleCancelRename
-																			}
-																			onRename={(
-																				nextName,
-																			) =>
-																				renameRoom(
-																					chat,
-																					roomId,
-																					nextName,
-																					t,
-																				)
-																			}
-																			onToggleFavorite={() =>
-																				handleToggleFavorite(
-																					roomId,
-																					isFavorite,
-																				)
-																			}
-																			onDownload={() =>
-																				setDownloadRoomId(
-																					roomId,
-																				)
-																			}
-																			onDelete={() =>
-																				handleDelete(
-																					roomId,
-																				)
-																			}
-																		/>
-																	);
-																},
-															)}
-														</SidebarMenu>
-													</SidebarGroupContent>
-												</CollapsibleContent>
-											</Collapsible>
-										);
-									})}
-								</div>
-							</SidebarGroup>
-						)}
-					</SidebarContent>
-					<SidebarFooter data-testid="sidebar-footer">
-						{
-							<SidebarMenu>
-								{root.theme.navigation.footerItems.length >
-									0 && (
-									<SidebarMenuItem
-										className="relative"
-										onMouseEnter={() => setHelpOpen(true)}
-										onMouseLeave={() => setHelpOpen(false)}
-									>
-										<SidebarMenuButton
-											aria-expanded={helpOpen}
-											onClick={() =>
-												setHelpOpen((prev) => !prev)
-											}
-										>
-											<HelpCircle />
-											<span>{t("actions.help")}</span>
+											</Link>
 										</SidebarMenuButton>
-										{helpOpen && (
-											<div className="bg-popover absolute start-0 bottom-full z-50 w-full rounded-md border p-1 shadow-md">
-												<SidebarMenu>
-													{root.theme.navigation.footerItems.map(
-														(item) => (
-															<GlobalNavItem
-																key={item.path}
-																name={item.name}
-																icon={item.icon}
-																iconDark={
-																	item.iconDark
-																}
-																path={item.path}
-																url={item.url}
-																embed={
-																	item.embed
-																}
-																tooltip={
-																	item.tooltip
-																}
-															/>
-														),
-													)}
-												</SidebarMenu>
-											</div>
-										)}
 									</SidebarMenuItem>
 								)}
-								<SidebarMenuItem>
-									<NavUser
-										onOpenChange={setIsAccountMenuOpen}
-									/>
-								</SidebarMenuItem>
-							</SidebarMenu>
-						}
-					</SidebarFooter>
-				</SidebarRoot>
-			</SidebarProvider>
-		);
-		// pinned, the drawer sits in the page; otherwise it opens over the page with no scrim and closes
-		// when the pointer leaves it, unless a menu of its own is open
-		const shell = pinned ? (
-			<aside
-				className="relative z-10 flex h-full w-72 shrink-0 flex-col"
-				data-testid="sidebar-pinned"
-			>
-				{drawer}
-			</aside>
-		) : (
-			<Sheet
-				open={open}
-				onOpenChange={(next) => {
-					if (next) onOpenChange(true);
-					else close();
-				}}
-			>
-				<SheetContent
-					aria-describedby={undefined}
-					side="left"
-					scrim={false}
-					bare
-					showCloseButton={false}
-					ref={overlay}
-					// Controlled, so Base UI has no trigger to return focus to: hand it back to the menu
-					// button, unless something outside the drawer (search opening over it) already took it.
-					finalFocus={() => {
-						const active = document.activeElement;
-						if (
-							active &&
-							active !== document.body &&
-							!overlay.current?.contains(active)
-						)
-							return false;
-						return (
-							document.querySelector<HTMLElement>(
-								"[data-slot=layout-app-menu-button]",
-							) ?? true
-						);
-					}}
-					className="w-72 max-w-none gap-0 p-0 data-[side=left]:inset-y-0 data-[side=left]:start-0 sm:max-w-none"
-					data-testid="sidebar-overlay"
-				>
-					<SheetTitle className="sr-only">{labels.title}</SheetTitle>
-					{drawer}
-				</SheetContent>
-			</Sheet>
-		);
-		return (
-			<>
-				{shell}
 
-				<RoomSearchDialog
-					open={isSearchOpen}
-					onOpenChange={setIsSearchOpen}
-				/>
-				<DownloadConversationDialog
-					roomId={downloadRoomId}
-					open={downloadRoomId !== null}
-					onOpenChange={(open) => {
-						if (!open) setDownloadRoomId(null);
-					}}
-				/>
-			</>
-		);
-	},
-);
+								{root.theme.sidebar.headerItems.map(
+									(item, index) => (
+										<GlobalNavItem
+											key={`header-${item.name}-${index}`}
+											name={item.name}
+											icon={item.icon}
+											iconDark={item.iconDark}
+											path={item.path}
+											url={item.url}
+											embed={item.embed}
+											tooltip={item.tooltip}
+										/>
+									),
+								)}
+							</>
+						)}
+					</SidebarMenu>
+				</SidebarHeader>
+				{!hideChatHistory && (
+					<SidebarContent
+						className="min-h-[120px] flex-1 overflow-hidden pe-2"
+						data-tour="tour-chat-history"
+					>
+						<div className="flex items-center justify-between gap-2 ps-6 pe-1 group-data-[collapsible=icon]:hidden">
+							<h2 className="font-medium text-sidebar-foreground/70 text-xs">
+								{t("chats")}
+							</h2>
+							<div className="flex items-center gap-0.5">
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											className={ROOM_LIST_ACTION_CLASS}
+											onClick={() =>
+												setIsSearchOpen(true)
+											}
+											aria-haspopup="dialog"
+											aria-label={t("searchChats.label")}
+											aria-keyshortcuts={
+												isApplePlatform
+													? "Meta+K"
+													: "Control+K"
+											}
+											data-tour="tour-search"
+										>
+											<Search />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent side="bottom">
+										{t("searchChats.label")}
+										<span className="ms-2 text-muted-foreground">
+											{isApplePlatform ? "⌘K" : "Ctrl K"}
+										</span>
+									</TooltipContent>
+								</Tooltip>
+								<RoomListViewMenu
+									view={view}
+									isCustomized={isCustomized}
+									onViewChange={setView}
+								/>
+							</div>
+						</div>
+						<ScrollArea
+							className="[&_[data-slot=scroll-area-viewport]>div]:block! min-h-0 flex-1"
+							viewportRef={(ele) => {
+								// Store reference for scroll position management
+								if (ele) {
+									scrollElementRef.current = ele;
+									// Only wire infinite scroll when the sidebar is
+									// actually visible. On mobile the sidebar mounts
+									// inside a closed Sheet with 0-height viewport;
+									// the IntersectionObserver would see the sentinel
+									// as always-in-view and fire next() repeatedly,
+									// pulling every page in rapid succession.
+									if (isVisible) {
+										setScroll(ele);
+									}
+								}
+							}}
+						>
+							{isVisible && getRooms.isError && (
+								<div className="px-2 py-4 text-center">
+									<Muted className="text-destructive">
+										{t("messages.errorLoadingRooms")}
+									</Muted>
+								</div>
+							)}
+							{isVisible &&
+								getRooms.isLoading &&
+								getRooms.data.length === 0 && (
+									<div className="flex w-full items-center justify-center px-2 py-4">
+										<Spinner className="size-4" />
+									</div>
+								)}
+							{isVisible &&
+								!getRooms.isLoading &&
+								getRooms.data.length === 0 &&
+								optimisticRooms.length === 0 && (
+									<div className="px-2 py-4 text-center">
+										<Muted>
+											{t("messages.noRoomsFound")}
+										</Muted>
+									</div>
+								)}
+							{sections.map((section) => {
+								const rooms = section.rooms;
+								if (!isVisible || rooms.length === 0) {
+									return null;
+								}
+
+								return (
+									<Collapsible
+										key={section.key}
+										open={!collapsedKeys.has(section.key)}
+										onOpenChange={(isOpen) =>
+											handleSectionOpenChange(
+												section.key,
+												isOpen,
+											)
+										}
+										asChild
+									>
+										<SidebarGroup
+											className={cn(
+												"group/section py-0.5 ps-4 group-data-[collapsible=icon]:hidden",
+												isViewLoading && "opacity-60",
+											)}
+											aria-busy={isViewLoading}
+										>
+											{/* stays at the top while its rooms scroll by; the next heading pushes it up */}
+											<div className="sticky top-0 z-10 bg-sidebar">
+												<SidebarGroupLabel asChild>
+													<CollapsibleTrigger className="w-full gap-2 truncate font-medium text-muted-foreground text-xs leading-none hover:text-sidebar-foreground">
+														{renderHeading(
+															section.heading,
+														)}
+														<ChevronRightIcon
+															aria-hidden="true"
+															className="ms-auto size-3 shrink-0 text-muted-foreground/60 opacity-0 transition-[transform,opacity] group-focus-within/section:opacity-100 group-hover/section:opacity-100 group-data-[state=open]/section:rotate-90 group-data-[state=closed]/section:opacity-100"
+														/>
+													</CollapsibleTrigger>
+												</SidebarGroupLabel>
+												{section.heading.type ===
+												"agent" ? (
+													<Link
+														to={`/agent/${section.heading.workspaceId}`}
+														target="_blank"
+														rel="noopener noreferrer"
+														aria-label={t(
+															"groups.openAgent",
+															{
+																name:
+																	section
+																		.heading
+																		.workspaceName ||
+																	t(
+																		"groups.unnamedAgent",
+																	),
+															},
+														)}
+														title={t(
+															"groups.openAgent",
+															{
+																name:
+																	section
+																		.heading
+																		.workspaceName ||
+																	t(
+																		"groups.unnamedAgent",
+																	),
+															},
+														)}
+														// beside the heading, not in it: the heading is the collapse button
+														className="absolute end-7 top-1.5 flex size-5 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-hidden ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 group-hover/section:opacity-100 max-md:opacity-100"
+													>
+														<ExternalLinkIcon
+															aria-hidden="true"
+															className="size-3.5"
+														/>
+													</Link>
+												) : null}
+											</div>
+											<CollapsibleContent>
+												<SidebarGroupContent>
+													<SidebarMenu className="gap-0">
+														{rooms.map((room) => {
+															const roomId =
+																room.ROOM_ID;
+															const date = root
+																.theme.sidebar
+																.chatHistoryDate
+																? parseTimestampWithUtcDefault(
+																		getRoomDate(
+																			room,
+																		),
+																	)
+																		.toDate()
+																		.toLocaleString(
+																			undefined,
+																			{
+																				month: "numeric",
+																				day: "numeric",
+																				year: "numeric",
+																				hour: "numeric",
+																				minute: "2-digit",
+																				hour12: true,
+																			},
+																		)
+																: null;
+															const isFavorite =
+																room.PINNED ||
+																false;
+															// grouped, favorites lead their group instead of a section
+															const showFavoriteMark =
+																isGrouped &&
+																isFavorite;
+															const isEditing =
+																editingRoomId ===
+																roomId;
+
+															// the same name, editable in place, whether or not it is being renamed
+															const roomName = (
+																<RoomName
+																	name={
+																		room.ROOM_NAME ??
+																		""
+																	}
+																	placeholder={t(
+																		"messages.untitled",
+																	)}
+																	isRenaming={
+																		isEditing
+																	}
+																	onStartRename={() =>
+																		handleStartRename(
+																			roomId,
+																		)
+																	}
+																	onRename={(
+																		nextName,
+																	) =>
+																		renameRoom(
+																			chat,
+																			roomId,
+																			nextName,
+																			t,
+																		)
+																	}
+																	onStopRename={
+																		handleCancelRename
+																	}
+																	className={
+																		isEditing
+																			? "h-8 max-w-none flex-1"
+																			: "min-w-0 flex-1 font-medium text-sm leading-tight"
+																	}
+																/>
+															);
+
+															// if the room is in the deleted set, don't render it
+															if (
+																deletedSet.has(
+																	roomId,
+																)
+															) {
+																return null;
+															}
+
+															return (
+																<SidebarMenuItem
+																	key={roomId}
+																	className="group/room relative flex"
+																>
+																	{isEditing ? (
+																		roomName
+																	) : (
+																		<>
+																			<SidebarMenuButton
+																				asChild
+																				isActive={
+																					activeRoomId ===
+																					roomId
+																				}
+																			>
+																				<Link
+																					className={cn(
+																						"flex h-auto flex-col items-start justify-center px-2 py-1",
+																						date &&
+																							"gap-1",
+																					)}
+																					to={`/room/${roomId}`}
+																					onContextMenu={(
+																						event,
+																					) => {
+																						event.preventDefault();
+																						setMenuRoomId(
+																							roomId,
+																						);
+																					}}
+																					onKeyDown={(
+																						event,
+																					) => {
+																						if (
+																							event.key !==
+																							"F2"
+																						)
+																							return;
+																						event.preventDefault();
+																						handleStartRename(
+																							roomId,
+																						);
+																					}}
+																				>
+																					<span className="flex w-full min-w-0 items-center gap-1.5">
+																						{showFavoriteMark ? (
+																							<StarIcon
+																								className="size-3 shrink-0 fill-current text-muted-foreground"
+																								aria-hidden="true"
+																							/>
+																						) : null}
+																						{
+																							roomName
+																						}
+																					</span>
+																					{date && (
+																						<span className="text-muted-foreground text-xs leading-none">
+																							{
+																								date
+																							}
+																						</span>
+																					)}
+																				</Link>
+																			</SidebarMenuButton>
+																			<DropdownMenu
+																				modal={
+																					false
+																				}
+																				open={
+																					menuRoomId ===
+																					roomId
+																				}
+																				onOpenChange={(
+																					isOpen,
+																				) =>
+																					setMenuRoomId(
+																						isOpen
+																							? roomId
+																							: null,
+																					)
+																				}
+																			>
+																				<DropdownMenuTrigger
+																					asChild
+																				>
+																					<Button
+																						variant="ghost"
+																						size="icon-sm"
+																						aria-label={t(
+																							"actions.roomActions",
+																						)}
+																						// shown on hover, keyboard focus, or while open; always on touch screens
+																						className="text-muted-foreground hover:text-sidebar-accent-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover/room:opacity-100 md:group-focus-within/room:opacity-100"
+																						onClick={(
+																							e,
+																						) => {
+																							e.stopPropagation();
+																						}}
+																					>
+																						<MoreVertical className="size-4" />
+																					</Button>
+																				</DropdownMenuTrigger>
+																				<DropdownMenuContent
+																					align="start"
+																					side="right"
+																					sideOffset={
+																						5
+																					}
+																					className="w-40"
+																				>
+																					<DropdownMenuItem
+																						onClick={(
+																							e,
+																						) => {
+																							e.stopPropagation();
+																							handleToggleFavorite(
+																								roomId,
+																								isFavorite,
+																							);
+																						}}
+																					>
+																						<StarIcon
+																							className={cn(
+																								"me-2 size-4",
+																								isFavorite &&
+																									"fill-yellow-500 text-yellow-500",
+																							)}
+																						/>
+																						{isFavorite
+																							? t(
+																									"actions.unfavorite",
+																								)
+																							: t(
+																									"actions.favorite",
+																								)}
+																					</DropdownMenuItem>
+																					<DropdownMenuItem
+																						onClick={(
+																							e,
+																						) => {
+																							e.stopPropagation();
+																							setDownloadRoomId(
+																								roomId,
+																							);
+																						}}
+																					>
+																						<DownloadIcon className="me-2 size-4" />
+																						{t(
+																							"actions.download",
+																						)}
+																					</DropdownMenuItem>
+																					<DropdownMenuItem
+																						onClick={async (
+																							e,
+																						) => {
+																							e.stopPropagation();
+
+																							try {
+																								// optimistically add to deleted set to remove from UI immediately
+																								setDeletedSet(
+																									(
+																										prev,
+																									) =>
+																										new Set(
+																											[
+																												...prev,
+																												roomId,
+																											],
+																										),
+																								);
+
+																								await chat.closeRoom(
+																									roomId,
+																								);
+
+																								toast.success(
+																									t(
+																										"toasts.roomDeletedSuccess",
+																									),
+																								);
+																								if (
+																									activeRoomId ===
+																									roomId
+																								) {
+																									navigate(
+																										"/",
+																									);
+																								}
+
+																								// Refetch rooms after deletion
+																								getRooms.reset();
+																							} catch (e) {
+																								if (
+																									e instanceof
+																									Error
+																								) {
+																									toast.error(
+																										e.message,
+																									);
+																								}
+																								// Deletion failed — restore the room in the list.
+																								// On the success path we intentionally leave the
+																								// roomId in deletedSet until the refetch lands, so
+																								// the room doesn't briefly reappear between the
+																								// reset() call and the new data arriving.
+																								setDeletedSet(
+																									(
+																										prev,
+																									) => {
+																										const newSet =
+																											new Set(
+																												prev,
+																											);
+																										newSet.delete(
+																											roomId,
+																										);
+																										return newSet;
+																									},
+																								);
+																							}
+																						}}
+																						className="text-destructive focus:text-destructive"
+																					>
+																						<TrashIcon className="me-2 size-4" />
+																						{t(
+																							"actions.delete",
+																						)}
+																					</DropdownMenuItem>
+																				</DropdownMenuContent>
+																			</DropdownMenu>
+																		</>
+																	)}
+																</SidebarMenuItem>
+															);
+														})}
+													</SidebarMenu>
+												</SidebarGroupContent>
+											</CollapsibleContent>
+										</SidebarGroup>
+									</Collapsible>
+								);
+							})}
+						</ScrollArea>
+					</SidebarContent>
+				)}
+				<SidebarFooter>
+					<Separator className="group-data-[collapsible=icon]:hidden" />
+					<SidebarMenu className="gap-2 p-2">
+						{root.theme.sidebar.footerItems.length > 0 && (
+							// biome-ignore lint/a11y/useSemanticElements: keeping div for layout reasons
+							<div
+								className="relative group-data-[collapsible=icon]:hidden"
+								role="button"
+								tabIndex={0}
+								onMouseEnter={() => setHelpOpen(true)}
+								onMouseLeave={() => setHelpOpen(false)}
+								onKeyDown={(e) => {
+									if (e.key === "Enter" || e.key === " ") {
+										e.preventDefault();
+									}
+								}}
+								onClick={() => setHelpOpen((prev) => !prev)}
+							>
+								<SidebarMenuItem>
+									<SidebarMenuButton>
+										<HelpCircle />
+										Help
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+								{helpOpen && (
+									<div className="absolute start-0 bottom-full z-50 w-full rounded-md border bg-popover p-1 shadow-md">
+										<SidebarMenu>
+											{root.theme.sidebar.footerItems.map(
+												(item) => (
+													<GlobalNavItem
+														key={item.path}
+														name={item.name}
+														icon={item.icon}
+														iconDark={item.iconDark}
+														path={item.path}
+														url={item.url}
+														embed={item.embed}
+														tooltip={item.tooltip}
+													/>
+												),
+											)}
+										</SidebarMenu>
+									</div>
+								)}
+							</div>
+						)}
+						<SidebarMenuItem>
+							<NavUser />
+						</SidebarMenuItem>
+					</SidebarMenu>
+				</SidebarFooter>
+			</Sidebar>
+
+			<RoomSearchDialog
+				open={isSearchOpen}
+				onOpenChange={setIsSearchOpen}
+			/>
+			<DownloadConversationDialog
+				roomId={downloadRoomId}
+				open={downloadRoomId !== null}
+				onOpenChange={(open) => {
+					if (!open) setDownloadRoomId(null);
+				}}
+			/>
+		</>
+	);
+});

@@ -1,7 +1,5 @@
 import { ExternalLink } from "lucide-react";
-import { buttonVariants } from "@semoss/ui/button";
-import { Muted, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+import { Button, Muted, P } from "@semoss/ui/next";
 import {
 	resultRecord,
 	resultText,
@@ -25,7 +23,7 @@ export function ToolResultDetails({
 		return <Muted className="text-sm">Not provided</Muted>;
 	if (depth > 8)
 		return (
-			<P className="text-sm break-words whitespace-pre-wrap">
+			<P className="whitespace-pre-wrap break-words text-sm">
 				{JSON.stringify(value)}
 			</P>
 		);
@@ -33,7 +31,7 @@ export function ToolResultDetails({
 		if (!value.length) return <Muted className="text-sm">None</Muted>;
 		if (value.every((item) => !resultRecord(item) && !Array.isArray(item)))
 			return (
-				<P className="text-sm break-words whitespace-pre-wrap">
+				<P className="whitespace-pre-wrap break-words text-sm">
 					{value.map(resultText).join(", ")}
 				</P>
 			);
@@ -43,7 +41,7 @@ export function ToolResultDetails({
 					<li
 						// biome-ignore lint/suspicious/noArrayIndexKey: Read-only fields retain the order in this immutable call result.
 						key={index}
-						className="border-border min-w-0 border-b pb-3 last:border-0 last:pb-0"
+						className="min-w-0 border-border border-b pb-3 last:border-0 last:pb-0"
 					>
 						<ToolResultDetails value={item} depth={depth + 1} />
 					</li>
@@ -53,7 +51,7 @@ export function ToolResultDetails({
 	}
 	if (!record)
 		return (
-			<P className="text-sm break-words whitespace-pre-wrap">
+			<P className="whitespace-pre-wrap break-words text-sm">
 				{resultText(value)}
 			</P>
 		);
@@ -70,29 +68,29 @@ export function ToolResultDetails({
 					: undefined;
 				return (
 					<div key={key} className="min-w-0">
-						<dt className="text-muted-foreground mb-1 text-xs">
+						<dt className="mb-1 text-muted-foreground text-xs">
 							{toolFieldLabel(key)}
 						</dt>
 						<dd className="min-w-0">
 							{url ? (
-								<a
-									href={url}
-									target="_blank"
-									rel="noopener noreferrer"
-									className={cn(
-										buttonVariants({
-											variant: "link",
-											size: "sm",
-										}),
-										"h-auto max-w-full justify-start p-0 text-start whitespace-normal",
-									)}
+								<Button
+									asChild
+									variant="link"
+									size="sm"
+									className="h-auto max-w-full justify-start whitespace-normal p-0 text-start"
 								>
-									Open in source{" "}
-									<ExternalLink
-										aria-hidden="true"
-										className="size-3.5 shrink-0"
-									/>
-								</a>
+									<a
+										href={url}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										Open in source{" "}
+										<ExternalLink
+											aria-hidden="true"
+											className="size-3.5 shrink-0"
+										/>
+									</a>
+								</Button>
 							) : (
 								<ToolResultDetails
 									value={field}

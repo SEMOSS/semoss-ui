@@ -6,10 +6,9 @@ import {
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@semoss/ui/dialog";
-import { surfaceVariants } from "@semoss/ui/surface";
-import { ToggleGroup, ToggleGroupItem } from "@semoss/ui/toggle-group";
-import { cn } from "@semoss/ui/utils";
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@semoss/ui/next";
 import { formatToolPayload } from "./tool-payload";
 import { ToolPayloadEditor } from "./tool-payload-editor";
 import { ToolPayloadToolbar } from "./tool-payload-toolbar";
@@ -41,20 +40,22 @@ export const ToolDataView = ({
 	);
 	const viewSelector = prettyContent ? (
 		<ToggleGroup
-			value={[view]}
-			onValueChange={([value]) => {
+			type="single"
+			value={view}
+			onValueChange={(value) => {
 				if (value) setView(value);
 				if (value === "raw") setHasViewedRaw(true);
 			}}
 			dir={i18n.dir()}
 			size="sm"
-			spacing={0}
 			aria-label={t("inspector.inputView")}
 		>
-			<ToggleGroupItem value="pretty">
+			<ToggleGroupItem value="pretty" className="px-2 text-xs">
 				{t("inspector.pretty")}
 			</ToggleGroupItem>
-			<ToggleGroupItem value="raw">{t("inspector.raw")}</ToggleGroupItem>
+			<ToggleGroupItem value="raw" className="px-2 text-xs">
+				{t("inspector.raw")}
+			</ToggleGroupItem>
 		</ToggleGroup>
 	) : undefined;
 	const renderPayload = (onExpand?: (trigger: HTMLButtonElement) => void) => (
@@ -65,12 +66,7 @@ export const ToolDataView = ({
 					hidden={view !== "pretty"}
 					data-payload-view="pretty"
 				>
-					<div
-						className={cn(
-							surfaceVariants({ material: "control" }),
-							"flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
-						)}
-					>
+					<div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-background">
 						<ToolPayloadToolbar
 							text={payload.text}
 							onExpand={onExpand}
@@ -112,12 +108,15 @@ export const ToolDataView = ({
 			</div>
 			<Dialog open={expanded} onOpenChange={setExpanded}>
 				<DialogContent
-					className="h-[85dvh] min-h-0 [scrollbar-gutter:auto] gap-3 overflow-hidden p-4 sm:max-w-[min(80rem,calc(100%-4rem))]"
-					finalFocus={() =>
-						containerRef.current?.querySelector<HTMLButtonElement>(
-							`[data-payload-view="${prettyContent ? view : "raw"}"] [data-tool-expand]`,
-						) ?? true
-					}
+					className="h-[85dvh] min-h-0 gap-3 overflow-hidden p-4 [scrollbar-gutter:auto] sm:max-w-[min(80rem,calc(100%-4rem))]"
+					onCloseAutoFocus={(event) => {
+						event.preventDefault();
+						containerRef.current
+							?.querySelector<HTMLButtonElement>(
+								`[data-payload-view="${prettyContent ? view : "raw"}"] [data-tool-expand]`,
+							)
+							?.focus();
+					}}
 				>
 					<DialogHeader className="shrink-0 pe-8 text-start">
 						<DialogTitle

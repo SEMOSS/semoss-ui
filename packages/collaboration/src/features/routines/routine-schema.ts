@@ -1,4 +1,4 @@
-import { z } from "@semoss/ui/form";
+import { z } from "@semoss/ui/next";
 import type { SystemRoutineId } from "./system-routines";
 
 /** Routines whose completed output can be opened as a conversation. */

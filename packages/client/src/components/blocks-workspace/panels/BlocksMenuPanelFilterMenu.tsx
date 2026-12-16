@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "@semoss/ui/button";
-import { Checkbox } from "@semoss/ui/checkbox";
-import { PopoverContent } from "@semoss/ui/popover";
-import { Separator } from "@semoss/ui/separator";
+import { Button, Checkbox, PopoverContent, Separator } from "@semoss/ui/next";
 import type { FilterCategory } from "../menus/menu-types";
 
 interface BlocksMenuPanelFilterMenuProps {
@@ -26,7 +23,7 @@ export const BlocksMenuPanelFilterMenu = ({
 	return (
 		<PopoverContent side="bottom" align="end" className="w-64 p-0">
 			<div className="flex items-center justify-between px-3 py-2">
-				<span className="text-primary text-sm font-medium">
+				<span className="font-medium text-primary text-sm">
 					Filter By
 				</span>
 			</div>
@@ -37,7 +34,7 @@ export const BlocksMenuPanelFilterMenu = ({
 					// biome-ignore lint/a11y/noStaticElementInteractions: filter list item
 					<div
 						key={category.id}
-						className="hover:bg-accent flex cursor-pointer items-center gap-3 px-3 py-1.5 transition-colors"
+						className="flex cursor-pointer items-center gap-3 px-3 py-1.5 transition-colors hover:bg-accent"
 						onClick={() =>
 							setLocalCategoryMap((prev) => {
 								const newMap = { ...prev };

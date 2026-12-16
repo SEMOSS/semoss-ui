@@ -1,16 +1,17 @@
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { buttonVariants } from "@semoss/ui/button";
-import { Card } from "@semoss/ui/card";
 import {
+	Button,
+	Card,
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
-} from "@semoss/ui/collapsible";
-import { toast } from "@semoss/ui/toast";
-import { H2, P } from "@semoss/ui/typography";
-import { cn } from "@semoss/ui/utils";
+	cn,
+	H2,
+	P,
+	toast,
+} from "@semoss/ui/next";
 import { ConnectionsView } from "@/features/connectors/components/connections-view";
 import { SourcesView } from "@/features/connectors/components/sources-view";
 import { importSourceCommand } from "../import-source";
@@ -44,59 +45,52 @@ export function SourcesAndRules() {
 						open={isPickerOpen}
 						onOpenChange={setIsPickerOpen}
 					>
-						<Card className="gap-0 px-(--card-spacing)">
-							<CollapsibleTrigger
-								type="button"
-								className="focus-visible:outline-ring flex w-full items-start gap-3 text-left focus-visible:outline-2"
-							>
-								<ChevronRight
-									aria-hidden="true"
-									className={cn(
-										"text-muted-foreground mt-1.5 size-4 shrink-0",
-										isPickerOpen && "rotate-90",
-									)}
-								/>
-								<span className="min-w-0">
-									<H2 className="text-xl font-medium">
-										Add items by hand
-									</H2>
-									<P className="text-muted-foreground">
-										Pick a specific email, Teams chat or
-										event to add to Work, or start a new
-										draft.
-									</P>
-								</span>
+						<Card className="gap-0 p-5 shadow-none">
+							<CollapsibleTrigger asChild>
+								<button
+									type="button"
+									className="focus-visible:outline-ring flex w-full items-start gap-3 text-left focus-visible:outline-2"
+								>
+									<ChevronRight
+										aria-hidden="true"
+										className={cn(
+											"text-muted-foreground mt-1.5 size-4 shrink-0",
+											isPickerOpen && "rotate-90",
+										)}
+									/>
+									<span className="min-w-0">
+										<H2 className="text-xl font-medium">
+											Add items by hand
+										</H2>
+										<P className="text-muted-foreground">
+											Pick a specific email, Teams chat or
+											event to add to Work, or start a new
+											draft.
+										</P>
+									</span>
+								</button>
 							</CollapsibleTrigger>
 							<CollapsibleContent className="pt-5">
 								<SourcesView
 									showConnect={false}
 									onImport={(source) => {
 										dispatch(importSourceCommand(source));
-										toast.add({
-											type: "success",
-											title: "Added to connected items in Work.",
-										});
+										toast.success(
+											"Added to connected items in Work.",
+										);
 									}}
 								/>
 								<div className="mt-6 flex flex-wrap gap-2 border-t pt-4">
-									<Link
-										to="/onboarding"
-										className={buttonVariants({
-											variant: "outline",
-											size: "sm",
-										})}
-									>
-										Import mail again
-									</Link>
-									<Link
-										to="/settings/rules"
-										className={buttonVariants({
-											variant: "ghost",
-											size: "sm",
-										})}
-									>
-										Manage rules
-									</Link>
+									<Button asChild variant="outline" size="sm">
+										<Link to="/onboarding">
+											Import mail again
+										</Link>
+									</Button>
+									<Button asChild variant="ghost" size="sm">
+										<Link to="/settings/rules">
+											Manage rules
+										</Link>
+									</Button>
 								</div>
 							</CollapsibleContent>
 						</Card>
