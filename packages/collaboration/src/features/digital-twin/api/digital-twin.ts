@@ -666,6 +666,22 @@ export interface TwinCopy {
 	 * once the page is read again.
 	 */
 	recordError?: string;
+	/** How many bytes the copy holds, where the server says. */
+	size?: number;
+}
+
+/** How full a twin is, in bytes. The server counts and sets the limit, and refuses a file that would pass it. */
+export interface TwinStorage {
+	/** What its files hold. */
+	used: number;
+	/** The most they may hold. */
+	max: number;
+}
+
+/** A document in a twin. */
+export interface TwinFile extends FileItem {
+	/** How many bytes it holds; left out where the server did not count it. */
+	size?: number;
 }
 
 /** What a twin holds, as the page that fills it needs it. */
@@ -673,9 +689,11 @@ export interface TwinHoldings {
 	/** Whether its files folder is there; a twin whose setup stopped early has none. */
 	hasFolder: boolean;
 	/** Documents the twin can answer from, with paths relative to its files folder. */
-	files: FileItem[];
+	files: TwinFile[];
 	/** The items it holds a copy of, by what their viewer knows them by. */
 	itemKeys: ReadonlySet<string>;
+	/** How full it is; left out when the server could not say, which stops nothing else. */
+	storage?: TwinStorage;
 }
 
 /** What creating a twin does, one server step after another. */
@@ -858,11 +876,28 @@ export function readTwinHoldings(
 ): Promise<TwinHoldings> {
 	// after the copies still on their way, so what they record is read too
 	return queueForTwin(twinId, async () => {
-		const top = await listTwinTop(actions, twinId);
+		const [top, measure] = await Promise.all([
+			listTwinTop(actions, twinId),
+			// never fails the read: a page that cannot say how full the twin is still lists and fills it. The catch
+			// names what it gives: left to be inferred, this package's loose null checks make the whole answer `any`.
+			callPixel(
+				actions,
+				pixel("WorkMeasureTwinFiles", { project: twinId }),
+				z.object({
+					used: z.number(),
+					max: z.number(),
+					// the bytes of each file, by its path inside the files folder
+					files: z.record(z.string(), z.number()).optional(),
+				}),
+			).catch((): undefined => undefined),
+		]);
+		const storage = measure && { used: measure.used, max: measure.max };
+		// a Map, so a file named as something every object has ("constructor") is not given that for a size
+		const sizes = new Map(measure?.files && Object.entries(measure.files));
 		const hasFolder = top.some(isFilesFolder);
-		const files: FileItem[] = [];
+		const files: TwinFile[] = [];
 		const itemKeys = new Set<string>();
-		if (!hasFolder) return { hasFolder, files, itemKeys };
+		if (!hasFolder) return { hasFolder, files, itemKeys, storage };
 		const [sources, found] = await Promise.all([
 			readTwinSources(actions, twinId, top),
 			callPixel(
@@ -903,6 +938,7 @@ export function readTwinHoldings(
 				name,
 				path,
 				lastModified: item.lastModified ?? undefined,
+				size: sizes.get(path.slice(1)),
 			});
 			const key = sources[fullPath.slice(1)];
 			if (key) itemKeys.add(key);
@@ -925,7 +961,7 @@ export function readTwinHoldings(
 				),
 				z.unknown(),
 			).catch(() => undefined);
-		return { hasFolder, files, itemKeys };
+		return { hasFolder, files, itemKeys, storage };
 	});
 }
 
@@ -1000,7 +1036,7 @@ export function copyToTwin(
 ): Promise<TwinCopy> {
 	const folder = (source.service && SAVED_FOLDERS[source.service]) || "files";
 	return queueForTwin(twinId, async () => {
-		const { targetFilePath: path } = await callPixel(
+		const { targetFilePath: path, size } = await callPixel(
 			actions,
 			pixel("Copy", {
 				sourceType: "INSIGHT",
@@ -1009,9 +1045,12 @@ export function copyToTwin(
 				targetType: "PROJECT",
 				targetFilePath: `${TWIN_FILES_PATH.slice(1)}/${folder}/${source.name}`,
 			}),
-			z.object({ targetFilePath: z.string() }),
+			z.object({
+				targetFilePath: z.string(),
+				size: z.number().optional(),
+			}),
 		);
-		if (!source.itemKey) return { path };
+		if (!source.itemKey) return { path, size };
 		try {
 			// read again each time: another window may have added to it since
 			const sources = await readTwinSources(
@@ -1038,19 +1077,14 @@ export function copyToTwin(
 			);
 			// Told to the server, which reads the item in the record: a check then compares the copy with
 			// now, and not with the day a server next loads its file. The copy is in and recorded either way.
-			// Meetings are not compared with their originals, and the server refuses their paths.
-			if (folder !== "meetings")
-				await callPixel(
-					actions,
-					pixel("WorkNoteTwinCopy", {
-						project: twinId,
-						filePath: path,
-					}),
-					z.unknown(),
-				).catch(() => undefined);
-			return { path };
+			await callPixel(
+				actions,
+				pixel("WorkNoteTwinCopy", { project: twinId, filePath: path }),
+				z.unknown(),
+			).catch(() => undefined);
+			return { path, size };
 		} catch (cause) {
-			return { path, recordError: reason(cause) };
+			return { path, size, recordError: reason(cause) };
 		}
 	});
 }
